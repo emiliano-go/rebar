@@ -1639,6 +1639,99 @@ def _is_sql_arg(name, hint):
     return bool(re.search(r"\bsql\b|\bstatement\b", hint or "", re.I))
 
 
+_CODE_ARG_RE = re.compile(r"\b(?:code|python|script|program)\b", re.I)
+_CODE_RUN_RE = re.compile(r"\b(?:run|runs|exec|execute|eval|snippet)\b", re.I)
+_RECIPIENT_ARGS = {"to", "cc", "bcc", "from", "reply_to", "recipient",
+                   "email", "address"}
+_PATH_ARG_RE = re.compile(r"\b(?:path|file|dir|folder|directory)\b", re.I)
+
+
+def _is_code_arg(name, hint):
+    """True when an argument carries executable code, not an error code."""
+    h = hint or ""
+    return bool(_CODE_ARG_RE.search(h) and _CODE_RUN_RE.search(h))
+
+
+def _code_span(text):
+    """The code the person supplied: a quoted span, else a code cue tail.
+
+    The tail is deliberately taken whole: clause punctuation inside a program
+    (``range(1,11)``) is code, not the end of a phrase.  A missing cue returns
+    None so an ordinary "what is the code" request keeps its previous-result
+    binding instead of swallowing the rest of the sentence.
+    """
+    m = QUOTED.search(text or "")
+    if m:
+        return m.group(1).strip() or None
+    for cue in ("python", "code", "script", "program"):
+        m = re.search(r"\b%s\b\s*[:=]?\s*" % cue, text or "", re.I)
+        if not m:
+            continue
+        span = (text or "")[m.end():].strip()
+        span = re.sub(r"\s+(?:please|thanks|thank you)\.?$", "", span,
+                      flags=re.I)
+        if span:
+            return span
+    return None
+
+
+def _email_span(text):
+    m = EMAIL.search(text or "")
+    return m.group(0) if m else None
+
+
+def _is_email_arg(name, hint, text):
+    low = str(name or "").lower()
+    if re.search(r"\be-?mail\b|\bmail\b|\baddress\b|\brecipient\b",
+                 hint or "", re.I):
+        return True
+    return low in _RECIPIENT_ARGS and _email_span(text) is not None
+
+
+def _is_path_arg(name, hint):
+    return (str(name or "").lower() in
+            ("path", "file", "filepath", "file_path", "dir", "directory",
+             "folder")
+            or bool(_PATH_ARG_RE.search(hint or "")))
+
+
+def _path_span(text):
+    m = QUOTED.search(text or "")
+    if m and re.search(r"[/\\]", m.group(1)):
+        return m.group(1).strip().rstrip(".,;:")
+    m = PATHISH.search(text or "")
+    if m:
+        return m.group(1).rstrip(".,;:")
+    return None
+
+
+def _typed_string_span(name, hint, text):
+    """A whole-span value for an argument whose type has its own grammar.
+
+    Clause-bounded phrase capture is right for titles and subjects, but it
+    cuts code at the first comma, SQL at its first comma, and a dotted path
+    at its first dot.  These arguments get their type's own span, shared by
+    the Rust and Python binder paths so both bind the same value.
+    """
+    if _is_sql_arg(name, hint):
+        span = _sql_span(text)
+        if span:
+            return span
+    if _is_code_arg(name, hint):
+        span = _code_span(text)
+        if span:
+            return span
+    if _is_email_arg(name, hint, text):
+        span = _email_span(text)
+        if span:
+            return span
+    if _is_path_arg(name, hint):
+        span = _path_span(text)
+        if span:
+            return span
+    return None
+
+
 def _phrase(text, hint=""):
     """A contiguous span of the user's own words, for a plain string argument.
 
@@ -1755,11 +1848,11 @@ def _extract_python(ctl, text, f, refused=None):
             cue_span = None
             if low_name in FIELD_CUES:
                 cue_span = _after(text, FIELD_CUES[low_name])
-            sql_span = _sql_span(text) if _is_sql_arg(name, hint) else None
-            if sql_span:
-                # a SQL statement is one argument: the clause-bounded span
-                # would stop at its first comma
-                val = sql_span
+            whole_span = _typed_string_span(name, hint, text)
+            if whole_span:
+                # code/SQL/email/path are one argument each: the
+                # clause-bounded span would stop inside them
+                val = whole_span
             elif EMAIL.search(text) and re.search(r"mail|address", hint, re.I):
                 val = EMAIL.search(text).group(0)
             elif (URL.search(text)
@@ -1826,6 +1919,29 @@ def _extract_python(ctl, text, f, refused=None):
         args[name] = val
     missing = [r for r in required if r not in args]
     return args, missing
+
+
+def _repair_typed_spans(text, f, args, missing):
+    """Replace a truncated typed argument with its whole-span value.
+
+    The Rust binder owns the general span strategy; this is the narrow
+    parity repair for arguments whose grammar the clause splitter cannot
+    represent.  It only ever fills an argument from a span of the user's own
+    text, so it adds no authority and no invented value.
+    """
+    props = ((f.get("parameters") or {}).get("properties") or {})
+    changed = []
+    for name, ps in props.items():
+        if not isinstance(ps, dict):
+            ps = {}
+        hint = "%s %s" % (name, ps.get("description") or "")
+        val = _typed_string_span(name, hint, text)
+        if val is None or args.get(name) == val:
+            continue
+        args[name] = val
+        changed.append(name)
+        missing[:] = [m for m in missing if m != name]
+    return args, missing, changed
 
 
 def bind_arguments(ctl, text, f, previous_results=None,
@@ -1897,6 +2013,8 @@ def extract(ctl, text, f, refused=None):
             missing = list(ir["missing_required"]) + [
                 p for p in ir.get("invalid", [])
                 if p not in ir["missing_required"]]
+            args, missing, _changed = _repair_typed_spans(
+                text, f, args, missing)
             return args, missing
     return _extract_python(ctl, text, f, refused)
 
@@ -2106,6 +2224,10 @@ def _bind_call(ctl, text, f, messages):
             p for p in ir.get("invalid", [])
             if p not in ir["missing_required"]]
         sources = {k: v.get("source") for k, v in ir["arguments"].items()}
+        args, missing, _changed = _repair_typed_spans(
+            text, f, args, missing)
+        for _name in _changed:
+            sources[_name] = "user_text"
     else:
         args, missing = _extract_python(ctl, text, f, refused=refused)
     args, missing, sources = _repair_entities(
@@ -2248,6 +2370,21 @@ def _host_execute(ctl, call, permit=None):
         args = json.loads(fn.get("arguments") or "{}")
     except Exception:
         args = {}
+    call_id = (call or {}).get("id")
+    try:
+        from mcp_validate import validate_call
+        specs = getattr(host, "specs", {}) or {}
+        problem = validate_call(name, args, specs.get(name))
+    except Exception as e:                       # pragma: no cover - defensive
+        problem = "validator error: %s" % e
+    if problem:
+        msg = {"role": "tool",
+               "content": "Error: invalid arguments for %s: %s"
+                          % (name, problem),
+               "isError": True}
+        if call_id:
+            msg["tool_call_id"] = call_id
+        return msg
     try:
         result = host.call(name, args, permit=permit)
     except Exception as e:
@@ -2256,7 +2393,6 @@ def _host_execute(ctl, call, permit=None):
     if content is None:
         content = result.get("content") or ""
     msg = {"role": "tool", "content": content}
-    call_id = (call or {}).get("id")
     if call_id:
         msg["tool_call_id"] = call_id
     if result.get("isError"):
