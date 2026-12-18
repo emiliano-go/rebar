@@ -82,16 +82,16 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/docs_layer_test.py` | not recorded | Pinning suite: explain-own-code defect (16/12/2026). |
 | `tool_system/docs_save_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): DOCS-SAVE-FAIL: 1 | Received-file flow: harness uploads -> searchable inbox -> kind saves. |
 | `tool_system/docs_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): DOCS-TEST-DONE | Docs model end-to-end: a folder of files becomes durable context. |
-| `tool_system/documentary_answer_test.py` | DOCUMENTARY-ANSWER-DONE fails=0 | A document this install read can answer a question about itself. |
-| `tool_system/documentary_memory_test.py` | PASS | Documentary memory: an ingested document keeps its sections and anchors. |
+| `tool_system/documentary_answer_test.py` | changed since it was recorded (tool_system/totem_client.py): DOCUMENTARY-ANSWER-DONE fails=0 | A document this install read can answer a question about itself. |
+| `tool_system/documentary_memory_test.py` | changed since it was recorded (tool_system/totem_client.py): PASS | Documentary memory: an ingested document keeps its sections and anchors. |
 | `tool_system/edge_cases_test.py` | not recorded | Edge cases in documents, web, citations and elaboration follow-ups. |
 | `tool_system/elaboration_intent_test.py` | not recorded | Elaboration follow-up intent: recognise, bind, and never search. |
 | `tool_system/engram_sidecar_test.py` | not recorded | Engram sidecar measurement (plain script, repo suite convention). |
-| `tool_system/episodic_memory_test.py` | EPISODIC-DONE | Episodic memory: every mutation leaves one recallable event. |
+| `tool_system/episodic_memory_test.py` | changed since it was recorded (tool_system/totem_client.py): EPISODIC-DONE | Episodic memory: every mutation leaves one recallable event. |
 | `tool_system/eval_interval_test.py` | changed since it was recorded (organ/decoder.py): AttributeError: module 'eval_window' has no attribute 'interval' | The reading gate's resolution: what a column of 110 rows can and cannot say. |
 | `tool_system/fact_dated_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): DONE | A fact the owner dates began when they said it did, not when they said it. |
 | `tool_system/fact_history_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): FACT-HISTORY-OK | A corrected fact keeps the value it replaced, and both reads agree. |
-| `tool_system/fact_window_test.py` | FACT-WINDOW-DONE fails=0 | A correction replaces a value without leaving both values true. |
+| `tool_system/fact_window_test.py` | changed since it was recorded (tool_system/totem_client.py): FACT-WINDOW-DONE fails=0 | A correction replaces a value without leaving both values true. |
 | `tool_system/facts_compound_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FACTS-COMPOUND-DONE | facts compound-topic gates: consecutive nouns form one topic so a bare |
 | `tool_system/facts_prio_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FACTS-PRIO-DONE | facts-vs-archive precedence gates: a taught personal fact outranks the |
 | `tool_system/facts_recall_test.py` | changed since it was recorded: 0 unexpected | Recall of a taught fact whose topic the shared registry has never heard of. |
@@ -148,10 +148,11 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/memory_asof_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-ASOF-OK | What did the store believe on a given day, and does it say why not? |
 | `tool_system/memory_contract_test.py` | changed since it was recorded: 0 unexpected | The memory contract: four systems declared, corrections kept as data. |
 | `tool_system/memory_import_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-IMPORT-OK | An exported memory can be put back, and comes back the same. |
+| `tool_system/memory_ownership_test.py` | not recorded | Ownership policy for mirrored memories, and the legacy rows it decides. |
 | `tool_system/memory_paraphrase_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-PARAPHRASE-OK | A question that shares no word with a memory can still reach it, and says how. |
 | `tool_system/memory_recall_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-RECALL-OK | How well the memory answers a question, as a number rather than a claim. |
 | `tool_system/memory_surface_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-SURFACE-OK | What the model remembers is inspectable, and the four systems share one name. |
-| `tool_system/memory_systems_test.py` | MEMORY-SYSTEMS-OK | Four memory systems, one store, four things that stay distinguishable. |
+| `tool_system/memory_systems_test.py` | changed since it was recorded (tool_system/totem_client.py): MEMORY-SYSTEMS-OK | Four memory systems, one store, four things that stay distinguishable. |
 | `tool_system/metamorphic_route_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): METAMORPHIC-OK | Metamorphic relations over routing (LLMorph-style, arXiv:2511.02108). |
 | `tool_system/metrics_bound_test.py` | not recorded | Metric label cardinality is bounded even when the labels are attacker-led. |
 | `tool_system/misspelled_qualifier_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): MISSPELLED-QUALIFIER-OK | A qualifier typed with a doubled letter is read, and said out loud. |
@@ -180,7 +181,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/plan_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): PLAN-TEST-DONE 33 pass, 0 fail | Plan suite: the reasoning layer - a plan block is pseudocode whose |
 | `tool_system/pointer_test.py` | POINTER-OK: 0 gate(s) failed | The reading path's contract: a copied value, its place, and a refusal that says why. |
 | `tool_system/proactive_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 0 fail(s) | Proactive system tests (roadmap Phase 6): detection ladder, |
-| `tool_system/procedural_answer_test.py` | PROCEDURAL-ANSWER-DONE fails=0 | - |
+| `tool_system/procedural_answer_test.py` | changed since it was recorded (tool_system/totem_client.py): PROCEDURAL-ANSWER-DONE fails=0 | - |
 | `tool_system/procedural_memory_test.py` | changed since it was recorded: FAILS: 0 | Procedural memory: a named set of steps, related to the tools it uses. |
 | `tool_system/provenance_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): PROVENANCE-OK | Opt-in Provenance tags on ToolCtl results. |
 | `tool_system/qa_memory_test.py` | QA-MEMORY-OK | Personal-memory span reader: grounded spans or abstention. |
@@ -188,7 +189,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/read_after_write_test.py` | not recorded | A turn sees every row written before it, from every write path. |
 | `tool_system/reason_bench_test.py` | changed since it was recorded (core_py/shared.py, tool_system/rebartools/tool_ctl.py): GATE PASS: improved gains +7 with no category regression | Reasoning bench: a fixed task set through the real pipeline, A/B measured. |
 | `tool_system/reasoning_bench_test.py` | not recorded | Reasoning suite gate: the checked plan policy must beat the baseline. |
-| `tool_system/rebar_mcp_test.py` | REBARMCP-DONE | rebar_mcp.py protocol test: the server the harness will connect to. |
+| `tool_system/rebar_mcp_test.py` | changed since it was recorded (tool_system/totem_client.py): REBARMCP-DONE | rebar_mcp.py protocol test: the server the harness will connect to. |
 | `tool_system/rebarcode_mcp_test.py` | changed since it was recorded (core_py/fallback.py, core_py/handle_gates.py): 0 gate(s) failed | rebar-code MCP contract: the external server is the executor. |
 | `tool_system/rebarcode_test.py` | changed since it was recorded (core_py/shared.py, tool_system/api_runtime.py): REBARCODE-DONE 33 pass, 0 fail | rebar_code suite: shape, review layer, L5, CEGIS, LOO A/B. |
 | `tool_system/rebardev_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): REBARDEV-DONE | rebar_dev round-3 suite: the measured-usage parts (tests, debug, |
@@ -250,11 +251,11 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/throughput_test.py` | changed since it was recorded (core_py/rebar_window.py, organ/decoder.py): THROUGHPUT-FAILED 1 | Tokens per second, per backend, each measured in its own process. |
 | `tool_system/tile_retrieval_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 0 fail(s) | TileIndex retrieval channel (A2): BM25+trigram RRF fusion in |
 | `tool_system/tooling_audit_test.py` | changed since it was recorded: 52 checks, 0 failed | Regression tests for the tooling audit fixes. |
-| `tool_system/totem_containment_test.py` | FAILS: 0 | Starting the memory store does not write into the caller's world. |
+| `tool_system/totem_containment_test.py` | changed since it was recorded (tool_system/totem_client.py): FAILS: 0 | Starting the memory store does not write into the caller's world. |
 | `tool_system/totem_docs_forget_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FAILS: 0 | Forgetting the document archive forgets what the archive wrote into memory. |
 | `tool_system/totem_procedure_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): PROCEDURE-TEST-DONE | End-to-end test: a settled labelling rule becomes procedural memory. |
-| `tool_system/totem_store_test.py` | store checks: ok | Where REBAR's memory lives, and that it belongs to nobody else. |
-| `tool_system/totem_test.py` | TOTEMTEST-DONE | Totem client round-trip test on an isolated project. |
+| `tool_system/totem_store_test.py` | changed since it was recorded (tool_system/totem_client.py): store checks: ok | Where REBAR's memory lives, and that it belongs to nobody else. |
+| `tool_system/totem_test.py` | changed since it was recorded (tool_system/totem_client.py): TOTEMTEST-DONE | Totem client round-trip test on an isolated project. |
 | `tool_system/totem_wiring_test.py` | changed since it was recorded: TOTEMWIRE-DONE | End-to-end test: the facts layer wired to dsh-totem (isolated project). |
 | `tool_system/trace_schema_test.py` | not recorded | Trace-document regression tests: the user-facing reasoning trace. |
 | `tool_system/trace_test.py` | changed since it was recorded: TRACE-TEST PASS | Decision-trace regression tests. |
@@ -305,9 +306,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_showcase_fixture.py` | recorded by the sibling package's own runner | The showcase fixture is the documented baseline, and seeding is safe. |
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 
-290 files: 42 clean, 1 not clean, 0 skipped, 160 changed since recorded, 67 never recorded, 20 recorded by the sibling package.
+291 files: 32 clean, 1 not clean, 0 skipped, 170 changed since recorded, 68 never recorded, 20 recorded by the sibling package.
 
-4 of the 42 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+4 of the 32 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
 Reading the result column:
 
