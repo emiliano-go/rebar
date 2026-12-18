@@ -10,6 +10,7 @@ from core_py.shared import (CREATE_TOOL_RE, DSH_TIME_RE, DSH_TITLE_RE, HELP_RE,
                      _ABSENT, _depth_followup, _now_iso, _verb_hit, pure_confirm,
                      pure_decline, session_title, stock_statement)
 from core_py.shared_words import asks_on_hand, declares_stock
+from core_py import code_commands
 from core_py.voice import choose as _voice_choose
 
 _REBAR_CODE = None
@@ -29,36 +30,36 @@ _PICK_REQUEST_RE = re.compile(
     r"is|are|was|were|can|could|would|should|will|list|show|tell|find|"
     r"give|search|export)\b", re.I)
 
-# "explain this python code: <snippet>" -> the snippet itself, so the
-# external code_explain tool receives code rather than the whole phrase.
-_CODE_PAYLOAD_RE = re.compile(
-    r"^(?:this\s+|the\s+)?(?:[a-z+#]+\s+)?(?:code|snippet)\s*:\s*(.+)$",
-    re.I | re.S)
-
-
-def _code_payload(target):
-    m = _CODE_PAYLOAD_RE.match((target or "").strip())
-    return (m.group(1).strip() if m else (target or "").strip())
-
-
 class HandleGatesMixin:
     def _local_rebar_code(self):
-        """The compatibility copy of the code handlers, or _ABSENT.
+        """The compatibility copy of the code handlers, or None.
 
-        Code mode itself is REBAR_CODE=0 -> off. Execution prefers the
-        external rebar-code server; this module is only the explicit
-        fallback (see core_py/rebar_code_client.py)."""
+        Recognition never comes from here - the command grammar is
+        core_py/code_commands.py. This module is only the explicit local
+        fallback for execution/verification when no external rebar-code
+        server is available (see core_py/rebar_code_client.py), so it is
+        imported lazily and its absence is a quiet None: the caller then
+        falls through instead of losing the command."""
         global _REBAR_CODE
-        if os.environ.get("REBAR_CODE", "1") == "0":
-            return _ABSENT
+        if not code_commands.code_mode_enabled():
+            return None
         if _REBAR_CODE is not None:
-            return _REBAR_CODE
+            return _REBAR_CODE or None
         try:
             import rebar_code as _rc_mod
-            _REBAR_CODE = _rc_mod
-            return _rc_mod
         except ImportError:
-            return _ABSENT
+            _REBAR_CODE = False
+            return None
+        _REBAR_CODE = _rc_mod
+        return _rc_mod
+
+    def _local_code(self, name, files, text):
+        """Run one handler from the local compatibility copy, if present."""
+        rc = self._local_rebar_code()
+        if rc is None:
+            return None
+        handler = getattr(rc, name, None)
+        return handler(files, text) if handler is not None else None
 
     def _code_mode(self, kind, text, files=None, path=None, code=None,
                    security=False, local=None):
@@ -553,7 +554,6 @@ class HandleGatesMixin:
             return dbc
     def _handle_models_b(self, text, low, _raw):
         global _REBAR_PR
-        rebar_code = self._local_rebar_code()
         if _REBAR_PR is not None:
             rebar_pr = _REBAR_PR
         else:
@@ -579,21 +579,16 @@ class HandleGatesMixin:
         #     imports, classes with methods, functions with spans). Every
         #     line comes from the AST; non-file-shaped targets fall
         #     through to the docs layer unchanged.
-        if rebar_code.OUTLINE_RE.search(text):
-            _ot = rebar_code.OUTLINE_RE.search(text).group(1)
-            _ofileish = ("." in _ot or "/" in _ot)
+        _oc = (code_commands.outline_command(text)
+               if code_commands.code_mode_enabled() else None)
+        if _oc is not None:
             _files = self.docs["files"] if self.docs is not None else None
-            _kind = ("explain" if (not _ofileish
-                                  and text.lstrip().lower()
-                                  .startswith("explain"))
-                     else "outline")
             ov = self._code_mode(
-                _kind, text, files=_files,
-                path=(_ot if _ofileish else None),
-                code=(_code_payload(_ot) if _kind == "explain" else None),
-                local=lambda: rebar_code.outline(_files, text))
+                _oc["kind"], text, files=_files, path=_oc["path"],
+                code=_oc["payload"],
+                local=lambda: self._local_code("outline", _files, text))
             if ov is not None and (ov.get("status") == "done"
-                                   or _ofileish):
+                                   or _oc["fileish"]):
                 return ov
         # 3.5b-dev (rebar-dev, round 3 - built from measured usage,
         #     SO-2026 survey n=12,547): the ranked gaps - 'write tests
@@ -631,22 +626,18 @@ class HandleGatesMixin:
         #     the normal pipeline unless it is clearly file-shaped
         #     (dot/slash/whole-phrase), in which case the honest abstain
         #     names what could not be resolved.
-        if rebar_code.REVIEW_RE.search(text):
+        _rvc = (code_commands.review_command(text)
+                if code_commands.code_mode_enabled() else None)
+        if _rvc is not None:
             if self.docs is None:
                 self._docs_reload()
-            _tgt = rebar_code.REVIEW_RE.search(text).group(1)
-            _fileish = ("." in _tgt or "/" in _tgt
-                        or _tgt.strip().lower() in rebar_code.REVIEW_WHOLE)
             _files = self.docs["files"] if self.docs is not None else None
             rv = self._code_mode(
-                "review", text, files=_files,
-                path=(_tgt if ("." in _tgt or "/" in _tgt) else None),
-                code=(_code_payload(_tgt) if not _fileish else None),
-                security=bool(re.search(
-                    r"\b(?:secur\w*|vulnerab\w*|unsafe|\bcve\b)",
-                    text, re.I)),
-                local=lambda: rebar_code.review(_files, text))
-            if rv is not None and (rv.get("status") == "done" or _fileish):
+                "review", text, files=_files, path=_rvc["path"],
+                code=_rvc["payload"], security=_rvc["security"],
+                local=lambda: self._local_code("review", _files, text))
+            if rv is not None and (rv.get("status") == "done"
+                                   or _rvc["fileish"]):
                 return rv
         # A taught personal fact outranks everything below for possessive
         # what-is questions: "what is my office" is the user's own ground

@@ -19,11 +19,16 @@ import io
 import json
 import os
 import re
+import sys
 import tokenize
 
-GEN_RE = re.compile(
-    r"\bgenerate\s+([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z0-9]+)?)\s+"
-    r"from\s+([A-Za-z_][A-Za-z0-9_./-]*)", re.I)
+# The command grammar lives in the system layer, shared with the gates:
+# recognition must never depend on this compatibility copy.
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
+from core_py.code_commands import GEN_RE, SCAF_RE  # noqa: E402
+
 REN_RE = re.compile(
     r"\brenaming\s+([A-Za-z_][A-Za-z0-9_]*)\s+to\s+([A-Za-z_][A-Za-z0-9_]*)", re.I)
 # the renaming clause carries MULTIPLE pairs: "renaming a to b and c to d"
@@ -501,10 +506,6 @@ def generate(files, text):
 
 # ---------- full-app scaffolding: one shared map across a template tree ----------
 
-SCAF_RE = re.compile(
-    r"\bscaffold\s+([A-Za-z_][A-Za-z0-9_-]*)\s+from\s+"
-    r"([A-Za-z_][A-Za-z0-9_./-]*"
-    r"(?:\s*(?:,|and)\s*[A-Za-z_][A-Za-z0-9_./-]*)*)", re.I)
 TEXT_EXTS = {".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".json",
              ".css", ".html", ".md", ".txt", ".yml", ".yaml", ".toml",
              ".env", ".xml", ".svg", ".cfg", ".ini", ".sh", ".gitignore",

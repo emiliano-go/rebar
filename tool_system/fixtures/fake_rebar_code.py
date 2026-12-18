@@ -13,6 +13,9 @@ Knobs, all environment variables:
   FAKE_CODE_FAIL       tool name that answers with a JSON-RPC error
   FAKE_CODE_STRUCTURED 1 = structuredContent plus Markdown text,
                              2 = structuredContent only
+  FAKE_CODE_STDERR     number of stderr lines to write before serving
+  FAKE_CODE_STDERR_LONG  one huge stderr line of this many characters
+  FAKE_CODE_EXIT       exit with this status right after that stderr
 """
 import json
 import os
@@ -92,7 +95,26 @@ def _structured(name, args):
     }
 
 
+def _noise():
+    """Write the configured stderr before doing anything else."""
+    lines = int(os.environ.get("FAKE_CODE_STDERR") or 0)
+    for i in range(lines):
+        sys.stderr.write("fake stderr %05d: %s\n"
+                         % (i, "detail " * 8))
+    long_line = int(os.environ.get("FAKE_CODE_STDERR_LONG") or 0)
+    if long_line:
+        sys.stderr.write("L" * long_line + "\n")
+    text = os.environ.get("FAKE_CODE_STDERR_TEXT")
+    if text:
+        sys.stderr.write(text + "\n")
+    sys.stderr.flush()
+    code = os.environ.get("FAKE_CODE_EXIT")
+    if code:
+        sys.exit(int(code))
+
+
 def main():
+    _noise()
     _log("__start__", {"pid": os.getpid()})
     for line in sys.stdin:
         line = line.strip()
