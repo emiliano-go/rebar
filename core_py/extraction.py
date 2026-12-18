@@ -9,12 +9,13 @@ from core_py.shared import (DAY_PARTS, NUM_WORDS, RE_ISO, RE_MONEY, RE_TIME, _on
                      state_word_index, WEEKDAY_NAMES, topic_text, RE_FIGURE_SCI,
                      number_value)
 from core_py.extraction_roles import currency_value, role_value
-from core_py.shared_words import cap_run
+from core_py.shared_words import cap_run, DATE_WORDS, WEEK
 from core_py.extraction_values import (named_fill, _NUMBER_RX,
                                        _number_of, _measure_at,
                                        _target_unit, _unit_factor,
                                        word_number, percent_adjust,
-                                       date_value_fill, _WORD_NUM_START)
+                                       date_value_fill, _WORD_NUM_START,
+                                       list_chunks)
 
 # A bare figure read as an amount keeps its decimals: RE_NUM stops at the
 # point, so "12.99" was read as "99" and a subscription or an invoice was
@@ -201,6 +202,68 @@ class ExtractionMixin:
             return parse_time(m.group(1))
         return None
 
+    def ex_dates_all(self, text):
+        """Every date the sentence states, in the order it states them.
+
+        ex_date answers "which date is this about" and stops at the first;
+        a request that lists days ("Monday and Wednesday") has more than
+        one, and dropping the rest silently wrote a record for the first
+        only. Comma-years are protected first so "March 11, 2022" is not
+        read as "March 11" plus a stray "2022".
+        """
+        text = re.sub(r"(?<=\d),(?=\s*\d{4}\b)", "", text or "")
+        out = []
+        for chunk in list_chunks(text):
+            d = self.ex_date(chunk)
+            if d and d not in out:
+                out.append(d)
+        return out
+
+    def ex_times_all(self, text):
+        """Every time the sentence states, in order, with am/pm carried on.
+
+        "at 10am and 11" means 10:00 and 11:00: the second entry is a bare
+        hour and inherits the marker the first one stated. A bare hour with
+        no marker anywhere is left unread rather than guessed - 9 could be
+        morning or evening, and a wrong meeting is worse than a question.
+        """
+        out = []
+        marker = None
+        for chunk in list_chunks(text):
+            low = chunk.lower()
+            m = RE_TIME.search(low)
+            if m:
+                got = parse_time(m.group(1))
+                if got and got not in out:
+                    out.append(got)
+                ap = re.search(r"\b(am|pm)\b", low)
+                if ap:
+                    marker = ap.group(1)
+                continue
+            # A bare hour is read only where the sentence already framed it:
+            # "at 10", or the "11" of "at 10 and 11". A number inside an
+            # item ("3 bottles of milk") is not a time.
+            bare = re.search(r"\bat\s+(\d{1,2})(?::(\d{2}))?\b", low)
+            if not bare and out:
+                bare = re.match(r"^\s*(\d{1,2})(?::(\d{2}))?\s*$", low)
+            if not bare:
+                continue
+            h, mi = int(bare.group(1)), int(bare.group(2) or 0)
+            if not (1 <= h <= 23 and 0 <= mi <= 59):
+                continue
+            if marker:
+                if h <= 12:
+                    if marker == "pm" and h < 12:
+                        h += 12
+                    elif marker == "am" and h == 12:
+                        h = 0
+            elif out and h < 12 and int(out[-1][:2]) >= 13:
+                h += 12   # "at 10pm and 11" keeps the evening
+            got = "%02d:%02d" % (h, mi)
+            if got not in out:
+                out.append(got)
+        return out
+
     def ex_money(self, text):
         m = RE_MONEY.search(text.lower())
         if m:
@@ -313,15 +376,28 @@ class ExtractionMixin:
                     return names
                 names.append(m.group(1))
                 rest = text[m.end():]
-        while True:
-            m2 = re.match(r"(?:\s*,\s*(?:and\s+)?|\s+and\s+)([^\W\d_]{2,})",
-                          rest)
+        # Continuations are scanned through the rest of the sentence, not
+        # only at its start: "with Ana on Monday and Pablo on Wednesday"
+        # names Pablo after a date, and stopping at the first non-name token
+        # dropped him from the record and from every later answer about it.
+        # A word that reads as a date is never a person here, however it is
+        # capitalised ("and Wednesday").
+        while rest:
+            m2 = re.search(r"(?:\s*,\s*(?:and\s+)?|\s+and\s+)"
+                           r"([^\W\d_]{2,})", rest)
             if not m2:
                 break
             word = m2.group(1)
-            if word[:1].isupper() or word.lower() not in _NOT_A_PERSON:
-                names.append(word)
             rest = rest[m2.end():]
+            if word.lower() in DATE_WORDS or word.lower() in WEEK \
+                    or word.lower() in _NOT_A_PERSON:
+                continue
+            # A continuation is a name when it is capitalised or already known;
+            # a lower-case word after "and" is far more often a second item
+            # ("with Ana and milk") than a person.
+            known = {k.lower() for k in self._known_persons()}
+            if word[:1].isupper() or word.lower() in known:
+                names.append(word)
         return [self._snap_person(n) for n in names]
 
     def ex_place(self, text):
