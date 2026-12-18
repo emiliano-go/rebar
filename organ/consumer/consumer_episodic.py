@@ -2250,6 +2250,396 @@ def _latest_value(scored, q, qtype, terms):
     return None
 
 
+# ---- whole-log evidence ---------------------------------------------------
+# Reading every section is linear in the archive; past this size the
+# retrieval window is the only sane source and the caller keeps it.
+WHOLE_ARCHIVE_MAX_BYTES = 8 * 1024 * 1024
+
+
+def _all_turns(ctx):
+    """Every turn of the archive, when the archive is small enough to read.
+
+    A conversation archive's questions are about events scattered over the
+    whole log: an interval needs two events that retrieval may rank far
+    apart, and a total sums one purchase per session. A top-k window is the
+    wrong unit for that kind of question - it is a context bound, not a
+    fact about the archive - so for a small archive the section table
+    itself is the evidence set, read in document order with each turn's
+    role and date intact. A large archive keeps the retrieval path.
+    """
+    doc = (ctx or {}).get("doc")
+    secs = _sections_of(ctx)
+    if doc is None or not secs:
+        return None
+    total = max(end for _f, _s, end, _n in secs)
+    if total > WHOLE_ARCHIVE_MAX_BYTES:
+        return None
+    try:
+        raw = doc[:total]
+    except Exception:
+        return None
+    text = (raw.decode("latin-1") if isinstance(raw, (bytes, bytearray))
+            else str(raw))
+    out, seen = [], set()
+    for file, start, end, name in secs:
+        body = text[start:end]
+        if not body.strip():
+            continue
+        meta = _section_turn({"section": name}, body)
+        if not meta["speaker"]:
+            # a file header or a prose section: not a turn, and mixing it in
+            # would let the session title outrank the turns it titles
+            continue
+        key = (file, start)
+        if key in seen:
+            continue
+        seen.add(key)
+        if body.startswith("### "):
+            body = body.split("\n", 1)[1] if "\n" in body else ""
+        # the turn heading is metadata, not content: left in, its timestamp
+        # ("13:53") is read as a number the person stated
+        body = _TURN_RE.sub("", body, count=1).strip()
+        out.append({"rank": 0, "file": file, "session": meta["session"],
+                    "speaker": meta["speaker"], "date": meta["date"],
+                    "date_text": meta["date_text"], "text": body.strip()})
+    return out or None
+
+
+_FULL_EVIDENCE_RE = re.compile(
+    r"\b(?:total|altogether|combined|in all|how many|how often|number of|"
+    r"between|ago|in what order|which .*\b(?:first|last|earlier|later)\b|"
+    r"recommend|suggest|advice|should i|what do you think|both)\b", re.I)
+
+
+def _needs_full_evidence(q):
+    """True for shapes that read the whole log, not one retrieved window."""
+    return bool(_FULL_EVIDENCE_RE.search(q or ""))
+
+
+# ---- table lookup ---------------------------------------------------------
+
+def _table_blocks(text):
+    """Contiguous markdown table blocks as (header cells, data rows)."""
+    blocks, cur = [], []
+    for line in text.splitlines():
+        if line.strip().startswith("|"):
+            cur.append(line)
+        else:
+            if len(cur) >= 2:
+                blocks.append(cur)
+            cur = []
+    if len(cur) >= 2:
+        blocks.append(cur)
+    out = []
+    for block in blocks:
+        rows = [[c.strip() for c in ln.strip().strip("|").split("|")]
+                for ln in block]
+        header = rows[0]
+        body = [r for r in rows[1:]
+                if not all(re.fullmatch(r":?-{2,}:?", c or "") for c in r)]
+        if header and body:
+            out.append((header, body))
+    return out
+
+
+def _table_lookup(q, turns, terms):
+    """The cell where the question's row and column meet, or None.
+
+    "What was the rotation for Admon on a Sunday" over a shift table: the
+    question names a row (Admon, Sunday) and a column (rotation) and the
+    answer is one cell. A cell is only read when BOTH its column header and
+    its row label share a question stem, so a table that merely contains one
+    of them cannot answer.
+    """
+    target = _speaker_target(q)
+    best = None
+    for t in turns:
+        if target and t.get("speaker") not in (target, ""):
+            continue
+        for header, rows in _table_blocks(t["text"]):
+            hstems = [set(_stem_seq(h)) for h in header]
+            for row in rows:
+                if len(row) < 2:
+                    continue
+                rowscore = len(set(_stem_seq(" ".join(row[:1]))) & set(terms))
+                if not rowscore:
+                    continue
+                for ci, cell in enumerate(row[1:], 1):
+                    if ci >= len(hstems) or not cell:
+                        continue
+                    colscore = len(hstems[ci] & set(terms))
+                    if not colscore:
+                        continue
+                    score = colscore + rowscore
+                    if best is None or score > best[0]:
+                        best = (score, cell)
+    return best[1] if best else None
+
+
+# ---- dates in words and numbers, and interval arithmetic ------------------
+
+_MONTH_KEY = {m: i + 1 for i, m in enumerate(
+    "january february march april may june july august september october "
+    "november december".split())}
+_MONTH_KEY.update({m[:3]: i for m, i in _MONTH_KEY.items()})
+_SHORT_DATE_RE = re.compile(r"\b(\d{1,2})/(\d{1,2})\b(?![/-]\d)")
+_MONTH_DATE_RE = re.compile(
+    r"\b(%s)\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b"
+    r"|\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(%s)(?:,?\s+(\d{4}))?\b"
+    % ("|".join(_MONTH_KEY), "|".join(k for k in _MONTH_KEY if len(k) > 3)),
+    re.I)
+
+
+def _valid_date(d):
+    import datetime as _dt
+    try:
+        _dt.date(d[0], d[1], d[2])
+        return True
+    except (TypeError, ValueError):
+        return False
+
+
+def _dates_in(text, ref=None):
+    """Every absolute date in text, as (y, m, d), in reading order.
+
+    Numeric dates and month-name dates both count, because a conversation
+    writes "on 3/22" and "March 15th" in the same paragraph. A date without
+    a year takes the reference year and, when that would put it in the
+    future, the year before: "in December" said in January is last year.
+    """
+    text = text or ""
+    ry = ref[0] if ref else None
+    found = []
+    taken = []
+    for m in _DATE_IN_TEXT.finditer(text):
+        if m.group(1):
+            d = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        else:
+            a, b, y = int(m.group(4)), int(m.group(5)), int(m.group(6))
+            if y < 100:
+                y += 2000
+            d = (y, b, a) if a > 12 else (y, a, b)
+        found.append((m.start(), d))
+        taken.append(m.span())
+    # a month/day with no year ("on 3/22") is a date in a conversation; the
+    # year comes from the reference and rolls back when it would be future
+    for m in _SHORT_DATE_RE.finditer(text):
+        if any(a <= m.start() < b or a < m.end() <= b for a, b in taken):
+            continue
+        mon, day = int(m.group(1)), int(m.group(2))
+        if not (1 <= mon <= 12 and 1 <= day <= 31) or ry is None:
+            continue
+        y = ry - 1 if ref and (mon, day) > (ref[1], ref[2]) else ry
+        found.append((m.start(), (y, mon, day)))
+    for m in _MONTH_DATE_RE.finditer(text):
+        if m.group(1):
+            mon = _MONTH_KEY[m.group(1).lower()[:3]]
+            day, year = int(m.group(2)), m.group(3)
+        else:
+            day, mon = int(m.group(4)), _MONTH_KEY[m.group(5).lower()[:3]]
+            year = m.group(6)
+        y = int(year) if year else ry
+        if y is None:
+            continue
+        if not year and ref and (mon, day) > (ref[1], ref[2]):
+            y -= 1
+        found.append((m.start(), (y, mon, day)))
+    found.sort(key=lambda x: x[0])
+    return [d for _, d in found if _valid_date(d)]
+
+
+def _days_between(a, b):
+    import datetime as _dt
+    try:
+        da = _dt.date(*a[:3])
+        db = _dt.date(*b[:3])
+    except (TypeError, ValueError):
+        return None
+    return (db - da).days
+
+
+def _interval(q):
+    """(unit, phrase_a, phrase_b) when the question asks for an interval.
+
+    Three shapes are read: "how many days between A and B", "how many days
+    after/before A did B" (B optional: "how long since A"), and "how many
+    days ago did A". The phrases stay in the question's own words; matching
+    them to the archive is the same stem overlap the rest of this module
+    uses.
+    """
+    m = re.search(r"\bhow (?:many|long)\s+(days?|weeks?|months?|years?)\b",
+                  q, re.I)
+    if not m:
+        return None
+    unit = m.group(1).lower().rstrip("s")
+    tail = q[m.end():]
+    mm = re.search(r"\bbetween\s+(.+?)\s+and\s+(.+?)\s*[?.!]*$", tail, re.I)
+    if mm:
+        return unit, mm.group(1), mm.group(2)
+    mm = re.search(r"\bago\b", q, re.I)
+    if mm:
+        ev = re.search(r"\bago\s+(?:did|was|were|had|have)?\s*(?:i|we)?\s*(.+?)\s*[?.!]*$",
+                       q, re.I)
+        if ev:
+            return unit, ev.group(1), None
+    mm = re.search(r"\b(?:after|before|since|from)\s+(.+?)\s*[?.!]*$",
+                   tail, re.I)
+    if mm:
+        rest = mm.group(1)
+        spl = re.split(r"\s+(?:did|was|were|had|have|does|do)\s+"
+                       r"(?:i|we|you)\s+", rest, maxsplit=1, flags=re.I)
+        if len(spl) == 2:
+            return unit, spl[0], spl[1]
+        # "how many weeks since the dental appointment": one event, measured
+        # against the question's own date
+        return unit, rest, None
+    return None
+
+
+def _turn_mention_date(turns, phrase, ref):
+    """(date, sentence) of the archive's best mention of phrase, or None.
+
+    Overlap is counted on content stems and must cover the phrase's words
+    (half of them, rounded up), so "the dentist appointment" does not match
+    a sentence that only says "appointment". The date is the sentence's own
+    when it states one, else the turn's session date.
+    """
+    stems = {token_stem(w) for w in re.findall(r"[a-z0-9]+", phrase.lower())
+             if w not in _STOP and len(w) > 1}
+    if not stems:
+        return None
+    best = None
+    for t in turns:
+        for sent in _sentences(t["text"]):
+            st = set(_stem_seq(sent))
+            hit = len(stems & st)
+            if hit * 2 < len(stems) + 1:
+                continue
+            dates = _dates_in(sent, ref)
+            if not dates and t.get("date"):
+                dates = [t["date"]]
+            if not dates:
+                continue
+            key = (hit / len(stems), -t.get("rank", 0))
+            if best is None or key > best[0]:
+                best = (key, dates[-1], sent)
+    return (best[1], best[2]) if best else None
+
+
+def _fmt_days(days, unit):
+    if unit == "day":
+        return "%d %s" % (days, "day" if days == 1 else "days")
+    if unit == "week":
+        if days % 7 == 0:
+            return "%d weeks" % (days // 7)
+        return "%.1f weeks" % (days / 7.0)
+    if unit == "month":
+        n = int(round(days / 30.0))
+        return "%d months" % n
+    if unit == "year":
+        if days % 365 == 0:
+            return "%d years" % (days // 365)
+        return "%.1f years" % (days / 365.0)
+    return "%d days" % days
+
+
+def _answer_interval(q, turns, ref):
+    """A computed interval between two dated events, or None."""
+    parsed = _interval(q)
+    if not parsed:
+        return None
+    unit, a, b = parsed
+    ma = _turn_mention_date(turns, a, ref)
+    if not ma:
+        return None
+    if b is None:
+        if not re.search(r"\b(?:ago|since)\b", q, re.I):
+            return None
+        if not ref:
+            return None
+        days = _days_between(ma[0], ref)
+        if days is None or days < 0:
+            return None
+        return _fmt_days(days, unit)
+    mb = _turn_mention_date(turns, b, ref)
+    if not mb:
+        return None
+    days = _days_between(ma[0], mb[0])
+    if days is None:
+        return None
+    return _fmt_days(abs(days), unit)
+
+
+# ---- missing-evidence abstention ------------------------------------------
+
+def _archive_vocab(ctx, turns):
+    """Every stem the archive contains, for the missing-evidence gate.
+
+    Judged over the whole archive when it is small enough to read: a subject
+    absent from the log is absent whatever the retrieval window happened to
+    keep, and that is the difference between "I don't know" and inventing the
+    nearest thing. A large archive falls back to the retrieved turns.
+    """
+    doc = (ctx or {}).get("doc")
+    secs = _sections_of(ctx)
+    if doc is not None and secs:
+        total = max(end for _f, _s, end, _n in secs)
+        if total <= WHOLE_ARCHIVE_MAX_BYTES:
+            try:
+                raw = doc[:total]
+                text = (raw.decode("latin-1")
+                        if isinstance(raw, (bytes, bytearray)) else str(raw))
+                return _freq_of(_stem_seq(text))
+            except Exception:
+                pass
+    vocab = []
+    for t in turns:
+        vocab.extend(_stem_seq(t["text"]))
+    return _freq_of(vocab)
+
+
+def _freq_of(tokens):
+    from collections import Counter
+    return Counter(tokens)
+
+
+# stems, because the question terms are stems: a raw "current" here would
+# never filter the term "curre" and every "my current X" would look absent
+_QFRAME = {token_stem(w) for w in """long current currently recent recently
+name trip plan planning going went visit visiting time times day days week
+weeks month months year years old new first last next many much often""".split()}
+
+
+def _subject_terms(q, terms, freq):
+    """The question's subject terms, rarest-first.
+
+    The subject is not the rarest word blindly - "how long", "my current
+    apartment", "planning my trip" all carry words the archive rarely says
+    without being what is asked about. Two signals are used: the first
+    content word after a possessive ("my hamster"), and the rarest term that
+    is not question framing. Either being absent from the log means the log
+    does not hold what was asked.
+    """
+    out = []
+
+    def add(t):
+        if t and t not in out:
+            out.append(t)
+
+    if re.search(r"\b(?:my|our)\b", q or "", re.I):
+        for m in re.finditer(r"\b(?:my|our)\s+((?:[A-Za-z0-9'-]+\s+){0,4})",
+                            q, re.I):
+            for w in re.findall(r"[A-Za-z0-9'-]+", m.group(1)):
+                st = token_stem(w.lower())
+                if st in terms and st not in _QFRAME:
+                    add(st)
+                    break
+    cands = [t for t in terms if t not in _QFRAME] or list(terms)
+    if cands:
+        add(min(cands, key=lambda t: freq.get(t, 0)))
+    return out
+
+
 def answer_episodic(q, L, ctx, k=None):
     """Answer a conversational-memory question from the dated archive.
 
@@ -2265,6 +2655,7 @@ def answer_episodic(q, L, ctx, k=None):
     terms = _qterms(q)
     if not terms:
         return ("abstain", "question names no subject", None)
+    whole = _all_turns(ctx) if _needs_full_evidence(q) else None
     # Arithmetic over the log (a total, a difference, an average) is not a
     # single-span act: run the aggregation mechanism first on the whole
     # archive, and let it answer only when it actually computed a value.
@@ -2277,7 +2668,7 @@ def answer_episodic(q, L, ctx, k=None):
             agg = aggregate_answer(q, _archive_turns(ctx) or turns)
             if agg:
                 return ("answer", agg, ("", ""))
-    r = _answer_from_turns(q, turns, terms)
+    r = _answer_from_turns(q, turns, terms, ctx, whole)
     if r[0] == "answer":
         return r
     if aggregate_intent(q):
@@ -2287,7 +2678,7 @@ def answer_episodic(q, L, ctx, k=None):
     return r
 
 
-def _answer_from_turns(q, turns, terms):
+def _answer_from_turns(q, turns, terms, ctx=None, whole=None):
     """The general path's decision over already-retrieved turns.
 
     Separated from retrieval so the same decision can be measured and
@@ -2313,6 +2704,9 @@ def _answer_from_turns(q, turns, terms):
         ord_pick = None
     if ord_pick:
         return ("answer", ord_pick, ("", ""))
+    cell = _table_lookup(q, whole or turns, terms)
+    if cell:
+        return ("answer", cell, ("", ""))
     if qtype == "choice" or re.search(
             r"\b(?:which|what)\b.*\b(?:first|last|earlier|later|before|after|older|newer)\b.*\bor\b",
             q, re.I):
@@ -2340,10 +2734,29 @@ def _answer_from_turns(q, turns, terms):
         total = _sum_money(turns, terms)
         if total:
             return ("answer", total, ("", ""))
+    interval = _answer_interval(q, whole or turns, qdate)
+    if interval:
+        return ("answer", interval, ("", ""))
     if qtype == "preference":
         pref = _preference_summary(turns, terms, qdate)
         if pref:
             return ("answer", pref, ("", ""))
+    # Missing-evidence abstention: a question whose subject words are not in
+    # the archive at all cannot be answered from it, and inventing the
+    # nearest thing is worse than saying so. It is checked after the
+    # computing mechanisms (an interval or a total can be right even when a
+    # subject word is paraphrased away) and before free extraction from the
+    # nearest sentence, which is exactly what invents an answer. A recall
+    # question ("can you remind me what you said about X") is about the
+    # assistant's own earlier words and the person paraphrases them, so an
+    # absent subject is not missing evidence there.
+    _freq = _archive_vocab(ctx, whole or turns)
+    _vocab = set(_freq)
+    _subjects = _subject_terms(q, terms, _freq)
+    _recall = _speaker_target(q) == "assistant"
+    if (not _recall and any(_freq.get(t, 0) == 0 for t in _subjects)):
+        return ("abstain", "subject not in archive: %s"
+                % ", ".join(sorted(set(terms) - _vocab)), None)
     scored, target = _ranked_sentences(turns, q, qtype, terms)
     if target:
         # the preferred speaker's evidence is the archive's point of view;
