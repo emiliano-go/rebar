@@ -107,6 +107,12 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_LIST_TABLE_TEST_DATA` | `-` | `tool_system/list_table_test.py` | Scratch data root for the list-and-table suite, so it never touches a real archive. |
 | `REBAR_LIVE_WEB` | `-` | `tool_system/web_live_test.py` | Opt in to the live web lookup suite: it queries the configured search proxy and checks the answer contract, and without it the suite reports SKIP. A network result is not a gate, so it is never run by default. |
 | `REBAR_LME_DATA` | `/data/longmemeval/data/longmemeval_oracle.json` | `tool_system/longmemeval_run.py` | Path to the LongMemEval oracle JSON used by longmemeval_run.py/qa_bench.py. |
+| `REBAR_LME_JUDGE_API_KEY` | `-` | `tool_system/lme_judge.py` | Judge API key; falls back to OPENAI_API_KEY. Unset with the api backend sends no Authorization header. |
+| `REBAR_LME_JUDGE_BACKEND` | `-` | `tool_system/lme_judge.py` | LongMemEval judge backend: none, local (conservative approximation) or api (OpenAI-compatible); default none. |
+| `REBAR_LME_JUDGE_BASE_URL` | `https://api.openai.com/v1` | `tool_system/lme_judge.py` | OpenAI-compatible API root for the judge; point it at a local server to use a local judge model (default https://api.openai.com/v1). |
+| `REBAR_LME_JUDGE_MODEL` | `OFFICIAL_MODEL_ZOO["gpt-4o"][0]` | `tool_system/lme_judge.py` | Judge model id for the api backend; default is the official gpt-4o-2024-08-06. |
+| `REBAR_LME_JUDGE_RETRIES` | `2` | `tool_system/lme_judge.py` | Retries on a judge transport error (default 2). |
+| `REBAR_LME_JUDGE_TIMEOUT` | `60` | `tool_system/lme_judge.py` | Judge request timeout in seconds (default 60). |
 | `REBAR_LME_WORK` | `-` | `tool_system/longmemeval_run.py` | Scratch root for LongMemEval case workspaces; unset uses a unique TMPDIR subdirectory. |
 | `REBAR_LONG_CKPT` | `-` | `organ/decoder.py` | Explicit long-context checkpoint path; overrides long_ckpt.json and the built-in 8k default. |
 | `REBAR_MAX_BODY` | `str(8 * 1024 * 1024)` | `tool_system/rebar_api.py` | Largest request body accepted, in bytes. |
@@ -272,4 +278,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-263 variables.
+269 variables.

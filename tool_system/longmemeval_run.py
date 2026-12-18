@@ -640,6 +640,7 @@ def run_case(index, q, work, timeout=None):
         "base_qid": base_qid, "variant": variant, "seed": q.get("_seed", 0),
         "type": q.get("question_type"),
         "abst": is_abstention(q.get("question_id")),
+        "question": q.get("question"),
         "gold": q.get("answer"), "status": None, "reason": None,
         "tool": None, "reason": None, "n_records": 0,
         "pred": "", "em": 0, "f1": 0.0,
