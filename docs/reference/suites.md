@@ -19,6 +19,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/answer_contract_test.py` | changed since it was recorded: ANSWER-CONTRACT-DONE | The manifest publishes the questions each tool answers, and the tool answers them. |
 | `tool_system/answer_quality_test.py` | not recorded | Answer quality: archive-first definitions and the assistant's name. |
 | `tool_system/answer_text_clean_test.py` | not recorded | Answer text must not carry the trace/ui scaffolding. |
+| `tool_system/answer_voice_test.py` | not recorded | The house voice: several ways to say one thing, never a changed fact. |
 | `tool_system/api_edge_test.py` | not recorded | API edge suite: request/response shapes, auth, streaming and concurrency. |
 | `tool_system/arg_extraction_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): ARG-EXTRACTION-OK | Schema-aware argument extraction for call tools. |
 | `tool_system/args_battery.py` | precision 11/11 (recorded before digests were kept) | The ARGS battery: slot extraction, frozen BEFORE any |
@@ -33,14 +34,15 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/bench_metrics_test.py` | BENCH-METRICS-OK | Shared benchmark arithmetic: intervals, conditional rungs, provenance. |
 | `tool_system/bfcl_run_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): BFCL-RUN-TEST-OK | BFCL adapter gates: schema types map honestly, unsupported args are counted. |
 | `tool_system/bigrepo_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): BIGREPO-TEST-DONE | Big-repo battery: two large Python codebases through the docs layer. |
+| `tool_system/business_workflows_test.py` | changed since it was recorded: BUSINESS-WORKFLOWS-OK: 0 gate(s) failed | Business workflows, end to end: the record tools as an assistant uses them. |
 | `tool_system/capabilities_test.py` | CAPABILITY-DONE | What a tool declares it may do, and that the policy holds it to that. |
 | `tool_system/capture_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): capture test: 0 fail | Capture journal test - the songe loop's recording half. |
-| `tool_system/chaos_fuzz_test.py` | CHAOS-FUZZ-DONE | Deterministic chaos fuzz: random human data and workflows against REBAR. |
+| `tool_system/chaos_fuzz_test.py` | changed since it was recorded (core_py/shared.py, tool_system/rebartools/tool_ctl.py): CHAOS-FUZZ-DONE | Deterministic chaos fuzz: random human data and workflows against REBAR. |
 | `tool_system/check_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 0 FAIL | The moment check: did a candidate win where you reacted. |
 | `tool_system/cited_material_test.py` | not recorded | Cited-material memory suite. |
 | `tool_system/code_docs_test.py` | not recorded | Pinning suite: code-intent questions over the ingested docs archive. |
 | `tool_system/code_review_route_test.py` | not recorded | Code-review routing: a file/code review is not a meeting. |
-| `tool_system/code_route_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 0 gate(s) failed | Code-intent routing: write/show code requests reach the code lane, |
+| `tool_system/code_route_test.py` | changed since it was recorded: 0 gate(s) failed | Code-intent routing: write/show code requests reach the code lane, |
 | `tool_system/codebase_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): CODEBASE-TEST-DONE | Codebase A/B: does the docs layer answer questions over real codebases, |
 | `tool_system/codecorpus_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): CODECORPUS-TEST-DONE | Phase 1: the docs layer pointed at raw CODE (no documents at all). |
 | `tool_system/codegate_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): CODEGATE-TEST-DONE | codegate_test: the deterministic verification ladder (rustc analogy). |
@@ -117,7 +119,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/join_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): JOIN-TEST-DONE 12/12 gates pass | The knowledge-join gates. |
 | `tool_system/kv_prefix_test.py` | not recorded | Shared KV prefix across composed sections (organ/decoder.decode_prompts). |
 | `tool_system/layering_test.py` | LAYERING-FAILED (exit 1) | Layering gate: imports flow downward only. |
-| `tool_system/learn_cmd_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 0 gate(s) failed | Code-snippet answers arrive as fenced, language-tagged blocks. |
+| `tool_system/learn_cmd_test.py` | changed since it was recorded: 0 gate(s) failed | Code handling: explain-and-format work for arbitrary snippets; no bank. |
 | `tool_system/learn_test.py` | changed since it was recorded: LEARN-TEST-DONE fails=0 | Learn-model battery: ask-on-unknown (relationships), taught aliases, |
 | `tool_system/learning_curve_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): LEARNING-CURVE-OK | Does the assistant get better from being corrected, and by how much? |
 | `tool_system/list_question_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): LIST-QUESTION-FAILED | Asking for the list you keep is not asking about a subject nobody has. |
@@ -266,9 +268,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebartools/tests/test_mcp_roundtrip.py` | recorded by the sibling package's own runner | MCP round trip: a client, the wire, and the engine behind it. |
 | `rebartools/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 
-251 files: 46 clean, 4 not clean, 0 skipped, 148 changed since recorded, 46 never recorded, 7 recorded by the sibling package.
+253 files: 45 clean, 4 not clean, 0 skipped, 150 changed since recorded, 47 never recorded, 7 recorded by the sibling package.
 
-4 of the 46 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+4 of the 45 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
 Reading the result column:
 
