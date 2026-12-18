@@ -84,7 +84,7 @@ def _cost_payload():
 
 
 
-def _learning_payload(limit=10, user=None):
+def _learning_payload(limit=10, user=None, controller=None):
     """What the loop has learned to answer without asking the model again.
 
     A lesson is a phrasing whose repair the gates accepted once, kept with the
@@ -96,7 +96,7 @@ def _learning_payload(limit=10, user=None):
     they stood, and a lesson that stops holding is dropped the moment it is
     tried, so `lessons` counts what is still true.
     """
-    c = _ctl(user)
+    c = controller if controller is not None else _ctl(user)
     rows = c.learned_repairs()
     return {
         "lessons": len(rows),
@@ -174,13 +174,13 @@ def _backend_of(dec):
 
 
 
-def _records_payload(user=None):
+def _records_payload(user=None, controller=None):
     """Everything the model keeps right now, for the harness panels.
 
     Read-only and tool-agnostic: each registered tool reports its fields, its
     actions and its recent records, so a client draws any tool without knowing
     that tool's shape in advance."""
-    c = _ctl(user)
+    c = controller if controller is not None else _ctl(user)
     tools = {}
     total = 0
     for name, t in sorted((getattr(c, "tools", None) or {}).items()):
@@ -477,7 +477,7 @@ def _memory_payload(limit=60, full=False, history=False, user=None,
     return out
 
 
-def _memory_export(user=None):
+def _memory_export(user=None, controller=None):
     """A portable copy of the memory, so it can leave with its owner.
 
     Plain JSON with a format and a timestamp, no database handle and no path
@@ -485,7 +485,8 @@ def _memory_export(user=None):
     high on purpose: an export that silently stops at sixty items would be a lie
     about what was exported.
     """
-    doc = _memory_payload(limit=1000, full=True, history=True, user=user)
+    doc = _memory_payload(limit=1000, full=True, history=True, user=user,
+                          controller=controller)
     return {"format": MEMORY_FORMAT,
             "exportedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "store": doc["store"], "user": doc["user"],
@@ -771,7 +772,7 @@ def _valid_at(item, moment):
     return True
 
 
-def _recall(question, limit=6, as_of=None, user=None):
+def _recall(question, limit=6, as_of=None, user=None, controller=None):
     """What is remembered about a question, ranked, with what it rests on.
 
     Retrieval is the store's own search plus a reranker in this file, so the same
@@ -791,6 +792,7 @@ def _recall(question, limit=6, as_of=None, user=None):
     out = {"question": question, "store": None, "asked": 0, "items": [],
            "via": [], "answerable": False, "error": None, "note": None,
            "asOf": None, "dropped": 0, "stale": 0}
+    c = controller if controller is not None else _ctl(user)
     moment = None
     if as_of:
         moment = _as_of_moment(as_of)
@@ -805,7 +807,7 @@ def _recall(question, limit=6, as_of=None, user=None):
     except Exception as e:
         out["error"] = "%s: %s" % (type(e).__name__, e)
         return out
-    _c = _ctl(user)
+    _c = c
     who = getattr(_c, "user", None) or user or "default"
     root = getattr(_c, "root", None)
     client, why_not = _memory_client(_c)
@@ -1046,6 +1048,29 @@ def _ctl_evict(user):
 # one long session, and a reader of this report is entitled to know which of the
 # two it is instead of assuming the worse one.
 
+def _workspace_settings_root(user):
+    """Where one workspace's settings live, derived from the workspace id.
+
+    A person's workspace keeps settings beside its records (None here). An
+    organisation's shared workspace (``org-<id>``) points at ``orgs/<id>``, so
+    every member and every process reads the same caps. The id is validated
+    before it becomes a path component.
+    """
+    if not str(user).startswith("org-"):
+        return None
+    org = str(user)[4:]
+    if not re.match(r"^[a-z0-9][a-z0-9-]{0,31}$", org):
+        return None
+    root = os.environ.get("REBAR_DATA_ROOT")
+    if not root:
+        try:
+            from rebartools import tool_ctl as _tc
+            root = _tc.DATA
+        except Exception:
+            return None
+    return os.path.join(os.path.abspath(root), "orgs", org)
+
+
 def _new_ctl(user):
     reg = None
     rp = os.environ.get("REBAR_REGISTRY")
@@ -1070,7 +1095,8 @@ def _new_ctl(user):
             os.path.join(root, "users", user)]}})
     return _tc.ToolCtl(
         user=user, data=os.environ.get("REBAR_DATA_ROOT") or None,
-        registry=reg, policy=pol, hooks=load_hooks())
+        registry=reg, policy=pol, hooks=load_hooks(),
+        settings_root=_workspace_settings_root(user))
 
 
 def ctl(user=None):

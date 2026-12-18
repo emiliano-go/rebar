@@ -126,6 +126,13 @@ PROXY_TOKEN = os.environ.get("REBAR_PROXY_TOKEN", "")
 # Characters a workspace user name may contain: it becomes a directory name.
 _USER_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._@-]{0,63}$")
 
+# One organisation route: /v1/rebar/orgs[/<org>[/<sub>]]. The id is validated
+# by the tool server before it becomes a path; this only splits the URL.
+_ORG_PATH_RE = re.compile(r"^/v1/rebar/orgs(?:/([^/]+))?(?:/([a-z_]+))?/?$")
+#: Sub-resources a member can read; the tool server decides who may see them.
+_ORG_SUBS = ("members", "invites", "settings", "audit", "activity", "quota",
+             "secrets")
+
 
 def _valid_user(name):
     """Whether a claimed user name is one this engine could have made."""
@@ -599,6 +606,9 @@ class Handler(BaseHTTPRequestHandler):
         self._tool = None
         self._idem = ""
         self._req_user = None
+        self._org = None          # organisation scope of this turn, if any
+        self._org_role = None
+        self._requested_org = None  # named by the request, checked later
         self._sse = False      # a chunked SSE body has started
         self._head = False     # HEAD: send headers, no body
         _INFLIGHT[0] += 1
@@ -716,6 +726,173 @@ class Handler(BaseHTTPRequestHandler):
             return True
         self._json(403, {"error": {"message": "admin user required"}})
         return False
+
+    # -- organisation surface ------------------------------------------
+    # The tool server owns the model (membership, roles, invites, caps); this
+    # process owns only the wire: it authenticates the person, forwards the
+    # request to that person's workspace, and maps a refusal code to a status.
+    _ORG_STATUS = {"forbidden": 403, "not_found": 404, "rate_limited": 429,
+                   "quota_exceeded": 409, "already_member": 409,
+                   "invite_invalid": 404, "invite_expired": 410,
+                   "invite_revoked": 410, "invite_used": 410,
+                   "owner_must_transfer": 409}
+
+    def _org_route(self, path):
+        """(org, sub) for an organisation path, or None when it is not one."""
+        m = _ORG_PATH_RE.match(path)
+        return (m.group(1), m.group(2)) if m else None
+
+    def _org_reply(self, out, ok=200):
+        """One answer from the organisation model, with its refusal status."""
+        if not isinstance(out, dict):
+            return self._json(ok, {"result": out})
+        if out.get("ok") is False:
+            code = str(out.get("code") or "")
+            status = self._ORG_STATUS.get(code, 400)
+            headers = {}
+            if code == "rate_limited" and out.get("retry_after"):
+                headers["Retry-After"] = str(out["retry_after"])
+            return self._json(status, out, headers)
+        return self._json(ok, out)
+
+    def _me_payload(self):
+        c = ctl(self._auth_user())
+        orgs = c.org_list()
+        return {"user": self._auth_user(), "admin": self._is_admin(),
+                "profile": c.profile(), "onboarding": c.onboarding(),
+                "orgs": orgs.get("orgs") if isinstance(orgs, dict) else []}
+
+    def _org_get(self, org, sub):
+        c = ctl(self._auth_user())
+        if org is None:
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            all_orgs = any(str(v).lower() in ("1", "true", "yes")
+                           for v in qs.get("all") or [])
+            if all_orgs and not self._is_admin():
+                return self._json(403, {"error": {
+                    "message": "admin user required"}})
+            return self._org_reply(c.org_list(all_orgs=all_orgs))
+        if sub is None:
+            return self._org_reply(c.org_get(org))
+        if sub not in _ORG_SUBS:
+            return self._json(404, {"error": {"message": "not found"}})
+        if sub == "members":
+            return self._org_reply(c.org_members(org))
+        if sub == "invites":
+            return self._org_reply(c.org_invites(org))
+        if sub == "settings":
+            return self._org_reply(c.org_settings(org))
+        if sub == "audit":
+            return self._org_reply(c.org_audit(org))
+        if sub == "activity":
+            return self._org_reply(c.org_activity(org))
+        if sub == "quota":
+            return self._org_reply(c.org_quota(org))
+        return self._org_reply(c.org_secrets(org))
+
+    def _org_post(self, org, sub, body):
+        c = ctl(self._auth_user())
+        if org is None:
+            return self._org_reply(c.org_create(
+                body.get("name"), slug=body.get("slug")))
+        if sub is None:
+            if body.get("delete"):
+                return self._org_reply(c.org_delete(org))
+            return self._org_reply(c.org_update(
+                org, name=body.get("name"), join_mode=body.get("join_mode")))
+        if sub == "members":
+            action = str(body.get("action") or "add")
+            if action == "add":
+                return self._org_reply(c.org_member_add(
+                    org, body.get("user"), role=body.get("role") or "member"))
+            if action == "remove":
+                return self._org_reply(c.org_member_remove(
+                    org, body.get("user")))
+            if action == "role":
+                return self._org_reply(c.org_member_set_role(
+                    org, body.get("user"), body.get("role")))
+            return self._json(400, {"error": {"message":
+                                              "action must be add, remove or role"}})
+        if sub == "invites":
+            action = str(body.get("action") or "create")
+            if action == "create":
+                return self._org_reply(c.org_invite_create(
+                    org, role=body.get("role") or "member",
+                    email=body.get("email"),
+                    expires_days=body.get("expires_days", 7),
+                    max_uses=body.get("max_uses", 1)))
+            if action == "revoke":
+                return self._org_reply(c.org_invite_revoke(
+                    org, body.get("id") or body.get("invite")))
+            return self._json(400, {"error": {"message":
+                                              "action must be create or revoke"}})
+        if sub == "settings":
+            patch = body.get("settings") if isinstance(
+                body.get("settings"), dict) else body
+            patch = {k: v for k, v in patch.items() if k != "org"}
+            return self._org_reply(c.org_settings_set(org, patch))
+        if sub == "secrets":
+            action = str(body.get("action") or "set")
+            if action == "set":
+                return self._org_reply(c.org_secret_set(
+                    org, body.get("name"), body.get("value")))
+            if action == "delete":
+                return self._org_reply(c.org_secret_delete(
+                    org, body.get("name")))
+            return self._json(400, {"error": {"message":
+                                              "action must be set or delete"}})
+        if sub == "join":
+            return self._org_reply(c.org_join(org, code=body.get("code")))
+        if sub == "leave":
+            return self._org_reply(c.org_leave(org))
+        if sub == "delete":
+            return self._org_reply(c.org_delete(org))
+        return self._json(404, {"error": {"message": "not found"}})
+
+    def _org_turn_begin(self, org):
+        """Authorise, meter and remember one org-scoped turn.
+
+        Returns an already-sent refusal, or None when the turn may run. The
+        controller that runs it is the organisation's shared workspace, which
+        is why records, memory, retrieval and learning are all in the same
+        scope without any tool needing a flag of its own.
+        """
+        c = ctl(self._auth_user())
+        scope = c.org_scope(org)
+        if not scope.get("ok"):
+            return self._org_reply(scope)
+        quota = c.org_consume_turn(org)
+        if not quota.get("ok"):
+            return self._org_reply(quota)
+        self._org = scope.get("org")
+        self._org_role = scope.get("role")
+        try:
+            c.org_note_turn(self._org)
+        except Exception:  # noqa: BLE001 - audit must not break the turn
+            pass
+        return None
+
+    def _turn_ctl(self):
+        """The controller one turn runs on: the org workspace or the person."""
+        org = getattr(self, "_org", None)
+        if org:
+            return ctl("org-" + org)
+        return ctl(self._auth_user())
+
+    def _org_read_ctl(self):
+        """(controller, refusal) for a read that names X-Rebar-Org.
+
+        A viewer may read the shared workspace, so this check is looser than
+        the turn check; it never meters anything. No header means the person's
+        own workspace, exactly as before organisations existed.
+        """
+        org = str(self.headers.get("X-Rebar-Org") or "").strip()
+        if not org:
+            return None, None
+        scope = ctl(self._auth_user()).org_scope(org, for_turn=False)
+        if not scope.get("ok"):
+            return None, scope
+        return ctl("org-" + org), None
 
     def _admin_gate(self, tool, action):
         """(ok, note) for one management capability, from the harness policy.
@@ -915,20 +1092,35 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/v1/rebar/records", "/v1/rebar/records/"):
             if not self._authorized():
                 return self._unauthorized()
-            return self._json(200, _records_payload(user=self._auth_user()))
+            c, refusal = self._org_read_ctl()
+            if refusal is not None:
+                return self._org_reply(refusal)
+            return self._json(200, _records_payload(user=self._auth_user(),
+                                                    controller=c))
         if path in ("/v1/rebar/memory", "/v1/rebar/memory/"):
             if not self._authorized():
                 return self._unauthorized()
-            return self._json(200, _memory_payload(user=self._auth_user()))
+            c, refusal = self._org_read_ctl()
+            if refusal is not None:
+                return self._org_reply(refusal)
+            return self._json(200, _memory_payload(user=self._auth_user(),
+                                                   controller=c))
         if path in ("/v1/rebar/memory/export", "/v1/rebar/memory/export/"):
             if not self._authorized():
                 return self._unauthorized()
-            return self._json(200, _memory_export(user=self._auth_user()), {
+            c, refusal = self._org_read_ctl()
+            if refusal is not None:
+                return self._org_reply(refusal)
+            return self._json(200, _memory_export(user=self._auth_user(),
+                                                  controller=c), {
                 "Content-Disposition":
                     'attachment; filename="rebar-memory.json"'})
         if path in ("/v1/rebar/memory/recall", "/v1/rebar/memory/recall/"):
             if not self._authorized():
                 return self._unauthorized()
+            c, refusal = self._org_read_ctl()
+            if refusal is not None:
+                return self._org_reply(refusal)
             query = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             asked = query.get("q") or [""]
             # as of a moment: "what did I believe on 1 March" is a different
@@ -936,13 +1128,18 @@ class Handler(BaseHTTPRequestHandler):
             # may still be true
             as_of = (query.get("as_of") or [""])[0] or None
             return self._json(200, _recall(asked[0], as_of=as_of,
-                                           user=self._auth_user()))
+                                           user=self._auth_user(),
+                                           controller=c))
         if path in ("/v1/rebar/learning", "/v1/rebar/learning/"):
             if not self._authorized():
                 return self._unauthorized()
             # keyless on loopback for the same reason the records and memory
             # reads are: it says what this install has learned, not who asked
-            return self._json(200, _learning_payload(user=self._auth_user()))
+            c, refusal = self._org_read_ctl()
+            if refusal is not None:
+                return self._org_reply(refusal)
+            return self._json(200, _learning_payload(user=self._auth_user(),
+                                                     controller=c))
         if path in ("/v1/rebar/aliases", "/v1/rebar/aliases/"):
             if not self._authorized():
                 return self._unauthorized()
@@ -1001,6 +1198,23 @@ class Handler(BaseHTTPRequestHandler):
             # memory reads, because it says what this process has spent and
             # nothing about who asked
             return self._json(200, _cost_payload())
+        if path in ("/v1/rebar/me", "/v1/rebar/me/"):
+            if not self._authorized():
+                return self._unauthorized()
+            return self._json(200, self._me_payload())
+        if path in ("/v1/rebar/me/profile", "/v1/rebar/me/profile/"):
+            if not self._authorized():
+                return self._unauthorized()
+            return self._json(200, ctl(self._auth_user()).profile())
+        if path in ("/v1/rebar/me/onboarding", "/v1/rebar/me/onboarding/"):
+            if not self._authorized():
+                return self._unauthorized()
+            return self._json(200, ctl(self._auth_user()).onboarding())
+        org_route = self._org_route(path)
+        if org_route is not None:
+            if not self._authorized():
+                return self._unauthorized()
+            return self._org_get(*org_route)
         return self._json(404, {"error": {"message": "not found"}})
 
     def _mcp_reply(self, cid, created, model, got, sse, stream, ptok):
@@ -1093,7 +1307,7 @@ class Handler(BaseHTTPRequestHandler):
 
         # One controller for the whole turn: ctl(self._auth_user()) can evict an idle instance
         # from the cache, so holding `c` for the turn keeps it alive and pinned.
-        c = ctl(self._auth_user())
+        c = self._turn_ctl()
         r = c.handle(text, on_event=on_event, session_id=_sc_sid,
                      on_token=on_token)
         routed, route_ms = (c.last_route_info()
@@ -1474,7 +1688,7 @@ class Handler(BaseHTTPRequestHandler):
         events = None
         r = None
         t0 = time.time()
-        _user_data = ctl(self._auth_user()).data
+        _user_data = self._turn_ctl().data
         try:
             text = extract_user_text(req.get("messages"))
             # Session carry-over: DSH re-sends full history but the engine
@@ -1506,7 +1720,7 @@ class Handler(BaseHTTPRequestHandler):
             # here and leaves the record pipeline exactly as it was. When the
             # shortlist is empty or an argument cannot be found in the user's
             # words, this returns None and the model behaves as it always has.
-            got = _mcp_turn(ctl(self._auth_user()), text, req.get("tools") or [],
+            got = _mcp_turn(self._turn_ctl(), text, req.get("tools") or [],
                             req.get("messages") or [])
             if got is not None and (got.get("tool_calls")
                                     or got.get("content")):
@@ -1570,7 +1784,7 @@ class Handler(BaseHTTPRequestHandler):
                     if sse is not None:
                         emit_event(ev)
 
-                c = ctl(self._auth_user())
+                c = self._turn_ctl()
                 try:
                     r = c.handle(text, files=files, on_event=on_event,
                                  session_id=_sc_sid, on_token=on_token)
@@ -1652,7 +1866,7 @@ class Handler(BaseHTTPRequestHandler):
             # cite chips: resolve a bare file name against the loaded
             # archive so the harness gets an openable path
             try:
-                dfiles = (ctl(self._auth_user()).docs or {}).get("files") or []
+                dfiles = (self._turn_ctl().docs or {}).get("files") or []
             except Exception:
                 dfiles = []
             for it in ui:
@@ -1748,7 +1962,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def _post(self):
         path = urllib.parse.urlparse(self.path).path
-        if path not in ("/v1/chat/completions", "/chat/completions",
+        org_route = self._org_route(path)
+        me_route = path in ("/v1/rebar/me/profile", "/v1/rebar/me/profile/",
+                            "/v1/rebar/me/onboarding",
+                            "/v1/rebar/me/onboarding/")
+        if not me_route and path in ("/v1/rebar/invites/accept",
+                                     "/v1/rebar/invites/accept/"):
+            me_route = True
+        if org_route is None and not me_route and path not in (
+                        "/v1/chat/completions", "/chat/completions",
                         "/v1/rebar/memory/import",
                         "/v1/rebar/memory/import/",
                         "/v1/rebar/learning/forget",
@@ -1818,6 +2040,33 @@ class Handler(BaseHTTPRequestHandler):
                 and not self._require_admin():
             METRICS.inc("rebar_rejected_total", {"why": "admin"})
             return
+        if org_route is not None:
+            body = self._read_body()
+            if body is None:
+                return
+            return self._org_post(org_route[0], org_route[1], body)
+        if path in ("/v1/rebar/invites/accept",
+                    "/v1/rebar/invites/accept/"):
+            body = self._read_body()
+            if body is None:
+                return
+            return self._org_reply(ctl(self._auth_user()).org_invite_accept(
+                body.get("code")))
+        if path in ("/v1/rebar/me/profile", "/v1/rebar/me/profile/"):
+            body = self._read_body()
+            if body is None:
+                return
+            fields = {k: body.get(k) for k in
+                      ("display_name", "email", "locale", "timezone",
+                       "onboarded") if k in body}
+            return self._org_reply(
+                ctl(self._auth_user()).profile_set(**fields))
+        if path in ("/v1/rebar/me/onboarding", "/v1/rebar/me/onboarding/"):
+            body = self._read_body()
+            if body is None:
+                return
+            return self._org_reply(ctl(self._auth_user()).onboarding_step(
+                body.get("step"), body.get("value")))
         if path in ("/v1/rebar/verify", "/v1/rebar/verify/"):
             return self._verify_route()
         if path in ("/v1/rebar/reconcile", "/v1/rebar/reconcile/"):
@@ -2084,6 +2333,15 @@ class Handler(BaseHTTPRequestHandler):
         if req is None:
             return
         if path in ("/v1/chat/completions", "/chat/completions"):
+            # The organisation scope of this turn is explicit (body `org` or
+            # X-Rebar-Org) and is a request, not a grant. It is remembered
+            # here and checked after the idempotency replay below, so a
+            # retried turn is neither charged twice nor able to replay
+            # another organisation's answer.
+            org = str(req.pop("org", "")
+                      or self.headers.get("X-Rebar-Org") or "").strip()
+            if org:
+                self._requested_org = org
             shape = _chat_shape_error(req)
             if shape:
                 return self._json(400, {"error": {"message": shape}})
@@ -2097,7 +2355,8 @@ class Handler(BaseHTTPRequestHandler):
         if self._idem:
             # the key names one client's retry, so it is scoped to who sent
             # it: two users reusing "retry-1" must not replay each other
-            self._idem = "%s\x00%s" % (self._auth_user(), self._idem)
+            self._idem = "%s\x00%s\x00%s" % (
+                self._auth_user(), self._requested_org or "", self._idem)
         if self._idem and not stream:
             hit = IDEM.get(self._idem)
             if hit is not None:
@@ -2107,6 +2366,10 @@ class Handler(BaseHTTPRequestHandler):
         # shape check above guarantees None or a string; a null means the
         # client did not choose, so the served model is named, not echoed null
         model = req.get("model") or MODEL_ID
+        if self._requested_org:
+            refused = self._org_turn_begin(self._requested_org)
+            if refused is not None:
+                return refused
         # live trace streaming: the SSE channel opens before the pipeline
         # runs, and every decision event leaves as a reasoning delta the
         # moment it happens - the harness shows the running decision
@@ -2174,7 +2437,7 @@ class Handler(BaseHTTPRequestHandler):
             # no tools at all and the shortlist still has work to do, so the
             # dispatch cannot decide from the request alone.
             try:
-                _repo_path = mcp_can_own_turn(ctl(self._auth_user()))
+                _repo_path = mcp_can_own_turn(self._turn_ctl())
             except Exception:
                 _repo_path = False
         if _repo_path:

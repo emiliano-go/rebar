@@ -95,6 +95,12 @@ class RegistryApiMixin:
         # workspace-scoped: a test instance (isolated data root) never
         # inherits the choices of the live model, and the switch travels
         # with the user's records
+        # An organisation's shared workspace points settings_root at
+        # orgs/<id>, so every member and every process reads one set of caps
+        # instead of a copy per workspace.
+        root = getattr(self, "settings_root", None)
+        if root:
+            return os.path.join(root, "settings.json")
         return os.environ.get("REBAR_SETTINGS_FILE") or os.path.join(
             self.data, "settings.json")
 
