@@ -292,6 +292,9 @@ _TRAIL = re.compile(
 
 def _trim(v, n=14):
     v = re.sub(r"\s+", " ", v or "").strip(" \t\n\"'`.,;:!?-")
+    # an extracted phrase ends with its sentence: "Roscioli. It has a cozy"
+    # is a name plus the next sentence's opening, not a longer name
+    v = re.split(r"(?<=[.!?])\s+(?=[A-Z])", v)[0]
     v = re.sub(r"^(?:that|the|a|an|it|is|was|were|are|am|be|been|in|at|from|"
                r"of|with|to|for|on|by|about|as)\s+", "", v, flags=re.I)
     v = re.sub(r"^(?:actually|really|just|also|probably|definitely|simply|"
@@ -307,16 +310,20 @@ def _trim(v, n=14):
 def _entities(sent):
     """Capitalised runs that are not merely the sentence's first word."""
     out = []
-    for m in re.finditer(r"\b([A-Z][A-Za-z0-9'&.-]+(?:\s+(?:[A-Z][A-Za-z0-9'&.-]+|[a-z]{2,}|of|the|de|del))*)", sent):
-        e = m.group(1).strip()
-        if m.start() == 0:
-            # sentence-initial capital is grammar, not a name; keep it only
-            # if the next word is also capitalised (a real proper noun)
-            if not re.match(r"^[A-Z][A-Za-z0-9'&.-]+\s+[A-Z]", e):
+    # a name never crosses a sentence boundary ("Roscioli. It has" is a
+    # name and the next sentence's opening); abbreviations are not ends
+    chunks = _merge_abbrev(re.split(r"(?<=[.!?])\s+(?=[A-Z])", sent or ""))
+    for chunk in chunks:
+        for m in re.finditer(r"\b([A-Z][A-Za-z0-9'&-]+(?:\s+(?:[A-Z][A-Za-z0-9'&-]+|[a-z]{2,}|of|the|de|del))*)", chunk):
+            e = m.group(1).strip()
+            if m.start() == 0:
+                # sentence-initial capital is grammar, not a name; keep it
+                # only if the next word is also capitalised (a proper noun)
+                if not re.match(r"^[A-Z][A-Za-z0-9'&-]+\s+[A-Z]", e):
+                    continue
+            if e.lower() in _STOP or len(e) < 2:
                 continue
-        if e.lower() in _STOP or len(e) < 2:
-            continue
-        out.append(e)
+            out.append(e)
     return out
 
 
@@ -413,7 +420,8 @@ def _named_answer(sent, terms):
         add(m.group(1), m.start(1), 0.8)
     for m in re.finditer(
             r"\b(?:recommend|suggest|called|named|known as|titled|title|is|was|are|"
-            r"were)\s+(?:the\s+|a\s+|an\s+)?([A-Z][A-Za-z0-9'&.\- ]{1,50})", sent):
+            r"were)\s+(?:the\s+|a\s+|an\s+)?([A-Z][A-Za-z0-9'&\-]*(?:\s+"
+            r"[A-Z][A-Za-z0-9'&\-]*){0,6})", sent):
         add(m.group(1), m.start(1), 0.9)
     for m in re.finditer(r"([A-Z][A-Za-z0-9'&.\-]*(?:\s+[A-Z][A-Za-z0-9'&.\-]*)*)\s*(?:-|\u2013|:)", sent):
         add(m.group(1), m.start(1), 0.7)
@@ -458,7 +466,7 @@ def _extract(sent, q, qtype, terms):
     s = sent.strip()
     if re.search(r"\b(?:name of|named|called|what is the name)\b", q, re.I):
         for e in _entities(s):
-            return e
+            return _trim(e, 10)
     if qtype == "money":
         m = _WH_RX["money"].search(s)
         return m.group(0).strip() if m else None
@@ -526,6 +534,9 @@ def _extract(sent, q, qtype, terms):
         if m:
             return _trim(m.group(1), 40)
     if qtype in ("what", "choice", "yesno"):
+        enum = _enumeration(s, q)
+        if enum:
+            return enum
         if re.search(r"\b(?:discount|percentage|percent)\b", q, re.I):
             m = re.search(r"\b\d+(?:\.\d+)?\s?%", s)
             if m:
@@ -965,6 +976,16 @@ def _duration_answer(q, turns, terms, qdate):
         return None
     tb = _mentioned(turns, b, terms, qdate, target)
     db = _pick_date(tb, mode="best")
+    hint = None
+    if kind == "since":
+        # "how long had I been doing X": the start of X, not the day the
+        # archive happens to mention it - a statement "I've been doing X for
+        # two months" dates the start two months before it was said
+        da = _since_start(ta)
+        for m in sorted(ta, key=lambda x: -x[3]):
+            hint = _stated_unit(m[4])
+            if hint:
+                break
     if not da or not db:
         return None
     if kind == "between":
@@ -975,7 +996,49 @@ def _duration_answer(q, turns, terms, qdate):
     if kind == "after":
         return _dur_text(abs(CAL.day_diff(da, db)), q, min(da, db),
                          max(da, db))
-    return _dur_text(CAL.day_diff(da, db), q, da, db)
+    return _dur_text(CAL.day_diff(da, db), q, da, db, hint=hint)
+
+
+
+
+def _stated_start(sent, d):
+    """The day an activity began, from a sentence said on day d.
+
+    "I've been bird watching for two months" said at the workshop dates the
+    start two months earlier; without this the statement's own day is read
+    as the start and the answer is zero.
+    """
+    m = _FOR_DUR.search(sent or "")
+    if not m:
+        return d
+    n = CAL._num(m.group('n'))
+    unit = m.group('unit').lower()
+    if not n:
+        return d
+    if unit == "month":
+        return CAL.add_months(d, -n)
+    if unit == "year":
+        return CAL.add_months(d, -12 * n)
+    return CAL.add_days(d, -n * (7 if unit == "week" else 1))
+
+
+def _stated_unit(sent):
+    """The unit a sentence states a duration in ("for three months")."""
+    m = _FOR_DUR.search(sent or "")
+    return m.group("unit").lower() if m else None
+
+
+def _since_start(mentions):
+    """Earliest start of an activity across every mention of it.
+
+    Not the best-scored mention: the sentence that states the start ("I've
+    been doing X for two months") rarely matches the question as well as
+    the sentence that names the later event, and the later event is the
+    wrong end of the span.
+    """
+    if not mentions:
+        return None
+    return min(_stated_start(m[4], m[0]) for m in mentions)
 
 
 _UNIT_Q = re.compile(r"\bhow (?:many|much)\s+"
@@ -993,7 +1056,7 @@ def _months_between(a, b):
     return max(0, n)
 
 
-def _dur_text(days, q, start=None, end=None, ago=False):
+def _dur_text(days, q, start=None, end=None, ago=False, hint=None):
     """A computed span, said in the unit the question asked for.
 
     The archive answers in the unit it was asked in ("how many days" gets
@@ -1002,7 +1065,7 @@ def _dur_text(days, q, start=None, end=None, ago=False):
     """
     days = int(round(days or 0))
     m = _UNIT_Q.search(q)
-    unit = m.group(1).lower().rstrip("s") if m else None
+    unit = m.group(1).lower().rstrip("s") if m else hint
     if unit == "week":
         weeks = round(days / 7.0, 1)
         if abs(weeks - round(weeks)) < 0.2:
@@ -1042,6 +1105,12 @@ def _ordinal_pick(q, turns, terms):
     m = re.search(r"\b(first|second|third|fourth|fifth|sixth|seventh|eighth|"
                   r"ninth|tenth|last|final|\d{1,3}(?:st|nd|rd|th))\b", q, re.I)
     if not m:
+        return None
+    # "last time", "first week": an ordinal in front of a time word is a
+    # time reference, not a position in an enumerated list
+    if re.match(r"\s*(?:time|week|month|year|night|day|summer|winter|spring|"
+                r"autumn|fall|monday|tuesday|wednesday|thursday|friday|"
+                r"saturday|sunday)\b", q[m.end():], re.I):
         return None
     w = m.group(1).lower()
     if w in _ORD_WORD:
@@ -1097,7 +1166,24 @@ def _list_item_answer(q, turns, terms, target=None):
     want = set(terms)
     if not want:
         return None
+    n = max(1, len(turns))
+    df = {}
+    for t in turns:
+        for st in set(_stem_seq(t["text"])):
+            if st in want:
+                df[st] = df.get(st, 0) + 1
+    idf = {st: math.log(1.0 + (n - df.get(st, 0) + 0.5)
+                        / (df.get(st, 0) + 0.5)) for st in want}
+    # a question word the archive never uses cannot be covered by any item:
+    # it must not dilute the coverage of the words the answer is made of.
+    total = sum(v for st, v in idf.items() if df.get(st, 0)) or 1.0
+    # the words that can tell one item from another: the rarest question
+    # terms the archive actually uses somewhere
+    distinctive = {st for st, _ in sorted(
+        ((st, v) for st, v in idf.items() if df.get(st, 0)),
+        key=lambda kv: -kv[1])[:3]}
     best = None
+    nonlist = 0.0
     for t in turns:
         sp = t.get("speaker") or ""
         if target and sp not in (target, ""):
@@ -1105,16 +1191,31 @@ def _list_item_answer(q, turns, terms, target=None):
         items = _items_of(t["text"])
         if len(items) < 3:
             continue
+        for sent in _sentences(t["text"]):
+            if _ITEM_RX.match(sent):
+                continue
+            nonlist = max(nonlist, sum(idf[st] for st in set(_stem_seq(sent)) & want) / total)
         for txt in items.values():
             st = set(_stem_seq(txt))
             hits = st & want
             if not hits:
                 continue
-            score = len(hits) + len(hits) / len(want)
+            # the rare words are what the description is made of: a list of
+            # restaurants all share "restaurant" and "Rome", so only the
+            # item that also carries "romantic"/"dinner" can be the answer
+            cover = sum(idf[st] for st in hits) / total
+            score = len(hits) + cover
             label = _label_cut(_trim(txt, 30)).strip()
+            if not (hits & distinctive):
+                # a list of restaurants shares "restaurant"/"Rome" with the
+                # question; only the item carrying a distinctive word is it
+                continue
             if label and (best is None or score > best[0]):
-                best = (score, label)
-    if best and best[0] >= 3:
+                best = (score, label, cover)
+    # a list item answers only when it covers the question better than the
+    # prose around it: otherwise the prose sentence (which names the answer
+    # directly) is the better reader of the same turn.
+    if best and best[0] >= 3 and best[2] >= 0.4 and best[2] >= nonlist + 0.05:
         return _trim(best[1], 12)
     return None
 
@@ -1138,6 +1239,11 @@ _NUM_RX = re.compile(
     r"\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
     r"thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)"
     r"\b", re.I)
+
+_FOR_DUR = re.compile(
+    r"\b(?:for|over|in)\s+(?:about|around|roughly|nearly|almost|more than|"\
+    r"the (?:past|last))?\s*(?P<n>" + _NUM_RX.pattern + r")\s+"
+    r"(?P<unit>day|week|month|year)s?\b", re.I)
 
 
 def _stated_count(turns, terms, q):
@@ -1236,14 +1342,24 @@ def _preference_summary(turns, terms, qdate=None):
         if t.get("speaker") not in ("user", ""):
             continue
         for sent in _sentences(t["text"]):
-            if not _PREF_CUE.search(sent):
+            if sent.rstrip().endswith("?"):
                 continue
             st = set(_stem_seq(sent))
             rel = len(st & set(terms))
-            piece = _trim(sent, 26)
-            if not piece or any(piece == f for _, f in facts):
+            cue = 1 if _PREF_CUE.search(sent) else 0
+            ents = len(_entities(sent))
+            if not (rel or cue):
                 continue
-            facts.append((rel, piece))
+            # a stated preference is the profile; a topical statement is
+            # the fallback when the person never said "I like"; a named
+            # product is what the gold usually names
+            score = 2.0 * rel + 1.5 * cue + 1.0 * min(ents, 3)
+            piece = _trim(sent, 26)
+            if not piece or len(piece.split()) < 3:
+                continue
+            if any(piece == f for _, f in facts):
+                continue
+            facts.append((score, piece))
     if not facts:
         return None
     facts.sort(key=lambda x: -x[0])
@@ -1251,10 +1367,36 @@ def _preference_summary(turns, terms, qdate=None):
     for _, f in facts:
         if f not in chosen:
             chosen.append(f)
-        if len(chosen) >= 4:
+        if len(chosen) >= 5:
             break
     return ("The user would prefer responses that build on: "
             + "; ".join(chosen) + ".")
+
+
+_ENUM_AFTER = re.compile(
+    r"\b(?:include[sd]?|involve[sd]?|consist(?:s|ed)?\s+of|comprise[sd]?|"
+    r"such as|are|were)\s*:?\s+(.+)$", re.I)
+_ENUM_Q = re.compile(
+    r"\b(?:what|which|list)\b.*\b(?:kind|kinds|types?|processes|things|items|"
+    r"ways|steps|options|features|factors|examples?)\b", re.I)
+
+
+def _enumeration(sent, q):
+    """A multi-item list the sentence states, when the question asks for one.
+
+    "what kind of processes ... include: A, B, C, and D" is answered by the
+    whole list, not by its first item - the clause split that keeps a single
+    answer short must not cut an enumeration the question asked for.
+    """
+    if not _ENUM_Q.search(q or ""):
+        return None
+    m = _ENUM_AFTER.search(sent)
+    if not m:
+        return None
+    body = re.split(r"(?<=[.!?])\s", m.group(1))[0].strip(" .")
+    if body.count(",") < 2:
+        return None
+    return body
 
 
 # ------------------------------------------------------- event ordering
