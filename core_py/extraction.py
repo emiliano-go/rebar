@@ -5,7 +5,7 @@ import re
 from core_py.shared import (DAY_PARTS, NUM_WORDS, RE_ISO, RE_MONEY, RE_TIME, _one_slip,
                      RE_MONEY_BARE, RE_NUM, RE_PERSON, RE_PERSON_ANY, RE_PLACE,
                      STATED_MONTHS, STATED_SINCE_RE, _NOT_A_PERSON, _noun_rx,
-                     possessive_tail)
+                     possessive_tail, figure_value, _FIGURE_RX)
 from core_py.extraction_roles import currency_value, role_value
 
 _VALUE_STOP = (
@@ -148,7 +148,7 @@ class ExtractionMixin:
     def ex_money(self, text):
         m = RE_MONEY.search(text.lower())
         if m:
-            return float(m.group(1) or m.group(2))
+            return figure_value(m.group(1) or m.group(2))
         # word amounts ("twenty five dollars"): a tens word optionally
         # compounded with a units word, anchored by the currency word so
         # ordinary prose numbers ("one of my meetings") never parse.
@@ -270,9 +270,12 @@ class ExtractionMixin:
         return p
 
     def ex_number(self, text):
-        m = RE_NUM.search(text)
+        # the figure, not the first integer in it: "2.5 litres" is two and a
+        # half, and RE_NUM read it as 2 and silently dropped the half
+        m = _FIGURE_RX.search(text)
         if m:
-            return int(m.group(1))
+            v = figure_value(m.group(0))
+            return int(v) if v.is_integer() else v
         return None
 
     def ex_boolean(self, text):
@@ -281,9 +284,19 @@ class ExtractionMixin:
         # a slipped state word ("bouhgt", "biught") is still the state:
         # one Damerau edit to a state word counts, negated or not
         toks = re.findall(r"[a-z']+", low)
-        hits = [i for i, w in enumerate(toks)
-                if len(w) >= 4 and w not in ("dose", "doses")
-                and any(w == b or self._edit_le(w, b, 1) for b in _words)]
+        known = self._registry_vocabulary()
+        hits = []
+        for i, w in enumerate(toks):
+            if len(w) < 4 or w in ("dose", "doses"):
+                continue
+            if any(w == b for b in _words):
+                hits.append(i)
+            elif w not in known and any(self._edit_le(w, b, 1)
+                                        for b in _words):
+                # one slip from a state word, but only for a word the
+                # registry does not already know: "Dune" is a book, not
+                # "done" with a typo, and adding it marked the book done
+                hits.append(i)
         if not hits:
             return None
         for i in hits:
@@ -292,6 +305,21 @@ class ExtractionMixin:
                     or "no longer" in low:
                 return False
         return True
+
+    def _registry_vocabulary(self):
+        """Every word the live registry already uses as vocabulary.
+
+        A word here is a real word of the domain, so a one-edit reading of it
+        as some other word's typo is the wrong reading: the domain word wins.
+        """
+        words = set()
+        for t in (getattr(self, "tools", None) or {}).values():
+            for k in (t.get("keywords") or []) + (t.get("strong_keywords") or []):
+                words.update(str(k).lower().replace("_", " ").split())
+            for ns in (t.get("nouns") or {}).values():
+                for n in ns or []:
+                    words.update(str(n).lower().split())
+        return words
 
     def ex_value(self, text):
         # the fact's content: the text after the copula. The pattern runs on
@@ -709,10 +737,10 @@ class ExtractionMixin:
             if m is None:
                 # amounts trail the thing they price ("invoice Acme 400"), and
                 # by now every date and time has already been claimed above
-                hits = list(RE_NUM.finditer(stripped))
+                hits = list(_FIGURE_RX.finditer(stripped))
                 m = hits[-1] if hits else None
             if m is not None:
-                v = float(m.group(1).replace(",", "."))
+                v = figure_value(m.group(1) if m.lastindex else m.group(0))
                 out[field] = int(v) if v.is_integer() else v
                 stripped = stripped[:m.start()] + " " + stripped[m.end():]
         out["_nouns"] = self.ex_keyword(text, tool)
