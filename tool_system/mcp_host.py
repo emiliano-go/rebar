@@ -95,9 +95,14 @@ class StdioClient:
 
     def connect(self):
         env = _child_env(self.env_extra)
+        # JSON-RPC over stdio is UTF-8 on the wire (MCP spec). Decoding with
+        # the locale encoding instead would kill the reader thread on the
+        # first non-ASCII result under a C/ASCII locale and surface as a
+        # misleading timeout; invalid bytes are replaced, never fatal.
         self.proc = subprocess.Popen(
             self.command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE, text=True, bufsize=1, env=env)
+            stderr=subprocess.PIPE, text=True, bufsize=1, env=env,
+            encoding="utf-8", errors="replace")
         self._reader = threading.Thread(target=self._read_loop,
                                         daemon=True, name="mcp-%s" % self.name)
         self._reader.start()

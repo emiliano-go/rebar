@@ -9,6 +9,7 @@ import tempfile
 import threading
 import time
 import json
+import subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -45,6 +46,10 @@ TOOLS = [
        "required": ["text"]}},
   {"name": "fail_tool", "description": "Always report an error",
    "inputSchema": {"type": "object", "properties": {}}},
+  {"name": "unicode_echo", "description": "Echo text as raw UTF-8 bytes",
+   "inputSchema": {"type": "object", "properties": {
+       "text": {"type": "string", "description": "text to echo"}},
+       "required": ["text"]}},
 ]
 write_lock = threading.Lock()
 
@@ -92,6 +97,14 @@ for line in sys.stdin:
 
             threading.Thread(target=work, daemon=True).start()
             continue
+        elif name == "unicode_echo":
+            text = str(args.get("text", ""))
+            payload = json.dumps({"jsonrpc": "2.0", "id": mid, "result": {
+                "content": [{"type": "text", "text": text}]}},
+                ensure_ascii=False) + "\n"
+            sys.stdout.buffer.write(payload.encode("utf-8"))
+            sys.stdout.buffer.flush()
+            continue
         elif name == "fail_tool":
             resp = {"jsonrpc": "2.0", "id": mid, "result": {
                 "content": [{"type": "text", "text": "boom"}],
@@ -126,7 +139,8 @@ h = _host()
 try:
     names = sorted(h.specs)
     check("catalogue lists fixture tools",
-          names == ["add_numbers", "fail_tool", "slow_echo", "text_echo"],
+          names == ["add_numbers", "fail_tool", "slow_echo", "text_echo",
+                    "unicode_echo"],
           names)
     check("pin delta reports additions on first connect",
           sorted(h.last_delta["added"]) == names, h.last_delta)
@@ -249,6 +263,35 @@ finally:
     h5.close()
 check("changed pin refuses the catalogue instead of re-saving it",
       raised is True)
+
+# --- the stdio transport is UTF-8 whatever the parent locale says ---------
+# A JSON-RPC line is UTF-8 on the wire (MCP spec). Decoding it with the
+# locale encoding turns any non-ASCII tool result into a dead reader thread
+# and a misleading timeout, so this probe runs under an ASCII locale.
+_PROBE = r'''
+import sys
+sys.path.insert(0, %r)
+from mcp_host import Host
+h = Host([{"name": "fix", "command": [sys.executable, %r]}],
+         pins_path=%r, timeout=10)
+try:
+    h.connect_all()
+    r = h.call("unicode_echo", {"text": "caf\u00e9 \U0001f680"})
+    sys.stdout.buffer.write(("GOT:" + r["content"] + "\n").encode("utf-8"))
+finally:
+    h.close()
+'''
+_env = dict(os.environ)
+_env.update({"LC_ALL": "C", "LANG": "C", "PYTHONUTF8": "0",
+             "PYTHONCOERCECLOCALE": "0", "REBAR_TOTEM": "0"})
+_probe = subprocess.run(
+    [sys.executable, "-c", _PROBE % (HERE, _fixture,
+                                    os.path.join(_tmp, "utf8-pins.json"))],
+    capture_output=True, env=_env, timeout=60)
+check("non-ASCII tool output survives an ASCII parent locale",
+      _probe.returncode == 0
+      and "GOT:caf\u00e9 \U0001f680" in _probe.stdout.decode("utf-8", "replace"),
+      (_probe.returncode, _probe.stdout[-300:], _probe.stderr[-300:]))
 
 print("\n%d fail(s)" % fails)
 sys.exit(1 if fails else 0)
