@@ -305,12 +305,15 @@ class TotemClient:
             "than empty: %s" % str(res)[:160])
 
     def memory_update(self, mid, statement=None, reason="rebar update",
-                       metadata=None, title=None, project=None, valid_to=None):
+                       metadata=None, title=None, project=None, valid_to=None,
+                       tags=None):
         """Amend one memory, or close its window without restating it.
 
         valid_to is how a superseded statement stops being true at a moment
         rather than being deleted: the item stays in the store for an as-of read
-        and stops answering questions about now.
+        and stops answering questions about now. tags, when given, replaces
+        the row's tag list - that is how a row written before ownership tags
+        is claimed for a workspace (see memory_ownership).
         """
         args = {"id": mid, "reason": reason,
                 "project": project or self.project}
@@ -320,6 +323,8 @@ class TotemClient:
             args["statement"] = statement
         if metadata is not None:
             args["metadata"] = metadata
+        if tags is not None:
+            args["tags"] = tags
         if valid_to is not None:
             args["valid_to"] = valid_to
         return self._call("memory_update_tool", args)
