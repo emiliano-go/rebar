@@ -228,7 +228,8 @@ def main():
 
     configure_torch_threads()
     started = time.time()
-    model, ck, _kw, pidx = trainer.load_model(a.ckpt, dev, pointer_head=None)
+    model, ck, _kw, pidx = trainer.load_model(a.ckpt, dev, pointer_head=None,
+                                             copy_ngram=None)
     if a.think_steps < 1:
         ap.error("--think-steps must be >= 1, got %d" % a.think_steps)
     if a.think_mode != "off":

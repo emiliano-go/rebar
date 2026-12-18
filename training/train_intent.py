@@ -143,6 +143,27 @@ def load_index_state(pidx, state):
     return restored
 
 
+def recorded_copy_ngram(ck, ckpt=""):
+    """The copy-table width a checkpoint's own record says it trained with.
+
+    The weights say THAT a copy table was trained (copy_beta exists) but not
+    how wide its n-gram is, so the width has to come from arm_kw. A checkpoint
+    that carries the weights without the record is refused rather than scored
+    with the feature dropped: a dropped copy table is a different model, and
+    every number after it would be about that one. 0 when there is no table.
+    """
+    recorded = (ck.get("arm_kw") or {}).get("copy_ngram")
+    carries = any(str(key).startswith("copy_beta") for key in ck["model"])
+    if recorded is not None:
+        return int(recorded)
+    if carries:
+        raise SystemExit(
+            "%s carries a copy table but its arm_kw records no copy_ngram;"
+            " the n-gram width cannot be recovered from the weights alone"
+            % (ckpt or "checkpoint"))
+    return 0
+
+
 def load_model(ckpt, dev, use_index=False, summary=0, rate=2, rates=None,
                copy_ngram=0, pointer_head=0, loop=False, weights_only=True):
     ck = torch.load(ckpt, map_location=dev, weights_only=bool(weights_only))
@@ -152,6 +173,8 @@ def load_model(ckpt, dev, use_index=False, summary=0, rate=2, rates=None,
         # must precede load_state_dict so the weights land in real modules.
         pointer_head = 1 if any(str(key).startswith("ptr_")
                                 for key in ck["model"]) else 0
+    if copy_ngram is None:
+        copy_ngram = recorded_copy_ngram(ck, ckpt)
     loop = bool(loop or any(str(key).startswith("loop_")
                             for key in ck["model"]))
     kw = dict(levels=4, gdn2=True, use_index=use_index, exact_every=4,
@@ -1039,6 +1062,15 @@ def _parse_args():
                          "fine-tune rate the head's gradient is three orders "
                          "below the trunk's and 2,400 steps leave it at init "
                          "(s2p8k, measured on its checkpoints)")
+    ap.add_argument("--copy-beta-init", type=float, default=None,
+                    dest="copy_beta_init",
+                    help="initial strength of the hardwired copy bonus (the "
+                         "learned copy_beta starts at 30 when unset). The "
+                         "bonus is a hard logit add, so 30 forces the copied "
+                         "byte wherever an n-gram match exists: fine for an "
+                         "OOV-copy arm and hostile to ordinary repeats. "
+                         "Recorded in the weights, applied before the "
+                         "optimizer is built")
     ap.add_argument("--copy-ngram", type=int, default=0, dest="copy_ngram",
                     help="hardwired induction bias over this many trailing bytes "
                          "(1..8): the byte that followed the last previous "
@@ -1308,6 +1340,17 @@ def _prepare(a, ap, carry):
                  rates=a.summary_rates, copy=a.copy_ngram or None,
                  pointer=1 if a.pointer_head else None)
     aligned_chunk(a.chunk, getattr(model, "tile", 0))
+    # The copy bonus is a hard logit add, so its strength is the difference
+    # between a helpful induction prior and a model that repeats whenever an
+    # n-gram does. Set it before the optimizer exists so the value the run
+    # records is the value it trained from.
+    if getattr(a, "copy_beta_init", None) is not None:
+        if not hasattr(model, "copy_beta"):
+            ap.error("--copy-beta-init asks for a copy table and this arm has "
+                     "none: pass --copy-ngram as well")
+        with torch.no_grad():
+            model.copy_beta.fill_(float(a.copy_beta_init))
+        print("copy beta starts at %.3f" % float(model.copy_beta))
     # The aux target is only read by the pointer head, so a weight with no
     # head would build a seq-length target per row and train nothing with it.
     # Refuse before the data is loaded instead of accepting a flag that does
