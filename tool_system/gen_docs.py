@@ -1252,6 +1252,9 @@ ENV_MEANING = {
     "REBAR_DOC_CONTEXT_BUDGET": "Document-context evidence byte budget; overrides the reach preset derived from REBAR_DOC_CONTEXT_WINDOW.",
     "REBAR_ORGAN_CONTEXT_CACHE_ENTRIES": "Number of context packages the organ adapter caches before eviction.",
     "REBAR_ENTERPRISE_BENCH_ROOT": "Directory enterprise_bench.py uses for its isolated seeded benchmark workspace (default /tmp/ent_bench).",
+    "REBAR_LME_DATA": "Path to the LongMemEval oracle JSON used by longmemeval_run.py/qa_bench.py.",
+    "REBAR_LME_WORK": "Scratch root for LongMemEval case workspaces; unset uses a unique TMPDIR subdirectory.",
+    "REBAR_SUITE_KEEP": "1 keeps a suite's temporary workspace for inspection instead of removing it on exit.",
     "REBAR_MCP_MAX_LINE": "Largest JSON-RPC line the MCP stdio server accepts, "
                           "in characters (default 16 MB); a longer line is "
                           "discarded and answered with an error.",

@@ -104,6 +104,8 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_LEARN` | `-` | `tool_system/bash_composite_test.py` | Learned noun store; 0 disables learning, which the tests do. |
 | `REBAR_LIST_TABLE_TEST_DATA` | `-` | `tool_system/list_table_test.py` | Scratch data root for the list-and-table suite, so it never touches a real archive. |
 | `REBAR_LIVE_WEB` | `-` | `tool_system/web_live_test.py` | Opt in to the live web lookup suite: it queries the configured search proxy and checks the answer contract, and without it the suite reports SKIP. A network result is not a gate, so it is never run by default. |
+| `REBAR_LME_DATA` | `/data/longmemeval/data/longmemeval_oracle.json` | `tool_system/longmemeval_run.py` | Path to the LongMemEval oracle JSON used by longmemeval_run.py/qa_bench.py. |
+| `REBAR_LME_WORK` | `-` | `tool_system/longmemeval_run.py` | Scratch root for LongMemEval case workspaces; unset uses a unique TMPDIR subdirectory. |
 | `REBAR_LONG_CKPT` | `-` | `organ/decoder.py` | Explicit long-context checkpoint path; overrides long_ckpt.json and the built-in 8k default. |
 | `REBAR_MAX_BODY` | `str(8 * 1024 * 1024)` | `tool_system/rebar_api.py` | Largest request body accepted, in bytes. |
 | `REBAR_MAX_CLAUSES` | `2` | `organ/decoder.py` | Maximum clauses in a tail-constrained canonical (single or ' and '-joined); default 2. |
@@ -167,7 +169,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_ORGAN_MODEL_FUSION` | `-` | `organ/fusion.py` | Opt-in organ-model fusion modes, a comma list of `route`, `score` and `veto` (`all` turns every mode on). Unset keeps every existing path; see `organ/fusion.py` for what each mode crosses and what it measured. |
 | `REBAR_ORGAN_MODEL_FUSION_TOPK` | `6` | `organ/fusion.py` | Templates the `route` fusion mode keeps from the organ's ranking; default 6. A grammar is a union, so a narrow value is what actually removes a template. |
 | `REBAR_ORGAN_RS` | `-` | `organ/consumer/rust_organ.py` | `1` wires the Rust organ into the Python consumer: ingest and retrieval serve from the Rust daemon, with abstention (never a Python index) on failure. |
-| `REBAR_ORGAN_RS_ARCHIVE` | `-` | `tool_system/qa_bench.py` | Rust organ archive directory. Unset uses `~/.local/share/rebar/organ`. |
+| `REBAR_ORGAN_RS_ARCHIVE` | `-` | `tool_system/longmemeval_run.py` | Rust organ archive directory. Unset uses `~/.local/share/rebar/organ`. |
 | `REBAR_ORGAN_RS_BIN` | `-` | `organ/consumer/consumer_text.py` | Path to the rebar-organ binary, when it is not in `organ-rs/target/release`. |
 | `REBAR_ORGAN_SEARCH_CACHE_ENTRIES` | `-` | `core_py/harness_caps.py` | Searches the Rust organ's search cache holds; default 16. |
 | `REBAR_PAIRS` | `-` | `tool_system/pair_scorer.py` | 1 enables the disjoint facts stage; without a checkpoint it is inert. |
@@ -228,6 +230,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_SPEC_ROUTE_REGISTRY` | `-` | `organ/spec_route.py` | Tool registry JSON the zero-shot spec router reads; unset uses tool_system/rebartools/tools_registry.json. |
 | `REBAR_STATE` | `-` | `tools/learning.py` | Scheduler state file. |
 | `REBAR_STORAGE` | `-` | `core_py/sqlite_store.py` | Which storage the archives use. `sqlite` is the only accepted value: `json` is refused rather than silently serving a mirror the product no longer writes. |
+| `REBAR_SUITE_KEEP` | `-` | `tool_system/qa_bench_test.py` | 1 keeps a suite's temporary workspace for inspection instead of removing it on exit. |
 | `REBAR_SUITE_MIN_FREE_MB` | `-` | `tool_system/suite_runner_test.py` | Scratch space `run_suites.py` insists on before running a suite; below it a suite is reported as skipped rather than as failing, because a full machine writes its own errors. |
 | `REBAR_TEST_FILESYSTEM_MCP` | `-` | `tool_system/mcp_host_integration_test.py` | Path to the official filesystem MCP server executable used by the opt-in real-server integration test. |
 | `REBAR_THINK` | `-` | `organ/decoder.py` | Inference-time thinking for the decoder: `naive:K`, `damped:K[:anchor]` or `damped_layer:K[:anchor[:lo:hi]]` (K serial sub-steps per tile, model/v6.py). Unset uses the checkpoint's recorded think config if any; empty/`off` disables even then. Malformed values fail loudly. Only helps on think-trained arms (research/THINK.md). |
@@ -267,4 +270,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-258 variables.
+261 variables.
