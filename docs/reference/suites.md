@@ -139,6 +139,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/learn_cmd_test.py` | changed since it was recorded: 0 gate(s) failed | Code handling: explain-and-format work for arbitrary snippets; no bank. |
 | `tool_system/learn_test.py` | changed since it was recorded: LEARN-TEST-DONE fails=0 | Learn-model battery: ask-on-unknown (relationships), taught aliases, |
 | `tool_system/learning_curve_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): LEARNING-CURVE-OK | Does the assistant get better from being corrected, and by how much? |
+| `tool_system/ledger_test.py` | changed since it was recorded: LEDGER-OK: 10 gate(s), 0 failed | EvidenceLedger unit battery: extraction, state model and query ops. |
 | `tool_system/list_question_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): LIST-QUESTION-FAILED | Asking for the list you keep is not asking about a subject nobody has. |
 | `tool_system/list_table_test.py` | not recorded | A record set is a list: list answers render as markdown tables. |
 | `tool_system/lme_judge_test.py` | not recorded | lme_judge gates: official prompt port, label contract, backends, report. |
@@ -352,7 +353,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-337 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 100 never recorded, 31 recorded by the sibling package.
+338 files: 19 clean, 2 not clean, 0 skipped, 186 changed since recorded, 100 never recorded, 31 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
