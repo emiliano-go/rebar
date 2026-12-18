@@ -757,10 +757,17 @@ def ranked_spans(query, L, ctx, k=10):
                 "found": len(evidence) + int(dropped or 0),
                 "dropped": int(dropped or 0),
                 "unit": "tokens/bytes (one byte per token)"}
-        return [("### %s (text)\n" % filemap.get(e.get("doc_id"), e.get("doc_id"))
-                 + e.get("excerpt", ""),
-                 filemap.get(e.get("doc_id"), e.get("doc_id")))
-                for e in evidence]
+        dates = ctx.get("rust_doc_dates") or {}
+        out = []
+        for e in evidence:
+            did = e.get("doc_id")
+            fname = filemap.get(did, did)
+            header = "### %s (text)" % fname
+            date = dates.get(did)
+            if date:
+                header += " [session: %s]" % date
+            out.append((header + "\n" + e.get("excerpt", ""), fname))
+        return out
     except Exception:
         return []
 
