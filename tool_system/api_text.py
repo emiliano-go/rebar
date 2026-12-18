@@ -49,6 +49,50 @@ def strip_answer_scaffolding(text):
     return out.rstrip() if out != text else text
 
 
+_SURROGATE_RE = re.compile("[\ud800-\udfff]")
+MAX_JSON_DEPTH = 64
+
+
+def reject_json_constant(name):
+    """Refuse NaN/Infinity, which Python's json accepts but JSON does not.
+
+    If they got through, the value would be echoed back by json.dumps as the
+    bare tokens NaN/Infinity: a response no strict client can parse. A 400
+    saying what arrived is the honest answer.
+    """
+    raise ValueError("invalid JSON constant %s" % name)
+
+
+def json_body_problem(value, max_depth=MAX_JSON_DEPTH):
+    """Why this parsed JSON cannot be a request body, or None.
+
+    Two shapes are legal JSON but poison everything downstream: a string with
+    an unpaired surrogate cannot be encoded as UTF-8 (the log, the MCP
+    client's stdin and the archives all write UTF-8), and a deeply nested
+    value overflows the recursive serialisers that echo it back. Both are
+    refused here, at the one door every route shares.
+
+    Iterative on purpose: a recursive walk would hit the very stack limit a
+    hostile 10k-deep body aims for.
+    """
+    stack = [(value, 0)]
+    while stack:
+        item, depth = stack.pop()
+        if depth > max_depth:
+            return "body nested more than %d levels deep" % max_depth
+        if isinstance(item, str):
+            if _SURROGATE_RE.search(item):
+                return "body contains an unpaired surrogate escape"
+        elif isinstance(item, dict):
+            for key, val in item.items():
+                stack.append((key, depth + 1))
+                stack.append((val, depth + 1))
+        elif isinstance(item, (list, tuple)):
+            for val in item:
+                stack.append((val, depth + 1))
+    return None
+
+
 def _say(kind, text, limit=300):
     """Bounded human log line.
 
@@ -62,6 +106,11 @@ def _say(kind, text, limit=300):
         limit = 1 << 20
     if len(s) > limit:
         s = "%s ... [%d chars]" % (s[:limit], len(s))
+    # A log line must never take a turn down. JSON permits escaped lone
+    # surrogates (``"\ud800"``), and the stderr stream is strict UTF-8, so
+    # echoing such text verbatim raised UnicodeEncodeError inside the turn.
+    # backslashreplace keeps the evidence and always encodes.
+    s = s.encode("utf-8", "backslashreplace").decode("utf-8")
     sys.stderr.write("%s rebar-api %s: %s\n"
                      % (time.strftime("%H:%M:%S"), kind, s))
 
