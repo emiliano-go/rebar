@@ -66,10 +66,22 @@ try:
 except ImportError:  # a flat checkout that put the consumer dir on the path
     from answer_render import canonical_result
 
+_QUOTED_RE = re.compile(r"[\"“]([^\"”]{2,60})[\"”]")
+_CAP_RUN_RE = re.compile(
+    r"\b[A-Z][A-Za-z0-9]*(?:\s+(?:[A-Z][A-Za-z0-9]*|\d+(?:/\d+)?|of|the|de|van|von))*\b")
+_OR_RE = re.compile(r"\bor\b")
+_ALNUM_RE = re.compile(r"[A-Za-z0-9']+")
+_YMD_RE = re.compile(r"(\d{4})[-/](\d{1,2})[-/](\d{1,2})")
+_DMY_RE = re.compile(r"\b(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})\b")
+_HM_RE = re.compile(r"(\d{1,2}):(\d{2})")
+_FIRST_RE = re.compile(r"\b(first|earliest|earlier|oldest)\b")
+_ROLE_HEAD_RE = re.compile(r"(?m)^(?:User|Assistant|Human|System)\s*:\s")
+_IDENT_FOLD_RE = re.compile(r"\b([A-Z])[\s\-\.]{1,2}(\d{1,4})\b")
+
 
 def _choice_candidates(q):
     out, seen = [], set()
-    for m in re.finditer(r"[\"“]([^\"”]{2,60})[\"”]", q):
+    for m in _QUOTED_RE.finditer(q):
         c = m.group(1).strip()
         if c.lower() not in seen:
             seen.add(c.lower())
@@ -77,8 +89,7 @@ def _choice_candidates(q):
     _skip = {"which", "what", "when", "where", "who", "how", "first",
              "last", "earliest", "latest", "earlier", "later", "the",
              "i", "a", "an", "it", "its", "this", "that", "did", "got"}
-    for m in re.finditer(
-            r"\b[A-Z][A-Za-z0-9]*(?:\s+(?:[A-Z][A-Za-z0-9]*|\d+(?:/\d+)?|of|the|de|van|von))*\b", q):
+    for m in _CAP_RUN_RE.finditer(q):
         c = m.group(0).strip()
         if c.lower() in seen or c.lower() in _skip or len(c) < 2:
             continue
@@ -90,8 +101,8 @@ def _choice_candidates(q):
         _qstop = _skip | {"me", "my", "you", "your", "take", "care",
                           "took", "had", "have", "was", "were", "did",
                           "does", "done", "make", "made", "get", "got"}
-        for part in re.split(r"\bor\b", q):
-            toks = [w for w in re.findall(r"[A-Za-z0-9']+", part)
+        for part in _OR_RE.split(q):
+            toks = [w for w in _ALNUM_RE.findall(part)
                     if w.lower() not in _qstop]
             if not toks:
                 continue
@@ -105,18 +116,18 @@ def _choice_candidates(q):
 def _section_date(tx):
     for ln in tx.split("\n")[:3]:
         ymd = None
-        m = re.search(r"(\d{4})[-/](\d{1,2})[-/](\d{1,2})", ln)
+        m = _YMD_RE.search(ln)
         if m:
             ymd = tuple(int(x) for x in m.groups())
         else:
-            m2 = re.search(r"\b(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})\b", ln)
+            m2 = _DMY_RE.search(ln)
             if m2:
                 a, b, y = (int(x) for x in m2.groups())
                 if y < 100:
                     y += 2000
                 ymd = (y, a, b)
         if ymd:
-            tm = re.search(r"(\d{1,2}):(\d{2})", ln)
+            tm = _HM_RE.search(ln)
             hm = (int(tm.group(1)), int(tm.group(2))) if tm else (0, 0)
             return ymd + hm
     return None
@@ -129,7 +140,7 @@ def _answer_choice(q, ctx, depth, stems, spans):
     doc = ctx["doc"]
     if isinstance(doc, (bytes, bytearray)) or hasattr(doc, "decode"):
         doc = doc.decode("latin-1")
-    want_first = bool(re.search(r"\b(first|earliest|earlier|oldest)\b", q.lower()))
+    want_first = bool(_FIRST_RE.search(q.lower()))
     dated = []
     for c in cands:
         ds = []
@@ -176,8 +187,7 @@ def _conversational(ctx):
             "latin-1", "replace")
     except Exception:
         return False
-    return bool(re.search(r"(?m)^(?:User|Assistant|Human|System)\s*:\s",
-                          str(head)))
+    return bool(_ROLE_HEAD_RE.search(str(head)))
 
 
 def answer(q, L, ctx, depth=False):
@@ -255,7 +265,7 @@ def _answer_planned(q, L, ctx):
 def _answer_prose(q, L, ctx, depth=False):
     q = " ".join(q.split())
     q = _fold(q)
-    q = re.sub(r"\b([A-Z])[\s\-\.]{1,2}(\d{1,4})\b", r"\1\2", q)
+    q = _IDENT_FOLD_RE.sub(r"\1\2", q)
     q = " ".join(TYPO_Q.get(w, w) for w in q.split())
     if _arith_only(q):
         return ("abstain",
