@@ -17,6 +17,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/access_privilege_test.py` | not recorded | A request's required privilege follows what it does, not its exact name. |
 | `tool_system/access_test.py` | changed since it was recorded: ACCESS-TEST-DONE | Access-control abstraction gates. |
 | `tool_system/agent_bench_test.py` | changed since it was recorded (tool_system/mcp_client.py, tool_system/rebartools/tool_ctl.py): 0 fail(s) | Smoke test for agent_bench: fake-server execution, arg matching, and |
+| `tool_system/anchor_scan_rs_test.py` | not recorded | Equivalence gate for the Rust anchor/stem scan (organ-rs `rb_anchor_scan`). |
 | `tool_system/answer_contract_test.py` | changed since it was recorded: ANSWER-CONTRACT-DONE | The manifest publishes the questions each tool answers, and the tool answers them. |
 | `tool_system/answer_quality_test.py` | not recorded | Answer quality: archive-first definitions and the assistant's name. |
 | `tool_system/answer_text_clean_test.py` | not recorded | Answer text must not carry the trace/ui scaffolding. |
@@ -339,7 +340,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-324 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 87 never recorded, 31 recorded by the sibling package.
+325 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 88 never recorded, 31 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
