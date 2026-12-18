@@ -7,7 +7,8 @@ import os
 import re
 import threading
 
-from core_py.shared_words import corrected_statement
+from core_py.shared_words import (DOCS_NO, DOCS_YES,
+                                  corrected_statement)
 
 from core_py.shared import (CREATE_VERBS, DELETE_VERBS,
                            DESTRUCTIVE_ALL_RE, EDIT_VERBS, HOSTILE_RE,
@@ -383,8 +384,15 @@ class HandleCoreMixin:
         # what this turn answered, for the next turn's elaboration follow-up:
         # the cited material (docs source, web hits, record rows) rides on the
         # result itself, so a follow-up reads it instead of searching again.
-        self._prev_turn = {"ask": getattr(self, "_last_ask", None),
-                           "result": r}
+        # An elaboration keeps the answer it elaborated as the base, so a
+        # second follow-up ("more detail" then "simpler") is about the same
+        # material rather than about the first follow-up's prose.
+        base = getattr(self, "_prev_turn_base", None)
+        self._prev_turn_base = None
+        self._prev_turn = {
+            "ask": getattr(self, "_last_ask", None),
+            "result": (base.get("result") if isinstance(base, dict) else None)
+            or r}
         return r
 
     def _handle_turn(self, text, files=None, on_event=None, on_token=None):
@@ -502,10 +510,11 @@ class HandleCoreMixin:
                             _defn.get("status") == "done"
                             or _defn.get("advice")):
                         r = _defn
-                if (self._auto_web and isinstance(r, dict)
+                if (isinstance(r, dict)
                         and not r.get("file_read")
                         and r.get("status") == "abstain"
                         and r.get("reason") == "no_tool"
+                        and not r.get("provenance")
                         and self._surface("web").get("level") == "external"):
                     tq2 = (text or "").strip()
                     shaped = (tq2.endswith("?") or len(tq2.split()) >= 3
@@ -513,9 +522,20 @@ class HandleCoreMixin:
                                           r"which|why|how|whose)\b",
                                           tq2.lower()))
                     if shaped and tq2:
-                        w = self._web_lookup(tq2, resort=True)
-                        if isinstance(w, dict) and w.get("status") == "done":
-                            return w
+                        if self._auto_web:
+                            w = self._web_lookup(tq2, resort=True)
+                            if isinstance(w, dict) \
+                                    and w.get("status") == "done":
+                                self._web_offer = None
+                                return w
+                        else:
+                            # asking is not consent: with auto-web off the
+                            # offer is the answer until the person says "web"
+                            # (or presses the button). The "web" reply looks
+                            # up _last_ask, which this turn already set.
+                            r["advice"] = ("I can search online for it - "
+                                           "want me to?")
+                            self._web_offer = tq2
                 return r
             except rebar_access.AccessDenied as e:
                 # the one public entry converts a policy refusal into an
@@ -602,6 +622,14 @@ class HandleCoreMixin:
             if r is not None:
                 return r
         r, text, low = self._negation_screen(text, low)
+        if r is not None:
+            return r
+
+        # 1a1. a web offer waits for the person's answer: "yes" searches the
+        #    question that was offered, "no" drops it, "maybe" keeps it. Any
+        #    other message expires it, so a stale offer never turns a later
+        #    "yes" into a search for an old question.
+        r = self._web_offer_gate(text, low)
         if r is not None:
             return r
 

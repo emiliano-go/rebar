@@ -306,6 +306,41 @@ class HandleGatesMixin:
                                 "executes a pending change"}
                 return out
         return None
+
+    def _web_offer_gate(self, text, low):
+        """The person's answer to a web offer, or None when none is pending.
+
+        The offer is the question that was refused, kept on the instance so
+        "yes" looks up that question and not whatever was said since. A
+        message that is not yes/no/maybe expires the offer (the same rule the
+        docs ask-back keeps): an offer must never fire on a later turn.
+        """
+        offered = getattr(self, "_web_offer", None)
+        if not offered:
+            return None
+        nrm = " ".join(re.sub(r"[.!?,;:'\"]+", " ", low).split())
+        if nrm not in DOCS_YES and nrm not in DOCS_NO and nrm not in (
+                "maybe", "perhaps", "not sure", "i don't know",
+                "i dont know"):
+            # a new request supersedes the offer before it is read: an old
+            # pending offer must never answer a later "yes"
+            self._web_offer = None
+            return None
+        if nrm in DOCS_YES:
+            self._web_offer = None
+            w = self._web_lookup(offered, resort=True)
+            if isinstance(w, dict) and w.get("status") == "done":
+                return w
+            self._web_offer = offered   # the lookup failed: keep asking
+            return {"status": "abstain", "reason": "no_tool",
+                    "detail": "no web answer for: %s" % offered}
+        if nrm in DOCS_NO:
+            self._web_offer = None
+            return {"status": "smalltalk",
+                    "reply": "No problem - ask whenever you want."}
+        return {"status": "smalltalk",
+                "reply": "Say yes and I will search, or no to leave it."}
+
     def _askback_gate(self, text, low):
         if self.docs_cta:
             nrm = " ".join(re.sub(r"[.!?,;:'\"]+", " ", low).split())

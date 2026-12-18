@@ -1939,7 +1939,8 @@ class DocsMixin:
                 value = _data_summary(name, record_tag, rows, fields)
             self._docs_last_data = {"name": name, "records": len(rows),
                                     "fields": fields,
-                                    "record_tag": record_tag}
+                                    "record_tag": record_tag,
+                                    "value": value}
         else:
             text = raw.decode("utf-8", "replace")
             lines = text.splitlines()
@@ -2640,7 +2641,8 @@ class DocsMixin:
                 self._docs_last_data = {"name": os.path.basename(f),
                                         "records": len(rows),
                                         "fields": fields,
-                                        "record_tag": record_tag}
+                                        "record_tag": record_tag,
+                                        "value": block}
                 out = {"status": "done", "tool": "docs", "action": "query",
                        "value": block}
                 if _CITE_ASK_RE.search(text or ""):
@@ -2660,12 +2662,23 @@ class DocsMixin:
         """
         if not _CITE_ASK_RE.search(text or ""):
             return None
+        line = self._last_data_citation()
+        if not line:
+            return None
+        return {"status": "done", "tool": "docs", "action": "query",
+                "value": line}
+
+    def _last_data_citation(self):
+        """The source line for the last data answer, or None.
+
+        Shared by the citation request and the follow-up provenance intent
+        ("source?" after a table), so both name the same file and count.
+        """
         last = getattr(self, "_docs_last_data", None)
         if not last:
             return None
         noun = _record_noun(last.get("record_tag"), last["records"])
-        return {"status": "done", "tool": "docs", "action": "query",
-                "value": _cite_line(last["name"], last["records"], noun)}
+        return _cite_line(last["name"], last["records"], noun)
 
     def _docs_file_business(self, text):
         """Early route: a business question the received file can answer.

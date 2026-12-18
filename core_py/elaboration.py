@@ -33,12 +33,19 @@ _CACHE = {}
 
 KINDS = ("depth", "simplify", "example")
 
+#: A follow-up about provenance rather than content: "where did you get
+#: that", "source?", "which file". It is read by the same bareness rule as
+#: the elaboration kinds, but it is answered with the citation, not with
+#: more prose.
+PROVENANCE = "provenance"
+
 #: Every bank the classifier reads. A missing bank is a broken artifact, not
 #: an empty one: an empty bank would silently turn every follow-up into a
 #: near-miss, so the load fails loudly instead.
 _BANKS = ("abbreviations", "plain_markers", "five_markers",
           "explanation_nouns", "example_nouns", "depth_qualifiers",
-          "simplify_qualifiers", "depth_verbs", "simplify_verbs", "filler")
+          "simplify_qualifiers", "depth_verbs", "simplify_verbs",
+          "repeat_markers", "provenance", "filler")
 
 
 def _path(path=None):
@@ -113,10 +120,14 @@ def classify(text, vocab=None):
     working = s
     for key in ("abbreviations", "plain_markers", "five_markers",
                 "explanation_nouns", "example_nouns", "depth_qualifiers",
-                "simplify_qualifiers", "depth_verbs", "simplify_verbs"):
+                "simplify_qualifiers", "depth_verbs", "simplify_verbs",
+                "repeat_markers", "provenance"):
         heads[key], working = _match_all(working, v[key])
 
-    if heads["abbreviations"] or heads["plain_markers"] or heads["five_markers"]:
+    if heads["provenance"]:
+        kind = PROVENANCE
+    elif heads["abbreviations"] or heads["plain_markers"] \
+            or heads["five_markers"]:
         kind = "simplify"
     elif heads["explanation_nouns"] and heads["simplify_qualifiers"]:
         kind = "simplify"
@@ -126,7 +137,8 @@ def classify(text, vocab=None):
         kind = "example"
     elif heads["simplify_qualifiers"] or heads["simplify_verbs"]:
         kind = "simplify"
-    elif heads["depth_qualifiers"] or heads["depth_verbs"]:
+    elif heads["depth_qualifiers"] or heads["depth_verbs"] \
+            or heads["repeat_markers"]:
         kind = "depth"
     else:
         return None
@@ -252,9 +264,27 @@ class ElaborationMixin:
         prev = getattr(self, "_prev_turn", None) or {}
         result = prev.get("result")
         if not isinstance(result, dict):
+            if kind == PROVENANCE:
+                return self._provenance_turn({})
             return self._elaboration_nothing(kind)
+        if kind == PROVENANCE:
+            out = self._provenance_turn(result)
+            # the citation request does not replace the answer it cites:
+            # the next follow-up is still about that answer
+            self._prev_turn_base = prev
+            return out
         if result.get("status") != "done":
             return self._elaboration_nothing(kind, result)
+        out = self._elaborate_from(kind, result)
+        if isinstance(out, dict) and out.get("elaboration"):
+            # a second follow-up ("more detail" then "simpler") is still
+            # about the answer that was first elaborated, not about the
+            # first follow-up's prose: keep the base answer as the one
+            # the next turn composes from
+            self._prev_turn_base = prev
+        return out
+
+    def _elaborate_from(self, kind, result):
         tool = result.get("tool")
         if tool == "docs" and getattr(self, "_docs_last", None):
             return self._elaborate_docs(kind, result)
@@ -263,6 +293,83 @@ class ElaborationMixin:
         if result.get("records") or result.get("record"):
             return self._elaborate_records(kind, result)
         return self._elaborate_text(kind, result)
+
+    def _provenance_turn(self, result):
+        """The citation for the answer just given, or an honest line.
+
+        Reads only the previous turn: a stale citation from an older answer
+        is never shown as this one's source. The docs/web material the turn
+        stashed (file > section, url) is the fallback when the result carries
+        no single source line.
+        """
+        if result.get("status") in ("abstain", "conflict"):
+            return {"status": "smalltalk", "provenance": PROVENANCE,
+                    "reply": ("The last answer was a refusal, so there is "
+                              "nothing cited to show. Ask the question again "
+                              "and I will answer it first.")}
+        if result.get("status") != "done":
+            return {"status": "smalltalk", "provenance": PROVENANCE,
+                    "reply": ("No answer has been given yet, so there is no "
+                              "source to show. Ask something first.")}
+        base = result if isinstance(result, dict) else {}
+        value = str(base.get("value") or "")
+        data_line = ""
+        last_data = getattr(self, "_docs_last_data", None)
+        if (isinstance(last_data, dict) and last_data.get("value")
+                and str(last_data["value"]) in value):
+            # the answer just given is a table read from an uploaded data
+            # file: it cites nothing by default, but the docs layer knows
+            # which file it read, and its own citation request renders the
+            # same line
+            cite = getattr(self, "_last_data_citation", None)
+            if callable(cite):
+                data_line = cite() or ""
+        src = base.get("source")
+        if isinstance(src, list):
+            lines = [str(s) for s in src if s]
+        elif src:
+            lines = [str(src)]
+        else:
+            body, embedded = _split_sources(base.get("value"))
+            lines = embedded.splitlines() if embedded else []
+        if data_line and data_line not in lines:
+            lines.insert(0, data_line)
+        if not lines and base.get("evidence"):
+            # a record answer cites nothing by default, but the stored rows
+            # name the archive they came from; that is the honest source
+            for ev in base.get("evidence") or []:
+                if not isinstance(ev, dict):
+                    continue
+                where = ": ".join(str(x) for x in (
+                    ev.get("archive"), ev.get("title")) if x)
+                if where:
+                    lines.append(where)
+        if not lines:
+            try:
+                import cited_material as _cited
+                entry = _cited.cited_material(self.user, 1) or {}
+                for p in entry.get("passages") or []:
+                    if not isinstance(p, dict):
+                        continue
+                    if p.get("kind") == "web":
+                        lines.append(p.get("url") or "")
+                    else:
+                        where = " > ".join(
+                            x for x in (p.get("file"), p.get("section")) if x)
+                        lines.append(where or p.get("file") or "")
+            except Exception:
+                pass
+        lines = [ln for ln in lines if ln]
+        tool = base.get("tool") or "answer"
+        if not lines:
+            return {"status": "smalltalk", "provenance": PROVENANCE,
+                    "reply": ("The last answer cited no document or page, so "
+                              "there is no source to show.")}
+        value = "Source of the last answer (%s):\n%s" % (
+            tool, "\n".join("- " + ln for ln in lines[:5]))
+        return {"status": "done", "tool": tool, "action": "query",
+                "provenance": PROVENANCE, "value": value,
+                "source": lines[0]}
 
     # ----- result shapes -----
 

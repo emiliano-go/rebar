@@ -730,6 +730,8 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, CurrencyMixin, ResearchMixin,
         # the thing a correction is about, and a correction that attaches to
         # an older ask teaches the wrong question
         self._last_ask = None
+        # the question a web offer is waiting on (see _web_offer_gate)
+        self._web_offer = None
         self._route_correction = None  # correction applied to the current turn
         # last-resort web search: when routing and the decoder both find
         # nothing, the question may leave for the web instead of a
