@@ -169,6 +169,24 @@ def _bang_query(query):
     return "!wp %s" % q if SUBJECT_PREFIX.match(q) else "!mdn %s" % q
 
 
+def _alt_bang_query(query):
+    """The other keyless engine, after the first bang returned nothing.
+
+    The two engines cover different subjects: Wikipedia has the general
+    subject and MDN has the code one, and a question carries no reliable
+    label saying which it is. Trying both is what keeps a definition alive
+    when only one of them is responsive, instead of abstaining after the
+    first guess.
+    """
+    q = (query or "").strip()
+    if q.startswith("!"):
+        return None
+    s = _subject_words(q)
+    if not s:
+        return None
+    return "!mdn %s" % s if SUBJECT_PREFIX.match(q) else "!wp %s" % s
+
+
 def _sense_query(query):
     """The encyclopedic sense of a disambiguated subject.
 
@@ -559,7 +577,7 @@ def condense(query):
     general = query if question_lang == 'en' else _bang_query(query)
     attempts = []
     for attempt in (general, subject, _bang_query(query),
-                    _sense_query(query), query):
+                    _alt_bang_query(query), _sense_query(query), query):
         if attempt and attempt not in attempts:
             attempts.append(attempt)
     best = []
@@ -603,9 +621,13 @@ def condense(query):
         hits.append({"title": title, "snippet": body, "url": href})
     if not hits:
         return ("abstain", "no web results for '%s'" % query, None, [])
-    summary, sources = digest(query, hits)
+    summary, sources, chosen = _digest(query, hits)
     if not summary:
         return ("abstain", "no definition found for '%s'" % query, None, [])
+    # The rows the summary cites, in the order [1], [2] ... name them. The
+    # ranked rows are a superset: a caller that paired them with the source
+    # lines (provenance, cited material) was pairing different lists.
+    hits = [{"title": t, "snippet": s, "url": u} for t, s, u in chosen]
     value = summary
     if sources:
         value = "%s\n\n**Sources**\n%s" % (summary, sources)
@@ -1187,11 +1209,15 @@ def _compose_answer(claims):
     return " ".join(out)
 
 
-def digest(query, hits):
-    """hits -> (summary_markdown, sources_markdown). Deterministic
-    extractive summary, docs-layer doctrine: one leading finished
-    sentence per distinct source, each cited ``[n]``, and the numbered
-    source list underneath. No generation, no ranking invention."""
+def _chosen_sources(query, hits):
+    """The sources a condensation will cite, in citation order.
+
+    Split out of digest() because the caller also reports the first source
+    as the answer's provenance: the ranked rows and the cited rows are not
+    the same list (duplicates, unusable snippets and a second language are
+    dropped), so taking hits[0] as the citation handed the reader a URL that
+    [1] did not name.
+    """
     question_lang = _language(query)
     subject = _subject_words(query)
     accepted = []
@@ -1229,7 +1255,7 @@ def digest(query, hits):
     kept.extend(deferred)
     kept = kept[:TOP]
     if not kept:
-        return ("", "")
+        return []
     chosen = []
     for title, snip, url, _lang in kept:
         sent = _lead_sentence(snip, title)
@@ -1241,11 +1267,26 @@ def digest(query, hits):
         if not sent or not _snippet_usable(sent, subject, title):
             continue
         chosen.append((title, sent, url))
+    return chosen
+
+
+def _digest(query, hits):
+    """digest() plus the chosen sources, for the caller that cites them."""
+    chosen = _chosen_sources(query, hits)
     if not chosen:
-        return ("", "")
+        return ("", "", [])
     summary = _compose_answer(chosen)
     if not summary:
-        return ("", "")
+        return ("", "", [])
     sources = "\n".join("%d. [%s](%s)" % (i, t or _host(u), u)
                         for i, (t, _s, u) in enumerate(chosen, 1))
+    return (summary, sources, chosen)
+
+
+def digest(query, hits):
+    """hits -> (summary_markdown, sources_markdown). Deterministic
+    extractive summary, docs-layer doctrine: one leading finished
+    sentence per distinct source, each cited ``[n]``, and the numbered
+    source list underneath. No generation, no ranking invention."""
+    summary, sources, _chosen = _digest(query, hits)
     return (summary, sources)

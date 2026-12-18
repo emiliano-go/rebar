@@ -18,7 +18,9 @@ os.environ.setdefault("REBAR_DATA_ROOT",
                       tempfile.mkdtemp(prefix="refusal-quality-", dir="/var/tmp"))
 os.environ.setdefault("REBAR_DECODER", "0")
 
-from rebartools import tool_ctl  # noqa: E402
+# the engine in this process: the suite stubs the web lookup, which the
+# MCP proxy cannot carry into the server child
+import engine_inproc as tool_ctl  # noqa: E402
 from rebar_api import render  # noqa: E402
 
 fails = []
