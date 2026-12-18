@@ -1622,8 +1622,14 @@ class HandleExecMixin:
             money_f = next((f for f, ty in t["fields"].items()
                             if ty == "money"), None)
             if money_f:
+                # Six places, not cents: the rows may carry sub-cent
+                # precision (a unit price, a rate), and rounding the total
+                # to two made "how much did i spend" answer 13 for a stored
+                # 12.999 - a number the archive does not hold. Rounding this
+                # far only removes binary floating-point noise; the rendered
+                # figure is still formatted to the currency's places.
                 out["sum"] = round(sum(float(r.get(money_f, 0))
-                                      for r in cands), 2)
+                                      for r in cands), 6)
                 # the figure names the field it summed: a total that does not
                 # say which column it came from cannot be checked by anyone
                 # else, and a check is the only thing that makes it evidence
@@ -1669,7 +1675,7 @@ class HandleExecMixin:
                             side = {
                                 "key": key,
                                 "sum": round(sum(float(r.get(money_f, 0))
-                                                  for r in rows), 2),
+                                                  for r in rows), 6),
                                 "count": len(rows),
                                 # one currency is stated with the figure;
                                 # a mixed side stays a bare number
@@ -1712,7 +1718,7 @@ class HandleExecMixin:
                             "a": sides[0], "b": sides[1],
                             "asked": asked,
                             "diff": (round(abs(both[0]["sum"]
-                                               - both[1]["sum"]), 2)
+                                               - both[1]["sum"]), 6)
                                      if len(both) == 2 else None)}
                         missing = next((s["key"] for s in sides
                                         if not s["count"]), None)
@@ -1735,11 +1741,11 @@ class HandleExecMixin:
                 if plan["show"] == "average":
                     for g in out["groups"]:
                         g["average"] = (round((g.get("sum") or 0)
-                                              / g["count"], 2)
+                                              / g["count"], 6)
                                         if g.get("count") else None)
             elif plan["kind"] == "average":
                 n = out.get("count") or 0
-                out["average"] = (round((out.get("sum") or 0.0) / n, 2)
+                out["average"] = (round((out.get("sum") or 0.0) / n, 6)
                                   if n else None)
             elif plan["kind"] in ("min", "max") and money_f:
                 rows = [r for r in cands if r.get(money_f) is not None]

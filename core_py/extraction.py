@@ -3,7 +3,7 @@ import functools
 import math
 import re
 
-from core_py.shared import (DAY_PARTS, NUM_WORDS, RE_ISO, RE_MONEY, RE_TIME, _one_slip,
+from core_py.shared import (DAY_PARTS, NUM_WORDS, RE_FIGURE, RE_ISO, RE_MONEY, RE_TIME, _one_slip,
                      RE_MONEY_BARE, RE_PERSON, RE_PERSON_ANY, RE_PLACE,
                      STATED_MONTHS, STATED_SINCE_RE, _NOT_A_PERSON, _noun_rx,
                      possessive_tail, figure_value, _FIGURE_RX, registry_vocabulary,
@@ -24,7 +24,7 @@ from core_py.extraction_bind import bind_missing
 # point, so "12.99" was read as "99" and a subscription or an invoice was
 # stored at a hundredth of its price. The lookarounds keep a match from
 # starting inside a longer number or after a decimal point.
-_AMOUNT = re.compile(r"(?<![\d.])(\d+(?:[.,]\d{1,2})?)(?![\d])")
+_AMOUNT = re.compile("(%s)" % RE_FIGURE)
 
 # Word runs of a title, and the tokenized title itself: _named_by_title asks
 # the same stored titles on every turn, so the split is memoized by the exact
@@ -66,6 +66,8 @@ def parse_time(t):
     t = t.strip().lower().replace(".", "")
     if t == "noon":
         return "12:00"
+    if t == "midnight":
+        return "00:00"
     m = re.match(r"^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$", t)
     if not m:
         return None
@@ -509,6 +511,12 @@ class ExtractionMixin:
                    r"|when you get a chance|when you can|when possible"
                    r"|if you don't mind|if you dont mind)\s*$", "", v,
                    flags=re.IGNORECASE).strip()
+        # A tail that asks for the remembering is an instruction, not the
+        # thing remembered: "my sister is Maria, remember that" taught the
+        # value "Maria, remember that", and a later lookup of Maria missed.
+        v = re.sub(r"[,\s]+(?:remember (?:that|it)|note that"
+                   r"|keep (?:that|it) in mind|save (?:that|it))\s*$", "",
+                   v, flags=re.IGNORECASE).strip()
         return v or None
 
     def ex_source(self, text):

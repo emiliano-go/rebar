@@ -162,6 +162,20 @@ check("the item before the comma is still stored",
       any(row.get("item") == "milk" for row in stored("shopping")),
       stored("shopping"))
 
+# 9. a semicolon between two complete commands is two requests; a semicolon
+#    inside prose is still punctuation
+before = len(stored("shopping"))
+r = CTL.handle("add bread to my shopping list; add apples to my shopping list")
+check("a semicolon between two commands is two parts",
+      len(r.get("parts") or []) == 2, r.get("note"))
+check("and both items are on the list",
+      {"bread", "apples"} <= {row.get("item")
+                              for row in stored("shopping")},
+      stored("shopping"))
+r = CTL.handle("add a note: alpha; beta")
+check("a semicolon in a note body is not a split",
+      not r.get("parts"), r.get("note"))
+
 shutil.rmtree(ROOT, ignore_errors=True)
 print("COMPOUND-%s: %d gate(s) failed"
       % ("OK" if not FAILS else "FAIL", len(FAILS)))

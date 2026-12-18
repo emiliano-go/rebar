@@ -33,19 +33,25 @@ import re
 # cap is what makes a cyclic graph terminate instead of reasoning forever.
 MAX_FACT_HOPS = 4
 
+# A token is bounded. These patterns run over whatever a person pasted, and
+# an unbounded \w* before a required " of " backtracks over every split of a
+# long unbroken word: a 20 KB token took over twenty seconds. A relation or
+# entity name is a few words, never thousands of characters.
+_TOKEN = r"[A-Za-z][\w.-]{0,63}"
 _FACT_CHAIN_RE = re.compile(
-    r"([A-Za-z][\w.-]*(?:\s+[A-Za-z][\w.-]*)?)"
-    r"((?:\s*['\u2019]s\s+[A-Za-z][\w-]+)+)")
-_FACT_REL_RE = re.compile(r"['\u2019]s\s+([A-Za-z][\w-]+)")
+    r"(%s(?:\s+%s)?)"
+    r"((?:\s*['\u2019]s\s+[A-Za-z][\w-]{0,63})+)"
+    % (_TOKEN, _TOKEN))
+_FACT_REL_RE = re.compile(r"['\u2019]s\s+([A-Za-z][\w-]{0,63})")
 
 # The same chain written with "of" instead of a possessive: "the provider of
 # the provider of Solar" is "Solar's provider's provider" read from the
 # outside in. The relations are collected left to right and walked in
 # reverse, because the entity at the end is where the first hop starts.
 _OF_CHAIN_RE = re.compile(
-    r"((?:(?:the\s+)?[A-Za-z][\w-]*\s+of\s+)+)"
-    r"([A-Za-z][\w.-]*(?:\s+[A-Za-z][\w.-]*)*)", re.I)
-_OF_REL_RE = re.compile(r"([A-Za-z][\w-]*)\s+of\b", re.I)
+    r"((?:(?:the\s+)?[A-Za-z][\w-]{0,63}\s+of\s+)+)"
+    r"(%s(?:\s+%s)*)" % (_TOKEN, _TOKEN), re.I)
+_OF_REL_RE = re.compile(r"([A-Za-z][\w-]{0,63})\s+of\b", re.I)
 
 # The words a question puts in front of the entity it asks about. They are
 # trimmed from the chain's start ("who is Solar" -> "Solar") because the

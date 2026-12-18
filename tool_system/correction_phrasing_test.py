@@ -83,6 +83,15 @@ gate("and a determiner is not a marker at all",
      strip("no milk in the fridge"))
 gate("a sentence with no marker is untouched",
      strip("my home town is salto") == "my home town is salto")
+gate("a trailing correction replaces the figure it corrects",
+     strip("i spent 5 on coffee, actually 6") == "i spent 6 on coffee",
+     strip("i spent 5 on coffee, actually 6"))
+gate("a trailing 'no' correction does the same",
+     strip("i spent 5 on coffee, no, 6") == "i spent 6 on coffee",
+     strip("i spent 5 on coffee, no, 6"))
+gate("a trailing correction that adds a noun is left for the router",
+     strip("i spent 5 on coffee, actually 2 coffees")
+     == "i spent 5 on coffee, actually 2 coffees")
 gate("a correction that names a request keeps the request",
      strip("no, add milk to my shopping list") == "add milk to my shopping list")
 

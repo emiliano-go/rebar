@@ -159,7 +159,8 @@ def _question_shape(low):
     return False
 
 RE_ISO = re.compile(r"\b(20\d{2}-\d{2}-\d{2})\b")
-RE_TIME = re.compile(r"\b(\d{1,2}(?::\d{2})?\s*(?:am|pm)|\d{1,2}:\d{2}|\bnoon\b)")
+RE_TIME = re.compile(r"\b(\d{1,2}(?::\d{2})?\s*(?:am|pm)|\d{1,2}:\d{2}"
+                     r"|\bnoon\b|\bmidnight\b)")
 
 def _verb_hit(low, verbs):
     padded = " " + low + " "
@@ -290,10 +291,17 @@ NUM_WORDS = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4,
              "hundred": 100}
 
 
-# A figure as people write one: grouped thousands and up to two decimals.
+# A figure as people write one: grouped thousands, any decimals.
 # One pattern, because splitting it is how "12.50" became 50 - the integer
-# scan read the cents as a second amount and the last one won.
-RE_FIGURE = (r"\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:[.,]\d{1,2})?")
+# scan read the cents as a second amount and the last one won. The decimal
+# part is not capped: a cap did not refuse "12.999", it matched "12.99" or
+# "12" and stored a different number than the one written. The lookarounds
+# make a match a whole written figure: it may not start in the middle of one
+# ("234,56" of "1.234,56") and may not stop before more digits or a
+# separator that is followed by digits, so an ambiguous spelling is refused
+# by the caller instead of being silently half-read.
+RE_FIGURE = (r"(?<![\d.,])(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?"
+             r"|\d+(?:[.,]\d+)?)(?![\d]|[.,]\d)")
 
 
 def figure_value(s):
@@ -306,7 +314,7 @@ def figure_value(s):
     12,50 into 1250.
     """
     s = str(s).strip()
-    if re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?", s):
+    if re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?", s):
         return float(s.replace(",", ""))
     return float(s.replace(",", "."))
 
@@ -549,7 +557,8 @@ NO_STOCK_ADVICE = (
 
 
 
-LEARN_DECLINE = {"wait", "no", "never mind", "nevermind", "cancel", "stop",
+LEARN_DECLINE = {"wait", "no", "nope", "nah", "never mind", "nevermind",
+                 "cancel", "stop",
                  "forget it", "skip", "none", "nothing", "nvm",
                  "hold on", "hold on a moment", "hold", "hang on",
                  "later", "not yet", "not now", "wait a moment",
@@ -1097,7 +1106,10 @@ def group_rows(rows, field, money_f):
                  key=lambda g: (-(g["sum"] if money_f else g["count"]),
                                 g["key"]))
     for g in out:
-        g["sum"] = round(g["sum"], 2)
+        # Six places: see the sum note in handle_exec. The figure is money,
+        # but the rows are the evidence and the total must not disagree
+        # with them by a cent the archive holds.
+        g["sum"] = round(g["sum"], 6)
     return out[:12]
 
 
@@ -1189,7 +1201,8 @@ STOCK_UNITS = frozenset(
 
 
 _DECLINE_HEAD = {"wait", "hold", "hang", "stop", "cancel", "forget", "nvm",
-                 "no", "never", "later", "skip", "decline", "deny",
+                 "no", "nope", "nah", "never", "later", "skip", "decline",
+                 "deny",
                  "reject", "dismiss"}
 
 

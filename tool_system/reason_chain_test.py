@@ -139,8 +139,20 @@ def main():
          got is not None and got["mode"] == "act"
          and len(got["steps"]) == MAX_FACT_HOPS, got)
 
+    # A pasted blob is not a chain, and reading it must stay linear. The
+    # token patterns are bounded because an unbounded \w* before a required
+    # " of " backtracked over every split of a long word: a 20 KB token took
+    # more than twenty seconds.
+    import time
+    blob = "x" * 20000
+    t0 = time.monotonic()
+    got = facts_chain([], blob)
+    took = time.monotonic() - t0
+    gate("a long unbroken token is not a chain and is read in bounded time",
+         got is None and took < 5, "%.2fs" % took)
+
     print("REASON-CHAIN-DONE %d checks, %d failed"
-          % (counts["poss"] + counts["of"] + counts["stop"] + 5, len(FAILS)))
+          % (counts["poss"] + counts["of"] + counts["stop"] + 6, len(FAILS)))
     return 1 if FAILS else 0
 
 

@@ -332,6 +332,52 @@ def shapes():
     gate("A18 a body over the cap is 413", code == 413, (code, body[:120]))
 
 
+# ---------------------------------------------------- A2. message structures
+def message_shapes():
+    """Message shapes a client really sends, including the empty and the huge.
+
+    The property is the one every request shares: a bounded status, a complete
+    document when the body is JSON, and no traceback, path or key in an error.
+    """
+    def probe(name, payload):
+        code, body, headers = http(PORT, "POST", "/v1/chat/completions",
+                                   payload, auth(), timeout=180)
+        ctype = (headers.get("Content-Type") or "").lower()
+        problems = []
+        if code not in ALLOWED:
+            problems.append("status %r" % code)
+        if body and "json" in ctype and parse(body) is None:
+            problems.append("unparseable body")
+        if code >= 400:
+            problems += ["leaks %r" % m.decode("utf-8", "replace")
+                         for m in LEAK_MARKERS if m in body]
+        gate(name, not problems, (code, problems, body[:120]))
+
+    base = {"model": "rebar"}
+
+    def msg(**kw):
+        return dict(base, messages=[kw])
+
+    probe("B1 an empty messages list is refused or answered",
+          dict(base, messages=[]))
+    probe("B2 messages of the wrong type is 400",
+          dict(base, messages="hello"))
+    probe("B3 a message with null content", msg(role="user", content=None))
+    probe("B4 a message with no content key", msg(role="user"))
+    probe("B5 content as parts",
+          msg(role="user", content=[{"type": "text", "text": "hello"}]))
+    probe("B6 an unknown role", msg(role="wizard", content="hello"))
+    probe("B7 a tool role without an id", msg(role="tool", content="x"))
+    probe("B8 two hundred messages",
+          dict(base, messages=[{"role": "user", "content": "m%d" % i}
+                               for i in range(200)]))
+    probe("B9 tools with a malformed entry",
+          dict(base, messages=[{"role": "user", "content": "hi"}],
+               tools=[{"type": "function", "function": None}]))
+    probe("B10 unicode over the body cap is refused, not crashed",
+          msg(role="user", content="\u00e9" * 40000))
+
+
 # ------------------------------------------------------- B. size / transfer
 def chunked(chunks, headers=None, tail=b"0\r\n\r\n", sep=b"\r\n"):
     hdrs = dict(auth())
@@ -858,6 +904,7 @@ def rate_limit():
 def main():
     try:
         shapes()
+        message_shapes()
         transfer()
         auth_section()
         methods()
