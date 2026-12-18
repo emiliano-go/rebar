@@ -110,7 +110,12 @@ class Client:
     def _send(self, msg):
         if self._proc is None or self._proc.poll() is not None:
             raise McpError("the REBAR tool server is not running")
-        self._proc.stdin.write(json.dumps(msg, ensure_ascii=False) + "\n")
+        # ensure_ascii, not pretty unicode: the child reads UTF-8 text, and a
+        # lone surrogate (legal JSON escape, not encodable text) in a string
+        # made this write raise UnicodeEncodeError and fail the whole turn.
+        # Escaped, the line is always ASCII and the child's JSON reader gets
+        # the same value back.
+        self._proc.stdin.write(json.dumps(msg, ensure_ascii=True) + "\n")
         self._proc.stdin.flush()
 
     def _notify(self, method, params):

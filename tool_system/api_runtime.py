@@ -425,6 +425,22 @@ class Server(ThreadingHTTPServer):
     request_queue_size = 256
     daemon_threads = True
 
+    def handle_error(self, request, client_address):
+        """A client that disconnects is not a server error.
+
+        socketserver prints a full traceback for every reset connection, so a
+        browser tab closed mid-answer looked like a crash in the log. The
+        request thread is already gone; there is nothing to repair.
+        """
+        exc = sys.exc_info()[1]
+        if isinstance(exc, (ConnectionResetError, BrokenPipeError, TimeoutError)):
+            host = (client_address[0] if isinstance(client_address, tuple)
+                    else client_address) or "-"
+            sys.stderr.write("rebar-api client %s went away: %s\n"
+                             % (host, type(exc).__name__))
+            return
+        return super().handle_error(request, client_address)
+
 
 def _warm_decoder():
     """Load the intent model off the request path.

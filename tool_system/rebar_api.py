@@ -156,6 +156,7 @@ from trace_render import (LAST_TRACE, compose_trace,  # noqa: E402,F401
 from api_text import (COMPACTION_MARK, DSH_NOTICE_RE, SYS_REM_RE,  # noqa: E402,F401
                       _diagram_envelope, _kv_md, _normalize, _say,
                       _since, compaction_checkpoint, extract_user_text,
+                      json_body_problem, reject_json_constant,
                       session_id_of, strip_answer_scaffolding, ui_metadata)
 
 # The wheels carry their own `extract_user_text`, which knows nothing of the
@@ -254,6 +255,14 @@ def _chat_shape_error(req):
     turn at all. Answering 200 with "I don't know what that refers to" (or
     crashing on `m.get` with a 500) hides the client bug.
     """
+    model = req.get("model")
+    if model is not None and not isinstance(model, str):
+        # it is echoed back in the response, so a number or an object would
+        # put a non-string where every OpenAI client expects the model name
+        return "'model' must be a string"
+    if "tools" in req and req.get("tools") is not None \
+            and not isinstance(req.get("tools"), list):
+        return "'tools' must be a list"
     msgs = req.get("messages")
     if not isinstance(msgs, list) or not msgs:
         return "'messages' must be a non-empty list"
@@ -828,6 +837,14 @@ class Handler(BaseHTTPRequestHandler):
                            % MAX_INFLIGHT}})
         try:
             return self._post()
+        except (BrokenPipeError, ConnectionResetError) as exc:
+            # The client left before the answer was delivered. Nothing was
+            # received and no state is wrong, so this is not a 500: the old
+            # path logged one and then could not even send it.
+            rebar_ops.log(rid=getattr(self, "_rid", ""), event="client_gone",
+                          path=self._route(), error=type(exc).__name__)
+            self.close_connection = True
+            return None
         except Exception as exc:
             status, payload = api_errors.http_error(
                 exc, getattr(self, "_rid", ""))
@@ -1012,6 +1029,8 @@ class Handler(BaseHTTPRequestHandler):
             line = self.rfile.readline(65537)
             if not line:
                 raise ValueError("truncated chunked body")
+            if not line.endswith(b"\n"):
+                raise ValueError("chunk size line is not newline-terminated")
             try:
                 size = int(line.split(b";", 1)[0].strip(), 16)
             except ValueError:
@@ -1032,7 +1051,10 @@ class Handler(BaseHTTPRequestHandler):
             if len(data) != size:
                 raise ValueError("truncated chunk")
             parts.append(data)
-            self.rfile.read(2)  # the CRLF after each chunk
+            # the CRLF after each chunk is framing, not payload: ignoring it
+            # made a body with a wrong terminator parse as if it were valid
+            if self.rfile.read(2) != b"\r\n":
+                raise ValueError("bad chunk terminator")
 
     def _read_body(self):
         """One JSON object from the request body, or None after answering.
@@ -1095,7 +1117,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(408, {"error": {"message":
                                                   "request body timed out"}})
         try:
-            req = json.loads(raw or b"{}")
+            req = json.loads(raw or b"{}",
+                             parse_constant=reject_json_constant)
         except Exception as e:
             METRICS.inc("rebar_rejected_total", {"why": "json"})
             return self._json(400, {"error": {"message": "bad request: %s" % e}})
@@ -1103,6 +1126,13 @@ class Handler(BaseHTTPRequestHandler):
             METRICS.inc("rebar_rejected_total", {"why": "json"})
             return self._json(400, {"error": {"message":
                                               "body must be a JSON object"}})
+        problem = json_body_problem(req)
+        if problem:
+            # Valid JSON syntax, but not representable text or too deep:
+            # every writer downstream (log, MCP stdin, archive) encodes UTF-8
+            # strictly and every serialiser recurses.
+            METRICS.inc("rebar_rejected_total", {"why": "json"})
+            return self._json(400, {"error": {"message": problem}})
         return req
 
     def _run_turn(self, req, stream, model, sse, emit_reasoning,
@@ -1678,7 +1708,9 @@ class Handler(BaseHTTPRequestHandler):
                 status, ctype, body = hit
                 METRICS.inc("rebar_idempotent_total")
                 return self._raw(status, body, ctype)
-        model = req.get("model", MODEL_ID)
+        # shape check above guarantees None or a string; a null means the
+        # client did not choose, so the served model is named, not echoed null
+        model = req.get("model") or MODEL_ID
         # live trace streaming: the SSE channel opens before the pipeline
         # runs, and every decision event leaves as a reasoning delta the
         # moment it happens - the harness shows the running decision
