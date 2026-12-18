@@ -337,6 +337,12 @@ class HandleGatesMixin:
         #     genuinely unsupported verbs ("summarize...", "rewrite...") still
         #     abstain there after the model declines them.
         self._docs_note = None
+        # 2.9 currency conversion: arithmetic over the bundled rate table,
+        #     answered here so "convert 100 USD to EUR" never leaves for the
+        #     docs archive, a database or the web.
+        cc = self._currency_command(text, low)
+        if cc is not None:
+            return cc
         dc = self._docs_command(text, low)
         if dc is not None:
             return dc

@@ -305,6 +305,41 @@ gate("count by currency",
      r.get("status") == "done" and "| USD | 6 |" in value(r)
      and "| EUR | 2 |" in value(r), value(r).replace("\n", " ")[:160])
 
+# --- 4b. table ordering: the metric decides, not the currency name ---
+def listed(t, cell):
+    return t.find(cell)
+
+
+r_o = ctl.handle("Average sales?")
+gate("average sales ranks the highest average first",
+     listed(value(r_o), "| USD |") < listed(value(r_o), "| EUR |"),
+     value(r_o).replace("\n", " ")[:160])
+r_o = ctl.handle("Average unit price?")
+gate("average unit price ranks the highest average first",
+     listed(value(r_o), "| EUR |") < listed(value(r_o), "| USD |"),
+     value(r_o).replace("\n", " ")[:160])
+r_o = ctl.handle("Total sales?")
+gate("totals rank the highest total first",
+     listed(value(r_o), "| USD |") < listed(value(r_o), "| EUR |"),
+     value(r_o).replace("\n", " ")[:160])
+gate("month totals are chronological",
+     listed(value(r_month), "| 2026-11 |") < listed(value(r_month),
+                                                   "| 2026-12 |"),
+     value(r_month).replace("\n", " ")[:160])
+r_o = ctl.handle("Average sales alphabetically")
+gate("an explicit alphabetical sort is honoured",
+     listed(value(r_o), "| EUR |") < listed(value(r_o), "| USD |"),
+     value(r_o).replace("\n", " ")[:160])
+
+r_most = ctl.handle("Most sold per currency?")
+gate("most sold names the top product by units, not currency totals",
+     r_most.get("status") == "done"
+     and "| Currency | Product | Units sold | Order value |"
+     in value(r_most)
+     and "Total order value" not in value(r_most)
+     and "| USD | Widget A | 7 |" in value(r_most),
+     value(r_most).replace("\n", " ")[:220])
+
 r = ctl.handle("order SO-1001")
 gate("single-record lookup by order_id",
      r.get("status") == "done" and "order_id=SO-1001" in value(r)

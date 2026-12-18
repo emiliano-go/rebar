@@ -58,6 +58,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/corpus_flask_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): SKIP corpus_flask_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON) | corpus_flask_test - lever 1.2: a THIRD real corpus (flask repo). |
 | `tool_system/correction_phrasing_test.py` | CORRECTION-PHRASING-DONE fails=0 | A correction phrased the way a person corrects is still a correction. |
 | `tool_system/cost_report_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): COST-REPORT-OK | What a turn costs is measured, and the claim it supports is checked. |
+| `tool_system/currency_test.py` | not recorded | Currency conversion and table ordering: the two owner-reported errors. |
 | `tool_system/declaration_test.py` | DECLARATION-DONE | A tool that exists only as a declaration, used in plain words. |
 | `tool_system/declared_dimension_test.py` | changed since it was recorded: DECLARED-DIMENSION-OK | A tool declared from the contract answers the three shapes people ask. |
 | `tool_system/decline_vocab_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): DECLINE-VOCAB-OK | Bare decline vocabulary accepts explicit refusal words. |
@@ -253,7 +254,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `calc/sources_test.py` | SOURCES-DONE 19/19 | Which table the words are about, when there is more than one. |
 | `rebartools/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 
-238 files: 48 clean, 4 not clean, 0 skipped, 146 changed since recorded, 39 never recorded, 1 recorded by the sibling package.
+239 files: 48 clean, 4 not clean, 0 skipped, 146 changed since recorded, 40 never recorded, 1 recorded by the sibling package.
 
 4 of the 48 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

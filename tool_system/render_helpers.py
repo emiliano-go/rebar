@@ -1016,6 +1016,10 @@ def _render_docs(r, st):
 def _render_done(r, st):
     if r.get("on_hand_reply"):
         return r["on_hand_reply"]
+    if r.get("tool") == "currency":
+        # a conversion is one short prose answer (table lines and rates);
+        # the envelope's structured fields are for callers, not the chat
+        return r.get("value") or "I can't convert that."
     if r.get("tool") == "databases":
         # A database answer is prose plus evidence, never the result dict:
         # the generic json.dumps fallback used to leak the whole envelope.

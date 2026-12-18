@@ -204,6 +204,13 @@ BUILTIN_SPECS = {
         "capability": {"level": "local",
                        "privileges": ["read", "local_write"]},
     },
+    "currency": {
+        "version": "1.0",
+        "description": "Convert an amount between currencies at the "
+                       "bundled, dated reference rates.",
+        "actions": ["query"],
+        "capability": {"level": "local", "privileges": ["read"]},
+    },
 }
 
 
