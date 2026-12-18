@@ -112,7 +112,7 @@ TEST_ROOTS = [
     (HERE, "tool_system", "this runner"),
     (os.path.join(REPO, "model"), "model", "this runner"),
     (os.path.join(REPO, "calc"), "calc", "this runner"),
-    (os.path.join(os.path.dirname(REPO), "rebar-mcp", "tests"),
+    (os.path.join(_mcp_repo(), "tests"),
      "rebartools/tests", "the sibling package's own runner"),
 ]
 

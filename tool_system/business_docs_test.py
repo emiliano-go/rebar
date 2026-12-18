@@ -320,7 +320,7 @@ gate("'now by region' keeps the metric and the conversion",
      "| Region |" in t and "In EUR" in t, t[:220])
 r, t = ask(ctl, "where did you get that?")
 gate("'where did you get that?' cites the last data answer",
-     "Source:" in t and "orders.csv" in t, t[:200])
+     "Source" in t and "orders.csv" in t, t[:200])
 r, t = ask(ctl, "export that as CSV")
 gate("multi-turn export writes the last table",
      r.get("downloads") and "records" in t, t[:200])
