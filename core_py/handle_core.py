@@ -516,6 +516,9 @@ class HandleCoreMixin:
                 docwin = self._doc_window_cmd(text)
                 if docwin is not None:
                     return docwin
+                dwin = self._docwindow_cmd(text)
+                if dwin is not None:
+                    return dwin
                 # Context injection: build the bounded, owner-tagged envelope
                 # once for this turn. It feeds the decoder's facts line (see
                 # fallback._v2_facts) and, only when the ordinary pipeline

@@ -416,7 +416,17 @@ def doc_context_budget(ctx=None):
             return max(1, int(raw))
         except (TypeError, ValueError):
             pass
-    return _document_budget(ctx)
+    if isinstance(ctx, dict):
+        for key in ("document_context_budget", "doc_context_window"):
+            value = ctx.get(key)
+            if isinstance(value, (int, float)) and not isinstance(value, bool) \
+                    and value > 0:
+                return int(value)
+    try:
+        from core_py import window_profiles
+        return int(window_profiles.document_profile()["bytes"])
+    except Exception:
+        return _document_budget(ctx)
 
 
 def ranked_spans(query, L, ctx, k=10):

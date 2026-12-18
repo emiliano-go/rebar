@@ -104,4 +104,4 @@ Paths beginning `tools/` name modules in the rebar-mcp repository, which owns th
 
 **turn**: one request and its outcome: the dict `handle()` returns, whose `status` names the kind (`done` for a record or answer, `abstain`, `pending_confirm`, `plan_repair`, `ask`, `smalltalk`, `declined`).
 
-**window**: the exact attention reach in bytes the model was trained for, 128 by default; wider values (`REBAR_WINDOW`, `RB_WINDOW`) are extrapolation and are labelled as such.
+**window**: two settings that are never interchangeable. The *attention window* is the reach a checkpoint was trained for (128 baseline, 2048 on the 2k arm); `REBAR_WINDOW_PROFILE` selects the trained profile and with it the arm, and a wider number is extrapolation unless explicitly allowed, always labelled. The *document context window* (`REBAR_DOC_CONTEXT_WINDOW`, 16k/32k) is how much document a reader may be handed - a retrieval budget, not a reach.
