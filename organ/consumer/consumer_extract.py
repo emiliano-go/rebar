@@ -190,10 +190,11 @@ def answer(q, L, ctx, depth=False):
     # turn by a speaker, so the general path goes first and the prose
     # handlers remain the fallback. On a prose archive the order is the
     # reverse. The genre comes from ingestion, not from the file name.
-    _shape = qtype(q)
-    _prose_owns = _shape in ("choice", "date", "diff", "expire", "verify",
-                            "doc", "diagram")
-    if (ctx or {}).get("dialogue_turns", 0) >= 4 and not _prose_owns:
+    # A transcript-shaped archive is episodic whatever the question's shape:
+    # the prose handlers were written for sections about a subject, and even
+    # the shapes they own (a choice, a date) are answered from a turn here.
+    # They still run as the fallback when the episodic path finds nothing.
+    if (ctx or {}).get("dialogue_turns", 0) >= 4:
         ep = answer_episodic(q, L, ctx)
         if ep[0] == "answer":
             return ep
