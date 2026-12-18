@@ -152,6 +152,38 @@
    },
    "reason": "not a migrated measurement: a count, identifier, config default or prose figure; listed so a new number fails instead of slipping in"
   },
+  "docs/architecture/harness-caps.md": {
+   "counts": {
+    "0": 4,
+    "1": 16,
+    "100": 1,
+    "1000": 1,
+    "10000": 1,
+    "100000": 5,
+    "1024": 1,
+    "120": 1,
+    "1200": 1,
+    "128": 5,
+    "131072": 1,
+    "16": 7,
+    "16384": 1,
+    "180": 1,
+    "2": 3,
+    "20": 2,
+    "20000": 1,
+    "256": 3,
+    "3": 1,
+    "32": 2,
+    "32768": 1,
+    "3650": 1,
+    "40": 1,
+    "512": 1,
+    "64": 3,
+    "8": 4,
+    "8192": 2
+   },
+   "reason": "not a migrated measurement: a count, identifier, config default or prose figure; listed so a new number fails instead of slipping in"
+  },
   "docs/architecture/hooks.md": {
    "counts": {
     "0": 1,
