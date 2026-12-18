@@ -67,7 +67,7 @@ REBAR_DECODER=1 REBAR_INTENT_CKPT=models/rebar-intent-v3d.pt \
 
 | Shape | Command | Page |
 |---|---|---|
-| Chat UI / HTTP service | `.venv/bin/python tool_system/rebar_api.py` (loopback, port 8791) | [Integrating a harness](harness-integration.md) |
+| Chat UI / HTTP service | `.venv/bin/python tool_system/rebar_api.py` (loopback, port 8791) | [Integrating a harness](harness-integration.md), [OpenAI-compatible API](api-integration.md) |
 | MCP server (stdio) | `.venv/bin/python tool_system/rebar_mcp.py` | [Integrating a harness](harness-integration.md) |
 | Embedded in your Python | `ToolCtl(user=..., data=...)` from `tool_system/` | [Integrating a harness](harness-integration.md) |
 | Production service | The systemd user unit in [Operations](operations.md) | [Operations](operations.md) |

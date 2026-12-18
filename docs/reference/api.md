@@ -4,7 +4,7 @@
 
 The whole network surface, which is small on purpose: a health check, counters, the model list, the records a workspace holds, the memory it keeps and can hand back, a receipt check, what turns have cost, one turn, the goal reconciler, the alias editor, Canvas and dashboard connections, the MCP profile, and the proactive surface. Everything else is 404.
 
-The server binds to `127.0.0.1` (see [operations](../setup/operations.md)). "Key" means the request must carry `Authorization: Bearer $REBAR_API_KEY`; when that variable is empty the check is off, which the loopback bind is doing the work for.
+The server binds to `127.0.0.1` (see [operations](../setup/operations.md)). A "yes" in the Key column means the route requires a Bearer credential: `Authorization: Bearer $REBAR_API_KEY`, a token from `REBAR_API_KEYS`, or a trusted proxy identity. With no key configured, callers are refused unless `REBAR_ALLOW_ANONYMOUS=1`; only `/ui`, `/ui/aliases`, `/healthz` and `/health` are unauthenticated. Organisation and identity routes (`/v1/rebar/orgs...`, `/v1/rebar/me...`, `/v1/rebar/users`, `/v1/rebar/invites/accept`) are served by the same process and are not repeated in the table.
 
 | Method | Path | Key | Returns |
 |---|---|---|---|
@@ -13,16 +13,17 @@ The server binds to `127.0.0.1` (see [operations](../setup/operations.md)). "Key
 | `GET` | `/metrics` | yes | Text counters with bounded path labels. |
 | `GET` | `/v1/models` | yes | The model list, one entry. |
 | `GET` | `/models` | yes | Alias of /v1/models. |
-| `GET` | `/v1/rebar/records` | yes | Every record for a workspace. Requires the key when one is set. |
+| `GET` | `/v1/models/` | yes | Prefix route for one model by id (`/v1/models/{id}`); 404 `model_not_found` for any other id. |
+| `GET` | `/v1/rebar/records` | yes | Every record for a workspace. |
 | `GET` | `/v1/rebar/records/` | yes | Alias with the trailing slash. |
-| `GET` | `/v1/rebar/memory` | yes | What the model remembers: the four systems with counts, and each item's claim, class, tags, verification and evidence. Requires the key when one is set. |
-| `GET` | `/v1/rebar/memory/export` | yes | The same memory as a portable document with a format and a timestamp, served as a download. Requires the key when one is set. |
+| `GET` | `/v1/rebar/memory` | yes | What the model remembers: the four systems with counts, and each item's claim, class, tags, verification and evidence. |
+| `GET` | `/v1/rebar/memory/export` | yes | The same memory as a portable document with a format and a timestamp, served as a download. |
 | `POST` | `/v1/rebar/memory/import` | yes | Merges a portable copy back. Takes the key because it writes: an item already in the store by title and statement is left alone, so importing the same file twice adds nothing, and `dryRun` counts without writing. |
-| `POST` | `/v1/rebar/verify` | yes | Takes a receipt and repeats its arithmetic. Reads no store and reaches no model; requires the key when one is set. |
+| `POST` | `/v1/rebar/verify` | yes | Takes a receipt and repeats its arithmetic. Reads no store and reaches no model. |
 | `GET` | `/v1/rebar/harness/caps` | yes | Every cap with its value and source, the two windows, store usage and the cache split. |
 | `POST` | `/v1/rebar/harness/caps` | yes | Validate and save a batch of caps (all-or-nothing); 400 names the bad row. |
 | `POST` | `/v1/rebar/harness/caps/reset` | yes | Forget stored caps so the default or hardware-aware auto value applies. |
-| `GET` | `/v1/rebar/cost` | yes | What turns have cost since the process started, split by the path that answered them, with the share answered without a model. Requires the key when one is set. |
+| `GET` | `/v1/rebar/cost` | yes | What turns have cost since the process started, split by the path that answered them, with the share answered without a model. |
 | `POST` | `/v1/chat/completions` | yes | A turn. Accepts the OpenAI request shape, streaming or not. |
 | `POST` | `/chat/completions` | yes | Alias of /v1/chat/completions. |
 | `GET` | `/ui` | no | The bundled chat page (always keyless). |

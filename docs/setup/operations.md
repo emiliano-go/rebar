@@ -65,12 +65,14 @@ The backup helper tars only `users/<user>` under the data root (records, verdict
 
 ## Authentication boundary
 
-REBAR is local first. The protection is the loopback bind plus the key, and the key is optional:
+REBAR is local first, but loopback is not an identity: a tunnel, another local process or a browser page also arrives from `127.0.0.1`.
 
-- With `REBAR_API_KEY` empty, every caller that can reach the port is accepted.
-- With it set, a request needs `Authorization: Bearer $REBAR_API_KEY`, **or** the pair the bundled dashboard sends: `X-Rebar-UI: 1` with an `Origin` of the form `http://127.0.0.1:<port>` or `http://localhost:<port>`. That pair is accepted on every route, not only on the pages.
+- With no key configured, guarded routes answer 401 unless `REBAR_ALLOW_ANONYMOUS=1` explicitly asks for single-user local mode.
+- With `REBAR_API_KEY` set (or tokens in `REBAR_API_KEYS`), a request needs `Authorization: Bearer <token>`.
+- `X-Rebar-UI: 1` with a loopback `Origin` is a **CORS** allowance, not authentication; it does not replace the Bearer key.
+- A trusted dashboard proxy may assert a user with `X-Rebar-User` plus `X-Rebar-Proxy-Token: $REBAR_PROXY_TOKEN`; without the shared secret both headers are ignored.
 
-The second path exists because the dashboard runs on a loopback port and cannot read the service's environment. It means the key does not defend the service against another local page served from a loopback port. If that matters for your deployment, run behind your own authenticating reverse proxy or in a network namespace that only your dashboard can reach. Widening the bind is not a configuration option here: the server constructs its listener on `127.0.0.1` with no host setting.
+Only `/ui`, `/ui/aliases`, `/healthz` and `/health` are unauthenticated. If you need defense against another local page, run behind your own authenticating reverse proxy. Widening the bind is not a configuration option here: the server constructs its listener on `127.0.0.1` with no host setting.
 
 ## Upgrading schedules written before zones
 
