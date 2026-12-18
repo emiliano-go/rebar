@@ -126,10 +126,11 @@ def _load_vocab(path):
 _VOCAB = _load_vocab(_VOCAB_PATH)
 
 # Ordered verb banks: loaded from the generated artifact ONLY (Stage 2).
-# No verb literals live in core_py any more - the source of truth is
-# tool_system/registry/vocab_declarations.py, generated into
-# tool_system/fixtures/vocab.json by tool_system/build_vocab.py and frozen by
-# tool_system/routing_snapshot_test.py + tool_system/vocab_drift_test.py.
+# No verb literals live in core_py any more - the global banks come from
+# tool_system/registry/vocab_declarations.py and each tool's own vocabulary
+# from its rebar-mcp registry entry; tool_system/build_vocab.py generates
+# tool_system/fixtures/vocab.json and routing_snapshot_test.py +
+# vocab_drift_test.py freeze it.
 CREATE_VERBS = tuple(_VOCAB["CREATE_VERBS"])
 EDIT_VERBS = tuple(_VOCAB["EDIT_VERBS"])
 DELETE_VERBS = tuple(_VOCAB["DELETE_VERBS"])
@@ -938,9 +939,9 @@ LEARN_WITH_RE = re.compile(
     r"(?:\s+(?:on|at|next|tomorrow|this|from)\b|[,.!?;]|$)", re.I)
 
 
-# Required fields per tool name: tool-owned (Stage 2) — they live in
-# tool_system/registry/vocab_declarations.py and reach here only through the
-# generated artifact. No tool names are spelled out in core_py any more.
+# Required fields per tool name: tool-owned (Stage 2) - each tool declares
+# `required` in its rebar-mcp registry entry and it reaches here only through
+# the generated artifact. No tool names are spelled out in core_py any more.
 REQ_FIELDS = {k: list(v) for k, v in _VOCAB["req_fields"].items()}
 
 

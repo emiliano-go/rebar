@@ -801,7 +801,7 @@ def _record_items(ctl, query, user, cap=4):
         words = set(tokens(name + " " + " ".join(
             str(k) for k in (spec.get("keywords") or []))))
         overlap = sum(1 for token in query_tokens if _hit(token, words))
-        if name == "facts":
+        if (spec or {}).get("unique_topic"):
             overlap += 1   # the owner's own statements are always a candidate
         if overlap:
             ranked.append((overlap, name))
@@ -817,7 +817,8 @@ def _record_items(ctl, query, user, cap=4):
                 continue
             key = (record.get("title") or record.get("item")
                    or record.get("who") or name)
-            value = record.get("value") if name == "facts" else None
+            value = (record.get("value")
+                     if (spec or {}).get("unique_topic") else None)
             out.append(ContextItem(
                 source_id="record:%s:%s" % (name,
                                            record.get("id") or index),

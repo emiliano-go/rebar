@@ -236,15 +236,20 @@ class ExtractionMixin:
 
     def _known_persons(self):
         known = []
-        for tool in ("meetings", "contacts"):
-            if tool not in (getattr(self, "tools", None) or {}):
+        # Which fields hold a person is the tool's own declaration
+        # (`person_fields` in its registry entry), never this engine's guess:
+        # a new tool that records people joins the snap set by adding one
+        # key to its spec, not by editing this loop.
+        for tool, spec in (getattr(self, "tools", None) or {}).items():
+            person_fields = (spec or {}).get("person_fields") or ()
+            if not person_fields:
                 continue
             try:
                 recs = self._load(tool) or []
             except Exception:
                 continue
             for rec in recs:
-                for k in ("who", "name", "title", "full_name"):
+                for k in person_fields:
                     v = rec.get(k)
                     if isinstance(v, str) and v.strip() and v not in known:
                         known.append(v.strip())
@@ -1066,7 +1071,7 @@ class ExtractionMixin:
         # noun matching below)
         subject = (possessive_tail(topic_text(
                        getattr(self, "_turn_text", "") or ""))
-                   if tool == "facts" else None)
+                   if t.get("unique_topic") else None)
         dp = ident.get("_day_part")
         extra_persons = ident.get("_persons") or []
         # `source` is provenance the write path fills in for every record, not

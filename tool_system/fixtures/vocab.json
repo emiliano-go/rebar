@@ -98,7 +98,6 @@
           "monitor"
         ]
       },
-      "req_fields": [],
       "strong": [
         "asset",
         "assets",
@@ -143,7 +142,6 @@
           "middlemarch"
         ]
       },
-      "req_fields": [],
       "strong": [
         "novel",
         "novels",
@@ -168,7 +166,6 @@
           "launch"
         ]
       },
-      "req_fields": [],
       "strong": [
         "campaign",
         "campaigns"
@@ -193,7 +190,6 @@
           "marta"
         ]
       },
-      "req_fields": [],
       "strong": []
     },
     "contracts": {
@@ -212,7 +208,6 @@
           "umbrella"
         ]
       },
-      "req_fields": [],
       "strong": [
         "contract",
         "contracts"
@@ -245,7 +240,6 @@
           "hooli"
         ]
       },
-      "req_fields": [],
       "strong": [
         "account",
         "accounts",
@@ -273,7 +267,6 @@
           "luis"
         ]
       },
-      "req_fields": [],
       "strong": [
         "employee",
         "employees"
@@ -409,7 +402,6 @@
           "office"
         ]
       },
-      "req_fields": [],
       "strong": [
         "remember"
       ]
@@ -431,7 +423,6 @@
           "growth"
         ]
       },
-      "req_fields": [],
       "strong": [
         "goal",
         "goals",
@@ -462,7 +453,6 @@
           "routers"
         ]
       },
-      "req_fields": [],
       "strong": [
         "inventory",
         "stock",
@@ -490,7 +480,6 @@
           "wayne"
         ]
       },
-      "req_fields": [],
       "strong": [
         "invoice",
         "invoices",
@@ -522,7 +511,6 @@
           "signup"
         ]
       },
-      "req_fields": [],
       "strong": [
         "issue",
         "issues",
@@ -557,7 +545,6 @@
           "engineer"
         ]
       },
-      "req_fields": [],
       "strong": [
         "job",
         "jobs",
@@ -583,7 +570,6 @@
           "luis"
         ]
       },
-      "req_fields": [],
       "strong": [
         "leave",
         "holidays"
@@ -716,7 +702,6 @@
           "release"
         ]
       },
-      "req_fields": [],
       "strong": [
         "message",
         "messages",
@@ -742,7 +727,6 @@
           "monitor"
         ]
       },
-      "req_fields": [],
       "strong": [
         "order",
         "orders"
@@ -764,7 +748,6 @@
           "retainer"
         ]
       },
-      "req_fields": [],
       "strong": [
         "payment",
         "payments"
@@ -796,7 +779,6 @@
           "routine"
         ]
       },
-      "req_fields": [],
       "strong": [
         "procedure",
         "procedures",
@@ -820,7 +802,6 @@
           "launch"
         ]
       },
-      "req_fields": [],
       "strong": [
         "project",
         "projects"
@@ -843,7 +824,6 @@
           "roof"
         ]
       },
-      "req_fields": [],
       "strong": [
         "quote",
         "quotes",
@@ -866,7 +846,6 @@
           "monitor"
         ]
       },
-      "req_fields": [],
       "strong": [
         "shipment",
         "shipments"
@@ -929,7 +908,6 @@
           "tuna"
         ]
       },
-      "req_fields": [],
       "strong": []
     },
     "subscriptions": {
@@ -953,7 +931,6 @@
           "spotify"
         ]
       },
-      "req_fields": [],
       "strong": [
         "subscription",
         "subscriptions",
@@ -986,7 +963,6 @@
           "kyoto"
         ]
       },
-      "req_fields": [],
       "strong": [
         "trip",
         "trips",
