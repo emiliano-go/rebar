@@ -1,0 +1,4030 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Rebar HTTP API",
+    "summary": "OpenAI-compatible chat plus the Rebar workspace routes.",
+    "version": "1.0.0",
+    "description": "The HTTP surface served by tool_system/rebar_api.py. It binds to 127.0.0.1 only. With REBAR_API_KEY or REBAR_API_KEYS configured, the covered routes require Authorization: Bearer <token>; /healthz, /health and /ui stay keyless. REBAR_ALLOW_ANONYMOUS=1 is the explicit single-user alternative.\n\nThis document fully describes the OpenAI-compatible core and a representative /v1/rebar subset. Every other implemented route is listed in x-rebar-extension-routes with its method, group and summary; those routes share the bearer security scheme and the ErrorResponse envelope. Most /v1/rebar paths also accept a trailing-slash alias.\n\nThe OpenAI surface is deliberately partial: messages, model, stream, stream_options, tools and org are read; other OpenAI fields are accepted and ignored. Usage counts bytes, because the model is byte-level (one token is one byte), and counts only the current user turn plus the reply, not re-sent history.\n\nErrors are {\"error\": {\"message\": ...}}; typed failures may add code, request_id and retryable. Chat SSE sends content deltas of at most 256 characters, then a finish_reason chunk, an optional usage chunk when stream_options.include_usage is true, and finally the data: [DONE] sentinel before the chunked body ends. JSON and SSE responses carry an X-Request-Id header. CORS is granted only to loopback HTTP origins (http://127.0.0.1:<port> or http://localhost:<port>). The machine-readable source of truth is tool_system/rebar_api.py (routes) and the generated docs/reference/api.md (route table).",
+    "license": {
+      "name": "MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8791",
+      "description": "Default loopback service (REBAR_API_PORT)"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Health"
+    },
+    {
+      "name": "Metrics"
+    },
+    {
+      "name": "Models"
+    },
+    {
+      "name": "Chat"
+    },
+    {
+      "name": "Records"
+    },
+    {
+      "name": "Memory"
+    },
+    {
+      "name": "Verification"
+    },
+    {
+      "name": "Capabilities"
+    },
+    {
+      "name": "Cost"
+    },
+    {
+      "name": "Learning"
+    },
+    {
+      "name": "Aliases"
+    },
+    {
+      "name": "Goals"
+    },
+    {
+      "name": "UI"
+    },
+    {
+      "name": "Account"
+    },
+    {
+      "name": "Organisations"
+    },
+    {
+      "name": "Canvas"
+    },
+    {
+      "name": "Connections"
+    },
+    {
+      "name": "MCP"
+    },
+    {
+      "name": "Harness"
+    },
+    {
+      "name": "Proactive"
+    }
+  ],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "operationId": "getHealthz",
+        "summary": "Liveness",
+        "description": "Unauthenticated liveness document.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The process is up.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                },
+                "example": {
+                  "ok": true,
+                  "model": "rebar",
+                  "user": "default",
+                  "uptime_s": 0.4,
+                  "rss_mb": 33.7,
+                  "inflight": 1,
+                  "tier": 0,
+                  "decoder": "unavailable",
+                  "decoder_ms": null,
+                  "decoder_backend": null,
+                  "decoder_detail": null
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "operationId": "getHealthAlias",
+        "summary": "Alias of /healthz",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The process is up.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "tags": [
+          "Metrics"
+        ],
+        "operationId": "getMetrics",
+        "summary": "Prometheus-style counters",
+        "description": "Text exposition with bounded path labels, request latency histograms, inflight, rate keys, uptime, RSS and decoder counters when the decoder is loaded.",
+        "responses": {
+          "200": {
+            "description": "Metrics in text exposition format.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "rebar_http_total{code=\"200\"} 3\nrebar_request_seconds_bucket{le=\"0.005\",path=\"/healthz\"} 2\nrebar_inflight 1\n"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v1/models": {
+      "get": {
+        "tags": [
+          "Models"
+        ],
+        "operationId": "listModels",
+        "summary": "List models",
+        "responses": {
+          "200": {
+            "description": "The model list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelList"
+                },
+                "example": {
+                  "object": "list",
+                  "data": [
+                    {
+                      "id": "rebar",
+                      "object": "model",
+                      "created": 1797627663,
+                      "owned_by": "rebar"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v1/models/{id}": {
+      "get": {
+        "tags": [
+          "Models"
+        ],
+        "operationId": "getModel",
+        "summary": "One model by id",
+        "description": "Returns the single model entry when the id equals the served model id; any other id is 404 with code model_not_found. The /models/{id} alias behaves the same way.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ModelId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The model entry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Model"
+                },
+                "example": {
+                  "id": "rebar",
+                  "object": "model",
+                  "created": 1797627663,
+                  "owned_by": "rebar"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "The id is not the served model id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": {
+                    "message": "model 'nope' does not exist",
+                    "type": "invalid_request_error",
+                    "param": "model",
+                    "code": "model_not_found"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/models": {
+      "get": {
+        "tags": [
+          "Models"
+        ],
+        "operationId": "listModelsAlias",
+        "summary": "Alias of /v1/models",
+        "responses": {
+          "200": {
+            "description": "The model list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelList"
+                },
+                "example": {
+                  "object": "list",
+                  "data": [
+                    {
+                      "id": "rebar",
+                      "object": "model",
+                      "created": 1797627663,
+                      "owned_by": "rebar"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v1/chat/completions": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "One chat turn",
+        "description": "OpenAI-compatible chat. The last user message is the turn; the engine's state is records, pending writes and memory, not the transcript. stream=true returns SSE. Pending confirmations are answered by sending confirm or decline as the next user message in the same session. The response's reasoning_content carries the decision trace and a fenced ```rebar-trace JSON block.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SessionId"
+          },
+          {
+            "$ref": "#/components/parameters/OrgHeader"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatCompletionRequest"
+              },
+              "example": {
+                "model": "rebar",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "remember that my sister is Maria"
+                  }
+                ],
+                "stream": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A JSON completion, or an SSE stream when the request body has stream: true. SSE chunks are JSON in data: fields; content deltas are at most 256 characters, stream_options.include_usage adds a final usage-only chunk, and the stream ends with data: [DONE].",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatCompletion"
+                },
+                "example": {
+                  "id": "chatcmpl-rebar-1797627695962",
+                  "object": "chat.completion",
+                  "created": 1797627695,
+                  "model": "rebar",
+                  "choices": [
+                    {
+                      "index": 0,
+                      "message": {
+                        "role": "assistant",
+                        "content": "Saved: sister is Maria.",
+                        "reasoning_content": "How I decided your last message:\n\n1. you ...",
+                        "ui": [],
+                        "evidence": [],
+                        "trace": [
+                          {
+                            "step": "you",
+                            "text": "remember that my sister is Maria",
+                            "ms": 0
+                          },
+                          {
+                            "step": "doorman",
+                            "verdict": "done",
+                            "ms": 4
+                          }
+                        ]
+                      },
+                      "finish_reason": "stop"
+                    }
+                  ],
+                  "usage": {
+                    "prompt_tokens": 33,
+                    "completion_tokens": 20,
+                    "total_tokens": 53
+                  },
+                  "evidence": [],
+                  "receipt": null
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/SSEChatStream"
+                },
+                "example": "data: {\"id\":\"chatcmpl-rebar-1\",\"object\":\"chat.completion.chunk\",\"created\":1797627696,\"model\":\"rebar\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-rebar-1\",\"object\":\"chat.completion.chunk\",\"created\":1797627696,\"model\":\"rebar\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hi\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-rebar-1\",\"object\":\"chat.completion.chunk\",\"created\":1797627696,\"model\":\"rebar\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        },
+        "x-rebar-sse": {
+          "contentType": "text/event-stream",
+          "doneSentinel": "data: [DONE] is sent before the chunked body ends",
+          "termination": "finish_reason chunk, optional include_usage chunk, data: [DONE], then the chunked HTTP body ends",
+          "contentChunkChars": 256
+        },
+        "operationId": "createChatCompletion"
+      }
+    },
+    "/chat/completions": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Alias of /v1/chat/completions",
+        "description": "OpenAI-compatible chat. The last user message is the turn; the engine's state is records, pending writes and memory, not the transcript. stream=true returns SSE. Pending confirmations are answered by sending confirm or decline as the next user message in the same session. The response's reasoning_content carries the decision trace and a fenced ```rebar-trace JSON block.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SessionId"
+          },
+          {
+            "$ref": "#/components/parameters/OrgHeader"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatCompletionRequest"
+              },
+              "example": {
+                "model": "rebar",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "remember that my sister is Maria"
+                  }
+                ],
+                "stream": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A JSON completion, or an SSE stream when the request body has stream: true. SSE chunks are JSON in data: fields; content deltas are at most 256 characters, stream_options.include_usage adds a final usage-only chunk, and the stream ends with data: [DONE].",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatCompletion"
+                },
+                "example": {
+                  "id": "chatcmpl-rebar-1797627695962",
+                  "object": "chat.completion",
+                  "created": 1797627695,
+                  "model": "rebar",
+                  "choices": [
+                    {
+                      "index": 0,
+                      "message": {
+                        "role": "assistant",
+                        "content": "Saved: sister is Maria.",
+                        "reasoning_content": "How I decided your last message:\n\n1. you ...",
+                        "ui": [],
+                        "evidence": [],
+                        "trace": [
+                          {
+                            "step": "you",
+                            "text": "remember that my sister is Maria",
+                            "ms": 0
+                          },
+                          {
+                            "step": "doorman",
+                            "verdict": "done",
+                            "ms": 4
+                          }
+                        ]
+                      },
+                      "finish_reason": "stop"
+                    }
+                  ],
+                  "usage": {
+                    "prompt_tokens": 33,
+                    "completion_tokens": 20,
+                    "total_tokens": 53
+                  },
+                  "evidence": [],
+                  "receipt": null
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/SSEChatStream"
+                },
+                "example": "data: {\"id\":\"chatcmpl-rebar-1\",\"object\":\"chat.completion.chunk\",\"created\":1797627696,\"model\":\"rebar\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-rebar-1\",\"object\":\"chat.completion.chunk\",\"created\":1797627696,\"model\":\"rebar\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hi\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-rebar-1\",\"object\":\"chat.completion.chunk\",\"created\":1797627696,\"model\":\"rebar\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        },
+        "x-rebar-sse": {
+          "contentType": "text/event-stream",
+          "doneSentinel": "data: [DONE] is sent before the chunked body ends",
+          "termination": "finish_reason chunk, optional include_usage chunk, data: [DONE], then the chunked HTTP body ends",
+          "contentChunkChars": 256
+        },
+        "operationId": "createChatCompletionAlias"
+      }
+    },
+    "/v1/rebar/records": {
+      "get": {
+        "tags": [
+          "Records"
+        ],
+        "operationId": "getRecords",
+        "summary": "Every record for a workspace",
+        "description": "Reads each registered tool's archive through the policy filter. Requires the key when one is configured. The trailing-slash form is an alias.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrgHeader"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Records grouped by tool.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordsResponse"
+                },
+                "example": {
+                  "user": "default",
+                  "total": 0,
+                  "tools": {
+                    "assets": {
+                      "fields": [
+                        "title",
+                        "location",
+                        "qty",
+                        "done"
+                      ],
+                      "actions": [
+                        "create",
+                        "edit",
+                        "delete",
+                        "query"
+                      ],
+                      "count": 0,
+                      "money": {},
+                      "records": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v1/rebar/memory": {
+      "get": {
+        "tags": [
+          "Memory"
+        ],
+        "operationId": "getMemory",
+        "summary": "What this workspace remembers",
+        "description": "Four memory classes with counts and per-item claim, class, tags, verification and evidence. error explains when the memory mirror is off. Trailing slash is an alias.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrgHeader"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The memory panel document.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryResponse"
+                },
+                "example": {
+                  "store": "/home/eclipse/.rebar/memory",
+                  "user": "default",
+                  "total": 0,
+                  "past": 0,
+                  "classes": {
+                    "factual": 0,
+                    "episodic": 0,
+                    "procedural": 0,
+                    "documentary": 0
+                  },
+                  "items": [],
+                  "error": "the memory mirror is off, so nothing is written or read"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v1/rebar/memory/export": {
+      "get": {
+        "tags": [
+          "Memory"
+        ],
+        "operationId": "exportMemory",
+        "summary": "Portable memory export",
+        "description": "The same memory as a rebar.memory/v1 document, served as an attachment. Trailing slash is an alias.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrgHeader"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The portable export.",
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "attachment; filename=\"rebar-memory.json\""
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryExport"
+                },
+                "example": {
+                  "format": "rebar.memory/v1",
+                  "exportedAt": "2026-12-18T21:01:36Z",
+                  "store": "/home/eclipse/.rebar/memory",
+                  "user": "default",
+                  "classes": {
+                    "factual": 0,
+                    "episodic": 0,
+                    "procedural": 0,
+                    "documentary": 0
+                  },
+                  "count": 0,
+                  "legacy": null,
+                  "error": null,
+                  "items": []
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v1/rebar/memory/import": {
+      "post": {
+        "tags": [
+          "Memory"
+        ],
+        "operationId": "importMemory",
+        "summary": "Merge a portable memory copy",
+        "description": "Writes, so it needs the key. Items already present by title and statement are skipped. dryRun counts without writing. Trailing slash is an alias.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DryRun"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoryImportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Import report.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryImportReport"
+                },
+                "example": {
+                  "format": "rebar.memory/v1",
+                  "store": "/home/eclipse/.rebar/memory",
+                  "dry_run": true,
+                  "created": 0,
+                  "skipped": 0,
+                  "failed": 0,
+                  "evidenceDropped": 0,
+                  "ok": true,
+                  "reason": null,
+                  "items": []
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The document is not a rebar.memory/v1 export or an item is invalid. The report is still returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryImportReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/rebar/memory/recall": {
+      "get": {
+        "tags": [
+          "Memory"
+        ],
+        "operationId": "recallMemory",
+        "summary": "What the store believed about a question",
+        "description": "Ranked memories with their evidence. as_of asks what was believed at a moment. Trailing slash is an alias.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RecallQ"
+          },
+          {
+            "$ref": "#/components/parameters/AsOf"
+          },
+          {
+            "$ref": "#/components/parameters/OrgHeader"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recall document. A bad as_of value returns 200 with error set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecallResponse"
+                },
+                "example": {
+                  "question": "hello",
+                  "store": "/home/eclipse/.rebar/memory",
+                  "asked": 0,
+                  "items": [],
+                  "via": [],
+                  "answerable": false,
+                  "error": "the memory mirror is off, so nothing is written or read",
+                  "note": null,
+                  "asOf": null,
+                  "dropped": 0,
+                  "stale": 0
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v1/rebar/verify": {
+      "post": {
+        "tags": [
+          "Verification"
+        ],
+        "operationId": "verifyReceipt",
+        "summary": "Repeat a receipt's arithmetic",
+        "description": "Pure arithmetic over the rows in the body: reads no store and reaches no model. A receipt it cannot repeat is still HTTP 200 with ok=false. Trailing slash is an alias.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyRequest"
+              },
+              "example": {
+                "shape": "count",
+                "tool": "probe",
+                "rows": [
+                  {
+                    "a": 1
+                  }
+                ],
+                "claimed": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Verification result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyResponse"
+                },
+                "example": {
+                  "ok": true,
+                  "checked": true,
+                  "shape": "count",
+                  "claimed": 1.0,
+                  "recomputed": 1,
+                  "rows": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/rebar/capabilities": {
+      "get": {
+        "tags": [
+          "Capabilities"
+        ],
+        "operationId": "getCapabilities",
+        "summary": "Installed tools and what they can answer",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrgHeader"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The tool capability list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapabilitiesResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v1/rebar/cost": {
+      "get": {
+        "tags": [
+          "Cost"
+        ],
+        "operationId": "getCost",
+        "summary": "What turns have cost since start",
+        "description": "Split by the path that answered, with the share answered without a model. Kept in memory; a restart clears it. Trailing slash is an alias.",
+        "responses": {
+          "200": {
+            "description": "Cost counters and the tier that served them.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v1/rebar/learning": {
+      "get": {
+        "tags": [
+          "Learning"
+        ],
+        "operationId": "getLearning",
+        "summary": "What this install has learned",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrgHeader"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Learned-repair summary.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearningResponse"
+                },
+                "example": {
+                  "lessons": 0,
+                  "limit": 200,
+                  "earned": 0,
+                  "answeredTotal": 0,
+                  "mostUsed": [],
+                  "store": ".../learned_repairs.json",
+                  "forget": "POST this path + /forget with {\"phrase\": \"...\"} to drop one, or {\"all\": true} to drop every lesson"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v1/rebar/learning/forget": {
+      "post": {
+        "tags": [
+          "Learning"
+        ],
+        "operationId": "forgetLearning",
+        "summary": "Forget one lesson or every lesson",
+        "description": "Destructive and keyed. A body naming neither a phrase nor all=true is refused. Trailing slash is an alias.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LearningForgetRequest"
+              },
+              "examples": {
+                "one": {
+                  "value": {
+                    "phrase": "the typo I fixed"
+                  }
+                },
+                "all": {
+                  "value": {
+                    "all": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The forgotten value plus the remaining learning document.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearningForgetResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/rebar/aliases": {
+      "get": {
+        "tags": [
+          "Aliases"
+        ],
+        "operationId": "getAliases",
+        "summary": "Learned and fact aliases as stored",
+        "responses": {
+          "200": {
+            "description": "Alias edges by source kind.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AliasesResponse"
+                },
+                "example": {
+                  "facts": [],
+                  "learned": []
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Aliases"
+        ],
+        "operationId": "createAlias",
+        "summary": "Teach one alias through the ordinary gates",
+        "description": "A pending confirmation is confirmed by this route before it returns.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AliasCreateRequest"
+              },
+              "example": {
+                "from": "work",
+                "to": "Acme Corp"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The engine result and the refreshed alias document.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AliasMutationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/rebar/aliases/delete": {
+      "post": {
+        "tags": [
+          "Aliases"
+        ],
+        "operationId": "deleteAlias",
+        "summary": "Drop one alias",
+        "description": "kind=learned drops a learned alias; otherwise the matching fact alias is removed from the facts archive. Trailing slash is an alias.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AliasDeleteRequest"
+              },
+              "example": {
+                "from": "work",
+                "kind": "learned"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What was removed and the refreshed alias document.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AliasMutationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/rebar/reconcile": {
+      "post": {
+        "tags": [
+          "Goals"
+        ],
+        "operationId": "reconcileGoal",
+        "summary": "Make one record tool hold exactly a goal",
+        "description": "With confirm=false the controller previews and usually returns pending_confirm; with confirm=true it applies and verifies. Trailing slash is an alias.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReconcileRequest"
+              },
+              "example": {
+                "tool": "cellar",
+                "goal": [
+                  {
+                    "title": "rioja",
+                    "vintage": "2026-12-09"
+                  }
+                ],
+                "confirm": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The controller's reconcile result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconcileResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "REBAR_API_KEY",
+        "description": "Authorization: Bearer <token>. The server checks REBAR_API_KEY / REBAR_API_KEYS when configured. A dashboard proxy may instead assert a user with X-Rebar-User plus X-Rebar-Proxy-Token. Health and /ui are always keyless."
+      }
+    },
+    "schemas": {
+      "ErrorDetail": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Stable machine code when the route supplies one."
+          },
+          "type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "param": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "retryable": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": true
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "description": "Usually an object with a message; a few dashboard routes return a bare string.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ErrorDetail"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "Health": {
+        "type": "object",
+        "required": [
+          "ok",
+          "model",
+          "user",
+          "uptime_s",
+          "rss_mb",
+          "inflight",
+          "tier",
+          "decoder",
+          "decoder_ms",
+          "decoder_backend",
+          "decoder_detail"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          },
+          "model": {
+            "type": "string",
+            "examples": [
+              "rebar"
+            ]
+          },
+          "user": {
+            "type": "string",
+            "examples": [
+              "default"
+            ]
+          },
+          "uptime_s": {
+            "type": "number",
+            "description": "Seconds since process start."
+          },
+          "rss_mb": {
+            "type": "number"
+          },
+          "inflight": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tier": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "1 when the optional intent decoder is declared."
+          },
+          "decoder": {
+            "type": "string",
+            "enum": [
+              "unavailable",
+              "loading",
+              "warm"
+            ]
+          },
+          "decoder_ms": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "decoder_backend": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decoder_detail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "Model": {
+        "type": "object",
+        "required": [
+          "id",
+          "object",
+          "created",
+          "owned_by"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "const": "model"
+          },
+          "created": {
+            "type": "integer"
+          },
+          "owned_by": {
+            "type": "string",
+            "const": "rebar"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ModelList": {
+        "type": "object",
+        "required": [
+          "object",
+          "data"
+        ],
+        "properties": {
+          "object": {
+            "type": "string",
+            "const": "list"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Model"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "Usage": {
+        "type": "object",
+        "required": [
+          "prompt_tokens",
+          "completion_tokens",
+          "total_tokens"
+        ],
+        "properties": {
+          "prompt_tokens": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Bytes of the current user turn that the engine read."
+          },
+          "completion_tokens": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_tokens": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": true
+      },
+      "ChatMessage": {
+        "type": "object",
+        "description": "One OpenAI-style message. Rebar reads only the last user message for a turn; earlier messages help its session context resolve pronouns and ordinals.",
+        "properties": {
+          "role": {
+            "type": "string",
+            "examples": [
+              "system",
+              "user",
+              "assistant",
+              "tool",
+              "developer"
+            ]
+          },
+          "content": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "tool_call_id": {
+            "type": "string"
+          },
+          "tool_calls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolCall"
+            }
+          }
+        },
+        "additionalProperties": true
+      },
+      "ToolDefinition": {
+        "type": "object",
+        "description": "An OpenAI/harness tool definition. The array is passed to the optional MCP shortlist; its exact contents are harness defined and Rebar does not execute the tools.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "examples": [
+              "function"
+            ]
+          },
+          "function": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "parameters": {
+                "type": "object"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": true
+      },
+      "StreamOptions": {
+        "type": "object",
+        "properties": {
+          "include_usage": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": true
+      },
+      "ChatCompletionRequest": {
+        "type": "object",
+        "required": [
+          "messages"
+        ],
+        "description": "Supported fields are model, messages, stream, stream_options, tools and org. Unknown OpenAI fields are accepted and ignored. Only literal JSON true for stream opens an SSE response.",
+        "properties": {
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Echoed back; the server accepts any string and defaults to its configured model."
+          },
+          "messages": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            }
+          },
+          "stream": {
+            "type": "boolean",
+            "default": false
+          },
+          "stream_options": {
+            "$ref": "#/components/schemas/StreamOptions"
+          },
+          "tools": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ToolDefinition"
+            }
+          },
+          "org": {
+            "type": "string",
+            "description": "Organisation scope for this turn; must agree with X-Rebar-Org when both are sent."
+          }
+        },
+        "additionalProperties": true
+      },
+      "ToolCallFunction": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "arguments": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "ToolCall": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "examples": [
+              "function"
+            ]
+          },
+          "function": {
+            "$ref": "#/components/schemas/ToolCallFunction"
+          },
+          "index": {
+            "type": "integer",
+            "description": "Present on streamed deltas."
+          }
+        },
+        "additionalProperties": true
+      },
+      "TraceEvent": {
+        "type": "object",
+        "required": [
+          "step"
+        ],
+        "description": "One decision-pipeline event. Fields vary by step.",
+        "properties": {
+          "step": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string"
+          },
+          "ms": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "UIItem": {
+        "type": "object",
+        "description": "A native affordance: cite chip, button, diagram, and so on.",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "send": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "style": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "Receipt": {
+        "type": "object",
+        "required": [
+          "shape",
+          "rows"
+        ],
+        "description": "The evidence under a figure. verify accepts count, sum, min, max and group; anything else is reported unverified.",
+        "properties": {
+          "shape": {
+            "type": "string",
+            "enum": [
+              "count",
+              "sum",
+              "min",
+              "max",
+              "group"
+            ]
+          },
+          "tool": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "claimed": {
+            "oneOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "array"
+              }
+            ]
+          },
+          "record": {
+            "type": "object"
+          },
+          "groupBy": {
+            "type": "string"
+          },
+          "moneyField": {
+            "type": "string"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "count": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": true
+      },
+      "ChatResponseMessage": {
+        "type": "object",
+        "required": [
+          "role",
+          "content"
+        ],
+        "properties": {
+          "role": {
+            "type": "string",
+            "const": "assistant"
+          },
+          "content": {
+            "type": "string"
+          },
+          "reasoning_content": {
+            "type": "string",
+            "description": "Readable trace plus a ```rebar-trace JSON fence."
+          },
+          "ui": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UIItem"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "trace": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TraceEvent"
+            }
+          },
+          "tool_calls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolCall"
+            }
+          }
+        },
+        "additionalProperties": true
+      },
+      "ChatCompletionChoice": {
+        "type": "object",
+        "required": [
+          "index",
+          "message",
+          "finish_reason"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer"
+          },
+          "message": {
+            "$ref": "#/components/schemas/ChatResponseMessage"
+          },
+          "finish_reason": {
+            "type": "string",
+            "enum": [
+              "stop",
+              "tool_calls"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChatCompletion": {
+        "type": "object",
+        "required": [
+          "id",
+          "object",
+          "created",
+          "model",
+          "choices"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "examples": [
+              "chatcmpl-rebar-1797627695962"
+            ]
+          },
+          "object": {
+            "type": "string",
+            "const": "chat.completion"
+          },
+          "created": {
+            "type": "integer"
+          },
+          "model": {
+            "type": "string"
+          },
+          "choices": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/ChatCompletionChoice"
+            }
+          },
+          "usage": {
+            "$ref": "#/components/schemas/Usage"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "receipt": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Receipt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "Delta": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "reasoning_content": {
+            "type": "string"
+          },
+          "tool_calls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolCall"
+            }
+          },
+          "rebar_decoder": {
+            "type": "string",
+            "description": "Draft bytes from the optional decoder, separate from the canonical answer."
+          }
+        },
+        "additionalProperties": true
+      },
+      "ChunkChoice": {
+        "type": "object",
+        "required": [
+          "index",
+          "delta",
+          "finish_reason"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer"
+          },
+          "delta": {
+            "$ref": "#/components/schemas/Delta"
+          },
+          "finish_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "stop",
+              "tool_calls",
+              null
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChatCompletionChunk": {
+        "type": "object",
+        "required": [
+          "id",
+          "object",
+          "created",
+          "model",
+          "choices"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "const": "chat.completion.chunk"
+          },
+          "created": {
+            "type": "integer"
+          },
+          "model": {
+            "type": "string"
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChunkChoice"
+            }
+          },
+          "usage": {
+            "$ref": "#/components/schemas/Usage"
+          },
+          "ui": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UIItem"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "trace": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TraceEvent"
+            }
+          }
+        },
+        "additionalProperties": true
+      },
+      "SSEChatStream": {
+        "type": "string",
+        "description": "UTF-8 Server-Sent Events. Each data payload is a ChatCompletionChunk except the final data: [DONE] sentinel. Content deltas are at most 256 characters; a finish_reason chunk follows, then an optional usage-only chunk when stream_options.include_usage is true, then [DONE]."
+      },
+      "WindowInfo": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "window": {
+            "type": "integer"
+          },
+          "profile": {
+            "type": "string"
+          },
+          "trained": {
+            "type": "boolean"
+          },
+          "extrapolated": {
+            "type": "boolean"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "Tier": {
+        "type": "object",
+        "required": [
+          "declared",
+          "checkpoint",
+          "checkpointPresent",
+          "decoderImported",
+          "backend",
+          "decoderCounters",
+          "window",
+          "reset"
+        ],
+        "properties": {
+          "declared": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "checkpoint": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "checkpointPresent": {
+            "type": "boolean"
+          },
+          "decoderImported": {
+            "type": "boolean"
+          },
+          "backend": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decoderCounters": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "window": {
+            "type": "object",
+            "properties": {
+              "attention": {
+                "$ref": "#/components/schemas/WindowInfo"
+              },
+              "document": {
+                "$ref": "#/components/schemas/WindowInfo"
+              },
+              "loaded": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "match": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": true
+          },
+          "reset": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "ToolRecords": {
+        "type": "object",
+        "required": [
+          "fields",
+          "actions",
+          "count",
+          "money",
+          "records"
+        ],
+        "properties": {
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "money": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "additionalProperties": true
+      },
+      "RecordsResponse": {
+        "type": "object",
+        "required": [
+          "user",
+          "total",
+          "tools"
+        ],
+        "properties": {
+          "user": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tools": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ToolRecords"
+            }
+          }
+        },
+        "additionalProperties": true
+      },
+      "MemoryClasses": {
+        "type": "object",
+        "required": [
+          "factual",
+          "episodic",
+          "procedural",
+          "documentary"
+        ],
+        "properties": {
+          "factual": {
+            "type": "integer"
+          },
+          "episodic": {
+            "type": "integer"
+          },
+          "procedural": {
+            "type": "integer"
+          },
+          "documentary": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": {
+          "type": "integer"
+        }
+      },
+      "MemoryItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "class": {
+            "type": "string",
+            "enum": [
+              "factual",
+              "episodic",
+              "procedural",
+              "documentary",
+              "other"
+            ]
+          },
+          "type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "statement": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "confidence": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "verifiedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "validFrom": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "validTo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "metadata": {
+            "type": "object"
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "scope": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "importance": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "assertedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidenceDetail": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "reachedBy": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "when": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "score": {
+            "type": "number"
+          },
+          "why": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": true
+      },
+      "MemoryLegacy": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string"
+          },
+          "owner": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "hidden": {
+            "type": "integer"
+          },
+          "claim": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "MemoryResponse": {
+        "type": "object",
+        "required": [
+          "store",
+          "user",
+          "total",
+          "past",
+          "classes",
+          "items",
+          "error"
+        ],
+        "properties": {
+          "store": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "user": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "past": {
+            "type": "integer"
+          },
+          "classes": {
+            "$ref": "#/components/schemas/MemoryClasses"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemoryItem"
+            }
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "legacy": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MemoryLegacy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": true
+      },
+      "MemoryExport": {
+        "type": "object",
+        "required": [
+          "format",
+          "exportedAt",
+          "store",
+          "user",
+          "classes",
+          "count",
+          "legacy",
+          "error",
+          "items"
+        ],
+        "properties": {
+          "format": {
+            "type": "string",
+            "const": "rebar.memory/v1"
+          },
+          "exportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "store": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "user": {
+            "type": "string"
+          },
+          "classes": {
+            "$ref": "#/components/schemas/MemoryClasses"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "legacy": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MemoryLegacy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemoryItem"
+            }
+          }
+        },
+        "additionalProperties": true
+      },
+      "MemoryImportRequest": {
+        "description": "Either {\"bundle\": <export>} or the export document itself. dryRun may also be sent as ?dryRun=1.",
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "bundle"
+            ],
+            "properties": {
+              "bundle": {
+                "$ref": "#/components/schemas/MemoryExport"
+              },
+              "dryRun": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": true
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MemoryExport"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "dryRun": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "ImportItem": {
+        "type": "object",
+        "required": [
+          "title",
+          "action",
+          "reason"
+        ],
+        "properties": {
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "created",
+              "skipped",
+              "failed"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidenceDropped": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": true
+      },
+      "MemoryImportReport": {
+        "type": "object",
+        "required": [
+          "format",
+          "store",
+          "dry_run",
+          "created",
+          "skipped",
+          "failed",
+          "evidenceDropped",
+          "ok",
+          "reason",
+          "items"
+        ],
+        "properties": {
+          "format": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "store": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dry_run": {
+            "type": "boolean"
+          },
+          "created": {
+            "type": "integer"
+          },
+          "skipped": {
+            "type": "integer"
+          },
+          "failed": {
+            "type": "integer"
+          },
+          "evidenceDropped": {
+            "type": "integer"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportItem"
+            }
+          }
+        },
+        "additionalProperties": true
+      },
+      "RecallResponse": {
+        "type": "object",
+        "required": [
+          "question",
+          "store",
+          "asked",
+          "items",
+          "via",
+          "answerable",
+          "error",
+          "note",
+          "asOf",
+          "dropped",
+          "stale"
+        ],
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "store": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "asked": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemoryItem"
+            }
+          },
+          "via": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "answerable": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "asOf": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dropped": {
+            "type": "integer"
+          },
+          "stale": {
+            "type": "integer"
+          },
+          "legacy": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MemoryLegacy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": true
+      },
+      "VerifyRequest": {
+        "description": "Either {\"receipt\": <receipt>} or the receipt object itself.",
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "receipt"
+            ],
+            "properties": {
+              "receipt": {
+                "$ref": "#/components/schemas/Receipt"
+              }
+            },
+            "additionalProperties": true
+          },
+          {
+            "$ref": "#/components/schemas/Receipt"
+          }
+        ]
+      },
+      "VerifyResponse": {
+        "type": "object",
+        "required": [
+          "ok",
+          "checked"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "checked": {
+            "type": "boolean"
+          },
+          "shape": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          },
+          "claimed": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "recomputed": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "rows": {
+            "type": "integer"
+          },
+          "groups": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": true
+      },
+      "ToolCapability": {
+        "type": "object",
+        "required": [
+          "tool",
+          "version",
+          "description",
+          "keywords",
+          "fields",
+          "answers"
+        ],
+        "properties": {
+          "tool": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "keywords": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "answers": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": true
+      },
+      "CapabilitiesResponse": {
+        "type": "object",
+        "required": [
+          "tools"
+        ],
+        "properties": {
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolCapability"
+            }
+          }
+        },
+        "additionalProperties": true
+      },
+      "CostBucket": {
+        "type": "object",
+        "properties": {
+          "turns": {
+            "type": "integer"
+          },
+          "promptBytes": {
+            "type": "integer"
+          },
+          "completionBytes": {
+            "type": "integer"
+          },
+          "proposedTurns": {
+            "type": "integer"
+          },
+          "wallMs": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": true
+      },
+      "CostResponse": {
+        "type": "object",
+        "required": [
+          "since",
+          "turns",
+          "tier",
+          "paths",
+          "modelTurns",
+          "decoderProposed",
+          "modelFreeTurns",
+          "modelFreeShare",
+          "basis",
+          "reset"
+        ],
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "turns": {
+            "type": "integer"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/Tier"
+          },
+          "paths": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CostBucket"
+            }
+          },
+          "modelTurns": {
+            "type": "integer"
+          },
+          "decoderProposed": {
+            "type": "integer"
+          },
+          "modelFreeTurns": {
+            "type": "integer"
+          },
+          "modelFreeShare": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "basis": {
+            "type": "string"
+          },
+          "reset": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "LearningResponse": {
+        "type": "object",
+        "required": [
+          "lessons",
+          "limit",
+          "earned",
+          "answeredTotal",
+          "mostUsed",
+          "store",
+          "forget"
+        ],
+        "properties": {
+          "lessons": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "earned": {
+            "type": "integer"
+          },
+          "answeredTotal": {
+            "type": "integer"
+          },
+          "mostUsed": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "store": {
+            "type": "string"
+          },
+          "forget": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "LearningForgetRequest": {
+        "type": "object",
+        "description": "Exactly one of a non-empty phrase or all=true is required.",
+        "properties": {
+          "phrase": {
+            "type": "string",
+            "minLength": 1
+          },
+          "all": {
+            "type": "boolean"
+          }
+        },
+        "anyOf": [
+          {
+            "required": [
+              "phrase"
+            ]
+          },
+          {
+            "properties": {
+              "all": {
+                "const": true
+              }
+            },
+            "required": [
+              "all"
+            ]
+          }
+        ],
+        "additionalProperties": false
+      },
+      "LearningForgetResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/LearningResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "forgotten": {
+                "oneOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "AliasEntry": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "fact",
+              "learned"
+            ]
+          },
+          "created": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": true
+      },
+      "AliasesResponse": {
+        "type": "object",
+        "required": [
+          "facts",
+          "learned"
+        ],
+        "properties": {
+          "facts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AliasEntry"
+            }
+          },
+          "learned": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AliasEntry"
+            }
+          }
+        },
+        "additionalProperties": true
+      },
+      "AliasCreateRequest": {
+        "type": "object",
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AliasDeleteRequest": {
+        "type": "object",
+        "required": [
+          "from"
+        ],
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "fact",
+              "learned"
+            ],
+            "default": "fact"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AliasMutationResponse": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "object"
+          },
+          "forgotten": {
+            "oneOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deleted": {
+            "type": "integer"
+          },
+          "aliases": {
+            "$ref": "#/components/schemas/AliasesResponse"
+          }
+        },
+        "additionalProperties": true
+      },
+      "ReconcileRequest": {
+        "type": "object",
+        "required": [
+          "tool",
+          "goal"
+        ],
+        "properties": {
+          "tool": {
+            "type": "string"
+          },
+          "goal": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "confirm": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReconcileResponse": {
+        "type": "object",
+        "description": "The controller's reconcile result. A preview typically has status=pending_confirm; a confirmed goal has status=done, verified and a plan.",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "changed": {
+            "type": "boolean"
+          },
+          "plan": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "tool": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "parameters": {
+      "SessionId": {
+        "name": "X-Session-Id",
+        "in": "header",
+        "required": false,
+        "description": "Conversation id. Also accepted: X-Dsh-Session and X-Conversation-Id. Keeps pending confirmations and referent resolution in one session.",
+        "schema": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "OrgHeader": {
+        "name": "X-Rebar-Org",
+        "in": "header",
+        "required": false,
+        "description": "Organisation scope for a read or turn.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": false,
+        "description": "Scoped to the authenticated user and organisation. A repeated non-streaming key returns the first answer.",
+        "schema": {
+          "type": "string",
+          "maxLength": 120
+        }
+      },
+      "DryRun": {
+        "name": "dryRun",
+        "in": "query",
+        "required": false,
+        "description": "Count an import without writing it.",
+        "schema": {
+          "type": "boolean"
+        }
+      },
+      "RecallQ": {
+        "name": "q",
+        "in": "query",
+        "required": false,
+        "description": "The question to recall memories for.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "AsOf": {
+        "name": "as_of",
+        "in": "query",
+        "required": false,
+        "description": "A date or timestamp; returns what the store believed then.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "ModelId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "Model id. Only the served model id (REBAR_API_MODEL, default rebar) resolves; anything else is 404 model_not_found.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Malformed request, unsupported field value or invalid document.",
+        "headers": {
+          "X-Request-Id": {
+            "description": "Server-generated request id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": {
+                "message": "bad request: ..."
+              }
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Missing or bad bearer token, or no key configured and anonymous mode off.",
+        "headers": {
+          "X-Request-Id": {
+            "description": "Server-generated request id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          "WWW-Authenticate": {
+            "description": "Bearer challenge, for example: Bearer realm=\"rebar\".",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": {
+                "message": "invalid API key",
+                "type": "authentication_error",
+                "param": null,
+                "code": "invalid_api_key"
+              }
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "The access policy or an admin-only route refused the caller.",
+        "headers": {
+          "X-Request-Id": {
+            "description": "Server-generated request id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": {
+                "message": "admin user required"
+              }
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "No such route, resource or export.",
+        "headers": {
+          "X-Request-Id": {
+            "description": "Server-generated request id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": {
+                "message": "not found"
+              }
+            }
+          }
+        }
+      },
+      "MethodNotAllowed": {
+        "description": "Method not supported for this path.",
+        "headers": {
+          "Allow": {
+            "schema": {
+              "type": "string"
+            }
+          },
+          "X-Request-Id": {
+            "description": "Server-generated request id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": {
+                "message": "method not allowed"
+              }
+            }
+          }
+        }
+      },
+      "RequestTimeout": {
+        "description": "The request body did not arrive within REBAR_REQUEST_TIMEOUT.",
+        "headers": {
+          "X-Request-Id": {
+            "description": "Server-generated request id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": {
+                "message": "request body timed out"
+              }
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "A state conflict, such as an organisation quota or membership rule.",
+        "headers": {
+          "X-Request-Id": {
+            "description": "Server-generated request id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": {
+                "message": "conflict"
+              }
+            }
+          }
+        }
+      },
+      "Gone": {
+        "description": "An invitation expired, was revoked or was already used.",
+        "headers": {
+          "X-Request-Id": {
+            "description": "Server-generated request id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": {
+                "message": "invite_expired"
+              }
+            }
+          }
+        }
+      },
+      "PayloadTooLarge": {
+        "description": "The body exceeds REBAR_MAX_BODY (8 MiB by default).",
+        "headers": {
+          "X-Request-Id": {
+            "description": "Server-generated request id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": {
+                "message": "body larger than 8388608 bytes"
+              }
+            }
+          }
+        }
+      },
+      "TooManyRequests": {
+        "description": "Per-principal rate limit exceeded.",
+        "headers": {
+          "Retry-After": {
+            "schema": {
+              "type": "integer"
+            }
+          },
+          "X-Request-Id": {
+            "description": "Server-generated request id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": {
+                "message": "too many turns, retry in 3s"
+              }
+            }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "An unexpected server or storage failure. The body does not expose internals.",
+        "headers": {
+          "X-Request-Id": {
+            "description": "Server-generated request id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": {
+                "message": "internal server error",
+                "code": "internal_error"
+              }
+            }
+          }
+        }
+      },
+      "NotImplemented": {
+        "description": "A Transfer-Encoding other than chunked was requested.",
+        "headers": {
+          "X-Request-Id": {
+            "description": "Server-generated request id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": {
+                "message": "unsupported transfer encoding"
+              }
+            }
+          }
+        }
+      },
+      "ServiceUnavailable": {
+        "description": "All turn slots are busy or the run ledger/storage is unavailable.",
+        "headers": {
+          "X-Request-Id": {
+            "description": "Server-generated request id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": {
+                "message": "busy: 64 turns already running, retry shortly"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "x-rebar-extension-routes": [
+    {
+      "path": "/ui",
+      "methods": [
+        "GET"
+      ],
+      "group": "UI",
+      "summary": "Bundled chat page (always keyless).",
+      "auth": null
+    },
+    {
+      "path": "/ui/aliases",
+      "methods": [
+        "GET"
+      ],
+      "group": "UI",
+      "summary": "Bundled alias editor page (keyless).",
+      "auth": null
+    },
+    {
+      "path": "/ui/download",
+      "methods": [
+        "GET"
+      ],
+      "group": "UI",
+      "summary": "Download an exports/ file by basename; 404 when absent.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/me",
+      "methods": [
+        "GET"
+      ],
+      "group": "Account",
+      "summary": "The caller: user, admin flag, profile, onboarding and organisations.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/me/profile",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "Account",
+      "summary": "Read or update the caller's profile.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/me/onboarding",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "Account",
+      "summary": "Read or advance onboarding.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/users",
+      "methods": [
+        "GET"
+      ],
+      "group": "Account",
+      "summary": "Installation-wide user directory (platform admin only).",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/invites/accept",
+      "methods": [
+        "POST"
+      ],
+      "group": "Account",
+      "summary": "Accept an organisation invite code.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/orgs",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "Organisations",
+      "summary": "List organisations (admin may use ?all=1) or create one.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/orgs/{org}",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "Organisations",
+      "summary": "Read, update or delete one organisation.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/orgs/{org}/{sub}",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "Organisations",
+      "summary": "Sub-resources members, invites, settings, audit, activity, quota, secrets; POST also join, leave, delete.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/canvas",
+      "methods": [
+        "GET"
+      ],
+      "group": "Canvas",
+      "summary": "Canvas connection state and feed refresh.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/canvas/connect",
+      "methods": [
+        "POST"
+      ],
+      "group": "Canvas",
+      "summary": "Connect a Canvas base URL and token.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/canvas/disconnect",
+      "methods": [
+        "POST"
+      ],
+      "group": "Canvas",
+      "summary": "Forget the Canvas token.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/canvas/feed",
+      "methods": [
+        "GET"
+      ],
+      "group": "Canvas",
+      "summary": "The Canvas assignment feed; ?refresh=1 refetches.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/connections",
+      "methods": [
+        "GET"
+      ],
+      "group": "Connections",
+      "summary": "Saved dashboard connections.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/connections/feed",
+      "methods": [
+        "GET"
+      ],
+      "group": "Connections",
+      "summary": "One connection's cached feed; ?refresh=1 refetches.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/connections/discover",
+      "methods": [
+        "POST"
+      ],
+      "group": "Connections",
+      "summary": "List the tools a server config exposes.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/connections/test",
+      "methods": [
+        "POST"
+      ],
+      "group": "Connections",
+      "summary": "Probe one connection.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/connections/save",
+      "methods": [
+        "POST"
+      ],
+      "group": "Connections",
+      "summary": "Store one connection.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/connections/delete",
+      "methods": [
+        "POST"
+      ],
+      "group": "Connections",
+      "summary": "Drop one connection.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/mcp/profile",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "MCP",
+      "summary": "Read or switch the MCP allow profile.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/harness/caps",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "Harness",
+      "summary": "Read all caps, or validate and save a batch (all-or-nothing).",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/harness/caps/reset",
+      "methods": [
+        "POST"
+      ],
+      "group": "Harness",
+      "summary": "Forget stored caps so defaults or hardware-aware auto values apply.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/settings/autoweb",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "Harness",
+      "summary": "Read or set the auto-web switch.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/proactive",
+      "methods": [
+        "GET"
+      ],
+      "group": "Proactive",
+      "summary": "Overview: mode, cards, pipelines, tasks, brief and quiet-hours state.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/proactive/settings",
+      "methods": [
+        "POST"
+      ],
+      "group": "Proactive",
+      "summary": "Set mode, recording, quiet hours or daily budget.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/proactive/approve",
+      "methods": [
+        "POST"
+      ],
+      "group": "Proactive",
+      "summary": "Approve one pattern card.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/proactive/schedule",
+      "methods": [
+        "POST"
+      ],
+      "group": "Proactive",
+      "summary": "Schedule an approved pattern; the schedule may name an IANA zone.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/proactive/tick",
+      "methods": [
+        "POST"
+      ],
+      "group": "Proactive",
+      "summary": "Run one proactive pass now.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/proactive/tasks",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "Proactive",
+      "summary": "List standing tasks, or save one.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/proactive/tasks/delete",
+      "methods": [
+        "POST"
+      ],
+      "group": "Proactive",
+      "summary": "Drop one standing task.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/proactive/tasks/approve",
+      "methods": [
+        "POST"
+      ],
+      "group": "Proactive",
+      "summary": "Approve one standing task.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/proactive/tasks/run",
+      "methods": [
+        "POST"
+      ],
+      "group": "Proactive",
+      "summary": "Run one standing task now.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/proactive/tasks/cancel",
+      "methods": [
+        "POST"
+      ],
+      "group": "Proactive",
+      "summary": "Cancel (pause) a task, or resume with enabled=true.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/proactive/feedback",
+      "methods": [
+        "POST"
+      ],
+      "group": "Proactive",
+      "summary": "Record brief feedback or a snooze.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/proactive/notifications",
+      "methods": [
+        "GET"
+      ],
+      "group": "Proactive",
+      "summary": "Coordinator notifications and quiet-hours state; ?all=1 includes read.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/proactive/notifications/read",
+      "methods": [
+        "POST"
+      ],
+      "group": "Proactive",
+      "summary": "Mark coordinator notifications read.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/proactive/notifications/ack",
+      "methods": [
+        "POST"
+      ],
+      "group": "Proactive",
+      "summary": "Acknowledge (and optionally dismiss) notifications.",
+      "auth": "bearerAuth"
+    }
+  ],
+  "x-rebar-trailing-slash-aliases": "Most /v1/rebar routes also match their trailing-slash form; the pair is one resource. /v1/models and /models, and /v1/chat/completions and /chat/completions, are explicit aliases."
+}

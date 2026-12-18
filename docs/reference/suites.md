@@ -181,6 +181,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/narration_rust_test.py` | not recorded | Rust-derived narration gates: same record, same values, no torch hooks. |
 | `tool_system/net_guard_test.py` | not recorded | The outbound URL guard: user-supplied addresses cannot reach the host. |
 | `tool_system/oov_edit_test.py` | OOVEDIT-FAIL: 1 gate(s) failed (exit 1) | The edit-frame copy control: its invariant, and an instrument that can fail. |
+| `tool_system/openapi_client_test.py` | not recorded | Contract and smoke test for the Rebar OpenAPI document and stdlib client. |
 | `tool_system/ops_test.py` | changed since it was recorded: 58 passed, 0 failed | Ops suite: the server survives being bashed. |
 | `tool_system/org_edge_test.py` | not recorded | Organisation edge cases over the real HTTP surface. |
 | `tool_system/org_management_test.py` | not recorded | Organisation API suite: two people, two organisations, one real server. |
@@ -345,7 +346,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-330 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 93 never recorded, 31 recorded by the sibling package.
+331 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 94 never recorded, 31 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
