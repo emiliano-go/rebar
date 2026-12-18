@@ -72,6 +72,8 @@ REASON_MEANING = {
     "bad_structure": "The text was understood as a plan and failed validation (no end line, an empty body, or too many steps), so it is refused rather than repaired into a different query.",
     "no_tool": "No tool was named and no routine knew the word, so nothing was called.",
     "no_record": "The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these.",
+    "conflicting_sources": "Two or more stored sources answer the same key with different values and none is stamped newer, so no value is chosen.",
+    "no_relevant_memory": "The reasoning context held nothing that shares a subject with the question, so no answer was guessed from nearby rows.",
     "no_action": "A tool was named but no verb said what to do with it.",
     "no_subject": "A verb said what to do, but the thing to do it to was not stated.",
     "no_value": "The field the verb needs was not given a value.",
@@ -601,6 +603,8 @@ ENV_MEANING = {
     "REBAR_AUTO_WEB": "Starting value of the web on miss setting for a new "
                       "workspace.",
     "REBAR_BACKUP_DIR": "Where `rebar backup` writes its timestamped copy.",
+    "REBAR_BENCH_ROOT": "Directory the reasoning-context benchmark puts its scratch data root and document corpus in; unset uses /var/tmp.",
+    "REBAR_BENCH_KEEP": "Set to keep the benchmark's scratch directory after it finishes; unset removes it.",
     "REBAR_NAME": "Display name the assistant introduces itself with in "
                   "greetings; default Rebar.",
     "REBAR_BASE_DATE": "The day relative dates resolve against (today, tomorrow, "
@@ -1006,6 +1010,12 @@ ENV_MEANING = {
     "REBAR_TOTEM_CMD": "Command used to reach totem.",
     "REBAR_TOTEM_EPISODIC": "1 writes journal events into memory as episodes; 0 keeps them out of memory.",
     "REBAR_TOTEM_PROJECT": "Project path handed to totem.",
+    "REBAR_REASON_CONTEXT": "1 enables the reasoning-context lane: each turn builds a bounded, owner-tagged envelope from records, session memory, documents and organ state, and an abstention may be answered from it with source ids. Unset is off, leaving the turn unchanged.",
+    "REBAR_REASON_CONTEXT_BUDGET": "Character budget for the rendered reasoning-context envelope; default 1200.",
+    "REBAR_REASON_CONTEXT_PROMPT": "Characters of the reasoning context handed to the decoder's facts line; default 400.",
+    "REBAR_REASON_CONTEXT_TRACE": "1 attaches the envelope summary (sizes, dropped reasons, source ids) to results that consulted it.",
+    "REBAR_REASON_POLICY": "Plan policy for a turn: `checked` (the default) holds each step against its own done criterion and retries once on a different call, `baseline` counts a step done when the tool reported no error.",
+    "REBAR_SESSION_STORE": "Path of the durable session-context log; unset uses the checkout's .rebar/session_context.json. A suite or a split API/tool-server pair points both processes at one scratch file.",
     "REBAR_VERBOSE_LOG": "Verbose request logging.",
     "REBAR_VERIFY_PYTHON": "Interpreter that has the target's dependencies, used "
                            "to verify a proposed change.",
