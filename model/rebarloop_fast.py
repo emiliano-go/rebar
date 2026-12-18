@@ -37,6 +37,7 @@ from rebarloop import RebarLoop  # noqa: E402
 from v5 import Rebar5  # noqa: E402
 from v6 import Rebar6  # noqa: E402
 from v7 import Rebar7  # noqa: E402
+from arms import LEGACY_LOOP_CKPT  # noqa: E402
 
 dev = "cuda"
 MASK64 = 0xFFFFFFFFFFFFFFFF
@@ -388,7 +389,8 @@ class FastLoop:
         return lp
 
 
-def load_model(path="/data/ornith-byte/rebar8_v7.pt"):
+def load_model(path=None):
+    path = path or os.environ.get("REBAR_CKPT") or LEGACY_LOOP_CKPT
     ck = torch.load(path, map_location=dev, weights_only=True)
     # The checkpoint names its own architecture: Rebar6 arms carry `overrides`
     # and no arm_kw, Rebar7 arms carry arm_kw. Reading the arch from the file is

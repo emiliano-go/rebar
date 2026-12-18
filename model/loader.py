@@ -6,7 +6,7 @@ entry existed fall back to the shipped defaults, which are the ones every
 published arm uses.
 
     from loader import load_arm
-    model, ck = load_arm("models/rebar-intent-v3d.pt")
+    model, ck = load_arm(SHIPPED_INTENT_CKPT)
 
 The model comes back in eval mode on CPU with gradients off. It is a byte
 model: you feed `torch.tensor([[b for b in text.encode()]])` and read the
@@ -20,6 +20,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
+
+from arms import SHIPPED_INTENT_ARM, SHIPPED_INTENT_CKPT  # noqa: E402
 
 # The architecture every published arm uses: 3,079,826 parameters.
 DEFAULTS = {
@@ -89,7 +91,7 @@ def load_arm(path, device="cpu"):
         raise FileNotFoundError(
             "%s is not there. Download it with scripts/bootstrap.sh, or fetch "
             "it by hand from https://github.com/emiliano-go/rebar/releases "
-            "(rebar-intent-v3d.pt, 11.8 MB)." % path)
+            "(asset %s)." % (path, SHIPPED_INTENT_ARM))
 
     from v6 import Rebar6
 
@@ -163,5 +165,5 @@ def describe(path):
 if __name__ == "__main__":
     import json
 
-    target = sys.argv[1] if len(sys.argv) > 1 else "models/rebar-intent-v3d.pt"
+    target = sys.argv[1] if len(sys.argv) > 1 else SHIPPED_INTENT_CKPT
     print(json.dumps(describe(target), indent=2))

@@ -28,10 +28,9 @@ for _p in (ROOT, os.path.join(ROOT, "model")):
 
 from organ.render import render_specs  # noqa: E402
 import intent_data  # noqa: E402,F401  (banks + messy transforms)
+from core_py.shared import WEEKDAY_NAMES as WEEKDAYS  # noqa: E402
 
 PLACES = ["office", "home", "warehouse", "store", "Rome", "Berlin"]
-WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday",
-            "saturday", "sunday")
 
 
 def registry_specs(exclude=()):

@@ -27,6 +27,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from byte_agent.shards import TargetDataset  # noqa: E402
 from v7 import Rebar7  # noqa: E402
 from copyfix2 import ByteIndex  # noqa: E402
+from arms import LEGACY_LOOP_CKPT  # noqa: E402
 
 dev = "cuda"
 BANK_CAP = 64  # last-64 tile summaries (training saw <=16/1024B; flat cost)
@@ -165,7 +166,8 @@ class RebarLoop:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", default="/data/ornith-byte/rebar8_v7.pt")
+    ap.add_argument("--ckpt",
+                    default=os.environ.get("REBAR_CKPT") or LEGACY_LOOP_CKPT)
     ap.add_argument("--gen_len", type=int, default=128)
     ap.add_argument("--contexts", default="512,2048,8192")
     ap.add_argument("--topk", type=int, default=0)
