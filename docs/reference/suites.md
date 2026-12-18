@@ -72,7 +72,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/decline_vocab_test.py` | changed since it was recorded (core_py/paths.py, core_py/shared.py): DECLINE-VOCAB-OK | Bare decline vocabulary accepts explicit refusal words. |
 | `tool_system/decoder_audit_test.py` | changed since it was recorded: DECODER-AUDIT-FAILED: 1 gate(s) | Audit regressions for organ/decoder.py, the serving-side decoder. |
 | `tool_system/decoder_ceiling_test.py` | CEILING-OK: 0 gate(s) failed | The decoder's input ceiling: 120 bytes by default, settable for measurement. |
-| `tool_system/decoder_geometry_test.py` | changed since it was recorded (core_py/rebar_window.py, model/v6.py): decoder-geometry: OK | Geometry is a property of the checkpoint, not of the port. |
+| `tool_system/decoder_geometry_test.py` | changed since it was recorded (core_py/rebar_window.py, model/loader.py): decoder-geometry: OK | Geometry is a property of the checkpoint, not of the port. |
 | `tool_system/decoder_rs_test.py` | changed since it was recorded (core_py/rebar_window.py, organ/decoder.py): decoder-rs: OK | The Rust port is a port only if it proposes what the torch path proposes. |
 | `tool_system/decoder_v2_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): DECODER-V2-FAILED | Decoder v2 serving path (fallback): env-gated schema-rendered prompt. |
 | `tool_system/decoder_warm_test.py` | not recorded | Warm-up gates: the decoder loads off the request path and says so. |
@@ -223,11 +223,11 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/rust_features_test.py` | changed since it was recorded (model/v6.py): RUST-FEATURES-OK: 146 gate(s), 0 skipped, 0 failed | Feature parity gates for the Rust decoder's optional features. |
 | `tool_system/scaffold_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): SKIP scaffold fixtures absent (/tmp/fastapi, /tmp/vite) - clone them there to run | - |
 | `tool_system/schedule_migration_test.py` | 0 failure(s) | Hermetic tests for scripts/migrate_schedule_zones.py. |
-| `tool_system/semantic_autotrain_hookup_test.py` | changed since it was recorded (organ/semantic_route.py): SEMANTIC-AUTOTRAIN-HOOKUP-SKIPPED | Gate suite for the opt-in auto-retrain hook on tool registration. |
-| `tool_system/semantic_autotrain_test.py` | changed since it was recorded (organ/semantic_route.py): SEMANTIC-AUTOTRAIN-OK | Gate suite for organ/semantic_autotrain.py (gated background auto-retrain). |
+| `tool_system/semantic_autotrain_hookup_test.py` | changed since it was recorded (model/loader.py, organ/semantic_route.py): SEMANTIC-AUTOTRAIN-HOOKUP-SKIPPED | Gate suite for the opt-in auto-retrain hook on tool registration. |
+| `tool_system/semantic_autotrain_test.py` | changed since it was recorded (model/loader.py, organ/semantic_route.py): SEMANTIC-AUTOTRAIN-OK | Gate suite for organ/semantic_autotrain.py (gated background auto-retrain). |
 | `tool_system/semantic_contract_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 22 checks, 0 failed | Regression tests for the deterministic semantic proposal contract. |
-| `tool_system/semantic_fallback_test.py` | changed since it was recorded (organ/semantic_route.py): SEMANTIC-FALLBACK-OK | Gate tests for the opt-in learned semantic fallback in _handle_route. |
-| `tool_system/semantic_route_test.py` | changed since it was recorded (organ/semantic_route.py): SEMANTIC-ROUTE-OK | Gate suite for the learned semantic router (organ/semantic_route.py). |
+| `tool_system/semantic_fallback_test.py` | changed since it was recorded (model/loader.py, organ/semantic_route.py): SEMANTIC-FALLBACK-OK | Gate tests for the opt-in learned semantic fallback in _handle_route. |
+| `tool_system/semantic_route_test.py` | changed since it was recorded (model/loader.py, organ/semantic_route.py): SEMANTIC-ROUTE-OK | Gate suite for the learned semantic router (organ/semantic_route.py). |
 | `tool_system/semantic_screen_test.py` | SEMANTIC-SCREEN-OK | Gate tests for keyword-path control-character and negation screens. |
 | `tool_system/serving_rework_test.py` | changed since it was recorded (organ/decoder.py, organ/decoder_rs.py): SERVING-REWORK-OK: 27 gate(s), 0 failed | Gates for the serving rework: zero-copy Rust rows, metadata, batching, caches. |
 | `tool_system/session_stamp_test.py` | changed since it was recorded (tool_system/api_text.py): 0 fail(s) | The Session stamp: one thread per conversation, whatever opens it. |
@@ -241,7 +241,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/spanselect_test.py` | changed since it was recorded (organ/spanselect.py): SPANSELECT-OK: 0 gate(s) failed | The selector's contract: a span of the source, its width, its count, its place. |
 | `tool_system/spec_evidence_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): SPEC-EVIDENCE-OK | Spec-evidence gate for single-action tools. |
 | `tool_system/spec_route_gate_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): SPEC-ROUTE-GATE-OK | Description-aware routing for single-action tools with call authority. |
-| `tool_system/spec_route_test.py` | changed since it was recorded (organ/semantic_route.py, organ/spec_route.py): SPEC-ROUTE-OK | Gates for organ/spec_route.py, the zero-shot spec-embedding tool router. |
+| `tool_system/spec_route_test.py` | changed since it was recorded (model/loader.py, organ/semantic_route.py): SPEC-ROUTE-OK | Gates for organ/spec_route.py, the zero-shot spec-embedding tool router. |
 | `tool_system/sqlite_storage_test.py` | not recorded | Tests for the SQLite WAL storage backend (REBAR_STORAGE=sqlite). |
 | `tool_system/stage_gate_test.py` | GATE-OK: 0 gate(s) failed | What the stage gate must decide, and what it must refuse to decide. |
 | `tool_system/stdlib_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): STDLIB-TEST-DONE 10 pass, 0 fail | Stdlib corpus test: given python source as the archive, can the |
@@ -288,7 +288,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `model/ingest_test.py` | changed since it was recorded (organ/consumer/consumer_extract.py, organ/consumer/ingest.py): INGEST-TEST FAIL (17/18) | Ingest tests. Three evidence classes, per the anti-circularity rule: |
 | `model/kvcache_test.py` | changed since it was recorded (core_py/rebar_window.py, model/v6.py): KV-CACHE-OK | The steppers must be exact where they are used and must refuse where they are not. |
 | `model/lang_test.py` | changed since it was recorded (organ/consumer/consumer_extract.py): LANG-TEST PASS | One install, one language: the pack is chosen at start and refuses quietly. |
-| `model/model_audit_test.py` | changed since it was recorded (model/v6.py): MODEL-AUDIT-OK | Regressions for the confirmed audit bugs, one gate per bug. |
+| `model/model_audit_test.py` | changed since it was recorded (model/loader.py, model/v6.py): MODEL-AUDIT-OK | Regressions for the confirmed audit bugs, one gate per bug. |
 | `model/pool_dense_test.py` | POOL-OK: 5 gate(s), 0 failed | The conditional-capacity pool must not read the card to decide what to skip. |
 | `model/ptr_head_test.py` | changed since it was recorded (model/v6.py, training/train_intent.py): PTRHEAD-OK | Pointer-head invariants on a tiny random-init model (no checkpoint). |
 | `model/think_test.py` | changed since it was recorded (model/v6.py, organ/decoder.py): think_test: all gates ok | Think modes: off is bit-identical, K=1 is the identity, anchors land home. |
