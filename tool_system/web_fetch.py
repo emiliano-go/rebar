@@ -488,6 +488,17 @@ def _definition_score(row, subject, question_lang=None):
         return -1
     if not _language_allowed(text, question_lang):
         return -1
+    # A row that shares less than half of the subject's content words is
+    # not about the subject, however definition-shaped its prose is: the
+    # MDN fallback used to answer "who won the football world cup in 2022"
+    # with pages about the World Wide Web because "world" was the only
+    # word they had in common. One-token subjects (a definition's name)
+    # are exempt - they have no majority to lose.
+    subj_tokens = set(_claim_tokens(subject))
+    row_tokens = set(_claim_tokens("%s %s" % (title, text)))
+    if len(subj_tokens) >= 2 and len(subj_tokens & row_tokens) * 2 < len(
+            subj_tokens):
+        return -1
     tier = _host_tier(row)
     if tier == HOST_DEPRIORITISED and NARRATION.search(text):
         return -1
