@@ -911,6 +911,11 @@ ENV_MEANING = {
     "REBAR_REQUEST_TIMEOUT": "Seconds before a turn is abandoned.",
     "REBAR_SCHEDULE": "0 disables the standing job scheduler.",
     "REBAR_SEARX_URL": "Search endpoint the web tools call.",
+    "REBAR_SESSION_STORE": "Session-context store file the API records turns in "
+                           "and the engine reads referents from; unset uses the "
+                           "checkout's .rebar/session_context.json, and each "
+                           "user's turns live in a file named after them beside "
+                           "it.",
     "REBAR_SETTINGS_FILE": "Settings file read instead of the one under the data "
                            "root.",
     "REBAR_SLOT": "1 enables call style span binding; without a checkpoint it is "

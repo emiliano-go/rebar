@@ -56,11 +56,23 @@ class AccessPolicy:
     def visible(self, user, tool, records):
         return records
 
+    def to_config(self):
+        """A JSON-able description the policy can be rebuilt from, or None.
+
+        The engine may run in another process (the MCP server), so a policy
+        object cannot travel by reference. A policy that says how to rebuild
+        itself keeps its decisions across that boundary; one that cannot is
+        never silently replaced by the open default (see ToolCtl).
+        """
+        return None
+
 
 class OpenPolicy(AccessPolicy):
     """The default: single-user back-compat. Workspace isolation (one
     directory per uid, uid fixed at construction) is the only boundary."""
-    pass
+
+    def to_config(self):
+        return {"kind": "open"}
 
 
 def _match(cap, pat):
@@ -164,6 +176,9 @@ class RulePolicy(AccessPolicy):
             out.append(r)
         return out
 
+    def to_config(self):
+        return {"kind": "rules", "rules": self.rules}
+
 
 PRIVILEGES = ("read", "local_write", "external_read", "external_write",
               "destructive", "administrative")
@@ -224,6 +239,12 @@ class CapabilityPolicy(AccessPolicy):
     def __init__(self, inner=None, specs=None):
         self.inner = inner if inner is not None else OpenPolicy()
         self.specs = specs or {}
+
+    def to_config(self):
+        try:
+            return self.inner.to_config()
+        except Exception:
+            return None
 
     def allowed(self, user, req):
         ok, note = self.inner.allowed(user, req)
@@ -318,6 +339,12 @@ class SafePolicy(AccessPolicy):
     def __init__(self, inner=None):
         self.inner = inner if inner is not None else OpenPolicy()
 
+    def to_config(self):
+        try:
+            return self.inner.to_config()
+        except Exception:
+            return None
+
     def allowed(self, user, req):
         try:
             out = self.inner.allowed(user, req)
@@ -351,6 +378,29 @@ class SafePolicy(AccessPolicy):
         # a broken read filter fails closed: the user sees nothing from
         # this tool rather than something they should not
         return []
+
+
+def from_config(cfg):
+    """Rebuild a policy from its to_config() form.
+
+    Unknown or malformed configuration raises: a policy that cannot be
+    understood must stop the caller, never quietly become the open default.
+    A bare rules dict (the documented RulePolicy shape) is accepted too.
+    """
+    if not isinstance(cfg, dict):
+        raise ValueError("policy config must be an object, got %r"
+                         % type(cfg).__name__)
+    kind = cfg.get("kind")
+    if kind is None:
+        return RulePolicy(cfg)
+    if kind == "open":
+        return OpenPolicy()
+    if kind == "rules":
+        rules = cfg.get("rules")
+        if not isinstance(rules, dict):
+            raise ValueError("rules policy needs a rules object")
+        return RulePolicy(rules)
+    raise ValueError("unknown policy kind %r" % (kind,))
 
 
 def policy_from_file(path=None):
