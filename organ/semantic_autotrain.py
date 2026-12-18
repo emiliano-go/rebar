@@ -63,34 +63,14 @@ import uuid
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _PILOT = os.path.join(_REPO, "research", "jepa", "pilot")
 _DATA = os.path.join(_REPO, "research", "jepa", "data")
-DEFAULT_ARTIFACT = os.path.join(_REPO, "organ", "semantic_head.npz")
-DEFAULT_CKPT = os.path.join(_REPO, "models", "rebar-intent-v3d.pt")
+from .paths import SEMANTIC_HEAD as DEFAULT_ARTIFACT  # noqa: E402
+from .paths import SHIPPED_INTENT_CKPT as DEFAULT_CKPT  # noqa: E402
+from .paths import registry_path as _registry_path  # noqa: E402
 FEATURE_CACHE = os.path.join(_PILOT, "features_v3.npz")
 DEFAULT_OUT_DIR = os.path.join(_PILOT, "exp", "autotrain")
 
 
-def _default_tools_path():
-    """The tool registry's location after the tool layer moved to rebar-mcp.
-
-    organ/ may not import the tool layer (layering_test), so this reads the
-    same path the engine reads from the environment instead of constructing
-    a ToolCtl just to learn it: REBAR_REGISTRY_FILE, then the MCP checkout
-    (REBAR_MCP_HOME or the sibling), then the legacy local path.
-    """
-    env = os.environ.get("REBAR_REGISTRY_FILE")
-    if env:
-        return env
-    for cand in (os.environ.get("REBAR_MCP_HOME"),
-                 os.path.join(os.path.dirname(_REPO), "rebar-mcp")):
-        if cand:
-            p = os.path.join(cand, "tools_registry.json")
-            if os.path.exists(p):
-                return p
-    return os.path.join(_REPO, "tool_system", "rebartools",
-                        "tools_registry.json")
-
-
-DEFAULT_TOOLS = _default_tools_path()
+DEFAULT_TOOLS = os.environ.get("REBAR_REGISTRY_FILE") or _registry_path()
 # Gate/retrain defaults. Chosen to mirror the hardened pilot pipeline
 # (research/jepa/pilot/train_head.py) and the red-team acceptance criteria.
 DEFAULT_GATE_CONFIG = {
@@ -301,7 +281,7 @@ def _as_tool_map(tools):
 
 def load_tools(path=None):
     """Load a tool registry: JSON path, else the shipped registry JSON."""
-    p = path or _default_tools_path()
+    p = path or os.environ.get("REBAR_REGISTRY_FILE") or _registry_path()
     if os.path.isdir(p):
         p = os.path.join(p, "tools_registry.json")
     if os.path.exists(p):

@@ -1164,7 +1164,7 @@ from core_py.shared_words import (  # noqa: E402,F401
     DATE_WORDS, FUNCTION_WORDS, GROUP_Q, MAX_Q,
     MIN_Q, NOT_ON_HAND_WORDS, ON_HAND_Q, PARENT,
     POSSESSIVE_STOP_WORDS, QUALIFIER_Q, SHAPE_WORDS, SHAPING_WORDS,
-    SUM_Q, TOPIC_TAIL_WORDS, WEEK, _CORRECTION_NO,
+    SUM_Q, TOPIC_TAIL_WORDS, WEEK, WEEKDAY_NAMES, _CORRECTION_NO,
     _CORRECTION_NO_MINE, _CORRECTION_SOFT, _base_week, _kw_rx,
     _name_forms, _slip, _vocabulary, aggregate_plan,
     asks_on_hand, corrected_statement, declares_stock, misspells_the_store,
