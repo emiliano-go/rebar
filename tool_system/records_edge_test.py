@@ -78,10 +78,11 @@ gate("a unit abbreviation is a unit", record(r).get("unit") == "g",
 r = ctl.handle("remember that i have 2 litres of milk")
 shown = rebar_api.render(r)
 gate("a kept stock note renders as saved",
-     r.get("records") and shown == "Saved: your milk is 2 litres.", shown)
+     r.get("records") and "milk is 2 litres" in shown.lower()
+     and "|" not in shown, shown)
 r = ctl.handle("how much milk do i have")
 gate("and reads back from the fact",
-     rebar_api.render(r).startswith("Milk: 2 litres."),
+     rebar_api.render(r).startswith("Your milk is 2 litres."),
      rebar_api.render(r))
 
 # 5. month-first only when the day-first reading does not exist

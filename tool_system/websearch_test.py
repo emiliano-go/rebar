@@ -30,7 +30,9 @@ with open(REG, "w") as fh:
     json.dump({"tools": []}, fh)
 os.environ["REBAR_REGISTRY_FILE"] = REG
 
-import rebartools.tool_ctl as tool_ctl
+# the engine in this process: the suite monkeypatches web_fetch.condense,
+# which the server child would not see through the proxy (see engine_inproc)
+import engine_inproc as tool_ctl
 import web_fetch
 
 

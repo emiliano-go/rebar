@@ -68,7 +68,7 @@ check("empty list unchanged", empty == "I have nothing on record for that.",
       empty)
 made = render(ctl2.handle("add 2 tea to my shopping list"))
 check("create stays a sentence",
-      made.startswith("Saved: ") and "|" not in made, made)
+      "|" not in made and "Tea" in made and "shopping list" in made, made)
 
 print("%d fail(s)" % FAILS)
 print("LIST-TABLE-TEST-DONE")

@@ -345,6 +345,10 @@ def _spawn(path, name, python, root):
     imports = [HERE, os.path.join(HERE, "tool_system")]
     if os.path.isdir(SIBLING_TOOLS):
         imports.append(SIBLING_TOOLS)
+        # the same checkout on the import path is the one the engine's MCP
+        # child must run: mcp_home() would otherwise resolve it by package
+        # search, and a stale sibling could serve a suite written here
+        env.setdefault("REBAR_MCP_HOME", SIBLING_TOOLS)
     if env.get("PYTHONPATH"):
         imports.append(env["PYTHONPATH"])
     env["PYTHONPATH"] = os.pathsep.join(imports)
