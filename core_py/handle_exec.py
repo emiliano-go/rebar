@@ -803,6 +803,12 @@ class HandleExecMixin:
             if topic is None and pos:
                 topic = pos[0][1]
             if topic is None:
+                # the sentence may name its topic in ordinary words the
+                # noun list does not hold ("rate the book"): the same
+                # complement reading a create uses names it, so a
+                # well-formed turn is not refused as unnamed.
+                topic = self._complement_label(text, tool, t, fields) or None
+            if topic is None:
                 # a create that cannot name its record is usually a name
                 # that IS there, mistyped - "olive coil" is not a product,
                 # it is "olive oil" one letter out. A word-level guess that

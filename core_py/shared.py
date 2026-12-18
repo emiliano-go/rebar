@@ -305,6 +305,55 @@ def figure_value(s):
     return float(s.replace(",", "."))
 
 
+# A number as a specification value is written, not just as a ledger
+# amount: scientific notation ("1e-9", "2.5E6"), the multiplication form a
+# person types ("8.99 x 10^9"), a magnitude word ("213 million") and a
+# unicode minus all name one number. The ledger's RE_FIGURE stays narrower
+# on purpose: a money field must not read "1e-9" as a price.
+MAGNITUDE_WORDS = {"thousand": 10 ** 3, "million": 10 ** 6,
+                   "billion": 10 ** 9, "trillion": 10 ** 12}
+RE_FIGURE_SCI = (
+    r"[+\-\u2212]?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?)"
+    r"(?:\s*(?:[eE]|x|\u00d7|\*)\s*10\s*\^?\s*[+\-\u2212]?\d+"
+    r"|\s*[eE][+\-\u2212]?\d+)?"
+    r"(?:\s*(?:thousand|million|billion|trillion)\b)?")
+_SCI_PARSE = re.compile(
+    r"^(?P<sign>[+\-\u2212])?"
+    r"(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?)"
+    r"(?:\s*(?:[eE]|x|\u00d7|\*)\s*10\s*\^?\s*(?P<exp>[+\-\u2212]?\d+)"
+    r"|\s*[eE](?P<exp2>[+\-\u2212]?\d+))?"
+    r"(?:\s*(?P<mag>thousand|million|billion|trillion)\b)?$", re.I)
+
+
+def number_value(s):
+    """The number a spec value means, or None when it is not one.
+
+    One reader for every numeric slot: scientific notation, the "x 10^n"
+    form, magnitude words and grouped thousands. Callers that already hold a
+    match pass its text; the unicode minus is folded first so a copied
+    problem statement parses like a typed one.
+    """
+    text = str(s or "").strip()
+    if not text:
+        return None
+    m = _SCI_PARSE.match(text)
+    if not m:
+        return None
+    try:
+        v = figure_value(m.group("num"))
+    except ValueError:
+        return None
+    exp = m.group("exp") or m.group("exp2")
+    if exp:
+        v *= 10.0 ** int(exp.replace("\u2212", "-"))
+    mag = m.group("mag")
+    if mag:
+        v *= MAGNITUDE_WORDS[mag.lower()]
+    if m.group("sign") in ("-", "\u2212"):
+        v = -v
+    return v
+
+
 
 STATE_WORDS = ("bought", "done", "paid", "complete", "finished")
 
@@ -463,7 +512,10 @@ def _lesson_subject_phrase(text):
 
 WEB_RE = re.compile(
     r"\b(?:search|check|find)\s+(?:the\s+|on\s+the\s+|in\s+the\s+)?"
-    r"(?:web|internet|net|online)\s+(?:for\s+|about\s+|on\s+)?(.+?)\s*"
+    # "net" is a web word only in the lookup frame ("the net for X"):
+    # "net present value" and "net income" are finance, not a search
+    r"(?:web|internet|online|net(?=\s+for\b))\s+"
+    r"(?:for\s+|about\s+|on\s+)?(.+?)\s*"
     r"[.?!]*$"
     r"|\b(?:search|check|find|look\s*up)\s+(.+?)\s+"
     r"(?:on\s+the\s+|on\s+|in\s+the\s+)?(?:web|internet|online|net)\b"
