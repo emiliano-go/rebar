@@ -8,6 +8,7 @@ keep the abstain contract but list what each condition alone would match.
 import os
 import rebartools.paths as rb_paths
 from core_py import sqlite_store
+from core_py.shared_words import WEEK
 import shutil
 import sys
 
@@ -42,7 +43,7 @@ r = ctl.handle("when is my meeting with Nina on monday")
 check("AND nina+monday filters friday out",
       r.get("status") == "done" and len(r.get("records", [])) == 1
       and r["records"][0].get("who") == "Nina"
-      and r["records"][0].get("date") == "2026-12-07",
+      and r["records"][0].get("date") == WEEK["monday"],
       str(r.get("records")))
 
 # 2. single condition unchanged: both Nina meetings
@@ -56,7 +57,7 @@ check("joint persons and-filter abstains when no joint record",
       r.get("status") == "abstain" and r.get("reason") == "nonexistent",
       r.get("note", ""))
 recs = ctl._load("meetings")
-recs.append({"id": "m3", "who": "Nina and Leo", "date": "2026-12-09",
+recs.append({"id": "m3", "who": "Nina and Leo", "date": WEEK["wednesday"],
              "time": "12:00"})
 sqlite_store.save_records(ctl.data, "meetings", recs)
 r = ctl.handle("when is my meeting with Nina and Leo")
