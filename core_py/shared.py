@@ -13,6 +13,11 @@ import sys
 
 from core_py.paths import BUNDLED  # noqa: F401  (REG below resolves through it)
 
+# Lowercase word runs, precompiled: the slip readers below call this once per
+# record field per turn, and re.findall with a string pattern re-enters the
+# regex cache (a Python call and a dict lookup) for every one of them.
+_WORD_RX = re.compile(r"[a-z]+")
+
 class ReadOnlyWrite(Exception):
     """A write was attempted under a read-only guard (condition lookup).
 
@@ -1063,9 +1068,11 @@ def could_be_a_slip(word, tool, spec, cands=()):
     forms = store_forms(tool, spec) | _vocabulary(spec)
     for row in cands or ():
         for key in ("item", "title", "name"):
-            v = str(row.get(key) or "").strip().lower()
+            v = row.get(key)
             if v:
-                forms.update(re.findall(r"[a-z]+", v))
+                # no strip: findall only keeps [a-z]+ runs, so surrounding
+                # whitespace or punctuation never reaches the set anyway.
+                forms.update(_WORD_RX.findall(str(v).lower()))
     return any(slips_apart(w, f) for f in forms if f)
 
 
@@ -1127,8 +1134,10 @@ def slip_readings(word, rows, keys=("item", "title", "name")):
     near = set()
     for row in rows or ():
         for key in keys:
-            for piece in re.findall(r"[a-z]+",
-                                    str(row.get(key) or "").strip().lower()):
+            v = row.get(key)
+            if not v:
+                continue
+            for piece in _WORD_RX.findall(str(v).lower()):
                 if piece != w and _slip(w, piece):
                     near.add(piece)
     return near
@@ -1145,7 +1154,7 @@ def _depth_followup(text):
                     r"|a bit more|more detail|more explanation)\b", low):
         return False
     return all(w in DEPTH_FOLLOWUP_WORDS
-               for w in re.findall(r"[a-z]+", low))
+               for w in _WORD_RX.findall(low))
 
 
 PUT_OFF_RE = re.compile(r"^\s*put\s+off\b", re.IGNORECASE)
