@@ -344,10 +344,7 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
            "rust": organ, "rust_filemap": filemap,
            "rust_headers": headers,
            "rust_doc_ids": sorted(filemap)}
-    try:
-        ctx["_stemvocab"] = organ.py_stems()
-    except Exception:
-        pass
+    ctx["_stemvocab"] = organ.py_stems()
     return vdoc, None, ctx
 
 

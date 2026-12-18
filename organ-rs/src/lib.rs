@@ -1408,9 +1408,9 @@ impl Archive {
     /// chunks, each chunk is scanned for ASCII words of two or more
     /// letters, and a word matches a wanted stem under `token::stem_same`
     /// (the trailing-e rule: `leave`/`leav`). The Python rule runs over
-    /// spans that include the `### file (kind)` header line; this one sees
-    /// stored section bytes only, so a stem attested solely in a filename
-    /// stays a Python-fallback match, never a Rust verdict.
+    /// spans that include the synthetic `### file (kind)` header line, so
+    /// each section is verified with its own header line prepended: a stem
+    /// in the document name joins exactly as it did in the Python scan.
     pub fn join_on_record(&self, stems: &[String]) -> bool {
         self.join_spans(stems, None, None)
     }
@@ -1476,14 +1476,29 @@ impl Archive {
             // candidates - otherwise a subject written "leaves" is invisible
             // to a question that says "leave" and the join falls back to Python.
             for variant in token::stem_variants(stem) {
-                let Some(tids) = index.get(&variant) else { continue; };
-                for (si, sh) in self.shards.iter().enumerate() {
-                    for tid in tids {
-                        if let Some(post) = sh.postings.get(tid) {
-                            for &ent in post {
-                                let sec = sh.segs[(ent & SID_MASK) as usize].section;
-                                secs.insert(((si as u64) << 32) | sec as u64);
+                if let Some(tids) = index.get(&variant) {
+                    for (si, sh) in self.shards.iter().enumerate() {
+                        for tid in tids {
+                            if let Some(post) = sh.postings.get(tid) {
+                                for &ent in post {
+                                    let sec = sh.segs[(ent & SID_MASK) as usize].section;
+                                    secs.insert(((si as u64) << 32) | sec as u64);
+                                }
                             }
+                        }
+                    }
+                }
+                // A stem attested only in the synthetic `### file (kind)`
+                // header line has no posting: the header is not indexed.
+                // Python's span scan sees it, so every section of a document
+                // whose header joins the wanted stem is a candidate too.
+                for (si, sh) in self.shards.iter().enumerate() {
+                    for (sidx, sec) in sh.sections.iter().enumerate() {
+                        let d = &sh.docs[sec.doc];
+                        if d.kind != KIND_TEXT { continue; }
+                        let header = format!("### {} (text)", d.id);
+                        if window_joins(header.as_bytes(), &[stem.as_str()]) {
+                            secs.insert(((si as u64) << 32) | sidx as u64);
                         }
                     }
                 }
@@ -1531,7 +1546,8 @@ impl Archive {
             let text = match headers {
                 Some(h) => format!("{}{}", h.get(&d.id).map(|s| s.as_str()).unwrap_or(""),
                                    String::from_utf8_lossy(&bytes)),
-                None => String::from_utf8_lossy(&bytes).into_owned(),
+                None => format!("### {} (text)\n{}", d.id,
+                                String::from_utf8_lossy(&bytes)),
             };
             if windowed_join(&text, &want) {
                 return true;
@@ -3036,6 +3052,16 @@ mod tests {
             assert_eq!(arch.count_spans(stems, &headers, Some(&scope)),
                        py_count_reference(&arch, stems, &headers, Some(&scope)), "{stems:?}");
         }
+    }
+    #[test]
+    fn join_on_record_sees_file_header() {
+        let base = tmpdir("join-header");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "orbital.md", "# Notes\nharbour master leaves\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        arch.ingest(&src.join("orbital.md"), None).unwrap();
+        // 'orbital' appears only in the synthetic '### orbital (text)' line
+        assert!(arch.join_on_record(&["harbo".into(), "orbit".into()]));
     }
     #[test]
     fn exact_number_disambiguates() {

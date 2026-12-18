@@ -948,9 +948,6 @@ ENV_MEANING = {
                             "in `decoder-rs/target/release`.",
     "REBAR_GRAMMAR_TEMPLATES": "Grammar template file the constrained decoder "
                                "uses.",
-    "REBAR_FASTPATH": "Rust fastpath for routing and span candidates; "
-                      "0 disables it and every bridge falls back to the "
-                      "pure-Python loops.",
     "REBAR_FASTPATH_LIB": "Explicit path to `librebar_core.so`, tried after "
                           "the built-in `core-rs/target/release` "
                           "location.",
@@ -1003,8 +1000,6 @@ ENV_MEANING = {
     "REBAR_MCP_CATALOGUE": "BM25 catalogue discovery for harness tools "
                            "(names/descriptions/schemas/examples); "
                            "0 restores the legacy fixed-5 shortlist.",
-    "REBAR_RUST_CATALOGUE": "0 forces the Python catalogue scoring loop "
-                            "instead of the libfastpath Rust kernel.",
     "REBAR_MCP_SEMANTIC": "0 disables the corpus LSI semantic bonus in "
                          "catalogue ranking.",
     "REBAR_RERANKER": "0 disables the learned catalogue reranker.",
@@ -1223,7 +1218,6 @@ ENV_MEANING = {
     "REBAR_XML_MAX_EXPANSION_RATIO": "Maximum text-to-byte expansion ratio (default 8.0).",
     "REBAR_XML_EXPANSION_FLOOR": "Text size below which the expansion ratio is not enforced (default 1 MiB).",
     "REBAR_XML_TIME_BUDGET": "Seconds allowed for one XML document read (default 120).",
-    "REBAR_CONTEXT_PACKAGE": "0 makes ranked_spans use plain search hits instead of the Rust context package; unset uses the package when the organ advertises the op.",
     "REBAR_DOC_CONTEXT_WINDOW": "Document-context reach preset (16k or 32k; separate from the decoder's attention window).",
     "REBAR_DOC_CONTEXT_BUDGET": "Document-context evidence byte budget; overrides the reach preset derived from REBAR_DOC_CONTEXT_WINDOW.",
     "REBAR_ORGAN_CONTEXT_CACHE_ENTRIES": "Number of context packages the organ adapter caches before eviction.",

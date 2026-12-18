@@ -26,7 +26,7 @@ Serialization is hand-rolled JSON (`to_json`): task, evidence (source, excerpt, 
 
 ## Where it is used, and where it is not
 
-The Rust `context` CLI command builds packages over the archive (`rebar-organ context <archive> <intent> <query...>`), the `context` daemon op builds them over the serving archive (`query` or explicit `refs`, optional scope, budget and per-item cap), and Rust tests exercise build, dedup, budget, cap, conflict and JSON-validity rules directly. The Python serving consumer consumes the daemon package in `ranked_spans` (`organ/consumer/consumer_text.py`), keeping the package on `ctx["_context_package"]` for citation code, and falls back to plain search hits when the binary predates the op or `REBAR_CONTEXT_PACKAGE=0`. Handlers still assemble their own per-turn traces on the result dict.
+The Rust `context` CLI command builds packages over the archive (`rebar-organ context <archive> <intent> <query...>`), the `context` daemon op builds them over the serving archive (`query` or explicit `refs`, optional scope, budget and per-item cap), and Rust tests exercise build, dedup, budget, cap, conflict and JSON-validity rules directly. The Python serving consumer consumes the daemon package in `ranked_spans` (`organ/consumer/consumer_text.py`), keeping the package on `ctx["_context_package"]` for citation code; an organ binary without the `context` op abstains instead of substituting plain search hits. Handlers still assemble their own per-turn traces on the result dict.
 
 ## Why typed, not textual
 

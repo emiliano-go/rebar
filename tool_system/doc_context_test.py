@@ -166,7 +166,6 @@ doc, L, ctx = ingest_files([long_path, ledger_path, feed_path, _people])
 rust = ctx["rust"]
 gate("mixed-format ingest attaches the Rust organ", rust is not None)
 
-os.environ.pop("REBAR_CONTEXT_PACKAGE", None)
 spans = ranked_spans("ORBITAL-77 launch token", L, ctx, k=20)
 gate("context package returns the long section",
      bool(spans) and any("ORBITAL-77" in tx for tx, _h in spans),
@@ -181,17 +180,16 @@ gate("package evidence stays inside this ctx's doc scope",
      {e["doc_id"] for e in pkg["evidence"]} <= set(ctx["rust_doc_ids"]),
      sorted({e["doc_id"] for e in pkg["evidence"]}))
 
-os.environ["REBAR_CONTEXT_PACKAGE"] = "0"
-search_spans = ranked_spans("ORBITAL-77 launch token", L, ctx, k=20)
-os.environ.pop("REBAR_CONTEXT_PACKAGE", None)
-search_text = "\n".join(tx for tx, _h in search_spans)
+_hits = rust.search_hits("ORBITAL-77 launch token", k=20,
+                         doc_ids=ctx["rust_doc_ids"])
+search_text = "\n".join(h["text"] for h in _hits)
 context_text = "\n".join(tx for tx, _h in spans)
 gate("search excerpt is capped before the token (the gap the package closes)",
      "ORBITAL-77" not in search_text and "ORBITAL-77" in context_text,
      (len(search_text), len(context_text)))
 gate("package text is a superset of the search excerpt for the same hit",
-     search_spans and context_text.split("\n", 1)[1].startswith(
-         search_text.split("\n", 1)[1][:500]),
+     _hits and context_text.split("\n", 1)[1].startswith(
+         search_text[:500]),
      (search_text[:60], context_text[:60]))
 
 # document-context budgets: 16k and 32k classes are reach, not attention
@@ -234,14 +232,16 @@ gate("both versions stay in the package",
      {v1["version"], v2["version"]},
      pkgv and sorted({e["version"] for e in pkgv["evidence"]}))
 
-# fallback: an organ without the op leaves the search path serving
+# an organ without the op abstains: no search-hits substitute
 orig = rust.context_package
 rust.context_package = lambda *a, **k: None
+ctx.pop("_context_package", None)
 try:
     fb = ranked_spans("deploy freeze", L, ctx, k=5)
 finally:
     rust.context_package = orig
-gate("missing context op falls back to search hits", bool(fb), [h for _t, h in fb])
+gate("missing context op abstains instead of falling back",
+     not fb and ctx.get("_context_package") is None, [h for _t, h in fb])
 
 # multi-doc join: stems attested together in one document only
 from organ.consumer.consumer_text import token_stem  # noqa: E402

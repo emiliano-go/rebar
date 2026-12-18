@@ -11,7 +11,7 @@ from core_py.shared import _noun_rx
 from core_py.shared_words import COND_STOP, COND_TAIL_RE, DATE_WORDS
 from core_py.shared import RE_ISO, _one_edit, _one_slip
 from core_py.shared_words import _kw_rx
-from core_py.route_rs import RouteRsMixin, _PLAIN_KW, _name_forms_cached
+from core_py.route_rs import RouteRsMixin
 
 
 # "review" is both a meeting noun ("design review") and the verb for a code
@@ -356,7 +356,6 @@ class RoutingMixin(RouteRsMixin):
         score_low = (re.sub(r"\breview\b", " ", low)
                      if _CODE_ARTIFACT_RE.search(low) else low)
         toks = [w for w in re.split(r"[^a-z0-9:/]+", score_low) if w]
-        uniq = self._distinctive_kws()
         # resolve() runs after route() in the same turn, and the exact title a
         # turn names is that record's identity, so carry the per-tool answer
         # across instead of re-deriving it there
@@ -364,169 +363,15 @@ class RoutingMixin(RouteRsMixin):
         # resolution needs the sentence too: a tie is only a tie when the turn
         # could not tell the records apart, and only the text knows that
         self._turn_text = low
-        hits = {}
         _core = self._rust_route_core(score_low, toks)
-        if _core is not None:
-            return self._route_finish(
-                toks, self._route_core_hits(score_low, _core), score_low)
-        _matched = self._rust_kw_matches(score_low)
-        _slip = self._rust_slip(toks)
-        _rs = self._rust_route_scores(score_low)
-        _score_map, _punct = _rs if _rs else (None, {})
-        _plain = getattr(self, "_route_plain_set", ()) \
-            if _matched is not None else ()
-
-        def _hit(k):
-            if _matched is not None and k in _plain:
-                return k in _matched
-            return bool(_kw_rx(k).search(score_low))
-
-        for name, t in self.tools.items():
-            # weighted v3: length-weighted - a keyword's evidence scales
-            # with its length (a 27-char full-name handle is far more
-            # specific than a 4-char token like 'unit'). Strong (name)
-            # hits still weigh 2x base, distinctive-token 1.5x, shared 1x
-            n = 0.0
-            strong = t.get("strong_keywords", [])
-            if _score_map is not None:
-                n = _score_map.get(name, 0.0)
-                exact = ({k for k in strong if k in _matched}
-                         if _matched is not None else set())
-                for _kw, _w, _kind in _punct.get(name, ()):
-                    if _kw_rx(_kw).search(score_low):
-                        n += _w
-                        if _kind == "s":
-                            exact.add(_kw)
-            else:
-                for k in t["keywords"]:
-                    if _hit(k):
-                        n += (1.5 if k in uniq else 1.0) * len(k)
-                exact = set()
-                for k in strong:
-                    if _hit(k):
-                        n += 2.0 * len(k)
-                        exact.add(k)
-                # A tool's own name outranks a strong keyword, because a name is as
-                # close as a sentence gets to an instruction about where to look.
-                # "how much did i spend in my ledger" names the ledger and only
-                # implies spending, and the topic word used to win; a tool that
-                # cannot answer the shape then says what it can do instead of
-                # letting a different tool guess at what was meant.
-                for form in _name_forms_cached(name):
-                    if _hit(form):
-                        n += 2.5 * len(form)
-            # A slip only counts where the tool is otherwise named, by an
-            # exact keyword or by one of its own nouns: "does" is one slip
-            # from "dose", and a question about giraffes must not reach the
-            # medicine cabinet on that alone. So ask that FIRST and skip the
-            # slip scan for the tools the answer cannot be about: the scan
-            # walks an edit matrix per token per keyword, and it was 38% of
-            # the whole turn for evidence that was then thrown away.
-            # a slipped specific noun ("dniner", "amoxiillin") also opens
-            # the gate: with every content word mistyped, no exact hit
-            # survives to let the fuzzy scan run at all
-            _spec_nouns = ((t.get("nouns") or {}).get("specific") or [])
-            if _matched is not None:
-                _named = any(wn.lower() in _matched for wn in _spec_nouns
-                             if _PLAIN_KW.match(wn.lower()))
-                if not _named:
-                    _named = any(_noun_rx(wn).search(score_low)
-                                 for wn in _spec_nouns
-                                 if not _PLAIN_KW.match(wn.lower()))
-            else:
-                _named = self._named_by_noun(t, score_low)
-            _named_exact = _named
-            if _slip is not None:
-                _nsets = getattr(self, "_slip_noun_sets", None)
-                _nset = _nsets.get(name) if _nsets else None
-                _named = _named or (
-                    bool(_nset & _slip) if _nset is not None else
-                    any(wn.lower() in _slip for wn in _spec_nouns
-                        if " " not in wn and len(wn) >= 4))
-            else:
-                _named = _named or any(
-                    len(w) >= 3 and _one_slip(w, wn.lower())
-                    for wn in _spec_nouns
-                    if " " not in wn and len(wn) >= 4
-                    for w in toks)
-            if not n and not _named:
-                # A tool whose contract says its topics come from the store is
-                # named by the titles it actually holds. This was spelled
-                # "name == facts", which turned the one true statement about
-                # invented topics into a special case for one tool. The
-                # declaration is the contract, so every store tool answers to
-                # it, including the ones added after this line was written.
-                if (t.get("capability") or {}).get("topics_from") != "stored":
-                    continue
-                stored = self._stored_title(name, score_low)
-                if not stored:
-                    continue
-                self._turn_titles[name] = stored
-                # a stored title is this tool's own evidence. Weight it like a
-                # strong keyword of its own length, so a topic the person
-                # invented reaches the store instead of the web.
-                n += 2.0 * len(stored)
-            fuzzy = 0.0
-            for k in strong:
-                if k in exact:
-                    continue
-                # One slip of the keyboard is still this keyword's evidence,
-                # at half weight: "sped"/"speend"/"spned" are "spend", and
-                # without this a misspelt query verb lost the tool entirely
-                # and the decoder then answered a TRUNCATED version of the
-                # question. Exactly one edit, never two - two slips reach
-                # ordinary words ("eating" is two from "meeting") - and weak
-                # keywords get no tolerance at all.
-                if len(k) >= 4 and " " not in k and (
-                        (k in _slip) if _slip is not None
-                        else any(_one_slip(w, k) for w in toks)):
-                    # a slipped VERB is the action signal itself, so it
-                    # weighs what its exact form weighs; a slipped noun
-                    # stays at half, where topic words shared across
-                    # tools ("lunch" the meeting and the expense) would
-                    # otherwise outvote the verb that says which tool
-                    # the turn is about ("spned on lunch" is expenses)
-                    if k in CREATE_VERBS or k in EDIT_VERBS \
-                            or k in DELETE_VERBS:
-                        fuzzy += 2.0 * len(k)
-                    else:
-                        fuzzy += 1.0 * len(k)
-            if fuzzy:
-                n += fuzzy
-            if not n:
-                # No exact evidence at all for this tool: a slipped
-                # DISTINCTIVE keyword ("resding" for reading - seven
-                # letters, owned by no sibling) still names it. One slip
-                # only, and only where the exact vocabulary said nothing,
-                # so a tool already named exact is never outvoted by fuzz.
-                for k in t["keywords"]:
-                    if k in uniq and len(k) >= 7 and " " not in k \
-                            and ":" not in k and any(
-                                len(w) >= 5 and _one_slip(w, k) for w in toks):
-                        n += 1.0 * len(k)
-                        break
-            # A slipped specific noun ("amoxiillin", "txi") is evidence
-            # like a slipped strong keyword: one slip, the longest such
-            # noun only, and never for a noun that already matched
-            # exactly. On its own it speaks only when the noun is long
-            # (>=7, where one slip rarely collides: "tax"~"taxi" must
-            # not name expenses for an unheld "tax return" title) or
-            # the tool already has exact evidence (_named_exact/n).
-            best_noun = 0
-            for wn in _spec_nouns:
-                if " " in wn or len(wn) < 4 or _noun_rx(wn).search(score_low):
-                    continue
-                if _slip is not None:
-                    if wn.lower() in _slip:
-                        best_noun = max(best_noun, len(wn))
-                elif any(len(w) >= 3 and _one_slip(w, wn.lower())
-                         for w in toks):
-                    best_noun = max(best_noun, len(wn))
-            if n or _named_exact or best_noun >= 7:
-                n += 1.0 * best_noun
-            if n:
-                hits[name] = n
-        return self._route_finish(toks, hits, score_low)
+        if _core is None:
+            raise RuntimeError(
+                "routing requires the core-rs fastpath library "
+                "(rb_route_core): build core-rs "
+                "(cargo build --release --manifest-path core-rs/Cargo.toml) "
+                "or point REBAR_FASTPATH_LIB at librebar_core.so")
+        return self._route_finish(
+            toks, self._route_core_hits(score_low, _core), score_low)
     def _route_core_hits(self, low, core):
         """Sparse hits assembly over rb_route_core candidates: the
         Rust core already applied the exact/fuzzy/distinctive/

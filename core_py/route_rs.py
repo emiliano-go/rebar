@@ -1,6 +1,6 @@
-"""Fastpath bridges for routing (ToolCtl mixin): Rust keyword match,
-slip scan and route scoring behind REBAR_FASTPATH, with pure-Python
-fallbacks in system/routing.py when the library is unavailable."""
+"""Fastpath bridges for routing (ToolCtl mixin): Rust keyword match and
+route scoring. The core-rs library is required by routing; there is no
+pure-Python route path."""
 import os
 import re
 
@@ -26,15 +26,12 @@ _ROUTE_LIB_TRIED = False
 
 
 def _route_lib():
-    """The fastpath Rust library (rb_route_match), or None. Same loading
-    contract as organ.spanselect: built librebar_core.so, REBAR_FASTPATH=0
-    disables, any failure falls back to the Python regex loops."""
+    """The fastpath Rust library (rb_route_match), or None when not built.
+    Same loading contract as organ.spanselect: built librebar_core.so."""
     global _ROUTE_LIB, _ROUTE_LIB_TRIED
     if _ROUTE_LIB_TRIED:
         return _ROUTE_LIB
     _ROUTE_LIB_TRIED = True
-    if os.environ.get("REBAR_FASTPATH", "1") == "0":
-        return None
     import ctypes
     here = os.path.dirname(os.path.abspath(__file__))
     cands = [os.path.join(os.path.dirname(here), "core-rs", "target",
@@ -563,4 +560,3 @@ class RouteRsMixin:
             if os.environ.get("REBAR_ROUTE_DEBUG"):
                 raise
             return None
-
