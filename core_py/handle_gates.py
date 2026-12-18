@@ -9,6 +9,7 @@ from core_py.shared import (CREATE_TOOL_RE, DSH_TIME_RE, DSH_TITLE_RE, HELP_RE,
                      _ABSENT, _depth_followup, _now_iso, pure_confirm,
                      pure_decline, session_title, stock_statement)
 from core_py.shared_words import asks_on_hand, declares_stock
+from core_py.voice import choose as _voice_choose
 
 _REBAR_CODE = None
 _REBAR_PR = None
@@ -380,10 +381,19 @@ class HandleGatesMixin:
                     "detail": "no web answer for: %s" % offered}
         if nrm in DOCS_NO:
             self._web_offer = None
-            return {"status": "smalltalk",
-                    "reply": "No problem - ask whenever you want."}
+            return {"status": "smalltalk", "reply": _voice_choose(
+                "gate.web_offer_no",
+                ("No problem - ask whenever you want.",
+                 "Happy to leave it - ask again whenever.",
+                 "Dropped it - ask whenever you like."),
+                text, offered)}
         return {"status": "smalltalk",
-                "reply": "Say yes and I will search, or no to leave it."}
+                "reply": _voice_choose(
+                    "gate.web_offer_ask",
+                    ("Say yes and I will search, or no to leave it.",
+                     "Yes to search for it, no to drop it.",
+                     "Want me to search? Yes or no."),
+                    text, offered)}
 
     def _askback_gate(self, text, low):
         if self.docs_cta:
@@ -394,9 +404,14 @@ class HandleGatesMixin:
                 self._docs_note = None
                 return self._docs_answer(q)
             if nrm in DOCS_NO:
+                topic = self.docs_cta
                 self.docs_cta = None
-                return {"status": "smalltalk",
-                        "reply": "No problem - ask whenever you want."}
+                return {"status": "smalltalk", "reply": _voice_choose(
+                    "gate.askback_no",
+                    ("No problem - ask whenever you want.",
+                     "Okay - I'll leave that topic alone.",
+                     "Fine - ask me anything else."),
+                    text, topic)}
             # NOTE: an anaphor follow-up ("explain its architecture") must
             # NOT bind here - the pending ask-back is a PROPOSAL the user
             # has not accepted; "its" refers to the subject actually
