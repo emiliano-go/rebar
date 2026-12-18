@@ -296,6 +296,57 @@ def base_date():
     return _dt.date.fromisoformat(_base_week()[0])
 
 
+# A subscription renews on a cadence. The registry's own phrasing for it is
+# "{amount} a month", so a record that never said otherwise is monthly; a
+# record that names its cadence (weekly/quarterly/yearly) rolls on that one.
+# The renewal date is an anchor, not a fact that expires: an auto-renewing
+# subscription shows its NEXT renewal, never the stale one it was saved with.
+RENEWAL_CADENCE = {
+    "weekly": ("days", 7), "every week": ("days", 7),
+    "biweekly": ("days", 14), "fortnightly": ("days", 14),
+    "monthly": ("months", 1), "month": ("months", 1), "a month": ("months", 1),
+    "quarterly": ("months", 3), "every quarter": ("months", 3),
+    "yearly": ("months", 12), "annual": ("months", 12),
+    "annually": ("months", 12), "year": ("months", 12), "a year": ("months", 12),
+}
+
+
+def _add_months(day, months):
+    """The same day-of-month `months` later, clamped to the short month."""
+    import calendar
+    month = day.month - 1 + months
+    year = day.year + month // 12
+    month = month % 12 + 1
+    return day.replace(year=year, month=month,
+                       day=min(day.day, calendar.monthrange(year, month)[1]))
+
+
+def next_renewal(raw, cadence=None, today=None):
+    """The next occurrence of a renewal date on or after `today`.
+
+    Returns the input unchanged when it cannot be read as a date: an answer
+    must never invent a date out of a malformed one.
+    """
+    import datetime as _dt
+    s = str(raw or "").strip()
+    try:
+        day = _dt.date.fromisoformat(s[:10])
+    except ValueError:
+        return raw
+    today = today or base_date()
+    kind, size = RENEWAL_CADENCE.get(str(cadence or "").strip().lower(),
+                                    ("months", 1))
+    # bounded: a weekly cadence from an old date is many steps, not endless
+    for _ in range(20000):
+        if day >= today:
+            return day.isoformat()
+        if kind == "days":
+            day = day + _dt.timedelta(days=size)
+        else:
+            day = _add_months(day, size)
+    return raw
+
+
 DATE_WORDS = set(WEEK) | set(DAY_PARTS) | {
     "january", "february", "march", "april", "may", "june", "july",
     "august", "september", "october", "november", "december",

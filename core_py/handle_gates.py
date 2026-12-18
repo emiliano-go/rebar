@@ -103,15 +103,23 @@ class HandleGatesMixin:
                     unit = str(rec.get("unit") or "").strip()
             item_name = str(found[0].get("item") or found[0].get("title")
                             or found[0].get("name") or noun).strip()
+            label = ("shopping list" if name == "shopping"
+                     else name.replace("_", " "))
             if total is not None:
                 amount = int(total) if total.is_integer() else total
+                # The quantity comes from a list row, not from a measurement:
+                # saying where it is kept is what makes "You have 2 tea" an
+                # answer about the shopping list rather than a claim about the
+                # cupboard. The list is a place things sit ON; a store (an
+                # inventory) is one they sit IN.
+                where = ("on your %s" % label if name == "shopping"
+                         else "in your %s" % label)
                 if unit:
-                    reply = "You have %s %s of %s." % (amount, unit, item_name)
+                    reply = "You have %s %s of %s %s." % (
+                        amount, unit, item_name, where)
                 else:
-                    reply = "You have %s %s." % (amount, item_name)
+                    reply = "You have %s %s %s." % (amount, item_name, where)
             else:
-                label = ("shopping list" if name == "shopping"
-                         else name.replace("_", " "))
                 reply = ("There's %s on your %s, but no quantity is "
                          "specified." % (item_name, label))
             return {"status": "done", "tool": name, "action": "query",

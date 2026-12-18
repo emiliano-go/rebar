@@ -131,6 +131,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_SEMANTIC_FALLBACK` | `-` | `tool_system/semantic_fallback_test.py` | 1 lets the learned semantic router propose a tool:action route when the deterministic doorman abstains; off by default. Never overrides a deterministic route. |
 | `REBAR_SEMANTIC_HEAD` | `-` | `tool_system/semantic_autotrain_hookup_test.py` | Path to the learned semantic-router head artifact read by organ/semantic_route.py; unset uses organ/semantic_head.npz. |
 | `REBAR_SETTINGS_FILE` | `-` | `core_py/rebar_window.py` | Settings file read instead of the one under the data root. |
+| `REBAR_SHOWCASE_TEST_DATA` | `-` | `tool_system/showcase_records_test.py` | Scratch data root for the showcase records suite, so the demo checks never touch a real archive. |
 | `REBAR_SINGLE_TAIL` | `1` | `tools/learn_cmd.py` | 0 disables the single-clause prefix repair; default 1 enables it. |
 | `REBAR_SLOT` | `-` | `tool_system/slot_extractor.py` | 1 enables call style span binding; without a checkpoint it is inert. |
 | `REBAR_SLOT_CKPT` | `/data/ornith-byte/rebar8_slot_v1.pt` | `tool_system/slot_extractor.py` | Checkpoint the span binder loads. |
@@ -171,4 +172,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_WINDOW` | `-` | `core_py/rebar_window.py` | Context window in bytes. |
 
-162 variables.
+163 variables.

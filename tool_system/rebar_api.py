@@ -169,7 +169,7 @@ from render_helpers import (
     _render_b12, _render_b13, _render_b14, _render_b15,
     _render_b16, _render_b17, _render_b18, _render_b19,
     _render_b20, _render_b21, _render_b22, _render_b23,
-    _render_b24, _render_pr, _render_docs, _render_done,
+    _render_b24, _render_pr, _render_docs, _render_done, _render_parts,
 )  # noqa: E402,F401
 from ui_page import ALIASES_PAGE, UI_PAGE  # noqa: E402,F401
 import rebartools.rebar_access as rebar_access  # noqa: E402
@@ -281,6 +281,11 @@ def render(r):
     renders markdown; a raw curl consumer sees standard md source, which is
     the terminal lingua franca anyway."""
     st = r.get("status")
+    # A compound turn is answered by all of its parts: the aggregate status can be
+    # partial or pending, and rendering only the lead record hid the rest.
+    _parts_out = _render_parts(r)
+    if _parts_out:
+        return _parts_out
     if  st == "smalltalk":
         return _render_b0(r, st)
     if  st == "declined":

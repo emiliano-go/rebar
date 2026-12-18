@@ -154,8 +154,15 @@ def _kv_md(rec, gone=False):
         subject = subject[:1].upper() + subject[1:]
 
     consumed = {"id", "item", "title", "name"}
+    if rec.get("currency") and "amount" in rec:
+        # the amount is already printed as money ("USD 15.00"), so the
+        # currency beside it would be the same word twice
+        consumed.add("currency")
     if item and "amount" in rec:
-        base = "%s cost %s" % (subject, rec["amount"])
+        base = "%s cost %s" % (
+            subject,
+            ("%s %.2f" % (str(rec["currency"]).upper(), float(rec["amount"])))
+            if rec.get("currency") else rec["amount"])
         consumed.add("amount")
     elif item:
         base = "%s %s on your shopping list" % (
@@ -179,11 +186,15 @@ def _kv_md(rec, gone=False):
         if isinstance(v, (dict, list)) or not isinstance(v, (str, int, float)) \
                 or str(v) == "":
             continue
-        label = k.replace("_", " ").title()
+        label = ("Next renewal" if k == "renewal"
+                 else k.replace("_", " ").title())
         if k == "valid_from":
             day = _date_text(v)
             if day:
                 details.append("Added: %s" % day)
+        elif k == "amount" and rec.get("currency"):
+            details.append("Amount: %s %.2f"
+                           % (str(rec["currency"]).upper(), float(v)))
         elif k == "stated_since":
             since = _since(rec).strip()
             if since:

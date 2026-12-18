@@ -13,6 +13,101 @@ import random
 import re
 
 from api_text import _date_text, _kv_md, _since, _tidy_fragment
+from core_py.shared_words import base_date, next_renewal
+
+
+def _money_text(value, currency):
+    """An amount as money: "USD 84.00", or the bare number when the record
+    never said what currency it is in (a guessed currency is a wrong answer
+    wearing a confident face)."""
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        return str(value)
+    if currency:
+        return "%s %.2f" % (str(currency).strip().upper(), num)
+    return "%g" % num
+
+
+def _currencies(recs):
+    """The distinct currencies a record set carries, in stable order."""
+    known = []
+    for rec in recs or []:
+        cur = str((rec or {}).get("currency") or "").strip().upper()
+        if cur and cur not in known:
+            known.append(cur)
+    return sorted(known)
+
+
+def _sum_text(recs, money_field, total):
+    """A money total that names its currency and never adds USD to EUR.
+
+    A set where every row states the same currency is stated once. A set
+    that mixes currencies - or leaves some row's currency unstated beside a
+    stated one - is reported per currency, with the unstated rows kept
+    apart: folding them into the one known currency would be a guess
+    wearing a total's authority. When no row states a currency at all the
+    bare number is kept (there is nothing to name).
+    """
+    known = _currencies(recs)
+    if not known:
+        return "%g" % total
+    if len(known) == 1:
+        # a bare amount beside one stated currency joins that currency's
+        # total: the showcase ledger is USD and its rows without a currency
+        # field are still dollars, not a second unnamed currency
+        return _money_text(total, known[0])
+    buckets, unstated = {}, 0.0
+    for rec in recs or []:
+        cur = str((rec or {}).get("currency") or "").strip().upper()
+        val = float((rec or {}).get(money_field) or 0)
+        if cur:
+            buckets[cur] = buckets.get(cur, 0.0) + val
+        else:
+            unstated += val
+    parts = ["%s %.2f" % (cur, buckets[cur]) for cur in sorted(buckets)]
+    if unstated:
+        parts.append("%g (currency unstated)" % unstated)
+    return " + ".join(parts)
+
+
+def _average_text(recs, money_field, average):
+    """An average with its currency; a mixed set is averaged per currency."""
+    known = _currencies(recs)
+    if not known:
+        # no currency was ever stated: keep the two-decimal average the
+        # answer has always shown, since there is nothing to name instead
+        return "%.2f" % average
+    if len(known) == 1:
+        return _money_text(average, known[0])
+    buckets = {}
+    for rec in recs or []:
+        cur = (str((rec or {}).get("currency") or "").strip().upper()
+               or "unstated")
+        val, n = buckets.get(cur, (0.0, 0))
+        buckets[cur] = (val + float((rec or {}).get(money_field) or 0), n + 1)
+    parts = []
+    for cur in sorted(buckets):
+        val, n = buckets[cur]
+        if cur == "unstated":
+            parts.append("%.2f (currency unstated)" % (val / n))
+        else:
+            parts.append("%s %.2f" % (cur, val / n))
+    return " + ".join(parts)
+
+
+def _value_text(v):
+    """A stored value as a person reads it: "ship it" -> "Ship It".
+
+    Only words that are wholly lower case are touched, so a value that
+    already carries its own capitals ("Dr. House", "McDonald", "iPhone")
+    keeps them: this is a first-letter fold, not title-casing.
+    """
+    words = str(v or "").split()
+    out = []
+    for w in words:
+        out.append(w[:1].upper() + w[1:] if w and w == w.lower() else w)
+    return " ".join(out)
 
 
 def _cell(v):
@@ -38,7 +133,23 @@ def _engine_label(name):
     return s.replace("_", "-") or "unknown"
 
 
-def _kv_table(rows, show_counts=False):
+def _record_view(tool, rec):
+    """The record as this answer should show it, never as the store keeps it.
+
+    A subscription that auto-renews is shown with the renewal that is
+    actually next; the stored anchor stays untouched, so an edit still
+    resolves against what the person wrote.
+    """
+    one = dict(rec or {})
+    if tool == "subscriptions" and one.get("renewal"):
+        one["renewal"] = next_renewal(
+            one["renewal"],
+            one.get("cadence") or one.get("period") or one.get("frequency"),
+            base_date())
+    return one
+
+
+def _kv_table(rows, show_counts=False, tool=None):
     """Rows of (record, count) as a markdown table.
 
     Columns follow _kv_md's order: what the record IS first, then the rest
@@ -49,7 +160,25 @@ def _kv_table(rows, show_counts=False):
     show_counts, and then the count and the record id (the exact citation)
     get their own columns instead of being folded into the name cell.
     """
+    rows = list(rows)
     recs = [row[0] for row in rows]
+    if tool == "travel" and recs:
+        # A trip's title is the place it goes, so a row that never carried a
+        # city still knows where it is: fill it from the title. When every
+        # city is just the title again the column says nothing twice, so it
+        # is dropped rather than printed as "Tokyo | Tokyo".
+        filled = []
+        for rec in recs:
+            one = dict(rec)
+            if not str(one.get("city") or "").strip() and one.get("title"):
+                one["city"] = one["title"]
+            filled.append(one)
+        if all(str(r.get("city") or "").strip().lower()
+               == str(r.get("title") or "").strip().lower() for r in filled):
+            for one in filled:
+                one.pop("city", None)
+        rows = [(one,) + tuple(row[1:]) for one, row in zip(filled, rows)]
+        recs = filled
     lead = [k for k in ("item", "title", "name") if any(k in r for r in recs)]
     keys = []
     pool = set()
@@ -60,7 +189,8 @@ def _kv_table(rows, show_counts=False):
             if isinstance(v, (str, int, float)) and str(v) != "":
                 pool.add(k)
     for k in lead + [k for k in sorted(pool) if k not in lead]:
-        keys.append("Saved since" if k == "valid_from" else k.title())
+        keys.append("Saved since" if k == "valid_from"
+                    else "Next renewal" if k == "renewal" else k.title())
     heads = keys + (["Count", "Id"] if show_counts else [])
     out = ["| " + " | ".join(heads) + " |",
            "|" + "---|" * len(heads)]
@@ -70,12 +200,15 @@ def _kv_table(rows, show_counts=False):
         ids = row[2] if len(row) > 2 else [rec.get("id", "")]
         cells = []
         for name in keys:
-            key = "valid_from" if name == "Saved since" else name.lower()
+            key = ("valid_from" if name == "Saved since"
+                   else "renewal" if name == "Next renewal" else name.lower())
             v = rec.get(key, "")
             if key == "valid_from" or (
                     isinstance(v, str) and len(v) >= 10 and v[4] == "-"
                     and v[7] == "-"):
                 v = _date_text(v)
+            elif key == "amount" and rec.get("currency"):
+                v = _money_text(v, rec.get("currency"))
             elif key in ("item", "title", "name", "city", "who", "location") \
                     and isinstance(v, str) and v:
                 v = v[:1].upper() + v[1:]
@@ -114,20 +247,21 @@ def _fact_table(rows, show_counts=False):
         ids = row[2] if len(row) > 2 else [rec.get("id", "")]
         since = _since(rec)
         since = since[len(" saved since "):] if since.startswith(" saved since ") else ""
-        cells = [_cell(rec.get("title", "?")), _cell(rec["value"]), _cell(since)]
+        cells = [_cell(rec.get("title", "?")), _cell(_value_text(rec["value"])),
+                 _cell(since)]
         if show_counts:
             cells.extend([str(count), _cell(", ".join(str(i) for i in ids if i))])
         out.append("| " + " | ".join(cells) + " |")
     return "\n".join(out)
 
 
-def _record_table(rows, show_counts=False):
+def _record_table(rows, show_counts=False, tool=None):
     """A markdown table for two or more rows, else None (line form)."""
     if len(rows) < 2 and not show_counts:
         return None
     if all("value" in row[0] for row in rows):
         return _fact_table(rows, show_counts)
-    return _kv_table(rows, show_counts)
+    return _kv_table(rows, show_counts, tool)
 
 
 def _head_body(head, body, note=""):
@@ -1038,6 +1172,33 @@ def _render_docs(r, st):
                                src or "the archive"))
 
 
+def _render_parts(r):
+    """A compound turn's answer: every part it did, each under its own rules.
+
+    The aggregate's lead record used to be the whole reply, so "add honey ...
+    and schedule a meeting ..." answered only about the honey even when the
+    meeting had landed. A part that needs the person keeps its own confirm or
+    refusal sentence. Returns None when the turn is not compound.
+    """
+    parts = [p for p in (r.get("parts") or []) if isinstance(p, dict)]
+    if len(parts) < 2:
+        return None
+    said = []
+    for part in parts:
+        pst = part.get("status")
+        if pst == "pending_confirm":
+            txt = _render_b22(part, pst)
+        elif pst == "abstain":
+            txt = _render_b23(part, pst)
+        else:
+            txt = _render_done(part, pst)
+        if txt:
+            said.append(txt)
+    if not said:
+        return None
+    return "\n".join("- " + s.replace("\n", "\n  ") for s in said)
+
+
 def _render_done(r, st):
     if r.get("on_hand_reply"):
         return r["on_hand_reply"]
@@ -1103,12 +1264,15 @@ def _render_done(r, st):
         rows = []
         seen = {}
         for rec in recs:
-            if "value" in rec:  # facts: "Topic: value, saved since date."
+            rec = _record_view(r.get("tool"), rec)
+            if "value" in rec:  # facts: "Your topic is: value (since date)."
                 topic = str(rec.get("title", "?"))
-                topic = topic[:1].upper() + topic[1:]
+                if topic[1:] == topic[1:].lower():
+                    topic = topic[:1].lower() + topic[1:]
                 since = _since(rec)
-                line = "%s: %s%s." % (topic, rec["value"],
-                                      (" (%s)" % since.strip()) if since else "")
+                line = "Your %s is: %s%s." % (
+                    topic, _value_text(rec["value"]),
+                    (" (%s)" % since.strip()) if since else "")
             else:
                 line = _kv_md(rec)
             seen.setdefault(line, []).append(rec)
@@ -1134,6 +1298,12 @@ def _render_done(r, st):
         # count to carry that alone, so a total over rows the person did not
         # spell looked like a total over the rows they did.
         tail_note = ("\n*%s*" % r["note"]) if r.get("note") else ""
+        # One currency for the whole set is stated on every figure below;
+        # a set that mixes currencies reports each separately instead of
+        # adding dollars to euros.
+        known_cur = _currencies(recs)
+        single_cur = known_cur[0] if len(known_cur) == 1 else None
+        money_field = r.get("sumField") or "amount"
         if agg == "group" and groups:
             show = r.get("show") or "sum"
             body = []
@@ -1143,12 +1313,15 @@ def _render_done(r, st):
                     body.append("- %s: %d record%s"
                                 % (g.get("key"), g.get("count"), many))
                 elif show == "average":
-                    body.append("- %s: average %.2f across %d record%s"
-                                % (g.get("key"), g.get("average") or 0,
+                    body.append("- %s: average %s across %d record%s"
+                                % (g.get("key"),
+                                   _money_text(g.get("average") or 0,
+                                               single_cur),
                                    g.get("count"), many))
                 else:
-                    body.append("- %s: %g across %d record%s"
-                                % (g.get("key"), g.get("sum") or 0,
+                    body.append("- %s: %s across %d record%s"
+                                % (g.get("key"),
+                                   _money_text(g.get("sum") or 0, single_cur),
                                    g.get("count"), many))
             return ("**By %s:**\n" % r.get("groupBy", "value")
                     + "\n".join(body) + tail_note)
@@ -1159,44 +1332,65 @@ def _render_done(r, st):
             # of the two answers, so it is not printed
             a = compare.get("a") or {}
             b = compare.get("b") or {}
+            sides = [a, b]
+            asked = [str(k).lower() for k in (compare.get("asked") or [])]
+            if len(asked) == 2:
+                # the question's own order, not the registry's
+                by_key = {str(s.get("key")).lower(): s for s in sides}
+                if all(k in by_key for k in asked):
+                    sides = [by_key[k] for k in asked]
             def _line(side):
                 if not side.get("count"):
                     # a named side with no records is said out loud: the
                     # other figure must never be read as covering both
                     return "- %s: no records" % side.get("key")
-                return ("- %s: %g across %d record%s"
-                        % (side.get("key"), side.get("sum") or 0,
+                cur = side.get("currency") or single_cur
+                return ("- %s: %s across %d record%s"
+                        % (side.get("key"),
+                           _money_text(side.get("sum") or 0, cur),
                            side.get("count"),
                            "" if side.get("count") == 1 else "s"))
-            return ("**%s vs %s:**\n%s\n%s\n**Difference: %g**%s"
-                    % (a.get("key"), b.get("key"), _line(a), _line(b),
-                       compare.get("diff") or 0, tail_note))
+            side_curs = {str(s.get("currency")).upper()
+                         for s in sides if s.get("currency")}
+            if len(side_curs) > 1:
+                # subtracting a euro total from a dollar total is not a
+                # difference, so no number is printed for it
+                diff = "not comparable across currencies"
+            else:
+                diff_cur = next(iter(side_curs)) if side_curs else single_cur
+                diff = _money_text(compare.get("diff") or 0, diff_cur)
+            return ("**%s vs %s**\n\n%s\n%s\n\n**Difference: %s**%s"
+                    % (sides[0].get("key"), sides[1].get("key"),
+                       _line(sides[0]), _line(sides[1]), diff, tail_note))
         extreme = r.get("extreme") or {}
         if extreme.get("kind"):
             label = ("Cheapest" if extreme["kind"] == "min"
                      else "Most expensive")
-            rec = extreme.get("record") or {}
+            rec = _record_view(r.get("tool"), extreme.get("record") or {})
             if "value" in rec:
                 topic = str(rec.get("title", "?"))
-                topic = topic[:1].upper() + topic[1:]
-                line = "%s: %s." % (topic, rec["value"])
+                if topic[1:] == topic[1:].lower():
+                    topic = topic[:1].lower() + topic[1:]
+                line = "Your %s is: %s." % (topic, _value_text(rec["value"]))
             else:
                 line = _kv_md(rec)
             return _head_body(
-                "**%s: %g** among %d matching record%s"
-                % (label, extreme.get("value") or 0, n,
-                   "" if n == 1 else "s"), line, tail_note)
+                "**%s: %s** among %d matching record%s"
+                % (label, _money_text(extreme.get("value") or 0, single_cur),
+                   n, "" if n == 1 else "s"), line, tail_note)
         if agg == "count":
             head = ("You have %d record%s matching that"
                     % (n, "" if n == 1 else "s"))
         elif agg == "sum" and r.get("sum") is not None:
-            head = ("The total is **%g** across %d matching record%s"
-                    % (r["sum"], n, "" if n == 1 else "s"))
+            head = ("The total is **%s** across %d matching record%s"
+                    % (_sum_text(recs, money_field, r["sum"]), n,
+                       "" if n == 1 else "s"))
         elif agg == "average" and r.get("average") is not None:
-            head = ("**Average: %.2f** across %d matching record%s "
-                    "(total %g):"
-                    % (r["average"], n, "" if n == 1 else "s",
-                       r.get("sum") or 0))
+            head = ("**Average: %s** across %d matching record%s "
+                    "(total %s):"
+                    % (_average_text(recs, money_field, r["average"]), n,
+                       "" if n == 1 else "s",
+                       _sum_text(recs, money_field, r.get("sum") or 0)))
         else:
             head = ""
         # A figure keeps the shape it had: the number is the answer and the
@@ -1208,23 +1402,33 @@ def _render_done(r, st):
                        [str(x.get("id")) for x in seen[line] if x.get("id")])
                       for rec, line in rows]
         if head or all("value" in row[0] for row in table_rows):
-            table = _record_table(table_rows, bool(r.get("show_counts")))
+            table = _record_table(table_rows, bool(r.get("show_counts")),
+                                  r.get("tool"))
         else:
-            table = _kv_table(table_rows, bool(r.get("show_counts")))
+            table = _kv_table(table_rows, bool(r.get("show_counts")),
+                              r.get("tool"))
         body = table if table is not None else "\n".join(out)
         return _head_body(head, body, tail_note)
     if act == "create":
         recs = r.get("records") or ([r["record"]] if r.get("record") else [])
+        if r.get("duplicate"):
+            rec = r.get("record") or {}
+            return ("Already saved: %s Nothing was added twice."
+                    % _kv_md(rec))
         if len(recs) > 1 and not any("value" in x for x in recs):
             # several items named in one request: say how many landed, then
             # each record's own sentence - never one name glued from two
-            return ("Saved %d items. %s"
-                    % (len(recs), " ".join(_kv_md(x) for x in recs)))
+            note = (" *%s.*" % r["note"]) if r.get("note") else ""
+            return ("Saved %d item%s. %s%s"
+                    % (len(recs), "" if len(recs) == 1 else "s",
+                       " ".join(_kv_md(x) for x in recs), note))
         # a caller may report the landed row in `records` alone (the stock
         # note does), and reading only `record` rendered a successful save
         # as "Saved: Nothing on record."
-        rec = r.get("record") or (recs[0] if recs
-                                  and isinstance(recs[0], dict) else {})
+        rec = _record_view(r.get("tool"),
+                           r.get("record") or (recs[0] if recs
+                                               and isinstance(recs[0], dict)
+                                               else {}))
         if "value" in rec:  # facts
             since = _since(rec)
             tail = ("," + since) if since else ""
@@ -1251,4 +1455,4 @@ def _render_done(r, st):
         return "%s: %s" % (verb, _kv_md(rec, gone=(act == "delete")))
     return out
 
-__all__ = ['_render_b0', '_render_b1', '_render_b2', '_render_b3', '_render_b4', '_render_b5', '_render_b6', '_render_b7', '_render_b8', '_render_b9', '_render_b10', '_render_b11', '_render_b12', '_render_b13', '_render_b14', '_render_b15', '_render_b16', '_render_b17', '_render_b18', '_render_b19', '_render_b20', '_render_b21', '_render_b22', '_render_b23', '_render_b24', '_render_pr', '_render_docs', '_render_done']
+__all__ = ['_render_b0', '_render_b1', '_render_b2', '_render_b3', '_render_b4', '_render_b5', '_render_b6', '_render_b7', '_render_b8', '_render_b9', '_render_b10', '_render_b11', '_render_b12', '_render_b13', '_render_b14', '_render_b15', '_render_b16', '_render_b17', '_render_b18', '_render_b19', '_render_b20', '_render_b21', '_render_b22', '_render_b23', '_render_b24', '_render_pr', '_render_docs', '_render_done', '_render_parts']
