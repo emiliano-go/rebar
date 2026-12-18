@@ -32,6 +32,44 @@ STORE = os.environ.get("REBAR_SESSION_STORE") or os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
     ".rebar", "session_context.json")
 MAX_TURNS = 20
+# Turns a conversation keeps and sessions the store keeps are harness caps:
+# read at call time so a settings change applies without a restart, with the
+# constants above as the fallback when core_py is not importable.
+_EVICTED = 0
+
+
+_BASE_MAX_TURNS = MAX_TURNS
+
+
+def max_turns():
+    # a caller that changed the constant (a suite proving the cap) made a
+    # more specific decision than the settings file
+    if MAX_TURNS != _BASE_MAX_TURNS:
+        return MAX_TURNS
+    try:
+        from core_py import harness_caps
+        return harness_caps.get("session_max_turns")
+    except Exception:
+        return MAX_TURNS
+
+
+def max_sessions():
+    try:
+        from core_py import harness_caps
+        return harness_caps.get("session_max_sessions")
+    except Exception:
+        return 512
+
+
+def stats(user=None):
+    """Live usage of the store against its caps, for a panel or health check."""
+    data = _load(user)
+    sessions = {k: v for k, v in data.items() if isinstance(v, list)}
+    return {"store": store_path(user),
+            "sessions": len(sessions),
+            "turns": sum(len(v) for v in sessions.values()),
+            "max_turns": max_turns(), "max_sessions": max_sessions(),
+            "evicted_sessions": _EVICTED}
 
 # One store file holds every workspace's sessions, so a session id alone is not
 # an identity: two people (or two harnesses) can send the same X-Session-Id and
@@ -351,7 +389,35 @@ def _load(user=None):
             return {}
 
 
+def _prune_sessions(data):
+    """Drop the oldest conversations past the cap; return how many went.
+
+    Retention is a cap, not a suggestion: a store that grows with every
+    session id it has ever seen is the memory leak this setting exists to
+    bound. "Oldest" is the newest turn in each conversation, so an active
+    long conversation is not evicted ahead of an idle one.
+    """
+    global _EVICTED
+    cap = max_sessions()
+    extra = len(data) - cap
+    if extra <= 0:
+        return 0
+
+    def newest(rows):
+        stamps = [float(r.get("ts") or 0) for r in rows or []
+                  if isinstance(r, dict)]
+        return max(stamps) if stamps else 0.0
+
+    victims = sorted(data, key=lambda key: newest(data.get(key)))[:extra]
+    for key in victims:
+        data.pop(key, None)
+    _EVICTED += len(victims)
+    return len(victims)
+
+
 def _save(data, user=None):
+    if isinstance(data, dict):
+        _prune_sessions(data)
     path = store_path(user)
     with _STORE_LOCK:
         try:
@@ -430,7 +496,7 @@ def record_turn(session_id, user_text, assistant_text, tool=None,
         if user:
             row["owner"] = str(user)[:64]
         rows.append(row)
-        data[key] = rows[-MAX_TURNS:]
+        data[key] = rows[-max_turns():]
         _save(data, user)
     _imprint_turn(session_id, user_text, user, stamp)
 
@@ -452,18 +518,20 @@ def _imprint_turn(session_id, user_text, user, ts):
         pass
 
 
-def recent_rows(session_id, limit=MAX_TURNS, user=None):
+def recent_rows(session_id, limit=None, user=None):
     """The last `limit` stored rows (dicts) for one session."""
+    limit = max_turns() if limit is None else limit
     return list((_load(user).get(_key(session_id, user)) or [])[-limit:])
 
 
-def user_rows(user, limit=MAX_TURNS):
+def user_rows(user, limit=None):
     """Every row this user's sessions hold, newest last.
 
     The read behind "what did I just say" when no session id is given: it is
     the question of one person, so it answers from that person's keys only -
     a global store read would hand the newest turn to whoever asks first.
     """
+    limit = max_turns() if limit is None else limit
     prefix = "%s%s" % (str(user), _KEY_SEP) if user else ""
     rows = []
     for key, sess in (_load(user) or {}).items():
@@ -477,7 +545,7 @@ def user_rows(user, limit=MAX_TURNS):
     return rows[-limit:]
 
 
-def indexed_rows(session_id, limit=MAX_TURNS, user=None):
+def indexed_rows(session_id, limit=None, user=None):
     """(absolute index, row) for the last `limit` rows of one session.
 
     Reads the store of `user` (the caller's own workspace) under the same
@@ -486,6 +554,7 @@ def indexed_rows(session_id, limit=MAX_TURNS, user=None):
     the stored session, not in the returned window: a source id built from
     it still names the same row after more turns are appended.
     """
+    limit = max_turns() if limit is None else limit
     rows = _load(user).get(_key(session_id, user)) or []
     start = max(0, len(rows) - limit)
     return [(index, row) for index, row in enumerate(rows[start:], start)
@@ -518,13 +587,14 @@ def rows_by_session(owner=None):
     return out
 
 
-def merge_turns(rows, preamble, limit=MAX_TURNS):
+def merge_turns(rows, preamble, limit=None):
     """Stored rows first, then the harness preamble, bounded at MAX_TURNS.
 
     The store is what survives the harness dropping history, so it is never
     truncated away in favour of the preamble: a referent three unrelated
     turns back must still be visible.
     """
+    limit = max_turns() if limit is None else limit
     merged = [r for r in (rows or []) if isinstance(r, dict)][-limit:]
     flat = set()
     for r in merged:

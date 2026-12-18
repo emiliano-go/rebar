@@ -374,7 +374,8 @@ def _memory_is_past(item):
     return not _valid_at(item, datetime.datetime.now(datetime.timezone.utc))
 
 
-def _memory_payload(limit=60, full=False, history=False, user=None):
+def _memory_payload(limit=60, full=False, history=False, user=None,
+                    controller=None):
     """What REBAR remembers, read-only, for the panels and for export.
 
     The store is the one totem_client.default_project() names: the owner's own,
@@ -383,7 +384,7 @@ def _memory_payload(limit=60, full=False, history=False, user=None):
     because "nothing remembered" and "not remembering at all" are different
     answers and only one of them is about the person's data.
     """
-    c = _ctl(user)
+    c = controller if controller is not None else _ctl(user)
     out = {"store": None, "user": getattr(c, "user", "default"),
            "total": 0, "past": 0,
            "classes": {name: 0 for name in MEMORY_CLASSES},
@@ -928,10 +929,16 @@ _CTL_CACHE_DEFAULT = 16
 
 
 def _ctl_cache_max():
+    raw = os.environ.get("REBAR_CTL_CACHE")
+    if raw not in (None, ""):
+        try:
+            return max(1, int(raw))
+        except (TypeError, ValueError):
+            return _CTL_CACHE_DEFAULT
     try:
-        return max(1, int(os.environ.get("REBAR_CTL_CACHE")
-                          or _CTL_CACHE_DEFAULT))
-    except (TypeError, ValueError):
+        from core_py import harness_caps
+        return harness_caps.get("ctl_cache_entries")
+    except Exception:
         return _CTL_CACHE_DEFAULT
 
 

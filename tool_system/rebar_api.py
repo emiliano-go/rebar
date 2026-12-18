@@ -157,6 +157,8 @@ ADMIN_ROUTES = {
     "/v1/rebar/connections/save": ("admin", "connections_save"),
     "/v1/rebar/connections/delete": ("admin", "connections_delete"),
     "/v1/rebar/mcp/profile": ("admin", "mcp_profile"),
+    "/v1/rebar/harness/caps": ("admin", "harness_caps"),
+    "/v1/rebar/harness/caps/reset": ("admin", "harness_caps_reset"),
     "/v1/rebar/proactive/settings": ("admin", "proactive_settings"),
     "/v1/rebar/proactive/approve": ("admin", "proactive_approve"),
     "/v1/rebar/proactive/schedule": ("admin", "proactive_schedule"),
@@ -258,6 +260,8 @@ import dashboard_connections  # noqa: E402
 import pipeline as proactive_pipeline  # noqa: E402
 import proactive as proactive_mod  # noqa: E402
 import api_errors  # noqa: E402
+import harness_status  # noqa: E402  (caps, store usage, cache split)
+harness_status.apply_process_defaults()  # organ caches get the capped budgets
 from api_mcp_turn import (MCP_TOOLS, _mcp_turn, _record_route_words,  # noqa: E402,F401
                           mcp_can_own_turn, mcp_client)
 
@@ -958,6 +962,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._unauthorized()
             c = ctl(self._auth_user())
             return self._json(200, {"auto_web": bool(getattr(c, "_auto_web", False))})
+        if path in ("/v1/rebar/harness/caps", "/v1/rebar/harness/caps/"):
+            if not self._authorized():
+                return self._unauthorized()
+            return self._json(200, harness_status.memory_usage(
+                user=self._auth_user(),
+                data_root=ctl(self._auth_user())._settings_path()))
         if path in ("/v1/rebar/connections/feed",
                     "/v1/rebar/connections/feed/"):
             if not self._authorized():
@@ -1747,6 +1757,10 @@ class Handler(BaseHTTPRequestHandler):
                         "/v1/rebar/mcp/profile/",
                         "/v1/rebar/settings/autoweb",
                         "/v1/rebar/settings/autoweb/",
+                        "/v1/rebar/harness/caps",
+                        "/v1/rebar/harness/caps/",
+                        "/v1/rebar/harness/caps/reset",
+                        "/v1/rebar/harness/caps/reset/",
                         "/v1/rebar/proactive/settings",
                         "/v1/rebar/proactive/settings/",
                         "/v1/rebar/proactive/approve",
@@ -1910,6 +1924,23 @@ class Handler(BaseHTTPRequestHandler):
             settings["auto_web"] = on
             c._settings_save(settings)
             return self._json(200, {"auto_web": on})
+        if path in ("/v1/rebar/harness/caps", "/v1/rebar/harness/caps/"):
+            body = self._read_body()
+            if body is None:
+                return
+            values = body.get("caps") if isinstance(body.get("caps"), dict) else body
+            ok, out = harness_status.apply(values, ctl(self._auth_user())._settings_path())
+            return self._json(200 if ok else 400, out)
+        if path in ("/v1/rebar/harness/caps/reset",
+                    "/v1/rebar/harness/caps/reset/"):
+            body = self._read_body()
+            if body is None:
+                return
+            names = body.get("names")
+            if names is not None and not isinstance(names, list):
+                return self._json(400, {"error": "names must be a list"})
+            ok, out = harness_status.reset(names, ctl(self._auth_user())._settings_path())
+            return self._json(200 if ok else 400, out)
         if path in ("/v1/rebar/proactive/approve",
                     "/v1/rebar/proactive/approve/"):
             body = self._read_body()
