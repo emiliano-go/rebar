@@ -24,7 +24,9 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "..", "rebar", "tool_system"))
 
-from rebartools import tool_ctl  # noqa: E402
+# the engine in this process: each scratch store wants its own Totem client
+# and environment, which the already-started server child would not adopt
+import engine_inproc as tool_ctl  # noqa: E402
 from totem_client import TotemClient  # noqa: E402
 
 fails = 0

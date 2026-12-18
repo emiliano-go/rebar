@@ -30,14 +30,26 @@ REPO = os.path.dirname(HERE)
 
 def _mcp_repo():
     """The sibling rebar-mcp checkout that now holds the tools layer."""
-    for cand in (os.environ.get("REBAR_MCP_PATH", ""),
-                 os.path.join(os.path.dirname(REPO), "rebar-mcp")):
+    cands = [os.environ.get("REBAR_MCP_PATH", ""),
+             os.environ.get("REBAR_MCP_HOME", "")]
+    # In a worktree there is no sibling checkout, and the installed package
+    # (or REBAR_MCP_HOME) is the only place the tools layer lives: ask the
+    # MCP client, which already knows that resolution order, instead of
+    # silently rendering against a path that does not exist.
+    try:
+        from rebartools.mcp_client import mcp_home
+        cands.append(mcp_home())
+    except Exception:
+        pass
+    cands.append(os.path.join(os.path.dirname(REPO), "rebar-mcp"))
+    for cand in cands:
         if cand and os.path.isdir(os.path.join(cand, "tools")) \
                 and os.path.isdir(os.path.join(cand, "rebar_mcp_server")):
             return cand
     return os.path.join(os.path.dirname(REPO), "rebar-mcp")
 
 for cand in (os.environ.get("REBAR_MCP_PATH", ""),
+             os.environ.get("REBAR_MCP_HOME", ""),
              os.path.join(os.path.dirname(REPO), "rebar-mcp")):
     if cand and os.path.isdir(os.path.join(cand, "rebartools")):
         if cand not in sys.path:
@@ -669,6 +681,18 @@ ENV_MEANING = {
                            "the tail. 0/unset = argmax decode.",
     "REBAR_REASON_TEMP": "Sampling temperature for _reason_vote "
                          "(default 0.7).",
+    "REBAR_EXACT_ARITH": "1 (the default) checks every arithmetic answer "
+                         "with a second, exact rational evaluation and "
+                         "prints a terminating exact value instead of "
+                         "decimal noise; 0 keeps the decimal display only.",
+    "REBAR_REASON_CHAIN": "1 (the default) lets the calculator follow "
+                          "dependent steps (\"17 plus 26, then multiply "
+                          "that by 3\"), capped at three steps; 0 answers "
+                          "single expressions only.",
+    "REBAR_FACTS_CHAIN": "1 (the default) walks possessive relation chains "
+                         "over the facts store (\"Solar's provider's "
+                         "provider\"), capped at four hops; 0 answers the "
+                         "flat first match only.",
     "REBAR_REASON_MINCONF": "Confidence floor for single-cue reason "
                             "intercepts in `tools/learn_cmd.py` (default "
                             "0.99).",
@@ -790,6 +814,12 @@ ENV_MEANING = {
     "REBAR_SHOWCASE_TEST_DATA": "Scratch data root for the showcase records "
                                 "suite, so the demo checks never touch a real "
                                 "archive.",
+    "REBAR_SHOWCASE_DOC": "Path to the showcase prompt script whose documented "
+                          "expected values the script-runner suite checks; "
+                          "unset uses the checkout's copy.",
+    "REBAR_REASON_POLICY": "Plan verification policy: `checked` (default) "
+                           "checks each plan step's result before counting it "
+                           "done; `baseline` skips that check for A/B runs.",
     "REBAR_API_KEYS": "A JSON object mapping bearer token to user, for a "
                       "deployment that serves more than one person. Unset keeps "
                       "the single-user behaviour the loopback bind assumes.",
@@ -810,6 +840,10 @@ ENV_MEANING = {
                                "is the phrase that changes behaviour.",
     "REBAR_LIST_TABLE_TEST_DATA": "Scratch data root for the list-and-table "
                                   "suite, so it never touches a real archive.",
+    "REBAR_LIVE_WEB": "Opt in to the live web lookup suite: it queries the "
+                      "configured search proxy and checks the answer contract, "
+                      "and without it the suite reports SKIP. A network result "
+                      "is not a gate, so it is never run by default.",
     "REBAR_NARRATE_RUST": "Use the Rust decoder for narration while the suite "
                           "measures it, instead of the default backend.",
     "REBAR_MCP_TRACE_PATH": "File the MCP trace writer appends one line per "

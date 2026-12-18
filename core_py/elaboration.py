@@ -26,6 +26,8 @@ import json
 import os
 import re
 
+from core_py.voice import choose as _voice_choose
+
 _ARTIFACT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                         "offer_vocabulary.json")
 _ENV_PATH = "REBAR_ELABORATION_VOCAB"
@@ -304,13 +306,27 @@ class ElaborationMixin:
         """
         if result.get("status") in ("abstain", "conflict"):
             return {"status": "smalltalk", "provenance": PROVENANCE,
-                    "reply": ("The last answer was a refusal, so there is "
-                              "nothing cited to show. Ask the question again "
-                              "and I will answer it first.")}
+                    "reply": _voice_choose(
+                        "elaboration.provenance_refused",
+                        ("The last answer was a refusal, so there is nothing "
+                         "cited to show. Ask the question again and I will "
+                         "answer it first.",
+                         "There is no source to show for a refusal - ask "
+                         "again and I will answer first.",
+                         "A refusal cites nothing. Ask the question again "
+                         "and I will answer it first."),
+                        result.get("reason"), result.get("ask"))}
         if result.get("status") != "done":
             return {"status": "smalltalk", "provenance": PROVENANCE,
-                    "reply": ("No answer has been given yet, so there is no "
-                              "source to show. Ask something first.")}
+                    "reply": _voice_choose(
+                        "elaboration.provenance_none",
+                        ("No answer has been given yet, so there is no "
+                         "source to show. Ask something first.",
+                         "Nothing has been answered yet - ask something "
+                         "first and I will cite it.",
+                         "There is no last answer to cite. Ask something "
+                         "first."),
+                        result.get("status"))}
         base = result if isinstance(result, dict) else {}
         value = str(base.get("value") or "")
         data_line = ""
@@ -415,9 +431,16 @@ class ElaborationMixin:
                      "cited to elaborate on. Ask the question again and I "
                      "will answer it first.")
         else:
-            reply = ("There is nothing to elaborate on yet - ask me "
-                     "something first, then say 'more detail', 'simpler' "
-                     "or 'an example'.")
+            reply = _voice_choose(
+                "elaboration.nothing",
+                ("There is nothing to elaborate on yet - ask me something "
+                 "first, then say 'more detail', 'simpler' or 'an example'.",
+                 "Nothing to expand yet: ask a question first, then say "
+                 "'more detail', 'simpler' or 'an example'.",
+                 "I have no answer to work from yet - ask me something, "
+                 "then ask for more detail, a simpler version or an "
+                 "example."),
+                kind, last.get("tool") if isinstance(last, dict) else None)
         return {"status": "smalltalk", "reply": reply, "elaboration": kind}
 
     # ----- docs -----
@@ -430,7 +453,12 @@ class ElaborationMixin:
                 got["elaboration"] = "depth"
                 return got
             return self._elaboration_cannot(
-                "depth", "The archive has nothing further on that.", base)
+                "depth", _voice_choose(
+                    "elaboration.depth_empty",
+                    ("The archive has nothing further on that.",
+                     "That is all the archive holds on it.",
+                     "I found no more passages on that in the archive."),
+                    q), base)
         if kind == "simplify":
             got = self._docs_answer(q, depth=False)
             was = str(base.get("value") or "")

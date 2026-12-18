@@ -191,7 +191,12 @@ class ToolCtl:
                 return self._call(name, args, kwargs)
             values[name] = method
             return method
-        values[name] = got.get("value")
+        # Values are NOT cached: pending, plan and the last record are state
+        # that changes as turns run, and a cached copy answered the state of
+        # the session as it was the first time anyone asked. The goal suite
+        # read `pending` once, confirmed it, and then still saw it armed,
+        # which is exactly the lost-pending confusion the cache created.
+        return got.get("value")
         return values[name]
 
     def __setattr__(self, name, value):
@@ -199,6 +204,22 @@ class ToolCtl:
         # cross the MCP wire, and the server runs the shipped engine
         local = object.__getattribute__(self, "_local")
         local[name] = value
+
+    def __delattr__(self, name):
+        # The mirror of __setattr__: an attribute injected on this handle lives
+        # in _local (or in the read cache), not in the instance __dict__, so the
+        # default delattr misses it and "del ctl.x" silently leaves x set. A
+        # caller that clears state that way - mcp_plan does - then sees it
+        # still there on the next read.
+        local = object.__getattribute__(self, "_local")
+        if name in local:
+            del local[name]
+            return
+        values = object.__getattribute__(self, "_values")
+        if name in values:
+            del values[name]
+            return
+        object.__delattr__(self, name)
 
     @classmethod
     def decision_key(cls, *args, **kwargs):

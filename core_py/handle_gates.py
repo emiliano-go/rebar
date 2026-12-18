@@ -6,15 +6,28 @@ import re
 from core_py.shared_words import DOCS_NO, DOCS_YES, PLAN_CMD
 from core_py.shared import (CREATE_TOOL_RE, DSH_TIME_RE, DSH_TITLE_RE, HELP_RE,
                      NO_STOCK_ADVICE, REMOVE_TOOL_RE, STATUS_RE, WEB_RE,
-                     _ABSENT, _depth_followup, _now_iso, pure_confirm,
+                     CREATE_VERBS, DELETE_VERBS, EDIT_VERBS, QUERY_VERBS,
+                     _ABSENT, _depth_followup, _now_iso, _verb_hit, pure_confirm,
                      pure_decline, session_title, stock_statement)
 from core_py.shared_words import asks_on_hand, declares_stock
+from core_py.voice import choose as _voice_choose
 
 _REBAR_CODE = None
 _REBAR_PR = None
 
 _PICK_ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4,
                   "fifth": 5}
+
+# A pick answers "Which one do you mean" - it is a short choice ("the second
+# one", "the one with Ana"), never a new request. Without this guard any
+# sentence that merely contained a candidate's word counted as a pick:
+# "what invoices do i have" was read as choosing the invoice named
+# "invoice", which armed a delete confirmation for the record the question
+# was asking about, and the next "yes" would have removed it.
+_PICK_REQUEST_RE = re.compile(
+    r"^\s*(?:what|which|who|whom|whose|when|where|why|how|do|does|did|"
+    r"is|are|was|were|can|could|would|should|will|list|show|tell|find|"
+    r"give|search|export)\b", re.I)
 
 # "explain this python code: <snippet>" -> the snippet itself, so the
 # external code_explain tool receives code rather than the whole phrase.
@@ -171,6 +184,13 @@ class HandleGatesMixin:
         """
         cands = p.get("candidates") or []
         low = (text or "").lower()
+        if "?" in low or _PICK_REQUEST_RE.search(low) \
+                or _verb_hit(low, CREATE_VERBS + EDIT_VERBS + DELETE_VERBS
+                             + QUERY_VERBS):
+            # a question or a new command is not an answer to "Which one":
+            # it is answered normally by the ordinary pending rules instead
+            # of being turned into a write.
+            return None
         m = re.search(r"\b(?:the\s+)?(first|second|third|fourth|fifth|"
                       r"\d+(?:st|nd|rd|th)?)\b", low)
         if m:
@@ -341,7 +361,17 @@ class HandleGatesMixin:
                 # still ANSWERED: dropping the gate and answering beats
                 # replying "declined" to a question the user did ask, which
                 # is how one lost "confirm" turned every follow-up into noise.
-                out = self.handle(text)
+                # The pending gate re-dispatches the same user turn through
+                # the whole pipeline. It is not a new clause, so it must not
+                # fire turn hooks a second time: the outer _handle already
+                # fired on_turn_start for this text and will fire on_turn_end
+                # with the result this replay produces.
+                _saved_replay = getattr(self, "_in_gate_replay", False)
+                self._in_gate_replay = True
+                try:
+                    out = self.handle(text)
+                finally:
+                    self._in_gate_replay = _saved_replay
                 if isinstance(out, dict) and "dropped" not in out:
                     out["dropped"] = {
                         "action": lost.get("action"),
@@ -380,10 +410,19 @@ class HandleGatesMixin:
                     "detail": "no web answer for: %s" % offered}
         if nrm in DOCS_NO:
             self._web_offer = None
-            return {"status": "smalltalk",
-                    "reply": "No problem - ask whenever you want."}
+            return {"status": "smalltalk", "reply": _voice_choose(
+                "gate.web_offer_no",
+                ("No problem - ask whenever you want.",
+                 "Happy to leave it - ask again whenever.",
+                 "Dropped it - ask whenever you like."),
+                text, offered)}
         return {"status": "smalltalk",
-                "reply": "Say yes and I will search, or no to leave it."}
+                "reply": _voice_choose(
+                    "gate.web_offer_ask",
+                    ("Say yes and I will search, or no to leave it.",
+                     "Yes to search for it, no to drop it.",
+                     "Want me to search? Yes or no."),
+                    text, offered)}
 
     def _askback_gate(self, text, low):
         if self.docs_cta:
@@ -394,9 +433,14 @@ class HandleGatesMixin:
                 self._docs_note = None
                 return self._docs_answer(q)
             if nrm in DOCS_NO:
+                topic = self.docs_cta
                 self.docs_cta = None
-                return {"status": "smalltalk",
-                        "reply": "No problem - ask whenever you want."}
+                return {"status": "smalltalk", "reply": _voice_choose(
+                    "gate.askback_no",
+                    ("No problem - ask whenever you want.",
+                     "Okay - I'll leave that topic alone.",
+                     "Fine - ask me anything else."),
+                    text, topic)}
             # NOTE: an anaphor follow-up ("explain its architecture") must
             # NOT bind here - the pending ask-back is a PROPOSAL the user
             # has not accepted; "its" refers to the subject actually
