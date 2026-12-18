@@ -5,6 +5,12 @@ edition = "2021"
 description = "Out-of-core document archive + hybrid retrieval for the Rebar organ (BM25 + byte-trigram + exact channels, RRF fusion, exact-span evidence fetch)."
 license = "MIT"
 
+[lib]
+name = "rebar_organ"
+# rlib for the CLI binary, cdylib for the pure-text kernels the Python
+# consumer calls through ctypes (organ-rs/src/ffi.rs).
+crate-type = ["rlib", "cdylib"]
+
 [[bin]]
 name = "rebar-organ"
 path = "src/main.rs"

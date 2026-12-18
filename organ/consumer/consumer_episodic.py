@@ -26,9 +26,11 @@ the best grounded phrase rather than inventing one.
 import re
 
 try:
-    from .consumer_text import (DATE, content_words, ranked_spans, token_stem)
+    from .consumer_text import (DATE, _rs_stem_hits_many, content_words,
+                                ranked_spans, token_stem)
 except ImportError:  # loaded flat (script/test path inserts the package dir)
-    from consumer_text import (DATE, content_words, ranked_spans, token_stem)
+    from consumer_text import (DATE, _rs_stem_hits_many, content_words,
+                               ranked_spans, token_stem)
 
 # ---------------------------------------------------------------- turns
 
@@ -199,8 +201,9 @@ def _date_ord(turn):
     return d[0] * 10000 + d[1] * 100 + d[2] if d else 0
 
 
-def _score(sent, terms, idf, turn, q, qtype):
-    seq = _stem_seq(sent)
+def _score(sent, terms, idf, turn, q, qtype, seq=None):
+    if seq is None:
+        seq = _stem_seq(sent)
     stems = set(seq)
     hits = [st for st in terms if st in stems]
     if not hits:
@@ -532,9 +535,15 @@ def _plausible(value, qtype):
 
 def _ranked_sentences(turns, q, qtype, terms):
     n = max(1, len(turns))
+    term_list = list(terms)
     df = {}
-    for t in turns:
-        for st in set(_stem_seq(t["text"])):
+    turn_idx = _rs_stem_hits_many([t["text"] for t in turns], term_list)
+    for ti, t in enumerate(turns):
+        if turn_idx is not None:
+            seq = {term_list[j] for j in turn_idx[ti] if j >= 0}
+        else:
+            seq = set(_stem_seq(t["text"]))
+        for st in seq:
             if st in terms:
                 df[st] = df.get(st, 0) + 1
     idf = {st: 1.0 + (n / (1.0 + df.get(st, 0))) ** 0.5 for st in terms}
@@ -544,17 +553,27 @@ def _ranked_sentences(turns, q, qtype, terms):
         t["_target"] = target
         d = _date_ord(t)
         t["_recency"] = (dated.index(d) / max(1, len(dated) - 1)) if d and len(dated) > 1 else 0.0
-    scored = []
+    # One batched call for every sentence's stem indices: per-sentence FFI
+    # costs more than the Python loop, and returning strings only to decode
+    # them here costs more again.
+    work = []
     for t in turns:
         sents = _sentences(t["text"])
         for i, sent in enumerate(sents):
-            sc = _score(sent, terms, idf, t, q, qtype)
-            if sc <= 0:
-                continue
-            window = sent
-            if i + 1 < len(sents):
-                window = sent + " " + sents[i + 1]
-            scored.append((sc, window, t))
+            work.append((t, i, sent, sents))
+    idx_seqs = _rs_stem_hits_many([w[2] for w in work], term_list)
+    scored = []
+    for k, (t, i, sent, sents) in enumerate(work):
+        seq = None
+        if idx_seqs is not None:
+            seq = [term_list[j] if j >= 0 else "" for j in idx_seqs[k]]
+        sc = _score(sent, terms, idf, t, q, qtype, seq=seq)
+        if sc <= 0:
+            continue
+        window = sent
+        if i + 1 < len(sents):
+            window = sent + " " + sents[i + 1]
+        scored.append((sc, window, t))
     scored.sort(key=lambda x: -x[0])
     return scored, target
 
