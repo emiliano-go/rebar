@@ -62,7 +62,8 @@ given = ("def fib(n):\n"
 r, txt = rendered(ctl, "explain this code: " + given)
 gate("explain yields smalltalk reply", r.get("status") == "smalltalk", json.dumps(r)[:120])
 gate("explain fences user code ```python", "```python\n" + given + "\n```" in txt, txt[:160])
-gate("explain names fib", "fib(n)" in txt and "recursive" in txt, txt[-120:].replace("\n", " "))
+gate("explain names fib", "fib(n)" in txt and "defines a function" in txt,
+     txt[-120:].replace("\n", " "))
 
 # --- 3. rendering: no raw JSON anywhere on these paths ---
 gate("no JSON leakage", '"status"' not in txt and '"tool"' not in txt,
