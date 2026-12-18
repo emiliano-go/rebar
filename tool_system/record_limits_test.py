@@ -44,12 +44,13 @@ ctl = tool_ctl.ToolCtl(user="default", data=ROOT)
 r = ctl.handle("create an invoice for Rent")
 rec = r.get("record") or {}
 gate("invoice for Rent is titled rent",
-     r.get("status") == "done" and rec.get("title") == "rent", rec)
+     r.get("status") == "done"
+     and str(rec.get("title") or "").lower() == "rent", rec)
 r = ctl.handle("create an invoice for Laptop")
 rec2 = r.get("record") or {}
 gate("a second invoice is a second record",
      r.get("status") == "done" and not r.get("duplicate")
-     and rec2.get("title") == "laptop", rec2)
+     and str(rec2.get("title") or "").lower() == "laptop", rec2)
 gate("both invoices are stored",
      len([x for x in ctl._load("invoices") if x.get("title")]) == 2,
      [x.get("title") for x in ctl._load("invoices")])

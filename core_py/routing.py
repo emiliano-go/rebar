@@ -244,12 +244,14 @@ class RoutingMixin(RouteRsMixin):
     def _complement_label(self, text, tool, t, fields):
         """The subject a create names after "for"/"on" when no noun does.
 
-        "create an invoice for Rent" was written as an invoice titled with
-        the tool's own generic noun ("invoice"), so the record could not be
-        told apart from any other invoice and a second one was refused as a
-        duplicate. "i spent 3 on tea" abstained with no_subject because "tea"
-        is a shopping noun, even though the spending verb and the amount had
-        already decided which tool the sentence is for.
+        A create can name its record in ordinary words the registry has never
+        heard of. The capital-letter "for Beta 300" rule covers a proper name;
+        this covers the same position in lower case and after "on", which is
+        where a purchase names its item: "i spent 3 on tea" abstained with
+        no_subject because "tea" is a shopping noun, even though the spending
+        verb and the amount had already decided which tool the sentence is
+        for, and "create an invoice for the december rent" otherwise fell back
+        to an invoice titled "invoice".
 
         The phrase after the preposition is what the record is about, and it
         is read only after the noun scan found nothing: a registered noun
