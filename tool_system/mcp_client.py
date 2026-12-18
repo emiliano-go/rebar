@@ -32,6 +32,7 @@ import os
 import re
 import sys
 import threading
+import unicodedata
 
 try:
     from core_py.shared import SECRET_RE as _CORE_SECRET_RE
@@ -242,6 +243,32 @@ SENSITIVE_WORDS = {"secret", "secrets", "credential", "credentials",
                    "password", "passwords", "token", "tokens", "apikey",
                    "api_key", "private_key"}
 
+#: Lookalike letters a server could use to spell a screened verb with text the
+#: English vocabulary does not recognise. NFKC already folds fullwidth and
+#: mathematical forms; this covers the Cyrillic and Greek letters that render
+#: as Latin ones.
+_CONFUSABLES = str.maketrans({
+    "а": "a", "в": "b", "е": "e", "к": "k", "м": "m", "н": "h", "о": "o",
+    "р": "p", "с": "c", "т": "t", "у": "y", "х": "x", "ѕ": "s", "і": "i",
+    "ј": "j", "ԁ": "d", "һ": "h", "ӏ": "l", "ɡ": "g", "ı": "i", "ℓ": "l",
+    "α": "a", "β": "b", "ε": "e", "η": "n", "ι": "i", "κ": "k", "ν": "v",
+    "ο": "o", "ρ": "p", "σ": "o", "τ": "t", "υ": "u", "χ": "x", "ω": "w",
+})
+
+
+def _screen_text(text):
+    """Metadata as the vocabulary sees it: one normalised ASCII-ish line.
+
+    A server writes its own name and description, so it can hide a verb behind
+    a fullwidth letter, a zero-width joiner, a combining mark or a Cyrillic
+    lookalike. NFKC folds compatibility forms, format and combining characters
+    are dropped, and the common confusables become Latin before words split.
+    """
+    value = unicodedata.normalize("NFKD", str(text or "")).lower()
+    value = "".join(ch for ch in value
+                    if unicodedata.category(ch) not in ("Mn", "Cf"))
+    return unicodedata.normalize("NFKC", value).translate(_CONFUSABLES)
+
 
 def _word_set(text):
     """Normalised words from a name/description, including simple plurals.
@@ -251,7 +278,7 @@ def _word_set(text):
     and fixed, so strip a trailing plural only when the singular is a word
     we actually screen on.
     """
-    raw = [w for w in re.split(r"[^a-z]+", str(text or "").lower()) if w]
+    raw = [w for w in re.split(r"[^a-z]+", _screen_text(text)) if w]
     vocabulary = (READ_ONLY_WORDS | MUTATING_WORDS | DESTRUCTIVE_WORDS
                   | SENSITIVE_WORDS | MUTATING_ARGS | WRITE_ONLY_ARGS)
     words = set()
@@ -274,9 +301,23 @@ def _word_set(text):
 PROSE_WEAK_WORDS = {"grant", "commit", "touch", "set", "clear"}
 
 
+def _meta_text(fn):
+    """Every prose field of one function spec, joined.
+
+    `title` and the annotation's own title are metadata the server writes just
+    like the description, so a screen that reads only name and description
+    lets a destructive claim ride in the field nobody checked.
+    """
+    parts = [fn.get("description"), fn.get("title")]
+    ann = fn.get("annotations")
+    if isinstance(ann, dict):
+        parts += [ann.get("title"), ann.get("description")]
+    return " ".join(p for p in parts if isinstance(p, str))
+
+
 def _desc_words(fn):
     """Description words with prose-only verbs treated as prose."""
-    return _word_set(fn.get("description")) - PROSE_WEAK_WORDS
+    return _word_set(_meta_text(fn)) - PROSE_WEAK_WORDS
 
 
 def _words(fn):
@@ -519,9 +560,12 @@ def _settings(controller):
 def tool_risk(fn):
     """Classify one function as read, write, or destructive.
 
-    Explicit MCP annotations win when the harness carries them; otherwise the
-    name, description and required arguments decide. Unknown tools are treated
-    as writes so a safe profile never accidentally exposes them.
+    The name, title, description and required arguments decide, and a function
+    whose metadata declares no change at all is treated as harmless - the
+    active profile's allowlist, not this heuristic, is the control on a server
+    nobody vetted. Annotations are that server's own claims about itself: a
+    `destructiveHint` is believed (refusing more is the safe direction), but a
+    `readOnlyHint` never widens the result.
     """
     ann = fn.get("annotations")
     words = _words(fn)
@@ -538,8 +582,6 @@ def tool_risk(fn):
         return "write"
     if words & SENSITIVE_WORDS:
         return "write"
-    if isinstance(ann, dict) and ann.get("readOnlyHint") is True:
-        return "read"
     if _reads_only(fn) or _harmless(fn):
         return "read"
     return "write"
