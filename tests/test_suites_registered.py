@@ -71,16 +71,21 @@ def test_no_new_oversize_files():
         % offenders)
 
 
-def test_default_registry_is_vendored_in_repo():
-    """A clean clone must find the shipped registry without sibling checkouts."""
+def test_default_registry_is_owned_by_rebar_mcp():
+    """Tools live in rebar-mcp: this repo vendors no registry or archives."""
+    import pytest
     from core_py import paths as core_paths
+    if core_paths.MCP_HOME is None:
+        pytest.skip("rebar-mcp not available (set REBAR_MCP_HOME)")
     assert os.path.isfile(core_paths.BUNDLED), (
-        "default registry missing at %s; check the vendored tools_registry.json"
-        % core_paths.BUNDLED)
-    assert os.path.commonpath([ROOT, os.path.abspath(core_paths.BUNDLED)]) == \
+        "registry missing at %s; is rebar-mcp installed?" % core_paths.BUNDLED)
+    assert os.path.commonpath([os.path.abspath(ROOT),
+                               os.path.abspath(core_paths.BUNDLED)]) != \
         os.path.abspath(ROOT), (
-            "default registry resolves outside the repository: %s"
-            % core_paths.BUNDLED)
+            "the registry must not live inside rebar: %s" % core_paths.BUNDLED)
+    vendored = os.path.join(ROOT, "tools")
+    assert not os.path.exists(vendored), (
+        "a tools/ package is vendored again in rebar: %s" % vendored)
 
 
 def test_known_failures_are_real_suites():

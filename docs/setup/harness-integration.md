@@ -57,7 +57,7 @@ Shared variables, whatever the shape:
 
 | Variable | Meaning |
 |---|---|
-| `REBAR_DATA_ROOT` | Root holding `users/<user>/` workspaces and `orgs/`. Default: `tool_system/rebartools/tool_data` beside the engine (or `$REBAR_TOOL_DATA` when set). The HTTP docstring marks overrides as test-oriented; set it deliberately for a service, never per request. |
+| `REBAR_DATA_ROOT` | Root holding `users/<user>/` workspaces and `orgs/`. Default: the rebar-mcp install's `tool_data/` (or `$REBAR_TOOL_DATA` when set). The HTTP docstring marks overrides as test-oriented; set it deliberately for a service, never per request. |
 | `REBAR_TOTEM` | `1` mirrors facts into the Totem store. Both servers set it to `1` by default for their own process (`setdefault`); embedding leaves it off unless you set it. |
 | `REBAR_TOTEM_PROJECT` | Totem project root for mirrors (default `~/.rebar/memory`). |
 | `REBAR_POLICY` | `module:factory` access policy for privileged operations (see [Tools and policy](../architecture/tools-and-policy.md)). Unset means the engine default. A factory that fails to load propagates at controller construction. |

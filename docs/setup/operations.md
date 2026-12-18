@@ -57,7 +57,7 @@ A fresh `REBAR_DATA_ROOT` each run is not tidiness. A suite that reads the works
 PYTHONPATH=tool_system .venv/bin/python -m rebar_cli backup --keep 7
 ```
 
-The backup helper tars only `users/<user>` under the data root (records, verdict files, learned vocabulary, settings). It is not the whole install state: copy the registry file (`REBAR_REGISTRY_FILE`, by default `tool_system/rebartools/tools_registry.json`), the organ archive, and the checkpoint pointer (`<data_root>/intent_ckpt.json`) separately if you need them back.
+The backup helper tars only `users/<user>` under the data root (records, verdict files, learned vocabulary, settings). It is not the whole install state: copy the registry file (`REBAR_REGISTRY_FILE`, by default `tools_registry.json` in the rebar-mcp checkout), the organ archive, and the checkpoint pointer (`<data_root>/intent_ckpt.json`) separately if you need them back.
 
 ## Turning the journal on
 

@@ -7,7 +7,7 @@
 #   1. check python 3.10 or newer
 #   2. create .venv next to this repo
 #   3. install torch, CPU build (the large download, about 200 MB)
-#   4. install rebartools, the record tools, from GitHub
+#   4. install rebar-tools (the tool package + MCP server) from GitHub
 #   5. download the intent arm into models/
 #   6. verify its sha256
 #   7. build the Rust organ and decoder (cargo, if present) and dump decoder weights
@@ -80,15 +80,16 @@ else
 fi
 
 # ------------------------------------------------------------- 4. rebartools
-say "rebartools, the record tools"
-if "$VPY" -c 'import rebartools' >/dev/null 2>&1 && [ "$FORCE" = 0 ]; then
+say "rebar-tools, the record tools and their MCP server"
+if "$VPY" -c 'import rebar_mcp_server' >/dev/null 2>&1 && [ "$FORCE" = 0 ]; then
   ok "already installed"
 else
-  REBARTOOLS_COMMIT="76d8f0102b4d5cd773d563be8a161b20a636a1e4"
+  # pin a commit for a reproducible install; main tracks the tools repo
+  REBARTOOLS_COMMIT="${REBARTOOLS_COMMIT:-main}"
   "$VPIP" install --quiet \
     "git+https://github.com/emiliano-go/rebar-mcp@${REBARTOOLS_COMMIT}" \
-    || die "could not install rebartools; check network access to github.com"
-  ok "installed rebartools from github.com/emiliano-go/rebar-mcp@${REBARTOOLS_COMMIT}"
+    || die "could not install rebar-tools; check network access to github.com"
+  ok "installed rebar-tools from github.com/emiliano-go/rebar-mcp@${REBARTOOLS_COMMIT}"
 fi
 
 # ------------------------------------------------------------------ 5. arm

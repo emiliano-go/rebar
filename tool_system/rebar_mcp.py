@@ -23,7 +23,7 @@ Tools:
 Environment:
   REBAR_TOTEM=1            mirror facts into dsh-totem (default: on here)
   REBAR_TOTEM_PROJECT      totem project root (default: ~)
-  REBAR_DATA_ROOT          tool workspaces root (default: tool_data/)
+  REBAR_DATA_ROOT          tool workspaces root (default: rebar-mcp tool_data/)
 """
 import json
 import os
