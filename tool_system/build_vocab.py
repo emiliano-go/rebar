@@ -1,15 +1,19 @@
-"""Generator: tool-owned declarations -> fixtures/vocab.json (Stage 2).
+"""Generator: the rebar-mcp registry -> fixtures/vocab.json (Stage 2).
 
-Reads `tool_system/registry/vocab_declarations.py` (the ONE place tool routing
-vocabulary may live) and writes the artifact `tool_system/fixtures/vocab.json`
-plus `vocab.json.sha256`. Output is deterministic: sorted keys, fixed indent,
-no timestamps. Two fresh runs are byte-identical (proven by
-`vocab_drift_test.py`).
+Per-tool routing vocabulary belongs to the tools, so it is read from
+`tools_registry.json` in the rebar-mcp checkout this engine serves
+(`core_py.paths.BUNDLED`, or `REBAR_REGISTRY_FILE` when redirected). Only the
+global verb banks stay in this repository, in
+`tool_system/registry/vocab_declarations.py`, because they are engine grammar
+shared by every tool.
 
-Fails (exit 1, nothing written) when declarations are duplicated: same tool
-named twice, or a verb/question-word listed twice in one bank.
+The output is deterministic: sorted keys, fixed indent, no timestamps. Two
+fresh runs are byte-identical (proven by `tool_system/vocab_drift_test.py`).
 
-Run: `.venv/bin/python tool_system/build_vocab.py [--check]`
+Fails (exit 1, nothing written) when the input is malformed or duplicated:
+the same tool named twice, or a verb/question-word listed twice in one bank.
+
+Run: `python3 tool_system/build_vocab.py [--check]`
 """
 from __future__ import annotations
 
@@ -20,9 +24,13 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
 OUT = os.path.join(HERE, "fixtures", "vocab.json")
 HASH_OUT = OUT + ".sha256"
 DECL = os.path.join(HERE, "registry", "vocab_declarations.py")
+
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
 
 
 def load_declarations():
@@ -32,7 +40,41 @@ def load_declarations():
     return mod
 
 
-def build_payload(mod):
+def registry_path():
+    from core_py import paths
+    return os.environ.get("REBAR_REGISTRY_FILE") or paths.BUNDLED
+
+
+def load_tools(path=None):
+    """The tool entries of the served registry, as the engine reads them."""
+    path = path or registry_path()
+    with open(path, encoding="utf-8") as fh:
+        raw = json.load(fh)
+    tools = raw["tools"] if isinstance(raw, dict) else raw
+    if not isinstance(tools, list):
+        raise ValueError("registry %s has no tools list" % path)
+    return tools
+
+
+def _tool_declaration(t):
+    """One tool's routing vocabulary, in the shape the artifact carries.
+
+    `required` is the tool's create-gate declaration. It is omitted when the
+    tool requires nothing, so the artifact stays exactly what the registry
+    says rather than gaining empty keys.
+    """
+    out = {
+        "name": t["name"],
+        "keywords": list(t.get("keywords") or []),
+        "strong": list(t.get("strong_keywords") or []),
+        "nouns": dict(t.get("nouns") or {}),
+    }
+    if t.get("required"):
+        out["req_fields"] = list(t["required"])
+    return out
+
+
+def build_payload(mod, tools=None):
     banks = {
         "CREATE_VERBS": list(mod.CREATE_VERBS),
         "EDIT_VERBS": list(mod.EDIT_VERBS),
@@ -49,13 +91,14 @@ def build_payload(mod):
             seen.add(v)
         if dup:
             errs.append("%s duplicates %r" % (name, sorted(dup)))
-    names = [t["name"] for t in mod.TOOLS]
+    tools = [_tool_declaration(t) for t in (tools or [])]
+    names = [t["name"] for t in tools]
     if len(names) != len(set(names)):
         errs.append("duplicate tool declarations for %r"
                     % sorted(n for n in names if names.count(n) > 1))
     if errs:
         raise ValueError("duplicate declarations: " + "; ".join(errs))
-    tools = {t["name"]: t for t in mod.TOOLS}
+    by_name = {t["name"]: t for t in tools}
     return {
         "CREATE_VERBS": banks["CREATE_VERBS"],
         "DELETE_VERBS": banks["DELETE_VERBS"],
@@ -63,8 +106,9 @@ def build_payload(mod):
         "QUERY_VERBS": banks["QUERY_VERBS"],
         "question_words": banks["question_words"],
         # per-tool routing vocabulary, keyed by tool name (sorted by json dump)
-        "tools": {n: tools[n] for n in sorted(tools)},
-        "req_fields": dict(mod.REQ_FIELDS),
+        "tools": {n: by_name[n] for n in sorted(by_name)},
+        "req_fields": {n: list(t["req_fields"]) for n, t in by_name.items()
+                       if t.get("req_fields")},
     }
 
 
@@ -75,8 +119,8 @@ def render(payload):
 def main(argv):
     check = "--check" in argv
     try:
-        payload = build_payload(load_declarations())
-    except ValueError as e:
+        payload = build_payload(load_declarations(), load_tools())
+    except (OSError, ValueError, KeyError) as e:
         print("FAIL build_vocab: %s" % e, file=sys.stderr)
         return 1
     text = render(payload)
@@ -88,11 +132,11 @@ def main(argv):
             return 1
         print("PASS build_vocab --check: artifact in sync (sha256 %s)" % digest[:12])
         return 0
-    with open(OUT, "w", encoding="utf-8") as f:
-        f.write(text)
-    with open(HASH_OUT, "w", encoding="utf-8") as f:
-        f.write(digest + "  vocab.json\n")
-    print("PASS build_vocab: wrote %s (%d tools, sha256 %s)" % (OUT, len(payload["tools"]), digest[:12]))
+    with open(OUT, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    with open(HASH_OUT, "w", encoding="utf-8") as fh:
+        fh.write(digest + "\n")
+    print("wrote %s (sha256 %s)" % (OUT, digest[:12]))
     return 0
 
 

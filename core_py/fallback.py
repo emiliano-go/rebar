@@ -33,7 +33,11 @@ class FallbackMixin:
         # the record rather than part of the value. Read from the whole sentence,
         # because an edit splits the date off with its target: "to salto since
         # 2020" leaves ident_text holding none of it
-        since = (self.stated_since(text) if tool == "facts" else None)
+        # A store that keeps one value per topic records when a value began;
+        # the registry says which stores those are (`unique_topic`), so this
+        # reads a contract instead of naming a tool.
+        since = (self.stated_since(text) if (t or {}).get("unique_topic")
+                 else None)
         if action == "edit":
             m = re.split(r"\b(?:to|as)\b(?![^ ]*$)", text, flags=re.IGNORECASE)
             if len(m) >= 2:
