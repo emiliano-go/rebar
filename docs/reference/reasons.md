@@ -6,9 +6,10 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 
 | Reason | Raised at | Sites | Meaning |
 |---|---|---|---|
-| `access_denied` | `core_py/handle_core.py:547` | 12 | Policy forbids this tool, this argument, or this caller. |
+| `access_denied` | `core_py/handle_core.py:547` | 13 | Policy forbids this tool, this argument, or this caller. |
 | `action_not_allowed` | `core_py/handle_exec.py:325` | 6 | The tool exists but does not declare that action. |
 | `ambiguous` | `core_py/handle_exec.py:1147` | 4 | More than one record matches and none wins. |
+| `bad_expression` | `tools/calculator_cmd.py:280` | 1 | The sentence was arithmetic but the expression could not be read or evaluated: malformed syntax, a division by zero, an exponent past the calculator's bound, or a result too large to state. The refusal names which, and nothing was executed. |
 | `bad_structure` | `tool_system/rebar_plan.py:172` | 3 | The text was understood as a plan and failed validation (no end line, an empty body, or too many steps), so it is refused rather than repaired into a different query. |
 | `comparison` | `core_py/shared_words.py:157` | 1 | The question asks for two figures at once, one thing against another. One sentence cannot carry two totals that have to stay apart, so it is refused rather than answered with a sum of both. |
 | `condition_unknown` | `tools/plan_layer.py:445` | 3 | A condition attached to the request could not be evaluated. |
@@ -38,4 +39,4 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `unsupported_field` | `core_py/fallback.py:44` | 4 | A field was named that this tool does not declare. |
 | `verify_failed` | `tools/goal_layer.py:184` | 2 | The answer was re-read from the store and could not be reproduced, so it was refused rather than shipped with a citation for something it could not stand behind. |
 
-31 reasons.
+32 reasons.

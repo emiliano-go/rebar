@@ -211,6 +211,13 @@ BUILTIN_SPECS = {
         "actions": ["query"],
         "capability": {"level": "local", "privileges": ["read"]},
     },
+    "calculator": {
+        "version": "1.0",
+        "description": "Evaluate a basic arithmetic expression locally, "
+                       "without executing code.",
+        "actions": ["query"],
+        "capability": {"level": "compute", "privileges": ["read"]},
+    },
 }
 
 

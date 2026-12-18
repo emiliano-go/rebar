@@ -15,7 +15,7 @@ After retrieval, and only for the handlers that follow it in the dispatcher, two
 
 `answer(q, L, ctx)` folds whitespace and case, applies typo rewrites, and short-circuits in this order (each step may abstain or answer before retrieval ever runs):
 
-1. **Arithmetic-only** questions abstain: the archive cannot do arithmetic without operands; that needs a calculator tool. (Carrying operands does not by itself route to verify: the text still needs a verify marker (`supported`, `which of these`, `is it true`).)
+1. **Arithmetic-only** questions abstain here: the archive quotes, it does not compute, and the serving engine's calculator tool owns pure arithmetic before the archive is consulted (`tools/calculator_cmd.py`; see [Pure arithmetic](#pure-arithmetic-the-calculator-computes-the-archive-refuses)). (Carrying operands does not by itself route to verify: the text still needs a verify marker (`supported`, `which of these`, `is it true`).)
 2. **What-is with a bare number** resolves the number against the archive first (rule identifiers such as `H064` compare zero-padding-free, so `q12` and `q012` are the same subject).
 3. **Ident and document shapes** (`doc`, `diagram`) answer from the defining section directly: the span whose heading defines the identifier outranks topical retrieval. `_answer_doc` prefers actual definitions (`def name(`, class headers) over usage sites, including the Rust `find_definition` lookup for underscored symbols and filename-topic reordering.
 4. **Lists** (`_answer_list`) handle enumeration shapes before retrieval.
@@ -53,7 +53,7 @@ Corrections cross this machinery visibly: when the owner has corrected where a q
 ```text
 answer(q, L, ctx)
   fold whitespace/case, typo rewrites
-  arithmetic-only?            -> abstain (needs a calculator tool)
+  arithmetic-only?            -> abstain (the calculator owns it upstream)
   whatis + bare number?       -> resolve number first (may abstain)
   ident/doc/diagram shape?    -> _answer_ident (defining section wins)
   doc shape?                  -> _answer_doc (definitions over usages)
@@ -210,7 +210,7 @@ The consumer's in-memory document view is lazy: `organ/consumer/rust_organ.py:Vi
 
 ## Arithmetic-only questions
 
-A question that is only arithmetic (`_arith_only`) abstains with `arithmetic is not something the archive can do; it needs a calculator tool`, before retrieval. The shape matters: with operands stated ("is 2+2=4 in the notes" style claims route to `verify`), the archive is the right place to check; pure computation is routed to tools, and the abstention says so instead of retrieving passages about numbers and guessing.
+A question that is only arithmetic (`_arith_only`) abstains with `arithmetic is not something the archive can do; it needs a calculator tool`, before retrieval. In a serving turn the engine's calculator answers it first (`tools/calculator_cmd.py`), so this abstention is the archive's own last word, not the user's. The shape matters: with operands stated ("is 2+2=4 in the notes" style claims route to `verify`), the archive is the right place to check; pure computation is routed to tools, and the abstention says so instead of retrieving passages about numbers and guessing.
 ## What-is machinery: definitions, mentions, and history
 
 `_answer_whatis` splits the question into idents (tokens containing a digit) and content stems. With idents present, each is widened only to its `zfill(3)`, `zfill(2)`, and zero-stripped forms (`h59` and `h059` are one subject, and `h0059` widens to `h59` as well, since the padded and stripped forms are all tried). Candidates rank in a strict evidence order, document order breaking ties:
@@ -281,23 +281,24 @@ Merging rules at the walk: file/database edges append into the same per-`(entity
 ## Resolution ordering exceptions and correction visibility
 
 The resolution order in `handle()` has four exceptions worth knowing. First, the hostile screen is skipped while a write is pending, so a hijacked confirm still reports its drop instead of a screen refusal. Second, a multihop hit suppresses general context resolution for that turn (the walk already paid for its hops). Third, multihop runs twice on the compound path: once on the whole text before splitting, then again on the single clause when the split produced one clause and the first attempt missed. Fourth, on the multi-clause early return the attached resolution steps are dropped, so `resolved` notes only appear on single-turn results. The correction annotation has the same shape: multi-clause top-level returns and early hostile returns bypass it, so `corrected_tool` appears on ordinary single turns (including possessive turns answered from facts before routing) but not on those two early exits. Conflict outcomes are also first-class results, not abstentions: verify returns `conflict` when both claims are supported, date and choice handlers return conflict when distinct values disagree, and stemless handler calls abstain `no anchor term` before touching spans.
-## Pure arithmetic refusal, precisely
+## Pure arithmetic: the calculator computes, the archive refuses
 
-There is no math mode and no expression evaluator in rebar. Pure arithmetic questions are refused by construction, and the refusal is a measured behaviour, not a missing feature:
+The archive has no math mode and no expression evaluator, so pure arithmetic questions are refused there by construction, and the refusal is a measured behaviour, not a missing feature. The serving engine does have a calculator (`tools/calculator_cmd.py`, a `CalculatorMixin` on `ToolCtl`, routed in `_handle_early` before the docs, record and database owners; an explicit web request still wins): the owner asked for plain arithmetic to be answered, and no retrieval owner can compute.
 
-`_arith_only(q)` (`organ/consumer/consumer_text.py`) is true when the folded question contains at least one operator word from `_ARITH_OP` (`plus`, `minus`, `times`, `multiplied`, `divided`, `over`, `squared`, `cubed`, `mas`, `menos`), at least one digit token, and every token is a digit, an operator, or question grammar (`STOPQ`/`STRIP`). The dispatcher checks it first and abstains: "arithmetic is not something the archive can do; it needs a calculator tool". The docstring records the measurement behind it (06/12/26, on the math books): the what-is path once answered "what is 17 plus 26" by quoting "Gaussian elimination plus back-substitution", a coincidental quote, which is fabrication wearing retrieval's clothes. Refusing costs one abstention; quoting costs trust.
+`_arith_only(q)` (`organ/consumer/consumer_text.py`) is true when the folded question contains at least one operator word from `_ARITH_OP` (`plus`, `minus`, `times`, `multiplied`, `divided`, `over`, `squared`, `cubed`, `mas`, `menos`), at least one digit token, and every token is a digit, an operator, or question grammar (`STOPQ`/`STRIP`). The dispatcher checks it first and abstains: "arithmetic is not something the archive can do; it needs a calculator tool". The docstring records the measurement behind it (06/12/26, on the math books): the what-is path once answered "what is 17 plus 26" by quoting "Gaussian elimination plus back-substitution", a coincidental quote, which is fabrication wearing retrieval's clothes. Refusing costs one abstention; quoting costs trust. The calculator is what makes the refusal a boundary rather than a gap: it normalises words and symbols ("17 plus 26" and "17 + 26" are one string), parses with `ast`, and walks only numeric nodes - no names, calls or attributes - with the exponent bounded at 100 and results bounded at 200 digits, so typed text can never execute or ask for unbounded work. A malformed expression, a division by zero or a bound hit refuses as `bad_expression` with the reason named.
 
 Arithmetic rebar **does** own, deterministically and over named evidence:
 
 | Shape | Where it runs | Guard |
 |---|---|---|
+| Plain arithmetic | `tools/calculator_cmd.py` (`CalculatorMixin._calculator_command`, `calculation`) | `ast` whitelist of numeric nodes only (never `eval`); exponent <= 100; result <= 200 digits; division by zero named; malformed input refuses `bad_expression` |
 | Record money aggregates | Engine (`aggregate_plan` in `core_py/shared_words.py`, re-exported by `core_py/shared.py`; `group_rows` in `core_py/shared.py`: “the grouping is the question's, the arithmetic is the engine's”, each group carrying its record count) | Sums always computed for money queries; totals refuse on incomplete populations at the consumer layer. |
 | Database aggregates | `DatabaseLayer.ask` (`_ask_total`, `_ask_compare`, `_ask_growth`, `_ask_single` over manifest-declared dimension/measure/date roles) | Read-only connections, bound parameters, write verbs refused pre-parse. |
 | Document sums/counts | `_answer_sum`, `_answer_count` over retrieved spans | Amounts only near anchors; one-item totals refused; addends listed. |
 | Expiry dates | `_answer_expire` | Duration near anchors plus a stated date; the answer is the computed date. |
 | Receipt verification | `tool_system/verify.py` (shapes `sum`, `count`, `min`, `max`, `group`; money tolerance 0.005) | Repeats the arithmetic from the rows the answer carries, sharing no code with the answer path; a receipt it cannot repeat is reported unverified, never fine. Exposed at `POST /v1/rebar/verify`. |
 
-So the split is ownership, not capability: expressions belong to a calculator tool (the harness's, when one is offered through the screened catalogue), figures over your records belong to the engine, and every figure stated can be rechecked from its rows by a stranger.
+So the split is ownership, not capability: expressions belong to the calculator tool (`tools/calculator_cmd.py`), figures over your records belong to the engine, and every figure stated can be rechecked from its rows by a stranger. Currency conversion stays a separate owner with its own dated rate table: the calculator does arithmetic on numbers and never invents a currency.
 ## Business arithmetic (`calc/`) and proofs (`rebar-math`): the ownership split
 
 The consumer refuses pure arithmetic because quotations are not computations. The computations those questions need live in two places outside the serving turn path, and the boundary is documented in both repositories:

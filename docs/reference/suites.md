@@ -34,6 +34,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/bench_metrics_test.py` | BENCH-METRICS-OK | Shared benchmark arithmetic: intervals, conditional rungs, provenance. |
 | `tool_system/bfcl_run_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): BFCL-RUN-TEST-OK | BFCL adapter gates: schema types map honestly, unsupported args are counted. |
 | `tool_system/bigrepo_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): BIGREPO-TEST-DONE | Big-repo battery: two large Python codebases through the docs layer. |
+| `tool_system/calculator_test.py` | not recorded | Calculator: arithmetic is computed, never retrieved and never executed. |
 | `tool_system/capabilities_test.py` | CAPABILITY-DONE | What a tool declares it may do, and that the policy holds it to that. |
 | `tool_system/capture_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): capture test: 0 fail | Capture journal test - the songe loop's recording half. |
 | `tool_system/check_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): 0 FAIL | The moment check: did a candidate win where you reacted. |
@@ -143,7 +144,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/memory_systems_test.py` | MEMORY-SYSTEMS-OK | Four memory systems, one store, four things that stay distinguishable. |
 | `tool_system/metamorphic_route_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): METAMORPHIC-OK | Metamorphic relations over routing (LLMorph-style, arXiv:2511.02108). |
 | `tool_system/misspelled_qualifier_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): MISSPELLED-QUALIFIER-OK | A qualifier typed with a doubled letter is read, and said out loud. |
-| `tool_system/mixins_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): MIXINS-DONE fails=1 | The engine decomposition contract. |
+| `tool_system/mixins_test.py` | changed since it was recorded: MIXINS-DONE fails=1 | The engine decomposition contract. |
 | `tool_system/multiarg_test.py` | changed since it was recorded: MULTIARG-DONE | Multi-arg query filtering: conditions AND together, near-misses reported. |
 | `tool_system/multihop_test.py` | changed since it was recorded: multihop_test: all gates ok | Context-dependent sales queries resolved through the facts graph. |
 | `tool_system/multiturn_test.py` | changed since it was recorded: MULTITURN-TEST-DONE fails=0 | Multi-turn carry-over suite. |
@@ -260,7 +261,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `calc/sources_test.py` | SOURCES-DONE 19/19 | Which table the words are about, when there is more than one. |
 | `rebartools/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 
-245 files: 47 clean, 4 not clean, 0 skipped, 147 changed since recorded, 46 never recorded, 1 recorded by the sibling package.
+246 files: 47 clean, 4 not clean, 0 skipped, 147 changed since recorded, 47 never recorded, 1 recorded by the sibling package.
 
 4 of the 47 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

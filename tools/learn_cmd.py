@@ -2461,10 +2461,26 @@ class LearnCmdMixin:
             return text
         original = text.strip()
         s = original
+
+        # Punctuation peeling must not eat a sign: "-5 + 3" is a negative
+        # number, while "- add milk" is a bullet. A minus directly before a
+        # digit, a decimal point or a bracket is arithmetic and is kept.
+        def _peel_left(t):
+            t = t.lstrip(" ,;:.")
+            while t.startswith("-") and not re.match(r"-\s*[\d.(]", t):
+                t = t[1:].lstrip(" ,;:.")
+            return t
+
+        def _peel_right(t):
+            t = t.rstrip(" ,;:.")
+            while t.endswith("-") and not re.search(r"\d\s*-$", t):
+                t = t[:-1].rstrip(" ,;:.")
+            return t
+
         changed = True
         while changed:
             changed = False
-            s = s.lstrip(" ,;:.-")
+            s = _peel_left(s)
             for pattern in self._POLITE_PREFIX_PATS:
                 match = re.match(pattern, s, re.I)
                 if match and 0 < match.end() < len(s):
@@ -2474,16 +2490,16 @@ class LearnCmdMixin:
         changed = True
         while changed:
             changed = False
-            trimmed = s.rstrip(" ,;:.-")
+            trimmed = _peel_right(s)
             for pattern in self._POLITE_SUFFIX_PATS:
                 match = re.search(pattern, trimmed, re.I)
                 if match and match.start() > 0:
-                    s = trimmed[:match.start()].rstrip(" ,;:.-")
+                    s = _peel_right(trimmed[:match.start()])
                     changed = True
                     break
             if not changed and trimmed != s:
                 s = trimmed
-        s = s.strip(" ,;:.-")
+        s = _peel_right(_peel_left(s))
         return s if s else original
 
     def _split_commands(self, text):

@@ -351,6 +351,8 @@ def render(r):
         return _render_b22(r, st)
     if  st == "abstain" and r.get("tool") == "currency":
         return r.get("detail") or r.get("note") or "I can't convert that."
+    if  st == "abstain" and r.get("tool") == "calculator":
+        return r.get("detail") or r.get("note") or "I can't calculate that."
     if  st == "abstain":
         return _render_b23(r, st)
     if  st == "done" and r.get("tool") == "web":

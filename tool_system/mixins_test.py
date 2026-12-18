@@ -31,18 +31,22 @@ from rebartools.db_cmd import DbMixin  # noqa: E402
 from rebartools.docs_layer import DocsMixin  # noqa: E402
 from rebartools.plan_layer import PlanMixin  # noqa: E402
 from rebartools.research_cmd import ResearchMixin  # noqa: E402
+from rebartools.calculator_cmd import CalculatorMixin  # noqa: E402
 
 bases = [b.__name__ for b in tool_ctl.ToolCtl.__bases__]
 gate("ToolCtl is composed of the surface mixins",
-     bases == ["DocsMixin", "PlanMixin", "DbMixin", "ResearchMixin",
-               "CrudMixin", "ExtractionMixin", "RoutingMixin",
-               "LearningMixin", "RoutinesMixin", "JobsMixin",
-               "LearnCmdMixin", "HandleCoreMixin", "RegistryApiMixin",
-               "FallbackMixin", "HandleGatesMixin", "HandleExecMixin",
-               "WordbanksMixin", "HookRegistryMixin"], bases)
+     bases == ["DocsMixin", "PlanMixin", "DbMixin", "CurrencyMixin",
+               "CalculatorMixin", "ResearchMixin", "CrudMixin",
+               "ExtractionMixin", "RoutingMixin", "LearningMixin",
+               "RoutinesMixin", "JobsMixin", "LearnCmdMixin",
+               "HandleCoreMixin", "RegistryApiMixin", "FallbackMixin",
+               "HandleGatesMixin", "HandleExecMixin", "WordbanksMixin",
+               "HookRegistryMixin", "GoalReconcileMixin",
+               "ElaborationMixin"], bases)
 for mixin, meth in ((DocsMixin, "_docs_answer"), (PlanMixin, "_plan_turn"),
                     (DbMixin, "_database_command"),
-                    (ResearchMixin, "_research_command")):
+                    (ResearchMixin, "_research_command"),
+                    (CalculatorMixin, "_calculator_command")):
     gate("%s carries %s" % (mixin.__name__, meth),
          callable(getattr(mixin, meth, None)))
 gate("shared specs are the engine's specs (same object, one source)",

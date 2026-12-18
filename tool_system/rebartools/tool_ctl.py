@@ -71,6 +71,7 @@ from core_py import rebar_window
 from tools.crud import CrudMixin
 from tools.db_cmd import DbMixin
 from tools.currency_cmd import CurrencyMixin
+from tools.calculator_cmd import CalculatorMixin
 from tools.routines import JOBS_MAX_PER_USER, RoutinesMixin  # noqa: F401
 from tools.docs_layer import DOCS_MAX_FILES  # noqa: F401
 from core_py.handle_core import HandleCoreMixin
@@ -514,7 +515,8 @@ class _PendingDict(dict):
         self._save()
 
 
-class ToolCtl(DocsMixin, PlanMixin, DbMixin, CurrencyMixin, ResearchMixin,
+class ToolCtl(DocsMixin, PlanMixin, DbMixin, CurrencyMixin, CalculatorMixin,
+              ResearchMixin,
               CrudMixin, ExtractionMixin, RoutingMixin, LearningMixin,
               RoutinesMixin, JobsMixin, LearnCmdMixin, HandleCoreMixin,
               RegistryApiMixin, FallbackMixin, HandleGatesMixin,

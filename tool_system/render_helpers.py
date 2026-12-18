@@ -1206,6 +1206,9 @@ def _render_done(r, st):
         # a conversion is one short prose answer (table lines and rates);
         # the envelope's structured fields are for callers, not the chat
         return r.get("value") or "I can't convert that."
+    if r.get("tool") == "calculator":
+        # one line: the expression as read, then its value
+        return r.get("value") or "I can't calculate that."
     if r.get("tool") == "databases":
         # A database answer is prose plus evidence, never the result dict:
         # the generic json.dumps fallback used to leak the whole envelope.

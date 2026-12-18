@@ -76,6 +76,7 @@ REASON_MEANING = {
     "no_dimension": "No connected table declares both a dimension and a measure the question names. The refusal lists the declared dimensions rather than mapping to the nearest column.",
     "no_rows": "The database answered the question's shape but no rows match its period or filter, so there is nothing to total.",
     "no_rate": "A currency conversion named a currency missing from the rate table, or did not say which currency the amount is in. The refusal names the known currencies rather than guessing a rate.",
+    "bad_expression": "The sentence was arithmetic but the expression could not be read or evaluated: malformed syntax, a division by zero, an exponent past the calculator's bound, or a result too large to state. The refusal names which, and nothing was executed.",
 }
 
 # Which directories hold test files, and which runner records them. The third
