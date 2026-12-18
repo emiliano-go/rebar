@@ -31,6 +31,10 @@ use std::path::{Path, PathBuf};
 
 pub const TILE: usize = 1024;
 pub const DIM: usize = 256;
+/// Join window in bytes: the Python consumer's `JOIN_WINDOW`
+/// (organ/consumer/consumer_text.py). A relationship must be attested inside
+/// one window, not merely somewhere in one long section.
+const JOIN_WINDOW: usize = 4096;
 const MANIFEST: &str = "manifest.tsv";
 const DOCS_DIR: &str = "documents";
 const INDEX_DIR: &str = "index";
@@ -1398,31 +1402,56 @@ impl Archive {
     /// True when every stem (Python token_stem form) co-occurs in at
     /// least one section: candidate sections from the stem with the
     /// fewest sections, verified by fetching and stemming their text.
+    ///
+    /// Verification mirrors the Python consumer's span rule
+    /// (`consumer_text.join_on_record`): text splits into `JOIN_WINDOW`
+    /// chunks, each chunk is scanned for ASCII words of two or more
+    /// letters, and a word matches a wanted stem under `token::stem_same`
+    /// (the trailing-e rule: `leave`/`leav`). The Python rule runs over
+    /// spans that include the `### file (kind)` header line; this one sees
+    /// stored section bytes only, so a stem attested solely in a filename
+    /// stays a Python-fallback match, never a Rust verdict.
     pub fn join_on_record(&self, stems: &[String]) -> bool {
         if stems.is_empty() { return true; }
         let index = self.py_stem_index();
-        let mut best: Option<Vec<(usize, usize)>> = None; // (shard, section)
+        // One section set per subject stem, packed (shard << 32 | section).
+        // Intersecting them - rather than verifying only the smallest stem's
+        // list - is exact and can only shrink the work: a section holding every
+        // stem (fuzzily) must appear in every stem's set, because a fuzzy match
+        // is by construction one of `stem_variants`.
+        let mut sets: Vec<HashSet<u64>> = Vec::with_capacity(stems.len());
         for stem in stems {
-            let Some(tids) = index.get(stem) else { return false; };
-            let mut secs: Vec<(usize, usize)> = Vec::new();
-            for (si, sh) in self.shards.iter().enumerate() {
-                for tid in tids {
-                    if let Some(post) = sh.postings.get(tid) {
-                        for &ent in post {
-                            secs.push((si, sh.segs[(ent & SID_MASK) as usize].section));
+            let mut secs: HashSet<u64> = HashSet::new();
+            // the trailing-e rule means the section may hold `s + "e"` (or `s`
+            // without its e) instead of `s`, so every variant contributes
+            // candidates - otherwise a subject written "leaves" is invisible
+            // to a question that says "leave" and the join falls back to Python.
+            for variant in token::stem_variants(stem) {
+                let Some(tids) = index.get(&variant) else { continue; };
+                for (si, sh) in self.shards.iter().enumerate() {
+                    for tid in tids {
+                        if let Some(post) = sh.postings.get(tid) {
+                            for &ent in post {
+                                let sec = sh.segs[(ent & SID_MASK) as usize].section;
+                                secs.insert(((si as u64) << 32) | sec as u64);
+                            }
                         }
                     }
                 }
             }
-            secs.sort_unstable();
-            secs.dedup();
             if secs.is_empty() { return false; }
-            if best.as_ref().is_none_or(|b| secs.len() < b.len()) {
-                best = Some(secs);
-            }
+            sets.push(secs);
         }
-        let want: std::collections::HashSet<&str> = stems.iter().map(|s| s.as_str()).collect();
-        for (si, sec_idx) in best.unwrap_or_default() {
+        sets.sort_by_key(|s| s.len());
+        let mut cand = sets.swap_remove(0);
+        for s in &sets {
+            cand.retain(|x| s.contains(x));
+            if cand.is_empty() { return false; }
+        }
+        let want: Vec<&str> = stems.iter().map(|s| s.as_str()).collect();
+        for packed in cand {
+            let si = (packed >> 32) as usize;
+            let sec_idx = (packed & 0xFFFF_FFFF) as usize;
             let sh = &self.shards[si];
             let sec = &sh.sections[sec_idx];
             let d = &sh.docs[sec.doc];
@@ -1430,18 +1459,7 @@ impl Archive {
                 start: sec.start, end: sec.end, section: sec.header.clone() };
             let Ok(bytes) = self.fetch(&r) else { continue; };
             let text = String::from_utf8_lossy(&bytes);
-            let mut have: std::collections::HashSet<String> = std::collections::HashSet::new();
-            for w in tokenize(&text) {
-                have.insert(token::py_token_stem(&w));
-                if w.contains('_') {
-                    for part in w.split('_') {
-                        if part.chars().count() >= 2 {
-                            have.insert(token::py_token_stem(part));
-                        }
-                    }
-                }
-            }
-            if want.iter().all(|s| have.contains(*s)) {
+            if windowed_join(&text, &want) {
                 return true;
             }
         }
@@ -2616,6 +2634,50 @@ fn load_shard(root: &Path, si: usize) -> std::result::Result<(Shard, u64, u64), 
         case_postings, field_postings, date_postings, learned_keys, avgdl, centroid_sum }, mfp, dfp))
 }
 
+/// True when all wanted stems are attested in one `JOIN_WINDOW` chunk of text.
+fn windowed_join(text: &str, want: &[&str]) -> bool {
+    let b = text.as_bytes();
+    if b.is_empty() { return want.is_empty(); }
+    let mut start = 0usize;
+    loop {
+        let end = (start + JOIN_WINDOW).min(b.len());
+        if window_joins(&b[start..end], want) { return true; }
+        if end == b.len() { return false; }
+        start = end;
+    }
+}
+
+/// The Python span rule for one window: ASCII letter runs of two or more,
+/// lowercased and stemmed with `py_stem5`, matched to a wanted stem under
+/// `stem_same`. A run split by the window edge is two runs, exactly as
+/// `re.finditer(r"[A-Za-z]{2,}")` sees it.
+fn window_joins(win: &[u8], want: &[&str]) -> bool {
+    if want.is_empty() { return true; }
+    let mut found = vec![false; want.len()];
+    let mut left = want.len();
+    let mut i = 0usize;
+    while i < win.len() {
+        if win[i].is_ascii_alphabetic() {
+            let s = i;
+            while i < win.len() && win[i].is_ascii_alphabetic() { i += 1; }
+            if i - s >= 2 {
+                let w = std::str::from_utf8(&win[s..i]).unwrap_or("");
+                let t = token::py_stem5(&w.to_ascii_lowercase());
+                for (j, stem) in want.iter().enumerate() {
+                    if !found[j] && token::stem_same(stem, &t) {
+                        found[j] = true;
+                        left -= 1;
+                        if left == 0 { return true; }
+                    }
+                }
+            }
+        } else {
+            i += 1;
+        }
+    }
+    false
+}
+
 // ---------------------------------------------------------------- tests
 
 #[cfg(test)]
@@ -2694,6 +2756,30 @@ mod tests {
         assert!(text.contains("plumber charge is 42 dollars"), "{text}");
         let stored = std::fs::read(root.join("documents/guide.v1.bin")).unwrap();
         assert_eq!(&stored[hits[0].source.start as usize..hits[0].source.end as usize], &bytes[..]);
+    }
+    #[test]
+    fn join_on_record_trailing_e_variant() {
+        let base = tmpdir("join-e");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        // 'leaves' stems to 'leav'; a question that says 'leave' must still join.
+        put(&src, "harbour.md", "# Harbour\nwhen the harbour master leaves, the relief team takes over\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        arch.ingest(&src.join("harbour.md"), None).unwrap();
+        assert!(arch.join_on_record(&["harbo".into(), "leave".into()]));
+        assert!(!arch.join_on_record(&["harbo".into(), "plumb".into()]));
+    }
+    #[test]
+    fn join_on_record_needs_one_window() {
+        let base = tmpdir("join-window");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        let mut body = String::from("# Long\nharbour ");
+        for _ in 0..700 { body.push_str("dummy "); } // 4200 bytes: past one 4096 window
+        body.push_str("leave\n");
+        put(&src, "long.md", &body);
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        arch.ingest(&src.join("long.md"), None).unwrap();
+        // both words are in the section, but not in the same join window
+        assert!(!arch.join_on_record(&["harbo".into(), "leave".into()]));
     }
     #[test]
     fn exact_number_disambiguates() {
