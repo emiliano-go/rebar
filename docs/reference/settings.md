@@ -8,6 +8,7 @@ The file is `data/users/<user>/settings.json` under the data root. The turns tha
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
+| `harness_caps` | object | `{}` | Bounded resources: the document context window, memory stores, retrieval caches and the shared serving ceiling. Each key is a cap name from core_py.harness_caps; see architecture/harness-caps.md. |
 | `auto_web` | boolean | `off` | Web on miss. When routing and the decoder both find nothing, the question is looked up and the page cited instead of refusing. Nothing is recorded. |
 
 `--check` fails when a key listed here no longer appears in the source, so this table cannot outlive the switch it describes.

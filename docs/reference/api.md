@@ -19,6 +19,9 @@ The server binds to `127.0.0.1` (see [operations](../setup/operations.md)). "Key
 | `GET` | `/v1/rebar/memory/export` | yes | The same memory as a portable document with a format and a timestamp, served as a download. Requires the key when one is set. |
 | `POST` | `/v1/rebar/memory/import` | yes | Merges a portable copy back. Takes the key because it writes: an item already in the store by title and statement is left alone, so importing the same file twice adds nothing, and `dryRun` counts without writing. |
 | `POST` | `/v1/rebar/verify` | yes | Takes a receipt and repeats its arithmetic. Reads no store and reaches no model; requires the key when one is set. |
+| `GET` | `/v1/rebar/harness/caps` | yes | Every cap with its value and source, the two windows, store usage and the cache split. |
+| `POST` | `/v1/rebar/harness/caps` | yes | Validate and save a batch of caps (all-or-nothing); 400 names the bad row. |
+| `POST` | `/v1/rebar/harness/caps/reset` | yes | Forget stored caps so the default or hardware-aware auto value applies. |
 | `GET` | `/v1/rebar/cost` | yes | What turns have cost since the process started, split by the path that answered them, with the share answered without a model. Requires the key when one is set. |
 | `POST` | `/v1/chat/completions` | yes | A turn. Accepts the OpenAI request shape, streaming or not. |
 | `POST` | `/chat/completions` | yes | Alias of /v1/chat/completions. |

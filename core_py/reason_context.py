@@ -87,10 +87,30 @@ def enabled():
 
 
 def budget():
+    """The envelope budget: an explicit env value, else the harness setting.
+
+    The harness cap module owns the default and keeps it at most half the
+    document context window, so a turn can never spend its whole document
+    allowance on the reasoning envelope alone.
+    """
+    raw = os.environ.get(BUDGET_ENV)
     try:
-        return max(120, int(os.environ.get(BUDGET_ENV) or DEFAULT_BUDGET))
-    except (TypeError, ValueError):
-        return DEFAULT_BUDGET
+        from core_py import harness_caps
+        ceiling = max(120, harness_caps.document_window() // 2)
+    except Exception:
+        harness_caps = None
+        ceiling = None
+    if raw not in (None, ""):
+        try:
+            value = max(120, int(raw))
+        except (TypeError, ValueError):
+            return DEFAULT_BUDGET
+        # an explicit budget is still a budget: it cannot spend more than
+        # half the document window the harness is configured to carry
+        return min(value, ceiling) if ceiling else value
+    if harness_caps is not None:
+        return harness_caps.reason_budget()
+    return DEFAULT_BUDGET
 
 
 def _stem(word):
@@ -781,6 +801,9 @@ def facts_line(envelope, max_chars=None):
         return ""
     cap = int(os.environ.get(PROMPT_ENV) or DEFAULT_PROMPT_CHARS) \
         if max_chars is None else int(max_chars)
+    # the facts line is part of the same envelope, so it cannot be wider than
+    # the envelope's own budget even when a caller passes a larger max_chars
+    cap = min(cap, budget())
     parts = []
     for index, item in enumerate(envelope.items, 1):
         parts.append("[S%d] %s" % (index, item.text))
