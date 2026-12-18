@@ -91,6 +91,17 @@ def pure_gates(g):
                   and (two["ckpt"] or "").endswith("reason_arm8w2048.pt"), two)
                 g("and the document window did not move with it",
                   W.document_profile()["bytes"] == 32 * 1024)
+                # The gate is about the profile's answer when no dump exists,
+                # not about this host's artifact inventory: an alias in tmp has
+                # the arm's weights and no sidecar.
+                alias = os.path.join(tmp, "arm2k-no-dump.pt")
+                if not os.path.exists(alias):
+                    os.symlink(two["ckpt"], alias)
+                with Env(REBAR_CKPT_2K=alias):
+                    bare = W.attention_profile()
+                    g("a 2k profile with no dump reports that torch serves it",
+                      bare["dump_present"] is False
+                      and "torch path" in bare["note"], bare)
             with Env(REBAR_WINDOW_PROFILE="2k", REBAR_DOC_CONTEXT_WINDOW="32k"):
                 g("32k moves the document budget only",
                   W.document_profile()["bytes"] == 32 * 1024
