@@ -61,7 +61,7 @@ cd rebar
 ./scripts/bootstrap.sh   # venv, Rust crates (organ-rs, decoder-rs; core-rs builds separately), decoder weights dump
 ```
 
-Then follow the [Quickstart](https://rebar.emiliano-go.com/start-here/quickstart/) for a first answer. Requires Python 3.10+ and a Rust toolchain for the organ and the accelerated paths; records, rules and the torch decoder run without it, document questions do not.
+Then follow the [Quickstart](https://rebar.emiliano-go.com/start-here/quickstart/) for a first answer. Requires Python 3.10+ and a Rust toolchain for the organ and the decoder; records and rules run without it, decoder repairs and document questions do not. Torch is the offline reference (parity, training, the optional semantic router), not a serving dependency.
 
 The intent arm's release asset currently returns 404, so bootstrap needs `models/rebar-intent-v3d.pt` placed by hand; the demo, API and suites can instead use `REBAR_INTENT_CKPT`. The Quickstart has both workarounds.
 
