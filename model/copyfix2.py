@@ -167,31 +167,9 @@ class CopyGate(nn.Module):
         return torch.sigmoid(self.net(x) - 6.0)
 
 
-def mixed_log_probs(base_logits, targets_next, hit, g, targets=None, vocab=260):
-    """EXACT log-space mixture, evaluated at `targets` (the true next bytes).
-
-    p(t) = (1-gh) p_base(t) + gh [t == stored]; computed as
-    log((1-gh) p_base(t)) (+) log(gh) when t == stored, so no epsilon ever
-    floors tiny probabilities (a +1e-9 eps inside log() silently clamps
-    p_target at e^-20.7, fatal on batteries whose p_target underflows).
-    """
-    base_lp = F.log_softmax(base_logits.float(), dim=-1)
-    g_eff = (g * hit).squeeze(-1)                    # (N,)
-    lp = base_lp + torch.log1p(-g_eff)[:, None]       # base part everywhere
-    if targets is None:
-        return lp  # caller wants per-vocab log-probs (unused)
-    lp_t = lp.gather(1, targets[:, None]).squeeze(1)
-    match = (targets_next == targets) & (g_eff > 0)
-    lp_t = torch.where(match,
-                       torch.logaddexp(lp_t, torch.log(g_eff + 1e-45)),
-                       lp_t)
-    return lp_t
-
-
 def mixed_lp_full(base_logits, nb, hit, g, vocab=260):
-    """Full (N, vocab) mixed log-probs, the per-slot inverse of
-    mixed_log_probs, used only for bit-exact prefix comparisons in the
-    causality gold test. No epsilon floors; non-hit rows are untouched
+    """Full (N, vocab) mixed log-probs, used only for bit-exact prefix
+    comparisons in the causality gold test. No epsilon floors; non-hit rows are untouched
     (torch.where guards the log(g_eff) branch, so logaddexp never runs
     on a miss)."""
     lp = F.log_softmax(base_logits.float(), dim=-1)
@@ -204,36 +182,6 @@ def mixed_lp_full(base_logits, nb, hit, g, vocab=260):
                      torch.logaddexp(lp_st, torch.log(g_eff + 1e-45)),
                      lp_st)
     return lp.scatter(1, stored[:, None], upd[:, None])
-
-
-def farcopy_stream(model, va, phrase, put, at=4096, length=4300):
-    """runv4.make_variant, device-agnostic clone (no import of runv4's dev)."""
-    buf, i, n = [], 0, 0
-    while n < length:
-        buf.append(torch.as_tensor(va[i % len(va)][0]))
-        n += buf[-1].shape[0]
-        i += 1
-    s = torch.cat(buf)[:length].clone()
-    s[at:at + 64] = phrase
-    if put:
-        s[64:128] = phrase
-    return s[None]
-
-
-def mqar_stream(va, ph, d, fresh_phrase=None, length=960):
-    """MQAR-adjacent probe stream: 16-byte value at [64,80); a repeat of
-    the value at [64+d, 64+d+16), or `fresh_phrase` there for the
-    fresh-phrase FLOOR battery. d in [16, 33] keeps the repeat within
-    one 64B tile of the value (tile [64,128) when d <= 48)."""
-    buf, i, n = [], 0, 0
-    while n < length:
-        buf.append(torch.as_tensor(va[i % len(va)][0]))
-        n += buf[-1].shape[0]
-        i += 1
-    s = torch.cat(buf)[:length].clone()
-    s[64:64 + 16] = ph
-    s[64 + d:64 + d + 16] = fresh_phrase if fresh_phrase is not None else ph
-    return s[None]
 
 
 class StreamingCopyMixer:

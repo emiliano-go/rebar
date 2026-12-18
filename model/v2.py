@@ -53,25 +53,6 @@ class OnFlyRoPE(nn.Module):
         return torch.cat([x1 * cos - x2 * sin, x1 * sin + x2 * cos], dim=-1)
 
 
-class EntropyModel:
-    """Byte trigram entropy, used for segmentation diagnostics and level stats."""
-
-    def __init__(self, path: str, vocab: int = 260):
-        import numpy as np
-        counts = np.load(path).astype(np.float64) + 1.0
-        self.counts, self.vocab = counts, vocab
-
-    def entropy(self, ids: torch.Tensor) -> torch.Tensor:
-        import numpy as np
-        a = ids[:-2].long().clamp(0, self.vocab - 1).cpu().numpy()
-        b = ids[1:-1].long().clamp(0, self.vocab - 1).cpu().numpy()
-        c = self.counts[a, b]
-        c = c / c.sum(-1, keepdims=True)
-        ent = -(c * np.log(c + 1e-12)).sum(-1)
-        ent = torch.as_tensor(ent, dtype=torch.float32, device=ids.device)
-        return F.pad(ent, (2, 0), value=float(ent.mean()) if ent.numel() else 0.0)
-
-
 def segment_tiles(T: int, tile: int = 64):
     return [(a, min(a + tile, T)) for a in range(0, T, tile)]
 
