@@ -105,6 +105,8 @@ REASON_MEANING = {
     "bad_expression": "The sentence was arithmetic but the expression could not be read or evaluated: malformed syntax, a division by zero, an exponent past the calculator's bound, or a result too large to state. The refusal names which, and nothing was executed.",
     "empty": "A list entry had no text after its marker, so it was skipped instead of stored as an empty note.",
     "separator": "A list entry was only a visual separator such as ---, so it was skipped instead of stored as a note.",
+    "not_a_string": "A list item was not a text value, so it was refused instead of being coerced into a record title.",
+    "bad_target": "A batch target was not a contact name or record object, so the request was refused rather than guessed.",
 }
 
 # Which directories hold test files, and which runner records them. The third
