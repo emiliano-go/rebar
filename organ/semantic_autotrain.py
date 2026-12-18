@@ -67,8 +67,26 @@ DEFAULT_ARTIFACT = os.path.join(_REPO, "organ", "semantic_head.npz")
 DEFAULT_CKPT = os.path.join(_REPO, "models", "rebar-intent-v3d.pt")
 FEATURE_CACHE = os.path.join(_PILOT, "features_v3.npz")
 DEFAULT_OUT_DIR = os.path.join(_PILOT, "exp", "autotrain")
-DEFAULT_TOOLS = os.path.join(_REPO, "tool_system", "rebartools", "tools_registry.json")
 
+
+def _default_tools_path():
+    """The tool registry's location after the tool layer moved to rebar-mcp.
+
+    organ/ may not import the tool layer (layering_test), so this reads the
+    same path the engine reads from the environment instead of constructing
+    a ToolCtl just to learn it.
+    """
+    env = os.environ.get("REBAR_REGISTRY_FILE")
+    if env:
+        return env
+    home = os.environ.get("REBAR_MCP_HOME")
+    if home:
+        return os.path.join(home, "tools_registry.json")
+    return os.path.join(_REPO, "tool_system", "rebartools",
+                        "tools_registry.json")
+
+
+DEFAULT_TOOLS = _default_tools_path()
 # Gate/retrain defaults. Chosen to mirror the hardened pilot pipeline
 # (research/jepa/pilot/train_head.py) and the red-team acceptance criteria.
 DEFAULT_GATE_CONFIG = {
@@ -279,7 +297,7 @@ def _as_tool_map(tools):
 
 def load_tools(path=None):
     """Load a tool registry: JSON path, else the shipped registry JSON."""
-    p = path or DEFAULT_TOOLS
+    p = path or _default_tools_path()
     if os.path.isdir(p):
         p = os.path.join(p, "tools_registry.json")
     if os.path.exists(p):
@@ -292,13 +310,10 @@ def load_tools(path=None):
         if isinstance(data, list):
             return {str(t["name"]): t for t in data if isinstance(t, dict) and t.get("name")}
         raise ValueError("unexpected tool registry shape in %s" % p)
-    # Fall back to the runtime ToolCtl registry when the JSON is absent.
-    sys.path.insert(0, os.path.join(_REPO, "tool_system"))
-    import tempfile
-    from rebartools import tool_ctl
-
-    ctl = tool_ctl.ToolCtl(user="semantic_autotrain", data=tempfile.mkdtemp(prefix="semantic_autotrain_"))
-    return {str(k): v for k, v in ctl.tools.items()}
+    raise FileNotFoundError(
+        "no tool registry at %s: set REBAR_REGISTRY_FILE to the "
+        "rebar-mcp tools_registry.json (or REBAR_MCP_HOME to its "
+        "checkout)" % p)
 
 
 # -------------------------------------------------------------------- digest
