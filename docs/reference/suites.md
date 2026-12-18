@@ -154,7 +154,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/mcp_host_compat_test.py` | not recorded | MCP host protocol-compatibility tests. |
 | `tool_system/mcp_host_integration_test.py` | not recorded | MCP host integration: real external servers when present, stubs always. |
 | `tool_system/mcp_host_limits_test.py` | not recorded | Bounds on what an untrusted MCP child server can make this process do. |
-| `tool_system/mcp_host_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 0 fail(s) | MCP host layer tests (roadmap Phase 4): stdio JSON-RPC client, |
+| `tool_system/mcp_host_test.py` | changed since it was recorded: 0 fail(s) | MCP host layer tests (roadmap Phase 4): stdio JSON-RPC client, |
 | `tool_system/mcp_limits_test.py` | not recorded | MCP limits: read-profile classification, routing/binding, empty tools, autotrain. |
 | `tool_system/mcp_permit_plan_test.py` | not recorded | A multi-step plan stays inside the active MCP access profile. |
 | `tool_system/mcp_plan_test.py` | changed since it was recorded: MCP-PLAN-OK | mcp_plan gates: decomposition caps, ambiguity abstention, advance, |
@@ -357,7 +357,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-341 files: 19 clean, 2 not clean, 0 skipped, 186 changed since recorded, 103 never recorded, 31 recorded by the sibling package.
+342 files: 19 clean, 2 not clean, 0 skipped, 186 changed since recorded, 104 never recorded, 31 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
