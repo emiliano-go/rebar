@@ -15,7 +15,7 @@ from core_py.shared import (CAP_STOP, CREATE_VERBS, DELETE_VERBS,
                      _vocabulary, _without_date, aggregate_plan, COMPARE_Q,
                      could_be_a_slip, group_rows, misspells_the_store,
                      names_the_store, possessive_tail, qualifier_word,
-                     row_noun, slip_readings, subject_word)
+                     row_noun, slip_readings, subject_word, topic_text)
 from core_py.handle_core import _TURN_TLS
 from core_py.spec_evidence import call_grounded
 
@@ -980,8 +980,12 @@ class HandleExecMixin:
             # records it becomes the filter; when it matches none there is no
             # number to give and saying so is the only answer that is not about
             # something else.
-            word = (qualifier_word(text)
-                    or subject_word(text, _vocabulary(t)))
+            # Past-tense framing is not the subject: "what was my wifi
+            # before" is about the wifi, and reading "before" as the topic
+            # refused a record the store held.
+            _topic = topic_text(text)
+            word = (qualifier_word(_topic)
+                    or subject_word(_topic, _vocabulary(t)))
             # The possessive phrase's own subject decides what the question is
             # about when the word so far is only the store's own language. "what
             # is my office kitchen" holds a declared "office", and the checks
@@ -991,7 +995,7 @@ class HandleExecMixin:
             # A word the question chose for itself is kept: "on my submarine
             # list" narrows to the submarine, and the list is what it would be
             # a list of.
-            tail = possessive_tail(text)
+            tail = possessive_tail(_topic)
             if word and tail and tail != word.strip().lower() \
                     and word.strip().lower() in _vocabulary(t):
                 word = tail

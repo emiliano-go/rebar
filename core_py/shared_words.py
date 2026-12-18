@@ -50,6 +50,29 @@ def possessive_tail(text):
 POSSESSIVE_STOP_WORDS = {"to", "as", "is", "are", "was", "were", "be", "equals"}
 
 
+# Temporal framing that asks about an earlier value rather than naming a
+# different subject. "what was my wifi before" is about the wifi; reading the
+# whole phrase as the topic asked the store for a record called "before" and
+# refused a fact it held. Only the frame is removed, never an ordinary word.
+PAST_FRAME_RE = re.compile(
+    r"\b(?:what|which)\s+(?:was|were)\b"
+    r"|\bwhat\s+did\b"
+    r"|\bused?\s+to\s+be\b"
+    r"|\b(?:before|previously|formerly|earlier)\b", re.I)
+
+
+def topic_text(text):
+    """The text with past-tense framing removed, for subject extraction.
+
+    The store keeps the window a replaced value held, so a past question is
+    answered from the same record as the present one. The frame must not be
+    read as the topic: possessive_tail("what was my wifi before?") is
+    "before", which matches no stored title and turned every history question
+    into a refusal.
+    """
+    return re.sub(r"\s+", " ", PAST_FRAME_RE.sub(" ", text or "")).strip()
+
+
 ASPECT_WORDS = {"name", "number", "code", "address", "phone", "email", "date",
                 "url", "id", "status", "price", "cost", "colour", "color",
                 "size", "password", "pin", "title", "model", "brand",

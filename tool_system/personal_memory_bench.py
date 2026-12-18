@@ -12,7 +12,6 @@ because "6/9" with three named misses is worth more than a percentage.
     python tool_system/personal_memory_bench.py
 """
 
-import glob
 import os
 import shutil
 import sys
@@ -151,6 +150,13 @@ def main():
         os.environ["REBAR_TOTEM"] = "1"
         os.environ["REBAR_TOTEM_PROJECT"] = tempfile.mkdtemp(
             prefix="rebar_bench_mirror_")
+        # The engine runs in an MCP server child that read its environment
+        # when it started, long before this section turned the mirror on.
+        # Restarting the client is what makes the setting reach it; without
+        # the restart the section measured the local store and called it the
+        # mirror.
+        import rebartools.mcp_client as mcp_client
+        mcp_client.client().close()
         mirror_data = tempfile.mkdtemp(prefix="rebar_bench_mdata_")
         m = tool_ctl.ToolCtl(user="bench", data=mirror_data)
         m.handle("remember that my wifi is net7")
@@ -160,10 +166,14 @@ def main():
         check("a topic nobody taught is not answered with a neighbour's value",
               r.get("status") == "abstain" and not r.get("records"),
               "%s %s" % (r.get("status"), r.get("reason")))
-        for f in glob.glob(os.path.join(mirror_data, "**", "facts*.json"),
-                           recursive=True):
-            os.remove(f)
-        r, v = ask(m, "What is my wifi?")
+        # The local archive is gone: a fresh store is what a new process, a
+        # wiped disk or the next boot sees. Deleting facts*.json no longer
+        # models that - the archive is SQLite now, so the file was never the
+        # record and the running controller still answered from its cache.
+        gone = tool_ctl.ToolCtl(
+            user="bench",
+            data=tempfile.mkdtemp(prefix="rebar_bench_lost_"))
+        r, v = ask(gone, "What is my wifi?")
         check("a deleted local archive is answered from the mirror",
               r.get("status") == "done" and r.get("source") == "totem",
               "%s %s" % (r.get("status"), r.get("source")))
@@ -176,6 +186,7 @@ def main():
               and "digest" not in ev, str(ev)[:90])
         os.environ.pop("REBAR_TOTEM", None)
         os.environ.pop("REBAR_TOTEM_PROJECT", None)
+        mcp_client.client().close()
     else:
         print("SKIP the mirror is not installed here")
 

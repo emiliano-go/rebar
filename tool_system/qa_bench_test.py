@@ -63,6 +63,11 @@ def main():
     gate("no case was answered from a failed ingest",
          all(r["ingest_ok"] for r in rows),
          [(r["qid"], r["ingest_status"]) for r in rows])
+    gate("rows carry the diagnostics a miss is read from",
+         all({"tool", "reason", "n_records"} <= set(r)
+             and isinstance(r["n_records"], int) for r in rows),
+         [{k: r.get(k) for k in ("tool", "reason", "n_records")}
+          for r in rows])
     gate("the parent environment is left clean",
          "REBAR_ORGAN_RS_ARCHIVE" not in os.environ
          and "REBAR_DATA_ROOT" not in os.environ,
@@ -70,7 +75,7 @@ def main():
           ("REBAR_ORGAN_RS_ARCHIVE", "REBAR_DATA_ROOT")})
 
     print("QA-BENCH-TEST-DONE %d pass, %d fail"
-          % (7 - len(FAILS), len(FAILS)))
+          % (8 - len(FAILS), len(FAILS)))
     return 1 if FAILS else 0
 
 
