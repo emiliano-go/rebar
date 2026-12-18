@@ -53,20 +53,22 @@ gate("fact 2 taught", r.get("status") == "done", json.dumps(r)[:100])
 # --- 1. the join fires: question subject overlaps a taught topic ------
 r = alice.handle("what is the office wifi")
 v = r.get("value", "")
+note = r.get("note") or ""
 gate("docs answer", r.get("status") == "done" and r.get("tool") == "docs"
      and "acme-corp" in v, json.dumps(r)[:120])
-gate("join attached", "Related from your notes:" in v, json.dumps(v)[:200])
-gate("join cited", "office wifi = net5" in v and "(facts" in v,
-     v[-160:] if v else "")
+gate("join attached", "Related from your notes:" in note,
+     json.dumps(note)[:200])
+gate("join cited", "office wifi = net5" in note and "(facts" in note,
+     note[-160:] if note else "")
 gate("join never edits the doc text",
-     v.find("Related from your notes:") > v.find("acme-corp"),
-     "")
+     "Related from your notes:" not in v and "acme-corp" in v, "")
 
 # --- 2. silence when nothing relates ----------------------------------
 r = alice.handle("what is parking")
 v = r.get("value", "")
+note = r.get("note") or ""
 gate("no-match stays silent",
-     "Related from your notes:" not in v, json.dumps(v)[:160])
+     "Related from your notes:" not in note, json.dumps(note)[:160])
 
 # --- 3. isolation: bob's answer carries alice's docs but not her facts
 bob = tool_ctl.ToolCtl(user="bob", data=TMP)
@@ -74,13 +76,15 @@ r = bob.handle("read the documents in %s" % FOLDER)
 gate("bob ingest", r.get("status") == "done", "")
 r = bob.handle("what is the office wifi")
 v = r.get("value", "")
+note = r.get("note") or ""
 gate("bob never sees alice's facts",
-     "net5" not in v and "Related from your notes:" not in v,
-     json.dumps(v)[:160])
+     "net5" not in v and "Related from your notes:" not in note,
+     json.dumps(note or v)[:160])
 r = bob.handle("remember that my office wifi is bob-home")
 r = bob.handle("what is the office wifi")
 v = r.get("value", "")
-gate("bob's own facts join", "bob-home" in v, json.dumps(v)[-160:])
+note = r.get("note") or ""
+gate("bob's own facts join", "bob-home" in note, json.dumps(note)[-160:])
 
 # --- 4. the tool pipeline is untouched: possessive what-is still
 #        answers from facts first, not from the archive -----------------

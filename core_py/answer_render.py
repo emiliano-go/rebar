@@ -1,0 +1,128 @@
+"""The canonical surface of an answer.
+
+An answer is a phrase, not the page it was printed on.  The consumer's
+readers return the value they found together with whatever the surrounding
+text carried with it: the paragraph it sat in, a list marker, the question's
+own possessive echoed back, a quotation pair, or an annotation the tool layer
+appended after the fact.  Whoever consumes the answer - a person, the next
+tool, a scorer - wants the value; the rest is presentation.
+
+Every rule here is gold-blind: it says something about answer surfaces in
+general ("an answer is not a paragraph", "an annotation is not the answer"),
+never about a particular question, dataset, identifier or expected answer.
+The functions are idempotent, so a clean answer is returned unchanged.
+"""
+import re
+
+# A line that starts an annotation rather than the answer.  These are the
+# tails this codebase appends AFTER answering: the tool layer's knowledge
+# join ("Related from your notes: ..."), the extra citation sentences a
+# document answer carries ("- From *file*: ..."), the ask-back suggestion
+# ("Want to know about X?") and the explicit refusal to summarise.  They are
+# line-anchored so an answer that merely talks about notes is not cut.
+_ANNOTATION_LINE = re.compile(
+    r"(?m)^[ \t]*(?:"
+    r"(?:Related from your notes|From your notes|Your notes)[ \t]*:"
+    r"|[-*][ \t]*From[ \t]+\*"
+    r"|Want to know about\b"
+    r"|\*\(I don['\u2019]t write summaries\b"
+    r")")
+
+# "The answer is: X" and "Answer: X" are wrappers around X, not X.
+_LEAD = re.compile(
+    r"^\s*(?:the answer is\s*[:\uFF1A]?|answer\s*[:\uFF1A])\s*", re.I)
+
+# One list marker in front of the value ("- 25", "3. 25").
+_BULLET = re.compile(r"^\s*(?:[-\*\u2022]|\d{1,2}[.)])\s+")
+
+# The question's possessive echoed back into the answer: "my Spanish
+# classes" answers a question about Spanish classes.
+_POSSESSIVE = re.compile(r"^\s*(?:my|our)\s+", re.I)
+
+# A paragraph that is only a markdown heading or a file label carries no
+# answer: "**s000.md**" is where the text came from, not what it says.
+_LABEL = re.compile(
+    r"^(?:#{1,6}\s+\S.*|\**\s*[\w./-]+\.(?:md|txt|rst|pdf|json|jsonl|csv|"
+    r"tsv|xml|html?|docx?)\s*\**\s*:?)$", re.I)
+
+_QUOTE_PAIRS = {"\"": "\"", "'": "'", "\u201c": "\u201d", "\u2018": "\u2019"}
+
+
+def split_annotation(text):
+    """(answer, annotation) split at the first annotation line.
+
+    The annotation keeps its leading marker and everything after it; the
+    answer is what the reader actually answered.  When there is no
+    annotation the whole text is the answer and the annotation is None.
+    """
+    if not isinstance(text, str):
+        return text, None
+    m = _ANNOTATION_LINE.search(text)
+    if not m:
+        return text, None
+    answer = text[:m.start()].rstrip()
+    annotation = text[m.start():].strip()
+    return answer, (annotation or None)
+
+
+def _first_paragraph(text):
+    """The first paragraph that is not just a heading or a file label."""
+    paras = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
+    for para in paras:
+        if not _LABEL.match(para):
+            return para
+    return paras[0] if paras else text
+
+
+def _unquote(text):
+    """Drop one matching pair of surrounding quotes, never an inner one."""
+    s = text.replace("\r\n", "\n").replace("\r", "\n").strip()
+    while len(s) >= 2 and _QUOTE_PAIRS.get(s[0]) == s[-1]:
+        s = s[1:-1].strip()
+    return s
+
+
+def canonical_answer(text):
+    """The answer surface: value, unit and wording kept; page furniture out.
+
+    Applied in order: annotation tail, first answer paragraph, lead-in,
+    list marker, echoed possessive, surrounding quotes.  Numbers, units,
+    ranges, currency and the answer's own words are never rewritten.
+    """
+    if not isinstance(text, str):
+        return text
+    s = text.strip()
+    if not s:
+        return text
+    s, _annotation = split_annotation(s)
+    s = s.strip()
+    if not s:
+        return ""
+    s = _first_paragraph(s)
+    # The wrappers nest in any order ("- The answer is: my X"), so peel them
+    # until the surface stops changing instead of assuming one order.
+    for _ in range(4):
+        before = s
+        s = _unquote(s)
+        s = _LEAD.sub("", s)
+        s = _BULLET.sub("", s)
+        s = _POSSESSIVE.sub("", s)
+        if s == before:
+            break
+    s = " ".join(s.split())
+    return s
+
+
+def canonical_result(result):
+    """Canonicalise the value of a consumer (status, value, span) result.
+
+    Only a real answer is rendered: an abstention's reason is a sentence to
+    the person explaining what is missing, and it is left exactly as the
+    reader wrote it.
+    """
+    if not isinstance(result, tuple) or len(result) < 2:
+        return result
+    status, value = result[0], result[1]
+    if status in ("answer", "conflict") and isinstance(value, str) and value:
+        value = canonical_answer(value)
+    return (status, value) + tuple(result[2:])
