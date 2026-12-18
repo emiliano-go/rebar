@@ -1,8 +1,9 @@
-"""The rebar record tools, outside the model that routes to them.
+"""The model's handle on the record tools, which live in rebar-mcp.
 
-`ToolCtl` is the engine: it validates a registry, routes a request to a tool,
-extracts typed values from the words, and writes the archives. `server` exposes
-the same contract over MCP.
+`ToolCtl` here is a proxy: a turn is sent over MCP to the tool server
+(`rebar_mcp_server.server` in the rebar-mcp repository), which owns the
+engine, the registry and the archives. This package keeps the name every
+caller already imports; it implements no tool itself.
 """
 import os as _os
 import sys as _sys

@@ -100,13 +100,9 @@ def role_value(anchor, text):
 def currency_value(text):
     """(code, start, end) for the first currency named in text, or None.
 
-    The currency table is the one vocabulary for a code, so it is reused
-    rather than copied; the import stays inside the call so core_py keeps no
-    tool import at module load."""
-    try:
-        from tools.currency_cmd import _TOKEN_RE, currency_code
-    except Exception:
-        return None
+    The currency table is the rules layer's own vocabulary (currency_words),
+    shared with the currency tool rather than duplicated."""
+    from core_py.currency_words import _TOKEN_RE, currency_code
     for tok in _TOKEN_RE.finditer(text or ""):
         code = currency_code(tok.group(0))
         if code:

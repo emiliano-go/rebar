@@ -347,21 +347,21 @@ _RX_CACHE = {}
 
 
 def _one_slip(w, k):
-    from rebartools.tool_ctl import ToolCtl
     """One slip of the keyboard: a damerau edit or an adjacent transposition."""
+    from organ.grounding import swap_within
     hit = _SLIP_CACHE.get(("s", w, k))
     if hit is None:
-        hit = bool(_one_edit(w, k) or ToolCtl._swap_within(w, k))
+        hit = bool(_one_edit(w, k) or swap_within(w, k))
         _SLIP_CACHE[("s", w, k)] = hit
     return hit
 
 
 def _one_edit(w, k):
-    from rebartools.tool_ctl import ToolCtl
     """One damerau edit apart, memoised: the same pair recurs every turn."""
+    from core_py.routing import RoutingMixin
     hit = _SLIP_CACHE.get(("e", w, k))
     if hit is None:
-        hit = ToolCtl._edit_le(w, k, 1)
+        hit = RoutingMixin._edit_le(w, k, 1)
         if len(_SLIP_CACHE) > 40000:
             _SLIP_CACHE.clear()
         _SLIP_CACHE[("e", w, k)] = hit
@@ -920,8 +920,8 @@ def _verb_positions(low, verbs):
 
 def _edit_le2(w, v):
     """Damerau distance <= 2 (memoised through the slip cache's kin)."""
-    from rebartools.tool_ctl import ToolCtl
-    return ToolCtl._edit_le(w, v, 2)
+    from core_py.routing import RoutingMixin
+    return RoutingMixin._edit_le(w, v, 2)
 
 
 def could_be_a_slip(word, tool, spec, cands=()):

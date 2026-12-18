@@ -6,7 +6,7 @@ Rebar configures through environment variables, not files. There is no config fi
 
 | Variable | Default | Set it when |
 |---|---|---|
-| `REBAR_DATA_ROOT` | `tool_system/rebartools/tool_data` beside the engine | Running as a service, or keeping per-user workspaces somewhere durable. Holds `users/<user>/` and `orgs/`. The servers pass it as the controller `data=` root and it overrides `REBAR_TOOL_DATA`. |
+| `REBAR_DATA_ROOT` | the rebar-mcp install's `tool_data/` (or `$REBAR_TOOL_DATA`) | Running as a service, or keeping per-user workspaces somewhere durable. Holds `users/<user>/` and `orgs/`. The servers pass it as the controller `data=` root and it overrides `REBAR_TOOL_DATA`. |
 | `REBAR_TOOL_DATA` | unset | Fallback data root used when `REBAR_DATA_ROOT` is unset (the engine's `DATA` default; the maintainer's production unit uses it). |
 | `REBAR_CHAT_USER` | `default` | The HTTP service should serve a specific workspace user. |
 | `REBAR_ORGAN_RS_ARCHIVE` | `~/.local/share/rebar/organ` | The organ archive lives elsewhere; setting it also enables the Rust organ. |

@@ -1,0 +1,184 @@
+"""The MCP client that reaches the REBAR tool server in rebar-mcp.
+
+The model's engine no longer holds the tool implementations: they live in the
+rebar-mcp repository and are served over MCP (JSON-RPC 2.0 on stdio). This
+module is the only door between the two: one long-lived server subprocess per
+client process, one request at a time, no re-connect per turn.
+
+The server is `rebar_mcp_server.server` from rebar-mcp. Its location is
+REBAR_MCP_HOME, else the installed package, else the sibling checkout. The
+rules layer (core_py) stays here in rebar, so the child also gets this
+checkout on PYTHONPATH - the dependency points from the tool server to the
+rules, never the other way round.
+"""
+import atexit
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import threading
+
+PROTOCOL = "2025-06-18"
+
+
+class McpError(RuntimeError):
+    """The tool server refused, crashed, or spoke something else."""
+
+
+def _rebar_root():
+    try:
+        import core_py
+        return os.path.dirname(os.path.dirname(os.path.abspath(
+            core_py.__file__)))
+    except Exception:
+        return os.path.dirname(os.path.dirname(os.path.dirname(
+            os.path.abspath(__file__))))
+
+
+def mcp_home():
+    """Where the rebar-mcp checkout/package lives."""
+    env = os.environ.get("REBAR_MCP_HOME")
+    if env and os.path.isdir(env):
+        return os.path.abspath(env)
+    try:
+        spec = importlib.util.find_spec("rebar_mcp_server")
+    except Exception:
+        spec = None
+    if spec and spec.submodule_search_locations:
+        pkg = list(spec.submodule_search_locations)[0]
+        return os.path.dirname(os.path.abspath(pkg))
+    sibling = os.path.join(os.path.dirname(_rebar_root()), "rebar-mcp")
+    if os.path.isdir(sibling):
+        return sibling
+    raise McpError(
+        "cannot find rebar-mcp: set REBAR_MCP_HOME or install rebar-tools "
+        "(looked in %r)" % sibling)
+
+
+class Client:
+    """One MCP connection over stdio, shared by every ToolCtl in a process."""
+
+    def __init__(self):
+        self._proc = None
+        self._lock = threading.RLock()
+        self._next = 0
+        atexit.register(self.close)
+
+    # -- process -----------------------------------------------------------
+    def _env(self):
+        home = mcp_home()
+        root = _rebar_root()
+        env = os.environ.copy()
+        parts = [home, root, os.path.join(root, "tool_system")]
+        old = env.get("PYTHONPATH")
+        if old:
+            parts.append(old)
+        env["PYTHONPATH"] = os.pathsep.join(parts)
+        env.setdefault("REBAR_MCP_HOME", home)
+        return env, home
+
+    def _start(self):
+        if self._proc is not None and self._proc.poll() is None:
+            return
+        env, _home = self._env()
+        self._proc = subprocess.Popen(
+            [sys.executable, "-m", "rebar_mcp_server.server"],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            env=env, text=True, bufsize=1)
+        self._request("initialize", {
+            "protocolVersion": PROTOCOL,
+            "capabilities": {},
+            "clientInfo": {"name": "rebar", "version": "0.1.0"},
+        })
+        self._notify("notifications/initialized", {})
+
+    def close(self):
+        proc, self._proc = self._proc, None
+        if proc is None:
+            return
+        try:
+            proc.stdin.close()
+        except Exception:
+            pass
+        try:
+            proc.wait(timeout=5)
+        except Exception:
+            proc.kill()
+
+    # -- wire --------------------------------------------------------------
+    def _send(self, msg):
+        if self._proc is None or self._proc.poll() is not None:
+            raise McpError("the REBAR tool server is not running")
+        self._proc.stdin.write(json.dumps(msg, ensure_ascii=False) + "\n")
+        self._proc.stdin.flush()
+
+    def _notify(self, method, params):
+        with self._lock:
+            self._send({"jsonrpc": "2.0", "method": method,
+                        "params": params})
+
+    def _request(self, method, params):
+        with self._lock:
+            if self._proc is None:
+                # _start is already holding the lock when it sends initialize
+                raise McpError("no server")
+            self._next += 1
+            rid = self._next
+            self._send({"jsonrpc": "2.0", "id": rid, "method": method,
+                        "params": params})
+            while True:
+                line = self._proc.stdout.readline()
+                if not line:
+                    raise McpError("the REBAR tool server exited (method %r)"
+                                   % method)
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    msg = json.loads(line)
+                except ValueError:
+                    continue  # not the wire: engine chatter, already on stderr
+                if msg.get("id") != rid:
+                    continue
+                if "error" in msg:
+                    err = msg["error"] or {}
+                    raise McpError("%s: %s" % (err.get("code"),
+                                              err.get("message")))
+                return msg.get("result") or {}
+
+    # -- MCP surface -------------------------------------------------------
+    def call(self, name, arguments):
+        res = self.request("tools/call", {"name": name,
+                                         "arguments": arguments or {}})
+        if res.get("structuredContent") is not None:
+            # the server already sent the object: no second parse of the text
+            return res["structuredContent"]
+        content = res.get("content") or []
+        text = content[0].get("text") if content else ""
+        if res.get("isError"):
+            raise McpError(text or "the tool call failed")
+        try:
+            return json.loads(text) if text else None
+        except ValueError:
+            return text
+
+    def request(self, method, params):
+        with self._lock:
+            self._start()
+            return self._request(method, params)
+
+    def tools(self):
+        return self.request("tools/list", {}).get("tools") or []
+
+
+_CLIENT = None
+_CLIENT_LOCK = threading.Lock()
+
+
+def client():
+    global _CLIENT
+    with _CLIENT_LOCK:
+        if _CLIENT is None:
+            _CLIENT = Client()
+        return _CLIENT

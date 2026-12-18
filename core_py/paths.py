@@ -5,10 +5,11 @@ so a suite that redirects them has to seed its copy *before* importing the
 engine. Importing this module instead is free of side effects, which keeps that
 ordering trap out of the suites entirely.
 
-Layout since the tools/engine split: the engine lives here (`core_py/`), the
-tool package shim lives at `tool_system/rebartools/`, and the shipped tool
-registry is vendored beside that package. A checkout that still has the older
-sibling `rebar-mcp/rebartools` remains a fallback rather than a requirement.
+Layout since tools moved to their own repository: the rules layer lives here
+(`core_py/`), and the tool implementations, their registry and the archives
+they seed live in rebar-mcp. This module locates that checkout/package
+(REBAR_MCP_HOME, then an installed rebar_mcp_server, then the sibling
+checkout) and never imports anything from it.
 """
 import os
 
@@ -16,21 +17,27 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 _REPO = os.path.dirname(HERE)
 
 
-def _sibling_tools():
-    cand = os.path.join(os.path.dirname(_REPO), "rebar-mcp", "rebartools")
-    return cand if os.path.isdir(cand) else None
+def _mcp_home():
+    env = os.environ.get("REBAR_MCP_HOME")
+    if env and os.path.isdir(env):
+        return os.path.abspath(env)
+    try:
+        import importlib.util
+        spec = importlib.util.find_spec("rebar_mcp_server")
+    except Exception:
+        spec = None
+    if spec and spec.submodule_search_locations:
+        pkg = list(spec.submodule_search_locations)[0]
+        return os.path.dirname(os.path.abspath(pkg))
+    cand = os.path.join(os.path.dirname(_REPO), "rebar-mcp")
+    if os.path.isdir(cand):
+        return cand
+    return None
 
 
-_LOCAL = os.path.join(HERE, "tools_registry.json")
-_VENDORED = os.path.join(_REPO, "tool_system", "rebartools",
-                         "tools_registry.json")
-_SIB = _sibling_tools()
-if os.path.exists(_LOCAL):
-    BUNDLED = _LOCAL
-elif os.path.exists(_VENDORED):
-    BUNDLED = _VENDORED
-elif _SIB:
-    BUNDLED = os.path.join(_SIB, "tools_registry.json")
-else:
-    BUNDLED = _VENDORED
-DATA = os.path.join(_REPO, "tool_system", "rebartools", "tool_data")
+MCP_HOME = _mcp_home()
+BUNDLED = (os.path.join(MCP_HOME, "tools_registry.json") if MCP_HOME
+           else os.path.join(_REPO, "tool_system", "rebartools",
+                             "tools_registry.json"))
+DATA = (os.path.join(MCP_HOME, "tool_data") if MCP_HOME
+        else os.path.join(_REPO, "tool_system", "rebartools", "tool_data"))
