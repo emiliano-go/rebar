@@ -1270,6 +1270,12 @@ ENV_MEANING = {
     "REBAR_ENTERPRISE_BENCH_ROOT": "Directory enterprise_bench.py uses for its isolated seeded benchmark workspace (default /tmp/ent_bench).",
     "REBAR_LME_DATA": "Path to the LongMemEval oracle JSON used by longmemeval_run.py/qa_bench.py.",
     "REBAR_LME_WORK": "Scratch root for LongMemEval case workspaces; unset uses a unique TMPDIR subdirectory.",
+    "REBAR_LME_JUDGE_BACKEND": "LongMemEval judge backend: none, local (conservative approximation) or api (OpenAI-compatible); default none.",
+    "REBAR_LME_JUDGE_MODEL": "Judge model id for the api backend; default is the official gpt-4o-2024-08-06.",
+    "REBAR_LME_JUDGE_BASE_URL": "OpenAI-compatible API root for the judge; point it at a local server to use a local judge model (default https://api.openai.com/v1).",
+    "REBAR_LME_JUDGE_API_KEY": "Judge API key; falls back to OPENAI_API_KEY. Unset with the api backend sends no Authorization header.",
+    "REBAR_LME_JUDGE_TIMEOUT": "Judge request timeout in seconds (default 60).",
+    "REBAR_LME_JUDGE_RETRIES": "Retries on a judge transport error (default 2).",
     "REBAR_SUITE_KEEP": "1 keeps a suite's temporary workspace for inspection instead of removing it on exit.",
     "REBAR_MCP_MAX_LINE": "Largest JSON-RPC line the MCP stdio server accepts, "
                           "in characters (default 16 MB); a longer line is "

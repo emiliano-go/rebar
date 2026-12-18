@@ -13,6 +13,11 @@ measures the deterministic QA track (consumer + facts layer), not the
 neural decoder. Grading is normalized EM/F1, not the official LLM judge;
 ``--sample`` gives a deterministic type-balanced slice for smoke runs.
 
+``--judge`` adds the LongMemEval judge harness (``lme_judge.py``) beside the
+EM/F1 headline: the official per-type judge prompts with either an
+OpenAI-compatible backend or a conservative local proxy that is always
+labelled an approximation.  EM/F1/gold are never touched by it.
+
 Generalization probes (``--variant``) are counterfactuals of the same
 cases, graded with the same scorer and paired on the base question id:
 ``masked``/``masked_turns`` remove the evidence, ``shuffled`` reorders the
@@ -37,6 +42,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, ".."))
 
 import longmemeval_run as L  # noqa: E402  (sets REBAR_DECODER=0)
+import lme_judge as J  # noqa: E402
 
 
 def select_cases(cases, limit=None, sample=None, qids=None, seed=0):
@@ -133,7 +139,7 @@ def _variant_jobs(picked, variants, seed):
 
 def run(limit=None, workers=4, work=None, sample=None, qids=None,
         timeout=600, resume=False, validate=True, variants=None,
-        split="all", seed=0, log=print):
+        split="all", seed=0, judge=None, judge_sample=None, log=print):
     """Run the selected cases; return (summary, rows).
 
     ``variants`` is a list of baseline/masked/masked_turns/shuffled/noise
@@ -202,6 +208,14 @@ def run(limit=None, workers=4, work=None, sample=None, qids=None,
     summary["split"] = split
     summary["seed"] = seed
     summary["variants"] = sorted({r.get("variant") for r in rows})
+    if judge is not None:
+        # Judge the headline rows only: variants are generalization probes and
+        # an API judge would multiply their cost for no headline gain.
+        targets = base_rows or rows
+        judged, judge_summary = J.judge_rows(targets, judge, sample=judge_sample)
+        by_key = {(r["qid"], r.get("seed", 0)): r for r in judged}
+        rows = [by_key.get((r["qid"], r.get("seed", 0)), r) for r in rows]
+        summary["judge"] = judge_summary
     return summary, rows
 
 
@@ -233,13 +247,30 @@ def main(argv=None):
                     help="skip cases already in <work>/rows.jsonl")
     ap.add_argument("--out", default=None,
                     help="result JSON (default: <work>/qa_bench.json)")
+    ap.add_argument("--judge", choices=["none", "local", "api"], default=None,
+                    help="LongMemEval judge backend (default: "
+                         "REBAR_LME_JUDGE_BACKEND or none)")
+    ap.add_argument("--judge-model", default=None,
+                    help="judge model id (default: REBAR_LME_JUDGE_MODEL or "
+                         "the official gpt-4o-2024-08-06)")
+    ap.add_argument("--judge-base-url", default=None,
+                    help="OpenAI-compatible root; point it at a local server "
+                         "for a local judge model")
+    ap.add_argument("--judge-sample", type=int, default=0,
+                    help="stratified rows for the proxy agreement/kappa check "
+                         "(0 = every judged row)")
     args = ap.parse_args(argv)
+    backend = J.make_backend(args.judge, model=args.judge_model,
+                             base_url=args.judge_base_url)
+    harness = J.JudgeHarness(backend) if backend else None
     summary, rows = run(limit=args.limit or None, workers=args.workers,
                         work=args.work, sample=args.sample or None,
                         qids=args.qid, timeout=args.timeout,
                         resume=args.resume, variants=args.variant,
-                        split=args.split, seed=args.seed)
+                        split=args.split, seed=args.seed, judge=harness,
+                        judge_sample=args.judge_sample or None)
     L.print_summary(summary)
+    J.print_judge_summary(summary.get("judge"), summary)
     base_rows = [r for r in rows if r.get("variant") == "baseline"]
     diag = L.diagnose(base_rows or rows)
     L.print_diagnostics(diag)
