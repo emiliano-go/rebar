@@ -20,7 +20,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_ATTENTION_WINDOW` | `-` | `core_py/harness_caps.py` | Attention window in bytes instead of a profile name; the same trained-set rule as REBAR_WINDOW_PROFILE. |
 | `REBAR_AUTO_WEB` | `0` | `core_py/registry_api.py` | Starting value of the web on miss setting for a new workspace. |
 | `REBAR_BACKUP_DIR` | `-` | `tool_system/rebar_cli.py` | Where `rebar backup` writes its timestamped copy. |
-| `REBAR_BASE_DATE` | `-` | `organ/consumer/consumer_episodic.py` | The day relative dates resolve against (today, tomorrow, weekday names). Unset is the real today; the suite runner pins it so date arithmetic is deterministic under test. |
+| `REBAR_BASE_DATE` | `-` | `tool_system/longmemeval_run.py` | The day relative dates resolve against (today, tomorrow, weekday names). Unset is the real today; the suite runner pins it so date arithmetic is deterministic under test. |
 | `REBAR_BENCH_DIR` | `-` | `tool_system/bench.py` | Scratch directory the benchmark families write their archives into. Unset is a fresh temporary directory. |
 | `REBAR_BENCH_KEEP` | `-` | `tool_system/reason_context_bench.py` | Set to keep the benchmark's scratch directory after it finishes; unset removes it. |
 | `REBAR_BENCH_ROOT` | `/var/tmp` | `tool_system/reason_context_bench.py` | Directory the reasoning-context benchmark puts its scratch data root and document corpus in; unset uses /var/tmp. |
