@@ -635,7 +635,7 @@ fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
                         apply_scope(scope, &mut q);
                     }
                     scope_label = query_text.to_string();
-                    hits = arch.search_query(&q, k);
+                    hits = rebar_organ::context::context_hits(arch, &q, k);
                 }
                 let mut pkg = if hits.is_empty() {
                     rebar_organ::context::ContextPackage::abstain(intent, &scope_label)
