@@ -821,6 +821,11 @@ ENV_MEANING = {
     "REBAR_SHOWCASE_DOC": "Path to the showcase prompt script whose documented "
                           "expected values the script-runner suite checks; "
                           "unset uses the checkout's copy.",
+    "REBAR_MCP_CHROMIUM": "Path to the Chromium binary for the Playwright MCP real-server tests; unset lets Playwright locate it.",
+    "REBAR_MCP_GITHUB_BIN": "Path to the GitHub MCP server executable for the real-server integration test; unset skips that half.",
+    "REBAR_MCP_PLAYWRIGHT_BIN": "Path to the Playwright MCP server executable for the real-server integration test; unset skips that half.",
+    "REBAR_MCP_SQLITE_BIN": "Path to the SQLite MCP server executable for the real-server integration test; unset skips that half.",
+    "REBAR_TEST_FILESYSTEM_MCP": "Path to the official filesystem MCP server executable used by the opt-in real-server integration test.",
     "REBAR_REASON_POLICY": "Plan verification policy: `checked` (default) "
                            "checks each plan step's result before counting it "
                            "done; `baseline` skips that check for A/B runs.",

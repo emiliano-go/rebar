@@ -129,11 +129,14 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/loop_measure_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): LOOP-MEASURE-OK (0 failed) | The songe loop, measured with the real repair model. |
 | `tool_system/mathbooks_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FAILED: ingested corpus is the real text (megabytes, not stubs), en doc-find: integration by parts -> the Solutions Manual, en whatis: linear combination quotes a book that defines it, en: a character one byte can carry comes back as itself, en theorem whatis: MVT answered from the calculus book, proof request refuses (never fabricates) | MATH-BOOKS QA battery for the REBAR consumer QA model. |
 | `tool_system/mcp_client_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 0 case(s) failed | - |
+| `tool_system/mcp_host_integration_test.py` | not recorded | MCP host integration: real external servers when present, stubs always. |
 | `tool_system/mcp_host_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 0 fail(s) | MCP host layer tests (roadmap Phase 4): stdio JSON-RPC client, |
+| `tool_system/mcp_limits_test.py` | not recorded | MCP limits: read-profile classification, routing/binding, empty tools, autotrain. |
 | `tool_system/mcp_plan_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): MCP-PLAN-OK | mcp_plan gates: decomposition caps, ambiguity abstention, advance, |
+| `tool_system/mcp_real_servers_test.py` | not recorded | Real MCP server integration test, offline-reproducible with installed binaries. |
 | `tool_system/mcp_secret_test.py` | changed since it was recorded (core_py/shared.py, tool_system/mcp_client.py): 7 checks, 0 failed | Pre-model secret/exfiltration gate regression checks. |
 | `tool_system/mcp_trace_test.py` | not recorded | mcp_trace gates: off by default, one bounded line when on, a failing |
-| `tool_system/mcp_unified_test.py` | changed since it was recorded (core_py/shared.py, tool_system/mcp_client.py): 0 case(s) failed | Regression gates for unified MCP routing, profiles, and entity binding. |
+| `tool_system/mcp_unified_test.py` | changed since it was recorded: 0 case(s) failed | Regression gates for unified MCP routing, profiles, and entity binding. |
 | `tool_system/measured_record_test.py` | changed since it was recorded (run_suites.py, tool_system/gen_docs.py): MEASURED-RECORD-DONE fails=0 | The runner writes the table it measured, and the page cannot show it stale. |
 | `tool_system/memory_asof_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-ASOF-OK | What did the store believe on a given day, and does it say why not? |
 | `tool_system/memory_contract_test.py` | changed since it was recorded: 0 unexpected | The memory contract: four systems declared, corrections kept as data. |
@@ -275,7 +278,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebartools/tests/test_showcase_fixture.py` | recorded by the sibling package's own runner | The showcase fixture is the documented baseline, and seeding is safe. |
 | `rebartools/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 
-260 files: 43 clean, 4 not clean, 0 skipped, 151 changed since recorded, 53 never recorded, 9 recorded by the sibling package.
+263 files: 43 clean, 4 not clean, 0 skipped, 151 changed since recorded, 56 never recorded, 9 recorded by the sibling package.
 
 4 of the 43 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
