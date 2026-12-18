@@ -59,10 +59,11 @@ gate("disjoint fact taught", r.get("status") == "done"
      and r.get("tool") == "facts", json.dumps(r)[:90])
 r = alice.handle("what is the fitness center")
 v = r.get("value", "")
+note = r.get("note") or ""
 gate("docs answer", r.get("status") == "done" and "10pm" in v,
      json.dumps(v)[:140])
 gate("env off stays silent (lexical only)",
-     "Related from your notes:" not in v, "")
+     "Related from your notes:" not in note, "")
 
 if not HAVE_CKPT:
     gate("checkpoint present (skips stage-2 gates)", False,
@@ -72,29 +73,32 @@ else:
     os.environ["REBAR_PAIRS"] = "1"
     r = alice.handle("what is the fitness center")
     v = r.get("value", "")
-    gate("stage-2 join attached", "gym = Fitness One" in v,
-         json.dumps(v)[-160:])
-    gate("stage-2 cited", "Related from your notes:" in v
-         and "(facts" in v, "")
-    gate("join after the doc text",
-         v.find("Related from your notes:") > v.find("10pm"), "")
+    note = r.get("note") or ""
+    gate("stage-2 join attached", "gym = Fitness One" in note,
+         json.dumps(note)[-160:])
+    gate("stage-2 cited", "Related from your notes:" in note
+         and "(facts" in note, "")
+    gate("join stays out of the answer",
+         "Related from your notes:" not in v and "10pm" in v, "")
 
     # --- 3. env on: the trap stays silent -------------------------------
     r = alice.handle("what is the office park")
     v = r.get("value", "")
+    note = r.get("note") or ""
     gate("trap answer", r.get("status") == "done" and "fountain" in v,
          json.dumps(v)[:120])
     gate("trap stays silent (zero wrong joins)",
-         "Related from your notes:" not in v, json.dumps(v)[-120:])
+         "Related from your notes:" not in note, json.dumps(note)[-120:])
 
     # --- 4. isolation: bob's facts are his own --------------------------
     bob = tool_ctl.ToolCtl(user="bob", data=TMP)
     r = bob.handle("read the documents in %s" % FOLDER)
     r = bob.handle("what is the fitness center")
     v = r.get("value", "")
+    note = r.get("note") or ""
     gate("bob never sees alice's facts",
-         "Fitness One" not in v and "Related from your notes:" not in v,
-         json.dumps(v)[-100:])
+         "Fitness One" not in v and "Related from your notes:" not in note,
+         json.dumps(note or v)[-100:])
 
     # --- 5. fails safe when the checkpoint vanishes ---------------------
     os.environ["REBAR_PAIRS_CKPT"] = "/data/ornith-byte/does_not_exist.pt"
@@ -102,8 +106,9 @@ else:
     pair_scorer._M = None  # drop any cached model
     r = alice.handle("what is the fitness center")
     v = r.get("value", "")
+    note = r.get("note") or ""
     gate("missing ckpt fails safe to B1",
-         "Related from your notes:" not in v and r.get("status") == "done",
+         "Related from your notes:" not in note and r.get("status") == "done",
          "")
 
 ok = sum(1 for _, c in GATES if c)
