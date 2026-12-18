@@ -475,6 +475,9 @@ class HandleGatesMixin:
         # 1.75 session subject: a pronoun edit/delete ("move it to Monday")
         #      inherits the record the last turn touched, because the model
         #      never reads the conversation history
+        #      cleared here, per clause, so a plan step without a pronoun
+        #      never inherits the subject an earlier step armed
+        self._anaphor_record = None
         _rt = self._resolve_anaphor(text)
         if _rt != text:
             text = _rt

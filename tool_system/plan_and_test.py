@@ -71,10 +71,15 @@ check("A3 name list stays single",
 
 # A4: delete inside an 'and' plan pauses at the confirm gate, then continues
 c = fresh()
+_meetings_before = len(records(c, "meetings"))
 r = c.handle("remove milk from my shopping list and schedule a meeting "
              "with Leo on monday at 10am")
 check("A4a plan pauses at confirm", r.get("status") == "pending_confirm"
       and r.get("plan_step") == 1, json.dumps(r)[:200])
+check("A4d nothing is written before confirm",
+      len(records(c, "meetings")) == _meetings_before
+      and any(x.get("item") == "milk" for x in records(c, "shopping")),
+      json.dumps(records(c, "meetings"))[:200])
 r2 = c.handle("confirm")
 check("A4b confirm runs both steps",
       r2.get("status") == "done" and r2.get("action") == "complete",

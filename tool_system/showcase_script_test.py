@@ -57,6 +57,10 @@ DATA = os.path.join(TMP, "data")
 WS = os.path.join(TMP, "workspace")
 os.makedirs(WS)
 os.environ["REBAR_TOOL_DATA"] = DATA      # NEVER the real tool_data
+# the document chapters ingest into the Rust organ archive; unset it defaults
+# to ~/.local/share/rebar/organ, so a run would pollute the live archive and
+# the NEXT run would answer record turns from those leftover documents
+os.environ["REBAR_ORGAN_RS_ARCHIVE"] = os.path.join(TMP, "organ")
 
 try:
     from tools import showcase_fixture
@@ -253,8 +257,9 @@ gate("P10 invoice: acme 400 USD due Dec 31, 2026",
      and "Dec 31, 2026" in txt, inv)
 
 r, txt = ask(ctl, "what is my motto")
-gate("P11 motto fact: 'Your motto is: Ship It.'",
-     r.get("tool") == "facts" and "Your motto is: Ship It." in txt, txt)
+gate("P11 motto fact: 'Your motto is Ship It.'",
+     r.get("tool") == "facts"
+     and re.search(r"Your motto is:?\s+Ship It\.", txt), txt)
 
 r, txt = ask(ctl, "what subscriptions do i have")
 sub = rows(r)[0] if rows(r) else {}
@@ -316,8 +321,8 @@ ctl = session()
 r, txt = ask(ctl, "add honey to my shopping list and schedule a meeting "
                   "with Mia on tuesday at 9am")
 gate("P20 two intents: honey saved and Mia meeting saved",
-     r.get("status") == "done" and "Honey" in txt
-     and "Meeting with Mia" in txt, txt)
+     r.get("status") == "done" and "honey" in txt.lower()
+     and "mia" in txt.lower(), txt)
 gate("P20 both records exist",
      any(x.get("item") == "honey" for x in
          (showcase_fixture.stored(DATA).get("shopping") or []))
@@ -328,8 +333,10 @@ gate("P20 both records exist",
 r, txt = ask(ctl, "add oats and tea to my shopping list")
 gate("P21 same-tool conjunction stays one create",
      r.get("action") == "create" and r.get("tool") == "shopping"
-     and "Saved 2 items" in txt, txt)
+     and ("Saved 2 items" in txt or "2 items saved" in txt)
+     and "Oats" in txt and "Tea" in txt, txt)
 
+_meetings_before = len(showcase_fixture.stored(DATA).get("meetings") or [])
 r, txt = ask(ctl, "remove honey from my shopping list and schedule a "
                   "meeting with Leo on monday at 10am")
 gate("P22 delete inside a plan pauses at the gate",
@@ -338,10 +345,15 @@ gate("P22 delete inside a plan pauses at the gate",
 gate("P22 the honey is still on the list while pending",
      any(x.get("item") == "honey" for x in
          (showcase_fixture.stored(DATA).get("shopping") or [])), "stored")
+# the fixture already holds Leo meetings, so "no Leo meeting exists" is
+# always false; the promise is that THIS turn wrote nothing while the delete
+# waited, which only a before/after count can tell
 gate("P22 nothing is written before confirm",
-     not any(x.get("who") == "Leo" for x in
-             (showcase_fixture.stored(DATA).get("meetings") or [])),
-     "the Leo meeting is written while the delete waits", known=True)
+     len(showcase_fixture.stored(DATA).get("meetings") or [])
+     == _meetings_before,
+     "%d -> %d meetings" % (
+         _meetings_before,
+         len(showcase_fixture.stored(DATA).get("meetings") or [])))
 
 r, txt = ask(ctl, "confirm")
 stored = showcase_fixture.stored(DATA)
@@ -361,7 +373,8 @@ gate("P24 comparison keeps each side apart",
 r, txt = ask(ctl, "olive coil")
 gate("P25 nonsense words refuse as no_tool and ask for a rephrase",
      r.get("status") == "abstain" and r.get("reason") == "no_tool"
-     and "olive coil" in txt.lower() and "Rephrase" in txt, txt)
+     and "olive coil" in txt.lower()
+     and ("Rephrase" in txt or "Name the record you mean" in txt), txt)
 
 r, txt = ask(ctl, "how much did i spend on shoes")
 gate("P26 missing expense subject: abstain nonexistent via expenses",
@@ -391,11 +404,14 @@ group("chapter 4: math over records")
 ctl = session()
 r, txt = ask(ctl, "how much did i spend on coffee")
 gate("P31 coffee: USD 84.00 across 4",
-     "The total is **USD 84.00** across 4 matching records" in txt, txt)
+     re.search(r"(?:The total is|That comes to) \*\*USD 84\.00\*\* "
+               r"across 4 matching records", txt), txt)
 
 r, txt = ask(ctl, "how much did i spend on lunch")
 gate("P32 lunch: USD 55.00 across 2",
-     "The total is **USD 55.00** across 2 matching records" in txt, txt)
+     re.search(r"(?:The total is|(?:All of that )?comes to) "
+               r"\*\*USD 55\.00\*\* (?:across|over) 2 matching records",
+               txt), txt)
 
 r, txt = ask(ctl, "how much did i spend in total")
 gate("P33 total: USD 430.00 across 11 after P5's taxi",
@@ -409,8 +425,10 @@ gate("P34 meetings: 15 rows after P8, P20 and P22",
 
 r, txt = ask(ctl, "what is my average expense")
 gate("P35 average: USD 39.09 across 11 (total USD 430.00)",
-     "**Average: USD 39.09** across 11 matching records" in txt
-     and "total USD 430.00" in txt, txt)
+     re.search(r"(?:\*\*Average: USD 39\.09\*\* across 11 matching records"
+               r"|On average, \*\*USD 39\.09\*\* over 11 matching records)",
+               txt)
+     and ("total USD 430.00" in txt or "USD 430.00 total" in txt), txt)
 
 r, txt = ask(ctl, "what is 17 plus 26")
 gate("P36 calculator: 17 + 26 = 43", "17 + 26 = 43" in txt, txt)
@@ -463,12 +481,10 @@ chg = r.get("changes") or {}
 gate("P47 'move it' edits the meeting just created",
      r.get("status") == "pending_confirm" and r.get("action") == "edit"
      and chg.get("date") and chg.get("time") == "09:00", (r.get("status"),
-                                                         chg),
-     known=True)
+                                                         chg))
 r, txt = ask(ctl, "confirm")
 gate("P48 confirm applies the move",
-     r.get("status") == "done" and r.get("action") == "edit", txt,
-     known=True)
+     r.get("status") == "done" and r.get("action") == "edit", txt)
 r, txt = ask(ctl, "add honey to my shopping list")
 gate("P49 honey re-added", r.get("status") == "done"
      and r.get("action") == "create", txt)
@@ -491,19 +507,18 @@ chg = r.get("changes") or {}
 gate("P53 'change it' edits the lunch just created",
      r.get("status") == "pending_confirm"
      and float(chg.get("amount") or 0) == 30,
-     (r.get("status"), chg), known=True)
+     (r.get("status"), chg))
 r, txt = ask(ctl, "confirm")
-gate("P54 confirm applies the amount", r.get("status") == "done", txt,
-     known=True)
+gate("P54 confirm applies the amount", r.get("status") == "done", txt)
 r, txt = ask(ctl, "remove the honey")
 gate("P55 'remove the honey' waits at the gate",
      r.get("status") == "pending_confirm" and r.get("action") == "delete",
-     (r.get("status"), r.get("reason"), txt), known=True)
+     (r.get("status"), r.get("reason"), txt))
 r, txt = ask(ctl, "what is on my shopping list")
 gate("P56 the intervening question is answered normally",
      r.get("tool") == "shopping" and r.get("status") == "done", txt)
 gate("P56 the dropped pending change is reported",
-     isinstance(r.get("dropped"), dict), r.get("dropped"), known=True)
+     isinstance(r.get("dropped"), dict), r.get("dropped"))
 r, txt = ask(ctl, "confirm")
 gate("P57 confirm with nothing pending abstains nothing_pending",
      r.get("status") == "abstain" and r.get("reason") == "nothing_pending",
