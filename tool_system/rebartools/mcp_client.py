@@ -131,6 +131,10 @@ class Client:
         # requires the caller token and treats each session as a capability.
         env["REBAR_MCP_STRICT"] = "1"
         env["REBAR_MCP_CALLER_TOKEN"] = self.caller_token
+        # The engine's own proxy drives record writes and settings through the
+        # raw ToolCtl methods; model-facing turns still go through handle()
+        # and its confirmation gate.
+        env.setdefault("REBAR_MCP_ALLOW_RAW_WRITES", "1")
         return env, home
 
     def _start(self):
