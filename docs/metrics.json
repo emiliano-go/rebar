@@ -107,7 +107,7 @@
       "unit": "bytes",
       "precision": 0,
       "source": "docs/start-here/why-rebar.md",
-      "test": "arm reports 'window 128 carry 128 win_kv 128'",
+      "test": "shipped arm reports 'window 128 carry 128 win_kv 128'",
       "date": "2026-12-17",
       "status": "measured"
     },
@@ -1157,7 +1157,7 @@
       "test": "training sequence length of the intent arm",
       "date": "2026-12-18",
       "status": "recorded",
-      "basis": "2k was the attention window; 16k/32k is the document context window, never the attention window"
+      "basis": "2k is the attention window and the default; 16k/32k is the document context window, never the attention window"
     },
     "document-context.window_floor_bytes": {
       "value": 16384,
@@ -1180,14 +1180,14 @@
       "basis": "the high end the owner named for the document context window; not an attention window"
     },
     "document-context.window_default_bytes": {
-      "value": null,
+      "value": 32768,
       "unit": "bytes",
       "precision": 0,
-      "source": "owner clarification relayed 18/12/2026",
-      "test": "document-context window work (other agents)",
-      "date": null,
-      "status": "pending",
-      "basis": "owner says 16k/32k; the exact served default is being updated by other agents, so it is not claimed here"
+      "source": "core_py/harness_caps.py",
+      "test": "python -m core_py.window_profiles get document",
+      "date": "2026-12-18",
+      "status": "recorded",
+      "basis": "32k is the default document context window (16k stays selectable); not an attention window"
     },
     "prefill.host_b.rust_33_tok_s": {
       "value": 716,

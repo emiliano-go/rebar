@@ -8,10 +8,10 @@ They are different things and the names are kept apart on purpose.
 
 | Window | Setting | Unit | What it bounds |
 |---|---|---|---|
-| **Attention window** | `REBAR_WINDOW`, `settings.json` `"window"` | tokens | How far back the byte network looks. A property of the weights, fixed when the model is built: 128 is the shipped default and 2k arms are trained. Raising it past the trained value is extrapolation, measured per arm (`core_py/rebar_window.py`). |
-| **Document context window** | `REBAR_DOC_CONTEXT_WINDOW`, `settings.json` `"harness_caps".doc_context_window` | tokens (bytes) | How much document evidence, session memory and retrieval output one harness turn may carry. A harness budget, not a model property. |
+| **Attention window** | `REBAR_WINDOW_PROFILE`, `REBAR_ATTENTION_WINDOW`, `settings.json` `"attention_window"` | tokens | How far back the byte network looks. A property of the weights, fixed when the model is built: the trained 2k arm is the default, and a missing checkpoint or Rust dump is refused rather than replaced by the 128 shipped arm. 128 remains an explicit override for an arm trained at 128. Raising it past the trained value is extrapolation, measured per arm (`core_py/rebar_window.py`). |
+| **Document context window** | `REBAR_DOC_CONTEXT_WINDOW`, `settings.json` `"harness_caps".doc_context_window` | tokens (bytes) | How much document evidence, session memory and retrieval output one harness turn may carry. A harness budget, not a model property. Defaults to 32k; 16k stays selectable. |
 
-The model is byte-level, so one token is one byte; `CHARS_PER_TOKEN` is 1 and exists so the unit is stated rather than implied. The two windows are independent: retrieval selects a few spans out of a corpus that is megabytes larger than either, so a 16k or 32k document working set can be presented to a network whose attention reaches 128 or 2k. `attention <= document` is the normal case.
+The model is byte-level, so one token is one byte; `CHARS_PER_TOKEN` is 1 and exists so the unit is stated rather than implied. The two windows are independent: retrieval selects a few spans out of a corpus that is megabytes larger than either, so a 32k document working set (16k still selectable) can be presented to a network whose attention reaches 2k by default or 128 on the shipped arm. `attention <= document` is the normal case.
 
 ## Defaults and hardware awareness
 
@@ -25,10 +25,10 @@ Resolution order, first hit wins:
 
 | Cap | Below 16 GiB RAM | 16 GiB or more |
 |---|---|---|
-| `doc_context_window` | 16384 | 32768 |
+| `doc_context_window` | 32768 | 32768 |
 | `serving_cache_bytes` | 128 MiB | 256 MiB |
 
-Memory is read with `os.sysconf` (`/proc/meminfo` as a fallback), never torch: unknown memory resolves to the conservative small default, not the large one.
+The document budget is a retrieval envelope spent on selected spans, so 32k is the default on every machine; only the serving cache still follows RAM. Memory is read with `os.sysconf` (`/proc/meminfo` as a fallback), never torch: unknown memory resolves to the conservative cache default.
 
 ## The caps
 
@@ -41,12 +41,15 @@ python -m core_py.harness_caps hardware       # what this machine reports
 python -m core_py.harness_caps windows        # attention and document windows
 python -m core_py.harness_caps budgets        # derived budgets and cache split
 python -m core_py.harness_caps set doc_context_window 32k retrieval_k 12
+python -m core_py.harness_caps set attention_window 2k
 python -m core_py.harness_caps reset doc_context_window
+python -m core_py.harness_caps reset attention_window
 ```
 
 | Cap | Default | Unit | Bounds |
 |---|---|---|---|
-| `doc_context_window` | auto (16k/32k) | tokens/bytes | 2048..131072 |
+| `attention_window` | auto (2k) | tokens | 64..32768, trained 128/2048 |
+| `doc_context_window` | auto (32k) | tokens/bytes | 2048..131072 |
 | `retrieval_k` | 20 | sections | 1..64 |
 | `reason_context_budget` | 1200 | chars | 120..8192, also at most half the document window |
 | `session_max_turns` | 20 | turns | 1..256 |
@@ -91,7 +94,7 @@ Cache sizes are read when their module loads, so a changed retrieval-cache cap a
 One turn's document budget is split by what needs it:
 
 ```text
-document context window (16k/32k)
+document context window (32k default; 16k selectable)
   retrieval_k sections from the organ
     -> ranked spans admitted up to the window (dropped counted)
   reasoning envelope (default 1200 chars, at most half the window)
@@ -112,7 +115,7 @@ with ModelAPI(user="default") as model:
     answer = model.ask("when does the lease renew?")
     print(answer.get("answer") or answer.get("detail"))
 
-    print(model.window()["document"]["window"])  # 16k or 32k
+    print(model.window()["document"]["window"])  # 32k default, 16k selectable
     model.set_document_window(32768)             # persisted, next turn
     print(model.document_context("renewal")["retrieval"]["document_context"])
     print(model.health()["caps"]["session_max_turns"])

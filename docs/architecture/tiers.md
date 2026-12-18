@@ -112,7 +112,7 @@ Both backends are measured on the same machine by `tool_system/throughput_test.p
 
 ## The window, and what a longer one costs
 
-The **attention window** is a trained profile now: 128 is the shipped baseline and 2048 is the 2k arm (`reason_arm8w2048`), selected by `REBAR_WINDOW_PROFILE` or the settings surface. Rows above 2048 in the table below are experiments (`RB_WINDOW`), not trained profiles. The **document context window** (16k/32k) is a separate retrieval budget and is not in this table at all.
+The **attention window** is a trained profile now: 2048 is the 2k arm (`reason_arm8w2048`) and the default; a missing 2k checkpoint or Rust dump is refused, never replaced by the 128 shipped arm. 128 remains an explicit override for an arm trained at 128. `REBAR_WINDOW_PROFILE` or the settings surface selects a profile explicitly. Rows above 2048 in the table below are experiments (`RB_WINDOW`), not trained profiles. The **document context window** (32k default, 16k selectable) is a separate retrieval budget and is not in this table at all.
 
 It is the one setting a small machine pays for by the byte, so its price is measured rather than derived: `decoder-rs/src/bin/bench.rs` prefills past the window, so the mask actually fills and every row below is the real model.
 
