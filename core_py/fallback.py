@@ -5,6 +5,7 @@ import sys
 
 
 from core_py.shared import _ABSENT
+from core_py import code_commands
 
 from trace_render import _LiveTrace  # noqa: E402,F401
 from core_py.shared import _without_date
@@ -157,16 +158,12 @@ class FallbackMixin:
         #     substituted; nothing is freely generated. Needs an archive
         #     (the template lives in it) and validates that the result
         #     still parses before emitting anything.
-        try:
-            import skeleton
-        except ImportError:
-            skeleton = _ABSENT
-        try:
-            import rebar_code
-        except ImportError:
-            rebar_code = _ABSENT
-        if os.environ.get("REBAR_CODE", "1") != "0" and (
-                skeleton.GEN_RE.search(text) or skeleton.SCAF_RE.search(text)):
+        # Recognition is core_py's grammar, never a local handler module's:
+        # the external rebar-code server executes these, so deleting the
+        # compatibility copy must not stop the command from being seen.
+        _gen = code_commands.generate_command(text)
+        _scaf = code_commands.scaffold_command(text)
+        if code_commands.code_mode_enabled() and (_gen or _scaf):
             if self.docs is None:
                 self._docs_reload()
             if self.docs is None:
@@ -174,12 +171,16 @@ class FallbackMixin:
                         "detail": "no document archive loaded - say "
                                   "'read the documents in <folder>' first"}
             _files = self.docs["files"]
-            if skeleton.SCAF_RE.search(text):
+            if _scaf:
                 # rebar-code: CEGIS repair - when the tree gate names a
                 # renamed token, drop the offending segment and re-verify
                 # (terminates: each pass removes >= 1 segment); then L5 -
                 # run the tree's own tests when it carries any
                 def _local_scaffold():
+                    try:
+                        import rebar_code
+                    except ImportError:
+                        return None
                     sk = rebar_code.scaffold_cegis(_files, text)
                     if (isinstance(sk, dict) and sk.get("status") == "done"
                             and isinstance(sk.get("gate"), dict)
@@ -190,9 +191,15 @@ class FallbackMixin:
                 sk = self._code_mode("scaffold", text, files=_files,
                                      local=_local_scaffold)
             else:
+                def _local_generate():
+                    try:
+                        import skeleton
+                    except ImportError:
+                        return None
+                    return skeleton.generate(_files, text)
                 sk = self._code_mode(
                     "generate", text, files=_files,
-                    local=lambda: skeleton.generate(_files, text))
+                    local=_local_generate)
             if sk is not None:
                 return sk
         # 3.5b-pr model (rebar-pr): PR assistance and maintainer triage over

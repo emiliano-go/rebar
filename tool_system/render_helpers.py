@@ -917,6 +917,12 @@ def _customer_detail(det):
     d = str(det or "").strip()
     if not d:
         return ""
+    # The external rebar-code server's own error is not pipeline
+    # vocabulary: it is the one clue a person can act on or report. The
+    # client bounds it (ring buffer, capped line, optional spill file), so
+    # it is shown as the server wrote it.
+    if d.startswith("rebar-code server:"):
+        return d
     low = d.lower()
     if any(m in low for m in _INTERNAL_DETAIL):
         return ""

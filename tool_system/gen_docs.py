@@ -617,11 +617,15 @@ ENV_MEANING = {
                      "no journal, so the moment check has nothing to score.",
     "REBAR_CHAT_USER": "Workspace a turn acts as when the request names none.",
     "REBAR_CODE": "0 disables code mode (scaffold/generate/review/outline handlers); default on.",
-    "REBAR_CODE_HOME": "Where the rebar-code checkout lives, for code mode's external MCP server; defaults to the sibling rebar-code checkout, and `$REBAR_CODE_HOME/codegen/serve` is the launcher.",
+    "REBAR_CODE_HOME": "Where the rebar-code checkout lives, for code mode's external MCP server; `$REBAR_CODE_HOME/codegen/serve` is the launcher. Unset, discovery prefers the sibling rebar-code checkout of the shared repository's main worktree (so a linked worktree finds it too), then this checkout's own parent sibling.",
     "REBAR_CODE_CMD": "Full command line that starts the rebar-code MCP server, overriding REBAR_CODE_HOME and REBAR_CODE_SERVER.",
     "REBAR_CODE_SERVER": "The rebar-code MCP server executable or script, when it is not `$REBAR_CODE_HOME/codegen/serve`.",
     "REBAR_CODE_TIMEOUT": "Seconds one rebar-code MCP reply may take before the call is abandoned with an honest error; default 30.",
     "REBAR_CODE_LOCAL": "0 refuses rebar's local compatibility copy of the code handlers when no external rebar-code server is configured or available; default 1 (fall back with an explicit note).",
+    "REBAR_CODE_STDERR_LINES": "How many stderr lines from the rebar-code server are kept in memory for an error report (a ring buffer, oldest dropped first); default 200.",
+    "REBAR_CODE_STDERR_TAIL": "How many of the kept stderr lines an error message quotes; default 20.",
+    "REBAR_CODE_STDERR_LOG": "Optional file that receives the rebar-code server's stderr as it arrives, so context beyond the in-memory ring survives; the file is capped and an error names it.",
+    "REBAR_CODE_STDERR_LOG_MAX": "Byte cap for REBAR_CODE_STDERR_LOG; default 262144.",
     "REBAR_CONSTRAIN": "0 decodes free-form; anything else (default 1) decodes "
                                "under the grammar templates: every byte masked to "
                                "template-legal continuations (plain-target checkpoints only). "
@@ -696,6 +700,12 @@ ENV_MEANING = {
     "REBAR_REASON_MINCONF": "Confidence floor for single-cue reason "
                             "intercepts in `tools/learn_cmd.py` (default "
                             "0.99).",
+    "REBAR_REASON_POLICY": "Which plan policy a turn runs: `checked` (the "
+                           "default) holds each step against its own done "
+                           "criterion and retries once before asking, "
+                           "`baseline` counts a step done when the tool "
+                           "reported no error. Set it to A/B both policies "
+                           "in one process.",
     "REBAR_REASON_SPLIT_MINCONF": "Confidence floor for compound-tail "
                                   "reason intercepts (default 0.5).",
     "REBAR_REASON_POLICY": "Policy for the reasoning loop: 'checked' (the "
@@ -1126,6 +1136,13 @@ def _package_roots():
             (os.path.join(root, "model", "rebar_lang"), "model/rebar_lang")]
 
 
+def _is_test_source(rel):
+    """True for a suite path, which mentions variables without reading them."""
+    base = os.path.basename(rel)
+    return (base.endswith("_test.py") or base.startswith("test_")
+            or (os.sep + "tests" + os.sep) in rel)
+
+
 def _env_defaults():
     """Every REBAR_ variable in the source, with its literal default.
 
@@ -1162,7 +1179,14 @@ def _env_defaults():
                     self_mentions.setdefault(
                         var, ("-", os.path.join(label, name)))
                 else:
-                    found.setdefault(var, ("-", os.path.join(label, name)))
+                    rel = os.path.join(label, name)
+                    prior = found.get(var)
+                    # A suite that merely names a variable in prose or a
+                    # label must not become its "read in" site: a real
+                    # reader in production code wins.
+                    if prior is None or (_is_test_source(prior[1])
+                                         and not _is_test_source(rel)):
+                        found[var] = ("-", rel)
             for m in re.finditer(
                     r'os\.environ\.get\(\s*"(REBAR_[A-Z0-9_]+)"\s*,\s*'
                     r'([^()]*(?:\([^()]*\))?[^()]*)\)', flat):
