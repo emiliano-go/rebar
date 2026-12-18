@@ -196,7 +196,9 @@ def _auto_value(name, memory_bytes=None):
     mem = total_memory_bytes() if memory_bytes is None else memory_bytes
     big = mem is not None and mem >= 16 * GIB
     if name == "doc_context_window":
-        return 32768 if big else 16384
+        # 32k is the only default document window; 16k is an explicit
+        # override, never an automatic low-memory fallback.
+        return 32768
     if name == "serving_cache_bytes":
         return (256 * MIB) if big else (128 * MIB)
     cap = BY_NAME.get(name)

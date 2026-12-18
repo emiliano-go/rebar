@@ -25,7 +25,7 @@ Resolution order, first hit wins:
 
 | Cap | Below 16 GiB RAM | 16 GiB or more |
 |---|---|---|
-| `doc_context_window` | 16384 | 32768 |
+| `doc_context_window` | 32768 | 131072 |
 | `serving_cache_bytes` | 128 MiB | 256 MiB |
 
 Memory is read with `os.sysconf` (`/proc/meminfo` as a fallback), never torch: unknown memory resolves to the conservative small default, not the large one.
@@ -46,7 +46,7 @@ python -m core_py.harness_caps reset doc_context_window
 
 | Cap | Default | Unit | Bounds |
 |---|---|---|---|
-| `doc_context_window` | auto (16k/32k) | tokens/bytes | 2048..131072 |
+| `doc_context_window` | 32k (16k explicit override) | tokens/bytes | 2048..131072 |
 | `retrieval_k` | 20 | sections | 1..64 |
 | `reason_context_budget` | 1200 | chars | 120..8192, also at most half the document window |
 | `session_max_turns` | 20 | turns | 1..256 |
@@ -91,7 +91,7 @@ Cache sizes are read when their module loads, so a changed retrieval-cache cap a
 One turn's document budget is split by what needs it:
 
 ```text
-document context window (16k/32k)
+document context window (32k default, 16k explicit)
   retrieval_k sections from the organ
     -> ranked spans admitted up to the window (dropped counted)
   reasoning envelope (default 1200 chars, at most half the window)
@@ -112,7 +112,7 @@ with ModelAPI(user="default") as model:
     answer = model.ask("when does the lease renew?")
     print(answer.get("answer") or answer.get("detail"))
 
-    print(model.window()["document"]["window"])  # 16k or 32k
+    print(model.window()["document"]["window"])  # 32k by default
     model.set_document_window(32768)             # persisted, next turn
     print(model.document_context("renewal")["retrieval"]["document_context"])
     print(model.health()["caps"]["session_max_turns"])

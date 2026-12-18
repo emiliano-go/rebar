@@ -80,7 +80,7 @@ def pure_gates(g):
             doc = W.document_profile()
             g("the document window is a separate record and says it is not attention",
               doc["kind"] == "document" and doc["attention"] is False
-              and doc["bytes"] == 16 * 1024, doc)
+              and doc["bytes"] == 32 * 1024, doc)
 
             with Env(REBAR_WINDOW_PROFILE="2k"):
                 two = W.attention_profile()
@@ -89,7 +89,7 @@ def pure_gates(g):
                   and two["trained"]
                   and (two["ckpt"] or "").endswith("reason_arm8w2048.pt"), two)
                 g("and the document window did not move with it",
-                  W.document_profile()["bytes"] == 16 * 1024)
+                  W.document_profile()["bytes"] == 32 * 1024)
                 g("a 2k profile with no dump reports that torch serves it",
                   two["dump_present"] is False
                   and "torch path" in two["note"], two)

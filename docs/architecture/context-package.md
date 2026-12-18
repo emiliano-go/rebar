@@ -7,7 +7,7 @@ Layer 4 is the bounded working set for one operation. In Rust it is a typed stru
 | Field | Contents |
 |---|---|
 | `task` | `intent` (what was asked, as a string) and `scope` (the scope label the query ran under). |
-| `evidence` | `EvidenceItem`s: a `SourceRef` (doc id, version, byte range, section header), the excerpt bytes fetched for it (latin-1, one char per stored byte, so offsets stay character offsets), a role (`Input`, `Output`, or `Evidence`), the retrieval score, and `truncated` when the excerpt is a prefix of a longer section. |
+| `evidence` | `EvidenceItem`s: a `SourceRef` (doc id, version, byte range, section header), the excerpt bytes fetched for it (latin-1, one char per stored byte, so offsets stay character offsets), a role (`Input`, `Output`, or `Evidence`), the retrieval score, `excerpt_start` (where the excerpt begins inside the section), and `truncated` when the excerpt is only part of a longer section. |
 | `computed` | `ComputedValue`s: name, string value, whether the population was complete, the source refs it was computed from, and whether its arithmetic was verified. |
 | `verification` | `complete_population`, `source_versions_valid`, `arithmetic_reconciled`, `conflicts` (list of strings), `abstained`, and `dropped_by_budget` (count). |
 
@@ -16,8 +16,8 @@ An abstention is a first-class package (`ContextPackage::abstain`): no evidence,
 ## Build rules (`ContextPackage::build`)
 
 - **Dedup by identity.** Hits dedup on `(doc_id, version, start, end)`; the same span arriving from two channels enters once.
-- **Budget with a floor.** Evidence fetches exact bytes per hit. Once the byte budget is exhausted, further items are dropped and counted in `dropped_by_budget`; the first item is always admitted, so a single oversized section still produces a package with its drop visible downstream rather than an empty one.
-- **Per-item cap.** Each section is read under a cap (the budget, floored at 4 KiB): a 60 MB single-section document cannot become a 60 MB excerpt just because it ranked first. The item keeps the section's full `SourceRef` and is marked `truncated`, so the prefix is visible rather than inferred.
+- **Budget with a floor, shared fairly.** Evidence fetches exact bytes per hit. The first pass gives every hit a fixed 2 KiB share (or the whole budget when it is smaller), so a larger budget never admits fewer hits than a smaller one: 32 KiB keeps at least as many sources as 16 KiB. After every hit has had its share, the unspent budget is redistributed evenly to the truncated items. Once the budget is exhausted, further items are dropped and counted in `dropped_by_budget`; the first item is always admitted, so a single oversized section still produces a package with its drop visible downstream rather than an empty one.
+- **Per-item cap and match window.** Each section is read under a cap: a 60 MB single-section document cannot become a 60 MB excerpt just because it ranked first. When a section is longer than its share and the query text is known, the excerpt is a window around the densest matching region (lines carrying query stems, weighted by inverse line frequency) instead of the section prefix: a needle at 90% of a 5 MB document is unreachable from a prefix. The item keeps the section's full `SourceRef`, records `excerpt_start`, and is marked `truncated`, so a partial read is visible rather than inferred. Scanning is bounded per section (32 MiB) and per package (64 MiB); when the scan budget is gone, the prefix is used.
 - **Conflicts are detected, not resolved.** Two items from the same document and section header but different versions produce a conflict string (`doc#section versions X vs Y`). The package carries both; the caller decides. Nothing silently picks the newer version.
 - **Versions are re-verified.** Every evidence ref and every computed ref is re-checked against the archive (`verify_ref`); one bad ref flips `source_versions_valid` for the whole package.
 - **Completeness is conjunctive.** `complete_population` requires at least one computed value and every computed value flagged complete; with no computed values it is false, while `arithmetic_reconciled` stays vacuously true. An aggregate over a partial population therefore cannot masquerade as a total.
@@ -37,7 +37,7 @@ The Rust `context` CLI command builds packages over the archive (`rebar-organ co
 
 ```json
 {"task":{"intent":"quarterly sales for Helios Energy","scope":"doc:ledger-q3,doc:report"},
- "evidence":[{"doc_id":"ledger-q3","version":2,"start":4096,"end":5120,"section":"Finance > Q3","role":"evidence","score":0.031250,"excerpt":"...","truncated":false}],
+ "evidence":[{"doc_id":"ledger-q3","version":2,"start":4096,"end":5120,"section":"Finance > Q3","role":"evidence","score":0.031250,"excerpt_start":0,"excerpt":"...","truncated":false}],
  "computed":[{"name":"sales_total","value":"4200","complete_population":true,"arithmetic_verified":true,"refs":[{"doc_id":"ledger-q3","version":2,"start":4096,"end":5120,"section":"Finance > Q3"}]}],
  "verification":{"complete_population":true,"source_versions_valid":true,"arithmetic_reconciled":true,"abstained":false,"dropped_by_budget":0,"conflicts":[]}}
 ```
@@ -47,17 +47,20 @@ Field order is the `to_json` emitter order (task, evidence, computed, verificati
 ## Reference: build rules as code
 
 ```rust
-// organ-rs/src/context.rs:build (trimmed)
+// organ-rs/src/context.rs:assemble (trimmed)
+let share = (budget_bytes as u64).clamp(1, FAIR_SHARE);    // fixed first pass
 for h in hits {
     let key = (h.source.doc_id.clone(), h.source.version, h.source.start, h.source.end);
     if seen.contains(&key) { continue; }                    // dedup by identity
-    let bytes = arch.fetch(&h.source)?;
+    let (start, end) = excerpt_range(arch, &h.source, item_cap, stems, &mut scan)?;
+    let bytes = arch.fetch(&window(start, end))?;           // exact bytes
     if used + bytes.len() > budget_bytes && !evidence.is_empty() {
         dropped += 1;                                        // counted, never silent
         continue;
     }
     ...
 }
+// then redistribute the leftover evenly over truncated items
 // conflicts: same doc + same section heading, different versions
 if a.doc_id == b.doc_id && a.section == b.section && a.version != b.version { ... }
 ```
