@@ -52,7 +52,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/codecorpus_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): CODECORPUS-TEST-DONE | Phase 1: the docs layer pointed at raw CODE (no documents at all). |
 | `tool_system/codegate_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): CODEGATE-TEST-DONE | codegate_test: the deterministic verification ladder (rustc analogy). |
 | `tool_system/compare_test.py` | not recorded | A comparison answers both sides, their gap, and names a missing side. |
-| `tool_system/compose_parallel_test.py` | changed since it was recorded (core_py/shared_words.py): AttributeError: _local_material | Parallel merge drafting in organ/compose.py, and the research scan. |
+| `tool_system/compose_parallel_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): AttributeError: _local_material | Parallel merge drafting in organ/compose.py, and the research scan. |
 | `tool_system/compose_test.py` | changed since it was recorded (organ/compose.py): 0 fail(s) | Hierarchical compose (organ/compose.py over the Rust core in |
 | `tool_system/compound_test.py` | changed since it was recorded: COMPOUND-OK: 0 gate(s) failed | Two requests in one sentence are two requests, not one chimera. |
 | `tool_system/concurrency_rework_test.py` | changed since it was recorded: CONCURRENCY-REWORK-DONE fail=0 | Concurrency rework battery - lock scope and registry read copies. |
@@ -98,6 +98,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/facts_recall_test.py` | changed since it was recorded: 0 unexpected | Recall of a taught fact whose topic the shared registry has never heard of. |
 | `tool_system/facts_subject_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FACTS-SUBJECT-OK | A lesson about someone other than its owner keeps that person's name. |
 | `tool_system/facts_test.py` | changed since it was recorded: FACTS-DONE | Memory-layer learning battery (the songe loop minus weight writes). |
+| `tool_system/facts_topic_test.py` | not recorded | A fact query is narrowed by its topic, and a past question reads history. |
 | `tool_system/fallback_battery.py` | not recorded | Fallback battery: the fixed target for the intent decoder on the sentences |
 | `tool_system/ffi_crashguard_test.py` | FFI-GUARD-OK | FFI crash-guard: adversarial sizes must not segfault the host process. |
 | `tool_system/footprint_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FOOTPRINT-OK (0 failed) | What each runtime tier costs, on this machine, in memory and in latency. |
@@ -318,7 +319,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-303 files: 21 clean, 2 not clean, 0 skipped, 183 changed since recorded, 75 never recorded, 22 recorded by the sibling package.
+304 files: 21 clean, 2 not clean, 0 skipped, 183 changed since recorded, 76 never recorded, 22 recorded by the sibling package.
 
 4 of the 21 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
