@@ -762,6 +762,9 @@ ENV_MEANING = {
                      "serving a mirror the product no longer writes.",
     "REBAR_EDGE_TEST_DATA": "Scratch data root for the record-edge suite, so "
                             "a run never touches a real archive.",
+    "REBAR_DATA_DIR": "Named in the showcase code suite's docstring for the "
+                      "hermetic scratch root its test uses. Not read by "
+                      "product code.",
     "REBAR_API_KEYS": "A JSON object mapping bearer token to user, for a "
                       "deployment that serves more than one person. Unset keeps "
                       "the single-user behaviour the loopback bind assumes.",

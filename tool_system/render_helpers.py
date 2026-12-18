@@ -27,6 +27,17 @@ def _cell(v):
     return s
 
 
+def _engine_label(name):
+    """A finding engine's user-facing name.
+
+    The engines are internal functions (`pyflakes_findings`), and a reader
+    of the answer should see the tool that did not run (`pyflakes`), not the
+    module that wraps it.
+    """
+    s = re.sub(r"_findings?$", "", str(name or "").strip())
+    return s.replace("_", "-") or "unknown"
+
+
 def _kv_table(rows, show_counts=False):
     """Rows of (record, count) as a markdown table.
 
@@ -217,7 +228,15 @@ def _render_b7(r, st):
         return ("Plan paused - a step was left unconfirmed.\n\n"
                 + "\n".join(pl) + "\n\nSay **continue** to pick it up.")
     if act == "complete":
-        return ("All steps done:\n\n" + "\n".join(pl))
+        out = "All steps done:\n\n" + "\n".join(pl)
+        # A step's answer is not a step status: a code step returns its
+        # fenced block in `reply`, and listing only "done" would swallow
+        # the code the person asked for.
+        said = [x.get("reply") for x in (r.get("results") or [])
+                if isinstance(x, dict) and x.get("reply")]
+        if said:
+            out += "\n\n" + "\n\n".join(said)
+        return out
     return ("Current plan:\n\n" + "\n".join(pl))
 
 
@@ -484,27 +503,31 @@ def _render_b18(r, st):
                    if r.get("ext") == "tree"
                    else "%s lines" % r.get("lines", 0),
                    engines))
-    lines = ["%s %s (%s): %d findings%s."
+    n = r.get("total_findings", len(fs))
+    lines = ["%s %s (%s): %d finding%s%s."
              % ("Security review of" if r.get("mode") == "security"
                 else "Reviewed", r.get("file"),
                 "%d files" % r.get("lines", 0)
                 if r.get("ext") == "tree"
                 else "%s lines" % r.get("lines", 0),
-                r.get("total_findings", len(fs)),
+                n, "" if n == 1 else "s",
                 " (bandit rules)" if r.get("mode") == "security"
                 else "")]
     if r.get("ext") == "tree":
-        for f, n in (r.get("counts") or {}).items():
-            lines.append("- %s: %d findings" % (f, n))
+        for fname, count in (r.get("counts") or {}).items():
+            lines.append("- %s: %d finding%s"
+                         % (fname, count, "" if count == 1 else "s"))
     for f in fs:
         loc = ("line %d" % f["line"]) if f.get("line") else "file-level"
         code = (" (%s)" % f["code"]) if f.get("code") else ""
         lines.append("- [%s] %s %s%s: %s"
-                     % (f["engine"], f.get("file") or "", loc, code,
+                     % (_engine_label(f.get("engine")), f.get("file") or "",
+                        loc, code,
                         f.get("message", "")))
     if r.get("engines_na"):
         lines.append("Not run (unavailable): %s."
-                     % ", ".join(r["engines_na"]))
+                     % ", ".join(_engine_label(e)
+                                 for e in r["engines_na"]))
     if r.get("total_findings", len(fs)) > len(fs):
         lines.append("(showing %d of %d)" % (len(fs),
                                               r["total_findings"]))
@@ -878,11 +901,13 @@ def _render_pr(r, st):
             loc = ("line %d" % f["line"]) if f.get("line") else "file-level"
             code = (" (%s)" % f["code"]) if f.get("code") else ""
             lines.append("- [%s] %s %s%s: %s"
-                         % (f["engine"], f.get("file") or "", loc,
+                         % (_engine_label(f.get("engine")),
+                            f.get("file") or "", loc,
                             code, f.get("message", "")))
         if r.get("engines_na"):
             lines.append("Not run (unavailable): %s."
-                         % ", ".join(r["engines_na"]))
+                         % ", ".join(_engine_label(e)
+                                     for e in r["engines_na"]))
         return "\n".join(lines)
     if act == "triage":
         fl = r.get("files") or []
