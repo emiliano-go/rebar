@@ -144,7 +144,11 @@ def task(seed, template):
         initial = [{"title": a, "vintage": iso(d0)}]
         goal = [{"title": a, "vintage": iso(d0)},
                 {"title": b, "vintage": iso(d1)}]
-        proposals = [add_cmd(b, d1), add_cmd(b, d1)]
+        # the second create carries a different date: the store folds a
+        # repeated title into the existing record, so an identical repeat
+        # is a no-op the state-blind arm survives by accident. A
+        # conflicting repeat is what the controller has to reconcile.
+        proposals = [add_cmd(b, d1), add_cmd(b, d2)]
     elif template == "nonexistent_edit":
         initial = [{"title": a, "vintage": iso(d0)}]
         goal = [{"title": a, "vintage": iso(d0)},

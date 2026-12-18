@@ -459,9 +459,7 @@ def child_consumer():
         "cpu_ms": round(ingest_cpu, 2),
         "status": res.get("status"),
     }
-    _ing, ce = ctl._docs_modules()
     ctx = ctl.docs["ctx"]
-    L = ctl.docs["L"]
     out["rust_organ_attached"] = ctx.get("rust") is not None
     queries = [
         "supplier delivery penalty clause",
@@ -470,19 +468,27 @@ def child_consumer():
         "maintenance schedule twelve days",
     ]
     walls, cpus = [], []
+    sample_spans = 0
     for _ in range(10):
         for q in queries:
             c0 = cpu_s()
             t0 = time.perf_counter()
-            spans = ce.ranked_spans(q, L, ctx, k=10)
+            # The probe used to call consumer_extract.ranked_spans directly,
+            # but a module cannot cross the MCP wire (it arrives as its repr),
+            # so the search is measured through the surface a person uses.
+            ans = ctl.handle(q)
             cpus.append((cpu_s() - c0) * 1000.0)
             walls.append((time.perf_counter() - t0) * 1000.0)
+            src = ans.get("source")
+            sample_spans = max(sample_spans,
+                               len(src) if isinstance(src, list)
+                               else 1 if src else 0)
     out["search"] = {
         "n": len(walls),
         "wall_ms_p50": round(statistics.median(walls), 2),
         "wall_ms_p95": round(pct(walls, 0.95), 2),
         "cpu_ms_p50": round(statistics.median(cpus), 2),
-        "sample_spans": len(spans) if "spans" in dir() else 0,
+        "sample_spans": sample_spans,
     }
     out["rss_final_mb"] = rss_mb()
     out["hwm_final_mb"] = hwm_mb()
