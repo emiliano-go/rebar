@@ -15,10 +15,12 @@ pronouns). It never answers a question about the archive's contents:
 the archive and the tool pipeline remain the only source of answers.
 """
 import copy
+import contextlib
 import hashlib
 import json
 import os
 import re
+import tempfile
 import threading
 import time
 
@@ -296,6 +298,38 @@ _STORE_MUTATE = threading.RLock()
 _STORE_CACHE = {"key": None, "data": None}
 
 
+@contextlib.contextmanager
+def _file_lock(path):
+    """Cross-process exclusion for one store's read-modify-write.
+
+    The API process and the tool server both record turns for the same user
+    now that the store is per workspace: an in-process lock cannot serialise
+    them, and two writers that both loaded the same rows would drop one turn.
+    """
+    path = str(path) + ".lock"
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    fh = open(path, "a+")
+    locked = False
+    try:
+        try:
+            import fcntl
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+            locked = True
+        except Exception:
+            pass
+        yield
+    finally:
+        if locked:
+            try:
+                import fcntl
+                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+            except Exception:
+                pass
+        fh.close()
+
+
 def _load(user=None):
     path = store_path(user)
     with _STORE_LOCK:
@@ -321,9 +355,12 @@ def _save(data, user=None):
     path = store_path(user)
     with _STORE_LOCK:
         try:
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            tmp = path + ".tmp"
-            with open(tmp, "w") as f:
+            parent = os.path.dirname(path)
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+            fd, tmp = tempfile.mkstemp(prefix=".session-", suffix=".tmp",
+                                      dir=parent or ".")
+            with os.fdopen(fd, "w") as f:
                 json.dump(data, f)
             os.replace(tmp, path)
             try:
@@ -380,7 +417,7 @@ def record_turn(session_id, user_text, assistant_text, tool=None,
     if not session_id:
         return
     key = _key(session_id, user)
-    with _STORE_MUTATE:
+    with _STORE_MUTATE, _file_lock(store_path(user)):
         data = _load(user)
         rows = data.get(key) or []
         row = {"user": _clean(user_text),

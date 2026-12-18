@@ -83,7 +83,8 @@ def _strip_tags(xml: str) -> str:
 
 
 def _docx(zf: zipfile.ZipFile) -> bytes:
-    xml = zf.read("word/document.xml").decode("utf-8", "ignore")
+    with zf.open("word/document.xml") as fh:
+        xml = _read_capped(fh).decode("utf-8", "ignore")
     xml = xml.replace("<w:tab/>", "<w:t>\t</w:t>").replace("<w:br/>", "<w:t>\n</w:t>")
     out = []
     for para in re.split(r"</w:p>", xml):
@@ -99,10 +100,15 @@ def _xlsx(zf: zipfile.ZipFile) -> bytes:
     out = []
     names = zf.namelist()
     if "xl/sharedStrings.xml" in names:
-        xml = zf.read("xl/sharedStrings.xml").decode("utf-8", "ignore")
+        with zf.open("xl/sharedStrings.xml") as fh:
+            xml = _read_capped(fh).decode("utf-8", "ignore")
         out += [_strip_tags(si) for si in re.findall(r"<si>(.*?)</si>", xml, re.S)]
-    for name in sorted(n for n in names if n.startswith("xl/worksheets/sheet")):
-        xml = zf.read(name).decode("utf-8", "ignore")
+    total = len("\n".join(out).encode("utf-8", "ignore"))
+    for name in sorted(n for n in names if n.startswith("xl/worksheets/sheet"))[:512]:
+        with zf.open(name) as fh:
+            xml = _read_capped(fh, max(1, _READ_CAP - total)).decode(
+                "utf-8", "ignore")
+        total += len(xml.encode("utf-8", "ignore"))
         out += [html.unescape(t)
                 for t in re.findall(r"<is>.*?<t[^>]*>(.*?)</t>", xml, re.S)]
     return _as_latin1("\n".join(out).encode("utf-8"))
@@ -110,9 +116,14 @@ def _xlsx(zf: zipfile.ZipFile) -> bytes:
 
 def _pptx(zf: zipfile.ZipFile) -> bytes:
     out = []
+    total = 0
     for name in sorted(n for n in zf.namelist()
-                       if re.match(r"ppt/slides/slide\d+\.xml$", n)):
-        out.append(_strip_tags(zf.read(name).decode("utf-8", "ignore")))
+                       if re.match(r"ppt/slides/slide\d+\.xml$", n))[:512]:
+        with zf.open(name) as fh:
+            xml = _read_capped(fh, max(1, _READ_CAP - total)).decode(
+                "utf-8", "ignore")
+        total += len(xml.encode("utf-8", "ignore"))
+        out.append(_strip_tags(xml))
     return _as_latin1("\n".join(out).encode("utf-8"))
 
 
@@ -134,8 +145,9 @@ _READ_CAP = 64 * 1024 * 1024
 def _read_capped(f, cap=_READ_CAP):
     blob = f.read(cap + 1)
     if len(blob) > cap:
-        raise RuntimeError("decompressed content exceeds %d MB cap"
-                           % (cap // 1024 // 1024))
+        label = ("%d MB" % (cap // 1024 // 1024) if cap >= 1024 * 1024
+                 else "%d bytes" % cap)
+        raise RuntimeError("decompressed content exceeds %s cap" % label)
     return blob
 
 

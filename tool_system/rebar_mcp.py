@@ -38,7 +38,19 @@ os.environ.setdefault("REBAR_TOTEM", "1")
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 import rebartools.rebar_access as rebar_access  # noqa: E402
 
-_CONTROLLERS = {}
+import collections  # noqa: E402
+
+# One controller holds a whole per-user engine (archives, caches, a database
+# layer). The stdio peer picks the user id, so the cache is bounded: a client
+# that cycles ids must not turn the server into a memory leak. Old entries are
+# evicted like the HTTP surface's controller cache; a pending confirm in an
+# evicted workspace is reloaded from its file on the next turn.
+_MAX_USERS = int(os.environ.get("REBAR_MCP_MAX_USERS", "64"))
+_CONTROLLERS = collections.OrderedDict()
+
+# The wire is one JSON object per line. Bounded like the other MCP surfaces so
+# a line with no end cannot grow this process until it swaps.
+_MAX_LINE = int(os.environ.get("REBAR_MCP_MAX_LINE", str(8 * 1024 * 1024)))
 
 TOOLS = [
     {
@@ -156,14 +168,22 @@ def controller(user):
         # the harness supplies this string; a traversal here would escape
         # the per-user workspace join in ToolCtl.__init__
         raise ValueError("invalid user id %r" % user)
-    if user not in _CONTROLLERS:
-        data = os.environ.get("REBAR_DATA_ROOT") or None
-        # REBAR_POLICY='module:factory' - the harness's access policy,
-        # same injection point as the HTTP model
-        pol = rebar_access.load_policy()
-        from core_py.hooks import load_hooks
-        _CONTROLLERS[user] = tool_ctl.ToolCtl(user=user, data=data,
-                                             policy=pol, hooks=load_hooks())
+    if user in _CONTROLLERS:
+        _CONTROLLERS.move_to_end(user)
+        return _CONTROLLERS[user]
+    data = os.environ.get("REBAR_DATA_ROOT") or None
+    # REBAR_POLICY='module:factory' - the harness's access policy,
+    # same injection point as the HTTP model
+    pol = rebar_access.load_policy()
+    from core_py.hooks import load_hooks
+    _CONTROLLERS[user] = tool_ctl.ToolCtl(user=user, data=data,
+                                         policy=pol, hooks=load_hooks())
+    while len(_CONTROLLERS) > max(1, _MAX_USERS):
+        _gone = _CONTROLLERS.popitem(last=False)[1]
+        try:
+            _gone.close()
+        except Exception:
+            pass
     return _CONTROLLERS[user]
 
 
@@ -189,7 +209,9 @@ def call_rebar_status(args):
              "totem_project": os.environ.get(
                  "REBAR_TOTEM_PROJECT") or os.path.expanduser("~"),
              "registry": tool_ctl.REG,
-             "users_cached": sorted(_CONTROLLERS)}
+             # a count, not the names: this surface may be shared, and one
+             # workspace's id is not another's business
+             "users_cached": len(_CONTROLLERS)}
     return {"isError": False,
             "content": [{"type": "text", "text": json.dumps(state)}],
             "structuredContent": state}
@@ -252,8 +274,23 @@ def result(req_id, payload):
     sys.stdout.flush()
 
 
+def error(req_id, code, message):
+    sys.stdout.write(json.dumps(
+        {"jsonrpc": "2.0", "id": req_id,
+         "error": {"code": code, "message": message}}) + "\n")
+    sys.stdout.flush()
+
+
 def main():
-    for line in sys.stdin:
+    while True:
+        line = sys.stdin.readline(_MAX_LINE + 1)
+        if not line:
+            break
+        if len(line) > _MAX_LINE:
+            while line and not line.endswith("\n"):
+                line = sys.stdin.readline(_MAX_LINE + 1)
+            error(None, -32600, "request too large")
+            continue
         line = line.strip()
         if not line:
             continue
@@ -261,10 +298,15 @@ def main():
             req = json.loads(line)
         except ValueError:
             continue
+        if not isinstance(req, dict):
+            error(None, -32600, "request must be an object")
+            continue
         method = req.get("method", "")
         rid = req.get("id")
+        params = req.get("params")
+        if params is None:
+            params = {}
         if method == "initialize":
-            params = req.get("params")
             if not isinstance(params, dict):
                 params = {}
             client_version = params.get("protocolVersion")
@@ -280,8 +322,18 @@ def main():
         elif method == "tools/list":
             result(rid, {"tools": TOOLS})
         elif method == "tools/call":
-            name = req.get("params", {}).get("name", "")
-            args = req.get("params", {}).get("arguments", {}) or {}
+            if not isinstance(params, dict):
+                result(rid, {"isError": True,
+                             "content": [{"type": "text",
+                                          "text": "params must be an object"}]})
+                continue
+            name = params.get("name", "")
+            args = params.get("arguments", {}) or {}
+            if not isinstance(args, dict):
+                result(rid, {"isError": True,
+                             "content": [{"type": "text",
+                                          "text": "arguments must be an object"}]})
+                continue
             fn = DISPATCH.get(name)
             if fn is None:
                 result(rid, {"isError": True,
@@ -295,8 +347,7 @@ def main():
                                  "content": [{"type": "text",
                                               "text": "rebar error: %s" % e}]})
         elif rid is not None:
-            result(rid, {"error": {"code": -32601,
-                                   "message": "method not found"}})
+            error(rid, -32601, "method not found")
 
 
 if __name__ == "__main__":

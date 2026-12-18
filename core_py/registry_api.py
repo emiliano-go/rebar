@@ -229,8 +229,11 @@ class RegistryApiMixin:
         t = self.tools[tool]
         if kind == "archive":
             p = os.path.join(self.data, t["archive"])
-            if os.path.dirname(os.path.abspath(p)) != \
-                    os.path.abspath(self.data):
+            # realpath, not abspath: a symlink inside the workspace named
+            # like an archive would otherwise pass the lexical check and
+            # read or write the file it points at.
+            if os.path.dirname(os.path.realpath(p)) != \
+                    os.path.realpath(self.data):
                 raise ValueError("archive %r escapes the user data dir"
                                  % t["archive"])
             return p

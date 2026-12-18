@@ -148,7 +148,9 @@ def _records_payload(user=None):
     for name, t in sorted((getattr(c, "tools", None) or {}).items()):
         fields = t.get("fields") or {}
         try:
-            rows = c._load(name) or []
+            # the panel is a read path like any other: a record the policy
+            # hides must not appear here (nor in the count or the money sums)
+            rows = c._read(name) or []
         except Exception:
             rows = []
         money = {}
@@ -383,6 +385,10 @@ def _memory_payload(limit=60, full=False, history=False, user=None):
     items = []
     past = 0
     for hit in hits:
+        # the store is shared by every workspace on this machine: a search
+        # tagged only "rebar" returns other people's memories too
+        if not _memory_owned(hit, out["user"]):
+            continue
         if not history and _memory_is_past(hit):
             past += 1
             continue
@@ -621,6 +627,8 @@ def _recall_hop(client, question, items, user=None):
     for hit in hits:
         if hit.get("id") in seen:
             continue
+        if not _memory_owned(hit, user):
+            continue
         item = _memory_item(hit)
         # The link is the subject, so a memory that does not contain it is not
         # what the link points at. The store's search is generous enough to
@@ -719,8 +727,9 @@ def _recall(question, limit=6, as_of=None, user=None):
     except Exception as e:
         out["error"] = "%s: %s" % (type(e).__name__, e)
         return out
-    c = _ctl(user)
-    client = getattr(c, "_totem", lambda: None)()
+    _c = _ctl(user)
+    who = getattr(_c, "user", None) or user or "default"
+    client = getattr(_c, "_totem", lambda: None)()
     if client is None:
         out["error"] = "the memory mirror is off, so nothing is written or read"
         return out
@@ -750,7 +759,7 @@ def _recall(question, limit=6, as_of=None, user=None):
                                              limit=max(limit * 3, 12),
                                              include_expired=bool(moment))
                         or []):
-                if not _memory_owned(hit, c.user):
+                if not _memory_owned(hit, who):
                     continue
                 key = hit.get("id") or ("%s|%s" % (hit.get("title"), hit.get("statement")))
                 if key in seen:
@@ -802,7 +811,7 @@ def _recall(question, limit=6, as_of=None, user=None):
         ranked.append(item)
     ranked.sort(key=lambda i: i["score"], reverse=True)
     out["items"], out["via"] = _recall_hop(client, words, ranked[:limit],
-                                          user=c.user)
+                                          user=who)
     out["answerable"] = bool(out["items"])
     if not out["items"]:
         if moment is not None and out["dropped"]:

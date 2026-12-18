@@ -217,6 +217,11 @@ class Client:
         content = res.get("content") or []
         text = content[0].get("text") if content else ""
         if res.get("isError"):
+            if isinstance(text, str) and text.startswith("AccessDenied:"):
+                # the server's policy refusal, restored to its own type so a
+                # caller can tell "denied" from "the tool broke"
+                from core_py.rebar_access import AccessDenied
+                raise AccessDenied("mcp", "call", note=text)
             raise McpError(text or "the tool call failed")
         try:
             return json.loads(text) if text else None

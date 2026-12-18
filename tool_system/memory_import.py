@@ -132,12 +132,14 @@ def import_document(doc, store=None, write=False, client=None, owner=None):
                 row["evidenceDropped"] = dropped
                 report["evidenceDropped"] += dropped
             if not report["dry_run"]:
+                tags = [str(t) for t in (item.get("tags") or [])]
+                metadata = item.get("metadata") or None
                 client.memory_create(
                     mtype=str(item["type"]),
                     title=str(item["title"]),
                     statement=str(item["statement"]),
-                    tags=[str(t) for t in (item.get("tags") or [])],
-                    metadata=(item.get("metadata") or None),
+                    tags=tags,
+                    metadata=metadata,
                     asserted_by=str(item.get("assertedBy") or "user"),
                     project=store,
                     valid_from=item.get("validFrom") or None,

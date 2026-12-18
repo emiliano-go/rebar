@@ -230,6 +230,19 @@ chk("C17 store survives a fresh process",
     proc.stdout.strip() == "add hair spray to my list too",
     proc.stdout.strip() + proc.stderr[-120:])
 
+# C22. the store is per workspace: the same session id in two workspaces is
+# two different conversations, never one shared by both.
+sc.record_turn("shared", "alice said milk", "ok", user="alice")
+sc.record_turn("shared", "bob said eggs", "ok", user="bob")
+rows_a = sc.recent_rows("shared", user="alice")
+rows_b = sc.recent_rows("shared", user="bob")
+chk("C22 one session id, two workspaces, no shared turns",
+    sc.store_path("alice") != sc.store_path("bob")
+    and len(rows_a) == 1 and len(rows_b) == 1
+    and rows_a[0]["user"] == "alice said milk"
+    and rows_b[0]["user"] == "bob said eggs",
+    (rows_a, rows_b))
+
 print()
 print("session_context_test: %s (%d fail)" %
       ("PASS" if fails == 0 else "FAIL", fails))

@@ -9,6 +9,8 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | Variable | Default | Read in | What it does |
 |---|---|---|---|
 | `REBAR_ADMIN_USERS` | `-` | `tool_system/rebar_api.py` | Comma-separated users allowed to configure MCP servers from the dashboard; unset means REBAR_CHAT_USER, the workspace owner. |
+| `REBAR_ALLOWED_PRIVATE_HOSTS` | `-` | `tool_system/net_guard.py` | Comma-separated hosts exempt from the private-address refusal, for a local MCP or Canvas server a deployment means to reach. |
+| `REBAR_ALLOW_PRIVATE_CONNECTIONS` | `-` | `tool_system/net_guard.py` | 1 lets a user-supplied dashboard or Canvas URL reach a private or loopback address. Unset refuses them, which is what stops a saved URL from becoming a request into the host's own network. |
 | `REBAR_API_KEY` | `-` | `tool_system/rebar_cli.py` | Bearer token every guarded endpoint requires; empty means the check is off, which only the loopback bind makes tolerable. |
 | `REBAR_API_KEYS` | `-` | `tool_system/rebar_api.py` | A JSON object mapping bearer token to user, for a deployment that serves more than one person. Unset keeps the single-user behaviour the loopback bind assumes. |
 | `REBAR_API_MODEL` | `rebar` | `tool_system/rebar_api.py` | Model id the API reports and echoes on a turn. |
@@ -21,6 +23,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_BENCH_ROOT` | `/var/tmp` | `tool_system/reason_context_bench.py` | Directory the reasoning-context benchmark puts its scratch data root and document corpus in; unset uses /var/tmp. |
 | `REBAR_BOOKS` | `-` | `tool_system/mathbooks_test.py` | Directory of real books the mathbooks battery reads. Unset is ~/Documents/Books; absent, those cases defer. |
 | `REBAR_CANONICAL_TEMPLATES` | `-` | `organ/decoder.py` | Path to a JSON list (or {templates:[...]}) overriding the canonical templates read from training/intent_data.py; a path that does not exist falls back to that file. |
+| `REBAR_CANVAS_MAX_REPLY` | `str(8 * 1024 * 1024)` | `tool_system/canvas_integration.py` | Largest Canvas HTTP reply read, in bytes; a longer one is refused instead of buffered. |
 | `REBAR_CAPTURE` | `-` | `tool_system/distill_pipeline.py` | Journal file that records decoder encounters; unset writes no journal, so the moment check has nothing to score. |
 | `REBAR_CHAT_USER` | `default` | `tool_system/rebar_cli.py` | Workspace a turn acts as when the request names none. |
 | `REBAR_CLAUSE_GUARD` | `0` | `tools/learn_cmd.py` | 1 replaces the substring ' and ' compound check with the conservative filler-aware clause detector before single-clause repair; default 0 keeps the old substring check. |
@@ -83,6 +86,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MAX_BODY` | `str(8 * 1024 * 1024)` | `tool_system/rebar_api.py` | Largest request body accepted, in bytes. |
 | `REBAR_MAX_CLAUSES` | `2` | `organ/decoder.py` | Maximum clauses in a tail-constrained canonical (single or ' and '-joined); default 2. |
 | `REBAR_MAX_INFLIGHT` | `64` | `tool_system/rebar_api.py` | Requests allowed to run at once before the next is refused. |
+| `REBAR_MAX_UPLOAD` | `str(64 * 1024 * 1024)` | `tool_system/rebar_api.py` | Largest attachment an intake handle may stage, in bytes. The digest is checked while it is copied. |
 | `REBAR_MCP` | `-` | `tool_system/sweep.py` | Where the sibling tool repository lives, which `sweep.py` puts on the path for the suite that measures the tiers. |
 | `REBAR_MCP_ALLOW` | `-` | `tool_system/mcp_client.py` | Comma separated harness tools that may be called at all. |
 | `REBAR_MCP_ALLOWED_REGISTRY` | `-` | `rebar_mcp_server/server.py` | Extra registry files (os.pathsep-separated) a strict MCP session may name, beyond the one the process started with. |
@@ -99,7 +103,12 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MCP_GITHUB_BIN` | `-` | `tool_system/mcp_real_servers_test.py` | Path to the GitHub MCP server executable for the real-server integration test; unset skips that half. |
 | `REBAR_MCP_HARMLESS` | `-` | `tool_system/mcp_client.py` | Harness tools that need no confirmation because they only read. |
 | `REBAR_MCP_HOME` | `-` | `tool_system/engine_inproc.py` | Where the rebar-mcp checkout or installed package lives, for the MCP client that hosts the tool layer. Unset uses the installed package, then the sibling checkout. |
+| `REBAR_MCP_MAX_CHILD_LINE` | `str(8 * 1024 * 1024)` | `tool_system/mcp_host.py` | Largest line read from a spawned MCP server's stdout or stderr; a longer one is discarded. |
 | `REBAR_MCP_MAX_LINE` | `str(16 * 1024 * 1024)` | `rebar_mcp_server/server.py` | Largest JSON-RPC line the MCP stdio server accepts, in characters (default 16 MB); a longer line is discarded and answered with an error. |
+| `REBAR_MCP_MAX_REPLY` | `str(8 * 1024 * 1024)` | `tool_system/dashboard_connections.py` | Largest HTTP reply read from a streamable-HTTP MCP server, in bytes. |
+| `REBAR_MCP_MAX_TOOLS` | `10000` | `tool_system/mcp_host.py` | Tools one MCP server may list before its catalogue is refused. |
+| `REBAR_MCP_MAX_TOOL_PAGES` | `100` | `tool_system/mcp_host.py` | tools/list pages followed before a server that repeats a cursor is refused. |
+| `REBAR_MCP_MAX_USERS` | `64` | `tool_system/rebar_mcp.py` | Engine controllers the model-facing MCP server keeps cached; older ones are closed. |
 | `REBAR_MCP_METHOD_ALLOW` | `-` | `rebar_mcp_server/server.py` | Extra ToolCtl method names a strict MCP server exposes over `rebar_engine_call`, comma-separated. |
 | `REBAR_MCP_PARALLEL` | `-` | `tool_system/mcp_plan.py` | 1 groups independent read-only harness tool calls into one parallel batch; unset or 0 keeps one call at a time. |
 | `REBAR_MCP_PARALLEL_WRITES` | `-` | `tool_system/mcp_plan.py` | 1 lets write and destructive harness tools join a parallel batch; unset keeps writes sequential. |
@@ -115,6 +124,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MCP_TRACE_PATH` | `-` | `tool_system/mcp_trace_writer.py` | File the MCP trace writer appends one line per call to. Unset writes no trace, which is the serving default: the file is for diagnosing a client, not for reading in production. |
 | `REBAR_MCP_USER` | `-` | `tool_system/gen_docs.py` | Workspace the harness tool client acts as. |
 | `REBAR_META_CACHE` | `8` | `organ/decoder.py` | How many checkpoint metadata entries the decoder's metadata cache keeps; default 8. |
+| `REBAR_METRICS_MAX_SERIES` | `2000` | `tool_system/rebar_ops.py` | Distinct label sets one metric may hold before new ones fold into an overflow series. |
 | `REBAR_MODEL_DIR` | `-` | `core_py/shared.py` | Directory holding the model checkpoints. |
 | `REBAR_NAME` | `Rebar` | `tools/routines.py` | Display name the assistant introduces itself with in greetings; default Rebar. |
 | `REBAR_NARRATE` | `0` | `organ/decoder.py` | 1 records the last decoder decision trace (`trace`) on the turn result; unset or 0 omits it. |
@@ -133,7 +143,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_PAIRS` | `-` | `tool_system/pair_scorer.py` | 1 enables the disjoint facts stage; without a checkpoint it is inert. |
 | `REBAR_PAIRS_CKPT` | `/data/ornith-byte/rebar8_pairs.pt` | `tool_system/pair_scorer.py` | Checkpoint the disjoint facts stage loads. |
 | `REBAR_POLICY` | `-` | `tool_system/api_views.py` | `module:factory` naming an access policy to import and call. |
-| `REBAR_POLICY_FILE` | `-` | `tool_system/rebartools/tool_ctl.py` | Path to the access policy a multi-tenant deployment loads. Unset means no policy file, which is the single-user default. |
+| `REBAR_POLICY_FILE` | `-` | `tool_system/rebar_api.py` | Path to the access policy a multi-tenant deployment loads. Unset means no policy file, which is the single-user default. |
 | `REBAR_POLITE_STRIP` | `1` | `tools/learn_cmd.py` | 0 disables stripping recognised polite wrapper phrases from both ends of a request before routing/splitting; default 1 peels repeated greetings, apologies, time-pressure filler and thanks while leaving the middle untouched. |
 | `REBAR_PR` | `-` | `core_py/handle_gates.py` | Not read from the environment. The scanner sees the module attribute `_REBAR_PR` in core_py/handle_gates.py, which caches the imported `rebar_pr` module; an empty value here says so rather than leaving the row undescribed. |
 | `REBAR_PROVENANCE` | `-` | `tool_system/bfcl_run.py` | 1 tags a ToolCtl result with a `provenance` map naming the stage that decided the route, action, fields and gate; unset leaves results unchanged, and the tag never changes the answer. |
@@ -214,4 +224,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_WINDOW` | `-` | `core_py/rebar_window.py` | Context window in bytes. |
 
-205 variables.
+215 variables.

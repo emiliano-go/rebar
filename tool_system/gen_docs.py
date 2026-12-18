@@ -596,6 +596,14 @@ def page_suites(measured_path):
 # rather than a footnote, because a page that quietly omits one is a page that
 # lies about being complete.
 ENV_MEANING = {
+    "REBAR_ALLOW_PRIVATE_CONNECTIONS": "1 lets a user-supplied dashboard or "
+                                       "Canvas URL reach a private or loopback "
+                                       "address. Unset refuses them, which is "
+                                       "what stops a saved URL from becoming "
+                                       "a request into the host's own network.",
+    "REBAR_ALLOWED_PRIVATE_HOSTS": "Comma-separated hosts exempt from the "
+                                   "private-address refusal, for a local MCP or "
+                                   "Canvas server a deployment means to reach.",
     "REBAR_API_KEY": "Bearer token every guarded endpoint requires; empty means "
                      "the check is off, which only the loopback bind makes "
                      "tolerable.",
@@ -606,6 +614,8 @@ ENV_MEANING = {
     "REBAR_BACKUP_DIR": "Where `rebar backup` writes its timestamped copy.",
     "REBAR_BENCH_ROOT": "Directory the reasoning-context benchmark puts its scratch data root and document corpus in; unset uses /var/tmp.",
     "REBAR_BENCH_KEEP": "Set to keep the benchmark's scratch directory after it finishes; unset removes it.",
+    "REBAR_CANVAS_MAX_REPLY": "Largest Canvas HTTP reply read, in bytes; a "
+                             "longer one is refused instead of buffered.",
     "REBAR_NAME": "Display name the assistant introduces itself with in "
                   "greetings; default Rebar.",
     "REBAR_BASE_DATE": "The day relative dates resolve against (today, tomorrow, "
@@ -922,14 +932,29 @@ ENV_MEANING = {
     "REBAR_LEARN": "Learned noun store; 0 disables learning, which the tests do.",
     "REBAR_LANG": "Language of this install's question words; a code that is not shipped refuses at import instead of answering in English.",
     "REBAR_MAX_BODY": "Largest request body accepted, in bytes.",
+    "REBAR_MAX_UPLOAD": "Largest attachment an intake handle may stage, in "
+                        "bytes. The digest is checked while it is copied.",
     "REBAR_MAX_INFLIGHT": "Requests allowed to run at once before the next is "
                           "refused.",
     "REBAR_MCP": "Where the sibling tool repository lives, which `sweep.py` puts "
                  "on the path for the suite that measures the tiers.",
+    "REBAR_MCP_MAX_CHILD_LINE": "Largest line read from a spawned MCP server's "
+                                "stdout or stderr; a longer one is discarded.",
+    "REBAR_MCP_MAX_LINE": "Largest JSON-RPC line the MCP stdio servers accept.",
+    "REBAR_MCP_MAX_REPLY": "Largest HTTP reply read from a streamable-HTTP MCP "
+                           "server, in bytes.",
+    "REBAR_MCP_MAX_TOOL_PAGES": "tools/list pages followed before a server that "
+                                "repeats a cursor is refused.",
+    "REBAR_MCP_MAX_TOOLS": "Tools one MCP server may list before its catalogue "
+                           "is refused.",
+    "REBAR_MCP_MAX_USERS": "Engine controllers the model-facing MCP server "
+                           "keeps cached; older ones are closed.",
     "REBAR_MCP_TRACE": "1 writes one stderr line per harness tool array "
                        "offered, with the permitted subset, for debugging the "
                        "MCP turn.",
     "REBAR_MCP_PROFILE": "MCP access profile: built-in read, write or danger, or a custom name under settings mcp_profiles. Unset defaults to read.",
+    "REBAR_METRICS_MAX_SERIES": "Distinct label sets one metric may hold before "
+                               "new ones fold into an overflow series.",
     "REBAR_MCP_ALLOW": "Comma separated harness tools that may be called at all.",
     "REBAR_MCP_DATA": "Data root the harness tool client acts on.",
     "REBAR_MCP_HARMLESS": "Harness tools that need no confirmation because they "

@@ -428,7 +428,7 @@ def _execute_record_step(ctl, step, args):
             content = json.dumps({"status": "done", "record": rec}, default=str)
         elif action == "query":
             ctl._authorize(tool, "query")
-            rows = ctl._load(tool)
+            rows = ctl._read(tool)
             filters = {k: v for k, v in (args or {}).items() if k in fields}
             if filters:
                 rows = [r for r in rows if all(
@@ -439,7 +439,7 @@ def _execute_record_step(ctl, step, args):
         elif action in ("edit", "delete"):
             ctl._authorize(tool, action)
             target = (args or {}).get("id") or (args or {}).get("record_id")
-            rows = ctl._load(tool)
+            rows = ctl._read(tool)
             rec = next((r for r in rows
                         if target is not None and str(r.get("id")) == str(target)),
                        None)

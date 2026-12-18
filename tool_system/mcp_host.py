@@ -27,6 +27,18 @@ import time
 
 PROTOCOL_VERSION = "2025-03-26"
 
+# A child MCP server is untrusted input. One JSON-RPC message is one line, and
+# a line is read with a limit so a server that never sends a newline cannot
+# grow this process's memory without bound. The same cap is applied to stderr,
+# where only a short tail is kept anyway.
+MAX_LINE = int(os.environ.get("REBAR_MCP_MAX_CHILD_LINE",
+                              str(8 * 1024 * 1024)))
+# tools/list is cursor-paginated by the server. A server that repeats one
+# cursor would otherwise keep this client in the loop forever.
+MAX_TOOL_PAGES = int(os.environ.get("REBAR_MCP_MAX_TOOL_PAGES", "100"))
+MAX_TOOLS = int(os.environ.get("REBAR_MCP_MAX_TOOLS", "10000"))
+STDERR_LINE = 2000
+
 # A spawned MCP server gets the environment it needs to run, not the parent's
 # secrets. Anything server-specific belongs in its configured env block.
 _CHILD_ENV_KEYS = (
@@ -102,7 +114,15 @@ class StdioClient:
 
     def _read_loop(self):
         try:
-            for line in self.proc.stdout:
+            while True:
+                line = self.proc.stdout.readline(MAX_LINE + 1)
+                if not line:
+                    break
+                if len(line) > MAX_LINE:
+                    # discard the tail of this line without keeping it
+                    while line and not line.endswith("\n"):
+                        line = self.proc.stdout.readline(MAX_LINE + 1)
+                    continue
                 line = line.strip()
                 if not line:
                     continue
@@ -121,8 +141,15 @@ class StdioClient:
 
     def _stderr_loop(self):
         try:
-            for line in self.proc.stderr:
-                self.stderr_tail.append(line.rstrip())
+            while True:
+                line = self.proc.stderr.readline(MAX_LINE + 1)
+                if not line:
+                    break
+                if len(line) > MAX_LINE:
+                    while line and not line.endswith("\n"):
+                        line = self.proc.stderr.readline(MAX_LINE + 1)
+                    line = "(stderr line over %d bytes)" % MAX_LINE
+                self.stderr_tail.append(line.rstrip()[:STDERR_LINE])
                 del self.stderr_tail[:-50]
         except Exception:
             pass
@@ -165,8 +192,11 @@ class StdioClient:
                 self._cond.wait(timeout=min(remaining, 0.5))
             msg = self._pending.pop(rid)["msg"]
         if isinstance(msg, dict) and "error" in msg:
+            detail = str(msg["error"])
+            if len(detail) > 300:
+                detail = detail[:297] + "..."
             raise MCPError("server %s error on %s: %s"
-                           % (self.name, method, msg["error"]))
+                           % (self.name, method, detail))
         return msg.get("result") if isinstance(msg, dict) else None
 
     def _notify(self, method, params):
@@ -175,13 +205,23 @@ class StdioClient:
     def tools_list(self):
         tools = []
         cursor = None
-        while True:
+        for _page in range(max(1, MAX_TOOL_PAGES)):
             params = {} if cursor is None else {"cursor": cursor}
             resp = self.request("tools/list", params) or {}
-            tools.extend(resp.get("tools") or [])
+            batch = resp.get("tools") or []
+            if not isinstance(batch, list):
+                raise MCPError("server %s returned a non-list tools field"
+                               % self.name)
+            tools.extend(batch)
+            if len(tools) > MAX_TOOLS:
+                raise MCPError("server %s lists more than %d tools; refusing "
+                               "the catalogue" % (self.name, MAX_TOOLS))
             cursor = resp.get("nextCursor")
             if not cursor:
                 return tools
+        raise MCPError("server %s kept paginating tools/list past %d pages; "
+                       "refusing the catalogue"
+                       % (self.name, max(1, MAX_TOOL_PAGES)))
 
     def call_tool(self, name, arguments):
         return self.request("tools/call", {

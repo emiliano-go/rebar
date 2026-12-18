@@ -656,7 +656,7 @@ def _initial_fingerprint(ctl, trigger):
     not swallowed waiting for a first 'baseline' tick."""
     kind = trigger.get("type")
     if kind == "record":
-        rows = ctl._load(trigger.get("tool"))
+        rows = ctl._read(trigger.get("tool"))
         if trigger.get("conditions"):
             rows = [r for r in rows
                     if _match_conditions(r, trigger.get("conditions"))]
@@ -709,7 +709,7 @@ def _task_trigger_due(ctl, task, now):
         elif kind == "record":
             tool = trigger.get("tool")
             try:
-                rows = ctl._load(tool)
+                rows = ctl._read(tool)
             except Exception:
                 continue
             if trigger.get("conditions"):
@@ -1127,7 +1127,7 @@ def brief(ctl, now=None):
         if not date_fields:
             continue
         try:
-            rows = ctl._load(tool)
+            rows = ctl._read(tool)
         except Exception:
             continue
         for rec in rows:

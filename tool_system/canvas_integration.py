@@ -13,6 +13,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+import net_guard
+
+MAX_REPLY = int(os.environ.get("REBAR_CANVAS_MAX_REPLY",
+                              str(8 * 1024 * 1024)))
 
 def _config_path(data_dir):
     return os.path.join(data_dir, "canvas.json")
@@ -61,6 +65,11 @@ def _normalize_base(base_url):
     parsed = urllib.parse.urlparse(value)
     if not parsed.netloc:
         raise ValueError("Canvas URL is not valid")
+    if parsed.username or parsed.password:
+        raise ValueError("Canvas URL must not carry a username or password")
+    if parsed.query or parsed.fragment:
+        raise ValueError("Canvas URL must be the base URL only (no query "
+                         "or fragment)")
     return value
 
 
@@ -72,8 +81,14 @@ def _request_json(base_url, token, path, timeout=8):
         "User-Agent": "rebar-dashboard/1.0",
     })
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            body = resp.read().decode("utf-8", "replace")
+        # base_url is user-supplied: refuse an internal address here and on
+        # every redirect, so the token is not sent into the host's own network
+        with net_guard.open_url(req, timeout=timeout) as resp:
+            raw = resp.read(MAX_REPLY + 1)
+            if len(raw) > MAX_REPLY:
+                raise ValueError("Canvas reply is larger than %d bytes"
+                                 % MAX_REPLY)
+            body = raw.decode("utf-8", "replace")
             return json.loads(body) if body else None
     except urllib.error.HTTPError as exc:
         detail = ""
