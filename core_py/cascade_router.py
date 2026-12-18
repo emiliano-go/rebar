@@ -97,7 +97,9 @@ def shaped(row):
     text = row["text"]
     if row.get("personal_ask"):
         return False
-    if len(text.encode("utf-8")) > 120:
+    # UTF-8 is never shorter than the character count, so a long string is
+    # already shaped without paying for an encode of the whole prompt.
+    if len(text) > 120 or len(text.encode("utf-8")) > 120:
         return True
     if CODE_MARK.search(text) or OPEN_LEAD.search(text):
         return True
@@ -157,6 +159,10 @@ def question_world_knowledge(row):
     evidence that the answer is not owner data; escalating is the safe move.
     """
     text = row["text"]
+    if row.get("status") != "abstain":
+        return False
+    if row.get("reason") not in QUESTION_GAP_REASONS:
+        return False
     if not WH_Q.match(text.strip()):
         return False
     if row.get("personal_ask") or FIRST_PERSON.search(text):
@@ -168,14 +174,15 @@ def question_world_knowledge(row):
         # kind or field is named, so an empty store is not proof of a web
         # answer.  Keep the turn in the record lane.
         return False
-    if row.get("status") != "abstain":
-        return False
-    return row.get("reason") in QUESTION_GAP_REASONS
+    return True
 
 
 UNKNOWN_ANSWER = re.compile(
     r"^\s*(unknown|n/?a|none|no answer|not found|i (?:do not|don't) know|"
     r"cannot|can't|no information)\b", re.I)
+
+
+_TOKEN = re.compile(r"\d[\d:./-]*|[A-Za-z][\w'-]*")
 
 
 def _content_tokens(text):
@@ -186,13 +193,18 @@ def _content_tokens(text):
     Lowercased words of 4+ letters are included, stop words excluded.
     """
     out = set()
-    for tok in re.findall(r"\d[\d:./-]*|[A-Za-z][\w'-]*", text):
-        if tok[0].isdigit():
-            out.add(tok.lower())
-        elif tok[0].isupper() and len(tok) > 2:
-            out.add(tok.lower())
-        elif len(tok) >= 5 and tok.lower() not in STOP_WORDS:
-            out.add(tok.lower())
+    add = out.add
+    for tok in _TOKEN.findall(text):
+        low = tok.lower()
+        n = len(tok)
+        first = tok[0]
+        if first.isdigit():
+            add(low)
+        elif first.isupper():
+            if n > 2:
+                add(low)
+        elif n >= 5 and low not in STOP_WORDS:
+            add(low)
     return out
 
 
@@ -203,6 +215,27 @@ only other over same should some such than that their them then there these
 they this those through under until very want were what when where which
 while will with would your yours know
 """.split())
+
+
+def _verify_answered(row):
+    """The evidence checks for a row already known to be a document answer."""
+    flags = []
+    answer = str(row.get("answer") or "").strip()
+    source = str(row.get("source") or "").strip()
+    if not answer or UNKNOWN_ANSWER.search(answer):
+        flags.append("doc_answer_unknown")
+    if not source:
+        flags.append("doc_answer_uncited")
+    if row.get("status") == "conflict":
+        flags.append("doc_answer_conflict")
+    source_text = row.get("source_text")
+    if answer and source and source_text is not None:
+        hay = str(source_text).lower()
+        if any(t not in hay for t in _content_tokens(answer)):
+            flags.append("doc_answer_ungrounded")
+    elif answer and source and source_text is None:
+        flags.append("doc_answer_unverified")
+    return (not flags), flags
 
 
 def verify_document_answer(row):
@@ -226,24 +259,7 @@ def verify_document_answer(row):
     """
     if not document_answered(row):
         return True, []
-    flags = []
-    answer = str(row.get("answer") or "").strip()
-    source = str(row.get("source") or "").strip()
-    if not answer or UNKNOWN_ANSWER.search(answer):
-        flags.append("doc_answer_unknown")
-    if not source:
-        flags.append("doc_answer_uncited")
-    if row.get("status") == "conflict":
-        flags.append("doc_answer_conflict")
-    source_text = row.get("source_text")
-    if answer and source and source_text is not None:
-        hay = str(source_text).lower()
-        missing = sorted(t for t in _content_tokens(answer) if t not in hay)
-        if missing:
-            flags.append("doc_answer_ungrounded")
-    elif answer and source and source_text is None:
-        flags.append("doc_answer_unverified")
-    return (not flags), flags
+    return _verify_answered(row)
 
 def personal_lane(row):
     """Observable privacy gate: the turn speaks about the owner's own data."""
@@ -251,24 +267,30 @@ def personal_lane(row):
         return True
     if FIRST_PERSON.search(row["text"]):
         return True
-    if WRITE_SHAPE.search(row["text"]) and row.get("tool") \
-            and row["tool"] not in NON_RECORD_TOOLS \
+    if row.get("tool") and row["tool"] not in NON_RECORD_TOOLS \
+            and WRITE_SHAPE.search(row["text"]) \
             and not knowledge_payload(row):
         return True
     return False
 
 
-def documents_gate(row, verify=True):
-    """Classify the documents lane: 'answered' | 'unverified' | 'missing' | None."""
+def _documents_lane(row, verify=True):
+    """Documents lane plus the evidence flags, computed once."""
     if not archive_loaded(row):
-        return None
+        return None, ()
     if document_answered(row):
         if not verify:
-            return "answered"
-        return "answered" if verify_document_answer(row)[0] else "unverified"
+            return "answered", ()
+        ok, flags = _verify_answered(row)
+        return ("answered" if ok else "unverified"), flags
     if row.get("status") == "abstain":
-        return "missing"
-    return None
+        return "missing", ()
+    return None, ()
+
+
+def documents_gate(row, verify=True):
+    """Classify the documents lane: 'answered' | 'unverified' | 'missing' | None."""
+    return _documents_lane(row, verify)[0]
 
 
 def route(row, docs_variant="local", guard=True, verify_docs=True):
@@ -285,18 +307,19 @@ def route(row, docs_variant="local", guard=True, verify_docs=True):
         if row.get("status") == "pending_confirm" \
                 and not WRITE_SHAPE.search(row["text"]):
             return True, ["pending_without_write"]
-        lane = documents_gate(row, verify=verify_docs)
+        lane, vflags = _documents_lane(row, verify=verify_docs)
         if lane == "answered":
             return False, flags
         if lane == "unverified":
-            _ok, vflags = verify_document_answer(row)
             flags.extend(vflags)
             # A document answer that is not grounded in its source is held,
             # not trusted as local.  The 'local' variant is the unsafe
             # baseline kept only for comparison.
             if docs_variant == "local":
-                return False, flags + ["doc_unverified_local"]
-            return True, flags + ["doc_unverified_escalate"]
+                flags.append("doc_unverified_local")
+                return False, flags
+            flags.append("doc_unverified_escalate")
+            return True, flags
         if lane == "missing":
             if docs_variant == "local":
                 return False, ["doc_missing_local"]
