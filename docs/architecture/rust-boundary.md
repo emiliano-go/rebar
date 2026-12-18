@@ -6,7 +6,7 @@ Three Rust crates carry the hot paths. Python owns policy, assembly, and judgeme
 
 | Crate | Owns | Loaded as |
 |---|---|---|
-| `organ-rs` | Archive, ingest, sidecars, search channels, daemon (`serve`), spreadsheet ingest, `ContextPackage` | Long-lived subprocess (daemon), or one-shot CLI |
+| `organ-rs` | Archive, ingest, sidecars, search channels, daemon (`serve`), spreadsheet ingest, `ContextPackage` | Long-lived subprocess (daemon), one-shot CLI, or `librebar_organ.so` over ctypes for the pure-text kernels |
 | `decoder-rs` | Byte decoding: KV carry, RoPE, pool experts, matvec kernels, speculative substrate | Shared library over ctypes (`REBAR_DECODER_RS_LIB`) |
 | `core-rs` | Routing kernels (`rb_route_core` and friends), catalogue scoring, schema binder (`rb_bind_arguments`) | Shared library over ctypes (`REBAR_FASTPATH_LIB`) |
 
@@ -160,6 +160,20 @@ consumer.ranked_spans
 | `rb_free_*` | Ownership release for returned buffers (`rb_free_u8`, `rb_free_f32`, `rb_free_u32`); every allocation crossing the boundary has a named free. |
 
 Span candidate enumeration (`organ/spanselect.py`) uses the same library (`candidates()` prefers the Rust enumerator, falls back to the Python one); catalogue scoring and the schema binder (`rb_bind_arguments`, `rb_catalogue_score`) follow the same declare-once pattern in their respective loaders.
+
+### organ-rs (pure-text kernels)
+
+Not every organ kernel needs the archive. `organ-rs/src/ffi.rs` exports the
+ones that only take text and return positions, so the Python consumer calls
+them in-process through ctypes instead of paying a daemon round trip per
+span: `rb_anchor_scan` (the anchor regex plus `py_token_stem`, returning
+character positions), `rb_matches_near` (the `near`/`closest` selection over
+match offsets), and `rb_stem_hits_many` (batched stem sequences as indices
+into the caller's term list). They use the same `token` module the archive
+indexes with, so there is exactly one copy of the stem rule; `rb_free_u32`
+releases every returned buffer. The consumer loads `librebar_organ.so` from
+the build output beside `REBAR_ORGAN_RS_BIN` (or the repo default) and falls
+back to the Python rule when it is absent or `REBAR_FASTPATH=0`.
 
 ### decoder-rs (repair decode)
 
