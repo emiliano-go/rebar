@@ -654,6 +654,11 @@ ENV_MEANING = {
                                  "does not exist falls back to that file.",
     "REBAR_DATA_ROOT": "Root of the workspace tree; archives, verdict files and "
                        "the journal all hang under it.",
+    "REBAR_SESSION_STORE": "File holding the per-conversation turn log that "
+                           "\"what did i just say\" and referent resolution "
+                           "read; default is the checkout's "
+                           ".rebar/session_context.json, and two instances on "
+                           "one machine should each name their own.",
     "REBAR_DEBUG_IRREL": "Prints the irrelevant routing trace when set.",
     "REBAR_DECODE_CACHE": "How many decodes are remembered in process.",
     "REBAR_DECODE_TEMP": "Sampling temperature for the intent decoder; 0 (the "
