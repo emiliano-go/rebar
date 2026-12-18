@@ -418,7 +418,11 @@ def score_case(case):
 
 def tier_info():
     ckpt = (os.environ.get("REBAR_INTENT_CKPT") or "").strip()
-    dec = sys.modules.get("intent_decoder")
+    # The pipeline imports organ.decoder; the intent_decoder alias is the
+    # same object. Reading one name only reported "not imported" for a run
+    # whose decoder counters had moved.
+    dec = (sys.modules.get("intent_decoder")
+           or sys.modules.get("organ.decoder"))
     counters = None
     if dec is not None:
         try:
@@ -431,6 +435,8 @@ def tier_info():
     return {"declared": 1 if os.environ.get("REBAR_DECODER") == "1" else 0,
             "checkpoint": bool(ckpt) and os.path.exists(ckpt),
             "decoderImported": dec is not None,
+            "backend": (dec.backend() if dec is not None else None),
+            "torchImported": "torch" in sys.modules,
             "decoderCounters": counters, "rss_mb": rss}
 
 

@@ -50,7 +50,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_DATA_ROOT` | `-` | `organ/consumer/rust_organ.py` | Root of the workspace tree; archives, verdict files and the journal all hang under it. |
 | `REBAR_DEBUG_IRREL` | `-` | `tool_system/bfcl_run.py` | Prints the irrelevant routing trace when set. |
 | `REBAR_DECODER` | `-` | `tool_system/answer_paraphrase_bench.py` | 1 enables the intent decoder on the abstain path. |
-| `REBAR_DECODER_BACKEND` | `-` | `organ/decoder.py` | `rust` or `torch`: which arithmetic serves the model. Unset selects `rust` when a dump matches the checkpoint, `torch` otherwise. |
+| `REBAR_DECODER_BACKEND` | `-` | `organ/decoder.py` | `rust` or `torch`: which arithmetic serves the model. Serving is always `rust`; a `torch` pin in a serving process is refused unless REBAR_TORCH_PARITY=1. Offline, unset selects `rust` when a dump matches the checkpoint, `torch` otherwise. |
 | `REBAR_DECODER_DEVICE` | `-` | `organ/decoder.py` | Device `decode_many` batches on: `cpu` (the default) or `cuda`. Only the batched path moves the model, and it takes a private copy, because the model `_load()` hands out is shared with the single-row loop whose tensors are cpu tensors - moving it would turn a speedup into a device mismatch. |
 | `REBAR_DECODER_MAX_TEXT` | `-` | `organ/decoder.py` | Bytes of request the decoder will accept. Unset is 120, which is what the served tier offers: a request longer than the model's window is not its business. A measurement raises it, because a window that can never be presented cannot be scored. |
 | `REBAR_DECODER_MIN_CONFIDENCE` | `-` | `core_py/fallback.py` | Decode-score floor for decoder proposals: a proposal scoring below it is treated as no proposal. Default 0.98 (measured on intent val: catches 2/3 of wrong proposals at ~5% of right ones); 0 disables the floor. A malformed value falls back to the default floor. |
@@ -223,6 +223,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_TICK_USER_LIST` | `-` | `tool_system/api_runtime.py` | Comma-separated workspaces served when REBAR_TICK_USERS=list. |
 | `REBAR_TOOL_DATA` | `-` | `organ/decoder.py` | Data root passed to the tool layer. |
 | `REBAR_TORCH_BATCH_THREADS` | `0` | `organ/decoder.py` | Thread count the batched torch decoder forward uses; unset or 0 restores the pool torch had before serving pinned one. |
+| `REBAR_TORCH_PARITY` | `-` | `organ/decoder.py` | 1 lets the torch decoder serve in a process that sets REBAR_DECODER=1, for an offline parity run only. Unset keeps serving Rust-only. |
 | `REBAR_TORCH_THREADS` | `1` | `organ/decoder.py` | Thread count the serving torch decoder pins; default 1, which measures faster than a pool for batch-1 byte decode. |
 | `REBAR_TOTEM` | `-` | `tool_system/agent_bench.py` | Totem memory integration; 0 disables it. |
 | `REBAR_TOTEM_CMD` | `totem-mcp` | `tool_system/totem_client.py` | Command used to reach totem. |
@@ -245,4 +246,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-236 variables.
+237 variables.
