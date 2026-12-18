@@ -88,7 +88,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/elaboration_intent_test.py` | not recorded | Elaboration follow-up intent: recognise, bind, and never search. |
 | `tool_system/engram_sidecar_test.py` | not recorded | Engram sidecar measurement (plain script, repo suite convention). |
 | `tool_system/episodic_memory_test.py` | changed since it was recorded (tool_system/totem_client.py): EPISODIC-DONE | Episodic memory: every mutation leaves one recallable event. |
-| `tool_system/eval_interval_test.py` | changed since it was recorded (organ/decoder.py): AttributeError: module 'eval_window' has no attribute 'interval' | The reading gate's resolution: what a column of 110 rows can and cannot say. |
+| `tool_system/eval_interval_test.py` | changed since it was recorded (organ/decoder.py, training/train_intent.py): AttributeError: module 'eval_window' has no attribute 'interval' | The reading gate's resolution: what a column of 110 rows can and cannot say. |
 | `tool_system/fact_dated_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): DONE | A fact the owner dates began when they said it did, not when they said it. |
 | `tool_system/fact_history_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): FACT-HISTORY-OK | A corrected fact keeps the value it replaced, and both reads agree. |
 | `tool_system/fact_window_test.py` | changed since it was recorded (tool_system/totem_client.py): FACT-WINDOW-DONE fails=0 | A correction replaces a value without leaving both values true. |
@@ -156,6 +156,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/memory_systems_test.py` | changed since it was recorded (tool_system/totem_client.py): MEMORY-SYSTEMS-OK | Four memory systems, one store, four things that stay distinguishable. |
 | `tool_system/metamorphic_route_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): METAMORPHIC-OK | Metamorphic relations over routing (LLMorph-style, arXiv:2511.02108). |
 | `tool_system/metrics_bound_test.py` | not recorded | Metric label cardinality is bounded even when the labels are attacker-led. |
+| `tool_system/metrics_docs_test.py` | not recorded | The documented numbers come from one file, so this suite proves the file rules them. |
 | `tool_system/misspelled_qualifier_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): MISSPELLED-QUALIFIER-OK | A qualifier typed with a doubled letter is read, and said out loud. |
 | `tool_system/mixins_test.py` | changed since it was recorded: MIXINS-DONE fails=1 | The engine decomposition contract. |
 | `tool_system/multiarg_test.py` | changed since it was recorded (core_py/shared.py, tool_system/rebartools/tool_ctl.py): MULTIARG-DONE | Multi-arg query filtering: conditions AND together, near-misses reported. |
@@ -243,7 +244,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/stock_question_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): STOCK-QUESTION-OK | What the owner has is not what they need to buy and not what they spent. |
 | `tool_system/storage_migration_test.py` | not recorded | Storage migration: JSON archives -> SQLite, then JSON is refused. |
 | `tool_system/stream_test.py` | not recorded | Streaming gates: Rust bytes reach a consumer as complete UTF-8 text. |
-| `tool_system/suite_runner_test.py` | changed since it was recorded (run_suites.py): SUITE-RUNNER-OK | The evidence runner gives every suite the sibling tool packages on its path. |
+| `tool_system/suite_runner_test.py` | changed since it was recorded (run_suites.py, tool_system/sweep.py): SUITE-RUNNER-OK | The evidence runner gives every suite the sibling tool packages on its path. |
 | `tool_system/summarize_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FAILS: 1 | Summarize-safety battery: the extractive summarize shapes (roster, |
 | `tool_system/surface_contract_test.py` | changed since it was recorded: 0 unexpected | The surfaces outside the record registry, declared and obeyed. |
 | `tool_system/test_reason_context.py` | not recorded | Reasoning-context injection suite. |
@@ -283,7 +284,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `model/lang_test.py` | changed since it was recorded (organ/consumer/consumer_extract.py): LANG-TEST PASS | One install, one language: the pack is chosen at start and refuses quietly. |
 | `model/model_audit_test.py` | changed since it was recorded (model/v6.py): MODEL-AUDIT-OK | Regressions for the confirmed audit bugs, one gate per bug. |
 | `model/pool_dense_test.py` | POOL-OK: 5 gate(s), 0 failed | The conditional-capacity pool must not read the card to decide what to skip. |
-| `model/ptr_head_test.py` | changed since it was recorded (model/v6.py): PTRHEAD-OK | Pointer-head invariants on a tiny random-init model (no checkpoint). |
+| `model/ptr_head_test.py` | changed since it was recorded (model/v6.py, training/train_intent.py): PTRHEAD-OK | Pointer-head invariants on a tiny random-init model (no checkpoint). |
 | `model/think_test.py` | changed since it was recorded (model/v6.py, organ/decoder.py): think_test: all gates ok | Think modes: off is bit-identical, K=1 is the identity, anchors land home. |
 | `calc/business_test.py` | ASK-DONE 56/56 | A money question, read as an operation and settled by exact arithmetic. |
 | `calc/sources_test.py` | SOURCES-DONE 19/19 | Which table the words are about, when there is more than one. |
@@ -309,7 +310,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-294 files: 32 clean, 1 not clean, 0 skipped, 171 changed since recorded, 69 never recorded, 21 recorded by the sibling package.
+295 files: 32 clean, 1 not clean, 0 skipped, 171 changed since recorded, 70 never recorded, 21 recorded by the sibling package.
 
 4 of the 32 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
