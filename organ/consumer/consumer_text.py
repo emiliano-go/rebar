@@ -218,6 +218,10 @@ def anchor_positions(text, stems):
     """Byte positions of the tokens whose stem is one of the anchor stems."""
     if not stems:
         return []
+    # callers pass archive slices straight from ctx["doc"], which is
+    # bytes on the SQuAD/VirtualDoc path; latin-1 keeps offsets 1:1
+    if isinstance(text, (bytes, bytearray, memoryview)):
+        text = bytes(text).decode("latin-1")
     return [m.start() for m in re.finditer(r"[A-Za-z]+[0-9][A-Za-z0-9]*"
                                           r"|[A-Za-z]{2,}", text)
             if token_stem(m.group(0)) in stems]
