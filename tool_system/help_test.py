@@ -103,6 +103,12 @@ gate("H6c 'whats loaded' apostrophe-free variant works",
 r6d = alice.handle("what do you know about me")
 gate("H6d 'what do you know about me' -> status",
      r6d.get("tool") == "status", str(r6d)[:120])
+gate("H6e 'help?' with its question mark still opens the card",
+     alice.handle("help?").get("tool") == "help", "")
+gate("H6f 'status?' with its question mark still shows status",
+     alice.handle("status?").get("tool") == "status", "")
+gate("H6g 'what do you know about me?' keeps its question mark",
+     alice.handle("what do you know about me?").get("tool") == "status", "")
 
 # ---- H7: docs questions still answer with the archive loaded ----
 r7 = alice.handle("when is the dental checkup")
@@ -122,6 +128,10 @@ alice.handle("remember that my sister is Bea")
 r8 = alice.handle("status")
 gate("H8 status reports the pending confirm",
      r8.get("pending") == "facts edit", str(r8.get("pending")))
+r8b = alice.handle("what am i about to change")
+gate("H8a asking what is pending shows the card and keeps the gate",
+     r8b.get("tool") == "status" and r8b.get("pending") == "facts edit"
+     and bool(alice.pending), str(r8b)[:200])
 gate("H8b bare confirm still clears it (gate precedence)",
      alice.handle("confirm").get("status") == "done", "")
 

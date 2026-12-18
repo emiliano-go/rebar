@@ -166,5 +166,20 @@ howto = ctl2.handle("como arreglo la cadena de mi bicicleta")
 gate("control: a Spanish how-to with a possessive is still searched",
      len(calls) > before, (calls[before:], howto.get("status")))
 
+# English carries its first person in a pronoun as often as in a possessive:
+# "where do I live" names the owner with no "my" anywhere, and it was searched
+# while its Spanish twin was refused. The how-to line stays where the docstring
+# draws it - a request for instructions is a general question.
+before = len(calls)
+live = ctl2.handle("where do I live")
+gate("an English first-person question with no possessive is not searched",
+     len(calls) == before and live.get("status") == "abstain",
+     (calls[before:], live.get("status"), live.get("reason")))
+
+before = len(calls)
+ctl2.handle("how do I fix my bike chain")
+gate("control: an English how-to is still searched",
+     len(calls) > before, calls[before:])
+
 print("STATEMENT-%s" % ("OK" if fails == 0 else "FAILED"))
 sys.exit(1 if fails else 0)

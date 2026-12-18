@@ -679,7 +679,7 @@ NAME_FIELDS = ("item", "title")
 
 
 HELP_RE = re.compile(
-    r"^(?:help|commands?|command list|capabilities|manual)$"
+    r"^(?:help|commands?|command list|capabilities|manual)[?.!]*$"
     r"|^get(?:ting)? started[?.!]*$"
     r"|what can you do\b|what can you help with\b|what can i ask you\b"
     r"|show me what you can do\b|how do i use you\b|how to use you\b"
@@ -692,7 +692,15 @@ HELP_RE = re.compile(
 
 
 STATUS_RE = re.compile(
-    r"^status$|what(?:'s|s| is) loaded\b|what do you know(?: about me)?$",
+    r"^status[?.!]*$|what(?:'s|s| is) loaded\b"
+    r"|what do you know(?: about me)?[?.!]*$"
+    # the pending write is part of the status, and asking about it is
+    # read-only: it must show the card instead of dropping the gate. The
+    # gate's own comment promises "what am I about to change?", so that
+    # sentence (and its close variants) is matched here rather than left
+    # to the ordinary pipeline, which would cancel the pending change.
+    r"|^what(?:'s| is) pending[?.!]*$"
+    r"|^what am i about to (?:change|confirm|do)[?.!]*$",
     re.I)
 
 
