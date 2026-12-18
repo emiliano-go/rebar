@@ -140,6 +140,72 @@ _ISO_OFFSET_RE = re.compile(
 
 _RELATIVE_DAY_RE = re.compile(r"\b(?P<word>today|tomorrow|yesterday)\b", re.I)
 
+#: Guards: every pattern below has a literal token it cannot match without,
+#: so the token is tested with a plain substring scan before the regex runs.
+#: The scans are a superset of each pattern (never a narrower one), which
+#: keeps the answer identical while skipping the search on most text.
+_DAY_TOKEN_RE = re.compile(r"\b(?:%s)\b" % _DAY_RX)
+_WS_RE = re.compile(r"\s+")
+_ISO_FULL_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_NEXT_WEEKDAY_RE = re.compile(r"\bnext\s+(%s)\b" % _DAY_RX)
+_ANY_WEEKDAY_RE = re.compile(r"\b(%s)\b" % _DAY_RX)
+_TOMORROW_RE = re.compile(r"\btomorrow\b")
+_YESTERDAY_RE = re.compile(r"\byesterday\b")
+_TODAY_RE = re.compile(r"\btoday\b")
+
+#: The verifier's patterns, written out again rather than reused from the
+#: parser: the check must stay an independent route to the answer. They are
+#: module constants so a call does not go through the regex cache.
+_V_RANGE_FROM_RE = re.compile(
+    r"\bfrom\s+(?P<a>.+?)\s+(?:to|until|till|through)\s+"
+    r"(?P<b>.+?)(?:\s*[?.!,]|$)")
+_V_RANGE_BETWEEN_RE = re.compile(
+    r"\bbetween\s+(?P<a>.+?)\s+and\s+(?P<b>.+?)(?:\s*[?.!,]|$)")
+_V_WEEKDAY_MOD_RE = re.compile(r"\b(last|next|this)\s+(%s)\b" % _DAY_RX)
+_V_QUARTER_END_RE = re.compile(
+    r"\bend\s+of\s+(?:the\s+)?(?:(next|this|last)\s+)?quarter\b")
+_V_QUARTER_RE = re.compile(r"\b(next|this|last)\s+quarter\b")
+_V_MID_MONTH_RE = re.compile(
+    r"\b(?:mid|middle)[-\s]?(?:of\s+)?(%s)\b" % _MONTH_RX)
+_V_MID_THIS_MONTH_RE = re.compile(
+    r"\b(?:mid|middle)[-\s]?(?:of\s+)?(?:the\s+)?month\b")
+_V_MONTH_END_RE = re.compile(
+    r"\b(?:end\s+of\s+(?:the\s+)?|last\s+day\s+of\s+(?:the\s+)?)"
+    r"(?:(next|this|last)\s+)?month\b")
+_V_BUSINESS_RE = re.compile(
+    r"\b(?:in\s+)?(\d+|%s)\s+business\s+days?\b" % _NUM_RX)
+_V_CLOCK_RE = re.compile(
+    r"\bin\s+(\d+|%s)\s+(hours?|hrs?|minutes?|mins?)\b" % _NUM_RX)
+_V_ISO_OFFSET_RE = re.compile(
+    r"\b(\d{4}-\d{2}-\d{2})\s*([+-])\s*(\d+)\s*(days?|weeks?)\b")
+_V_ANCHOR_RE = re.compile(
+    r"\b(\d+|%s)\s+(days?|weeks?|months?)\s+(?:after|from)\s+"
+    r"(%s|\d{4}-\d{2}-\d{2})\b" % (_NUM_RX, _HOLIDAY_RX))
+_V_ISO_RE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+_V_DMY_RE = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b")
+_V_FROM_WEEKDAY_RE = re.compile(
+    r"\b(\d+|%s)\s+(days?|weeks?)\s+from\s+(%s)\b" % (_NUM_RX, _DAY_RX))
+_V_REL_IN_RE = re.compile(
+    r"\bin\s+(\d+|%s)\s+(days?|weeks?|months?)\b" % _NUM_RX)
+_V_REL_FROM_RE = re.compile(
+    r"\b(\d+|%s)\s+(days?|weeks?|months?)\s+(?:from|after)\s+"
+    r"(?:now|today)\b" % _NUM_RX)
+_V_REL_BEFORE_RE = re.compile(
+    r"\b(\d+|%s)\s+(days?|weeks?)\s+before\s+(?:now|today)\b" % _NUM_RX)
+_V_RELATIVE_DAY_RE = re.compile(r"\b(today|tomorrow|yesterday)\b")
+_V_DAY_NAMES_RE = re.compile(r"\b(%s)\b" % _DAY_RX)
+_V_COMPOSITES = (
+    (re.compile(r"\bthe\s+day\s+after\s+tomorrow\b"), 2),
+    (re.compile(r"\bday\s+after\s+tomorrow\b"), 2),
+    (re.compile(r"\bthe\s+day\s+before\s+yesterday\b"), -2),
+    (re.compile(r"\bday\s+before\s+yesterday\b"), -2),
+    (re.compile(r"\bthe\s+day\s+after\s+next\b"), 3),
+)
+
+#: Length of each month in a common year; February takes one more in a leap
+#: year. A tuple, so the month arithmetic does not rebuild a list per call.
+_MONTH_LEN = (31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+
 
 def _num(token):
     token = (token or "").strip().lower()
@@ -158,10 +224,10 @@ def _shift(base, n, unit):
     month = base.month - 1 + n
     year = base.year + month // 12
     month = month % 12 + 1
-    day = min(base.day, [31, 29 if year % 4 == 0 and (year % 100 != 0
-                                                    or year % 400 == 0)
-                         else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-              [month - 1])
+    last = _MONTH_LEN[month - 1]
+    if month == 2 and year % 4 == 0 and (year % 100 != 0 or year % 400 == 0):
+        last = 29
+    day = min(base.day, last)
     return _dt.date(year, month, day)
 
 
@@ -198,7 +264,7 @@ def _base_datetime(base):
 
 
 def _holiday_anchor(base, name):
-    key = re.sub(r"\s+", " ", name.strip().lower().replace("'s", "s"))
+    key = _WS_RE.sub(" ", name.strip().lower().replace("'s", "s"))
     month, day = _HOLIDAYS[key]
     anchor = _dt.date(base.year, month, day)
     # A holiday just passed still reads as the one meant ("10 days after
@@ -214,13 +280,13 @@ def _weekday(text, base):
     low = (text or "").strip().lower()
     if not low:
         return None
-    m_next = re.search(r"\bnext\s+(%s)\b" % _DAY_RX, low)
+    m_next = _NEXT_WEEKDAY_RE.search(low)
     if m_next:
         delta = (_DAYS.index(m_next.group(1)) - base.weekday()) % 7
         return base + _dt.timedelta(days=delta or 7)
     # An endpoint is a phrase, not a bare name: "Wednesday at 3pm" still ends
     # the span on Wednesday, and the time is the action's, not the span's.
-    m_any = re.search(r"\b(%s)\b" % _DAY_RX, low)
+    m_any = _ANY_WEEKDAY_RE.search(low)
     if m_any:
         monday = base - _dt.timedelta(days=base.weekday())
         return monday + _dt.timedelta(days=_DAYS.index(m_any.group(1)))
@@ -248,11 +314,11 @@ def _endpoint(text, base):
         if pattern.search(text):
             return base + _dt.timedelta(days=delta)
     low = text.lower()
-    if re.search(r"\btomorrow\b", low):
+    if _TOMORROW_RE.search(low):
         return base + _dt.timedelta(days=1)
-    if re.search(r"\byesterday\b", low):
+    if _YESTERDAY_RE.search(low):
         return base - _dt.timedelta(days=1)
-    if re.search(r"\btoday\b", low):
+    if _TODAY_RE.search(low):
         return base
     return _weekday(low, base)
 
@@ -266,161 +332,180 @@ def parse(text, base=None):
     """
     base = base or _dt.date.today()
     text = text or ""
+    # One lowercased copy for the guards below; the regexes still read the
+    # original text so their own case handling is unchanged.
+    low = text.lower()
     # a span first: "from Monday to Wednesday" contains two days and is one
     # expression, and reading it as Monday alone is how a range became a day.
-    m = _RANGE_RE.search(text)
-    if m:
-        a = m.group("a1") if m.group("a1") is not None else m.group("a2")
-        b = m.group("b1") if m.group("b1") is not None else m.group("b2")
-        start, end = _endpoint(a, base), _endpoint(b, base)
-        if start and end:
-            if end < start:
-                # a span that ends before it starts crossed a week boundary
-                # ("Friday to Monday"), and a week is the only reading that
-                # keeps both names the person said.
-                end += _dt.timedelta(days=7)
-            if m.group("a1") is not None:
-                # "from X to Y" is a plan, so it is read forward from today:
-                # on a Friday, "from Monday to Wednesday" is next week, not
-                # the week that already ended. "between X and Y" keeps the
-                # current-week reading because it is a query over that week.
-                while end < base:
-                    start += _dt.timedelta(days=7)
+    if "from" in low or "between" in low:
+        m = _RANGE_RE.search(text)
+        if m:
+            a = m.group("a1") if m.group("a1") is not None else m.group("a2")
+            b = m.group("b1") if m.group("b1") is not None else m.group("b2")
+            start, end = _endpoint(a, base), _endpoint(b, base)
+            if start and end:
+                if end < start:
+                    # a span that ends before it starts crossed a week boundary
+                    # ("Friday to Monday"), and a week is the only reading that
+                    # keeps both names the person said.
                     end += _dt.timedelta(days=7)
-            return {"kind": "range", "start": start.isoformat(),
-                    "end": end.isoformat()}
+                if m.group("a1") is not None:
+                    # "from X to Y" is a plan, so it is read forward from today:
+                    # on a Friday, "from Monday to Wednesday" is next week, not
+                    # the week that already ended. "between X and Y" keeps the
+                    # current-week reading because it is a query over that week.
+                    while end < base:
+                        start += _dt.timedelta(days=7)
+                        end += _dt.timedelta(days=7)
+                return {"kind": "range", "start": start.isoformat(),
+                        "end": end.isoformat()}
     # anchored offsets before a bare ISO date: "2026-12-25 + 5 days" starts
     # with a date but is about a later one.
-    m = _ISO_OFFSET_RE.search(text)
-    if m:
-        try:
-            anchor = _dt.date.fromisoformat(m.group("iso"))
-        except ValueError:
-            anchor = None
-        n = int(m.group("n"))
-        if m.group("sign") == "-":
-            n = -n
-        unit = m.group("u").lower()
-        if anchor:
-            return {"kind": "day",
-                    "date": _shift(anchor, n, unit).isoformat()}
-    m = _ANCHOR_RE.search(text)
-    if m:
-        n = _num(m.group("n"))
-        anchor_text = m.group("anchor")
-        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", anchor_text):
+    iso_m = _ISO_RE.search(text) if "-" in text else None
+    if iso_m:
+        m = _ISO_OFFSET_RE.search(text)
+        if m:
             try:
-                anchor = _dt.date.fromisoformat(anchor_text)
+                anchor = _dt.date.fromisoformat(m.group("iso"))
             except ValueError:
                 anchor = None
-        else:
-            anchor = _holiday_anchor(base, anchor_text)
-        if n and anchor:
-            return {"kind": "day",
-                    "date": _shift(anchor, n, m.group("u")).isoformat()}
-    m = _ISO_RE.search(text)
-    if m:
-        try:
-            return {"kind": "day",
-                    "date": _dt.date(int(m.group(1)), int(m.group(2)),
-                                     int(m.group(3))).isoformat()}
-        except ValueError:
-            pass
-    m = _DMY_RE.search(text)
-    if m:
-        try:
-            return {"kind": "day",
-                    "date": _dt.date(int(m.group("y")), int(m.group("m")),
-                                     int(m.group("d"))).isoformat()}
-        except ValueError:
-            pass
-    m = _FROM_WEEKDAY_RE.search(text)
-    if m:
-        day = _weekday(m.group("day"), base)
-        n = _num(m.group("n"))
-        if day and n:
+            n = int(m.group("n"))
+            if m.group("sign") == "-":
+                n = -n
             unit = m.group("u").lower()
+            if anchor:
+                return {"kind": "day",
+                        "date": _shift(anchor, n, unit).isoformat()}
+    if "after" in low or "from" in low:
+        m = _ANCHOR_RE.search(text)
+        if m:
+            n = _num(m.group("n"))
+            anchor_text = m.group("anchor")
+            if _ISO_FULL_RE.fullmatch(anchor_text):
+                try:
+                    anchor = _dt.date.fromisoformat(anchor_text)
+                except ValueError:
+                    anchor = None
+            else:
+                anchor = _holiday_anchor(base, anchor_text)
+            if n and anchor:
+                return {"kind": "day",
+                        "date": _shift(anchor, n, m.group("u")).isoformat()}
+    if iso_m:
+        try:
             return {"kind": "day",
-                    "date": _shift(day, n, unit).isoformat()}
-    m = _CLOCK_RE.search(text)
-    if m:
-        n, unit = _num(m.group("n")), m.group("u").lower()
-        if n:
-            delta = (_dt.timedelta(hours=n) if unit.startswith(("hour", "hr"))
-                     else _dt.timedelta(minutes=n))
-            got = _base_datetime(base) + delta
-            return {"kind": "datetime", "datetime": got.isoformat(),
-                    "date": got.date().isoformat()}
-    m = _BUSINESS_RE.search(text)
-    if m:
-        n = _num(m.group("n"))
-        if n is not None:
-            return {"kind": "day",
-                    "date": _business_days(base, n).isoformat()}
-    m = _WEEKDAY_MOD_RE.search(text)
-    if m:
-        idx, which = _DAYS.index(m.group("day").lower()), m.group("which").lower()
-        delta = (idx - base.weekday()) % 7
-        if which == "next":
-            delta = delta or 7
-        elif which == "last":
-            delta = delta - 7
-        else:  # "this" is the current week, so it may be in the past
-            delta = idx - base.weekday()
-        return {"kind": "day",
-                "date": (base + _dt.timedelta(days=delta)).isoformat()}
-    m = _QUARTER_END_RE.search(text)
-    if m:
-        offset = {"next": 1, "last": -1}.get(
-            (m.group("which") or "this").lower(), 0)
-        return {"kind": "day",
-                "date": _quarter_end(base, offset).isoformat()}
-    m = _QUARTER_RE.search(text)
-    if m:
-        offset = {"next": 1, "last": -1}.get(m.group("which").lower(), 0)
-        return {"kind": "day",
-                "date": _quarter_start(base, offset).isoformat()}
-    m = _MID_MONTH_RE.search(text)
-    if m:
-        month = _MONTHS[m.group("month").lower()]
-        # A named month that already passed means next year's; the current
-        # month stays current even after the 15th.
-        year = base.year + (1 if month < base.month else 0)
-        return {"kind": "day", "date": _dt.date(year, month, 15).isoformat()}
-    m = _MID_THIS_MONTH_RE.search(text)
-    if m:
-        return {"kind": "day", "date": base.replace(day=15).isoformat()}
-    m = _MONTH_END_RE.search(text)
-    if m:
-        offset = {"next": 1, "last": -1}.get(
-            (m.group("which") or "this").lower(), 0)
-        first = _shift(base.replace(day=1), offset, "month")
-        return {"kind": "day",
-                "date": _month_end(first.year, first.month).isoformat()}
-    m = _MONTH_START_RE.search(text)
-    if m:
-        return {"kind": "day", "date": base.replace(day=1).isoformat()}
-    m = _OFFSET_RE.search(text)
-    if m:
-        if m.group("n1"):
-            n, unit, sign = _num(m.group("n1")), m.group("u1"), 1
-        elif m.group("n2"):
-            n, unit, sign = _num(m.group("n2")), m.group("u2"), 1
-        else:
-            n, unit, sign = _num(m.group("n3")), m.group("u3"), -1
-        if n:
-            return {"kind": "day",
-                    "date": _shift(base, sign * n, unit).isoformat()}
-    for pattern, delta in _SPECIAL_DAYS:
-        if pattern.search(text):
+                    "date": _dt.date(int(iso_m.group(1)), int(iso_m.group(2)),
+                                     int(iso_m.group(3))).isoformat()}
+        except ValueError:
+            pass
+    if "/" in text:
+        m = _DMY_RE.search(text)
+        if m:
+            try:
+                return {"kind": "day",
+                        "date": _dt.date(int(m.group("y")), int(m.group("m")),
+                                         int(m.group("d"))).isoformat()}
+            except ValueError:
+                pass
+    if "from" in low and _DAY_TOKEN_RE.search(low):
+        m = _FROM_WEEKDAY_RE.search(text)
+        if m:
+            day = _weekday(m.group("day"), base)
+            n = _num(m.group("n"))
+            if day and n:
+                unit = m.group("u").lower()
+                return {"kind": "day",
+                        "date": _shift(day, n, unit).isoformat()}
+    if "hour" in low or "min" in low or "hr" in low:
+        m = _CLOCK_RE.search(text)
+        if m:
+            n, unit = _num(m.group("n")), m.group("u").lower()
+            if n:
+                delta = (_dt.timedelta(hours=n) if unit.startswith(("hour", "hr"))
+                         else _dt.timedelta(minutes=n))
+                got = _base_datetime(base) + delta
+                return {"kind": "datetime", "datetime": got.isoformat(),
+                        "date": got.date().isoformat()}
+    if "business" in low:
+        m = _BUSINESS_RE.search(text)
+        if m:
+            n = _num(m.group("n"))
+            if n is not None:
+                return {"kind": "day",
+                        "date": _business_days(base, n).isoformat()}
+    if (("last" in low or "next" in low or "this" in low)
+            and _DAY_TOKEN_RE.search(low)):
+        m = _WEEKDAY_MOD_RE.search(text)
+        if m:
+            idx = _DAYS.index(m.group("day").lower())
+            which = m.group("which").lower()
+            delta = (idx - base.weekday()) % 7
+            if which == "next":
+                delta = delta or 7
+            elif which == "last":
+                delta = delta - 7
+            else:  # "this" is the current week, so it may be in the past
+                delta = idx - base.weekday()
             return {"kind": "day",
                     "date": (base + _dt.timedelta(days=delta)).isoformat()}
-    m = _RELATIVE_DAY_RE.search(text)
-    if m:
-        delta = {"today": 0, "tomorrow": 1, "yesterday": -1}[
-            m.group("word").lower()]
-        return {"kind": "day",
-                "date": (base + _dt.timedelta(days=delta)).isoformat()}
+    if "quarter" in low:
+        m = _QUARTER_END_RE.search(text)
+        if m:
+            offset = {"next": 1, "last": -1}.get(
+                (m.group("which") or "this").lower(), 0)
+            return {"kind": "day",
+                    "date": _quarter_end(base, offset).isoformat()}
+        m = _QUARTER_RE.search(text)
+        if m:
+            offset = {"next": 1, "last": -1}.get(m.group("which").lower(), 0)
+            return {"kind": "day",
+                    "date": _quarter_start(base, offset).isoformat()}
+    if "mid" in low:
+        m = _MID_MONTH_RE.search(text)
+        if m:
+            month = _MONTHS[m.group("month").lower()]
+            # A named month that already passed means next year's; the current
+            # month stays current even after the 15th.
+            year = base.year + (1 if month < base.month else 0)
+            return {"kind": "day", "date": _dt.date(year, month, 15).isoformat()}
+        m = _MID_THIS_MONTH_RE.search(text)
+        if m:
+            return {"kind": "day", "date": base.replace(day=15).isoformat()}
+    if "month" in low:
+        m = _MONTH_END_RE.search(text)
+        if m:
+            offset = {"next": 1, "last": -1}.get(
+                (m.group("which") or "this").lower(), 0)
+            first = _shift(base.replace(day=1), offset, "month")
+            return {"kind": "day",
+                    "date": _month_end(first.year, first.month).isoformat()}
+        m = _MONTH_START_RE.search(text)
+        if m:
+            return {"kind": "day", "date": base.replace(day=1).isoformat()}
+    if "day" in low or "week" in low or "month" in low:
+        m = _OFFSET_RE.search(text)
+        if m:
+            if m.group("n1"):
+                n, unit, sign = _num(m.group("n1")), m.group("u1"), 1
+            elif m.group("n2"):
+                n, unit, sign = _num(m.group("n2")), m.group("u2"), 1
+            else:
+                n, unit, sign = _num(m.group("n3")), m.group("u3"), -1
+            if n:
+                return {"kind": "day",
+                        "date": _shift(base, sign * n, unit).isoformat()}
+    if "day" in low:
+        for pattern, delta in _SPECIAL_DAYS:
+            if pattern.search(text):
+                return {"kind": "day",
+                        "date": (base + _dt.timedelta(days=delta)).isoformat()}
+    if "today" in low or "tomorrow" in low or "yesterday" in low:
+        m = _RELATIVE_DAY_RE.search(text)
+        if m:
+            delta = {"today": 0, "tomorrow": 1, "yesterday": -1}[
+                m.group("word").lower()]
+            return {"kind": "day",
+                    "date": (base + _dt.timedelta(days=delta)).isoformat()}
     return None
 
 
@@ -507,12 +592,10 @@ def verify(text, base=None, claimed=None):
     d = c["date"] if c["kind"] == "day" else None
 
     # ---- span: order, a week at most, named endpoints, forward for "from"
-    m = re.search(r"\bfrom\s+(?P<a>.+?)\s+(?:to|until|till|through)\s+"
-                  r"(?P<b>.+?)(?:\s*[?.!,]|$)", low)
+    m = _V_RANGE_FROM_RE.search(low) if "from" in low else None
     forward = True
-    if not m:
-        m = re.search(r"\bbetween\s+(?P<a>.+?)\s+and\s+(?P<b>.+?)"
-                       r"(?:\s*[?.!,]|$)", low)
+    if not m and "between" in low:
+        m = _V_RANGE_BETWEEN_RE.search(low)
         forward = False
     if m:
         if c["kind"] != "range":
@@ -525,7 +608,7 @@ def verify(text, base=None, claimed=None):
             return _reject("range-order", "span longer than a week: %d days"
                            % (end - start).days)
         for part, day in ((m.group("a"), start), (m.group("b"), end)):
-            names = re.findall(r"\b(%s)\b" % _DAY_RX, part)
+            names = _V_DAY_NAMES_RE.findall(part)
             if names and day.weekday() != _DAYS.index(names[-1]):
                 return _reject("range-weekday",
                                "%s claimed for %s" % (day, names[-1]))
@@ -545,7 +628,8 @@ def verify(text, base=None, claimed=None):
                    % (start, end, (end - start).days))
 
     # ---- weekday with a direction
-    m = re.search(r"\b(last|next|this)\s+(%s)\b" % _DAY_RX, low)
+    m = (_V_WEEKDAY_MOD_RE.search(low)
+         if "last" in low or "next" in low or "this" in low else None)
     if m:
         if d is None:
             return _reject("weekday", "claim is not a day")
@@ -566,8 +650,7 @@ def verify(text, base=None, claimed=None):
                    % (_DAYS[d.weekday()], delta))
 
     # ---- end of quarter, then the start: the end form contains the start
-    m = re.search(r"\bend\s+of\s+(?:the\s+)?(?:(next|this|last)\s+)?quarter\b",
-                  low)
+    m = _V_QUARTER_END_RE.search(low) if "quarter" in low else None
     if m:
         if d is None:
             return _reject("quarter-end", "claim is not a day")
@@ -581,7 +664,7 @@ def verify(text, base=None, claimed=None):
                            % (d, got, want, d.day == last))
         return _ok("quarter-end", "quarter=%d last day=%s" % (got, d))
 
-    m = re.search(r"\b(next|this|last)\s+quarter\b", low)
+    m = _V_QUARTER_RE.search(low) if "quarter" in low else None
     if m:
         if d is None:
             return _reject("quarter-start", "claim is not a day")
@@ -595,7 +678,7 @@ def verify(text, base=None, claimed=None):
         return _ok("quarter-start", "quarter=%d starts %s" % (got, d))
 
     # ---- mid-month, named first (the generic form needs the word "month")
-    m = re.search(r"\b(?:mid|middle)[-\s]?(?:of\s+)?(%s)\b" % _MONTH_RX, low)
+    m = _V_MID_MONTH_RE.search(low) if "mid" in low else None
     if m:
         if d is None:
             return _reject("mid-month", "claim is not a day")
@@ -609,7 +692,7 @@ def verify(text, base=None, claimed=None):
                            % (d, d.day, got, target))
         return _ok("mid-month", "day 15 of month-index %d" % got)
 
-    m = re.search(r"\b(?:mid|middle)[-\s]?(?:of\s+)?(?:the\s+)?month\b", low)
+    m = _V_MID_THIS_MONTH_RE.search(low) if "mid" in low else None
     if m:
         if d is None:
             return _reject("mid-month", "claim is not a day")
@@ -619,8 +702,7 @@ def verify(text, base=None, claimed=None):
         return _ok("mid-month", "day 15 of %s" % base_day)
 
     # ---- end of month
-    m = re.search(r"\b(?:end\s+of\s+(?:the\s+)?|last\s+day\s+of\s+(?:the\s+)?)"
-                  r"(?:(next|this|last)\s+)?month\b", low)
+    m = _V_MONTH_END_RE.search(low) if "month" in low else None
     if m:
         if d is None:
             return _reject("month-end", "claim is not a day")
@@ -635,7 +717,7 @@ def verify(text, base=None, claimed=None):
         return _ok("month-end", "month-index=%d last day=%d" % (got, last))
 
     # ---- business days: closed-form weekday count, no day-by-day loop
-    m = re.search(r"\b(?:in\s+)?(\d+|%s)\s+business\s+days?\b" % _NUM_RX, low)
+    m = _V_BUSINESS_RE.search(low) if "business" in low else None
     if m:
         if d is None:
             return _reject("business-days", "claim is not a day")
@@ -650,8 +732,8 @@ def verify(text, base=None, claimed=None):
                    % (between, n))
 
     # ---- hour/minute offset: exact timedelta from the base instant
-    m = re.search(r"\bin\s+(\d+|%s)\s+(hours?|hrs?|minutes?|mins?)\b"
-                  % _NUM_RX, low)
+    m = (_V_CLOCK_RE.search(low)
+         if "hour" in low or "min" in low or "hr" in low else None)
     if m:
         if c["kind"] != "datetime":
             return _reject("clock-offset", "claim is not a datetime")
@@ -666,8 +748,7 @@ def verify(text, base=None, claimed=None):
         return _ok("clock-offset", "%s - base = %s" % (c["datetime"], got))
 
     # ---- ISO date plus an offset
-    m = re.search(r"\b(\d{4}-\d{2}-\d{2})\s*([+-])\s*(\d+)\s*(days?|weeks?)\b",
-                  low)
+    m = _V_ISO_OFFSET_RE.search(low) if "-" in low else None
     if m:
         if d is None:
             return _reject("iso-offset", "claim is not a day")
@@ -681,17 +762,17 @@ def verify(text, base=None, claimed=None):
         return _ok("iso-offset", "%s - %s = %s" % (d, anchor, d - anchor))
 
     # ---- anchored offset: subtract the offset back off the claim
-    m = re.search(r"\b(\d+|%s)\s+(days?|weeks?|months?)\s+(?:after|from)\s+"
-                  r"(%s|\d{4}-\d{2}-\d{2})\b" % (_NUM_RX, _HOLIDAY_RX), low)
+    m = (_V_ANCHOR_RE.search(low)
+         if "after" in low or "from" in low else None)
     if m:
         if d is None:
             return _reject("anchor-offset", "claim is not a day")
         n, unit = _num(m.group(1)), m.group(2)
         anchor_text = m.group(3)
-        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", anchor_text):
+        if _ISO_FULL_RE.fullmatch(anchor_text):
             anchors = [_dt.date.fromisoformat(anchor_text)]
         else:
-            key = re.sub(r"\s+", " ", anchor_text.replace("'s", "s"))
+            key = _WS_RE.sub(" ", anchor_text.replace("'s", "s"))
             month, day = _HOLIDAYS[key]
             anchors = []
             for year in (d.year, d.year - 1):
@@ -716,7 +797,7 @@ def verify(text, base=None, claimed=None):
                    % (d, n, unit, anchors[0]))
 
     # ---- plain ISO and day-first numeric dates
-    m = re.search(r"\b(\d{4})-(\d{2})-(\d{2})\b", low)
+    m = _V_ISO_RE.search(low) if "-" in low else None
     if m:
         if d is None:
             return _reject("iso-date", "claim is not a day")
@@ -728,7 +809,7 @@ def verify(text, base=None, claimed=None):
             return _reject("iso-date", "%s != %s" % (d, want))
         return _ok("iso-date", "fromisoformat(%s) = %s" % (m.group(0), want))
 
-    m = re.search(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b", low)
+    m = _V_DMY_RE.search(low) if "/" in low else None
     if m:
         if d is None:
             return _reject("dmy-date", "claim is not a day")
@@ -742,8 +823,8 @@ def verify(text, base=None, claimed=None):
                    % (m.group(0), want))
 
     # ---- N days/weeks from a named weekday
-    m = re.search(r"\b(\d+|%s)\s+(days?|weeks?)\s+from\s+(%s)\b"
-                  % (_NUM_RX, _DAY_RX), low)
+    m = (_V_FROM_WEEKDAY_RE.search(low)
+         if "from" in low and _DAY_TOKEN_RE.search(low) else None)
     if m:
         if d is None:
             return _reject("weekday-anchor", "claim is not a day")
@@ -759,16 +840,14 @@ def verify(text, base=None, claimed=None):
                    % (d, anchor, n, m.group(2)))
 
     # ---- relative offset from now/today
-    m = re.search(r"\bin\s+(\d+|%s)\s+(days?|weeks?|months?)\b"
-                  % _NUM_RX, low)
-    sign = 1
-    if not m:
-        m = re.search(r"\b(\d+|%s)\s+(days?|weeks?|months?)\s+"
-                      r"(?:from|after)\s+(?:now|today)\b" % _NUM_RX, low)
-    if not m:
-        m = re.search(r"\b(\d+|%s)\s+(days?|weeks?)\s+before\s+"
-                      r"(?:now|today)\b" % _NUM_RX, low)
-        sign = -1
+    m, sign = None, 1
+    if "in" in low or "from" in low or "after" in low or "before" in low:
+        m = _V_REL_IN_RE.search(low)
+        if not m:
+            m = _V_REL_FROM_RE.search(low)
+        if not m:
+            m = _V_REL_BEFORE_RE.search(low)
+            sign = -1
     if m:
         if d is None:
             return _reject("relative-offset", "claim is not a day")
@@ -792,12 +871,8 @@ def verify(text, base=None, claimed=None):
                    % (d, base_day, sign * n, unit))
 
     # ---- named composite days, before the plain words inside them
-    for phrase, delta in ((r"the\s+day\s+after\s+tomorrow", 2),
-                          (r"day\s+after\s+tomorrow", 2),
-                          (r"the\s+day\s+before\s+yesterday", -2),
-                          (r"day\s+before\s+yesterday", -2),
-                          (r"the\s+day\s+after\s+next", 3)):
-        if re.search(r"\b%s\b" % phrase, low):
+    for pattern, delta in (_V_COMPOSITES if "day" in low else ()):
+        if pattern.search(low):
             if d is None:
                 return _reject("composite-day", "claim is not a day")
             got = (d - base_day).days
@@ -806,7 +881,8 @@ def verify(text, base=None, claimed=None):
                                % (d, got, delta))
             return _ok("composite-day", "%s is %+d days" % (d, got))
 
-    m = re.search(r"\b(today|tomorrow|yesterday)\b", low)
+    m = (_V_RELATIVE_DAY_RE.search(low)
+         if "today" in low or "tomorrow" in low or "yesterday" in low else None)
     if m:
         if d is None:
             return _reject("relative-day", "claim is not a day")
