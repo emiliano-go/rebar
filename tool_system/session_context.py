@@ -53,6 +53,11 @@ _ADD_RE = re.compile(
 _LIST_ITEM_RE = re.compile(
     r"(?:item:\s*|title:\s*|\*\*item:\*\*\s*|`)([A-Za-z][\w-]*)", re.I)
 _BULLET_RE = re.compile(r"^\s*[-*•]\s+(.+?)\s*$", re.M)
+# An ambiguity answer is itself a list of referents: "Which one do you mean:
+# meeting with Ana (2026-12-18); meeting with Bob (2026-12-18)?" The person
+# answers it with an ordinal ("the second one"), so the labels have to be
+# candidates in the order they were shown.
+_WHICH_RE = re.compile(r"which one do you mean:\s*(.+?)\s*(?:\?|$)", re.I)
 
 
 def _text_of(content):
@@ -137,6 +142,8 @@ def _candidate_marks(turns):
         for m in _LIST_ITEM_RE.finditer(text):
             found.append(m.group(1))
         if role == "assistant":
+            for asked in _WHICH_RE.findall(text):
+                found += [p.strip() for p in asked.split(";") if p.strip()]
             for b in _BULLET_RE.findall(text):
                 w = re.split(r"\s+", b.strip(" `*"))[0]
                 if w and re.fullmatch(r"[A-Za-z][\w-]*", w):
@@ -174,7 +181,17 @@ def resolve_referent(text, turns):
 
     def sub_ordinal(m):
         n = ordinal_n(m.group(1))
-        if n is None or not (1 <= n <= len(cands)):
+        if n is None:
+            return m.group(0)
+        # An ordinal counts the list the person is looking at, and the newest
+        # turn is that list when it offers several (an ambiguity answer). It
+        # only falls back to the running candidate order when the newest turn
+        # cannot hold that position, so older behaviour is unchanged.
+        marks = _candidate_marks(turns)
+        newest = [w for w, i in marks if marks and i == marks[-1][1]]
+        if newest and 1 <= n <= len(newest):
+            return newest[n - 1]
+        if not (1 <= n <= len(cands)):
             return m.group(0)
         return cands[n - 1]
 
@@ -186,8 +203,13 @@ def resolve_referent(text, turns):
                   r"\s+(?:one|item|entry|result)\b", text, re.I)
     if m:
         nn = ordinal_n(m.group(1))
-        if nn and 1 <= nn <= len(cands):
-            return text[:m.start()] + cands[nn - 1] + text[m.end():]
+        if nn:
+            marks = _candidate_marks(turns)
+            newest = [w for w, i in marks if marks and i == marks[-1][1]]
+            pick = (newest[nn - 1] if newest and nn <= len(newest)
+                    else cands[nn - 1] if nn <= len(cands) else None)
+            if pick:
+                return text[:m.start()] + pick + text[m.end():]
     # A pronoun is rewritten only when the sentence acts on something and the
     # newest turn holds exactly one candidate. Two items in the same turn are
     # ambiguous: guessing the last one would silently edit the wrong record,
@@ -290,7 +312,12 @@ def subject_from_result(result, user_text=""):
             if isinstance(v, str) and v.strip():
                 return v.strip()[:80]
     m = _ADD_RE.search(user_text or "")
-    return m.group(1) if m else None
+    # A reference phrase is not an entity: "remove the meeting" names nothing,
+    # and storing "the meeting" as the turn's subject put it ahead of the real
+    # candidates in the ambiguity answer, so "the second one" counted it too.
+    if m and _entity_ok(m.group(1)):
+        return m.group(1)
+    return None
 
 
 def record_turn(session_id, user_text, assistant_text, tool=None,

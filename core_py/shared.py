@@ -700,7 +700,10 @@ STATUS_RE = re.compile(
     # sentence (and its close variants) is matched here rather than left
     # to the ordinary pipeline, which would cancel the pending change.
     r"|^what(?:'s| is) pending[?.!]*$"
-    r"|^what am i about to (?:change|confirm|do)[?.!]*$",
+    r"|^what am i about to (?:change|confirm|do)[?.!]*$"
+    r"|what(?:'s|s| is) pending\b"
+    r"|what (?:am i|was i|is) (?:about to|waiting to|going to) "
+    r"(?:change|confirm|do|apply)",
     re.I)
 
 
@@ -1027,7 +1030,9 @@ DEPTH_FOLLOWUP_WORDS = {
     "a"}
 
 
-PURE_CONFIRM = {"confirm", "yes", "yep", "do it", "go ahead", "ok", "okay"}
+PURE_CONFIRM = {"confirm", "yes", "yep", "yeah", "sure", "do it",
+                "go ahead", "ok", "okay", "yes please", "ok do it",
+                "okay do it", "confirm please", "please confirm"}
 
 
 ROW_NOUN_Q = re.compile(r"\b(?:which|what)\s+([a-z]{3,})\b", re.I)

@@ -1045,8 +1045,21 @@ class HandleExecMixin:
                 # ambiguity - there is nothing on record to be ambiguous
                 # about; "several entries match" would be a lie
                 return {"status": "abstain", "reason": "nonexistent", "tool": tool}
-            names = [self._candidate_label(r)
-                     for r in (cands if mode == "ambiguous" else cands[:3])]
+            shown = cands if mode == "ambiguous" else cands[:3]
+            names = [self._candidate_label(r) for r in shown]
+            if action == "delete" and len(shown) > 1:
+                # Keep the list the person is choosing from: "the second one"
+                # is the natural answer to "Which one do you mean", and with
+                # nothing kept it resolved to nothing on the next turn. The
+                # pick writes nothing - it only narrows the original request,
+                # which still passes its own confirm gate afterwards. Edits
+                # are not kept: their changes are parsed after a candidate is
+                # chosen, so there would be nothing to replay.
+                self.pending = {"action": "pick", "tool": tool,
+                                "op": action, "candidates": shown,
+                                "names": names,
+                                "question": "Which one do you mean: %s?"
+                                            % "; ".join(names)}
             return {"status": "abstain", "reason": "ambiguous", "tool": tool,
                     "candidates": names,
                     "question": "Which one do you mean: %s?" % "; ".join(names)}
