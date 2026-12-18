@@ -62,11 +62,14 @@ class HandleGatesMixin:
         return handler(files, text) if handler is not None else None
 
     def _code_mode(self, kind, text, files=None, path=None, code=None,
-                   security=False, local=None):
+                   security=False, local=None, template_root=None,
+                   local_only=False):
         """External rebar-code over MCP, else the explicit local fallback."""
         from core_py import rebar_code_client as rcc
         return rcc.code_mode(kind, text, files=files, path=path, code=code,
-                             security=security, local=local)
+                             security=security, local=local,
+                             template_root=template_root,
+                             local_only=local_only)
 
     def _handle_machine(self, text, low):
         if DSH_TITLE_RE.search(low):

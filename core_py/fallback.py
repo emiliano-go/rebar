@@ -171,6 +171,14 @@ class FallbackMixin:
                         "detail": "no document archive loaded - say "
                                   "'read the documents in <folder>' first"}
             _files = self.docs["files"]
+            # The external scaffold resolves template names under its own
+            # repository unless it is told the tree they really live in: the
+            # loaded archive's source. A source that is not one directory
+            # (several folders, a pasted text) has no single tree to name, so
+            # the server keeps its default.
+            _src = (self.docs or {}).get("source")
+            _template_root = (_src if isinstance(_src, str)
+                              and os.path.isdir(_src) else None)
             if _scaf:
                 # rebar-code: CEGIS repair - when the tree gate names a
                 # renamed token, drop the offending segment and re-verify
@@ -189,6 +197,7 @@ class FallbackMixin:
                             sk.get("output") or {})
                     return sk
                 sk = self._code_mode("scaffold", text, files=_files,
+                                     template_root=_template_root,
                                      local=_local_scaffold)
             else:
                 def _local_generate():
@@ -197,9 +206,15 @@ class FallbackMixin:
                     except ImportError:
                         return None
                     return skeleton.generate(_files, text)
+                # code_generate in rebar-code discovers shapes in a tree and
+                # optionally fills their slots; it does not stamp one template
+                # file with a rename map. Sending this turn there would answer
+                # a different request, so the compatible executor runs even
+                # when a server is configured (and REBAR_CODE_LOCAL=0 can
+                # still refuse it).
                 sk = self._code_mode(
-                    "generate", text, files=_files,
-                    local=_local_generate)
+                    "generate", text, files=_files, local=_local_generate,
+                    local_only=True)
             if sk is not None:
                 return sk
         # 3.5b-pr model (rebar-pr): PR assistance and maintainer triage over
