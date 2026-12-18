@@ -719,6 +719,10 @@ ENV_MEANING = {
                     "the plan layer, singles intercept only when unrouted "
                     "or negation-cued, echo-guarded. Needs "
                     "REBAR_CONSTRAIN=0 and a trace arm (research/THINK.md).",
+    "REBAR_REASON_POLICY": "Reasoning policy for a plan: `checked` re-checks "
+                           "each step's result before counting it done, "
+                           "`baseline` skips that check. Unset uses the "
+                           "measured default, `checked`.",
     "REBAR_THINK": "Inference-time thinking for the decoder: "
                    "`naive:K`, `damped:K[:anchor]` or "
                    "`damped_layer:K[:anchor[:lo:hi]]` (K serial sub-steps "
