@@ -128,8 +128,8 @@ in a shared store.
 | env | default | meaning |
 |---|---|---|
 | `REBAR_REASON_CONTEXT` | off | enable the lane (`1`, `on`, `true`, `yes`) |
-| `REBAR_REASON_CONTEXT_BUDGET` | 1200 | envelope characters |
-| `REBAR_REASON_CONTEXT_PROMPT` | 400 | characters handed to the decoder prompt |
+| `REBAR_REASON_CONTEXT_BUDGET` | <!--m:document-context.budget_chars-->1,200<!--/m--> | envelope characters |
+| `REBAR_REASON_CONTEXT_PROMPT` | <!--m:document-context.prompt_chars-->400<!--/m--> | characters handed to the decoder prompt |
 | `REBAR_REASON_CONTEXT_TRACE` | off | attach the envelope summary to results |
 | `REBAR_SESSION_STORE` | checkout `.rebar` | where the durable session log lives |
 | `REBAR_IMPRINT` | off | enable distilled-memory writes and retrieval |

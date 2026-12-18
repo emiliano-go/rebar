@@ -31,13 +31,13 @@ In `_slot_fill` on the extraction path, a separate **copy-only span tagger** may
 
 ## Backends and selection rules
 
-`organ/decoder.py:backend()` picks the arithmetic:
+`organ/decoder.py:backend()` picks the arithmetic, and the serving process (`REBAR_DECODER=1`) has one answer: **Rust**, for decode, prefill and cold start.
 
-- `REBAR_DECODER_BACKEND=rust|torch` forces a choice.
-- Otherwise Rust is chosen **only when a weights dump exists that belongs to exactly this checkpoint** (sidecar identity is file size plus mtime, the same pair the decode cache keys on; one stat instead of hashing 12 MB; the sidecar must also carry no truthy `index` value, the weights file must exist, and the dump's recorded geometry must agree with the sidecar's). A latched Rust load failure for this checkpoint identity (`_RS is False` and `_RS_ID` matches) keeps auto selection on torch; a promotion or rollback re-resolves it. Checkpoint-identity re-keying happens on the `_rust()` load path, not inside `backend()`.
-- In auto mode, trace hand-off arms and positive sampling temperature always force torch (the Rust dump carries no trace hand-off, and Best-of-N shadows are torch-only). The optional features an arm needs (pointer head, think mode, copy gate while `REBAR_COPYGATE` allows it, persistent index, engram, summarised carry) are requested as `rb_features` capability bits: a library that does not report a bit cannot serve that feature, so torch serves it, never an approximation.
+- `REBAR_DECODER_BACKEND=rust` pins Rust. `=torch` is refused in serving with a warning (torch is the offline reference, not a serving path); `REBAR_TORCH_PARITY=1` is the explicit opt-in for an offline parity run.
+- Offline (no `REBAR_DECODER=1`), the old selection is unchanged so the parity suites can still ask for the reference: Rust is chosen **only when a weights dump exists that belongs to exactly this checkpoint** (sidecar identity is file size plus mtime, the same pair the decode cache keys on; one stat instead of hashing 12 MB; the sidecar must also carry no truthy `index` value, the weights file must exist, and the dump's recorded geometry must agree with the sidecar's). A latched Rust load failure for this checkpoint identity (`_RS is False` and `_RS_ID` matches) keeps auto selection on torch; a promotion or rollback re-resolves it. Checkpoint-identity re-keying happens on the `_rust()` load path, not inside `backend()`.
+- Offline auto mode still selects torch for trace hand-off arms and positive sampling temperature (the Rust served loop has no trace hand-off, and Best-of-N shadows are torch-only). In serving those are refused with a named reason instead: the service never imports torch behind a fallback. The optional features an arm needs (pointer head, think mode, copy gate while `REBAR_COPYGATE` allows it, persistent index, engram, summarised carry) are requested as `rb_features` capability bits: a library that does not report a bit cannot serve that feature.
 
-On host A on 17/12/2026 the serving checkpoint selected the Rust stepper: `intent_decoder.backend()` printed `backend rust`. The Rust stepper (`decoder-rs` via `organ/decoder_rs.py`) is keyed by checkpoint identity on the load path, so a promotion or rollback re-resolves the stepper for the new checkpoint (subject to the latched-failure caveat above). Long prompts stay on the torch prefill path. Logits parity against torch is gated on a fixed battery.
+On host A on 18/12/2026 the serving checkpoint selected the Rust stepper: `intent_decoder.backend()` printed `backend rust`. The Rust stepper (`decoder-rs` via `organ/decoder_rs.py`) is keyed by checkpoint identity on the load path, so a promotion or rollback re-resolves the stepper for the new checkpoint (subject to the latched-failure caveat above). Long prompts are not moved to torch: the Rust path refuses past its documented ceiling with a warning, and document context beyond the decoder's attention window is the organ's retrieval job, not the decoder's. Logits parity against torch is gated on a fixed battery and is an offline check.
 
 Speculative verification (`step_all` plus snapshot/rollback in `decoder-rs`) is implemented and measured parity-identical, but not enabled in serving: prompt-lookup acceptance was too low on the repair shapes that occur.
 
@@ -109,11 +109,18 @@ if not prop or prop.strip().lower() == text.strip().lower() or _low:
 ```
 
 ```python
-# organ/decoder.py:670-708 (trimmed)
+# organ/decoder.py (trimmed)
 def backend():
     want = os.environ.get("REBAR_DECODER_BACKEND", "").strip().lower()
-    if want in ("rust", "torch"):
-        return want
+    if want == "torch":
+        if _torch_allowed():          # offline, or REBAR_TORCH_PARITY=1
+            return "torch"
+        _warn_once(...)               # serving refuses the pin
+        return "rust"
+    if want == "rust":
+        return "rust"
+    if _serving() and not _torch_parity():
+        return "rust"                 # serving: Rust, never a silent fallback
     if _ckpt_is_trace():
         return "torch"   # trace hand-off (free prefix, constrained tail)
     if _sample_temp() > 0:
@@ -137,6 +144,16 @@ def backend():
         return "torch"
 ```
 
+## Prefill, decode and the cold first byte
+
+Three costs, measured separately by `tool_system/throughput_test.py`:
+
+- **cold first byte**: process start to the first generated byte - the load, the first prefill and one decode pass. Reported with the load time, because that is what a first request pays.
+- **prefill**: the prompt through one batched call (`rb_prefill`, or `rb_prefill_pick` when a grammar mask applies). Rust splits it at band and tile edges internally - the same sequence of forwards the stepper loop made - so logits and carry are identical; `decoder-rs` gates that with `prefill_matches_banded_step_exactly` and `prefill_pick_matches_banded_pick`.
+- **decode**: one pass per generated byte over the carried window.
+
+The harness warms the process before timing: the first call after a load pays page faults and the worker pool's first dispatch, and charging that to the prefill made a batched pass look no faster than decode. `decoder-rs/src/bin/bench.rs` had a second version of the same mistake - it stepped the prompt one byte at a time and labelled the result "prefill". On host A on 18/12/2026 the bench binary measured 0.516 ms/byte prefill against 0.456 ms/byte decode before the fix, and 0.120 against 0.560 after it (4.65x); `throughput_test.py` measures 5,527.6 prefill and 2,201.8 decode tokens/s at the short window, 7,324.0 and 1,850.4 at the full window, 48.0 ms to the cold first byte and 36 MB resident high-water.
+
 ## Worked example: "add mlik to my shopping list"
 
 1. The doorman abstains: `mlik` resolves to no known item (`no_subject`), an eligible reason.
@@ -153,18 +170,19 @@ Counterpoint: "add to my shopping list" (no item typed) can propose `add milk to
 | Variable | Default | Effect |
 |---|---|---|
 | `REBAR_DECODER` | off | Only the exact value `1` enables the repair path; anything else leaves abstentions as refusals (with the guess prompt still available). |
-| `REBAR_DECODER_BACKEND` | auto | `rust` or `torch` forces the arithmetic; auto uses dump freshness plus checkpoint-feature rules above. |
+| `REBAR_DECODER_BACKEND` | auto | `rust` pins the port; `torch` is the offline reference and is refused in a serving process. Offline auto uses dump freshness plus checkpoint-feature rules above. |
+| `REBAR_TORCH_PARITY` | off | `1` lets torch serve in a process with `REBAR_DECODER=1`, for an offline parity run only. |
 | `REBAR_DECODER_MIN_CONFIDENCE` | `0.98` | Proposal floor on mean token probability; malformed values fall back to the default floor (`0.98`) rather than disabling it. |
 | `REBAR_DECODER_V2` | off | `1` decodes over an explicit prompt (`decode_prompt`) with router-shortlisted candidate specs and facts. |
 | `REBAR_DECODER_RS_LIB` | build output | Path to `librebar_decoder.so`. |
-| `REBAR_RS_F16` | off | Only `1` (or `true`) makes the Rust port keep the weight matrices in half precision and drop the f32 copies; arithmetic stays f32, eight halves widened per `cvtph2ps`. Measured 17/12/2026 on host A by `throughput_test.py`: 4,000.0 tok/s short and 3,809.5 tok/s full, resident high-water 34 MB, against 2,666.7 / 2,033.9 tok/s and 45 MB at f32; that run ended `THROUGHPUT-OK`. Earlier live-set and logits-drift figures are recorded, not re-measured here. Nothing below f16 is decision-safe: q8 per-row drifts ~10x the smallest margin and flips answers. |
+| `REBAR_RS_F16` | off | Only `1` (or `true`) makes the Rust port keep the weight matrices in half precision and drop the f32 copies; arithmetic stays f32, eight halves widened per `cvtph2ps`. Measured 17/12/2026 on host A by `throughput_test.py`: <!--m:decoder.rust.f16_decode_short_tok_s-->4,000.0<!--/m--> tok/s short and <!--m:decoder.rust.f16_decode_full_tok_s-->3,809.5<!--/m--> tok/s full, resident high-water <!--m:decoder.rust.f16_rss_mb-->34<!--/m--> MB, against <!--m:decode.rust.short_tok_s-->2,201.8<!--/m--> / <!--m:decode.rust.full_tok_s-->1,850.4<!--/m--> tok/s and <!--m:memory.rust_decoder_high_water_mb-->36<!--/m--> MB at f32; that run ended `THROUGHPUT-OK`. Earlier live-set and logits-drift figures are recorded, not re-measured here. Nothing below f16 is decision-safe: q8 per-row drifts ~10x the smallest margin and flips answers. |
 | `REBAR_COPYGATE` | `1` | `0` disables the v7 copy-gate weights path (and with it the forced-torch rule for copy-gate checkpoints). |
 | `REBAR_HYBRID` | `1` (unset defaults to `1`) | Only the exact value `1` enables hybrid slot re-picking; any other value disables it and proposals face the copy gate exactly as decoded. |
 | `REBAR_SLOT` / `REBAR_SLOT_CKPT` | off | Enables the copy-only span tagger in extraction, for call-style specs only; a missing checkpoint path makes it silently inert. |
 | `REBAR_GRAMMAR_TEMPLATES` | unset | Template file consulted only when the caller passes no templates (direct and bench decodes); serving always passes registry-derived templates, so the file does not affect the live path. |
 ## Think modes: recurrent depth at decode time
 
-The v6 blocks can reapply themselves at inference (`model/v6.py:_tile_blocks`), and the trainer can train for a chosen regime. Four modes exist (`--think-mode`): `off` is bit-identical to every checkpoint trained without it; `naive` is plain reapplication of the blocks; `damped` and `damped_layer` are sub-stepped refinements (damped Euler integration over the block application, the layer-window variant refining only layers `think_lo` to `think_hi`, defaulting to the quarter-to-half depth window). Training-side knobs: `--think-steps K` sub-steps at serving, `--think-random` samples K per step weighted toward small values (Huginn-style, so one checkpoint serves every K it trained at, with K=1 the identity path), and `--think-anchor` beta blending the input `beta*g(x0) + (1-beta)*x_K` (0 is pure damped Euler, 1 is the plain pass). Serving consequence, already in the backend table: any active think mode forces the torch path, because the Rust stepper has no think mode and the code prefers a loud fallback over a silent divergence.
+The v6 blocks can reapply themselves at inference (`model/v6.py:_tile_blocks`), and the trainer can train for a chosen regime. Four modes exist (`--think-mode`): `off` is bit-identical to every checkpoint trained without it; `naive` is plain reapplication of the blocks; `damped` and `damped_layer` are sub-stepped refinements (damped Euler integration over the block application, the layer-window variant refining only layers `think_lo` to `think_hi`, defaulting to the quarter-to-half depth window). Training-side knobs: `--think-steps K` sub-steps at serving, `--think-random` samples K per step weighted toward small values (Huginn-style, so one checkpoint serves every K it trained at, with K=1 the identity path), and `--think-anchor` beta blending the input `beta*g(x0) + (1-beta)*x_K` (0 is pure damped Euler, 1 is the plain pass). Serving consequence: the Rust stepper implements all four modes (`rb_set_think`), so an active think mode is served by Rust when the library reports the think feature; a library without that bit is refused with a named reason in serving instead of falling back to torch.
 
 ## Sampling and Best-of-N
 

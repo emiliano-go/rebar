@@ -3929,6 +3929,37 @@ impl Decoder {
         self.step_impl(tokens, true)
     }
 
+    /// Advance through `tokens` in one call and write the last position's
+    /// logits to `out`.
+    ///
+    /// The prompt is split at band and tile edges internally, exactly where a
+    /// caller looping over `step_into` would split it, and each segment runs
+    /// the same `step_into` - so logits, KV ring, carry and every other piece
+    /// of state are identical to that loop. The difference is only who runs
+    /// the loop: a prefill of a long prompt is one crossing of the ABI instead
+    /// of one per band, and a caller cannot accidentally measure (or serve) a
+    /// token-by-token walk as if it were a batched prefill.
+    pub fn prefill_into(&mut self, tokens: &[u16], out: &mut [f32]) {
+        assert!(!tokens.is_empty(), "a prefill needs at least one token");
+        assert_eq!(out.len(), VOCAB, "a prefill writes one logits row");
+        let mut i = 0;
+        while i < tokens.len() {
+            let pos = self.st.t;
+            let room = (self.cfg.band - pos % self.cfg.band)
+                .min(self.cfg.tile - pos % self.cfg.tile);
+            let j = std::cmp::min(tokens.len(), i + room);
+            self.step_into(&tokens[i..j], false, out);
+            i = j;
+        }
+    }
+
+    /// [`prefill_into`](Self::prefill_into) into a fresh row.
+    pub fn prefill(&mut self, tokens: &[u16]) -> Vec<f32> {
+        let mut out = vec![0f32; VOCAB];
+        self.prefill_into(tokens, &mut out);
+        out
+    }
+
     pub fn tile(&self) -> usize {
         self.cfg.tile
     }

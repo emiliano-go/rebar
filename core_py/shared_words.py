@@ -265,6 +265,10 @@ cheapest priciest smallest maximum minimum
 """.split())
 
 
+WEEKDAY_NAMES = ("monday", "tuesday", "wednesday", "thursday", "friday",
+                 "saturday", "sunday")
+
+
 def _base_week():
     """(base_date, weekday-name -> date) for relative-date resolution.
 
@@ -277,10 +281,8 @@ def _base_week():
     raw = os.environ.get("REBAR_BASE_DATE")
     base = _dt.date.fromisoformat(raw) if raw else _dt.date.today()
     monday = base - _dt.timedelta(days=base.weekday())
-    names = ("monday", "tuesday", "wednesday", "thursday", "friday",
-             "saturday", "sunday")
     week = {name: (monday + _dt.timedelta(days=i)).isoformat()
-            for i, name in enumerate(names)}
+            for i, name in enumerate(WEEKDAY_NAMES)}
     week["today"] = base.isoformat()
     week["tomorrow"] = (base + _dt.timedelta(days=1)).isoformat()
     return base.isoformat(), week

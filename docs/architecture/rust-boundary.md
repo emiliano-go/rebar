@@ -87,6 +87,7 @@ One request in flight per daemon (the adapter serializes with a lock); other thr
 |---|---|---|---|
 | `ping` | (none) | `{"ok":true}` | Startup handshake. |
 | `search` | `query`, `k` (default 10), optional `scope` object, optional `max_shards` | JSON array of hits (same objects as CLI `--json`) | `scope` keys: `doc_ids`, `collections`, `tags_any`, `owners`, `after`, `before`. With `max_shards`, runs `search_scoped` with shard routing; without it, `search_query` over all shards. |
+| `context` | `query` or `refs` (array of `{doc_id, version, start, end, section, score}`), optional `k`, `scope`, `budget`, `intent` | `ContextPackage` JSON (same shape as the `context` CLI) | One daemon round trip assembles exact evidence bytes with dedup, budget, per-item cap, version-conflict detection and ref re-verification. Advertised in the `ping` reply's `ops` list, so an older adapter falls back to `search` instead of sending an unknown op. |
 | `ingest` | `paths` (array), optional `collection`, `owner`, `tags`, `doc_id` | `{"ok":true,"ingested":["<id>@v<n> (<len> bytes kind=<k>)", ...]}` | Sheet paths route to `ingest_sheet` per file; text paths go through parallel `ingest_many` under a deferred save with one flush at the end. |
 | `ingest_blobs` | `items`: `[{doc_id, content_b64, collection?, owner?, tags?}]` | Same `ingested` line shape | How the consumer ingests bytes it already holds (uploads, generated text) without staging files. Result lines: `<id>@v<n> (<len> bytes kind=<k>)`. |
 | `delete` | `doc_id` | `{"ok":true,"removed":N}` | Removes all versions of the document from the index; see capture rules in the archive code before relying on persistence semantics. |
@@ -187,7 +188,8 @@ def fresh(ckpt):
 | `REBAR_ORGAN_RS_BIN` | Path to the `rebar-organ` binary; default is the repo build output. |
 | `REBAR_ORGAN_RS_ARCHIVE` | Archive root; default `~/.local/share/rebar/organ`. Setting it enables the organ even without `REBAR_ORGAN_RS`. |
 | `REBAR_DECODER_RS_LIB` | Path to `librebar_decoder.so`. |
-| `REBAR_DECODER_BACKEND` | `rust` or `torch` forces the decode backend; unset auto-selects by dump freshness and checkpoint features (see [The decoder](decoder.md)). |
+| `REBAR_DECODER_BACKEND` | `rust` pins the port; `torch` pins the offline reference and is refused in a serving process. Unset serves Rust and, offline, auto-selects by dump freshness and checkpoint features (see [The decoder](decoder.md)). |
+| `REBAR_TORCH_PARITY` | `1` lets torch serve in a process with `REBAR_DECODER=1`, for an offline parity run only. |
 | `REBAR_FASTPATH` | `0` disables all `core-rs` kernels (routing and span candidates fall back to Python). |
 | `REBAR_FASTPATH_LIB` | Explicit path to `librebar_core.so`. |
 | `REBAR_ROUTE_DEBUG` | Re-raise Rust route-core load failures instead of degrading silently; a development switch. |
@@ -204,7 +206,7 @@ The generated [environment reference](../reference/env.md) is the full catalogue
 | Search worker thread fails | That worker's shards are lost for that query; the merge proceeds with the rest. Degraded recall, no hang. |
 | `core-rs` library unloadable | Python reference scoring serves, unless `REBAR_ROUTE_DEBUG` is set, which raises. |
 | Decoder dump stale or foreign | `fresh()` is false; torch serves. No approximate stepper ever runs. |
-| Decoder dump forced (`REBAR_DECODER_BACKEND=rust`) with no dump | The Rust load fails and the backend falls back per `backend()` rules; forcing is a comparison tool, not a guarantee. |
+| Decoder dump forced (`REBAR_DECODER_BACKEND=rust`) with no dump | Offline the Rust load fails and `backend()` may select the reference; in serving the turn raises a named error instead, because torch is not a serving fallback. Forcing is a comparison tool, not a guarantee. |
 
 ## Versioning
 
@@ -368,7 +370,7 @@ Without the library, routing and span enumeration use the Python reference imple
 The serve loop parses requests with a small self-contained JSON parser (`Json` enum: Null, Bool, Num(f64), Str, Arr, Obj as an order-preserving vector of pairs), because the organ binary deliberately carries no serde dependency for one JSON object per line. `get(key)` returns the **first** matching pair, so duplicate keys resolve to the earliest value; numbers parse as `f64` and narrow through `as_usize`/`as_u32` accessors at each field. Responses are formatted by hand (`format!` templates per op), which is why field order in daemon replies is stable enough to document exactly (see the hits and package shapes in [Organ retrieval](organ-retrieval.md) and [Context package](context-package.md)). Malformed input lines return `{"error": ...}` on the same stream instead of killing the daemon; the adapter treats any `error` reply as daemon failure and falls back to the CLI, so a poisoned request costs one fallback, not the process.
 ## Load-path conventions (decoder side)
 
-`decoder_rs.load(ckpt, lib=None)` resolves the library in this order: explicit `lib` argument, then `REBAR_DECODER_RS_LIB`, then the conventional build output `decoder-rs/target/release/librebar_decoder.so` relative to the repository root (derived from the `organ/` package location). It returns `None` (torch serves) when the library file is missing **or** the dump is not `fresh()` for that checkpoint, and construction failures (`OSError`, `RuntimeError` from `RustDecoder(lib, weights_for(ckpt))`) also return `None`. Callers therefore never distinguish "no Rust build" from "stale dump" from "bad library": both are the torch path, and the distinction only matters when you run `REBAR_DECODER_BACKEND=rust` to force the comparison.
+`decoder_rs.load(ckpt, lib=None)` resolves the library in this order: explicit `lib` argument, then `REBAR_DECODER_RS_LIB`, then the conventional build output `decoder-rs/target/release/librebar_decoder.so` relative to the repository root (derived from the `organ/` package location). It returns `None` when the library file is missing **or** the dump is not `fresh()` for that checkpoint, and construction failures (`OSError`, `RuntimeError` from `RustDecoder(lib, weights_for(ckpt))`) also return `None`. Offline that means the torch reference serves. In a serving process it does not: `organ/decoder.py:_rust_refusal()` names the reason ("no fresh Rust dump", "decoder-rs refused the load", a missing feature bit) and the turn raises instead of importing torch; only `REBAR_TORCH_PARITY=1` re-enables the reference.
 
 `Stepper` is the serving cursor over a loaded `RustDecoder`: `chunk(tokens)` prefills a token run, `byte(token)` advances one byte, `position()` reports the cursor. `close()` releases the library handle; `__del__` is the safety net, not the contract (long-lived processes should close explicitly on checkpoint promotion).
 

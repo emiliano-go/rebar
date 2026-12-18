@@ -119,7 +119,11 @@ def _tier_payload():
     rather than from the unit file: a checkpoint named and a checkpoint loaded
     are different states, and only the second one can answer anything.
     """
-    dec = sys.modules.get("intent_decoder")
+    # Either import name is the same module object: the tool pipeline loads
+    # organ.decoder, older callers the intent_decoder alias. Reading one
+    # name only reported "not imported" for a process that had served turns.
+    dec = (sys.modules.get("intent_decoder")
+           or sys.modules.get("organ.decoder"))
     counters = None
     if dec is not None:
         try:
@@ -132,9 +136,24 @@ def _tier_payload():
         "checkpoint": ckpt or None,
         "checkpointPresent": bool(ckpt) and os.path.exists(ckpt),
         "decoderImported": dec is not None,
+        "backend": _backend_of(dec),
         "decoderCounters": counters,
         "reset": "counters are the decoder's own, in memory",
     }
+
+
+def _backend_of(dec):
+    """The decoder's serving arithmetic, or None when nothing is loaded.
+
+    A reporting call must not be able to fail the endpoint it reports on, so
+    a decoder that cannot answer says so as a string instead of raising.
+    """
+    if dec is None:
+        return None
+    try:
+        return dec.backend()
+    except Exception as e:
+        return "error: %s: %s" % (type(e).__name__, e)
 
 
 
@@ -374,7 +393,8 @@ def _memory_is_past(item):
     return not _valid_at(item, datetime.datetime.now(datetime.timezone.utc))
 
 
-def _memory_payload(limit=60, full=False, history=False, user=None):
+def _memory_payload(limit=60, full=False, history=False, user=None,
+                    controller=None):
     """What REBAR remembers, read-only, for the panels and for export.
 
     The store is the one totem_client.default_project() names: the owner's own,
@@ -383,7 +403,7 @@ def _memory_payload(limit=60, full=False, history=False, user=None):
     because "nothing remembered" and "not remembering at all" are different
     answers and only one of them is about the person's data.
     """
-    c = _ctl(user)
+    c = controller if controller is not None else _ctl(user)
     out = {"store": None, "user": getattr(c, "user", "default"),
            "total": 0, "past": 0,
            "classes": {name: 0 for name in MEMORY_CLASSES},
@@ -928,10 +948,16 @@ _CTL_CACHE_DEFAULT = 16
 
 
 def _ctl_cache_max():
+    raw = os.environ.get("REBAR_CTL_CACHE")
+    if raw not in (None, ""):
+        try:
+            return max(1, int(raw))
+        except (TypeError, ValueError):
+            return _CTL_CACHE_DEFAULT
     try:
-        return max(1, int(os.environ.get("REBAR_CTL_CACHE")
-                          or _CTL_CACHE_DEFAULT))
-    except (TypeError, ValueError):
+        from core_py import harness_caps
+        return harness_caps.get("ctl_cache_entries")
+    except Exception:
         return _CTL_CACHE_DEFAULT
 
 

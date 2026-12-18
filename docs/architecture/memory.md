@@ -52,13 +52,13 @@ store.
   undated values stay active and flagged as a conflict, and retrieval refuses
   to choose between them.
 - **Salience.** Importance is a kind prior plus evidence; every read applies a
-  half-life (30 days for an episode, 180 for a fact). An entry that decays
+  half-life (<!--m:memory.imprint.episode_half_life_days-->30<!--/m--> days for an episode, <!--m:memory.imprint.fact_half_life_days-->180<!--/m--> for a fact). An entry that decays
   below the floor is tombstoned with the reason, then pruned after the
   retention window. An explicitly taught or corrected entry is pinned.
 - **Privacy.** A sentence naming a password, key, token, card or social
   security number is dropped before extraction, and the value is never
   stored, hashed or echoed. Reads filter by owner; `forget` never crosses it.
-- **Bounded.** At most 8 new claims per turn, 40 per document and 2000 live
+- **Bounded.** At most <!--m:memory.imprint.new_claims_per_turn-->8<!--/m--> new claims per turn, <!--m:memory.imprint.claims_per_document-->40<!--/m--> per document and <!--m:memory.imprint.live_entries-->2,000<!--/m--> live
   entries per owner; a document is imprinted once per content digest, so a
   re-read is one lookup.
 

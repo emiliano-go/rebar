@@ -111,6 +111,7 @@ def main():
         rust._join_cache._items.clear()
         r = bench(lambda: rust.join_on_record(stems), 20)
         ctx.pop("_spanstems", None)
+        ctx.pop("_join_spans_cache", None)
         cold = bench(lambda: ct.join_on_record(stems, ctx), 5)
         warm = bench(lambda: ct.join_on_record(stems, ctx), 20)
         out["cases"][name] = {"rust": r, "full_cold": cold, "full_warm": warm}
@@ -120,6 +121,7 @@ def main():
              "inventory reorder", "customer refund", "badge access", "penalty clause"]
     queries = [words[i % len(words)] + " note %04d" % (i % args.docs) for i in range(50)]
     ctx.pop("_spanstems", None)
+    ctx.pop("_join_spans_cache", None)
     for q in queries:  # warm: build the span stems once, as a session would
         rust._join_cache._items.clear()
         ct.join_on_record(ct.anchor_stems(q), ctx)

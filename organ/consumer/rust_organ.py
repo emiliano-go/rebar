@@ -41,13 +41,70 @@ def _env_int(name, default):
 
 # Bounded caches: a slice only pays for the chunks it spans, and a long-lived
 # daemon session cannot grow without limit while it serves many documents.
-_CHUNK_CACHE_ENTRIES = _env_int("REBAR_ORGAN_CHUNK_CACHE_ENTRIES", 64)
-_CHUNK_CACHE_BYTES = _env_int("REBAR_ORGAN_CHUNK_CACHE_BYTES", 8 << 20)
-_DOC_CACHE_BYTES = _env_int("REBAR_ORGAN_DOC_CACHE_BYTES", 8 << 20)
-_FETCH_CACHE_ENTRIES = _env_int("REBAR_ORGAN_FETCH_CACHE_ENTRIES", 128)
-_FETCH_CACHE_BYTES = _env_int("REBAR_ORGAN_FETCH_CACHE_BYTES", 8 << 20)
-_SEARCH_CACHE_ENTRIES = _env_int("REBAR_ORGAN_SEARCH_CACHE_ENTRIES", 16)
-_JOIN_CACHE_ENTRIES = _env_int("REBAR_ORGAN_JOIN_CACHE_ENTRIES", 64)
+#
+# The harness resolves the numbers (core_py.harness_caps) and pushes them in
+# with configure_caches(): this layer is below core_py and may not import it
+# (the layering gate), so the budget crosses as data. An explicit environment
+# variable still wins over the pushed value, and the constructors read at call
+# time so a configured budget applies without re-importing the module.
+_CACHE_SETTINGS = {}
+_CACHE_ROWS = {
+    # local name: (environment, harness cap, default)
+    "chunk_entries": ("REBAR_ORGAN_CHUNK_CACHE_ENTRIES",
+                      "organ_chunk_cache_entries", 64),
+    "chunk_bytes": ("REBAR_ORGAN_CHUNK_CACHE_BYTES",
+                    "organ_chunk_cache_bytes", 8 << 20),
+    "doc_bytes": ("REBAR_ORGAN_DOC_CACHE_BYTES",
+                  "organ_doc_cache_bytes", 8 << 20),
+    "fetch_entries": ("REBAR_ORGAN_FETCH_CACHE_ENTRIES",
+                      "organ_fetch_cache_entries", 128),
+    "fetch_bytes": ("REBAR_ORGAN_FETCH_CACHE_BYTES",
+                    "organ_fetch_cache_bytes", 8 << 20),
+    "search_entries": ("REBAR_ORGAN_SEARCH_CACHE_ENTRIES",
+                       "organ_search_cache_entries", 16),
+    "context_entries": ("REBAR_ORGAN_CONTEXT_CACHE_ENTRIES",
+                        "organ_context_cache_entries", 16),
+    "join_entries": ("REBAR_ORGAN_JOIN_CACHE_ENTRIES",
+                     "organ_join_cache_entries", 64),
+}
+
+
+def _cache_value(key):
+    env_name, cap_name, default = _CACHE_ROWS[key]
+    raw = os.environ.get(env_name)
+    if raw not in (None, ""):
+        return _env_int(env_name, default)
+    return int(_CACHE_SETTINGS.get(cap_name, default))
+
+
+def configure_caches(budgets=None, entries=None):
+    """Apply harness-resolved cache numbers; return the effective config.
+
+    ``budgets`` and ``entries`` are keyed by harness cap name
+    (``organ_fetch_cache_bytes``, ...). Called by the deployment surface that
+    is allowed to read the settings, before controllers are built. Nothing is
+    allocated here: the next RustOrgan reads the numbers.
+    """
+    _CACHE_SETTINGS.update(budgets or {})
+    _CACHE_SETTINGS.update(entries or {})
+    return cache_configuration()
+
+
+def cache_configuration():
+    """The numbers the next cache construction will use."""
+    return {key: _cache_value(key) for key in _CACHE_ROWS}
+
+
+# Kept at their historical names for callers that read them; the constructors
+# below use _cache_value() so configure_caches() can change them at runtime.
+_CHUNK_CACHE_ENTRIES = _cache_value("chunk_entries")
+_CHUNK_CACHE_BYTES = _cache_value("chunk_bytes")
+_DOC_CACHE_BYTES = _cache_value("doc_bytes")
+_FETCH_CACHE_ENTRIES = _cache_value("fetch_entries")
+_FETCH_CACHE_BYTES = _cache_value("fetch_bytes")
+_SEARCH_CACHE_ENTRIES = _cache_value("search_entries")
+_CONTEXT_CACHE_ENTRIES = _cache_value("context_entries")
+_JOIN_CACHE_ENTRIES = _cache_value("join_entries")
 
 
 class _LRU:
@@ -169,6 +226,9 @@ class VirtualDoc:
     (``self._lock`` in ``_turn_scope``), so the cache needs no lock of
     its own. The RustOrgan caches it fetches through are locked."""
 
+    #: Section ranges per batched fetch when materializing the whole document.
+    _FETCH_BATCH = 4096
+
     def __init__(self, organ, chunks, cache_entries=None, cache_bytes=None,
                  doc_cache_bytes=None):
         # chunks: [(vstart, vend, header_bytes, doc_id, version, start, end)]
@@ -179,11 +239,14 @@ class VirtualDoc:
         # locates the span without touching the chunk list at all.
         self._ends = [c[1] for c in chunks]
         self._len = chunks[-1][1] if chunks else 0
-        self._cache_entries = (_CHUNK_CACHE_ENTRIES if cache_entries is None
+        self._cache_entries = (max(1, _cache_value("chunk_entries"))
+                               if cache_entries is None
                                else max(1, int(cache_entries)))
-        self._cache_max_bytes = (_CHUNK_CACHE_BYTES if cache_bytes is None
+        self._cache_max_bytes = (max(1, _cache_value("chunk_bytes"))
+                                 if cache_bytes is None
                                  else max(1, int(cache_bytes)))
-        self._doc_cache_bytes = (_DOC_CACHE_BYTES if doc_cache_bytes is None
+        self._doc_cache_bytes = (max(0, _cache_value("doc_bytes"))
+                                 if doc_cache_bytes is None
                                  else max(0, int(doc_cache_bytes)))
         self._cache = OrderedDict()
         self._cache_bytes = 0
@@ -239,8 +302,39 @@ class VirtualDoc:
     def _materialize(self):
         if self._mat is not None:
             return self._mat
-        data = b"".join(self._chunk_bytes(i)
-                        for i in range(len(self._chunks)))
+        fetch_many = getattr(self._organ, "fetch_many", None)
+        if fetch_many is None:
+            data = b"".join(self._chunk_bytes(i)
+                            for i in range(len(self._chunks)))
+        else:
+            # One daemon round trip per batch instead of one per section:
+            # a full decode of a 3,824-document archive is ~12k ranges.
+            parts = []
+            for base in range(0, len(self._chunks), self._FETCH_BATCH):
+                idxs = range(base, min(base + self._FETCH_BATCH, len(self._chunks)))
+                slots = [None] * len(idxs)
+                refs, todo = [], []
+                for j, i in enumerate(idxs):
+                    data = self._cache.get(i)
+                    if data is not None:
+                        self._cache.move_to_end(i)
+                        self._cache_hits += 1
+                        slots[j] = data
+                        continue
+                    _vs, _ve, header, doc_id, ver, start, end = self._chunks[i]
+                    refs.append((doc_id, ver, start, end))
+                    todo.append((j, i, header))
+                blobs = fetch_many(refs) if refs else []
+                if blobs is None:
+                    for j, i, _h in todo:
+                        slots[j] = self._chunk_bytes(i)
+                else:
+                    for (j, _i, header), body in zip(todo, blobs):
+                        self._cache_misses += 1
+                        self._fetches += 1
+                        slots[j] = header + body
+                parts.extend(slots)
+            data = b"".join(parts)
         if self._doc_cache_bytes and len(data) <= self._doc_cache_bytes:
             self._mat = data
         return data
@@ -319,11 +413,17 @@ class RustOrgan:
         self._proc = None
         self._lock = threading.Lock()
         self._daemon_failed = False
+        # Ops the running binary advertised in its ping reply. None means
+        # "not asked yet"; an empty set means the binary is older than the
+        # capability field and callers must stay on the ops it always had.
+        self._caps = None
         # The archive is immutable per (doc, version, byte range), so these
         # caches stay valid across daemon restarts; close() releases them.
-        self._fetch_cache = _LRU(_FETCH_CACHE_ENTRIES, _FETCH_CACHE_BYTES)
-        self._search_cache = _LRU(_SEARCH_CACHE_ENTRIES)
-        self._join_cache = _LRU(_JOIN_CACHE_ENTRIES)
+        self._fetch_cache = _LRU(_cache_value("fetch_entries"),
+                                 _cache_value("fetch_bytes"))
+        self._search_cache = _LRU(_cache_value("search_entries"))
+        self._context_cache = _LRU(_cache_value("context_entries"))
+        self._join_cache = _LRU(_cache_value("join_entries"))
 
     @classmethod
     def from_env(cls):
@@ -345,8 +445,13 @@ class RustOrgan:
                                  text=True, bufsize=1)
             p.stdin.write(json.dumps({"op": "ping"}) + "\n")
             p.stdin.flush()
-            if "ok" not in p.stdout.readline():
+            hello = p.stdout.readline()
+            if "ok" not in hello:
                 raise RuntimeError("daemon ping failed")
+            try:
+                self._caps = frozenset(json.loads(hello).get("ops") or ())
+            except Exception:
+                self._caps = frozenset()
             self._proc = p
             return p
         except Exception:
@@ -387,6 +492,7 @@ class RustOrgan:
         # search/join verdicts depend on archive contents; pending ingests
         # make cached ones stale (fetch stays valid: it is versioned)
         self._search_cache.clear()
+        self._context_cache.clear()
         self._join_cache.clear()
 
     def ensure(self):
@@ -419,6 +525,70 @@ class RustOrgan:
         except the second element is the archive doc_id (the Rust slug),
         not a filesystem path."""
         return [(h["text"], h["doc_id"]) for h in self.search_hits(query, k=k, doc_ids=doc_ids)]
+
+    def context_package(self, query=None, k=20, doc_ids=None, budget=65536,
+                        intent="answer", refs=None):
+        """Typed context package from the Rust organ, or None if unavailable.
+
+        The package is assembled in Rust (exact section bytes, identity dedup,
+        byte budget, version-conflict detection, ref re-verification) and is
+        the same JSON the `context` CLI prints. `refs` assembles from spans a
+        caller already holds (dicts with doc_id/version/start/end/section/
+        score); otherwise `query` searches first under the optional doc scope.
+
+        Returns None when the binary predates the op, the daemon is gone and
+        the CLI fallback fails, or the request errors: callers keep their
+        existing Python/search path. A returned package may have no evidence
+        (`verification.abstained`): that is an answer, not an unavailable op.
+        """
+        if refs is None and query is None:
+            return None
+        if refs is not None:
+            key = ("refs", tuple((r.get("doc_id"), int(r.get("version", 1)),
+                                 int(r.get("start", 0)), int(r.get("end", 0)),
+                                 r.get("section", "")) for r in refs),
+                   int(budget), intent)
+        else:
+            key = ("q", query, int(k), tuple(doc_ids or ()), int(budget), intent)
+        cached = self._context_cache.get(key)
+        if cached is not None:
+            return cached
+        p = self._daemon()
+        if p is None or "context" not in (self._caps or ()):
+            return None
+        obj = {"op": "context", "intent": intent, "budget": int(budget)}
+        if refs is not None:
+            obj["refs"] = [{"doc_id": r.get("doc_id"),
+                            "version": int(r.get("version", 1)),
+                            "start": int(r.get("start", 0)),
+                            "end": int(r.get("end", 0)),
+                            "section": r.get("section", ""),
+                            "score": float(r.get("score", 0.0))} for r in refs]
+        else:
+            obj["query"] = query
+            obj["k"] = int(k)
+            if doc_ids:
+                obj["scope"] = {"doc_ids": list(doc_ids)}
+        resp = self._call(obj)
+        if resp is None:
+            # daemon died mid-request: the CLI answers the same question.
+            # Explicit refs have no CLI form (the CLI searches by query), so
+            # that path reports unavailable instead of a wrong empty package.
+            if refs is not None:
+                return None
+            cmd = [self.binary, "context", self.archive, intent, query]
+            cmd += ["--k", str(int(k)), "--budget", str(int(budget))]
+            for d in (doc_ids or []):
+                cmd += ["--doc", d]
+            try:
+                r = subprocess.run(cmd, check=True, capture_output=True, text=True)
+                resp = json.loads(r.stdout)
+            except Exception:
+                return None
+        if not isinstance(resp, dict) or "evidence" not in resp:
+            return None
+        self._context_cache.put(key, resp)
+        return resp
 
     def ingest(self, *paths):
         resp = self._call({"op": "ingest", "paths": [str(p) for p in paths]})
@@ -500,6 +670,60 @@ class RustOrgan:
         self._fetch_cache.put(key, data)
         return data
 
+    def fetch_many(self, refs):
+        """Fetch several (doc_id, version, start, end) ranges in one daemon
+        call. Returns bytes in request order, or None when the daemon is
+        unavailable so callers can fall back to fetch_bytes per range."""
+        if not refs:
+            return []
+        keys = [(d, v, s, e) for d, v, s, e in refs]
+        cached = [self._fetch_cache.get(k) for k in keys]
+        if all(c is not None for c in cached):
+            return cached
+        resp = self._call({"op": "fetch_many",
+                           "refs": [{"doc_id": d, "version": v, "start": s, "end": e}
+                                    for d, v, s, e in keys]})
+        if resp is None:
+            return None
+        blobs = resp.get("blobs") or []
+        if len(blobs) != len(keys):
+            return None
+        out = []
+        for k, b in zip(keys, blobs):
+            data = base64.b64decode(b)
+            self._fetch_cache.put(k, data)
+            out.append(data)
+        return out
+
+    def join_on_record_spans(self, stems, headers, doc_ids=None):
+        """The consumer's exact join verdict over its spans.
+
+        `headers` maps doc id to the synthetic `### file (kind)` line, so the
+        Rust rule sees the same span bytes as `consumer_text.join_on_record`
+        (header line included, windows aligned to the span start) and is
+        limited to `doc_ids`. Returns True/False, or None without a daemon.
+        """
+        resp = self._call({"op": "join_on_record_spans", "stems": list(stems),
+                           "headers": [[d, h] for d, h in sorted(headers.items())],
+                           "doc_ids": list(doc_ids or [])})
+        if resp is None:
+            return None
+        return bool(resp.get("join"))
+
+    def count_spans(self, stems, headers, doc_ids=None):
+        """Spans covering every stem under the consumer's count rule.
+
+        `headers` maps doc id to the synthetic `### file (kind)` line the
+        consumer prepends to each span, so the Rust scan sees the same bytes
+        as the Python loop. Returns None when the daemon is unavailable.
+        """
+        resp = self._call({"op": "count_spans", "stems": list(stems),
+                           "headers": [[d, h] for d, h in sorted(headers.items())],
+                           "doc_ids": list(doc_ids or [])})
+        if resp is None:
+            return None
+        return int(resp.get("count", 0))
+
     def join_on_record(self, stems):
         """True/False co-occurrence verdict, or None if unavailable."""
         key = tuple(sorted(stems))
@@ -533,11 +757,26 @@ class RustOrgan:
                     proc.kill()
                 except Exception:
                     pass
-        for cache in (self._fetch_cache, self._search_cache, self._join_cache):
+        for cache in (self._fetch_cache, self._search_cache,
+                      self._context_cache, self._join_cache):
             try:
                 cache.clear()
             except Exception:
                 pass
+
+    def cache_report(self):
+        """Live cache usage against the configured caps, for a health view."""
+        return {
+            "fetch": {"entries": len(self._fetch_cache),
+                      "bytes": self._fetch_cache.nbytes,
+                      "max_entries": _cache_value("fetch_entries"),
+                      "max_bytes": _cache_value("fetch_bytes")},
+            "search": {"entries": len(self._search_cache),
+                       "max_entries": _cache_value("search_entries")},
+            "join": {"entries": len(self._join_cache),
+                     "max_entries": _cache_value("join_entries")},
+            "configured": cache_configuration(),
+        }
 
     def __del__(self):
         try:

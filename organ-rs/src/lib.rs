@@ -1412,8 +1412,57 @@ impl Archive {
     /// stored section bytes only, so a stem attested solely in a filename
     /// stays a Python-fallback match, never a Rust verdict.
     pub fn join_on_record(&self, stems: &[String]) -> bool {
+        self.join_spans(stems, None, None)
+    }
+
+    /// The consumer's join rule exactly: each span is the synthetic
+    /// `### file (kind)` header line followed by the section bytes, split
+    /// into `JOIN_WINDOW` chunks aligned to the span start, and `scope`
+    /// limits documents to what the caller may cite. With `headers` supplied
+    /// the verdict equals `consumer_text.join_on_record` on the same archive,
+    /// so the Python span scan (and its cold 3.6 s stem build on the live
+    /// archive) is unnecessary. Without headers it is the body-only rule.
+    pub fn join_on_record_spans(&self, stems: &[String], headers: &HashMap<String, String>,
+                                scope: Option<&HashSet<String>>) -> bool {
+        self.join_spans(stems, Some(headers), scope)
+    }
+
+    fn join_spans(&self, stems: &[String], headers: Option<&HashMap<String, String>>,
+                  scope: Option<&HashSet<String>>) -> bool {
         if stems.is_empty() { return true; }
         let index = self.py_stem_index();
+        // Header stems per doc, when the caller supplied the header lines:
+        // a stem attested only in a filename is still attested in the span.
+        let hdr: FastMap<&str, HashSet<String>> = match headers {
+            None => FastMap::default(),
+            Some(h) => {
+                let mut m: FastMap<&str, HashSet<String>> = FastMap::default();
+                for sh in &self.shards {
+                    for d in &sh.docs {
+                        if let Some(sc) = scope {
+                            if !sc.contains(&d.id) { continue; }
+                        }
+                        let line = h.get(&d.id).map(|s| s.as_str()).unwrap_or("");
+                        let mut hs = HashSet::new();
+                        scan_words(line.as_bytes(), |w| { hs.insert(w); });
+                        m.insert(d.id.as_str(), hs);
+                    }
+                }
+                m
+            }
+        };
+        // Sections grouped by document, built once: a header match makes every
+        // section of that document a candidate, and walking all sections per
+        // matching document would make the join O(docs x sections).
+        let sec_by_doc: Vec<Vec<Vec<u32>>> = self.shards.iter()
+            .map(|sh| {
+                let mut by: Vec<Vec<u32>> = vec![Vec::new(); sh.docs.len()];
+                for (seci, sec) in sh.sections.iter().enumerate() {
+                    by[sec.doc].push(seci as u32);
+                }
+                by
+            })
+            .collect();
         // One section set per subject stem, packed (shard << 32 | section).
         // Intersecting them - rather than verifying only the smallest stem's
         // list - is exact and can only shrink the work: a section holding every
@@ -1439,6 +1488,24 @@ impl Archive {
                     }
                 }
             }
+            // Header-only attestation: every section of a doc whose header
+            // carries this stem is a candidate (the header is part of the span).
+            if headers.is_some() {
+                for (si, sh) in self.shards.iter().enumerate() {
+                    for (di, d) in sh.docs.iter().enumerate() {
+                        if let Some(sc) = scope {
+                            if !sc.contains(&d.id) { continue; }
+                        }
+                        let hit = hdr.get(d.id.as_str())
+                            .map(|hs| hs.iter().any(|t| token::stem_same(stem, t)))
+                            .unwrap_or(false);
+                        if !hit { continue; }
+                        for &seci in &sec_by_doc[si][di] {
+                            secs.insert(((si as u64) << 32) | seci as u64);
+                        }
+                    }
+                }
+            }
             if secs.is_empty() { return false; }
             sets.push(secs);
         }
@@ -1455,15 +1522,71 @@ impl Archive {
             let sh = &self.shards[si];
             let sec = &sh.sections[sec_idx];
             let d = &sh.docs[sec.doc];
+            if let Some(sc) = scope {
+                if !sc.contains(&d.id) { continue; }
+            }
             let r = SourceRef { doc_id: d.id.clone(), version: d.version,
                 start: sec.start, end: sec.end, section: sec.header.clone() };
             let Ok(bytes) = self.fetch(&r) else { continue; };
-            let text = String::from_utf8_lossy(&bytes);
+            let text = match headers {
+                Some(h) => format!("{}{}", h.get(&d.id).map(|s| s.as_str()).unwrap_or(""),
+                                   String::from_utf8_lossy(&bytes)),
+                None => String::from_utf8_lossy(&bytes).into_owned(),
+            };
             if windowed_join(&text, &want) {
                 return true;
             }
         }
         false
+    }
+
+    /// Count sections whose words cover every wanted stem, under the Python
+    /// consumer's count rule (`consumer_answer._answer_count`): ASCII letter
+    /// runs of two or more, lowercased and Python-stemmed (`py_stem5`), over
+    /// the span text. A span is the consumer's synthetic header line
+    /// (`### file (kind)`) followed by the section bytes, so `headers` maps
+    /// doc id to exactly that line; an absent header is the empty string.
+    /// Matching is EXACT stem equality (the Python count uses a set), not the
+    /// join's trailing-e rule. `scope` limits documents like the consumer's
+    /// doc-id scope; empty means every document.
+    pub fn count_spans(&self, stems: &[String], headers: &HashMap<String, String>,
+                       scope: Option<&HashSet<String>>) -> usize {
+        let mut want: Vec<&str> = stems.iter().map(|s| s.as_str()).collect();
+        want.sort_unstable();
+        want.dedup();
+        if want.is_empty() { return 0; }
+        let mut n = 0usize;
+        for sh in &self.shards {
+            // One open handle per document: a count reads every section, and
+            // reopening the same file per section dominated the scan.
+            let mut cur: Option<(usize, File)> = None;
+            for sec in &sh.sections {
+                let d = &sh.docs[sec.doc];
+                if d.kind != KIND_TEXT { continue; }
+                if let Some(scope) = scope {
+                    if !scope.contains(&d.id) { continue; }
+                }
+                let mut found = vec![false; want.len()];
+                if let Some(h) = headers.get(&d.id) {
+                    scan_stem_cover(h.as_bytes(), &want, &mut found);
+                }
+                if !found.iter().all(|f| *f) {
+                    if cur.as_ref().map(|(i, _)| *i) != Some(sec.doc) {
+                        cur = File::open(self.doc_path(&d.id, d.version)).ok().map(|f| (sec.doc, f));
+                    }
+                    let mut buf = vec![0u8; (sec.end - sec.start) as usize];
+                    let read = cur.as_mut().and_then(|(_, f)| {
+                        f.seek(SeekFrom::Start(sec.start)).ok()?;
+                        f.read_exact(&mut buf).ok()
+                    });
+                    if read.is_some() {
+                        scan_stem_cover(&buf, &want, &mut found);
+                    }
+                }
+                if found.iter().all(|f| *f) { n += 1; }
+            }
+        }
+        n
     }
 
     pub fn ingest_sheet(&mut self, src: &Path, doc_id: Option<&str>, opts: &IngestOptions) -> Result<DocMeta> {
@@ -2678,6 +2801,51 @@ fn window_joins(win: &[u8], want: &[&str]) -> bool {
     false
 }
 
+/// Call `f` with every ASCII letter run of two or more, lowercased and
+/// `py_stem5`-stemmed: the Python word rule shared by the join and the count.
+fn scan_words(buf: &[u8], mut f: impl FnMut(String)) {
+    let mut i = 0usize;
+    while i < buf.len() {
+        if buf[i].is_ascii_alphabetic() {
+            let s = i;
+            while i < buf.len() && buf[i].is_ascii_alphabetic() { i += 1; }
+            if i - s >= 2 {
+                let w = std::str::from_utf8(&buf[s..i]).unwrap_or("");
+                f(token::py_stem5(&w.to_ascii_lowercase()));
+            }
+        } else {
+            i += 1;
+        }
+    }
+}
+
+/// Mark wanted stems found in one buffer under the Python count rule: ASCII
+/// letter runs of two or more, lowercased and `py_stem5`-stemmed, matched by
+/// EXACT equality (the count uses a set, unlike the join's trailing-e rule).
+/// Returns early once every wanted stem is found.
+fn scan_stem_cover(buf: &[u8], want: &[&str], found: &mut [bool]) {
+    let mut left = found.iter().filter(|f| !**f).count();
+    let mut i = 0usize;
+    while i < buf.len() && left > 0 {
+        if buf[i].is_ascii_alphabetic() {
+            let s = i;
+            while i < buf.len() && buf[i].is_ascii_alphabetic() { i += 1; }
+            if i - s >= 2 {
+                let w = std::str::from_utf8(&buf[s..i]).unwrap_or("");
+                let t = token::py_stem5(&w.to_ascii_lowercase());
+                for (j, stem) in want.iter().enumerate() {
+                    if !found[j] && t == *stem {
+                        found[j] = true;
+                        left -= 1;
+                    }
+                }
+            }
+        } else {
+            i += 1;
+        }
+    }
+}
+
 // ---------------------------------------------------------------- tests
 
 #[cfg(test)]
@@ -2780,6 +2948,94 @@ mod tests {
         arch.ingest(&src.join("long.md"), None).unwrap();
         // both words are in the section, but not in the same join window
         assert!(!arch.join_on_record(&["harbo".into(), "leave".into()]));
+    }
+    /// The Python count rule, transcribed: per span (header line + section
+    /// bytes), the set of `[A-Za-z]{2,}` runs stemmed by `py_stem5`, and the
+    /// span counts when it covers every wanted stem exactly.
+    fn py_count_reference(arch: &Archive, stems: &[String],
+                          headers: &HashMap<String, String>,
+                          scope: Option<&HashSet<String>>) -> usize {
+        let want: HashSet<&str> = stems.iter().map(|s| s.as_str()).collect();
+        let mut n = 0;
+        for r in arch.sections() {
+            if let Some(sc) = scope {
+                if !sc.contains(&r.doc_id) { continue; }
+            }
+            let mut text = headers.get(&r.doc_id).cloned().unwrap_or_default();
+            text.push_str(&String::from_utf8_lossy(&arch.fetch(&r).unwrap()));
+            let b = text.as_bytes();
+            let mut have: HashSet<String> = HashSet::new();
+            let mut i = 0;
+            while i < b.len() {
+                if b[i].is_ascii_alphabetic() {
+                    let s = i;
+                    while i < b.len() && b[i].is_ascii_alphabetic() { i += 1; }
+                    if i - s >= 2 {
+                        have.insert(token::py_stem5(
+                            &std::str::from_utf8(&b[s..i]).unwrap().to_ascii_lowercase()));
+                    }
+                } else { i += 1; }
+            }
+            if want.iter().all(|w| have.contains(*w)) { n += 1; }
+        }
+        n
+    }
+    #[test]
+    fn join_spans_sees_headers_scope_and_section_bounds() {
+        let base = tmpdir("join-spans");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        // two short sections: "harbour" in the first, "leave" in the second.
+        // They are close in the file, but a span is one section, so no join.
+        put(&src, "a.md", "# One\nharbour lights\n# Two\nleave the dock\n");
+        put(&src, "b.md", "# Three\noak shelves\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        for n in ["a.md", "b.md"] { arch.ingest(&src.join(n), None).unwrap(); }
+        let mut headers: HashMap<String, String> = HashMap::new();
+        headers.insert("a".into(), "### a.md (text)\n".into());
+        headers.insert("b".into(), "### Plumber Notes.md (text)\n".into());
+        // cross-section is not a join: the window never spans two sections
+        assert!(!arch.join_on_record_spans(&["harbo".into(), "leave".into()], &headers, None));
+        // same-section still joins
+        assert!(arch.join_on_record_spans(&["harbo".into(), "light".into()], &headers, None));
+        // header-only stem: "plumber" is in b's header line, not in its body
+        assert!(arch.join_on_record_spans(&["plumb".into(), "dock".into()], &headers, None) == false);
+        assert!(arch.join_on_record_spans(&["plumb".into()], &headers, None));
+        assert!(!arch.join_on_record(&["plumb".into()]));
+        // doc scope: the b-doc stem is out of scope when only a is allowed
+        let scope: HashSet<String> = ["a".to_string()].into_iter().collect();
+        assert!(!arch.join_on_record_spans(&["plumb".into()], &headers, Some(&scope)));
+        assert!(arch.join_on_record_spans(&["harbo".into()], &headers, Some(&scope)));
+    }
+    #[test]
+    fn count_spans_matches_the_python_rule() {
+        let base = tmpdir("count-spans");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "guide.md", "# Alpha\nplain intro text here\n# Beta\nthe plumber charge is 42 dollars\n# Gamma\nunrelated closing words\n");
+        put(&src, "other.md", "# Delta\nanother document about oak shelves\n# Epsilon\nclosing section\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        for n in ["guide.md", "other.md"] { arch.ingest(&src.join(n), None).unwrap(); }
+        let mut headers: HashMap<String, String> = HashMap::new();
+        headers.insert("guide".into(), "### Guide Notes.md (text)\n".into());
+        headers.insert("other".into(), "### other.md (code)\n".into());
+        let cases: Vec<Vec<String>> = vec![
+            vec!["plumb".into(), "charg".into()],
+            vec!["cloth".into()],
+            vec!["oak".into()],
+            vec!["text".into()],
+            vec!["guide".into()],          // header-only stem
+            vec!["md".into()],             // header-only, both docs
+            vec!["zzzzz".into()],
+            vec!["shelv".into(), "oak".into()],
+        ];
+        for stems in &cases {
+            assert_eq!(arch.count_spans(stems, &headers, None),
+                       py_count_reference(&arch, stems, &headers, None), "{stems:?}");
+        }
+        let scope: HashSet<String> = ["guide".to_string()].into_iter().collect();
+        for stems in &cases {
+            assert_eq!(arch.count_spans(stems, &headers, Some(&scope)),
+                       py_count_reference(&arch, stems, &headers, Some(&scope)), "{stems:?}");
+        }
     }
     #[test]
     fn exact_number_disambiguates() {
