@@ -7,6 +7,9 @@ M3 the gate can fail: a changed value, an unknown marker, an unclosed marker
    and a broken source each produce a failure rather than a pass.
 M4 the withdrawn 857 tok/s README claim is gone: the page now cites the
    recorded full-window figure instead of an unsourced one.
+I1 the inventory ledger covers every hand-written markdown page.
+I2 a numeric literal added to prose fails until it is migrated or the ledger
+   is updated deliberately, so no page carries an undocumented number.
 """
 
 import json
@@ -72,6 +75,16 @@ def main():
     check("M2 the gate actually covers marked numbers", report["markers"] > 0,
           "no markers found: the gate would pass vacuously")
 
+    ledger_path = os.path.join(REPO, gen_metrics.INVENTORY_REL)
+    with open(ledger_path) as fh:
+        ledger = json.load(fh)
+    current = gen_metrics.inventory(REPO)
+    check("I1 the inventory covers every hand-written markdown page",
+          bool(current["files"]) and set(current["files"]) == set(ledger["files"]),
+          sorted(set(current["files"]) ^ set(ledger["files"])))
+    check("I2 no un-migrated literal drifted", not gen_metrics.inventory_diff(current, ledger),
+          gen_metrics.inventory_diff(current, ledger)[:3])
+
     with open(os.path.join(REPO, "README.md")) as fh:
         readme = fh.read()
 
@@ -84,10 +97,13 @@ def main():
         rep = gen_metrics.run(root=root)
         check("M3 a changed value is drift", rep["code"] == 1 and bool(rep["drift"]),
               {"code": rep["code"], "drift": rep["drift"][:2]})
-        # --write repairs exactly the marked number.
-        rep = gen_metrics.run(root=root, write=True)
+        # --write repairs exactly the marked number. The inventory ledger is
+        # regenerated because this copy never carried one.
+        gen_metrics.run(root=root, write=True)
+        gen_metrics.run(root=root, update_inventory=True)
         rep = gen_metrics.run(root=root)
-        check("M3 --write repairs the drift", rep["code"] == 0, rep["drift"][:2])
+        check("M3 --write repairs the drift", rep["code"] == 0,
+              {"drift": rep["drift"][:2], "inventory": rep["inventory_drift"][:2]})
     finally:
         shutil.rmtree(root)
 
@@ -123,6 +139,25 @@ def main():
         check("M3 an unclosed marker is refused",
               rep["code"] == 1 and any("unclosed" in p for p in rep["problems"]),
               rep["problems"])
+    finally:
+        shutil.rmtree(root)
+
+    # I1/I2 on a copy: a number added after the ledger was written must fail.
+    prose = "the decoder records <!--m:decode.rust.full_tok_s-->2,033.9<!--/m--> tok/s\n"
+    root = temp_repo(base_data(), prose)
+    try:
+        os.makedirs(os.path.join(root, "docs", "_generated"))
+        with open(os.path.join(root, gen_metrics.INVENTORY_REL), "w") as fh:
+            json.dump(gen_metrics.inventory(root), fh)
+        rep = gen_metrics.run(root=root)
+        check("I2 a clean page passes the inventory", rep["code"] == 0,
+              rep["inventory_drift"])
+        with open(os.path.join(root, "README.md"), "a") as fh:
+            fh.write("and 77 widgets\n")
+        rep = gen_metrics.run(root=root)
+        check("I2 a new prose number fails the inventory",
+              rep["code"] == 1 and any(row["literal"] == "77" for row in rep["inventory_drift"]),
+              {"code": rep["code"], "drift": rep["inventory_drift"]})
     finally:
         shutil.rmtree(root)
 
