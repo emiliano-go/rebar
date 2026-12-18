@@ -38,6 +38,15 @@ _FACT_CHAIN_RE = re.compile(
     r"((?:\s*['\u2019]s\s+[A-Za-z][\w-]+)+)")
 _FACT_REL_RE = re.compile(r"['\u2019]s\s+([A-Za-z][\w-]+)")
 
+# The same chain written with "of" instead of a possessive: "the provider of
+# the provider of Solar" is "Solar's provider's provider" read from the
+# outside in. The relations are collected left to right and walked in
+# reverse, because the entity at the end is where the first hop starts.
+_OF_CHAIN_RE = re.compile(
+    r"((?:(?:the\s+)?[A-Za-z][\w-]*\s+of\s+)+)"
+    r"([A-Za-z][\w.-]*(?:\s+[A-Za-z][\w.-]*)*)", re.I)
+_OF_REL_RE = re.compile(r"([A-Za-z][\w-]*)\s+of\b", re.I)
+
 # The words a question puts in front of the entity it asks about. They are
 # trimmed from the chain's start ("who is Solar" -> "Solar") because the
 # entity is what the fact titles are keyed on, not the question around it.
@@ -49,25 +58,9 @@ _CHAIN_STOP = {
 }
 
 
-def facts_chain(records, text):
-    """Walk "X's r1's r2..." over ``records``; None when it is not a chain.
-
-    Two or more relations make it a chain - one relation is the ordinary
-    query and is left to the caller's existing path.
-    """
-    m = _FACT_CHAIN_RE.search(text or "")
-    if not m:
-        return None
-    relations = [r.strip().lower() for r in _FACT_REL_RE.findall(m.group(2))]
-    if len(relations) < 2:
-        return None
+def _walk(records, entity, relations):
+    """Follow ``relations`` from ``entity``; the shared half of both forms."""
     by_title = {str(r.get("title", "")).strip().lower(): r for r in records}
-    words = m.group(1).split()
-    while words and words[0].lower() in _CHAIN_STOP:
-        words.pop(0)
-    if not words:
-        return None
-    entity = " ".join(words)
     steps, hits = [], []
     for rel in relations[:MAX_FACT_HOPS]:
         key = ("%s's %s" % (entity, rel)).lower()
@@ -81,3 +74,45 @@ def facts_chain(records, text):
         steps.append("%s %s -> %s" % (owner, rel, entity))
     return {"mode": "act", "records": [hits[-1]], "started": True,
             "steps": steps}
+
+
+def _entity(words):
+    """The entity a chain starts from, without the question around it."""
+    words = list(words)
+    while words and words[0].lower() in _CHAIN_STOP:
+        words.pop(0)
+    return " ".join(words).strip(" .,!?;:")
+
+
+def facts_chain(records, text):
+    """Walk "X's r1's r2..." (or "r2 of r1 of X") over ``records``.
+
+    Returns None when it is not a chain. Two or more relations make it a
+    chain - one relation is the ordinary query and is left to the caller's
+    existing path.
+
+    The "of" form is only claimed when its first hop resolves, because
+    "the average of the sum of 4 and 5" has the shape of a chain but is an
+    arithmetic request, and returning a stopped chain for it would take the
+    question away from the calculator. A possessive chain that starts and
+    cannot finish still reports the stop: that shape names facts, and an
+    earlier hop must not be returned as if it answered the whole chain.
+    """
+    text = text or ""
+    m = _FACT_CHAIN_RE.search(text)
+    if m:
+        relations = [r.strip().lower() for r in _FACT_REL_RE.findall(m.group(2))]
+        if len(relations) >= 2:
+            entity = _entity(m.group(1).split())
+            if entity:
+                return _walk(records, entity, relations)
+    m = _OF_CHAIN_RE.search(text)
+    if m:
+        relations = [r.lower() for r in _OF_REL_RE.findall(m.group(1))]
+        if len(relations) >= 2:
+            entity = _entity(m.group(2).split())
+            if entity:
+                walked = _walk(records, entity, list(reversed(relations)))
+                if walked["started"]:
+                    return walked
+    return None
