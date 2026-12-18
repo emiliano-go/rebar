@@ -161,6 +161,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/measured_record_test.py` | changed since it was recorded (run_suites.py, tool_system/gen_docs.py): MEASURED-RECORD-DONE fails=0 | The runner writes the table it measured, and the page cannot show it stale. |
 | `tool_system/memory_asof_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-ASOF-OK | What did the store believe on a given day, and does it say why not? |
 | `tool_system/memory_contract_test.py` | changed since it was recorded: 0 unexpected | The memory contract: four systems declared, corrections kept as data. |
+| `tool_system/memory_gate_test.py` | not recorded | MemoryGate gates: personal-history detection and docs-lane arbitration. |
 | `tool_system/memory_import_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-IMPORT-OK | An exported memory can be put back, and comes back the same. |
 | `tool_system/memory_imprint_test.py` | changed since it was recorded: MEMORY-IMPRINT-DONE | Memory imprint: what a conversation or document leaves behind, and what it must not. |
 | `tool_system/memory_ownership_test.py` | not recorded | Ownership policy for mirrored memories, and the legacy rows it decides. |
@@ -351,7 +352,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-336 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 99 never recorded, 31 recorded by the sibling package.
+337 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 100 never recorded, 31 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
