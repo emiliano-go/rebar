@@ -631,7 +631,7 @@ def shape_answer(kind, res, path=None):
 
 
 def answer(kind, text="", files=None, path=None, code=None, language=None,
-           security=False):
+           security=False, template_root=None):
     """Call the external tool for this kind and shape its answer.
 
     Raises RebarCodeError when the server is not configured, times out,
@@ -641,33 +641,48 @@ def answer(kind, text="", files=None, path=None, code=None, language=None,
     c = client()
     desired = {"text": text or None, "files": files or None,
                "path": path, "code": code, "language": language,
-               "security": True if security else None}
+               "security": True if security else None,
+               "template_root": template_root or None}
     args = build_arguments(c.tool_schema(name), desired)
     return shape_answer(kind, c.call(name, args), path=path)
 
 
 def code_mode(kind, text, files=None, path=None, code=None, language=None,
-              security=False, local=None):
+              security=False, local=None, template_root=None,
+              local_only=False):
     """One code-mode request: external rebar-code when configured, else the
     explicit local compatibility copy (unless REBAR_CODE_LOCAL=0).
+
+    `template_root` is the tree the external scaffold's template names
+    resolve under (the loaded archive's source, not the server's own
+    repository). `local_only` is for a turn shape the external server does
+    not implement: it keeps the local copy's answer instead of sending a
+    request the server would answer as a different operation.
 
     Returns an answer dict, or None when there is nothing to answer with and
     the caller should fall through to the rest of the pipeline.
     """
-    if server_available():
+    if not local_only and server_available():
         try:
             return answer(kind, text=text, files=files, path=path, code=code,
-                          language=language, security=security)
+                          language=language, security=security,
+                          template_root=template_root)
         except RebarCodeError as e:
             return {"status": "abstain", "reason": "no_tool", "tool": kind,
                     "detail": "rebar-code server: %s" % e}
     if local is None:
         return None
     if not local_fallback_allowed():
+        if local_only:
+            detail = ("the external rebar-code server does not implement "
+                      "this turn shape, and REBAR_CODE_LOCAL=0 refuses the "
+                      "local compatibility copy")
+        else:
+            detail = ("no external rebar-code server is configured or "
+                      "available, and REBAR_CODE_LOCAL=0 refuses the local "
+                      "compatibility copy")
         return {"status": "abstain", "reason": "no_tool", "tool": kind,
-                "detail": "no external rebar-code server is configured or "
-                          "available, and REBAR_CODE_LOCAL=0 refuses the "
-                          "local compatibility copy"}
+                "detail": detail}
     out = local()
     if not isinstance(out, (dict, str)):
         return None

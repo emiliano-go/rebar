@@ -39,6 +39,7 @@ TOOLS = [
     ("code_scaffold", "Scaffold a whole app from a template tree.",
      {"type": "object", "properties": {
          "prompt": {"type": "string"},
+         "template_root": {"type": "string"},
          "files": {"type": "array", "items": {"type": "string"}}}}),
     ("code_generate", "Stamp one file from a template.",
      {"type": "object", "properties": {
