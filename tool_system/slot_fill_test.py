@@ -22,6 +22,9 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 os.environ["REBAR_TOTEM"] = "0"
+# Direct register_tool calls use the shared registry; strict MCP keeps that
+# process-wide method off unless the deployment opts in.
+os.environ.setdefault("REBAR_MCP_ALLOW_BROAD", "1")
 os.environ["REBAR_SLOT"] = "1"
 os.environ["REBAR_SLOT_CKPT"] = "/nonexistent/slot.pt"
 
