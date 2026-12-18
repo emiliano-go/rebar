@@ -187,6 +187,53 @@ def main():
     gate("an explicit conversion still is",
          conversion_candidate("convert 100 USD to EUR"))
 
+    # 9. written numbers, percentages and schema-declared dates
+    from core_py.extraction_values import word_number
+    gate("written number", word_number("twenty five") == (25, 11),
+         word_number("twenty five"))
+    gate("written number stops at its noun",
+         word_number("two bodies") == (2, 3), word_number("two bodies"))
+    gate("written magnitude",
+         (word_number("three million") or (None,))[0] == 3000000,
+         word_number("three million"))
+
+    pct = {
+        "name": "pct_tool", "keywords": ["pct"], "strong_keywords": ["pct"],
+        "archive": "pct.json", "id_prefix": "pt", "actions": ["create"],
+        "fields": {"ratio": "number@ratio", "score": "number@score"},
+        "field_meta": {
+            "ratio": {"description": "Rate as a decimal fraction."},
+            "score": {"description": "Score in percentage points."}},
+        "nouns": {"specific": [], "generic": []},
+    }
+    pctl = ctl_for([pct])
+    out = pctl.extract("ratio 25% and score 25%", pct["name"])
+    gate("percent follows the schema's form",
+         out.get("ratio") == 0.25 and out.get("score") == 25, out)
+
+    dtool = {
+        "name": "date_tool", "keywords": ["stay"], "strong_keywords": ["stay"],
+        "archive": "stay.json", "id_prefix": "st", "actions": ["create"],
+        "fields": {"start_date": "value@start_date",
+                   "end_date": "value@end_date"},
+        "field_meta": {
+            "start_date": {"description": "Check in. Format: yyyy-mm-dd."},
+            "end_date": {"description": "Check out. Format: yyyy-mm-dd."}},
+        "nouns": {"specific": [], "generic": []},
+    }
+    dctl = ctl_for([dtool])
+    out = dctl.extract("stay from 2023 April 4th to April 8th",
+                       dtool["name"])
+    gate("date range normalized to the declared format",
+         out.get("start_date") == "2023-04-04"
+         and out.get("end_date") == "2023-04-08", out)
+    gate("year-first numeric date",
+         dctl.ex_date("2022/08/16") == "2022-08-16",
+         dctl.ex_date("2022/08/16"))
+    gate("day-month-year name date",
+         dctl.ex_date("11 March 2022") == "2022-03-11",
+         dctl.ex_date("11 March 2022"))
+
     print("TOOLUSE-REGRESSION-%s" % ("FAILED" if FAILS else "OK"))
     return 1 if FAILS else 0
 
