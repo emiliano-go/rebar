@@ -4,6 +4,8 @@
 
 Every term the docs use, defined once. Where a term has an owning file, the file is named, because a definition that lives in two places drifts.
 
+Paths beginning `tools/` name modules in the rebar-mcp repository, which owns the tool implementations and their server; `core_py/`, `organ/` and `model/` are in this checkout.
+
 **abstain**: the result saying what stopped it: `{"status": "abstain", "reason": ...}` with one of the reasons listed in [reference/reasons.md](reasons.md). Not a refusal: `access_denied` is policy, `no_value` is a missing word.
 
 **archive**: a persisted store on disk. Two senses: the per-tool record file (`shopping.json`, named by that tool's `archive` key in `tools_registry.json`) and the organ's document archive (`organ-rs`, rooted at `REBAR_ORGAN_RS_ARCHIVE`).

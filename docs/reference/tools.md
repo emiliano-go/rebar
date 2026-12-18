@@ -2,7 +2,7 @@
 
 # Tool reference
 
-Every tool the organ can call, rendered from the registry. The registry is the single owner of this table: `rebartools/tool_ctl.py`, `ToolCtl.tools`.
+Every tool the organ can call, rendered from the registry. The registry is owned by the tools package in rebar-mcp (`tools_registry.json` there), and this table is what `ToolCtl.tools` serves over MCP from it.
 
 Two lists decide what a request must say before a record can exist:
 

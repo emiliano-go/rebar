@@ -2,7 +2,7 @@
 
 # Field types
 
-Every field in the registry carries one type. The set is closed by the code, not by this page: `rebartools/tool_ctl.py` parses each type its own way, and a type it does not know is rejected as `unsupported_field`.
+Every field in the registry carries one type. The set is closed by the code, not by this page: the tool engine in rebar-mcp parses each type its own way, and a type it does not know is rejected as `unsupported_field`.
 
 ## Types in use
 

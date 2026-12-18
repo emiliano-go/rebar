@@ -112,8 +112,8 @@ TEST_ROOTS = [
     (HERE, "tool_system", "this runner"),
     (os.path.join(REPO, "model"), "model", "this runner"),
     (os.path.join(REPO, "calc"), "calc", "this runner"),
-    (os.path.join(os.path.dirname(REPO), "rebar-mcp", "tests"),
-     "rebartools/tests", "the sibling package's own runner"),
+    (os.path.join(_mcp_repo(), "tests"),
+     "rebar-mcp/tests", "the sibling package's own runner"),
 ]
 
 
@@ -161,8 +161,9 @@ def page_tools(ctl, tool_ctl):
     names = sorted(ctl.tools)
     out = [BANNER, "# Tool reference\n\n",
            "Every tool the organ can call, rendered from the registry. The "
-           "registry is the single owner of this table: `rebartools/tool_ctl.py`, "
-           "`ToolCtl.tools`.\n\n",
+           "registry is owned by the tools package in rebar-mcp "
+           "(`tools_registry.json` there), and this table is what "
+           "`ToolCtl.tools` serves over MCP from it.\n\n",
            "Two lists decide what a request must say before a record can exist:\n\n",
            "- **required fields** live in `REQ_FIELDS`, and a create refuses "
            "without one.\n",
@@ -331,8 +332,8 @@ def page_fields(ctl):
             users.setdefault(ftype, []).append("%s.%s" % (name, fname))
     out = [BANNER, "# Field types\n\n",
            "Every field in the registry carries one type. The set is closed by "
-           "the code, not by this page: `rebartools/tool_ctl.py` parses each type "
-           "its own way, and a type it does not know is rejected as "
+           "the code, not by this page: the tool engine in rebar-mcp parses "
+           "each type its own way, and a type it does not know is rejected as "
            "`unsupported_field`.\n\n",
            "## Types in use\n\n",
            "| Type | What it holds | Used by |\n",
@@ -1013,7 +1014,7 @@ ENV_MEANING = {
     "REBAR_VERBOSE_LOG": "Verbose request logging.",
     "REBAR_VERIFY_PYTHON": "Interpreter that has the target's dependencies, used "
                            "to verify a proposed change.",
-    "REBAR_SUITE_MIN_FREE_MB": "Scratch space `tool_system/run_suites.py` insists "
+    "REBAR_SUITE_MIN_FREE_MB": "Scratch space `run_suites.py` insists "
                                "on before running a suite; below it a suite is "
                                "reported as skipped rather than as failing, "
                                "because a full machine writes its own errors.",
@@ -1121,7 +1122,7 @@ def _package_roots():
     root = os.path.dirname(HERE)
     mcp = _mcp_repo()
     return [(HERE, "tool_system"),
-            (_rebartools(), "rebartools"),
+            (_rebartools(), "tool_system/rebartools"),
             (os.path.join(mcp, "rebar_mcp_server"), "rebar_mcp_server"),
             (os.path.join(root, "core_py"), "core_py"),
             (os.path.join(mcp, "tools"), "tools"),
@@ -1178,7 +1179,14 @@ def _env_defaults():
                         val = hit.group(1).strip()
                 if len(val) > 1 and val[0] == val[-1] and val[0] in "\"'":
                     val = val[1:-1]
-                found[var] = (val or "-", os.path.join(label, name))
+                # Same rule as the bare mentions above: this file's own reads
+                # are about where the generator looks, not where the engine
+                # reads the variable, so a real reading site must win.
+                if own:
+                    self_mentions.setdefault(
+                        var, (val or "-", os.path.join(label, name)))
+                else:
+                    found[var] = (val or "-", os.path.join(label, name))
     for var, val in self_mentions.items():
         found.setdefault(var, val)
     return found
@@ -1233,7 +1241,8 @@ def page_settings():
            "file is plain JSON and editing it works too.\n\n",
            "The file is ", _code(path),
            " under the data root. The turns that write it are owned by "
-           "`rebartools/tool_ctl.py`, in its runtime settings section.\n\n",
+           "the tool engine in rebar-mcp (`rebar_mcp_server`), in its runtime "
+           "settings section.\n\n",
            "| Key | Type | Default | Meaning |\n",
            "|---|---|---|---|\n"]
     for key, kind, default, mean in SETTINGS_ROWS:
