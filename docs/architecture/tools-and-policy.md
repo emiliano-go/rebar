@@ -4,7 +4,7 @@ Tools are capabilities with a contract. The registry declares what each tool hol
 
 ## The registry contract
 
-`tools_registry.json` declares, per tool:
+`tools_registry.json` (owned by the rebar-mcp repository, which holds the tools and the server that runs them) declares, per tool:
 
 | Key | Rule (validator plus registration checks) |
 |---|---|
@@ -91,7 +91,7 @@ return [t for t in tools
         or any(fnmatch.fnmatchcase(_fn(t)["name"], d) for d in declare)]
 ```
 
-`_reads_only` requires the name, the description, and the argument schema to all say the function changes nothing (no mutating verbs in the words, no schema that declares writes). That is why a `wait` tool is reachable without being named, while a reader-shaped name cannot hide a write behind a `sql` argument: the screen inspects the arguments, not just the label. `REBAR_MCP_HARMLESS` exists for the honest remainder: a genuinely read-only function whose arguments are write-shaped by vocabulary, declared harmless by the operator instead of opening the catalogue.
+`_reads_only` requires the name and the argument schema to say the function changes nothing (no mutating verbs in the name, no schema that declares writes), and screens the description with prose-ambiguous verbs filtered: `grant`, `commit`, `touch`, `set` and `clear` count in a tool's *name* (`git_commit`, `set_value`) but not as ordinary prose in its description ("commit log", "grants access", "touches the graph"). Strong verbs (`write`, `delete`, `submit`, `replace`, ...) are still screened everywhere, and a destructive word in any field stays destructive. That is why a `wait` tool is reachable without being named, while a reader-shaped name cannot hide a write behind a `sql` argument: the screen inspects the arguments, not just the label. `REBAR_MCP_HARMLESS` exists for the honest remainder: a genuinely read-only function whose arguments are write-shaped by vocabulary, declared harmless by the operator instead of opening the catalogue.
 
 ## Worked registration
 

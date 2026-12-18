@@ -45,7 +45,18 @@ if HERE not in sys.path:
 ART = os.path.join(ROOT, "organ", "semantic_head.npz")
 CKPT = os.path.join(ROOT, "models", "rebar-intent-v3d.pt")
 FEATURES = os.path.join(ROOT, "research", "jepa", "pilot", "features_v3.npz")
-REGISTRY = os.path.join(ROOT, "tool_system", "rebartools", "tools_registry.json")
+def _registry_path():
+    """The tools registry, which now lives with the tools in rebar-mcp."""
+    for cand in (os.environ.get("REBAR_MCP_HOME"),
+                 os.path.join(os.path.dirname(ROOT), "rebar-mcp")):
+        if cand:
+            p = os.path.join(cand, "tools_registry.json")
+            if os.path.exists(p):
+                return p
+    return os.path.join(ROOT, "tool_system", "rebartools", "tools_registry.json")
+
+
+REGISTRY = _registry_path()
 VAL = os.path.join(ROOT, "research", "jepa", "data", "val.jsonl")
 
 FAILS = []

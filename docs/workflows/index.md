@@ -55,7 +55,7 @@ Two abstains that look alike mean different things.
 
 ## Plan turns: several actions in one sentence
 
-Record plans chain actions in one turn. Clauses joined by "then" or "after that" execute as one plan (`tools/plan_layer.py`). Conditionals (`if ... then ...`) are resolved against current state **before** the confirmation gate, so you confirm the resolved plan, not a tree of maybes. A plan can be paused, continued and cancelled by name in follow-up turns. Pronoun-like references inside a plan bind to the plan's own earlier clauses first.
+Record plans chain actions in one turn. Clauses joined by "then" or "after that" execute as one plan (`rebar-mcp/tools/plan_layer.py`). Conditionals (`if ... then ...`) are resolved against current state **before** the confirmation gate, so you confirm the resolved plan, not a tree of maybes. A plan can be paused, continued and cancelled by name in follow-up turns. Pronoun-like references inside a plan bind to the plan's own earlier clauses first.
 
 ## Pronouns across turns
 
@@ -66,7 +66,7 @@ A question-shaped turn is remembered as the session subject, so a bare pronoun b
 List answers from database and record queries offer a spreadsheet download. Say yes, or use the download button in the chat UI, and both CSV and XLSX are generated under `exports/`. "download the last list as csv" regenerates on demand. Downloads are served basename-only (see [Integrating a harness](../setup/harness-integration.md)). The offer is part of the answer envelope (`message.ui` affordances), so API and MCP callers see the same choice programmatically.
 ## Math and figures: what computes, what refuses
 
-Plain arithmetic is computed by the engine's calculator (`tools/calculator_cmd.py`): words and symbols are one grammar ("17 plus 26" is "17 + 26"), the expression is parsed and walked as numbers only (it is never executed), and powers, parentheses, decimals, negatives and percentages are supported with the exponent and result size bounded. The archive still refuses pure arithmetic on purpose - it quotes, it does not compute - but the calculator answers first. Business arithmetic over tables lives in the standalone `calc/` package. Proofs live in the sibling `rebar-math` repository. Both are below:
+Plain arithmetic is computed by the engine's calculator (`rebar-mcp/tools/calculator_cmd.py`): words and symbols are one grammar ("17 plus 26" is "17 + 26"), the expression is parsed and walked as numbers only (it is never executed), and powers, parentheses, decimals, negatives and percentages are supported with the exponent and result size bounded. The archive still refuses pure arithmetic on purpose - it quotes, it does not compute - but the calculator answers first. Business arithmetic over tables lives in the standalone `calc/` package. Proofs live in the sibling `rebar-math` repository. Both are below:
 
 | You ask | What happens |
 |---|---|

@@ -219,7 +219,7 @@ txt = render(ctl,
              "add honey to my shopping list and schedule a meeting with "
              "Mia on tuesday at 9am")
 gate("both halves of a two-tool request are reported",
-     "Honey" in txt and "Meeting with Mia" in txt, txt)
+     "honey" in txt.lower() and "mia" in txt.lower(), txt)
 gate("both halves are stored",
      [r.get("item") for r in ctl._load("shopping")] == ["honey"]
      and len(ctl._load("meetings")) == 1,

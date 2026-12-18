@@ -139,15 +139,37 @@ fn bind_scalar(
     if hint_contains(&hint, &["url", "link", "href", "site", "page"]) {
         typed_attempted = true;
         if let Some(m) = re_url().find(text) {
-            ctx.mark_used(text_id, (m.start(), m.end()));
-            return Some(json!(m.as_str()));
+            if !ctx.is_used(text_id, (m.start(), m.end())) {
+                ctx.mark_used(text_id, (m.start(), m.end()));
+                return Some(json!(m.as_str()));
+            }
+        }
+    }
+    // The property's own name decides: a `path` whose description happens to
+    // mention glob support is still a path, while `pattern` is a pattern even
+    // though its description says "files".
+    if hint_contains(&ascii_lower(prop_name), &["pattern", "glob", "wildcard", "match"]) {
+        // A pattern argument takes the wildcard the person typed, not the
+        // first path in the sentence: search_files' glob used to become the
+        // search directory because its description mentions "files".
+        typed_attempted = true;
+        if let Some(caps) = re_glob().captures(text) {
+            let g = caps.get(1).unwrap();
+            let span = (g.start(), g.end());
+            if !ctx.is_used(text_id, span) {
+                ctx.mark_used(text_id, span);
+                return Some(json!(g.as_str().trim_end_matches(|c| ",.;:".contains(c))));
+            }
         }
     }
     if hint_contains(&hint, &["path", "file", "dir", "folder"]) {
         if let Some(caps) = re_pathish().captures(text) {
             let g = caps.get(1).unwrap();
-            ctx.mark_used(text_id, (g.start(), g.end()));
-            return Some(json!(g.as_str().trim_end_matches(|c| ",.;:".contains(c))));
+            let span = (g.start(), g.end());
+            if !ctx.is_used(text_id, span) {
+                ctx.mark_used(text_id, span);
+                return Some(json!(g.as_str().trim_end_matches(|c| ",.;:".contains(c))));
+            }
         }
     }
     if hint_contains(&hint, &["repo", "repository", "project"]) {
@@ -260,8 +282,11 @@ fn bind_scalar(
             if hint_contains(&hint, &["path", "file", "dir", "folder"]) {
                 if let Some(caps) = re_pathish().captures(text) {
                     let g = caps.get(1).unwrap();
-                    ctx.mark_used(text_id, (g.start(), g.end()));
-                    return Some(json!(g.as_str().trim_end_matches(|c| ",.;:".contains(c))));
+                    let span = (g.start(), g.end());
+                    if !ctx.is_used(text_id, span) {
+                        ctx.mark_used(text_id, span);
+                        return Some(json!(g.as_str().trim_end_matches(|c| ",.;:".contains(c))));
+                    }
                 }
             }
             if hint_contains(&hint, &["repo", "repository", "project"]) {
@@ -1045,5 +1070,18 @@ mod bind_tests {
         let ir = bind(&s, "anything at all", &[], false);
         assert_eq!(ir["schema_valid"], json!(true));
         assert_eq!(ir["arguments"].as_object().unwrap().len(), 0);
+    }
+
+    #[test]
+    fn pattern_argument_takes_the_glob_not_the_directory() {
+        let s = spec(json!({
+            "path": {"type": "string",
+                     "description": "Starting directory for the search"},
+            "pattern": {"type": "string",
+                        "description": "Glob pattern for the files to match"}}),
+            &["path", "pattern"]);
+        let ir = bind(&s, "search for *.py files in /tmp", &[], false);
+        assert_eq!(arg(&ir, "path")["value"], json!("/tmp"), "{}", ir);
+        assert_eq!(arg(&ir, "pattern")["value"], json!("*.py"), "{}", ir);
     }
 }

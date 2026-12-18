@@ -14,6 +14,16 @@ This suite pins:
      local copy with an honest note; the local copy can be refused; and
      code mode off disables the external call even when a server is
      configured.
+  C. command recognition without the local copy: the grammar in core_py
+     parses outline/explain/review/scaffold/generate while `rebar_code` is
+     hidden by an import blocker, and the gate/fallback mixins still route
+     those turns;
+  D. worktree-aware server discovery: a linked worktree resolves the main
+     checkout's sibling rebar-code, then its own parent's, while
+     REBAR_CODE_HOME and REBAR_CODE_CMD keep precedence;
+  E. bounded stderr capture: a chatty or crashing server keeps the newest
+     context in a ring, caps a huge line, can spill to a capped file, and
+     says what it dropped.
 
 The fake server is tool_system/fixtures/fake_rebar_code.py. The real
 rebar-code checkout is never required.
@@ -62,10 +72,22 @@ def child(case):
     sys.path.insert(0, HERE)
     import rebartools.tool_ctl as tool_ctl
     import rebar_api
+    hide = os.environ.get("CASE_HIDE_REBAR_CODE") == "1"
+
+    def hidden():
+        try:
+            import rebar_code  # noqa: F401
+        except ImportError:
+            return True
+        return False
+
+    hidden_before = hidden() if hide else None
     ctl = tool_ctl.ToolCtl(user="code-mcp", data=os.environ["CASE_DATA"])
     r = ctl.handle(os.environ["CASE_PROMPT"])
-    print("CASE-RESULT " + json.dumps({"r": r,
-                                      "text": rebar_api.render(r)}))
+    print("CASE-RESULT " + json.dumps({
+        "r": r, "hidden": hidden_before,
+        "hidden_after": hidden() if hide else None,
+        "text": rebar_api.render(r)}))
 
 
 if len(sys.argv) > 2 and sys.argv[1] == "--case":
@@ -82,9 +104,16 @@ _CODE = "REBAR_" + "CODE"
 K_HOME, K_CMD, K_SERVER = (_CODE + "_HOME", _CODE + "_CMD",
                           _CODE + "_SERVER")
 K_TIMEOUT, K_LOCAL = _CODE + "_TIMEOUT", _CODE + "_LOCAL"
-ENV_KEYS = (K_HOME, K_CMD, K_SERVER, K_TIMEOUT, K_LOCAL,
+K_STDERR_LINES = _CODE + "_STDERR_LINES"
+K_STDERR_TAIL = _CODE + "_STDERR_TAIL"
+K_STDERR_LOG = _CODE + "_STDERR_LOG"
+K_STDERR_LOG_MAX = _CODE + "_STDERR_LOG_MAX"
+ENV_KEYS = (K_HOME, K_CMD, K_SERVER, K_TIMEOUT, K_LOCAL, K_STDERR_LINES,
+            K_STDERR_TAIL, K_STDERR_LOG, K_STDERR_LOG_MAX,
             "FAKE_CODE_LOG", "FAKE_CODE_SLEEP",
-            "FAKE_CODE_FAIL", "FAKE_CODE_STRUCTURED")
+            "FAKE_CODE_FAIL", "FAKE_CODE_STRUCTURED", "FAKE_CODE_STDERR",
+            "FAKE_CODE_STDERR_LONG", "FAKE_CODE_STDERR_TEXT",
+            "FAKE_CODE_EXIT", "CASE_HIDE_REBAR_CODE")
 _SAVED_ENV = {k: os.environ.get(k) for k in ENV_KEYS}
 
 
@@ -101,6 +130,20 @@ def no_server():
     empty = os.path.join(TMP, "empty-home")
     os.makedirs(empty, exist_ok=True)
     return {K_HOME: empty, K_CMD: "", K_SERVER: ""}
+
+
+def crashing_client(**env):
+    """Start the fake server with env, let it crash, return (client, error)."""
+    set_env(**env)
+    client = rcc.Client(cmd=[sys.executable, FAKE])
+    err = None
+    try:
+        client.request("tools/list", {})
+    except rcc.RebarCodeError as e:
+        err = e
+    finally:
+        client.close()
+    return client, err
 
 
 try:
@@ -206,6 +249,57 @@ try:
     set_env(**{K_SERVER: os.path.join(TMP, "missing", "serve.py")})
     gate("A10 a missing server file is not available",
          rcc.server_available() is False, rcc.server_command())
+
+    # A11: stderr is a bounded ring, and the error says what it dropped
+    client, err = crashing_client(**{
+        "FAKE_CODE_STDERR": 5000, "FAKE_CODE_EXIT": 3,
+        K_STDERR_LINES: 50, K_STDERR_TAIL: 5})
+    cap = client._stderr
+    gate("A11 the stderr ring is bounded",
+         cap is not None and len(cap.lines) == 50 and cap.seen == 5000,
+         (len(cap.lines) if cap else None, cap.seen if cap else None))
+    gate("A11 the newest stderr survives in the error",
+         err is not None and "fake stderr 04999" in str(err), err)
+    gate("A11 the error says how much was not shown",
+         err is not None and "earlier stderr line(s) not shown" in str(err),
+         err)
+    gate("A11 the oldest stderr is not kept",
+         err is not None and "fake stderr 00000" not in str(err), err)
+
+    # A12: an optional spill file keeps early context, capped
+    spill = os.path.join(TMP, "stderr-spill.log")
+    client, err = crashing_client(**{
+        "FAKE_CODE_STDERR": 500, "FAKE_CODE_EXIT": 3,
+        K_STDERR_LOG: spill, K_STDERR_LOG_MAX: 2000})
+    with open(spill, encoding="utf-8") as fh:
+        spilled = fh.read()
+    gate("A12 the spill file keeps early stderr",
+         "fake stderr 00000" in spilled, spilled[:80])
+    gate("A12 the spill file is capped",
+         0 < len(spilled.encode("utf-8")) <= 2000,
+         len(spilled.encode("utf-8")))
+    gate("A12 the error names the spill file",
+         err is not None and spill in str(err), err)
+    gate("A12 the error says the spill was capped",
+         err is not None and "capped at 2000 bytes" in str(err), err)
+
+    # A13: one huge stderr line is capped instead of held whole
+    client, err = crashing_client(**{
+        "FAKE_CODE_STDERR_LONG": 200000, "FAKE_CODE_EXIT": 3})
+    cap = client._stderr
+    kept = list(cap.lines)[-1] if cap is not None and cap.lines else ""
+    gate("A13 a huge stderr line is capped",
+         0 < len(kept) <= rcc.STDERR_LINE_MAX + 64
+         and "line capped" in kept, len(kept))
+
+    # A14: the default ring keeps far more than the old 40 lines
+    client, err = crashing_client(**{
+        "FAKE_CODE_STDERR": 100, "FAKE_CODE_EXIT": 3})
+    cap = client._stderr
+    gate("A14 the default ring keeps every one of 100 lines",
+         cap is not None and cap.limit == rcc.DEFAULT_STDERR_LINES
+         and len(cap.lines) == 100,
+         (cap.limit if cap else None, len(cap.lines) if cap else None))
 finally:
     rcc.reset()
     for key, value in _SAVED_ENV.items():
@@ -216,18 +310,43 @@ finally:
 
 
 # ====================================================== B. gates end to end
+_HIDE_SITECUSTOMIZE = '''\
+"""Block the local code-handler copy, as if it had been deleted."""
+import sys
+
+
+class _HideRebarCode:
+    def find_spec(self, name, path=None, target=None):
+        if name == "rebar_code" or name.startswith("rebar_code."):
+            raise ModuleNotFoundError(
+                "No module named %r (hidden by the test)" % name)
+        return None
+
+
+sys.meta_path.insert(0, _HideRebarCode())
+'''
+
+
 def run_case(case, prompt, env_extra):
     if os.path.exists(LOG):
         os.remove(LOG)
     data = os.path.join(TMP, "data-" + case)
     os.makedirs(data, exist_ok=True)
     env = os.environ.copy()
-    for key in ENV_KEYS[:5] + (_CODE,):
+    for key in ENV_KEYS + (_CODE,):
         env.pop(key, None)
     env.update({"REBAR_TOTEM": "0", "REBAR_DATA_ROOT": data,
                 "CASE_DATA": data, "CASE_PROMPT": prompt,
                 "FAKE_CODE_LOG": LOG})
     env.update({k: str(v) for k, v in env_extra.items()})
+    if env_extra.get("CASE_HIDE_REBAR_CODE"):
+        hide = os.path.join(TMP, "hide-rebar-code")
+        os.makedirs(hide, exist_ok=True)
+        with open(os.path.join(hide, "sitecustomize.py"), "w",
+                  encoding="utf-8") as fh:
+            fh.write(_HIDE_SITECUSTOMIZE)
+        env["PYTHONPATH"] = (hide + os.pathsep
+                             + (env.get("PYTHONPATH") or ""))
     p = subprocess.run([sys.executable, os.path.abspath(__file__),
                         "--case", case], env=env, capture_output=True,
                        text=True, timeout=300)
@@ -253,6 +372,9 @@ gate("B2 the external outline call carried the path",
 got, err = run_case("external-review", "review %s" % SAMPLE, FAKE_ENV)
 gate("B3 review is executed by the external server",
      got is not None and "FAKE-REBAR-CODE review" in got["text"],
+     (got or {}).get("text") or err[-300:])
+gate("B3 the external review keeps a reviewed header",
+     got is not None and "Reviewed %s" % SAMPLE in got["text"],
      (got or {}).get("text") or err[-300:])
 
 got, err = run_case("external-explain",
@@ -284,6 +406,152 @@ gate("B7 code mode off disables the external call",
      (got or {}).get("text") or err[-300:])
 gate("B7 the disabled turn never called the external server",
      [c for c in calls() if c["tool"] != "__start__"] == [], calls())
+
+HIDDEN = {"CASE_HIDE_REBAR_CODE": "1"}
+
+got, err = run_case("hidden-outline", "outline %s" % SAMPLE,
+                    dict(FAKE_ENV, **HIDDEN))
+gate("B8 outline is detected with rebar_code hidden",
+     got is not None and "FAKE-REBAR-CODE outline" in got["text"],
+     (got or {}).get("text") or err[-300:])
+gate("B8 the child really hid rebar_code",
+     got is not None and got.get("hidden") is True
+     and got.get("hidden_after") is True,
+     "%s/%s" % ((got or {}).get("hidden"),
+                (got or {}).get("hidden_after")))
+gate("B8 the hidden run called code_outline externally",
+     [c["tool"] for c in calls() if c["tool"] != "__start__"]
+     == ["code_outline"], calls())
+
+got, err = run_case("hidden-review", "review %s" % SAMPLE,
+                    dict(FAKE_ENV, **HIDDEN))
+gate("B9 review is detected with rebar_code hidden",
+     got is not None and "FAKE-REBAR-CODE review" in got["text"],
+     (got or {}).get("text") or err[-300:])
+gate("B9 the hidden review ran externally, not locally",
+     [c["tool"] for c in calls() if c["tool"] != "__start__"]
+     == ["code_review"], calls())
+
+got, err = run_case("crash-render", "review %s" % SAMPLE,
+                    dict(FAKE_ENV, FAKE_CODE_STDERR="30",
+                         FAKE_CODE_STDERR_TEXT=(
+                             "Traceback (most recent call last): "
+                             "fake server crashed"),
+                         FAKE_CODE_EXIT="3",
+                         K_STDERR_LINES="40", K_STDERR_TAIL="10"))
+gate("B10 a crashed server's stderr reaches the answer",
+     got is not None and "fake server crashed" in got["text"],
+     (got or {}).get("text") or err[-500:])
+gate("B10 the rendered answer says what was dropped",
+     got is not None and "earlier stderr line(s) not shown" in got["text"],
+     (got or {}).get("text") or err[-500:])
+
+# ================================== C. grammar without the local copy
+class _HideRebarCode:
+    """Make 'import rebar_code' fail, as a deleted module would."""
+
+    def find_spec(self, name, path=None, target=None):
+        if name == "rebar_code" or name.startswith("rebar_code."):
+            raise ModuleNotFoundError(
+                "No module named %r (hidden by the test)" % name)
+        return None
+
+
+_hide = _HideRebarCode()
+sys.meta_path.insert(0, _hide)
+try:
+    from core_py import code_commands as cc
+    import core_py.fallback as fallback_mod
+    import core_py.handle_gates as gates_mod
+
+    oc = cc.outline_command("outline a.py")
+    gate("C1 outline parses with rebar_code hidden",
+         oc is not None and oc["kind"] == "outline"
+         and oc["target"] == "a.py" and oc["path"] == "a.py", oc)
+    oc = cc.outline_command("explain this python code: def f(): return 1")
+    gate("C1 explain parses its snippet with rebar_code hidden",
+         oc is not None and oc["kind"] == "explain"
+         and oc["payload"] == "def f(): return 1", oc)
+    rv = cc.review_command("review a.py for security")
+    gate("C1 review parses with rebar_code hidden",
+         rv is not None and rv["path"] == "a.py" and rv["security"], rv)
+    gate("C1 scaffold/generate parse with rebar_code hidden",
+         cc.scaffold_command("scaffold app from tpl") is not None
+         and cc.generate_command("generate x.py from tpl.py") is not None)
+
+    seen = []
+
+    class _Stub(gates_mod.HandleGatesMixin, fallback_mod.FallbackMixin):
+        docs = {"files": []}
+        tools = {}
+
+        def _docs_reload(self):
+            pass
+
+        def _code_mode(self, kind, text, **kw):
+            seen.append(kind)
+            return {"status": "done"}
+
+    stub = _Stub()
+    for turn in ("outline a.py", "review a.py"):
+        stub._handle_models_b(turn, turn, turn)
+    for turn in ("scaffold app from tpl", "generate x.py from tpl.py"):
+        stub._handle_models_a(turn, turn, turn)
+    gate("C2 the gates recognise outline and review without rebar_code",
+         seen[:2] == ["outline", "review"], seen)
+    gate("C2 the fallback recognises scaffold and generate without rebar_code",
+         seen[2:] == ["scaffold", "generate"], seen)
+    gate("C2 nothing imported the hidden module",
+         "rebar_code" not in sys.modules,
+         [m for m in sys.modules if m.startswith("rebar_code")])
+finally:
+    sys.meta_path.remove(_hide)
+
+# ================================== D. worktree-aware discovery
+def _git(*args, cwd):
+    proc = subprocess.run(["git"] + list(args), cwd=cwd,
+                          capture_output=True, text=True)
+    if proc.returncode:
+        raise RuntimeError("git %s: %s" % (" ".join(args), proc.stderr))
+    return proc.stdout
+
+
+_main = os.path.join(TMP, "main-checkout")
+os.makedirs(_main, exist_ok=True)
+_git("init", "-q", cwd=_main)
+with open(os.path.join(_main, "seed.txt"), "w", encoding="utf-8") as fh:
+    fh.write("seed\n")
+_git("add", "seed.txt", cwd=_main)
+_git("-c", "user.email=test@example.com", "-c", "user.name=test",
+     "commit", "-qm", "seed", cwd=_main)
+_linked = os.path.join(TMP, "worktrees", "linked")
+_git("worktree", "add", "-q", "-b", "wt", _linked, cwd=_main)
+_sib = os.path.join(TMP, "rebar-code")
+os.makedirs(os.path.join(_sib, "codegen"), exist_ok=True)
+gate("D1 a linked worktree resolves the main worktree",
+     os.path.realpath(rcc._git_main_worktree(_linked))
+     == os.path.realpath(_main), rcc._git_main_worktree(_linked))
+gate("D2 discovery prefers the main checkout's sibling",
+     rcc.discover_home(_linked) == _sib, rcc.discover_home(_linked))
+gate("D2 discovery from the main checkout is the same sibling",
+     rcc.discover_home(_main) == _sib, rcc.discover_home(_main))
+os.rename(_sib, _sib + "-away")
+_own = os.path.join(TMP, "worktrees", "rebar-code")
+os.makedirs(_own, exist_ok=True)
+gate("D3 with no main sibling, the checkout parent's sibling is used",
+     rcc.discover_home(_linked) == _own, rcc.discover_home(_linked))
+os.environ[K_HOME] = _sib + "-away"
+gate("D4 REBAR_CODE_HOME still wins over discovery",
+     rcc.rebar_code_home() == os.path.abspath(_sib + "-away"),
+     rcc.rebar_code_home())
+os.environ[K_CMD] = "%s %s" % (sys.executable, FAKE)
+gate("D4 REBAR_CODE_CMD still wins over everything",
+     rcc.server_command() == [sys.executable, FAKE], rcc.server_command())
+for _key in (K_HOME, K_CMD):
+    if _SAVED_ENV.get(_key) is None:
+        os.environ.pop(_key, None)
+    else:
+        os.environ[_key] = _SAVED_ENV[_key]
 
 print("%d gate(s) failed" % fails)
 sys.exit(1 if fails else 0)

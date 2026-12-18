@@ -17,6 +17,11 @@ Each gate holds one edge that used to be read wrongly:
   7. read     - "read it", "what's in it", "show me that file" and
                 "read that again" all read the received file.
   8. fresh    - the newest upload wins, including several in one turn.
+  9. dates    - a written date is placed in its period; an ambiguous slash
+                date keeps its readable label instead of being guessed.
+ 10. text     - a .txt invoice (labelled figures), a delimited .txt table and
+                a Markdown table are records; prose Markdown is not.
+ 11. as-of    - overdue days count from a stated reference day.
 """
 import json
 import os
@@ -193,7 +198,8 @@ ctl, web = fresh()
 upload(ctl, "bom.csv", b"\xef\xbb\xbf" + rows_csv(ROWS).encode())
 r = ask(ctl, "order SO-1001")
 gate("UTF-8 BOM does not hide the first column",
-     "Record SO-1001:" in value(r), value(r)[:120])
+     "order_id=SO-1001" in value(r) and "customer=Beta LLC" in value(r),
+     value(r)[:120])
 
 ctl, web = fresh()
 upload(ctl, "semi.csv", rows_csv(ROWS).replace(",", ";"))
@@ -307,10 +313,10 @@ ctl, web = fresh()
 upload(ctl, "ids.xml", ids)
 r = ask(ctl, "order SO-1001")
 gate("a longer id is not claimed by its prefix",
-     "Record SO-1001:" in value(r) and "Record SO-100:" not in value(r),
+     "order_id=SO-1001" in value(r) and "order_id=SO-100," not in value(r),
      value(r)[:120])
 r = ask(ctl, "order SO-100")
-gate("the shorter id still answers itself", "Record SO-100:" in value(r),
+gate("the shorter id still answers itself", "order_id=SO-100," in value(r),
      value(r)[:120])
 
 dup = rows_xml([("SO-1", "A", "W", 2, 10, "USD", "2026-11-01"),
@@ -379,6 +385,83 @@ r = ask(ctl, "Total sales by month")
 gate("a non-ISO date is not sliced into nonsense",
      r.get("status") == "done" and "| 01/11/2026 |" in value(r)
      and "| 01/11/2 |" not in value(r), value(r).replace("\n", " ")[:160])
+
+# --- 10. text and Markdown records -----------------------------------------
+ctl, web = fresh()
+upload(ctl, "invoice.txt",
+       "INVOICE IN-1\nCustomer: Acme\nAmount: 1,000.00\n"
+       "Due date: 2026-12-01\n")
+r = ask(ctl, "Total amount?")
+gate("a .txt invoice is read as labelled records",
+     r.get("status") == "done" and "| (none) | 1,000.00 | 1 |" in value(r),
+     value(r)[:160])
+r = ctl.handle("read that") or {}
+gate("a .txt invoice reads back as records, not raw text",
+     "holds 1 record with fields:" in value(r)
+     and "amount=1,000.00" in value(r), value(r)[:160])
+
+ctl, web = fresh()
+upload(ctl, "orders.txt", rows_csv(ROWS))
+r = ask(ctl, "Total sales?")
+gate("a delimited .txt table is read as columns",
+     r.get("status") == "done" and "| USD | 289.48 | 2 |" in value(r),
+     value(r)[:160])
+
+ctl, web = fresh()
+upload(ctl, "report.md",
+       "# Orders\n\n"
+       "| order_id | quantity | unit_price | currency |\n"
+       "|---|---|---|---|\n"
+       "| A-1 | 2 | 100 | USD |\n"
+       "| A-2 | 1 | 50 | USD |\n")
+r = ask(ctl, "Total sales?")
+gate("a Markdown table is arithmetic, not a quotation",
+     r.get("status") == "done" and "| USD | 250.00 | 2 |" in value(r),
+     value(r)[:160])
+r = ctl.handle("read that") or {}
+gate("a Markdown table reads back as records, not raw text",
+     "holds 2 records with fields:" in value(r)
+     and "order_id=A-1" in value(r), value(r)[:160])
+
+ctl, web = fresh()
+upload(ctl, "notes.md", "# Notes\n\nPricing was discussed.\n")
+gate("prose Markdown is not mistaken for a data table",
+     ctl._docs_data_files() == [], ctl._docs_data_files())
+r = ctl.handle("read that") or {}
+gate("prose Markdown still reads back as a document",
+     "First lines:" in value(r) and "Pricing was discussed." in value(r),
+     value(r)[:160])
+
+ctl, web = fresh()
+upload(ctl, "letter.txt",
+       "Dear Acme,\n\nThe quarterly total was 1,234 dollars.\n")
+gate("free prose with a number is not read as records",
+     ctl._docs_data_files() == [], ctl._docs_data_files())
+r = ctl.handle("read that") or {}
+gate("free prose reads back as a document",
+     "First lines:" in value(r) and "1,234 dollars" in value(r),
+     value(r)[:160])
+
+# --- 11. written dates and a stated reference day --------------------------
+written = ("order_id,quantity,unit_price,currency,ordered_at\n"
+           "SO-1,2,10,USD,12 Nov 2026\n")
+ctl, web = fresh()
+upload(ctl, "written.csv", written)
+r = ask(ctl, "Total sales by quarter")
+gate("a written date is placed in its quarter",
+     r.get("status") == "done" and "| 2026-Q4 |" in value(r),
+     value(r).replace("\n", " ")[:160])
+
+dues = ("invoice_id,amount,due_date\n"
+        "IN-1,100,2026-12-01\nIN-2,50,2026-12-20\n")
+ctl, web = fresh()
+upload(ctl, "dues.csv", dues)
+# today is not 2027: only a stated reference day gives these figures
+r = ask(ctl, "How many days overdue is each invoice as of 2027-01-01?")
+gate("overdue days count from the stated day, not the wall clock",
+     r.get("status") == "done" and "| IN-1 | 2026-12-01 | 31 |" in value(r)
+     and "| IN-2 | 2026-12-20 | 12 |" in value(r),
+     value(r).replace("\n", " ")[:220])
 
 print("\n%s: %d" % ("UPLOADED-DATA-EDGE-DONE" if not FAIL
                     else "UPLOADED-DATA-EDGE-FAIL", FAIL))

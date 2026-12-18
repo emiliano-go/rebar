@@ -114,8 +114,8 @@ TEST_ROOTS = [
     (HERE, "tool_system", "this runner"),
     (os.path.join(REPO, "model"), "model", "this runner"),
     (os.path.join(REPO, "calc"), "calc", "this runner"),
-    (os.path.join(os.path.dirname(REPO), "rebar-mcp", "tests"),
-     "rebartools/tests", "the sibling package's own runner"),
+    (os.path.join(_mcp_repo(), "tests"),
+     "rebar-mcp/tests", "the sibling package's own runner"),
 ]
 
 
@@ -163,8 +163,9 @@ def page_tools(ctl, tool_ctl):
     names = sorted(ctl.tools)
     out = [BANNER, "# Tool reference\n\n",
            "Every tool the organ can call, rendered from the registry. The "
-           "registry is the single owner of this table: `rebartools/tool_ctl.py`, "
-           "`ToolCtl.tools`.\n\n",
+           "registry is owned by the tools package in rebar-mcp "
+           "(`tools_registry.json` there), and this table is what "
+           "`ToolCtl.tools` serves over MCP from it.\n\n",
            "Two lists decide what a request must say before a record can exist:\n\n",
            "- **required fields** live in `REQ_FIELDS`, and a create refuses "
            "without one.\n",
@@ -333,8 +334,8 @@ def page_fields(ctl):
             users.setdefault(ftype, []).append("%s.%s" % (name, fname))
     out = [BANNER, "# Field types\n\n",
            "Every field in the registry carries one type. The set is closed by "
-           "the code, not by this page: `rebartools/tool_ctl.py` parses each type "
-           "its own way, and a type it does not know is rejected as "
+           "the code, not by this page: the tool engine in rebar-mcp parses "
+           "each type its own way, and a type it does not know is rejected as "
            "`unsupported_field`.\n\n",
            "## Types in use\n\n",
            "| Type | What it holds | Used by |\n",
@@ -621,11 +622,15 @@ ENV_MEANING = {
                      "no journal, so the moment check has nothing to score.",
     "REBAR_CHAT_USER": "Workspace a turn acts as when the request names none.",
     "REBAR_CODE": "0 disables code mode (scaffold/generate/review/outline handlers); default on.",
-    "REBAR_CODE_HOME": "Where the rebar-code checkout lives, for code mode's external MCP server; defaults to the sibling rebar-code checkout, and `$REBAR_CODE_HOME/codegen/serve` is the launcher.",
+    "REBAR_CODE_HOME": "Where the rebar-code checkout lives, for code mode's external MCP server; `$REBAR_CODE_HOME/codegen/serve` is the launcher. Unset, discovery prefers the sibling rebar-code checkout of the shared repository's main worktree (so a linked worktree finds it too), then this checkout's own parent sibling.",
     "REBAR_CODE_CMD": "Full command line that starts the rebar-code MCP server, overriding REBAR_CODE_HOME and REBAR_CODE_SERVER.",
     "REBAR_CODE_SERVER": "The rebar-code MCP server executable or script, when it is not `$REBAR_CODE_HOME/codegen/serve`.",
     "REBAR_CODE_TIMEOUT": "Seconds one rebar-code MCP reply may take before the call is abandoned with an honest error; default 30.",
     "REBAR_CODE_LOCAL": "0 refuses rebar's local compatibility copy of the code handlers when no external rebar-code server is configured or available; default 1 (fall back with an explicit note).",
+    "REBAR_CODE_STDERR_LINES": "How many stderr lines from the rebar-code server are kept in memory for an error report (a ring buffer, oldest dropped first); default 200.",
+    "REBAR_CODE_STDERR_TAIL": "How many of the kept stderr lines an error message quotes; default 20.",
+    "REBAR_CODE_STDERR_LOG": "Optional file that receives the rebar-code server's stderr as it arrives, so context beyond the in-memory ring survives; the file is capped and an error names it.",
+    "REBAR_CODE_STDERR_LOG_MAX": "Byte cap for REBAR_CODE_STDERR_LOG; default 262144.",
     "REBAR_CONSTRAIN": "0 decodes free-form; anything else (default 1) decodes "
                                "under the grammar templates: every byte masked to "
                                "template-legal continuations (plain-target checkpoints only). "
@@ -700,8 +705,18 @@ ENV_MEANING = {
     "REBAR_REASON_MINCONF": "Confidence floor for single-cue reason "
                             "intercepts in `tools/learn_cmd.py` (default "
                             "0.99).",
+    "REBAR_REASON_POLICY": "Which plan policy a turn runs: `checked` (the "
+                           "default) holds each step against its own done "
+                           "criterion and retries once before asking, "
+                           "`baseline` counts a step done when the tool "
+                           "reported no error. Set it to A/B both policies "
+                           "in one process.",
     "REBAR_REASON_SPLIT_MINCONF": "Confidence floor for compound-tail "
                                   "reason intercepts (default 0.5).",
+    "REBAR_REASON_POLICY": "Policy for the reasoning loop: 'checked' (the "
+                           "default) verifies each step before it counts, "
+                           "'baseline' takes the step as proposed; it exists "
+                           "so one process can A/B both on the same task.",
     "REBAR_SINGLE_TAIL": "0 disables the single-clause prefix repair; default "
                          "1 enables it.",
     "REBAR_RESOLVE": "1 enables context resolution (aliases/possessive "
@@ -718,6 +733,10 @@ ENV_MEANING = {
                     "the plan layer, singles intercept only when unrouted "
                     "or negation-cued, echo-guarded. Needs "
                     "REBAR_CONSTRAIN=0 and a trace arm (research/THINK.md).",
+    "REBAR_REASON_POLICY": "Reasoning policy for a plan: `checked` re-checks "
+                           "each step's result before counting it done, "
+                           "`baseline` skips that check. Unset uses the "
+                           "measured default, `checked`.",
     "REBAR_THINK": "Inference-time thinking for the decoder: "
                    "`naive:K`, `damped:K[:anchor]` or "
                    "`damped_layer:K[:anchor[:lo:hi]]` (K serial sub-steps "
@@ -821,6 +840,11 @@ ENV_MEANING = {
     "REBAR_SHOWCASE_DOC": "Path to the showcase prompt script whose documented "
                           "expected values the script-runner suite checks; "
                           "unset uses the checkout's copy.",
+    "REBAR_MCP_CHROMIUM": "Path to the Chromium binary for the Playwright MCP real-server tests; unset lets Playwright locate it.",
+    "REBAR_MCP_GITHUB_BIN": "Path to the GitHub MCP server executable for the real-server integration test; unset skips that half.",
+    "REBAR_MCP_PLAYWRIGHT_BIN": "Path to the Playwright MCP server executable for the real-server integration test; unset skips that half.",
+    "REBAR_MCP_SQLITE_BIN": "Path to the SQLite MCP server executable for the real-server integration test; unset skips that half.",
+    "REBAR_TEST_FILESYSTEM_MCP": "Path to the official filesystem MCP server executable used by the opt-in real-server integration test.",
     "REBAR_REASON_POLICY": "Plan verification policy: `checked` (default) "
                            "checks each plan step's result before counting it "
                            "done; `baseline` skips that check for A/B runs.",
@@ -1019,7 +1043,7 @@ ENV_MEANING = {
     "REBAR_VERBOSE_LOG": "Verbose request logging.",
     "REBAR_VERIFY_PYTHON": "Interpreter that has the target's dependencies, used "
                            "to verify a proposed change.",
-    "REBAR_SUITE_MIN_FREE_MB": "Scratch space `tool_system/run_suites.py` insists "
+    "REBAR_SUITE_MIN_FREE_MB": "Scratch space `run_suites.py` insists "
                                "on before running a suite; below it a suite is "
                                "reported as skipped rather than as failing, "
                                "because a full machine writes its own errors.",
@@ -1127,7 +1151,7 @@ def _package_roots():
     root = os.path.dirname(HERE)
     mcp = _mcp_repo()
     return [(HERE, "tool_system"),
-            (_rebartools(), "rebartools"),
+            (_rebartools(), "tool_system/rebartools"),
             (os.path.join(mcp, "rebar_mcp_server"), "rebar_mcp_server"),
             (os.path.join(root, "core_py"), "core_py"),
             (os.path.join(mcp, "tools"), "tools"),
@@ -1135,6 +1159,13 @@ def _package_roots():
             (os.path.join(root, "organ", "consumer"), "organ/consumer"),
             (os.path.join(root, "model"), "model"),
             (os.path.join(root, "model", "rebar_lang"), "model/rebar_lang")]
+
+
+def _is_test_source(rel):
+    """True for a suite path, which mentions variables without reading them."""
+    base = os.path.basename(rel)
+    return (base.endswith("_test.py") or base.startswith("test_")
+            or (os.sep + "tests" + os.sep) in rel)
 
 
 def _env_defaults():
@@ -1173,7 +1204,14 @@ def _env_defaults():
                     self_mentions.setdefault(
                         var, ("-", os.path.join(label, name)))
                 else:
-                    found.setdefault(var, ("-", os.path.join(label, name)))
+                    rel = os.path.join(label, name)
+                    prior = found.get(var)
+                    # A suite that merely names a variable in prose or a
+                    # label must not become its "read in" site: a real
+                    # reader in production code wins.
+                    if prior is None or (_is_test_source(prior[1])
+                                         and not _is_test_source(rel)):
+                        found[var] = ("-", rel)
             for m in re.finditer(
                     r'os\.environ\.get\(\s*"(REBAR_[A-Z0-9_]+)"\s*,\s*'
                     r'([^()]*(?:\([^()]*\))?[^()]*)\)', flat):
@@ -1184,7 +1222,14 @@ def _env_defaults():
                         val = hit.group(1).strip()
                 if len(val) > 1 and val[0] == val[-1] and val[0] in "\"'":
                     val = val[1:-1]
-                found[var] = (val or "-", os.path.join(label, name))
+                # Same rule as the bare mentions above: this file's own reads
+                # are about where the generator looks, not where the engine
+                # reads the variable, so a real reading site must win.
+                if own:
+                    self_mentions.setdefault(
+                        var, (val or "-", os.path.join(label, name)))
+                else:
+                    found[var] = (val or "-", os.path.join(label, name))
     for var, val in self_mentions.items():
         found.setdefault(var, val)
     return found
@@ -1239,7 +1284,8 @@ def page_settings():
            "file is plain JSON and editing it works too.\n\n",
            "The file is ", _code(path),
            " under the data root. The turns that write it are owned by "
-           "`rebartools/tool_ctl.py`, in its runtime settings section.\n\n",
+           "the tool engine in rebar-mcp (`rebar_mcp_server`), in its runtime "
+           "settings section.\n\n",
            "| Key | Type | Default | Meaning |\n",
            "|---|---|---|---|\n"]
     for key, kind, default, mean in SETTINGS_ROWS:

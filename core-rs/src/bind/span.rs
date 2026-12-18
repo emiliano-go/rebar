@@ -220,6 +220,7 @@ re_accessor!(re_numdate, r"\b(\d{1,2})/(\d{1,2})/(\d{2}|\d{4})\b");
 re_accessor!(re_time, r"(?i)\b(\d{1,2}(?::\d{2})?\s*(?:am|pm)|\d{1,2}:\d{2}|noon)\b");
 re_accessor!(re_quoted, r#"["'“”]([^"'“”]{1,80})["'“”]"#);
 re_accessor!(re_pathish, r#"(?:^|[\s"'(])([~./][\w./-]{2,})"#);
+re_accessor!(re_glob, r#"(?:^|[\s"'(])((?:\*\*/)?[^\s,;'"]*[*?][^\s,;'"]*)"#);
 re_accessor!(re_repoish, r"\b([\w.-]+/[\w.-]+)\b");
 re_accessor!(re_between, r"(?i)between\s+(-?\d+(?:\.\d+)?)\s+and\s+(-?\d+(?:\.\d+)?)");
 re_accessor!(re_expr, r"\d[\d\s+\-*/().]*\d|\d");
@@ -639,4 +640,3 @@ pub(super) fn split_clauses(text: &str) -> Vec<(String, (usize, usize))> {
     flush(&mut segs, start, text.len(), text);
     segs
 }
-
