@@ -114,6 +114,16 @@ def policy_gates():
          p["owner"] == "alice", p)
     p = mo.legacy_policy(root=None, env=env())
     gate("B no root and no keys => default", p["owner"] == "default", p)
+    p = mo.legacy_policy(root=None, env=env(REBAR_API_KEYS="{}",
+                                           REBAR_CHAT_USER="alice"))
+    gate("B an explicitly empty key map is not multi-tenant",
+         p["owner"] == "alice", p)
+    try:
+        mo.legacy_policy(env=env(REBAR_MULTI_TENANT="banana"))
+        raised = False
+    except ValueError:
+        raised = True
+    gate("B an invalid explicit switch raises instead of guessing", raised)
 
 
 # ---------------------------------------------------------------- C owned_by
