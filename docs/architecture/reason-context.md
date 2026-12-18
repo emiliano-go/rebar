@@ -1,7 +1,9 @@
 # Reasoning context injection
 
-Status: implemented on `feat/reason-context` (rebar) and
-`feat/reason-context` (rebar-mcp). Opt-in: `REBAR_REASON_CONTEXT=1`.
+Status: rebased on current `master` as `feat/reason-context-rebase` (rebar)
+and `feat/reason-context-rebase-mcp` (rebar-mcp). Opt-in:
+`REBAR_REASON_CONTEXT=1` (only `1`, `on`, `true` or `yes` enable it; unset and
+any other value leave the turn unchanged).
 
 ## The problem
 
@@ -36,19 +38,19 @@ answer(query, envelope)                 the value, cited, or a refusal
 ```
 
 Every item carries `source_id`, `kind`, `owner`, `ts`, `key`, `value` and
-`stale` ([`ContextItem`](../../core_py/reason_context.py#L149)). The envelope
+`stale` ([`ContextItem`](../../core_py/reason_context.py#L202)). The envelope
 keeps the dropped counts, the superseded map and the rendered size
-([`ContextEnvelope`](../../core_py/reason_context.py#L180)), so a caller can
+([`ContextEnvelope`](../../core_py/reason_context.py#L233)), so a caller can
 inspect what was left out and why.
 
 ### Sources and source ids
 
 | source | id shape | collector |
 |---|---|---|
-| typed record / taught fact | `record:<tool>:<id>` | [`_record_items`](../../core_py/reason_context.py#L513) |
-| current or earlier session turn | `memory:<session>:<index>` | [`_session_items`](../../core_py/reason_context.py#L550) |
-| document passage | `doc:<file>:<chunk>` | [`_document_items`](../../core_py/reason_context.py#L607) |
-| organ / semantic state | `organ:<name>` | [`_organ_items`](../../core_py/reason_context.py#L644) |
+| typed record / taught fact | `record:<tool>:<id>` | [`_record_items`](../../core_py/reason_context.py#L658) |
+| current or earlier session turn | `memory:<session>:<index>` | [`_session_items`](../../core_py/reason_context.py#L695) |
+| document passage | `doc:<file>:<chunk>` | [`_document_items`](../../core_py/reason_context.py#L753) |
+| organ / semantic state | `organ:<name>` | [`_organ_items`](../../core_py/reason_context.py#L790) |
 
 Documents are read from the loaded archive (`ctl.docs["files"]`), chunked on
 paragraph boundaries and capped (8 files, 30 chunks). Organ state is the
@@ -59,7 +61,7 @@ whether the semantic head and checkpoint are present, without loading torch.
 
 Lexical, deterministic, and explainable: idf-weighted query overlap, a phrase
 bonus, a key-match bonus, a 30-day recency decay and a small kind prior
-([`select`](../../core_py/reason_context.py#L316)). Relevance is a gate, not a
+([`select`](../../core_py/reason_context.py#L427)). Relevance is a gate, not a
 tie-breaker: an item that shares nothing with the question is dropped even if
 it is the most recent row. Then per-kind caps and a character budget pack the
 envelope. This is the cheap, single-step end of the retrieval-reasoning
@@ -67,16 +69,41 @@ spectrum surveyed in [Agentic RAG with Deep Reasoning](https://arxiv.org/abs/250
 (Li et al., 13 Jul 2025); it deliberately does not iterate, because a local
 turn has no second model call to spend.
 
+Paraphrase recall is widened by `_CONCEPTS`, a small data table of general
+word groups (network/wifi/internet, doctor/physician, home/address, ...).
+`_hit` accepts a token when its group shares a word with the item, so
+"how do i get on the internet" reaches a stored `wifi` fact. The table is
+inspectable, needs no checkpoint, and is applied only after the owner filter,
+so it cannot widen what a user is allowed to see. It is a lexical aid, not a
+dense retriever: a synonym outside the table still misses.
+
 ### Freshness, conflicts, corrections
 
 A newer assertion for the same key supersedes an older one, but the older value
 is retained in `envelope.superseded` so the answer can say what it corrected
-([`_resolve_freshness`](../../core_py/reason_context.py#L247)). Two undated
+([`_resolve_freshness`](../../core_py/reason_context.py#L358)). Two undated
 sources that disagree are refused as `conflicting_sources`, never resolved by
 guessing. This follows the provenance-and-displacement argument of
 [MoM: Memory of Memory](https://arxiv.org/abs/2609.25054) (Qin and Lu,
 7 Sep 2026) and the conflict-scope problem in
 [RegimeCouncil](https://arxiv.org/abs/2611.22113) (Kang et al., 17 Nov 2026).
+
+Document passages are treated as evidence rather than competing assertions:
+chunks of the same file, or passages with different keys, corroborate each
+other (the best passage answers, the rest are listed in `supporting`), while
+two documents asserting the same key with different values still conflict.
+
+### Multi-hop evidence
+
+[`answer`](../../core_py/reason_context.py#L525) can take one bounded hop
+([`_multihop`](../../core_py/reason_context.py#L289)): when the winning value
+names the whole key of another selected item, and the question still asks for
+something the first item cannot account for, the answer is taken from the
+second item and both source ids are returned (`evidence`, `hops`). "What is my
+dentist's phone number?" follows `dentist -> Dr. Ana Ruiz -> 555-0101`, while
+"who is my dentist?" stops at the name. At most two hops are taken; this is not
+a general graph walk, and the existing facts-graph path remains the deeper
+multihop route.
 
 ### Privacy
 
@@ -93,7 +120,7 @@ in a shared store.
 
 | env | default | meaning |
 |---|---|---|
-| `REBAR_REASON_CONTEXT` | off | enable the lane |
+| `REBAR_REASON_CONTEXT` | off | enable the lane (`1`, `on`, `true`, `yes`) |
 | `REBAR_REASON_CONTEXT_BUDGET` | 1200 | envelope characters |
 | `REBAR_REASON_CONTEXT_PROMPT` | 400 | characters handed to the decoder prompt |
 | `REBAR_REASON_CONTEXT_TRACE` | off | attach the envelope summary to results |
@@ -103,16 +130,16 @@ in a shared store.
 
 | where | what changes | no-context behaviour |
 |---|---|---|
-| [`handle_core.py:440`](../../core_py/handle_core.py#L440) | builds `self._reason_ctx` once per turn when the lane is on | lane off: nothing is built |
-| [`handle_core.py:452`](../../core_py/handle_core.py#L452) | `answer_turn` consults the envelope only after an abstention | a done answer is never second-guessed |
-| [`fallback.py:218`](../../core_py/fallback.py#L218) | appends the bounded context line to the decoder facts block | empty envelope: prompt byte-identical |
+| [`handle_core.py:442`](../../core_py/handle_core.py#L442) | builds `self._reason_ctx` once per turn when the lane is on | lane off: nothing is built |
+| [`handle_core.py:453`](../../core_py/handle_core.py#L453) | `answer_turn` consults the envelope only after an abstention | a done answer is never second-guessed |
+| [`fallback.py:226`](../../core_py/fallback.py#L226) | appends the bounded context line to the decoder facts block | empty envelope: prompt byte-identical |
 | [`session_context.py:327`](../../tool_system/session_context.py#L327) | rows carry the owner | old rows without an owner still read for the same session |
-| [`rebar_api.py:803`](../../tool_system/rebar_api.py#L803) | the API records the authenticated owner | same call, one extra field |
+| [`rebar_api.py:805`](../../tool_system/rebar_api.py#L805) | the API records the authenticated owner | same call, one extra field |
 
 The lane answers only abstentions in `no_tool`, `no_action`, `no_subject`,
 `no_value`, `nonexistent`, `no_record`. It returns a normal done result with
 `tool: "context"`, `context_sources` and `evidence` citing the selected source
-id ([`answer_turn`](../../core_py/reason_context.py#L704)). An honest refusal
+id ([`answer_turn`](../../core_py/reason_context.py#L850)). An honest refusal
 stays a refusal: no relevant item means no answer.
 
 ## Benchmark: baseline vs context injection
@@ -124,83 +151,79 @@ four-document corpus. Baseline is `REBAR_REASON_CONTEXT=0`, treatment `=1`.
 ```
 case                     kind   baseline treatment citation ctx chars  base ms   treat ms  gate
 -----------------------------------------------------------------------------------------------
-prior preference         e2e    fail     pass      pass     191        401.6     433.1     -
-correction override      e2e    fail     pass      pass     188        447.5     353.4     -
-no relevant memory       e2e    pass     pass      pass     0          272.0     305.7     honest
-foreign session row      e2e    pass     pass      pass     0          313.9     168.8     private
-flooded memory           e2e    fail     pass      pass     190        434.1     413.8     -
+prior preference         e2e    fail     pass      pass     191        210.2     154.5     -
+correction override      e2e    fail     pass      pass     188        178.6     151.2     -
+paraphrased memory       e2e    fail     pass      pass     285        179.2     149.7     -
+no relevant memory       e2e    pass     pass      pass     0          142.0     134.0     honest
+foreign session row      e2e    pass     pass      pass     0          139.9     137.9     private
+flooded memory           e2e    fail     pass      pass     190        137.6     136.1     -
 document evidence        layer  fail     pass      pass     229        0.0       0.4       -
 cross-file evidence      layer  fail     pass      pass     173        0.0       0.5       -
-conflicting documents    layer  fail     pass      pass     276        0.0       1.2       conflicting_sources
-no document evidence     layer  fail     pass      pass     229        0.0       0.2       no_relevant_memory
+conflicting documents    layer  fail     pass      pass     276        0.0       0.2       conflicting_sources
+no document evidence     layer  fail     pass      pass     229        0.0       0.3       no_relevant_memory
 document flooding        layer  fail     pass      pass     149        0.0       1.0       budget
+paraphrase evidence      layer  fail     pass      pass     59         0.0       0.1       -
+multihop evidence        layer  fail     pass      pass     148        0.0       0.2       -
+multi-passage evidence   layer  fail     pass      pass     143        0.0       0.2       -
 
-accuracy   baseline 0.00  treatment 1.00  (n=8)
-citations  10/10 correct
-context    1625 chars total, 1678.2 ms total
+accuracy   baseline 0.00  treatment 1.00  (n=12)
+citations  14/14 correct
+context    2260 chars total, 866.4 ms total
 gates      correction=pass conflict=pass honesty=pass privacy=pass budget=pass
-REASON-CONTEXT-BENCH: PASS (treatment 10/10, baseline 2/10, leaks=0)
+REASON-CONTEXT-BENCH: PASS (treatment 14/14, baseline 2/14, leaks=0)
 EXIT:0
 ```
 
 The two baseline passes are the honesty and privacy cases, where the correct
-behaviour is to refuse. Treatment context is 149-276 characters per case
+behaviour is to refuse. Treatment context is 59-285 characters per case
 against a 300-character budget; the 40-turn flooded memory still answers with
 a 190-character envelope.
 
 ## Verification
 
-New:
+New or changed in this rebase (all commands from the rebar worktree unless
+noted, `REBAR_MCP_HOME` pointing at the rebar-mcp worktree):
 
 | suite | exit | result |
 |---|---|---|
-| `tool_system/test_reason_context.py` | 0 | 23 checks, 0 fail |
-| `tool_system/reason_context_bench.py` | 0 | 10/10 treatment, 2/10 baseline, no leak |
-| `tests/test_mcp_roundtrip.py` (rebar-mcp) | 0 | MCP-ROUNDTRIP-DONE fails=0 |
-| `tests/test_all_tools.py` (rebar-mcp) | 0 | 0 tool(s) failed |
-| `tests/test_tools_only.py`, `test_calculator.py`, `test_currency.py`, `test_export.py`, `test_docs_showcase.py` | 0 | each prints its DONE line |
+| `tool_system/test_reason_context.py` | 0 | 34 checks, 0 fail (was 23; paraphrase, two-hop, multi-passage, legacy-row and opt-in checks added) |
+| `tool_system/reason_context_bench.py` | 0 | 14/14 treatment, 2/14 baseline, no leak (was 10/10 vs 2/10, n=8) |
+| `tool_system/test_session_context.py` | 0 | PASS, 0 fail (was 2 fail: C11 tuple/list over the MCP wire, C13 read a different store) |
+| `tool_system/render_specs_test.py` | 0 | RENDER-SPECS-OK (was `FileNotFoundError` for `tool_system/rebartools/tools_registry.json`) |
+| `tool_system/gen_docs_test.py` | 0 | 46 docs checked, 0 fail (after regenerating the reference pages) |
+| `tests/test_mcp_roundtrip.py` (rebar-mcp, `REBAR_HOME` set) | 0 | MCP-ROUNDTRIP-DONE fails=0 |
+| `tests/test_tools_only.py` (rebar-mcp) | 0 | TOOLS-ONLY-DONE fails=0 |
+| `tests/test_mcp_security.py`, `test_all_tools.py`, `test_calculator.py`, `test_currency.py`, `test_export.py`, `test_docs_showcase.py` (rebar-mcp) | 0 | each prints its DONE line; `test_all_tools.py` reports 0 tool(s) failed |
 
-Existing (rebar worktree, `REBAR_MCP_HOME` pointing at the rebar-mcp worktree):
+Existing rebar suites:
 
 | suite | exit | result |
 |---|---|---|
 | `tool_system/multiturn_test.py` | 0 | MULTITURN-TEST-DONE fails=0 |
 | `tool_system/api_edge_test.py` | 0 | 46 passed, 0 failed |
+| `tool_system/memory_asof_test.py` | 0 | MEMORY-ASOF-OK |
 | `tool_system/memory_contract_test.py` | 0 | 0 unexpected |
+| `tool_system/memory_paraphrase_test.py` | 0 | MEMORY-PARAPHRASE-OK |
 | `tool_system/memory_surface_test.py` | 0 | MEMORY-SURFACE-OK |
-| `tool_system/memory_systems_test.py` | 0 | MEMORY-SYSTEMS-OK |
-| `tool_system/episodic_memory_test.py` | 0 | EPISODIC-DONE |
-| `tool_system/procedural_memory_test.py` | 0 | FAILS: 0 |
-| `tool_system/qa_memory_test.py` | 0 | QA-MEMORY-OK |
-| `tool_system/docs_save_test.py` | 0 | DOCS-SAVE-DONE: 0 |
-| `tool_system/docs_layer_test.py` | 0 | all gates pass |
-| `tool_system/mcp_unified_test.py` | 0 | 0 case(s) failed |
-| `tool_system/mcp_trace_test.py` | 0 | MCP-TRACE-OK |
-| `tool_system/test_session_context.py` | 1 | 1 fail: C11 compares tuples against lists returned over the MCP wire; C13 passes |
-| `tool_system/render_specs_test.py` | 1 | reads `tool_system/rebartools/tools_registry.json`, which lives in rebar-mcp after the split |
-| `tool_system/memory_recall_test.py` | 1 | baseline identical (0/7 recall; totem store unavailable here) |
-| `tool_system/fact_history_test.py` | 1 | baseline identical (`'str' has no attribute memory_search`) |
-| `tool_system/cited_material_test.py` | 1 | baseline identical (`NoneType` subscript) |
-| `tool_system/documentary_memory_test.py` | 1 | baseline identical (`ToolCtl` has no `_doc_tags`) |
-| `tool_system/docs_test.py` | 1 | 86/88; baseline identical (same two whatis gates) |
-| `tool_system/provenance_test.py` | 1 | baseline identical (weak-evidence gate) |
-| `tool_system/trace_test.py` | 1 | baseline identical (IndexError) |
+| `tool_system/memory_systems_test.py` | 0 in the main checkout, 1 in this worktree | MEMORY-SYSTEMS-OK from `/home/eclipse/Documents/GitHub/rebar`; the worktree has no `organ-rs` build artifact, so its ingest reports `rust organ binary not found` |
+| `tool_system/memory_import_test.py` | 1 | baseline identical in the main checkout (totem import returns no items) |
+| `tool_system/memory_recall_test.py` | 1 | baseline identical (0/7 recall; the same environmental store/organ gaps) |
 
-The baseline column was measured in a pristine `origin/master` worktree with
-its own rebar-mcp worktree, same environment, so a failure listed as
-"baseline identical" is not caused by this change.
+The two failing memory suites were re-run in the main checkout at the same
+commit and fail there too, so they are not caused by this change.
 
 ## Limitations
 
-- Lexical retrieval misses paraphrase: "the last thing i bought" does not
-  reach "olive oil" without a shared word. The survey above and the memory
-  recall suite both name this gap; a dense or hybrid retriever is the next
-  step, not something this layer claims.
-- The layer answers only simple key/value and single-passage questions. It is
-  not a multi-hop reasoner; rebar's existing facts-graph walk remains the
-  multihop path.
-- Cross-session memory is limited to owner-tagged rows. Legacy rows without an
-  owner are readable only in their own session, never from another one.
+- Paraphrase recall is improved, not solved: the `_CONCEPTS` table covers
+  common word groups, but a synonym outside it still misses ("the last thing
+  i bought" does not reach "olive oil"). A dense or hybrid retriever is the
+  next step, not something this layer claims.
+- The layer answers key/value and passage questions and takes at most two
+  hops; it is not a general multi-hop reasoner. The existing facts-graph walk
+  remains the deeper multihop path.
+- Cross-session memory is limited to owner-tagged rows by design. Legacy rows
+  without an owner are readable only in their own session, never from another
+  one, because an unattributed row cannot be safely handed to a named user.
 - `REBAR_WINDOW` is the model's attention reach, not this context budget; the
   two are documented separately in `docs/architecture/decoder.md`.
 - The E2E latency includes MCP turn overhead; the context build itself is

@@ -66,7 +66,7 @@ MAX_DOC_CHUNKS = 30
 KINDS = ("record", "memory", "document", "organ")
 _KIND_ORDER = {kind: index for index, kind in enumerate(KINDS)}
 
-_TOKEN_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_'-]*")
+_TOKEN_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9_'-]*[A-Za-z0-9])?")
 _STOP = frozenset("""
 a an and are as at be been but by can could did do does for from had has have
 how i if in into is it its just me my of on or our so that the their them then
@@ -83,7 +83,7 @@ your the a an please tell give show me about
 def enabled():
     """Whether the reasoning lane is on for this process."""
     raw = (os.environ.get(ENV) or "0").strip().lower()
-    return raw not in ("0", "off", "false", "no", "")
+    return raw in ("1", "on", "true", "yes")
 
 
 def budget():
@@ -95,6 +95,8 @@ def budget():
 
 def _stem(word):
     w = word.lower()
+    if len(w) > 2 and w.endswith("'s"):
+        w = w[:-2]
     if len(w) > 4 and w.endswith("ies"):
         return w[:-3] + "y"
     if len(w) > 5 and w.endswith(("ches", "shes", "sses", "xes")):
@@ -102,6 +104,42 @@ def _stem(word):
     if len(w) > 3 and w.endswith("s") and not w.endswith(("ss", "us", "is")):
         return w[:-1]
     return w
+
+
+#: General word groups that name one idea in different words. Matching is
+#: still exact on the group's own words (and their stems), so it widens recall
+#: for a paraphrase without turning every long token into a fuzzy hit.
+#: Groups are data, not code: a deployment can add a domain word by adding it
+#: here, and nothing about a particular test's vocabulary is special-cased.
+_CONCEPTS = (
+    "wifi internet network connection connect connected online router lan "
+    "wireless ethernet",
+    "car vehicle automobile auto truck motorcycle",
+    "home house address residence apartment flat",
+    "job work employer employee company office profession career",
+    "doctor physician dentist clinic hospital medical health",
+    "phone mobile telephone cell contact",
+    "money salary pay wage income earn price cost charge fee",
+    "meeting appointment schedule calendar",
+    "buy purchase order shop shopping store",
+    "school university college education student",
+    "password passcode pin credential locker",
+    "prefer preference favorite favourite like",
+    "pet dog cat animal",
+    "travel trip flight airline hotel",
+    "partner spouse wife husband",
+    "warranty guarantee receipt",
+    "delivery courier shipping shipped package",
+    "invoice bill charged",
+    "long duration length lasting lasts",
+)
+
+#: stemmed word -> the concept groups it belongs to
+_CONCEPT_INDEX = {}
+for _group in _CONCEPTS:
+    _words = frozenset(_stem(word) for word in _group.split())
+    for _word in _words:
+        _CONCEPT_INDEX.setdefault(_word, []).append(_words)
 
 
 def tokens(text):
@@ -122,7 +160,22 @@ def _hit(token, vocabulary):
     """Exact stem, or a shared prefix long enough to be a word form.
 
     "prefer" and "preference" should meet; "pre" and "preference" should not.
+    A token also meets a word from the same concept group ("internet" and
+    "wifi"), which is what lets a paraphrase reach a stored fact.
     """
+    if token in vocabulary:
+        return True
+    for group in _CONCEPT_INDEX.get(token, ()):
+        if group & vocabulary:
+            return True
+    if len(token) < 4:
+        return False
+    return any(len(v) >= 4 and (v.startswith(token) or token.startswith(v))
+               for v in vocabulary)
+
+
+def _literal_hit(token, vocabulary):
+    """Exact stem or shared prefix, without the concept widening."""
     if token in vocabulary:
         return True
     if len(token) < 4:
@@ -220,6 +273,64 @@ def _value_of(item):
     if inferred is not None:
         return inferred[1]
     return item.text.strip()
+
+
+def _item_words(item):
+    """Every word an item carries, key included."""
+    return set(tokens(item.text)) | set(tokens(item.key or ""))
+
+
+def _overlap(query_tokens, item):
+    """How many query tokens this item can account for."""
+    words = _item_words(item)
+    return sum(1 for token in query_tokens if _hit(token, words))
+
+
+def _multihop(start, pool, query_tokens, max_hops=2):
+    """Follow a value that names another item's key, while the question asks.
+
+    A two-step question ("what is my dentist's phone?") names the first
+    subject, and the stored value for it ("Dr. Ana Ruiz") is the key of the
+    row that holds the phone. The step is taken only when
+
+    * the whole key of the next item is named by the current value, and
+    * the next item accounts for a query token the chain has not covered,
+
+    so "who is my dentist?" stops at the name instead of walking to the phone.
+    """
+    chain = [start]
+    seen = {start.source_id}
+    residual = {token for token in query_tokens
+                if not _literal_hit(token, _item_words(start))}
+    current = start
+    for _hop in range(max_hops):
+        if not residual:
+            break
+        value_words = set(tokens(_value_of(current))) - _STOP
+        if not value_words:
+            break
+        best = None
+        for other in pool:
+            if other.source_id in seen:
+                continue
+            key_words = set(tokens(other.key or ""))
+            if not key_words or not key_words <= value_words:
+                continue
+            words = _item_words(other)
+            gain = {token for token in residual if _literal_hit(token, words)}
+            if not gain:
+                continue
+            rank = (len(gain), len(key_words), other.meta.get("score", 0.0))
+            if best is None or rank > best[0]:
+                best = (rank, other, gain)
+        if best is None:
+            break
+        _rank, other, gain = best
+        chain.append(other)
+        seen.add(other.source_id)
+        residual -= gain
+        current = other
+    return chain
 
 
 def _infer_key_value(text):
@@ -453,6 +564,25 @@ def answer(query, envelope):
     for item in fresh:
         by_value.setdefault(_norm(_value_of(item)), []).append(item)
     if len(by_value) > 1:
+        # Document passages are evidence, not competing assertions. Chunks of
+        # one file, or passages whose keys differ, corroborate each other; only
+        # two documents asserting the same key with different values conflict.
+        if all(item.kind == "document" for item in fresh):
+            keys = {_norm(item.key or "") for item in fresh}
+            files = {str(item.meta.get("doc")
+                         or item.source_id.rsplit(":", 1)[0])
+                     for item in fresh}
+            if len(keys) > 1 or len(files) == 1:
+                ranked_docs = sorted(
+                    fresh, key=lambda item: (-_overlap(query_tokens, item),
+                                             -item.meta.get("score", 0.0),
+                                             item.source_id))
+                winner = ranked_docs[0]
+                return {"answer": _value_of(winner),
+                        "source_id": winner.source_id,
+                        "sources": [item.source_id for item in fresh],
+                        "supporting": [item.source_id
+                                       for item in ranked_docs[1:]]}
         dated = [item for item in fresh if item.ts is not None]
         if len(dated) == len(fresh):
             dated.sort(key=lambda item: (item.ts, item.source_id))
@@ -476,6 +606,21 @@ def answer(query, envelope):
     if corrected_from:
         out["correction"] = {"from": corrected_from[0],
                              "to": winner.source_id}
+    chain = _multihop(winner, [item for item in envelope.items
+                              if not item.stale
+                              and item.source_id != winner.source_id],
+                      query_tokens)
+    if len(chain) > 1:
+        last = chain[-1]
+        out.pop("correction", None)
+        out.update({
+            "answer": _value_of(last),
+            "source_id": last.source_id,
+            "sources": [item.source_id for item in chain],
+            "evidence": [{"source_id": item.source_id, "text": item.text}
+                         for item in chain],
+            "hops": len(chain) - 1,
+        })
     return out
 
 
@@ -719,11 +864,13 @@ def answer_turn(ctl, text, result):
         return result
     found = answer(text, envelope)
     if found.get("answer"):
-        evidence = [{"source": "reason_context",
-                     "id": found["source_id"], "verified": "selected"}]
+        cited = found.get("evidence") or [
+            {"source_id": found["source_id"], "text": found["answer"]}]
+        evidence = [{"source": "reason_context", "id": row["source_id"],
+                     "verified": "selected"} for row in cited]
         out = {"status": "done", "tool": "context", "action": "query",
-               "records": [{"id": found["source_id"],
-                            "text": found["answer"]}],
+               "records": [{"id": row["source_id"], "text": row["text"]}
+                           for row in cited],
                "answer": found["answer"],
                "rationale": ["[S%d] %s" % (i, item.source_id)
                              for i, item in enumerate(envelope.items, 1)],
@@ -731,6 +878,8 @@ def answer_turn(ctl, text, result):
                "context_sources": found.get("sources") or [],
                "evidence": evidence,
                "note": "from stored context, not from a new record"}
+        if found.get("hops"):
+            out["context_hops"] = found["hops"]
         if found.get("correction"):
             out["correction"] = found["correction"]
             out["note"] = "corrected: %s" % found["correction"].get(

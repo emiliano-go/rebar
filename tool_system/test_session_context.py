@@ -35,8 +35,11 @@ shutil.rmtree(ROOT, ignore_errors=True)
 os.makedirs(os.path.join(ROOT, "users", "default"), exist_ok=True)
 os.environ["REBAR_TOTEM"] = "0"
 
-# point the durable store at a scratch dir before ToolCtl does anything
+# point the durable store at a scratch dir before ToolCtl does anything.
+# The tool server is another process, so the path must travel in the
+# environment it inherits; setting sc.STORE alone only moves this process.
 sc.STORE = os.path.join(ROOT, "session_context.json")
+os.environ["REBAR_SESSION_STORE"] = sc.STORE
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 
@@ -120,8 +123,11 @@ chk("C10 store caps at 20 rows, keeps newest",
 raw = json.load(open(sc.STORE))
 chk("C10 store file is per-session dict", "sess1" in raw, repr(list(raw)))
 
-# C11. organ query tool: get_session_context returns (role, text) pairs
-pairs = ctl.get_session_context("sess1")
+# C11. organ query tool: get_session_context returns (role, text) pairs.
+# The call crosses MCP's JSON wire, so a pair arrives as a two-item list;
+# accept both shapes rather than pinning the transport's tuple-to-list loss.
+pairs = [tuple(pair) if isinstance(pair, (list, tuple)) else pair
+         for pair in ctl.get_session_context("sess1")]
 chk("C11 get_session_context serves stored turns",
     ("user", "user turn 24") in pairs
     and ("assistant", "assistant 24") in pairs, repr(pairs[-2:]))

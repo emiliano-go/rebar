@@ -13,7 +13,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `bad_structure` | `tool_system/rebar_plan.py:172` | 3 | The text was understood as a plan and failed validation (no end line, an empty body, or too many steps), so it is refused rather than repaired into a different query. |
 | `comparison` | `core_py/shared_words.py:157` | 1 | The question asks for two figures at once, one thing against another. One sentence cannot carry two totals that have to stay apart, so it is refused rather than answered with a sum of both. |
 | `condition_unknown` | `tools/plan_layer.py:445` | 3 | A condition attached to the request could not be evaluated. |
-| `conflicting_sources` | `core_py/reason_context.py:422` | 3 | Two or more stored sources answer the same key with different values and none is stamped newer, so no value is chosen. |
+| `conflicting_sources` | `core_py/reason_context.py:533` | 3 | Two or more stored sources answer the same key with different values and none is stamped newer, so no value is chosen. |
 | `failed` | `tools/crud.py:771` | 4 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |
 | `no_action` | `core_py/handle_exec.py:188` | 4 | A tool was named but no verb said what to do with it. |
 | `no_database` | `tools/db_cmd.py:29` | 4 | The turn asks about a database and none is connected, so there is nothing to ask: the refusal names the connect command rather than guessing at an empty store. |
@@ -22,7 +22,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_history` | `core_py/handle_exec.py:984` | 1 | The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report. |
 | `no_rate` | `tools/currency_cmd.py:165` | 2 | A currency conversion named a currency missing from the rate table, or did not say which currency the amount is in. The refusal names the known currencies rather than guessing a rate. |
 | `no_record` | `core_py/handle_core.py:506` | 11 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
-| `no_relevant_memory` | `core_py/reason_context.py:421` | 4 | The reasoning context held nothing that shares a subject with the question, so no answer was guessed from nearby rows. |
+| `no_relevant_memory` | `core_py/reason_context.py:532` | 4 | The reasoning context held nothing that shares a subject with the question, so no answer was guessed from nearby rows. |
 | `no_rows` | `tools/db_tool.py:416` | 2 | The database answered the question's shape but no rows match its period or filter, so there is nothing to total. |
 | `no_stock` | `core_py/handle_gates.py:77` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
 | `no_subject` | `core_py/handle_exec.py:595` | 5 | A verb said what to do, but the thing to do it to was not stated. |
