@@ -51,6 +51,25 @@ gate("A3 the subject joins a span holding the pair",
                  {"harbo", "relea", "train", "leav"}))
 gate("A4 an unrelated stem still refuses the join",
      not _stems_join({"harbo", "plumb"}, {"harbo", "relea", "train", "leav"}))
+# A5: _stems_join now intersects precomputed variant sets instead of calling
+# _stem_same per pair; the two must agree on every combination.
+import random  # noqa: E402
+
+
+def _join_reference(stems, ss):
+    return all(any(_stem_same(s, t) for t in ss) for s in stems)
+
+
+_words = ["leav", "leave", "harbo", "suppl", "car", "care", "note", "deliv"]
+_rnd = random.Random(7)
+_mismatch = None
+for _ in range(500):
+    _ss = {_rnd.choice(_words) for _ in range(_rnd.randint(1, 5))}
+    _stems = [_rnd.choice(_words) for _ in range(_rnd.randint(1, 4))]
+    if _stems_join(_stems, _ss) != _join_reference(_stems, _ss):
+        _mismatch = (_stems, _ss)
+        break
+gate("A5 the set join is the pairwise rule", _mismatch is None, _mismatch or "")
 
 # ---------- B: MDN rows sharing one word are not an answer ----------
 MDN = [
