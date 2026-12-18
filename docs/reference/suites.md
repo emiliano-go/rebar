@@ -88,7 +88,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/elaboration_intent_test.py` | not recorded | Elaboration follow-up intent: recognise, bind, and never search. |
 | `tool_system/engram_sidecar_test.py` | not recorded | Engram sidecar measurement (plain script, repo suite convention). |
 | `tool_system/episodic_memory_test.py` | changed since it was recorded (tool_system/totem_client.py): EPISODIC-DONE | Episodic memory: every mutation leaves one recallable event. |
-| `tool_system/eval_interval_test.py` | changed since it was recorded (organ/decoder.py): AttributeError: module 'eval_window' has no attribute 'interval' | The reading gate's resolution: what a column of 110 rows can and cannot say. |
+| `tool_system/eval_interval_test.py` | changed since it was recorded (organ/decoder.py, training/train_intent.py): AttributeError: module 'eval_window' has no attribute 'interval' | The reading gate's resolution: what a column of 110 rows can and cannot say. |
 | `tool_system/fact_dated_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): DONE | A fact the owner dates began when they said it did, not when they said it. |
 | `tool_system/fact_history_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): FACT-HISTORY-OK | A corrected fact keeps the value it replaced, and both reads agree. |
 | `tool_system/fact_window_test.py` | changed since it was recorded (tool_system/totem_client.py): FACT-WINDOW-DONE fails=0 | A correction replaces a value without leaving both values true. |
@@ -283,13 +283,14 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `model/lang_test.py` | changed since it was recorded (organ/consumer/consumer_extract.py): LANG-TEST PASS | One install, one language: the pack is chosen at start and refuses quietly. |
 | `model/model_audit_test.py` | changed since it was recorded (model/v6.py): MODEL-AUDIT-OK | Regressions for the confirmed audit bugs, one gate per bug. |
 | `model/pool_dense_test.py` | POOL-OK: 5 gate(s), 0 failed | The conditional-capacity pool must not read the card to decide what to skip. |
-| `model/ptr_head_test.py` | changed since it was recorded (model/v6.py): PTRHEAD-OK | Pointer-head invariants on a tiny random-init model (no checkpoint). |
+| `model/ptr_head_test.py` | changed since it was recorded (model/v6.py, training/train_intent.py): PTRHEAD-OK | Pointer-head invariants on a tiny random-init model (no checkpoint). |
 | `model/think_test.py` | changed since it was recorded (model/v6.py, organ/decoder.py): think_test: all gates ok | Think modes: off is bit-identical, K=1 is the identity, anchors land home. |
 | `calc/business_test.py` | ASK-DONE 56/56 | A money question, read as an operation and settled by exact arithmetic. |
 | `calc/sources_test.py` | SOURCES-DONE 19/19 | Which table the words are about, when there is more than one. |
 | `rebar-mcp/tests/test_all_tools.py` | recorded by the sibling package's own runner | Every record tool, rendered from structured args and run through the engine. |
 | `rebar-mcp/tests/test_calculator.py` | recorded by the sibling package's own runner | Calculator: arithmetic is computed, never retrieved and never executed. |
 | `rebar-mcp/tests/test_command_definition.py` | recorded by the sibling package's own runner | A builtin command question answers with the manual's own definition. |
+| `rebar-mcp/tests/test_contract_parity.py` | recorded by the sibling package's own runner | Parity between vocabulary that is split across the two repositories. |
 | `rebar-mcp/tests/test_currency.py` | recorded by the sibling package's own runner | Currency conversion and table ordering: the two owner-reported errors. |
 | `rebar-mcp/tests/test_docs_showcase.py` | recorded by the sibling package's own runner | Showcase: Python concept questions are answered from the document archive. |
 | `rebar-mcp/tests/test_export.py` | recorded by the sibling package's own runner | Data export from natural language: content, format and source choice. |
@@ -309,7 +310,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-294 files: 32 clean, 1 not clean, 0 skipped, 171 changed since recorded, 69 never recorded, 21 recorded by the sibling package.
+295 files: 32 clean, 1 not clean, 0 skipped, 171 changed since recorded, 69 never recorded, 22 recorded by the sibling package.
 
 4 of the 32 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
