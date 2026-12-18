@@ -135,6 +135,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MCP_CLASS_ALLOW` | `-` | `rebar_mcp_server/server.py` | Extra ToolCtl class attribute names a strict MCP server exposes over `rebar_engine_class`, comma-separated. |
 | `REBAR_MCP_DATA` | `-` | `tool_system/gen_docs.py` | Data root the harness tool client acts on. |
 | `REBAR_MCP_EXPANSIONS` | `1` | `tool_system/mcp_client.py` | 0 disables supervised query expansions in catalogue ranking. |
+| `REBAR_MCP_FILE_ROOTS` | `-` | `tool_system/mcp_validate.py` | undescribed |
 | `REBAR_MCP_GITHUB_BIN` | `-` | `tool_system/mcp_real_servers_test.py` | Path to the GitHub MCP server executable for the real-server integration test; unset skips that half. |
 | `REBAR_MCP_HARMLESS` | `-` | `tool_system/mcp_client.py` | Harness tools that need no confirmation because they only read. |
 | `REBAR_MCP_HOME` | `-` | `tool_system/engine_inproc.py` | Where the rebar-mcp checkout or installed package lives, for the MCP client that hosts the tool layer. Unset uses the installed package, then the sibling checkout. |
@@ -278,4 +279,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-269 variables.
+270 variables.
