@@ -330,13 +330,14 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_organ_python_perf.py` | recorded by the sibling package's own runner | Gates for the Python side of the Rust-organ boundary. |
 | `rebar-mcp/tests/test_orgs.py` | recorded by the sibling package's own runner | Organisation model: accounts, roles, invites, settings, audit, quota. |
 | `rebar-mcp/tests/test_policy_wire.py` | recorded by the sibling package's own runner | A policy crosses the MCP boundary as data and is enforced server-side. |
+| `rebar-mcp/tests/test_record_ops.py` | recorded by the sibling package's own runner | Structured record operations over the real MCP wire. |
 | `rebar-mcp/tests/test_registry_contract.py` | recorded by the sibling package's own runner | The registry contract: every tool declares itself completely. |
 | `rebar-mcp/tests/test_server_hardening.py` | recorded by the sibling package's own runner | The MCP stdio surface refuses hostile shapes instead of dying on them. |
 | `rebar-mcp/tests/test_showcase_fixture.py` | recorded by the sibling package's own runner | The showcase fixture is the documented baseline, and seeding is safe. |
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-321 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 86 never recorded, 29 recorded by the sibling package.
+322 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 86 never recorded, 30 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

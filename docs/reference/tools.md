@@ -20,30 +20,30 @@ Two lists decide what a request must say before a record can exist:
 | [assets](#assets) | `assets.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
 | [books](#books) | `books.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | none |
 | [campaigns](#campaigns) | `campaigns.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
-| [contacts](#contacts) | `contacts.json` | `store` / `stored` / `record` | create, edit, query | 3 | none |
+| [contacts](#contacts) | `contacts.json` | `store` / `stored` / `record` | create, edit, query, delete | 3 | none |
 | [contracts](#contracts) | `contracts.json` | `store` / `stored` / `record` | create, edit, delete, query | 5 | none |
-| [crm](#crm) | `crm.json` | `store` / `stored` / `record` | create, edit, query | 3 | none |
-| [employees](#employees) | `employees.json` | `store` / `stored` / `record` | create, edit, query | 4 | none |
-| [expenses](#expenses) | `expenses.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | `amount` |
+| [crm](#crm) | `crm.json` | `store` / `stored` / `record` | create, edit, query, delete | 3 | none |
+| [employees](#employees) | `employees.json` | `store` / `stored` / `record` | create, edit, query, delete | 4 | none |
+| [expenses](#expenses) | `expenses.json` | `store` / `stored` / `record` | create, edit, delete, query | 5 | `amount` |
 | [facts](#facts) | `facts.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | none |
 | [goals](#goals) | `goals.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
 | [inventory](#inventory) | `inventory.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
-| [invoices](#invoices) | `invoices.json` | `store` / `stored` / `record` | create, edit, delete, query | 5 | none |
-| [issues](#issues) | `issues.json` | `store` / `stored` / `record` | create, edit, query | 4 | none |
-| [jobs](#jobs) | `jobs.json` | `store` / `stored` / `record` | create, edit, query | 3 | none |
+| [invoices](#invoices) | `invoices.json` | `store` / `stored` / `record` | create, edit, delete, query | 5 | `amount` |
+| [issues](#issues) | `issues.json` | `store` / `stored` / `record` | create, edit, query, delete | 4 | none |
+| [jobs](#jobs) | `jobs.json` | `store` / `stored` / `record` | create, edit, query, delete | 3 | none |
 | [leave](#leave) | `leave.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
-| [meds](#meds) | `meds.json` | `store` / `stored` / `record` | create, edit, query | 3 | `time` |
+| [meds](#meds) | `meds.json` | `store` / `stored` / `record` | create, edit, query, delete | 4 | `time` |
 | [meetings](#meetings) | `meetings.json` | `store` / `stored` / `record` | create, edit, delete, query | 5 | `date`, `time` |
-| [messages](#messages) | `messages.json` | `store` / `stored` / `record` | create, edit, query | 3 | none |
-| [notes](#notes) | `notes.json` | `store` / `stored` / `record` | create, edit, query | 3 | none |
-| [orders](#orders) | `orders.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
-| [payments](#payments) | `payments.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
+| [messages](#messages) | `messages.json` | `store` / `stored` / `record` | create, edit, query, delete | 3 | none |
+| [notes](#notes) | `notes.json` | `store` / `stored` / `record` | create, edit, query, delete | 3 | none |
+| [orders](#orders) | `orders.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | `amount` |
+| [payments](#payments) | `payments.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | `amount` |
 | [procedures](#procedures) | `procedures.json` | `store` / `stored` / `record` | create, edit, delete, query | 2 | none |
 | [projects](#projects) | `projects.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
-| [quotes](#quotes) | `quotes.json` | `store` / `stored` / `record` | create, edit, delete, query | 5 | none |
+| [quotes](#quotes) | `quotes.json` | `store` / `stored` / `record` | create, edit, delete, query | 5 | `amount` |
 | [shipments](#shipments) | `shipments.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
 | [shopping](#shopping) | `shopping.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
-| [subscriptions](#subscriptions) | `subscriptions.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
+| [subscriptions](#subscriptions) | `subscriptions.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | `amount` |
 | [travel](#travel) | `travel.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | none |
 
 ## assets
@@ -104,7 +104,7 @@ Generic nouns, which name the tool but not a record: `campaign`
 
 ## contacts
 
-`contacts.json`, ids prefixed `c`. Actions: `create`, `edit`, `query`. Contract: `store`, topics `stored`, evidence `record`.
+`contacts.json`, ids prefixed `c`. Actions: `create`, `edit`, `query`, `delete`. Contract: `store`, topics `stored`, evidence `record`.
 
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
@@ -140,7 +140,7 @@ Generic nouns, which name the tool but not a record: `contract`
 
 ## crm
 
-`crm.json`, ids prefixed `a`. Actions: `create`, `edit`, `query`. Contract: `store`, topics `stored`, evidence `record`.
+`crm.json`, ids prefixed `a`. Actions: `create`, `edit`, `query`, `delete`. Contract: `store`, topics `stored`, evidence `record`.
 
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
@@ -158,7 +158,7 @@ Generic nouns, which name the tool but not a record: `account`, `deal`
 
 ## employees
 
-`employees.json`, ids prefixed `n`. Actions: `create`, `edit`, `query`. Contract: `store`, topics `stored`, evidence `record`.
+`employees.json`, ids prefixed `n`. Actions: `create`, `edit`, `query`, `delete`. Contract: `store`, topics `stored`, evidence `record`.
 
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
@@ -185,6 +185,7 @@ Generic nouns, which name the tool but not a record: `employee`
 | `amount` | `money` | yes | no |
 | `date` | `date` | no | no |
 | `currency` | `value@currency` | no | no |
+| `category` | `value@category` | no | no |
 
 Keywords that name this tool: `spend`*, `spent`*, `expense`*, `expenses`*, `dollars`*, `bucks`*, `paid`*, `purchase`, `bill`, `budget`, `log`
 
@@ -257,7 +258,7 @@ Generic nouns, which name the tool but not a record: `stock`, `supplies`
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
 | `title` | `keyword` | no | no |
-| `amount` | `money` | no | no |
+| `amount` | `money` | yes | no |
 | `due` | `date` | no | no |
 | `done` | `boolean` | no | no |
 | `currency` | `value@currency` | no | no |
@@ -272,7 +273,7 @@ Generic nouns, which name the tool but not a record: `invoice`
 
 ## issues
 
-`issues.json`, ids prefixed `i`. Actions: `create`, `edit`, `query`. Contract: `store`, topics `stored`, evidence `record`.
+`issues.json`, ids prefixed `i`. Actions: `create`, `edit`, `query`, `delete`. Contract: `store`, topics `stored`, evidence `record`.
 
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
@@ -291,7 +292,7 @@ Generic nouns, which name the tool but not a record: `issue`, `ticket`, `bug`
 
 ## jobs
 
-`jobs.json`, ids prefixed `j`. Actions: `create`, `edit`, `query`. Contract: `store`, topics `stored`, evidence `record`.
+`jobs.json`, ids prefixed `j`. Actions: `create`, `edit`, `query`, `delete`. Contract: `store`, topics `stored`, evidence `record`.
 
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
@@ -328,13 +329,14 @@ Generic nouns, which name the tool but not a record: `leave`
 
 ## meds
 
-`meds.json`, ids prefixed `d`. Actions: `create`, `edit`, `query`. Contract: `store`, topics `stored`, evidence `record`.
+`meds.json`, ids prefixed `d`. Actions: `create`, `edit`, `query`, `delete`. Contract: `store`, topics `stored`, evidence `record`.
 
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
 | `title` | `keyword` | no | no |
 | `time` | `time` | yes | no |
 | `done` | `boolean` | no | no |
+| `date` | `date` | no | no |
 
 Keywords that name this tool: `medication`*, `medications`, `meds`*, `dose`*, `doses`*, `pill`, `pills`, `prescription`*, `amoxicillin`, `insulin`
 
@@ -364,7 +366,7 @@ Generic nouns, which name the tool but not a record: `meeting`, `appointment`, `
 
 ## messages
 
-`messages.json`, ids prefixed `g`. Actions: `create`, `edit`, `query`. Contract: `store`, topics `stored`, evidence `record`.
+`messages.json`, ids prefixed `g`. Actions: `create`, `edit`, `query`, `delete`. Contract: `store`, topics `stored`, evidence `record`.
 
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
@@ -382,7 +384,7 @@ Generic nouns, which name the tool but not a record: `memo`, `message`
 
 ## notes
 
-`notes.json`, ids prefixed `nt`. Actions: `create`, `edit`, `query`. Contract: `store`, topics `stored`, evidence `record`.
+`notes.json`, ids prefixed `nt`. Actions: `create`, `edit`, `query`, `delete`. Contract: `store`, topics `stored`, evidence `record`.
 
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
@@ -403,7 +405,7 @@ Generic nouns, which name the tool but not a record: `note`, `memo`
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
 | `title` | `keyword` | no | no |
-| `amount` | `money` | no | no |
+| `amount` | `money` | yes | no |
 | `due` | `date` | no | no |
 | `done` | `boolean` | no | no |
 
@@ -422,7 +424,7 @@ Generic nouns, which name the tool but not a record: `order`
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
 | `title` | `keyword` | no | no |
-| `amount` | `money` | no | no |
+| `amount` | `money` | yes | no |
 | `date` | `date` | no | no |
 | `category` | `value` | no | no |
 
@@ -478,7 +480,7 @@ Generic nouns, which name the tool but not a record: `project`
 |---|---|---|---|
 | `title` | `keyword` | no | no |
 | `contact` | `person` | no | no |
-| `amount` | `money` | no | no |
+| `amount` | `money` | yes | no |
 | `due` | `date` | no | no |
 | `done` | `boolean` | no | no |
 
@@ -533,7 +535,7 @@ Generic nouns, which name the tool but not a record: `thing`, `stuff`, `item`
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
 | `title` | `keyword` | no | no |
-| `amount` | `money` | no | no |
+| `amount` | `money` | yes | no |
 | `renewal` | `date` | no | no |
 | `currency` | `value@currency` | no | no |
 

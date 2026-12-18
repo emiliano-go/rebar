@@ -330,6 +330,12 @@ def page_fields(ctl):
         "boolean": "Yes or no.",
         "text": "Free prose.",
         "value": "A generic value with no type specific parsing.",
+        "value@category": "A category label read after the word "
+                          "'category'.",
+        "value@currency": "A currency code read from the amount's own "
+                          "currency word.",
+        "value@unit": "A measurement unit read from the amount's own unit "
+                      "word.",
         "source": "Where a fact came from.",
     }
     users = {}
