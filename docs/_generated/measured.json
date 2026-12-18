@@ -4984,12 +4984,12 @@
     "model/loader.py": "57fcd822ff6b4bb04dae5abe4694217c8373685a3b0a8ab11acd130f2d8a28b3",
     "organ/__init__.py": "f4901c45215cda2485b450b1b299b221fb17fa7ef000f5918881e6bf0bcaf394",
     "organ/semantic_route.py": "90ee79402a4df2c9496ebacfca927a68a28f007b2ef1918c620c287eeda6e55f",
-    "tool_system/semantic_autotrain_test.py": "bff46bc6270eeb3dd8c43b0f24e74639f953ed46f860ef1a517924c9880534b6"
+    "tool_system/semantic_autotrain_test.py": "53093506708b041511590c3291f78e95272d48476353cbe699cd8de29b8d5782"
    },
    "rc": 0,
    "recorded": "18/12/26",
    "result": "SEMANTIC-AUTOTRAIN-OK",
-   "sha256": "bff46bc6270eeb3dd8c43b0f24e74639f953ed46f860ef1a517924c9880534b6",
+   "sha256": "53093506708b041511590c3291f78e95272d48476353cbe699cd8de29b8d5782",
    "status": "pass"
   },
   "semantic_contract_test": {
