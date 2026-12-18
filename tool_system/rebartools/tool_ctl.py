@@ -93,9 +93,14 @@ class ToolCtl:
     def __init__(self, user="default", data=None, registry=None,
                  policy=None, hooks=(), on_turn_start=None,
                  on_turn_end=None, hooks_raise=True):
+        wireable_policy = _wireable(policy)
+        policy_env = (not wireable_policy and policy is not None
+                      and bool(os.environ.get("REBAR_POLICY")
+                               or os.environ.get("REBAR_POLICY_FILE")))
         object.__setattr__(self, "_cfg", {
             "user": user, "data": data, "registry": _jsonable(registry),
-            "policy": _jsonable(policy),
+            "policy": _jsonable(policy) if wireable_policy else None,
+            "policy_env": policy_env,
         })
         object.__setattr__(self, "_sid", None)
         object.__setattr__(self, "_values", {})
