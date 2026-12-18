@@ -1221,6 +1221,7 @@ ENV_MEANING = {
     "REBAR_DOC_CONTEXT_WINDOW": "Document-context reach preset (16k or 32k; separate from the decoder's attention window).",
     "REBAR_DOC_CONTEXT_BUDGET": "Document-context evidence byte budget; overrides the reach preset derived from REBAR_DOC_CONTEXT_WINDOW.",
     "REBAR_ORGAN_CONTEXT_CACHE_ENTRIES": "Number of context packages the organ adapter caches before eviction.",
+    "REBAR_ENTERPRISE_BENCH_ROOT": "Directory enterprise_bench.py uses for its isolated seeded benchmark workspace (default /tmp/ent_bench).",
     "REBAR_MCP_MAX_LINE": "Largest JSON-RPC line the MCP stdio server accepts, "
                           "in characters (default 16 MB); a longer line is "
                           "discarded and answered with an error.",
