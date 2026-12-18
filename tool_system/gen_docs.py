@@ -820,6 +820,11 @@ ENV_MEANING = {
     "REBAR_TORCH_PARITY": "1 lets the torch decoder serve in a process that "
                           "sets REBAR_DECODER=1, for an offline parity run "
                           "only. Unset keeps serving Rust-only.",
+    "REBAR_CORE_RS_LIB": "Path to the core-rs shared library (default: "
+                         "`<repo>/core-rs/target/release/librebar_core.so`). "
+                         "The semantic head trainer uses its `rb_train_head` "
+                         "kernel when the library loads, and falls back to "
+                         "the torch path when it does not.",
     "REBAR_DECODER_DEVICE": "Device `decode_many` batches on: `cpu` (the default) "
                             "or `cuda`. Only the batched path moves the model, and "
                             "it takes a private copy, because the model `_load()` "

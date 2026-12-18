@@ -391,6 +391,117 @@ def _run_gates():
              ok_backup and rb.get("swapped") is True and _sha256(art) == old_sha,
              (backup, rb.get("status")))
 
+        # ---------------------------------------------- backend / device matrix
+        from organ import head_train as ht
+
+        fast = {"steps": 100, "per_action_examples": 8}
+        art_np = os.path.join(work, "artifact_numpy.npz")
+        shutil.copyfile(ART, art_np)
+        res_np = at.retrain(tools_map, artifact_path=art_np,
+                           out_dir=os.path.join(work, "out_numpy"),
+                           gate_config=dict(fast, train_backend="numpy"))
+        gate("numpy backend retrains and swaps",
+             res_np.get("status") == "swapped"
+             and res_np.get("train_backend") == "numpy"
+             and os.path.exists(art_np),
+             (res_np.get("status"), res_np.get("train_backend")))
+
+        if ht.rust_available():
+            art_rs = os.path.join(work, "artifact_rust.npz")
+            shutil.copyfile(ART, art_rs)
+            res_rs = at.retrain(tools_map, artifact_path=art_rs,
+                               out_dir=os.path.join(work, "out_rust"),
+                               gate_config=dict(fast, train_backend="rust"))
+            gate("rust backend retrains and swaps when core-rs is built",
+                 res_rs.get("status") == "swapped"
+                 and res_rs.get("train_backend") == "rust",
+                 (res_rs.get("status"), res_rs.get("train_backend")))
+        old_lib_env = os.environ.get("REBAR_CORE_RS_LIB")
+        old_lib = ht._LIB
+        old_err = ht._LIB_ERR
+        try:
+            os.environ["REBAR_CORE_RS_LIB"] = os.path.join(work, "no-such-lib.so")
+            ht._LIB = None
+            ht._LIB_ERR = None
+            art_fb = os.path.join(work, "artifact_fallback.npz")
+            shutil.copyfile(ART, art_fb)
+            res_fb = at.retrain(tools_map, artifact_path=art_fb,
+                               out_dir=os.path.join(work, "out_fallback"),
+                               gate_config=dict(fast, train_backend="rust"))
+            gate("missing core-rs library falls back to the torch backend",
+                 res_fb.get("status") == "swapped"
+                 and res_fb.get("train_backend") == "torch",
+                 (res_fb.get("status"), res_fb.get("train_backend")))
+        finally:
+            ht._LIB = old_lib
+            ht._LIB_ERR = old_err
+            if old_lib_env is None:
+                os.environ.pop("REBAR_CORE_RS_LIB", None)
+            else:
+                os.environ["REBAR_CORE_RS_LIB"] = old_lib_env
+        try:
+            import torch as _torch
+            has_cuda = _torch.cuda.is_available()
+        except Exception:
+            has_cuda = False
+        if not has_cuda:
+            art_fd = os.path.join(work, "artifact_featdev.npz")
+            shutil.copyfile(ART, art_fd)
+            res_fd = at.retrain(tools_map, artifact_path=art_fd,
+                               out_dir=os.path.join(work, "out_featdev"),
+                               gate_config=dict(fast, feature_device="cuda"))
+            gate("cuda feature device falls back to cpu without a GPU",
+                 res_fd.get("status") == "swapped"
+                 and res_fd.get("feature_device") == "cpu",
+                 (res_fd.get("status"), res_fd.get("feature_device")))
+            art_gp = os.path.join(work, "artifact_gputrain.npz")
+            shutil.copyfile(ART, art_gp)
+            res_gp = at.retrain(tools_map, artifact_path=art_gp,
+                               out_dir=os.path.join(work, "out_gputrain"),
+                               gate_config=dict(fast, train_backend="torch-gpu"))
+            gate("torch-gpu backend falls back to cpu without a GPU",
+                 res_gp.get("status") == "swapped"
+                 and res_gp.get("train_backend") == "torch",
+                 (res_gp.get("status"), res_gp.get("train_backend")))
+        else:
+            art_g = os.path.join(work, "artifact_gpu.npz")
+            shutil.copyfile(ART, art_g)
+            res_g = at.retrain(tools_map, artifact_path=art_g,
+                               out_dir=os.path.join(work, "out_gpu"),
+                               gate_config=dict(fast, feature_device="cuda",
+                                                train_backend="torch-gpu"))
+            gate("cuda feature device and torch-gpu backend run on the GPU",
+                 res_g.get("status") == "swapped"
+                 and res_g.get("feature_device") == "cuda"
+                 and res_g.get("train_backend") == "torch-gpu",
+                 (res_g.get("status"), res_g.get("feature_device"),
+                  res_g.get("train_backend")))
+        # the Rust and NumPy kernels are the same algorithm: same rows, same
+        # init, so their heads must agree to float32 rounding
+        import numpy as np
+
+        rng = np.random.RandomState(0)
+        Xs = rng.rand(64, 8)
+        ys = ["a:create", "b:query", "none:none"] * 21 + ["a:create"]
+        classes_s = ["a:create", "b:query", "none:none"]
+        mu_s = Xs.mean(0)
+        sd_s = Xs.std(0) + 1e-6
+        h_np = ht.train_numpy(Xs, ys, classes_s, mu_s, sd_s, 40, 0.05, 1e-3, 0,
+                              frozen={"idx": [2], "W": np.zeros((1, 8)),
+                                      "b": np.zeros(1)})
+        if ht.rust_available():
+            h_rs = ht.train_rust(Xs, ys, classes_s, mu_s, sd_s, 40, 0.05, 1e-3, 0,
+                                 frozen={"idx": [2], "W": np.zeros((1, 8)),
+                                         "b": np.zeros(1)}, threads=2)
+            gate("rust and numpy kernels agree (frozen row kept)",
+                 np.allclose(h_rs["W"], h_np["W"], atol=1e-5)
+                 and np.allclose(h_rs["b"], h_np["b"], atol=1e-5)
+                 and np.allclose(h_rs["W"][2], 0.0),
+                 float(np.abs(h_rs["W"] - h_np["W"]).max()))
+        else:
+            gate("rust and numpy kernels agree (frozen row kept)", True,
+                 "skipped: core-rs not built")
+
         # ------------------------------------------------------ failing gate path
         art2 = os.path.join(work, "artifact_fail.npz")
         shutil.copyfile(ART, art2)

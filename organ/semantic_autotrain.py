@@ -33,6 +33,12 @@ Design notes:
 - The artifact is written in the same meta v3 schema the runtime
   (organ/semantic_route.py) loads, including the checkpoint sha256 binding,
   class digest and registry digest.
+- The head fit is backend-selectable (``train_backend``): core-rs
+  ``rb_train_head`` (Rust; the default when the library is built), a NumPy
+  port, or the historical torch path on CPU/CUDA. Live feature extraction can
+  run on CPU or CUDA (``feature_device``). An unavailable choice falls back to
+  the CPU path instead of failing the retrain, and the backend that actually
+  ran is recorded in the report and artifact meta.
 - Everything in the request path is untouched: this module only writes after
   the caller asks it to, and schedule_update runs off-thread.
 - Untrusted tool specs are treated as data: only fixed templates, sampled
@@ -103,6 +109,20 @@ DEFAULT_GATE_CONFIG = {
     "kw_aug_per_base": 2,
     # Rebuild every class from data instead of freezing old class rows.
     "full_rebuild": False,
+    # Head-fit backend: "auto" = core-rs when its library is built, else the
+    # torch path; "rust", "numpy" (torch-free CPU port) and "torch-gpu"
+    # (CUDA when available, CPU otherwise) are explicit choices.
+    "train_backend": "auto",
+    # Decoder device for live feature extraction: "cpu" keeps the historical
+    # behaviour, "cuda" runs the small frozen decoder on the GPU (torch is
+    # still the only decoder runtime) and falls back to cpu without a GPU;
+    # "auto" is cpu, since a tool add embeds only a few dozen texts.
+    "feature_device": "cpu",
+    # Worker threads for the Rust kernel (0 = one per available core). Half
+    # the cores is the default because the job runs beside serving: the
+    # measured fit is 1.39 s at 1 thread, 0.45 s at 4, 0.28 s at 8, 0.34 s at
+    # 16 on the 16-thread host, so 8 is the knee and 16 already oversubscribes.
+    "rust_threads": 8,
 }
 
 _OFF_TOPIC = [
@@ -904,16 +924,68 @@ def _load_old_features(feat, texts_all, cache_path):
     return feat.embed_route_features(list(texts_all))
 
 
-def _embed_texts(feat, texts):
+def _feature_device(cfg):
+    """Resolve the decoder device for live embedding: cpu or cuda.
+
+    Only the explicit cuda/gpu request can leave the CPU; it falls back to
+    CPU when torch sees no CUDA device (hardware fallback, never an error).
+    """
+    want = str((cfg or {}).get("feature_device", "cpu") or "cpu").strip().lower()
+    if want in ("cuda", "gpu", "torch-gpu"):
+        try:
+            import torch
+
+            if torch.cuda.is_available():
+                return "cuda"
+        except Exception:
+            pass
+        return "cpu"
+    return "cpu"
+
+
+def _embed_texts(feat, texts, device="cpu"):
     import numpy as np
 
     if not texts:
         return np.zeros((0, 256), dtype=np.float64)
     model, cap = feat.load_decoder()
     try:
-        return feat.embed_route_features(list(texts), model, cap)
+        return feat.embed_route_features(list(texts), model, cap, device=device)
     finally:
         cap.close()
+
+
+def _train_backend(cfg):
+    """Resolve the head-fit backend, falling back on unavailable hardware.
+
+    rust -> core-rs when its library is built (else torch); numpy -> the
+    torch-free CPU port; torch-gpu -> CUDA when torch sees a device (else
+    CPU); auto -> rust when available, else torch.
+    """
+    want = str((cfg or {}).get("train_backend", "auto") or "auto").strip().lower()
+    if want in ("cuda", "gpu", "torch-gpu", "torch_gpu"):
+        return "torch-gpu"
+    if want == "rust":
+        try:
+            from organ.head_train import rust_available
+
+            if rust_available():
+                return "rust"
+        except Exception:
+            pass
+        return "torch"
+    if want == "numpy":
+        return "numpy"
+    if want in ("torch", "torch-cpu", "torch_cpu", "cpu"):
+        return "torch"
+    try:
+        from organ.head_train import rust_available
+
+        if rust_available():
+            return "rust"
+    except Exception:
+        pass
+    return "torch"
 
 
 def _family_index(family):
@@ -1002,34 +1074,37 @@ def _write_artifact(path, head, meta):
 
 
 def _train_head_frozen(X, y, classes, mu, sd, steps, lr, wd, seed,
-                       weights=None, frozen=None):
+                       weights=None, frozen=None, device="cpu"):
     """Linear softmax head with optional frozen class rows (incremental add).
 
     Standardization uses the supplied ``mu``/``sd`` so old class rows keep
     exactly the scores they had in the previous artifact. ``frozen`` is a dict
     with ``idx`` (class indices), ``W`` and ``b`` (rows in that index order).
+    ``device`` is "cpu" or "cuda" (torch decides whether the GPU exists).
     """
     import numpy as np
     import torch
     import torch.nn as nn
 
     torch.manual_seed(int(seed))
+    dev = torch.device(device)
     mu = np.asarray(mu, dtype=np.float64)
     sd = np.asarray(sd, dtype=np.float64)
-    Xt = torch.tensor(((X - mu) / sd).astype(np.float32), dtype=torch.float32)
+    Xt = torch.tensor(((X - mu) / sd).astype(np.float32), dtype=torch.float32).to(dev)
     idx = {c: i for i, c in enumerate(classes)}
-    yt = torch.tensor([idx[c] for c in y], dtype=torch.long)
-    net = nn.Linear(X.shape[1], len(classes))
+    yt = torch.tensor([idx[c] for c in y], dtype=torch.long).to(dev)
+    net = nn.Linear(X.shape[1], len(classes)).to(dev)
     fidx = fW = fb = None
     if frozen is not None and len(frozen.get("idx", [])):
-        fidx = torch.tensor(frozen["idx"], dtype=torch.long)
-        fW = torch.tensor(np.asarray(frozen["W"], dtype=np.float32), dtype=torch.float32)
-        fb = torch.tensor(np.asarray(frozen["b"], dtype=np.float32), dtype=torch.float32)
+        fidx = torch.tensor(frozen["idx"], dtype=torch.long, device=dev)
+        fW = torch.tensor(np.asarray(frozen["W"], dtype=np.float32), dtype=torch.float32, device=dev)
+        fb = torch.tensor(np.asarray(frozen["b"], dtype=np.float32), dtype=torch.float32, device=dev)
         with torch.no_grad():
             net.weight.data[fidx] = fW
             net.bias.data[fidx] = fb
     opt = torch.optim.Adam(net.parameters(), lr=float(lr), weight_decay=float(wd))
     if weights is not None:
+        weights = torch.as_tensor(weights, dtype=torch.float32, device=dev)
         lossf = nn.CrossEntropyLoss(weight=weights, reduction="none")
     else:
         lossf = nn.CrossEntropyLoss()
@@ -1045,13 +1120,72 @@ def _train_head_frozen(X, y, classes, mu, sd, steps, lr, wd, seed,
             with torch.no_grad():
                 net.weight.data[fidx] = fW
                 net.bias.data[fidx] = fb
-    W = net.weight.detach().numpy().astype(np.float32)
-    b = net.bias.detach().numpy().astype(np.float32)
+    W = net.weight.detach().cpu().numpy().astype(np.float32)
+    b = net.bias.detach().cpu().numpy().astype(np.float32)
     return {
         "W": W, "b": b,
         "mu": mu.astype(np.float32), "sd": sd.astype(np.float32),
         "classes": list(classes),
+        "backend": "torch-gpu" if dev.type == "cuda" else "torch",
     }
+
+
+def _fit_head(X, y, classes, mu, sd, cfg, weights=None, frozen=None):
+    """Train one head with the configured backend; degrade, never crash.
+
+    ``backend`` in the returned head records which implementation actually
+    ran after fallbacks (rust -> torch when core-rs is unavailable,
+    torch-gpu -> torch on CPU when CUDA is not there).
+    """
+    import numpy as np
+
+    backend = _train_backend(cfg)
+    fallback_reason = None
+    steps = int(cfg["steps"])
+    lr = float(cfg["lr"])
+    wd = float(cfg["weight_decay"])
+    seed = int(cfg["seed"])
+    if backend in ("rust", "numpy"):
+        from organ import head_train
+
+        w = None if weights is None else np.asarray(
+            weights.detach().cpu().numpy() if hasattr(weights, "detach") else weights,
+            dtype=np.float32)
+        try:
+            if backend == "rust":
+                head = head_train.train_rust(
+                    X, y, classes, mu, sd, steps, lr, wd, seed, weights=w,
+                    frozen=frozen, threads=int(cfg.get("rust_threads") or 0))
+            else:
+                head = head_train.train_numpy(
+                    X, y, classes, mu, sd, steps, lr, wd, seed, weights=w,
+                    frozen=frozen)
+            head["backend"] = backend
+            return head
+        except Exception as exc:
+            # The Rust library is a build artifact: an unbuilt/incompatible
+            # one must not fail a retrain the torch path could finish.
+            if backend != "rust":
+                raise
+            backend = "torch"
+            fallback_reason = str(exc)
+    device = "cpu"
+    if backend == "torch-gpu":
+        try:
+            import torch
+
+            if torch.cuda.is_available():
+                device = "cuda"
+        except Exception:
+            device = "cpu"
+    head = _train_head_frozen(
+        X, y, classes, mu, sd, steps, lr, wd, seed,
+        weights=weights, frozen=frozen, device=device)
+    if backend == "torch-gpu":
+        head["backend"] = "torch-gpu" if device == "cuda" else "torch"
+    if fallback_reason:
+        head["backend_fallback"] = fallback_reason
+    return head
 
 
 def _select_policy(probs, pred, true_idx, none_idx, th, abstain_pos_limit=0.30,
@@ -1291,6 +1425,8 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
             )
 
         feat, th = _import_pilot()
+        feat_device = _feature_device(cfg)
+        report["feature_device"] = feat_device
         old_head = _head_from_artifact(artifact_path, th)
         old_tau = float(old_head["threshold"])
         old_margin = float(old_head["margin"])
@@ -1327,7 +1463,8 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
                 idx_rows = [i for i, r in enumerate(val)
                             if "%s:%s" % (r["tool"], r["action"]) in keep]
                 val_sub = [val[i] for i in idx_rows]
-                X_val_sub = _embed_texts(feat, [r["text"] for r in val_sub])
+                X_val_sub = _embed_texts(feat, [r["text"] for r in val_sub],
+                                         device=feat_device)
                 ta_sub = [f"{r['tool']}:{r['action']}" for r in val_sub]
                 base_metrics = _metrics_for(
                     old_head, X_val_sub, val_sub, ta_sub,
@@ -1447,7 +1584,7 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
             new_texts = ([r["text"] for r in new_train]
                          + [r["text"] for r in holdout]
                          + [r["text"] for r in neg_holdout])
-            X_new = _embed_texts(feat, new_texts)
+            X_new = _embed_texts(feat, new_texts, device=feat_device)
             X_new_train = X_new[:len(new_train)]
             X_hold = X_new[len(new_train):len(new_train) + len(holdout)]
             X_neg_hold = X_new[len(new_train) + len(holdout):]
@@ -1504,11 +1641,9 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
                 te_idx = [i for i, f in enumerate(folds) if f == j]
                 w = th.class_weights([y_fit[i] for i in tr_idx], classes,
                                      float(weights_power)) if weights_power > 0 else None
-                hf = _train_head_frozen(
+                hf = _fit_head(
                     X_fit[tr_idx], [y_fit[i] for i in tr_idx], classes,
-                    mu, sd, steps=int(cfg["steps"]), lr=float(cfg["lr"]),
-                    wd=float(cfg["weight_decay"]), seed=int(cfg["seed"]),
-                    weights=w, frozen=frozen,
+                    mu, sd, cfg, weights=w, frozen=frozen,
                 )
                 oof[te_idx] = th.scores_of(hf, X_fit[te_idx])
             probs, pred, _none = th.probs_and_idx(oof, classes, texts_fit)
@@ -1555,10 +1690,9 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
             # ---- final head on all fit rows (old class rows frozen)
             w_full = th.class_weights(y_fit, classes, float(weights_power)) \
                 if weights_power > 0 else None
-            head = _train_head_frozen(
-                X_fit, y_fit, classes, mu, sd, steps=int(cfg["steps"]),
-                lr=float(cfg["lr"]), wd=float(cfg["weight_decay"]),
-                seed=int(cfg["seed"]), weights=w_full, frozen=frozen,
+            head = _fit_head(
+                X_fit, y_fit, classes, mu, sd, cfg,
+                weights=w_full, frozen=frozen,
             )
             head["classes"] = classes
             W = np.asarray(head["W"], dtype=np.float64)
@@ -1752,6 +1886,8 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
             "holdout_mod": hold_mod,
             "gates_passed": not reasons,
             "feature_cache": os.path.relpath(cache_path or FEATURE_CACHE, _REPO),
+            "train_backend": head.get("backend", "torch"),
+            "feature_device": feat_device,
         }
 
         # ---- write temp artifact, validate it with the runtime loader, then swap
@@ -1810,6 +1946,8 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
             new_classes=sorted(set(missing_classes)),
             removed_classes=sorted(set(removed_classes)),
             tau=float(tau), margin_tau=float(margin_tau),
+            train_backend=head.get("backend", "torch"),
+            feature_device=feat_device,
         )
         if missing_classes:
             kw.update(candidate_val=cand_metrics, baseline_val=base_metrics)
