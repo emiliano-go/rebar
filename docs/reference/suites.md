@@ -15,7 +15,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | File | Result | What it claims |
 |---|---|---|
 | `tool_system/access_test.py` | changed since it was recorded: ACCESS-TEST-DONE | Access-control abstraction gates. |
-| `tool_system/agent_bench_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): 0 fail(s) | Smoke test for agent_bench: fake-server execution, arg matching, and |
+| `tool_system/agent_bench_test.py` | changed since it was recorded (tool_system/mcp_client.py, tool_system/rebartools/tool_ctl.py): 0 fail(s) | Smoke test for agent_bench: fake-server execution, arg matching, and |
 | `tool_system/answer_contract_test.py` | changed since it was recorded: ANSWER-CONTRACT-DONE | The manifest publishes the questions each tool answers, and the tool answers them. |
 | `tool_system/answer_quality_test.py` | not recorded | Answer quality: archive-first definitions and the assistant's name. |
 | `tool_system/answer_text_clean_test.py` | not recorded | Answer text must not carry the trace/ui scaffolding. |
@@ -56,7 +56,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/copygate_test.py` | changed since it was recorded (model/v6.py, organ/decoder.py): 0 fail(s) | Rebar7 streaming copy gate wiring (A1): ByteIndex ambiguity guard, |
 | `tool_system/corpus_click_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): SKIP corpus_click_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON) | corpus_click_test - lever 1.2, second corpus: the click repository. |
 | `tool_system/corpus_flask_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): SKIP corpus_flask_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON) | corpus_flask_test - lever 1.2: a THIRD real corpus (flask repo). |
-| `tool_system/correction_phrasing_test.py` | CORRECTION-PHRASING-DONE fails=0 | A correction phrased the way a person corrects is still a correction. |
+| `tool_system/correction_phrasing_test.py` | changed since it was recorded: CORRECTION-PHRASING-DONE fails=0 | A correction phrased the way a person corrects is still a correction. |
 | `tool_system/cost_report_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): COST-REPORT-OK | What a turn costs is measured, and the claim it supports is checked. |
 | `tool_system/declaration_test.py` | DECLARATION-DONE | A tool that exists only as a declaration, used in plain words. |
 | `tool_system/declared_dimension_test.py` | changed since it was recorded: DECLARED-DIMENSION-OK | A tool declared from the contract answers the three shapes people ask. |
@@ -127,10 +127,10 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/mcp_client_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 0 case(s) failed | - |
 | `tool_system/mcp_host_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 0 fail(s) | MCP host layer tests (roadmap Phase 4): stdio JSON-RPC client, |
 | `tool_system/mcp_plan_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): MCP-PLAN-OK | mcp_plan gates: decomposition caps, ambiguity abstention, advance, |
-| `tool_system/mcp_secret_test.py` | changed since it was recorded (core_py/shared.py): 7 checks, 0 failed | Pre-model secret/exfiltration gate regression checks. |
+| `tool_system/mcp_secret_test.py` | changed since it was recorded (core_py/shared.py, tool_system/mcp_client.py): 7 checks, 0 failed | Pre-model secret/exfiltration gate regression checks. |
 | `tool_system/mcp_trace_test.py` | not recorded | mcp_trace gates: off by default, one bounded line when on, a failing |
-| `tool_system/mcp_unified_test.py` | changed since it was recorded (core_py/shared.py): 0 case(s) failed | Regression gates for unified MCP routing, profiles, and entity binding. |
-| `tool_system/measured_record_test.py` | changed since it was recorded (tool_system/gen_docs.py, tool_system/rebartools/tool_ctl.py): MEASURED-RECORD-DONE fails=0 | The runner writes the table it measured, and the page cannot show it stale. |
+| `tool_system/mcp_unified_test.py` | changed since it was recorded (core_py/shared.py, tool_system/mcp_client.py): 0 case(s) failed | Regression gates for unified MCP routing, profiles, and entity binding. |
+| `tool_system/measured_record_test.py` | changed since it was recorded (run_suites.py, tool_system/gen_docs.py): MEASURED-RECORD-DONE fails=0 | The runner writes the table it measured, and the page cannot show it stale. |
 | `tool_system/memory_asof_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-ASOF-OK | What did the store believe on a given day, and does it say why not? |
 | `tool_system/memory_contract_test.py` | changed since it was recorded: 0 unexpected | The memory contract: four systems declared, corrections kept as data. |
 | `tool_system/memory_import_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-IMPORT-OK | An exported memory can be put back, and comes back the same. |
@@ -169,7 +169,8 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/qa_memory_test.py` | QA-MEMORY-OK | Personal-memory span reader: grounded spans or abstention. |
 | `tool_system/qa_span_test.py` | QA-SPAN-OK | Minimal-span extractive answer mode: grounded spans or abstention. |
 | `tool_system/read_after_write_test.py` | not recorded | A turn sees every row written before it, from every write path. |
-| `tool_system/reason_bench_test.py` | GATE PASS: improved gains +7 with no category regression | Reasoning bench: a fixed task set through the real pipeline, A/B measured. |
+| `tool_system/reason_bench_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): GATE PASS: improved gains +7 with no category regression | Reasoning bench: a fixed task set through the real pipeline, A/B measured. |
+| `tool_system/reasoning_bench_test.py` | not recorded | Reasoning suite gate: the checked plan policy must beat the baseline. |
 | `tool_system/rebar_mcp_test.py` | REBARMCP-DONE | rebar_mcp.py protocol test: the server the harness will connect to. |
 | `tool_system/rebarcode_mcp_test.py` | not recorded | rebar-code MCP contract: the external server is the executor. |
 | `tool_system/rebarcode_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): REBARCODE-DONE 33 pass, 0 fail | rebar_code suite: shape, review layer, L5, CEGIS, LOO A/B. |
@@ -222,7 +223,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/stock_question_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): STOCK-QUESTION-OK | What the owner has is not what they need to buy and not what they spent. |
 | `tool_system/storage_migration_test.py` | not recorded | Storage migration: JSON archives -> SQLite, then JSON is refused. |
 | `tool_system/stream_test.py` | not recorded | Streaming gates: Rust bytes reach a consumer as complete UTF-8 text. |
-| `tool_system/suite_runner_test.py` | SUITE-RUNNER-OK | The evidence runner gives every suite the sibling tool packages on its path. |
+| `tool_system/suite_runner_test.py` | changed since it was recorded (run_suites.py): SUITE-RUNNER-OK | The evidence runner gives every suite the sibling tool packages on its path. |
 | `tool_system/summarize_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FAILS: 1 | Summarize-safety battery: the extractive summarize shapes (roster, |
 | `tool_system/surface_contract_test.py` | changed since it was recorded: 0 unexpected | The surfaces outside the record registry, declared and obeyed. |
 | `tool_system/test_registry_contract.py` | contract validation: 16 cases, 0 failed (recorded before digests were kept) | Negative validation suite for the tool contract. |
@@ -244,12 +245,13 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/vocab_drift_test.py` | changed since it was recorded (core_py/paths.py, core_py/shared.py): FAILS: 0 | Drift gate for the generated vocab artifact (Stage 2). |
 | `tool_system/web_fetch_subject_test.py` | not recorded | Subject-selection regression tests for the web lookup condenser. |
 | `tool_system/web_human_answer_test.py` | not recorded | Human-answer regression tests for the web lookup condenser. |
+| `tool_system/web_live_test.py` | not recorded | Live web lookup against the real search proxy, when one is configured. |
 | `tool_system/web_offer_test.py` | not recorded | Web offer: ask before searching when auto-web is off. |
 | `tool_system/web_paraphrase_quality_test.py` | not recorded | Quality regression tests for no-clause web paraphrases. |
 | `tool_system/web_paraphrase_test.py` | not recorded | Surface-realisation regression tests for the web lookup condenser. |
 | `tool_system/web_rank_test.py` | not recorded | Host-preference regression tests for the web lookup condenser. |
 | `tool_system/web_snippet_quality_test.py` | not recorded | Source-quality regression tests for the web lookup condenser. |
-| `tool_system/websearch_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): WEBSEARCH-TEST-DONE fail=0 | Web lookup model regression tests. |
+| `tool_system/websearch_test.py` | changed since it was recorded: WEBSEARCH-TEST-DONE fail=0 | Web lookup model regression tests. |
 | `model/ingest_test.py` | INGEST-TEST FAIL (17/18) (exit 1) | Ingest tests. Three evidence classes, per the anti-circularity rule: |
 | `model/kvcache_test.py` | changed since it was recorded (model/v6.py, organ/decoder.py): KV-CACHE-OK | The steppers must be exact where they are used and must refuse where they are not. |
 | `model/lang_test.py` | LANG-TEST PASS | One install, one language: the pack is chosen at start and refuses quietly. |
@@ -269,9 +271,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebartools/tests/test_showcase_fixture.py` | recorded by the sibling package's own runner | The showcase fixture is the documented baseline, and seeding is safe. |
 | `rebartools/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 
-254 files: 46 clean, 4 not clean, 0 skipped, 148 changed since recorded, 47 never recorded, 9 recorded by the sibling package.
+256 files: 43 clean, 4 not clean, 0 skipped, 151 changed since recorded, 49 never recorded, 9 recorded by the sibling package.
 
-4 of the 46 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+4 of the 43 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
 Reading the result column:
 
