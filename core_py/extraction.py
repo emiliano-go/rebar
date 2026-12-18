@@ -3,9 +3,10 @@ import math
 import re
 
 from core_py.shared import (DAY_PARTS, NUM_WORDS, RE_ISO, RE_MONEY, RE_TIME, _one_slip,
-                     RE_MONEY_BARE, RE_NUM, RE_PERSON, RE_PERSON_ANY, RE_PLACE,
+                     RE_MONEY_BARE, RE_PERSON, RE_PERSON_ANY, RE_PLACE,
                      STATED_MONTHS, STATED_SINCE_RE, _NOT_A_PERSON, _noun_rx,
-                     possessive_tail, figure_value, _FIGURE_RX)
+                     possessive_tail, figure_value, _FIGURE_RX, registry_vocabulary,
+                     state_word_index)
 from core_py.extraction_roles import currency_value, role_value
 
 _VALUE_STOP = (
@@ -270,8 +271,7 @@ class ExtractionMixin:
         return p
 
     def ex_number(self, text):
-        # the figure, not the first integer in it: "2.5 litres" is two and a
-        # half, and RE_NUM read it as 2 and silently dropped the half
+        # the figure, not its first integer: "2.5" is two and a half
         m = _FIGURE_RX.search(text)
         if m:
             v = figure_value(m.group(0))
@@ -280,23 +280,12 @@ class ExtractionMixin:
 
     def ex_boolean(self, text):
         low = text.lower()
-        _words = ("bought", "done", "paid", "complete", "finished")
         # a slipped state word ("bouhgt", "biught") is still the state:
-        # one Damerau edit to a state word counts, negated or not
+        # one edit counts, negated or not, unless the registry knows the
+        # word ("Dune" is a book, not "done"); see state_word_index
         toks = re.findall(r"[a-z']+", low)
-        known = self._registry_vocabulary()
-        hits = []
-        for i, w in enumerate(toks):
-            if len(w) < 4 or w in ("dose", "doses"):
-                continue
-            if any(w == b for b in _words):
-                hits.append(i)
-            elif w not in known and any(self._edit_le(w, b, 1)
-                                        for b in _words):
-                # one slip from a state word, but only for a word the
-                # registry does not already know: "Dune" is a book, not
-                # "done" with a typo, and adding it marked the book done
-                hits.append(i)
+        hits = state_word_index(toks, registry_vocabulary(self.tools),
+                                self._edit_le)
         if not hits:
             return None
         for i in hits:
@@ -305,21 +294,6 @@ class ExtractionMixin:
                     or "no longer" in low:
                 return False
         return True
-
-    def _registry_vocabulary(self):
-        """Every word the live registry already uses as vocabulary.
-
-        A word here is a real word of the domain, so a one-edit reading of it
-        as some other word's typo is the wrong reading: the domain word wins.
-        """
-        words = set()
-        for t in (getattr(self, "tools", None) or {}).values():
-            for k in (t.get("keywords") or []) + (t.get("strong_keywords") or []):
-                words.update(str(k).lower().replace("_", " ").split())
-            for ns in (t.get("nouns") or {}).values():
-                for n in ns or []:
-                    words.update(str(n).lower().split())
-        return words
 
     def ex_value(self, text):
         # the fact's content: the text after the copula. The pattern runs on
@@ -733,12 +707,10 @@ class ExtractionMixin:
         for field, ftype in t["fields"].items():
             if ftype != "money" or out.get(field):
                 continue
-            m = RE_MONEY_BARE.search(stripped)
-            if m is None:
-                # amounts trail the thing they price ("invoice Acme 400"), and
-                # by now every date and time has already been claimed above
-                hits = list(_FIGURE_RX.finditer(stripped))
-                m = hits[-1] if hits else None
+            # amounts trail the thing they price ("invoice Acme 400"), and
+            # by now every date and time has already been claimed above
+            figs = list(_FIGURE_RX.finditer(stripped))
+            m = RE_MONEY_BARE.search(stripped) or (figs[-1] if figs else None)
             if m is not None:
                 v = figure_value(m.group(1) if m.lastindex else m.group(0))
                 out[field] = int(v) if v.is_integer() else v

@@ -305,6 +305,45 @@ def figure_value(s):
     return float(s.replace(",", "."))
 
 
+
+STATE_WORDS = ("bought", "done", "paid", "complete", "finished")
+
+
+def state_word_index(tokens, known, edit_le):
+    """Positions of state words, or one-slip readings of them, in a turn.
+
+    "bouhgt" and "biught" are still "bought". A word the registry already
+    knows is never read that way: "Dune" is a book, not "done" with a typo,
+    and adding it marked the book done.
+    """
+    out = []
+    for i, w in enumerate(tokens):
+        if len(w) < 4 or w in ("dose", "doses"):
+            continue
+        if w in STATE_WORDS or (w not in known
+                                and any(edit_le(w, b, 1)
+                                        for b in STATE_WORDS)):
+            out.append(i)
+    return out
+
+
+def registry_vocabulary(tools):
+    """Every word the live registry already uses as vocabulary.
+
+    A word here is a real word of the domain, so a one-edit reading of it
+    as some other word's typo is the wrong reading: the domain word wins.
+    """
+    words = set()
+    for t in (tools or {}).values():
+        for k in ((t.get("keywords") or [])
+                  + (t.get("strong_keywords") or [])):
+            words.update(str(k).lower().replace("_", " ").split())
+        for ns in (t.get("nouns") or {}).values():
+            for n in ns or []:
+                words.update(str(n).lower().split())
+    return words
+
+
 _FIGURE_RX = re.compile(RE_FIGURE)
 
 RE_MONEY = re.compile(r"\$\s*(%s)|(%s)\s*(?:dollars?|bucks)\b"
