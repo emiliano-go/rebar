@@ -322,6 +322,10 @@ class RoutingMixin(RouteRsMixin):
                     break
             while words and words[-1] in self.LABEL_STOP:
                 words.pop()
+            # a phrase verb's particle is grammar, not part of the object:
+            # "jot down jam" asks for jam, not for "down jam".
+            while words and words[0] in ("down", "up", "off", "out", "over"):
+                words.pop(0)
             if words and any(w2 not in DATE_WORDS for w2 in words):
                 return " ".join(self._cap_extend(text, words))
             break

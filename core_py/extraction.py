@@ -156,22 +156,33 @@ class ExtractionMixin:
         m = RE_MONEY.search(text.lower())
         if m:
             return figure_value(m.group(1) or m.group(2))
-        # word amounts ("twenty five dollars"): a tens word optionally
-        # compounded with a units word, anchored by the currency word so
-        # ordinary prose numbers ("one of my meetings") never parse.
-        m = re.search(r"\b(twenty|thirty|forty|fifty|sixty|seventy|eighty"
-                      r"|ninety)(?:[-\s]+(one|two|three|four|five|six"
-                      r"|seven|eight|nine))?\s*(?:dollars?|bucks)\b",
-                      text.lower())
-        if m:
-            return float(NUM_WORDS[m.group(1)]
-                         + NUM_WORDS.get(m.group(2) or "", 0))
-        m = re.search(r"\b(one|two|three|four|five|six|seven|eight|nine"
-                      r"|ten|eleven|twelve|thirteen|fourteen|fifteen"
-                      r"|sixteen|seventeen|eighteen|nineteen)"
-                      r"\s+(?:dollars?|bucks)\b", text.lower())
-        if m:
-            return float(NUM_WORDS[m.group(1)])
+        # word amounts ("twenty five dollars", "twelve euros"): a number word
+        # followed by a currency word. The currency vocabulary decides what
+        # counts, not a list of one or two names, and a word that is also a
+        # unit of mass stays a measurement ("five pounds of apples").
+        from core_py.currency_words import currency_code
+        low = text.lower()
+        mass = {"pound", "pounds", "real", "reals"}
+        tens = ("twenty thirty forty fifty sixty seventy eighty ninety"
+                .split())
+        units = "one two three four five six seven eight nine".split()
+        small = ("one two three four five six seven eight nine ten eleven "
+                 "twelve thirteen fourteen fifteen sixteen seventeen "
+                 "eighteen nineteen").split()
+        forms = (
+            (r"\b(%s)(?:[-\s]+(%s))?\s+([a-z]+)\b" % (
+                "|".join(tens), "|".join(units)),
+             lambda mm: NUM_WORDS[mm.group(1)]
+             + NUM_WORDS.get(mm.group(2) or "", 0)),
+            (r"\b(%s)\s+([a-z]+)\b" % "|".join(small),
+             lambda mm: NUM_WORDS[mm.group(1)]),
+        )
+        for rx, amount in forms:
+            for mm in re.finditer(rx, low):
+                word = mm.group(mm.lastindex)
+                if word in mass or not currency_code(word):
+                    continue
+                return float(amount(mm))
         return None
 
     def _known_persons(self):

@@ -221,10 +221,31 @@ BEES = {
 }
 
 
-def ctl_with_unseen_tool():
-    """The real registry plus one tool no adapter was written for."""
+def ctl_with_unseen_tool(inproc=False):
+    """The real registry plus one tool no adapter was written for.
+
+    ``inproc`` composes the engine in this process (the testing seam) instead
+    of reaching it over MCP. Tests that have to monkeypatch an engine module -
+    a decoder stub, a clock - cannot affect the server process, so they ask
+    for the same engine locally. Production turns never take this path.
+    """
     reg = json.load(open(BUNDLED))
     reg["tools"].append(BEES)
+    if inproc:
+        from rebartools import mcp_client
+        _home = mcp_client.mcp_home()
+        if _home not in sys.path:
+            sys.path.insert(0, _home)
+        from rebar_mcp_server import testing
+        ctl = testing.engine_ctl(user="bench", data=DATA, registry=reg)
+        sqlite_store.save_records(ctl.data, "bees", [
+            {"id": "b1", "title": "alpha", "honey": 4.5,
+             "inspected": "2026-05-01"},
+            {"id": "b2", "title": "bravo", "honey": 2.0,
+             "inspected": "2026-05-08"},
+            {"id": "b3", "title": "alpha", "honey": 3.0,
+             "inspected": "2026-05-15"}])
+        return ctl
     ctl = tool_ctl.ToolCtl(user="bench", data=DATA, registry=reg)
     rows = [
         {"id": "b1", "title": "alpha", "honey": 4.5, "inspected": "2026-05-01"},
