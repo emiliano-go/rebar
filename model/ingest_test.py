@@ -157,6 +157,14 @@ QS = [
     ("Which is better, the kettle or the fridge?",
      lambda k, v: k == "abstain"),
 ]
+# Fresh archive for the mixed end-to-end archive: earlier gates deliberately
+# ingested the same files more than once, and query-visible version conflicts
+# must not turn this independent fixture into a conflict of its own.
+import shutil as _shutil
+_e2e_archive = os.environ.get("REBAR_ORGAN_RS_ARCHIVE", TMP + "/organ")
+_e2e_archive = _e2e_archive.rstrip("/") + "_e2e"
+_shutil.rmtree(_e2e_archive, ignore_errors=True)
+os.environ["REBAR_ORGAN_RS_ARCHIVE"] = _e2e_archive
 doc, L, ctx = ingest_files([md_p, docx_p, csv_p, IJS])
 run1 = []
 for q, check in QS:
