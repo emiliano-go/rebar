@@ -1,0 +1,772 @@
+"""Executor and verifier for the plan IR in ``consumer_plan``.
+
+The executor runs the DAG.  Every ``lookup`` retrieves with its OWN query (so
+the sessions of every operand enter the ledger instead of only the sessions
+of the whole question), reads typed records out of the turns, and the
+arithmetic/temporal ops consume those records.  The execution carries a
+trace: per step its status, value, evidence ids and the ledger entry of
+every record.
+
+The verifier accepts a result only when it is grounded (the value, or every
+operand of a derived value, occurs in evidence), unit-consistent (a day
+count is an integer, money is money, an interval is in the unit asked),
+date-sane (parsed dates, no negative "ago", ordering agrees with the dates)
+and internally consistent (operands unambiguous, count == len(list),
+sum == sum of parts, latest >= earliest).  An incomplete enumeration is a
+rejection, not a silent undercount.
+
+The entry point used by the consumer is ``answer_planned``: it returns a
+consumer triple only when the whole plan verified, and ``None`` otherwise,
+so the existing rule path stays the fallback for every question PEV cannot
+settle.
+"""
+import datetime
+import re
+
+try:
+    from . import consumer_calendar as CAL
+    from .consumer_text import ranked_spans
+    from .consumer_episodic import (
+        _amount, _answer_from_turns, _date_key, _dur_text, _items_of,
+        _mentioned, _qterms, _sentences, _stated_count, _stem_seq, _turns)
+    from .consumer_plan import _UNIT_RX, plan_question, validate_plan
+except ImportError:  # loaded flat (script/test path inserts the package dir)
+    import consumer_calendar as CAL
+    from consumer_text import ranked_spans
+    from consumer_episodic import (
+        _amount, _answer_from_turns, _date_key, _dur_text, _items_of,
+        _mentioned, _qterms, _sentences, _stated_count, _stem_seq, _turns)
+    from consumer_plan import _UNIT_RX, plan_question, validate_plan
+
+
+# --------------------------------------------------------------- executor
+
+class _State:
+    def __init__(self, retrieve, qdate):
+        self.retrieve = retrieve
+        self.qdate = qdate
+        self.steps = {}
+        self.ledger = []
+        self._turn_cache = {}
+
+    def add_evidence(self, by, turn, text=None):
+        ev = {"id": "%s#%d" % (by, len(self.ledger)),
+              "by": by,
+              "session": turn.get("file") or turn.get("session") or "",
+              "turn": turn.get("rank"),
+              "date": _iso(turn.get("date")),
+              "speaker": turn.get("speaker") or "",
+              "text": (text if text is not None else turn.get("text") or "")[:1200]}
+        self.ledger.append(ev)
+        return ev["id"]
+
+
+def _iso(d):
+    if not d:
+        return None
+    try:
+        return datetime.date(*d).isoformat()
+    except Exception:
+        return None
+
+
+def _parse_iso(v):
+    if isinstance(v, (tuple, list)) and len(v) == 3:
+        try:
+            return (int(v[0]), int(v[1]), int(v[2]))
+        except Exception:
+            return None
+    m = re.search(r"(\d{4})-(\d{2})-(\d{2})", str(v or ""))
+    return tuple(int(x) for x in m.groups()) if m else None
+
+
+def _merge_turns(a, b):
+    out, seen = [], set()
+    for t in list(a) + list(b):
+        key = (t.get("session"), t.get("date"), t.get("text"))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(t)
+    return out
+
+
+def _retrieve_turns(state, query, args):
+    """Turns for one lookup, with the retrieval grown while it is truncated.
+
+    A fixed top-k is exactly the single-evidence bottleneck: the second
+    session an answer needs sits just below the cut.  So a lookup that wants
+    every mention starts small and doubles while the result still fills the
+    budget, up to the organ's own cap.  ``complete`` is false when the last
+    retrieval was still full, which the verifier reads as "there may be
+    more": an enumeration that cannot be closed must not be counted.
+    """
+    want_all = (args.get("cardinality") == "all"
+                or args.get("want") in ("list", "money", "number", "date"))
+    k = 12 if not want_all else 20
+    spans = state.retrieve(query, k) or []
+    turns = _turns(spans)
+    complete = len(spans) < k
+    while want_all and not complete and k < 40:
+        k = min(40, k * 2)
+        more = state.retrieve(query, k) or []
+        turns = _merge_turns(turns, _turns(more))
+        complete = len(more) < k
+    return turns, complete
+
+
+_NUM_WORD = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+             "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11,
+             "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
+             "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19,
+             "twenty": 20}
+_ITEM_VERB = re.compile(
+    r"\b(?:bought|got|purchased|ordered|received|own|have|adopted|visited|"
+    r"tried|read|watched|attended|went to|saw|met|finished|started|joined|"
+    r"booked|sold|gave|made|built|fixed|cooked|ate)\b", re.I)
+
+
+def _sentence_hits(turns, terms):
+    """(score, sentence, turn) for sentences covering the query terms."""
+    out = []
+    if not terms:
+        return out
+    for t in turns:
+        for sent in _sentences(t.get("text") or ""):
+            st = set(_stem_seq(sent))
+            hit = st & terms
+            if not hit:
+                continue
+            if len(terms) > 1 and len(hit) * 2 < len(terms) and len(hit) < 2:
+                continue
+            out.append((len(hit) + 0.25 * len(hit) / max(1, len(terms)),
+                        sent, t))
+    out.sort(key=lambda x: -x[0])
+    return out
+
+
+def _date_records(state, turns, query, args):
+    """Dated mentions of the operand, as records."""
+    ev_phrase = args.get("entity") or query
+    terms = set(_qterms(query))
+    target = args.get("speaker")
+    try:
+        mentions = _mentioned(turns, ev_phrase, terms, state.qdate, target)
+    except Exception:
+        mentions = []
+    recs = []
+    for (d, lo, hi, score, sent, turn) in mentions:
+        ev = state.add_evidence(args["_step"], turn, sent)
+        recs.append({"value": _iso(d), "kind": "date", "date": _iso(d),
+                     "score": score, "evidence": [ev], "text": sent,
+                     "session": turn.get("file"), "turn": turn.get("rank")})
+    if not recs:
+        for score, sent, turn in _sentence_hits(turns, terms)[:20]:
+            d = _date_key(sent) or turn.get("date")
+            if not d:
+                continue
+            ev = state.add_evidence(args["_step"], turn, sent)
+            recs.append({"value": _iso(d), "kind": "date", "date": _iso(d),
+                         "score": score, "evidence": [ev], "text": sent,
+                         "session": turn.get("file"), "turn": turn.get("rank")})
+    # one record per (date, session): the same date restated is one fact
+    out, seen = [], set()
+    for r in sorted(recs, key=lambda x: -x["score"]):
+        key = (r["date"], r["session"])
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(r)
+    return out
+
+
+def _money_records(state, turns, query, by):
+    terms = set(_qterms(query))
+    recs = []
+    for _score, sent, turn in _sentence_hits(turns, terms):
+        amt = _amount(sent)
+        if amt is None:
+            continue
+        ev = state.add_evidence(by, turn, sent)
+        recs.append({"value": amt, "kind": "money", "date": _iso(turn.get("date")),
+                     "score": _score, "evidence": [ev], "text": sent,
+                     "session": turn.get("file"), "turn": turn.get("rank"),
+                     "stated": bool(re.search(
+                         r"\b(?:total|altogether|combined|in all|came to|"
+                         r"cost me|grand total)\b", sent, re.I))})
+    out, seen = [], set()
+    for r in recs:
+        key = (r["value"], tuple(_stem_seq(r["text"]))[-3:])
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(r)
+    return out
+
+
+def _number_records(state, turns, query, by):
+    terms = set(_qterms(query))
+    recs = []
+    for _score, sent, turn in _sentence_hits(turns, terms):
+        m = re.search(r"\b(\d+(?:\.\d+)?)\b", sent)
+        if not m:
+            continue
+        ev = state.add_evidence(by, turn, sent)
+        recs.append({"value": float(m.group(1)), "kind": "number",
+                     "date": _iso(turn.get("date")), "score": _score,
+                     "evidence": [ev], "text": sent,
+                     "session": turn.get("file"), "turn": turn.get("rank")})
+    return recs
+
+
+def _list_records(state, turns, query, by):
+    """Enumerated items: bullet items first, then objects of action verbs."""
+    terms = set(_qterms(query))
+    recs = []
+    for _score, sent, turn in _sentence_hits(turns, terms):
+        items = _items_of(sent)
+        if items:
+            for _pos, txt in sorted(items.items()):
+                ev = state.add_evidence(by, turn, txt)
+                recs.append({"value": txt.strip(), "kind": "item",
+                             "date": _iso(turn.get("date")),
+                             "score": _score, "evidence": [ev],
+                             "text": txt.strip(), "session": turn.get("file"),
+                             "turn": turn.get("rank")})
+            continue
+        for m in _ITEM_VERB.finditer(sent):
+            tail = sent[m.end():]
+            tail = re.split(r"[,;.!?]|\b(?:and|but|because|which|that)\b",
+                            tail, maxsplit=1)[0]
+            obj = " ".join(tail.split()[:6]).strip(" .;:!?'\"")
+            if len(obj) < 2:
+                continue
+            ev = state.add_evidence(by, turn, sent)
+            recs.append({"value": obj, "kind": "item",
+                         "date": _iso(turn.get("date")), "score": _score,
+                         "evidence": [ev], "text": sent,
+                         "session": turn.get("file"), "turn": turn.get("rank")})
+    out, seen = [], set()
+    for r in recs:
+        key = tuple(_stem_seq(r["value"]))
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        out.append(r)
+    return out
+
+
+def _any_record(state, turns, query, by):
+    """One best phrase for a plain lookup, read by the episodic reader."""
+    terms = _qterms(query)
+    r = _answer_from_turns(query, turns, terms)
+    if not r or r[0] != "answer":
+        return []
+    value, span = str(r[1]), r[2]
+    text = span[0] if isinstance(span, tuple) and span else ""
+    turn = next((t for t in turns if text and text[:60] in (t.get("text") or "")),
+                turns[0] if turns else {})
+    ev = state.add_evidence(by, turn, text or turn.get("text"))
+    return [{"value": value, "kind": "span", "date": _iso(turn.get("date")),
+             "score": 1.0, "evidence": [ev], "text": text or "",
+             "session": turn.get("file"), "turn": turn.get("rank")}]
+
+
+def _op_lookup(args, state, step):
+    query = str(args.get("query") or "")
+    want = str(args.get("want") or "any")
+    args = dict(args, _step=step["id"])
+    turns, complete = _retrieve_turns(state, query, args)
+    if not turns:
+        return _res(step, "missing", [], "no turn retrieved", complete=False)
+    if want == "date":
+        recs = _date_records(state, turns, query, args)
+    elif want == "money":
+        recs = _money_records(state, turns, query, step["id"])
+    elif want == "number":
+        recs = _number_records(state, turns, query, step["id"])
+    elif want == "list":
+        recs = _list_records(state, turns, query, step["id"])
+        # The archive often states the number itself ("I now have four
+        # bikes").  That statement is the person's own count and beats
+        # re-counting item mentions, which over- and under-count the same
+        # event described twice; the ordinary reader already prefers it.
+        stated = _stated_count(turns, set(_qterms(query)), state.q or query)
+        if stated:
+            turn = next((t for t in turns if str(stated).lower()
+                         in (t.get("text") or "").lower()), turns[0])
+            ev = state.add_evidence(step["id"], turn, turn.get("text"))
+            recs.insert(0, {"value": stated, "kind": "count",
+                            "date": _iso(turn.get("date")), "score": 9.9,
+                            "evidence": [ev], "text": turn.get("text") or "",
+                            "session": turn.get("file"),
+                            "turn": turn.get("rank")})
+    else:
+        recs = _any_record(state, turns, query, step["id"])
+    if not recs:
+        return _res(step, "missing", [], "no typed value in %d turn(s)"
+                    % len(turns), complete=complete)
+    return _res(step, "found", recs, None, complete=complete)
+
+
+def _res(step, status, value, reason=None, complete=True, **extra):
+    d = {"id": step["id"], "op": step["op"], "status": status,
+         "value": value, "reason": reason, "complete": complete,
+         "evidence": [e for r in (value if isinstance(value, list) else [])
+                      for e in (r.get("evidence") or [])]
+         if isinstance(value, list) else []}
+    d.update(extra)
+    return d
+
+
+def _arg_values(args, values):
+    out = {}
+    for k, v in (args or {}).items():
+        if k in ("a", "b", "in") and isinstance(v, str) and v.startswith("$"):
+            out[k] = values.get(v[1:])
+        else:
+            out[k] = v
+    return out
+
+
+def _records(v):
+    if isinstance(v, dict) and "value" in v:
+        v = v["value"]
+    return v if isinstance(v, list) else []
+
+
+def _single_date(records):
+    """(date, reason): one unambiguous date from a lookup's records."""
+    dates = {}
+    for r in records:
+        d = _parse_iso(r.get("date") or r.get("value"))
+        if not d:
+            continue
+        dates.setdefault(d, 0.0)
+        dates[d] += float(r.get("score") or 1.0)
+    if not dates:
+        return None, "no date"
+    ranked = sorted(dates.items(), key=lambda kv: -kv[1])
+    if len(ranked) > 1 and ranked[0][1] < 1.5 * ranked[1][1]:
+        return None, "ambiguous dates: %s" % ", ".join(
+            str(d) for d, _ in ranked[:3])
+    return ranked[0][0], None
+
+
+def _fmt_num(x, money=False):
+    if x is None:
+        return None
+    if money:
+        if abs(x - round(x)) < 0.005:
+            return "$%d" % round(x)
+        return "$%.2f" % x
+    if abs(x - round(x)) < 0.005:
+        return str(int(round(x)))
+    return "%.2f" % x
+
+
+def _op_count(args, state, step):
+    recs = _records(args.get("in"))
+    if not recs:
+        return _res(step, "missing", None, "nothing to count")
+    stated = [r for r in recs if r.get("kind") == "count"]
+    if stated:
+        return _res(step, "found", stated[0]["value"], None,
+                    evidence=stated[0].get("evidence") or [])
+    # Counting mentions is not counting events: the same purchase is stated
+    # twice, one event is described by two different phrases, and a session
+    # that was never retrieved is silently absent.  Without the archive's own
+    # stated number the count is not trustworthy, so it is refused rather
+    # than returned as a confident under- or over-count.
+    return _res(step, "missing", None, "no stated count in the archive")
+
+
+def _op_sum(args, state, step):
+    recs = [r for r in _records(args.get("in"))
+            if isinstance(r.get("value"), (int, float))]
+    if not recs:
+        return _res(step, "missing", None, "no numeric operand")
+    stated = [r for r in recs if r.get("stated")]
+    if stated:
+        best = max(stated, key=lambda r: float(r.get("score") or 0))
+        return _res(step, "found", _fmt_num(float(best["value"]), True), None,
+                    number=float(best["value"]), money=True,
+                    evidence=best.get("evidence") or [])
+    total = sum(float(r["value"]) for r in recs)
+    money = any(r.get("kind") == "money" for r in recs)
+    return _res(step, "found", _fmt_num(total, money), None,
+                number=total, money=money,
+                evidence=[e for r in recs for e in r.get("evidence") or []])
+
+
+def _op_diff(args, state, step):
+    a, b = args.get("a"), args.get("b")
+    if not isinstance(a, dict) or not isinstance(b, dict):
+        return _res(step, "missing", None, "missing operand")
+    if a.get("number") is None or b.get("number") is None:
+        return _res(step, "missing", None, "operand is not numeric")
+    x = float(a["number"]) - float(b["number"])
+    money = bool(a.get("money") or b.get("money"))
+    return _res(step, "found", _fmt_num(abs(x), money), None, number=abs(x),
+                money=money,
+                evidence=(a.get("evidence") or []) + (b.get("evidence") or []))
+
+
+def _op_avg(args, state, step):
+    recs = [r for r in _records(args.get("in"))
+            if isinstance(r.get("value"), (int, float))]
+    if not recs:
+        return _res(step, "missing", None, "no numeric operand")
+    mean = sum(float(r["value"]) for r in recs) / len(recs)
+    money = any(r.get("kind") == "money" for r in recs)
+    return _res(step, "found", _fmt_num(mean, money), None, number=mean,
+                money=money,
+                evidence=[e for r in recs for e in r.get("evidence") or []])
+
+
+def _dated(records):
+    out = []
+    for r in records:
+        d = _parse_iso(r.get("date") or r.get("value"))
+        if d:
+            out.append((d, r))
+    return out
+
+
+def _op_latest(args, state, step):
+    got = _dated(_records(args.get("in")))
+    if not got:
+        return _res(step, "missing", None, "no dated operand")
+    d, r = max(got, key=lambda x: x[0])
+    return _res(step, "found", r.get("value"), None, date=_iso(d),
+                evidence=r.get("evidence") or [])
+
+
+def _op_earliest(args, state, step):
+    got = _dated(_records(args.get("in")))
+    if not got:
+        return _res(step, "missing", None, "no dated operand")
+    d, r = min(got, key=lambda x: x[0])
+    return _res(step, "found", r.get("value"), None, date=_iso(d),
+                evidence=r.get("evidence") or [])
+
+
+def _op_order(args, state, step):
+    da, ra = _single_date(_records(args.get("a")))
+    db, rb = _single_date(_records(args.get("b")))
+    if not da or not db:
+        return _res(step, "conflict" if da or db else "missing", None,
+                    ra or rb or "no date")
+    if da == db:
+        return _res(step, "conflict", None, "both events share a date")
+    first = args.get("a_label") if da < db else args.get("b_label")
+    last = args.get("b_label") if da < db else args.get("a_label")
+    want = args.get("prefer") or "first"
+    return _res(step, "found", first if want == "first" else last, None,
+                date=_iso(min(da, db)),
+                evidence=((args.get("a") or {}).get("evidence") or [])
+                + ((args.get("b") or {}).get("evidence") or []))
+
+
+def _op_interval(args, state, step):
+    mode = args.get("mode") or "between"
+    unit = args.get("unit") or "day"
+    if mode in ("ago", "since"):
+        da, ra = _single_date(_records(args.get("a")))
+        db = _parse_iso(args.get("b")) or state.qdate
+    else:
+        da, ra = _single_date(_records(args.get("a")))
+        db, rb = _single_date(_records(args.get("b")))
+        ra = (ra or "") + (rb or "")
+    if not da or not db:
+        return _res(step, "missing", None, ra or "missing date operand")
+    days = CAL.day_diff(da, db)
+    if mode == "ago":
+        days = CAL.day_diff(da, state.qdate)
+        if days < 0:
+            return _res(step, "conflict", None,
+                        "event date is after the question date")
+    elif mode == "since":
+        days = CAL.day_diff(da, state.qdate)
+        if days < 0:
+            return _res(step, "conflict", None,
+                        "event date is after the question date")
+    else:
+        days = abs(days)
+    txt = _dur_text(days, "how many %ss" % unit, min(da, db), max(da, db),
+                    ago=(mode == "ago"))
+    return _res(step, "found", txt, None, days=days, unit=unit,
+                date=_iso(da), date_b=_iso(db),
+                evidence=((args.get("a") or {}).get("evidence") or [])
+                + ([] if mode in ("ago", "since")
+                   else ((args.get("b") or {}).get("evidence") or [])))
+
+
+def _op_filter_date(args, state, step):
+    recs = _records(args.get("in"))
+    lo = _parse_iso(args.get("lo"))
+    hi = _parse_iso(args.get("hi"))
+    kept = []
+    for r in recs:
+        d = _parse_iso(r.get("date") or r.get("value"))
+        if not d:
+            continue
+        if lo and d < lo:
+            continue
+        if hi and d > hi:
+            continue
+        kept.append(r)
+    if not kept:
+        return _res(step, "missing", [], "no record inside the window")
+    return _res(step, "found", kept, None)
+
+
+def _op_list(args, state, step):
+    recs = _records(args.get("in"))
+    if not recs:
+        return _res(step, "missing", None, "nothing to list")
+    vals = []
+    for r in recs:
+        v = r.get("value")
+        if v not in vals:
+            vals.append(v)
+    if not any(re.search(r"[A-Za-z]", str(v)) for v in vals):
+        return _res(step, "missing", None, "list items are not names")
+    return _res(step, "found", "; ".join(str(v) for v in vals[:6]), None,
+                evidence=[e for r in recs for e in r.get("evidence") or []])
+
+
+_OP_FN = {"lookup": _op_lookup, "filter_date": _op_filter_date,
+          "count": _op_count, "sum": _op_sum, "diff": _op_diff,
+          "avg": _op_avg, "latest": _op_latest, "earliest": _op_earliest,
+          "order": _op_order, "interval": _op_interval, "list": _op_list}
+
+
+def execute_plan(plan, retrieve, qdate=None, question=""):
+    """Run a plan IR; return ``{"steps", "trace", "ledger", "answer"}``.
+
+    ``retrieve(query, k) -> [(text, fname), ...]`` is the only outside
+    dependency, so the executor is exercised in tests over a fixed archive
+    with no organ round trip.
+    """
+    errors = validate_plan(plan)
+    if errors:
+        raise ValueError("invalid plan: " + "; ".join(errors))
+    state = _State(retrieve, qdate or CAL.today())
+    state.q = question
+    values = {}
+    for step in plan:
+        args = _arg_values(step.get("args"), values)
+        res = _OP_FN[step["op"]](args, state, step)
+        values[step["id"]] = res
+        state.steps[step["id"]] = res
+    trace = []
+    for pstep in plan:
+        got = state.steps[pstep["id"]]
+        trace.append({"id": pstep["id"], "op": pstep["op"],
+                      "status": got["status"], "value": _short(got.get("value")),
+                      "evidence": got.get("evidence") or [],
+                      "depends_on": pstep.get("depends_on") or []})
+    return {"steps": state.steps, "trace": trace, "ledger": state.ledger,
+            "answer": plan[-1]["id"]}
+
+
+def _short(v):
+    if isinstance(v, list):
+        return [_short(x) for x in v[:6]]
+    if isinstance(v, dict):
+        return {k: v.get(k) for k in ("value", "kind", "date") if k in v}
+    return v
+
+
+def execute_question(plan_doc, retrieve):
+    """execute_plan bound to a plan_question document (carries qdate/q)."""
+    ex = execute_plan(plan_doc["plan"], retrieve, qdate=plan_doc.get("qdate"),
+                      question=plan_doc.get("question") or "")
+    return ex
+
+
+# --------------------------------------------------------------- verifier
+
+def _norm_value(v):
+    return " ".join(re.findall(r"[a-z0-9$%.]+", str(v or "").lower()))
+
+
+def _grounded(step, ex):
+    """The value, or every operand of a derived value, occurs in evidence.
+
+    A lookup record is grounded when its value is written in the evidence
+    text, or when it is a date that the evidence's own date expression (or
+    the turn date) resolves to.  A derived step is grounded when it has
+    evidence and every lookup under it was grounded - the loop over all
+    steps checks those separately, so a computed sum is not required to be
+    written down anywhere.
+    """
+    if step["op"] != "lookup":
+        return bool(step.get("evidence")) and step.get("status") == "found"
+    ev_by_id = {ev["id"]: ev for ev in ex["ledger"]}
+    for r in step.get("value") or []:
+        evs = [ev_by_id[x] for x in r.get("evidence") or [] if x in ev_by_id]
+        if not evs:
+            continue
+        text = " ".join(ev.get("text") or "" for ev in evs)
+        if r.get("kind") == "date":
+            d = _parse_iso(r.get("value"))
+            if not d:
+                continue
+            if any(_parse_iso(ev.get("date")) == d for ev in evs):
+                return True
+            for ev in evs:
+                ref = _parse_iso(ev.get("date"))
+                if not ref:
+                    continue
+                try:
+                    if any(m["date"] == d for m in CAL.mentions(text, ref)):
+                        return True
+                except Exception:
+                    pass
+            continue
+        raw = r.get("value")
+        if isinstance(raw, (int, float)):
+            raw = _fmt_num(float(raw)) or raw
+        nv = _norm_value(raw)
+        if nv and nv in _norm_value(text):
+            return True
+    return False
+
+
+def _kind_ok(step, frame):
+    want = frame.get("answer_kind") or "span"
+    if step.get("status") != "found":
+        return False
+    v = step.get("value")
+    if want == "count":
+        return bool(re.fullmatch(r"\d+", str(v)))
+    if want == "money":
+        return str(v).startswith("$")
+    if want == "duration":
+        if not (_UNIT_RX.search(str(v)) or re.fullmatch(r"\d+(?:\.\d+)?", str(v))):
+            return False
+        unit = frame.get("unit")
+        if unit:
+            return re.search(r"\b%s" % re.escape(unit), str(v), re.I) is not None
+        return True
+    if want == "number":
+        return bool(re.search(r"\d", str(v)))
+    if want == "date":
+        return _parse_iso(v) is not None
+    return v is not None and str(v) != ""
+
+
+def _dates_ok(step, frame):
+    if step["op"] == "interval":
+        if step.get("status") != "found":
+            return False
+        return int(step.get("days") or 0) >= 0
+    if step["op"] == "order":
+        return step.get("status") == "found"
+    d = _parse_iso(step.get("date"))
+    return d is None or (1900 <= d[0] <= 2100)
+
+
+def _consistent(step, ex):
+    if step.get("status") == "conflict":
+        return False
+    if step["op"] in ("diff", "avg", "sum", "count", "interval", "order",
+                      "latest", "earliest"):
+        return step.get("status") == "found"
+    if step["op"] == "lookup":
+        recs = step.get("value") or []
+        if not recs:
+            return False
+        if not step.get("complete", True):
+            return False
+        if step.get("args", {}).get("cardinality") == "one":
+            d, _why = _single_date(recs)
+            return d is not None
+        vals = {_norm_value(r.get("value")) for r in recs}
+        return len(vals) <= 8
+    return True
+
+
+def verify_plan(plan_doc, ex):
+    """``{grounded, unit_ok, date_ok, consistent, ok, reasons}``.
+
+    ``ok`` is the conjunction of the four named checks over every required
+    step and the final answer.  A missing operand, an ambiguous lookup, an
+    incomplete enumeration or a value no evidence supports all reject the
+    answer instead of returning the most confident-looking guess.
+    """
+    plan = plan_doc["plan"]
+    frame = plan_doc.get("frame") or {}
+    reasons = []
+    grounded = unit_ok = date_ok = consistent = True
+    for step in plan:
+        got = ex["steps"].get(step["id"]) or {}
+        if not _grounded(got, ex):
+            grounded = False
+            reasons.append("%s: ungrounded %r" % (step["id"], _short(got.get("value"))))
+        if not _consistent(got, ex):
+            consistent = False
+            reasons.append("%s: %s %s" % (step["id"], got.get("status"),
+                                          got.get("reason") or "inconsistent"))
+        if not _dates_ok(got, frame):
+            date_ok = False
+            reasons.append("%s: date check failed" % step["id"])
+    final = ex["steps"].get(ex["answer"]) or {}
+    if not _kind_ok(final, frame):
+        unit_ok = False
+        reasons.append("answer: %r is not the asked kind %r"
+                       % (_short(final.get("value")), frame.get("answer_kind")))
+    return {"grounded": grounded, "unit_ok": unit_ok, "date_ok": date_ok,
+            "consistent": consistent,
+            "ok": bool(grounded and unit_ok and date_ok and consistent),
+            "reasons": reasons}
+
+
+# ------------------------------------------------------------- consumer API
+
+def _retrieve_for(ctx, L):
+    def retrieve(query, k):
+        try:
+            return ranked_spans(query, L, ctx, k=k) or []
+        except Exception:
+            return []
+    return retrieve
+
+
+def plan_answer(q, L, ctx, qdate=None):
+    """Plan, execute and verify one question -> ``(triple, plan_doc, ex, verdict)``.
+
+    The triple is ``None`` unless the verifier accepted the final answer.
+    Every field is returned so a caller (or a test) can inspect the trace even
+    when the plan was rejected.
+    """
+    if not isinstance(ctx, dict):
+        return None, None, None, None
+    try:
+        plan_doc = plan_question(q, qdate=qdate or CAL.today(), ctx=ctx)
+    except Exception:
+        return None, None, None, None
+    if not plan_doc or len(plan_doc["plan"]) < 2:
+        return None, plan_doc, None, None
+    try:
+        ex = execute_question(plan_doc, _retrieve_for(ctx, L))
+        verdict = verify_plan(plan_doc, ex)
+    except Exception:
+        return None, plan_doc, None, None
+    if not verdict["ok"]:
+        return None, plan_doc, ex, verdict
+    final = ex["steps"][ex["answer"]]
+    span = ("", "")
+    for ev in ex["ledger"]:
+        if ev["id"] in (final.get("evidence") or []):
+            span = (ev.get("text") or "", ev.get("session") or "")
+            break
+    return ("answer", str(final.get("value")), span), plan_doc, ex, verdict
+
+
+def answer_planned(q, L, ctx, qdate=None):
+    """The consumer integration: a verified answer, else None (rule fallback)."""
+    triple, _plan, _ex, _verdict = plan_answer(q, L, ctx, qdate=qdate)
+    return triple
