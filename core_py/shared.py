@@ -927,6 +927,8 @@ CAP_STOP |= {"today", "tomorrow", "yesterday", "tonight"}
 
 LEARN_CREATE_RE = re.compile(
     r"^(?:add|put|grab|stick|toss|jot|note(?:\s+down)?)\s+"
+    # a phrase verb's particle is grammar: "jot down jam" asks for jam
+    r"(?:(?:down|up|off|out|over)\s+)?"
     r"(?:some\s+|a\s+|an\s+|the\s+)?([^\W\d_][^\W\d_ &.'-]*?)"
     r"(?:\s+(?:to|on|for|in|from)\b|[,.!?;]|$)", re.I)
 

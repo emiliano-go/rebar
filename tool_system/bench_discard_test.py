@@ -44,9 +44,11 @@ def gate(name, cond, note=""):
 os.environ["REBAR_DECODER"] = "1"
 os.environ.pop("REBAR_AUTO_WEB", None)
 
-# sentences that name no store, so they reach the repairer and are refused
-QUESTIONS = ["tally up my spending", "spending so far",
-             "give me the lowdown on my spending"]
+# sentences that name no store and still pass the contract's input filter, so
+# they reach the repairer and their proposal is refused. The previous three
+# are now stopped one layer earlier ("no compatible command family"), which
+# leaves the decoder never asked and the accounting untested.
+QUESTIONS = ["schedule a meeting sometime", "buy flowers"]
 
 ASKED = {"n": 0}
 
@@ -68,7 +70,9 @@ def run(proposal, questions=None):
     questions = questions or QUESTIONS
     ASKED["n"] = 0
     install(proposal)
-    benches = bench.Bench(bench.ctl_with_unseen_tool())
+    # the decoder stub is a module patch, so the engine has to live in this
+    # process: the MCP server is another process and never sees it.
+    benches = bench.Bench(bench.ctl_with_unseen_tool(inproc=True))
     benches.family("refusals",
                    [(q, bench.refused_any(), None) for q in questions])
     out = io.StringIO()
@@ -131,7 +135,9 @@ gate("so refusal and silence are not the same number",
 # than the step's name: counting a disabled decoder as six silent asks was the
 # first version's bug, and this gate is what caught it.
 os.environ.pop("REBAR_DECODER", None)
-benches = bench.Bench(bench.ctl_with_unseen_tool())
+# the decoder stub is a module patch, so the engine has to live in this
+# process: the MCP server is another process and never sees it.
+benches = bench.Bench(bench.ctl_with_unseen_tool(inproc=True))
 benches.family("refusals", [(q, bench.refused_any(), None) for q in QUESTIONS])
 buf = io.StringIO()
 with redirect_stdout(buf):
