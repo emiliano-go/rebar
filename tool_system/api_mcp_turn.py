@@ -23,6 +23,28 @@ except Exception as _mcp_err:      # pragma: no cover - import guard
     sys.stderr.write("mcp_client unavailable: %s\n" % _mcp_err)
 
 
+def mcp_host_configured(controller):
+    """True when this user's settings configure MCP host servers.
+
+    The host catalogue is served from `mcp_servers`, not from the harness's
+    request, so a turn with no harness tools can still have MCP work to do.
+    Reading settings is best-effort: a controller that cannot answer is
+    treated as unconfigured, exactly like a missing settings file.
+    """
+    try:
+        settings = controller._settings_load() or {}
+    except Exception:
+        return False
+    servers = settings.get("mcp_servers")
+    return isinstance(servers, list) and bool(servers)
+
+
+def mcp_can_own_turn(controller):
+    """True when the MCP shortlist should be allowed to answer this turn."""
+    return bool(MCP_TOOLS and mcp_client is not None
+                and mcp_host_configured(controller))
+
+
 def _record_route_words(controller, route):
     """Keyword vocabulary of the record tool(s) a turn also matched."""
     names = []
@@ -175,6 +197,11 @@ def _mcp_turn(controller, text, tools, messages):
     if got is None:
         return None
     calls = got.get("tool_calls") or []
+    # A host-routed call has already run by the time turn() returns, so its
+    # pending list is empty and the call it made is reported separately. The
+    # naming rule below applies to both shapes: a result whose call was never
+    # named must not silently replace the record lane's answer.
+    executed = got.get("executed") or []
     # "read the documents in <dir>" is the organ's own job: the documents lane
     # ingests a folder and answers it with citations, while a harness `read`
     # tool refuses the directory ("not a regular file"). A request that asks to
@@ -182,7 +209,7 @@ def _mcp_turn(controller, text, tools, messages):
     # and the pipeline decides it.
     if _asks_for_documents(text):
         return None
-    if not calls:
+    if not calls and not executed:
         # A clarification is useful only when the record tools did not also
         # claim the turn. Otherwise let the record pipeline answer it.
         return None if record_route is not None else got
@@ -192,9 +219,26 @@ def _mcp_turn(controller, text, tools, messages):
     # the user named something distinctive about it (usually the server or
     # tool noun), not merely a keyword the record tool also owns.
     ignored = _record_route_words(controller, record_route)
-    tool_name = calls[0].get("function", {}).get("name", "")
+    tool_name = (calls or executed)[0].get("function", {}).get("name", "")
     explicit = mcp_client.explicit_tool_context(
         text, tool_name, ignored_words=ignored)
+    if not explicit:
+        # The server's own name is the strongest naming evidence there is
+        # ("use the sqlite server", "search github"): a tool called
+        # `read_query` shares only generic words with the turn, while the
+        # server it came from is exactly what the person said. Without this,
+        # a record tool whose keyword list happens to own those generic
+        # words discarded a call that had already run.
+        server = None
+        try:
+            host = mcp_client._host_for(controller)
+            if host is not None and tool_name in host.routes:
+                server = host.routes[tool_name][0]
+        except Exception:                        # pragma: no cover - defensive
+            server = None
+        if server:
+            explicit = mcp_client.explicit_tool_context(
+                text, server, ignored_words=ignored)
     if explicit:
         return got
     return None

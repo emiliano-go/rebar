@@ -180,7 +180,7 @@ import pipeline as proactive_pipeline  # noqa: E402
 import proactive as proactive_mod  # noqa: E402
 import api_errors  # noqa: E402
 from api_mcp_turn import (MCP_TOOLS, _mcp_turn, _record_route_words,  # noqa: E402,F401
-                          mcp_client)
+                          mcp_can_own_turn, mcp_client)
 
 
 def _proactive_payload(user=None):
@@ -1741,6 +1741,14 @@ class Handler(BaseHTTPRequestHandler):
         _repo_path = bool(req.get("tools")) or bool(FILE_HANDLE_RE.search(
             extract_user_text(req.get("messages")) or "")) or bool(
             COMPACTION_MARK in (extract_user_text(req.get("messages")) or ""))
+        if not _repo_path:
+            # A configured MCP host is server-side state: the harness may send
+            # no tools at all and the shortlist still has work to do, so the
+            # dispatch cannot decide from the request alone.
+            try:
+                _repo_path = mcp_can_own_turn(ctl(self._auth_user()))
+            except Exception:
+                _repo_path = False
         if _repo_path:
             res = self._run_turn(req, stream, model, sse, emit_reasoning,
                                  emit_event, cid_holder, created_holder,
