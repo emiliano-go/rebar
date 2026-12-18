@@ -229,5 +229,13 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERBOSE_LOG` | `-` | `tool_system/api_text.py` | Verbose request logging. |
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_WINDOW` | `-` | `core_py/rebar_window.py` | Context window in bytes. |
+| `REBAR_XML_EXPANSION_FLOOR` | `-` | `tools/xml_bounds.py` | Text size below which the expansion ratio is not enforced (default 1 MiB). |
+| `REBAR_XML_MAX_BYTES` | `-` | `tools/xml_bounds.py` | Uploaded XML byte budget (default 200 MiB). |
+| `REBAR_XML_MAX_DEPTH` | `-` | `tools/xml_bounds.py` | Maximum XML element nesting depth (default 128). |
+| `REBAR_XML_MAX_ELEMENTS` | `-` | `tools/xml_bounds.py` | Maximum XML elements read (default 20,000,000). |
+| `REBAR_XML_MAX_ENTITY_DECLS` | `-` | `tools/xml_bounds.py` | Maximum entity declarations allowed (default 256). |
+| `REBAR_XML_MAX_EXPANSION_RATIO` | `-` | `tools/xml_bounds.py` | Maximum text-to-byte expansion ratio (default 8.0). |
+| `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
+| `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-221 variables.
+229 variables.
