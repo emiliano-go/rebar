@@ -798,7 +798,14 @@ pub struct Archive {
     dirty_shards: HashSet<usize>,
     vocab: Vocab,
     vocab_saved: std::sync::atomic::AtomicUsize,
-    py_stem_index: std::sync::OnceLock<FastMap<String, Vec<u32>>>,
+    // Stem map for the join paths, keyed by the vocabulary generation it was
+    // built from: an ingest that interns new terms changes the generation, so
+    // the next join rebuilds instead of using a stale map (the old OnceLock
+    // never invalidated and a long-lived daemon joined on pre-ingest terms).
+    py_stem_index: std::sync::RwLock<Option<((u64, usize), std::sync::Arc<FastMap<String, Vec<u32>>>)>>,
+    // Bumped whenever the vocabulary is rewritten (compaction), so a stem map
+    // survives ordinary appends but not a renumbering.
+    vocab_epoch: std::sync::atomic::AtomicU64,
 }
 
 pub struct SheetStoredInfo {
@@ -832,7 +839,12 @@ impl Archive {
         std::fs::create_dir_all(root.join(SHEETS_DIR))?;
         let cfg = root.join(CFG_FILE);
         if !cfg.exists() {
-            std::fs::write(&cfg, format!("shards={}\n", nshards.max(1)))?;
+            // The epoch identifies this archive directory across re-creation:
+            // a stem-vocabulary delta cache keyed only by term count would
+            // serve stale stems after an archive was deleted and rebuilt with
+            // a different corpus that happens to reach the same length.
+            let epoch = new_epoch();
+            std::fs::write(&cfg, format!("shards={}\nepoch={}\n", nshards.max(1), epoch))?;
         }
         let m = root.join(MANIFEST);
         if !m.exists() { File::create(&m)?; }
@@ -847,7 +859,8 @@ impl Archive {
             shards: (0..nshards).map(|_| Shard::default()).collect(),
             learned: None, sheets: Vec::new(), defer_save: false, dirty_shards: HashSet::new(),
             vocab: Vocab::default(), vocab_saved: std::sync::atomic::AtomicUsize::new(0),
-            py_stem_index: std::sync::OnceLock::new(),
+            py_stem_index: std::sync::RwLock::new(None),
+            vocab_epoch: std::sync::atomic::AtomicU64::new(0),
         };
         arch.read_manifest()?;
         let vocab_path = root.join(VOCAB_FILE);
@@ -1511,24 +1524,40 @@ impl Archive {
         out
     }
 
-    fn py_stem_index(&self) -> &FastMap<String, Vec<u32>> {
-        self.py_stem_index.get_or_init(|| {
-            let mut m: FastMap<String, Vec<u32>> = FastMap::default();
-            for (id, term) in self.vocab.terms.iter().enumerate() {
-                let mut stems_here = vec![token::py_token_stem(term)];
-                if term.contains('_') {
-                    for part in term.split('_') {
-                        if part.chars().count() >= 2 {
-                            stems_here.push(token::py_token_stem(part));
-                        }
-                    }
-                }
-                for s in stems_here {
-                    m.entry(s).or_default().push(id as u32);
+    /// Generation of the stem map: (vocab epoch, vocab length). Any appended
+    /// term changes the length; a vocabulary rewrite changes the epoch.
+    fn stem_gen(&self) -> (u64, usize) {
+        (self.vocab_epoch.load(std::sync::atomic::Ordering::Relaxed), self.vocab.len())
+    }
+
+    fn py_stem_index(&self) -> std::sync::Arc<FastMap<String, Vec<u32>>> {
+        let gen = self.stem_gen();
+        if let Ok(g) = self.py_stem_index.read() {
+            if let Some((cached, m)) = g.as_ref() {
+                if *cached == gen {
+                    return m.clone();
                 }
             }
-            m
-        })
+        }
+        let mut m: FastMap<String, Vec<u32>> = FastMap::default();
+        for (id, term) in self.vocab.terms.iter().enumerate() {
+            let mut stems_here = vec![token::py_token_stem(term)];
+            if term.contains('_') {
+                for part in term.split('_') {
+                    if part.chars().count() >= 2 {
+                        stems_here.push(token::py_token_stem(part));
+                    }
+                }
+            }
+            for s in stems_here {
+                m.entry(s).or_default().push(id as u32);
+            }
+        }
+        let arc = std::sync::Arc::new(m);
+        if let Ok(mut g) = self.py_stem_index.write() {
+            *g = Some((gen, arc.clone()));
+        }
+        arc
     }
 
     /// True when every stem (Python token_stem form) co-occurs in at
@@ -1710,7 +1739,7 @@ impl Archive {
         let index = self.py_stem_index();
         let mut per_stem: Vec<HashSet<u64>> = Vec::with_capacity(want.len());
         for stem in &want {
-            let mut secs = self.stem_candidates(stem, index);
+            let mut secs = self.stem_candidates(stem, &index, scope);
             // A stem attested only in the synthetic `### file (kind)` header
             // has no posting; the header is part of the span, so every
             // section of that document is a candidate (same rule as the
@@ -1934,7 +1963,8 @@ impl Archive {
 
     /// Candidate sections for one stem: every section holding a term whose
     /// Python stem is the stem or a trailing-e variant of it.
-    fn stem_candidates(&self, stem: &str, index: &FastMap<String, Vec<u32>>) -> HashSet<u64> {
+    fn stem_candidates(&self, stem: &str, index: &FastMap<String, Vec<u32>>,
+                       scope: Option<&HashSet<String>>) -> HashSet<u64> {
         let mut secs: HashSet<u64> = HashSet::new();
         for variant in token::stem_variants(stem) {
             if let Some(tids) = index.get(&variant) {
@@ -1943,6 +1973,12 @@ impl Archive {
                         if let Some(post) = sh.postings.get(tid) {
                             for &ent in post {
                                 let sec = sh.segs[(ent & SID_MASK) as usize].section;
+                                // Scope selects evidence before it is verified:
+                                // a doc the caller may not cite is not a
+                                // candidate, however well it matches.
+                                if let Some(sc) = scope {
+                                    if !sc.contains(&sh.docs[sh.sections[sec].doc].id) { continue; }
+                                }
                                 secs.insert(((si as u64) << 32) | sec as u64);
                             }
                         }
@@ -2629,12 +2665,28 @@ impl Archive {
     /// Python-compatible stem vocabulary over all indexed tokens
     /// (postings + case + field keys), for consumer stemvocab checks.
     pub fn stem_vocab_py(&self) -> Vec<String> {
+        self.stem_vocab_py_since(0).1
+    }
+
+    /// Stem vocabulary added since term index `since`, for callers that
+    /// cache the set: the vocabulary only grows, so an ingest can transfer
+    /// the new stems instead of the whole list. Returns
+    /// `(generation, stems, reset)`; `reset` is true when `since` is past the
+    /// current generation (a rebuilt archive) and the full set is returned.
+    /// The generation is a term count, so it is only meaningful together
+    /// with the archive epoch (`Archive::epoch`).
+    pub fn stem_vocab_py_since(&self, since: usize) -> (usize, Vec<String>, bool) {
+        let gen = self.vocab.len();
+        let (from, reset) = if since > gen { (0usize, true) } else { (since, false) };
         let mut set = std::collections::BTreeSet::new();
-        for k in &self.vocab.terms {
+        for k in &self.vocab.terms[from..] {
             set.insert(token::py_token_stem(k));
         }
-        set.into_iter().collect()
+        (gen, set.into_iter().collect(), reset)
     }
+
+    /// Identity of this archive directory (empty for pre-epoch archives).
+    pub fn epoch(&self) -> String { read_cfg_epoch(&self.root) }
 
     fn text_defines(bytes: &[u8], name_lower: &str) -> bool {
         let hay: Vec<u8> = bytes.iter().map(|b| b.to_ascii_lowercase()).collect();
@@ -2708,6 +2760,27 @@ fn read_cfg(root: &Path) -> Option<usize> {
         }
     }
     None
+}
+
+/// Archive identity written at create time ("" for archives made before it
+/// existed). Callers that cache anything derived from the vocabulary key on
+/// it so a re-created archive cannot be mistaken for the old one.
+fn read_cfg_epoch(root: &Path) -> String {
+    let text = match std::fs::read_to_string(root.join(CFG_FILE)) {
+        Ok(t) => t, Err(_) => return String::new(),
+    };
+    for line in text.lines() {
+        if let Some(v) = line.strip_prefix("epoch=") {
+            return v.trim().to_string();
+        }
+    }
+    String::new()
+}
+
+fn new_epoch() -> String {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos()).unwrap_or(0);
+    format!("{:x}{:x}", now, std::process::id())
 }
 
 fn docset_fp(docs: &[DocMeta]) -> u64 {
@@ -3781,6 +3854,21 @@ mod tests {
         assert!(arch.join_on_record(&["harbo".into(), "leave".into()]));
         assert!(!arch.join_on_record(&["harbo".into(), "plumb".into()]));
     }
+    #[test]
+    fn join_sees_terms_interned_after_the_stem_map_was_built() {
+        // The stem map used to be a OnceLock built from the vocabulary at the
+        // first join and never invalidated: a daemon that ingested after
+        // answering one join could not attest any new word. Warm the map,
+        // ingest a document with a term it has never seen, join again.
+        let dir = tmpdir("stem-invalidate");
+        let mut a = Archive::create(&dir).unwrap();
+        a.ingest(&put(&dir, "a.md", "harbor notes about docking\n"), Some("a")).unwrap();
+        assert!(a.join_on_record(&["harbo".into()]));
+        a.ingest(&put(&dir, "b.md", "quokka sighting near the pier\n"), Some("b")).unwrap();
+        assert!(a.join_on_record(&["quokk".into()]),
+                "join must see terms interned after the map was built");
+    }
+
     #[test]
     fn join_on_record_needs_one_window() {
         let base = tmpdir("join-window");
