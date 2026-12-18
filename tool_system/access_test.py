@@ -26,6 +26,9 @@ os.environ["REBAR_TOTEM"] = "0"
 REG_TMP = os.path.join(ROOT, "registry.json")
 shutil.copy(rb_paths.BUNDLED, REG_TMP)
 os.environ["REBAR_REGISTRY_FILE"] = REG_TMP
+# The direct register_tool gates below use the shared registry; strict MCP
+# sessions keep that process-wide surface off unless the deployment opts in.
+os.environ.setdefault("REBAR_MCP_ALLOW_BROAD", "1")
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 import rebartools.rebar_access as rebar_access  # noqa: E402
