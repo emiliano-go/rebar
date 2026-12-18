@@ -596,6 +596,10 @@ def page_suites(measured_path):
 # rather than a footnote, because a page that quietly omits one is a page that
 # lies about being complete.
 ENV_MEANING = {
+    "REBAR_ALLOW_ANONYMOUS": "1 accepts callers when no API key is "
+                             "configured. Unset refuses them: loopback is "
+                             "not an identity, so single-user local use opts "
+                             "in explicitly.",
     "REBAR_ALLOW_PRIVATE_CONNECTIONS": "1 lets a user-supplied dashboard or "
                                        "Canvas URL reach a private or loopback "
                                        "address. Unset refuses them, which is "

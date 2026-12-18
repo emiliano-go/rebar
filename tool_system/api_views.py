@@ -967,6 +967,14 @@ def _new_ctl(user):
     from rebartools import tool_ctl as _tc
     from core_py.hooks import load_hooks
     pol = _ra.load_policy()
+    if pol is None and getattr(_api(), "API_KEYS", None):
+        # Multi-tenant mode (a token -> user map) with no policy file still
+        # gets the workspace boundary: a path-bearing tool may touch this
+        # user's own workspace and nothing else. An operator who wants wider
+        # access writes a policy with explicit path roots.
+        root = os.environ.get("REBAR_DATA_ROOT") or _tc.DATA
+        pol = _ra.RulePolicy({user: {"paths": [
+            os.path.join(root, "users", user)]}})
     return _tc.ToolCtl(
         user=user, data=os.environ.get("REBAR_DATA_ROOT") or None,
         registry=reg, policy=pol, hooks=load_hooks())

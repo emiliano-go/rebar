@@ -104,6 +104,19 @@ class HandleGatesMixin:
                    security=False, local=None, template_root=None,
                    local_only=False, root=None):
         """External rebar-code over MCP, else the explicit local fallback."""
+        if path is not None:
+            # A code command reads a file the sentence named. The archive root
+            # is where a relative target will actually resolve, so the policy
+            # sees the same path the reader will open.
+            check = str(path)
+            if root and not os.path.isabs(check):
+                check = os.path.join(root, check)
+            ok, note = self.policy.allowed(self.user, {
+                "kind": "tool", "tool": "code", "action": "read",
+                "mutation": False, "path": check})
+            if not ok:
+                return {"status": "abstain", "reason": "access_denied",
+                        "tool": "code", "action": kind, "note": note}
         from core_py import rebar_code_client as rcc
         return rcc.code_mode(kind, text, files=files, path=path, code=code,
                              security=security, local=local,

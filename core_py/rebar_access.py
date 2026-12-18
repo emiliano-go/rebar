@@ -108,6 +108,13 @@ class RulePolicy(AccessPolicy):
     - hide maps tool -> list of keys matched against a record's id or
       its item/title (case-insensitive substring) - hidden records are
       invisible to that user in every read path.
+    - paths is the filesystem half of a capability: when a request carries
+      a path (docs ingest, database connect, a file tool), the path must
+      resolve inside one of the roots granted to that user (or the "*"
+      baseline when the user has none). A path request with no root at all
+      is DENIED: a capability that can name a file is not granted by a rule
+      that never says where it may read. Roots are absolute directories and
+      are compared after realpath, so a symlink cannot walk out.
     Construction validates the shape and raises ValueError - the
     harness learns a bad config at boot, not at the first denial.
     """
@@ -120,7 +127,7 @@ class RulePolicy(AccessPolicy):
             if not isinstance(r, dict):
                 raise ValueError("RulePolicy: rules[%r] must be a dict"
                                  % user)
-            bad = set(r) - {"allow", "deny", "hide"}
+            bad = set(r) - {"allow", "deny", "hide", "paths"}
             if bad:
                 raise ValueError("RulePolicy: unknown keys %s in %r"
                                  % (sorted(bad), user))
@@ -138,12 +145,56 @@ class RulePolicy(AccessPolicy):
                         for v in h.values()):
                     raise ValueError("RulePolicy: rules[%r].hide must map"
                                      " tool -> list of keys" % user)
+            if "paths" in r:
+                paths = r["paths"]
+                if not isinstance(paths, list) or not all(
+                        isinstance(x, str) and x.strip()
+                        and os.path.isabs(os.path.expanduser(x))
+                        for x in paths):
+                    raise ValueError(
+                        "RulePolicy: rules[%r].paths must be a list of "
+                        "absolute directory paths" % user)
         self.rules = json.loads(json.dumps(rules))  # private copy
+
+    def path_roots(self, user):
+        """The roots this user's path-bearing requests may touch.
+
+        A user entry with its own paths replaces the baseline; an entry
+        without one inherits it. An explicit empty list is a deliberate
+        deny-all and is kept as such.
+        """
+        base = self.rules.get("*", {})
+        mine = self.rules.get(user, {})
+        if "paths" in mine:
+            return [os.path.expanduser(p) for p in mine["paths"]]
+        if "paths" in base:
+            return [os.path.expanduser(p) for p in base["paths"]]
+        return []
+
+    def path_allowed(self, user, path):
+        """(ok, note) for one path, resolved the way the process will open it."""
+        roots = self.path_roots(user)
+        real = os.path.realpath(os.path.abspath(str(path or "")))
+        for root in roots:
+            root = os.path.realpath(os.path.abspath(root))
+            try:
+                if os.path.commonpath([real, root]) == root:
+                    return True, None
+            except ValueError:      # different drives on Windows
+                continue
+        return False, ("the access policy does not allow that path"
+                       if roots else
+                       "the access policy grants no path root for this "
+                       "request")
 
     def allowed(self, user, req):
         base = self.rules.get("*", {})
         mine = self.rules.get(user, {})
         cap = "%s:%s" % (req.get("tool"), req.get("action"))
+        if "path" in req:
+            ok, note = self.path_allowed(user, req.get("path"))
+            if not ok:
+                return False, "%s (%s)" % (note, cap)
         if any(_match(cap, p) for p in mine.get("deny", [])):
             return False, "the access policy denies %s" % cap
         if any(_match(cap, p) for p in mine.get("allow", [])):
@@ -504,4 +555,3 @@ def load_policy(env=None):
         raise ValueError("policy factory %s produced an object without "
                          "allowed()/visible()" % env)
     return p
-

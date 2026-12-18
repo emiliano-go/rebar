@@ -106,6 +106,23 @@ def auth_gates():
     finally:
         rebar_api.API_KEY, rebar_api.API_KEYS = saved_key, saved_keys
 
+    # No key configured is not an identity: the caller is refused unless the
+    # single-user local mode is asked for explicitly.
+    saved_key, saved_keys = rebar_api.API_KEY, rebar_api.API_KEYS
+    saved_anon = rebar_api.ALLOW_ANONYMOUS
+    rebar_api.API_KEY, rebar_api.API_KEYS = "", {}
+    try:
+        gate("A no keys refuses a caller by default",
+             not _H(None)._authorized())
+        rebar_api.ALLOW_ANONYMOUS = True
+        h = _H(None)
+        gate("A anonymous loopback use is an explicit opt-in",
+             h._authorized() and h._auth_user() == rebar_api.CHAT_USER,
+             h._auth_user())
+    finally:
+        rebar_api.API_KEY, rebar_api.API_KEYS = saved_key, saved_keys
+        rebar_api.ALLOW_ANONYMOUS = saved_anon
+
 
 # ---------------------------------------------------------------- B ctl cache
 def cache_gates():
