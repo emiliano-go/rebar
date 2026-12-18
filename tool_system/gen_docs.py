@@ -1080,6 +1080,9 @@ ENV_MEANING = {
     "REBAR_REASON_CONTEXT_TRACE": "1 attaches the envelope summary (sizes, dropped reasons, source ids) to results that consulted it.",
     "REBAR_REASON_POLICY": "Plan policy for a turn: `checked` (the default) holds each step against its own done criterion and retries once on a different call, `baseline` counts a step done when the tool reported no error.",
     "REBAR_SESSION_STORE": "Path of the durable session-context log; unset uses the checkout's .rebar/session_context.json. A suite or a split API/tool-server pair points both processes at one scratch file.",
+    "REBAR_IMPRINT": "1 turns the memory-imprint pipeline on: recorded turns and ingested documents are distilled into durable owner-scoped memories (fact, preference, episode, procedure) with provenance, consolidation and decay, and the reasoning-context lane can retrieve them. Unset is off, so nothing is written automatically.",
+    "REBAR_IMPRINT_STORE": "Path of the imprint store: a file shared by owners (each entry is owner-tagged and filtered on read) or a directory for one file per owner. Unset uses the owner's workspace under the data root, then the checkout's .rebar/imprint/.",
+    "REBAR_IMPRINT_RETENTION_DAYS": "How long a forgotten or superseded imprint is kept as a tombstone before pruning; default 180 days.",
     "REBAR_VERBOSE_LOG": "Verbose request logging.",
     "REBAR_VERIFY_PYTHON": "Interpreter that has the target's dependencies, used "
                            "to verify a proposed change.",

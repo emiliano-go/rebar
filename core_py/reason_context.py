@@ -63,7 +63,7 @@ DEFAULT_PER_KIND = 4
 MAX_DOC_FILES = 8
 MAX_DOC_CHUNKS = 30
 
-KINDS = ("record", "memory", "document", "organ")
+KINDS = ("record", "imprint", "memory", "document", "organ")
 _KIND_ORDER = {kind: index for index, kind in enumerate(KINDS)}
 
 _TOKEN_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9_'-]*[A-Za-z0-9])?")
@@ -132,6 +132,7 @@ _CONCEPTS = (
     "delivery courier shipping shipped package",
     "invoice bill charged",
     "long duration length lasting lasts",
+    "allergy allergic allergies reaction",
 )
 
 #: stemmed word -> the concept groups it belongs to
@@ -366,8 +367,8 @@ def _resolve_freshness(items):
     for index, item in enumerate(items):
         if not item.key:
             continue
-        if item.kind not in ("record", "memory") and not item.meta.get(
-                "assertion"):
+        if item.kind not in ("record", "imprint", "memory") \
+                and not item.meta.get("assertion"):
             continue
         groups.setdefault(_norm(item.key), []).append(index)
     out = list(items)
@@ -384,12 +385,13 @@ def _resolve_freshness(items):
         for index in ordered[:-1]:
             old_value = _norm(_value_of(out[index]))
             if new_value and old_value == new_value:
-                reason = "duplicate"
-            else:
-                reason = "superseded"
-                superseded[out[index].source_id] = out[newest].source_id
+                # The same value from a second source is corroboration, not a
+                # displaced belief: both stay, and which one is the raw turn
+                # and which the distilled memory does not matter.
+                continue
+            superseded[out[index].source_id] = out[newest].source_id
             meta = dict(out[index].meta)
-            meta[reason + "_by"] = out[newest].source_id
+            meta["superseded_by"] = out[newest].source_id
             out[index] = replace(out[index], stale=True, meta=meta)
     return out, superseded
 
@@ -481,7 +483,7 @@ def select(query, items, user=None, limit=None, now=None,
         if item.ts:
             age_days = max(0.0, now - item.ts) / 86400.0
             recency = 0.15 * math.exp(-age_days / 30.0)
-        prior = {"record": 0.12, "memory": 0.10,
+        prior = {"record": 0.12, "imprint": 0.11, "memory": 0.10,
                  "document": 0.06, "organ": 0.0}.get(item.kind, 0.0)
         stale = -0.8 if item.stale else 0.0
         always = 0.5 if item.meta.get("always") else 0.0
@@ -544,14 +546,17 @@ def answer(query, envelope):
         text_overlap = sum(1 for token in query_tokens
                            if _hit(token, text_tokens))
         ranked.append((key_overlap, text_overlap, item))
-    best_key = max((row[0] for row in ranked), default=0)
+    # A heading is an anchor for the text under it, not an assertion of its
+    # own: it may ride in the envelope, but it never decides the answer.
+    assertive = [row for row in ranked if not row[2].meta.get("heading")]
+    best_key = max((row[0] for row in assertive), default=0)
     if best_key:
-        group = [row for row in ranked if row[0] == best_key]
+        group = [row for row in assertive if row[0] == best_key]
     else:
         # a document passage has no typed key: it may still be the evidence
         # the question needs, but only when it shares real words with it.
         floor = max(2, len(query_tokens) // 2)
-        group = [row for row in ranked
+        group = [row for row in assertive
                  if row[2].kind == "document" and row[1] >= floor]
         if not group:
             return {"answer": None, "reason": "no_relevant_memory",
@@ -560,6 +565,14 @@ def answer(query, envelope):
     if not fresh:
         return {"answer": None, "reason": "no_relevant_memory",
                 "sources": []}
+    # An imprint is the consolidated view of what was said and written, so a
+    # raw document passage is evidence for it, never a rival assertion: the
+    # document was one of the sources the imprint already weighed.
+    supporting = []
+    if any(item.kind == "imprint" for item in fresh):
+        supporting = [item.source_id for item in fresh
+                      if item.kind == "document"]
+        fresh = [item for item in fresh if item.kind != "document"]
     by_value = {}
     for item in fresh:
         by_value.setdefault(_norm(_value_of(item)), []).append(item)
@@ -601,6 +614,8 @@ def answer(query, envelope):
         -item.meta.get("score", 0.0), item.source_id))[0]
     out = {"answer": _value_of(winner), "source_id": winner.source_id,
            "sources": [item.source_id for item in fresh]}
+    if supporting:
+        out["supporting"] = supporting
     corrected_from = [old for old, new in envelope.superseded.items()
                       if new == winner.source_id]
     if corrected_from:
@@ -750,6 +765,50 @@ def _session_row(out, session_id, index, row, user, prior=False):
         ts=_ts(row.get("ts")), meta=meta))
 
 
+def _imprint_items(user, query, cap=6):
+    """Durable imprints of this owner, as ordinary context items.
+
+    The imprint store filters by owner itself, so an item that arrives here
+    already belongs to `user`; nothing from another workspace is a candidate.
+    Off with the rest of the imprint lane, and a broken store is no context
+    rather than a failed turn.
+    """
+    try:
+        from core_py import memory_imprint
+        if not memory_imprint.enabled():
+            return []
+        out = []
+        for entry in memory_imprint.search(user or "default", query, limit=cap):
+            out.append(ContextItem(
+                source_id="imprint:%s" % entry.get("id"),
+                kind="imprint",
+                text=entry.get("text") or "%s: %s" % (
+                    entry.get("key") or "", entry.get("value") or ""),
+                key=entry.get("key"),
+                value=entry.get("value"),
+                owner=user,
+                ts=entry.get("asserted_at"),
+                meta={"imprint": True,
+                      "importance": entry.get("importance"),
+                      "salience": entry.get("salience")}))
+        return out
+    except Exception:
+        return []
+
+
+def _imprint_document(path, body, parts, user):
+    """Let a document leave durable memories (opt-in, idempotent by content)."""
+    try:
+        from core_py import memory_imprint
+        if not memory_imprint.enabled():
+            return
+        memory_imprint.imprint_document(
+            path, owner=user or "default", body=body,
+            sections=[{"section": "", "text": part} for part in parts])
+    except Exception:
+        pass
+
+
 def _document_items(ctl, user, cap_files=MAX_DOC_FILES,
                     cap_chunks=MAX_DOC_CHUNKS):
     docs = getattr(ctl, "docs", None)
@@ -774,16 +833,22 @@ def _document_items(ctl, user, cap_files=MAX_DOC_FILES,
         except OSError:
             continue
         parts = [p.strip() for p in re.split(r"\n\s*\n", body) if p.strip()]
+        _imprint_document(path, body, parts, user)
         for index, part in enumerate(parts[:6]):
             if len(out) >= cap_chunks:
                 return out
             inferred = _infer_key_value(part)
+            meta = {"doc": name, "path": path}
+            # a heading alone is the anchor of the text under it, not a
+            # statement: it stays a context item but never decides an answer
+            if re.fullmatch(r"#{1,6}\s+\S[^\n]*", part):
+                meta["heading"] = True
             out.append(ContextItem(
                 source_id="doc:%s:%d" % (name, index), kind="document",
                 text=part[:1200],
                 key=(inferred[0] if inferred else name),
                 value=(inferred[1] if inferred else None), owner=user,
-                meta={"doc": name, "path": path}))
+                meta=meta))
     return out
 
 
@@ -824,6 +889,7 @@ def collect(ctl, query, user="default", session_id=None):
     items = []
     items.extend(_record_items(ctl, query, user))
     items.extend(_session_items(session_id, user))
+    items.extend(_imprint_items(user, query))
     items.extend(_document_items(ctl, user))
     items.extend(_organ_items(query))
     return items
