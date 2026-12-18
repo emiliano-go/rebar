@@ -446,6 +446,31 @@ def doc_context_budget(ctx=None):
         return _document_budget(ctx)
 
 
+_REQUEST_FRAME = [
+    re.compile(r"\b(?:can|could|would|will) you (?:please )?(?:remind me|tell me|"
+               r"help me|show me|give me|let me know)\b", re.I),
+    re.compile(r"\bi (?:was|am|'m) (?:just )?wondering (?:if|whether)?\b", re.I),
+    re.compile(r"\b(?:remind me|do you remember|by any chance|for me|please|"
+               r"i'd like to know|i want to know)\b", re.I),
+]
+
+
+def retrieval_query(query):
+    """The question with its request frame removed, for retrieval only.
+
+    "Can you remind me of the name of the hostel you recommended" and
+    "hostel recommended" ask the same thing; the frame words are frequent
+    everywhere and dilute BM25's subject terms. The answer path still gets
+    the full question - only the search string is rewritten - and a rewrite
+    that leaves nothing is discarded by the caller.
+    """
+    s = query
+    for rx in _REQUEST_FRAME:
+        s = rx.sub(" ", s)
+    s = " ".join(s.split())
+    return s if len(s) >= 3 else query
+
+
 def ranked_spans(query, L, ctx, k=10):
     """Retrieve sections from the Rust organ (the only retrieval path).
 
@@ -474,7 +499,8 @@ def ranked_spans(query, L, ctx, k=10):
         filemap = ctx.get("rust_filemap") or {}
         doc_ids = ctx.get("rust_doc_ids")
         budget = doc_context_budget(ctx)
-        pkg = rust.context_package(query, k=k, doc_ids=doc_ids,
+        pkg = rust.context_package(retrieval_query(query), k=k,
+                                   doc_ids=doc_ids,
                                    budget=budget, intent="ranked_spans")
         if pkg is None:
             return []

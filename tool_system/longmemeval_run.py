@@ -43,6 +43,7 @@ import rebartools.tool_ctl as tool_ctl  # noqa: E402
 DATA = os.environ.get(
     "REBAR_LME_DATA", "/data/longmemeval/data/longmemeval_oracle.json")
 WORK = (os.environ.get("REBAR_LME_WORK")
+        or os.environ.get("LME_WORK")
         or os.path.join(tempfile.gettempdir(), "lme_rebar"))
 REG = json.load(open(tool_ctl.BUNDLED))
 
@@ -418,17 +419,17 @@ def question_date(q):
 
 
 def session_docs(q):
-    """One dated markdown document per session, in haystack order."""
+    """One turn-level transcript document per session, in haystack order."""
+    from organ.consumer.ingest import session_markdown
     dates = q.get("haystack_dates") or []
+    ids = q.get("haystack_session_ids") or []
     docs = []
     for si, sess in enumerate(q.get("haystack_sessions") or []):
         dt = dates[si] if si < len(dates) else "unknown date"
-        lines = ["# %s" % dt, ""]
-        for turn in sess:
-            lines.append("%s: %s" % (str(turn.get("role", "user")).capitalize(),
-                                    turn.get("content", "")))
-            lines.append("")
-        docs.append("\n".join(lines))
+        sid = ids[si] if si < len(ids) else "s%03d" % si
+        raw = session_markdown(sid, dt, sess)
+        docs.append(raw.decode("latin-1") if isinstance(raw, (bytes, bytearray))
+                    else str(raw))
     return docs
 
 
