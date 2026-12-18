@@ -112,7 +112,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/hunt_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): HUNT-TEST-DONE | Hunt model gates: guard flags, pair flags, honest restraint, edges. |
 | `tool_system/hybrid_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): HYBRID-DONE 26 pass, 0 fail | Hybrid slot filling (organ/hybrid.py) through its own gates. |
 | `tool_system/if_test.py` | changed since it was recorded: IF-TEST-DONE | Conditional plans: 'if <condition>, (then) <action>' resolves at parse. |
-| `tool_system/ingest_folder_test.py` | 0 failure(s); archive left at /tmp/rebar-archive-test-20261216T160Z | Controlled ingest test against a FRESH organ archive (recovery path). |
+| `tool_system/ingest_folder_test.py` | changed since it was recorded (organ/consumer/consumer_extract.py): 0 failure(s); archive left at /tmp/rebar-archive-test-20261216T160Z | Controlled ingest test against a FRESH organ archive (recovery path). |
 | `tool_system/injection_test.py` | changed since it was recorded: INJECTION-DONE | Adversarial prompt-injection / jailbreak suite (both parts). |
 | `tool_system/intent_correction_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): INTENT-CORRECTION-OK | A correction of intent is a lesson, and it is not a correction of data. |
 | `tool_system/issues_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): SKIP issues_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON) | - |
@@ -259,9 +259,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/web_rank_test.py` | not recorded | Host-preference regression tests for the web lookup condenser. |
 | `tool_system/web_snippet_quality_test.py` | not recorded | Source-quality regression tests for the web lookup condenser. |
 | `tool_system/websearch_test.py` | changed since it was recorded: WEBSEARCH-TEST-DONE fail=0 | Web lookup model regression tests. |
-| `model/ingest_test.py` | INGEST-TEST FAIL (17/18) (exit 1) | Ingest tests. Three evidence classes, per the anti-circularity rule: |
+| `model/ingest_test.py` | changed since it was recorded (organ/consumer/consumer_extract.py): INGEST-TEST FAIL (17/18) | Ingest tests. Three evidence classes, per the anti-circularity rule: |
 | `model/kvcache_test.py` | changed since it was recorded (model/v6.py, organ/decoder.py): KV-CACHE-OK | The steppers must be exact where they are used and must refuse where they are not. |
-| `model/lang_test.py` | LANG-TEST PASS | One install, one language: the pack is chosen at start and refuses quietly. |
+| `model/lang_test.py` | changed since it was recorded (organ/consumer/consumer_extract.py): LANG-TEST PASS | One install, one language: the pack is chosen at start and refuses quietly. |
 | `model/model_audit_test.py` | changed since it was recorded (model/v6.py): MODEL-AUDIT-OK | Regressions for the confirmed audit bugs, one gate per bug. |
 | `model/pool_dense_test.py` | POOL-OK: 5 gate(s), 0 failed | The conditional-capacity pool must not read the card to decide what to skip. |
 | `model/ptr_head_test.py` | changed since it was recorded (model/v6.py): PTRHEAD-OK | Pointer-head invariants on a tiny random-init model (no checkpoint). |
@@ -278,9 +278,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_showcase_fixture.py` | recorded by the sibling package's own runner | The showcase fixture is the documented baseline, and seeding is safe. |
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 
-263 files: 48 clean, 3 not clean, 0 skipped, 147 changed since recorded, 56 never recorded, 9 recorded by the sibling package.
+263 files: 46 clean, 2 not clean, 0 skipped, 150 changed since recorded, 56 never recorded, 9 recorded by the sibling package.
 
-4 of the 48 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+4 of the 46 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
 Reading the result column:
 
