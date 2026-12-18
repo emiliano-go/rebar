@@ -9,8 +9,8 @@ Most people run rebar by installing it themselves: one checkout, one bootstrap c
 | Python 3.10+ | The engine, API, and suites run on it | Bootstrap stops at step 1 with `python is older than 3.10`. |
 | `git` and `curl` | Clone, plus the intent-arm download | Bootstrap diagnoses only `curl` by name; a missing `git` fails the `rebartools` install. Install both up front. |
 | Network access (first install only) | `rebartools` installs from `github.com/emiliano-go/rebar-mcp`, the intent arm downloads from the `v0.1.0` release (that asset currently returns 404; see below), and torch installs from `download.pytorch.org` (fallback PyPI) | Bootstrap stops at the affected step; all are one-time, and re-running skips completed steps. |
-| Rust toolchain (`cargo`) | Builds `organ-rs` and `decoder-rs`. Document ingest and document questions need the Rust organ (`organ-rs`); records, routing and the torch decoder do not | Install Rust from https://rustup.rs, then re-run bootstrap. Without cargo, bootstrap warns and finishes, and document turns fail with a named error until the organ is built. The `core-rs` fastpath library is not built by bootstrap: build it yourself (`cargo build --release --manifest-path core-rs/Cargo.toml`) when you want Rust routing. |
-| About 1 GB of disk for the torch tier (torch alone is 812 MB installed) | The decoder tier needs torch | Tier 0 (rules only) works without the download completing. |
+| Rust toolchain (`cargo`) | Builds `organ-rs` and `decoder-rs`. Document ingest, document questions and the served decoder need Rust; records and rules do not | Install Rust from https://rustup.rs, then re-run bootstrap. Without cargo, bootstrap warns and finishes, and document and decoder turns fail with a named error until the crates are built. The `core-rs` fastpath library is not built by bootstrap: build it yourself (`cargo build --release --manifest-path core-rs/Cargo.toml`) when you want Rust routing. |
+| About 1 GB of disk for the torch reference (torch alone is 812 MB installed) | Bootstrap installs torch for offline parity, training and the optional semantic router; the served decoder itself is Rust | Tier 0 (rules only) works without the download completing. |
 
 Document turns also need `scikit-learn` in the venv. The docs layer lazy-imports it and raises a named error without it; bootstrap installs it alongside numpy. Nothing installs system-wide. Everything lands inside the checkout: `.venv/`, `models/`, and build outputs under each crate's `target/`.
 
@@ -32,7 +32,7 @@ Bootstrap stops at the first failure and is safe to re-run: completed steps are 
 | 4. `rebartools` | Installs the record-tools package from `github.com/emiliano-go/rebar-mcp`. |
 | 5. Intent arm | Downloads `rebar-intent-v3d.pt` (release `v0.1.0`) into `models/`. The `v0.1.0` asset currently returns 404; see below. |
 | 6. Checksum | Verifies the arm against its pinned sha256 (`fe88fad2...2494fb`); a mismatch stops with instructions to delete and re-run. |
-| 7. Rust builds | Builds `organ-rs` (failure is fatal: it is required to serve documents) and `decoder-rs`, then dumps decoder weights from the downloaded arm (dump failure only warns: the torch backend serves). |
+| 7. Rust builds | Builds `organ-rs` (failure is fatal: it is required to serve documents) and `decoder-rs`, then dumps decoder weights from the downloaded arm (dump failure only warns; the serving decoder then refuses with a named reason, because torch is not a serving fallback). |
 | 8. Demo | Runs `scripts/demo.py`: a typo'd request repaired into a command, proving the decoder tier end to end. |
 
 ### The intent arm has no release asset (as of 16/12/2026)
