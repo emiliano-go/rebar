@@ -234,6 +234,107 @@ def main():
          dctl.ex_date("11 March 2022") == "2022-03-11",
          dctl.ex_date("11 March 2022"))
 
+    # 10. one call per request: commas separate arguments, not records
+    qspec = {
+        "name": "quad_calc", "keywords": ["quadratic"],
+        "strong_keywords": ["quadratic"], "verbs": {"create": ["solve"]},
+        "archive": "quad.json", "id_prefix": "qd", "actions": ["create"],
+        "fields": {"a": "number@a", "b": "number@b", "c": "number@c"},
+        "nouns": {"specific": [], "generic": []},
+    }
+    qctl = ctl_for([qspec])
+    r = qctl.handle("solve the quadratic with a=1, b=-3, c=2")
+    rec = (r.get("records") or [r.get("record") or {}])
+    gate("one call per request, not one record per argument",
+         len(rec) == 1 and rec[0].get("a") == 1 and rec[0].get("b") == -3
+         and rec[0].get("c") == 2, r)
+
+    # 11. a rate written with % is a fraction unless the schema says percent
+    rate_spec = {
+        "name": "rate_calc", "keywords": ["rate"], "strong_keywords": ["rate"],
+        "verbs": {"create": ["calculate"]}, "archive": "rate2.json",
+        "id_prefix": "rt", "actions": ["create"],
+        "fields": {"interest": "number@interest",
+                   "discount": "number@discount"},
+        "field_meta": {
+            "interest": {"description": "The annual interest rate."},
+            "discount": {"description": "Discount as a percentage."}},
+        "nouns": {"specific": [], "generic": []},
+    }
+    rctl2 = ctl_for([rate_spec])
+    out = rctl2.extract("interest 5% and discount 5%", rate_spec["name"])
+    gate("rate percent is a fraction, percentage stays a number",
+         out.get("interest") == 0.05 and out.get("discount") == 5, out)
+
+    # 12. a range's second date survives a comma in the first
+    out = dctl.extract("stay from July 10, 2022 to July 20, 2022",
+                       dtool["name"])
+    gate("both ends of a comma date range",
+         out.get("start_date") == "2022-07-10"
+         and out.get("end_date") == "2022-07-20", out)
+
+    # 13. a duration derives the end date
+    out = dctl.extract("stay 3 nights starting from 1st June 2022",
+                       dtool["name"])
+    gate("duration derives the end date",
+         out.get("start_date") == "2022-06-01"
+         and out.get("end_date") == "2022-06-04", out)
+
+    # 14. a declared default is not overwritten by an unclaimed number
+    dspec = {
+        "name": "const_calc", "keywords": ["constant"],
+        "strong_keywords": ["constant"], "verbs": {"create": ["calculate"]},
+        "archive": "const.json", "id_prefix": "cn", "actions": ["create"],
+        "fields": {"constant": "number@constant", "distance": "number@distance"},
+        "field_meta": {"constant": {"description": "Default is 8.99e9."}},
+        "nouns": {"specific": [], "generic": []},
+    }
+    cctl = ctl_for([dspec])
+    out = cctl.extract("two bodies at distance 0.05", dspec["name"])
+    gate("declared default survives an unclaimed number",
+         out.get("constant") == 8.99e9 and out.get("distance") == 0.05, out)
+
+    # 15. a stated unit beats a default; a compound default is not guessed
+    uspec = {
+        "name": "unit_calc", "keywords": ["circle"],
+        "strong_keywords": ["circle"], "verbs": {"create": ["calculate"]},
+        "archive": "unit.json", "id_prefix": "un", "actions": ["create"],
+        "fields": {"radius": "number@radius", "unit": "value@unit",
+                   "speed": "number@speed", "speed_unit": "value@speed_unit"},
+        "field_meta": {
+            "unit": {"description": "The unit of measurement for the "
+                                    "radius. Default is 'cm'."},
+            "speed_unit": {"description": "The unit of speed. Default is "
+                                          "'km/h'."}},
+        "nouns": {"specific": [], "generic": []},
+    }
+    uctl = ctl_for([uspec])
+    out = uctl.extract("circle with radius of 4 inches", uspec["name"])
+    gate("stated single unit beats the default", out.get("unit") == "inches",
+         out)
+    out = uctl.extract("speed of 50 kilometers for 2 hours", uspec["name"])
+    gate("a compound default is not replaced by one stray unit",
+         out.get("speed_unit") in (None, "km/h"), out)
+
+    # 16. the modifier in front of the field's head noun is its value
+    bspec = {
+        "name": "bird_find", "keywords": ["bird"],
+        "strong_keywords": ["bird"], "verbs": {"create": ["find"]},
+        "archive": "bird.json", "id_prefix": "bd", "actions": ["create"],
+        "fields": {"color": "value@color", "habitat": "value@habitat"},
+        "field_meta": {
+            "color": {"description": "Color of the bird."},
+            "habitat": {"description": "Habitat of the bird."}},
+        "nouns": {"specific": [], "generic": []},
+    }
+    bctl = ctl_for([bspec])
+    out = bctl.extract("identify a small green bird in forest",
+                       bspec["name"])
+    gate("color from the modifier before the head noun",
+         out.get("color") == "green", out)
+    gate("habitat from its preposition",
+         out.get("habitat") == "forest", out)
+
     print("TOOLUSE-REGRESSION-%s" % ("FAILED" if FAILS else "OK"))
     return 1 if FAILS else 0
 

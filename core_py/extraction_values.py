@@ -231,6 +231,20 @@ def _cap_spans(text):
         else:
             split.append((v, s, e))
     for v, s, e in split:
+        # Quotes and possessives are punctuation around a name, not part of
+        # it ("player 'LeBron James'" named the player "LeBron James'" and
+        # never matched). A final period after a one-letter abbreviation is
+        # the abbreviation itself ("Washington D.C.") and is kept.
+        trimmed = v.rstrip("'\u2019\u2018\"")
+        last = trimmed.split()[-1] if trimmed.split() else ""
+        if not (trimmed.endswith(".") and (
+                len(last.rstrip(".")) <= 4 or "." in trimmed[:-1])):
+            trimmed = trimmed.rstrip(",;:")
+        if trimmed != v:
+            e -= len(v) - len(trimmed)
+            v = trimmed
+        if not v:
+            continue
         if any(v != w and s >= s2 and e <= e2 for w, s2, e2 in split):
             continue  # contained in a longer span
         if (v, s, e) not in out:
@@ -277,6 +291,80 @@ def named_fill(t, out, text, alias_stop):
         m = re.search(r"\b(?:19|20)\d{2}\b", text)
         if m:
             out[f] = m.group(0)
+            fields.remove(f)
+    if not fields:
+        return
+    # A field whose schema or description lists its accepted values is
+    # closed: an arbitrary capitalized phrase is not one of them, and the
+    # declared default is the honest value when the sentence states none.
+    def _choices(f):
+        m = meta.get(f) or {}
+        got = [str(v).strip().lower() for v in (m.get("enum") or [])]
+        for q in re.findall(r"['\"]([a-z0-9 _/-]+)['\"]",
+                           str(m.get("description") or "").lower()):
+            if q not in got:
+                got.append(q)
+        return got
+
+    closed = {f for f in fields if _choices(f)}
+    # A unit slot holds a unit, never a place or a product name.
+    unit_only = {f for f in fields
+                 if "unit" in {w for w in re.split(r"[_ ]+", f.lower())}
+                 or re.search(r"\bunit\b",
+                              str((meta.get(f) or {}).get("description")
+                                  or ""), re.I)}
+    fields = [f for f in fields if f not in closed and f not in unit_only]
+    if not fields:
+        return
+    # "<modifier> <head>": the adjective or noun in front of the field's own
+    # head noun is its value ("green bird" -> color, "human cell" ->
+    # cell_type, "sushi restaurant" -> cuisine). Heads are the field's own
+    # name words and the object of "of the <noun>" in its description - a
+    # wider net reads prose as a value ("evolutionary rate" for species).
+    for f in list(fields):
+        desc = str((meta.get(f) or {}).get("description") or "")
+        heads = [w for w in re.findall(r"[a-z]+", f.replace("_", " "))
+                 if len(w) >= 3 and w not in alias_stop]
+        heads += [w for w in re.findall(r"\bof\s+the\s+([a-z]+)", desc.lower())
+                  if len(w) >= 3 and w not in alias_stop]
+        found = []
+        for head in dict.fromkeys(heads):
+            for m in re.finditer(r"\b%s\b" % re.escape(head), text):
+                post = text[m.end():]
+                if re.match(r"\s+[A-Z]", post):
+                    # the head is a label and the value follows it
+                    # ("the company Amazon"), not a modifier before it
+                    continue
+                pre = text[:m.start()]
+                toks = list(re.finditer(r"[A-Za-z][\w'.-]*", pre))[-3:]
+                mod = None
+                caprun = None
+                own_words = set(re.findall(
+                    r"[a-z]+", f.replace("_", " ") + " " + desc.lower()))
+                for tok in reversed(toks):
+                    w = tok.group(0)
+                    if w[:1].isupper():
+                        # slice the original text so the name keeps its
+                        # punctuation ("Washington, D.C.", "Bros.")
+                        caprun = ((text[tok.start():caprun[2]],
+                                   tok.start(), caprun[2])
+                                  if caprun else (w, tok.start(), tok.end()))
+                    elif mod is None and w.lower() not in alias_stop \
+                            and w.lower() not in own_words \
+                            and w.lower() not in (
+                                "in", "at", "of", "for", "with", "from", "to",
+                                "by", "on", "and", "or", "the", "a", "an"):
+                        # a word of the field's own description is a label,
+                        # not a value: "red dominant color" is red
+                        mod = (w, tok.start(), tok.end())
+                pick = caprun or mod
+                if not pick or pick[0].lower() in alias_stop \
+                        or pick[0].lower() == head:
+                    continue
+                found.append(pick)
+        if len({v for v, _s, _e in found}) == 1:
+            v, s, e = found[0]
+            out[f] = v
             fields.remove(f)
     if not fields:
         return
@@ -432,7 +520,14 @@ def percent_adjust(v, rest, meta):
     if not m or not isinstance(v, (int, float)):
         return v, 0
     desc = str((meta or {}).get("description") or "").lower()
-    if re.search(r"\b(?:decimal|fraction)\b", desc):
+    # A rate, ratio, yield or probability is a fraction of one in every
+    # ordinary API: "5%" is 0.05 there. A description that says decimal or
+    # fraction makes that explicit; one that says percent(age) keeps the
+    # percentage number the sentence wrote.
+    if re.search(r"\b(?:decimal|fraction)\b", desc) or (
+            re.search(r"\b(?:rate|ratio|yield|growth|interest|discount"
+                      r"|probability|odds|percent(?:age)?)\b", desc)
+            and not re.search(r"\bpercent", desc)):
         v = float(v) / 100.0
     return v, m.end()
 
@@ -482,23 +577,38 @@ def date_value_fill(engine, t, out, text):
             fields.append((f, m))
     if not fields:
         return text
-    parts = [text]
-    if len(fields) >= 2 and re.search(r"\b(?:from|between)\b", text, re.I):
-        parts = re.split(r"\b(?:to|and)\b", text, maxsplit=1, flags=re.I)
-    dates = []
-    for part in parts:
-        d = engine.ex_date(part)
-        if dates and not re.search(r"\b(?:19|20)\d{2}\b", part):
-            # "April 4th to April 8th": the second date means the year the
-            # first one named, not the current year
-            year = dates[0][:4]
-            d2 = engine.ex_date(part + " " + year)
-            if d2:
-                d = d2
-        if d:
-            dates.append(d)
+    dates = engine.ex_dates_all(text)
     for (f, m), d in zip(fields, dates):
         out[f] = format_date(d, date_style(m)) if date_style(m) else d
+    # one date plus a stated duration is still a range: "3 nights starting
+    # from 1st June 2022" ends on 4 June. Only the end slot takes it.
+    rest = [(f, m) for f, m in fields if f not in out]
+    if len(dates) == 1 and rest:
+        dm = re.search(r"\b(\d+|%s)\s*(night|day|week|month|year)s?\b"
+                       % "|".join(NUM_WORDS), text, re.I)
+        endish = re.search(r"end|until|return|checkout|check_out|to_date",
+                           rest[0][0] + " " + str(
+                               (rest[0][1] or {}).get("description") or ""),
+                           re.I)
+        if dm and endish:
+            n = NUM_WORDS.get(dm.group(1).lower())
+            n = int(dm.group(1)) if n is None and dm.group(1).isdigit() else n
+            if n:
+                import datetime as _dt
+                unit = dm.group(2).lower()
+                days = {"night": 1, "day": 1, "week": 7}.get(unit)
+                base = _dt.date.fromisoformat(dates[0])
+                if days:
+                    end = base + _dt.timedelta(days=n * days)
+                elif unit in ("month", "year"):
+                    months = n * (12 if unit == "year" else 1)
+                    y, mo = divmod(base.month - 1 + months, 12)
+                    end = base.replace(year=base.year + y, month=mo + 1)
+                else:
+                    end = base
+                f, m = rest[0]
+                e = end.isoformat()
+                out[f] = format_date(e, date_style(m)) if date_style(m) else e
     if dates:
         # the dates are consumed: the named-entity fill must not read
         # "March.11, 2022" as a company name

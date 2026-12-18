@@ -9,6 +9,9 @@ def role_value(anchor, text):
     toks = set(re.split(r"[_ ]+", low))
 
     def clean(v):
+        # a sentence boundary ends the name: "Texas. Don't return ..." is
+        # Texas, not "Texas. Don't" (an abbreviation's period stays)
+        v = re.split(r"(?<=[a-z])\.\s+(?=[A-Z])", v.strip())[0]
         v = v.strip(" ,;")
         if v.endswith(".") and not re.search(r"[A-Z]\.$", v):
             v = v.rstrip(".")
@@ -16,7 +19,11 @@ def role_value(anchor, text):
 
     cap = (r"([A-Z][A-Za-z0-9.'-]*"
            r"(?:\s*,\s*[A-Z][A-Za-z0-9.'-]*)?"
-           r"(?:\s+[A-Z][A-Za-z0-9.'-]*){0,3})")
+           r"(?:\s+[A-Z][A-Za-z0-9.'-]*){0,3}"
+           r"(?:\s+(?:river|city|county|park|street|road|avenue|square"
+           r"|museum|hotel|restaurant|airport|station|beach|mountain"
+           r"|island|lake|ocean|sea|valley|desert|forest|province|state"
+           r"|country))?)")
     start = bool(toks & {"start", "origin", "from", "source",
                          "departure", "begin", "starting"})
     end = bool(toks & {"end", "destination", "dest", "target",
@@ -36,10 +43,16 @@ def role_value(anchor, text):
         if m:
             return (clean(m.group(2)), m.start(2), m.end(2))
     if toks & {"location", "place", "city", "address", "state",
-               "country", "region", "poi", "geographic"}:
+               "country", "region", "poi", "geographic", "habitat"}:
         m = re.search(r"\b(?:in|at|near)\s+" + cap, text)
         if m:
             return (clean(m.group(1)), m.start(1), m.end(1))
+        # a habitat or region is an ordinary noun: "in forest"
+        m = re.search(r"\b(?:in|at|near)\s+"
+                      r"(?!the\b|a\b|an\b|my\b|your\b)"
+                      r"([a-z][a-z-]{2,})\b", text)
+        if m:
+            return (m.group(1), m.start(1), m.end(1))
     if toks & {"artist", "singer", "band", "author", "writer",
                "director", "actor", "actress", "performer", "composer",
                "creator", "company", "organization", "brand"}:
@@ -90,6 +103,11 @@ def role_value(anchor, text):
         m = re.search(r"\b\d{4}-\d{2}-\d{2}\b", text)
         if m:
             return (m.group(0), m.start(), m.end())
+    if toks & {"transportation", "transport", "transit", "mode"}:
+        m = re.search(r"\b(train|bus|car|plane|flight|subway|metro|bike"
+                      r"|walk|taxi|ferry|boat|ship)\b", text, re.I)
+        if m:
+            return (m.group(1).lower(), m.start(1), m.end(1))
     if toks & {"time", "start_time", "end_time", "time_from", "time_to"}:
         m = re.search(r"\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b", text, re.I)
         if m:
