@@ -60,6 +60,42 @@ def test_times():
     check("req_time normal forms",
           normal == ["8:30am", "5:45pm", "noon", "14:30"], repr(normal))
     check("req_time no time", BR.req_time("nothing here") is None)
+    check("clean_time repeated digit hour", BR.clean_time("111am") == "11am",
+          repr(BR.clean_time("111am")))
+    check("clean_time noon typo", BR.clean_time("nooon") == "noon",
+          repr(BR.clean_time("nooon")))
+    check("req_time noon typo", BR.req_time("around nooon") == "noon",
+          repr(BR.req_time("around nooon")))
+
+
+# ------------------------------------------------------------- date parsing
+def test_dates():
+    print("-- date parsing")
+    check("req_day numeric beats anchor word",
+          BR.req_day("meeting with Today for 15/12/26 at 11am") == "15/12/26",
+          repr(BR.req_day("meeting with Today for 15/12/26 at 11am")))
+    check("req_day weekday after marker",
+          BR.req_day("meeting with 15 Bob on Monday at 3pm") == "Monday",
+          repr(BR.req_day("meeting with 15 Bob on Monday at 3pm")))
+    check("req_day fuzzy weekday keeps case",
+          BR.req_day("meeting with Bob on Friady at 11am") == "Friday",
+          repr(BR.req_day("meeting with Bob on Friady at 11am")))
+    got = rules("set up a meeting with Today for 15/12/26 at 11am",
+                "cmdcopy-meet",
+                "schedule a meeting with Today for 15/12/26 at 11am")
+    check("meeting for-date canonicalises",
+          got == "schedule a meeting with Today on 15/12/26 at 11am", repr(got))
+    got = rules("set up a meeting with Today for 15/12/26 at 11am",
+                "cmdcopy-meet",
+                "schedule a meeting with Today on Today at 11am")
+    check("meeting date slot not the anchor word",
+          got == "schedule a meeting with Today on 15/12/26 at 11am", repr(got))
+    got = rules("i need to see Associative on wednesday, around 111am",
+                "cmdcopy-meet",
+                "schedule a meeting with Associative on wednesday at 11am")
+    check("meeting repeated-digit time stays 11am",
+          got == "schedule a meeting with Associative on wednesday at 11am",
+          repr(got))
 
 
 # ------------------------------------------- gold targets are left untouched
@@ -189,6 +225,16 @@ RULE_CASES = {
           "out": "schedule a meeting with Ana on wednesday at 5pm"},
          "schedule a meeting with Ana on wednesday at 5pm"),
     ),
+    "rule_meet_for": (
+        ({"text": "set up a meeting with Bob for 15/12/26 at 11am",
+          "family": "cmdcopy-meet",
+          "out": "schedule a meeting with Bob for 15/12/26 at 11am"},
+         "schedule a meeting with Bob on 15/12/26 at 11am"),
+        ({"text": "set up a meeting with Bob on 15/12/26 at 11am",
+          "family": "cmdcopy-meet",
+          "out": "schedule a meeting with Bob on 15/12/26 at 11am"},
+         "schedule a meeting with Bob on 15/12/26 at 11am"),
+    ),
 }
 
 
@@ -235,10 +281,17 @@ def test_family_of():
                        "5::45pm")
     check("family_of malformed-time request returns a family",
           got in FAMILIES, "got %r" % got)
+    # Misspelled list name still routes to the read family, not shop-by-list.
+    for text in ("put subunit on my reaidng list",
+                 "my reaidng list to, add mentioned"):
+        got = BR.family_of(text)
+        check("family_of typo reading %r" % text[:20],
+              got == "cmdcopy-read", "got %r" % got)
 
 
 def main():
     test_times()
+    test_dates()
     test_gold_identity()
     test_target_independence()
     test_each_rule()

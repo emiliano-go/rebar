@@ -65,6 +65,20 @@ CASES = [
     ("empty-slot", "my boiler is 30 psi", "cmdcopy-fact",
      "remember that my boiler is ,", True, "empty-slot",
      "remember that my boiler is 30 psi"),
+    # spelling canonicalisation of the request anchor (lexicon-guarded)
+    ("spelling-compound", "we need nounsett from the store", "cmdcopy-shop",
+     "add nounsett to my shopping list", True, "truncation-or-extension",
+     "add nounset to my shopping list"),
+    ("spelling-trailing-letter", "i wnat to raed normalizee", "cmdcopy-read",
+     "add normalizee to my reading list", True, "truncation-or-extension",
+     "add normalize to my reading list"),
+    ("spelling-hyphen-segment", "my reading list to, add set-group-idd",
+     "cmdcopy-read", "add set-group-idd to my reading list", True,
+     "truncation-or-extension", "add set-group-id to my reading list"),
+    # "withh" in the generated template is repaired from the request parse
+    ("withh-template", "set up a meeting withh Bob for 15/12/26 at 11am",
+     "cmdcopy-meet", "schedule a meeting withh Bob on 15/12/26 at 11am", True,
+     "template", "schedule a meeting with Bob on 15/12/26 at 11am"),
 ]
 
 EXACT_LINES = [
@@ -80,11 +94,18 @@ EXACT_LINES = [
     # is left untouched (not rewritten from an empty parse).
     ("schedule a meeting withh Research on saturday at 6pm", "cmdcopy-meet",
      "schedule a meeting with Research on saturday at 6pm"),
+    # canonical anchors are never rewritten
+    ("we need nounset from the store", "cmdcopy-shop",
+     "add nounset to my shopping list"),
+    ("my reading list to, add set-group-id", "cmdcopy-read",
+     "add set-group-id to my reading list"),
 ]
 
 PURE_FUNCS = ("recover", "parse_request", "parse_fact", "parse_meet",
               "parse_list", "structural_family", "slot", "template",
-              "_device", "_well_formed", "ranked", "candidates", "units")
+              "_device", "_well_formed", "ranked", "candidates", "units",
+              "canon_anchor", "_fix_token", "_fix_segment", "_compound",
+              "lexicon")
 
 
 def _run(name, fn):
@@ -149,7 +170,7 @@ def test_no_rewrite_exact():
 
 
 def test_known_miss_classes():
-    assert len({c[0] for c in CASES}) == 10, "need 10 distinct miss classes"
+    assert len({c[0] for c in CASES}) == 14, "need 14 distinct miss classes"
     for name, text, family, out, want_changed, want_why, want_line in CASES:
         line, changed, why = AR.recover(text, family, out)
         assert changed is want_changed, (name, changed, want_changed)
@@ -275,12 +296,56 @@ def test_ambiguous_no_crash():
             assert isinstance(res[2], str), (text, family, res)
 
 
+VALID_ANCHORS = [
+    "substantial", "royalty-free", "kangaroo", "dirspell", "randomness",
+    "small", "hashall", "strcoll", "licensee", "Three", "kqueues", "course",
+    "Thiss", "address", "misspelled", "C-shell", "savannah", "The Bash type",
+]
+
+
+def test_spelling_canon():
+    # General repair, driven by the system word list, not by listed literals.
+    for typo, want in (("nounsett", "nounset"),
+                       ("normalizee", "normalize"),
+                       ("set-group-idd", "set-group-id")):
+        got = AR.canon_anchor(typo)
+        assert got == want, (typo, got, want)
+        assert AR.canon_anchor(got) == got, (typo, "not idempotent")
+    # Valid anchors (incl. OOV technical words) are never altered.
+    for a in VALID_ANCHORS:
+        assert AR.canon_anchor(a) == a, (a, AR.canon_anchor(a))
+        assert AR.canon_anchor(AR.canon_anchor(a)) == a, a
+    # No lexicon available: the repair disables itself, output unchanged.
+    saved = AR._LEX
+    AR._LEX = set()
+    try:
+        assert AR.canon_anchor("nounsett") == "nounsett"
+    finally:
+        AR._LEX = saved
+    # Flags and mixed tokens are out of scope for the repair.
+    for a in ("--enable-single-help-strings", "15/12/26", "x86_64", "a.b",
+              "12noon"):
+        assert AR.canon_anchor(a) == a, (a, AR.canon_anchor(a))
+
+
+def test_meeting_date_anchor():
+    # "Today" is the person anchor; the numeric date is the date slot.
+    line, changed, why = AR.recover(
+        "set up a meeting with Today for 15/12/26 at 11am", "cmdcopy-meet",
+        "schedule a meeting with Today on Today at 11am")
+    assert line == "schedule a meeting with Today on 15/12/26 at 11am", line
+    assert not changed and why == "kept", (changed, why)
+    # `for` is canonicalised to `on` when the tail is a date.
+    assert AR.parse_meet("meeting withh Bob for 15/12/26 at 11am") == "Bob"
+
+
 def main():
     tests = [test_target_independence, test_no_rewrite_exact,
              test_known_miss_classes, test_idempotent,
              test_family_template_structure, test_general_typo_tolerance,
              test_general_typo_parsing, test_guard_abstain,
-             test_ambiguous_no_crash]
+             test_ambiguous_no_crash, test_spelling_canon,
+             test_meeting_date_anchor]
     for fn in tests:
         _run(fn.__name__, fn)
     print("ALL %d TESTS PASSED" % len(tests))

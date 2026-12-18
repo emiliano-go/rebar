@@ -29,6 +29,10 @@ import bound_rules as BR
 TRIM = "\"'. ,;:!?()[]{}<>"
 DEVICES = ("heating", "car", "vet", "boiler", "router")
 LIST = {"cmdcopy-read": "reading", "cmdcopy-shop": "shopping"}
+# General English word list used to guard spelling canonicalisation.  It is
+# deployment data (a system dictionary), not validation data: nothing from
+# val/fresh/fresh2 is copied in.  Missing file simply disables the repair.
+LEXICON = "/usr/share/dict/cracklib-small"
 
 _TOKEN = re.compile(r"\S+")
 _TAIL = re.compile(
@@ -41,6 +45,71 @@ _DATE_TAIL = re.compile(
 _LEAD = re.compile(r"^\s*(?:(?:so|uh|like|quick one)\s*[,:]\s*|"
                    r"you know\s*,\s*|please\s+)?", re.I)
 _TRAIL = re.compile(r"\s+(?:down|uh|um|you know|please)$", re.I)
+
+
+# ------------------------------------------------------- spelling canonical
+_LEX = None
+# Doubled letters that are normal word endings (pass, full, off, buzz): never
+# collapsed, so valid anchors such as "Thiss" or "hashall" are left alone.
+_DOUBLE_KEEP = set("slfz")
+
+
+def lexicon():
+    """Lowercase word set from the system dictionary (cached)."""
+    global _LEX
+    if _LEX is None:
+        try:
+            with open(LEXICON, encoding="utf-8", errors="ignore") as fh:
+                _LEX = {w.strip().lower() for w in fh if w.strip()}
+        except OSError:
+            _LEX = set()
+    return _LEX
+
+
+def _compound(word):
+    """True when ``word`` splits into two lexicon words (each >= 3 chars)."""
+    lex = lexicon()
+    for i in range(3, len(word) - 2):
+        if word[:i] in lex and word[i:] in lex:
+            return True
+    return False
+
+
+def _fix_segment(seg):
+    """Repair one alphabetic segment, guarded by the lexicon.
+
+    A segment that is already a word is never touched.  Otherwise a trailing
+    doubled letter is collapsed only when the result is a word or a
+    two-word compound; every other segment is returned unchanged.
+    """
+    low = seg.lower()
+    lex = lexicon()
+    if low in lex or len(low) < 3:
+        return seg
+    if low[-1] == low[-2] and low[-1].isalpha() \
+            and low[-1] not in _DOUBLE_KEEP:
+        cand = low[:-1]
+        if cand in lex or _compound(cand):
+            return cand
+    return seg
+
+
+def _fix_token(tok):
+    """Spelling-repair one request token without any target information."""
+    if not tok or any(c.isdigit() for c in tok):
+        return tok
+    if tok[0] in "-_.@/":
+        return tok
+    if not re.fullmatch(r"[A-Za-z][A-Za-z'-]*", tok):
+        return tok
+    if "-" in tok:
+        return "-".join(_fix_segment(p) for p in tok.split("-"))
+    return _fix_segment(tok)
+
+
+def canon_anchor(anchor):
+    """Canonicalise the spelling of a request anchor (idempotent)."""
+    return " ".join(_fix_token(t) for t in anchor.split())
 
 
 # ------------------------------------------------------- tolerant matching
@@ -342,12 +411,13 @@ def parse_request(text, family):
     fam = structural_family(text, family)
     if fam == "cmdcopy-fact":
         dev, anchor = parse_fact(text)
-        return dict(family=fam, anchor=anchor, device=dev,
+        return dict(family=fam, anchor=canon_anchor(anchor), device=dev,
                     day=None, time=None)
     if fam == "cmdcopy-meet":
-        return dict(family=fam, anchor=parse_meet(text), device=None,
+        return dict(family=fam, anchor=canon_anchor(parse_meet(text)),
+                    device=None,
                     day=BR.req_day(text), time=BR.req_time(text))
-    return dict(family=fam, anchor=parse_list(text), device=None,
+    return dict(family=fam, anchor=canon_anchor(parse_list(text)), device=None,
                 day=None, time=None)
 
 

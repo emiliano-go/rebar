@@ -65,7 +65,10 @@ def family_of(text):
             or (re.search(_DAYS, low) and re.search(_TIME, low)) \
             or re.search(r"\bsee\b.+\bon\b", low):
         return "cmdcopy-meet"
-    if re.search(r"\br(?:ead|aed|eda|eed)\w*\b|\bbook\b", low):
+    toks = re.findall(r"[a-z]+", low)
+    if re.search(r"\br(?:ead|aed|eda|eed)\w*\b|\bbook\b", low) \
+            or any(difflib.get_close_matches(t, ["reading", "read"], n=1,
+                                            cutoff=0.8) for t in toks):
         return "cmdcopy-read"
     if re.search(r"\bshopping\b|\bgrocer|\bstore\b|\bout of\b|\blist\b", low):
         return "cmdcopy-shop"
@@ -76,19 +79,30 @@ def family_of(text):
 
 def req_day(text):
     """Date slot from the request: weekday/relative word (request case kept),
-    numeric dd/mm/yy, or a fuzzy weekday match for typos like friiday."""
+    numeric dd/mm/yy, or a fuzzy weekday match for typos like friiday.
+
+    An explicit numeric date always wins: in "meeting with Today for
+    15/12/26 at 11am" the word Today is the person anchor, not the date.  When
+    no numeric date is present, a weekday/relative word after an on/for
+    marker is preferred over the same word inside the anchor slot.
+    """
     low = text.lower()
-    for w in WEEK + ["tomorrow", "today"]:
-        m = re.search(r"\b%s\b" % w, text, re.I)
-        if m:
-            return m.group(0)
-    m = re.search(r"\b(\d{1,2}/\d{1,2}/\d{2})\b", low)
+    m = re.search(r"\b(\d{1,2}/\d{1,2}/\d{2,4})\b", low)
     if m:
         return m.group(1)
-    for tok in re.findall(r"[A-Za-z]+", low):
-        hit = difflib.get_close_matches(tok, WEEK, n=1, cutoff=0.7)
+    seg = text
+    mk = re.search(r"\b(?:on|for)\s+", low)
+    if mk:
+        seg = text[mk.end():]
+    for src in (seg, text):
+        for w in WEEK + ["tomorrow", "today"]:
+            m = re.search(r"\b%s\b" % w, src, re.I)
+            if m:
+                return m.group(0)
+    for tok in re.findall(r"[A-Za-z]+", text):
+        hit = difflib.get_close_matches(tok.lower(), WEEK, n=1, cutoff=0.7)
         if hit:
-            return hit[0]
+            return hit[0].capitalize() if tok[0].isupper() else hit[0]
     return None
 
 
@@ -97,6 +111,9 @@ def clean_time(t):
     t = re.sub(r":{2,}", ":", t)  # 5::45pm -> 5:45pm
     if t in ("noon", "midnight"):
         return t
+    hit = difflib.get_close_matches(t, ["noon", "midnight"], n=1, cutoff=0.75)
+    if hit:
+        return hit[0]
     m = re.match(r"^(\d{1,4})(?::(\d{2}))?(am|pm|ppm)?$", t)
     if not m:
         return t
@@ -104,7 +121,9 @@ def clean_time(t):
     if ap == "ppm":
         ap = "pm"
     if mi is None:
-        if len(h) == 3:
+        if len(h) == 3 and h[0] == h[1] == h[2]:
+            h = h[:2]  # 111am -> 11am, not 1:11am
+        elif len(h) == 3:
             h, mi = h[:1], h[1:]
         elif len(h) == 4:
             h, mi = h[:2], h[2:]
@@ -194,6 +213,17 @@ def rule_meet_date(r, line):
     return line
 
 
+def rule_meet_for(r, line):
+    """Canonicalise "with X for <date>" to "with X on <date>"."""
+    if r["family"] != "cmdcopy-meet":
+        return line
+    m = re.match(r"^(schedule a meeting with .+?) for (.+)$", line)
+    if m and re.match(r"(?:\d{1,2}/\d{1,2}/\d{2,4}|%s)\b" % _DAYS,
+                      m.group(2), re.I):
+        return "%s on %s" % (m.group(1), m.group(2))
+    return line
+
+
 def rule_meet_time(r, line):
     if r["family"] != "cmdcopy-meet":
         return line
@@ -207,7 +237,7 @@ def rule_meet_time(r, line):
 
 
 RULES = [rule_complete, rule_fact_comma, rule_fact_um, rule_listname,
-         rule_meet_date, rule_meet_time]
+         rule_meet_date, rule_meet_for, rule_meet_time]
 
 
 def apply_rules(r):
