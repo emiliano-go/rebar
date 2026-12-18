@@ -39,7 +39,7 @@
 
 Rebar answers questions about what you actually have on file: what you spent, who you met, what you were told, which pages you kept. It runs on your own computer, against your own files, with no account to sign into and no service holding a copy.
 
-The answers are computed rather than guessed. A deterministic rules layer routes each request by grammar and vocabulary, validates it against typed record tools, and writes a value only when that value appears in your own words. A 3,079,826-parameter byte-level network repairs only the requests the rules cannot parse, and never answers in their place. The retrieval organ and the decoder both have Rust implementations; records and rules run without Rust, document questions need the organ. The weights are 11.8 MiB (12,364,092 bytes), CPU only, MIT.
+The answers are computed rather than guessed. A deterministic rules layer routes each request by grammar and vocabulary, validates it against typed record tools, and writes a value only when that value appears in your own words. A <!--m:model.parameters-->3,079,826<!--/m-->-parameter byte-level network repairs only the requests the rules cannot parse, and never answers in their place. The retrieval organ and the decoder both have Rust implementations; records and rules run without Rust, document questions need the organ. The weights are <!--m:model.weights_mb-->11.8<!--/m--> MiB (<!--m:model.checkpoint_bytes-->12,364,092<!--/m--> bytes), CPU only, MIT.
 
 When it cannot answer, it names the step that stopped it instead of producing something plausible. That is what owning the layer rather than renting it buys you: you can read what it did, and every claim behind the answer is enforced by a gate that can fail.
 
@@ -47,7 +47,7 @@ When it cannot answer, it names the step that stopped it instead of producing so
 
 ## Why own the layer?
 
-A rented assistant holds a copy of your records, answers from a context window you cannot inspect, and fills gaps fluently when the evidence runs out. Rebar inverts each of those: the corpus stays on disk, retrieval returns exact spans with provenance, values are copied rather than generated, and a refusal is a named reason (`no_value`, `tool_ambiguous`, `access_denied`) instead of a plausible paragraph. The small window (128 trained bytes) is a measurement, not a limitation being hidden: the archive is outside the window by design, and larger windows are labelled extrapolated wherever they appear.
+A rented assistant holds a copy of your records, answers from a context window you cannot inspect, and fills gaps fluently when the evidence runs out. Rebar inverts each of those: the corpus stays on disk, retrieval returns exact spans with provenance, values are copied rather than generated, and a refusal is a named reason (`no_value`, `tool_ambiguous`, `access_denied`) instead of a plausible paragraph. The small attention window (<!--m:window.attention.default_bytes-->128<!--/m--> bytes by default, <!--m:window.attention.trained_bytes-->2,048<!--/m--> trained) is a measurement, not a limitation being hidden: the archive is outside the window by design, and larger windows are labelled extrapolated wherever they appear.
 
 [Read the full argument](https://rebar.emiliano-go.com/start-here/why-rebar/)
 
@@ -84,7 +84,7 @@ The intent arm's release asset currently returns 404, so bootstrap needs `models
 | Answer possessive questions from documents | "My" questions are memory territory; a typo must not become a document citation |
 | Replace a refusal with a repair of its own choosing | The decoder proposes within grammar and the proposal replays through the same gates |
 | Hold a multi-turn hidden state | Each turn is journaled and decidable from the record; the only state is journaled and named (pendings, plans, session subject), never latent |
-| Claim a trained 32K window | The trained window is 128 bytes; wider settings are labelled extrapolated |
+| Claim a trained 32K attention window | The attention window is <!--m:window.attention.default_bytes-->128<!--/m--> bytes by default (<!--m:window.attention.trained_bytes-->2,048<!--/m--> trained); 16k/32k belongs to the document context window, and wider attention settings are labelled extrapolated |
 
 The full statement, component by component, is the [Limits page](https://rebar.emiliano-go.com/architecture/limits/).
 
