@@ -16,6 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import rebartools.tool_ctl as tool_ctl
 from core_py import sqlite_store
+from core_py.shared_words import WEEK
 
 ROOT = "/tmp/rebar_suites/contacts_test"  # isolated: suites never touch production workspaces
 import shutil
@@ -68,8 +69,8 @@ def rec_field(field, val):
 r = ctl.handle("Add a contact for Pablo with a birthday on Friday")
 check(r, {"status": "done", "action": "create", "tool": "contacts",
           "record": rec_field("title", "pablo")}, "create Pablo (noun title)")
-check(r, {"record": rec_field("birthday", "2026-12-11")},
-      "  -> birthday resolved to 2026-12-11")
+check(r, {"record": rec_field("birthday", WEEK["friday"])},
+      "  -> birthday resolved to the Friday of this week")
 
 # 2. create with a place field (hard field for this tool)
 r = ctl.handle("Add a contact for Lucia with a birthday on Wednesday in Montevideo")
@@ -86,7 +87,7 @@ r = ctl.handle("Change the Pablo contact to Tuesday")
 check(r, {"status": "pending_confirm", "action": "edit"},
       "edit Pablo -> pending gate")
 r = ctl.handle("confirm")
-check(r, {"status": "done", "record": rec_field("birthday", "2026-12-08")},
+check(r, {"status": "done", "record": rec_field("birthday", WEEK["tuesday"])},
       "  -> confirmed, birthday now Tuesday")
 
 # 5. query: list all
@@ -111,7 +112,7 @@ r = ctl.handle("never mind")
 check(r, {"status": "declined"}, "  -> declined")
 state = ctl._load("contacts")
 ana = [x for x in state if x.get("title") == "ana"][0]
-check({"v": ana.get("birthday")}, {"v": "2026-12-12"},
+check({"v": ana.get("birthday")}, {"v": WEEK["saturday"]},
       "  -> Ana birthday unchanged")
 
 # 9. hard-field query: city excludes non-matching records

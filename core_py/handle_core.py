@@ -676,6 +676,14 @@ class HandleCoreMixin:
         if r is not None:
             return r
 
+        # 0.5 one step back: "undo" takes back the last write of this
+        #     session, or drops the pending question when one is open. It
+        #     runs before the confirm gate so an undo can never be read as
+        #     an answer to a question it is meant to cancel.
+        r = self._undo_command(text, low)
+        if r is not None:
+            return r
+
         # 1. pending confirmation gate: only a BARE confirm executes.
         #    A conditional sentence ("confirm but also change the milk to 3")
         #    must never act as a blind confirmation - it declines, fail-closed.

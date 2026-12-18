@@ -23,9 +23,12 @@ import os
 import re
 import sys
 import tempfile
+from datetime import date
 
 os.environ["REBAR_TOTEM"] = "0"
-os.environ.setdefault("REBAR_BASE_DATE", "2026-12-17")
+# the runner pins this day; standalone runs resolve against the real today,
+# never a date frozen on the day this line was written
+os.environ.setdefault("REBAR_BASE_DATE", date.today().isoformat())
 DATA = os.environ.get("REBAR_EDGE_TEST_DATA") \
     or tempfile.mkdtemp(prefix="records_edge_")
 
