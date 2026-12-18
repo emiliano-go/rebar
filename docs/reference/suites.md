@@ -33,6 +33,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/bench_metrics_test.py` | BENCH-METRICS-OK | Shared benchmark arithmetic: intervals, conditional rungs, provenance. |
 | `tool_system/bfcl_run_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): BFCL-RUN-TEST-OK | BFCL adapter gates: schema types map honestly, unsupported args are counted. |
 | `tool_system/bigrepo_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): BIGREPO-TEST-DONE | Big-repo battery: two large Python codebases through the docs layer. |
+| `tool_system/business_docs_test.py` | not recorded | Business documents workload: the questions a real business asks of files. |
 | `tool_system/capabilities_test.py` | CAPABILITY-DONE | What a tool declares it may do, and that the policy holds it to that. |
 | `tool_system/capture_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): capture test: 0 fail | Capture journal test - the songe loop's recording half. |
 | `tool_system/check_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 0 FAIL | The moment check: did a candidate win where you reacted. |
