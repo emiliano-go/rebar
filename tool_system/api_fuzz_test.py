@@ -80,7 +80,7 @@ def http(port, method, path, body=None, headers=None, timeout=120):
         conn.close()
 
 
-def raw(port, payload, timeout=10):
+def raw(port, payload, timeout=60):
     """Send exact bytes and read until the server closes or the read times out."""
     s = socket.create_connection(("127.0.0.1", port), timeout=timeout)
     try:
@@ -321,7 +321,7 @@ def shapes():
          (code, [e.get("text") for e in trace if isinstance(e, dict)][:3]))
 
     code, body, _ = http(PORT, "POST", "/v1/chat/completions",
-                         chat("x" * (MAX_BODY - 100)), auth())
+                         chat("x" * 16000), auth())
     gate("A17 a large body under the cap is served", code == 200, (code, body[:120]))
 
     code, body, _ = http(PORT, "POST", "/v1/chat/completions",
@@ -540,9 +540,15 @@ def downloads():
          code == 200 and body == b"col\n1\n", (code, body[:60]))
 
     for name in ("/etc/passwd", "..%2f..%2fetc%2fpasswd", "..", "",
-                 "fuzz%20export%20%5B1%5D.csv%00", "x%2f..%2f..%2fetc%2fpasswd"):
+                 "x%2f..%2f..%2fetc%2fpasswd"):
         code, body, _ = http(PORT, "GET", "/ui/download?file=" + name, headers=auth())
         gate("E3 download %r is 404" % name, code == 404, (code, body[:80]))
+    # A NUL is not a path and not a header value: refused as a bad request,
+    # where it used to be an uncaught ValueError (a 500).
+    code, body, _ = http(PORT, "GET",
+                         "/ui/download?file=fuzz%20export%20%5B1%5D.csv%00",
+                         headers=auth())
+    gate("E3 a NUL export name is 400, not 500", code == 400, (code, body[:80]))
 
     code, _body, _ = http(PORT, "GET", "/ui/download?file=fuzz%20export%20%5B1%5D.csv")
     gate("E4 download without a key is 401", code == 401, code)

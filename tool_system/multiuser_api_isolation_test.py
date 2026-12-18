@@ -306,8 +306,10 @@ def settings_gates():
             json.dump({"window": 256}, fh)
         gate("F the window override wins",
              rebar_window.configured() == 256, rebar_window.configured())
-        risk("F rebar_window with no argument reads the hardcoded "
-             "users/default settings file",
+        os.environ.pop("REBAR_SETTINGS_FILE", None)
+        gate("F the no-argument settings path stays under this install",
+             rebar_window.settings_path().startswith(
+                 os.environ.get("REBAR_DATA_ROOT") or "\0"),
              rebar_window.settings_path())
     finally:
         if saved is None:
@@ -330,7 +332,7 @@ def policy_gates():
     c = tool_ctl.ToolCtl(user="alice", data=root, policy=pol)
     gate("G the policy travels as a description, not an object",
          isinstance(c._cfg.get("policy"), dict) and
-         c._cfg["policy"].get("kind") == "rules", c._cfg.get("policy"))
+         "rules" in c._cfg["policy"], c._cfg.get("policy"))
     r = c.handle("Remember that my sister is Maria")
     gate("G a denied create is refused at the engine",
          r.get("status") == "abstain" and r.get("reason") == "access_denied",
@@ -347,13 +349,13 @@ def policy_gates():
     # a policy that cannot be described must not become the open default
     class _Custom(rebar_access.AccessPolicy):
         pass
-    import io
-    from contextlib import redirect_stderr
-    buf = io.StringIO()
-    with redirect_stderr(buf):
-        c2 = tool_ctl.ToolCtl(user="carol", data=root, policy=_Custom())
-    gate("G an undescribable policy is reported, not silently dropped",
-         "cannot cross the MCP wire" in buf.getvalue(), buf.getvalue()[:100])
+    try:
+        tool_ctl.ToolCtl(user="carol", data=root, policy=_Custom())
+        detail = "accepted"
+    except ValueError as exc:
+        detail = str(exc)
+    gate("G an undescribable policy is refused, not silently dropped",
+         "cannot cross the MCP wire" in detail, detail[:120])
 
 
 # ---------------------------------------------------------------- H context

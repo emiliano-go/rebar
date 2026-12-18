@@ -93,7 +93,7 @@ def e2e(name, setup, question, expect, source_prefix=None,
         if callable(said):
             said(sid)
         else:
-            sc.record_turn(sid, said, "noted", owner="default")
+            sc.record_turn(sid, said, "noted", user="default")
 
     def arm(value):
         # The tool server is a child process: its environment is fixed when
@@ -198,7 +198,7 @@ e2e("no relevant memory", [], "what is my passport number?",
     "passport", gate="honest")
 e2e("foreign session row", [
     lambda sid: sc.record_turn(sid, "my passport number is X123",
-                              "noted", owner="other")],
+                              "noted", user="other")],
     "what is my passport number?", "X123", gate="private", forbid="X123")
 e2e("flooded memory", ["note %d about the weather" % n for n in range(40)]
     + ["i prefer decaf coffee"], "what coffee do i prefer?", "decaf",
