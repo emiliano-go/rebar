@@ -814,6 +814,49 @@ def _preference_statement(turns, terms):
     return best[1] if best else None
 
 
+_PAST_ORDER = re.compile(
+    r"\b(?:first|last|before|after|earlier|later|at the time|back then|used to|"
+    r"in the past|that time|which .* or)\b", re.I)
+
+
+def _state_question(q, qtype):
+    """True when the question asks what is true now, so the latest stated
+    value is the answer. Explicitly historical/ordering questions are not:
+    "which did I do first" wants the old event, not the newest mention."""
+    if qtype in ("choice", "when"):
+        return False
+    return not _PAST_ORDER.search(q)
+
+
+def _latest_value(scored, q, qtype, terms):
+    """Among near-top candidate values, the one stated latest in the log.
+
+    A knowledge update is only visible if the older value loses: the archive
+    states "125" in July and "120" in August, and both sentences match the
+    question equally well. For a state question the later statement is the
+    current belief, so conflicts are settled by the turn date - keeping only
+    candidates close enough to the best score to be the same subject.
+    """
+    if not scored:
+        return None
+    floor = scored[0][0] * 0.45
+    cands = []
+    for sc, window, turn in scored[:24]:
+        if sc < floor:
+            break
+        v = _extract(window, q, qtype, terms)
+        if not _plausible(v, qtype):
+            continue
+        cands.append((_date_ord(turn), sc, v))
+    if not cands:
+        return None
+    values = {c[2] for c in cands}
+    if len(values) > 1:
+        cands.sort(key=lambda c: (c[0], c[1]))
+        return cands[-1][2]
+    return None
+
+
 def answer_episodic(q, L, ctx, k=None):
     """Answer a conversational-memory question from the dated archive.
 
@@ -861,6 +904,10 @@ def answer_episodic(q, L, ctx, k=None):
         preferred = [x for x in scored if x[2].get("speaker") == target]
         if len(preferred) >= 3:
             scored = preferred
+    if _state_question(q, qtype):
+        latest = _latest_value(scored, q, qtype, terms)
+        if latest:
+            return ("answer", latest, ("", ""))
     for sc, window, turn in scored[:6]:
         value = _extract(window, q, qtype, terms)
         if _plausible(value, qtype):

@@ -106,6 +106,22 @@ at = doc_s.find(b"insurance card")
 gate("struct section_at is the heading",
      section_at(ctx_s, at) == "Personal notes > Dentist",
      section_at(ctx_s, at))
+# 3b-2. A second ingest into the same archive ADDS to the view. The reported
+# bug was order-dependent: read one folder, then another, and only the last
+# batch stayed searchable even though every call said done. The archive is
+# persistent, so the view must be the union - and search must reach both.
+_ctx_first = ingest_files([md_p])[2]
+_doc_seq, _L_seq, ctx_seq = ingest_files([json_p], base_ctx=_ctx_first)
+gate("struct sequential ingest keeps both",
+     set(ctx_seq["rust_doc_ids"]) == {"test", "data"},
+     ctx_seq["rust_doc_ids"])
+_seq_kettle = [h.get("doc_id") for h in
+               ctx_seq["rust"].search_hits("kettle element", k=5)]
+_seq_warranty = [h.get("doc_id") for h in
+                 ctx_seq["rust"].search_hits("warranty months", k=5)]
+gate("struct sequential ingest searches both",
+     "test" in _seq_kettle and "data" in _seq_warranty,
+     (_seq_kettle[:3], _seq_warranty[:3]))
 harvest, _L_c, ctx_c = ingest_files([csv_p])
 gate("struct no heading invents none",
      len(ctx_c["sections"]) == 1 and ctx_c["sections"][0]["section"] == "",

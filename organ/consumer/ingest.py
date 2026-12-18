@@ -308,8 +308,55 @@ def session_markdown(session_id: str, date: str, turns, *,
         return text.encode("latin-1", "replace")
 
 
+def _archive_ctx(organ, filemap, kinds, order, page_idx, dialogue_by_doc=None,
+                 used_ids=None, tile=1024):
+    """The consumer's view over every document in ``filemap``.
+
+    Split out of ingest_files so a second ingest into the same archive can
+    rebuild the view over the UNION of documents instead of only the batch
+    just read: the archive is persistent, and a view that forgets earlier
+    documents makes them unsearchable even though they are still on disk.
+    """
+    import sys as _sys
+    _here = os.path.dirname(os.path.abspath(__file__))
+    if _here not in _sys.path:
+        _sys.path.insert(0, _here)
+    from rust_organ import VirtualDoc
+
+    secs = [s for s in organ.sections() if s["doc_id"] in filemap]
+    secs.sort(key=lambda s: (order.get(s["doc_id"], 1 << 30),
+                             page_idx.get(s["doc_id"], 0), s["start"]))
+    chunks, spans, sections = [], [], []
+    headers = {}
+    off = 0
+    for s in secs:
+        fname = filemap.get(s["doc_id"], s["doc_id"])
+        kind = kinds.get(s["doc_id"], "text")
+        header = ("### %s (%s)\n" % (fname, kind)).encode("latin-1", "replace")
+        headers.setdefault(s["doc_id"], header.decode("latin-1"))
+        clen = len(header) + (s["end"] - s["start"])
+        chunks.append((off, off + clen, header, s["doc_id"], s["version"],
+                       s["start"], s["end"]))
+        spans.append((off, off + clen, fname))
+        sections.append({"start": off, "end": off + clen,
+                         "file": fname, "section": s["section"]})
+        off += clen
+    vdoc = VirtualDoc(organ, chunks)
+    ctx = {"doc": vdoc, "tile": tile, "spans": spans,
+           "sections": sections, "tiles": None,
+           "rust": organ, "rust_filemap": filemap,
+           "rust_headers": headers,
+           "rust_doc_ids": sorted(filemap),
+           "rust_kinds": kinds, "rust_order": order,
+           "rust_page_idx": page_idx, "rust_used_ids": used_ids or {},
+           "dialogue_by_doc": dict(dialogue_by_doc or {})}
+    ctx["dialogue_turns"] = sum(ctx["dialogue_by_doc"].values())
+    ctx["_stemvocab"] = organ.py_stems()
+    return vdoc, ctx
+
+
 def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = True,
-                 strip=None):
+                 strip=None, base_ctx=None):
     """-> (doc, L, ctx): an archive from mixed-format files, ready for
     consumer_extract.answer unchanged. The archive lives in the Rust
     organ (persistent, out-of-core); doc is a VirtualDoc over its
@@ -319,27 +366,49 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
     ctx["rust"] serves ranked_spans (scoped to this call's documents).
     L is None: the Python indexes are gone. strip(blob) -> blob, if
     given, runs per decoded file (boilerplate removal) before ingest.
+
+    ``base_ctx`` is a context returned by an earlier ingest into the SAME
+    archive: the new files are added to it and the returned view covers
+    every document of both calls. That is what makes sequential ingests
+    (read folder A, then folder B) behave like one ingest of A and B - the
+    organ archive is persistent, so a later call must not make the earlier
+    documents unsearchable. A base_ctx whose organ points at a different
+    archive is ignored and the call starts a fresh view.
     tile/method/expand are accepted for signature compatibility and
     ignored (the Rust index fixes its own tile size)."""
     import sys as _sys
     _here = os.path.dirname(os.path.abspath(__file__))
     if _here not in _sys.path:
         _sys.path.insert(0, _here)
-    from rust_organ import RustOrgan, VirtualDoc, slugify
+    from rust_organ import RustOrgan, slugify, default_archive
 
-    organ = RustOrgan.from_env()
+    base = base_ctx if isinstance(base_ctx, dict) else {}
+    organ = base.get("rust")
+    if organ is not None:
+        try:
+            same = os.path.abspath(organ.archive) == os.path.abspath(default_archive())
+        except Exception:
+            same = False
+        if not same:
+            # a different workspace archive: the old view is not this one
+            organ = None
+            base = {}
+    if organ is None:
+        organ = RustOrgan.from_env()
     if organ is None:
         raise RuntimeError(
             "rust organ binary not found: build organ-rs "
             "(cargo build --release --manifest-path organ-rs/Cargo.toml) "
             "or set REBAR_ORGAN_RS_BIN")
     blobs = []
-    kinds = {}
-    filemap = {}
-    order = {}
-    page_idx = {}
-    used_ids = {}
-    for idx, pth in enumerate(paths):
+    kinds = dict(base.get("rust_kinds") or {})
+    filemap = dict(base.get("rust_filemap") or {})
+    order = dict(base.get("rust_order") or {})
+    page_idx = dict(base.get("rust_page_idx") or {})
+    dialogue = dict(base.get("dialogue_by_doc") or {})
+    used_ids = dict(base.get("rust_used_ids") or {})
+    base_order = max(order.values(), default=-1) + 1
+    for idx, pth in enumerate(paths, start=base_order):
         blob, kind = read_file(pth)
         if strip is not None:
             blob = strip(blob)
@@ -374,37 +443,14 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
     # interview notes) is answered by a different path than prose - the
     # evidence is a speaker's turn, not a section about a topic. Count the
     # explicit turn markers once, here, where the bytes are already read.
-    dialogue_turns = 0
     for _doc_id, _blob in blobs:
         _text = _blob.decode("latin-1", "ignore")
-        dialogue_turns += len(re.findall(
+        dialogue[_doc_id] = len(re.findall(
             r"(?m)^(?:##\s+\d+\s+)?(?:User|Assistant|System|Human|AI)\s*[:(]",
             _text))
     organ.ingest_blobs(blobs)
-    secs = [s for s in organ.sections() if s["doc_id"] in filemap]
-    secs.sort(key=lambda s: (order.get(s["doc_id"], 1 << 30), page_idx.get(s["doc_id"], 0), s["start"]))
-    chunks, spans, sections = [], [], []
-    headers = {}
-    off = 0
-    for s in secs:
-        fname = filemap.get(s["doc_id"], s["doc_id"])
-        kind = kinds.get(s["doc_id"], "text")
-        header = ("### %s (%s)\n" % (fname, kind)).encode("latin-1", "replace")
-        headers.setdefault(s["doc_id"], header.decode("latin-1"))
-        clen = len(header) + (s["end"] - s["start"])
-        chunks.append((off, off + clen, header, s["doc_id"], s["version"], s["start"], s["end"]))
-        spans.append((off, off + clen, fname))
-        sections.append({"start": off, "end": off + clen,
-                         "file": fname, "section": s["section"]})
-        off += clen
-    vdoc = VirtualDoc(organ, chunks)
-    ctx = {"doc": vdoc, "tile": tile, "spans": spans,
-           "sections": sections, "tiles": None,
-           "rust": organ, "rust_filemap": filemap,
-           "rust_headers": headers,
-           "rust_doc_ids": sorted(filemap)}
-    ctx["_stemvocab"] = organ.py_stems()
-    ctx["dialogue_turns"] = dialogue_turns
+    vdoc, ctx = _archive_ctx(organ, filemap, kinds, order, page_idx, dialogue,
+                             used_ids, tile)
     return vdoc, None, ctx
 
 
