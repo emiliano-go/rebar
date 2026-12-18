@@ -168,8 +168,12 @@ def main():
         for k in saved:
             os.environ.pop(k, None)
         gate("default _fsm off is None", D._fsm(False) is None)
-        gate("default _fsm on is Grammar",
+        gate("default _fsm on is the shared DFA",
+             isinstance(D._fsm(True), G.TrieGrammar))
+        os.environ["REBAR_GRAMMAR_DFA"] = "0"
+        gate("explicit 0 keeps the per-decode NFA",
              isinstance(D._fsm(True), G.Grammar))
+        os.environ.pop("REBAR_GRAMMAR_DFA", None)
         key0 = D._grammar_key()
         os.environ["REBAR_CONSTRAIN_TAIL"] = "1"
         gate("tail flag selects TailGrammar",

@@ -179,6 +179,19 @@ gate("a blank result is a failure even for a search",
      not checked("search the notes for the budget", "")[0])
 gate("an explicit no-match does not satisfy a count step",
      not checked("count the open tickets for support", "no matches")[0])
+# the batching switch: on by default, an explicit 0 opts out
+_saved = os.environ.pop("REBAR_MCP_PARALLEL", None)
+try:
+    gate("parallel batching is on when the variable is unset",
+         mp.parallel_enabled() is True, "unset read as off")
+    os.environ["REBAR_MCP_PARALLEL"] = "0"
+    gate("parallel batching opts out with an explicit 0",
+         mp.parallel_enabled() is False, "0 read as on")
+finally:
+    if _saved is None:
+        os.environ.pop("REBAR_MCP_PARALLEL", None)
+    else:
+        os.environ["REBAR_MCP_PARALLEL"] = _saved
 
 print("FAILURES: %d" % len(FAILS) if FAILS else "MCP-PLAN-OK")
 sys.exit(1 if FAILS else 0)

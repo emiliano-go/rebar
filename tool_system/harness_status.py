@@ -41,7 +41,7 @@ def _session_usage(user=None):
 
 
 def _imprint_usage(user=None):
-    from core_py import memory_imprint
+    from core_py import memory_imprint, reason_context
     return memory_imprint.usage(user or "default")
 
 
@@ -87,6 +87,30 @@ def _controller_usage():
             "applies": "next eviction"}
 
 
+def features():
+    """Effective feature switches and the default each one ships with.
+
+    One place for the opt-out switches the product owns, so a panel, a health
+    check or a deployment diff can see what is on without reading every
+    module. ``enabled`` is the live value (environment included); ``default``
+    is what an unset environment means. Values are read at call time: a
+    restart or a new turn sees a changed environment, this call does not
+    cache it.
+    """
+    from core_py import memory_imprint, reason_context
+    from tool_system import mcp_plan
+
+    rows = (
+        (memory_imprint.ENV, True, memory_imprint.enabled),
+        (reason_context.ENV, False, reason_context.enabled),
+        (mcp_plan.PARALLEL_ENV, True, mcp_plan.parallel_enabled),
+        (mcp_plan.PARALLEL_WRITES_ENV, False,
+         mcp_plan.parallel_writes_enabled),
+    )
+    return {name: {"default": default, "enabled": bool(getter())}
+            for name, default, getter in rows}
+
+
 def memory_usage(user=None, data_root=None):
     """Caps, store usage, cache split and RSS in one JSON-able dict.
 
@@ -107,6 +131,7 @@ def memory_usage(user=None, data_root=None):
         "caps": report["caps"],
         "rss_bytes": rss,
         "rss_mib": None if rss is None else rss // MIB,
+        "features": _safe(features),
         "stores": {
             "session": _safe(lambda: _session_usage(user)),
             "imprint": _safe(lambda: _imprint_usage(user)),

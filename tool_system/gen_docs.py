@@ -666,9 +666,9 @@ ENV_MEANING = {
                           "routing/splitting; default 1 peels repeated "
                           "greetings, apologies, time-pressure filler and "
                           "thanks while leaving the middle untouched.",
-    "REBAR_GRAMMAR_DFA": "1 replaces the per-decode canonical NFA with the "
-                         "shared determinized ByteDFA; default 0 keeps the "
-                         "NFA. Tail mode always uses the DFA.",
+    "REBAR_GRAMMAR_DFA": "1 (the default) uses the shared determinized "
+                         "ByteDFA instead of the per-decode canonical NFA; 0 "
+                         "keeps the NFA. Tail mode always uses the DFA.",
     "REBAR_TRACE_MAX": "In tail mode, force ' >> ' marker completion after N "
                        "trace bytes; default 0 means no cap.",
     "REBAR_MAX_CLAUSES": "Maximum clauses in a tail-constrained canonical "
@@ -1015,9 +1015,9 @@ ENV_MEANING = {
                              "tool_system/expansions.json).",
     "REBAR_MCP_PLAN": "0 disables multi-step plan decomposition in "
                       "harness-tool turns.",
-    "REBAR_MCP_PARALLEL": "1 groups independent read-only harness tool calls "
-                          "into one parallel batch; unset or 0 keeps one call "
-                          "at a time.",
+    "REBAR_MCP_PARALLEL": "1 (the default) groups independent read-only "
+                          "harness tool calls into one parallel batch; 0 "
+                          "keeps one call at a time.",
     "REBAR_MCP_PARALLEL_WRITES": "1 lets write and destructive harness tools "
                                  "join a parallel batch; unset keeps writes "
                                  "sequential.",
@@ -1107,13 +1107,13 @@ ENV_MEANING = {
     "REBAR_TOTEM_CMD": "Command used to reach totem.",
     "REBAR_TOTEM_EPISODIC": "1 writes journal events into memory as episodes; 0 keeps them out of memory.",
     "REBAR_TOTEM_PROJECT": "Project path handed to totem.",
-    "REBAR_REASON_CONTEXT": "1 enables the reasoning-context lane: each turn builds a bounded, owner-tagged envelope from records, session memory, documents and organ state, and an abstention may be answered from it with source ids. Unset is off, leaving the turn unchanged.",
+    "REBAR_REASON_CONTEXT": "1 enables the reasoning-context lane (opt-in): each turn builds a bounded, owner-tagged envelope from records, session memory, documents and organ state, and an abstention may be answered from it with source ids. Unset is off, leaving the turn unchanged.",
     "REBAR_REASON_CONTEXT_BUDGET": "Character budget for the rendered reasoning-context envelope; default 1200.",
     "REBAR_REASON_CONTEXT_PROMPT": "Characters of the reasoning context handed to the decoder's facts line; default 400.",
     "REBAR_REASON_CONTEXT_TRACE": "1 attaches the envelope summary (sizes, dropped reasons, source ids) to results that consulted it.",
     "REBAR_REASON_POLICY": "Plan policy for a turn: `checked` (the default) holds each step against its own done criterion and retries once on a different call, `baseline` counts a step done when the tool reported no error.",
     "REBAR_SESSION_STORE": "Path of the durable session-context log; unset uses the checkout's .rebar/session_context.json. A suite or a split API/tool-server pair points both processes at one scratch file.",
-    "REBAR_IMPRINT": "1 turns the memory-imprint pipeline on: recorded turns and ingested documents are distilled into durable owner-scoped memories (fact, preference, episode, procedure) with provenance, consolidation and decay, and the reasoning-context lane can retrieve them. Unset is off, so nothing is written automatically.",
+    "REBAR_IMPRINT": "1 (the default) keeps the memory-imprint pipeline on: recorded turns and ingested documents are distilled into durable owner-scoped memories (fact, preference, episode, procedure) with provenance, consolidation and decay, and the reasoning-context lane can retrieve them. 0 turns it off, so nothing is written automatically.",
     "REBAR_IMPRINT_STORE": "Path of the imprint store: a file shared by owners (each entry is owner-tagged and filtered on read) or a directory for one file per owner. Unset uses the owner's workspace under the data root, then the checkout's .rebar/imprint/.",
     "REBAR_IMPRINT_RETENTION_DAYS": "How long a forgotten or superseded imprint is kept as a tombstone before pruning; default 180 days.",
     "REBAR_VERBOSE_LOG": "Verbose request logging.",
