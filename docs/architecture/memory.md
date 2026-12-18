@@ -62,13 +62,14 @@ store.
   entries per owner; a document is imprinted once per content digest, so a
   re-read is one lookup.
 
-Automatic writing is opt-in: `REBAR_IMPRINT=1`. The rebar API imprints a
-recorded turn, `reason_context.collect` imprints documents it reads and adds
-imprints to the envelope as `imprint:<id>` items, and the rebar-mcp docs ingest
-imprints the sections it just stored. Retrieval also needs the reasoning lane
-(`REBAR_REASON_CONTEXT=1`). The store is `REBAR_IMPRINT_STORE` (a file shared by
-owners, filtered on read, or a directory of per-owner files), else the owner's
-workspace under the data root.
+Automatic writing is on by default; `REBAR_IMPRINT=0` opts out, and nothing is
+written while it is off. The rebar API imprints a recorded turn,
+`reason_context.collect` imprints documents it reads and adds imprints to the
+envelope as `imprint:<id>` items, and the rebar-mcp docs ingest imprints the
+sections it just stored. Retrieval also needs the reasoning lane, which is on by
+default too (`REBAR_REASON_CONTEXT=0` opts out). The store is
+`REBAR_IMPRINT_STORE` (a file shared by owners, filtered on read, or a directory
+of per-owner files), else the owner's workspace under the data root.
 
 The manual path is the command line, and that is the whole surface on purpose:
 

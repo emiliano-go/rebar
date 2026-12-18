@@ -327,5 +327,31 @@ else:
     finally:
         model.close()
 
+# ---------------------------------------------------------------------------
+# 6. the feature switch view: defaults, and the environment read live
+# ---------------------------------------------------------------------------
+from tool_system import harness_status  # noqa: E402
+
+feat = harness_status.features()
+gate("features: the default-on switches say so",
+     all(feat[name] == {"default": True, "enabled": True}
+         for name in ("REBAR_IMPRINT", "REBAR_MCP_PARALLEL")), feat)
+gate("features: the reasoning lane stays opt-in",
+     feat["REBAR_REASON_CONTEXT"] == {"default": False, "enabled": False},
+     feat)
+gate("features: parallel writes stay opt-in",
+     feat["REBAR_MCP_PARALLEL_WRITES"] == {"default": False,
+                                          "enabled": False}, feat)
+_saved_imp = os.environ.get("REBAR_IMPRINT")
+try:
+    os.environ["REBAR_IMPRINT"] = "0"
+    gate("features: the view reads the environment live",
+         harness_status.features()["REBAR_IMPRINT"]["enabled"] is False)
+finally:
+    if _saved_imp is None:
+        os.environ.pop("REBAR_IMPRINT", None)
+    else:
+        os.environ["REBAR_IMPRINT"] = _saved_imp
+
 print("HARNESS-CAPS-DONE fails=%d" % fails)
 sys.exit(0 if fails == 0 else 1)
