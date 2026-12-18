@@ -1,4 +1,13 @@
-"""Personal-memory span reader: grounded spans or abstention."""
+"""Personal-memory reader: grounded spans, dated reasoning, abstention.
+
+Two halves:
+- mechanism cases on synthetic archives (each names the general mechanism
+  it pins: dated supersession, temporal order, interval arithmetic,
+  locative binding, counting, preference composition, abstention);
+- a perturbation invariance check: the same mechanisms must survive a
+  uniform date shift and an entity rename, because an answer that only
+  works for one calendar or one name is a lookup, not reading.
+"""
 import os
 import sys
 
@@ -16,6 +25,10 @@ def gate(name, ok, note=""):
     print("%s %s %s" % ("PASS" if ok else "FAIL", name, str(note)[:160]))
     if not ok:
         fails += 1
+
+
+def archive(*turns):
+    return "### s000.md (text)\n" + "\n".join(turns)
 
 
 doc = ("### s000.md (text)\n# 2023/05/01\n\n"
@@ -37,8 +50,8 @@ gate("an explicit degree phrase extracts its value",
 gate("a non-personal document question is left to normal routing",
      memory_span("What is France a region of?",
                  "User: France is a region of Europe.\n") is None)
-gate("a short personal question without enough evidence abstains",
-     memory_span("What is my degree?",
+gate("a question whose subject is absent from the archive abstains",
+     memory_span("What is my passport number?",
                  "User: I completed a degree in Business Administration.\n")
      is None)
 
@@ -75,6 +88,102 @@ hit5 = memory_span("Where do I work as a software engineer on the platform "
                    "team now?", employer)
 gate("a 'now' question reads the newest statement",
      hit5 is not None and "Globex" in hit5[1], hit5)
+# --- dated supersession ----------------------------------------------------
+updates = archive(
+    "# 2023/05/01 (Mon) 10:00",
+    "User: I have three bikes, one for each kind of riding.",
+    "Assistant: Three bikes is a nice quiver.",
+    "# 2023/06/10 (Sat) 09:00",
+    "User: I now have four bikes after buying a gravel bike.",
+    "Assistant: Four bikes it is!")
+h = memory_span("How many bikes do I currently own?", updates)
+gate("a later dated statement supersedes an earlier one",
+     h is not None and h[0] == "4", h)
+
+pb = archive(
+    "# 2023/05/01 (Mon) 10:00",
+    "User: I set a personal best time in the 5K of 27:12.",
+    "# 2023/05/20 (Sat) 09:00",
+    "User: I beat my personal best time in the 5K with 25:50!")
+h = memory_span("What was my personal best 5K time?", pb)
+gate("the current value is the most recent statement",
+     h is not None and h[0] == "25:50", h)
+h = memory_span("What was my original 5K time?", pb)
+gate("a past-tense question reads the earliest statement",
+     h is not None and h[0] == "27:12", h)
+
+# --- temporal order and interval ------------------------------------------
+events = archive(
+    "# 2023/03/01 (Wed) 10:00",
+    "User: I attended the wine tasting on March 5th.",
+    "# 2023/04/01 (Sat) 10:00",
+    "User: I went to the pottery workshop on April 2nd.")
+h = memory_span("Which did I attend first, the pottery workshop or the "
+                "wine tasting?", events)
+gate("ordering two named events uses their dates",
+     h is not None and "wine" in h[0].lower(), h)
+h = memory_span("How many days passed between the pottery workshop and the "
+                "wine tasting?", events)
+gate("an interval between two events is date arithmetic",
+     h is not None and h[0] == "28 days", h)
+
+# --- locative binding ------------------------------------------------------
+h = memory_span(
+    "Where did I buy my new tennis racket?",
+    archive("# 2023/05/01 (Mon) 10:00",
+            "User: I am happy with my new tennis racket, which I got from a "
+            "sports store downtown."))
+gate("a where question binds the locative phrase, not the nearest noun",
+     h is not None and h[0] == "sports store downtown", h)
+
+# --- counting --------------------------------------------------------------
+h = memory_span(
+    "How many Korean restaurants have I tried?",
+    archive("# 2023/05/01 (Mon) 10:00",
+            "User: I have tried four different Korean restaurants in my city "
+            "so far."))
+gate("a count question reads the stated number for the counted noun",
+     h is not None and h[0] == "4", h)
+
+# --- preference composition ------------------------------------------------
+h = memory_span(
+    "Can you recommend some resources to learn video editing?",
+    archive("# 2023/05/01 (Mon) 10:00",
+            "User: I enjoy editing videos with Adobe Premiere Pro and want to "
+            "learn its advanced settings.",
+            "Assistant: Adobe Premiere Pro has a deep set of advanced "
+            "settings worth learning."))
+gate("a recommendation question names the user's stated preference",
+     h is not None and "premiere" in h[0].lower(), h)
+
+# --- perturbation invariance ----------------------------------------------
+def shift_dates(text, days):
+    """Every YYYY/MM/DD heading moved by the same number of days."""
+    import datetime
+    import re
+
+    def sub(m):
+        d = datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        d += datetime.timedelta(days=days)
+        return "%04d/%02d/%02d" % (d.year, d.month, d.day)
+    return re.sub(r"(\d{4})/(\d{2})/(\d{2})", sub, text)
+
+
+for shift in (-40, 0, 55):
+    h = memory_span("Which did I attend first, the pottery workshop or the "
+                    "wine tasting?", shift_dates(events, shift))
+    gate("order is invariant under a %+d day shift" % shift,
+         h is not None and "wine" in h[0].lower(), h)
+    h = memory_span("How many days passed between the pottery workshop and "
+                    "the wine tasting?", shift_dates(events, shift))
+    gate("interval is invariant under a %+d day shift" % shift,
+         h is not None and h[0] == "28 days", h)
+
+renamed = events.replace("pottery", "glassblowing").replace("wine", "cheese")
+h = memory_span("Which did I attend first, the glassblowing class or the "
+                "cheese tasting?", renamed)
+gate("order follows renamed entities",
+     h is not None and "cheese" in h[0].lower(), h)
 
 print("QA-MEMORY-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)

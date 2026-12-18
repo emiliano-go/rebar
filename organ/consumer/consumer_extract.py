@@ -160,6 +160,21 @@ def _subject_names(q, stems):
     return [names.get(s, s) for s in sorted(stems)]
 
 
+def _conversational(ctx):
+    """The archive is a dated conversation (role-prefixed turns), not a
+    document corpus: personal-memory reading is the right first reader."""
+    doc = ctx.get("doc")
+    if doc is None:
+        return False
+    try:
+        head = doc[:6000] if isinstance(doc, str) else bytes(doc[:6000]).decode(
+            "latin-1", "replace")
+    except Exception:
+        return False
+    return bool(re.search(r"(?m)^(?:User|Assistant|Human|System)\s*:\s",
+                          str(head)))
+
+
 def answer(q, L, ctx, depth=False):
     """The consumer's answer, specialised handler first, episodic path after.
 
@@ -201,6 +216,13 @@ def _answer_prose(q, L, ctx, depth=False):
         return ("abstain",
                 "arithmetic is not something the archive can do; it needs a calculator tool",
                 None)
+    if _conversational(ctx):
+        # memory first on a conversation archive: the document-QA branches
+        # below answer about a text's subject, while these questions are
+        # about the speaker's own history
+        hit = memory_span(q, ctx.get("doc"))
+        if hit:
+            return ("answer", hit[0], (hit[1], "memory"))
     t = qtype(q)
     if t == "whatis":
         rq, rerr = resolve_bare_number(q, ctx)
