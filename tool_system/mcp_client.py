@@ -2228,12 +2228,44 @@ def _bind_call(ctl, text, f, messages):
             text, f, args, missing)
         for _name in _changed:
             sources[_name] = "user_text"
+        args, missing = _drop_optional_invalid(
+            args, missing, f, _invalid, refused)
+        args, missing = _drop_repeated_list(args, missing)
     else:
         args, missing = _extract_python(ctl, text, f, refused=refused)
     args, missing, sources = _repair_entities(
         text, f, args, missing, sources, messages)
     args, missing = _drop_duplicate_paths(args, missing, f)
     return args, missing, sources, refused
+
+
+def _drop_optional_invalid(args, missing, f, invalid, refused):
+    """An optional argument bound to an invalid value is not missing.
+
+    The binder sometimes binds the tail of a sentence to an optional enum
+    ("context protocol" into a snippet/full switch), marks it invalid, and
+    the call is then refused although the person asked for none of it. The
+    server's default is the honest choice; a required argument stays
+    missing so the call still refuses rather than guesses.
+    """
+    required = set((f.get("parameters") or {}).get("required") or [])
+    drop = {name for name in (invalid or []) if name not in required}
+    for name in sorted(drop):
+        refused.append({"argument": name, "value": None,
+                        "why": "optional argument bound to an invalid value"})
+    return args, [name for name in missing if name not in drop]
+
+
+def _drop_repeated_list(args, missing):
+    """One span, one argument: a one-element string list repeating another
+    argument's exact value was bound from the same words (a paper query
+    also landing in a category filter)."""
+    scalars = {v for v in args.values() if isinstance(v, str) and v}
+    for name, val in list(args.items()):
+        if (isinstance(val, list) and len(val) == 1
+                and isinstance(val[0], str) and val[0] in scalars):
+            args.pop(name)
+    return args, missing
 
 
 def _drop_duplicate_paths(args, missing, f):

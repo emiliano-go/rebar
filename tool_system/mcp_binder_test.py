@@ -204,6 +204,26 @@ check("failed step stops after identical re-bind",
 check("plan state is cleared after the bounded retry",
       not hasattr(ctl, "_mcp_plan"))
 
+print("== real-server schema guards")
+_research = {"type": "object", "required": ["query"], "properties": {
+    "query": {"type": "string"},
+    "abstract_mode": {"type": "string", "enum": ["none", "snippet", "full"]},
+    "categories": {"type": "array", "items": {"type": "string"}}}}
+_ref = []
+_spec = {"parameters": _research}
+_args, _missing = mc._drop_optional_invalid(
+    {}, ["abstract_mode"], _spec, ["abstract_mode"], _ref)
+check("optional enum bound to prose is not missing",
+      _missing == [] and _ref and _ref[0]["argument"] == "abstract_mode",
+      (_missing, _ref))
+_args, _missing = mc._drop_optional_invalid({}, ["query"], _spec,
+                                           ["query"], [])
+check("required argument stays missing", _missing == ["query"], _missing)
+_args, _missing = mc._drop_repeated_list(
+    {"query": "mcp", "categories": ["mcp"], "max_results": 2}, [])
+check("category list does not repeat the query",
+      _args == {"query": "mcp", "max_results": 2}, _args)
+
 print()
 if SKIPS:
     print("SKIPPED: %d (%s)" % (len(SKIPS), ", ".join(SKIPS)))
