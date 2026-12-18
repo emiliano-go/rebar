@@ -32,6 +32,7 @@ shutil.copy(tool_ctl.BUNDLED,
             os.environ["REBAR_REGISTRY_FILE"])
 
 fail = 0
+skipped = 0
 
 
 def gate(name, ok, detail=""):
@@ -40,6 +41,12 @@ def gate(name, ok, detail=""):
                           (" - " + str(detail)[:220]) if not ok else ""))
     if not ok:
         fail += 1
+
+
+def skip(name, why):
+    global skipped
+    skipped += 1
+    print("%-58s SKIP - %s" % (name, why))
 
 
 def vinyl_spec():
@@ -209,42 +216,67 @@ gate("two instances registering at once both land",
      not reg_errors and {"conc1", "conc2"} <= disk_names, reg_errors)
 
 # ---- a failed registry save must not half-apply the mutation ----
-reg_before = open(os.environ["REBAR_REGISTRY_FILE"]).read()
-orig_save = r1._save_registry
-
-
-def _refuse_save():
-    raise OSError("disk full")
-
-
-r1._save_registry = _refuse_save
+# r1 is an MCP proxy: _save_registry runs in the server process, so assigning
+# it here only shadows the name in this client and the mutation would
+# succeed. The rollback is exercised on an in-process controller (the same
+# engine class the server runs) and SKIPPED, with the reason, when the engine
+# is not importable - a skipped rollback is not a passed one.
+_ROLLBACK = ["a failed register rolls the in-memory registry back",
+             "a failed register removes its provisional archive",
+             "a failed register leaves the registry file unchanged",
+             "a failed unregister keeps the registry and tools in step"]
 try:
+    from core_py.paths import MCP_HOME as _MCP_HOME
+except Exception:
+    _MCP_HOME = None
+roll = None
+if _MCP_HOME and os.path.isdir(os.path.join(_MCP_HOME, "rebar_mcp_server")):
+    if _MCP_HOME not in sys.path:
+        sys.path.insert(0, _MCP_HOME)
     try:
-        r1.register_tool(conc_spec("rollbackone"))
-    except OSError:
-        pass
-finally:
-    r1._save_registry = orig_save
-gate("a failed register rolls the in-memory registry back",
-     "rollbackone" not in r1.tools
-     and not any(t.get("name") == "rollbackone"
-                 for t in r1.registry["tools"]))
-gate("a failed register removes its provisional archive",
-     not os.path.exists(os.path.join(r1.data, "rollbackone.json")))
-gate("a failed register leaves the registry file unchanged",
-     open(os.environ["REBAR_REGISTRY_FILE"]).read() == reg_before)
+        from rebar_mcp_server import engine as _engine
+        roll = _engine.ToolCtl(user="alice", data=ROOT)
+    except Exception as e:
+        print("in-process engine unavailable: %r" % (e,))
 
-r1._save_registry = _refuse_save
-try:
+if roll is None:
+    for _name in _ROLLBACK:
+        skip(_name, "no in-process engine to inject a save failure into")
+else:
+    reg_before = open(os.environ["REBAR_REGISTRY_FILE"]).read()
+    orig_save = roll._save_registry
+
+    def _refuse_save():
+        raise OSError("disk full")
+
+    roll._save_registry = _refuse_save
     try:
-        r1.unregister_tool("shopping")
-    except OSError:
-        pass
-finally:
-    r1._save_registry = orig_save
-gate("a failed unregister keeps the registry and tools in step",
-     "shopping" in r1.tools
-     and any(t.get("name") == "shopping" for t in r1.registry["tools"]))
+        try:
+            roll.register_tool(conc_spec("rollbackone"))
+        except OSError:
+            pass
+    finally:
+        roll._save_registry = orig_save
+    gate("a failed register rolls the in-memory registry back",
+         "rollbackone" not in roll.tools
+         and not any(t.get("name") == "rollbackone"
+                     for t in roll.registry["tools"]))
+    gate("a failed register removes its provisional archive",
+         not os.path.exists(os.path.join(roll.data, "rollbackone.json")))
+    gate("a failed register leaves the registry file unchanged",
+         open(os.environ["REBAR_REGISTRY_FILE"]).read() == reg_before)
+
+    roll._save_registry = _refuse_save
+    try:
+        try:
+            roll.unregister_tool("shopping")
+        except OSError:
+            pass
+    finally:
+        roll._save_registry = orig_save
+    gate("a failed unregister keeps the registry and tools in step",
+         "shopping" in roll.tools
+         and any(t.get("name") == "shopping" for t in roll.registry["tools"]))
 
 try:
     import fcntl as _fcntl
@@ -272,7 +304,7 @@ txt = rebar_api.render(reg_resp)
 gate("renderer names the registered tool", "rendererx" in txt, txt)
 ctl.unregister_tool("rendererx")
 
-NGATES = 36
-print("\n%d gates, %d failed" % (NGATES, fail))
-print("REGISTRY-API-DONE fail=%d" % fail)
+NGATES = 36 - skipped
+print("\n%d gates, %d failed, %d skipped" % (NGATES, fail, skipped))
+print("REGISTRY-API-DONE fail=%d skip=%d" % (fail, skipped))
 sys.exit(1 if fail else 0)
