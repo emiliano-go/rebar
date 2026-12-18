@@ -218,13 +218,18 @@ def l2_rows(M: np.ndarray) -> np.ndarray:
     return M / np.maximum(n, 1e-9)
 
 
-def embed_route_features(texts, model=None, capture=None) -> np.ndarray:
+def embed_route_features(texts, model=None, capture=None, device=None) -> np.ndarray:
     """Return (N, 256) float64 routed features.
 
     Per text: h is the pre-norm last-layer residual sequence (T, 128) from the
     model.norm hook. The feature is concat(l2(h[-1]), l2(h.mean(0))) - the
     L2-normalised final-position state and the L2-normalised full-prompt mean
     of the same layer. This is the E1 winner that the shipped artifact uses.
+
+    ``device`` (None/"cpu" or "cuda") moves the frozen decoder and the prompt
+    ids for the forward pass; the captured hidden states come back to CPU
+    before the NumPy feature math, so the features are the same shape and
+    dtype either way. An unavailable device raises torch's own error.
     """
     own = False
     if model is None:
@@ -233,13 +238,19 @@ def embed_route_features(texts, model=None, capture=None) -> np.ndarray:
     elif capture is None:
         model, capture = load_decoder(model)
         own = True
+    dev = None
+    if device is not None and str(device) != "cpu":
+        dev = torch.device(device)
+        model = model.to(dev)
     lasts, means = [], []
     try:
         for text in texts:
             ids = torch.tensor([prompt_ids(text)], dtype=torch.long)
+            if dev is not None:
+                ids = ids.to(dev)
             with torch.no_grad():
                 model(ids)
-            h = capture.h[0].to(torch.float32).numpy().astype(np.float64)
+            h = capture.h[0].to(torch.float32).cpu().numpy().astype(np.float64)
             lasts.append(h[-1])
             means.append(h.mean(axis=0))
     finally:
