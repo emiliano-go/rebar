@@ -89,7 +89,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MCP_EXPANSIONS` | `1` | `tool_system/mcp_client.py` | 0 disables supervised query expansions in catalogue ranking. |
 | `REBAR_MCP_GITHUB_BIN` | `-` | `tool_system/mcp_real_servers_test.py` | Path to the GitHub MCP server executable for the real-server integration test; unset skips that half. |
 | `REBAR_MCP_HARMLESS` | `-` | `tool_system/mcp_client.py` | Harness tools that need no confirmation because they only read. |
-| `REBAR_MCP_HOME` | `-` | `tool_system/engine_inproc.py` | Where the rebar-mcp checkout or installed package lives, for the MCP client that hosts the tool layer. Unset uses the installed package, then the sibling checkout. |
+| `REBAR_MCP_HOME` | `-` | `tool_system/chaos_chat_test.py` | Where the rebar-mcp checkout or installed package lives, for the MCP client that hosts the tool layer. Unset uses the installed package, then the sibling checkout. |
 | `REBAR_MCP_PARALLEL` | `-` | `tool_system/mcp_plan.py` | 1 groups independent read-only harness tool calls into one parallel batch; unset or 0 keeps one call at a time. |
 | `REBAR_MCP_PARALLEL_WRITES` | `-` | `tool_system/mcp_plan.py` | 1 lets write and destructive harness tools join a parallel batch; unset keeps writes sequential. |
 | `REBAR_MCP_PATH` | `-` | `tool_system/gen_docs.py` | Where the harness tool package lives, when it is not beside rebar. |
@@ -151,11 +151,12 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_RUST_CATALOGUE` | `-` | `tool_system/mcp_client.py` | 0 forces the Python catalogue scoring loop instead of the libfastpath Rust kernel. |
 | `REBAR_SCHEDULE` | `-` | `tool_system/bash_composite_test.py` | 0 disables the standing job scheduler. |
 | `REBAR_SEARX_URL` | `http://localhost:8888` | `tool_system/web_fetch.py` | Search endpoint the web tools call. |
-| `REBAR_SEMANTIC_AUTOROUTE` | `-` | `tool_system/mcp_client.py` | 1 allows the gated background retrain of the semantic-router head after registry changes; off by default. A failed gate keeps the existing artifact byte-identical. |
-| `REBAR_SEMANTIC_AUTOTRAIN_DIR` | `-` | `organ/semantic_autotrain.py` | Directory for the semantic auto-retrain status, lock and rollback copies; unset uses the auto-train default under the workspace. |
-| `REBAR_SEMANTIC_CKPT` | `-` | `organ/semantic_route.py` | Checkpoint the semantic router embeds text with; unset uses the built-in intent checkpoint. |
-| `REBAR_SEMANTIC_FALLBACK` | `-` | `core_py/handle_exec.py` | 1 lets the learned semantic router propose a tool:action route when the deterministic doorman abstains; off by default. Never overrides a deterministic route. |
-| `REBAR_SEMANTIC_HEAD` | `-` | `organ/semantic_autotrain.py` | Path to the learned semantic-router head artifact read by organ/semantic_route.py; unset uses organ/semantic_head.npz. |
+| `REBAR_SEMANTIC_AUTOROUTE` | `-` | `tool_system/semantic_autotrain_hookup_test.py` | 1 allows the gated background retrain of the semantic-router head after registry changes; off by default. A failed gate keeps the existing artifact byte-identical. |
+| `REBAR_SEMANTIC_AUTOTRAIN_DIR` | `-` | `tool_system/semantic_autotrain_hookup_test.py` | Directory for the semantic auto-retrain status, lock and rollback copies; unset uses the auto-train default under the workspace. |
+| `REBAR_SEMANTIC_CKPT` | `-` | `tool_system/semantic_route_test.py` | Checkpoint the semantic router embeds text with; unset uses the built-in intent checkpoint. |
+| `REBAR_SEMANTIC_FALLBACK` | `-` | `tool_system/semantic_fallback_test.py` | 1 lets the learned semantic router propose a tool:action route when the deterministic doorman abstains; off by default. Never overrides a deterministic route. |
+| `REBAR_SEMANTIC_HEAD` | `-` | `tool_system/semantic_autotrain_hookup_test.py` | Path to the learned semantic-router head artifact read by organ/semantic_route.py; unset uses organ/semantic_head.npz. |
+| `REBAR_SESSION_STORE` | `-` | `tool_system/chaos_chat_test.py` | File holding the per-conversation turn log that "what did i just say" and referent resolution read; default is the checkout's .rebar/session_context.json, and two instances on one machine should each name their own. |
 | `REBAR_SETTINGS_FILE` | `-` | `core_py/rebar_window.py` | Settings file read instead of the one under the data root. |
 | `REBAR_SHOWCASE_DOC` | `-` | `tool_system/showcase_script_test.py` | Path to the showcase prompt script whose documented expected values the script-runner suite checks; unset uses the checkout's copy. |
 | `REBAR_SHOWCASE_TEST_DATA` | `-` | `tool_system/showcase_records_test.py` | Scratch data root for the showcase records suite, so the demo checks never touch a real archive. |
@@ -200,4 +201,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_WINDOW` | `-` | `core_py/rebar_window.py` | Context window in bytes. |
 
-185 variables.
+171 variables.

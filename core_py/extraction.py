@@ -3,9 +3,10 @@ import math
 import re
 
 from core_py.shared import (DAY_PARTS, NUM_WORDS, RE_ISO, RE_MONEY, RE_TIME, _one_slip,
-                     RE_MONEY_BARE, RE_NUM, RE_PERSON, RE_PERSON_ANY, RE_PLACE,
+                     RE_MONEY_BARE, RE_PERSON, RE_PERSON_ANY, RE_PLACE,
                      STATED_MONTHS, STATED_SINCE_RE, _NOT_A_PERSON, _noun_rx,
-                     possessive_tail)
+                     possessive_tail, figure_value, _FIGURE_RX, registry_vocabulary,
+                     state_word_index)
 from core_py.extraction_roles import currency_value, role_value
 
 # A bare figure read as an amount keeps its decimals: RE_NUM stops at the
@@ -154,7 +155,7 @@ class ExtractionMixin:
     def ex_money(self, text):
         m = RE_MONEY.search(text.lower())
         if m:
-            return float(m.group(1) or m.group(2))
+            return figure_value(m.group(1) or m.group(2))
         # word amounts ("twenty five dollars"): a tens word optionally
         # compounded with a units word, anchored by the currency word so
         # ordinary prose numbers ("one of my meetings") never parse.
@@ -276,28 +277,21 @@ class ExtractionMixin:
         return p
 
     def ex_number(self, text):
-        m = RE_NUM.search(text)
+        # the figure, not its first integer: "2.5" is two and a half
+        m = _FIGURE_RX.search(text)
         if m:
-            return int(m.group(1))
+            v = figure_value(m.group(0))
+            return int(v) if v.is_integer() else v
         return None
 
     def ex_boolean(self, text, spec=None):
         low = text.lower()
-        _words = ("bought", "done", "paid", "complete", "finished")
-        # A record's own name is never a state word, however close it is:
-        # "dune" is one edit from "done", and adding the book marked it read.
-        # The tool's declared nouns are the evidence that the word names a
-        # thing here, so the slip tolerance skips exactly those.
-        _names = set()
-        for _n in ((spec or {}).get("nouns") or {}).get("specific") or []:
-            _names.update(str(_n).lower().split())
         # a slipped state word ("bouhgt", "biught") is still the state:
-        # one Damerau edit to a state word counts, negated or not
+        # one edit counts, negated or not, unless the registry knows the
+        # word ("Dune" is a book, not "done"); see state_word_index
         toks = re.findall(r"[a-z']+", low)
-        hits = [i for i, w in enumerate(toks)
-                if len(w) >= 4 and w not in ("dose", "doses")
-                and w not in _names
-                and any(w == b or self._edit_le(w, b, 1) for b in _words)]
+        hits = state_word_index(toks, registry_vocabulary(self.tools),
+                                self._edit_le)
         if not hits:
             return None
         for i in hits:
@@ -720,19 +714,17 @@ class ExtractionMixin:
         for field, ftype in t["fields"].items():
             if ftype != "money" or out.get(field):
                 continue
+            # amounts trail the thing they price ("invoice Acme 400"), and
+            # by now every date and time has already been claimed above.
+            # _FIGURE_RX keeps a decimal together: a bare \b(\d+)\b read
+            # "amount 2.5" as two hits and the last one won - an invoice for
+            # 2.5 was stored as 5 (and 12.75 as 75).
             m = RE_MONEY_BARE.search(stripped)
             if m is None:
-                # amounts trail the thing they price ("invoice Acme 400"), and
-                # by now every date and time has already been claimed above.
-                # The scan keeps a decimal together: a bare \b(\d+)\b read
-                # "amount 2.5" as two hits and the last one won - an invoice
-                # for 2.5 was stored as 5 (and 12.75 as 75). _AMOUNT is this
-                # module's one number pattern, so a figure with its fraction
-                # is one amount here as it is everywhere else.
-                hits = list(_AMOUNT.finditer(stripped))
-                m = hits[-1] if hits else None
+                figs = list(_FIGURE_RX.finditer(stripped))
+                m = figs[-1] if figs else None
             if m is not None:
-                v = float(m.group(1).replace(",", "."))
+                v = figure_value(m.group(1) if m.lastindex else m.group(0))
                 out[field] = int(v) if v.is_integer() else v
                 stripped = stripped[:m.start()] + " " + stripped[m.end():]
         out["_nouns"] = self.ex_keyword(text, tool)
