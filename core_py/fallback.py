@@ -529,6 +529,35 @@ class FallbackMixin:
                                   "proposal": prop})
             except Exception:
                 pass
+        # Opt-in organ-model fusion (organ/fusion.py, mode "consistency"):
+        # the model scores the sentence it proposed and the repaired one, and
+        # a repair the model reads as less likely than the proposal it replaced
+        # is cancelled. The organ's boundary/proximity signals and the copy gate
+        # can agree on a span the model itself would not have written.
+        if _fixes:
+            try:
+                from organ import fusion as _fusion
+                if _fusion.on("consistency"):
+                    def _sentence_conf(_s):
+                        intent_decoder.decode(text, templates=[_s])
+                        _c = intent_decoder.last_confidence()
+                        return -1.0 if _c is None else float(_c)
+                    _c_old = _sentence_conf(_pre_hybrid)
+                    _c_new = _sentence_conf(prop)
+                    if os.environ.get("REBAR_FUSION_TRACE"):
+                        sys.stderr.write(
+                            "fusion consistency %.4f -> %.4f (%r -> %r)\n"
+                            % (_c_old, _c_new, _pre_hybrid, prop))
+                    if _c_new < _c_old:
+                        prop = _pre_hybrid
+                        trace.append({"step": "fusion consistency",
+                                      "verdict": "the model scores the "
+                                                 "repaired sentence lower; "
+                                                 "repair cancelled",
+                                      "proposal": prop})
+                        _fixes = []
+            except Exception:
+                pass
         # Opt-in organ-model fusion (organ/fusion.py): the span selector can
         # re-pick a value that duplicates another slot the model already
         # filled ("my wifi is wifi"). Each value is grounded and each span is

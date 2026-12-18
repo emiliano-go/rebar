@@ -1,11 +1,13 @@
-"""Organ-model fusion: the switch, the two joint rules, and the default-off contract.
+"""Organ-model fusion: the switch, the joint rules, and the default contract.
 
 The fusion mechanisms are experiments (organ/fusion.py). What must hold before
-any number is read: unset/off parses to no modes, `all` names every mode, an
-unknown word never turns something on, and the two joint rules answer the cases
-they were written for - a repaired value that duplicates another slot is
-refused, a repair that adds new evidence is not, and the organ's template
-ranking only speaks for a tool the turn named.
+any number is read: the shipped default is exactly the mode that won held-out
+evaluation, `off` is an explicit opt-out, `all` names every mode, an unknown
+word never turns something on, and the joint rules answer the cases they were
+written for - a repaired value that would duplicate another slot is not picked
+when a distinct span exists, the template's own words are never manufactured
+into a value, a source that really repeats a word still has the budget for it,
+and the organ's template ranking only speaks for a tool the turn named.
 
 Run: python3 organ_model_fusion_test.py
 """
@@ -29,17 +31,27 @@ def gate(name, cond, note=""):
         fails += 1
 
 
-# -- the switch: default off, all names every mode, unknown is inert ----------
-for raw, want in ((None, set()), ("", set()), ("0", set()), ("off", set()),
+# -- the switch: shipped default, opt-out, all, unknown inert ----------------
+for raw, want in ((None, set(fusion.DEFAULT_MODES)), ("", set(fusion.DEFAULT_MODES)),
+                  ("0", set()), ("off", set()), ("none", set()),
                   ("route", {"route"}), ("route,veto", {"route", "veto"}),
                   ("score;veto", {"score", "veto"}),
-                  ("all", set(fusion.MODES)), ("bogus", set())):
+                  ("all", set(fusion.MODES)),
+                  ("default", set(fusion.DEFAULT_MODES)),
+                  ("all,-consistency", set(fusion.MODES) - {"consistency"}),
+                  ("bogus", set())):
     if raw is None:
         os.environ.pop("REBAR_ORGAN_MODEL_FUSION", None)
     else:
         os.environ["REBAR_ORGAN_MODEL_FUSION"] = raw
     gate("switch %r" % (raw,), fusion.modes() == frozenset(want),
          sorted(fusion.modes()))
+
+# -- the default is on and can be turned off ---------------------------------
+os.environ.pop("REBAR_ORGAN_MODEL_FUSION", None)
+gate("spans is on by default", fusion.on("spans"))
+os.environ["REBAR_ORGAN_MODEL_FUSION"] = "off"
+gate("off is an explicit opt-out", not fusion.on("spans"))
 
 # -- veto: a repair that duplicates another slot is not new evidence ---------
 T = ["remember that my {c} is {v}"]
@@ -70,12 +82,41 @@ gate("route ranks the add template first",
 gate("route without a named tool returns None",
      fusion.route_templates("hello", TMPLS, SPECS, {}) is None)
 
-# -- the default path is untouched -------------------------------------------
+# -- spans: the selector may not spend one source word twice ----------------
+from organ.contract import check_slots  # noqa: E402
+from organ.hybrid import repair  # noqa: E402
+
+os.environ["REBAR_ORGAN_MODEL_FUSION"] = "spans"
+new, fixes = repair("remember that my wifi", "remember that my wifi is net5", T)
+gate("spans never re-picks a word another slot kept",
+     "wifi is wifi" not in new and all(
+         w not in ("remember", "that", "my", "is")
+         for _o, n in fixes for w in n.split()), (new, fixes))
+new, _fixes = repair("schedule a meeting on 2026-12-15 at 3pm",
+                     "schedule a meeting with 12 on 2026-12-15 at 3pm",
+                     ["schedule a meeting with {p} on {d} at {t}"])
+gate("spans leaves a date whole rather than its tail",
+     "2026-12-15" in new, new)
+
+# -- budget: a source word may be claimed by two slots only if it repeats ---
+os.environ["REBAR_ORGAN_MODEL_FUSION"] = "budget"
+gate("shared word with one occurrence is refused",
+     check_slots("remember that my wifi",
+                 "remember that my wifi is wifi", T[0])[0] is False)
+gate("shared word the source repeats is allowed",
+     check_slots("meet me at the gym by the gym",
+                 "remember that my gym is gym", T[0])[0] is True)
+os.environ["REBAR_ORGAN_MODEL_FUSION"] = "off"
+gate("off restores the old per-slot rule",
+     check_slots("remember that my wifi",
+                 "remember that my wifi is wifi", T[0])[0] is True)
+
+# -- the family gate is untouched by the default ----------------------------
 from organ.contract import allowed_templates  # noqa: E402
 os.environ.pop("REBAR_ORGAN_MODEL_FUSION", None)
 base = allowed_templates("add flour to my shopping list",
                          {"tool": "shopping", "action": "add"}, TMPLS, SPECS)
-gate("unset switch keeps the family gate",
+gate("default keeps the family gate",
      base == ["add {a} to my shopping list"], base)
 
 print("ORGAN-MODEL-FUSION-%s" % ("OK" if not fails else "FAILED"))
