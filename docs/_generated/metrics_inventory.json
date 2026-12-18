@@ -90,8 +90,14 @@
   "docs/architecture/context-package.md": {
    "counts": {
     "1": 2,
-    "4": 2,
-    "60": 2
+    "16": 1,
+    "2": 1,
+    "32": 2,
+    "4": 1,
+    "5": 1,
+    "60": 2,
+    "64": 1,
+    "90": 1
    },
    "reason": "not a migrated measurement: a count, identifier, config default or prose figure; listed so a new number fails instead of slipping in"
   },
