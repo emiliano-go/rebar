@@ -73,6 +73,18 @@ def _rss_mb():
     return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0, 1)
 
 
+def _decoder_module():
+    """The decoder module however this process imported it, or None.
+
+    The tool pipeline imports `organ.decoder`; older callers import the
+    `intent_decoder` alias that points at the same module object. Reading
+    only the alias reported "not imported" for a run whose decoder counters
+    had moved, which is the one thing this snapshot exists to prevent.
+    """
+    return (sys.modules.get("intent_decoder")
+            or sys.modules.get("organ.decoder"))
+
+
 def tier_now():
     """Which tier of inference this run could use, and which one it used.
 
@@ -83,7 +95,7 @@ def tier_now():
     no checkpoint is tier 0 wearing tier 1's clothes, and that difference
     belongs in a published figure.
     """
-    dec = sys.modules.get("intent_decoder")
+    dec = _decoder_module()
     counters = None
     if dec is not None:
         try:
@@ -95,12 +107,24 @@ def tier_now():
         "declared": 1 if os.environ.get("REBAR_DECODER") == "1" else 0,
         "checkpoint": bool(ckpt) and os.path.exists(ckpt),
         "decoderImported": dec is not None,
+        "backend": _backend_of(dec),
+        "torchImported": "torch" in sys.modules,
         "decoderCounters": counters,
         "rss_mb": _rss_mb(),
         "basis": ("tier 0 is the engine alone; tier 1 adds the optional intent "
                   "decoder, which is asked only when the engine cannot read a "
                   "sentence"),
     }
+
+
+def _backend_of(dec):
+    """The decoder's serving arithmetic, or None when nothing is loaded."""
+    if dec is None:
+        return None
+    try:
+        return dec.backend()
+    except Exception as e:
+        return "error: %s: %s" % (type(e).__name__, e)
 
 
 def _model_counters():
@@ -111,7 +135,7 @@ def _model_counters():
     exists to measure, so a run that never consults the model reports a zero it
     earned rather than a zero it assumed.
     """
-    dec = sys.modules.get("intent_decoder")
+    dec = _decoder_module()
     if dec is None:
         return {"asked": 0, "fromCache": 0}
     try:

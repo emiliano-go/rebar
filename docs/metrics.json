@@ -308,21 +308,21 @@
       "basis": "the page's own arithmetic over the recorded table"
     },
     "decoder.rust.ms_per_byte_short": {
-      "value": 0.38,
+      "value": 0.454,
       "unit": "ms per byte",
       "precision": 2,
       "source": "docs/start-here/why-rebar.md",
       "test": "tool_system/throughput_test.py",
-      "date": "2026-12-17",
+      "date": "2026-12-18",
       "status": "measured"
     },
     "decoder.rust.ms_per_byte_full": {
-      "value": 0.49,
+      "value": 0.542,
       "unit": "ms per byte",
       "precision": 2,
       "source": "docs/start-here/why-rebar.md",
       "test": "tool_system/throughput_test.py",
-      "date": "2026-12-17",
+      "date": "2026-12-18",
       "status": "measured"
     },
     "decoder.torch.ms_per_byte_short": {
@@ -371,12 +371,12 @@
       "status": "measured"
     },
     "prefill.rust.short_tok_s": {
-      "value": 2869.6,
+      "value": 5527.6,
       "unit": "tok/s",
       "precision": 1,
       "source": "docs/start-here/why-rebar.md",
       "test": "tool_system/throughput_test.py",
-      "date": "2026-12-17",
+      "date": "2026-12-18",
       "status": "measured"
     },
     "prefill.torch.short_tok_s": {
@@ -389,21 +389,21 @@
       "status": "measured"
     },
     "decode.rust.short_tok_s": {
-      "value": 2666.7,
+      "value": 2201.8,
       "unit": "tok/s",
       "precision": 1,
       "source": "docs/architecture/tiers.md",
       "test": "tool_system/throughput_test.py",
-      "date": "2026-12-17",
+      "date": "2026-12-18",
       "status": "measured"
     },
     "decode.rust.full_tok_s": {
-      "value": 2033.9,
+      "value": 1850.4,
       "unit": "tok/s",
       "precision": 1,
       "source": "docs/architecture/tiers.md",
       "test": "tool_system/throughput_test.py",
-      "date": "2026-12-17",
+      "date": "2026-12-18",
       "status": "measured",
       "basis": "this is the recorded full-window decode figure; the withdrawn README claim of 857 tok/s had no recorded run behind it"
     },
@@ -517,7 +517,7 @@
     },
     "retrieval.11mb.rust_search_us": {
       "value": 307,
-      "unit": "µs",
+      "unit": "\u00b5s",
       "precision": 0,
       "source": "docs/architecture/organ-retrieval.md",
       "test": "organ-rs search benchmark",
@@ -526,7 +526,7 @@
     },
     "retrieval.11mb.python_search_us": {
       "value": 38952,
-      "unit": "µs",
+      "unit": "\u00b5s",
       "precision": 0,
       "source": "docs/architecture/organ-retrieval.md",
       "test": "Python reference search benchmark",
@@ -563,7 +563,7 @@
     },
     "retrieval.114mb.python_search_us": {
       "value": 410552,
-      "unit": "µs",
+      "unit": "\u00b5s",
       "precision": 0,
       "source": "docs/architecture/organ-retrieval.md",
       "test": "Python reference search benchmark",
@@ -692,12 +692,12 @@
       "status": "measured"
     },
     "memory.rust_decoder_high_water_mb": {
-      "value": 45,
+      "value": 36,
       "unit": "MB",
       "precision": 0,
       "source": "docs/architecture/tiers.md",
       "test": "tool_system/throughput_test.py",
-      "date": "2026-12-17",
+      "date": "2026-12-18",
       "status": "measured"
     },
     "memory.serving_organ_high_water_mb": {
@@ -1114,21 +1114,21 @@
       "status": "measured"
     },
     "decoder.rust.total_ms_short": {
-      "value": 9.0,
+      "value": 10.9,
       "unit": "ms",
       "precision": 1,
       "source": "docs/start-here/why-rebar.md",
       "test": "tool_system/throughput_test.py",
-      "date": "2026-12-17",
+      "date": "2026-12-18",
       "status": "measured"
     },
     "decoder.rust.total_ms_full": {
-      "value": 11.8,
+      "value": 13.0,
       "unit": "ms",
       "precision": 1,
       "source": "docs/start-here/why-rebar.md",
       "test": "tool_system/throughput_test.py",
-      "date": "2026-12-17",
+      "date": "2026-12-18",
       "status": "measured"
     },
     "decoder.torch.total_ms_short": {
@@ -1484,6 +1484,24 @@
       "source": "docs/architecture/tiers.md",
       "test": "tool_system/bench.py --repeat 5",
       "date": "2026-12-17",
+      "status": "measured"
+    },
+    "prefill.rust.full_tok_s": {
+      "value": 7324.0,
+      "unit": "tok/s",
+      "precision": 1,
+      "source": "docs/start-here/why-rebar.md",
+      "test": "tool_system/throughput_test.py",
+      "date": "2026-12-18",
+      "status": "measured"
+    },
+    "cold_start.rust.first_byte_ms": {
+      "value": 48.0,
+      "unit": "ms",
+      "precision": 1,
+      "source": "docs/start-here/why-rebar.md",
+      "test": "tool_system/throughput_test.py",
+      "date": "2026-12-18",
       "status": "measured"
     }
   }

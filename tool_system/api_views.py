@@ -119,7 +119,11 @@ def _tier_payload():
     rather than from the unit file: a checkpoint named and a checkpoint loaded
     are different states, and only the second one can answer anything.
     """
-    dec = sys.modules.get("intent_decoder")
+    # Either import name is the same module object: the tool pipeline loads
+    # organ.decoder, older callers the intent_decoder alias. Reading one
+    # name only reported "not imported" for a process that had served turns.
+    dec = (sys.modules.get("intent_decoder")
+           or sys.modules.get("organ.decoder"))
     counters = None
     if dec is not None:
         try:
@@ -132,9 +136,24 @@ def _tier_payload():
         "checkpoint": ckpt or None,
         "checkpointPresent": bool(ckpt) and os.path.exists(ckpt),
         "decoderImported": dec is not None,
+        "backend": _backend_of(dec),
         "decoderCounters": counters,
         "reset": "counters are the decoder's own, in memory",
     }
+
+
+def _backend_of(dec):
+    """The decoder's serving arithmetic, or None when nothing is loaded.
+
+    A reporting call must not be able to fail the endpoint it reports on, so
+    a decoder that cannot answer says so as a string instead of raising.
+    """
+    if dec is None:
+        return None
+    try:
+        return dec.backend()
+    except Exception as e:
+        return "error: %s: %s" % (type(e).__name__, e)
 
 
 

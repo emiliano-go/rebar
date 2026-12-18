@@ -18,7 +18,7 @@ The processor figures on this page come from two bare-metal Linux hosts. Unless 
 | A | AMD Ryzen 7 5800X | 8 / 16 | up to 4.85 GHz | 32 GB installed (31 GiB usable) | NVIDIA RTX 3070 (GPU probe only) | Linux 7.3.5-arch1-1, x86_64 | 3.14.10 |
 | B | Intel Core i5-4210U | 2 / 4 | 1.70 GHz | 7.8 GB RAM, 4.0 GB swap | integrated only, not used | Ubuntu 24.04.5, kernel 6.8 | 3.12.3 |
 
-Both tiers run on the processor, and [why.md](../start-here/why-rebar.md) gives the measurement behind that: on host A on 17/12/2026, `throughput_test.py` measured the served Rust decoder at <!--m:decode.rust.short_tok_s-->2,666.7<!--/m--> tokens/s (short window) and <!--m:decode.rust.full_tok_s-->2,033.9<!--/m--> tokens/s (full window), with a <!--m:memory.rust_decoder_high_water_mb-->45<!--/m--> MB resident high-water; the torch path measured <!--m:decode.torch.short_tok_s-->189.6<!--/m--> and <!--m:decode.torch.full_tok_s-->174.2<!--/m--> tokens/s at <!--m:memory.torch_decoder_high_water_mb-->277<!--/m--> MB. The RTX 3070 was not measured: `cuda not measured: RuntimeError: no CUDA device answers here`.
+Both tiers run on the processor, and [why.md](../start-here/why-rebar.md) gives the measurement behind that: on host A on 18/12/2026, `throughput_test.py` measured the served Rust decoder at <!--m:decode.rust.short_tok_s-->2,201.8<!--/m--> tokens/s (short window) and <!--m:decode.rust.full_tok_s-->1,850.4<!--/m--> tokens/s (full window), with a <!--m:memory.rust_decoder_high_water_mb-->36<!--/m--> MB resident high-water; the torch path measured <!--m:decode.torch.short_tok_s-->189.6<!--/m--> and <!--m:decode.torch.full_tok_s-->174.2<!--/m--> tokens/s at <!--m:memory.torch_decoder_high_water_mb-->277<!--/m--> MB (the torch figures are the ones recorded on 17/12/2026; torch is the offline reference and was not re-run). The RTX 3070 was not measured: `cuda not measured: RuntimeError: no CUDA device answers here`.
 
 Tier 0 is the default. Tier 1 is enabled with `REBAR_DECODER=1` and `REBAR_INTENT_CKPT=<path>`. `GET /healthz` and `GET /v1/rebar/cost` report the tier the process is in, read from the process rather than from the unit file: a checkpoint that is named and a checkpoint that is loaded are different states, and only the second can answer anything.
 
@@ -66,7 +66,7 @@ The 4.6 is not what a warm question costs: tier 1's `personal_memory` family pai
 |---|---|---|
 | tier 0, the engine alone | <!--m:memory.tier0_rss_mb-->46<!--/m--> MB | `footprint_test.py`, its own process (17/12/2026) |
 | tier 1, torch | <!--m:memory.torch_ckpt_mb-->251<!--/m--> MB | `footprint_test.py`, a child process (17/12/2026) |
-| tier 1, the Rust decoder | <!--m:memory.rust_decoder_high_water_mb-->45<!--/m--> MB | `throughput_test.py`, a child process (17/12/2026) |
+| tier 1, the Rust decoder | <!--m:memory.rust_decoder_high_water_mb-->36<!--/m--> MB | `throughput_test.py`, a child process (18/12/2026) |
 | the served organ, Rust decoder | <!--m:memory.serving_organ_high_water_mb-->56.9<!--/m--> MB high-water, <!--m:memory.serving_organ_current_mb-->22.7<!--/m--> MB current | the running service's `/proc/<pid>/status` (17/12/2026; service not restarted) |
 
 The weights are 11.8 MB of every one of these; the factor of about five to six between the two tier-1 rows is the runtime that executes them. Each figure is the process's own resident set, reported by the bench's `tier` block as `rss_mb` and by the service's `GET /healthz` as `rss_mb`, and the torch figures drift a few percent between runs because glibc's arenas do.
@@ -102,10 +102,10 @@ Measured on host A (AMD Ryzen 7 5800X):
 
 | | torch | Rust |
 |---|---|---|
-| per token, window full (200 keys) | <!--m:decoder.torch.ms_per_byte_full-->5.74<!--/m--> ms, <!--m:decode.torch.full_tok_s-->174.2<!--/m--> tk/s | <!--m:decoder.rust.ms_per_byte_full-->0.49<!--/m--> ms, <!--m:decode.rust.full_tok_s|0-->2,034<!--/m--> tk/s |
-| per token, window still short | <!--m:decoder.torch.ms_per_byte_short-->5.28<!--/m--> ms, <!--m:decode.torch.short_tok_s-->189.6<!--/m--> tk/s | <!--m:decoder.rust.ms_per_byte_short-->0.38<!--/m--> ms, <!--m:decode.rust.short_tok_s|0-->2,667<!--/m--> tk/s |
+| per token, window full (200 keys) | <!--m:decoder.torch.ms_per_byte_full-->5.74<!--/m--> ms, <!--m:decode.torch.full_tok_s-->174.2<!--/m--> tk/s | <!--m:decoder.rust.ms_per_byte_full-->0.54<!--/m--> ms, <!--m:decode.rust.full_tok_s|0-->1,850<!--/m--> tk/s |
+| per token, window still short | <!--m:decoder.torch.ms_per_byte_short-->5.28<!--/m--> ms, <!--m:decode.torch.short_tok_s-->189.6<!--/m--> tk/s | <!--m:decoder.rust.ms_per_byte_short-->0.45<!--/m--> ms, <!--m:decode.rust.short_tok_s|0-->2,202<!--/m--> tk/s |
 | a 257-byte prompt, cold | <!--m:cold_start.prefill_257_torch_ms-->90.8<!--/m--> ms | <!--m:cold_start.prefill_257_rust_ms-->29.3<!--/m--> ms |
-| resident set, process high-water | <!--m:memory.torch_decoder_high_water_mb-->277<!--/m--> MB | <!--m:memory.rust_decoder_high_water_mb-->45<!--/m--> MB |
+| resident set, process high-water | <!--m:memory.torch_decoder_high_water_mb-->277<!--/m--> MB | <!--m:memory.rust_decoder_high_water_mb-->36<!--/m--> MB |
 | imported runtimes | torch, numpy | the C library |
 
 Both backends are measured on the same machine by `tool_system/throughput_test.py`, which reports prefill and decode separately and measures each backend in its own process. The port's wide path is selected at run time by asking the processor, so the same binary runs where the instructions are absent, four wide, in f64.

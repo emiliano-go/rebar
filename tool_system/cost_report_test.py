@@ -40,6 +40,9 @@ class FakeDecoder:
             raise RuntimeError("stats unavailable")
         return dict(self.state)
 
+    def backend(self):
+        return "rust"
+
 
 def fresh():
     for bucket in rebar_api.COST.values():
@@ -175,7 +178,17 @@ gate("the decoder's own counters are carried, not summarised away",
      loaded["decoderCounters"])
 gate("an imported decoder is reported as imported",
      loaded["decoderImported"] is True, loaded["decoderImported"])
+gate("the tier says which arithmetic serves",
+     loaded["backend"] == "rust", loaded["backend"])
 sys.modules.pop("intent_decoder", None)
+# The tool pipeline imports organ.decoder, not the alias; reading one name
+# only reported "not imported" for a process that had served turns.
+sys.modules["organ.decoder"] = FakeDecoder(hits=3, misses=0)
+by_module = rebar_api._tier_payload()
+gate("the decoder is found under the name the pipeline imports",
+     by_module["decoderImported"] is True
+     and by_module["decoderCounters"] == {"hits": 3, "misses": 0}, by_module)
+sys.modules.pop("organ.decoder", None)
 os.environ.pop("REBAR_DECODER", None)
 os.environ.pop("REBAR_INTENT_CKPT", None)
 
