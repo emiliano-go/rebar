@@ -5,8 +5,8 @@ import re
 import sys
 
 from core_py.shared import BUILTIN_SPECS, _ABSENT, _MODEL_DIR
-from tools.currency_cmd import (RATE_DATE, RATE_SOURCE, convert_amount,
-                                currency_code, rate_text)
+from tools.currency_cmd import (RATE_DATE, RATE_SOURCE, _find_currency,
+                                convert_amount, rate_text)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PARENT = os.path.dirname(_MODEL_DIR) if _MODEL_DIR else os.path.dirname(HERE)
@@ -780,13 +780,19 @@ def _most_sold_table(rows, product_field, currency, quantity, amount,
 
 _CONVERT_CUE_RE = re.compile(
     r"\b(?:in|to|into|converted\s+to|as)\s+"
-    r"([A-Za-z$\u20ac\u00a3\u00a5\u20b9\u20a9\u20ba\u20bd]{2,12})\b", re.I)
+    r"([A-Za-z$\u20ac\u00a3\u00a5\u20b9\u20a9\u20ba\u20bd]{1,12}"
+    r"(?:\s+[A-Za-z]+){0,2})", re.I)
 
 
 def _conversion_target(question):
-    """The currency a business answer should be converted to, or None."""
+    """The currency a business answer should be converted to, or None.
+
+    The phrase after the cue is read by the same currency vocabulary as the
+    conversion tool, so a symbol ("in $") and a multi-word name ("in
+    Uruguay pesos") mean the same thing here as there.
+    """
     for m in _CONVERT_CUE_RE.finditer(question or ""):
-        code = currency_code(m.group(1))
+        code = _find_currency(m.group(1))
         if code:
             return code
     return None
@@ -802,9 +808,11 @@ def _converted_block(block, target, col=1):
         return block
     headers = list(block["headers"]) + ["In %s" % target, "Rate"]
     rows = []
+    no_rate = []
     for raw in block["rows"]:
         row = list(raw)
-        cur = str(row[0] or "").strip().upper()
+        label = str(row[0] or "").strip()
+        cur = _find_currency(label) or label.upper()
         amount = _number(row[col]) if col < len(row) else None
         if not cur or cur == "(NONE)":
             rows.append(row + ["no currency on record", "-"])
@@ -812,6 +820,7 @@ def _converted_block(block, target, col=1):
         got = (convert_amount(amount, cur, target)
                if amount is not None else None)
         if got is None:
+            no_rate.append(cur)
             rows.append(row + ["no rate for %s" % cur, "-"])
         else:
             rows.append(row + [_num(got[0]),
@@ -828,6 +837,9 @@ def _converted_block(block, target, col=1):
     note = ("Converted at the rate shown in each row; the original amounts "
             "stay in their own currency. Rates: %s, dated %s."
             % (RATE_SOURCE, RATE_DATE))
+    if no_rate:
+        note += (" No bundled rate for %s, so those rows are marked and left "
+                 "unconverted." % ", ".join(sorted(set(no_rate))))
     block["note"] = ((block["note"] + " ") if block.get("note") else "") + note
     return block
 
@@ -1107,6 +1119,15 @@ def _summary_part(rows, fields, part):
                              or "(none)")
     else:
         group = lambda row: "All"
+
+    def money_group(row):
+        """The group a money figure belongs to: a dimension never mixes
+        currencies, so the currency is part of the group's identity."""
+        label = group(row)
+        code = ((row.get(cur) or "").strip().upper() if cur else "")
+        if dim and code:
+            return "%s (%s)" % (label, code)
+        return label
     per_dim = (" per %s" % dim_word) if dim else ""
     m_top = re.search(r"\b(?:top|best|highest)\s+(?:(\d+)\s+)?"
                       r"(customers?|products?|clients?|items?)\b", qn)
@@ -1124,6 +1145,9 @@ def _summary_part(rows, fields, part):
             if value is None:
                 continue
             key = (row.get(dimf) or "(none)").strip()
+            code = ((row.get(cur) or "").strip().upper() if cur else "")
+            if code:
+                key = "%s (%s)" % (key, code)
             ranked.setdefault(key, []).append(value)
         out = [["Top %s%s" % (word, per_dim), k, _num(sum(v)), len(v)]
                for k, v in sorted(ranked.items(),
@@ -1140,7 +1164,7 @@ def _summary_part(rows, fields, part):
             value = value_of(row)
             if value is None:
                 continue
-            groups.setdefault(group(row), []).append(value)
+            groups.setdefault(money_group(row), []).append(value)
         if not groups:
             return [["Average %s%s" % (label, per_dim),
                      dim_word or "All", "not available: no numeric value", "-"]]
@@ -1166,7 +1190,7 @@ def _summary_part(rows, fields, part):
             value = _export_amount(row, fields)
             if value is None:
                 continue
-            key = group(row)
+            key = money_group(row)
             if key not in best or ((value > best[key]) if want_max
                                    else (value < best[key])):
                 best[key] = value
@@ -1179,7 +1203,7 @@ def _summary_part(rows, fields, part):
             value = _export_amount(row, fields)
             if value is None:
                 continue
-            groups.setdefault(group(row), []).append(value)
+            groups.setdefault(money_group(row), []).append(value)
         if not groups:
             return [["Total order value%s" % per_dim,
                      dim_word or "All", "not available: no numeric value",
@@ -1216,6 +1240,46 @@ def _summary_export(rows, fields, text):
     for metric in groups:      # the request's metric order is kept
         ordered.extend(sorted(groups[metric], key=key))
     return ["Metric", "Group", "Value", "Records"], ordered
+
+
+def _summary_money(metric):
+    """Whether a summary row's value is money (a count is not)."""
+    m = str(metric or "").lower()
+    return (m.startswith(("average", "total", "max", "min", "top"))
+            and "count" not in m)
+
+
+def _convert_summary(headers, rows, target):
+    """Add converted-value and rate columns to a summary export.
+
+    A row is converted only when its value is money and its group is a
+    currency: a count is not money, and a group like a customer or a month
+    carries no currency to convert from, so those rows are marked instead of
+    being converted at a borrowed rate.
+    """
+    headers = list(headers) + ["In %s" % target, "Rate"]
+    out = []
+    for row in rows:
+        metric, group, value = row[0], row[1], row[2]
+        amount = _number(value)
+        cur = _find_currency(group)
+        if not _summary_money(metric) or amount is None:
+            out.append(list(row) + ["-", "-"])
+            continue
+        if cur is None:
+            label = str(group or "").strip()
+            why = ("no currency on record" if label in ("", "(none)")
+                   else "no rate for %s" % label
+                   if re.fullmatch(r"[A-Za-z]{3}", label) else "-")
+            out.append(list(row) + [why, "-"])
+            continue
+        got = convert_amount(amount, cur, target)
+        if got is None:
+            out.append(list(row) + ["no rate for %s" % cur, "-"])
+        else:
+            out.append(list(row) + [_num(got[0]),
+                                    rate_text(cur, target, got[1])])
+    return headers, out
 
 
 class DocsMixin:
@@ -1888,6 +1952,7 @@ class DocsMixin:
                     "action": "query",
                     "detail": "nothing to export yet: upload an XML/CSV file, "
                               "connect a database, or ask for a list first"}
+        target = None
         if summary:
             built = _summary_export(src["rows"], src["fields"], content)
             if built is None:
@@ -1898,6 +1963,9 @@ class DocsMixin:
                                   % (src["label"],
                                      ", ".join(src["fields"]))}
             headers, rows = built
+            target = _conversion_target(content)
+            if target:
+                headers, rows = _convert_summary(headers, rows, target)
         elif src["kind"] == "list":
             headers, rows = src["headers"], src["raw_rows"]
         else:
@@ -1929,6 +1997,10 @@ class DocsMixin:
                            for r in rows):
             value += (" A requested breakdown is refused in the table: the "
                       "data has no such field.")
+        if target:
+            value += (" The conversion to %s is applied per row only to a "
+                      "money figure whose group is a currency; rates: %s, "
+                      "dated %s." % (target, RATE_SOURCE, RATE_DATE))
         return {"status": "done", "tool": "docs", "action": "query",
                 "value": value, "downloads": [made],
                 "source": src["label"]}

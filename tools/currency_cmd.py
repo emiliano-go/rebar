@@ -6,6 +6,7 @@ from. A currency the table does not hold is refused by name: a guessed rate
 is a wrong number wearing a confident face.
 """
 import re
+import unicodedata
 
 from core_py.shared import BUILTIN_SPECS
 
@@ -43,7 +44,10 @@ _NAMES = {
     "peso": "MXN", "pesos": "MXN",
     "mexican peso": "MXN", "mexican pesos": "MXN",
     "uruguayan peso": "UYU", "uruguayan pesos": "UYU",
+    "uruguay peso": "UYU", "uruguay pesos": "UYU",
+    "peso uruguayo": "UYU", "pesos uruguayos": "UYU",
     "argentine peso": "ARS", "argentine pesos": "ARS",
+    "peso argentino": "ARS", "pesos argentinos": "ARS",
     "chilean peso": "CLP", "chilean pesos": "CLP",
     "won": "KRW", "lira": "TRY", "zloty": "PLN", "zlotys": "PLN",
     "krona": "SEK", "kronor": "SEK", "krone": "NOK", "kroner": "NOK",
@@ -51,13 +55,21 @@ _NAMES = {
     "singapore dollar": "SGD", "singapore dollars": "SGD",
     "swiss franc": "CHF", "swiss francs": "CHF",
     "hong kong dollar": "HKD", "hong kong dollars": "HKD",
+    # Spanish names, folded to unaccented lower case by currency_code
+    "dolar": "USD", "dolares": "USD",
+    "libra": "GBP", "libras": "GBP",
+    "franco": "CHF", "francos": "CHF",
+    "reales": "BRL",
 }
 _SYMBOLS = {"$": "USD", "\u20ac": "EUR", "\u00a3": "GBP", "\u00a5": "JPY",
             "\u20b9": "INR", "\u20a9": "KRW", "\u20ba": "TRY",
             "\u20bd": "RUB"}
 _NAMES.update({code.lower(): code for code in USD_VALUE})
+_MULTI_NAMES = sorted((n for n in _NAMES if " " in n), key=len, reverse=True)
 
-_TOKEN_RE = re.compile(r"[A-Za-z$\u20ac\u00a3\u00a5\u20b9\u20a9\u20ba\u20bd]+")
+_LETTER = r"A-Za-z\u00c0-\u024f"
+_TOKEN_RE = re.compile(
+    r"[" + _LETTER + r"$\u20ac\u00a3\u00a5\u20b9\u20a9\u20ba\u20bd]+")
 _TARGET_SPLIT_RE = re.compile(r"\s*(?:,|;|\band\b|&|\+)\s*", re.I)
 _SYM = r"$\u20ac\u00a3\u00a5\u20b9\u20a9\u20ba\u20bd"
 _CONVERT_RE = re.compile(
@@ -65,15 +77,38 @@ _CONVERT_RE = re.compile(
     r"(?:\bhow\s+much\s+(?:is|are)\b\s+)?"
     r"(?:\bwhat(?:'s|\s+is)\b\s+)?"
     r"(?P<pre>[" + _SYM + r"])?\s*"
-    r"(?P<amt>\d[\d.,]*)\s*"
-    r"(?P<src>[A-Za-z" + _SYM + r"]{1,12}(?:\s+[A-Za-z]+){0,3})?\s+"
+    r"(?P<amt>[+-]?\d[\d.,]*)\s*"
+    r"(?P<src>[" + _LETTER + _SYM + r"]{1,12}"
+    r"(?:\s+[" + _LETTER + r"]+){0,3})?\s+"
     r"(?:in|to|into|as)\s+(?P<tgts>.+?)\s*[?.!]*$", re.I)
 _EXPLICIT_RE = re.compile(r"\b(?:convert|exchange|change)\b", re.I)
+_ES_CUE_RE = re.compile(r"\b(?:cu[aá]nto|cuanta|convert[ií]|convertir)\b",
+                        re.I)
+
+
+def _spanish_to_english(text):
+    """Fold Spanish conversion phrasing onto the English grammar.
+
+    Only a sentence carrying a Spanish conversion cue is rewritten: "a" and
+    "en" are ordinary words in English, so an English request is never
+    reinterpreted. The tool grammar stays English; this is a translation of
+    the few words a conversion needs, not a second grammar.
+    """
+    if not _ES_CUE_RE.search(text or ""):
+        return text
+    t = re.sub(r"\bcu[aá]nto\s+(?:es|son|vale[n]?)\b", "how much is", text,
+               flags=re.I)
+    t = re.sub(r"\bconvert[ií](?:r)?\b", "convert", t, flags=re.I)
+    t = re.sub(r"\s+a\s+", " to ", t, flags=re.I)
+    t = re.sub(r"\s+en\s+", " in ", t, flags=re.I)
+    return t
 
 
 def currency_code(token):
     """A currency code for a spoken name, symbol or code, else None."""
     t = str(token or "").strip().lower().strip(".,;:!?'\"")
+    t = "".join(c for c in unicodedata.normalize("NFKD", t)
+                if not unicodedata.combining(c))
     if not t:
         return None
     if t in _NAMES:
@@ -85,16 +120,30 @@ def currency_code(token):
 
 
 def _find_currency(text):
-    """The first currency named in a phrase, and the phrase if none."""
-    for tok in _TOKEN_RE.findall(text or ""):
-        code = currency_code(tok)
+    """The first currency named in a phrase, and the phrase if none.
+
+    A multi-word name ("uruguayan pesos", "hong kong dollars") is matched
+    before its last word, so "pesos" alone never wins over the country that
+    qualifies it - and the table's multi-word names are reachable at all.
+    """
+    text = text or ""
+    words = list(_TOKEN_RE.finditer(text))
+    for i in range(len(words)):
+        for name in _MULTI_NAMES:
+            n = name.count(" ") + 1
+            if i + n > len(words):
+                continue
+            if " ".join(w.group(0).lower()
+                        for w in words[i:i + n]) == name:
+                return _NAMES[name]
+        code = currency_code(words[i].group(0))
         if code:
             return code
     return None
 
 
 def _amount(raw):
-    """'1,250.50' -> 1250.5; '1.250,50' -> 1250.5; '250' -> 250.0."""
+    """'1,250.50' -> 1250.5; '1.250,50' -> 1250.5; '1,000,000' -> 1000000."""
     s = str(raw).replace(" ", "")
     if "," in s and "." in s:
         if s.rfind(",") > s.rfind("."):
@@ -102,8 +151,13 @@ def _amount(raw):
         else:
             s = s.replace(",", "")
     elif "," in s:
-        head, _sep, tail = s.rpartition(",")
-        s = (head + tail) if len(tail) == 3 and head else s.replace(",", ".")
+        if s.count(",") > 1:
+            s = s.replace(",", "")      # 1,000,000: every comma groups
+        else:
+            head, _sep, tail = s.rpartition(",")
+            s = (head + tail) if len(tail) == 3 and head else s.replace(",", ".")
+    elif s.count(".") > 1:
+        s = s.replace(".", "")          # 1.000.000: every dot groups
     try:
         return float(s)
     except ValueError:
@@ -119,7 +173,8 @@ def parse_conversion(text):
     does ("convert ...", "how much is ..."), the unknown word is kept so the
     answer can refuse it by name.
     """
-    m = _CONVERT_RE.search(text or "")
+    text = _spanish_to_english(text or "")
+    m = _CONVERT_RE.search(text)
     if not m:
         return None
     amount = _amount(m.group("amt"))

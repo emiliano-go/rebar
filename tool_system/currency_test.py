@@ -10,8 +10,9 @@ Gates:
                  within each currency (with units and order value), never the
                  per-currency totals it used to return;
   3. convert   - single and multiple targets, plural/word/symbol forms,
-                 thousands separators and precision, with the rate and its
-                 date in every answer;
+                 thousands separators and precision, multi-word currency
+                 names, negative amounts and Spanish phrasing, with the rate
+                 and its date in every answer;
   4. refusal   - an unknown currency is refused by name, never guessed;
   5. business  - a business table converted to a requested currency keeps
                  the original figures and adds the converted value + rate;
@@ -39,6 +40,7 @@ os.environ["REBAR_DATA_ROOT"] = WORK
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 import rebar_api  # noqa: E402
 from tools.currency_cmd import USD_VALUE  # noqa: E402
+from tools.docs_layer import _converted_block, _summary_part  # noqa: E402
 
 FAIL = 0
 
@@ -237,6 +239,42 @@ gate("thousands separators parse, result keeps two decimals",
      "1,250.50 EUR" in t and "%s JPY" % money(jpy) in t
      and "1 EUR = 168.7500 JPY" in t, t)
 
+r = ask("convert 1,000,000 USD to EUR")
+t = value(r)
+gate("several thousand separators parse",
+     r.get("tool") == "currency" and "1,000,000.00 USD" in t
+     and "%s EUR" % money(1000000 * eur) in t, t)
+
+r = ask("convert -100 USD to EUR")
+t = value(r)
+gate("a negative amount keeps its sign",
+     r.get("tool") == "currency" and "-100.00 USD" in t
+     and "-%s EUR" % money(100 * eur) in t, t)
+
+r = ask("convert 100 Uruguay pesos to USD")
+t = value(r)
+gate("a multi-word name is read whole (Uruguay pesos -> UYU)",
+     r.get("tool") == "currency" and "100.00 UYU" in t
+     and "%s USD" % money(100 * USD_VALUE["UYU"]) in t, t)
+
+r = ask("convert 100 Canadian dollars to EUR")
+t = value(r)
+gate("a multi-word name beats its last word (Canadian -> CAD)",
+     r.get("tool") == "currency" and "100.00 CAD" in t
+     and "1 CAD = 0.6759 EUR" in t, t)
+
+r = ask("cu\u00e1nto es 100 d\u00f3lares en euros")
+t = value(r)
+gate("Spanish 'cu\u00e1nto es ... d\u00f3lares en euros' converts",
+     r.get("tool") == "currency" and "100.00 USD" in t
+     and "%s EUR" % money(100 * eur) in t, t)
+
+r = ask("convert\u00ed 50 USD a UYU")
+t = value(r)
+gate("Spanish 'convert\u00ed ... a ...' converts",
+     r.get("tool") == "currency" and "50.00 USD" in t
+     and "%s UYU" % money(50 * USD_VALUE["USD"] / USD_VALUE["UYU"]) in t, t)
+
 # --- 4. unknown currency -------------------------------------------------
 r = ask("convert 100 USD to XYZ")
 t = rebar_api.render(r)
@@ -266,6 +304,36 @@ gate("average per country in USD converts each currency group",
      r.get("tool") == "docs" and "In USD" in t and "Rate" in t
      and "1 EUR = 1.0800 USD" in t, t[:220])
 
+r = ask("average sales in $")
+t = value(r)
+gate("a one-character symbol names the target ($ -> USD)",
+     r.get("tool") == "docs" and "In USD" in t
+     and "1 EUR = 1.0800 USD" in t, t[:220])
+
+r = ask("total sales in Uruguay pesos")
+t = value(r)
+gate("a multi-word target converts a business table",
+     r.get("tool") == "docs" and "In UYU" in t
+     and "1 EUR = 43.2000 UYU" in t, t[:220])
+
+r = ask("most sold per currency in USD")
+t = value(r)
+gate("most sold converts the order value, not the units",
+     "| EUR | Gizmo | 4 | 200.00 | 216.00 | 1 EUR = 1.0800 USD |" in t,
+     t[:260])
+
+blk = _converted_block({"headers": ["Currency", "Total order value",
+                                    "Orders"],
+                        "rows": [["USD", 10.0, 1], ["XAF", 8.0, 1],
+                                 ["", 5.0, 1]],
+                        "numeric": (1, 2)}, "EUR")
+gate("a row with no bundled rate is marked, not converted",
+     blk["rows"][1][3] == "no rate for XAF" and blk["rows"][1][4] == "-"
+     and blk["rows"][2][3] == "no currency on record",
+     str(blk["rows"]))
+gate("the converted-table note admits the unconverted rows",
+     "No bundled rate for XAF" in blk["note"], blk["note"][-120:])
+
 r = ask("total sales converted to USD")
 t = value(r)
 gate("converted total keeps the original and adds USD + rate",
@@ -273,6 +341,27 @@ gate("converted total keeps the original and adds USD + rate",
      and "| EUR | %s | 2 | %s | 1 EUR = 1.0800 USD |"
      % (money(total_value("EUR")),
         money(total_value("EUR") * 1.08)) in t, t[:300])
+
+r = ask("export average sales in USD as CSV")
+d = (r.get("downloads") or [{}])[0]
+csv_text = (open(d["path"], encoding="utf-8").read()
+            if d.get("path") else "")
+gate("a converted export carries the In USD and Rate columns",
+     bool(csv_text) and csv_text.splitlines()[0].endswith(",In USD,Rate")
+     and "1 EUR = 1.0800 USD" in csv_text, csv_text[:200])
+gate("the converted export answer names the rate date",
+     "2026-12-01" in value(r), value(r)[-180:])
+
+mixed = [{"customer": "Acme", "currency": "USD", "quantity": "1",
+          "unit_price": "100"},
+         {"customer": "Acme", "currency": "EUR", "quantity": "1",
+          "unit_price": "100"}]
+mixed_rows = _summary_part(mixed, ["customer", "currency", "quantity",
+                                   "unit_price"], "total sales by customer")
+gate("an export summary never adds two currencies together",
+     len(mixed_rows) == 2 and all("Acme (" in row[1]
+                                  and row[2] == "100.00"
+                                  for row in mixed_rows), str(mixed_rows))
 
 # --- 6. rendering and citation ------------------------------------------
 for q in ("Average sales?", "Most sold per currency?", "convert 100 USD to EUR",
