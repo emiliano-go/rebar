@@ -8,7 +8,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 |---|---|---|---|
 | `access_denied` | `core_py/handle_core.py:679` | 17 | Policy forbids this tool, this argument, or this caller. |
 | `action_not_allowed` | `core_py/handle_exec.py:391` | 6 | The tool exists but does not declare that action. |
-| `ambiguous` | `core_py/handle_exec.py:1332` | 4 | More than one record matches and none wins. |
+| `ambiguous` | `core_py/handle_exec.py:1338` | 4 | More than one record matches and none wins. |
 | `bad_expression` | `tools/calculator_cmd.py:526` | 1 | The sentence was arithmetic but the expression could not be read or evaluated: malformed syntax, a division by zero, an exponent past the calculator's bound, or a result too large to state. The refusal names which, and nothing was executed. |
 | `bad_structure` | `tool_system/rebar_plan.py:172` | 3 | The text was understood as a plan and failed validation (no end line, an empty body, or too many steps), so it is refused rather than repaired into a different query. |
 | `comparison` | `core_py/shared_words.py:180` | 1 | The question asks for two figures at once, one thing against another. One sentence cannot carry two totals that have to stay apart, so it is refused rather than answered with a sum of both. |
@@ -21,7 +21,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_database` | `tools/db_cmd.py:45` | 4 | The turn asks about a database and none is connected, so there is nothing to ask: the refusal names the connect command rather than guessing at an empty store. |
 | `no_dimension` | `tools/db_tool.py:725` | 3 | No connected table declares both a dimension and a measure the question names. The refusal lists the declared dimensions rather than mapping to the nearest column. |
 | `no_field` | `core_py/shared_words.py:188` | 7 | A grouping was asked for on a field this tool does not declare. The refusal names the fields that would work, because guessing which one was meant would file a breakdown under the wrong heading. |
-| `no_history` | `core_py/handle_exec.py:1145` | 1 | The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report. |
+| `no_history` | `core_py/handle_exec.py:1151` | 1 | The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report. |
 | `no_rate` | `tools/currency_cmd.py:165` | 2 | A currency conversion named a currency missing from the rate table, or did not say which currency the amount is in. The refusal names the known currencies rather than guessing a rate. |
 | `no_record` | `core_py/handle_core.py:607` | 13 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
 | `no_relevant_memory` | `core_py/reason_context.py:654` | 4 | The reasoning context held nothing that shares a subject with the question, so no answer was guessed from nearby rows. |
@@ -30,7 +30,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_subject` | `core_py/handle_exec.py:745` | 5 | A verb said what to do, but the thing to do it to was not stated. |
 | `no_tool` | `core_py/fallback.py:91` | 97 | No tool was named and no routine knew the word, so nothing was called. |
 | `no_value` | `core_py/handle_exec.py:428` | 5 | The field the verb needs was not given a value. |
-| `nonexistent` | `core_py/handle_exec.py:1116` | 17 | The record the action points at is not in the archive. |
+| `nonexistent` | `core_py/handle_exec.py:1122` | 17 | The record the action points at is not in the archive. |
 | `nothing_pending` | `core_py/handle_gates.py:567` | 3 | Confirm arrived with no question outstanding. |
 | `off` | `tools/crud.py:890` | 2 | The optional memory mirror is switched off in this deployment, so the answer carries no memory and nothing was written or forgotten. It is said explicitly because a count of zero over a store nobody consulted would read as an empty memory rather than as a missing one. |
 | `plan_active` | `tools/plan_layer.py:222` | 1 | A multi step plan is waiting, so this turn is answered as a step of it. |
