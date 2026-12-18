@@ -381,6 +381,21 @@ class ExtractionMixin:
         snapped = self._fuzzy_unique(name, known) if known else None
         return snapped or name
 
+    def _person_clean(self, name):
+        """Drop grammar and dates that a capitalised multi-word match picked up.
+
+        "with Ana Monday" names Ana, not a person called "Ana Monday"; the
+        anchor regex keeps capitalized words together, and this is where a
+        word that is a date or a stop word ends the name.
+        """
+        out = []
+        for word in str(name).split():
+            low = word.lower()
+            if low in DATE_WORDS or low in WEEK or low in _NOT_A_PERSON:
+                break
+            out.append(word)
+        return " ".join(out)
+
     def ex_person(self, text):
         names = self._person_names(text)
         return self._snap_person(names[0]) if names else None
@@ -406,7 +421,7 @@ class ExtractionMixin:
         names = []
         m = RE_PERSON.search(text)
         if m:
-            names.append(m.group(1))
+            names.append(self._person_clean(m.group(1)))
             rest = text[m.end():]
         else:
             # a slipped anchor ("withh Leo", "wih Marco") still names the
