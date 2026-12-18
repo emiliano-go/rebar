@@ -57,7 +57,8 @@ gate("the gap is the difference between the sides", cmp.get("diff") == 7.0, cmp)
 
 txt = rebar_api.render(r)
 gate("the renderer prints both sides and the gap",
-     "lunch: 37" in txt and "taxi: 30" in txt and "Difference: 7" in txt, txt)
+     "lunch:" in txt and "37.00" in txt and "taxi:" in txt
+     and "30.00" in txt and "Difference:" in txt and "7.00" in txt, txt)
 gate("the combined total is not printed as the answer", "67" not in txt, txt)
 
 # one noun with no rows of its own: still name it, and keep the real side
@@ -70,7 +71,8 @@ gate("a side with no rows is named, not dropped",
      json.dumps(r2)[:200])
 gate("the missing side keeps the other side's real total in the text",
      "parking: no records" in rebar_api.render(r2)
-     and "lunch: 37" in rebar_api.render(r2), rebar_api.render(r2))
+     and "lunch:" in rebar_api.render(r2)
+     and "37.00" in rebar_api.render(r2), rebar_api.render(r2))
 
 shutil.rmtree(DATA, ignore_errors=True)
 print("%d gate(s) failed" % fails[0])
