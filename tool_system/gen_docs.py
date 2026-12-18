@@ -669,6 +669,18 @@ ENV_MEANING = {
                            "the tail. 0/unset = argmax decode.",
     "REBAR_REASON_TEMP": "Sampling temperature for _reason_vote "
                          "(default 0.7).",
+    "REBAR_EXACT_ARITH": "1 (the default) checks every arithmetic answer "
+                         "with a second, exact rational evaluation and "
+                         "prints a terminating exact value instead of "
+                         "decimal noise; 0 keeps the decimal display only.",
+    "REBAR_REASON_CHAIN": "1 (the default) lets the calculator follow "
+                          "dependent steps (\"17 plus 26, then multiply "
+                          "that by 3\"), capped at three steps; 0 answers "
+                          "single expressions only.",
+    "REBAR_FACTS_CHAIN": "1 (the default) walks possessive relation chains "
+                         "over the facts store (\"Solar's provider's "
+                         "provider\"), capped at four hops; 0 answers the "
+                         "flat first match only.",
     "REBAR_REASON_MINCONF": "Confidence floor for single-cue reason "
                             "intercepts in `tools/learn_cmd.py` (default "
                             "0.99).",
