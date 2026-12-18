@@ -458,6 +458,62 @@ def test_decode_loop_agrees_through_step_pick():
         < 1e-4, (got_lp, want_lp)
 
 
+def _banded(dec, tokens):
+    """Advance `dec` over `tokens` one band/tile segment at a time."""
+    row = None
+    i = 0
+    while i < len(tokens):
+        pos = dec.position()
+        room = min(dec.band - pos % dec.band, dec.tile - pos % dec.tile)
+        j = min(len(tokens), i + room)
+        row = dec.step_into(tokens[i:j])
+        i = j
+    return list(row)
+
+
+def test_prefill_entry_point_matches_banded_steps():
+    """rb_prefill is the stepper's split loop, moved into Rust - bit for bit."""
+    stepper = need_rust()
+    dec = stepper.dec
+    if not dec.can_prefill:
+        return
+    prompt = [256] + list(b"how much did i spend on coffee and milk " * 4)
+    dec.reset()
+    got = list(dec.prefill_into(prompt))
+    dec.reset()
+    want = _banded(dec, prompt)
+    assert got == want, (got[:8], want[:8])
+    # Carried state too: the next byte's row must match a decoder that
+    # reached the same position by single steps.
+    a = list(dec.step_into([65]))
+    dec.reset()
+    dec.prefill_into(prompt)
+    b = list(dec.step_into([65]))
+    assert a == b
+    dec.reset()
+
+
+def test_prefill_pick_matches_banded_pick():
+    """The batched constrained prefill proposes what the split loop picks."""
+    stepper = need_rust()
+    dec = stepper.dec
+    if not dec.can_prefill_pick:
+        return
+    from organ.decoder_rs import _pick_masked
+    prompt = [256] + list(b"add milk to my shopping list " * 3)
+    mask = bytearray(260)
+    for b in range(32, 128):
+        mask[b] = 1
+    dec.reset()
+    tok, lp = dec.prefill_pick(prompt, mask)
+    dec.reset()
+    row = _banded(dec, prompt)
+    want_tok, want_lp = _pick_masked(row, mask)
+    assert tok == want_tok, (tok, want_tok)
+    assert abs(lp - want_lp) < 1e-5, (lp, want_lp)
+    dec.reset()
+
+
 #, metadata without torch ------------------------------------------------
 def write_dump(path, geometry):
     """A minimal RBW1 file carrying only `__geometry.*` entries."""
@@ -548,6 +604,71 @@ def test_backend_does_not_import_torch():
             "print('rss', resource.getrusage(resource.RUSAGE_SELF)"
             ".ru_maxrss)\n", _clean_env())
         assert lean * 2 < int(heavy["rss"]), (lean, heavy["rss"])
+
+
+def test_serving_refuses_torch_pin():
+    """A serving process pinned to torch still serves Rust, and says why.
+
+    The pin is a request, not a path: torch in a served turn is exactly the
+    cold start the Rust port removed. REBAR_TORCH_PARITY=1 is the explicit
+    opt-in for an offline comparison, and it is the only way back.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        ckpt = fake_arm(os.path.join(tmp, "arm"))
+        code = ("import sys\n"
+                "sys.path.insert(0, %r)\n"
+                "sys.path.insert(0, %r)\n"
+                "from organ import decoder as D\n"
+                "print('backend', D.backend())\n"
+                "print('torch', 'torch' in sys.modules)\n" % (REPO, HERE))
+        got = _run(code, _clean_env(REBAR_INTENT_CKPT=ckpt, REBAR_DECODER="1",
+                                   REBAR_DECODER_BACKEND="torch"))
+        assert got["backend"] == "rust", got
+        assert got["torch"] == "False", got
+        got = _run(code, _clean_env(REBAR_INTENT_CKPT=ckpt, REBAR_DECODER="1",
+                                   REBAR_DECODER_BACKEND="torch",
+                                   REBAR_TORCH_PARITY="1"))
+        assert got["backend"] == "torch", got
+
+
+def test_serving_warm_refuses_without_torch():
+    """No Rust dump in a serving process: warm() says so, never imports torch."""
+    with tempfile.TemporaryDirectory() as tmp:
+        ckpt = fake_arm(os.path.join(tmp, "arm"))
+        code = ("import sys\n"
+                "sys.path.insert(0, %r)\n"
+                "sys.path.insert(0, %r)\n"
+                "from organ import decoder as D\n"
+                "print('warm', D.warm())\n"
+                "print('torch', 'torch' in sys.modules)\n"
+                "print('reason', D.rust_reason())\n" % (REPO, HERE))
+        got = _run(code, _clean_env(REBAR_INTENT_CKPT=ckpt, REBAR_DECODER="1"))
+        assert got["warm"] == "None", got
+        assert got["torch"] == "False", got
+        # The reason is the point: a state without one is how a silent
+        # fallback stayed invisible. A geometry-only dump is refused at load.
+        assert got["reason"] not in ("", "ready"), got
+
+
+def test_serving_decode_refuses_instead_of_falling_back():
+    """A turn the Rust path cannot serve raises a named error, not torch."""
+    with tempfile.TemporaryDirectory() as tmp:
+        ckpt = fake_arm(os.path.join(tmp, "arm"))
+        code = ("import sys\n"
+                "sys.path.insert(0, %r)\n"
+                "sys.path.insert(0, %r)\n"
+                "from organ import decoder as D\n"
+                "try:\n"
+                "    D.decode('add milk to my shopping list')\n"
+                "    print('raised', False)\n"
+                "except RuntimeError as e:\n"
+                "    print('raised', True)\n"
+                "    print('names', 'Rust decoder cannot serve' in str(e))\n"
+                "print('torch', 'torch' in sys.modules)\n" % (REPO, HERE))
+        got = _run(code, _clean_env(REBAR_INTENT_CKPT=ckpt, REBAR_DECODER="1"))
+        assert got["raised"] == "True", got
+        assert got["names"] == "True", got
+        assert got["torch"] == "False", got
 
 
 @needs_torch
@@ -815,8 +936,18 @@ GATES = [
      test_snapshot_wrappers_marshal),
     ("the step_pick decode loop agrees with the logits loop",
      test_decode_loop_agrees_through_step_pick),
+    ("the batched prefill matches the stepper's split loop",
+     test_prefill_entry_point_matches_banded_steps),
+    ("the batched constrained prefill picks like the split loop",
+     test_prefill_pick_matches_banded_pick),
     ("a Rust-only process decides backend without torch",
      test_backend_does_not_import_torch),
+    ("serving refuses a torch pin",
+     test_serving_refuses_torch_pin),
+    ("serving warm refuses without importing torch",
+     test_serving_warm_refuses_without_torch),
+    ("serving decode refuses instead of falling back",
+     test_serving_decode_refuses_instead_of_falling_back),
     ("arm metadata is one checkpoint load per identity",
      test_metadata_is_one_load_per_identity),
     ("the sidecar answers arm metadata with no load",

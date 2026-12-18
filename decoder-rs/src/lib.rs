@@ -145,6 +145,89 @@ pub extern "C" fn rb_step_all(d: *mut Decoder, tokens: *const u16, n: usize, out
     step_common(d, tokens, n, out, true)
 }
 
+/// Advance a whole prompt of any length and write the last position's logits
+/// to `out`.
+///
+/// [`rb_step`] takes at most one band, so a caller that wants a batched prefill
+/// has to reproduce the band/tile split itself - and a benchmark that instead
+/// steps one byte at a time measures its own loop, not the port. This entry
+/// point owns that split: the segments and their order are the ones a Python
+/// stepper makes, so logits and decoder state are identical to the equivalent
+/// sequence of `rb_step` calls. Returns 0 on success, 1 on null, empty or
+/// misaligned arguments, 2 if the forward panicked.
+#[no_mangle]
+pub extern "C" fn rb_prefill(d: *mut Decoder, tokens: *const u16, n: usize, out: *mut f32) -> i32 {
+    if d.is_null()
+        || tokens.is_null()
+        || out.is_null()
+        || n == 0
+        || (tokens as usize) % std::mem::align_of::<u16>() != 0
+        || (out as usize) % std::mem::align_of::<f32>() != 0
+    {
+        return 1;
+    }
+    let dec = unsafe { &mut *d };
+    let input = unsafe { std::slice::from_raw_parts(tokens, n) };
+    let dst = unsafe { std::slice::from_raw_parts_mut(out, VOCAB) };
+    match catch_unwind(AssertUnwindSafe(|| dec.prefill_into(input, dst))) {
+        Ok(()) => 0,
+        Err(_) => 2,
+    }
+}
+
+/// [`rb_prefill`] followed by the mask-aware greedy pick of [`rb_step_pick`].
+///
+/// The whole prompt is consumed with a batched prefill and the pick reads the
+/// last position's row, so a constrained decode pays the band-split cost once
+/// for its prompt instead of once per band. `mask` has the same meaning as in
+/// `rb_step_pick` (null allows every token). Returns 0 on success, 1 on bad
+/// arguments or a mask that allows nothing, 2 if the forward panicked.
+#[no_mangle]
+pub extern "C" fn rb_prefill_pick(
+    d: *mut Decoder,
+    tokens: *const u16,
+    n: usize,
+    mask: *const u8,
+    out_tok: *mut u16,
+    out_logprob: *mut f32,
+) -> i32 {
+    if d.is_null()
+        || tokens.is_null()
+        || out_tok.is_null()
+        || n == 0
+        || (tokens as usize) % std::mem::align_of::<u16>() != 0
+        || (out_tok as usize) % std::mem::align_of::<u16>() != 0
+        || (!out_logprob.is_null() && (out_logprob as usize) % std::mem::align_of::<f32>() != 0)
+    {
+        return 1;
+    }
+    let dec = unsafe { &mut *d };
+    let input = unsafe { std::slice::from_raw_parts(tokens, n) };
+    let mask_slice = if mask.is_null() {
+        None
+    } else {
+        Some(unsafe { std::slice::from_raw_parts(mask, VOCAB) })
+    };
+    if let Some(m) = mask_slice {
+        if !m.iter().any(|&b| b != 0) {
+            return 1;
+        }
+    }
+    let mut logits = [0f32; VOCAB];
+    match catch_unwind(AssertUnwindSafe(|| dec.prefill_into(input, &mut logits))) {
+        Ok(()) => {}
+        Err(_) => return 2,
+    }
+    let (tok, lp) = model::pick_token(&logits, mask_slice);
+    unsafe {
+        *out_tok = tok as u16;
+        if !out_logprob.is_null() {
+            *out_logprob = lp;
+        }
+    }
+    0
+}
+
 /// Advance `n` bytes, then greedily pick the best allowed token and its
 /// log-softmax probability.
 ///
@@ -1240,6 +1323,99 @@ mod abi_tests {
             before,
             "a refused call advanced the decoder"
         );
+    }
+
+    /// Advance `d` over `toks` the way the Python stepper does: one call per
+    /// band/tile segment. The last call's row is written to `row`.
+    fn step_banded(d: *mut Decoder, toks: &[u16], row: &mut [f32]) {
+        let band = unsafe { (*d).cfg.band };
+        let tile = unsafe { (*d).cfg.tile };
+        let mut i = 0;
+        while i < toks.len() {
+            let pos = rb_position(d) as usize;
+            let room = (band - pos % band).min(tile - pos % tile);
+            let j = (i + room).min(toks.len());
+            assert_eq!(
+                rb_step(d, toks[i..j].as_ptr(), j - i, row.as_mut_ptr()),
+                0
+            );
+            i = j;
+        }
+    }
+
+    #[test]
+    fn prefill_matches_banded_step_exactly() {
+        let (Some(d1), Some(d2)) = (open(), open()) else {
+            return;
+        };
+        // Longer than a tile and than a band, so the internal split runs.
+        let toks: Vec<u16> = (0..150).map(|i| (32 + (i * 7) % 200) as u16).collect();
+        let mut batched = vec![0f32; VOCAB];
+        assert_eq!(
+            rb_prefill(d1.0, toks.as_ptr(), toks.len(), batched.as_mut_ptr()),
+            0
+        );
+        let mut banded = vec![0f32; VOCAB];
+        step_banded(d2.0, &toks, &mut banded);
+        // Same step_into calls in the same order: bit-exact, not merely close.
+        assert_eq!(batched, banded, "prefill row differs from banded steps");
+        assert_eq!(rb_position(d1.0), rb_position(d2.0));
+        // The carried state (KV ring, tile clock, memories) must match too:
+        // the next byte's row is the cheapest probe of all of it.
+        let one = [7u16];
+        let (mut a, mut b) = (vec![0f32; VOCAB], vec![0f32; VOCAB]);
+        assert_eq!(rb_step(d1.0, one.as_ptr(), 1, a.as_mut_ptr()), 0);
+        assert_eq!(rb_step(d2.0, one.as_ptr(), 1, b.as_mut_ptr()), 0);
+        assert_eq!(a, b, "prefill left different carried state");
+    }
+
+    #[test]
+    fn prefill_checks_arguments_and_spans_tiles() {
+        let one = [1u16];
+        let mut out = vec![0f32; VOCAB];
+        assert_eq!(
+            rb_prefill(ptr::null_mut(), one.as_ptr(), 1, out.as_mut_ptr()),
+            1
+        );
+        let Some(d) = open() else { return };
+        assert_eq!(rb_prefill(d.0, one.as_ptr(), 0, out.as_mut_ptr()), 1);
+        assert_eq!(rb_prefill(d.0, ptr::null(), 1, out.as_mut_ptr()), 1);
+        assert_eq!(rb_prefill(d.0, one.as_ptr(), 1, ptr::null_mut()), 1);
+        // Three tiles' worth in one call: the entry point rb_step refuses.
+        let toks = vec![2u16; 150];
+        assert_eq!(
+            rb_prefill(d.0, toks.as_ptr(), toks.len(), out.as_mut_ptr()),
+            0
+        );
+        assert_eq!(rb_position(d.0), 150);
+    }
+
+    #[test]
+    fn prefill_pick_matches_banded_pick() {
+        let (Some(d1), Some(d2)) = (open(), open()) else {
+            return;
+        };
+        let toks: Vec<u16> = (0..140).map(|i| (40 + (i * 5) % 180) as u16).collect();
+        let mut mask = vec![0u8; VOCAB];
+        for b in 32..128 {
+            mask[b] = 1;
+        }
+        let (mut tok1, mut lp1) = (0u16, 0f32);
+        assert_eq!(
+            rb_prefill_pick(
+                d1.0,
+                toks.as_ptr(),
+                toks.len(),
+                mask.as_ptr(),
+                &mut tok1,
+                &mut lp1
+            ),
+            0
+        );
+        let mut row = vec![0f32; VOCAB];
+        step_banded(d2.0, &toks, &mut row);
+        let (tok2, lp2) = model::pick_token(&row, Some(&mask));
+        assert_eq!((tok1, lp1), (tok2 as u16, lp2));
     }
 
     #[test]

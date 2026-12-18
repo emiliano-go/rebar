@@ -42,7 +42,8 @@ Rebar configures through environment variables, not files. There is no config fi
 | `REBAR_CODE_STDERR_TAIL` | `20` | How many of the kept stderr lines an error message quotes. |
 | `REBAR_CODE_STDERR_LOG` | unset | File that receives the server's stderr as it arrives, keeping context beyond the in-memory ring; an error names it. |
 | `REBAR_CODE_STDERR_LOG_MAX` | `262144` | Byte cap for `REBAR_CODE_STDERR_LOG`. |
-| `REBAR_DECODER_BACKEND` | auto | `torch` or `rust` forces the arithmetic for comparisons; auto selects by dump freshness and checkpoint features. |
+| `REBAR_DECODER_BACKEND` | auto | `rust` pins the port; `torch` is the offline reference and is refused in serving. Offline auto selects by dump freshness and checkpoint features. |
+| `REBAR_TORCH_PARITY` | off | `1` allows torch in a serving process, for an offline parity run only. |
 | `REBAR_DECODER_RS_LIB` | repo build output | The Rust decoder library lives elsewhere. |
 | `REBAR_DECODER_MIN_CONFIDENCE` | `0.98` | Only with battery evidence; it trades repair recall against wrong repairs. |
 | `REBAR_DECODER_MAX_TEXT` | `120` (bytes) | Only with a measurement; the ceiling exists because the trained window is 128 bytes. |
