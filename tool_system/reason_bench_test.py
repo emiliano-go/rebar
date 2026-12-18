@@ -477,15 +477,12 @@ def main(argv=None):
                     choices=list(ARMS))
     ap.add_argument("--gate-arm", default="improved")
     ap.add_argument("--organ-bin", default=os.environ.get("REBAR_ORGAN_RS_BIN"))
-    ap.add_argument("--mcp-home", default=os.environ.get("REBAR_MCP_HOME"))
     ap.add_argument("--json-out", default=None)
     ap.add_argument("--repeats", type=int, default=3,
                     help="runs per read-only case, for a median latency")
     ap.add_argument("--keep", action="store_true")
     ap.add_argument("--_one", default=None, help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
-    if args.mcp_home:
-        os.environ["REBAR_MCP_HOME"] = args.mcp_home
     if args.organ_bin:
         os.environ["REBAR_ORGAN_RS_BIN"] = args.organ_bin
     os.environ.setdefault("REBAR_TOTEM", "0")
@@ -508,8 +505,6 @@ def main(argv=None):
                    "--_one", arm, "--json-out", path]
             if args.organ_bin:
                 cmd += ["--organ-bin", args.organ_bin]
-            if args.mcp_home:
-                cmd += ["--mcp-home", args.mcp_home]
             if args.keep:
                 cmd.append("--keep")
             subprocess.run(cmd, env=env, check=True)

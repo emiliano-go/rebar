@@ -1,6 +1,6 @@
 {
  "interpreter": "/home/eclipse/Documents/GitHub/rebar/.venv/bin/python",
- "recorded": "16/12/26",
+ "recorded": "18/12/26",
  "suites": {
   "access_test": {
    "file": "tool_system/access_test.py",
@@ -4221,6 +4221,21 @@
    "recorded": "16/12/26",
    "result": "REACHDATA-OK",
    "sha256": "91647f0cf16d050cb76be1bf7fb72d54da9460d95874bbaaf311c81f0f297776",
+   "status": "pass"
+  },
+  "reason_bench_test": {
+   "file": "tool_system/reason_bench_test.py",
+   "imports": {
+    "core_py/__init__.py": "646fdc518f3943d0dc1bbee40f0d320f678af948e10fa65398a92f672bdc4653",
+    "core_py/shared.py": "17e3137d4339a53d191449e6e88e5f9d6e5fa4ab52aab1c458614885e86757d7",
+    "core_py/shared_words.py": "5fb8de291787f3bc3ef503e1268a47e4adc2e677247786660d552f1d5b178430",
+    "tool_system/reason_bench_test.py": "7645ca8a6ec4fc906c2451037bcdeae5bc8d4e72ca90bda68300d1523de71ade",
+    "tool_system/rebartools/tool_ctl.py": "6916030163e0154cd8d06e21de869c1f626bda101446501494be8e69bb5f95de"
+   },
+   "rc": 0,
+   "recorded": "18/12/26",
+   "result": "GATE PASS: improved gains +7 with no category regression",
+   "sha256": "7645ca8a6ec4fc906c2451037bcdeae5bc8d4e72ca90bda68300d1523de71ade",
    "status": "pass"
   },
   "rebar_mcp_test": {
