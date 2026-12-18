@@ -532,8 +532,8 @@ def _risk(label, f, want):
     _cat_check("risk: " + label, got == want, got)
 
 
-_risk("a silent harmless name stays read (the profile is the control)",
-      _spec("weather", "Conditions right now"), "read")
+_risk("a silent harmless name is unknown, and unknown is a write",
+      _spec("weather", "Conditions right now"), "write")
 _risk("a readOnlyHint cannot override a required write argument",
       _spec("sync", "Keep things in step",
             {"content": {"type": "string"}}, ["content"],

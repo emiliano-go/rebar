@@ -560,12 +560,14 @@ def _settings(controller):
 def tool_risk(fn):
     """Classify one function as read, write, or destructive.
 
-    The name, title, description and required arguments decide, and a function
-    whose metadata declares no change at all is treated as harmless - the
-    active profile's allowlist, not this heuristic, is the control on a server
-    nobody vetted. Annotations are that server's own claims about itself: a
-    `destructiveHint` is believed (refusing more is the safe direction), but a
-    `readOnlyHint` never widens the result.
+    The name, title, description and required arguments decide, and the default
+    is deny: a function needs positive evidence of reading (a read word, no
+    word of change, no write-shaped required argument). Silence is unknown, and
+    unknown is a write, because the metadata is written by the server being
+    judged - only an explicit allowlist or a harmless declaration offers it.
+    Annotations are that server's own claims: a `destructiveHint` is believed
+    (refusing more is the safe direction), but a `readOnlyHint` never widens
+    the result.
     """
     ann = fn.get("annotations")
     words = _words(fn)
@@ -582,7 +584,12 @@ def tool_risk(fn):
         return "write"
     if words & SENSITIVE_WORDS:
         return "write"
-    if _reads_only(fn) or _harmless(fn):
+    # No positive read evidence means unknown, and unknown is a write: the
+    # metadata is written by the server being judged, so silence about change
+    # is not a promise. An operator who trusts such a tool names it in the
+    # allowlist (or declares it harmless), which is the control the profile
+    # documents.
+    if _reads_only(fn):
         return "read"
     return "write"
 
