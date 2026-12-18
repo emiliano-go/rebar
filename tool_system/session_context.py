@@ -221,6 +221,12 @@ def session_id_for(headers, messages):
 
 
 _STORE_LOCK = threading.Lock()
+# One read-modify-write of the store at a time. _STORE_LOCK alone only makes
+# each open/parse and each write atomic, so two turns could both load the same
+# rows and the second save silently dropped the first turn (measured: 3 of 40
+# concurrent record_turn calls lost). Re-entrant because record_turn may be
+# called from a turn that is itself re-entering the engine.
+_STORE_MUTATE = threading.RLock()
 _STORE_CACHE = {"key": None, "data": None}
 
 
@@ -297,17 +303,18 @@ def record_turn(session_id, user_text, assistant_text, tool=None,
     """
     if not session_id:
         return
-    data = _load()
-    rows = data.get(session_id) or []
-    row = {"user": _clean(user_text),
-           "assistant": _clean(assistant_text), "ts": time.time()}
-    if tool:
-        row["tool"] = str(tool)[:40]
-    if subject:
-        row["subject"] = _clean(subject)[:80]
-    rows.append(row)
-    data[session_id] = rows[-MAX_TURNS:]
-    _save(data)
+    with _STORE_MUTATE:
+        data = _load()
+        rows = data.get(session_id) or []
+        row = {"user": _clean(user_text),
+               "assistant": _clean(assistant_text), "ts": time.time()}
+        if tool:
+            row["tool"] = str(tool)[:40]
+        if subject:
+            row["subject"] = _clean(subject)[:80]
+        rows.append(row)
+        data[session_id] = rows[-MAX_TURNS:]
+        _save(data)
 
 
 def recent_rows(session_id, limit=MAX_TURNS):

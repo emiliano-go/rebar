@@ -114,6 +114,10 @@ _DECODER = {"state": "unavailable", "ms": None}
 _DECODER_LOCK = threading.Lock()
 
 
+class _BodyTooLarge(Exception):
+    """A chunked body passed MAX_BODY while it was being read."""
+
+
 def decoder_state():
     """A copy of the warm-up state, safe to read while the thread writes it."""
     with _DECODER_LOCK:
@@ -239,6 +243,36 @@ WHY_RE = re.compile(
 FILE_HANDLE_RE = re.compile(
     r'\[File "([^"]+)" \((\d+) bytes, sha256:[0-9a-f]+\): '
     r'verbatim read-only copy saved at "([^"]+)"\.[^\]]*\]')
+
+
+def _chat_shape_error(req):
+    """Why this chat body cannot be a turn, or None when it can.
+
+    The engine is forgiving by design, but a body whose `messages` is not a
+    list of message objects is not a turn with an odd answer - it is not a
+    turn at all. Answering 200 with "I don't know what that refers to" (or
+    crashing on `m.get` with a 500) hides the client bug.
+    """
+    msgs = req.get("messages")
+    if not isinstance(msgs, list) or not msgs:
+        return "'messages' must be a non-empty list"
+    for i, m in enumerate(msgs):
+        if not isinstance(m, dict):
+            return "messages[%d] must be an object" % i
+        role = m.get("role")
+        if role is not None and not isinstance(role, str):
+            return "messages[%d].role must be a string" % i
+        c = m.get("content")
+        if c is None or isinstance(c, str):
+            continue
+        if isinstance(c, list):
+            for j, part in enumerate(c):
+                if not isinstance(part, (dict, str)):
+                    return ("messages[%d].content[%d] must be an object "
+                            "or a string" % (i, j))
+            continue
+        return "messages[%d].content must be a string or a list" % i
+    return None
 
 
 def render(r):
@@ -377,6 +411,8 @@ class Handler(BaseHTTPRequestHandler):
         self._tool = None
         self._idem = ""
         self._req_user = None
+        self._sse = False      # a chunked SSE body has started
+        self._head = False     # HEAD: send headers, no body
         _INFLIGHT[0] += 1
         t0 = time.time()
         try:
@@ -406,7 +442,8 @@ class Handler(BaseHTTPRequestHandler):
         for name, value in (headers or {}).items():
             self.send_header(name, value)
         self.end_headers()
-        self.wfile.write(body)
+        if not getattr(self, "_head", False):
+            self.wfile.write(body)
 
     def _json(self, code, obj, headers=None):
         body = json.dumps(obj).encode()
@@ -424,7 +461,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
         self.end_headers()
-        self.wfile.write(body)
+        if not getattr(self, "_head", False):
+            self.wfile.write(body)
 
     def _authorized(self):
         tokens = {}
@@ -438,7 +476,13 @@ class Handler(BaseHTTPRequestHandler):
         h = self.headers.get("Authorization", "")
         matched_user = None
         for tok, user in tokens.items():
-            if hmac.compare_digest(h, "Bearer %s" % tok):
+            try:
+                matched = hmac.compare_digest(h, "Bearer %s" % tok)
+            except TypeError:
+                # compare_digest refuses non-ASCII str; the header is
+                # latin-1 text, so such a value simply cannot be a key
+                matched = False
+            if matched:
                 matched_user = user
         if matched_user is not None:
             self._req_user = matched_user
@@ -461,6 +505,17 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Max-Age", "600")
         self.send_header("Vary", "Origin")
         self.end_headers()
+
+    def do_HEAD(self):
+        """HEAD is GET without the body: same status and headers."""
+        self._head = True
+        return self.do_GET()
+
+    def _method_not_allowed(self):
+        return self._json(405, {"error": {"message": "method not allowed"}},
+                          {"Allow": "GET, HEAD, POST, OPTIONS"})
+
+    do_PUT = do_DELETE = do_PATCH = _method_not_allowed
 
     def do_GET(self):
         path = urllib.parse.urlparse(self.path).path
@@ -673,6 +728,7 @@ class Handler(BaseHTTPRequestHandler):
              "choices": [{"index": 0, "delta": {}, "finish_reason": finish}]})
         self.wfile.write(b"0\r\n\r\n")
         self.wfile.flush()
+        self._sse = False
         return None
 
 
@@ -687,6 +743,7 @@ class Handler(BaseHTTPRequestHandler):
         class turn with `session_id` threaded through it, then the commit
         helpers the repo `_run_turn` uses, so both turns share one record.
         """
+        LAST_TRACE.set_user(self._auth_user())
         _sc_sid = _sc.session_id_for(self.headers, req.get("messages"))
         _sc_sid = session_id_of(req.get("messages")) or _sc_sid
         _sc_turns = _sc.merge_turns(
@@ -723,11 +780,12 @@ class Handler(BaseHTTPRequestHandler):
                         {"tool": str(r.get("tool") or "-")})
         if isinstance(r, dict) and r.get("action") == "session_context":
             out = r.get("reply") or out
-        LAST_TRACE["events"] = compose_trace(text, r, routed, route_ms)
-        LAST_TRACE["events"][0]["ms"] = 0
-        LAST_TRACE["events"][-1]["ms"] = int((time.time() - t0) * 1000)
+        events = compose_trace(text, r, routed, route_ms)
+        events[0]["ms"] = 0
+        events[-1]["ms"] = int((time.time() - t0) * 1000)
+        LAST_TRACE["events"] = events
         if sse is not None:
-            for i, ev in enumerate(LAST_TRACE["events"][1:], 2):
+            for i, ev in enumerate(events[1:], 2):
                 emit_event(ev)
         ptok = len(text.encode("utf-8", "replace"))
         try:
@@ -739,7 +797,8 @@ class Handler(BaseHTTPRequestHandler):
             pass
         return finish_turn(req, stream, model, sse, live_parts,
                            emit_reasoning, cid_holder[0],
-                           created_holder[0], out, r, text, ptok, t0)
+                           created_holder[0], out, r, text, ptok, t0,
+                           events=events)
 
     def do_POST(self):
         """Take a turn slot first, so a flood is refused instead of queued.
@@ -765,6 +824,14 @@ class Handler(BaseHTTPRequestHandler):
             if getattr(self, "_code", 0):
                 # a response already started (a stream): a second one would
                 # corrupt it, so the honest move left is to close
+                if getattr(self, "_sse", False):
+                    # terminate the chunked SSE body: without this the
+                    # client sees a truncated stream, not a finished one
+                    try:
+                        self.wfile.write(b"0\r\n\r\n")
+                        self.wfile.flush()
+                    except Exception:
+                        pass
                 self.close_connection = True
                 return None
             try:
@@ -783,24 +850,9 @@ class Handler(BaseHTTPRequestHandler):
         body is still bounded before it is read, for the same reason the chat
         path bounds it, and an unreadable body is refused rather than guessed at.
         """
-        try:
-            n = int(self.headers.get("Content-Length", "0"))
-        except (TypeError, ValueError):
-            self.close_connection = True
-            return self._json(411, {"error": {"message": "length required"}})
-        if n < 0:
-            self.close_connection = True
-            return self._json(400, {"error": {"message":
-                                              "negative content length"}})
-        if n > MAX_BODY:
-            self.close_connection = True
-            return self._json(413, {"error": {"message":
-                                              "body larger than %d bytes"
-                                              % MAX_BODY}})
-        try:
-            req = json.loads(self.rfile.read(n) or b"{}")
-        except Exception as e:
-            return self._json(400, {"error": {"message": "bad request: %s" % e}})
+        req = self._read_body()
+        if req is None:
+            return
         receipt = req.get("receipt") if isinstance(req, dict) else None
         if receipt is None and isinstance(req, dict):
             receipt = req
@@ -842,20 +894,9 @@ class Handler(BaseHTTPRequestHandler):
         facts archive through the unfiltered load, so hidden records
         are never dropped by a filtered read-modify-write.
         """
-        try:
-            n = int(self.headers.get("Content-Length", "0"))
-        except (TypeError, ValueError):
-            self.close_connection = True
-            return self._json(411, {"error": {"message": "length required"}})
-        if n > MAX_BODY or n < 0:
-            self.close_connection = True
-            return self._json(413, {"error": {"message":
-                                              "body larger than %d bytes"
-                                              % MAX_BODY}})
-        try:
-            req = json.loads(self.rfile.read(n) or b"{}")
-        except Exception as e:
-            return self._json(400, {"error": {"message": "bad request: %s" % e}})
+        req = self._read_body()
+        if req is None:
+            return
         body = req if isinstance(req, dict) else {}
         frm = str(body.get("from") or "").strip()
         if not frm:
@@ -897,24 +938,9 @@ class Handler(BaseHTTPRequestHandler):
         `all` is refused rather than read as "everything", because the wrong
         default here throws away the only copy.
         """
-        try:
-            n = int(self.headers.get("Content-Length", "0"))
-        except (TypeError, ValueError):
-            self.close_connection = True
-            return self._json(411, {"error": {"message": "length required"}})
-        if n < 0:
-            self.close_connection = True
-            return self._json(400, {"error": {"message":
-                                              "negative content length"}})
-        if n > MAX_BODY:
-            self.close_connection = True
-            return self._json(413, {"error": {"message":
-                                              "body larger than %d bytes"
-                                              % MAX_BODY}})
-        try:
-            req = json.loads(self.rfile.read(n) or b"{}")
-        except Exception as e:
-            return self._json(400, {"error": {"message": "bad request: %s" % e}})
+        req = self._read_body()
+        if req is None:
+            return
         body = req if isinstance(req, dict) else {}
         phrase = body.get("phrase")
         if isinstance(phrase, str) and phrase.strip():
@@ -937,24 +963,9 @@ class Handler(BaseHTTPRequestHandler):
         checked before the body is read, so a flood of imports cannot make the
         process read and parse a large body it will then refuse anyway.
         """
-        try:
-            n = int(self.headers.get("Content-Length", "0"))
-        except (TypeError, ValueError):
-            self.close_connection = True
-            return self._json(411, {"error": {"message": "length required"}})
-        if n < 0:
-            self.close_connection = True
-            return self._json(400, {"error": {"message":
-                                              "negative content length"}})
-        if n > MAX_BODY:
-            self.close_connection = True
-            return self._json(413, {"error": {"message":
-                                              "body larger than %d bytes"
-                                              % MAX_BODY}})
-        try:
-            req = json.loads(self.rfile.read(n) or b"{}")
-        except Exception as e:
-            return self._json(400, {"error": {"message": "bad request: %s" % e}})
+        req = self._read_body()
+        if req is None:
+            return
         body = req if isinstance(req, dict) else {}
         bundle = body.get("bundle")
         doc = bundle if isinstance(bundle, dict) else body
@@ -974,38 +985,120 @@ class Handler(BaseHTTPRequestHandler):
         got = memory_import.import_document(doc, write=not dry)
         return self._json(400 if got.get("reason") else 200, got)
 
+    def _read_chunked(self):
+        """Decode one chunked request body, bounded by MAX_BODY.
+
+        HTTP/1.1 clients may send a body with Transfer-Encoding: chunked and
+        no Content-Length. Reading zero bytes for those answered an empty turn
+        while the chunks stayed in the socket to be parsed as a bogus next
+        request, so the body is either decoded here or the request is refused.
+        """
+        parts = []
+        total = 0
+        while True:
+            line = self.rfile.readline(65537)
+            if not line:
+                raise ValueError("truncated chunked body")
+            try:
+                size = int(line.split(b";", 1)[0].strip(), 16)
+            except ValueError:
+                raise ValueError("bad chunk size %r" % line[:40])
+            if size < 0:
+                raise ValueError("negative chunk size")
+            if size == 0:
+                # trailers, then the end of the body
+                while True:
+                    trailer = self.rfile.readline(65537)
+                    if trailer in (b"\r\n", b"\n", b""):
+                        break
+                return b"".join(parts)
+            total += size
+            if total > MAX_BODY:
+                raise _BodyTooLarge()
+            data = self.rfile.read(size)
+            if len(data) != size:
+                raise ValueError("truncated chunk")
+            parts.append(data)
+            self.rfile.read(2)  # the CRLF after each chunk
+
     def _read_body(self):
+        """One JSON object from the request body, or None after answering.
+
+        None is also the answer to a literal JSON `null`, so that case is
+        refused here instead of being mistaken for "already handled" (which
+        sent no response at all). Every route that takes a body goes through
+        this, so the length rules, the chunked decoding and the object
+        requirement cannot drift apart between them.
+        """
+        te = (self.headers.get("Transfer-Encoding") or "").strip().lower()
+        if te and "chunked" not in te:
+            self.close_connection = True
+            return self._json(501, {"error": {"message":
+                                              "unsupported transfer encoding"}})
+        if "chunked" in te:
+            try:
+                raw = self._read_chunked()
+            except OSError:
+                # the socket deadline fired mid-body: answer like the
+                # Content-Length path does instead of turning it into a 500
+                self.close_connection = True
+                return self._json(408, {"error": {"message":
+                                                  "request body timed out"}})
+            except _BodyTooLarge:
+                METRICS.inc("rebar_rejected_total", {"why": "body"})
+                self.close_connection = True
+                return self._json(413, {"error": {"message":
+                                                  "body larger than %d bytes"
+                                                  % MAX_BODY}})
+            except ValueError as e:
+                METRICS.inc("rebar_rejected_total", {"why": "body"})
+                self.close_connection = True
+                return self._json(400, {"error": {"message":
+                                                  "bad request: %s" % e}})
+        else:
+            try:
+                n = int(self.headers.get("Content-Length", "0"))
+            except (TypeError, ValueError):
+                self.close_connection = True
+                return self._json(411, {"error": {"message":
+                                                  "length required"}})
+            if n < 0:
+                METRICS.inc("rebar_rejected_total", {"why": "body"})
+                self.close_connection = True
+                return self._json(400, {"error": {"message":
+                                                  "negative content length"}})
+            if n > MAX_BODY:
+                # refuse before reading: a declared 1 GB body must not become
+                # a 1 GB read. The connection closes because the body is unread.
+                METRICS.inc("rebar_rejected_total", {"why": "body"})
+                self.close_connection = True
+                return self._json(413, {"error": {"message":
+                                                  "body larger than %d bytes"
+                                                  % MAX_BODY}})
+            try:
+                raw = self.rfile.read(n)
+            except OSError:
+                self.close_connection = True
+                return self._json(408, {"error": {"message":
+                                                  "request body timed out"}})
         try:
-            n = int(self.headers.get("Content-Length", "0"))
-        except (TypeError, ValueError):
-            self.close_connection = True
-            return self._json(411, {"error": {"message": "length required"}})
-        if n < 0:
-            METRICS.inc("rebar_rejected_total", {"why": "body"})
-            self.close_connection = True
-            return self._json(400, {"error": {"message":
-                                              "negative content length"}})
-        if n > MAX_BODY:
-            # refuse before reading: a declared 1 GB body must not become a
-            # 1 GB read. The connection closes because the body is unread.
-            METRICS.inc("rebar_rejected_total", {"why": "body"})
-            self.close_connection = True
-            return self._json(413, {"error": {"message":
-                                              "body larger than %d bytes"
-                                              % MAX_BODY}})
-        try:
-            req = json.loads(self.rfile.read(n) or b"{}")
+            req = json.loads(raw or b"{}")
         except Exception as e:
             METRICS.inc("rebar_rejected_total", {"why": "json"})
             return self._json(400, {"error": {"message": "bad request: %s" % e}})
+        if not isinstance(req, dict):
+            METRICS.inc("rebar_rejected_total", {"why": "json"})
+            return self._json(400, {"error": {"message":
+                                              "body must be a JSON object"}})
         return req
 
     def _run_turn(self, req, stream, model, sse, emit_reasoning,
                   emit_event, cid_holder, created_holder, on_token=None):
-        LAST_TRACE.set_user(CHAT_USER)
+        LAST_TRACE.set_user(self._auth_user())
         text = ""
         original = ""
         ptok = 0
+        events = None
         r = None
         t0 = time.time()
         try:
@@ -1100,18 +1193,17 @@ class Handler(BaseHTTPRequestHandler):
                                  "reason": str(r.get("reason") or "-")})
                     METRICS.inc("rebar_turns_by_tool",
                                 {"tool": str(r.get("tool") or "-")})
-                LAST_TRACE["events"] = compose_trace(text, r, routed,
-                                                    route_ms)
-                LAST_TRACE["events"][0]["ms"] = 0
-                LAST_TRACE["events"][-1]["ms"] = int(
-                    (time.time() - t0) * 1000)
+                events = compose_trace(text, r, routed, route_ms)
+                events[0]["ms"] = 0
+                events[-1]["ms"] = int((time.time() - t0) * 1000)
                 if intake_ev is not None:
-                    LAST_TRACE["events"].insert(1, intake_ev)
+                    events.insert(1, intake_ev)
+                LAST_TRACE["events"] = events
                 if sse is not None:
                     # the final doorman verdict streams last, after every
                     # repair/gate event, so the live numbering equals
                     # format_trace()'s
-                    emit_event(LAST_TRACE["events"][-1])
+                    emit_event(events[-1])
                 _say("out", out)
                 # honest accounting: the model reads ONLY the user's turn -
                 # the re-sent history is never processed. Billing it as
@@ -1127,12 +1219,20 @@ class Handler(BaseHTTPRequestHandler):
                 subject=_sc.subject_from_result(r, original))
         except Exception:
             pass
-        return {"early": None, "out": out, "r": r,
+        return {"early": None, "out": out, "r": r, "events": events,
                 "text": text, "ptok": ptok, "t0": t0}
 
     def _finish_turn(self, req, stream, model, sse, live_parts,
                      emit_reasoning, cid, created, out, r, text,
-                     ptok, t0):
+                     ptok, t0, events=None):
+        # `events` is this turn's own trace. The global LAST_TRACE is only
+        # the last decision and two concurrent turns overwrite it, so a
+        # response that read it could carry another request's steps (and
+        # another user's text) in its reasoning. Callers that have the
+        # composed list pass it; the default keeps the old single-turn
+        # callers (tests, direct use) working.
+        if events is None:
+            events = LAST_TRACE.get("events", [])
         ui = ui_metadata(r, text) if isinstance(r, dict) else []
         # The citations the answer was built from travel with the answer. The
         # internal result has carried them for a while, and until now the
@@ -1173,11 +1273,11 @@ class Handler(BaseHTTPRequestHandler):
         # ```rebar-trace JSON block with the structured events and UI
         # affordances a native harness renders as a flowchart, cites, and
         # gate buttons. Nothing is hidden; the trace IS the thinking.
-        payload = {"events": LAST_TRACE.get("events", []),
+        payload = {"events": events,
                    "ui": [u for u in ui if isinstance(u, dict)]}
         fence = ("\n```rebar-trace\n"
                  + json.dumps(payload, ensure_ascii=False) + "\n```")
-        reasoning = format_trace() + fence
+        reasoning = format_trace(events) + fence
         if sse is not None and live_parts:
             # the live deltas already carried the readable trace lines;
             # close the reasoning channel with the footer + the fence
@@ -1196,7 +1296,7 @@ class Handler(BaseHTTPRequestHandler):
                              "message": {"role": "assistant", "content": out,
                                          "ui": ui,
                                          "evidence": evidence,
-                                         "trace": LAST_TRACE.get("events", []),
+                                         "trace": events,
                                          "reasoning_content": reasoning},
                              "finish_reason": "stop"}],
                 "usage": usage,
@@ -1215,17 +1315,19 @@ class Handler(BaseHTTPRequestHandler):
                  "created": created, "model": model,
                  "ui": ui if i == 0 else [],
                  "evidence": evidence if i == 0 else [],
-                 "trace": LAST_TRACE.get("events", []) if i == 0 else [],
+                 "trace": events if i == 0 else [],
                  "choices": [{"index": 0,
                               "delta": {"content": part},
                               "finish_reason": None}]})
         sse({"id": cid, "object": "chat.completion.chunk", "created": created, "model": model,
              "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]})
-        if (req.get("stream_options") or {}).get("include_usage"):
+        stream_opts = req.get("stream_options")
+        if isinstance(stream_opts, dict) and stream_opts.get("include_usage"):
             sse({"id": cid, "object": "chat.completion.chunk", "created": created,
                  "model": model, "choices": [], "usage": usage})
         self.wfile.write(b"0\r\n\r\n")
         self.wfile.flush()
+        self._sse = False
 
     def _post(self):
         path = urllib.parse.urlparse(self.path).path
@@ -1542,16 +1644,27 @@ class Handler(BaseHTTPRequestHandler):
         req = self._read_body()
         if req is None:
             return
+        if path in ("/v1/chat/completions", "/chat/completions"):
+            shape = _chat_shape_error(req)
+            if shape:
+                return self._json(400, {"error": {"message": shape}})
+        # A JSON string "false" is not false: stream is a boolean field, and
+        # treating any truthy value as a stream answered SSE to a client that
+        # asked for one JSON body.
+        stream = req.get("stream") is True
         # A retried mutating call must not write twice: with a key the caller
         # gets the first answer back verbatim, and no second turn runs.
         self._idem = (self.headers.get("Idempotency-Key") or "").strip()[:120]
-        if self._idem and not req.get("stream"):
+        if self._idem:
+            # the key names one client's retry, so it is scoped to who sent
+            # it: two users reusing "retry-1" must not replay each other
+            self._idem = "%s\x00%s" % (self._auth_user(), self._idem)
+        if self._idem and not stream:
             hit = IDEM.get(self._idem)
             if hit is not None:
                 status, ctype, body = hit
                 METRICS.inc("rebar_idempotent_total")
                 return self._raw(status, body, ctype)
-        stream = bool(req.get("stream"))
         model = req.get("model", MODEL_ID)
         # live trace streaming: the SSE channel opens before the pipeline
         # runs, and every decision event leaves as a reasoning delta the
@@ -1595,6 +1708,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Cache-Control", "no-cache")
             self.send_header("Transfer-Encoding", "chunked")
             self.end_headers()
+            self._sse = True
 
             def _chunk(obj):
                 data = (b"data: " + json.dumps(obj).encode() + b"\n\n")
@@ -1624,7 +1738,7 @@ class Handler(BaseHTTPRequestHandler):
                                      emit_reasoning, cid_holder[0],
                                      created_holder[0], res["out"],
                                      res["r"], res["text"], res["ptok"],
-                                     res["t0"])
+                                     res["t0"], events=res.get("events"))
         return self._web_run_turn(req, stream, model, sse, emit_reasoning,
                                   emit_event, cid_holder, created_holder,
                                   self._finish_turn, live_parts,
