@@ -61,6 +61,11 @@ except ImportError:  # loaded flat (script/test path inserts)
     from consumer_episodic import answer_episodic
     from consumer_plan_exec import plan_answer
 
+try:
+    from core_py.answer_render import canonical_result
+except ImportError:  # a flat checkout that put the consumer dir on the path
+    from answer_render import canonical_result
+
 
 def _choice_candidates(q):
     out, seen = [], set()
@@ -188,6 +193,11 @@ def answer(q, L, ctx, depth=False):
     only taken when it actually produced one; the specialist's named
     abstention is kept otherwise, so a refusal still says why.
     """
+    return canonical_result(_answer(q, L, ctx, depth))
+
+
+def _answer(q, L, ctx, depth=False):
+    """The routing body of :func:`answer`, before canonical rendering."""
     # A transcript-shaped archive is episodic by nature: its evidence is a
     # turn by a speaker, so the general path goes first and the prose
     # handlers remain the fallback. On a prose archive the order is the
@@ -429,7 +439,7 @@ def answer_memory(q, doc):
     if hit is None:
         return ("abstain", "no personal-memory span", None)
     value, sentence = hit
-    return ("answer", value, (sentence, "memory"))
+    return canonical_result(("answer", value, (sentence, "memory")))
 
 if __name__ == "__main__":
     import tempfile
