@@ -657,8 +657,10 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
         self.databases = db_tool.DatabaseLayer(self.data)
         self._research_run = None  # tests inject a fake research loop
         self._last_export = None   # last list answer a download can replay
+        self._last_list = None     # last plain record list an export can replay
         self._docs_note = None  # last docs abstain reason, for the no_tool note
         self._docs_last = None  # last docs-answered question, for depth follow-ups
+        self._docs_last_data = None  # source of the last XML/CSV data answer
         self._docs_topic = None  # bare subject of that question, for "diagram it"
         self.docs_cta = None    # pending ask-back topic ("Want to know about X?")
         self._in_fallback = False  # intent-decoder replay guard (no recursion)
@@ -728,6 +730,8 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
                 text, files=files, on_event=on_event, hooks=hooks,
                 on_turn_start=on_turn_start, on_turn_end=on_turn_end,
                 hooks_raise=hooks_raise, on_token=on_token)
+            if isinstance(r, dict):
+                self._remember_list(r)
             if os.environ.get("REBAR_PROVENANCE") == "1" \
                     and isinstance(r, dict):
                 if r.get("status") == "pending_confirm":
@@ -737,6 +741,34 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
         finally:
             stack.pop()
             self.session_id = prev_session
+
+    def _remember_list(self, r):
+        """Keep the last plain record list, so a later export can replay it.
+
+        A separate slot from _last_export on purpose: that one drives the
+        download-confirm gate, and a chatty "yes" after any list must not
+        start writing files.
+        """
+        if r.get("status") != "done" or r.get("action") != "query":
+            return
+        recs = r.get("records")
+        if not isinstance(recs, list) or not recs:
+            return
+        headers = []
+        for rec in recs:
+            if not isinstance(rec, dict):
+                continue
+            for k, v in rec.items():
+                if k not in headers and not isinstance(v, (dict, list)):
+                    headers.append(k)
+        if not headers:
+            return
+        self._last_list = {
+            "title": "%s list" % (r.get("tool") or "record"),
+            "headers": headers,
+            "rows": [[rec.get(h, "") for h in headers]
+                     for rec in recs if isinstance(rec, dict)],
+            "summary": False}
 
     def ensure_record_hook(self):
         """Install the pipeline recorder once recording is requested.

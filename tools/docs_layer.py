@@ -363,9 +363,35 @@ def _number(value):
         return None
 
 
-def _money(amount, currency=""):
-    text = "%.2f" % amount
-    return ("%s %s" % (currency, text)) if currency else text
+def _num(amount):
+    """A money figure with thousands separators, two decimals."""
+    return "{:,.2f}".format(amount)
+
+
+def _md_cell(value):
+    """One markdown table cell: a pipe or a newline would break the row."""
+    return str(value).replace("|", "\\|").replace("\n", " ").strip()
+
+
+def _md_table(headers, rows, numeric=()):
+    """A markdown table; the columns in `numeric` are right-aligned."""
+    out = ["| " + " | ".join(_md_cell(h) for h in headers) + " |",
+           "|" + "|".join("---:" if i in numeric else "---"
+                          for i in range(len(headers))) + "|"]
+    for row in rows:
+        out.append("| " + " | ".join(_md_cell(c) for c in row) + " |")
+    return "\n".join(out)
+
+
+def _per_currency(rows, currency, amount):
+    """{currency: [amount, ...]} for every record the amount is defined on."""
+    per = {}
+    for row in rows:
+        value = amount(row)
+        if value is None:
+            continue
+        per.setdefault(currency(row), []).append(value)
+    return per
 
 
 def _xml_records(path):
@@ -434,7 +460,11 @@ def _avg_target(question, rows, fields):
     q = re.sub(r"[_\-]+", " ", (question or "").lower())
     named = [(f, f.lower().replace("_", " ")) for f in fields]
     hits = [(f, label) for f, label in named
-            if label and re.search(r"\b%s\b" % re.escape(label), q)]
+            if label and re.search(r"\b%s\b" % re.escape(label), q)
+            # a named column is only a target when it holds numbers: "average
+            # per country" names country, and averaging a text column would
+            # silently produce nothing
+            and any(_number(row.get(f)) is not None for row in rows)]
     if hits:
         f, label = max(hits, key=lambda pair: len(pair[1]))
         return label, lambda row, f=f: _number(row.get(f))
@@ -481,9 +511,9 @@ def _avg_target(question, rows, fields):
     return None
 
 
-def _average_block(name, record_tag, rows, fields, question):
-    """One cited average paragraph, or None when the question names no
-    field this file can average."""
+def _average_table(rows, fields, question):
+    """The per-currency average as a table, or None when the question names
+    no field this file can average."""
     target = _avg_target(question, rows, fields)
     if target is None:
         return None
@@ -500,25 +530,17 @@ def _average_block(name, record_tag, rows, fields, question):
         groups.setdefault(cur, []).append(value)
     if not groups:
         return None
-    total = len(rows)
-    def noun(n):
-        # same vocabulary as the other data answers: a CSV row is a record
-        return _record_noun(record_tag, n)
-
-    lines = []
-    for cur in groups:
-        values = groups[cur]
-        lines.append("- %s %s, over %d of %d %s"
-                     % (_money(sum(values) / len(values), cur), label,
-                        len(values), total, noun(total)))
-    head = "Average from %s (%d %s):" % (name, total, noun(total))
-    tail = "\nAveraged: %s, the mean of the per-record values." % label
+    note = "Averaged: %s, the mean of the per-record values." % label
     if len(groups) > 1:
-        tail += (" Currencies are reported separately and never added "
+        note += (" Currencies are reported separately and never added "
                  "together, so there is no single combined average.")
     elif next(iter(groups)):
-        tail += " All records are in %s." % next(iter(groups))
-    return head + "\n" + "\n".join(lines) + tail
+        note += " All records are in %s." % next(iter(groups))
+    return {"title": "Average %s" % label,
+            "headers": ["Currency", "Average %s" % label, "Orders"],
+            "rows": [[cur or "(none)", _num(sum(vals) / len(vals)),
+                      len(vals)] for cur, vals in sorted(groups.items())],
+            "numeric": (1, 2), "note": note}
 
 
 def _csv_records(path):
@@ -579,7 +601,7 @@ def _data_summary(name, record_tag, rows, fields):
                ", ".join(fields), _record_line(rows[0], fields, 6)))
 
 
-def _ranked_block(name, rows, dim, currency, amount, record_tag, limit):
+def _ranked_table(rows, dim, currency, amount, limit):
     """Top entities by order value, ranked inside each currency."""
     per_cur = {}
     for row in rows:
@@ -588,21 +610,21 @@ def _ranked_block(name, rows, dim, currency, amount, record_tag, limit):
             continue
         key = (row.get(dim) or "(none)").strip()
         per_cur.setdefault(currency(row), {}).setdefault(key, []).append(value)
-    lines = []
+    body = []
     for cur in sorted(per_cur):
         ranked = sorted(per_cur[cur].items(),
                         key=lambda kv: -sum(kv[1]))
         for key, values in ranked[:limit]:
-            lines.append("- %s: %s over %d %s"
-                         % (key, _money(sum(values), cur), len(values),
-                            _record_noun(record_tag, len(values))))
-    if not lines:
+            body.append([cur or "(none)", key, _num(sum(values)),
+                         len(values)])
+    if not body:
         return None
-    return ("Top %s by order value in %s:\n%s"
-            % (dim, name, "\n".join(lines)))
+    return {"title": "Top %s by order value" % dim,
+            "headers": ["Currency", dim.title(), "Order value", "Orders"],
+            "rows": body, "numeric": (2, 3)}
 
 
-def _grouped_block(name, rows, dim, label_of, currency, amount, record_tag):
+def _grouped_table(rows, dim_label, label_of, currency, amount):
     """Totals per entity, kept inside each currency."""
     groups = {}
     for row in rows:
@@ -611,20 +633,46 @@ def _grouped_block(name, rows, dim, label_of, currency, amount, record_tag):
             continue
         key = label_of(row)
         groups.setdefault(key, {}).setdefault(currency(row), []).append(value)
-    lines = []
+    body = []
     for key in sorted(groups):
-        parts = ["%s over %d %s"
-                 % (_money(sum(vals), cur), len(vals),
-                    _record_noun(record_tag, len(vals)))
-                 for cur, vals in sorted(groups[key].items())]
-        lines.append("- %s: %s" % (key, "; ".join(parts)))
-    if not lines:
+        for cur in sorted(groups[key]):
+            vals = groups[key][cur]
+            body.append([cur or "(none)", key, _num(sum(vals)), len(vals)])
+    if not body:
         return None
-    return ("Totals by %s from %s:\n%s"
-            % (dim, name, "\n".join(lines)))
+    return {"title": "Totals by %s" % dim_label,
+            "headers": ["Currency", dim_label.title(),
+                        "Total order value", "Orders"],
+            "rows": body, "numeric": (2, 3)}
 
 
 _METRIC_WORDS = ("profit", "margin", "cost", "tax", "discount", "markup")
+
+
+# "Where did you get that", "cite the source", "which file": the owner asked
+# for the provenance, so it is shown only then. A business answer is normally
+# about its figures, not about the file they were read from.
+_CITE_ASK_RE = re.compile(
+    r"\b(?:where\s+did\s+(?:you|that|this|it)\s+(?:get|come\s+from)|"
+    r"cite|citation|cited|(?:the|a|its|your)\s+sources?|"
+    r"which\s+file|what\s+file|from\s+which|"
+    r"show\s+(?:me\s+)?(?:the\s+)?sources?)\b", re.I)
+
+
+def _cite_line(name, total, noun):
+    return "Source: %s (%d %s)." % (name, total, noun)
+
+
+def _block_text(block, name="", total=0, noun="", cite=False):
+    """A computed table, its short definition note, and the source only
+    when the question asked for it."""
+    text = _md_table(block["headers"], block["rows"],
+                     block.get("numeric") or ())
+    if block.get("note"):
+        text += "\n\n" + block["note"]
+    if cite and name:
+        text += "\n\n" + _cite_line(name, total, noun)
+    return text
 
 
 def _business_block(name, record_tag, rows, fields, question):
@@ -640,6 +688,7 @@ def _business_block(name, record_tag, rows, fields, question):
     qn = re.sub(r"[_\-]+", " ", q.lower())
     total = len(rows)
     noun = _record_noun(record_tag, total)
+    cite = bool(_CITE_ASK_RE.search(q))
     qty = _field_name(fields, "quantity", "qty", "units", "count")
     price = _field_name(fields, "unit_price", "unit price", "price", "amount")
     cur = _field_name(fields, "currency", "curr")
@@ -665,24 +714,29 @@ def _business_block(name, record_tag, rows, fields, question):
         for row in rows:
             ident = str(row.get(oid) or "").strip()
             if ident and ident.lower() in lowq:
-                return ("Record %s from %s:\n%s"
-                        % (ident, name, _record_line(row, fields)))
+                line = "Record %s:\n%s" % (ident, _record_line(row, fields))
+                if cite:
+                    line += "\n\n" + _cite_line(name, total, noun)
+                return line
 
     # 1. a metric the file does not hold: refuse by name, never guess
     missing = [m for m in _METRIC_WORDS
                if re.search(r"\b%s\b" % m, qn)
                and _field_name(fields, m) is None]
     if missing:
-        return ("%s has no %s field, so I can't compute %s from it. It holds: "
-                "%s. I won't guess a figure or ask another tool for one."
-                % (name, ", ".join(missing), " or ".join(missing),
-                   ", ".join(fields)))
+        text = ("This data has no %s field, so I can't compute %s from it. "
+                "It holds: %s. I won't guess a figure or ask another tool "
+                "for one." % (", ".join(missing), " or ".join(missing),
+                               ", ".join(fields)))
+        if cite:
+            text += "\n\n" + _cite_line(name, total, noun)
+        return text
 
     # 2. average: the per-currency paragraph, with its count and definition
     if DOCS_AVERAGE_RE.search(q):
-        block = _average_block(name, record_tag, rows, fields, q)
+        block = _average_table(rows, fields, q)
         if block is not None:
-            return block
+            return _block_text(block, name, total, noun, cite)
 
     # 3. counts, including a count per currency
     if re.search(r"\b(?:count|how many|number of)\b", qn):
@@ -690,21 +744,27 @@ def _business_block(name, record_tag, rows, fields, question):
             counts = {}
             for row in rows:
                 counts[currency(row)] = counts.get(currency(row), 0) + 1
-            return ("Currency counts in %s (%d %s):\n%s"
-                    % (name, total, noun, "\n".join(
-                        "- %s: %d %s"
-                        % (c or "(none)", n, _record_noun(record_tag, n))
-                        for c, n in sorted(counts.items()))))
+            block = {"title": "Count by currency",
+                     "headers": ["Currency", "Orders"],
+                     "rows": [[c or "(none)", n]
+                              for c, n in sorted(counts.items())],
+                     "numeric": (1,)}
+            return _block_text(block, name, total, noun, cite)
         if re.search(r"\b(?:orders?|records?|rows?|entries)\b", qn):
-            return "%s holds %d %s." % (name, total, noun)
+            text = "This data holds %d %s." % (total, noun)
+            if cite:
+                text += "\n\n" + _cite_line(name, total, noun)
+            return text
 
     # 4. quantity sold
     if qty and re.search(r"\b(?:quantity|units?|items?|pieces?)\b", qn) \
             and re.search(r"\b(?:sold|total|sum|how many|count)\b", qn):
         values = [_number(row.get(qty)) for row in rows]
         values = [v for v in values if v is not None]
-        return ("Quantity sold from %s: %g units across %d %s."
-                % (name, sum(values), total, noun))
+        text = "%g units across %d %s." % (sum(values), total, noun)
+        if cite:
+            text += "\n\n" + _cite_line(name, total, noun)
+        return text
 
     # 5. top customer / product
     m_top = re.search(r"\b(?:top|best|highest)\s+(?:(\d+)\s+)?"
@@ -713,10 +773,10 @@ def _business_block(name, record_tag, rows, fields, question):
         word = m_top.group(2)
         dim = cust if word.startswith(("customer", "client")) else prod
         if dim:
-            block = _ranked_block(name, rows, dim, currency, amount,
-                                  record_tag, int(m_top.group(1) or 3))
+            block = _ranked_table(rows, dim, currency, amount,
+                                  int(m_top.group(1) or 3))
             if block is not None:
-                return block
+                return _block_text(block, name, total, noun, cite)
 
     # 6. grouped totals by a named dimension
     m_group = re.search(r"\b(?:by|per|group(?:ed)?\s+by|for each)\s+"
@@ -724,28 +784,24 @@ def _business_block(name, record_tag, rows, fields, question):
     if m_group:
         dimword = m_group.group(1)
         if dimword == "currency" and cur:
-            groups = {}
-            for row in rows:
-                value = amount(row)
-                if value is not None:
-                    groups.setdefault(currency(row), []).append(value)
-            if groups:
-                return ("Totals by currency from %s:\n%s"
-                        % (name, "\n".join(
-                            "- %s: %s over %d %s"
-                            % (c, _money(sum(v), c), len(v),
-                               _record_noun(record_tag, len(v)))
-                            for c, v in sorted(groups.items()))))
+            per = _per_currency(rows, currency, amount)
+            if per:
+                block = {"title": "Totals by currency",
+                         "headers": ["Currency", "Total order value",
+                                     "Orders"],
+                         "rows": [[c, _num(sum(v)), len(v)]
+                                  for c, v in sorted(per.items())],
+                         "numeric": (1, 2)}
+                return _block_text(block, name, total, noun, cite)
         dim = {"customer": cust, "product": prod, "month": when}.get(dimword)
         if dim:
             if dimword == "month":
                 label_of = lambda row, d=dim: str(row.get(d) or "")[:7] or "(none)"
             else:
                 label_of = lambda row, d=dim: (row.get(d) or "(none)").strip()
-            block = _grouped_block(name, rows, dimword, label_of, currency,
-                                   amount, record_tag)
+            block = _grouped_table(rows, dimword, label_of, currency, amount)
             if block is not None:
-                return block
+                return _block_text(block, name, total, noun, cite)
 
     # 7. extremes
     m_ext = re.search(r"\b(min|minimum|lowest|cheapest|max|maximum|highest|"
@@ -763,39 +819,36 @@ def _business_block(name, record_tag, rows, fields, question):
                                  else (value < best[c][0])):
                 best[c] = (value, row)
         if best:
-            lines = []
-            for c in sorted(best):
-                value, row = best[c]
-                ident = (row.get(oid) or row.get(cust) or row.get(prod) or "")
-                lines.append("- %s %s: %s (%s)"
-                             % (_money(value, c),
-                                "highest" if want_max else "lowest", ident,
-                                _record_line(row, fields, 4)))
-            return ("%s order value in %s:\n%s"
-                    % ("Highest" if want_max else "Lowest", name,
-                       "\n".join(lines)))
+            label = "Highest" if want_max else "Lowest"
+            block = {"title": "%s order value" % label,
+                     "headers": ["Currency", "%s order value" % label,
+                                 "Record"],
+                     "rows": [[c or "(none)", _num(value),
+                               "%s: %s" % (
+                                   row.get(oid) or row.get(cust)
+                                   or row.get(prod) or "",
+                                   _record_line(row, fields, 4))]
+                              for c, (value, row) in sorted(best.items())],
+                     "numeric": (1,)}
+            return _block_text(block, name, total, noun, cite)
 
     # 8. totals / revenue
     if re.search(r"\b(?:total|sum|revenue|sales?|turned over)\b", qn):
         if qty and price:
-            per = {}
-            for row in rows:
-                value = amount(row)
-                if value is None:
-                    continue
-                per.setdefault(currency(row), []).append(value)
+            per = _per_currency(rows, currency, amount)
             if per:
-                lines = ["- %s over %d %s"
-                         % (_money(sum(vals), c), len(vals),
-                            _record_noun(record_tag, len(vals)))
-                         for c, vals in sorted(per.items())]
-                tail = ""
+                block = {"title": "Total order value",
+                         "headers": ["Currency", "Total order value",
+                                     "Orders"],
+                         "rows": [[c, _num(sum(v)), len(v)]
+                                  for c, v in sorted(per.items())],
+                         "numeric": (1, 2),
+                         "note": ("Summed as quantity x unit_price per "
+                                  "record.")}
                 if len(per) > 1:
-                    tail = (" Currencies are grouped and never added "
-                            "together.")
-                return ("Total order value from %s (%d %s):\n%s\n"
-                        "Summed as quantity x unit_price per record.%s"
-                        % (name, total, noun, "\n".join(lines), tail))
+                    block["note"] += (" Currencies are grouped and never "
+                                      "added together.")
+                return _block_text(block, name, total, noun, cite)
 
     # 9. read-back: "what is in orders.xml" is a summary, not a search hit
     names_file = (re.search(r"\.(?:xml|csv)\b", qn)
@@ -805,6 +858,172 @@ def _business_block(name, record_tag, rows, fields, question):
                                 r"open|read|summar|tell me about)\b", qn):
         return _data_summary(name, record_tag, rows, fields)
     return None
+
+
+# ---------- data export: "export all" vs "export the average" --------------
+_EXPORT_RE = re.compile(
+    r"^\s*(?:please\s+)?(?:can\s+you\s+|could\s+you\s+|would\s+you\s+)?"
+    r"(?:export|download)\b", re.I)
+_EXPORT_FORMATS = (
+    (("xlsx", "excel", "spreadsheet"), "xlsx"),
+    (("csv", "comma"), "csv"),
+    (("pdf",), "pdf"),
+    (("docx", "word", "doc"), "docx"),
+    (("pages", "paged", "printable"), "pdf"),
+    (("markdown", "md"), "md"),
+    (("json",), "json"),
+)
+_EXPORT_METRIC_RE = re.compile(
+    r"\b(?:average|avg|mean|total|sum|count|how\s+many|number\s+of|"
+    r"min|max|minimum|maximum|lowest|highest|cheapest|most\s+expensive|"
+    r"top|best|group(?:ed)?\s+by|per|by)\b", re.I)
+_EXPORT_LABEL = {"xlsx": "an Excel spreadsheet (XLSX)", "csv": "a CSV file",
+                 "pdf": "a PDF", "docx": "a Word document (DOCX)",
+                 "md": "a Markdown document", "json": "a JSON file"}
+_EXPORT_MAX_ROWS = 50000
+
+
+def _export_format(body):
+    """-> (format, word said, mapped from pages/printable)."""
+    m_as = re.search(r"\s+as\s+(?:an?\s+)?([^,;]+?)\s*$", body, re.I)
+    said = m_as.group(1) if m_as else body
+    content = body[:m_as.start()] if m_as else body
+    for words, fmt in _EXPORT_FORMATS:
+        for w in words:
+            if re.search(r"\b%s\b" % re.escape(w), said, re.I):
+                return fmt, w, w in ("pages", "paged", "printable"), \
+                    content.strip(" .?!")
+    return "xlsx", "spreadsheet", False, content.strip(" .?!")
+
+
+def _export_amount(row, fields):
+    """Order value when the file has quantity and price, else the price."""
+    qty = _field_name(fields, "quantity", "qty", "units", "count")
+    price = _field_name(fields, "unit_price", "unit price", "price", "amount")
+    a = _number(row.get(qty)) if qty else None
+    b = _number(row.get(price)) if price else None
+    if a is not None and b is not None:
+        return a * b
+    return b
+
+
+def _summary_part(rows, fields, part):
+    """One requested metric as summary rows: (metric, group, value, count).
+
+    A dimension the data does not hold is one refusal row naming the missing
+    field - never a value borrowed from the nearest column.
+    """
+    qn = re.sub(r"[_\-]+", " ", (part or "").lower())
+    cur = _field_name(fields, "currency", "curr")
+    dim_word = ""
+    m_dim = re.search(r"\b(?:per|by|for\s+each|group(?:ed)?\s+by)\s+"
+                      r"([a-z][a-z ]{0,24})", qn)
+    if m_dim:
+        dim_word = re.split(r"\b(?:as|in|of|for|with|and)\b",
+                            m_dim.group(1))[0].strip()
+    dim = _field_name(fields, dim_word) if dim_word else None
+    if dim_word and not dim:
+        return [["Summary", dim_word,
+                 "not available: no %s field" % dim_word, "-"]]
+    if dim:
+        group = lambda row: (row.get(dim) or "(none)").strip()
+    elif cur:
+        group = lambda row: ((row.get(cur) or "").strip().upper()
+                             or "(none)")
+    else:
+        group = lambda row: "All"
+    per_dim = (" per %s" % dim_word) if dim else ""
+    m_top = re.search(r"\b(?:top|best|highest)\s+(?:(\d+)\s+)?"
+                      r"(customers?|products?|clients?|items?)\b", qn)
+    if m_top:
+        word = m_top.group(2)
+        dimf = _field_name(fields, "customer" if word.startswith(
+            ("customer", "client")) else "product")
+        if not dimf:
+            return [["Top %s" % word, word,
+                     "not available: no %s field" % word, "-"]]
+        limit = int(m_top.group(1) or 3)
+        ranked = {}
+        for row in rows:
+            value = _export_amount(row, fields)
+            if value is None:
+                continue
+            key = (row.get(dimf) or "(none)").strip()
+            ranked.setdefault(key, []).append(value)
+        out = [["Top %s%s" % (word, per_dim), k, _num(sum(v)), len(v)]
+               for k, v in sorted(ranked.items(),
+                                  key=lambda kv: -sum(kv[1]))[:limit]]
+        return out
+    if re.search(r"\b(?:average|avg|mean)\b", qn):
+        target = _avg_target(part, rows, fields)
+        if target is None:
+            return [["Average%s" % per_dim, dim_word or "All",
+                     "not available: no numeric field to average", "-"]]
+        label, value_of = target
+        groups = {}
+        for row in rows:
+            value = value_of(row)
+            if value is None:
+                continue
+            groups.setdefault(group(row), []).append(value)
+        if not groups:
+            return [["Average %s%s" % (label, per_dim),
+                     dim_word or "All", "not available: no numeric value", "-"]]
+        return [["Average %s%s" % (label, per_dim), k,
+                 _num(sum(v) / len(v)), len(v)]
+                for k, v in sorted(groups.items())]
+    if re.search(r"\b(?:count|how\s+many|number\s+of)\b", qn):
+        if dim:
+            counts = {}
+            for row in rows:
+                key = group(row)
+                counts[key] = counts.get(key, 0) + 1
+            return [["Count%s" % per_dim, k, n, n]
+                    for k, n in sorted(counts.items())]
+        return [["Count", "All", len(rows), len(rows)]]
+    m_ext = re.search(r"\b(min|minimum|lowest|cheapest|max|maximum|highest|"
+                      r"most\s+expensive)\b", qn)
+    if m_ext:
+        want_max = m_ext.group(1) in ("max", "maximum", "highest",
+                                      "most expensive")
+        best = {}
+        for row in rows:
+            value = _export_amount(row, fields)
+            if value is None:
+                continue
+            key = group(row)
+            if key not in best or ((value > best[key]) if want_max
+                                   else (value < best[key])):
+                best[key] = value
+        label = "Max" if want_max else "Min"
+        return [["%s order value%s" % (label, per_dim), k, _num(v), 1]
+                for k, v in sorted(best.items())]
+    if re.search(r"\b(?:total|sum|revenue|sales?)\b", qn):
+        groups = {}
+        for row in rows:
+            value = _export_amount(row, fields)
+            if value is None:
+                continue
+            groups.setdefault(group(row), []).append(value)
+        if not groups:
+            return [["Total order value%s" % per_dim,
+                     dim_word or "All", "not available: no numeric value",
+                     "-"]]
+        return [["Total order value%s" % per_dim, k, _num(sum(v)), len(v)]
+                for k, v in sorted(groups.items())]
+    return []
+
+
+def _summary_export(rows, fields, text):
+    """-> (headers, rows) for a requested summary, or None."""
+    parts = [p.strip() for p in re.split(r"\s+and\s+", text or "")
+             if p.strip()]
+    body = []
+    for part in parts or [text or ""]:
+        body.extend(_summary_part(rows, fields, part))
+    if not body:
+        return None
+    return ["Metric", "Group", "Value", "Records"], body
 
 
 class DocsMixin:
@@ -1275,6 +1494,9 @@ class DocsMixin:
                 value = _xml_summary(name, root, record_tag, rows, fields)
             else:
                 value = _data_summary(name, record_tag, rows, fields)
+            self._docs_last_data = {"name": name, "records": len(rows),
+                                    "fields": fields,
+                                    "record_tag": record_tag}
         else:
             text = raw.decode("utf-8", "replace")
             lines = text.splitlines()
@@ -1359,7 +1581,170 @@ class DocsMixin:
                                             for p in moved],
                 "path": moved[0] if len(moved) == 1 else dst_dir}
 
+    def _db_export_source(self, text):
+        """A connected sqlite table as export rows, or None.
+
+        The database or table is used only when it is named, unless exactly
+        one of each is connected - with several, guessing would export
+        somebody else's table.
+        """
+        dbs = getattr(self, "databases", None)
+        dbs = dbs.dbs if dbs is not None else {}
+        if not dbs:
+            return None
+        low = (text or "").lower()
+        dbname = next((n for n in sorted(dbs) if n.lower() in low), None)
+        if dbname is None and len(dbs) == 1:
+            dbname = next(iter(dbs))
+        if dbname is None:
+            return None
+        tables = dbs[dbname].get("tables") or {}
+        tname = next((t for t in sorted(tables) if t.lower() in low), None)
+        if tname is None and len(tables) == 1:
+            tname = next(iter(tables))
+        if tname is None:
+            return None
+        import sqlite3
+        from tools import db_tool
+        conn = sqlite3.connect(db_tool._ro_uri(dbs[dbname]["path"]), uri=True)
+        try:
+            cur = conn.execute('SELECT * FROM "%s"'
+                               % tname.replace('"', '""'))
+            fields = [d[0] for d in cur.description]
+            rows = [dict(zip(fields, r))
+                    for r in cur.fetchmany(_EXPORT_MAX_ROWS + 1)]
+        finally:
+            conn.close()
+        cut = len(rows) > _EXPORT_MAX_ROWS
+        return {"kind": "db", "label": "%s.%s" % (dbname, tname),
+                "record_tag": tname, "fields": fields,
+                "rows": rows[:_EXPORT_MAX_ROWS], "truncated": cut}
+
+    def _export_source(self, text, summary=False):
+        """Pick the dataset an export names: list, database or data file."""
+        low = (text or "").lower()
+        wants_list = bool(re.search(r"\b(?:this|the|last)\s+(?:list|result|"
+                                    r"query|answer)\b|\blist\b", low))
+        wants_db = bool(re.search(r"\b(?:database|table|sql)\b", low))
+        last = getattr(self, "_last_list", None) \
+            or getattr(self, "_last_export", None)
+
+        def as_list(exp):
+            headers = list(exp.get("headers") or [])
+            return {"kind": "list", "label": exp.get("title") or "last list",
+                    "record_tag": "row", "fields": headers,
+                    "rows": [dict(zip(headers, row))
+                             for row in (exp.get("rows") or [])],
+                    "headers": headers, "raw_rows": list(exp.get("rows") or [])}
+
+        if wants_list and last:
+            return as_list(last)
+        if wants_db:
+            src = self._db_export_source(text)
+            if src:
+                return src
+        files = self._docs_data_files()
+        if files:
+            f = files[0]
+            _root, record_tag, rows, fields = _data_records(f)
+            if rows:
+                return {"kind": "file", "label": os.path.basename(f),
+                        "record_tag": record_tag, "fields": fields,
+                        "rows": rows}
+        # a raw "all" may replay the last list only when that list was raw
+        # rows; a previous aggregate is never passed off as the full data
+        if last and (summary or not last.get("summary")):
+            return as_list(last)
+        src = self._db_export_source(text)
+        if src:
+            return src
+        if last:
+            return {"kind": "summary-only",
+                    "label": last.get("title") or "the last result"}
+        return None
+
+    def _export_command(self, text, low):
+        """Natural-language export: all rows or a computed summary, in the
+        format the sentence names, from the dataset it names."""
+        if not _EXPORT_RE.match(text or ""):
+            return None
+        body = _EXPORT_RE.sub("", text, count=1).strip(" .?!")
+        fmt, _word, mapped, content = _export_format(body)
+        summary = bool(_EXPORT_METRIC_RE.search(content or "")) and not \
+            re.search(r"\b(?:all|everything)\b", content or "", re.I)
+        try:
+            src = self._export_source(text, summary)
+        except Exception as e:
+            return {"status": "abstain", "reason": "no_tool", "tool": "docs",
+                    "action": "query",
+                    "detail": "the data could not be read for export: %s" % e}
+        if src and src.get("kind") == "summary-only":
+            return {"status": "abstain", "reason": "no_record", "tool": "docs",
+                    "action": "query",
+                    "detail": "the last result (%s) is a summary, not the "
+                              "full data - say 'export this list' to export "
+                              "it, or upload/connect the data"
+                              % src.get("label")}
+        if not src:
+            wanted = bool(re.search(
+                r"\b(?:csv|xlsx|excel|pdf|json|markdown|md|docx|word|"
+                r"spreadsheet|pages|printable|all|everything|data|list|"
+                r"average|total|count|summary)\b", body, re.I))
+            if body and not wanted:
+                return None   # "download the file from the web": not ours
+            return {"status": "abstain", "reason": "no_record", "tool": "docs",
+                    "action": "query",
+                    "detail": "nothing to export yet: upload an XML/CSV file, "
+                              "connect a database, or ask for a list first"}
+        if summary:
+            built = _summary_export(src["rows"], src["fields"], content)
+            if built is None:
+                return {"status": "abstain", "reason": "no_field",
+                        "tool": "docs", "action": "query",
+                        "detail": "nothing in %s matches that summary - it "
+                                  "holds: %s"
+                                  % (src["label"],
+                                     ", ".join(src["fields"]))}
+            headers, rows = built
+        elif src["kind"] == "list":
+            headers, rows = src["headers"], src["raw_rows"]
+        else:
+            headers = src["fields"]
+            rows = [[row.get(h, "") for h in headers] for row in src["rows"]]
+        if summary:
+            title = "%s - summary: %s" % (src["label"], content)
+        elif src["kind"] == "list":
+            title = "export of %s" % src["label"]
+        else:
+            title = "%s - all data" % src["label"]
+        payload = {"title": title, "headers": headers,
+                   "rows": rows, "summary": summary}
+        self._last_export = payload
+        self._last_list = payload
+        made = self._write_export(fmt)
+        value = ("Exported %s from %s as %s: %s."
+                 % ("a summary of %d rows" % len(rows) if summary
+                    else "%d records" % len(rows), src["label"],
+                    _EXPORT_LABEL.get(fmt, fmt.upper()),
+                    os.path.basename(made["path"])))
+        if mapped:
+            value += (" A .pages file is not produced; the paginated "
+                      "document is a PDF.")
+        if src.get("truncated"):
+            value += (" Only the first %d records were written."
+                      % _EXPORT_MAX_ROWS)
+        if summary and any(str(r[2]).startswith("not available")
+                           for r in rows):
+            value += (" A requested breakdown is refused in the table: the "
+                      "data has no such field.")
+        return {"status": "done", "tool": "docs", "action": "query",
+                "value": value, "downloads": [made],
+                "source": src["label"]}
+
     def _docs_command(self, text, low):
+        exported = self._export_command(text, low)
+        if exported is not None:
+            return exported
         m = DOCS_SAVE_RE.search(text)
         if m:
             return self._docs_save(m.group(1).strip().strip(".,;:!?"))
@@ -1758,9 +2143,35 @@ class DocsMixin:
             block = _business_block(os.path.basename(f), record_tag, rows,
                                     fields, text)
             if block is not None:
-                return {"status": "done", "tool": "docs", "action": "query",
-                        "value": block, "source": os.path.basename(f)}
+                self._docs_last_data = {"name": os.path.basename(f),
+                                        "records": len(rows),
+                                        "fields": fields,
+                                        "record_tag": record_tag}
+                out = {"status": "done", "tool": "docs", "action": "query",
+                       "value": block}
+                if _CITE_ASK_RE.search(text or ""):
+                    # the answer already carries the source line; the field
+                    # is for the UI's citation card, and the renderer does
+                    # not repeat a source the text already names
+                    out["source"] = os.path.basename(f)
+                return out
         return None
+
+    def _docs_citation_answer(self, text):
+        """The source of the last data answer, when the owner asks for it.
+
+        "Where did you get that?" has no data words in it, so the business
+        route cannot see it; this answers from what the previous data answer
+        actually read, and stays silent when nothing was answered yet.
+        """
+        if not _CITE_ASK_RE.search(text or ""):
+            return None
+        last = getattr(self, "_docs_last_data", None)
+        if not last:
+            return None
+        noun = _record_noun(last.get("record_tag"), last["records"])
+        return {"status": "done", "tool": "docs", "action": "query",
+                "value": _cite_line(last["name"], last["records"], noun)}
 
     def _docs_file_business(self, text):
         """Early route: a business question the received file can answer.
@@ -1769,7 +2180,11 @@ class DocsMixin:
         business shape, so the ordinary pipeline owns the turn.
         """
         if not _BUSINESS_INTENT_RE.search(text or ""):
-            return None
+            # "where did you get that" names no business words, so a pure
+            # citation question is answered from the last data answer here;
+            # a question that also asks for figures goes through the
+            # business block below, which appends the source when asked
+            return self._docs_citation_answer(text)
         if (_docs_non_doc_intent(text)
                 and not re.search(r"\.(?:xml|csv)\b", text or "", re.I)):
             return None   # code/research lane owns the turn
