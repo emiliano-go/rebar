@@ -70,6 +70,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_FASTPATH_LIB` | `-` | `organ/spanselect.py` | Explicit path to `librebar_core.so`, tried after the built-in `core-rs/target/release` location. |
 | `REBAR_FIXTURES` | `-` | `tool_system/skeleton_test.py` | Directory holding the dbwarden-org and trustsight fixture checkouts `skeleton_test.py` reads; unset uses the directory above this checkout, which a linked worktree does not have. |
 | `REBAR_FOOTPRINT_ALT_PY` | `-` | `tool_system/footprint_test.py` | Second interpreter `footprint_test.py` runs the decoder probe under, so a lighter build is compared rather than described. |
+| `REBAR_FUSION_TRACE` | `-` | `core_py/fallback.py` | `1` writes one stderr line per candidate the `score` fusion mode asks the model to score. |
 | `REBAR_GITHUB_ROOT` | `-` | `tool_system/codebase_test.py` | Root holding the sibling checkouts the codebase batteries probe. Unset is derived from this repo's own location. |
 | `REBAR_GRAMMAR_DFA` | `0` | `organ/decoder.py` | 1 replaces the per-decode canonical NFA with the shared determinized ByteDFA; default 0 keeps the NFA. Tail mode always uses the DFA. |
 | `REBAR_GRAMMAR_SEGMENTED` | `-` | `organ/decoder.py` | 1 wraps the grammar in SegmentedFsm (free derivation then constrained tail); kept for the older full-grammar path; tail mode wins when both are set. |
@@ -145,6 +146,8 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_ORGAN_FETCH_CACHE_BYTES` | `-` | `organ/consumer/rust_organ.py` | Byte budget of the Rust organ's fetch cache; default 8 MiB. |
 | `REBAR_ORGAN_FETCH_CACHE_ENTRIES` | `-` | `organ/consumer/rust_organ.py` | Fetched documents the Rust organ's fetch cache holds; default 128. |
 | `REBAR_ORGAN_JOIN_CACHE_ENTRIES` | `-` | `organ/consumer/rust_organ.py` | Join results the Rust organ's join cache holds; default 64. |
+| `REBAR_ORGAN_MODEL_FUSION` | `-` | `organ/fusion.py` | Opt-in organ-model fusion modes, a comma list of `route`, `score` and `veto` (`all` turns every mode on). Unset keeps every existing path; see `organ/fusion.py` for what each mode crosses and what it measured. |
+| `REBAR_ORGAN_MODEL_FUSION_TOPK` | `6` | `organ/fusion.py` | Templates the `route` fusion mode keeps from the organ's ranking; default 6. A grammar is a union, so a narrow value is what actually removes a template. |
 | `REBAR_ORGAN_RS` | `-` | `organ/consumer/rust_organ.py` | `1` wires the Rust organ into the Python consumer: ingest and retrieval serve from the Rust daemon, with abstention (never a Python index) on failure. |
 | `REBAR_ORGAN_RS_ARCHIVE` | `-` | `tool_system/qa_bench.py` | Rust organ archive directory. Unset uses `~/.local/share/rebar/organ`. |
 | `REBAR_ORGAN_RS_BIN` | `-` | `organ/consumer/ingest.py` | Path to the rebar-organ binary, when it is not in `organ-rs/target/release`. |
@@ -241,4 +244,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-232 variables.
+235 variables.

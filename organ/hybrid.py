@@ -195,7 +195,7 @@ def templates_from_specs(specs):
     return uniq
 
 
-def repair(source, prop, templates, prefer=None):
+def repair(source, prop, templates, prefer=None, scorer=None):
     """`prop` with gate-failing slot values re-picked from `source`.
 
     Returns (new_prop, repairs) where repairs lists (old, new) per replaced
@@ -204,6 +204,11 @@ def repair(source, prop, templates, prefer=None):
     source token) is kept; a slot with no candidate span is kept too -
     the copy gate will refuse the proposal downstream, exactly as it
     would have without this pass.
+
+    `scorer(prefix, suffix, span) -> float` is an optional model-side score
+    for one candidate (higher is better, the same direction as `own`). With
+    it the joint score adds the model's reading of the candidate to the
+    organ's own two signals; without it the heuristic is unchanged.
     """
     got = align(prop, templates)
     if got is None or not source:
@@ -237,9 +242,30 @@ def repair(source, prop, templates, prefer=None):
                     if s.lower() in prefer_set:
                         score += 2.0
                     return score
+                boundary = _boundary(source, suffix)
+                if scorer is not None:
+                    model = {}
+                    for s in spans:
+                        try:
+                            model[s] = float(scorer(prefix, suffix, s))
+                        except Exception:
+                            model = {}
+                            break
+                    if model:
+                        def joint(s, _own=own, _model=model,
+                                  _b=boundary):
+                            return (_model.get(s, -10.0)
+                                    + 0.5 * _b(s) + 0.25 * _own(s))
+                        choice = spanselect.choose(
+                            source, slot, own=joint, spans=spans)
+                        if choice.span is not None and choice.span != old:
+                            new = choice.span
+                            repairs.append((old, new))
+                        out.append(new)
+                        continue
                 choice = spanselect.choose(
                     source, slot, own=own,
-                    boundary=_boundary(source, suffix), spans=spans)
+                    boundary=boundary, spans=spans)
                 if choice.span is not None and choice.span != old:
                     new = choice.span
                     repairs.append((old, new))
