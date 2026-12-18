@@ -314,6 +314,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_export_injection.py` | recorded by the sibling package's own runner | A CSV export is data, never a formula a spreadsheet will run. |
 | `rebar-mcp/tests/test_goal_layer.py` | recorded by the sibling package's own runner | Goal reconciliation suite: explicit state -> plan -> confirm -> verify. |
 | `rebar-mcp/tests/test_hooks_env.py` | recorded by the sibling package's own runner | REBAR_HOOKS is honoured by the server process, not only by the client. |
+| `rebar-mcp/tests/test_item_list.py` | recorded by the sibling package's own runner | Unit tests for the structured-list reader. |
 | `rebar-mcp/tests/test_mcp_fuzz.py` | recorded by the sibling package's own runner | MCP chaos suite: malformed JSON-RPC, hostile params and a server that must not die. |
 | `rebar-mcp/tests/test_mcp_roundtrip.py` | recorded by the sibling package's own runner | MCP round trip: a client, the wire, and the engine behind it. |
 | `rebar-mcp/tests/test_mcp_security.py` | recorded by the sibling package's own runner | Security regressions for the REBAR MCP surface. |
@@ -321,6 +322,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_multisource_seams.py` | recorded by the sibling package's own runner | In-process seams of the multisource scan, kept out of the MCP-wire suite. |
 | `rebar-mcp/tests/test_multiuser_isolation.py` | recorded by the sibling package's own runner | Strict multi-user isolation: alice, bob and carol share one data root. |
 | `rebar-mcp/tests/test_multiuser_org_security.py` | recorded by the sibling package's own runner | Multi-user and organisation security: the MCP boundary and the org layer. |
+| `rebar-mcp/tests/test_notes_batch.py` | recorded by the sibling package's own runner | The structured-list create path, through the record adapter and engine. |
 | `rebar-mcp/tests/test_organ_python_perf.py` | recorded by the sibling package's own runner | Gates for the Python side of the Rust-organ boundary. |
 | `rebar-mcp/tests/test_orgs.py` | recorded by the sibling package's own runner | Organisation model: accounts, roles, invites, settings, audit, quota. |
 | `rebar-mcp/tests/test_policy_wire.py` | recorded by the sibling package's own runner | A policy crosses the MCP boundary as data and is enforced server-side. |
@@ -329,7 +331,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-314 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 83 never recorded, 25 recorded by the sibling package.
+316 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 83 never recorded, 27 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

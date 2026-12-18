@@ -35,6 +35,7 @@ Two lists decide what a request must say before a record can exist:
 | [meds](#meds) | `meds.json` | `store` / `stored` / `record` | create, edit, query | 3 | `time` |
 | [meetings](#meetings) | `meetings.json` | `store` / `stored` / `record` | create, edit, delete, query | 5 | `date`, `time` |
 | [messages](#messages) | `messages.json` | `store` / `stored` / `record` | create, edit, query | 3 | none |
+| [notes](#notes) | `notes.json` | `store` / `stored` / `record` | create, edit, query | 3 | none |
 | [orders](#orders) | `orders.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
 | [payments](#payments) | `payments.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
 | [procedures](#procedures) | `procedures.json` | `store` / `stored` / `record` | create, edit, delete, query | 2 | none |
@@ -378,6 +379,22 @@ A star marks a strong keyword, which counts double and survives one typing slip.
 Specific nouns: `quarterly`, `weekly`, `status`, `release`
 
 Generic nouns, which name the tool but not a record: `memo`, `message`
+
+## notes
+
+`notes.json`, ids prefixed `nt`. Actions: `create`, `edit`, `query`. Contract: `store`, topics `stored`, evidence `record`.
+
+| Field | Type | Required on create | Hard |
+|---|---|---|---|
+| `title` | `keyword` | no | no |
+| `body` | `value` | no | no |
+| `contact` | `person` | no | yes |
+
+Keywords that name this tool: `note`*, `notes`*, `jot`, `memo`, `memos`
+
+A star marks a strong keyword, which counts double and survives one typing slip.
+
+Generic nouns, which name the tool but not a record: `note`, `memo`
 
 ## orders
 
