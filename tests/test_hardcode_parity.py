@@ -147,3 +147,60 @@ def test_vocab_declarations_match_the_tool_registry():
         assert spec_entry["keywords"] == served.get("keywords", []), name
         assert spec_entry["strong"] == served.get("strong_keywords", []), name
         assert spec_entry["nouns"] == served.get("nouns", {}), name
+
+
+def _literal_words(rel, name):
+    """The string elements of a top-level `NAME = [...]` in a source file."""
+    m = re.search(r"^%s\s*=\s*\[(.*?)\]" % re.escape(name), _read(rel),
+                  re.S | re.M)
+    assert m, "%s not found in %s; update this gate with the move" % (name, rel)
+    return tuple(re.findall(r'"([a-z]+)"', m.group(1)))
+
+
+def test_training_weekday_banks_match_routing():
+    """The standalone generators keep their own copy; it must be the same week."""
+    from core_py import shared
+
+    rel = os.path.join("training", "composition_data.py")
+    assert _literal_words(rel, "_DECOY_DAYS") == shared.WEEKDAY_NAMES, rel
+
+
+def test_contract_number_words_match_the_rules_layer():
+    """organ/contract.py is independent of core_py, so the table is a copy."""
+    from core_py import shared
+
+    from organ import contract
+
+    assert contract._NUMBER_WORDS == shared.NUM_WORDS
+
+
+def test_calc_month_names_agree_with_routing():
+    """calc/ is a standalone package; its month table must not disagree."""
+    import importlib.util
+
+    from core_py import shared
+
+    path = os.path.join(ROOT, "calc", "business.py")
+    spec = importlib.util.spec_from_file_location("calc_business", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    for abbr, month in shared.STATED_MONTHS.items():
+        assert mod.MONTHS.get(abbr) == month, abbr
+
+
+def test_decoder_rs_vocab_matches_the_rust_decoder():
+    """decoder_rs restates the symbol count; both Rust crates must agree."""
+    from organ import decoder_rs
+
+    for rel in (os.path.join("decoder-rs", "src", "copy.rs"),
+                os.path.join("decoder-rs", "src", "engram.rs")):
+        m = re.search(r"pub const VOCAB: usize = (\d+);", _read(rel))
+        assert m, "VOCAB not found in %s" % rel
+        assert int(m.group(1)) == decoder_rs.VOCAB, rel
+
+
+def test_router_window_is_the_decoder_default_window():
+    """The router's byte budget is built from the decoder's carried window."""
+    from organ import decoder_rs, semantic_route
+
+    assert semantic_route.WINDOW_BYTES == decoder_rs.DEFAULT_WINDOW
