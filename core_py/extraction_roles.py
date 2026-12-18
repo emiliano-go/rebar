@@ -9,6 +9,9 @@ def role_value(anchor, text):
     toks = set(re.split(r"[_ ]+", low))
 
     def clean(v):
+        # a sentence boundary ends the name: "Texas. Don't return ..." is
+        # Texas, not "Texas. Don't" (an abbreviation's period stays)
+        v = re.split(r"(?<=[a-z])\.\s+(?=[A-Z])", v.strip())[0]
         v = v.strip(" ,;")
         if v.endswith(".") and not re.search(r"[A-Z]\.$", v):
             v = v.rstrip(".")
@@ -16,7 +19,11 @@ def role_value(anchor, text):
 
     cap = (r"([A-Z][A-Za-z0-9.'-]*"
            r"(?:\s*,\s*[A-Z][A-Za-z0-9.'-]*)?"
-           r"(?:\s+[A-Z][A-Za-z0-9.'-]*){0,3})")
+           r"(?:\s+[A-Z][A-Za-z0-9.'-]*){0,3}"
+           r"(?:\s+(?:river|city|county|park|street|road|avenue|square"
+           r"|museum|hotel|restaurant|airport|station|beach|mountain"
+           r"|island|lake|ocean|sea|valley|desert|forest|province|state"
+           r"|country))?)")
     start = bool(toks & {"start", "origin", "from", "source",
                          "departure", "begin", "starting"})
     end = bool(toks & {"end", "destination", "dest", "target",
