@@ -207,6 +207,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/serving_rework_test.py` | changed since it was recorded (model/v6.py, organ/decoder.py): SERVING-REWORK-OK: 22 gate(s), 0 failed | Gates for the serving rework: zero-copy Rust rows, metadata, batching, caches. |
 | `tool_system/session_stamp_test.py` | changed since it was recorded (tool_system/api_text.py): 0 fail(s) | The Session stamp: one thread per conversation, whatever opens it. |
 | `tool_system/showcase_code_test.py` | not recorded | Showcase code suite: review, code explanation, Python concepts, plan steps. |
+| `tool_system/showcase_records_test.py` | not recorded | Record-level regressions from the showcase review. |
 | `tool_system/skeleton_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): SKEL-TEST-DONE | Skeleton layer gates: deterministic copy+rename code generation. |
 | `tool_system/slot_fill_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): SLOT-FILL-DONE fail=0 | Slot-fill regression tests. |
 | `tool_system/songe_loop_test.py` | changed since it was recorded: SONGE-LOOP-FAILED (1 failed) | The songe loop's forgetting-free half: a repaired phrasing stops costing. |
@@ -259,7 +260,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `calc/sources_test.py` | SOURCES-DONE 19/19 | Which table the words are about, when there is more than one. |
 | `rebartools/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 
-244 files: 47 clean, 4 not clean, 0 skipped, 147 changed since recorded, 45 never recorded, 1 recorded by the sibling package.
+245 files: 47 clean, 4 not clean, 0 skipped, 147 changed since recorded, 46 never recorded, 1 recorded by the sibling package.
 
 4 of the 47 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

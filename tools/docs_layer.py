@@ -113,6 +113,24 @@ _BUSINESS_INTENT_RE = re.compile(
     r"maximum|cheapest|most expensive|highest|lowest|top|best|"
     r"group(?:ed)? by|per|profit|margin|cost|tax|discount|markup)\b"
     r"|\.(?:xml|csv)\b", re.I)
+# A spending question about the owner's own ledger is the expenses tool's,
+# even while a received data file is loaded: "how much did i spend in total"
+# asks about the ledger, not about the orders file. A question that names the
+# file or one of its business dimensions (sales, orders, revenue, quantity)
+# still belongs to the file, which is what keeps "Average sales?" there.
+_LEDGER_SPEND_RE = re.compile(
+    r"\b(?:spen[dt]|spending|expenses?|paid)\b", re.I)
+_FILE_DIMENSION_RE = re.compile(
+    r"\b(?:file|xml|csv|uploaded|received|orders?|sales?|revenue|"
+    r"customers?|products?|quantity|units?|invoices?|per currency|"
+    r"by currency|order value)\b", re.I)
+
+
+def _ledger_spend_owns(text):
+    """True when the sentence asks about the owner's spending records."""
+    return bool(_LEDGER_SPEND_RE.search(text or "")) \
+        and not _FILE_DIMENSION_RE.search(text or "")
+
 _MONEY = r"[$€£¥₹₽₩₪₺₴]"
 _NUM_VALUE_RE = re.compile(
     r"^\s*(?:[A-Z]{3}\s*)?(?P<s1>[-+])?\s*" + _MONEY + r"?\s*"
@@ -2702,6 +2720,11 @@ class DocsMixin:
             # a question that also asks for figures goes through the
             # business block below, which appends the source when asked
             return self._docs_citation_answer(text)
+        if _ledger_spend_owns(text):
+            # the record layer owns the owner's own spending, even when a
+            # data file is loaded; the file still answers questions about
+            # itself (sales, orders, averages)
+            return None
         if (_docs_non_doc_intent(text)
                 and not re.search(r"\.(?:xml|csv)\b", text or "", re.I)):
             return None   # code/research lane owns the turn

@@ -8,7 +8,7 @@ import time
 from core_py.shared import (CAP_STOP, CREATE_VERBS, DELETE_VERBS,
                      EDIT_VERBS, HOSTILE_RE, LEARN_CREATE_RE, LEARN_STOP,
                      LEARN_WITH_RE, NONAME_GEN, PUT_OFF_RE, QUERY_VERBS,
-                     REQ_FIELDS, RE_MONEY, SECRET_RE,
+                     REQ_FIELDS, RE_MONEY, SECRET_RE, DATE_WORDS,
                      _question_shape,
                      TAKE_OFF_RE, UNSUPPORTED, _date_words, _has_word,
                      _noun_rx, _owned_lesson, _verb_hit, _verb_positions,
@@ -380,6 +380,35 @@ class HandleExecMixin:
                                 % (tool, " and ".join(
                                     REQ_FIELDS[tool]))}
         return None
+    def _contact_surname(self, tool, text, noun, fields):
+        """The surname after a contact's first name, when the sentence has one.
+
+        "Ana Silva" and "Ana Costa" are two people, but the keyword field kept
+        only "ana", so the second create looked exactly like the first and a
+        duplicate gate would have refused a real contact. A word that is
+        grammar ("Ana with a birthday"), a date, or a value already bound to
+        another field (the city in "Ana in Montevideo") is not a surname.
+        """
+        if tool != "contacts" or not noun:
+            return ""
+        m = _noun_rx(noun).search((text or "").lower())
+        if not m:
+            return ""
+        rest = (text or "")[m.end():].strip()
+        word = (rest.split() or [""])[0].strip(",.!?;:'\"")
+        low = word.lower()
+        if not re.fullmatch(r"[A-Za-z][A-Za-z'\-]+", word or ""):
+            return ""
+        if low in LEARN_STOP or low in DATE_WORDS:
+            return ""
+        if low in (self.tools.get(tool, {}).get("keywords") or []):
+            return ""
+        taken = {str(v).strip().lower() for v in fields.values()
+                 if isinstance(v, str)}
+        if low in taken:
+            return ""
+        return low
+
     def _create_names(self, text, tool, t, fields, ident_text):
         name_f = "item" if "item" in t["fields"] else \
             ("title" if "title" in t["fields"] else None)
@@ -406,6 +435,12 @@ class HandleExecMixin:
                 cand = self._learn_clean(gm.group(1))
                 if cand and not (set(cand.split()) & LEARN_STOP):
                     fields[name_f] = cand
+        if name_f and not fields.get(name_f) \
+                and len(nouns.get("specific") or []) == 1:
+            surname = self._contact_surname(tool, text,
+                                            nouns["specific"][0], fields)
+            if surname:
+                fields[name_f] = "%s %s" % (nouns["specific"][0], surname)
         if name_f and not fields.get(name_f) and nouns.get("specific"):
             # A label confirmed in an earlier turn names this record even
             # when a wider noun also matched ("olive oil" is the thing,
@@ -655,6 +690,16 @@ class HandleExecMixin:
         r = self._create_values(text, tool, t, fields, since)
         if r is not None:
             return r
+        cur_f = next((f for f, ft in t["fields"].items()
+                      if ft.split("@", 1)[0] == "value"
+                      and ft.split("@", 1)[-1] == "currency"), None)
+        if cur_f and not fields.get(cur_f):
+            # "15 USD", "10 EUR", "$15": the sentence said the currency, so
+            # the record carries it. Spoken "dollars" is left to the amount
+            # grammar (see _explicit_currency).
+            code = self._explicit_currency(text)
+            if code:
+                fields[cur_f] = code
         # One request can name several things: "add oats and tea to my
         # shopping list" is two items, not one item called "tea oats". The
         # noun list is in registry order, so the spoken order is recovered
@@ -676,13 +721,30 @@ class HandleExecMixin:
                              low[spans[i][1]:spans[i + 1][0]])
                 for i in range(len(spans) - 1))
             if separated:
-                made = []
+                made, repeats = [], []
                 for noun in ordered:
                     one = dict(fields)
                     one["_nouns"] = {"specific": [noun], "generic": []}
-                    made.append(self.do_create(tool, one))
-                return {"status": "done", "tool": tool, "action": "create",
-                        "records": made, "record": made[0]}
+                    rec = self.do_create(tool, one)
+                    if getattr(self, "_last_create_duplicate", None) is not None:
+                        repeats.append(rec)
+                    else:
+                        made.append(rec)
+                if not made:
+                    return {"status": "done", "tool": tool,
+                            "action": "create", "record": repeats[0],
+                            "duplicate": True,
+                            "note": "already saved, so nothing was added "
+                                    "twice"}
+                out = {"status": "done", "tool": tool, "action": "create",
+                       "records": made, "record": made[0]}
+                if repeats:
+                    out["duplicates"] = repeats
+                    out["note"] = ("%s was already there, so it was not "
+                                   "added twice" % ", ".join(
+                                       str(x.get("item") or x.get("title")
+                                           or "it") for x in repeats))
+                return out
         if t.get("confirm_create"):
             # a confirmation must never ask about an unnamed record: an
             # empty keyword field here is a missing subject, not a pending
@@ -696,6 +758,12 @@ class HandleExecMixin:
             return {"status": "pending_confirm", "tool": tool,
                     "action": "create", "changes": dict(fields)}
         rec = self.do_create(tool, dict(fields))
+        if getattr(self, "_last_create_duplicate", None) is not None:
+            # The store already holds this exact record: say so instead of
+            # pretending a second one was written.
+            return {"status": "done", "tool": tool, "action": "create",
+                    "record": rec, "duplicate": True,
+                    "note": "already saved, so nothing was added twice"}
         out = {"status": "done", "tool": tool, "action": "create",
                "record": rec}
         if fields.get("_named_subject"):
@@ -991,15 +1059,31 @@ class HandleExecMixin:
                             rows = [r for r in cands
                                     if key in json.dumps(
                                         list(r.values())).lower()]
+                            currencies = {str(r.get("currency") or
+                                              "").strip().upper()
+                                          for r in rows if r.get("currency")}
                             sides.append({
                                 "key": key,
                                 "sum": round(sum(float(r.get(money_f, 0))
                                                   for r in rows), 2),
-                                "count": len(rows)})
+                                "count": len(rows),
+                                # one currency is stated with the figure;
+                                # a mixed side stays a bare number
+                                "currency": (next(iter(currencies))
+                                             if len(currencies) == 1
+                                             else None)})
                     if len(sides) == 2 and any(s["count"] for s in sides):
                         out["aggregate"] = "compare"
+                        asked = []
+                        mq = COMPARE_Q.search(text or "")
+                        if mq:
+                            left = qualifier_word(text[:mq.start()])
+                            right = qualifier_word("on " + text[mq.end():])
+                            if left and right:
+                                asked = [left.lower(), right.lower()]
                         out["compare"] = {
                             "a": sides[0], "b": sides[1],
+                            "asked": asked,
                             "diff": round(abs(sides[0]["sum"]
                                               - sides[1]["sum"]), 2)}
                         missing = next((s["key"] for s in sides
