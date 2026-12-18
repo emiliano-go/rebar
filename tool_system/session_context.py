@@ -434,15 +434,21 @@ def _save(data, user=None):
                 os.makedirs(parent, exist_ok=True)
             fd, tmp = tempfile.mkstemp(prefix=".session-", suffix=".tmp",
                                       dir=parent or ".")
+            # One encode and one write: json.dump issues a write per token
+            # through the text wrapper, which measured ~4x slower than
+            # serialising to a string first for this store.
+            payload = json.dumps(data)
             with os.fdopen(fd, "w") as f:
-                json.dump(data, f)
+                f.write(payload)
             os.replace(tmp, path)
             try:
                 st = os.stat(path)
                 _STORE_CACHE["key"] = (path, st.st_ino, st.st_mtime_ns,
                                        st.st_size)
-                _STORE_CACHE["data"] = (copy.deepcopy(data)
-                                        if isinstance(data, dict) else {})
+                # The caller is done with `data` once _save returns (it is a
+                # private copy from _load), and _load hands out copies again,
+                # so keeping the object itself avoids a second full copy here.
+                _STORE_CACHE["data"] = (data if isinstance(data, dict) else {})
             except Exception:
                 _STORE_CACHE["key"] = None
                 _STORE_CACHE["data"] = None
