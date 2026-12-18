@@ -2,10 +2,12 @@
 """LongMemEval (oracle slice) harness library and serial runner.
 
 One case owns one directory: ``<work>/qa_<n>/{data,organ,docs}``.  Sessions
-are written as dated markdown documents and ingested one at a time, and the
-organ archive lives beside the documents instead of inside the tree that is
-ingested (the old layout re-ingested the archive into itself on the second
-ingest: 22 files, 19 KB of organ internals as documents).
+are written as dated markdown documents and ingested with one folder call
+(sequential ingest calls lose the earlier documents in the current docs
+layer), and the organ archive lives beside the documents instead of inside
+the tree that is ingested (the old layout re-ingested the archive into
+itself on the second ingest: 22 files, 19 KB of organ internals as
+documents).
 
 The tool server reads ``REBAR_BASE_DATE`` and ``REBAR_ORGAN_RS_ARCHIVE`` when
 it starts, not per call, so every session date and the question date gets a
@@ -297,9 +299,16 @@ def gold_refs(gold):
 
 
 def contains_gold(pred, gold):
-    """Diagnostic only: the normalized gold appears inside the response."""
-    g = norm(gold)
-    return bool(g) and g in norm(pred)
+    """Diagnostic only: the normalized gold appears in the response.
+
+    Matched as a token subsequence, so a one-token gold like "2" does not
+    match inside "2023".
+    """
+    g = norm(gold).split()
+    p = norm(pred).split()
+    if not g or len(g) > len(p):
+        return False
+    return any(p[i:i + len(g)] == g for i in range(len(p) - len(g) + 1))
 
 
 _REFUSAL_RE = re.compile(
@@ -433,6 +442,183 @@ def session_docs(q):
     return docs
 
 
+# ---- generalization variants ------------------------------------------
+
+VARIANT_KINDS = ("masked", "masked_turns", "shuffled", "noise")
+
+_NOISE_TURNS = [
+    {"role": "user",
+     "content": "I finally sorted the garage shelves into labelled boxes."},
+    {"role": "assistant",
+     "content": "Nice - labels make it much easier to find things again."},
+]
+
+
+def make_variant(q, kind, seed=0):
+    """A counterfactual copy of a case; the question and the gold never change.
+
+    ``masked`` removes the sessions that contain evidence turns,
+    ``masked_turns`` removes only the turns marked ``has_answer``,
+    ``shuffled`` reorders sessions (dates travel with them) and ``noise``
+    appends one irrelevant session.  Nothing is inserted that could carry
+    the answer: the only fields read are the haystack, its dates, the
+    session ids and the evidence markers, and the gold is copied through
+    untouched.  A system that still answers a masked case correctly is
+    answering from something other than the provided evidence.
+
+    ``answer_session_ids`` is not a precise evidence set in the oracle
+    slice (it lists every haystack session in all 500 cases), so masking
+    uses the ``has_answer`` turn markers and falls back to those ids only
+    when no turn is marked.
+    """
+    if kind == "baseline":
+        return dict(q, _variant="baseline", _base_qid=q.get("question_id"),
+                    _seed=seed)
+    if kind not in VARIANT_KINDS:
+        raise ValueError("unknown variant %r" % kind)
+    import copy
+    import random
+    v = copy.deepcopy(q)
+    v["_variant"] = kind
+    v["_base_qid"] = q.get("question_id")
+    v["_seed"] = seed
+    sessions = v.get("haystack_sessions") or []
+    dates = list(v.get("haystack_dates") or [])
+    ids = list(v.get("haystack_session_ids") or [])
+    evidence = {i for i, sess in enumerate(sessions)
+                if any(t.get("has_answer") for t in sess)}
+    if not evidence:
+        marked = set(v.get("answer_session_ids") or [])
+        evidence = {i for i, sid in enumerate(ids) if sid in marked}
+    v["_evidence_sessions"] = len(evidence)
+
+    if kind == "masked":
+        keep = [i for i in range(len(sessions)) if i not in evidence]
+        v["haystack_sessions"] = [sessions[i] for i in keep]
+        v["haystack_dates"] = [dates[i] for i in keep if i < len(dates)]
+        if ids:
+            v["haystack_session_ids"] = [ids[i] for i in keep]
+        v["_masked_sessions"] = len(sessions) - len(keep)
+    elif kind == "masked_turns":
+        new_sessions, new_dates, new_ids = [], [], []
+        for i, sess in enumerate(sessions):
+            turns = [t for t in sess if not t.get("has_answer")]
+            if not turns:
+                continue
+            new_sessions.append(turns)
+            if i < len(dates):
+                new_dates.append(dates[i])
+            if ids:
+                new_ids.append(ids[i])
+        v["haystack_sessions"] = new_sessions
+        v["haystack_dates"] = new_dates
+        if ids:
+            v["haystack_session_ids"] = new_ids
+        v["_masked_sessions"] = len(sessions) - len(new_sessions)
+    elif kind == "shuffled":
+        order = list(range(len(sessions)))
+        random.Random(seed).shuffle(order)
+        v["haystack_sessions"] = [sessions[i] for i in order]
+        if dates:
+            v["haystack_dates"] = [dates[i] if i < len(dates) else "unknown date"
+                                   for i in order]
+        if ids:
+            v["haystack_session_ids"] = [ids[i] for i in order]
+        v["_shuffled"] = sum(1 for a, b in enumerate(order) if a != b)
+    elif kind == "noise":
+        import datetime as _dt
+        base = parse_date(dates[0]) if dates else question_date(q)
+        if base:
+            day = (_dt.date.fromisoformat(base)
+                   - _dt.timedelta(days=1)).isoformat()
+        else:
+            day = "unknown date"
+        v["haystack_sessions"] = list(sessions) + [[dict(t) for t in
+                                                    _NOISE_TURNS]]
+        v["haystack_dates"] = dates + [day]
+        if ids:
+            v["haystack_session_ids"] = ids + ["noise_0"]
+        v["_noise_sessions"] = 1
+    return v
+
+
+def heldout(qid):
+    """Stable 20% held-out split, independent of dataset order."""
+    import hashlib
+    digest = hashlib.sha1(str(qid).encode("utf-8")).hexdigest()
+    return int(digest, 16) % 5 == 0
+
+
+def split_cases(cases, split="all"):
+    if split == "all":
+        return list(cases)
+    if split == "heldout":
+        return [q for q in cases if heldout(q["question_id"])]
+    if split == "dev":
+        return [q for q in cases if not heldout(q["question_id"])]
+    raise ValueError("unknown split %r" % split)
+
+
+def generalization_report(rows):
+    """Paired baseline-vs-variant deltas, with the leakage count.
+
+    ``leak_correct`` is the anti-benchmaxxing signal: an answerable case
+    answered correctly after its evidence was removed.  Deltas are only
+    computed over answerable cases present in both runs.
+    """
+    base = {r["base_qid"]: r for r in rows
+            if r.get("variant", "baseline") == "baseline"}
+    out = {}
+    for kind in VARIANT_KINDS:
+        rs = [r for r in rows if r.get("variant") == kind]
+        if not rs:
+            continue
+        paired = [(base[r["base_qid"]], r) for r in rs
+                  if r["base_qid"] in base]
+        ans = [(b, r) for b, r in paired if not r["abst"]]
+        by_type = {}
+        for b, r in ans:
+            by_type.setdefault(r["type"], []).append((b, r))
+        out[kind] = {
+            "n": len(rs),
+            "n_paired": len(paired),
+            "em": _avg([r["em"] for _, r in ans]),
+            "f1": _avg([r["f1"] for _, r in ans]),
+            "delta_em": _avg([r["em"] - b["em"] for b, r in ans]),
+            "delta_f1": _avg([r["f1"] - b["f1"] for b, r in ans]),
+            "abstain_ok": [sum(r["ok"] for _, r in paired if r["abst"]),
+                           sum(1 for _, r in paired if r["abst"])],
+            "answered": sum(1 for _, r in ans if r["pred"]),
+            "leak_correct": sum(1 for _, r in ans if r["correct"]),
+            "leak_answered": sum(1 for _, r in ans if r["pred"]),
+            "leak_qids": [r["base_qid"] for _, r in ans if r["correct"]][:5],
+            "by_type": {t: {
+                "n": len(v),
+                "em": _avg([r["em"] for _, r in v]),
+                "delta_em": _avg([r["em"] - b["em"] for b, r in v]),
+                "f1": _avg([r["f1"] for _, r in v]),
+                "delta_f1": _avg([r["f1"] - b["f1"] for b, r in v]),
+            } for t, v in sorted(by_type.items())},
+        }
+    return out
+
+
+def print_generalization(report, stream=sys.stdout):
+    if not report:
+        return
+    print("GENERALIZATION (paired against baseline)", file=stream)
+    for kind, d in report.items():
+        print("  %-14s EM %.4f (%+.4f)  F1 %.4f (%+.4f)  abstain %d/%d  "
+              "answered %-3d  leak-correct %d  leak-answered %d"
+              % (kind, d["em"], d["delta_em"], d["f1"], d["delta_f1"],
+                 d["abstain_ok"][0], d["abstain_ok"][1], d["answered"],
+                 d["leak_correct"], d["leak_answered"]), file=stream)
+        if d["leak_qids"]:
+            print("    answered without evidence: %s"
+                  % ", ".join(d["leak_qids"]), file=stream)
+
+
+
 def run_case(index, q, work, timeout=None):
     """Run one LongMemEval case in this process and return its row.
 
@@ -445,8 +631,13 @@ def run_case(index, q, work, timeout=None):
     docs_dir = os.path.join(folder, "docs")
     archive = os.path.join(folder, "organ")
     os.makedirs(docs_dir, exist_ok=True)
+    variant = q.get("_variant") or "baseline"
+    base_qid = q.get("_base_qid") or q.get("question_id")
     row = {
-        "index": index, "qid": q.get("question_id"),
+        "index": index,
+        "qid": (base_qid if variant == "baseline"
+                else "%s::%s" % (base_qid, variant)),
+        "base_qid": base_qid, "variant": variant, "seed": q.get("_seed", 0),
         "type": q.get("question_type"),
         "abst": is_abstention(q.get("question_id")),
         "gold": q.get("answer"), "status": None, "reason": None,
@@ -455,6 +646,10 @@ def run_case(index, q, work, timeout=None):
         "em_alt": 0, "f1_alt": 0.0, "ok": 0, "correct": 0,
         "contains_gold": 0, "ingest_ok": False, "ingests": [],
         "taught": 0, "n_sessions": len(q.get("haystack_sessions") or []),
+        "evidence_sessions": q.get("_evidence_sessions", 0),
+        "masked_sessions": q.get("_masked_sessions", 0),
+        "noise_sessions": q.get("_noise_sessions", 0),
+        "shuffled_sessions": q.get("_shuffled", 0),
         "session_dates": [], "question_date": question_date(q),
         "answer_session_ids": q.get("answer_session_ids") or [],
         "latency_s": 0.0, "error": None, "result": None,
@@ -472,24 +667,32 @@ def run_case(index, q, work, timeout=None):
                 with open(os.path.join(docs_dir, "s%03d.md" % si), "w",
                           encoding="utf-8") as fh:
                     fh.write(text)
+            # One ingest call for the whole folder: sequential calls make the
+            # earlier documents unsearchable in the current docs layer (a
+            # three-session case answered from a one-call ingest and lost the
+            # answer after three one-file ingests).  The date is the first
+            # session's; the documents carry their own dates in the header.
+            expected = len(docs)
+            if expected:
+                ctl = _ctl_for(session_date(q, 0) or row["question_date"],
+                               data_dir)
+                ing = ctl._docs_ingest(docs_dir)
+                row["ingests"].append(
+                    ing if isinstance(ing, dict) else {"status": str(ing)})
+            row["ingest_ok"] = bool(
+                (not expected)
+                or (row["ingests"][0].get("status") == "done"
+                    and row["ingests"][0].get("files") == expected
+                    and os.path.isdir(archive)))
             taught = set()
             for si, sess in enumerate(q["haystack_sessions"]):
                 date = session_date(q, si)
                 row["session_dates"].append(date)
                 ctl = _ctl_for(date, data_dir)
-                ing = ctl._docs_ingest(
-                    os.path.join(docs_dir, "s%03d.md" % si))
-                row["ingests"].append(
-                    ing if isinstance(ing, dict) else {"status": str(ing)})
                 for turn in sess:
                     row["taught"] += teach_from_text(
                         ctl, turn.get("content", ""), taught,
                         turn.get("role", "user"))
-            row["ingest_ok"] = bool(
-                row["ingests"]
-                and all(i.get("status") == "done" and (i.get("files") or 0) >= 1
-                        for i in row["ingests"])
-                and os.path.isdir(archive))
             ctl = _ctl_for(row["question_date"], data_dir)
             result = ctl.handle(q["question"])
             row["result"] = result
