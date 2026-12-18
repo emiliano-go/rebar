@@ -369,6 +369,15 @@ gate("a task is edited in place by id",
      and edited.get("recipe", {}).get("steps", [{}])[0].get("tool") == "shopping",
      (code, edited.get("recipe")))
 code, out = post(srv.port, "/v1/rebar/proactive/tasks/run", {"id": tid4})
+gate("an edited task that writes asks for approval first",
+     code == 200 and (out.get("run") or {}).get("status") == "awaiting_approval",
+     (code, out.get("run")))
+code, out = post(srv.port, "/v1/rebar/proactive/tasks/approve",
+                 {"id": tid4, "approved": True})
+gate("approval clears the edited task's pending state",
+     code == 200 and (out.get("task") or {}).get("needs_approval") is False,
+     (code, out))
+code, out = post(srv.port, "/v1/rebar/proactive/tasks/run", {"id": tid4})
 gate("the edited task retries and succeeds",
      code == 200 and (out.get("run") or {}).get("status") == "done"
      and (out.get("task") or {}).get("consecutive_failures") == 0
