@@ -325,11 +325,13 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
     secs = [s for s in organ.sections() if s["doc_id"] in filemap]
     secs.sort(key=lambda s: (order.get(s["doc_id"], 1 << 30), page_idx.get(s["doc_id"], 0), s["start"]))
     chunks, spans, sections = [], [], []
+    headers = {}
     off = 0
     for s in secs:
         fname = filemap.get(s["doc_id"], s["doc_id"])
         kind = kinds.get(s["doc_id"], "text")
         header = ("### %s (%s)\n" % (fname, kind)).encode("latin-1", "replace")
+        headers.setdefault(s["doc_id"], header.decode("latin-1"))
         clen = len(header) + (s["end"] - s["start"])
         chunks.append((off, off + clen, header, s["doc_id"], s["version"], s["start"], s["end"]))
         spans.append((off, off + clen, fname))
@@ -340,6 +342,7 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
     ctx = {"doc": vdoc, "tile": tile, "spans": spans,
            "sections": sections, "tiles": None,
            "rust": organ, "rust_filemap": filemap,
+           "rust_headers": headers,
            "rust_doc_ids": sorted(filemap)}
     try:
         ctx["_stemvocab"] = organ.py_stems()
