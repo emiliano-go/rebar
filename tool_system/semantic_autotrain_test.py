@@ -171,16 +171,19 @@ def _run_gates():
              at.registry_digest(removed) != d0,
              at.registry_digest(mod_desc) != d0))
 
-    # real artifact against the full live registry: up_to_date once the
-    # artifact covers all tools/actions, needs_retrain otherwise
+    # real artifact against the full live registry: the status must agree
+    # with the digest verdict. It is not "needs_retrain only when tools are
+    # missing": every tool and class can be covered while a description,
+    # keyword or phrasing moved, and the head is still stale for routing.
     full = at.load_tools(REGISTRY)
     st = at.update_status(full, ART)
     gate("update_status real artifact vs full registry is consistent",
          st.get("status") in ("up_to_date", "needs_retrain")
          and isinstance(st.get("digest"), str)
-         and (st.get("status") == "up_to_date"
-              or (bool(st.get("missing_tools")) or bool(st.get("missing_classes")))),
-         st.get("status"),)
+         and (st.get("status") == "up_to_date") == bool(st.get("digest_ok")),
+         "%s digest_ok=%s missing_tools=%s missing_classes=%s" % (
+             st.get("status"), st.get("digest_ok"),
+             st.get("missing_tools"), st.get("missing_classes")))
 
     tmpdir = tempfile.mkdtemp(prefix="semantic_autotrain_test_")
     tmp_art = os.path.join(tmpdir, "artifact_with_digest.npz")
