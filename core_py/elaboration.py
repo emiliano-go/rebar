@@ -256,6 +256,19 @@ class ElaborationMixin:
     """The follow-up intent, bound to the material the last turn cited."""
 
     def _elaboration_turn(self, text):
+        # A plan command belongs to the plan: "continue" after a declined
+        # confirm means "run the rest of it", not "expand the last answer".
+        # The plan layer sits after this one, so it never saw the words.
+        plan = getattr(self, "plan", None)
+        if plan and any(s.get("status") in ("pending", "repair", "confirm")
+                        for s in plan.get("steps") or []):
+            # imported here: shared_words imports shared, which imports the
+            # vocabulary back from shared_words, so a module-level import
+            # from this module closes a cycle.
+            from core_py.shared_words import PLAN_CMD
+            nrm = " ".join(re.sub(r"[.!?,;:'\"]+", " ", text.lower()).split())
+            if nrm in PLAN_CMD:
+                return None
         kind = classify(text)
         if kind is None:
             return None
