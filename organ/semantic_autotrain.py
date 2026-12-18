@@ -321,6 +321,110 @@ def load_tools(path=None):
         "checkout)" % p)
 
 
+# ---------------------------------------------------------- MCP catalogue
+#: Action words a tool name can carry. A name token outside this set is part of
+#: the noun ("read_text_file" -> read), so the class stays readable and bounded.
+_MCP_ACTION_WORDS = {
+    "read", "list", "search", "find", "get", "show", "stat", "info", "status",
+    "describe", "lookup", "query", "fetch", "view", "output", "log", "open",
+    "create", "add", "update", "edit", "write", "delete", "remove", "move",
+    "rename", "run", "execute", "call", "commit", "push", "pull", "diff",
+    "navigate", "click", "type", "snapshot", "screenshot", "close", "select",
+}
+
+#: JSON Schema scalar types mapped onto the registry's field vocabulary.
+_MCP_FIELD_TYPES = {"number": "number", "integer": "number",
+                    "boolean": "boolean"}
+
+
+def mcp_tool_specs(specs):
+    """Registry-shaped specs for an MCP catalogue's functions.
+
+    MCP tools arrive OpenAI-shaped (``{"type": "function", "function": ...}``)
+    and carry none of the registry fields the semantic trainer reads. The
+    routing-relevant ones are derived from the spec itself: name tokens as
+    keywords, the action word in the name as the action, the description as
+    one phrasing template and the input schema's properties as fields. A name
+    the registry's own grammar cannot express (``[a-z0-9_]{2,32}``) is left
+    out rather than renamed: a class the server never offers would train the
+    head to predict a name no turn can use.
+    """
+    out = {}
+    seq = list(specs.values()) if isinstance(specs, dict) else list(specs or [])
+    for spec in seq:
+        f = spec
+        if isinstance(spec, dict) and spec.get("type") == "function":
+            f = spec.get("function")
+        if not isinstance(f, dict):
+            continue
+        raw = str(f.get("name") or "").strip().lower()
+        if not re.fullmatch(r"[a-z0-9_]{2,32}", raw):
+            continue
+        words = [w for w in re.split(r"[^a-z0-9]+", raw) if w]
+        actions = [str(a) for a in (f.get("actions") or []) if str(a)]
+        if not actions:
+            actions = [w for w in words if w in _MCP_ACTION_WORDS]
+        actions = list(dict.fromkeys(actions)) or ["call"]
+        params = f.get("parameters")
+        props = params.get("properties") if isinstance(params, dict) else None
+        fields = {str(k): str(v) for k, v in (f.get("fields") or {}).items()} \
+            if isinstance(f.get("fields"), dict) else {}
+        for pname, ps in (props or {}).items():
+            typ = ps.get("type") if isinstance(ps, dict) else None
+            if isinstance(typ, list):
+                typ = next((x for x in typ if x != "null"), "string")
+            fields[str(pname)] = _MCP_FIELD_TYPES.get(str(typ or ""), "keyword")
+        desc = str(f.get("description") or raw)
+        phrasing = [[desc, {}]]
+        if isinstance(f.get("phrasing"), list) and f.get("phrasing"):
+            phrasing = f["phrasing"]
+        out[raw] = {
+            "name": raw,
+            "description": desc,
+            "keywords": list(f.get("keywords") or words),
+            "actions": actions,
+            "phrasing": phrasing,
+            "fields": fields,
+            "source": "mcp",
+        }
+    return out
+
+
+def merge_tool_maps(tools, mcp_tools=None):
+    """One routing map from registry tools and an optional MCP catalogue.
+
+    The registry wins a name collision: it is the organ's own vocabulary and
+    the MCP entry would otherwise shadow a tool the decoder was trained on.
+    """
+    base = _as_tool_map(tools)
+    extra = mcp_tool_specs(mcp_tools) if mcp_tools else {}
+    merged = dict(extra)
+    merged.update(base)
+    return merged
+
+
+def torch_available():
+    """True when the training runtime (torch) can be imported here.
+
+    A capability check, not an import: the default process must never pay
+    torch's startup cost just to answer a status question.
+    """
+    try:
+        import importlib.util
+
+        return importlib.util.find_spec("torch") is not None
+    except Exception:
+        return False
+
+
+def _missing_torch(exc):
+    """True when this exception is only the absent torch dependency."""
+    if isinstance(exc, ModuleNotFoundError):
+        return (exc.name or "") == "torch" or "torch" in str(exc)
+    if isinstance(exc, ImportError):
+        return "torch" in str(exc)
+    return False
+
 # -------------------------------------------------------------------- digest
 def _tool_fingerprint(spec):
     """Canonical, digest-stable view of the fields that drive routing."""
