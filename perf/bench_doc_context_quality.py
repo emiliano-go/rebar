@@ -254,7 +254,17 @@ def corpus_docx(work):
 def corpus_conflict(work):
     path = _write(work, "versioned.md", "# Ledger > Q3\nbalance 10\n")
     return [path], [_q("what is the balance for q3", ["10", "5"],
-                       "versioned.md", "conflict", expect="conflict")]
+                       "versioned.md", "conflict", expect="conflict")], {
+        path: "# Ledger > Q3\nbalance 10 and 5\n"}
+
+
+def corpus_version_query(work):
+    """A second version with a DIFFERENT value: a query must not silently
+    present the latest as the only one on record."""
+    path = _write(work, "policy.md", "# Policy > travel\nper diem is 40 dollars\n")
+    return [path], [_q("what is the per diem for travel", ["40", "55"],
+                       "policy.md", "version", expect="conflict")], {
+        path: "# Policy > travel\nper diem is 55 dollars\n"}
 
 
 def corpus_aggregate(work):
@@ -280,6 +290,7 @@ CORPORA = [
     ("pdf", corpus_pdf),
     ("docx", corpus_docx),
     ("conflict", corpus_conflict),
+    ("version-query", corpus_version_query),
     ("aggregate", corpus_aggregate),
 ]
 
@@ -297,7 +308,9 @@ def _rss_kb(proc):
 
 
 def measure(work, corpus, build, budget_name, budget, repeats):
-    files, questions = build(work)
+    built = build(work)
+    files, questions = built[0], built[1]
+    updates = built[2] if len(built) > 2 else {}
     archive = os.path.join(work, "archive-%s-%s" % (corpus, budget_name))
     shutil.rmtree(archive, ignore_errors=True)
     os.environ["REBAR_ORGAN_RS_ARCHIVE"] = archive
@@ -307,12 +320,13 @@ def measure(work, corpus, build, budget_name, budget, repeats):
     from organ.consumer import consumer_extract as CE
 
     _doc, L, ctx = ingest_files(files)
-    if corpus == "conflict":
+    if updates:
         # second version of the same section, through the normal ingest path:
         # it re-opens the view, because a VirtualDoc built before the update is
         # a snapshot of the old bytes.
-        with open(files[0], "w", encoding="utf-8") as fh:
-            fh.write("# Ledger > Q3\nbalance 10 and 5\n")
+        for path, text in updates.items():
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(text)
         _doc, L, ctx = ingest_files(files)
     rust = ctx["rust"]
     filemap = ctx.get("rust_filemap") or {}
@@ -352,7 +366,7 @@ def measure(work, corpus, build, budget_name, budget, repeats):
                 status == "answer" and all(g in str(value) for g in gold))
         span_doc = None
         if isinstance(span, tuple) and len(span) > 1 and isinstance(span[1], str):
-            span_doc = span[1]
+            span_doc = filemap.get(span[1], span[1])
         rows.append({
             "corpus": corpus, "budget": budget_name, "kind": item["kind"],
             "q": q, "gold": gold,

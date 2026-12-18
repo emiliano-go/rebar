@@ -145,6 +145,7 @@ finally:
 from organ.consumer.consumer_text import (  # noqa: E402
     doc_context_budget, ranked_spans)
 from organ.consumer.ingest import ingest_files  # noqa: E402
+from organ.consumer import consumer_extract as CE  # noqa: E402
 
 if not os.path.exists(BIN):
     print("SKIP context pipeline: organ-rs binary not built at %s" % BIN)
@@ -291,6 +292,86 @@ gate("join finds the cross-doc combination on record",
      rust.join_on_record([token_stem("deploy"), token_stem("freeze")]) is True)
 gate("join refuses an unattested combination",
      rust.join_on_record([token_stem("deploy"), token_stem("orbital")]) is False)
+
+# ------------------------------------- multi-hop: join across documents
+hop_dir = os.path.join(TMP, "hop")
+os.makedirs(hop_dir, exist_ok=True)
+hop_owner = write("hop/owner-vega.md", "# Owner brief\nVega is the owner of Halcyon.\n")
+hop_project = write("hop/project-halcyon.md",
+                    "# Project page\nThe launch window for Halcyon is 14/03/27.\n")
+_dh, _Lh, ctxh = ingest_files([hop_owner, hop_project])
+rh = ctxh["rust"]
+hop_stems = [token_stem("vega"), token_stem("launch"), token_stem("window")]
+single = rh.join_on_record(hop_stems)
+mj = rh.join_record_multi(hop_stems, ctxh.get("rust_headers"), ctxh.get("rust_doc_ids"))
+gate("one-span join still refuses the split relationship", single is False, single)
+gate("multi-span join connects documents through a bridge",
+     bool(mj and mj.get("join"))
+     and {s["doc_id"] for s in mj.get("spans") or []} >= {"owner-vega", "project-halcyon"},
+     mj)
+gate("multi-span join carries per-span citations",
+     bool(mj) and all(s.get("doc_id") and s.get("stems")
+                      for s in mj.get("spans") or []), mj)
+status_h, value_h, span_h = CE.answer("when is Vega's launch window", _Lh, ctxh)
+gate("multi-hop question answers from the joined chain",
+     status_h == "answer" and "14/03/27" in str(value_h)
+     and span_h and span_h[1] == "project-halcyon.md",
+     (status_h, value_h, span_h and span_h[1]))
+hop_plumb = write("hop/plumber.md", "# Job\nThe plumber fixed the sink.\n")
+hop_flight = write("hop/flight.md", "# Travel\nThe flight leaves at noon.\n")
+_dp, _Lp, ctxp = ingest_files([hop_plumb, hop_flight])
+mjp = ctxp["rust"].join_record_multi(
+    [token_stem("plumber"), token_stem("flight")], None, None)
+gate("multi-span join refuses stems with no bridge",
+     bool(mjp) and not mjp.get("join")
+     and len(mjp.get("disconnected") or []) >= 2, mjp)
+plumb = CE.answer("when is the plumber flight", _Lp, ctxp)
+gate("unattested multi-hop question abstains", plumb[0] == "abstain", plumb[:2])
+
+# ------------------------------------- query-visible versions
+vpath = write("policy.md", "# Policy > travel\nper diem is 40 dollars\n")
+_dv, _Lv, ctxv = ingest_files([vpath])
+rv = ctxv["rust"]
+write("policy.md", "# Policy > travel\nper diem is 55 dollars\n")
+rv.ingest(vpath)
+vq = "what is the per diem for travel"
+ranked_spans(vq, _Lv, ctxv, k=20)
+pkgv2 = ctxv.get("_context_package") or {}
+vconf = (pkgv2.get("verification") or {}).get("conflicts") or []
+gate("a query reports an older version it cannot retrieve",
+     any("versions" in c for c in vconf), vconf)
+vfull = rv.context_package(vq, k=20, doc_ids=ctxv["rust_doc_ids"],
+                           budget=32 * 1024, include_versions=True)
+gate("include_versions returns both versions with provenance",
+     vfull is not None
+     and {e["version"] for e in vfull["evidence"]} >= {1, 2},
+     vfull and sorted({e["version"] for e in vfull["evidence"]}))
+status_v, value_v, _span_v = CE.answer(vq, _Lv, ctxv)
+gate("a versioned answer is a conflict naming both values",
+     status_v == "conflict" and "40" in str(value_v) and "55" in str(value_v),
+     (status_v, value_v))
+
+# ------------------------------------- match-window latency
+import time  # noqa: E402
+import tracemalloc  # noqa: E402
+
+big = ("# Log\n" + "ordinary maintenance line about the site\n" * 48000
+       + "\nThe vault code is VAULT-9137.\n")
+big_path = write("big-window.md", big)
+_db, _Lb, ctxb = ingest_files([big_path])
+os.environ["REBAR_DOC_CONTEXT_WINDOW"] = "16k"
+tracemalloc.start()
+t0 = time.perf_counter()
+big_spans = ranked_spans("vault code VAULT-9137", _Lb, ctxb, k=20)
+big_ms = (time.perf_counter() - t0) * 1000.0
+big_peak = tracemalloc.get_traced_memory()[1]
+tracemalloc.stop()
+os.environ.pop("REBAR_DOC_CONTEXT_WINDOW", None)
+big_text = "\n".join(tx for tx, _ in big_spans)
+gate("2 MB single-section window reaches the tail, bounded and fast",
+     "VAULT-9137" in big_text and big_ms < 1500.0 and big_peak < 64 * 1024 * 1024,
+     "%.1f ms, peak %d KB" % (big_ms, big_peak // 1024))
+print("INFO match-window 2 MB: %.1f ms, peak %d KB" % (big_ms, big_peak // 1024))
 
 try:
     rust.close()
