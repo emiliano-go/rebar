@@ -236,8 +236,17 @@ class FallbackMixin:
     def _v2_facts(self):
         from core_py.shared_words import base_date
         base = base_date()
-        return "date: %s %s; locale: en-US" % (base.isoformat(),
-                                               base.strftime("%a"))
+        facts = "date: %s %s; locale: en-US" % (base.isoformat(),
+                                                base.strftime("%a"))
+        # The selected reasoning context rides the same facts line the
+        # decoder already reads, bounded and source-tagged. Empty when the
+        # lane is off or nothing was selected, so the prompt is unchanged.
+        try:
+            from core_py import reason_context as _rc
+            line = _rc.facts_line(getattr(self, "_reason_ctx", None))
+        except Exception:
+            line = ""
+        return facts + ("; " + line if line else "")
 
     def _intent_fallback(self, text, r):
         # decision events ride on the response as "fallback_trace"; the

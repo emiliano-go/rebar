@@ -366,10 +366,12 @@ def record_turn(session_id, user_text, assistant_text, tool=None,
                 subject=None, user=None):
     """Append one turn durably; keep the last MAX_TURNS per session.
 
-    Each row is (turn text, tool, subject/entity, timestamp). Memory here
-    only resolves what the person referred to; it never answers a question
-    about the archive's contents. `user` scopes the session id: the same id
-    from another workspace is another conversation.
+    Each row is (turn text, tool, subject/entity, timestamp, owner). `user`
+    is both the store scope and the row owner: the same session id from
+    another workspace is another conversation, and a reader can refuse a row
+    that was written into a shared store by someone else. Memory here only
+    resolves what the person referred to; it never answers a question about
+    the archive's contents.
     """
     if not session_id:
         return
@@ -383,6 +385,8 @@ def record_turn(session_id, user_text, assistant_text, tool=None,
             row["tool"] = str(tool)[:40]
         if subject:
             row["subject"] = _clean(subject)[:80]
+        if user:
+            row["owner"] = str(user)[:64]
         rows.append(row)
         data[key] = rows[-MAX_TURNS:]
         _save(data, user)
@@ -411,6 +415,47 @@ def user_rows(user, limit=MAX_TURNS):
             rows.extend(r for r in sess if isinstance(r, dict))
     rows.sort(key=lambda r: r.get("ts", 0))
     return rows[-limit:]
+
+
+def indexed_rows(session_id, limit=MAX_TURNS, user=None):
+    """(absolute index, row) for the last `limit` rows of one session.
+
+    Reads the store of `user` (the caller's own workspace) under the same
+    user-scoped key the writer used, so a shared session id cannot name
+    another workspace's conversation. The index is the row's position in
+    the stored session, not in the returned window: a source id built from
+    it still names the same row after more turns are appended.
+    """
+    rows = _load(user).get(_key(session_id, user)) or []
+    start = max(0, len(rows) - limit)
+    return [(index, row) for index, row in enumerate(rows[start:], start)
+            if isinstance(row, dict)]
+
+
+def rows_by_session(owner=None):
+    """Every session's rows from `owner`'s store, keyed by session id.
+
+    A caller that wants memories from earlier conversations must say whose
+    they are, and the read goes to that user's own store file: a global read
+    would hand another workspace's turns to whoever asks first. Rows with no
+    owner are legacy and are returned only when no owner filter was asked
+    for, never handed to a named user.
+    """
+    data = _load(owner)
+    out = {}
+    for key, rows in data.items():
+        if not isinstance(rows, list):
+            continue
+        owner_of_key = _user_of(key)
+        if owner is not None and owner_of_key not in (None, str(owner)):
+            continue
+        sid = key.split(_KEY_SEP, 1)[1] if owner_of_key is not None else key
+        kept = [r for r in rows
+                if isinstance(r, dict)
+                and (owner is None or r.get("owner") == owner)]
+        if kept:
+            out[str(sid)] = kept
+    return out
 
 
 def merge_turns(rows, preamble, limit=MAX_TURNS):
