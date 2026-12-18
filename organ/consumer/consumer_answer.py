@@ -636,7 +636,13 @@ def _answer_verify(q, ctx, depth, stems, spans):
 def _answer_diff(q, ctx, depth, stems, spans):
     if not stems:
         return ("abstain", "no anchor term", None)
-    cand = [(tx, hdr) for tx, hdr in spans if anchor_positions(tx, stems)]
+    # spans can carry bytes slices of a VirtualDoc archive; the rest of
+    # this function (body_of, numbers_in, the doc.find probes) reads text
+    def _text(tx):
+        return bytes(tx).decode("latin-1") if isinstance(
+            tx, (bytes, bytearray, memoryview)) else tx
+    cand = [(_text(tx), hdr) for tx, hdr in spans
+            if anchor_positions(tx, stems)]
     if len(cand) < 2:
         # A version pair can fall outside the fused top-k purely by
         # tile-boundary dilution (both versions in one tile, ranked
@@ -647,7 +653,7 @@ def _answer_diff(q, ctx, depth, stems, spans):
             doc = doc.decode("latin-1")
         have = {tx[:64] for tx, _ in cand}
         for s0, s1, hdr in ctx["spans"]:
-            tx = doc[s0:s1]
+            tx = _text(doc[s0:s1])
             if tx[:64] not in have and anchor_positions(tx, stems):
                 cand.append((tx, hdr))
     if len(cand) < 2:
