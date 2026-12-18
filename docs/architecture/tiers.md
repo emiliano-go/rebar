@@ -52,13 +52,13 @@ Cost per family, which is what a total hides:
 
 | family | tier 0 ms/case | tier 1 ms/case | asks of the model | answers it shaped |
 |---|---|---|---|---|
-| `unseen_tool` | 27.8 | 26.2 | 0 | 0 |
-| `figures` | 3.3 | 3.0 | 0 | 0 |
-| `personal_memory` | 2.0 | 4.6 | 0 | 0 |
-| `honesty` | 3.2 | 3.8 | 0 | 0 |
-| `beyond_engine` | 2.6 | 7.5 | 1 | 0 |
+| `unseen_tool` | <!--m:bench.family.unseen_tool.tier0_ms-->27.8<!--/m--> | <!--m:bench.family.unseen_tool.tier1_ms-->26.2<!--/m--> | 0 | 0 |
+| `figures` | <!--m:bench.family.figures.tier0_ms-->3.3<!--/m--> | <!--m:bench.family.figures.tier1_ms-->3.0<!--/m--> | 0 | 0 |
+| `personal_memory` | <!--m:bench.family.personal_memory.tier0_ms-->2.0<!--/m--> | <!--m:bench.family.personal_memory.tier1_ms-->4.6<!--/m--> | 0 | 0 |
+| `honesty` | <!--m:bench.family.honesty.tier0_ms-->3.2<!--/m--> | <!--m:bench.family.honesty.tier1_ms-->3.8<!--/m--> | 0 | 0 |
+| `beyond_engine` | <!--m:bench.family.beyond_engine.tier0_ms-->2.6<!--/m--> | <!--m:bench.family.beyond_engine.tier1_ms-->7.5<!--/m--> | 1 | 0 |
 
-The 4.6 is not what a warm question costs: tier 1's `personal_memory` family paid the cold load in this run, 18.5 ms across four questions against 8.2 ms at tier 0, while the same family warm costs 5.5 ms p50. Every family reports the decoder's own counters before and after it, so a family at zero never asked, and the `asks` column is a number the decoder produced rather than one this page chose; the one ask in `beyond_engine` was refused by a gate (`model_adopted` 0, `model_discarded` 1). Tokens are not reported, because neither the engine nor a byte-level model speaks them, and `bench.py` says so instead of printing a zero. `tool_system/bench_cost_test.py` holds 16 gates over the report, including that a family claiming no model asks agrees with those counters and that every case is accounted for by the path that shaped it.
+The 4.6 is not what a warm question costs: tier 1's `personal_memory` family paid the cold load in this run, <!--m:bench.personal_memory_cold_ms_tier1-->18.5<!--/m--> ms across four questions against <!--m:bench.personal_memory_cold_ms_tier0-->8.2<!--/m--> ms at tier 0, while the same family warm costs 5.5 ms p50. Every family reports the decoder's own counters before and after it, so a family at zero never asked, and the `asks` column is a number the decoder produced rather than one this page chose; the one ask in `beyond_engine` was refused by a gate (`model_adopted` 0, `model_discarded` 1). Tokens are not reported, because neither the engine nor a byte-level model speaks them, and `bench.py` says so instead of printing a zero. `tool_system/bench_cost_test.py` holds <!--m:bench.cost_gates-->16<!--/m--> gates over the report, including that a family claiming no model asks agrees with those counters and that every case is accounted for by the path that shaped it.
 
 ## Memory
 
