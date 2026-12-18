@@ -179,7 +179,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/reason_bench_test.py` | changed since it was recorded (core_py/shared.py, tool_system/rebartools/tool_ctl.py): GATE PASS: improved gains +7 with no category regression | Reasoning bench: a fixed task set through the real pipeline, A/B measured. |
 | `tool_system/reasoning_bench_test.py` | not recorded | Reasoning suite gate: the checked plan policy must beat the baseline. |
 | `tool_system/rebar_mcp_test.py` | REBARMCP-DONE | rebar_mcp.py protocol test: the server the harness will connect to. |
-| `tool_system/rebarcode_mcp_test.py` | not recorded | rebar-code MCP contract: the external server is the executor. |
+| `tool_system/rebarcode_mcp_test.py` | changed since it was recorded (core_py/handle_gates.py, tool_system/render_helpers.py): 0 gate(s) failed | rebar-code MCP contract: the external server is the executor. |
 | `tool_system/rebarcode_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): REBARCODE-DONE 33 pass, 0 fail | rebar_code suite: shape, review layer, L5, CEGIS, LOO A/B. |
 | `tool_system/rebardev_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): REBARDEV-DONE | rebar_dev round-3 suite: the measured-usage parts (tests, debug, |
 | `tool_system/rebarpr_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): REBARPR-TEST-DONE | rebar_pr + outline suite. |
@@ -189,7 +189,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/registry_api_test.py` | changed since it was recorded (tool_system/rebar_api.py, tool_system/render_helpers.py): REGISTRY-API-DONE fail=4 | Registry API battery - the user-facing tool-creation controller. |
 | `tool_system/registry_contract_test.py` | 0 unexpected | The tool registry as a contract, and the router honouring it. |
 | `tool_system/registry_isolation_test.py` | REGISTRY-ISOLATION-OK | Registry isolation: redirecting REBAR_REGISTRY_FILE after import must |
-| `tool_system/registry_test.py` | changed since it was recorded (tool_system/rebar_api.py, tool_system/render_helpers.py): REGISTRY-DONE 3 pass, 0 fail, 6 skip | registry_test - lever 1.3: measured rename-hazard warnings. |
+| `tool_system/registry_test.py` | changed since it was recorded (tool_system/render_helpers.py): REGISTRY-DONE 9 pass, 0 fail, 0 skip | registry_test - lever 1.3: measured rename-hazard warnings. |
 | `tool_system/render_specs_test.py` | RENDER-SPECS-OK | Schema rendering for decoder format v2 (organ.render): byte-exact |
 | `tool_system/render_test.py` | changed since it was recorded: answers-plain gates: OK 1 | Native-markdown renderer battery: every response surface must render as |
 | `tool_system/renderer_test.py` | RENDERER-TEST-DONE 93/93 | Renderer tests: facts are copied, only the glue answers to temperature. |
@@ -282,7 +282,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_showcase_fixture.py` | recorded by the sibling package's own runner | The showcase fixture is the documented baseline, and seeding is safe. |
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 
-267 files: 50 clean, 2 not clean, 0 skipped, 151 changed since recorded, 55 never recorded, 9 recorded by the sibling package.
+267 files: 50 clean, 2 not clean, 0 skipped, 152 changed since recorded, 54 never recorded, 9 recorded by the sibling package.
 
 4 of the 50 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
