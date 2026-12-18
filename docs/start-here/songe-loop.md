@@ -10,7 +10,7 @@ The name is historical (it entered the changelog with the capture half on the fo
 
 When the rules layer cannot parse a request, the decoder proposes a repair, and the repair is replayed through the same gates as a typed request. If the replay is accepted, the lesson is written to `learned_repairs.json` keyed by the exact words. On the next attempt with those words:
 
-1. the repair is replayed again before it is used (`tools/learning.py:_replay_repair`);
+1. the repair is replayed again before it is used (`rebar-mcp/tools/learning.py:_replay_repair`);
 2. if the replay abstains, or claims a different tool than the words name, the lesson is dropped rather than served;
 3. otherwise the answer is returned with `proposed_by: "learned repair"` and the model is not asked at all.
 
@@ -30,7 +30,7 @@ Two rules are enforced at this boundary rather than documented: an unknown verdi
 
 A moment is one request the organ reacted to, paired with the proposal recorded beside it, so the two decisions can be compared. `ToolCtl.moment_set` collects them from the journal, ordered by time, capped per request and in total, and keeps only rows where both halves exist.
 
-Moments are the answer to a question a generic benchmark cannot answer: a retrain may improve the synthetic battery and still be worse for the requests this workspace actually receives. The comparison recomputes both decisions, counts wins and losses, and refuses to decide on fewer than five measurable moments (`CHECK_MIN_MOMENTS = 5`, `tools/wordbanks.py`).
+Moments are the answer to a question a generic benchmark cannot answer: a retrain may improve the synthetic battery and still be worse for the requests this workspace actually receives. The comparison recomputes both decisions, counts wins and losses, and refuses to decide on fewer than five measurable moments (`CHECK_MIN_MOMENTS = 5`, `rebar-mcp/tools/wordbanks.py`).
 
 ## The gate: two vetoes, and only then a promotion
 

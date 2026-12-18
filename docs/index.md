@@ -43,7 +43,7 @@ Every claim here is enforced by code that can fail, and the page names the gate 
 
 | Fact | Owner |
 |---|---|
-| Tools, fields, routing, records, labels, repairs, policy, routines | `core_py/` engine core plus `tools/` capabilities (composed at `tool_system/rebartools/tool_ctl.py`) |
+| Tools, fields, routing, records, labels, repairs, policy, routines | `core_py/` engine core here, plus `tools/` capabilities and `rebar_mcp_server/` in rebar-mcp, reached through the `ToolCtl` proxy at `tool_system/rebartools/tool_ctl.py` |
 | What a harness tool call may do | `tool_system/mcp_client.py` |
 | The HTTP surface and the turn path | `tool_system/rebar_api.py` |
 | The operator command | `tool_system/rebar_cli.py` |

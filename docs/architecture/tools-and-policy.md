@@ -4,7 +4,7 @@ Tools are capabilities with a contract. The registry declares what each tool hol
 
 ## The registry contract
 
-`tools_registry.json` declares, per tool:
+`tools_registry.json` (owned by the rebar-mcp repository, which holds the tools and the server that runs them) declares, per tool:
 
 | Key | Rule (validator plus registration checks) |
 |---|---|

@@ -97,7 +97,7 @@ Hardware-independent rules for both paths: bucket `--seq` to the corpus, keep re
 | Base | `rebar8_v6_clean.pt`, the 3.1M byte model |
 | Fine-tune | 4,000 steps on pairs of messy input and canonical command |
 | Data | Generated from the tool registry and the battery, so a template change regenerates it |
-| Gates on the frozen battery | 169 of 170 recall, 18 of 18 precision (see `tool_system/paraphrase_results.json`) |
+| Gates on the frozen battery | 169 of 170 recall, 18 of 18 precision (see `tool_system/paraphrase_battery.py`) |
 | Determinism | Argmax with no sampling, so the same input gives the same command |
 
 ## Where the numbers come from
