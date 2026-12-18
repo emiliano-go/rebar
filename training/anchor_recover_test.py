@@ -475,6 +475,23 @@ def test_meeting_parser_fields():
         (line, changed, why)
 
 
+def test_general_wrapper_stripping():
+    # General grammar only: destination, tail, modal and intent wrappers are
+    # removed instead of leaking into the canonical target.
+    assert AR.parse_list("could you save quark for later reading") == "quark"
+    assert AR.parse_list("keep zeta on my to-read pile") == "zeta"
+    assert AR.parse_list("shopping: omega") == "omega"
+    assert AR.parse_list("we're out of sigma, add it to the list") == "sigma"
+    assert AR.parse_list("i need to buy tau") == "tau"
+    # Person spans stop at a complete multi-word date/time span.
+    assert AR.parse_meet("lunch with Ana on Dec 22 at 7:15") == "Ana"
+    assert AR.parse_meet(
+        "Marisol and i are meeting this weekend at 7:15") == "Marisol"
+    assert AR.parse_meet("put Bob in my calendar for 31/1/27 at 6") == "Bob"
+    assert AR.parse_fact("my coffee machine is broken") == ("coffee machine",
+                                                           "broken")
+
+
 def main():
     tests = [test_target_independence, test_no_rewrite_exact,
              test_known_miss_classes, test_idempotent,
@@ -485,7 +502,8 @@ def main():
              test_lexicon_package_preferred_over_host,
              test_lexicon_host_fallback_when_package_missing,
              test_lexicon_env_override, test_lexicon_no_sources_degrades,
-             test_meeting_date_anchor, test_meeting_parser_fields]
+             test_meeting_date_anchor, test_meeting_parser_fields,
+             test_general_wrapper_stripping]
     for fn in tests:
         _run(fn.__name__, fn)
     print("ALL %d TESTS PASSED" % len(tests))

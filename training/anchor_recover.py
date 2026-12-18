@@ -41,7 +41,7 @@ _PACKAGE_LEXICON = "web2"
 
 _TOKEN = re.compile(r"\S+")
 _TAIL = re.compile(
-    r"\s*(?:um|please|thanks|when\s+you\s+get.*|"
+    r"\s*(?:um|please|thanks|now|when\s+you\s+get.*|"
     r"if\s+you\s+do(?:n'?t)?\s+mind)\s*$", re.I)
 _DATE_TAIL = re.compile(
     r"\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
@@ -340,22 +340,25 @@ class Selector:
 
 # -------------------------------------------------------------- request parse
 def parse_fact(text):
-    m = re.search(r"\bmy\s+([A-Za-z]+)\s+(?:is|si)\s+(.+)$", text, re.I)
+    m = re.search(r"\bmy\s+(.+?)\s+(?:is|si)\s+(.+)$", text, re.I)
     if not m:
         m = re.search(r"\bis\s+(.+)$", text, re.I)
         dev, anch = "heating", (m.group(1) if m else text)
     else:
-        dev, anch = m.group(1).lower(), m.group(2)
-        hit = difflib.get_close_matches(dev, list(DEVICES), n=1, cutoff=0.72)
-        if hit:
-            dev = hit[0]
+        dev, anch = m.group(1).strip().lower(), m.group(2)
+        # A device phrase may be multi-word ("coffee machine", "door lock"):
+        # keep it whole and only fix a word that is a close misspelling of a
+        # known device noun.
+        dev = " ".join(
+            (difflib.get_close_matches(w, list(DEVICES), n=1, cutoff=0.72)
+             or [w])[0] for w in dev.split())
     anch = anch.split(",", 1)[0]
     anch = _TAIL.sub("", anch).strip()
     return dev, anch
 
 
 _PERSON_CUES = ("with", "meeting", "meet", "call", "invite", "see",
-                "appointment", "email", "text")
+                "appointment", "email", "text", "chat", "coffee", "interview")
 
 
 def _person_cut(text, start):
@@ -384,6 +387,20 @@ def _person_cut(text, start):
     return min(cuts) if cuts else len(text)
 
 
+def _name_before(text, pos):
+    """Capitalised name just before a cue ("Marisol and i are meeting")."""
+    pre = text[:pos].rstrip()
+    m = re.search(r"([A-Z][\w.'\u00c0-\u024f-]*"
+                  r"(?:\s+[A-Z][\w.'\u00c0-\u024f-]*)?)"
+                  r"(?:\s+and\s+(?:i|me)\b(?:\s+(?:are|is)\b)?)?\s*$", pre)
+    return m.group(1) if m else ""
+
+
+_SEG_TAIL = re.compile(
+    r"\s+(?:(?:moved|rescheduled|changed|shifted|pushed|set)\s*"
+    r"(?:to|for|at|on)?|(?:at|on|for|in|to|please|thanks))\s*$", re.I)
+
+
 def parse_meet(text):
     """Person span from the request, in cue priority order.
 
@@ -391,42 +408,85 @@ def parse_meet(text):
     name is never extended across them.
     """
     toks = _tokens(text)
+    m = re.match(r"^\s*([A-Z][\w.'\u00c0-\u024f-]*"
+                 r"(?:\s+[A-Z][\w.'\u00c0-\u024f-]*)?)\s+and\s+(?:me|i)\b",
+                 text)
+    if m:
+        return m.group(1)
+    m = re.search(r"\bput\s+(.+?)\s+(?:in\s+my\s+(?:calendar|diary)|"
+                  r"down\s+for)\b", text, re.I)
+    if m:
+        return m.group(1).strip()
     for cue in _PERSON_CUES:
         for _s, e, w in toks:
-            if not _near(w, cue):
+            wl = w.lower().strip(TRIM)
+            hit = (wl == cue
+                   or (len(cue) >= 5 and _near(w, cue))
+                   or (len(cue) >= 4 and wl[:1] == cue[:1]
+                       and _near(w, cue))
+                   or (len(cue) >= 3 and len(wl) >= 3
+                       and (wl.startswith(cue) or cue.startswith(wl))))
+            if not hit:
                 continue
             cut = _person_cut(text, e)
             seg = text[e:cut].strip()
             seg = re.sub(r"^(?:to|for|on|at|in|a|an)\s+", "", seg, flags=re.I)
-            seg = re.sub(r"\s+(?:at|on|for|in|to|please|thanks)$", "", seg,
-                         flags=re.I)
+            for _ in range(3):
+                seg2 = _SEG_TAIL.sub("", seg)
+                if seg2 == seg:
+                    break
+                seg = seg2
             seg = re.sub(r"^[,;:\s]+|[,;:\s]+$", "", seg)
             if seg.lower() in ("a", "an", "on", "at", "for", "in", "to"):
                 seg = ""
             if seg:
                 return seg
+            nb = _name_before(text, _s)
+            if nb:
+                return nb
+    m = re.search(r"\bfor\s+([A-Z][\w.'\u00c0-\u024f-]*"
+                  r"(?:\s+[A-Z][\w.'\u00c0-\u024f-]*)?)\s*[.?!]?\s*$", text)
+    if m and (BR.req_day(text) or BR.req_time(text)):
+        return m.group(1)
     return ""
 
 
-def _strip_dest(text):
-    """Drop a trailing destination phrase ('on my list', 'from the store')."""
-    toks = _tokens(text)
-    words = [t[2] for t in toks]
-    for k in range(len(words)):
-        if _seq(words, k, ("need", "to", "go", "on", "my")) \
-                or _seq(words, k, ("to", "go", "on", "my")):
-            return text[:toks[k][0]].rstrip()
-        if _seq(words, k, ("from", "the")) and k + 2 < len(words) \
-                and words[k + 2].lower().startswith("st"):
-            return text[:toks[k][0]].rstrip()
-        if (_near(words[k], "on") or _near(words[k], "to")
-                or _near(words[k], "for")) and k + 1 < len(words) \
-                and _near(words[k + 1], "my"):
-            return text[:toks[k][0]].rstrip()
-    return text
+_LISTWORD = r"(?:l(?:ist|st|it|sit)|pile|bucket|queue|shelf|stack)"
+_DEST = re.compile(
+    r"\s*(?:,|;)?\s*(?:down\s+)?(?:to|in|on|into|at|from)\s+"
+    r"(?:my|our|the)\s+"
+    r"(?![^,;!?]*\b(?:on|in|to|at)\s+(?:my|the|our)\b)"
+    r"[^,;!?]*?(?:%s|groceries|st\w*|to-read|read-later|"
+    r"books?\b[^,;!?]*read[^,;!?]*)\s*"
+    r"(?:so|then|hey|ok|okay|please|pls)?\s*$"
+    % _LISTWORD, re.I)
+_DEST2 = re.compile(r"\s*(?:,|;)?\s*(?:go(?:es)?|n\w*d?s?\s+to\s+go|is)\s+"
+                    r"(?:on|in)\s+(?:the|my)\s+[^,;!?]*"
+                    r"(?:so|then|hey|ok|okay|please)?\s*$", re.I)
+_DEST3 = re.compile(r"\s*(?:,|;)\s*(?:and\s+)?(?:add|put|save)\s+"
+                    r"(?:it|this|that)\s+to\s+(?:the|my)\s+[^,;!?]*$", re.I)
+_TAILP = re.compile(
+    r"\s*(?:,|;)?\s*(?:after\s+this|sometime|for\s+later(?:\s+reading)?|"
+    r"for\s+my\s+n\w+\s+r\w+|as\s+something\s+to\s+read|to\s+read|thanks|"
+    r"please|pls|now|if\s+you\s+don'?t\s+mind|"
+    r"when\s+you\s+get\s+a\s+chance)\s*$", re.I)
+_UHUH = re.compile(r"\s+(?:um|uh)\s*$", re.I)
+_LEAD_PHRASES = re.compile(r"^\s*(?:hey|hi|ok|okay|so|please|pls)[,:]?\s+",
+                           re.I)
+_MODAL = re.compile(r"^\s*(?:could|can|would|will)\s+you\s+(?:please\s+)?",
+                    re.I)
+_WANT = re.compile(
+    r"^\s*(?:i'?d\s+like\s+to|i\s+want\s+to|i\s+need\s+(?:you\s+)?to|"
+    r"i'?ll|i\s+will|we\s+need\s+(?:to\s+)?|we'?re\s+out\s+of|"
+    r"make\s+a\s+no\w*e?\s+to)\s*", re.I)
+_VERB = re.compile(
+    r"^\s*(?:save|add|put|stick|keep|note|get|buy|grab|toss|read|"
+    r"get\s+through|note\s+down)\s+", re.I)
+_DOWN = re.compile(r"^\s*down\s+", re.I)
 
 
-_LEAD_VERBS = ("put", "add", "save", "grab", "toss")
+_LEAD_VERBS = ("put", "add", "save", "grab", "toss", "stick", "keep", "note",
+               "get", "buy", "read")
 
 
 def _lead2(text):
@@ -456,12 +516,55 @@ def _lead2(text):
 
 
 def parse_list(text):
-    s = _strip_dest(text.strip())
+    """Anchor from a free-form read/shop request.
+
+    Wrapper phrases are stripped from both ends instead of being copied into
+    the canonical target: a destination ("to my reading list", "on the
+    shopping pile"), a tail ("after this", "for later reading"), a polite
+    lead ("hey, could you"), a modal ("can you"), an intent frame ("i'd like
+    to", "we're out of") or a bare verb ("save", "stick", "buy").
+    """
+    s = text.strip()
     s = _LEAD.sub("", s).strip()
-    for _ in range(3):
-        s = _lead2(s)
-        s = _LEAD.sub("", s).strip()
-    s = _TRAIL.sub("", s)
+    for _ in range(8):
+        old = s
+        for pat in (_DEST3, _DEST2, _DEST, _TAILP, _LEAD_PHRASES, _MODAL,
+                    _WANT, _VERB, _DOWN, _UHUH):
+            s = pat.sub("", s)
+        s = s.strip(" ,;:")
+        toks = _tokens(s)
+        words = [t[2] for t in toks]
+        for k in range(len(words)):
+            if _near(words[k], "from") and k + 1 < len(words) \
+                    and _near(words[k + 1], "the"):
+                s = s[:toks[k][0]].rstrip()
+                break
+            if (_near(words[k], "on") or _near(words[k], "to")
+                    or _near(words[k], "for") or _near(words[k], "in")) \
+                    and k + 1 < len(words) and _near(words[k + 1], "my"):
+                s = s[:toks[k][0]].rstrip()
+                break
+        s = s.strip(" ,;:")
+        toks = _tokens(s)
+        for seq in (("i", "want", "to"), ("i", "need", "to"),
+                    ("i", "need", "you", "to"), ("we", "need"),
+                    ("im", "out", "of"), ("my", "reading", "list", "to",
+                                          "add"),
+                    ("my", "shopping", "list", "to", "add")):
+            if _seq(words, 0, seq):
+                s = s[toks[len(seq) - 1][1]:].lstrip()
+                toks = _tokens(s)
+                break
+        if toks and any(_near(toks[0][2], v) for v in _LEAD_VERBS):
+            s = s[toks[0][1]:].lstrip()
+        if s == old:
+            break
+    m = re.match(r"^([A-Za-z ]+):\s*(.+)$", s)
+    if m and re.search(r"shop|groc|read|list|book", m.group(1), re.I):
+        s = m.group(2)
+    toks = _tokens(s)
+    if toks and _near(toks[-1][2], "please"):
+        s = s[:toks[-1][0]]
     return re.sub(r"^[,;:\s]+|[,;:\s]+$", "", s)
 
 
