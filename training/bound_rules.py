@@ -62,13 +62,17 @@ _CAL_VERB = re.compile(
     r"\b(?:remind|set|create|make|add|put|mark|plan|book|arrange)\b")
 _DAYWORD = re.compile(
     r"\b(?:(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?|"
-    r"today|tomorrow|tonight|weekdays?|weekend)\b")
+    r"today|tomorrow|tonight|weekdays?|weekend|"
+    r"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|"
+    r"jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|"
+    r"nov(?:ember)?|dec(?:ember)?)\b")
 _TIMEWORD = re.compile(
     r"\b(?:\d{1,2}(?::\d{2})?\s*(?:a\.?\s?m\.?|p\.?\s?m\.?)|noon|midnight)\b|"
     r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
     r"(?:\s+(?:thirty|fifteen|forty five))?\s*(?:a\.?\s?m\.?|p\.?\s?m\.?)\b")
 _LIST_HINT = re.compile(
-    r"\b(?:reading|shopping)\s+list\b|\bstore\b|\bgrocer\w*\b|\bout of\b")
+    r"\b(?:reading|shopping)\s+list\b|\bstore\b|\bgrocer\w*\b|\bout of\b|"
+    r"\bread\b|\bbook\b")
 
 
 def _calendar_cue(text, low):
@@ -114,6 +118,28 @@ def family_of(text):
     return "cmdcopy-read"
 
 
+_MONTH = (r"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|"
+          r"jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|"
+          r"oct(?:ober)?|nov(?:ember)?|dec(?:ember)?")
+_ORD = (r"\d{1,2}(?:st|nd|rd|th)?|first|second|third|fourth|fifth|sixth|"
+        r"seventh|eighth|ninth|tenth|eleventh|twelfth|thirteenth|"
+        r"fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|"
+        r"nineteenth|twentieth|thirtieth|twenty[- ]\w+|thirty[- ]\w+|"
+        r"one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve")
+
+
+def _month_day(text):
+    """Month-day span verbatim: 'march fifth', 'may fifth', 'april two'."""
+    pats = (r"\b(?:%s)\.?\s+(?:the\s+)?(?:%s)\b" % (_MONTH, _ORD),
+            r"\b(?:the\s+)?(?:%s)\s+(?:of\s+)?(?:%s)\.?\b"
+            % (_ORD, _MONTH))
+    for pat in pats:
+        m = re.search(pat, text, re.I)
+        if m:
+            return m.group(0)
+    return None
+
+
 def req_day(text):
     """Date slot from the request: weekday/relative word (request case kept),
     numeric dd/mm/yy, or a fuzzy weekday match for typos like friiday.
@@ -132,8 +158,20 @@ def req_day(text):
     if mk:
         seg = text[mk.end():]
     for src in (seg, text):
+        m = re.search(r"\b(?:next|this|coming|upcoming)\s+(?:%s)\b"
+                      % "|".join(WEEK), src, re.I)
+        if m:
+            return m.group(0)
+    for src in (seg, text):
         m = re.search(r"\b(?:(?:%s)s?|tomorrow(?:'s|s)?|today)\b"
                       % "|".join(WEEK), src, re.I)
+        if m:
+            return m.group(0)
+    for src in (seg, text):
+        d = _month_day(src)
+        if d:
+            return d
+        m = re.search(r"\bthe\s+%s\b" % _ORD, src, re.I)
         if m:
             return m.group(0)
     for tok in re.findall(r"[A-Za-z]+", text):
@@ -183,25 +221,43 @@ def _whole_tokens(pattern, low):
 def req_time(text):
     """Time slot from the request, preferring the expression after at/around.
 
-    Malformed forms are normalised (5::45pm -> 5:45pm) and fallback matches
-    must be whole tokens, so a bad candidate can never degrade to a fragment
-    such as 45pm.
+    Well-formed clock expressions are returned as written (a space before
+    am/pm is part of the span); malformed ones are normalised
+    (5::45pm -> 5:45pm).  Spelled expressions keep the request's wording.
     """
-    # "twelve noon" carries the hour word inside the annotated span.
     m = re.search(r"\btwelve\s+noon\b", text, re.I)
     if m:
-        return m.group(0).lower()
+        return m.group(0)
     low = re.sub(r":{2,}", ":", text.lower())
-    m = re.search(r"(?:at|around)\s+([^\s,]+)", low)
-    cand = [m.group(1)] if m else []
-    cand += _whole_tokens(r"\b\d{1,2}:\d{2}(?:am|pm)?\b", low)
-    cand += _whole_tokens(r"\b\d{1,2}(?:am|pm)\b", low)
+    cand = []
+    m = re.search(r"(?:at|around)\s+([^\s,]+(?:\s*(?:am|pm|a\.m\.|p\.m\.))?)",
+                  low)
+    if m:
+        cand.append(m.group(1))
+    cand += _whole_tokens(r"\b\d{1,2}:\d{2}\s*(?:am|pm)?\b", low)
+    cand += _whole_tokens(r"\b\d{1,2}\s*(?:am|pm|a\.m\.|p\.m\.)\b", low)
     cand += re.findall(r"\b(noon|midnight)\b", low)
     for c in cand:
+        c = re.sub(r"\s+", " ", c)
+        if re.match(r"^\d{1,2}(:\d{2})?(\s?(am|pm))?$", c) \
+                or c in ("noon", "midnight"):
+            return c
         c = clean_time(c)
         if re.match(r"^\d{1,2}(:\d{2})?(am|pm)?$", c) or c in ("noon",
                                                               "midnight"):
             return c
+    # half past four / quarter to five / seven o'clock
+    m = re.search(
+        r"\b(?:half\s+past|quarter\s+(?:past|to))\s+"
+        r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|"
+        r"twelve)\b", text, re.I)
+    if m:
+        return m.group(0)
+    m = re.search(
+        r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|"
+        r"twelve)\s+o'?clock\b", text, re.I)
+    if m:
+        return m.group(0)
     # Spelled clock expressions ("two p. m.", "eight hundred am") are copied
     # verbatim: the target keeps the request's own wording.
     m = re.search(
@@ -210,9 +266,10 @@ def req_time(text):
         r"(?:a\.?\s?m\.?|p\.?\s?m\.?))", text, re.I)
     if m:
         return m.group(1)
-    # A bare spelled hour is a time only right after at/around.
+    # A spelled hour (optionally with minutes) is a time after at/around.
     m = re.search(r"\b(?:at|around)\s+((?:one|two|three|four|five|six|seven|"
-                  r"eight|nine|ten|eleven|twelve))\b", text, re.I)
+                  r"eight|nine|ten|eleven|twelve)(?:\s+(?:thirty|fifteen|"
+                  r"forty five))?)\b", text, re.I)
     if m:
         return m.group(1)
     return None

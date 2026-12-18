@@ -66,6 +66,16 @@ def test_times():
           repr(BR.clean_time("nooon")))
     check("req_time noon typo", BR.req_time("around nooon") == "noon",
           repr(BR.req_time("around nooon")))
+    check("req_time keeps spaced am/pm",
+          BR.req_time("meet at 4:30 pm") == "4:30 pm",
+          repr(BR.req_time("meet at 4:30 pm")))
+    check("req_time half past", BR.req_time("at half past four")
+          == "half past four", repr(BR.req_time("at half past four")))
+    check("req_time o'clock", BR.req_time("at seven o'clock")
+          == "seven o'clock", repr(BR.req_time("at seven o'clock")))
+    check("req_time word hour and minutes",
+          BR.req_time("at two thirty") == "two thirty",
+          repr(BR.req_time("at two thirty")))
 
 
 # ------------------------------------------------------------- date parsing
@@ -77,6 +87,18 @@ def test_dates():
     check("req_day weekday after marker",
           BR.req_day("meeting with 15 Bob on Monday at 3pm") == "Monday",
           repr(BR.req_day("meeting with 15 Bob on Monday at 3pm")))
+    check("req_day month-day",
+          BR.req_day("meeting on December 24th at 3pm") == "December 24th",
+          repr(BR.req_day("meeting on December 24th at 3pm")))
+    check("req_day month-day word ordinal",
+          BR.req_day("plan something for may fifth at noon") == "may fifth",
+          repr(BR.req_day("plan something for may fifth at noon")))
+    check("req_day keeps next modifier",
+          BR.req_day("meet on next Tuesday at noon") == "next Tuesday",
+          repr(BR.req_day("meet on next Tuesday at noon")))
+    check("req_day ordinal date",
+          BR.req_day("on the 1st of March at eight am") == "the 1st of March",
+          repr(BR.req_day("on the 1st of March at eight am")))
     check("req_day fuzzy weekday keeps case",
           BR.req_day("meeting with Bob on Friady at 11am") == "Friday",
           repr(BR.req_day("meeting with Bob on Friady at 11am")))

@@ -400,6 +400,7 @@ def parse_meet(text):
             seg = re.sub(r"^(?:to|for|on|at|in|a|an)\s+", "", seg, flags=re.I)
             seg = re.sub(r"\s+(?:at|on|for|in|to|please|thanks)$", "", seg,
                          flags=re.I)
+            seg = re.sub(r"^[,;:\s]+|[,;:\s]+$", "", seg)
             if seg.lower() in ("a", "an", "on", "at", "for", "in", "to"):
                 seg = ""
             if seg:
