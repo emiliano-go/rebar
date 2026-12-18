@@ -158,6 +158,7 @@ class Server:
             "REBAR_RATE_PER_MIN": "0",
             "REBAR_MAX_BODY": "65536",
             "REBAR_REQUEST_TIMEOUT": "3",
+            "REBAR_PROXY_TOKEN": "proxy-secret",
         })
         env.update({k: str(v) for k, v in env_extra.items()})
         self.proc = subprocess.Popen(
@@ -345,6 +346,42 @@ def main():
          code == 200 and json.loads(body).get("user") == "alice",
          (code, body[:120]))
 
+    # The dashboard proxy asserts who a browser user is, with a shared secret.
+    # Without the secret (or with a name that could not be a workspace) the
+    # assertion is ignored and the request is anonymous, not someone else.
+    code, body, _ = http(PORT, "GET", "/v1/rebar/records",
+                         headers={"X-Rebar-Proxy-Token": "proxy-secret",
+                                  "X-Rebar-User": "alice"})
+    gate("C7 a trusted proxy identity resolves to its user",
+         code == 200 and json.loads(body).get("user") == "alice",
+         (code, body[:120]))
+    for label, headers in (
+            ("a wrong proxy secret", {"X-Rebar-Proxy-Token": "wrong",
+                                      "X-Rebar-User": "alice"}),
+            ("a path-shaped user", {"X-Rebar-Proxy-Token": "proxy-secret",
+                                    "X-Rebar-User": "../bob"})):
+        code, _body, _ = http(PORT, "GET", "/v1/rebar/records",
+                              headers=headers)
+        gate("C8 %s is not an identity" % label, code == 401, code)
+
+    # Configuring MCP servers is an operator action: a normal tenant token is
+    # authenticated but not admin, while the workspace owner is.
+    code, _body, _ = http(PORT, "POST", "/v1/rebar/connections/discover",
+                          {"server": {"transport": "stdio",
+                                      "command": "true"}}, auth(TOK_A))
+    gate("C9 a tenant may not configure MCP servers", code == 403, code)
+    code, _body, _ = http(PORT, "POST", "/v1/rebar/connections/discover",
+                          {"server": {"transport": "stdio"}}, auth())
+    gate("C10 the workspace owner reaches the admin surface", code == 400, code)
+
+    # An HTTP connection URL is engine-side input: loopback and private
+    # targets are refused before any socket is opened to them.
+    code, body, _ = http(
+        PORT, "POST", "/v1/rebar/connections/discover",
+        {"server": {"transport": "http", "url": "http://127.0.0.1:9/"}}, auth())
+    gate("C11 an HTTP MCP server on loopback is refused as SSRF",
+         code == 400 and b"private or local" in body, (code, body[:120]))
+
     # ------------------------------------------------------- D. methods/paths
     code, _body, headers = http(PORT, "OPTIONS", "/v1/chat/completions",
                                 headers={"Origin": "http://127.0.0.1:5173"})
@@ -392,6 +429,20 @@ def main():
         code, _body, _ = http(PORT, "GET", "/ui/download?file=" + name,
                               headers=auth())
         gate("E2 traversal %r is 404" % name, code == 404, code)
+
+    # A name is also a header value: NUL used to raise ValueError in
+    # os.path.isfile (a 500), and CR/LF or a quote would split or break the
+    # Content-Disposition header. All of them are refused before any file call.
+    for label, name in (("NUL", "a%00b.csv"), ("CRLF", "a%0d%0aX-Injected:%201"),
+                        ("quote", 'a%22b.csv'), ("non-ASCII", "caf%C3%A9.csv")):
+        code, _body, headers = http(PORT, "GET", "/ui/download?file=" + name,
+                                    headers=auth())
+        gate("E3 %s export name is 400, not 500" % label,
+             code == 400 and not headers.get("X-Injected"), code)
+    code, body, _ = http(PORT, "GET", "/ui/download?file=report%20%5Bfinal%5D%20v2.csv",
+                         headers=auth())
+    gate("E4 a safe name still downloads after the refusals",
+         code == 200 and body == b"hello export\n", code)
 
     # ------------------------------------------------------------ F. streaming
     code_ns, body_ns, _ = http(PORT, "POST", "/v1/chat/completions",

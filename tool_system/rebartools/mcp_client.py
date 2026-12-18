@@ -15,11 +15,59 @@ import atexit
 import importlib.util
 import json
 import os
+import re
+import secrets
 import subprocess
 import sys
 import threading
 
 PROTOCOL = "2025-06-18"
+
+# Names that look like credentials are not forwarded to the tool server. It
+# needs workspace configuration, not the model's or a cloud provider's keys,
+# and a stdio child is exactly the place a leaked key would be read back from.
+# This is the same heuristic DSH's scrubbedParentEnv uses for its children.
+_SENSITIVE_ENV = re.compile(r"KEY|PASSWORD|SECRET|TOKEN|CREDENTIAL|AUTH", re.I)
+# Engine credentials are never workspace configuration, even though they
+# carry the REBAR_ prefix that is otherwise preserved.
+_ENGINE_ONLY_ENV = frozenset({"REBAR_API_KEY", "REBAR_API_KEYS"})
+# Plain process facts a child needs to run at all.
+_KEEP_ENV = frozenset({
+    "PATH", "HOME", "USER", "LOGNAME", "SHELL", "PWD", "TERM", "TMPDIR",
+    "TEMP", "TMP", "LANG", "LANGUAGE", "PYTHONPATH", "VIRTUAL_ENV",
+    "SYSTEMROOT", "COMSPEC", "PATHEXT", "WINDIR",
+})
+# Prefixes that are workspace configuration (or locale/proxy routing), not
+# credentials: REBAR_* is how this deployment passes its tool settings.
+_KEEP_PREFIX = ("REBAR_", "LC_", "XDG_")
+_KEEP_PROXY = frozenset({
+    "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY",
+    "http_proxy", "https_proxy", "no_proxy", "all_proxy",
+})
+
+
+def child_env(parent=None):
+    """The environment the tool server child may see.
+
+    Mirrors DSH's scrubbedParentEnv: credential-shaped names and DSH_* are
+    dropped, while PATH/HOME/locale/proxy survive. REBAR_* names are kept
+    because they are the workspace configuration the child reads (policy,
+    registry, data root, ...), except the engine's own API keys which the
+    child never needs. PYTHONPATH is set explicitly by the caller afterwards.
+    """
+    parent = os.environ if parent is None else parent
+    env = {}
+    for name, value in parent.items():
+        if name.startswith("DSH_"):
+            continue
+        if name in _ENGINE_ONLY_ENV:
+            continue
+        keep = (name in _KEEP_ENV or name in _KEEP_PROXY
+                or name.startswith(_KEEP_PREFIX))
+        if not keep and _SENSITIVE_ENV.search(name):
+            continue
+        env[name] = value
+    return env
 
 
 class McpError(RuntimeError):
@@ -63,19 +111,26 @@ class Client:
         self._proc = None
         self._lock = threading.RLock()
         self._next = 0
+        # Proves to the child that this process started it; a second client on
+        # the same stdio pipe does not know it.
+        self.caller_token = secrets.token_urlsafe(32)
         atexit.register(self.close)
 
     # -- process -----------------------------------------------------------
     def _env(self):
         home = mcp_home()
         root = _rebar_root()
-        env = os.environ.copy()
+        env = child_env()
         parts = [home, root, os.path.join(root, "tool_system")]
         old = env.get("PYTHONPATH")
         if old:
             parts.append(old)
         env["PYTHONPATH"] = os.pathsep.join(parts)
         env.setdefault("REBAR_MCP_HOME", home)
+        # The child is reachable by anything that shares its stdio, so it
+        # requires the caller token and treats each session as a capability.
+        env["REBAR_MCP_STRICT"] = "1"
+        env["REBAR_MCP_CALLER_TOKEN"] = self.caller_token
         return env, home
 
     def _start(self):

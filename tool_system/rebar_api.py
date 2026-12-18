@@ -51,6 +51,24 @@ def _content_chunks(text, size=32):
     return [text[i:i + size] for i in range(0, len(text), size)]
 
 
+_EXPORT_NAME_BAD = re.compile(r"[\x00-\x1f\x7f\"\\]")
+
+
+def _export_name(raw):
+    """The basename of an export request, or None when it cannot be one.
+
+    A NUL reached os.path.isfile and raised ValueError, so the request was a
+    500 instead of a 404; a quote or a backslash would break out of the
+    Content-Disposition header; a non-ASCII name cannot be carried by that
+    latin-1 header at all. An empty or dot name stays a plain basename and is
+    answered as "no such export" by the caller.
+    """
+    name = os.path.basename(raw or "")
+    if _EXPORT_NAME_BAD.search(name) or any(ord(ch) > 126 for ch in name):
+        return None
+    return name
+
+
 def _parse_api_keys(raw):
     """Parse REBAR_API_KEYS as JSON object {'token': 'user', ...} or
     comma-separated 'token1=user1,token2=user2'. Raises ValueError on
@@ -85,6 +103,25 @@ def _parse_api_keys(raw):
 
 API_KEY = os.environ.get("REBAR_API_KEY", "")  # Bearer token; empty = accept all
 API_KEYS = _parse_api_keys(os.environ.get("REBAR_API_KEYS", ""))  # multi-tenant token -> user map
+
+
+def _parse_users(raw):
+    """Parse a comma-separated user list into a set of names."""
+    return {part.strip() for part in (raw or "").split(",") if part.strip()}
+
+
+# A shared secret between the dashboard proxy and this engine. When set, the
+# proxy may assert a user identity for the request it forwards; without it only
+# Authorization headers and the loopback fallback identify a caller.
+PROXY_TOKEN = os.environ.get("REBAR_PROXY_TOKEN", "")
+# Characters a workspace user name may contain: it becomes a directory name.
+_USER_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._@-]{0,63}$")
+
+
+def _valid_user(name):
+    """Whether a claimed user name is one this engine could have made."""
+    return (isinstance(name, str) and bool(_USER_NAME.match(name))
+            and name not in (".", ".."))
 
 # Ops knobs. The cap and the limit exist so one client cannot take the worker
 # pool or the RSS with it; both are far above what a person types and both are
@@ -132,6 +169,11 @@ def set_decoder_state(state, ms=None):
 
 os.environ.setdefault("REBAR_TOTEM", "1")
 CHAT_USER = os.environ.get("REBAR_CHAT_USER", "default")
+
+# Who may use the administrative dashboard surface (MCP server configuration).
+# Empty means the workspace owner: the single-user deployment keeps working,
+# while a multi-user one names its operators explicitly.
+ADMIN_USERS = _parse_users(os.environ.get("REBAR_ADMIN_USERS")) or {CHAT_USER}
 
 # The served `ToolCtl` is the checkout's package, not the wheel: the tool
 # directory precedes site-packages on sys.path, so `rebartools.tool_ctl` here is
@@ -483,6 +525,20 @@ class Handler(BaseHTTPRequestHandler):
             tokens[API_KEY] = CHAT_USER
         if API_KEYS:
             tokens.update(API_KEYS)
+        # The dashboard proxy is the only caller that can speak for a browser
+        # user; it proves itself with a shared secret and names the user it
+        # authenticated (Cloudflare Access in front of it). Without the secret
+        # both headers are ignored, so a local client cannot claim a user.
+        asserted = self.headers.get("X-Rebar-User")
+        if PROXY_TOKEN and asserted is not None:
+            given = self.headers.get("X-Rebar-Proxy-Token") or ""
+            try:
+                trusted = hmac.compare_digest(given, PROXY_TOKEN)
+            except TypeError:
+                trusted = False
+            if trusted and _valid_user(asserted.strip()):
+                self._req_user = asserted.strip()
+                return True
         if not tokens:
             self._req_user = CHAT_USER
             return True
@@ -504,6 +560,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def _auth_user(self):
         return getattr(self, "_req_user", None) or CHAT_USER
+
+    def _is_admin(self):
+        """Whether the caller may change this install's server configuration."""
+        return self._auth_user() in ADMIN_USERS
+
+    def _require_admin(self):
+        """Answer 403 and return False unless the caller is an operator."""
+        if self._is_admin():
+            return True
+        self._json(403, {"error": {"message": "admin user required"}})
+        return False
 
     def do_OPTIONS(self):
         origin = self.headers.get("Origin") or ""
@@ -546,9 +613,15 @@ class Handler(BaseHTTPRequestHandler):
             # no path a caller names can reach anything the engine did not
             # just write there.
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
-            name = os.path.basename((qs.get("file") or [""])[0])
+            name = _export_name((qs.get("file") or [""])[0])
+            if name is None:
+                return self._json(400, {"error": {"message": "bad export name"}})
             fpath = os.path.join(ctl(self._auth_user()).data, "exports", name)
-            if not name or not os.path.isfile(fpath):
+            try:
+                found = bool(name) and os.path.isfile(fpath)
+            except (OSError, ValueError):
+                found = False
+            if not found:
                 return self._json(404, {"error": {"message": "no such export"}})
             with open(fpath, "rb") as fh:
                 body = fh.read()
@@ -1400,6 +1473,15 @@ class Handler(BaseHTTPRequestHandler):
         if not self._authorized():
             METRICS.inc("rebar_rejected_total", {"why": "auth"})
             return self._json(401, {"error": {"message": "bad key"}})
+        # Configuring MCP servers (and so choosing the commands this install
+        # runs) is an operator action, not something every dashboard visitor
+        # may do. The proxy's identity assertion decides who the visitor is.
+        if (path.startswith("/v1/rebar/connections/")
+                or path in ("/v1/rebar/mcp/profile",
+                            "/v1/rebar/mcp/profile/")) \
+                and not self._require_admin():
+            METRICS.inc("rebar_rejected_total", {"why": "admin"})
+            return
         if path in ("/v1/rebar/verify", "/v1/rebar/verify/"):
             return self._verify_route()
         if path in ("/v1/rebar/reconcile", "/v1/rebar/reconcile/"):
