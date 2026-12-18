@@ -77,6 +77,9 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_HOME` | `-` | `rebar_mcp_server/server.py` | Named in rebar-mcp's server docstring for standalone use: the rebar checkout supplying core_py. The spawned server gets this checkout on PYTHONPATH automatically. |
 | `REBAR_HOOKS` | `-` | `tool_system/rebartools/tool_ctl.py` | 'module:factory' whose return value (one hook or a sequence) is installed on the serving ToolCtl. Unset = no hooks. A factory that fails to load refuses to boot. |
 | `REBAR_HYBRID` | `1` | `core_py/fallback.py` | 0 disables hybrid slot repair (organ/hybrid.py): decoder proposals with a gate-failing slot value are re-picked as verbatim spans of the person's words before the copy gate. Default on. Hook-rewritten proposals are never hybrid-repaired. |
+| `REBAR_IMPRINT` | `-` | `core_py/memory_imprint.py` | 1 turns the memory-imprint pipeline on: recorded turns and ingested documents are distilled into durable owner-scoped memories (fact, preference, episode, procedure) with provenance, consolidation and decay, and the reasoning-context lane can retrieve them. Unset is off, so nothing is written automatically. |
+| `REBAR_IMPRINT_RETENTION_DAYS` | `-` | `core_py/memory_imprint.py` | How long a forgotten or superseded imprint is kept as a tombstone before pruning; default 180 days. |
+| `REBAR_IMPRINT_STORE` | `-` | `core_py/memory_imprint.py` | Path of the imprint store: a file shared by owners (each entry is owner-tagged and filtered on read) or a directory for one file per owner. Unset uses the owner's workspace under the data root, then the checkout's .rebar/imprint/. |
 | `REBAR_INTENT_CKPT` | `-` | `organ/decoder.py` | Checkpoint the intent decoder loads. |
 | `REBAR_JOURNAL_MAX` | `8 * 1024 * 1024` | `core_py/jsonl.py` | Journal cap in bytes; 0 disables rotation. |
 | `REBAR_LANG` | `en` | `model/rebar_lang/__init__.py` | Language of this install's question words; a code that is not shipped refuses at import instead of answering in English. |
@@ -238,4 +241,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-229 variables.
+232 variables.
