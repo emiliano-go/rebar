@@ -48,44 +48,49 @@ def first_line(s):
 
 _DAYS = (r"monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
          r"tomorrow|today")
-_TIME = r"\b\d{1,2}(:\d{2})?\s*(am|pm)?\b|noon|midnight"
 
-# General calendar cues.  Derived from the MASSIVE en-US *train* split only
-# (810 calendar_set utterances against the other intents): remind/reminder,
-# meeting, calendar, appointment, event and weekday/time words are the words
-# that separate calendar requests from the rest.  No dev/test utterance is
-# used, and the cues are ordinary English words, not dataset strings.
+# ------------------------------------------------- general calendar cues
+# A request is a calendar/meeting request when it carries a date and a time
+# expression (the shape of an appointment), or when an appointment word or
+# action verb co-occurs with one of them.  The vocabularies below are ordinary
+# English morphology (weekday/month names, clock words, appointment nouns,
+# scheduling verbs), not strings copied from any evaluation set.
 _CAL_NOUN = re.compile(
-    r"\b(?:meeting|calendar|appointment|reminder|schedule|invitation)\b")
-_CAL_WEAK = re.compile(r"\b(?:event|party|birthday|anniversary|reservation)\b")
+    r"\b(?:meeting|calendar|appointment|reminder|schedule|invitation|"
+    r"diary|appt|stand-?up|sync|agenda)\b")
+_CAL_WEAK = re.compile(
+    r"\b(?:event|party|birthday|anniversary|reservation|coffee|lunch|"
+    r"dinner|drinks|interview|chat|call|catch-?up)\b")
 _CAL_VERB = re.compile(
-    r"\b(?:remind|set|create|make|add|put|mark|plan|book|arrange)\b")
-_DAYWORD = re.compile(
-    r"\b(?:(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?|"
-    r"today|tomorrow|tonight|weekdays?|weekend|"
-    r"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|"
-    r"jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|"
-    r"nov(?:ember)?|dec(?:ember)?)\b")
-_TIMEWORD = re.compile(
-    r"\b(?:\d{1,2}(?::\d{2})?\s*(?:a\.?\s?m\.?|p\.?\s?m\.?)|noon|midnight)\b|"
-    r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
-    r"(?:\s+(?:thirty|fifteen|forty five))?\s*(?:a\.?\s?m\.?|p\.?\s?m\.?)\b")
+    r"\b(?:remind|set|create|make|add|put|mark|plan|book|arrange|organi[sz]e|"
+    r"reserve|hold|confirm|pencil|squeeze|meet|see|invite|text|email)\b")
+_CAL_WITH = re.compile(r"\bwith\b|\band\s+(?:me|i)\b")
+_CAL_APT = re.compile(
+    r"\b(?:meet|see|call|invite|pencil|squeeze|reserve|hold|confirm|book|"
+    r"schedule|organi[sz]e|catch)\b")
+# Explicit list destinations: these really are read/shop requests even when a
+# date or time word appears in them.
 _LIST_HINT = re.compile(
-    r"\b(?:reading|shopping)\s+list\b|\bstore\b|\bgrocer\w*\b|\bout of\b|"
-    r"\bread\b|\bbook\b")
+    r"\b(?:reading|shopping)\s+list\b|\bto-read\b|\bread-later\b|"
+    r"\bgrocer\w*\b|\bout of\b|\bat the store\b")
 
 
 def _calendar_cue(text, low):
     """True when the request has a general calendar/meeting cue."""
-    if _CAL_NOUN.search(low) or re.search(r"\bremind\w*\b", low) \
-            or re.search(r"\bm+e{2,}t?ing\b", low):
-        return True
-    day, tim = bool(_DAYWORD.search(low)), bool(_TIMEWORD.search(low))
+    day, tim = req_day(text), req_time(text)
     if day and tim:
+        return True
+    strong = bool(_CAL_NOUN.search(low) or re.search(r"\bremind\w*\b", low)
+                  or re.search(r"\bm+e{2,}t\w*ing\b", low))
+    if strong:
         return True
     if _CAL_WEAK.search(low) and (day or tim):
         return True
-    if day and _CAL_VERB.search(low):
+    if _CAL_WITH.search(low) and (day or tim):
+        return True
+    if _CAL_VERB.search(low) and day:
+        return True
+    if _CAL_APT.search(low) and (day or tim):
         return True
     if re.search(r"\bsee\b.+\bon\b", low):
         return True
@@ -121,59 +126,110 @@ def family_of(text):
 _MONTH = (r"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|"
           r"jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|"
           r"oct(?:ober)?|nov(?:ember)?|dec(?:ember)?")
-_ORD = (r"\d{1,2}(?:st|nd|rd|th)?|first|second|third|fourth|fifth|sixth|"
-        r"seventh|eighth|ninth|tenth|eleventh|twelfth|thirteenth|"
-        r"fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|"
-        r"nineteenth|twentieth|thirtieth|twenty[- ]\w+|thirty[- ]\w+|"
-        r"one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve")
+_WD_FULL = (r"monday|tuesday|wednesday|thursday|friday|saturday|sunday")
+_WD_ABBR = r"mon|tue(?:s)?|wed|thu(?:rs?)?|fri|sat|sun"
+_WEEKDAY = r"(?:%s|%s)" % (_WD_FULL, _WD_ABBR)
+_ORD_WORD = (r"first|second|third|fourth|fifth|sixth|seventh|eighth|"
+             r"ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|"
+             r"fifteenth|sixteenth|seventeenth|eighteenth|nineteenth|"
+             r"twentieth|thirtieth|thirty[- ]first")
+_ORD = r"(?:\d{1,2}(?:st|nd|rd|th)?|%s)" % _ORD_WORD
+_NUM_WORD = (r"one|two|three|four|five|six|seven|eight|nine|ten|eleven|"
+             r"twelve")
+_NUM = r"(?:%s)" % _NUM_WORD
+_DAYPART = r"morning|afternoon|evening|night"
+
+# Date spans, most specific first.  Each pattern is a general English date
+# grammar (weekday/month names, ordinals, relative words, numeric forms); the
+# matched span is copied verbatim, so a multi-word date is never truncated.
+_DATE_PATTERNS = (
+    r"\b\d{4}-\d{2}-\d{2}\b",                       # 2026-12-19
+    r"(?<![\d/])\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b(?![\d/])",  # 19/12, 31/1/27
+    r"\b(?:%s)\.?,?\s+(?:the\s+)?%s\s+(?:of\s+)?(?:%s)"
+    r"(?:,?\s+\d{4})?\b" % (_WEEKDAY, _ORD, _MONTH),  # Fri 19 Dec
+    r"\b(?:the\s+)?%s\s+(?:%s)\s+of\s+(?:%s)\b"
+    % (_ORD, _WEEKDAY, _MONTH),                       # first Monday of February
+    r"\b(?:the\s+)?%s\s+of\s+(?:next|this|last|coming)\s+month\b" % _ORD,
+    r"\b(?:the\s+)?%s\s+(?:of\s+)?(?:%s)(?:,?\s+\d{4})?\b"
+    % (_ORD, _MONTH),                                # 22nd December, 1 Jan 2027
+    r"\b(?:%s)\.?\s+(?:the\s+)?(?:%s|\d{1,2}(?:st|nd|rd|th)?)"
+    r"(?:,?\s+\d{4})?\b"
+    % (_MONTH, _ORD),                                # Dec 22, Feb 14
+    r"\b(?:first|second|third|fourth|last)\s+week\s+of\s+(?:%s)\b" % _MONTH,
+    r"\b(?:next|this|coming|upcoming)\s+week\s+(?:%s)\b" % _WEEKDAY,
+    r"\b(?:%s)\s+(?:next|week)\b" % _WEEKDAY,         # Monday week
+    r"\b(?:this|next|coming|upcoming)\s+(?:weekend|week|month)\b",
+    r"\bmid[- ]?(?:%s)\b" % _MONTH,                   # mid-January
+    r"\bsometime\s+in\s+(?:%s)\b" % _MONTH,
+    r"\b(?:this|tomorrow|tonight|yesterday)\s+(?:%s)\b" % _DAYPART,
+    r"\bthe\s+day\s+after\s+tomorrow\b",
+    r"\bnew\s+year'?s\s+eve\b",
+    r"\b(?:today|tomorrow|tonight)\b",
+    r"\b(?:next|this|coming|upcoming)\s+(?:%s)\b" % _WEEKDAY,
+    r"\b(?:%s)s?\b" % _WEEKDAY,
+    r"\bthe\s+%s\b" % _ORD,                           # the 5th
+)
+
+# Time spans with a confidence score: higher wins, ties go to the earlier
+# span.  Explicit clock forms outrank vague day-part or "ish" wording.
+_TIME_MOD = r"(?:just\s+after|just\s+before|around|about|towards?|by)"
+_TIME_PATTERNS = (
+    (5, r"\b\d{1,2}:\d{2}\s*(?:a\.?\s?m\.?|p\.?\s?m\.?)\b"),
+    (5, r"\b\d{1,2}:\d{2}\b"),
+    (5, r"\b\d{1,2}\s*(?:a\.?\s?m\.?|p\.?\s?m\.?)\b"),
+    (5, r"\b%s\s*(?:a\.?\s?m\.?|p\.?\s?m\.?)" % _NUM),
+    (4, r"\b(?:a\s+)?(?:quarter|half)\s+(?:past|to)\s+%s\b" % _NUM),
+    (4, r"\bhalf\s+%s\b" % _NUM),
+    (4, r"\b(?:ten|twenty(?:[- ]five)?|five)\s+(?:to|past)\s+%s\b" % _NUM),
+    (4, r"\b(?:%s|\d{1,2})\s+o'?\s?clock(?:\s+(?:sharp|ish))?\b" % _NUM),
+    (4, r"\b(?:%s|\d{1,2})\s+(?:in\s+the\s+)?(?:%s)\b" % (_NUM, _DAYPART)),
+    (3, r"\b%s\s+(?:midday|mid-?afternoon|mid-?morning|lunchtime|"
+        r"%s)\b" % (_TIME_MOD, _NUM)),
+    (3, r"\b(?:mid-?afternoon|mid-?morning|midday|lunchtime|twelve\s+noon|"
+        r"noon|midnight)\b"),
+    (3, r"\b%s\s+(?:%s|\d{1,2})(?:\s+o'?\s?clock)?\b" % (_TIME_MOD, _NUM)),
+    (2, r"\b%s(?:-?ish|\s+sharp)\b" % _NUM),
+    (2, r"\b%s\s+(?:thirty|fifteen|forty[- ]five)\b" % _NUM),
+    (2, r"\b\d{1,2}(?:-?ish|\s+sharp)\b"),
+    (1, r"\b(?:early|late)\b"),
+    (1, r"\b(?:at|around|by)\s+%s\b" % _NUM),
+)
 
 
-def _month_day(text):
-    """Month-day span verbatim: 'march fifth', 'may fifth', 'april two'."""
-    pats = (r"\b(?:%s)\.?\s+(?:the\s+)?(?:%s)\b" % (_MONTH, _ORD),
-            r"\b(?:the\s+)?(?:%s)\s+(?:of\s+)?(?:%s)\.?\b"
-            % (_ORD, _MONTH))
-    for pat in pats:
+def _first_span(text, patterns):
+    for pat in patterns:
         m = re.search(pat, text, re.I)
         if m:
             return m.group(0)
     return None
 
 
-def req_day(text):
-    """Date slot from the request: weekday/relative word (request case kept),
-    numeric dd/mm/yy, or a fuzzy weekday match for typos like friiday.
+def _best_span(text, patterns):
+    best = None
+    for score, pat in patterns:
+        for m in re.finditer(pat, text, re.I):
+            key = (score, -m.start())
+            if best is None or key > best[0]:
+                best = (key, m.group(0))
+    return best[1] if best else None
 
-    An explicit numeric date always wins: in "meeting with Today for
-    15/12/26 at 11am" the word Today is the person anchor, not the date.  When
-    no numeric date is present, a weekday/relative word after an on/for
-    marker is preferred over the same word inside the anchor slot.
+
+def req_day(text):
+    """Longest general date span from the request, verbatim.
+
+    A numeric or ISO date always wins: in "meeting with Today for 15/12/26 at
+    11am" the word Today is the person anchor, not the date.  Otherwise the
+    patterns run from the most specific compound form (weekday + day + month,
+    ordinal weekday of month, month-day) to a bare weekday or ordinal.
     """
-    low = text.lower()
-    m = re.search(r"\b(\d{1,2}/\d{1,2}/\d{2,4})\b", low)
+    m = re.search(r"\b\d{4}-\d{2}-\d{2}\b|"
+                  r"(?<![\d/])\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b(?![\d/])",
+                  text)
     if m:
-        return m.group(1)
-    seg = text
-    mk = re.search(r"\b(?:on|for)\s+", low)
-    if mk:
-        seg = text[mk.end():]
-    for src in (seg, text):
-        m = re.search(r"\b(?:next|this|coming|upcoming)\s+(?:%s)\b"
-                      % "|".join(WEEK), src, re.I)
-        if m:
-            return m.group(0)
-    for src in (seg, text):
-        m = re.search(r"\b(?:(?:%s)s?|tomorrow(?:'s|s)?|today)\b"
-                      % "|".join(WEEK), src, re.I)
-        if m:
-            return m.group(0)
-    for src in (seg, text):
-        d = _month_day(src)
-        if d:
-            return d
-        m = re.search(r"\bthe\s+%s\b" % _ORD, src, re.I)
-        if m:
-            return m.group(0)
+        return m.group(0)
+    d = _first_span(text, _DATE_PATTERNS)
+    if d:
+        return d
     for tok in re.findall(r"[A-Za-z]+", text):
         hit = difflib.get_close_matches(tok.lower(), WEEK, n=1, cutoff=0.7)
         if hit:
@@ -219,59 +275,28 @@ def _whole_tokens(pattern, low):
 
 
 def req_time(text):
-    """Time slot from the request, preferring the expression after at/around.
+    """Complete time span from the request, verbatim.
 
-    Well-formed clock expressions are returned as written (a space before
-    am/pm is part of the span); malformed ones are normalised
-    (5::45pm -> 5:45pm).  Spelled expressions keep the request's wording.
+    All general clock shapes are collected (hh:mm, h am/pm, o'clock,
+    quarter/half past/to, spoken hour + day-part, midday/noon/lunchtime,
+    modifier + hour, "-ish"/"sharp", early/late) and the most explicit one is
+    returned whole, so "quarter past nine" is never reduced to "nine" and
+    "9 in the morning" keeps its day-part.
     """
-    m = re.search(r"\btwelve\s+noon\b", text, re.I)
-    if m:
-        return m.group(0)
-    low = re.sub(r":{2,}", ":", text.lower())
-    cand = []
-    m = re.search(r"(?:at|around)\s+([^\s,]+(?:\s*(?:am|pm|a\.m\.|p\.m\.))?)",
-                  low)
-    if m:
-        cand.append(m.group(1))
-    cand += _whole_tokens(r"\b\d{1,2}:\d{2}\s*(?:am|pm)?\b", low)
-    cand += _whole_tokens(r"\b\d{1,2}\s*(?:am|pm|a\.m\.|p\.m\.)\b", low)
-    cand += re.findall(r"\b(noon|midnight)\b", low)
-    for c in cand:
-        c = re.sub(r"\s+", " ", c)
-        if re.match(r"^\d{1,2}(:\d{2})?(\s?(am|pm))?$", c) \
-                or c in ("noon", "midnight"):
-            return c
-        c = clean_time(c)
-        if re.match(r"^\d{1,2}(:\d{2})?(am|pm)?$", c) or c in ("noon",
-                                                              "midnight"):
-            return c
-    # half past four / quarter to five / seven o'clock
-    m = re.search(
-        r"\b(?:half\s+past|quarter\s+(?:past|to))\s+"
-        r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|"
-        r"twelve)\b", text, re.I)
-    if m:
-        return m.group(0)
-    m = re.search(
-        r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|"
-        r"twelve)\s+o'?clock\b", text, re.I)
-    if m:
-        return m.group(0)
-    # Spelled clock expressions ("two p. m.", "eight hundred am") are copied
-    # verbatim: the target keeps the request's own wording.
-    m = re.search(
-        r"\b((?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|"
-        r"twelve)(?:\s+hundred)?(?:\s+(?:thirty|fifteen|forty five))?\s*"
-        r"(?:a\.?\s?m\.?|p\.?\s?m\.?))", text, re.I)
-    if m:
-        return m.group(1)
-    # A spelled hour (optionally with minutes) is a time after at/around.
-    m = re.search(r"\b(?:at|around)\s+((?:one|two|three|four|five|six|seven|"
-                  r"eight|nine|ten|eleven|twelve)(?:\s+(?:thirty|fifteen|"
-                  r"forty five))?)\b", text, re.I)
-    if m:
-        return m.group(1)
+    if re.search(r"\b\d{1,2}:\d{2}:\d{2}", text):
+        return None
+    # Malformed but recoverable clock forms keep the historical normalisation
+    # (5::45pm -> 5:45pm); target templates use the normalised value.
+    if re.search(r"\b\d{1,2}::\d{2}", text):
+        return _best_span(re.sub(r":{2,}", ":", text), _TIME_PATTERNS)
+    t = _best_span(text, _TIME_PATTERNS)
+    if t:
+        return t
+    for tok in re.findall(r"[A-Za-z]+", text):
+        hit = difflib.get_close_matches(tok.lower(), ["noon", "midnight"], n=1,
+                                       cutoff=0.75)
+        if hit:
+            return hit[0]
     return None
 
 

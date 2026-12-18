@@ -321,6 +321,7 @@ def main():
     test_family_of()
     test_calendar_cues()
     test_meeting_fields()
+    test_multiword_spans()
     if FAILS:
         print("FAILED %d/%d checks: %s"
               % (len(FAILS), CHECKS, ", ".join(FAILS)))
@@ -363,6 +364,43 @@ def test_meeting_fields():
           BR.req_time("call at ten am"))
     check("req_time noon", BR.req_time("lunch at noon") == "noon",
           BR.req_time("lunch at noon"))
+
+
+def test_multiword_spans():
+    print("-- multi-word spans")
+    for text, want in (
+            ("got a meeting with Olga the 12th of next month at five-ish",
+             "the 12th of next month"),
+            ("schedule Ruth the first Monday of February 16:30",
+             "the first Monday of February"),
+            ("i'm meeting Camila on 2026-12-19 at mid-afternoon",
+             "2026-12-19"),
+            ("meeting with Hiro moved to Feb 14 at around midday", "Feb 14"),
+            ("note down a meeting with Nkechi, 1 Jan 2027, lunchtime",
+             "1 Jan 2027"),
+            ("stand-up with Sunita on Feb 14 at 9 in the morning",
+             "Feb 14")):
+        check("req_day %r" % text[:24], BR.req_day(text) == want,
+              repr(BR.req_day(text)))
+    for text, want in (
+            ("at quarter past nine", "quarter past nine"),
+            ("at half eleven", "half eleven"),
+            ("at 9 in the morning", "9 in the morning"),
+            ("at mid-afternoon", "mid-afternoon"),
+            ("at 4 o'clock sharp", "4 o'clock sharp"),
+            ("at twenty to three", "twenty to three"),
+            ("at around midday", "around midday"),
+            ("at a quarter to six", "a quarter to six")):
+        check("req_time %r" % text, BR.req_time(text) == want,
+              repr(BR.req_time(text)))
+    # General calendar cues: date+time, appointment words and actions.
+    for text in ("catch up with Dana Dec 22 at 8 o'clock",
+                 "coffee with Sam tomorrow at noon",
+                 "diary: Lee, 22nd December, 9 in the morning",
+                 "interview with Pat on Thursday at 12:10",
+                 "book a room for a meeting with Ana on Dec 22 at 7:15"):
+        check("calendar cue %r" % text[:24], BR.family_of(text)
+              == "cmdcopy-meet", BR.family_of(text))
 
 
 if __name__ == "__main__":
