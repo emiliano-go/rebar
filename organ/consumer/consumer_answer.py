@@ -12,9 +12,11 @@ import re
 try:
     from .consumer_arch import _mmd_label, diagram_answer  # noqa: F401
     from .consumer_text import *  # noqa: F401,F403,F405
+    from .consumer_text import _rs_match_sel
 except ImportError:
     from consumer_arch import _mmd_label, diagram_answer  # noqa: F401
     from consumer_text import *  # noqa: F401,F403,F405
+    from consumer_text import _rs_match_sel
 
 
 def _sentences(text):
@@ -339,12 +341,24 @@ def whatis_text(tx, ln, hdr=None, depth=False):
     return "\n\n".join(parts).strip()
 
 def near(text, pat, positions, radius=140):
+    positions = list(positions)
+    matches = [(m.start(), m.group(1)) for m in pat.finditer(text)]
+    idx = _rs_match_sel(positions, [m[0] for m in matches], radius, 0)
+    if idx is not None:
+        return [matches[i][1] for i in idx]
     return [m.group(1) for m in pat.finditer(text)
             if any(p - radius <= m.start() <= p + radius for p in positions)]
 
 def closest(text, pat, positions, radius=140):
     """Per anchor match, the nearest pattern hit only: 'runs out on X, decision by Y'
     answers X, instead of manufacturing a conflict between X and Y."""
+    positions = list(positions)
+    matches = [(m.start(), m.group(1)) for m in pat.finditer(text)]
+    idx = _rs_match_sel(positions, [m[0] for m in matches], radius, 1)
+    if idx is not None:
+        # an empty group is not a value: the Python loop updates its best
+        # distance but never appends a falsy match
+        return [matches[i][1] for i in idx if matches[i][1]]
     out = []
     for p in positions:
         best, bd = None, 10 ** 9

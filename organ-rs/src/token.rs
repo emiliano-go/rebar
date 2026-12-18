@@ -290,6 +290,23 @@ mod tests {
         assert_eq!(d, vec!["20260115".to_string(), "20260115".to_string(), "20260115".to_string()]);
     }
     #[test]
+    fn anchor_tokens_match_the_python_regex() {
+        // expected from re.finditer(r"[A-Za-z]+[0-9][A-Za-z0-9]*|[A-Za-z]{2,}", s)
+        let cases = [
+            ("Hello world 42 abc123 x1 a1 _foo bar_9", vec![
+                (0, "Hello"), (6, "world"), (15, "abc123"), (22, "x1"),
+                (25, "a1"), (29, "foo"), (33, "bar"),
+            ]),
+            ("café12 ñandú", vec![(0, "caf"), (8, "and")]),
+            ("a b cd ef1 2gh", vec![(4, "cd"), (7, "ef1"), (12, "gh")]),
+            ("ABC_def-123", vec![(0, "ABC"), (4, "def")]),
+        ];
+        for (text, want) in cases {
+            assert_eq!(anchor_tokens(text), want, "{text}");
+        }
+    }
+
+    #[test]
     fn stem_same_matches_python_rule() {
         // same word, trailing-e pair, and the short-stem refusal
         assert!(stem_same("leave", "leave"));
@@ -353,6 +370,47 @@ pub(crate) fn py_stem5(w: &str) -> String {
     w.chars().take(5).collect()
 }
 
+
+/// Tokens of the Python consumer's anchor scan, with their character offset:
+/// `re.finditer(r"[A-Za-z]+[0-9][A-Za-z0-9]*|[A-Za-z]{2,}", text)`.
+///
+/// Character offsets, not byte offsets: the Python scan indexes a `str`, and
+/// every position it returns is compared with `re.Match.start()` on the same
+/// text. The regex is ASCII-only, so a run stops at any non-ASCII character.
+pub fn anchor_tokens(text: &str) -> Vec<(usize, &str)> {
+    let mut out = Vec::new();
+    let mut ci = 0usize;
+    let mut it = text.char_indices().peekable();
+    while let Some(&(b0, c0)) = it.peek() {
+        if !c0.is_ascii_alphabetic() {
+            it.next();
+            ci += 1;
+            continue;
+        }
+        let start_b = b0;
+        let start_ci = ci;
+        let mut letters = 0usize;
+        while let Some(&(_, c)) = it.peek() {
+            if c.is_ascii_alphabetic() { it.next(); ci += 1; letters += 1; } else { break; }
+        }
+        let mut has_digit = false;
+        if let Some(&(_, c)) = it.peek() {
+            if c.is_ascii_digit() {
+                has_digit = true;
+                while let Some(&(_, c2)) = it.peek() {
+                    if c2.is_ascii_alphanumeric() { it.next(); ci += 1; } else { break; }
+                }
+            }
+        }
+        // first alternative needs a digit after the letters; the second needs
+        // two letters. One letter with no digit matches nothing.
+        if has_digit || letters >= 2 {
+            let end_b = it.peek().map(|&(b, _)| b).unwrap_or(text.len());
+            out.push((start_ci, &text[start_b..end_b]));
+        }
+    }
+    out
+}
 
 /// Two stems name the same word when they differ only by a trailing `e`.
 ///
