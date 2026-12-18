@@ -309,7 +309,7 @@ def session_markdown(session_id: str, date: str, turns, *,
 
 
 def _archive_ctx(organ, filemap, kinds, order, page_idx, dialogue_by_doc=None,
-                 used_ids=None, tile=1024):
+                 used_ids=None, tile=1024, doc_dates=None):
     """The consumer's view over every document in ``filemap``.
 
     Split out of ingest_files so a second ingest into the same archive can
@@ -349,6 +349,7 @@ def _archive_ctx(organ, filemap, kinds, order, page_idx, dialogue_by_doc=None,
            "rust_doc_ids": sorted(filemap),
            "rust_kinds": kinds, "rust_order": order,
            "rust_page_idx": page_idx, "rust_used_ids": used_ids or {},
+           "rust_doc_dates": dict(doc_dates or {}),
            "dialogue_by_doc": dict(dialogue_by_doc or {})}
     ctx["dialogue_turns"] = sum(ctx["dialogue_by_doc"].values())
     ctx["_stemvocab"] = organ.py_stems()
@@ -407,6 +408,7 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
     page_idx = dict(base.get("rust_page_idx") or {})
     dialogue = dict(base.get("dialogue_by_doc") or {})
     used_ids = dict(base.get("rust_used_ids") or {})
+    doc_dates = dict(base.get("rust_doc_dates") or {})
     base_order = max(order.values(), default=-1) + 1
     for idx, pth in enumerate(paths, start=base_order):
         blob, kind = read_file(pth)
@@ -437,6 +439,14 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
         blobs.append((base_id, blob))
         kinds[base_id] = kind
         filemap[base_id] = name
+        # A retrieved excerpt is a window of a document, not its heading:
+        # the session date written on line one is often outside the window.
+        # Keep it per document here, where the whole blob is in hand, so the
+        # span can carry it back to the answer path.
+        _first = blob.split(b"\n", 1)[0].decode("latin-1", "ignore")
+        _dm = re.search(r"-\s*(\d{4}/\d{2}/\d{2}[^-]*)$", _first)
+        if _dm:
+            doc_dates[base_id] = _dm.group(1).strip()
         order.setdefault(base_id, idx)
         page_idx.setdefault(base_id, 0)
     # genre signal: a transcript-shaped archive (chat logs, support threads,
@@ -450,7 +460,7 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
             _text))
     organ.ingest_blobs(blobs)
     vdoc, ctx = _archive_ctx(organ, filemap, kinds, order, page_idx, dialogue,
-                             used_ids, tile)
+                             used_ids, tile, doc_dates)
     return vdoc, None, ctx
 
 
