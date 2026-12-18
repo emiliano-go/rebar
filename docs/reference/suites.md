@@ -294,7 +294,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/window_profile_test.py` | not recorded | One window, or two numbers? The profile layer's gates. |
 | `tool_system/xml_bounds_test.py` | not recorded | Hostile XML is refused end to end, and ordinary XML still answers. |
 | `tool_system/zip_cap_test.py` | not recorded | A zip container is decompressed under a cap, not all at once. |
-| `model/ingest_test.py` | changed since it was recorded (organ/consumer/consumer_extract.py, organ/consumer/ingest.py): INGEST-TEST FAIL (17/18) | Ingest tests. Three evidence classes, per the anti-circularity rule: |
+| `model/ingest_test.py` | changed since it was recorded: INGEST-TEST FAIL (17/18) | Ingest tests. Three evidence classes, per the anti-circularity rule: |
 | `model/kvcache_test.py` | changed since it was recorded (core_py/rebar_window.py, model/v6.py): KV-CACHE-OK | The steppers must be exact where they are used and must refuse where they are not. |
 | `model/lang_test.py` | changed since it was recorded (organ/consumer/consumer_extract.py): LANG-TEST PASS | One install, one language: the pack is chosen at start and refuses quietly. |
 | `model/model_audit_test.py` | changed since it was recorded (model/copyfix2.py, model/loader.py): MODEL-AUDIT-OK | Regressions for the confirmed audit bugs, one gate per bug. |
@@ -308,6 +308,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_command_definition.py` | recorded by the sibling package's own runner | A builtin command question answers with the manual's own definition. |
 | `rebar-mcp/tests/test_contract_parity.py` | recorded by the sibling package's own runner | Parity between vocabulary that is split across the two repositories. |
 | `rebar-mcp/tests/test_currency.py` | recorded by the sibling package's own runner | Currency conversion and table ordering: the two owner-reported errors. |
+| `rebar-mcp/tests/test_docs_sequential_ingest.py` | recorded by the sibling package's own runner | Sequential document ingests accumulate: no folder is lost by reading another. |
 | `rebar-mcp/tests/test_docs_showcase.py` | recorded by the sibling package's own runner | Showcase: Python concept questions are answered from the document archive. |
 | `rebar-mcp/tests/test_export.py` | recorded by the sibling package's own runner | Data export from natural language: content, format and source choice. |
 | `rebar-mcp/tests/test_export_injection.py` | recorded by the sibling package's own runner | A CSV export is data, never a formula a spreadsheet will run. |
@@ -328,7 +329,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-313 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 83 never recorded, 24 recorded by the sibling package.
+314 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 83 never recorded, 25 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
