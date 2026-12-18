@@ -141,7 +141,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/mcp_host_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 0 fail(s) | MCP host layer tests (roadmap Phase 4): stdio JSON-RPC client, |
 | `tool_system/mcp_limits_test.py` | not recorded | MCP limits: read-profile classification, routing/binding, empty tools, autotrain. |
 | `tool_system/mcp_permit_plan_test.py` | not recorded | A multi-step plan stays inside the active MCP access profile. |
-| `tool_system/mcp_plan_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): MCP-PLAN-OK | mcp_plan gates: decomposition caps, ambiguity abstention, advance, |
+| `tool_system/mcp_plan_test.py` | changed since it was recorded: MCP-PLAN-OK | mcp_plan gates: decomposition caps, ambiguity abstention, advance, |
 | `tool_system/mcp_real_servers_test.py` | not recorded | Real MCP server integration test, offline-reproducible with installed binaries. |
 | `tool_system/mcp_secret_test.py` | changed since it was recorded (core_py/shared.py, tool_system/mcp_client.py): 7 checks, 0 failed | Pre-model secret/exfiltration gate regression checks. |
 | `tool_system/mcp_trace_test.py` | not recorded | mcp_trace gates: off by default, one bounded line when on, a failing |
@@ -189,6 +189,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/procedural_answer_test.py` | changed since it was recorded (tool_system/totem_client.py): PROCEDURAL-ANSWER-DONE fails=0 | - |
 | `tool_system/procedural_memory_test.py` | changed since it was recorded: FAILS: 0 | Procedural memory: a named set of steps, related to the tools it uses. |
 | `tool_system/provenance_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): PROVENANCE-OK | Opt-in Provenance tags on ToolCtl results. |
+| `tool_system/qa_bench_test.py` | not recorded | qa_bench gates: every case is isolated in its own process and archive. |
 | `tool_system/qa_memory_test.py` | QA-MEMORY-OK | Personal-memory span reader: grounded spans or abstention. |
 | `tool_system/qa_span_test.py` | QA-SPAN-OK | Minimal-span extractive answer mode: grounded spans or abstention. |
 | `tool_system/read_after_write_test.py` | not recorded | A turn sees every row written before it, from every write path. |
@@ -317,7 +318,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-302 files: 21 clean, 2 not clean, 0 skipped, 183 changed since recorded, 74 never recorded, 22 recorded by the sibling package.
+303 files: 21 clean, 2 not clean, 0 skipped, 183 changed since recorded, 75 never recorded, 22 recorded by the sibling package.
 
 4 of the 21 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
