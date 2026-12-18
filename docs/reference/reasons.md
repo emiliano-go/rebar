@@ -9,7 +9,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `access_denied` | `core_py/handle_core.py:547` | 13 | Policy forbids this tool, this argument, or this caller. |
 | `action_not_allowed` | `core_py/handle_exec.py:325` | 6 | The tool exists but does not declare that action. |
 | `ambiguous` | `core_py/handle_exec.py:1147` | 4 | More than one record matches and none wins. |
-| `bad_expression` | `tools/calculator_cmd.py:280` | 1 | The sentence was arithmetic but the expression could not be read or evaluated: malformed syntax, a division by zero, an exponent past the calculator's bound, or a result too large to state. The refusal names which, and nothing was executed. |
+| `bad_expression` | `tools/calculator_cmd.py:526` | 1 | The sentence was arithmetic but the expression could not be read or evaluated: malformed syntax, a division by zero, an exponent past the calculator's bound, or a result too large to state. The refusal names which, and nothing was executed. |
 | `bad_structure` | `tool_system/rebar_plan.py:172` | 3 | The text was understood as a plan and failed validation (no end line, an empty body, or too many steps), so it is refused rather than repaired into a different query. |
 | `comparison` | `core_py/shared_words.py:157` | 1 | The question asks for two figures at once, one thing against another. One sentence cannot carry two totals that have to stay apart, so it is refused rather than answered with a sum of both. |
 | `condition_unknown` | `tools/plan_layer.py:445` | 3 | A condition attached to the request could not be evaluated. |
@@ -26,14 +26,14 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_subject` | `core_py/handle_exec.py:595` | 5 | A verb said what to do, but the thing to do it to was not stated. |
 | `no_tool` | `core_py/fallback.py:70` | 94 | No tool was named and no routine knew the word, so nothing was called. |
 | `no_value` | `core_py/handle_exec.py:362` | 4 | The field the verb needs was not given a value. |
-| `nonexistent` | `core_py/handle_exec.py:955` | 16 | The record the action points at is not in the archive. |
+| `nonexistent` | `core_py/handle_exec.py:955` | 17 | The record the action points at is not in the archive. |
 | `nothing_pending` | `core_py/handle_gates.py:421` | 3 | Confirm arrived with no question outstanding. |
 | `off` | `tools/crud.py:756` | 1 | The optional memory mirror is switched off in this deployment, so the answer carries no memory and nothing was written or forgotten. It is said explicitly because a count of zero over a store nobody consulted would read as an empty memory rather than as a missing one. |
 | `plan_active` | `tools/plan_layer.py:222` | 1 | A multi step plan is waiting, so this turn is answered as a step of it. |
 | `read_only` | `tools/db_tool.py:687` | 1 | Databases are read-only here: a write verb against a connected database is refused before parsing, and the connection itself cannot write. |
 | `reconcile_failed` | `tools/goal_layer.py:178` | 1 | A goal-reconciliation plan could not be applied to the store, so the goal was refused before verification and nothing was reported as done. |
 | `secret_refused` | `core_py/handle_exec.py:334` | 1 | The request looked like it wanted a secret printed, so it was refused. |
-| `teach_refused` | `tools/learn_cmd.py:463` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
+| `teach_refused` | `tools/learn_cmd.py:419` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
 | `tool_ambiguous` | `core_py/handle_exec.py:160` | 2 | More than one tool claims the request and none wins. |
 | `unsupported` | `core_py/handle_core.py:59` | 13 | The request asks for something the tool set has no tool for. |
 | `unsupported_field` | `core_py/fallback.py:44` | 4 | A field was named that this tool does not declare. |
