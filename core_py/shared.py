@@ -421,7 +421,10 @@ RE_MONEY_BARE = re.compile(r"\b(?:(?:spent|paid|pay|cost|costs|charged|charge"
 RE_NUM = re.compile(r"\b(\d+)\b")
 
 
-_CAP_NAME = r"[A-ZÀ-ÖØ-Þ][^\W\d_]+"
+# A person's name is not one token: "Matrix Ann" is one person, and keeping
+# only the first word made the second unreachable for every relation.
+_CAP_NAME = (r"[A-ZÀ-ÖØ-Þ][^\W\d_]+"
+             r"(?:\s+[A-ZÀ-ÖØ-Þ][^\W\d_]+)*")
 
 
 RE_PERSON = re.compile(r"\bwith\s+(%s)\b" % _CAP_NAME)

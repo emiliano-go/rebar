@@ -852,7 +852,7 @@ class RoutingMixin(RouteRsMixin):
         # pending steps would otherwise answer the condition with 'a plan is
         # still in progress' instead of looking the thing up
         self.plan, self.pending = None, None
-        r, wrote = None, False
+        r, wrote, empty = None, False, False
         try:
             cq = COND_TAIL_RE.sub(" ", cond)
             cq = re.sub(r"\s*\b(?:before|after|on|in)\s+[^,]+$", " ", cq,
@@ -874,11 +874,19 @@ class RoutingMixin(RouteRsMixin):
                     wrote = True
                     self.pending = None
                     continue
-                if rr.get("status") == "done" and rr.get("action") == "query" \
-                        and rr.get("records"):
-                    r = rr
-                    break
+                if rr.get("status") == "done" and rr.get("action") == "query":
+                    if rr.get("records"):
+                        r = rr
+                        break
+                    # A lookup that ran and found nothing is a negative
+                    # answer, not an unknown one: 'if caviar is on my
+                    # shopping list' is false when there is no caviar. The
+                    # old code kept looking and reported "can't tell".
+                    empty = True
         finally:
             self._read_only = False
             self.plan, self.pending = saved_plan, saved_pending
-        return (r["records"] if r else None), (r is None and wrote)
+        if r:
+            return r["records"], False
+        # [] means "the lookup answered: nothing"; None means "no answer"
+        return ([] if empty and not wrote else None), (r is None and wrote)
