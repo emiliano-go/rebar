@@ -37,6 +37,7 @@ os.environ["TMPDIR"] = os.path.join(ROOT, "tmp")
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 import rebar_api  # noqa: E402
+from tools import docs_layer  # noqa: E402
 
 FAIL = 0
 
@@ -95,6 +96,15 @@ def stage(name, body):
     return path
 
 
+def stage_csv(name, headers, rows):
+    path = os.path.join(STAGE, name)
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(headers)
+        writer.writerows(rows)
+    return path
+
+
 def value(r):
     return r.get("value") or ""
 
@@ -138,6 +148,45 @@ def pdf_text(path):
         s = s.replace(r"\(", "(").replace(r"\)", ")").replace(r"\\", "\\")
         out.append(s)
     return "\n".join(out)
+
+
+def pdf_ok(path):
+    """Magic, EOF, and an xref whose entries point at their own objects."""
+    raw = open(path, "rb").read()
+    if not raw.startswith(b"%PDF-") or b"%%EOF" not in raw[-20:]:
+        return False
+    m = re.search(rb"startxref\s+(\d+)", raw)
+    if not m:
+        return False
+    off = int(m.group(1))
+    if not raw[off:].startswith(b"xref"):
+        return False
+    entries = re.findall(rb"(\d{10}) (\d{5}) ([nf])", raw[off:])
+    return bool(entries) and all(
+        e[2] != b"n"
+        or raw[int(e[0]):].startswith(("%d 0 obj" % i).encode())
+        for i, e in enumerate(entries[1:], 1))
+
+
+def package_ok(path):
+    """Every XML part of an xlsx/docx package parses (a real reader would)."""
+    try:
+        with zipfile.ZipFile(path) as zf:
+            for name in zf.namelist():
+                if name.endswith((".xml", ".rels")):
+                    ET.fromstring(zf.read(name))
+        return True
+    except Exception:
+        return False
+
+
+def package_text(path, part):
+    try:
+        with zipfile.ZipFile(path) as zf:
+            root = ET.fromstring(zf.read(part))
+    except Exception:
+        return ""
+    return " ".join(t.text or "" for t in root.iter())
 
 
 def csv_rows(path):
@@ -198,6 +247,7 @@ d = one_download(r)
 ptext = pdf_text(d["path"]) if d.get("path") else ""
 gate("pages maps to a readable paginated PDF",
      d.get("format") == "pdf" and "SO-1001" in ptext
+     and pdf_ok(d["path"])
      and ".pages file is not produced" in value(r),
      ptext[:100].replace("\n", " / "))
 
@@ -339,8 +389,19 @@ asked = ["export all as excel", "export all as csv", "export all as json",
          "export average sales as spreadsheet",
          "export average per country as csv",
          "export this list as xlsx", "export the orders table as csv"]
-bad = [q for q in asked if not no_raw_json(ctl.handle(q))]
+bad, bad_paths = [], []
+for q in asked:
+    r = ctl.handle(q)
+    if not no_raw_json(r):
+        bad.append(q)
+    for d in r.get("downloads") or []:
+        path = d.get("path") or ""
+        if not (os.path.isabs(path) and os.path.dirname(path) == exp_dir
+                and d.get("label") and d.get("format")):
+            bad_paths.append((q, path))
 gate("export answers never render raw JSON", bad == [], str(bad))
+gate("every download is labelled and absolute inside exports",
+     bad_paths == [], str(bad_paths))
 missing = []
 for name in os.listdir(exp_dir):
     path = os.path.join(exp_dir, name)
@@ -349,6 +410,179 @@ for name in os.listdir(exp_dir):
 gate("every generated export exists and is non-empty",
      missing == [] and len(os.listdir(exp_dir)) >= 10,
      "%d files, missing %s" % (len(os.listdir(exp_dir)), missing))
+
+# --- 6. edge cases the first version of this suite did not reach -----------
+# every case gets its own workspace: an export remembers the last list, and a
+# shared one would let an earlier case answer for a later one
+def edge_ctl(name):
+    return tool_ctl.ToolCtl(user=name, data=os.path.join(ROOT, "edge_" + name))
+
+
+# 6a. re-exporting the same prompt is idempotent: same path, same bytes
+ctl_i = edge_ctl("ida")
+p = stage("iorders.xml", orders_xml(ROWS))
+ctl_i.handle("Read that", files=[("iorders.xml", p)])
+r1 = ctl_i.handle("export all as json")
+r2 = ctl_i.handle("export all as json")
+d1, d2 = one_download(r1), one_download(r2)
+same = bool(d1.get("path") and d1.get("path") == d2.get("path")
+            and open(d1["path"], "rb").read()
+            == open(d2["path"], "rb").read())
+gate("re-exporting the same prompt is idempotent", same, str(d1.get("path")))
+
+# 6b. plural metric words are still a summary, not a replay of the rows
+ctl_p = edge_ctl("paula")
+p = stage("porders.xml", orders_xml(ROWS))
+ctl_p.handle("Read that", files=[("porders.xml", p)])
+r = ctl_p.handle("export averages as csv")
+d = one_download(r)
+rows = csv_rows(d["path"]) if d.get("path") else []
+gate("plural 'averages' exports a summary, not the raw rows",
+     rows and rows[0] == ["Metric", "Group", "Value", "Records"]
+     and any(str(row[0]).startswith("Average order value")
+             and row[2] != "-" for row in rows[1:]),
+     str(rows)[:160])
+
+# 6c. a numeric id column is not the measure a bare average means
+ctl_a = edge_ctl("amy")
+p = stage_csv("aorders.csv", ["id", "amount", "country"],
+              [[1, 10, "US"], [2, 20, "US"], [3, 20, "UY"]])
+ctl_a.handle("Read that file", files=[("aorders.csv", p)])
+r = ctl_a.handle("export average per country as csv")
+d = one_download(r)
+rows = csv_rows(d["path"]) if d.get("path") else []
+gate("a bare average skips a numeric id column",
+     any(row[:3] == ["Average amount per country", "US", "15.00"]
+         for row in rows)
+     and any(row[:3] == ["Average amount per country", "UY", "20.00"]
+             for row in rows), str(rows)[:200])
+
+# 6d. the newest upload wins even when it is empty; a blank file abstains
+ctl_e = edge_ctl("emma")
+p = stage("eorders.xml", orders_xml(ROWS))
+ctl_e.handle("Read that", files=[("eorders.xml", p)])
+ctl_e.handle("export all as csv")
+p = stage("eempty.csv", "order_id,customer,amount\n")
+ctl_e.handle("Read that file", files=[("eempty.csv", p)])
+r = ctl_e.handle("export all as csv")
+d = one_download(r)
+rows = csv_rows(d["path"]) if d.get("path") else []
+gate("an empty upload exports its own header, not older rows",
+     rows == [["order_id", "customer", "amount"]]
+     and "0 records" in value(r), str(rows)[:120])
+p = stage("eblank.csv", "")
+ctl_e.handle("Read that file", files=[("eblank.csv", p)])
+r = ctl_e.handle("export all as csv")
+gate("a blank upload abstains rather than replaying older data",
+     r.get("status") == "abstain" and "eblank.csv" in json.dumps(r),
+     json.dumps(r)[:160])
+
+# 6e. an unknown named format is refused, never silently swapped for xlsx
+ctl_u = edge_ctl("uma")
+p = stage("uorders.xml", orders_xml(ROWS[:1]))
+ctl_u.handle("Read that", files=[("uorders.xml", p)])
+r = ctl_u.handle("export all as tsv")
+gate("an unknown named format is refused, not silently swapped",
+     r.get("status") == "abstain" and "tsv" in json.dumps(r).lower()
+     and "CSV" in json.dumps(r), json.dumps(r)[:160])
+
+# 6f. the row cap applies to a file source too, and says it did
+ctl_c = edge_ctl("carl")
+p = stage("corders.xml", orders_xml(ROWS))
+ctl_c.handle("Read that", files=[("corders.xml", p)])
+old_cap = docs_layer._EXPORT_MAX_ROWS
+try:
+    docs_layer._EXPORT_MAX_ROWS = 3
+    r = ctl_c.handle("export all as csv")
+finally:
+    docs_layer._EXPORT_MAX_ROWS = old_cap
+d = one_download(r)
+rows = csv_rows(d["path"]) if d.get("path") else []
+gate("a file export over the row cap is cut and says so",
+     len(rows) == 4 and "Only the first 3 records" in value(r),
+     "%d rows, %s" % (len(rows), value(r)[:100]))
+
+# 6g. one record is singular in the answer
+ctl_g = edge_ctl("gina")
+p = stage("gone.csv", "order_id,customer,amount\nX1,Solo,10.5\n")
+ctl_g.handle("Read that file", files=[("gone.csv", p)])
+r = ctl_g.handle("export all as csv")
+gate("a one-record export says record, not records",
+     "1 record from" in value(r) and "1 records" not in value(r),
+     value(r)[:120])
+
+# 6h. control characters cannot break the zip-based formats, and a CR or
+# newline stays inside its markdown cell
+ctl_n = edge_ctl("nina")
+nasty = [["N1", "a,b", "line1\nline2", "pipe|value", 'quote"d',
+          "cr\rhere", "ctrl\x01char", "emoji \U0001F600"],
+         ["N2", "\u00fc\u00f1\u00ee", "&<>", "", "back\\slash",
+          "x", "y", "\u6f22\u5b57"]]
+p = stage_csv("nasty.csv", ["id", "comma", "newline", "pipe", "quote",
+                            "cr", "ctrl", "emoji"], nasty)
+ctl_n.handle("Read that file", files=[("nasty.csv", p)])
+r = ctl_n.handle("export all as word")
+d = one_download(r)
+gate("docx with a control character is a well-formed package",
+     package_ok(d.get("path") or "")
+     and "ctrlchar" in package_text(d["path"], "word/document.xml"),
+     d.get("path") or "")
+r = ctl_n.handle("export all as excel")
+d = one_download(r)
+gate("xlsx with a control character is a well-formed package",
+     package_ok(d.get("path") or "")
+     and "ctrlchar" in package_text(d["path"], "xl/worksheets/sheet1.xml"),
+     d.get("path") or "")
+r = ctl_n.handle("export all as markdown")
+d = one_download(r)
+md = open(d["path"], encoding="utf-8").read() if d.get("path") else ""
+gate("markdown keeps a CR or newline inside one table row",
+     "\r" not in md and "cr here" in md and "line1 line2" in md,
+     repr(md[:160]))
+r = ctl_n.handle("export all as csv")
+d = one_download(r)
+rows = csv_rows(d["path"]) if d.get("path") else []
+gate("csv quoting round-trips comma, quote, newline and unicode",
+     len(rows) == 3 and rows[1][1:5] == ["a,b", "line1\nline2",
+                                       "pipe|value", 'quote"d']
+     and rows[1][7] == "emoji \U0001F600" and rows[2][7] == "\u6f22\u5b57",
+     str(rows[:2])[:200])
+r = ctl_n.handle("export all as json")
+d = one_download(r)
+payload = json.load(open(d["path"])) if d.get("path") else {}
+gate("json escaping round-trips the same values",
+     (payload.get("rows") or [])[0][1:5] == ["a,b", "line1\nline2",
+                                            "pipe|value", 'quote"d']
+     and (payload.get("rows") or [])[1][7] == "\u6f22\u5b57",
+     str(payload)[:200])
+
+# 6i. a newline in a source name stays out of the markdown heading
+ctl_t = edge_ctl("tom")
+p = stage("tweird\nname.xml", orders_xml(ROWS[:1]))
+ctl_t.handle("Read that file", files=[("tweird\nname.xml", p)])
+r = ctl_t.handle("export all as markdown")
+d = one_download(r)
+md = open(d["path"], encoding="utf-8").read() if d.get("path") else ""
+gate("a source name with a newline stays one heading line",
+     md.splitlines()[:1] == ["# tweird name.xml - all data"],
+     repr(md[:80]))
+
+# 6j. two long source names that share their first 60 characters must not
+# share one export path (the second used to overwrite the first)
+ctl_s = edge_ctl("sam")
+prefix = "very-long-common-prefix-" * 4
+name_a, name_b = prefix + "alpha.xml", prefix + "beta.xml"
+ctl_s.handle("Read that", files=[(name_a, stage(name_a, orders_xml(ROWS[:1])))])
+r = ctl_s.handle("export all as csv")
+path_a = one_download(r).get("path") or ""
+ctl_s.handle("Read that", files=[(name_b, stage(name_b, orders_xml(ROWS[1:2])))])
+r = ctl_s.handle("export all as csv")
+path_b = one_download(r).get("path") or ""
+kept_a = open(path_a, encoding="utf-8").read() if path_a else ""
+gate("two long source names do not overwrite each other",
+     path_a and path_b and path_a != path_b and "SO-1001" in kept_a
+     and "SO-1002" in open(path_b, encoding="utf-8").read(),
+     "%s vs %s" % (os.path.basename(path_a), os.path.basename(path_b)))
 
 print("\n%s: %d" % ("EXPORT-DONE" if not FAIL else "EXPORT-FAIL", FAIL))
 sys.exit(1 if FAIL else 0)

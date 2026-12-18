@@ -1,4 +1,5 @@
 """Routines (ToolCtl mixin)."""
+import hashlib
 import json
 import os
 import re
@@ -89,13 +90,21 @@ class RoutinesMixin:
         """Materialise the last export payload as a downloadable file."""
         from tools import export_files
         exp = self._last_export or {}
-        slug = re.sub(r"[^a-z0-9]+", "-",
-                      str(exp.get("title") or "export").lower()).strip("-")
-        slug = slug[:60] or "export"
+        # a source name may carry a newline (a filename can): in a markdown
+        # heading or a PDF text line it would split the title in two
+        title = " ".join(str(exp.get("title") or "").splitlines())
+        slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+        # two long titles that agree for the first 60 characters used to share
+        # one path, so the second export silently replaced the first; the hash
+        # keeps them apart while the same title stays idempotent
+        if len(slug) > 60:
+            slug = "%s-%s" % (slug[:51],
+                              hashlib.sha1(title.encode("utf-8")).hexdigest()[:8])
+        slug = slug or "export"
         edir = os.path.join(self.data, "exports")
         os.makedirs(edir, exist_ok=True)
         path = os.path.join(edir, "%s.%s" % (slug, fmt))
-        export_files.write_any(path, fmt, exp.get("title") or "",
+        export_files.write_any(path, fmt, title,
                                exp.get("headers") or [],
                                exp.get("rows") or [])
         label = {"xlsx": "XLSX", "csv": "CSV", "pdf": "PDF",

@@ -8,8 +8,13 @@ open. No new dependency is needed for any format.
 """
 import csv
 import json
+import re
 import textwrap
 import zipfile
+
+# XML 1.0 has no way to represent most C0 controls, and a single one in a
+# cell makes the whole DOCX/XLSX part unparseable - Word refuses to open it.
+_XML_ILLEGAL = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
 
 
 def _cell(value):
@@ -26,7 +31,9 @@ def write_csv(path, headers, rows):
 
 def _md_table(headers, rows):
     def cell(v):
-        return _cell(v).replace("|", "\\|").replace("\n", " ").strip()
+        # a CR is a line break to a markdown reader just like an LF
+        return (_cell(v).replace("\r\n", " ").replace("\r", " ")
+                .replace("\n", " ").replace("|", "\\|").strip())
 
     out = ["| " + " | ".join(cell(h) for h in headers) + " |",
            "|" + "|".join("---" for _ in headers) + "|"]
@@ -141,7 +148,8 @@ _W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 
 
 def _x(value):
-    return (_cell(value).replace("&", "&amp;").replace("<", "&lt;")
+    return (_XML_ILLEGAL.sub("", _cell(value))
+            .replace("&", "&amp;").replace("<", "&lt;")
             .replace(">", "&gt;").replace('"', "&quot;"))
 
 
