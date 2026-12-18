@@ -1154,7 +1154,11 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/v1/rebar/capabilities", "/v1/rebar/capabilities/"):
             if not self._authorized():
                 return self._unauthorized()
-            return self._json(200, {"tools": ctl(self._auth_user()).capabilities()})
+            c, refusal = self._org_read_ctl()
+            if refusal is not None:
+                return self._org_reply(refusal)
+            return self._json(200, {"tools": (c or ctl(
+                self._auth_user())).capabilities()})
         if path in ("/v1/rebar/canvas", "/v1/rebar/canvas/"):
             if not self._authorized():
                 return self._unauthorized()
@@ -1217,6 +1221,15 @@ class Handler(BaseHTTPRequestHandler):
             if not self._authorized():
                 return self._unauthorized()
             return self._json(200, ctl(self._auth_user()).onboarding())
+        if path in ("/v1/rebar/users", "/v1/rebar/users/"):
+            # The operator directory is installation-wide, so it is the one
+            # read here that needs the platform-admin role rather than
+            # membership of some organisation.
+            if not self._authorized():
+                return self._unauthorized()
+            if not self._require_admin():
+                return
+            return self._org_reply(ctl(self._auth_user()).user_directory())
         org_route = self._org_route(path)
         if org_route is not None:
             if not self._authorized():

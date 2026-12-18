@@ -18,6 +18,8 @@ request against a real rebar-api process on a throwaway data root:
   J  quota             the organisation's turn budget is enforced (429)
   K  lifecycle         a deleted organisation is gone for its members
   L  audit             the events are recorded, the request text is not
+  M  contract          the dashboard's wire: me shape, path ids, scope header,
+                       methods, and the operator directory
 
 Run: python3 tool_system/org_management_test.py
 """
@@ -329,6 +331,16 @@ def main():
     gate("C create names the owner", code == 200
          and body["org"]["id"] == "acme-corp"
          and body["org"]["owner"] == "alice", (code, body))
+    code, body = call(PORT, "GET", "/v1/rebar/me", token=TOK_A)
+    gate("C me carries the person, profile and their organisations",
+         code == 200 and body.get("user") == "alice"
+         and body.get("profile", {}).get("id") == "alice"
+         and [o["id"] for o in body.get("orgs") or []] == ["acme-corp"]
+         and "org" not in body, (code, body))
+    for old in ("/v1/rebar/org", "/v1/rebar/org/me"):
+        code, body = call(PORT, "GET", old, token=TOK_A)
+        gate("C the old dashboard path is not served: %s" % old,
+             code == 404, (code, body))
     code, body = call(PORT, "GET", "/v1/rebar/orgs", token=TOK_B)
     gate("C a non-member lists nothing", code == 200 and body["orgs"] == [],
          (code, body))
@@ -346,6 +358,9 @@ def main():
     code_inv = body.get("code") if isinstance(body, dict) else None
     gate("D owner mints an invite", code == 200 and bool(code_inv),
          (code, body))
+    gate("D the invite answer carries id, code and expiry",
+         isinstance(body, dict) and bool(body.get("id"))
+         and bool(body.get("expires")), (code, body))
     code, body = call(PORT, "POST", "/v1/rebar/invites/accept",
                       {"code": code_inv}, token=TOK_B)
     gate("D invite makes a member", code == 200 and body.get("role") == "member",
@@ -374,6 +389,35 @@ def main():
     gate("D member list has three roles", code == 200
          and {m["role"] for m in body["members"]}
          == {"owner", "admin", "viewer"}, (code, body))
+    gate("D member rows carry the fields the dashboard reads",
+         all({"user", "role", "joined"} <= set(row)
+             for row in body["members"]), body)
+    code, body = call(PORT, "POST", "/v1/rebar/orgs/acme-corp/members",
+                      {"action": "add", "user": "dave", "role": "member"},
+                      token=TOK_A)
+    gate("D an admin adds a member by user", code == 200
+         and body.get("member") == "dave", (code, body))
+    code, body = call(PORT, "POST", "/v1/rebar/orgs/acme-corp/members",
+                      {"action": "remove", "user": "dave"}, token=TOK_A)
+    gate("D an admin removes a member by user", code == 200
+         and body.get("removed") == "dave", (code, body))
+    code, body = call(PORT, "POST", "/v1/rebar/orgs/acme-corp/invites",
+                      {"action": "create", "role": "member"}, token=TOK_A)
+    revoked = body.get("id") if isinstance(body, dict) else None
+    revoked_code = body.get("code") if isinstance(body, dict) else None
+    code, body = call(PORT, "GET", "/v1/rebar/orgs/acme-corp/invites",
+                      token=TOK_A)
+    gate("D invite rows are listed without their codes", code == 200
+         and any(row.get("id") == revoked for row in body["invites"])
+         and all("code" not in row and "code_hash" not in row
+                 for row in body["invites"]), (code, body))
+    code, body = call(PORT, "POST", "/v1/rebar/orgs/acme-corp/invites",
+                      {"action": "revoke", "id": revoked}, token=TOK_A)
+    gate("D an admin revokes an invite", code == 200
+         and body.get("revoked") == revoked, (code, body))
+    code, body = call(PORT, "POST", "/v1/rebar/invites/accept",
+                      {"code": revoked_code}, token=TOK_B)
+    gate("D a revoked invite cannot be accepted", code == 410, (code, body))
 
     # -- E settings and caps -----------------------------------------
     code, body = call(PORT, "GET", "/v1/rebar/orgs/acme-corp/settings",
@@ -381,6 +425,12 @@ def main():
     gate("E defaults are 2k attention and 32k document",
          code == 200 and body["windows"]["attention"]["window"] == 2048
          and body["windows"]["document"]["window"] == 32768, (code, body))
+    gate("E the window report names its choices and defaults",
+         2048 in body["windows"]["attention"]["trained_profiles"]
+         and isinstance(body["windows"]["document"].get("selectable"), list)
+         and body["windows"]["document"]["selectable"]
+         and isinstance(body.get("defaults"), dict)
+         and "attention_window" in body["defaults"], body)
     code, body = call(PORT, "POST", "/v1/rebar/orgs/acme-corp/settings",
                       {"caps": {"doc_context_window": 65536,
                                 "retrieval_k": 10}}, token=TOK_A)
@@ -515,6 +565,45 @@ def main():
         gate("F the other organisation does not see acme's record",
              code == 200 and "acme5" not in content(reply),
              (code, content(reply)))
+
+    # -- M wire contract and directory --------------------------------
+    code, body = call(PORT, "GET", "/v1/rebar/records", token=TOK_C,
+                      headers={"X-Rebar-Org": "acme-corp"})
+    gate("M the scope header names the shared workspace",
+         code == 200 and body.get("user") == "org-acme-corp", (code, body))
+    code, body = call(PORT, "GET", "/v1/rebar/records?scope=org",
+                      token=TOK_C)
+    gate("M a scope query is not the scope contract",
+         code == 200 and body.get("user") == "carol", (code, body))
+    code, body = call(PORT, "GET", "/v1/rebar/capabilities", token=TOK_C,
+                      headers={"X-Rebar-Org": "acme-corp"})
+    gate("M capabilities are org-scoped too",
+         code == 200 and isinstance(body.get("tools"), list), (code, body))
+    code, body = call(PORT, "GET", "/v1/rebar/capabilities", token=TOK_E,
+                      headers={"X-Rebar-Org": "acme-corp"})
+    gate("M a non-member cannot read org capabilities",
+         code == 403, (code, body))
+    code, body = call(PORT, "PATCH", "/v1/rebar/orgs/acme-corp/members",
+                      token=TOK_A)
+    gate("M a method the contract does not use is 405",
+         code == 405, (code, body))
+    code, body = call(PORT, "GET", "/v1/rebar/users")
+    gate("M the directory needs a key", code == 401, (code, body))
+    code, body = call(PORT, "GET", "/v1/rebar/users", token=TOK_A)
+    gate("M the directory is platform-admin only", code == 403, (code, body))
+    code, body = call(PORT, "GET", "/v1/rebar/users", token=TOK_R)
+    rows = body.get("users") if isinstance(body, dict) else None
+    gate("M an operator lists every account with its orgs", code == 200
+         and isinstance(rows, list)
+         and {"alice", "bob", "carol"} <= {row["id"] for row in rows}
+         and all({"id", "name", "email", "role", "status", "orgs"} <= set(row)
+                 for row in rows)
+         and any(row["id"] == "alice" and row["role"] == "member"
+                 and "acme-corp" in row["orgs"] for row in rows),
+         (code, body))
+    code, body = call(PORT, "GET", "/v1/rebar/users", token=TOK_A)
+    gate("M a member's own key does not open the directory",
+         code == 403, (code, body))
 
     # -- K lifecycle -------------------------------------------------
     code, body = call(PORT, "POST", "/v1/rebar/orgs/acme-corp",
