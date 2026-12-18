@@ -8,6 +8,7 @@ Rebar configures through environment variables, not files. There is no config fi
 |---|---|---|
 | `REBAR_DATA_ROOT` | the rebar-mcp install's `tool_data/` (or `$REBAR_TOOL_DATA`) | Running as a service, or keeping per-user workspaces somewhere durable. Holds `users/<user>/` and `orgs/`. The servers pass it as the controller `data=` root and it overrides `REBAR_TOOL_DATA`. |
 | `REBAR_TOOL_DATA` | unset | Fallback data root used when `REBAR_DATA_ROOT` is unset (the engine's `DATA` default; the maintainer's production unit uses it). |
+| `REBAR_SESSION_STORE` | `<rebar checkout>/.rebar/session_context.json` | Two instances, a test run or a service share one machine: it holds the per-conversation turn log that "what did i just say" and referent resolution read. Point each one at its own file instead of the checkout's. |
 | `REBAR_CHAT_USER` | `default` | The HTTP service should serve a specific workspace user. |
 | `REBAR_ORGAN_RS_ARCHIVE` | `~/.local/share/rebar/organ` | The organ archive lives elsewhere; setting it also enables the Rust organ. |
 | `REBAR_CAPTURE` | unset (off) | You want the Songe journal (decoder encounters as future training data). Treat the file as user data. |
