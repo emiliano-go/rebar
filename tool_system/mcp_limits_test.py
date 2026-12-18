@@ -140,19 +140,33 @@ BATTERY = [
        ["entityNames"]),
 ]
 
+#: Tools that positively declare a read. `weather`, `wait`, `open_nodes` and
+#: `sequentialthinking` declare nothing either way: metadata is written by the
+#: server being judged, so silence is unknown and unknown is a write. They are
+#: reachable only when the operator names them (mcp_allow) or declares them
+#: harmless - the explicit-allow gates below.
 READERS = {"fetch", "git_log", "git_diff", "git_show", "search_nodes",
-           "sequentialthinking", "read_text_file", "read_multiple_files",
+           "read_text_file", "read_multiple_files",
            "list_directory", "directory_tree", "search_files",
            "get_file_info", "list_allowed_directories", "git_status",
-           "read_graph", "open_nodes", "weather", "wait"}
+           "read_graph"}
 WRITERS = {"write_file", "edit_file", "create_directory", "move_file",
            "git_commit", "git_add", "create_entities", "delete_entities"}
 
 check("battery is 26 tools", len(BATTERY) == 26, len(BATTERY))
 permitted = {t["function"]["name"] for t in BATTERY
              if READ_PROFILE(t["function"])}
-check("read profile permits every genuine reader (18/18)",
+check("read profile permits every declared reader (%d/%d)"
+      % (len(READERS), len(READERS)),
       permitted == READERS, sorted(permitted))
+_explicit = {t["function"]["name"]
+             for t in mc.allowed(BATTERY, ["weather"])}
+check("an explicitly allowed silent reader is permitted",
+      _explicit == {"weather"}, sorted(_explicit))
+_declared = {t["function"]["name"]
+             for t in mc.allowed(BATTERY, list(mc.DEFAULT_ALLOW), ["wait"])}
+check("a declared-harmless silent reader is permitted",
+      "wait" in _declared, sorted(_declared))
 check("read profile hides every writer/destructive tool (0/8)",
       not (permitted & WRITERS), sorted(permitted & WRITERS))
 check("write profile still hides destructive tools",
