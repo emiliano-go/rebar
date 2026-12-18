@@ -27,6 +27,16 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 
+
+def _mcp_repo():
+    """The sibling rebar-mcp checkout that now holds the tools layer."""
+    for cand in (os.environ.get("REBAR_MCP_PATH", ""),
+                 os.path.join(os.path.dirname(REPO), "rebar-mcp")):
+        if cand and os.path.isdir(os.path.join(cand, "tools")) \
+                and os.path.isdir(os.path.join(cand, "rebar_mcp_server")):
+            return cand
+    return os.path.join(os.path.dirname(REPO), "rebar-mcp")
+
 for cand in (os.environ.get("REBAR_MCP_PATH", ""),
              os.path.join(os.path.dirname(REPO), "rebar-mcp")):
     if cand and os.path.isdir(os.path.join(cand, "rebartools")):
@@ -763,6 +773,12 @@ ENV_MEANING = {
                      "serving a mirror the product no longer writes.",
     "REBAR_EDGE_TEST_DATA": "Scratch data root for the record-edge suite, so "
                             "a run never touches a real archive.",
+    "REBAR_MCP_HOME": "Where the rebar-mcp checkout or installed package lives, "
+                      "for the MCP client that hosts the tool layer. Unset uses "
+                      "the installed package, then the sibling checkout.",
+    "REBAR_HOME": "Named in rebar-mcp's server docstring for standalone use: "
+                  "the rebar checkout supplying core_py. The spawned server "
+                  "gets this checkout on PYTHONPATH automatically.",
     "REBAR_DATA_DIR": "Named in the showcase code suite's docstring for the "
                       "hermetic scratch root its test uses. Not read by "
                       "product code.",
@@ -1055,10 +1071,12 @@ def _package_roots():
     # their package, and leaving them out cited this generator, or a test, as
     # the place a switch is read.
     root = os.path.dirname(HERE)
+    mcp = _mcp_repo()
     return [(HERE, "tool_system"),
             (_rebartools(), "rebartools"),
+            (os.path.join(mcp, "rebar_mcp_server"), "rebar_mcp_server"),
             (os.path.join(root, "core_py"), "core_py"),
-            (os.path.join(root, "tools"), "tools"),
+            (os.path.join(mcp, "tools"), "tools"),
             (os.path.join(root, "organ"), "organ"),
             (os.path.join(root, "organ", "consumer"), "organ/consumer"),
             (os.path.join(root, "model"), "model"),
@@ -1146,8 +1164,13 @@ def page_settings():
     src = ""
     try:
         _root = os.path.dirname(os.path.dirname(_rebartools()))
+        _mcp = _mcp_repo()
         for _d in (_rebartools(), os.path.join(_root, "core_py"),
-                   os.path.join(_root, "tools")):
+                   os.path.join(_root, "tools"),
+                   os.path.join(_mcp, "tools"),
+                   os.path.join(_mcp, "rebar_mcp_server")):
+            if not os.path.isdir(_d):
+                continue
             for _f in sorted(os.listdir(_d)):
                 if _f.endswith(".py"):
                     with open(os.path.join(_d, _f)) as fh:
@@ -1218,10 +1241,19 @@ def build(out_dir, measured_path):
     _root = os.path.dirname(os.path.dirname(_pkg))
     _reason_files = [(os.path.join(_pkg, fn), "rebartools/" + fn)
                      for fn in sorted(os.listdir(_pkg)) if fn.endswith(".py")]
+    _mcp = _mcp_repo()
     for _layer in ("core_py", "tools"):
-        _ld = os.path.join(_root, _layer)
+        _ld = (os.path.join(_mcp, _layer) if _layer == "tools"
+               else os.path.join(_root, _layer))
+        if not os.path.isdir(_ld):
+            continue
         _reason_files += [(os.path.join(_ld, fn), _layer + "/" + fn)
                           for fn in sorted(os.listdir(_ld)) if fn.endswith(".py")]
+    _srv = os.path.join(_mcp, "rebar_mcp_server")
+    if os.path.isdir(_srv):
+        _reason_files += [(os.path.join(_srv, fn), "rebar_mcp_server/" + fn)
+                          for fn in sorted(os.listdir(_srv))
+                          if fn.endswith(".py")]
     # The application layer above the organ package, where an abstain is
     # returned too (a malformed plan is one). Tests are left out: they assert
     # reasons rather than raise them, and only an abstain line is counted.
