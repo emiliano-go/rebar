@@ -6,8 +6,12 @@ from core_py.shared import (DAY_PARTS, NUM_WORDS, RE_ISO, RE_MONEY, RE_TIME, _on
                      RE_MONEY_BARE, RE_PERSON, RE_PERSON_ANY, RE_PLACE,
                      STATED_MONTHS, STATED_SINCE_RE, _NOT_A_PERSON, _noun_rx,
                      possessive_tail, figure_value, _FIGURE_RX, registry_vocabulary,
-                     state_word_index)
+                     state_word_index, RE_FIGURE_SCI, number_value)
 from core_py.extraction_roles import currency_value, role_value
+from core_py.shared_words import cap_run
+from core_py.extraction_values import (named_fill, _NUMBER_RX,
+                                       _number_of, _measure_at,
+                                       _target_unit, _unit_factor)
 
 # A bare figure read as an amount keeps its decimals: RE_NUM stops at the
 # point, so "12.99" was read as "99" and a subscription or an invoice was
@@ -278,10 +282,13 @@ class ExtractionMixin:
 
     def ex_number(self, text):
         # the figure, not its first integer: "2.5" is two and a half
-        m = _FIGURE_RX.search(text)
+        m = _NUMBER_RX.search(text) or _FIGURE_RX.search(text)
         if m:
-            v = figure_value(m.group(0))
-            return int(v) if v.is_integer() else v
+            v = _number_of(m)
+            if v is None:
+                v = figure_value(m.group(0))
+                v = int(v) if v.is_integer() else v
+            return v
         return None
 
     def ex_boolean(self, text, spec=None):
@@ -429,7 +436,7 @@ class ExtractionMixin:
         named agents and venues, substances, and explicit date/time words."""
         return role_value(anchor, text)
 
-    def _anchored(self, base, anchor, text):
+    def _anchored(self, base, anchor, text, meta=None):
         """(value, start, end) of an anchored field extraction: the value
         named by the anchor word ('base 10', 'a=2', 'location Paris').
         The span covers anchor+value so extract() can strip it."""
@@ -456,11 +463,36 @@ class ExtractionMixin:
             if not lstripped:
                 continue
             if base == "number":
-                vm = re.match(r"-?\d+(?:\.\d+)?", lstripped)
+                vm = _NUMBER_RX.match(lstripped)
                 if vm:
-                    f = float(vm.group(0))
-                    v = int(f) if f == int(f) else f
-                    return (v, a0, off + len(vm.group(0)))
+                    v = _number_of(vm)
+                    if v is None:
+                        continue
+                    end = off + len(vm.group(0))
+                    # a unit suffix is part of the value: "100µF" is a
+                    # capacitance in farads, "5ft 10in" is a height. Only
+                    # when the field's description names the unit, so a
+                    # sentence's own unit is never silently rescaled.
+                    tgt = _target_unit(meta)
+                    um = re.match(r"\s*([A-Za-z\u00b5\u03bc]{1,5})\b",
+                                  text[end:])
+                    uf = _unit_factor(um.group(1)) if (um and tgt) else None
+                    if uf and uf[0] == tgt[0]:
+                        canon = float(v) * uf[1]
+                        used = end + um.end()
+                        while True:
+                            mm = _measure_at(text[used:])
+                            if not mm or mm[1] != uf[0]:
+                                break
+                            canon += mm[0] * mm[2]
+                            used += mm[3]
+                        conv = canon / tgt[1]
+                        if abs(conv - round(conv)) < 1e-9:
+                            conv = int(round(conv))
+                        else:
+                            conv = round(conv, 12)
+                        return (conv, a0, used)
+                    return (v, a0, end)
                 w = re.match(r"[a-z]+", lstripped, re.I)
                 if w and w.group(0).lower() in NUM_WORDS:
                     return (NUM_WORDS[w.group(0).lower()], a0,
@@ -494,6 +526,12 @@ class ExtractionMixin:
             v = vm.group(0).strip()
             if not v or not re.search(r"[A-Za-z0-9]", v):
                 continue
+            if v[:1].isupper():
+                # a capitalized name keeps its connectors: "A Twist in the
+                # Tale" is one value, not "A Twist"
+                run = cap_run(lstripped).rstrip(".,;:!?")
+                if len(run) > len(v):
+                    return (run, a0, off + len(run))
             return (v, a0, off + len(vm.group(0)))
         if base == "value":
             # suffix-style noun fields ("Santa Clara County", "Louvre
@@ -534,7 +572,10 @@ class ExtractionMixin:
             if "@" not in ftype:
                 continue
             base, anchor = ftype.split("@", 1)
-            m = self._anchored(base, anchor, stripped)
+            m = self._anchored(
+                base, anchor, stripped,
+                meta=((t.get("field_meta") or {}).get(field)
+                      if isinstance(t.get("field_meta"), dict) else None))
             if m is None:
                 continue
             if base == "value" and anchor.split("_")[-1] in (
@@ -621,6 +662,8 @@ class ExtractionMixin:
         for field, rv in sorted(role_assign, key=lambda x: -x[1][1]):
             out[field] = rv[0]
             stripped = stripped[:rv[1]] + " " + stripped[rv[2]:]
+        # named entities the sentence states but no anchor repeated
+        named_fill(t, out, stripped, _ALIAS_STOP)
         # numeric fields the name anchor missed can be bound by a unique
         # descriptive word from their schema: "5 seconds" -> time,
         # "dropped from 100" -> height, "for 6 hours" -> duration.
@@ -649,15 +692,17 @@ class ExtractionMixin:
                 rx = re.escape(alias) + (
                     "" if alias.endswith("s") else r"(?:s)?")
                 m = re.search(
-                    r"(?<![A-Za-z0-9^/])(-?\d+(?:\.\d+)?)\s+%s\b"
-                    % rx, stripped, re.I)
+                    r"(?<![A-Za-z0-9^/])(%s)\s+%s\b"
+                    % (RE_FIGURE_SCI, rx), stripped, re.I)
                 if m is None:
                     m = re.search(
                         r"\b%s\s+(?:(?:of|is|to|at|from|equals?|=|:)\s*)?"
-                        r"(-?\d+(?:\.\d+)?)" % rx, stripped, re.I)
+                        r"(%s)" % (rx, RE_FIGURE_SCI), stripped, re.I)
                 if m is None:
                     continue
-                v = float(m.group(1))
+                v = number_value(m.group(1))
+                if v is None:
+                    continue
                 out[field] = int(v) if v == int(v) else v
                 stripped = stripped[:m.start()] + " " + stripped[m.end():]
                 break
@@ -670,12 +715,14 @@ class ExtractionMixin:
             todo = [f for f, fty in t["fields"].items()
                     if "@" in fty and fty.split("@", 1)[0] == "number"
                     and f not in out]
-            for m in re.finditer(r"-?\d+(?:\.\d+)?", stripped):
+            for m in _NUMBER_RX.finditer(stripped):
                 if not todo:
                     break
+                v = _number_of(m)
+                if v is None:
+                    continue
                 f = todo.pop(0)
-                v = float(m.group(0))
-                out[f] = int(v) if v == int(v) else v
+                out[f] = v
                 stripped = stripped[:m.start()] + " " + stripped[m.end():]
         for field, ftype in t["fields"].items():
             if "@" in ftype or field in ("item", "title"):
@@ -727,6 +774,57 @@ class ExtractionMixin:
                 v = figure_value(m.group(1) if m.lastindex else m.group(0))
                 out[field] = int(v) if v.is_integer() else v
                 stripped = stripped[:m.start()] + " " + stripped[m.end():]
+        # Quoted spans are arguments by convention: an id, a path, a code
+        # expression or a title is quoted precisely so the reader can tell
+        # it apart from the prose around it ("DNA molecule with id
+        # `DNA123`"). A missing string field takes them in declaration
+        # order - the same order the API's own signature lists them.
+        missing_str = [f for f, fty in t["fields"].items()
+                       if f not in out and "@" in fty
+                       and fty.split("@", 1)[0] == "value"]
+        if missing_str:
+            quoted = []
+            for m in re.finditer(
+                    r"`([^`]+)`|\"([^\"]+)\"|(?<![A-Za-z])'([^']{2,60})'",
+                    stripped):
+                v = (m.group(1) or m.group(2) or m.group(3) or "").strip()
+                taken = {str(x).strip().lower() for x in out.values()
+                         if isinstance(x, str)}
+                if v and v not in quoted and v.lower() not in taken:
+                    quoted.append(v)
+            for field, v in zip(missing_str, quoted):
+                out[field] = v
+        # A parameter's declared default is what the API uses when the
+        # sentence omits it, so a call that leaves it out is still the call
+        # the author specified. Read from the schema first, then from the
+        # description's own "default is X" (the BFCL-style spec carries
+        # defaults only in prose). Never overrides an extracted value.
+        for field, ftype in t["fields"].items():
+            if field in out or "@" not in ftype:
+                continue
+            meta = (lenient_meta.get(field)
+                    if isinstance(lenient_meta, dict) else None)
+            if not isinstance(meta, dict):
+                continue
+            raw = meta.get("default")
+            if raw is None:
+                dm = re.search(
+                    r"\bdefaults?\s+(?:is|to|of)?\s*['\"]?"
+                    r"([A-Za-z0-9_.\-]+)", str(meta.get("description") or ""),
+                    re.I)
+                raw = dm.group(1) if dm else None
+            if raw is None or raw == "":
+                continue
+            base = ftype.split("@", 1)[0]
+            if base == "number":
+                v = number_value(str(raw))
+            elif base == "boolean":
+                v = str(raw).strip().lower() in ("true", "yes", "on", "1")
+            else:
+                v = str(raw).strip()
+            if v is None:
+                continue
+            out[field] = int(v) if isinstance(v, float) and v.is_integer() else v
         out["_nouns"] = self.ex_keyword(text, tool)
         # learned nouns: an item this user CONFIRMED into an archive is a
         # nameable record of that tool from then on ("add bananas" ->

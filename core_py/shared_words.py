@@ -442,6 +442,28 @@ def _name_forms(name):
     return tuple(f for f in dict.fromkeys(forms) if f)
 
 
+# Connectors that stay inside a proper name ("A Twist in the Tale",
+# "The children of Niobe", "Van der Berg").
+CAP_CONNECTORS = ("of", "in", "the", "and", "de", "van", "der", "da", "du",
+                  "for", "on", "at", "to", "la", "le")
+_CAP_RUN = re.compile(
+    r"[A-Z][\w.'&:/-]*"
+    r"(?:(?:\s+(?:%s))*\s+[A-Z][\w.'&:/-]*)*"
+    % "|".join(CAP_CONNECTORS))
+
+
+def cap_run(text):
+    """The full capitalized name at the start of `text`, connectors kept.
+
+    A value span that stops at the first stop word turns "A Twist in the
+    Tale" into "Twist": the words the stop list calls grammar are part of
+    the name here. Only a run that starts with a capital is extended, so a
+    lowercase phrase keeps its old boundary.
+    """
+    m = _CAP_RUN.match(text or "")
+    return m.group(0).strip() if m else ""
+
+
 ON_HAND_Q = re.compile(
     r"(?:how (?:much|many)\b[^?]{0,40}\b(?:do|does) i have"
     r"|how (?:much|many)\b[^?]{0,40}\bis left"
