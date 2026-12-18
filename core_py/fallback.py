@@ -176,9 +176,7 @@ class FallbackMixin:
             # loaded archive's source. A source that is not one directory
             # (several folders, a pasted text) has no single tree to name, so
             # the server keeps its default.
-            _src = (self.docs or {}).get("source")
-            _template_root = (_src if isinstance(_src, str)
-                              and os.path.isdir(_src) else None)
+            _template_root = self._archive_root()
             if _scaf:
                 # rebar-code: CEGIS repair - when the tree gate names a
                 # renamed token, drop the offending segment and re-verify
