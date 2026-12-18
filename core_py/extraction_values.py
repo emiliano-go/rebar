@@ -10,7 +10,7 @@ import re
 
 from collections import Counter
 
-from core_py.shared import RE_FIGURE_SCI, number_value
+from core_py.shared import NUM_WORDS, RE_FIGURE_SCI, number_value
 
 
 # One numeric lexer for every slot: scientific notation, "x 10^n",
@@ -320,3 +320,137 @@ def named_fill(t, out, text, alias_stop):
         out[f] = sp[0]
         used.add(sp[0])
         fields.remove(f)
+
+
+_WORD_MULT = {"thousand": 10 ** 3, "million": 10 ** 6, "billion": 10 ** 9,
+              "trillion": 10 ** 12}
+_WORD_NUM_START = re.compile(
+    r"\b(?:%s)\b" % "|".join(sorted(list(NUM_WORDS) + list(_WORD_MULT),
+                                   key=len, reverse=True)), re.I)
+
+
+def word_number(s):
+    """(value, consumed) for a written number, or None.
+
+    "twenty five" is 25, "two hundred and ten" is 210 and "three million"
+    is 3e6. Reading stops at the first word that is not a number word, so
+    "two bodies" is (2, 3) and never swallows the noun that follows it.
+    """
+    total = current = 0
+    seen = False
+    end = 0
+    for m in re.finditer(r"[A-Za-z]+", str(s or "")):
+        w = m.group(0).lower()
+        if w == "and" and seen:
+            end = m.end()
+            continue
+        if w in NUM_WORDS:
+            v = NUM_WORDS[w]
+            current = (current or 1) * 100 if v == 100 else current + v
+            seen = True
+            end = m.end()
+            continue
+        if w in _WORD_MULT:
+            current = (current or 1) * _WORD_MULT[w]
+            total += current
+            current = 0
+            seen = True
+            end = m.end()
+            continue
+        break
+    if not seen:
+        return None
+    return total + current, end
+
+
+def percent_adjust(v, rest, meta):
+    """(value, consumed) when a percent sign follows a number.
+
+    A field whose description says it is a decimal/fraction takes 25% as
+    0.25; every other field keeps the percentage number 25. The description
+    is the contract, so the same sentence means different stored values for
+    different schemas.
+    """
+    m = re.match(r"\s*(?:%|percent\b|per\s+cent\b)", rest or "", re.I)
+    if not m or not isinstance(v, (int, float)):
+        return v, 0
+    desc = str((meta or {}).get("description") or "").lower()
+    if re.search(r"\b(?:decimal|fraction)\b", desc):
+        v = float(v) / 100.0
+    return v, m.end()
+
+
+_DATE_STYLES = (
+    ("mdy", r"\b(?:mm|month)[-/. ]?(?:dd|day)[-/. ]?(?:yyyy|yy|year)"),
+    ("dmy", r"\b(?:dd|day)[-/. ]?(?:mm|month)[-/. ]?(?:yyyy|yy|year)"),
+    ("iso", r"\b(?:yyyy|year)[-/. ]?(?:mm|month)[-/. ]?(?:dd|day)"),
+)
+
+
+def date_style(meta):
+    """The stored date format a description declares, if it declares one."""
+    desc = str((meta or {}).get("description") or "").lower()
+    for style, rx in _DATE_STYLES:
+        if re.search(rx, desc):
+            return style
+    return None
+
+
+def format_date(iso, style):
+    """An ISO date written in the declared style."""
+    y, m, d = iso.split("-")
+    if style == "mdy":
+        return "%s-%s-%s" % (m, d, y)
+    if style == "dmy":
+        return "%s-%s-%s" % (d, m, y)
+    return iso
+
+
+def date_value_fill(engine, t, out, text):
+    """Fill missing date-valued string slots from the sentence's dates.
+
+    A schema that says "Format: yyyy-mm-dd" is a contract for the stored
+    value, so the date is normalized to it. Two date slots are a range:
+    "from D1 to D2" assigns in order, and D2 inherits D1's year when it
+    names none ("April 4th to April 8th").
+    """
+    meta = t.get("field_meta") or {}
+    fields = []
+    for f, ft in t["fields"].items():
+        if f in out or "@" not in ft or ft.split("@", 1)[0] != "value":
+            continue
+        m = meta.get(f) if isinstance(meta, dict) else None
+        hint = (f + " " + str((m or {}).get("description") or "")).lower()
+        if date_style(m) or re.search(r"\b(?:date|day|when)\b", hint):
+            fields.append((f, m))
+    if not fields:
+        return text
+    parts = [text]
+    if len(fields) >= 2 and re.search(r"\b(?:from|between)\b", text, re.I):
+        parts = re.split(r"\b(?:to|and)\b", text, maxsplit=1, flags=re.I)
+    dates = []
+    for part in parts:
+        d = engine.ex_date(part)
+        if dates and not re.search(r"\b(?:19|20)\d{2}\b", part):
+            # "April 4th to April 8th": the second date means the year the
+            # first one named, not the current year
+            year = dates[0][:4]
+            d2 = engine.ex_date(part + " " + year)
+            if d2:
+                d = d2
+        if d:
+            dates.append(d)
+    for (f, m), d in zip(fields, dates):
+        out[f] = format_date(d, date_style(m)) if date_style(m) else d
+    if dates:
+        # the dates are consumed: the named-entity fill must not read
+        # "March.11, 2022" as a company name
+        text = re.sub(
+            r"\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may"
+            r"|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?"
+            r"|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b\.?\s*"
+            r"\d{1,2}(?:st|nd|rd|th)?(?:,?\s*(?:19|20)\d{2})?",
+            " ", text, flags=re.I)
+        text = re.sub(r"\b(?:19|20)\d{2}[/-]\d{1,2}[/-]\d{1,2}\b", " ", text)
+        text = re.sub(r"\b\d{1,2}/\d{1,2}/(?:\d{2}|\d{4})\b", " ", text)
+    return text
