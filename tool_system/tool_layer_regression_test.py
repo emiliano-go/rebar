@@ -76,6 +76,61 @@ check("a word amount survives the currency field",
       (r.get("record") or {}).get("amount") == 25,
       (r.get("status"), r.get("record"), r.get("reason")))
 
+
+# --- held-out variants ------------------------------------------------------
+# The cases above are the sentences the rerun found. These are other words,
+# tools and slips over the same rules: a fix that memorised the original
+# sentence does not pass here.
+sqlite_store.save_records(CTL.data, "books", [{"id": "b1", "title": "dune"}])
+
+
+def field_of(result, field):
+    rec = result.get("record") or result.get("changes") or {}
+    return rec.get(field)
+
+
+HELD = [
+    ("to my reading list, add foundation", "books", "create", "title",
+     "foundation"),
+    ("on my shopping list, add butter", "shopping", "create", "item",
+     "butter"),
+    ("with Ana at 2pm on Friday, schedule a meeting", "meetings", "create",
+     "who", "Ana"),
+    ("12 dollars on tea is what i paid", "expenses", "create", "item",
+     "tea"),
+    ("i spent thirty two dollars on bus", "expenses", "create", "amount",
+     32),
+    ("i spent twelve euros on coffee", "expenses", "create", "currency",
+     "EUR"),
+    ("remvoe bread from my shopping list", "shopping", "delete", "item",
+     "bread"),
+    ("jot down jam to my shopping list", "shopping", "create", "item",
+     "jam"),
+]
+for text, tool, action, field, want in HELD:
+    r = CTL.handle(text)
+    got = field_of(r, field)
+    same = (str(got).lower() == str(want).lower()
+            or (isinstance(got, (int, float)) and isinstance(want, (int, float))
+                and float(got) == float(want)))
+    check("held-out: %s" % text,
+          r.get("tool") == tool and r.get("action") == action and same,
+          (r.get("tool"), r.get("action"), field, got))
+    if r.get("status") == "pending_confirm":
+        CTL.handle("decline")
+
+# surface perturbations of the same request: casing, politeness, spacing,
+# punctuation. The rule is about the phrase, not its typography.
+for text in ("TO MY SHOPPING LIST, ADD MILK",
+             "to my shopping list, please add milk",
+             "  to my shopping list ,  add milk  ",
+             "To my shopping list, add milk."):
+    r = CTL.handle(text)
+    check("held-out surface: %r" % text,
+          r.get("status") == "done"
+          and ((r.get("record") or {}).get("item") == "milk"),
+          r.get("record"))
+
 print("TOOL-LAYER-%s: %d gate(s) failed"
       % ("OK" if not FAILS else "FAIL", len(FAILS)))
 sys.exit(0 if not FAILS else 1)
