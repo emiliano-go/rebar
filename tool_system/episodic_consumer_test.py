@@ -7,6 +7,7 @@ aggregation, retrieval-query rewriting - on small synthetic transcripts.
 No benchmark row is used here and no answer is looked up.
 """
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -251,6 +252,92 @@ check("_turns: assistant voice recovered", _t_window[0]["speaker"],
 _spans_user = [("### s001.md (text) [session: 2023/06/01 (Thu) 10:00]\n"
                 "I bought a new bike last week.", "s001.md")]
 check("_turns: first-person voice", E._turns(_spans_user)[0]["speaker"], "user")
+
+# ---- whole-log evidence: the section table is the evidence set -----------
+def archive_ctx(*sessions):
+    """ctx-shaped archive: one doc plus the section table ingestion builds."""
+    text = ""
+    for sid, date, turns in sessions:
+        text += session_markdown(sid, date, turns).decode("latin-1")
+    heads = list(re.finditer(r"^## (\d+) ([A-Za-z]+) \((.*)\)\s*$",
+                             text, re.M))
+    sections = []
+    for i, h in enumerate(heads):
+        end = heads[i + 1].start() if i + 1 < len(heads) else len(text)
+        sections.append({
+            "start": h.start(), "end": end, "file": "s000.md",
+            "section": "Session s%d - %s > %s %s (%s)" % (
+                i // 2, h.group(3), h.group(1), h.group(2), h.group(3))})
+    return {"doc": text, "sections": sections, "dialogue_turns": len(heads)}
+
+
+_ctx = archive_ctx(
+    ("s0", "2023/03/01 (Wed) 10:00",
+     [{"role": "user", "content": "I attended the dental appointment today."},
+      {"role": "assistant", "content": "I hope it went well."}]),
+    ("s1", "2023/03/20 (Mon) 10:00",
+     [{"role": "user", "content": "I went to the vet with my cat."},
+      {"role": "user", "content": "I also donated blood on 3/5 and on 3/12."}]))
+_all = E._all_turns(_ctx)
+check("_all_turns: every turn", len(_all), 4)
+check("_all_turns: role from the heading", _all[0]["speaker"], "user")
+check("_all_turns: date from the heading", _all[0]["date"], (2023, 3, 1))
+check("_all_turns: assistant role", _all[1]["speaker"], "assistant")
+
+check("_needs_full_evidence: how many",
+      E._needs_full_evidence("How many times did I donate blood?"), True)
+check("_needs_full_evidence: plain lookup",
+      E._needs_full_evidence("What is my cat called?"), False)
+
+# ---- dates in words and numbers ------------------------------------------
+check("_dates_in: numeric slash date",
+      E._dates_in("on 3/22 I had it fixed", (2023, 4, 10)), [(2023, 3, 22)])
+check("_dates_in: month name",
+      E._dates_in("serviced on March 15th", (2023, 4, 10)), [(2023, 3, 15)])
+check("_dates_in: no future year",
+      E._dates_in("in December 3", (2024, 1, 5)), [(2023, 12, 3)])
+
+# ---- temporal arithmetic -------------------------------------------------
+check("_answer_interval: days between",
+      E._answer_interval("How many days passed between the dental appointment "
+                         "and the vet?", _all, (2023, 3, 20)), "19 days")
+check("_answer_interval: weeks since",
+      E._answer_interval("How many weeks since the dental appointment?",
+                         _all, (2023, 3, 22)), "3 weeks")
+check("_answer_interval: days ago",
+      E._answer_interval("How many days ago did I go to the vet?",
+                         _all, (2023, 3, 25)), "5 days")
+check("_answer_interval: not an interval question",
+      E._answer_interval("How many cats do I have?", _all, (2023, 3, 25)), None)
+
+# ---- table lookup: row and column must both be named ---------------------
+_tbl_turn = turn("assistant", "2023/03/01 (Wed) 09:00",
+                 "| Day | Shift | Notes |\n|---|---|---|\n"
+                 "| Sunday | 8 am - 4 pm | opening |\n"
+                 "| Monday | 4 pm - 12 am | closing |")
+check("_table_lookup: row and column meet",
+      E._table_lookup("What was the shift for Sunday?", [_tbl_turn],
+                      E._qterms("What was the shift for Sunday?")),
+      "8 am - 4 pm")
+check("_table_lookup: a bare topic cannot pick a cell",
+      E._table_lookup("What is the shift plan?", [_tbl_turn],
+                      E._qterms("What is the shift plan?")), None)
+
+# ---- missing-evidence abstention -----------------------------------------
+_ctx_abs = archive_ctx(
+    ("s0", "2023/01/01 (Sun) 10:00",
+     [{"role": "user", "content": "My cat Luna likes tuna."},
+      {"role": "assistant", "content": "Luna sounds lovely."}]))
+_freq = E._archive_vocab(_ctx_abs, E._all_turns(_ctx_abs))
+check("_archive_vocab: present subject", _freq.get("cat", 0) > 0, True)
+check("_archive_vocab: absent subject", _freq.get("hamst", 0), 0)
+check("answer_episodic: absent subject abstains",
+      E.answer_episodic("How many hamsters do I have?", None, _ctx_abs)[0],
+      "abstain")
+check("answer_episodic: present subject is not refused for absence",
+      "subject not in archive" in str(
+          E.answer_episodic("How many cats do I have?", None, _ctx_abs)),
+      False)
 
 print("\nEPISODIC-CONSUMER %s (%d failed)"
       % ("PASS" if fail == 0 else "FAIL", fail))
