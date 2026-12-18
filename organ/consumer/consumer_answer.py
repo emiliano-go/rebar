@@ -691,15 +691,23 @@ def _answer_date(q, ctx, depth, stems, spans):
     # note, and slicing spans[:6] before the anchor filter let six unanchored
     # pages consume the whole budget (the dentist note was never read and the
     # branch abstained with "no date near anchor").
+    # Rank spans by how many DIFFERENT anchors they carry: with 'when is
+    # shard-03's rotation', every note carries 'rotation' but only one carries
+    # 'shard-03', and collecting all their dates turned one answer into a
+    # false conflict. Only the best-matching spans may contribute a date.
     anchored = []
     for tx, hdr in spans:
         body = body_of(tx)
-        pos = anchor_positions(body, stems)
-        if pos:
-            anchored.append((body, pos, hdr))
-            if len(anchored) >= 6:
+        got = anchor_matches(body, stems)
+        if got:
+            anchored.append((body, got, hdr))
+            if len(anchored) >= 12:
                 break
-    for body, pos, hdr in anchored:
+    if anchored:
+        best = max(len(g) for _, g, _ in anchored)
+        anchored = [(b, g, h) for b, g, h in anchored if len(g) == best][:6]
+    for body, got, hdr in anchored:
+        pos = anchor_positions(body, got)
         # years are ambient in prose (copyright pages, prefaces) while a
         # dd/mm/yy is a self-contained token: the year fallback demands a
         # tighter anchor distance so a neighbouring sentence's year never
@@ -722,8 +730,15 @@ def _answer_date(q, ctx, depth, stems, spans):
 def _answer_money(q, ctx, depth, stems, spans):
     if not stems:
         return ("abstain", "no anchor term", None)
-    for tx, hdr in spans[:6]:
-        pos = anchor_positions(tx, stems)
+    ranked = []
+    for tx, hdr in spans[:12]:
+        got = anchor_matches(tx, stems)
+        if got:
+            ranked.append((len(got), tx, got, hdr))
+    ranked.sort(key=lambda x: -x[0])
+    best = ranked[0][0] if ranked else 0
+    for _n, tx, got, hdr in [r for r in ranked if r[0] == best][:6]:
+        pos = anchor_positions(tx, got)
         if not pos:
             continue
         moneys = sorted(set(int(m.replace(",", "")) for m in near(tx, MONEY, pos)))
@@ -976,10 +991,13 @@ def _answer_whatis(q, ctx, depth, stems, spans):
     pick = None
     toc_pick = None
     for tx, hdr in spans[:6]:
-        pos = anchor_positions(tx, wstems)
-        if not pos:
+        # rank lines by which anchors they carry, not by first position: in a
+        # whole long document the first line matching ANY anchor is usually
+        # about a different subject than the one asked (measured: project B
+        # answered with project A's sentence once the budget stopped windowing)
+        ln = best_anchor_line(tx, wstems)
+        if ln is None:
             continue
-        ln = best_line(tx, pos)
         if _toc_line(ln):
             if toc_pick is None:
                 toc_pick = (tx, hdr, ln)
@@ -993,9 +1011,9 @@ def _answer_whatis(q, ctx, depth, stems, spans):
     if pick is None:
         for s0, s1, hdr in ctx["spans"]:
             tx = d[s0:s1]
-            pos = anchor_positions(tx, wstems)
-            if pos:
-                pick = (tx, hdr, best_line(tx, pos))
+            ln = best_anchor_line(tx, wstems)
+            if ln is not None:
+                pick = (tx, hdr, ln)
                 break
     if pick is None:
         hint = _known_ids_hint(q, d, ctx["spans"])

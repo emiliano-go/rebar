@@ -288,6 +288,7 @@ pub(crate) fn py_stem5(w: &str) -> String {
     w.chars().take(5).collect()
 }
 
+
 /// Two stems name the same word when they differ only by a trailing `e`.
 ///
 /// The Python consumer's `_stem_same` (organ/consumer/consumer_text.py):

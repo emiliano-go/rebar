@@ -215,9 +215,8 @@ def _auto_value(name, memory_bytes=None):
     if name == "attention_window":
         return _window_module().DEFAULT
     if name == "doc_context_window":
-        # The document budget is a retrieval envelope, not a dense attention
-        # matrix: it is spent on selected spans, so 32k is the default on
-        # every machine and only the serving cache still follows RAM.
+        # 32k is the only default document window; 16k is an explicit
+        # override, never an automatic low-memory fallback.
         return 32768
     if name == "serving_cache_bytes":
         return (256 * MIB) if big else (128 * MIB)
