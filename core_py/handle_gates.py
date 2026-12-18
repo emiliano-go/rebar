@@ -442,6 +442,14 @@ class HandleGatesMixin:
         #     genuinely unsupported verbs ("summarize...", "rewrite...") still
         #     abstain there after the model declines them.
         self._docs_note = None
+        # 2.8 calculator: plain arithmetic is computation, not retrieval.
+        #     Answered here, before the archive/database/web owners, because
+        #     none of them can compute and each would answer the nearest
+        #     thing it has instead (the archive once quoted "Gaussian
+        #     elimination plus back-substitution" for "17 plus 26").
+        calc_turn = self._calculator_command(text, low)
+        if calc_turn is not None:
+            return calc_turn
         # 2.9 currency conversion: arithmetic over the bundled rate table,
         #     answered here so "convert 100 USD to EUR" never leaves for the
         #     docs archive, a database or the web.
