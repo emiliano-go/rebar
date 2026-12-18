@@ -29,7 +29,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import session_context as sc
 
-ROOT = "/tmp/rebar_suites/session_context_test"
+ROOT = os.path.join(tempfile.gettempdir(), "rebar_suites",
+                    "session_context_test")
 shutil.rmtree(ROOT, ignore_errors=True)
 os.makedirs(os.path.join(ROOT, "users", "default"), exist_ok=True)
 os.environ["REBAR_TOTEM"] = "0"
@@ -185,6 +186,24 @@ rows = [{"user": "add hair spray to my shopping list", "assistant": "ok",
 out = sc.resolve_referent("add that to my shopping list too", rows)
 chk("C19 reference word never becomes an entity",
     out == "add hair spray to my shopping list too", out)
+
+# C20. a reference phrase is not a subject either: "remove the meeting" names
+# nothing, and storing "the meeting" made it candidate one of the ambiguity
+# answer, so "the second one" resolved to the first real candidate.
+chk("C20 a reference phrase is never a stored subject",
+    sc.subject_from_result({"status": "abstain"}, "remove the meeting") is None,
+    sc.subject_from_result({"status": "abstain"}, "remove the meeting"))
+
+# C21. the ambiguity answer is a candidate list in display order, and an
+# ordinal counts the list the person is looking at - not every candidate ever
+# seen (milk came first, but the shown list starts at bread).
+turns = [("user", "add milk"),
+         ("user", "remove the thing"),
+         ("assistant", "Which one do you mean: bread (2026-12-18); "
+                       "eggs (2026-12-18)?")]
+out = sc.resolve_referent("remove the second one", turns)
+chk("C21 the second one counts the shown list",
+    out == "remove eggs (2026-12-18)", out)
 
 # C17. the store survives a process restart: a fresh interpreter reads the
 # same JSON file from disk and resolves the same referent.

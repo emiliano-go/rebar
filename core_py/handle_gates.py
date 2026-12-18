@@ -13,6 +13,10 @@ from core_py.shared_words import asks_on_hand, declares_stock
 _REBAR_CODE = None
 _REBAR_PR = None
 
+_PICK_ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4,
+                  "fifth": 5}
+
+
 class HandleGatesMixin:
     def _handle_machine(self, text, low):
         if DSH_TITLE_RE.search(low):
@@ -114,7 +118,55 @@ class HandleGatesMixin:
                     "records": found, "count": len(found),
                     "on_hand_reply": reply}
         return None
+    def _pick_candidate(self, text, p):
+        """The candidate an answer to "Which one do you mean" names, or None.
+
+        An ordinal counts the list exactly as it was shown, and a candidate's
+        own label ("the one with Bob") is accepted too. Anything else is not a
+        pick: the caller keeps the ordinary pending rules.
+        """
+        cands = p.get("candidates") or []
+        low = (text or "").lower()
+        m = re.search(r"\b(?:the\s+)?(first|second|third|fourth|fifth|"
+                      r"\d+(?:st|nd|rd|th)?)\b", low)
+        if m:
+            word = m.group(1)
+            if word[0].isdigit():
+                n = int(re.match(r"\d+", word).group(0))
+            else:
+                n = _PICK_ORDINALS.get(word)
+            if n and 1 <= n <= len(cands):
+                return cands[n - 1]
+        # ...or names the candidate by its own words ("the one with Ana").
+        # The last content word is the discriminating one - a person, an item,
+        # a title - and a word two candidates share is no choice at all, so a
+        # tie stays unresolved rather than guessing.
+        hits = []
+        for rec, name in zip(cands, p.get("names") or []):
+            stem = re.sub(r"\(.*?\)", "", str(name)).strip().lower()
+            words = [w for w in re.findall(r"[a-z0-9']+", stem)
+                     if len(w) > 2 and w not in ("the", "with", "one", "and")]
+            if words and words[-1] in low:
+                hits.append(rec)
+        if len(hits) == 1:
+            return hits[0]
+        return None
+
     def _pending_gate(self, text, low):
+        armed = self.pending
+        if armed and armed.get("action") == "pick":
+            picked = self._pick_candidate(text, armed)
+            if picked is not None:
+                self.pending = None
+                self.pending = {"action": "delete",
+                                "tool": armed.get("tool"),
+                                "record": picked}
+                label = (picked.get("item") or picked.get("title")
+                         or picked.get("id"))
+                return {"status": "pending_confirm",
+                        "tool": armed.get("tool"), "action": "delete",
+                        "record": picked,
+                        "echo": "Delete '%s'? say confirm" % label}
         if self.pending:
             # display exceptions: help/status are read-only, so answering
             # them must not destroy a write the user is still deciding on.
@@ -127,6 +179,16 @@ class HandleGatesMixin:
             if pure_confirm(text):
                 p = self.pending
                 self.pending = None
+                if p["action"] == "pick":
+                    # a pick is not a write: there is nothing to confirm
+                    # until one of the candidates has been chosen
+                    self.pending = p
+                    return {"status": "pending_confirm",
+                            "tool": p.get("tool"), "action": "pick",
+                            "candidates": p.get("names") or [],
+                            "question": p.get("question"),
+                            "reply": "Which one? Name it by position "
+                                     "('the first one') or by its own words."}
                 if p["action"] == "reconcile_goal":
                     return self._goal_execute(p["tool"], p["goal"])
                 if p["action"] == "edit":

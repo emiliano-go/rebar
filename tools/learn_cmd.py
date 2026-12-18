@@ -9,7 +9,7 @@ from core_py.shared import (CREATE_VERBS, DELETE_VERBS, EDIT_VERBS,
                      pure_confirm, pure_decline)
 from core_py import rebar_access# noqa: F401
 
-from core_py.shared import (HOSTILE_RE, LEARN_DECLINE, NO_STOCK_ADVICE, SECRET_RE, _vocabulary, aggregate_plan, names_the_store, qualifier_word, subject_word)
+from core_py.shared import (HOSTILE_RE, LEARN_DECLINE, NO_STOCK_ADVICE, SECRET_RE, _verb_hit, _vocabulary, aggregate_plan, names_the_store, qualifier_word, subject_word)
 from organ import grounding
 
 
@@ -171,6 +171,15 @@ class LearnCmdMixin:
         spec = self.tools.get(named) or {}
         subject = (qualifier_word(ask)
                    or subject_word(ask, _vocabulary(spec)))
+        if subject and _verb_hit(subject.lower(),
+                                 CREATE_VERBS + EDIT_VERBS + DELETE_VERBS
+                                 + QUERY_VERBS):
+            # A verb is not a subject. "remove eggs" corrected to expenses used
+            # to key the lesson on "remove", so every later sentence holding
+            # that word - "remove butter" - was routed to expenses too. With no
+            # subject the lesson still covers the exact ask, and it stops
+            # there, which is what correcting one question should mean.
+            subject = None
         if subject and names_the_store(subject, named, spec):
             # a correction is keyed on the subject the sentence names, and the
             # store's own name is not a subject: recording "shopping" as one

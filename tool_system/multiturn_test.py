@@ -16,6 +16,12 @@ Design facts this suite pins down:
   replying "declined" to a question the user did ask.
 - An edit target that names a day and a clock sets both, and a meta field
   (id, source) is never a target.
+- A correction is keyed on a subject, never on the verb of the sentence.
+- Pending writes belong to the conversation that armed them: another
+  session cannot confirm, decline or overwrite them, and an instance that
+  did not see the confirmation can never replay it.
+- An ambiguity answer ("the second one") narrows the list that was shown,
+  and a read-only question during a pending gate keeps it.
 
 Exit 0 = every multi-turn behaviour holds.
 """
@@ -23,12 +29,13 @@ import json
 import os
 import shutil
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import rebartools.tool_ctl as tool_ctl
 
-ROOT = "/tmp/rebar_suites/multiturn_test"
+ROOT = os.path.join(tempfile.gettempdir(), "rebar_suites", "multiturn_test")
 shutil.rmtree(ROOT, ignore_errors=True)
 os.makedirs(os.path.join(ROOT, "users", "default"), exist_ok=True)
 os.environ["REBAR_TOTEM"] = "0"
@@ -44,12 +51,16 @@ def chk(pid, name, cond, detail=""):
         fails += 1
 
 
-def say(text):
-    return ctl.handle(text)
+def say(text, session=None):
+    return ctl.handle(text, session_id=session)
 
 
 def records(tool):
     return ctl._load(tool)
+
+
+def items(tool):
+    return [r.get("item") for r in records(tool)]
 
 
 # P1. a pronoun edit resolves to the record the last turn touched
@@ -134,6 +145,122 @@ out = say("update my wifi to net9")
 chk("P16", "named fact update sets the value",
     (out.get("changes") or {}).get("value") == "net9",
     json.dumps(out.get("changes") or {}))
+
+# P17. a correction is keyed on a subject, never on the verb of the sentence:
+# correcting "remove eggs" to expenses must not send every later "remove ..."
+# to expenses too.
+say("add eggs to my shopping list")
+say("remove eggs")
+say("no, that's the expenses tool")
+row = (ctl._corrections_get() or [{}])[-1]
+chk("P17", "a correction never keys on a verb",
+    row.get("subject") != "remove", json.dumps(row.get("subject")))
+say("add butter to my shopping list")
+out = say("remove butter")
+chk("P18", "an unrelated sentence is not dragged by a correction",
+    out.get("tool") == "shopping", str(out.get("tool")))
+say("no")
+
+# P19. pending writes belong to their conversation. The same instance serves
+# both sessions, so the slot has to be chosen per session, not cached once.
+# A root of its own keeps the correction above out of this measurement.
+sess_root = os.path.join(ROOT, "sessions")
+sctl = tool_ctl.ToolCtl(data=sess_root)
+
+
+def ssay(text, session=None):
+    return sctl.handle(text, session_id=session)
+
+
+def sitems():
+    return [r.get("item") for r in sctl._load("shopping")]
+
+
+ssay("add soap to my shopping list", "sA")
+ssay("remove soap", "sA")
+out = ssay("confirm", "sB")
+chk("P19", "another session cannot confirm my pending write",
+    out.get("reason") == "nothing_pending" and "soap" in sitems(),
+    json.dumps(out)[:60])
+out = ssay("confirm", "sA")
+chk("P20", "and the owning session still can",
+    out.get("status") == "done" and "soap" not in sitems(),
+    str(out.get("status")))
+
+# P21. two sessions each keep their own undecided write: arming one must not
+# overwrite the other.
+ssay("add detergent to my shopping list", "sA")
+ssay("remove detergent", "sA")
+ssay("add juice to my shopping list", "sB")
+ssay("remove juice", "sB")
+out = ssay("confirm", "sA")
+chk("P21", "session A confirms only A's write",
+    out.get("status") == "done" and "detergent" not in sitems()
+    and "juice" in sitems(), str(sitems()))
+out = ssay("confirm", "sB")
+chk("P22", "session B's write was still there for B",
+    out.get("status") == "done" and "juice" not in sitems(),
+    str(sitems()))
+
+# P23. a second instance that consumed the pending must leave the first one
+# with nothing to replay - the in-memory mirror is not the truth.
+other = tool_ctl.ToolCtl(data=sess_root)
+ssay("add apples to my shopping list", "sC")
+ssay("remove apples", "sC")
+seen = other.handle("what am i about to change", session_id="sC")
+other.handle("confirm", session_id="sC")
+out = ssay("yes", "sC")
+chk("P23", "a consumed pending is never replayed from a stale mirror",
+    seen.get("pending") == "shopping delete"
+    and out.get("reason") == "nothing_pending", json.dumps(out)[:60])
+
+# P24. a read-only question during a pending gate keeps the pending, and the
+# pending is what the status card reports.
+status_root = os.path.join(ROOT, "status")
+sctl2 = tool_ctl.ToolCtl(data=status_root)
+sctl2.handle("add bread to my shopping list")
+sctl2.handle("remove bread")
+out = sctl2.handle("what am i about to change")
+chk("P24", "asking about the pending keeps it",
+    out.get("pending") == "shopping delete" and sctl2.pending is not None,
+    json.dumps(out.get("pending")))
+out = sctl2.handle("yes please")
+chk("P25", "a polite bare confirmation confirms",
+    out.get("status") == "done"
+    and "bread" not in [r.get("item") for r in sctl2._load("shopping")],
+    str(out.get("status")))
+
+# P26. an ambiguity answer names the list that was shown, and the narrowed
+# request still passes its own confirm gate.
+pick_root = os.path.join(ROOT, "pick")
+pick = tool_ctl.ToolCtl(data=pick_root)
+pick.handle("schedule a meeting with Ana on Friday at 2pm")
+pick.handle("schedule a meeting with Bob on Friday at 3pm")
+out = pick.handle("remove the meeting")
+chk("P26", "an ambiguous delete offers the candidates",
+    out.get("reason") == "ambiguous"
+    and len(out.get("candidates") or []) == 2, json.dumps(out)[:80])
+out = pick.handle("the second one")
+chk("P27", "the second one names the second candidate",
+    out.get("status") == "pending_confirm"
+    and (out.get("record") or {}).get("who") == "Bob",
+    json.dumps(out.get("record") or {})[:60])
+pick.handle("confirm")
+left = [m.get("who") for m in pick._load("meetings")]
+chk("P28", "and only that one is removed",
+    left == ["Ana"], str(left))
+
+# P29. a pending file written before sessions existed is still honoured.
+legacy_root = os.path.join(ROOT, "legacy")
+legacy = tool_ctl.ToolCtl(data=legacy_root)
+legacy.handle("add milk to my shopping list")
+rec = legacy._load("shopping")[0]
+with open(os.path.join(legacy.data, "pending.json"), "w") as fh:
+    json.dump({"action": "delete", "tool": "shopping", "record": rec}, fh)
+out = legacy.handle("confirm")
+chk("P29", "an older single-pending file still confirms",
+    out.get("status") == "done" and legacy._load("shopping") == [],
+    str(out.get("status")))
 
 print("MULTITURN-TEST-DONE fails=%d" % fails)
 sys.exit(1 if fails else 0)
