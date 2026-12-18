@@ -1079,8 +1079,12 @@ class HandleExecMixin:
                         and isinstance(v, str))
         if words & set(re.findall(r"[a-z]{3,}", held.lower())):
             return None
-        if not re.search(r"[,;:\n]|\s-\s|--|\u2022", payload) \
-                and name_f and fields.get(name_f):
+        # a clock time is not list punctuation: "coffee at 15:00" is one
+        # name and one time, while "a: b: c" is a list of entries. Only a
+        # colon that is not between digits counts as a separator.
+        punctuation = re.search(r"[,;\n]|\s-\s|--|\u2022", payload) \
+            or re.search(r"(?<!\d):|:(?!\d)", payload)
+        if not punctuation and name_f and fields.get(name_f):
             # A short, unpunctuated payload can honestly be the record's own
             # name ("an issue: printer jam"), which is the name field's job.
             # List punctuation means a body of entries instead, and a title
