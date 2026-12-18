@@ -820,6 +820,17 @@ class HandleGatesMixin:
         if fp is not None:
             return fp
         if self.docs is not None or os.path.exists(self._docs_manifest_path()):
+            if self.docs is None:
+                # the archive is on disk but this process has not opened it
+                # yet. The genre decides how a possessive question is read
+                # just below, so it has to be known before that decision;
+                # otherwise a transcript archive is treated as a records
+                # store on every fresh session and "where did I go on my
+                # family trip" routes to a travel tool that holds nothing.
+                try:
+                    self._docs_reload()
+                except Exception:
+                    pass
             if self._docs_last is not None and _depth_followup(text):
                 # a bare depth request ("more in depth explanation?") refers
                 # to the previous docs answer, not to a new subject
