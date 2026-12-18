@@ -75,7 +75,7 @@ def max_sessions():
 
 def stats(user=None):
     """Live usage of the store against its caps, for a panel or health check."""
-    data = _load(user)
+    data = _read(user)
     sessions = {k: v for k, v in data.items() if isinstance(v, list)}
     summaries = _summary_bucket(data)
     return {"store": store_path(user),
@@ -394,25 +394,58 @@ def _file_lock(path):
         fh.close()
 
 
-def _load(user=None):
+_JSON_SCALARS = (str, int, float, bool, type(None))
+
+
+def _json_copy(value):
+    """Deep copy of JSON-shaped data, faster than copy.deepcopy.
+
+    The store only holds what json.load produces (dict, list, str, number,
+    bool, None), and a specialised copy of exactly those is several times
+    cheaper than the generic one that walks the dispatch table per node.
+    Anything else falls back to copy.deepcopy, so the result is always an
+    independent copy, exactly as before.
+    """
+    if isinstance(value, dict):
+        return {key: _json_copy(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_json_copy(item) for item in value]
+    if isinstance(value, _JSON_SCALARS):
+        return value
+    return copy.deepcopy(value)
+
+
+def _load(user=None, copy_data=True):
+    """The store of one user.
+
+    `copy_data=False` returns the cached document itself: read-only callers
+    use it to avoid copying a whole store per query, and must never mutate
+    the result (or anything reached through it).
+    """
     path = store_path(user)
     with _STORE_LOCK:
         try:
             st = os.stat(path)
             key = (path, st.st_ino, st.st_mtime_ns, st.st_size)
             if _STORE_CACHE["key"] == key and _STORE_CACHE["data"] is not None:
-                return copy.deepcopy(_STORE_CACHE["data"])
+                data = _STORE_CACHE["data"]
+                return _json_copy(data) if copy_data else data
             with open(path) as f:
                 data = json.load(f)
             if not isinstance(data, dict):
                 data = {}
             _STORE_CACHE["key"] = key
             _STORE_CACHE["data"] = data
-            return copy.deepcopy(data)
+            return _json_copy(data) if copy_data else data
         except Exception:
             _STORE_CACHE["key"] = None
             _STORE_CACHE["data"] = None
             return {}
+
+
+def _read(user=None):
+    """The store for a query that only reads it: no copy is made."""
+    return _load(user, copy_data=False)
 
 
 def _prune_sessions(data):
@@ -443,7 +476,13 @@ def _prune_sessions(data):
                      key=lambda key: newest(data.get(key)))[:extra]
     for key in victims:
         data.pop(key, None)
+    # The mapping is copied before it is pruned: _save can be handed a
+    # shallow copy of the cached store, and the cached summary bucket must
+    # stay untouched (a reader may still be holding it).
     summaries = _summary_bucket(data)
+    if victims and summaries:
+        summaries = dict(summaries)
+        data[SUMMARY_KEY] = summaries
     for key in victims:
         summaries.pop(key, None)
     if not summaries:
@@ -530,6 +569,12 @@ _CLAIM_RULES = (
 )
 
 
+# One alternation of every cue, checked before the ordered rules: most
+# sentences are not claims, and one regex miss is cheaper than four.
+_CLAIM_ANY = re.compile("|".join("(?:%s)" % rule.pattern
+                                for _kind, rule in _CLAIM_RULES), re.I)
+
+
 def _claim_kind(sentence):
     for kind, rule in _CLAIM_RULES:
         if rule.search(sentence):
@@ -572,6 +617,8 @@ def claim_lines(text, limit=MAX_CLAIM_CHARS):
         sentence = raw.strip(" \t\r*-•")
         if not sentence:
             continue
+        if _CLAIM_ANY.search(sentence) is None:
+            continue
         kind = _claim_kind(sentence)
         if kind is None:
             continue
@@ -608,16 +655,10 @@ def _absorb_claims(data, key, evicted, user):
     is capped by count and by characters, oldest first, and the cap is checked
     after every append so one long turn cannot overshoot it.
     """
-    bucket = _summary_bucket(data, create=True)
-    state = bucket.get(key)
-    entries = []
-    if isinstance(state, dict):
-        entries = [e for e in (state.get("entries") or [])
-                   if isinstance(e, dict) and e.get("claim")]
-    index = {}
-    for entry in entries:
-        index.setdefault(_claim_norm(entry), entry)
+    # Extract first, touch the store second: most evicted turns carry no cue
+    # sentence, and those must not create or rewrite a summary bucket at all.
     owner = str(user)[:64] if user else None
+    fresh = []
     for row in evicted:
         if not isinstance(row, dict):
             continue
@@ -625,28 +666,51 @@ def _absorb_claims(data, key, evicted, user):
         for field in ("user", "assistant"):
             text = row.get(field) or ""
             for position, (kind, claim) in enumerate(claim_lines(text)):
-                norm = " ".join(claim.lower().split())
-                entry = index.get(norm)
-                cite = {"turn": turn, "ts": row.get("ts"), "field": field,
-                        "quote": claim}
-                if entry is not None:
-                    cites = entry.setdefault("cites", [])
-                    if not any(c.get("turn") == turn
-                               and c.get("quote") == claim for c in cites) \
-                            and len(cites) < MAX_SUMMARY_CITES:
-                        cites.append(cite)
-                    continue
-                entry = {"id": "%s-%d-%d" % (turn if turn is not None else "?",
-                                           0 if field == "user" else 1,
-                                           position),
-                         "claim": claim, "kind": kind, "turn": turn,
-                         "ts": row.get("ts"), "owner": owner,
-                         "cites": [cite]}
-                entries.append(entry)
-                index[norm] = entry
-    while len(entries) > MAX_SUMMARY_ENTRIES \
-            or _summary_cost(entries) > MAX_SUMMARY_CHARS:
-        entries.pop(0)
+                fresh.append((turn, field, position, kind, claim,
+                              " ".join(claim.lower().split()), row.get("ts")))
+    if not fresh:
+        return
+    # Copy-on-write: `data` may be a shallow copy of the cached store, so the
+    # bucket mapping and every entry this function can append to are copied
+    # first and the cached document is never mutated.
+    bucket = dict(_summary_bucket(data, create=True))
+    data[SUMMARY_KEY] = bucket
+    state = bucket.get(key)
+    entries = []
+    if isinstance(state, dict):
+        for entry in state.get("entries") or []:
+            if not isinstance(entry, dict) or not entry.get("claim"):
+                continue
+            entry = dict(entry)
+            entry["cites"] = list(entry.get("cites") or [])
+            entries.append(entry)
+    index = {}
+    for entry in entries:
+        index.setdefault(_claim_norm(entry), entry)
+    for turn, field, position, kind, claim, norm, ts in fresh:
+        entry = index.get(norm)
+        cite = {"turn": turn, "ts": ts, "field": field, "quote": claim}
+        if entry is not None:
+            cites = entry.setdefault("cites", [])
+            if not any(c.get("turn") == turn
+                       and c.get("quote") == claim for c in cites) \
+                    and len(cites) < MAX_SUMMARY_CITES:
+                cites.append(cite)
+            continue
+        entry = {"id": "%s-%d-%d" % (turn if turn is not None else "?",
+                                   0 if field == "user" else 1,
+                                   position),
+                 "claim": claim, "kind": kind, "turn": turn,
+                 "ts": ts, "owner": owner,
+                 "cites": [cite]}
+        entries.append(entry)
+        index[norm] = entry
+    # Cost once, then maintained as entries leave: the old loop recomputed it
+    # over the whole log after every pop.
+    cost = _summary_cost(entries)
+    while len(entries) > MAX_SUMMARY_ENTRIES or cost > MAX_SUMMARY_CHARS:
+        gone = entries.pop(0)
+        cost -= len(gone.get("claim") or "") + 24 * len(gone.get("cites") or [])
     if entries:
         bucket[key] = {"entries": entries,
                        "chars": sum(len(e.get("claim") or "")
@@ -705,8 +769,13 @@ def record_turn(session_id, user_text, assistant_text, tool=None,
     key = _key(session_id, user)
     stamp = time.time() if ts is None else float(ts)
     with _STORE_MUTATE, _file_lock(store_path(user)):
-        data = _load(user)
-        rows = data.get(key) or []
+        # Copy-on-write: only the top level and this turn's own row list are
+        # new; every other session (and the summary bucket, copied where it is
+        # touched) is shared with the cached document, which nothing here
+        # mutates. A whole-store copy per turn was the largest cost on a big
+        # store.
+        data = dict(_load(user, copy_data=False))
+        rows = list(data.get(key) or [])
         row = {"user": _clean(user_text),
                "assistant": _clean(assistant_text), "ts": stamp,
                "seq": _next_seq(rows)}
@@ -758,7 +827,7 @@ def _imprint_turn(session_id, user_text, user, ts):
 def recent_rows(session_id, limit=None, user=None):
     """The last `limit` stored rows (dicts) for one session."""
     limit = max_turns() if limit is None else limit
-    return list((_load(user).get(_key(session_id, user)) or [])[-limit:])
+    return list((_read(user).get(_key(session_id, user)) or [])[-limit:])
 
 
 def summary_entries(session_id, limit=None, user=None):
@@ -769,7 +838,7 @@ def summary_entries(session_id, limit=None, user=None):
     the store file is already per user, so a shared legacy file cannot leak
     another workspace's claims.
     """
-    data = _load(user)
+    data = _read(user)
     key = _key(session_id, user)
     if key not in data:
         return []
@@ -784,7 +853,7 @@ def summary_entries(session_id, limit=None, user=None):
 
 def summaries_by_session(owner=None):
     """Every session's rolling summary from `owner`'s store, keyed by id."""
-    data = _load(owner)
+    data = _read(owner)
     out = {}
     for key, state in _summary_bucket(data).items():
         owner_of_key = _user_of(key)
@@ -830,7 +899,7 @@ def user_rows(user, limit=None):
     limit = max_turns() if limit is None else limit
     prefix = "%s%s" % (str(user), _KEY_SEP) if user else ""
     rows = []
-    for key, sess in (_load(user) or {}).items():
+    for key, sess in (_read(user) or {}).items():
         if prefix and not str(key).startswith(prefix):
             continue
         if not prefix and _user_of(key) is not None:
@@ -851,7 +920,7 @@ def indexed_rows(session_id, limit=None, user=None):
     it still names the same row after more turns are appended.
     """
     limit = max_turns() if limit is None else limit
-    rows = _load(user).get(_key(session_id, user)) or []
+    rows = _read(user).get(_key(session_id, user)) or []
     start = max(0, len(rows) - limit)
     return [(index, row) for index, row in enumerate(rows[start:], start)
             if isinstance(row, dict)]
@@ -866,7 +935,7 @@ def rows_by_session(owner=None):
     owner are legacy and are returned only when no owner filter was asked
     for, never handed to a named user.
     """
-    data = _load(owner)
+    data = _read(owner)
     out = {}
     for key, rows in data.items():
         if not isinstance(rows, list):
@@ -904,7 +973,7 @@ def merge_turns(rows, preamble, limit=None):
 
 def stored_turns(session_id, limit=5, user=None):
     """Last `limit` (role, text) pairs for the organ / later turns."""
-    rows = (_load(user).get(_key(session_id, user)) or [])[-limit:]
+    rows = (_read(user).get(_key(session_id, user)) or [])[-limit:]
     out = []
     for r in rows:
         if r.get("user"):
