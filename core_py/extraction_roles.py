@@ -47,6 +47,12 @@ def role_value(anchor, text):
         m = re.search(r"\b(?:in|at|near)\s+" + cap, text)
         if m:
             return (clean(m.group(1)), m.start(1), m.end(1))
+        # a habitat or region is an ordinary noun: "in forest"
+        m = re.search(r"\b(?:in|at|near)\s+"
+                      r"(?!the\b|a\b|an\b|my\b|your\b)"
+                      r"([a-z][a-z-]{2,})\b", text)
+        if m:
+            return (m.group(1), m.start(1), m.end(1))
     if toks & {"artist", "singer", "band", "author", "writer",
                "director", "actor", "actress", "performer", "composer",
                "creator", "company", "organization", "brand"}:
