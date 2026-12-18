@@ -585,7 +585,8 @@ class ExtractionMixin:
         # ('initial_velocity' <-> 'initial velocity')
         for a0, a1 in self._anchor_matches(anchor, text):
             rest = text[a1:]
-            sep = (r"\s*(?:(?:of|is|to|at|equals?|=|:|by|with|for)\s+"
+            sep = (r"\s*(?:(?:(?:of|is|to|at|equals?|by|with|for)\s+"
+                   r"|(?:=|:)\s*)"
                    r"(?:(?:a|an|the)\s+)?"
                    r"(?:(?:rate|value|speed|distance|duration|height|mass|"
                    r"force|temperature|time|amount|factor|number|level|"
@@ -600,6 +601,10 @@ class ExtractionMixin:
             if not lstripped:
                 continue
             if base == "number":
+                _cur = re.match(r"[$\u20ac\u00a3\u00a5]\s*", lstripped)
+                if _cur:
+                    off += _cur.end()
+                    lstripped = text[off:]
                 vm = _NUMBER_RX.match(lstripped)
                 if vm:
                     v = _number_of(vm)
@@ -687,7 +692,14 @@ class ExtractionMixin:
                 for wm in reversed(words[-4:]):
                     w = wm.group(0)
                     if w.lower() in _VALUE_STOP_START \
-                            or w.lower() in ("a", "an", "the"):
+                            or w.lower() in ("a", "an", "the", "my", "your",
+                                             "our", "their", "its", "this",
+                                             "that", "these", "those"):
+                        break
+                    # a name before a suffix head is capitalized ("Santa
+                    # Clara County"); lowercase prose there is the request,
+                    # not the value ("restaurants nearby my location")
+                    if not w[:1].isupper():
                         break
                     picked.insert(0, w)
                     if len(picked) >= 3:
@@ -710,8 +722,37 @@ class ExtractionMixin:
         # are stripped from the text so the generic extractors never
         # double-consume them ("base 10 and height 5" is 2 numbers, not
         # 1 number + junk)
+        # A math-expression slot takes the whole expression the sentence
+        # states, not the first token of it: "y=x^2 from x=1 to x=3" is
+        # x**2, and "3x^2 + 2x - 1" is one polynomial. The anchored reader
+        # below stops at the first stop word, so this runs first.
         for field, ftype in t["fields"].items():
-            if "@" not in ftype:
+            if field in out or "@" not in ftype:
+                continue
+            base, anchor = ftype.split("@", 1)
+            if base != "value" or not (set(re.split(r"[_ ]+", anchor.lower()))
+                                       & {"function", "expression", "formula",
+                                          "equation", "polynomial"}):
+                continue
+            m = re.search(
+                r"\b(?:function|polynomial|expression)\s+(?:is\s+)?"
+                r"([A-Za-z0-9(][^,;]*?)"
+                r"(?=\s+(?:from|between|using|at|for|with|where|over|on)\b"
+                r"|[,;]|$)", text, re.I)
+            if m is None:
+                m = re.search(
+                    r"\b(?:y|f\s*\(\s*x\s*\))\s*=\s*"
+                    r"([A-Za-z0-9(][^,;]*?)"
+                    r"(?=\s+(?:from|between|using|at|for|with|where|over|on)\b"
+                    r"|[,;]|$)", text, re.I)
+            if m is None:
+                continue
+            v = m.group(1).strip().rstrip(".")
+            v = re.sub(r"\s+", " ", v).replace("^", "**")
+            if v:
+                out[field] = v
+        for field, ftype in t["fields"].items():
+            if "@" not in ftype or field in out:
                 continue
             base, anchor = ftype.split("@", 1)
             m = self._anchored(
@@ -729,6 +770,22 @@ class ExtractionMixin:
         # a date-valued slot reads the sentence's date in the format the
         # schema declares
         stripped = date_value_fill(self, t, out, stripped)
+        # A year/date/season slot takes the four-digit year the sentence
+        # states before any positional fill could hand it to an unrelated
+        # number argument ("in 2022" is the year, not the land area).
+        for field, ftype in t["fields"].items():
+            if field in out or "@" not in ftype \
+                    or ftype.split("@", 1)[0] != "number":
+                continue
+            desc = str(((t.get("field_meta") or {}).get(field) or {})
+                       .get("description") or "")
+            if not re.search(r"\b(?:year|date|season|month|day)s?\b",
+                             field.replace("_", " ") + " " + desc, re.I):
+                continue
+            ym = re.search(r"\b(?:19|20)\d{2}\b", stripped)
+            if ym:
+                out[field] = int(ym.group(0))
+                stripped = stripped[:ym.start()] + " " + stripped[ym.end():]
         # schema-declared string candidates: enum values or quoted values
         # from a parameter description ("real"/"all", "list"/"dictionary")
         lenient_meta = t.get("field_meta") or {}
@@ -770,6 +827,42 @@ class ExtractionMixin:
                         stripped = rest
                 continue
             if base != "value" or "unit" not in anchor.lower():
+                continue
+            fmeta = (lenient_meta.get(field)
+                     if isinstance(lenient_meta, dict) else None)
+            desc = str((fmeta or {}).get("description") or "")
+            dm = re.search(r"\bdefaults?\s+(?:is|to|of)?\s*['\"]?"
+                           r"([A-Za-z0-9_.\-/\u00b3\u00b2]+)",
+                           desc, re.I)
+            default = (dm.group(1).rstrip(".") if dm
+                       else (fmeta or {}).get("default"))
+            # An explicit compound unit ("km/h", "kg per m3") is the
+            # answer's own unit and beats any single word.
+            cm = re.search(r"\b([A-Za-z\u00b5\u03bc]{1,6})\s*(?:/|per)\s*"
+                           r"([A-Za-z0-9\u00b3\u00b2\u00b5\u03bc]{1,6})\b",
+                           stripped)
+            if cm:
+                out[field] = "%s/%s" % (cm.group(1).lower(),
+                                       cm.group(2).lower())
+                continue
+            # one stated unit, attached to a quantity the sentence gives,
+            # is the unit of the answer ("radius of 4 inches")
+            stated = {m.group(1).lower() for m in _UNIT_RE.finditer(stripped)}
+            if len(stated) == 1 and not (
+                    default and "/" in str(default)):
+                out[field] = stated.pop()
+                continue
+            # "in miles" states the unit the answer wants.
+            im = re.search(r"\bin\s+([A-Za-z\u00b5\u03bc/\u00b3\u00b2]{1,10})\b",
+                           stripped)
+            if im and (_unit_factor(im.group(1).split("/")[0]) or "/" in
+                       im.group(1)):
+                out[field] = im.group(1).lower()
+                continue
+            if default not in (None, "") or re.search(
+                    r"\bdefaults?\s+(?:is|to|of)\b", desc, re.I):
+                # the declared default is the unit the API uses; a stray
+                # measurement word in the sentence is a different slot's
                 continue
             if "rating" in anchor.lower():
                 um = re.search(r"\b(stars?|points?)\b", stripped, re.I) \
@@ -831,19 +924,54 @@ class ExtractionMixin:
             desc_sets[f] = {
                 w for w in re.findall(r"[a-z]+", desc)
                 if len(w) >= 4 and w not in _ALIAS_STOP}
+        # A number carrying a unit the description names is that field's:
+        # "for 5 seconds" is the duration, "2 m/s^2" the acceleration. Only
+        # when one missing field owns the dimension, so two time fields are
+        # never guessed between.
+        _unit_owner = {}
+        for f in missing_num:
+            meta = (lenient_meta.get(f)
+                    if isinstance(lenient_meta, dict) else None)
+            tgt = _target_unit(meta)
+            if tgt:
+                _unit_owner.setdefault(tgt[0], []).append((f, tgt))
+        for _dim, _owners in _unit_owner.items():
+            if len(_owners) != 1:
+                continue
+            _f, _tgt = _owners[0]
+            if _f in out:
+                continue
+            for _m in re.finditer(
+                    r"(%s)\s*([A-Za-z\u00b5\u03bc]{1,5})\b"
+                    % RE_FIGURE_SCI, stripped, re.I):
+                _uf = _unit_factor(_m.group(2))
+                if not _uf or _uf[0] != _tgt[0]:
+                    continue
+                _v = number_value(_m.group(1))
+                if _v is None:
+                    continue
+                _conv = _v * _uf[1] / _tgt[1]
+                out[_f] = (int(round(_conv))
+                           if abs(_conv - round(_conv)) < 1e-9
+                           else round(_conv, 12))
+                stripped = stripped[:_m.start()] + " " + stripped[_m.end():]
+                break
         for field in list(missing_num):
             if field in out:
                 continue
             aliases = []
             for w in desc_sets.get(field, set()):
+                stem = w[:5] if len(w) >= 5 else w
                 owners = [g for g in missing_num
-                          if g not in out and w in desc_sets.get(g, set())]
+                          if g not in out and any(
+                              x.startswith(stem)
+                              for x in desc_sets.get(g, set()))]
                 if owners == [field]:
                     aliases.append(w)
             aliases.sort(key=len, reverse=True)
             for alias in aliases:
-                rx = re.escape(alias) + (
-                    "" if alias.endswith("s") else r"(?:s)?")
+                stem = alias[:5] if len(alias) >= 5 else alias
+                rx = re.escape(stem) + r"\w*"
                 m = re.search(
                     r"(?<![A-Za-z0-9^/])(%s)\s+%s\b"
                     % (RE_FIGURE_SCI, rx), stripped, re.I)
@@ -865,23 +993,52 @@ class ExtractionMixin:
         # position. Model CRUD tools never declare verbs, so they stay
         # strictly named-field
         if t.get("verbs"):
-            todo = [f for f, fty in t["fields"].items()
+            def _declared_default(f_, fty):
+                # a parameter with a declared default already has the value
+                # the API uses when the sentence omits it: an unclaimed
+                # number in the prose must not overwrite it ("two charged
+                # bodies" is a count, not the Coulomb constant).
+                fmeta = (lenient_meta.get(f_)
+                         if isinstance(lenient_meta, dict) else None)
+                if not isinstance(fmeta, dict):
+                    return False
+                raw = fmeta.get("default")
+                if raw in (None, ""):
+                    dm = re.search(
+                        r"\bdefaults?\s+(?:is|to|of)?\s*['\"]?"
+                        r"([A-Za-z0-9_.\-/\u00b3\u00b2]+)",
+                        str(fmeta.get("description") or ""), re.I)
+                    raw = dm.group(1).rstrip(".") if dm else None
+                if raw in (None, ""):
+                    return False
+                # only a default of this field's own type is a value the
+                # API already has; "default to today" for a day count is
+                # prose, and the sentence's "three days" is the argument
+                if fty.startswith("number@"):
+                    return number_value(str(raw)) is not None
+                return True
+
+            todo = [f_ for f_, fty in t["fields"].items()
                     if "@" in fty and fty.split("@", 1)[0] == "number"
-                    and f not in out]
-            # figures first: a written-out number is weaker evidence and
-            # only fills what no digit did ("two adults" when no other
-            # number is in the sentence, never "two bodies of 1e-9")
+                    and f_ not in out and not _declared_default(f_, fty)]
+            # a figure already stored in another field is spoken for
+            used_vals = {str(v).strip().lower() for v in out.values()
+                         if not isinstance(v, (dict, list, int, float))}
             while todo:
                 dm = _NUMBER_RX.search(stripped)
                 if dm is None:
                     break
                 v = _number_of(dm)
-                if v is None:
+                if v is None or str(v).strip().lower() in used_vals:
                     stripped = stripped[:dm.start()] + " " + stripped[dm.end():]
                     continue
-                f = todo.pop(0)
-                out[f] = v
+                f_ = todo.pop(0)
+                out[f_] = v
+                used_vals.add(str(v).strip().lower())
                 stripped = stripped[:dm.start()] + " " + stripped[dm.end():]
+            # A written-out number is much weaker evidence: it fills a field
+            # only when the description names the unit right after it
+            # ("5 seconds" for a duration), never a bare count in prose.
             while todo:
                 wm = _WORD_NUM_START.search(stripped)
                 if wm is None:
@@ -891,8 +1048,31 @@ class ExtractionMixin:
                     stripped = stripped[:wm.start()] + " " + stripped[wm.end():]
                     continue
                 v, used = wn
-                f = todo.pop(0)
-                out[f] = v
+                tail = stripped[wm.start() + used:]
+                um = re.match(r"\s*([A-Za-z\u00b5\u03bc]{1,12})\b", tail)
+                noun = um.group(1).lower() if um else ""
+                picked = None
+                for f_ in todo:
+                    meta = (lenient_meta.get(f_)
+                            if isinstance(lenient_meta, dict) else None)
+                    tgt = _target_unit(meta)
+                    uf = _unit_factor(noun) if noun else None
+                    if uf and tgt and uf[0] == tgt[0]:
+                        picked = (f_, v * uf[1] / tgt[1])
+                        break
+                    words = set(re.findall(
+                        r"[a-z]+", f_.replace("_", " ") + " " + str(
+                            (meta or {}).get("description") or "").lower()))
+                    if noun and any(w.startswith(noun[:4])
+                                    for w in words if len(w) >= 4):
+                        picked = (f_, v)
+                        break
+                if picked is None:
+                    stripped = stripped[:wm.start()] + " " + stripped[wm.end():]
+                    continue
+                f_, val = picked
+                out[f_] = int(val) if float(val).is_integer() else val
+                todo.remove(f_)
                 stripped = (stripped[:wm.start()] + " "
                             + stripped[wm.start() + used:])
         for field, ftype in t["fields"].items():
@@ -977,13 +1157,14 @@ class ExtractionMixin:
                     if isinstance(lenient_meta, dict) else None)
             if not isinstance(meta, dict):
                 continue
-            raw = meta.get("default")
-            if raw is None:
-                dm = re.search(
-                    r"\bdefaults?\s+(?:is|to|of)?\s*['\"]?"
-                    r"([A-Za-z0-9_.\-]+)", str(meta.get("description") or ""),
-                    re.I)
-                raw = dm.group(1) if dm else None
+            # The prose description is what the caller reads, so a default
+            # it states outranks the schema's machine field when the two
+            # disagree (the BFCL-style spec often carries only the prose).
+            dm = re.search(
+                r"\bdefaults?\s+(?:is|to|of)?\s*['\"]?"
+                r"([A-Za-z0-9_.\-/\u00b3]+)",
+                str(meta.get("description") or ""), re.I)
+            raw = dm.group(1).rstrip(".") if dm else meta.get("default")
             if raw is None or raw == "":
                 continue
             base = ftype.split("@", 1)[0]
@@ -996,6 +1177,18 @@ class ExtractionMixin:
             if v is None:
                 continue
             out[field] = int(v) if isinstance(v, float) and v.is_integer() else v
+        # A value that repeats the field's own head noun is the sentence's
+        # label, not part of the name: hotel_name of "The Plaza hotel" is
+        # The Plaza. Only a trailing whole word, never the whole value.
+        for k, v in list(out.items()):
+            if k.startswith("_") or not isinstance(v, str):
+                continue
+            toks = [w for w in re.split(r"[_ ]+", k.lower()) if len(w) >= 3]
+            words = v.split()
+            if len(toks) > 1 and len(words) > 1 \
+                    and words[-1].lower().rstrip("s") in {
+                    w.rstrip("s") for w in toks}:
+                out[k] = " ".join(words[:-1]).strip(" ,")
         out["_nouns"] = self.ex_keyword(text, tool)
         # learned nouns: an item this user CONFIRMED into an archive is a
         # nameable record of that tool from then on ("add bananas" ->

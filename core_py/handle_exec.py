@@ -222,6 +222,24 @@ class HandleExecMixin:
         #      below keeps its action_not_allowed/no_action refusal, so a
         #      stray keyword hit cannot turn into a call.
         declared = t.get("actions") or []
+        # a tool that declares its own verb family is call-shaped: when the
+        # request speaks that family and every strong handle of the tool is
+        # in it, the call's own action outranks the model-wide CRUD
+        # classifier below ("find ..." must not lose to a one-slip query
+        # reading of an ordinary word like "at least"). The strong-handle
+        # requirement is the relevance evidence: a stray verb alone, with
+        # nothing of the tool's own name, never authorizes a call.
+        if t.get("verbs"):
+            strong = [k for k in (t.get("strong_keywords") or [])
+                      if "_" not in k]
+            for aname, vlist in t["verbs"].items():
+                if aname in declared and _verb_hit(low, vlist) \
+                        and (not strong or all(
+                            re.search(r"\b%s" % re.escape(k), low)
+                            for k in strong)):
+                    self._prov_mark("action", "declared_verb")
+                    self._route_state = (tool, t, aname, text, low, _stmt)
+                    return None
         if len(declared) == 1 and call_grounded(text, t):
             self._prov_mark("action", "declared")
             self._route_state = (tool, t, declared[0], text, low, _stmt)
@@ -899,7 +917,8 @@ class HandleExecMixin:
         # no list separator ("peanut butter") stays one name.
         name_f, nouns = self._create_name_state
         specific = (nouns or {}).get("specific") or []
-        if name_f and not fields.get(name_f) and len(specific) >= 2:
+        if name_f and not t.get("verbs") and not fields.get(name_f) \
+                and len(specific) >= 2:
             low = text.lower()
             spans = []
             for noun in specific:
@@ -1239,6 +1258,12 @@ class HandleExecMixin:
 
     def _create_multi(self, text, tool, t, fields, since):
         """Handle a create that names a list, or return None for the old path."""
+        if t.get("verbs"):
+            # a call-shaped tool is one function invocation: its commas
+            # separate ARGUMENTS of that call ("a=1, b=2, c=3"), not
+            # entries of a store. Splitting wrote one partial record per
+            # argument and the call's own record lost all but the first.
+            return None
         if getattr(self, "_multi_depth", 0) or t.get("confirm_create") \
                 or t.get("unique_topic"):
             # A topic store holds one value per topic: its "and" is prose in

@@ -206,6 +206,20 @@ def _cap_spans(text):
         else:
             split.append((v, s, e))
     for v, s, e in split:
+        # Quotes and possessives are punctuation around a name, not part of
+        # it ("player 'LeBron James'" named the player "LeBron James'" and
+        # never matched). A final period after a one-letter abbreviation is
+        # the abbreviation itself ("Washington D.C.") and is kept.
+        trimmed = v.rstrip("'\u2019\u2018\"")
+        last = trimmed.split()[-1] if trimmed.split() else ""
+        if not (trimmed.endswith(".") and (
+                len(last.rstrip(".")) <= 4 or "." in trimmed[:-1])):
+            trimmed = trimmed.rstrip(",;:")
+        if trimmed != v:
+            e -= len(v) - len(trimmed)
+            v = trimmed
+        if not v:
+            continue
         if any(v != w and s >= s2 and e <= e2 for w, s2, e2 in split):
             continue  # contained in a longer span
         if (v, s, e) not in out:
@@ -252,6 +266,80 @@ def named_fill(t, out, text, alias_stop):
         m = re.search(r"\b(?:19|20)\d{2}\b", text)
         if m:
             out[f] = m.group(0)
+            fields.remove(f)
+    if not fields:
+        return
+    # A field whose schema or description lists its accepted values is
+    # closed: an arbitrary capitalized phrase is not one of them, and the
+    # declared default is the honest value when the sentence states none.
+    def _choices(f):
+        m = meta.get(f) or {}
+        got = [str(v).strip().lower() for v in (m.get("enum") or [])]
+        for q in re.findall(r"['\"]([a-z0-9 _/-]+)['\"]",
+                           str(m.get("description") or "").lower()):
+            if q not in got:
+                got.append(q)
+        return got
+
+    closed = {f for f in fields if _choices(f)}
+    # A unit slot holds a unit, never a place or a product name.
+    unit_only = {f for f in fields
+                 if "unit" in {w for w in re.split(r"[_ ]+", f.lower())}
+                 or re.search(r"\bunit\b",
+                              str((meta.get(f) or {}).get("description")
+                                  or ""), re.I)}
+    fields = [f for f in fields if f not in closed and f not in unit_only]
+    if not fields:
+        return
+    # "<modifier> <head>": the adjective or noun in front of the field's own
+    # head noun is its value ("green bird" -> color, "human cell" ->
+    # cell_type, "sushi restaurant" -> cuisine). Heads are the field's own
+    # name words and the object of "of the <noun>" in its description - a
+    # wider net reads prose as a value ("evolutionary rate" for species).
+    for f in list(fields):
+        desc = str((meta.get(f) or {}).get("description") or "")
+        heads = [w for w in re.findall(r"[a-z]+", f.replace("_", " "))
+                 if len(w) >= 3 and w not in alias_stop]
+        heads += [w for w in re.findall(r"\bof\s+the\s+([a-z]+)", desc.lower())
+                  if len(w) >= 3 and w not in alias_stop]
+        found = []
+        for head in dict.fromkeys(heads):
+            for m in re.finditer(r"\b%s\b" % re.escape(head), text):
+                post = text[m.end():]
+                if re.match(r"\s+[A-Z]", post):
+                    # the head is a label and the value follows it
+                    # ("the company Amazon"), not a modifier before it
+                    continue
+                pre = text[:m.start()]
+                toks = list(re.finditer(r"[A-Za-z][\w'.-]*", pre))[-3:]
+                mod = None
+                caprun = None
+                own_words = set(re.findall(
+                    r"[a-z]+", f.replace("_", " ") + " " + desc.lower()))
+                for tok in reversed(toks):
+                    w = tok.group(0)
+                    if w[:1].isupper():
+                        # slice the original text so the name keeps its
+                        # punctuation ("Washington, D.C.", "Bros.")
+                        caprun = ((text[tok.start():caprun[2]],
+                                   tok.start(), caprun[2])
+                                  if caprun else (w, tok.start(), tok.end()))
+                    elif mod is None and w.lower() not in alias_stop \
+                            and w.lower() not in own_words \
+                            and w.lower() not in (
+                                "in", "at", "of", "for", "with", "from", "to",
+                                "by", "on", "and", "or", "the", "a", "an"):
+                        # a word of the field's own description is a label,
+                        # not a value: "red dominant color" is red
+                        mod = (w, tok.start(), tok.end())
+                pick = caprun or mod
+                if not pick or pick[0].lower() in alias_stop \
+                        or pick[0].lower() == head:
+                    continue
+                found.append(pick)
+        if len({v for v, _s, _e in found}) == 1:
+            v, s, e = found[0]
+            out[f] = v
             fields.remove(f)
     if not fields:
         return
