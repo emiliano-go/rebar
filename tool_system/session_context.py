@@ -23,6 +23,7 @@ import re
 import tempfile
 import threading
 import time
+import urllib.parse
 
 # The turn log is per deployment, not per checkout: tests, a second instance
 # and the served API on one machine must not read each other's conversations.
@@ -91,9 +92,16 @@ def _user_of(key):
 
 
 def _safe_user(user):
-    """A workspace id that is one file name and cannot climb out of the dir."""
-    name = re.sub(r"[^A-Za-z0-9._-]+", "-", str(user)).strip(".-")
-    return name or "_"
+    """A workspace id that is one file name and cannot climb out of the dir.
+
+    Percent-encoding, not substitution: "a@b" and "a-b" are different
+    workspaces and used to share the file "a-b", so one of them could prune
+    the other's sessions. An ordinary name (letters, digits, dot, dash) is
+    unchanged, so existing stores keep their names.
+    """
+    name = urllib.parse.quote(str(user), safe="")
+    name = name.strip(".-") or "_"
+    return "_" if name in (".", "..") else name
 
 
 def store_path(user=None):
