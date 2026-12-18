@@ -2587,11 +2587,21 @@ def _archive_vocab(ctx, turns):
     if doc is not None and secs:
         total = max(end for _f, _s, end, _n in secs)
         if total <= WHOLE_ARCHIVE_MAX_BYTES:
+            # the archive text and its stems do not change while this view is
+            # loaded, and every question asks for the same vocabulary: keep it
+            # on ctx instead of re-reading and re-stemming the archive per turn
+            key = (id(doc), total)
+            cached = ctx.get("_archive_vocab_cache") if isinstance(ctx, dict) else None
+            if cached is not None and cached[0] == key:
+                return cached[1]
             try:
                 raw = doc[:total]
                 text = (raw.decode("latin-1")
                         if isinstance(raw, (bytes, bytearray)) else str(raw))
-                return _freq_of(_stem_seq(text))
+                freq = _freq_of(_stem_seq(text))
+                if isinstance(ctx, dict):
+                    ctx["_archive_vocab_cache"] = (key, freq)
+                return freq
             except Exception:
                 pass
     vocab = []
