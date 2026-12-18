@@ -221,6 +221,15 @@ _DATE_HEAD = re.compile(
     r"^#\s*(\d{4})[/-](\d{1,2})[/-](\d{1,2})(?:\s*\([A-Za-z]+\))?"
     r"(?:\s+(\d{1,2}):(\d{2}))?")
 _ROLE_LINE = re.compile(r"^(User|Assistant|Human|System)\s*:\s*(.*)$", re.I)
+# A conversation archive writes a turn as its own heading --
+# "## 04 User (2023/05/21 (Sun) 13:14)" -- instead of a "User:" line.
+# The heading carries both the speaker and the date, so it dates the turn
+# it opens and needs no separate session line.
+_TURN_HEAD = re.compile(
+    r"^##\s+(?:\d+\s+)?(User|Assistant|Human|System)\s*\((.*)\)\s*$", re.I)
+_ANY_DATE = re.compile(
+    r"(\d{4})[/-](\d{1,2})[/-](\d{1,2})(?:\s*\([A-Za-z]+\))?"
+    r"(?:\s+(\d{1,2}):(\d{2}))?")
 
 
 class Segment:
@@ -238,7 +247,14 @@ class Segment:
 
 
 def parse_archive(doc):
-    """Dated turns: a '# YYYY/MM/DD ...' heading dates every turn under it."""
+    """Dated turns: a heading with a date dates every turn under it.
+
+    Two archive spellings are the same log: a prose/transcript archive with
+    '# YYYY/MM/DD' section headings and 'User:' lines, and a conversation
+    archive where each turn is a '## NN User (date)' heading. Both become
+    dated segments, because a later turn can correct an earlier one in
+    either.
+    """
     segments = []
     date = None
     si = -1
@@ -255,6 +271,24 @@ def parse_archive(doc):
             mm = int(m.group(5) or 0)
             date = (y, mo, da, hh, mm)
             continue
+        tm = _TURN_HEAD.match(line.strip())
+        if tm:
+            if cur is not None:
+                segments.append(cur)
+            dm = _ANY_DATE.search(tm.group(2))
+            if dm:
+                y, mo, da = (int(x) for x in dm.group(1, 2, 3))
+                date = (y, mo, da, int(dm.group(4) or 0),
+                        int(dm.group(5) or 0))
+            cur = Segment(date, tm.group(1).lower(), "", si)
+            continue
+        if line.startswith("#"):
+            dm = _ANY_DATE.search(line)
+            if dm:
+                y, mo, da = (int(x) for x in dm.group(1, 2, 3))
+                date = (y, mo, da, int(dm.group(4) or 0),
+                        int(dm.group(5) or 0))
+                continue
         rm = _ROLE_LINE.match(line.strip())
         if rm:
             if cur is not None:
