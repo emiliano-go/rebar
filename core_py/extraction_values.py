@@ -100,6 +100,31 @@ _TARGET_WORDS = {
 }
 
 
+# Written measure words, for telling a unit ("0.01 Coulombs") from a name
+# ("Homer"). Singular forms only: the reader strips a trailing "s".
+_UNIT_WORDS = frozenset({
+    "meter", "metre", "second", "minute", "hour",
+    "gram", "kilogram", "pound", "ounce", "mile", "inch", "foot", "yard",
+    "liter", "litre", "gallon", "joule", "coulomb", "watt", "volt", "ohm",
+    "pascal", "newton", "hertz", "kelvin", "ampere", "mole", "candela",
+    "tesla", "weber", "siemens", "becquerel", "gray", "sievert", "lumen",
+    "lux", "katal", "radian", "steradian", "farad", "henry", "bar", "atm",
+    "psi", "mph", "kph", "rpm", "decibel", "byte", "bit",
+    "km", "cm", "mm", "kg", "lb", "lbs", "ms", "hz", "khz", "mhz", "ghz",
+    "kb", "mb", "gb", "tb", "ml", "kw", "kwh", "mah",
+})
+
+# Field words that make a unit word a legitimate value rather than a stray
+# measure ("duration in seconds" wants seconds; "medium" does not want
+# Coulombs).
+_DIM_WORDS = frozenset({
+    "unit", "measure", "currency", "scale", "rate", "duration", "time",
+    "distance", "speed", "temperature", "mass", "weight", "length",
+    "height", "volume", "pressure", "energy", "power", "frequency",
+    "angle", "force",
+})
+
+
 def _unit_factor(unit):
     """(dimension, factor) for a written unit, prefix included, or None."""
     u = str(unit or "")
@@ -281,6 +306,14 @@ def named_fill(t, out, text, alias_stop):
         before = text[max(0, s - 45):s].lower()
         after = text[e:e + 30].lower()
         sc = 0
+        # A unit word is a measure, not a name: "energy (in Joules)" is not
+        # the phase transition and "0.01 Coulombs" is not the medium. It
+        # counts only where the field itself is about units.
+        one = v.strip(".,;:!?()").lower().rstrip("s")
+        if one in _UNIT_WORDS and not any(
+                w in _DIM_WORDS or w in _TARGET_WORDS or w in _MEASURE_UNITS
+                for w in cue[f]):
+            return -1
         for w in cue[f]:
             if re.search(r"\b%s\b" % re.escape(w), before):
                 sc = max(sc, 3)
