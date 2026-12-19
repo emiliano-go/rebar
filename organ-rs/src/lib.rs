@@ -15,10 +15,7 @@
 //! sections and are served by the structured sheet organ instead.
 
 pub mod memory_organs;
-pub mod salience;
-pub mod consolidation;
 pub mod validity;
-pub mod ppr;
 pub mod codeindex;
 pub mod context;
 pub mod engram;
@@ -27,7 +24,6 @@ pub mod lang;
 pub mod events;
 pub mod learned;
 pub mod reader;
-pub mod rounds;
 pub mod reader_features;
 pub mod sheet;
 pub mod segment;
@@ -37,7 +33,6 @@ pub mod token;
 pub use token::{extract_dates, stem, tokenize, tokenize_case};
 
 mod archive_ingest;
-mod archive_ppr;
 mod archive_join;
 mod archive_misc;
 mod archive_search;
@@ -667,21 +662,10 @@ pub struct Archive {
     // Bumped whenever the vocabulary is rewritten (compaction), so a stem map
     // survives ordinary appends but not a renumbering.
     vocab_epoch: std::sync::atomic::AtomicU64,
-    /// Cached round-level index, keyed by the live document-set fingerprint.
-    pub(crate) rounds: std::sync::RwLock<Option<(u64, std::sync::Arc<rounds::RoundIndex>)>>,
-    /// Owner-scoped section salience beside the archive. Interior mutability
-    /// because a search reads it (ranking) and writes it (access evidence)
-    /// through `&self`, and the daemon serves many queries from one Archive.
-    salience: std::sync::Mutex<salience::Salience>,
-    /// Owner-scoped community cards beside the archive: a sleep-time digest
-    /// of the sections, never consulted by a query unless a caller asks.
-    consolidation: std::sync::Mutex<consolidation::Consolidation>,
     /// Structured event/timeline index, keyed by the archive identity it was
     /// built from (an ingest changes the key and the index is rebuilt).
     pub(crate) events_cache:
         std::sync::Mutex<Option<(u64, std::sync::Arc<events::EventIndex>)>>,
-    /// Entity-passage PPR channel state (lazy per-shard graphs and knobs).
-    ppr: ppr::PprStore,
 }
 
 pub struct SheetStoredInfo {

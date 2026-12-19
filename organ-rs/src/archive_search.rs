@@ -15,7 +15,6 @@ struct Prepared {
     learned_q: Option<[f32; learned::LDIM]>,
     shard_ids: Vec<usize>,
     mask: Option<ScopeMask>,
-    q_ents: Vec<String>,
 }
 
 /// Vocabulary lookups for one batch: a term string is resolved once.
@@ -508,10 +507,6 @@ impl Archive {
             .filter_map(|d| terms.id(d)).collect();
         let sparse = sparse_query(query.as_bytes());
         let learned_q = self.learned.as_ref().map(|m| m.embed(&lower_raw));
-        // Entity keys for the PPR channel, extracted once for the whole query.
-        let q_ents: Vec<String> = if self.ppr.cfg.enabled {
-            ppr::extract_entities(query, self.ppr.cfg.max_entities_per_section)
-        } else { Vec::new() };
         let mut shard_ids = self.route_terms(max_shards, &expanded,
                                             &case_resolved, &date_ids, &sparse);
         // Resolve the scope once and drop shards with no allowed document
@@ -528,7 +523,7 @@ impl Archive {
         };
         if shard_ids.is_empty() { return None; }
         Some(Prepared { expanded, expanded_alt, case_resolved, date_ids,
-                        sparse, learned_q, shard_ids, mask, q_ents })
+                        sparse, learned_q, shard_ids, mask })
     }
 
     /// Shard routing over already-resolved query terms.
@@ -576,7 +571,6 @@ impl Archive {
         let sparse = &p.sparse;
         let learned_q = &p.learned_q;
         let mask = &p.mask;
-        let q_ents = &p.q_ents;
         // Per-shard channel work, optionally parallel over shards with
         // scoped threads. Small archives stay serial: thread spawn
         // overhead would dominate the ~50us queries there.
@@ -623,14 +617,8 @@ impl Archive {
                 outs.push(self.shard_search_lexed(si, expanded_ids, expanded_alt_ids, case_resolved, date_ids, sparse, learned_q, mask.as_ref(), &lex, lex_alt.as_ref()));
             }
         }
-        // ppr: one walk over the merged graph, independent of the lexical
-        // channels (that is its point: an entity bridge can retrieve a section
-        // sharing no query term), so it is not gated on lexical_any.
-        let ppr_adds = if self.ppr.cfg.enabled && !q_ents.is_empty() {
-            self.ppr_channel(&q_ents, mask.as_ref())
-        } else { Vec::new() };
         // fusion keys are packed (shard << 32 | section); channel bits:
-        // 1 bm25, 2 trigram, 4 exact, 8 field, 16 date, 32 learned, 64 ppr
+        // 1 bm25, 2 trigram, 4 exact, 8 field, 16 date, 32 learned
         let mut scores: FastMap<u64, (f64, u8)> = FastMap::default();
         scores.reserve(256);
         // trigram hits are held back until we know whether any lexical
@@ -639,11 +627,6 @@ impl Archive {
         let mut pending_trigram: Vec<(u64, usize, u32)> = Vec::new();
         let mut lexical_any = false;
         let mut learned_any = false;
-        for &(key, delta, bit) in &ppr_adds {
-            let e = scores.entry(key).or_insert((0.0, 0));
-            e.0 += delta;
-            e.1 |= bit;
-        }
         for out in &outs {
             lexical_any |= out.lexical_any;
             learned_any |= out.learned_any;
@@ -672,41 +655,11 @@ impl Archive {
             let doc_id = self.shards[(key >> 32) as usize].docs[sec.doc].id.as_str();
             (key, score, bits, doc_id, sec.start)
         }).collect();
-        // Salience is a bounded multiplier on already-fused keys: it can break
-        // a near-tie but can never introduce a section no channel retrieved
-        // (no lexical override) and its maximum lift is 1 + beta.
-        let beta = if crate::salience::enabled() { crate::salience::beta() } else { 0.0 };
-        let now = crate::salience::now_unix();
-        if beta > 0.0 {
-            if let Ok(sal) = self.salience.lock() {
-                for row in order.iter_mut() {
-                    let sh = &self.shards[(row.0 >> 32) as usize];
-                    let sec = &sh.sections[(row.0 & 0xffff_ffff) as usize];
-                    let owner = &sh.docs[sec.doc].owner;
-                    row.1 *= sal.factor(owner, row.3, row.4, beta);
-                }
-            }
-        }
         order.sort_unstable_by(|a, b| {
             b.1.total_cmp(&a.1).then_with(|| (a.3, a.4).cmp(&(b.3, b.4)))
         });
         order.truncate(k);
-        // Access evidence is recorded only for what was actually returned, and
-        // only after ranking: a read never influences its own result.
-        if beta > 0.0 && crate::salience::touch_enabled() && !order.is_empty() {
-            if let Ok(mut sal) = self.salience.lock() {
-                for (key, ..) in &order {
-                    let sh = &self.shards[(key >> 32) as usize];
-                    let sec = &sh.sections[(key & 0xffff_ffff) as usize];
-                    let doc = &sh.docs[sec.doc];
-                    sal.touch(&doc.owner, &doc.id, sec.start,
-                              crate::salience::Prior::from_section(&sec.speaker, &sec.header),
-                              now);
-                }
-                sal.maybe_save(now, crate::salience::save_secs());
-            }
-        }
-        const CHAN_NAMES: [(u8, &str); 7] = [(1, "bm25"), (2, "trigram"), (4, "exact"), (8, "field"), (16, "date"), (32, "learned"), (64, "ppr")];
+        const CHAN_NAMES: [(u8, &str); 6] = [(1, "bm25"), (2, "trigram"), (4, "exact"), (8, "field"), (16, "date"), (32, "learned")];
         order.into_iter().map(|(key, score, bits, _doc_id, _start)| {
             let si = (key >> 32) as usize;
             let sec_idx = (key & 0xffff_ffff) as usize;

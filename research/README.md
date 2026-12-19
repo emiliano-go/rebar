@@ -5,6 +5,8 @@ here runs in production and nothing outside this directory imports it.
 
 - `scripts/` holds the probes the decision record cites by name.
 - `results/` holds the JSON, logs and figures those probes wrote.
+- `REJECTED_ORGANS.md` records the retrieval/memory organs that were built,
+  measured and removed from production, with their evidence and pointers.
 
 ## Status: archive
 
