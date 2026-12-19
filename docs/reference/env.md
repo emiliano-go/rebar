@@ -67,6 +67,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_DECODE_CACHE` | `512` | `organ/decoder.py` | How many decodes are remembered in process. |
 | `REBAR_DECODE_TEMP` | `0` | `organ/decoder.py` | Sampling temperature for the intent decoder; 0 (the default) is greedy, >0 samples from the masked pick. |
 | `REBAR_DEVICE_CACHE` | `2` | `organ/decoder.py` | How many per-device model copies the batched decoder keeps; default 2. |
+| `REBAR_DIAGRAM_ASSIST` | `1` | `tool_system/rebar_api.py` | 0 turns off appending a validated Mermaid diagram to multi-step answers at the chat render surface; unset leaves it on. |
 | `REBAR_DOC_CONTEXT_BUDGET` | `-` | `organ/window_profiles.py` | Document-context evidence byte budget; overrides the reach preset derived from REBAR_DOC_CONTEXT_WINDOW. |
 | `REBAR_DOC_CONTEXT_WINDOW` | `-` | `core_py/harness_caps.py` | Document-context reach preset (16k or 32k, 32k default; separate from the decoder's attention window). |
 | `REBAR_DOC_PROFILE` | `-` | `organ/window_profiles.py` | Document context profile by name (`16k`, `32k`); shorthand for REBAR_DOC_CONTEXT_WINDOW. |
@@ -167,7 +168,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MEMORY_LEGACY_OWNER` | `-` | `tool_system/memory_ownership.py` | Workspace that owns memory rows written before ownership tags existed; it is an explicit claim, and unset lets REBAR_MULTI_TENANT decide. |
 | `REBAR_META_CACHE` | `8` | `organ/decoder.py` | How many checkpoint metadata entries the decoder's metadata cache keeps; default 8. |
 | `REBAR_METRICS_MAX_SERIES` | `2000` | `tool_system/rebar_ops.py` | Distinct label sets one metric may hold before new ones fold into an overflow series. |
-| `REBAR_MODEL_DIR` | `-` | `core_py/shared.py` | Directory holding the model checkpoints. |
+| `REBAR_MODEL_DIR` | `-` | `tool_system/mermaid_eval.py` | Directory holding the model checkpoints. |
 | `REBAR_MULTIHOP` | `-` | `organ/consumer/consumer_text.py` | `1` enables conservative multi-hop retrieval repair in ranked_spans; unset leaves the original retrieval line unchanged. |
 | `REBAR_MULTIHOP_COVERAGE_FLOOR` | `-` | `organ/consumer/multihop.py` | Coverage below which `auto` mode may attempt decomposition. |
 | `REBAR_MULTIHOP_EXTRA_BUDGET` | `-` | `organ/consumer/multihop.py` | Bytes multi-hop repair may append beyond the production package; clamped to 0..6144 (6 KiB). |
@@ -200,6 +201,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_POLICY_FILE` | `-` | `tool_system/rebar_api.py` | Path to the access policy a multi-tenant deployment loads. Unset means no policy file, which is the single-user default. |
 | `REBAR_POLITE_STRIP` | `1` | `tools/learn_cmd.py` | 0 disables stripping recognised polite wrapper phrases from both ends of a request before routing/splitting; default 1 peels repeated greetings, apologies, time-pressure filler and thanks while leaving the middle untouched. |
 | `REBAR_PR` | `-` | `core_py/handle_gates.py` | Not read from the environment. The scanner sees the module attribute `_REBAR_PR` in core_py/handle_gates.py, which caches the imported `rebar_pr` module; an empty value here says so rather than leaving the row undescribed. |
+| `REBAR_PROCESS_EXPLAIN` | `1` | `organ/consumer/consumer_extract.py` | 0 turns off the consumer's process route (a walk-through plus diagram for 'how does X work'); unset leaves it on. |
 | `REBAR_PROVENANCE` | `-` | `tool_system/bfcl_run.py` | 1 tags a ToolCtl result with a `provenance` map naming the stage that decided the route, action, fields and gate; unset leaves results unchanged, and the tag never changes the answer. |
 | `REBAR_PROXY_TOKEN` | `-` | `tool_system/rebar_api.py` | Shared secret the dashboard proxy presents to assert a browser user's identity (X-Rebar-User). Unset means only Authorization headers identify a caller. |
 | `REBAR_RATE_BURST` | `60` | `tool_system/rebar_api.py` | Burst allowance for the rate limiter. |
@@ -297,4 +299,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-288 variables.
+290 variables.
