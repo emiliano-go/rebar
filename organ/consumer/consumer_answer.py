@@ -19,6 +19,23 @@ except ImportError:
     from consumer_text import _rs_match_sel
 
 
+def preference_answer(q, ctx, L=None):
+    """Preference branch: compose an answer from the person's mined profile.
+
+    The pipeline lives in consumer_preference (profile -> selection ->
+    rubric plan -> composer/self-check). It is imported here, lazily, for
+    two reasons: consumer_extract imports this module and the branch, and a
+    deployment without the preference modules must still answer every other
+    question. None means "no better answer than the existing paths", never
+    "I could not decide", so the caller's order is unchanged when it fires.
+    """
+    try:
+        from .consumer_preference import answer_preference
+    except ImportError:
+        from consumer_preference import answer_preference
+    return answer_preference(q, ctx, L=L)
+
+
 def _sentences(text):
     return [p.strip() for p in re.split(r"(?<=[.!?])\s+", text) if p.strip()]
 
