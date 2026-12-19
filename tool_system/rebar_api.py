@@ -155,7 +155,8 @@ PROXY_TOKEN = os.environ.get("REBAR_PROXY_TOKEN", "")
 _ORG_PATH_RE = re.compile(r"^/v1/rebar/orgs(?:/([^/]+))?(?:/([a-z_]+))?/?$")
 #: Sub-resources a member can read; the tool server decides who may see them.
 _ORG_SUBS = ("members", "invites", "settings", "audit", "audit_verify",
-             "audit_prune", "activity", "quota", "secrets", "learning")
+             "audit_prune", "activity", "quota", "secrets", "learning",
+             "budget", "sync")
 
 # Ops knobs. The cap and the limit exist so one client cannot take the worker
 # pool or the RSS with it; both are far above what a person types and both are
@@ -935,7 +936,8 @@ class Handler(BaseHTTPRequestHandler):
                    "invite_invalid": 404, "invite_expired": 410,
                    "invite_revoked": 410, "invite_used": 410,
                    "owner_must_transfer": 409, "org_exists": 409,
-                   "store_corrupt": 500}
+                   "store_corrupt": 500, "budget_exceeded": 429,
+                   "invalid_budget": 400, "sync_error": 400}
 
     @staticmethod
     def _flag(value):
@@ -1005,6 +1007,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._org_reply(c.org_learning(org))
         if sub == "secrets":
             return self._org_reply(c.org_secrets(org))
+        if sub == "budget":
+            return self._org_reply(c.org_budget(org))
+        if sub == "sync":
+            return self._org_reply(c.org_sync(org))
         # audit_prune is a POST-only action: a GET must not fall through to
         # another resource (it used to answer the secrets list).
         return self._json(404, {"error": {"message": "not found"}})
@@ -1074,6 +1080,46 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(400, {"error": {
                     "message": "action must be migrate"}})
             return self._org_reply(c.org_learning_migrate(org))
+        if sub == "budget":
+            action = str(body.get("action") or "set")
+            if action == "set":
+                return self._org_reply(c.org_budget_set(
+                    org, body.get("limits") or body.get("budget") or {},
+                    member=body.get("member")))
+            if action == "reserve":
+                return self._org_reply(c.org_budget_reserve(
+                    org, body.get("unit"), amount=body.get("amount", 1),
+                    lease_seconds=body.get("lease_seconds", 60),
+                    request_id=body.get("request_id")))
+            if action == "commit":
+                return self._org_reply(c.org_budget_commit(
+                    org, body.get("lease"), amount=body.get("amount")))
+            if action == "release":
+                return self._org_reply(c.org_budget_release(
+                    org, body.get("lease"), reason=body.get("reason")))
+            return self._json(400, {"error": {"message":
+                                              "action must be set, reserve, "
+                                              "commit or release"}})
+        if sub == "sync":
+            action = str(body.get("action") or "merge")
+            if action == "merge":
+                return self._org_reply(c.org_sync_merge(
+                    org, body.get("ops") or []))
+            if action == "ack":
+                return self._org_reply(c.org_sync_ack(
+                    org, body.get("op_ids") or body.get("ops") or []))
+            if action == "configure":
+                return self._org_reply(c.org_sync_configure(
+                    org, origin=body.get("origin"), epoch=body.get("epoch")))
+            if action == "resolve":
+                return self._org_reply(c.org_sync_resolve(
+                    org, body.get("conflict")))
+            if action == "reconcile":
+                return self._org_reply(c.org_sync_reconcile(org))
+            return self._json(400, {"error": {"message":
+                                              "action must be merge, ack, "
+                                              "configure, resolve or "
+                                              "reconcile"}})
         return self._json(404, {"error": {"message": "not found"}})
 
     def _org_turn_begin(self, org):

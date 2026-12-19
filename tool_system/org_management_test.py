@@ -628,6 +628,66 @@ def main():
     code, body = call(PORT, "POST", "/v1/rebar/orgs/acme-corp/learning",
                       {"action": "drop-everything"}, token=TOK_A)
     gate("N an unknown learning action is refused", code == 400, (code, body))
+    # -- N durable budgets and the offline outbox ---------------------
+    code, body = call(PORT, "POST", "/v1/rebar/orgs/acme-corp/budget",
+                      {"limits": {"llm_units": {"day": 2}}}, token=TOK_A)
+    gate("N an admin sets a durable budget", code == 200 and body.get("ok"),
+         (code, body))
+    code, body = call(PORT, "POST", "/v1/rebar/orgs/acme-corp/budget",
+                      {"action": "reserve", "unit": "llm_units",
+                       "request_id": "api-1"}, token=TOK_B)
+    lease = body.get("lease") if isinstance(body, dict) else None
+    gate("N a member reserves against it", code == 200 and bool(lease),
+         (code, body))
+    code, body = call(PORT, "POST", "/v1/rebar/orgs/acme-corp/budget",
+                      {"action": "reserve", "unit": "llm_units",
+                       "request_id": "api-2"}, token=TOK_B)
+    gate("N a second hold fits the same limit", code == 200, (code, body))
+    code, body = call(PORT, "POST", "/v1/rebar/orgs/acme-corp/budget",
+                      {"action": "reserve", "unit": "llm_units",
+                       "request_id": "api-3"}, token=TOK_B)
+    gate("N a third hold is refused with the remaining budget",
+         code == 429 and body.get("code") == "budget_exceeded", (code, body))
+    code, body = call(PORT, "POST", "/v1/rebar/orgs/acme-corp/budget",
+                      {"action": "commit", "lease": lease}, token=TOK_B)
+    gate("N a hold commits into spend", code == 200
+         and body.get("state") == "committed", (code, body))
+    code, body = call(PORT, "GET", "/v1/rebar/orgs/acme-corp/budget",
+                      token=TOK_C)
+    rows = body.get("rows") if isinstance(body, dict) else None
+    gate("N the report is member-readable and names used and remaining",
+         code == 200 and isinstance(rows, list)
+         and any(row.get("unit") == "llm_units" and row.get("used") == 1
+                 and row.get("remaining") == 0 for row in rows), (code, body))
+    code, body = call(PORT, "POST", "/v1/rebar/orgs/acme-corp/sync",
+                      {"action": "configure", "origin": "api-home"},
+                      token=TOK_A)
+    gate("N configure names the tenant's home region", code == 200
+         and body.get("origin") == "api-home", (code, body))
+    code, body = call(PORT, "POST", "/v1/rebar/orgs/acme-corp/sync",
+                      {"action": "merge", "ops": [
+                          {"op_id": "remote:1", "origin": "remote", "seq": 1,
+                           "epoch": 0, "kind": "grant", "subject": "erin",
+                           "role": "member"}]}, token=TOK_A)
+    gate("N a remote grant merges", code == 200
+         and len(body.get("applied") or []) == 1, (code, body))
+    code, body = call(PORT, "POST", "/v1/rebar/orgs/acme-corp/sync",
+                      {"action": "merge", "ops": [
+                          {"op_id": "remote:2", "origin": "remote", "seq": 2,
+                           "epoch": 9, "kind": "revoke", "subject": "alice"}]},
+                      token=TOK_A)
+    gate("N the owner cannot be revoked by a merge", code == 200
+         and body.get("conflicts")
+         and body["conflicts"][0]["reason"] == "protected", (code, body))
+    code, body = call(PORT, "GET", "/v1/rebar/orgs/acme-corp/sync", token=TOK_A)
+    gate("N the sync report carries the origin, epoch and conflicts",
+         code == 200 and body.get("origin") == "api-home"
+         and body.get("open_conflicts") >= 1, (code, body))
+    code, body = call(PORT, "GET", "/v1/rebar/orgs/acme-corp/sync", token=TOK_B)
+    gate("N a member may read the sync state", code == 200, (code, body))
+    code, body = call(PORT, "POST", "/v1/rebar/orgs/acme-corp/sync",
+                      {"action": "configure", "epoch": 1}, token=TOK_C)
+    gate("N a viewer cannot configure sync", code == 403, (code, body))
 
     # -- K lifecycle -------------------------------------------------
     code, body = call(PORT, "POST", "/v1/rebar/orgs/acme-corp",
