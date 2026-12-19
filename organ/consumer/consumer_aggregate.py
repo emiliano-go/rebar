@@ -725,13 +725,32 @@ def archive_spans(ctx):
     return out or None
 
 
-def aggregate_answer(q, turns, today=None):
+def aggregate_answer(q, turns, today=None, meta=None, complete=True):
     """One aggregated answer for a multi-session question, or None.
 
     None means the question is not aggregation-shaped or the evidence did
     not support a confident computation; the caller then keeps its
     ordinary single-span path.
+
+    ``meta``, when a dict, is filled with the answer's provenance and its
+    completeness: ``complete`` is false when the caller's turn set was
+    truncated (``complete=False``: retrieved turns, not the whole archive)
+    or no answer was computed.  A consumer that must not act on an
+    undercount can therefore read the flag instead of re-deriving it; the
+    returned value is unchanged either way.
     """
+    ans = _aggregate_answer(q, turns, today)
+    if meta is not None:
+        try:
+            unit, op, _head = demand(q) if q and turns else ("", "", "")
+        except Exception:
+            unit, op = "", ""
+        meta.update({"answer": ans, "unit": unit, "op": op,
+                     "complete": bool(ans) and bool(complete)})
+    return ans
+
+
+def _aggregate_answer(q, turns, today=None):
     if not q or not turns:
         return None
     unit, op, head = demand(q)

@@ -854,6 +854,25 @@ fn print_round_hits(res: &rebar_organ::rounds::RoundSearch) {
     println!("rounds: base={} expanded={} neighbours={} ({} bytes) dropped_by_budget={} keys={} facts={} window={:?}",
         res.base_rounds, res.expanded_rounds, res.neighbors_added, res.neighbor_bytes,
         res.dropped_by_budget, res.matched_keys, res.matched_facts, res.window);
+/// One hit as the JSON object every search reply uses.  The excerpt bytes are
+/// already fetched by the caller, so single and batch replies share exactly
+/// one serialization (and one truncation rule).
+fn push_hit_json(out: &mut String, h: &rebar_organ::Hit, bytes: &[u8]) {
+    let text = String::from_utf8_lossy(bytes);
+    let (text, cut) = match text.char_indices().nth(EXCERPT_CHARS) {
+        Some((cut, _)) => (&text[..cut], true),
+        None => (&text[..], false),
+    };
+    // the section can continue past the fetched prefix even when the
+    // prefix itself held fewer than EXCERPT_CHARS chars
+    let truncated = cut || h.source.end.saturating_sub(h.source.start) > bytes.len() as u64;
+    let chans: Vec<String> = h.channels.iter().map(|c| json_str(c)).collect();
+    out.push_str(&format!(
+        "{{\"doc_id\":{},\"version\":{},\"start\":{},\"end\":{},\"section\":{},\"score\":{:.6},\"channels\":[{}],\"truncated\":{},\"text\":{}}}",
+        json_str(&h.source.doc_id), h.source.version, h.source.start, h.source.end,
+        json_str(&h.source.section), h.score, chans.join(","),
+        truncated, json_str(text),
+    ));
 }
 
 fn hits_json(arch: &Archive, hits: &[rebar_organ::Hit]) -> Result<String, Box<dyn std::error::Error>> {
@@ -864,21 +883,28 @@ fn hits_json(arch: &Archive, hits: &[rebar_organ::Hit]) -> Result<String, Box<dy
     let mut out = String::from("[");
     for (idx, (h, bytes)) in hits.iter().zip(texts.iter()).enumerate() {
         if idx > 0 { out.push(','); }
-        let text = String::from_utf8_lossy(bytes);
-        let (text, cut) = match text.char_indices().nth(EXCERPT_CHARS) {
-            Some((cut, _)) => (&text[..cut], true),
-            None => (&text[..], false),
-        };
-        // the section can continue past the fetched prefix even when the
-        // prefix itself held fewer than EXCERPT_CHARS chars
-        let truncated = cut || h.source.end.saturating_sub(h.source.start) > bytes.len() as u64;
-        let chans: Vec<String> = h.channels.iter().map(|c| json_str(c)).collect();
-        out.push_str(&format!(
-            "{{\"doc_id\":{},\"version\":{},\"start\":{},\"end\":{},\"section\":{},\"score\":{:.6},\"channels\":[{}],\"truncated\":{},\"text\":{}}}",
-            json_str(&h.source.doc_id), h.source.version, h.source.start, h.source.end,
-            json_str(&h.source.section), h.score, chans.join(","),
-            truncated, json_str(text),
-        ));
+        push_hit_json(&mut out, h, bytes);
+    }
+    out.push(']');
+    Ok(out)
+}
+
+/// Many hit lists in one reply: every subquery's refs are fetched in a single
+/// pass over the documents (the batch already shares the search, so the span
+/// reads should not fall back to one open per subquery).
+fn hits_json_batch(arch: &Archive, lists: &[Vec<rebar_organ::Hit>]) -> Result<String, Box<dyn std::error::Error>> {
+    let refs: Vec<SourceRef> = lists.iter().flatten().map(|h| excerpt_ref(&h.source)).collect();
+    let texts = arch.fetch_many(&refs)?;
+    let mut it = texts.iter();
+    let mut out = String::from("[");
+    for (li, hits) in lists.iter().enumerate() {
+        if li > 0 { out.push(','); }
+        out.push('[');
+        for (idx, h) in hits.iter().enumerate() {
+            if idx > 0 { out.push(','); }
+            if let Some(bytes) = it.next() { push_hit_json(&mut out, h, bytes); }
+        }
+        out.push(']');
     }
     out.push(']');
     Ok(out)
@@ -1226,27 +1252,33 @@ fn handle_serve_request(arch: &mut Archive, validity: &mut ValidityStore, req: &
                     }
                 }
             }
-            // Several searches in one daemon round trip: a plan question
-            // retrieves once per operand, and one request per operand pays
-            // the pipe + JSON cost N times for no extra information.
+            // One search over many subqueries: the archive's vocabulary and
+            // per-shard postings walk are resolved once for the whole batch,
+            // while every subquery keeps its own text, k and scope (so a
+            // document/owner scope is enforced exactly as in `search`).
+            // The reply is one hit list per query, in request order.
             "search_batch" => {
-                let items: Vec<Json> = req.get("queries").and_then(|v| v.as_arr())
-                    .cloned().unwrap_or_default();
-                let mut out = Vec::with_capacity(items.len());
-                for item in &items {
-                    let query = item.get("query").and_then(|v| v.as_str()).unwrap_or("");
-                    let k = item.get("k").and_then(|v| v.as_usize()).unwrap_or(10);
-                    let mut q = Query::parse(query);
-                    if let Some(scope) = item.get("scope") {
-                        apply_scope(scope, &mut q);
+                let k = req.get("k").and_then(|v| v.as_usize()).unwrap_or(10);
+                let max_shards = req.get("max_shards").and_then(|v| v.as_usize())
+                    .unwrap_or(usize::MAX);
+                let mut queries = Vec::new();
+                let mut ks = Vec::new();
+                let mut shards = Vec::new();
+                if let Some(arr) = req.get("queries").and_then(|v| v.as_arr()) {
+                    for item in arr {
+                        let text = item.get("query").and_then(|v| v.as_str()).unwrap_or("");
+                        let mut q = Query::parse(text);
+                        if let Some(scope) = item.get("scope") {
+                            apply_scope(scope, &mut q);
+                        }
+                        queries.push(q);
+                        ks.push(item.get("k").and_then(|v| v.as_usize()).unwrap_or(k));
+                        shards.push(item.get("max_shards").and_then(|v| v.as_usize())
+                            .unwrap_or(max_shards));
                     }
-                    let hits = match item.get("max_shards").and_then(|v| v.as_usize()) {
-                        Some(n) => arch.search_scoped(&q.text, k, &q.scope, n),
-                        None => arch.search_query(&q, k),
-                    };
-                    out.push(hits_json(arch, &hits)?);
                 }
-                Ok(format!("{{\"ok\":true,\"results\":[{}]}}", out.join(",")))
+                let lists = arch.search_batch_with(&queries, &ks, &shards);
+                hits_json_batch(arch, &lists)
             }
             // Session-complete assembly: every section of the named documents
             // (not a top-k window), so a multi-hop turn sees whole sessions.

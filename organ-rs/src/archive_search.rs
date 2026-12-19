@@ -1,5 +1,60 @@
 use super::*;
 
+/// One query prepared for searching: its resolved term ids and scope.
+///
+/// Preparing is the query-local half of a search (tokenize, expand, map to
+/// vocabulary ids, route shards, build the scope mask).  It is separated so
+/// a batch can prepare every subquery first, share the vocabulary
+/// resolution, and then run the shards once.
+struct Prepared {
+    expanded: Vec<u32>,
+    expanded_alt: Option<Vec<u32>>,
+    case_resolved: Vec<(u32, bool)>,
+    date_ids: Vec<u32>,
+    sparse: Vec<(usize, u32)>,
+    learned_q: Option<[f32; learned::LDIM]>,
+    shard_ids: Vec<usize>,
+    mask: Option<ScopeMask>,
+}
+
+/// Vocabulary lookups for one batch: a term string is resolved once.
+struct TermCache<'a> {
+    vocab: &'a Vocab,
+    ids: FastMap<String, Option<u32>>,
+}
+
+impl<'a> TermCache<'a> {
+    fn new(vocab: &'a Vocab) -> TermCache<'a> {
+        TermCache { vocab, ids: FastMap::default() }
+    }
+
+    fn id(&mut self, term: &str) -> Option<u32> {
+        if let Some(v) = self.ids.get(term) { return *v; }
+        let v = self.vocab.get(term);
+        self.ids.insert(term.to_string(), v);
+        v
+    }
+}
+
+/// Per-shard lexical statistics over the union of a batch's terms.
+#[derive(Default)]
+struct ShardLexCache {
+    lex: FastMap<usize, LexStats>,
+    lex_alt: FastMap<usize, LexStats>,
+}
+
+impl LexStats {
+    /// This shard's statistics restricted to one query's terms.  ``n`` and
+    /// the length averages are shard facts, so only the df table changes.
+    fn filtered(&self, terms: &[u32]) -> LexStats {
+        let mut df = FastMap::default();
+        for &t in terms {
+            if let Some(&c) = self.df.get(&t) { df.insert(t, c); }
+        }
+        LexStats { n: self.n, avg_body: self.avg_body, avg_head: self.avg_head, df }
+    }
+}
+
 impl Archive {
     /// Delete all versions of a doc: manifest + shard updated, sheets removed.
     /// Original files remain orphaned on disk but unfetchable (versions gone).
@@ -147,39 +202,6 @@ impl Archive {
         out
     }
 
-    pub(crate) fn expand_query(&self, query: &str) -> Vec<String> {
-        expand_terms(&tokenize(query))
-    }
-
-    pub(crate) fn router_select(&self, query: &str, max_shards: usize) -> Vec<usize> {
-        if max_shards >= self.nshards { return (0..self.nshards).collect(); }
-        let sparse = sparse_query(query.as_bytes());
-        let expanded: Vec<u32> = self.expand_query(query).iter()
-            .filter_map(|s| self.vocab.get(s)).collect();
-        let (_, case_toks) = token::tokenize_both(query);
-        let case_resolved: Vec<(u32, bool)> = case_toks.iter()
-            .filter_map(|s| self.vocab.get(s).map(|id| (id, token_has_upper(s)))).collect();
-        let dates: Vec<u32> = query_dates(query).iter()
-            .filter_map(|d| self.vocab.get(d)).collect();
-        let mut scored: Vec<(usize, f64)> = Vec::new();
-        for (si, sh) in self.shards.iter().enumerate() {
-            let cos = sh.centroid_cos(&sparse);
-            let mut s = cos as f64 * 2.0;
-            if expanded.iter().any(|t| sh.postings.contains_key(t)) { s += 1.0; }
-            if case_resolved.iter().any(|(tid, up)| {
-                if *up { sh.case_postings.contains_key(tid) }
-                else { sh.postings.contains_key(tid) }
-            }) { s += 0.5; }
-            if expanded.iter().any(|t| sh.field_postings.contains_key(t)) { s += 0.5; }
-            if dates.iter().any(|t| sh.date_postings.contains_key(t)) { s += 0.5; }
-            if self.learned.is_some() { s += 0.0; }
-            scored.push((si, s));
-        }
-        scored.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
-        scored.truncate(max_shards.max(1));
-        scored.into_iter().map(|(si, _)| si).collect()
-    }
-
     pub(crate) fn lex_stats(&self, shard_ids: &[usize], terms: &[u32]) -> LexStats {
         // Tombstoned rows still count toward the length prior until a
         // compaction drops them: they are a small fraction by policy and
@@ -223,11 +245,15 @@ impl Archive {
         self.search_scoped(query, k, &QueryScope::default(), max_shards)
     }
 
+    /// Per-shard search with the shard's lexical statistics supplied by the
+    /// caller.  A batch resolves them once over the union of every query's
+    /// terms and then slices them per query, so the postings walk is shared.
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn shard_search(&self, si: usize, expanded: &[u32], expanded_alt: Option<&[u32]>, case_resolved: &[(u32, bool)],
+    fn shard_search_lexed(&self, si: usize, expanded: &[u32], expanded_alt: Option<&[u32]>, case_resolved: &[(u32, bool)],
                     dates: &[u32], sparse: &[(usize, u32)],
                     learned_q: &Option<[f32; learned::LDIM]>,
-                    mask: Option<&ScopeMask>) -> ShardSearchOut {
+                    mask: Option<&ScopeMask>,
+                    lex: &LexStats, lex_alt: Option<&LexStats>) -> ShardSearchOut {
         let sh = &self.shards[si];
         let mut out = ShardSearchOut { si, adds: Vec::new(), trigram: Vec::new(),
             lexical_any: false, learned_any: false };
@@ -257,15 +283,17 @@ impl Archive {
         // Shard-local statistics keep the lexical channel consistent with
         // every other channel's shard-local idf; the section score itself is
         // what changed, not the archive's sharding model.
-        let lex = self.lex_stats(&[si], expanded);
-        let bm = section_bm25_rank(sh, expanded, 10000, &lex, &self.vocab, &mut scr);
+        let bm = section_bm25_rank(sh, expanded, 10000, lex, &self.vocab, &mut scr);
         // Per-query expansion fallback: rank the same sections with the
         // unpruned surface+stem expansion and fuse both document rankings
         // with reciprocal rank fusion, so a query that only one expansion
         // mode retrieves still reaches the section channel.
-        let bm_alt = expanded_alt.map(|alt| {
-            let lex_alt = self.lex_stats(&[si], alt);
-            section_bm25_rank(sh, alt, 10000, &lex_alt, &self.vocab, &mut scr)
+        let bm_alt = expanded_alt.map(|alt| match lex_alt {
+            Some(l) => section_bm25_rank(sh, alt, 10000, l, &self.vocab, &mut scr),
+            None => {
+                let l = self.lex_stats(&[si], alt);
+                section_bm25_rank(sh, alt, 10000, &l, &self.vocab, &mut scr)
+            }
         }).unwrap_or_default();
         if !bm.is_empty() || !bm_alt.is_empty() {
             if bm_alt.is_empty() {
@@ -392,28 +420,95 @@ impl Archive {
 
     pub fn search_scoped(&self, query: &str, k: usize, scope: &QueryScope, max_shards: usize) -> Vec<Hit> {
         if k == 0 || query.trim().is_empty() { return Vec::new(); }
-        let mut shard_ids = self.router_select(query, max_shards);
-        // one tokenization pass for the whole query
-        let (lower_raw, case_raw) = token::tokenize_both(query);
-        let expanded = expand_terms(&lower_raw);
-        let expanded_alt_ids: Option<Vec<u32>> = if expand_mode() == 4 {
-            Some(expand_terms_mode(&lower_raw, 0).iter().filter_map(|s| self.vocab.get(s)).collect())
-        } else { None };
-        let case_unique: Vec<String> = {
-            let mut seen = FastSet::default();
-            let mut v = Vec::new();
-            for tok in case_raw {
-                if seen.insert(tok.clone()) { v.push(tok); }
+        let mut terms = TermCache::new(&self.vocab);
+        match self.prepare_search(query, scope, max_shards, &mut terms) {
+            Some(p) => self.run_prepared(&p, k, None),
+            None => Vec::new(),
+        }
+    }
+
+    /// Search many queries against one loaded archive in one call.
+    ///
+    /// Every query keeps its own text and scope, so document/owner isolation
+    /// is exactly what a single search would enforce.  What is shared is the
+    /// work that does not depend on the query: vocabulary id resolution and,
+    /// per shard, the document-frequency scan over the union of every query's
+    /// expanded terms.  A plan issues several subqueries that share most of
+    /// their subject terms, so the shared scan is where the batch wins.
+    /// Returns one hit list per input query, in input order.
+    pub fn search_batch(&self, queries: &[Query], k: usize, max_shards: usize) -> Vec<Vec<Hit>> {
+        let ks = vec![k; queries.len()];
+        let shards = vec![max_shards; queries.len()];
+        self.search_batch_with(queries, &ks, &shards)
+    }
+
+    /// `search_batch` with a k and a shard cap per query: the daemon op lets
+    /// each subquery carry its own k (a plan widens one operand's window
+    /// without widening the others), and an older single-k request keeps
+    /// working through the uniform wrapper above.
+    pub fn search_batch_with(&self, queries: &[Query], ks: &[usize],
+                             max_shards: &[usize]) -> Vec<Vec<Hit>> {
+        if queries.is_empty() { return Vec::new(); }
+        let k_at = |i: usize| ks.get(i).copied().unwrap_or(10);
+        let shards_at = |i: usize| max_shards.get(i).copied().unwrap_or(usize::MAX);
+        if queries.iter().enumerate().all(|(i, _)| k_at(i) == 0) {
+            return vec![Vec::new(); queries.len()];
+        }
+        let mut terms = TermCache::new(&self.vocab);
+        let preps: Vec<Option<Prepared>> = queries.iter().enumerate()
+            .map(|(i, q)| self.prepare_search(&q.text, &q.scope, shards_at(i), &mut terms))
+            .collect();
+        // Union of the resolved term ids across the batch: one postings walk
+        // per (shard, term) instead of one per (query, shard, term).
+        let mut union: Vec<u32> = Vec::new();
+        let mut union_alt: Vec<u32> = Vec::new();
+        for p in preps.iter().flatten() {
+            union.extend_from_slice(&p.expanded);
+            if let Some(a) = &p.expanded_alt { union_alt.extend_from_slice(a); }
+        }
+        union.sort_unstable();
+        union.dedup();
+        union_alt.sort_unstable();
+        union_alt.dedup();
+        let mut cache = ShardLexCache::default();
+        for p in preps.iter().flatten() {
+            for &si in &p.shard_ids {
+                if !cache.lex.contains_key(&si) {
+                    cache.lex.insert(si, self.lex_stats(&[si], &union));
+                }
+                if !union_alt.is_empty() && !cache.lex_alt.contains_key(&si) {
+                    cache.lex_alt.insert(si, self.lex_stats(&[si], &union_alt));
+                }
             }
-            v
-        };
-        let dates = query_dates(query);
+        }
+        preps.iter().enumerate().map(|(i, p)| match p {
+            Some(p) => self.run_prepared(p, k_at(i), Some(&cache)),
+            None => Vec::new(),
+        }).collect()
+    }
+
+    /// Tokenize, expand, resolve ids and scope one query.
+    fn prepare_search(&self, query: &str, scope: &QueryScope, max_shards: usize,
+                      terms: &mut TermCache) -> Option<Prepared> {
+        if query.trim().is_empty() { return None; }
+        let (lower_raw, case_raw) = token::tokenize_both(query);
+        let expanded: Vec<u32> = expand_terms(&lower_raw).iter()
+            .filter_map(|s| terms.id(s)).collect();
+        let expanded_alt: Option<Vec<u32>> = if expand_mode() == 4 {
+            Some(expand_terms_mode(&lower_raw, 0).iter()
+                 .filter_map(|s| terms.id(s)).collect())
+        } else { None };
+        let mut seen = FastSet::default();
+        let case_resolved: Vec<(u32, bool)> = case_raw.iter()
+            .filter(|tok| seen.insert((*tok).clone()))
+            .filter_map(|s| terms.id(s).map(|id| (id, token_has_upper(s))))
+            .collect();
+        let date_ids: Vec<u32> = query_dates(query).iter()
+            .filter_map(|d| terms.id(d)).collect();
         let sparse = sparse_query(query.as_bytes());
         let learned_q = self.learned.as_ref().map(|m| m.embed(&lower_raw));
-        let expanded_ids: Vec<u32> = expanded.iter().filter_map(|s| self.vocab.get(s)).collect();
-        let case_resolved: Vec<(u32, bool)> = case_unique.iter()
-            .filter_map(|s| self.vocab.get(s).map(|id| (id, token_has_upper(s)))).collect();
-        let date_ids: Vec<u32> = dates.iter().filter_map(|d| self.vocab.get(d)).collect();
+        let mut shard_ids = self.route_terms(max_shards, &expanded,
+                                            &case_resolved, &date_ids, &sparse);
         // Resolve the scope once and drop shards with no allowed document
         // before any channel runs: a doc-scoped query stops scoring 15 of 16
         // shards, and per-section checks become one array read.
@@ -426,7 +521,56 @@ impl Archive {
         } else {
             None
         };
-        if shard_ids.is_empty() { return Vec::new(); }
+        if shard_ids.is_empty() { return None; }
+        Some(Prepared { expanded, expanded_alt, case_resolved, date_ids,
+                        sparse, learned_q, shard_ids, mask })
+    }
+
+    /// Shard routing over already-resolved query terms.
+    fn route_terms(&self, max_shards: usize, expanded: &[u32],
+                   case_resolved: &[(u32, bool)], dates: &[u32],
+                   sparse: &[(usize, u32)]) -> Vec<usize> {
+        if max_shards >= self.nshards { return (0..self.nshards).collect(); }
+        let mut scored: Vec<(usize, f64)> = Vec::new();
+        for (si, sh) in self.shards.iter().enumerate() {
+            let cos = sh.centroid_cos(sparse);
+            let mut s = cos as f64 * 2.0;
+            if expanded.iter().any(|t| sh.postings.contains_key(t)) { s += 1.0; }
+            if case_resolved.iter().any(|(tid, up)| {
+                if *up { sh.case_postings.contains_key(tid) }
+                else { sh.postings.contains_key(tid) }
+            }) { s += 0.5; }
+            if expanded.iter().any(|t| sh.field_postings.contains_key(t)) { s += 0.5; }
+            if dates.iter().any(|t| sh.date_postings.contains_key(t)) { s += 0.5; }
+            scored.push((si, s));
+        }
+        scored.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+        scored.truncate(max_shards.max(1));
+        scored.into_iter().map(|(si, _)| si).collect()
+    }
+
+    /// Lexical statistics for one shard: from the batch's shared union scan
+    /// when present, else computed for this query alone.
+    fn cached_lex(&self, shared: Option<&ShardLexCache>, si: usize,
+                  terms: &[u32], alt: bool) -> LexStats {
+        let hit = shared.and_then(|c| if alt { c.lex_alt.get(&si) } else { c.lex.get(&si) });
+        match hit {
+            Some(l) => l.filtered(terms),
+            None => self.lex_stats(&[si], terms),
+        }
+    }
+
+    fn run_prepared(&self, p: &Prepared, k: usize,
+                    shared: Option<&ShardLexCache>) -> Vec<Hit> {
+        if k == 0 || p.shard_ids.is_empty() { return Vec::new(); }
+        let shard_ids = &p.shard_ids;
+        let expanded_ids = &p.expanded;
+        let expanded_alt_ids = p.expanded_alt.as_deref();
+        let case_resolved = &p.case_resolved;
+        let date_ids = &p.date_ids;
+        let sparse = &p.sparse;
+        let learned_q = &p.learned_q;
+        let mask = &p.mask;
         // Per-shard channel work, optionally parallel over shards with
         // scoped threads. Small archives stay serial: thread spawn
         // overhead would dominate the ~50us queries there.
@@ -443,15 +587,19 @@ impl Archive {
             std::thread::scope(|scope_h| {
                 let mut handles = Vec::with_capacity(groups.len());
                 for g in &groups {
-                    let expanded = &expanded_ids;
-                    let expanded_alt = expanded_alt_ids.as_deref();
-                    let case_unique = &case_resolved;
-                    let dates = &date_ids;
-                    let sparse = &sparse;
-                    let learned_q = &learned_q;
+                    let expanded = expanded_ids;
+                    let expanded_alt = expanded_alt_ids;
+                    let case_unique = case_resolved;
+                    let dates = date_ids;
+                    let sparse = sparse;
+                    let learned_q = learned_q;
                     let mask_ref = mask.as_ref();
                     handles.push(scope_h.spawn(move || {
-                        g.iter().map(|&si| self.shard_search(si, expanded, expanded_alt, case_unique, dates, sparse, learned_q, mask_ref)).collect::<Vec<_>>()
+                        g.iter().map(|&si| {
+                            let lex = self.cached_lex(shared, si, expanded, false);
+                            let lex_alt = expanded_alt.map(|alt| self.cached_lex(shared, si, alt, true));
+                            self.shard_search_lexed(si, expanded, expanded_alt, case_unique, dates, sparse, learned_q, mask_ref, &lex, lex_alt.as_ref())
+                        }).collect::<Vec<_>>()
                     }));
                 }
                 for h in handles {
@@ -463,8 +611,10 @@ impl Archive {
             });
             outs.sort_by_key(|o| o.si);
         } else {
-            for &si in &shard_ids {
-                outs.push(self.shard_search(si, &expanded_ids, expanded_alt_ids.as_deref(), &case_resolved, &date_ids, &sparse, &learned_q, mask.as_ref()));
+            for &si in shard_ids {
+                let lex = self.cached_lex(shared, si, expanded_ids, false);
+                let lex_alt = expanded_alt_ids.map(|alt| self.cached_lex(shared, si, alt, true));
+                outs.push(self.shard_search_lexed(si, expanded_ids, expanded_alt_ids, case_resolved, date_ids, sparse, learned_q, mask.as_ref(), &lex, lex_alt.as_ref()));
             }
         }
         // fusion keys are packed (shard << 32 | section); channel bits:

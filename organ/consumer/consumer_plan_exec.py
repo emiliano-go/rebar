@@ -23,6 +23,7 @@ settle.
 import datetime
 import os
 import re
+import time
 
 try:
     from . import consumer_calendar as CAL
@@ -31,6 +32,8 @@ try:
         _amount, _answer_from_turns, _date_key, _dur_text, _items_of,
         _mentioned, _qterms, _sentences, _stated_count, _stem_seq, _turns)
     from .consumer_plan import _UNIT_RX, plan_question, validate_plan
+    from .plan_ledger import EvidenceLedger, SCHEMA as LEDGER_SCHEMA
+    from .span_hit import SpanHit
 except ImportError:  # loaded flat (script/test path inserts the package dir)
     import consumer_calendar as CAL
     from consumer_text import ranked_spans
@@ -38,31 +41,87 @@ except ImportError:  # loaded flat (script/test path inserts the package dir)
         _amount, _answer_from_turns, _date_key, _dur_text, _items_of,
         _mentioned, _qterms, _sentences, _stated_count, _stem_seq, _turns)
     from consumer_plan import _UNIT_RX, plan_question, validate_plan
+    from plan_ledger import EvidenceLedger, SCHEMA as LEDGER_SCHEMA
+    from span_hit import SpanHit
 
 
 # --------------------------------------------------------------- executor
 
+class _Budget(Exception):
+    """A retrieval budget (count or latency) is exhausted."""
+
+
+def _env_int(name, default):
+    try:
+        return max(0, int(os.environ.get(name, default)))
+    except (TypeError, ValueError):
+        return default
+
+
+def _env_float(name, default):
+    try:
+        return max(0.0, float(os.environ.get(name, default)))
+    except (TypeError, ValueError):
+        return default
+
+
 class _State:
-    def __init__(self, retrieve, qdate, coverage=None):
+    """Per-execution state: the shared ledger, retrieval cache and budget."""
+
+    def __init__(self, retrieve, qdate, coverage=None, retrieve_many=None,
+                 ledger=None, owner=None, max_lookups=None, budget_ms=None):
         self.retrieve = retrieve
+        self.retrieve_many = retrieve_many
         self.qdate = qdate
         self.steps = {}
-        self.ledger = []
+        self.retrieve = retrieve
+        self.retrieve_many = retrieve_many
+        self.qdate = qdate
+        self.steps = {}
+        self.owner = owner
+        self.ledger = (ledger if ledger is not None
+                       else EvidenceLedger(owner=owner))
         # Operand coverage from the memory ledger, keyed by step id; the
         # retry reads the as-of values when a lookup found nothing.
         self.coverage = coverage or {}
         self.retries = 0
+        self.q = ""
+        self._cache = {}          # (query, k) -> spans
+        self.retrievals = 0        # logical subquery retrievals
+        self.batch_calls = 0       # daemon round trips a batch saved
+        self.retrieved = 0        # spans returned
+        self.started = time.monotonic()
+        self.max_lookups = int(max_lookups or 0)
+        self.budget_ms = float(budget_ms or 0)
+        self.budget_hit = False
+        self.errors = []
 
-    def add_evidence(self, by, turn, text=None):
-        ev = {"id": "%s#%d" % (by, len(self.ledger)),
-              "by": by,
-              "session": turn.get("file") or turn.get("session") or "",
-              "turn": turn.get("rank"),
-              "date": _iso(turn.get("date")),
-              "speaker": turn.get("speaker") or "",
-              "text": (text if text is not None else turn.get("text") or "")[:1200]}
-        self.ledger.append(ev)
-        return ev["id"]
+    def add_evidence(self, by, turn, text=None, query="", kind="", rank=None,
+                     **typed):
+        return self.ledger.add(by, turn, text=(text or "")[:1200],
+                               query=query, kind=kind, rank=rank, **typed)
+
+    def elapsed_ms(self):
+        return (time.monotonic() - self.started) * 1000.0
+
+    def spend(self):
+        """Charge one retrieval to the budget; raise _Budget when exhausted."""
+        if self.max_lookups and self.retrievals + 1 > self.max_lookups:
+            self.budget_hit = True
+            raise _Budget("lookup budget")
+        if self.budget_ms and self.elapsed_ms() > self.budget_ms:
+            self.budget_hit = True
+            raise _Budget("latency budget")
+
+    def budget(self):
+        return {"retrievals": self.retrievals,
+                "batch_calls": self.batch_calls,
+                "spans": self.retrieved,
+                "latency_ms": round(self.elapsed_ms(), 3),
+                "max_lookups": self.max_lookups,
+                "budget_ms": self.budget_ms,
+                "exhausted": self.budget_hit,
+                "errors": list(self.errors)}
 
 
 def _iso(d):
@@ -95,8 +154,30 @@ def _merge_turns(a, b):
     return out
 
 
+# The organ's own per-query cap for a lookup that enumerates.
+_KMAX = 40
+
+
+def _retrieve(state, query, k):
+    """One retrieval through the executor cache and the budget.
+
+    The cache is what lets a batch prefetch serve the steps that follow: a
+    batched call stores its per-query lists under the same keys a single
+    call would, so the executor never repeats a retrieval it already has.
+    """
+    key = (query, k)
+    if key in state._cache:
+        return state._cache[key]
+    state.spend()
+    spans = state.retrieve(query, k) or []
+    state.retrievals += 1
+    state.retrieved += len(spans)
+    state._cache[key] = list(spans)
+    return state._cache[key]
+
+
 def _retrieve_turns(state, query, args):
-    """Turns for one lookup, with the retrieval grown while it is truncated.
+    """Turns for one lookup: ``(turns, complete, failure)``.
 
     A fixed top-k is exactly the single-evidence bottleneck: the second
     session an answer needs sits just below the cut.  So a lookup that wants
@@ -104,11 +185,22 @@ def _retrieve_turns(state, query, args):
     budget, up to the organ's own cap.  ``complete`` is false when the last
     retrieval was still full, which the verifier reads as "there may be
     more": an enumeration that cannot be closed must not be counted.
+
+    ``failure`` is None, "budget" (a cap was reached) or "error" (the organ
+    failed).  A failure returns no turns and an incomplete result: it is a
+    named abstention, never a silent empty archive.
     """
     want_all = (args.get("cardinality") == "all"
                 or args.get("want") in ("list", "money", "number", "date"))
     k = 12 if not want_all else 20
-    spans = state.retrieve(query, k) or []
+    kmax = _env_int("REBAR_CONSUMER_PLAN_KMAX", _KMAX) or _KMAX
+    try:
+        spans = _retrieve(state, query, k)
+    except _Budget:
+        return [], False, "budget"
+    except Exception as exc:
+        state.errors.append("%r: %r" % (query, exc))
+        return [], False, "error"
     turns = _turns(spans)
     if not turns and not want_all and operand_verify_enabled():
         # The operand verifier's retry is deliberately narrow: only a
@@ -124,12 +216,18 @@ def _retrieve_turns(state, query, args):
             turns = _merge_turns(turns, _turns(more))
             state.retries += 1
     complete = len(spans) < k
-    while want_all and not complete and k < 40:
-        k = min(40, k * 2)
-        more = state.retrieve(query, k) or []
+    while want_all and not complete and k < kmax:
+        k = min(kmax, k * 2)
+        try:
+            more = _retrieve(state, query, k)
+        except _Budget:
+            return turns, False, "budget"
+        except Exception as exc:
+            state.errors.append("%r: %r" % (query, exc))
+            return turns, False, "error"
         turns = _merge_turns(turns, _turns(more))
         complete = len(more) < k
-    return turns, complete
+    return turns, complete, None
 
 
 _NUM_WORD = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
@@ -173,7 +271,10 @@ def _date_records(state, turns, query, args):
         mentions = []
     recs = []
     for (d, lo, hi, score, sent, turn) in mentions:
-        ev = state.add_evidence(args["_step"], turn, sent)
+        ev = state.add_evidence(args["_step"], turn, sent, query=query,
+                                kind="date", entity=ev_phrase,
+                                attribute="date", value=_iso(d),
+                                valid_from=_iso(d), quote=sent)
         recs.append({"value": _iso(d), "kind": "date", "date": _iso(d),
                      "score": score, "evidence": [ev], "text": sent,
                      "session": turn.get("file"), "turn": turn.get("rank")})
@@ -182,7 +283,10 @@ def _date_records(state, turns, query, args):
             d = _date_key(sent) or turn.get("date")
             if not d:
                 continue
-            ev = state.add_evidence(args["_step"], turn, sent)
+            ev = state.add_evidence(args["_step"], turn, sent, query=query,
+                                    kind="date", entity=ev_phrase,
+                                    attribute="date", value=_iso(d),
+                                    valid_from=_iso(d), quote=sent)
             recs.append({"value": _iso(d), "kind": "date", "date": _iso(d),
                          "score": score, "evidence": [ev], "text": sent,
                          "session": turn.get("file"), "turn": turn.get("rank")})
@@ -204,7 +308,9 @@ def _money_records(state, turns, query, by):
         amt = _amount(sent)
         if amt is None:
             continue
-        ev = state.add_evidence(by, turn, sent)
+        ev = state.add_evidence(by, turn, sent, query=query, kind="money",
+                                entity=query, attribute="money", value=amt,
+                                valid_from=_iso(turn.get("date")), quote=sent)
         recs.append({"value": amt, "kind": "money", "date": _iso(turn.get("date")),
                      "score": _score, "evidence": [ev], "text": sent,
                      "session": turn.get("file"), "turn": turn.get("rank"),
@@ -228,7 +334,10 @@ def _number_records(state, turns, query, by):
         m = re.search(r"\b(\d+(?:\.\d+)?)\b", sent)
         if not m:
             continue
-        ev = state.add_evidence(by, turn, sent)
+        ev = state.add_evidence(by, turn, sent, query=query, kind="number",
+                                entity=query, attribute="number",
+                                value=float(m.group(1)),
+                                valid_from=_iso(turn.get("date")), quote=sent)
         recs.append({"value": float(m.group(1)), "kind": "number",
                      "date": _iso(turn.get("date")), "score": _score,
                      "evidence": [ev], "text": sent,
@@ -244,7 +353,11 @@ def _list_records(state, turns, query, by):
         items = _items_of(sent)
         if items:
             for _pos, txt in sorted(items.items()):
-                ev = state.add_evidence(by, turn, txt)
+                ev = state.add_evidence(by, turn, txt, query=query,
+                                        kind="item", entity=query,
+                                        attribute="item", value=txt.strip(),
+                                        valid_from=_iso(turn.get("date")),
+                                        quote=txt.strip())
                 recs.append({"value": txt.strip(), "kind": "item",
                              "date": _iso(turn.get("date")),
                              "score": _score, "evidence": [ev],
@@ -258,7 +371,11 @@ def _list_records(state, turns, query, by):
             obj = " ".join(tail.split()[:6]).strip(" .;:!?'\"")
             if len(obj) < 2:
                 continue
-            ev = state.add_evidence(by, turn, sent)
+            ev = state.add_evidence(by, turn, sent, query=query,
+                                    kind="item", entity=query,
+                                    attribute="item", value=obj,
+                                    valid_from=_iso(turn.get("date")),
+                                    quote=sent)
             recs.append({"value": obj, "kind": "item",
                          "date": _iso(turn.get("date")), "score": _score,
                          "evidence": [ev], "text": sent,
@@ -283,7 +400,11 @@ def _any_record(state, turns, query, by):
     text = span[0] if isinstance(span, tuple) and span else ""
     turn = next((t for t in turns if text and text[:60] in (t.get("text") or "")),
                 turns[0] if turns else {})
-    ev = state.add_evidence(by, turn, text or turn.get("text"))
+    ev = state.add_evidence(by, turn, text or turn.get("text"),
+                            query=query, kind="span", entity=query,
+                            attribute="span", value=value,
+                            valid_from=_iso(turn.get("date")),
+                            quote=(text or "")[:200])
     return [{"value": value, "kind": "span", "date": _iso(turn.get("date")),
              "score": 1.0, "evidence": [ev], "text": text or "",
              "session": turn.get("file"), "turn": turn.get("rank")}]
@@ -293,7 +414,12 @@ def _op_lookup(args, state, step):
     query = str(args.get("query") or "")
     want = str(args.get("want") or "any")
     args = dict(args, _step=step["id"])
-    turns, complete = _retrieve_turns(state, query, args)
+    turns, complete, failure = _retrieve_turns(state, query, args)
+    if failure == "budget":
+        return _res(step, "budget", [], "retrieval budget exhausted",
+                    complete=False)
+    if failure == "error":
+        return _res(step, "error", [], "retrieval failed", complete=False)
     if not turns:
         return _res(step, "missing", [], "no turn retrieved", complete=False)
     if want == "date":
@@ -312,7 +438,11 @@ def _op_lookup(args, state, step):
         if stated:
             turn = next((t for t in turns if str(stated).lower()
                          in (t.get("text") or "").lower()), turns[0])
-            ev = state.add_evidence(step["id"], turn, turn.get("text"))
+            ev = state.add_evidence(step["id"], turn, turn.get("text"),
+                                    query=query, kind="count", entity=query,
+                                    attribute="count", value=stated,
+                                    valid_from=_iso(turn.get("date")),
+                                    quote=(turn.get("text") or "")[:200])
             recs.insert(0, {"value": stated, "kind": "count",
                             "date": _iso(turn.get("date")), "score": 9.9,
                             "evidence": [ev], "text": turn.get("text") or "",
@@ -328,7 +458,7 @@ def _op_lookup(args, state, step):
 
 def _res(step, status, value, reason=None, complete=True, **extra):
     d = {"id": step["id"], "op": step["op"], "status": status,
-         "value": value, "reason": reason, "complete": complete,
+         "value": value, "reason": reason, "complete": bool(complete),
          "evidence": [e for r in (value if isinstance(value, list) else [])
                       for e in (r.get("evidence") or [])]
          if isinstance(value, list) else []}
@@ -559,22 +689,134 @@ _OP_FN = {"lookup": _op_lookup, "filter_date": _op_filter_date,
           "order": _op_order, "interval": _op_interval, "list": _op_list}
 
 
-def execute_plan(plan, retrieve, qdate=None, question="", coverage=None):
-    """Run a plan IR; return ``{"steps", "trace", "ledger", "answer"}``.
+def _deps(step):
+    """Steps a step consumes, from depends_on and ``$`` argument references."""
+    deps = [str(d) for d in (step.get("depends_on") or [])]
+    for value in (step.get("args") or {}).values():
+        if isinstance(value, str) and value.startswith("$"):
+            ref = value[1:]
+            if ref not in deps:
+                deps.append(ref)
+    return deps
 
-    ``retrieve(query, k) -> [(text, fname), ...]`` is the only outside
-    dependency, so the executor is exercised in tests over a fixed archive
-    with no organ round trip.
+
+def _propagate(step, res, state):
+    """A step is complete only when its own retrieval AND every operand is."""
+    deps = _deps(step)
+    missing = [d for d in deps
+               if d in state.steps and not state.steps[d].get("complete", True)]
+    if missing and res.get("status") == "found":
+        res["complete"] = False
+        res["reason"] = res.get("reason") or (
+            "incomplete operand: " + ",".join(missing))
+    state.ledger.complete(step["id"], bool(res.get("complete", True)))
+
+
+def _initial_k(args):
+    want_all = (args.get("cardinality") == "all"
+                or args.get("want") in ("list", "money", "number", "date"))
+    return 20 if want_all else 12
+
+
+def _prefetch(state, plan):
+    """One batched retrieval for the first round of every independent lookup.
+
+    A plan's lookups usually share most of their terms, so the batch is where
+    the organ resolves the vocabulary and walks the shard postings once.
+    Each query keeps its own text and the plan's scope; the lists land in the
+    same cache a single retrieval would fill, so a step that needs to grow
+    its k still doubles one query at a time exactly as before.
+    """
+    if state.retrieve_many is None:
+        return
+    if os.environ.get("REBAR_CONSUMER_PLAN_BATCH", "1").strip() == "0":
+        return
+    by_k = {}
+    for step in plan:
+        if step.get("op") != "lookup":
+            continue
+        args = step.get("args") or {}
+        if any(isinstance(v, str) and v.startswith("$") for v in args.values()):
+            continue
+        query = str(args.get("query") or "")
+        if not query:
+            continue
+        bucket = by_k.setdefault(_initial_k(args), [])
+        if query not in bucket:
+            bucket.append(query)
+    cap = _env_int("REBAR_CONSUMER_PLAN_BATCH_MAX", 16) or 16
+    for k, queries in sorted(by_k.items()):
+        queries = queries[:cap]
+        if len(queries) < 2:
+            continue          # a batch of one changes nothing
+        try:
+            lists = state.retrieve_many(queries, k, scope=getattr(state, "scope", None))
+        except Exception as exc:
+            state.errors.append("batch: %r" % (exc,))
+            continue
+        if lists is None or len(lists) != len(queries):
+            continue
+        # The batch spends the same logical retrievals a per-query loop
+        # would; skipping it would make the budget depend on whether an
+        # optimisation happened to apply.
+        if state.max_lookups and state.retrievals + len(queries) > state.max_lookups:
+            continue
+        if state.budget_ms and state.elapsed_ms() > state.budget_ms:
+            continue
+        state.batch_calls += 1
+        state.retrievals += len(queries)
+        for query, spans in zip(queries, lists):
+            state._cache[(query, k)] = list(spans or [])
+            state.retrieved += len(spans or [])
+
+
+def execute_plan(plan, retrieve, qdate=None, question="", coverage=None,
+                 retrieve_many=None, ledger=None, owner=None, max_lookups=None,
+                 budget_ms=None, scope=None):
+    """Run a plan IR over ONE shared evidence ledger.
+
+    ``retrieve(query, k) -> [(text, fname), ...]`` is the only required
+    outside dependency; ``retrieve_many(queries, k, scope=None)`` is the
+    optional batch form the executor uses to share one organ search across
+    the plan's independent subqueries.  ``ledger`` lets a caller pass an
+    existing ledger (a nested execution, a resumed one) and get it extended;
+    ``owner`` isolates the rows of one person's execution.  ``max_lookups``
+    and ``budget_ms`` cap the retrieval work (0 disables the latency cap);
+    the measured latency is always reported.
+
+    Returns ``{"steps", "trace", "ledger", "ledger_schema", "ledger_coverage",
+    "provenance", "budget", "owner", "answer"}``.  ``ledger`` is the flat row
+    list (legacy consumers read it directly); the typed object is available
+    as ``EvidenceLedger.from_dict`` over the same rows.
     """
     errors = validate_plan(plan)
     if errors:
         raise ValueError("invalid plan: " + "; ".join(errors))
-    state = _State(retrieve, qdate or CAL.today(), coverage)
+    if scope is not None and retrieve_many is None:
+        raise ValueError("a scoped plan needs a batch-capable retrieval")
+    state = _State(
+        retrieve, qdate or CAL.today(), coverage,
+        retrieve_many=retrieve_many, ledger=ledger, owner=owner,
+        max_lookups=(max_lookups if max_lookups is not None
+                     else _env_int("REBAR_CONSUMER_PLAN_MAX_LOOKUPS", 32)),
+        budget_ms=(budget_ms if budget_ms is not None
+                   else _env_float("REBAR_CONSUMER_PLAN_BUDGET_MS", 0)))
     state.q = question
+    state.scope = scope
+    _prefetch(state, plan)
     values = {}
     for step in plan:
         args = _arg_values(step.get("args"), values)
-        res = _OP_FN[step["op"]](args, state, step)
+        try:
+            res = _OP_FN[step["op"]](args, state, step)
+        except _Budget:
+            res = _res(step, "budget", None, "retrieval budget exhausted",
+                       complete=False)
+        except Exception as exc:      # a plan failure is a named abstention
+            state.errors.append("%s: %r" % (step["id"], exc))
+            res = _res(step, "error", None, "step failed: %r" % (exc,),
+                       complete=False)
+        _propagate(step, res, state)
         values[step["id"]] = res
         state.steps[step["id"]] = res
     trace = []
@@ -583,8 +825,15 @@ def execute_plan(plan, retrieve, qdate=None, question="", coverage=None):
         trace.append({"id": pstep["id"], "op": pstep["op"],
                       "status": got["status"], "value": _short(got.get("value")),
                       "evidence": got.get("evidence") or [],
+                      "complete": bool(got.get("complete", True)),
                       "depends_on": pstep.get("depends_on") or []})
-    return {"steps": state.steps, "trace": trace, "ledger": state.ledger,
+    return {"steps": state.steps, "trace": trace,
+            "ledger": state.ledger.rows(),
+            "ledger_schema": LEDGER_SCHEMA,
+            "merged": state.ledger.merged_rows(),
+            "ledger_coverage": state.ledger.coverage(plan),
+            "provenance": state.ledger.provenance(plan, plan[-1]["id"]),
+            "budget": state.budget(), "owner": state.owner,
             "answer": plan[-1]["id"]}
 
 
@@ -596,11 +845,13 @@ def _short(v):
     return v
 
 
-def execute_question(plan_doc, retrieve, coverage=None):
+def execute_question(plan_doc, retrieve, coverage=None, retrieve_many=None,
+                     ledger=None, owner=None, scope=None):
     """execute_plan bound to a plan_question document (carries qdate/q)."""
     ex = execute_plan(plan_doc["plan"], retrieve, qdate=plan_doc.get("qdate"),
                       question=plan_doc.get("question") or "",
-                      coverage=coverage)
+                      coverage=coverage, retrieve_many=retrieve_many,
+                      ledger=ledger, owner=owner, scope=scope)
     return ex
 
 
@@ -689,6 +940,8 @@ def _dates_ok(step, frame):
 
 def _consistent(step, ex):
     if step.get("status") == "conflict":
+        return False
+    if not step.get("complete", True):
         return False
     if step["op"] in ("diff", "avg", "sum", "count", "interval", "order",
                       "latest", "earliest"):
@@ -780,13 +1033,16 @@ def verify_plan(plan_doc, ex):
         unit_ok = False
         reasons.append("answer: %r is not the asked kind %r"
                        % (_short(final.get("value")), frame.get("answer_kind")))
+    # Two coverage views answer two different questions and both reject:
+    # - operand coverage (the memory ledger, as of qdate) says whether the
+    #   operand the lookup asked for is known at all; only an unsettled step
+    #   is second-guessed, and only with the gate on.
+    # - plan completeness (the evidence ledger) says whether the retrieval
+    #   that ran was complete and every operand a step consumed was itself
+    #   complete; the answer is only as complete as its least complete
+    #   operand.
     operands_ok = True
     if operand_verify_enabled():
-        # Coverage only rejects a step that did not settle: a lookup that
-        # found grounded evidence is not second-guessed by the memory
-        # ledger (the ledger can be incomplete, and rejecting a good answer
-        # was measured to lose cases). An unsettled operand with no memory
-        # coverage abstains, and an undetermined value refuses to pick.
         for sid, cov in sorted((ex.get("coverage") or {}).items()):
             got = ex["steps"].get(sid) or {}
             if got.get("status") == "found":
@@ -798,22 +1054,59 @@ def verify_plan(plan_doc, ex):
                 operands_ok = False
                 reasons.append("%s: operand conflict %r"
                                % (sid, cov.get("values")))
+    coverage = ex.get("ledger_coverage") or {}
+    covered = True
+    for step in plan:
+        c = coverage.get(step["id"]) or {}
+        if not c.get("covered"):
+            covered = False
+            reasons.append("%s: uncovered (%s)" % (
+                step["id"], "operands " + ",".join(c.get("missing") or [])
+                if c.get("missing") else
+                ("incomplete retrieval" if not c.get("complete", True)
+                 else "no evidence")))
+    budget = ex.get("budget") or {}
+    budget_ok = not budget.get("exhausted")
+    if not budget_ok:
+        reasons.append("retrieval budget exhausted")
     return {"grounded": grounded, "unit_ok": unit_ok, "date_ok": date_ok,
             "consistent": consistent, "operands_ok": operands_ok,
+            "covered": covered, "budget_ok": budget_ok,
             "ok": bool(grounded and unit_ok and date_ok and consistent
-                       and operands_ok),
+                       and operands_ok and covered and budget_ok),
             "reasons": reasons}
 
 
 # ------------------------------------------------------------- consumer API
 
 def _retrieve_for(ctx, L):
+    """(single, batch) retrieval over the context's organ.
+
+    The batch form exists only when the context carries a Rust organ that
+    can answer ``search_batch``: one daemon round trip for every subquery of
+    the plan, each subquery still scoped to the same documents.  It returns
+    None otherwise, and the executor keeps the per-query path.
+    """
     def retrieve(query, k):
         try:
             return ranked_spans(query, L, ctx, k=k) or []
         except Exception:
             return []
-    return retrieve
+
+    def retrieve_many(queries, k, scope=None):
+        rust = (ctx or {}).get("rust") if isinstance(ctx, dict) else None
+        if rust is None or not hasattr(rust, "search_batch"):
+            return None
+        doc_ids = (scope or {}).get("doc_ids") if isinstance(scope, dict) else None
+        try:
+            lists = rust.search_batch(list(queries), k=k, doc_ids=doc_ids)
+        except Exception:
+            return None
+        if lists is None or len(lists) != len(queries):
+            return None
+        return [[SpanHit(h.get("text", ""), h.get("doc_id", ""), h)
+                 for h in hits or []] for hits in lists]
+    return retrieve, retrieve_many
 
 
 def plan_answer(q, L, ctx, qdate=None):
@@ -833,7 +1126,9 @@ def plan_answer(q, L, ctx, qdate=None):
         return None, plan_doc, None, None
     try:
         coverage = operand_coverage(plan_doc, ctx)
-        ex = execute_question(plan_doc, _retrieve_for(ctx, L), coverage)
+        retrieve, retrieve_many = _retrieve_for(ctx, L)
+        ex = execute_question(plan_doc, retrieve, coverage=coverage,
+                              retrieve_many=retrieve_many)
         ex["coverage"] = coverage
         verdict = verify_plan(plan_doc, ex)
     except Exception:
@@ -850,6 +1145,13 @@ def plan_answer(q, L, ctx, qdate=None):
 
 
 def answer_planned(q, L, ctx, qdate=None):
-    """The consumer integration: a verified answer, else None (rule fallback)."""
+    """The consumer integration: a verified answer, else None (rule fallback).
+
+    ``REBAR_LEDGER_ANSWER=0`` turns the ledger-backed plan answer off without
+    touching the rule path; the default keeps it on (it only ever fills an
+    abstention).
+    """
+    if os.environ.get("REBAR_LEDGER_ANSWER", "1").strip() == "0":
+        return None
     triple, _plan, _ex, _verdict = plan_answer(q, L, ctx, qdate=qdate)
     return triple

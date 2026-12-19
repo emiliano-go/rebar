@@ -94,6 +94,7 @@ Architecture = [
   {"Memory and records" = "architecture/memory.md"},
   {"Tools and policy" = "architecture/tools-and-policy.md"},
   {"Consumer and resolution" = "architecture/consumer.md"},
+  {"Plan execution and evidence" = "architecture/plan-ledger.md"},
   {"The Rust boundary" = "architecture/rust-boundary.md"},
   {Training = "architecture/training.md"},
   {"Inference tiers" = "architecture/tiers.md"},
