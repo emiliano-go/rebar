@@ -25,8 +25,16 @@ sessions, ``noise`` adds an irrelevant session.  A correct ``masked``
 answer is an anti-benchmaxxing signal, and ``--split heldout`` is a stable
 20% slice that is never part of the dev split.
 
+``--repeat N`` runs the same selection N times and reports determinism
+(per-field flips, per-type flips, metric spread), because a benchmark whose
+verdict flips between identical runs cannot support a comparison.
+``--compare PREV.json --gate`` pairs the new report with an earlier one and
+exits 3 when EM, judge accuracy or a per-type EM regresses past the
+tolerance (optionally widened by the measured noise).
+
 Run: python3 qa_bench.py [--limit N] [--workers W] [--variant all]
-     [--split heldout] [--out qa_bench.json]
+     [--split heldout] [--repeat 2] [--compare prev.json --gate]
+     [--out qa_bench.json]
 """
 import argparse
 import functools
@@ -43,6 +51,7 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 
 import longmemeval_run as L  # noqa: E402  (sets REBAR_DECODER=0)
 import lme_judge as J  # noqa: E402
+import lme_report as R  # noqa: E402
 
 
 def select_cases(cases, limit=None, sample=None, qids=None, seed=0):
@@ -86,10 +95,10 @@ def stratified_sample(cases, n, seed=0):
 
 
 def _job_key(q):
-    """The (row qid, seed) a job writes; used for resume."""
+    """The (row qid, seed, repeat) a job writes; used for resume."""
     qid = (q["_base_qid"] if q.get("_variant", "baseline") == "baseline"
            else "%s::%s" % (q["_base_qid"], q["_variant"]))
-    return qid, q.get("_seed", 0)
+    return qid, q.get("_seed", 0), q.get("_repeat", 0)
 
 
 def _run_job(job, work, timeout):
@@ -123,8 +132,8 @@ def _exec(jobs, workers, work, timeout):
             yield row
 
 
-def _variant_jobs(picked, variants, seed):
-    """(index, case) jobs for every requested variant of every case."""
+def _variant_jobs(picked, variants, seed, repeats=1):
+    """(index, case) jobs for every requested variant and repeat of a case."""
     kinds = []
     for v in variants or ("baseline",):
         for kind in (("baseline",) + L.VARIANT_KINDS if v == "all" else (v,)):
@@ -133,13 +142,17 @@ def _variant_jobs(picked, variants, seed):
     jobs = []
     for q in picked:
         for kind in kinds:
-            jobs.append((len(jobs), L.make_variant(q, kind, seed=seed)))
+            for rep in range(max(1, int(repeats))):
+                case = L.make_variant(q, kind, seed=seed)
+                case["_repeat"] = rep
+                jobs.append((len(jobs), case))
     return jobs
 
 
 def run(limit=None, workers=4, work=None, sample=None, qids=None,
         timeout=600, resume=False, validate=True, variants=None,
-        split="all", seed=0, judge=None, judge_sample=None, log=print):
+        split="all", seed=0, judge=None, judge_sample=None, repeat=1,
+        log=print):
     """Run the selected cases; return (summary, rows).
 
     ``variants`` is a list of baseline/masked/masked_turns/shuffled/noise
@@ -156,7 +169,7 @@ def run(limit=None, workers=4, work=None, sample=None, qids=None,
             raise SystemExit("dataset problems:\n  " + "\n  ".join(errors))
     picked = L.split_cases(
         select_cases(cases, limit=limit, sample=sample, qids=qids), split)
-    jobs = _variant_jobs(picked, variants, seed)
+    jobs = _variant_jobs(picked, variants, seed, repeats=repeat)
     work = work or tempfile.mkdtemp(
         prefix="lme_qa_", dir=os.environ.get("TMPDIR"))
     os.makedirs(work, exist_ok=True)
@@ -174,12 +187,13 @@ def run(limit=None, workers=4, work=None, sample=None, qids=None,
                     continue  # a torn last line from a killed run
         expected = {_job_key(q) for _, q in jobs}
         stray = [r for r in rows
-                 if (r["qid"], r.get("seed", 0)) not in expected]
+                 if (r["qid"], r.get("seed", 0), r.get("repeat", 0))
+                 not in expected]
         if stray:
             log("RESUME-WARN dropping %d rows outside this selection; "
                 "rows.jsonl keeps them" % len(stray))
             rows = [r for r in rows if r not in stray]
-    done = {(r["qid"], r.get("seed", 0)) for r in rows}
+    done = {(r["qid"], r.get("seed", 0), r.get("repeat", 0)) for r in rows}
     todo = [(i, q) for i, q in jobs if _job_key(q) not in done]
     started = time.time()
     attempts = 0
@@ -197,24 +211,44 @@ def run(limit=None, workers=4, work=None, sample=None, qids=None,
                 log("RUN-ERROR %s: %s" % (type(exc).__name__, exc))
             todo = [(i, q) for i, q in todo if i not in finished]
     rows.sort(key=lambda r: r.get("index", 0))
-    base_rows = [r for r in rows if r.get("variant") == "baseline"]
+    base_rows = [r for r in rows if r.get("variant") == "baseline"
+                 and not r.get("repeat")]
     summary = L.summarise(base_rows or rows)
     summary["headline_variant"] = "baseline" if base_rows else (
         rows[0].get("variant") if rows else "baseline")
-    summary["generalization"] = L.generalization_report(rows)
+    # Repeats are identical probes; pairing them would count one case twice.
+    summary["generalization"] = L.generalization_report(
+        [r for r in rows if not r.get("repeat")])
     summary["work"] = work
     summary["elapsed_s"] = round(time.time() - started, 1)
     summary["requested"] = len(jobs)
     summary["split"] = split
     summary["seed"] = seed
+    summary["repeat"] = max(1, int(repeat))
     summary["variants"] = sorted({r.get("variant") for r in rows})
+    summary["run_meta"] = {
+        "schema": R.SCHEMA, "harness": "qa_bench",
+        "dataset_sha256": R.dataset_digest(cases),
+        "split": split, "seed": seed, "variants": summary["variants"],
+        # One repeat is one selection; the repeat count is carried beside it,
+        # so a repeated run stays comparable with a single run.
+        "requested": len(jobs) // max(1, int(repeat)),
+        "repeat": max(1, int(repeat)),
+    }
+    if repeat > 1:
+        runs = [[r for r in rows
+                 if r.get("variant") == "baseline"
+                 and int(r.get("repeat") or 0) == i] for i in range(repeat)]
+        summary["determinism"] = R.determinism(runs)
     if judge is not None:
         # Judge the headline rows only: variants are generalization probes and
         # an API judge would multiply their cost for no headline gain.
-        targets = base_rows or rows
+        targets = base_rows or [r for r in rows if not r.get("repeat")]
         judged, judge_summary = J.judge_rows(targets, judge, sample=judge_sample)
-        by_key = {(r["qid"], r.get("seed", 0)): r for r in judged}
-        rows = [by_key.get((r["qid"], r.get("seed", 0)), r) for r in rows]
+        by_key = {(r["qid"], r.get("seed", 0), r.get("repeat", 0)): r
+                  for r in judged}
+        rows = [by_key.get((r["qid"], r.get("seed", 0), r.get("repeat", 0)), r)
+                for r in rows]
         summary["judge"] = judge_summary
     return summary, rows
 
@@ -259,6 +293,20 @@ def main(argv=None):
     ap.add_argument("--judge-sample", type=int, default=0,
                     help="stratified rows for the proxy agreement/kappa check "
                          "(0 = every judged row)")
+    ap.add_argument("--repeat", type=int, default=1,
+                    help="run the selection N times and report determinism")
+    ap.add_argument("--compare", default=None,
+                    help="previous report JSON to compare against")
+    ap.add_argument("--gate", action="store_true",
+                    help="fail (exit 3) when the comparison regresses")
+    ap.add_argument("--max-em-drop", type=float, default=0.02,
+                    help="allowed overall EM drop in the gate")
+    ap.add_argument("--max-judge-drop", type=float, default=0.05,
+                    help="allowed judge-accuracy drop in the gate")
+    ap.add_argument("--max-type-em-drop", type=float, default=None,
+                    help="allowed per-type EM drop (default: the overall)")
+    ap.add_argument("--noise-factor", type=float, default=0.0,
+                    help="widen the gate by this many measured-noise spreads")
     args = ap.parse_args(argv)
     backend = J.make_backend(args.judge, model=args.judge_model,
                              base_url=args.judge_base_url)
@@ -268,19 +316,43 @@ def main(argv=None):
                         qids=args.qid, timeout=args.timeout,
                         resume=args.resume, variants=args.variant,
                         split=args.split, seed=args.seed, judge=harness,
-                        judge_sample=args.judge_sample or None)
+                        judge_sample=args.judge_sample or None,
+                        repeat=args.repeat)
     L.print_summary(summary)
     J.print_judge_summary(summary.get("judge"), summary)
-    base_rows = [r for r in rows if r.get("variant") == "baseline"]
+    base_rows = [r for r in rows if r.get("variant") == "baseline"
+                 and not r.get("repeat")]
     diag = L.diagnose(base_rows or rows)
     L.print_diagnostics(diag)
     L.print_generalization(summary["generalization"])
+    if summary.get("determinism"):
+        R.print_determinism(summary["determinism"])
+    cases = L.load_cases()
+    summary["clusters"] = R.cluster_errors(base_rows or rows, cases)
+    summary["headroom"] = R.headroom(base_rows or rows, cases)
+    R.print_headroom(summary["headroom"])
     out = args.out or os.path.join(summary["work"], "qa_bench.json")
     with open(out, "w", encoding="utf-8") as fh:
         json.dump({"summary": summary, "diagnostics": diag, "rows": rows},
                   fh, indent=1)
     print("wrote %s" % out)
+    gate_result = None
+    if args.compare:
+        prev = json.load(open(args.compare, encoding="utf-8"))
+        comparison = R.compare(
+            prev, {"summary": summary, "rows": rows},
+            noise=summary.get("determinism"),
+            name_a=args.compare, name_b=out)
+        if args.gate:
+            gate_result = R.gate(
+                comparison, max_em_drop=args.max_em_drop,
+                max_judge_drop=args.max_judge_drop,
+                max_type_em_drop=args.max_type_em_drop,
+                noise_factor=args.noise_factor)
+        R.print_comparison(comparison, gate_result)
     print("QA-BENCH-DONE")
+    if gate_result is not None and not gate_result["pass"]:
+        return 3
     return 0 if not any(r.get("error") for r in rows) else 1
 
 

@@ -297,6 +297,30 @@ def unit_generalization():
          rep["leak_correct"] == 1 and rep["leak_qids"] == ["b"], rep)
 
 
+def unit_repeat():
+    case = {
+        "question_id": "q1", "question_type": "multi-session",
+        "question": "where?", "answer": "there",
+        "haystack_sessions": [[{"role": "user", "content": "hi"}]],
+        "haystack_dates": ["2023/04/10 (Mon) 23:07"],
+        "haystack_session_ids": ["s0"], "answer_session_ids": ["s0"],
+    }
+    jobs = qa_bench._variant_jobs([case], ["baseline"], seed=0, repeats=3)
+    gate("a repeat runs the case once per repeat", len(jobs) == 3, len(jobs))
+    gate("repeat job keys are distinct",
+         len({qa_bench._job_key(q) for _, q in jobs}) == 3,
+         [qa_bench._job_key(q) for _, q in jobs])
+    gate("a repeat does not change the case content",
+         all(q["haystack_sessions"] == case["haystack_sessions"]
+             for _, q in jobs))
+    gate("the repeat index is carried on the case",
+         [q["_repeat"] for _, q in jobs] == [0, 1, 2],
+         [q["_repeat"] for _, q in jobs])
+    gate("one repeat keeps the old key shape",
+         qa_bench._job_key(qa_bench._variant_jobs(
+             [case], ["baseline"], seed=0)[0][1]) == ("q1", 0, 0))
+
+
 def unit_validation():
     cases = L.load_cases()
     errors, warnings = L.validate_cases(cases)
@@ -413,6 +437,7 @@ def main():
         unit_variants()
         unit_split()
         unit_generalization()
+        unit_repeat()
         if have_data():
             unit_validation()
         else:
