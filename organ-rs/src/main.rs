@@ -104,6 +104,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     if args.len() < 2 {
         return Err(usage());
     }
+    // code-* verbs live in the code index module; they take a repository root
+    // instead of an archive directory.
+    {
+        let mut argv = vec!["rebar-organ".to_string()];
+        argv.extend(args.iter().cloned());
+        if let Some(r) = rebar_organ::codeindex::cli(&argv) {
+            r.map_err(err)?;
+            return Ok(());
+        }
+    }
     let cmd = args[0].as_str();
     let root = Path::new(&args[1]);
     match cmd {
