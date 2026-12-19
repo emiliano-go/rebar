@@ -445,3 +445,24 @@ fn array_regions_and_paren_literals() {
     let ir3 = bind(&s3, "strength and weakness traits", &[], false);
     assert_eq!(arg(&ir3, "traits")["value"], json!(["strengths", "weaknesses"]), "{}", ir3);
 }
+
+    #[test]
+    fn multibyte_enum_value_does_not_panic() {
+        // A declared enum value is external schema input and may be any
+        // Unicode; the five-byte stem prefix must be taken on a char
+        // boundary, not in the middle of a multibyte sequence.
+        let s = spec(json!({"flavors": {"type": "array",
+                                        "items": {"type": "string",
+                                                  "enum": ["日本語テスト"]}}}), &[]);
+        let ir = bind(&s, "the flavors are sweet", &[], false);
+        assert!(ir.get("arguments").is_some(), "{}", ir);
+    }
+
+    #[test]
+    fn multibyte_string_with_datetime_format_does_not_panic() {
+        // format validation reads a fixed ten-byte date prefix; a value
+        // with a multibyte character straddling byte 10 must be judged
+        // invalid, not panic on a non-char-boundary slice.
+        assert!(!schema::format_ok("日本語日本語日本語", "date-time"));
+        assert!(schema::format_ok("2026-12-19T10:00:00", "date-time"));
+    }
