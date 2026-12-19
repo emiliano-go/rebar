@@ -53,6 +53,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_CODE_STDERR_LOG` | `-` | `core_py/rebar_code_client.py` | Optional file that receives the rebar-code server's stderr as it arrives, so context beyond the in-memory ring survives; the file is capped and an error names it. |
 | `REBAR_CODE_STDERR_LOG_MAX` | `262144` | `core_py/rebar_code_client.py` | Byte cap for REBAR_CODE_STDERR_LOG; default 262144. |
 | `REBAR_CODE_STDERR_TAIL` | `20` | `core_py/rebar_code_client.py` | How many of the kept stderr lines an error message quotes; default 20. |
+| `REBAR_CODE_TESTS` | `1` | `tool_system/rebar_code.py` | undescribed |
 | `REBAR_CODE_TIMEOUT` | `30.0` | `core_py/rebar_code_client.py` | Seconds one rebar-code MCP reply may take before the call is abandoned with an honest error; default 30. |
 | `REBAR_CONNECTION_HTTP_ALLOW` | `-` | `tool_system/dashboard_connections.py` | Comma-separated hosts or CIDRs the dashboard may reach when adding an HTTP MCP server. Loopback and private targets are refused without it; redirects are never followed. |
 | `REBAR_CONSTRAIN` | `1` | `organ/decoder_decode.py` | 0 decodes free-form; anything else (default 1) decodes under the grammar templates: every byte masked to template-legal continuations (plain-target checkpoints only). Measured neutral on BFCL (10/12/26): identical ladder, guaranteed-parseable proposals. |
@@ -338,4 +339,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-329 variables.
+330 variables.

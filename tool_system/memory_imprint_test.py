@@ -278,7 +278,76 @@ def main():
           and stats["entries"] == len(mi.inspect("alice", limit=1000))
           and stats["bytes"] > 0, stats)
 
-    # --- 14. the switch -------------------------------------------------------
+    # --- 14. a correction that extracts nothing is recorded, not lost --------
+    silent = mi.imprint("actually the wifi is net10", owner="kate", ts=now)
+    check("a correction with no candidate says so",
+          silent["no_candidate"] == 1, silent)
+    kate_events = mi.events("kate")
+    check("the dropped correction is an event, not silence",
+          len(kate_events) == 1 and kate_events[0]["type"] == "no_candidate"
+          and kate_events[0]["owner"] == "kate", kate_events)
+    check("the correction event counts in stats",
+          mi.stats("kate")["pending_corrections"] == 1, mi.stats("kate"))
+    review = mi.sleep("kate", now=now + 10)
+    check("a dry-run sleep proposes the correction for review",
+          any(p["action"] == "review_correction"
+              for p in review["proposals"]), review["proposals"])
+    mi.imprint("I live in Montevideo", owner="quiet")
+    check("ordinary chatter with no claim leaves no event",
+          mi.events("quiet") == [], mi.events("quiet"))
+
+    # --- 15. one attribute has one key --------------------------------------
+    mi.imprint("my wifi network is net9", owner="liam", ts=now - 10)
+    mi.imprint("my wifi is net10", owner="liam", ts=now)
+    wifi = mi.inspect("liam", query="wifi", limit=100)
+    active_wifi = [e for e in wifi if e["status"] == "active"]
+    check("wifi network and wifi are one active key",
+          len(active_wifi) == 1 and active_wifi[0]["key"] == "wifi"
+          and active_wifi[0]["value"] == "net10",
+          [(e["key"], e["value"], e["status"]) for e in wifi])
+    check("the replaced value is superseded, not fragmented",
+          any(e["value"] == "net9" and e["status"] == "superseded"
+              for e in wifi), [(e["value"], e["status"]) for e in wifi])
+    mi.imprint("my home is Montevideo", owner="noa", ts=now - 10)
+    mi.imprint("my home network is net9", owner="noa", ts=now)
+    noa = [e for e in mi.inspect("noa", status="active", limit=100)]
+    check("a qualifier does not merge two different entities",
+          sorted(e["key"] for e in noa) == ["home", "home network"],
+          [(e["key"], e["value"]) for e in noa])
+    liam_sleep = mi.sleep("liam", now=now + 10)
+    check("canonical keys leave no duplicate-key proposal",
+          not any(p["action"] == "supersede"
+                  for p in liam_sleep["proposals"]),
+          liam_sleep["proposals"])
+
+    # --- 16. sleep: maintenance without a new write -------------------------
+    idle = now + 900 * 86400
+    saved_store = os.environ[mi.STORE_ENV]
+    os.environ[mi.STORE_ENV] = os.path.join(SCRATCH, "sleep.json")
+    try:
+        mi.imprint("my gym is downtown", owner="nora", ts=now - 400 * 86400)
+        blob = store_text()
+        dry = mi.sleep("nora", now=idle)
+        check("a dry-run sleep writes nothing", store_text() == blob,
+              len(store_text()))
+        check("a dry-run sleep reports the decay it would apply",
+              dry["mode"] == "dry-run" and dry["forgotten"] >= 1
+              and dry["before"]["active"] >= 1, dry)
+        check("a dry-run sleep records no maintenance event",
+              not any(e["type"] == "maintenance" for e in mi.events("nora")),
+              mi.events("nora"))
+        applied = mi.sleep("nora", apply=True, now=idle)
+        check("an applied sleep decays without a new claim",
+              applied["forgotten"] >= 1
+              and all(e["status"] == "forgotten"
+                      for e in mi.inspect("nora", query="gym")), applied)
+        check("an applied sleep is recorded as an event",
+              any(e["type"] == "maintenance" for e in mi.events("nora")),
+              mi.events("nora"))
+    finally:
+        os.environ[mi.STORE_ENV] = saved_store
+
+    # --- 17. the switch -------------------------------------------------------
     saved = os.environ.pop(mi.ENV, None)
     try:
         check("imprint is on when the variable is unset",
