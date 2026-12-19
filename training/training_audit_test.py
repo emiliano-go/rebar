@@ -117,6 +117,22 @@ def _part_think_arm():
     gate("unset lo/hi are omitted rather than guessed",
          "lo" not in arm2["think"] and "hi" not in arm2["think"],
          arm2["think"])
+    # Shape is geometry too: a swept checkpoint records its width/depth/heads,
+    # and the shipped 128x8x4 record stays byte-identical (no keys added).
+    wide = types.SimpleNamespace(window=128, carry=128, win_kv=128, tile=64,
+                                 d=256, layers=12, heads=8)
+    with tempfile.TemporaryDirectory() as tmp:
+        with open(os.path.join(tmp, "train.jsonl"), "w", encoding="utf-8") as fh:
+            fh.write(json.dumps({"text": "hi", "target": "none"}) + "\n")
+        quiet = types.SimpleNamespace(
+            data=tmp, think_mode="off", think_steps=1, think_anchor=0.0,
+            think_random=False, think_lo=-1, think_hi=-1)
+        wide_arm = T.checkpoint_arm(quiet, wide, {})
+    gate("a swept shape is recorded",
+         (wide_arm.get("d"), wide_arm.get("layers"),
+          wide_arm.get("heads")) == (256, 12, 8), wide_arm)
+    gate("the shipped shape adds no keys",
+         not any(k in arm2 for k in ("d", "layers", "heads")), arm2)
 
 
 def _part_index_roundtrip():
