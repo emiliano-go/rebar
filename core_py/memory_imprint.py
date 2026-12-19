@@ -461,14 +461,8 @@ _SECRET_WORDS = re.compile(
     r"credentials?|private[\s_-]?key|seed[\s_-]?phrase|credit[\s_-]?cards?|"
     r"card[\s_-]?numbers?|ssns?|social[\s_-]?security|routing[\s_-]?numbers?|"
     r"account[\s_-]?numbers?|cvv|cvc)\b", re.I)
-_SECRET_SHAPES = (
-    ("private_key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
-    ("api_key", re.compile(r"\bsk-[A-Za-z0-9_-]{12,}")),
-    ("github_token", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}")),
-    ("aws_key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
-    ("bearer", re.compile(r"\bBearer\s+[A-Za-z0-9._~+/-]{12,}=*", re.I)),
-    ("ssn", re.compile(r"\b\d{3}-\d{2}-\d{4}\b")),
-)
+# The shapes live once, in the rules layer the turn's secret gate also reads.
+from core_py.shared import SECRET_SHAPES as _SECRET_SHAPES  # noqa: E402
 _CARD_RE = re.compile(r"\b(?:\d[ -]?){13,19}\b")
 
 

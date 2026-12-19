@@ -98,10 +98,19 @@ def _multi_tenant(env, names, root):
         except Exception:
             multi_tenant_mode = None
         if multi_tenant_mode is not None:
+            # `root` is the data root, which holds users/ beside other
+            # directories (orgs/, totem-runtime/, settings). Handing it to a
+            # function that counts workspaces UNDER its argument read those
+            # siblings as extra people: one owner with a scratch directory was
+            # classified multi-tenant and their own legacy rows were hidden
+            # from them. The workspace names are the ones under users/, the
+            # same directory `_workspaces` just read.
+            users_root = (os.path.join(root, "users")
+                          if root and names is not None else None)
             try:
                 return bool(multi_tenant_mode(
                     api_keys=env.get(API_KEYS_ENV) or None,
-                    users_root=root))
+                    users_root=users_root))
             except TypeError:
                 # a signature this checkout does not know: fall through to
                 # the local copy of the same rules

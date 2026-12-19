@@ -52,8 +52,8 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/check_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 0 FAIL | The moment check: did a candidate win where you reacted. |
 | `tool_system/cited_material_test.py` | not recorded | Cited-material memory suite. |
 | `tool_system/claims_test.py` | not recorded | Claim extraction and claim-evidence gates. |
-| `tool_system/code_docs_test.py` | not recorded | Pinning suite: code-intent questions over the ingested docs archive. |
-| `tool_system/code_index_test.py` | not recorded | Pinning suite: the code structure index and the turns it answers. |
+| `tool_system/code_docs_test.py` | 1 FAILURES (exit 1) | Pinning suite: code-intent questions over the ingested docs archive. |
+| `tool_system/code_index_test.py` | 22 passed, 0 failed | Pinning suite: the code structure index and the turns it answers. |
 | `tool_system/code_lang_test.py` | not recorded | code_lang suite: detection, parsing, symbols, runners and patching. |
 | `tool_system/code_review_route_test.py` | not recorded | Code-review routing: a file/code review is not a meeting. |
 | `tool_system/code_review_test.py` | not recorded | code_review suite: rules, line numbers, precision/recall, latency, diffs. |
@@ -96,16 +96,16 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/doc_context_test.py` | not recorded | Document-context pipeline: formats, exact reach, budget, provenance, fallback. |
 | `tool_system/docplumb_test.py` | not recorded | Source-span plumbing: retrieved hits keep their exact provenance. |
 | `tool_system/docs_layer_test.py` | not recorded | Pinning suite: explain-own-code defect (16/12/2026). |
-| `tool_system/docs_save_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): DOCS-SAVE-FAIL: 1 | Received-file flow: harness uploads -> searchable inbox -> kind saves. |
+| `tool_system/docs_save_test.py` | DOCS-SAVE-DONE: 0 | Received-file flow: harness uploads -> searchable inbox -> kind saves. |
 | `tool_system/docs_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): DOCS-TEST-DONE | Docs model end-to-end: a folder of files becomes durable context. |
-| `tool_system/documentary_answer_test.py` | changed since it was recorded (tool_system/totem_client.py): DOCUMENTARY-ANSWER-DONE fails=0 | A document this install read can answer a question about itself. |
-| `tool_system/documentary_memory_test.py` | changed since it was recorded: PASS | Documentary memory: an ingested document keeps its sections and anchors. |
+| `tool_system/documentary_answer_test.py` | DOCUMENTARY-ANSWER-DONE fails=0 | A document this install read can answer a question about itself. |
+| `tool_system/documentary_memory_test.py` | PASS | Documentary memory: an ingested document keeps its sections and anchors. |
 | `tool_system/edge_cases_test.py` | not recorded | Edge cases in documents, web, citations and elaboration follow-ups. |
 | `tool_system/edge_fuzz_broad_test.py` | not recorded | Broad seeded edge and fuzz suite across the surfaces a person uses. |
 | `tool_system/elaboration_intent_test.py` | not recorded | Elaboration follow-up intent: recognise, bind, and never search. |
 | `tool_system/engram_sidecar_test.py` | not recorded | Engram sidecar measurement (plain script, repo suite convention). |
 | `tool_system/episodic_consumer_test.py` | not recorded | Unit battery for the episodic consumer path (organ/consumer/consumer_episodic). |
-| `tool_system/episodic_memory_test.py` | changed since it was recorded (tool_system/totem_client.py): EPISODIC-DONE | Episodic memory: every mutation leaves one recallable event. |
+| `tool_system/episodic_memory_test.py` | EPISODIC-DONE | Episodic memory: every mutation leaves one recallable event. |
 | `tool_system/episodic_temporal_test.py` | not recorded | Temporal mechanisms of the episodic path, with invariance checks. |
 | `tool_system/eval_interval_test.py` | changed since it was recorded (organ/decoder.py, training/train_intent.py): AttributeError: module 'eval_window' has no attribute 'interval' | The reading gate's resolution: what a column of 110 rows can and cannot say. |
 | `tool_system/fact_dated_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): DONE | A fact the owner dates began when they said it did, not when they said it. |
@@ -174,16 +174,16 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/mcp_trace_test.py` | not recorded | mcp_trace gates: off by default, one bounded line when on, a failing |
 | `tool_system/mcp_unified_test.py` | changed since it was recorded: 0 case(s) failed | Regression gates for unified MCP routing, profiles, and entity binding. |
 | `tool_system/measured_record_test.py` | changed since it was recorded (run_suites.py, tool_system/gen_docs.py): MEASURED-RECORD-DONE fails=0 | The runner writes the table it measured, and the page cannot show it stale. |
-| `tool_system/memory_asof_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-ASOF-OK | What did the store believe on a given day, and does it say why not? |
-| `tool_system/memory_contract_test.py` | changed since it was recorded: 0 unexpected | The memory contract: four systems declared, corrections kept as data. |
-| `tool_system/memory_gate_test.py` | not recorded | MemoryGate gates: personal-history detection and docs-lane arbitration. |
-| `tool_system/memory_import_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-IMPORT-OK | An exported memory can be put back, and comes back the same. |
-| `tool_system/memory_imprint_test.py` | changed since it was recorded: MEMORY-IMPRINT-DONE | Memory imprint: what a conversation or document leaves behind, and what it must not. |
-| `tool_system/memory_ownership_test.py` | not recorded | Ownership policy for mirrored memories, and the legacy rows it decides. |
-| `tool_system/memory_paraphrase_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-PARAPHRASE-OK | A question that shares no word with a memory can still reach it, and says how. |
-| `tool_system/memory_recall_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-RECALL-OK | How well the memory answers a question, as a number rather than a claim. |
-| `tool_system/memory_surface_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-SURFACE-OK | What the model remembers is inspectable, and the four systems share one name. |
-| `tool_system/memory_systems_test.py` | changed since it was recorded (tool_system/totem_client.py): MEMORY-SYSTEMS-OK | Four memory systems, one store, four things that stay distinguishable. |
+| `tool_system/memory_asof_test.py` | MEMORY-ASOF-OK | What did the store believe on a given day, and does it say why not? |
+| `tool_system/memory_contract_test.py` | 0 unexpected | The memory contract: four systems declared, corrections kept as data. |
+| `tool_system/memory_gate_test.py` | MEMORY-GATE-DONE | MemoryGate gates: personal-history detection and docs-lane arbitration. |
+| `tool_system/memory_import_test.py` | MEMORY-IMPORT-OK | An exported memory can be put back, and comes back the same. |
+| `tool_system/memory_imprint_test.py` | MEMORY-IMPRINT-DONE | Memory imprint: what a conversation or document leaves behind, and what it must not. |
+| `tool_system/memory_ownership_test.py` | MEMORY-OWNERSHIP-OK | Ownership policy for mirrored memories, and the legacy rows it decides. |
+| `tool_system/memory_paraphrase_test.py` | MEMORY-PARAPHRASE-OK | A question that shares no word with a memory can still reach it, and says how. |
+| `tool_system/memory_recall_test.py` | MEMORY-RECALL-OK | How well the memory answers a question, as a number rather than a claim. |
+| `tool_system/memory_surface_test.py` | MEMORY-SURFACE-OK | What the model remembers is inspectable, and the four systems share one name. |
+| `tool_system/memory_systems_test.py` | MEMORY-SYSTEMS-OK | Four memory systems, one store, four things that stay distinguishable. |
 | `tool_system/mermaid_test.py` | not recorded | Mermaid explanation mechanism: validator, structure, assist, process route. |
 | `tool_system/metamorphic_route_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): METAMORPHIC-OK | Metamorphic relations over routing (LLMorph-style, arXiv:2511.02108). |
 | `tool_system/metrics_bound_test.py` | not recorded | Metric label cardinality is bounded even when the labels are attacker-led. |
@@ -212,7 +212,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/paraphrase_battery.py` | 138/170 recall at tier 0 with precision 18/18, and 153/170 at tier 1 with the same precision; a score is quoted with its tier because the engine and the repairer are different instruments (recorded before digests were kept) | The paraphrase battery: the fixed target for the intent fallback decoder. |
 | `tool_system/path_policy_test.py` | not recorded | A path-bearing capability needs a root, and the root is resolved safely. |
 | `tool_system/pdf_cap_test.py` | not recorded | PDF text is capped while pdftotext runs, not after it has finished. |
-| `tool_system/personal_statement_test.py` | changed since it was recorded: STATEMENT-OK | A thing stated plainly is kept, and a sentence never leaves for the web. |
+| `tool_system/personal_statement_test.py` | STATEMENT-OK | A thing stated plainly is kept, and a sentence never leaves for the web. |
 | `tool_system/phase2_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): phase2: 16 passed, 0 failed | Phase 2 gates: precompiled routing, the decode cache, warm start, rotation. |
 | `tool_system/pipeline_api_test.py` | not recorded | End-to-end pipeline creation over the real HTTP API. |
 | `tool_system/pipeline_create_test.py` | not recorded | Pipeline creation UX: templates, plain-language composition, preview, |
@@ -230,12 +230,12 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/proactive_jobs_test.py` | not recorded | Durable proactive job plane: idempotency, leases, fencing, recovery. |
 | `tool_system/proactive_test.py` | changed since it was recorded: 0 fail(s) | Proactive system tests (roadmap Phase 6): detection ladder, |
 | `tool_system/proactive_ux_test.py` | not recorded | Proactive UX contract units: quiet hours, task views, cancel, ack. |
-| `tool_system/procedural_answer_test.py` | changed since it was recorded (tool_system/totem_client.py): PROCEDURAL-ANSWER-DONE fails=0 | - |
-| `tool_system/procedural_memory_test.py` | changed since it was recorded: FAILS: 0 | Procedural memory: a named set of steps, related to the tools it uses. |
+| `tool_system/procedural_answer_test.py` | changed since it was recorded: AttributeError: _totem_note_procedure | - |
+| `tool_system/procedural_memory_test.py` | FAILS: 0 | Procedural memory: a named set of steps, related to the tools it uses. |
 | `tool_system/provenance_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): PROVENANCE-OK | Opt-in Provenance tags on ToolCtl results. |
 | `tool_system/qa_aggregate_test.py` | not recorded | Cross-session aggregation: each case names the general mechanism it pins. |
-| `tool_system/qa_bench_test.py` | not recorded | qa_bench gates: scoring math, protocol rules, isolation, determinism. |
-| `tool_system/qa_memory_test.py` | changed since it was recorded: QA-MEMORY-OK | Personal-memory reader: grounded spans, dated reasoning, abstention. |
+| `tool_system/qa_bench_test.py` | QA-BENCH-TEST-DONE 66 pass, 0 fail | qa_bench gates: scoring math, protocol rules, isolation, determinism. |
+| `tool_system/qa_memory_test.py` | QA-MEMORY-OK | Personal-memory reader: grounded spans, dated reasoning, abstention. |
 | `tool_system/qa_span_test.py` | QA-SPAN-OK | Minimal-span extractive answer mode: grounded spans or abstention. |
 | `tool_system/read_after_write_test.py` | not recorded | A turn sees every row written before it, from every write path. |
 | `tool_system/reason_bench_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): GATE PASS: improved gains +7 with no category regression | Reasoning bench: a fixed task set through the real pipeline, A/B measured. |
@@ -315,7 +315,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/tooling_audit_test.py` | changed since it was recorded: 52 checks, 0 failed | Regression tests for the tooling audit fixes. |
 | `tool_system/tooluse_regression_test.py` | not recorded | Tool-use accuracy regressions: number reading, slot binding, naming. |
 | `tool_system/totem_containment_test.py` | changed since it was recorded (tool_system/totem_client.py): FAILS: 0 | Starting the memory store does not write into the caller's world. |
-| `tool_system/totem_docs_forget_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FAILS: 0 | Forgetting the document archive forgets what the archive wrote into memory. |
+| `tool_system/totem_docs_forget_test.py` | FAILS: 0 | Forgetting the document archive forgets what the archive wrote into memory. |
 | `tool_system/totem_procedure_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): PROCEDURE-TEST-DONE | End-to-end test: a settled labelling rule becomes procedural memory. |
 | `tool_system/totem_store_test.py` | changed since it was recorded (tool_system/totem_client.py): store checks: ok | Where REBAR's memory lives, and that it belongs to nobody else. |
 | `tool_system/totem_test.py` | changed since it was recorded (tool_system/totem_client.py): TOTEMTEST-DONE | Totem client round-trip test on an isolated project. |
@@ -342,7 +342,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/xml_bounds_test.py` | not recorded | Hostile XML is refused end to end, and ordinary XML still answers. |
 | `tool_system/zip_cap_test.py` | not recorded | A zip container is decompressed under a cap, not all at once. |
 | `model/hidden_tap_test.py` | not recorded | The hidden-state tap: return_hidden adds the normed states, changes nothing. |
-| `model/ingest_test.py` | changed since it was recorded: INGEST-TEST FAIL (17/18) | Ingest tests. Three evidence classes, per the anti-circularity rule: |
+| `model/ingest_test.py` | INGEST-TEST PASS (25/25) | Ingest tests. Three evidence classes, per the anti-circularity rule: |
 | `model/kvcache_test.py` | changed since it was recorded (core_py/rebar_window.py, model/v6.py): KV-CACHE-OK | The steppers must be exact where they are used and must refuse where they are not. |
 | `model/lang_test.py` | changed since it was recorded (model/rebar_lang/es.py, organ/consumer/consumer_extract.py): LANG-TEST PASS | One install, one language: the pack is chosen at start and refuses quietly. |
 | `model/model_audit_test.py` | changed since it was recorded (model/copyfix2.py, model/loader.py): MODEL-AUDIT-OK | Regressions for the confirmed audit bugs, one gate per bug. |
@@ -407,9 +407,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-392 files: 19 clean, 2 not clean, 0 skipped, 187 changed since recorded, 130 never recorded, 54 recorded by the sibling package.
+392 files: 40 clean, 3 not clean, 0 skipped, 170 changed since recorded, 125 never recorded, 54 recorded by the sibling package.
 
-4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+4 of the 40 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
 Reading the result column:
 

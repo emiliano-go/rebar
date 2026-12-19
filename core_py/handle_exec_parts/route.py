@@ -508,7 +508,8 @@ class RouteMixin:
         self._route_state = (tool, t, action, text, low, _stmt)
         return None
     def _create_precheck(self, text, tool, t, fields):
-        if t.get("secret_scan") and SECRET_RE.search(text):
+        if t.get("secret_scan") and (SECRET_RE.search(text)
+                                     or SECRET_SHAPE_RE.search(text)):
             # songe rule: keys and passwords are never learned. this
             # check runs FIRST so a secret-bearing request is always
             # refused AS a secret, whatever else it parses as

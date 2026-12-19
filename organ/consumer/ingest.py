@@ -59,6 +59,23 @@ def _as_latin1(raw: bytes) -> bytes:
     it is. A character no single byte can carry becomes '?', which is loud,
     where printing the bytes would be wrong and quiet.
     """
+    # A byte-order mark is the one encoding claim a file makes about itself,
+    # and it is the difference between reading a note and reading its NULs:
+    # UTF-16 "code" is c\0o\0d\0e\0, so no word in it can be found and the
+    # archive holds a document nobody can ask about. Decode what the mark
+    # names, then take the ordinary UTF-8 path. Ordered longest-first: the
+    # UTF-32 marks begin with the UTF-16 ones.
+    for bom, codec in ((b"\xff\xfe\x00\x00", "utf-32-le"),
+                       (b"\x00\x00\xfe\xff", "utf-32-be"),
+                       (b"\xff\xfe", "utf-16-le"),
+                       (b"\xfe\xff", "utf-16-be"),
+                       (b"\xef\xbb\xbf", "utf-8-sig")):
+        if raw.startswith(bom):
+            try:
+                raw = raw.decode(codec).encode("utf-8")
+            except UnicodeDecodeError:
+                pass        # a broken claim: keep the bytes, as before
+            break
     try:
         return raw.decode("utf-8").encode("latin-1", errors="replace")
     except UnicodeDecodeError:

@@ -109,6 +109,24 @@ def policy_gates():
     p = mo.legacy_policy(root=one, env=env(
         REBAR_API_KEYS='{"tok-a": "alice", "tok-b": "bob"}'))
     gate("B an API key map implies multi-tenant", p["owner"] is None, p)
+    # The real environment takes a different path than a caller-supplied
+    # mapping (it defers to core_py's canonical rule), and that path used to
+    # count every directory beside users/ as a workspace: a single owner with
+    # a totem-runtime scratch dir was classified multi-tenant and their own
+    # legacy rows were hidden from them. Only users/ names workspaces.
+    scratch = os.path.join(BASE, "root_scratch")
+    os.makedirs(os.path.join(scratch, "users", "alice"), exist_ok=True)
+    os.makedirs(os.path.join(scratch, "totem-runtime"), exist_ok=True)
+    saved = {k: os.environ.pop(k, None)
+             for k in (mo.MULTI_TENANT_ENV, mo.API_KEYS_ENV)}
+    try:
+        p = mo.legacy_policy(root=scratch)  # the identity path, real env
+    finally:
+        for k, v in saved.items():
+            if v is not None:
+                os.environ[k] = v
+    gate("B a scratch dir beside users/ is not a second workspace",
+         p["owner"] == "alice" and p["mode"] == "single", p)
     p = mo.legacy_policy(root=None, env=env(REBAR_CHAT_USER="alice"))
     gate("B no root and no keys => the chat user",
          p["owner"] == "alice", p)
