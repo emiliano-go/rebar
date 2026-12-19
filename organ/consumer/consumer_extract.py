@@ -38,7 +38,8 @@ try:
                                  _answer_ident, _answer_list, _answer_money,
                                  _answer_count, _answer_name, _answer_sum,
                                  _answer_verify,
-                                 _answer_whatis, q_list, resolve_bare_number)
+                                 _answer_whatis, preference_answer, q_list,
+                                 resolve_bare_number)
     from .consumer_arch import *  # noqa: F401,F403,F405
     from .consumer_arch import _mmd_label, diagram_answer  # noqa: F401
     from .consumer_text import *  # noqa: F401,F403,F405
@@ -52,7 +53,8 @@ except ImportError:  # loaded flat (script/test path inserts)
                                  _answer_ident, _answer_list, _answer_money,
                                  _answer_count, _answer_name, _answer_sum,
                                  _answer_verify,
-                                 _answer_whatis, resolve_bare_number)
+                                 _answer_whatis, preference_answer,
+                                 resolve_bare_number)
     from consumer_arch import *  # noqa: F401,F403,F405
     from consumer_arch import _mmd_label, diagram_answer  # noqa: F401
     from consumer_text import *  # noqa: F401,F403,F405
@@ -218,6 +220,14 @@ def _answer(q, L, ctx, depth=False):
     # They still run as the fallback when the episodic path finds nothing.
     dialogue = (ctx or {}).get("dialogue_turns", 0) >= 4
     if dialogue:
+        # A preference question is answered by synthesis over the whole
+        # transcript, not by one retrieved turn: give the preference branch
+        # the first word on a conversation archive. It returns None unless
+        # it actually composed something, so every other shape keeps the
+        # episodic path below unchanged.
+        pref = preference_answer(q, ctx, L)
+        if pref is not None:
+            return pref
         ep = answer_episodic(q, L, ctx)
         if ep[0] == "answer":
             return ep
