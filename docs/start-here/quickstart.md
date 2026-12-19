@@ -26,7 +26,7 @@ bash scripts/bootstrap.sh
 
 It creates `.venv`, installs numpy, scikit-learn and torch (the CPU build), and installs the record tools from GitHub. It downloads the intent arm from the release page, checks its sha256, builds the Rust organ and decoder when cargo is present, and runs the demo. Nothing is installed system-wide. Re-running skips the steps that already worked; `--force` redoes them all.
 
-The intent-arm download is the one step that cannot succeed from a bare checkout today. The `v0.1.0` release asset returns 404 (checked 16/12/2026). Two workarounds, both verified:
+The intent-arm download is the one step that cannot succeed from a bare checkout today. The `v0.1.0` release asset returns 404 (checked 19/12/2026). Two workarounds, both verified:
 
 - For a full bootstrap: put the arm at `models/rebar-intent-v3d.pt` yourself (sha256 `fe88fad2...2494fb`) before running it. Step 5 then reports `already downloaded`, and step 6 still checks the hash.
 - For the demo, the API or the suites only: point `REBAR_INTENT_CKPT` at a checkpoint you already have. Bootstrap itself still stops at step 5 without the file in `models/`.

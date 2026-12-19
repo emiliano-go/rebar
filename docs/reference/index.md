@@ -16,3 +16,5 @@ Every generated page is rendered from the code by `tool_system/gen_docs.py` and 
 | [Language packs](languages.md) | The JSON language schema, how to add a language, and pack diagnostics. |
 | [Suites](suites.md) | The test files, their measured results, and what each one claims. |
 | [Glossary](glossary.md) | Every term, defined once (hand written). |
+
+The environment page lists the `REBAR_*` names read from Python. A Rust-only switch (for example `REBAR_RS_F16_KEEP_MASTERS` in `decoder-rs`) is documented on the architecture page that owns it.

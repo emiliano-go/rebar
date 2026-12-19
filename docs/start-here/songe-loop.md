@@ -10,7 +10,7 @@ The name is historical (it entered the changelog with the capture half on the fo
 
 When the rules layer cannot parse a request, the decoder proposes a repair, and the repair is replayed through the same gates as a typed request. If the replay is accepted, the lesson is written to `learned_repairs.json` keyed by the exact words. On the next attempt with those words:
 
-1. the repair is replayed again before it is used (`rebar-mcp/tools/learning.py:_replay_repair`);
+1. the repair is replayed again before it is used (`rebar-mcp/tools/learning_words.py:_replay_repair`);
 2. if the replay abstains, or claims a different tool than the words name, the lesson is dropped rather than served;
 3. otherwise the answer is returned with `proposed_by: "learned repair"` and the model is not asked at all.
 

@@ -80,6 +80,7 @@ Setup = [
   {"OpenAI-compatible API" = "setup/api-integration.md"},
   {Operations = "setup/operations.md"},
   {Configuration = "setup/configuration.md"},
+  {"Server mode" = "setup/server-mode.md"},
 ]
 
 [[project.nav]]
@@ -93,8 +94,14 @@ Architecture = [
   {"Context package" = "architecture/context-package.md"},
   {"Memory and records" = "architecture/memory.md"},
   {"Tools and policy" = "architecture/tools-and-policy.md"},
+  {"Container argument binding" = "architecture/container-binding.md"},
   {"Consumer and resolution" = "architecture/consumer.md"},
   {"Plan execution and evidence" = "architecture/plan-ledger.md"},
+  {"Reasoning under tools" = "architecture/reasoning.md"},
+  {"Preference profiles" = "architecture/preference.md"},
+  {"Diagrams in explanations" = "architecture/diagrams.md"},
+  {"Fusion defaults" = "architecture/fusion-defaults.md"},
+  {"Harness caps" = "architecture/harness-caps.md"},
   {"The Rust boundary" = "architecture/rust-boundary.md"},
   {Training = "architecture/training.md"},
   {"Inference tiers" = "architecture/tiers.md"},

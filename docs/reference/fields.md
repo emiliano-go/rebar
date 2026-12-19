@@ -21,8 +21,6 @@ Every field in the registry carries one type. The set is closed by the code, not
 | `value@unit` | A measurement unit read from the amount's own unit word. | `inventory.unit`, `shopping.unit` |
 | `source` | Where a fact came from. | `facts.source` |
 | `value@category` | A category label read after the word 'category'. | `expenses.category` |
-| `value@doc_type` | Not described yet. | `documents.doc_type` |
-| `value@priority` | Not described yet. | `tasks.priority` |
-| `value@repeat` | Not described yet. | `reminders.repeat` |
-
-Undescribed types in the code: `value@doc_type`, `value@repeat`, `value@priority`
+| `value@doc_type` | A document type read after the words that name it ('doc type'). | `documents.doc_type` |
+| `value@priority` | A priority read after the word 'priority'. | `tasks.priority` |
+| `value@repeat` | A repeat label (for example daily or weekly) read after the word 'repeat'. | `reminders.repeat` |

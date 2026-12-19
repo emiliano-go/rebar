@@ -1,6 +1,6 @@
 # Tools and policy
 
-Tools are capabilities with a contract. The registry declares what each tool holds and how it may be addressed; routing, validation, and policy all read that contract, so a new tool is one JSON entry (its archive file is auto-provisioned empty per user at registration and at controller startup), with zero engine code. This page states the contract as the validator enforces it today; the full key-by-key reference is `tool_system/TOOL_API.md` in the repo.
+Tools are capabilities with a contract. The registry declares what each tool holds and how it may be addressed; routing, validation, and policy all read that contract, so a new tool is one JSON entry (its archive name is auto-provisioned as an empty `<tool>.json` marker per user at registration and at controller startup, while the records live in the workspace SQLite store), with zero engine code. This page states the contract as the validator enforces it today; the full key-by-key reference is `tool_system/TOOL_API.md` in the repo.
 
 ## The registry contract
 

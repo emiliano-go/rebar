@@ -1,10 +1,10 @@
 # Memory and records
 
-Layer 1 is the source of truth: JSON record stores owned by tools, immutable versioned documents in the organ archive, and the journals that tie mutations and decoder encounters to their before and after states. Everything above Layer 1 is derived and disposable; Layer 1 is exported, backed up, and restorable.
+Layer 1 is the source of truth: the SQLite record store owned by the tools, immutable versioned documents in the organ archive, and the journals that tie mutations and decoder encounters to their before and after states. Everything above Layer 1 is derived and disposable; Layer 1 is exported, backed up, and restorable.
 
 ## Records and journals
 
-- Each tool owns an archive file under the user's workspace (`<data_root>/users/<user>/`); shipped tools match `<tool>.json`, and the validator allows any plain `.json` filename. One `ToolCtl` serves one user; the user id comes from the server side, never from message text, so no request can switch users.
+- Each tool's records live in the user's workspace SQLite store (`<data_root>/users/<user>/rebar.db`, WAL). The registry still declares an `archive` name per tool (for example `shopping.json`): it keys the archive and names the empty marker file the engine provisions at startup, and records are never written to that file. One `ToolCtl` serves one user; the user id comes from the server side, never from message text, so no request can switch users.
 - Record CRUD (create/edit/delete through the record tools) journals before and after state to `journal_<tool>.jsonl` in the workspace; docs ingest/forget and database connects do not journal there (registry mutations journal separately, below). Registry mutations journal separately to `journal_registry.jsonl` (register and unregister, with the full spec), so the tool set itself has an audit trail.
 - Deletes resolve the target record first and refuse true ambiguity. A delete answer names what was removed; for documents, forget paths name the document taken (both are gated behaviours, not courtesies).
 - List answers offer CSV/XLSX downloads written under `exports/` in the data root and served basename-only by the API (a caller-supplied path can never escape the directory); memory export/import is a separate JSON payload served by the memory routes, not an `exports/` snapshot.
