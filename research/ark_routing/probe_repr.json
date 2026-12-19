@@ -1,0 +1,38 @@
+[
+ {
+  "fact_acc256": 0.01953125,
+  "fact_acc8": 0.140625,
+  "induction_acc": 0.9993897080421448,
+  "fact_chance256": 0.00390625,
+  "fact_chance8": 0.125,
+  "induction_chance": 0.00390625,
+  "variant": "softmax",
+  "params": 202056,
+  "steps": 150,
+  "train_seconds": 320.72660183906555
+ },
+ {
+  "fact_acc256": 0.0078125,
+  "fact_acc8": 0.1484375,
+  "induction_acc": 1.0,
+  "fact_chance256": 0.00390625,
+  "fact_chance8": 0.125,
+  "induction_chance": 0.00390625,
+  "variant": "hybrid",
+  "params": 202056,
+  "steps": 150,
+  "train_seconds": 289.46348762512207
+ },
+ {
+  "fact_acc256": 0.0234375,
+  "fact_acc8": 0.12890625,
+  "induction_acc": 1.0,
+  "fact_chance256": 0.00390625,
+  "fact_chance8": 0.125,
+  "induction_chance": 0.00390625,
+  "variant": "ark",
+  "params": 202056,
+  "steps": 150,
+  "train_seconds": 295.9071624279022
+ }
+]

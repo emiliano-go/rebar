@@ -1,0 +1,211 @@
+[
+ {
+  "task": "lm",
+  "variant": "softmax",
+  "seed": 0,
+  "steps": 250,
+  "batch": 16,
+  "seq": 128,
+  "d": 128,
+  "layers": 8,
+  "heads": 4,
+  "kv_heads": 2,
+  "head_dim": 32,
+  "target_linear": 0.9,
+  "n_pairs": 16,
+  "params": 3081360,
+  "target_params": 3080000,
+  "mlp_hidden": 804,
+  "device": "cuda",
+  "final_train_lm": 1.4611926221847533,
+  "eval_loss": 1.5449693948030472,
+  "perplexity": 4.687828540802002,
+  "accuracy": 0.592803955078125,
+  "retention": 0.0,
+  "kv_scalars": 131072,
+  "state_scalars": 0,
+  "metadata_scalars": 0,
+  "total_scalars": 131072,
+  "latency_ms_median": 223.12831552699208,
+  "train_seconds": 114.36923789978027,
+  "peak_rss_kb": 2120072,
+  "deterministic_eval": true,
+  "f16": {
+   "fp16": {
+    "max_abs_diff": 0.14138317108154297,
+    "nan_frac": 0.0,
+    "top1_agree": 0.9921875,
+    "mean_abs_logit": 4.036070823669434
+   },
+   "bf16": {
+    "max_abs_diff": 0.9788737297058105,
+    "nan_frac": 0.0,
+    "top1_agree": 0.96875,
+    "mean_abs_logit": 4.036070823669434
+   }
+  }
+ },
+ {
+  "task": "lm",
+  "variant": "hybrid",
+  "seed": 0,
+  "steps": 250,
+  "batch": 16,
+  "seq": 128,
+  "d": 128,
+  "layers": 8,
+  "heads": 4,
+  "kv_heads": 2,
+  "head_dim": 32,
+  "target_linear": 0.9,
+  "n_pairs": 16,
+  "params": 3081360,
+  "target_params": 3080000,
+  "mlp_hidden": 804,
+  "device": "cuda",
+  "final_train_lm": 1.4758796453475953,
+  "eval_loss": 1.5582864731550217,
+  "perplexity": 4.750673770904541,
+  "accuracy": 0.5888671875,
+  "retention": 0.0,
+  "kv_scalars": 65536,
+  "state_scalars": 8448,
+  "metadata_scalars": 0,
+  "total_scalars": 73984,
+  "latency_ms_median": 135.9294549911283,
+  "train_seconds": 129.99555158615112,
+  "peak_rss_kb": 2066912,
+  "deterministic_eval": true,
+  "f16": {
+   "fp16": {
+    "max_abs_diff": Infinity,
+    "nan_frac": 1.0,
+    "top1_agree": 0.0,
+    "mean_abs_logit": 4.050177097320557
+   },
+   "bf16": {
+    "max_abs_diff": 0.8452491760253906,
+    "nan_frac": 0.0,
+    "top1_agree": 0.97265625,
+    "mean_abs_logit": 4.050177097320557
+   }
+  }
+ },
+ {
+  "task": "lm",
+  "variant": "ark",
+  "seed": 0,
+  "steps": 250,
+  "batch": 16,
+  "seq": 128,
+  "d": 128,
+  "layers": 8,
+  "heads": 4,
+  "kv_heads": 2,
+  "head_dim": 32,
+  "target_linear": 0.9,
+  "n_pairs": 16,
+  "params": 3081360,
+  "target_params": 3080000,
+  "mlp_hidden": 804,
+  "device": "cuda",
+  "final_train_lm": 1.6044996786117554,
+  "eval_loss": 1.6840456426143646,
+  "perplexity": 5.387307167053223,
+  "accuracy": 0.551422119140625,
+  "retention": 0.28857421875,
+  "kv_scalars": 37824,
+  "state_scalars": 16896,
+  "metadata_scalars": 296,
+  "total_scalars": 54720,
+  "latency_ms_median": 100.2864315523766,
+  "train_seconds": 183.40629935264587,
+  "peak_rss_kb": 2382696,
+  "deterministic_eval": true,
+  "f16": {
+   "fp16": {
+    "max_abs_diff": Infinity,
+    "nan_frac": 1.0,
+    "top1_agree": 0.0,
+    "mean_abs_logit": 4.063303470611572
+   },
+   "bf16": {
+    "max_abs_diff": 1.0456268787384033,
+    "nan_frac": 0.0,
+    "top1_agree": 0.94921875,
+    "mean_abs_logit": 4.063303470611572
+   }
+  },
+  "retention_per_layer": [
+   0.3359375,
+   0.3203125,
+   0.41015625,
+   0.30078125,
+   0.2109375,
+   0.3515625,
+   0.28515625,
+   0.09375
+  ],
+  "retention_mean": 0.28857421875,
+  "retention_std": 0.0909291917079608,
+  "retention_entropy": 0.9717439877898257
+ },
+ {
+  "task": "repair",
+  "variant": "softmax",
+  "seed": 0,
+  "steps": 250,
+  "batch": 16,
+  "seq": 128,
+  "d": 128,
+  "layers": 8,
+  "heads": 4,
+  "kv_heads": 2,
+  "head_dim": 32,
+  "target_linear": 0.9,
+  "n_pairs": 16,
+  "params": 3081360,
+  "target_params": 3080000,
+  "mlp_hidden": 804,
+  "device": "cuda",
+  "final_train_lm": 1.9537483835220337,
+  "eval_loss": 2.080809526145458,
+  "perplexity": 8.01095199584961,
+  "accuracy": 0.458282470703125,
+  "retention": 0.0,
+  "kv_scalars": 131072,
+  "state_scalars": 0,
+  "metadata_scalars": 0,
+  "total_scalars": 131072,
+  "latency_ms_median": 59.023184527177364,
+  "train_seconds": 79.38429474830627,
+  "peak_rss_kb": 2302240,
+  "deterministic_eval": true,
+  "f16": {
+   "fp16": {
+    "max_abs_diff": 0.05556786060333252,
+    "nan_frac": 0.0,
+    "top1_agree": 0.9921875,
+    "mean_abs_logit": 4.085744857788086
+   },
+   "bf16": {
+    "max_abs_diff": 0.622920036315918,
+    "nan_frac": 0.0,
+    "top1_agree": 0.9453125,
+    "mean_abs_logit": 4.085744857788086
+   }
+  }
+ },
+ {
+  "task": "repair",
+  "variant": "hybrid",
+  "seed": 0,
+  "error": ".py\", line 377, in forward\n    x = self.mixer(x, rng=rng, retain_override=retain_override)\n  File \"/home/eclipse/.venvs/rebar-gpu/lib/python3.14/site-packages/torch/nn/modules/module.py\", line 1787, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^\n  File \"/home/eclipse/.venvs/rebar-gpu/lib/python3.14/site-packages/torch/nn/modules/module.py\", line 1798, in _call_impl\n    return forward_call(*args, **kwargs)\n  File \"/data/agent-work/wt-ark2/research/ark_routing/ark_proto.py\", line 242, in forward\n    s_full_l = torch.matmul(phi_q, phi_k.transpose(-1, -2)) * self.scale + decay_h\n               ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/eclipse/.venvs/rebar-gpu/lib/python3.14/site-packages/torch/_native/registry.py\", line 1145, in eager_router\n    return _fallback.call_boxed(keyset, *args, **kwargs)\n           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^\ntorch.OutOfMemoryError: CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 7.67 GiB of which 102.75 MiB is free. Process 4113402 has 119.29 MiB memory in use. Process 1436593 has 233.03 MiB memory in use. Process 1773160 has 1.09 GiB memory in use. Process 617273 has 984.00 MiB memory in use. Process 637529 has 536.00 MiB memory in use. Process 660112 has 882.00 MiB memory in use. Process 661854 has 576.00 MiB memory in use. Process 662947 has 706.00 MiB memory in use. Process 665881 has 678.00 MiB memory in use. Process 669915 has 338.00 MiB memory in use. Including non-PyTorch memory, this process has 610.00 MiB memory in use. Of the allocated memory 391.51 MiB is allocated by PyTorch, and 26.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)\n"
+ },
+ {
+  "task": "repair",
+  "variant": "ark",
+  "seed": 0,
+  "error": "mpl\n    return forward_call(*args, **kwargs)\n  File \"/data/agent-work/wt-ark2/research/ark_routing/ark_proto.py\", line 377, in forward\n    x = self.mixer(x, rng=rng, retain_override=retain_override)\n  File \"/home/eclipse/.venvs/rebar-gpu/lib/python3.14/site-packages/torch/nn/modules/module.py\", line 1787, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^\n  File \"/home/eclipse/.venvs/rebar-gpu/lib/python3.14/site-packages/torch/nn/modules/module.py\", line 1798, in _call_impl\n    return forward_call(*args, **kwargs)\n  File \"/data/agent-work/wt-ark2/research/ark_routing/ark_proto.py\", line 254, in forward\n    num_e = torch.matmul(a_e, v_h)\n  File \"/home/eclipse/.venvs/rebar-gpu/lib/python3.14/site-packages/torch/_native/registry.py\", line 1145, in eager_router\n    return _fallback.call_boxed(keyset, *args, **kwargs)\n           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^\ntorch.OutOfMemoryError: CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 7.67 GiB of which 100.75 MiB is free. Process 4113402 has 119.29 MiB memory in use. Process 1436593 has 233.03 MiB memory in use. Process 1773160 has 1.09 GiB memory in use. Process 617273 has 984.00 MiB memory in use. Process 637529 has 536.00 MiB memory in use. Process 660112 has 882.00 MiB memory in use. Process 661854 has 576.00 MiB memory in use. Process 662947 has 706.00 MiB memory in use. Process 665881 has 678.00 MiB memory in use. Process 669915 has 342.00 MiB memory in use. Including non-PyTorch memory, this process has 608.00 MiB memory in use. Of the allocated memory 391.50 MiB is allocated by PyTorch, and 24.50 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)\n"
+ }
+]
