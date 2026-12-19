@@ -18,6 +18,7 @@ pub mod context;
 pub mod engram;
 pub mod ffi;
 pub mod learned;
+pub mod reader;
 pub mod sheet;
 pub mod sparse;
 pub mod token;
