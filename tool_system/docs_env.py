@@ -866,6 +866,7 @@ ENV_MEANING = {
     "REBAR_LME_JUDGE_TIMEOUT": "Judge request timeout in seconds (default 60).",
     "REBAR_LME_JUDGE_RETRIES": "Retries on a judge transport error (default 2).",
     "REBAR_SUITE_KEEP": "1 keeps a suite's temporary workspace for inspection instead of removing it on exit.",
+    "REBAR_SYNTHESIS": "Typed answer-plan modes for the episodic path: a comma list of fallback/override/trace. Override may replace the turn reader's answer for a plan whose operands the verifier can replay (temporal day differences and orderings); fallback is tried only after the reader abstains. Unset disables the plans and 0/off is the same; the default is measured, not assumed.",
     "REBAR_MCP_MAX_LINE": "Largest JSON-RPC line the MCP stdio server accepts, in characters "
                            "(default 16 MiB); a longer line is discarded and answered with an error. "
                            "It is the byte cap on one request line read into memory, overridable for "
