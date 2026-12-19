@@ -80,12 +80,6 @@ def parse_spec(text):
     return out
 
 
-def has_spec(text):
-    spec = parse_spec(text)
-    return bool(spec["signature"] or spec["examples"]
-                or spec["requirements"])
-
-
 def _example(text):
     text = text.strip().rstrip(".,")
     try:

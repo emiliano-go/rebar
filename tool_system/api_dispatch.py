@@ -891,4 +891,3 @@ class DispatchRoutes:
                                   emit_event, cid_holder, created_holder,
                                   self._finish_turn, live_parts,
                                   on_token=emit_token if stream else None)
-        return res

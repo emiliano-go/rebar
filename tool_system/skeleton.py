@@ -519,11 +519,6 @@ def _generate_template(files, text):
 
 # ---------- full-app scaffolding: one shared map across a template tree ----------
 
-TEXT_EXTS = {".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".json",
-             ".css", ".html", ".md", ".txt", ".yml", ".yaml", ".toml",
-             ".env", ".xml", ".svg", ".cfg", ".ini", ".sh", ".gitignore",
-             ".vue", ".svelte", ".sql", ".rst"}
-TEXT_BASES = {"_gitignore", "_npmrc", ".gitignore", ".npmrc"}
 BINARY_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".ico", ".pdf", ".woff",
                ".woff2", ".ttf", ".otf", ".zip", ".gz", ".tgz", ".tar",
                ".mp3", ".mp4", ".class", ".pyc", ".so", ".dylib", ".dll",

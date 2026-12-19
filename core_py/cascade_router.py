@@ -108,11 +108,6 @@ def shaped(row):
     return False
 
 
-def is_personal(row):
-    """Scoring definition (gold category included) - never used to decide."""
-    return bool(row.get("personal_ask")) or row.get("category") == "personal"
-
-
 def archive_loaded(row):
     """Runtime fact: a documents archive was ingested for this turn."""
     return bool(row.get("needs_archive"))
@@ -286,11 +281,6 @@ def _documents_lane(row, verify=True):
     if row.get("status") == "abstain":
         return "missing", ()
     return None, ()
-
-
-def documents_gate(row, verify=True):
-    """Classify the documents lane: 'answered' | 'unverified' | 'missing' | None."""
-    return _documents_lane(row, verify)[0]
 
 
 def route(row, docs_variant="local", guard=True, verify_docs=True):

@@ -29,7 +29,6 @@ import http.client as http_client
 import json
 import os
 import random
-import shutil
 import socket
 import subprocess
 import sys

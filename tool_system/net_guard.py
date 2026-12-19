@@ -96,7 +96,7 @@ def resolve_host(host, port, allow_private=None, allow_address=None):
     return out
 
 
-def _host_port(url, default_port=None):
+def _host_port(url):
     parts = urllib.parse.urlsplit(url)
     if parts.scheme not in ("http", "https") or not parts.hostname:
         raise ValueError("refusing non-http(s) url %r" % (str(url)[:80],))

@@ -896,7 +896,6 @@ def _part3(S):
     for S["why"] in S["failed"]:
         print("GATE-FAILED " + S["why"])
     return 1 if S["failed"] else 0
-    return None
 
 
 

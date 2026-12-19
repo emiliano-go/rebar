@@ -17,7 +17,6 @@ introspection is worse than none: the reader cannot tell the two
 apart, and the literature on chain-of-thought faithfulness shows the
 stated rationale is not always the one that produced the answer.
 """
-import json
 import re
 import threading
 

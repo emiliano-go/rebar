@@ -87,10 +87,6 @@ def digest(obj):
     return hashlib.sha256(obj.encode("utf-8")).hexdigest()
 
 
-def short_digest(obj, n=16):
-    return digest(obj)[:n]
-
-
 def now_iso(now=None):
     """UTC second-resolution stamp; injectable so tests are deterministic."""
     stamp = time.time() if now is None else now
