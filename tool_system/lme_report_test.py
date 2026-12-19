@@ -214,6 +214,64 @@ def unit_headroom():
          h["em"] == 0.2 and h["judge_acc"] == 1.0, h)
 
 
+def unit_attribution():
+    def case(qid, turns, qtype="multi-session", question="Where is it?"):
+        return {"question_id": qid, "question_type": qtype,
+                "question": question, "answer": "May",
+                "question_date": "2023/06/01 (Thu) 10:00",
+                "haystack_session_ids": ["s0"],
+                "haystack_dates": ["2023/05/01 (Mon) 09:00"],
+                "haystack_sessions": [[{"role": "user", "content": t,
+                                        "has_answer": True} for t in turns]]}
+    rows = [
+        _row("ok", em=1, correct=1, pred="May"),
+        _row("alt", em_alt=1, pred="May"),
+        # the evidence turn is in the retrieved text, the answer is not
+        _row("read", pred="April",
+             result={"evidence": [{"text": "the red bike was bought in May"}],
+                     "source": "s000.md"}),
+        # the archive holds the evidence but retrieval returned nothing
+        _row("miss", pred="April", result={}),
+        # a preference question with its evidence retrieved
+        _row("pref", type="single-session-preference", pred="a generic tip",
+             result={"evidence": [{"text": "the red bike was bought in May"}],
+                     "source": "s000.md"}),
+        # an unanswerable question that was answered anyway
+        _row("x_abs", abst=True, ok=0, pred="a guess"),
+    ]
+    cases = [case("read", ["the red bike was bought in May"]),
+             case("miss", ["the red bike was bought in May"]),
+             case("pref", ["the red bike was bought in May"],
+                  qtype="single-session-preference",
+                  question="Which bike should I get serviced?")]
+    a = R.attribute(rows, cases)
+    by = {r["qid"]: r for r in a["per_case"]}
+    gate("an exact answer is the correct bucket", by["ok"]["bucket"]
+         == "correct")
+    gate("declared alternate gold is grader headroom", by["alt"]["bucket"]
+         == "grader_normalization" and by["alt"]["oracle_local"])
+    gate("evidence retrieved but misread is a reader loss",
+         by["read"]["bucket"] == "evidence_assembly"
+         and by["read"]["evidence_all"] and by["read"]["oracle_local"], by["read"])
+    gate("archive evidence never retrieved is a retrieval loss",
+         by["miss"]["bucket"] == "retrieval" and by["miss"]["oracle_ladder"]
+         == "retrieval", by["miss"])
+    gate("a preference question keeps its own bucket",
+         by["pref"]["bucket"] == "preference", by["pref"])
+    gate("an answered abstention question is an abstention miss",
+         by["x_abs"]["bucket"] == "abstention_missed"
+         and by["x_abs"]["oracle_ladder"] == "abstention", by["x_abs"])
+    gate("every case carries the decomposition fields",
+         all({"type", "question_date", "gold_format", "answer_source",
+              "evidence_turns", "invented_numbers", "flags"} <= set(r)
+             for r in a["per_case"]))
+    gate("headroom is counted per case, never twice",
+         a["headline"]["ladder_oracle_fix"] == 4
+         and a["headline"]["remaining"] == 0, a["headline"])
+    gate("abstention misses are reported beside EM headroom",
+         a["headline"]["abstention_fix"] == 1, a["headline"])
+
+
 def unit_meta():
     rep = _report([_row("a")], run_meta={"dataset_sha256": "d",
                                         "split": "heldout", "repeat": 2})
@@ -234,6 +292,7 @@ def main():
     unit_gate()
     unit_clusters()
     unit_headroom()
+    unit_attribution()
     unit_meta()
     print("LME-REPORT-TEST-DONE %d pass, %d fail" % (len(PASSES), len(FAILS)))
     return 1 if FAILS else 0

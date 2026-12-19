@@ -19,6 +19,13 @@ those reports into the things a benchmark loop actually needs:
 * ``headroom`` - oracle upper bounds per bucket, so "how much is left" is a
   measured number: judge-yes-but-EM-0, declared alternate gold, contains
   gold, evidence present but abstained.  These are ceilings, not promises.
+* ``attribute`` - one causal record per case (retrieval coverage, answer
+  source, abstention, invented numbers, question type/date/answer format)
+  and exact oracle headroom per attributed bucket.  The attribution names
+  the layer that has to change (retrieval, evidence assembly, date
+  arithmetic, preference, role, paraphrase, grader, abstention), never a
+  question id, so it is a to-do list for the system rather than for the
+  benchmark.
 
 Everything here is a pure function over report dictionaries; it never runs a
 case or imports the tool server, so it is safe to run on archived reports.
@@ -28,6 +35,7 @@ CLI:
   python3 lme_report.py determinism R1.json R2.json
   python3 lme_report.py cluster A.json [--examples 5]
   python3 lme_report.py headroom A.json [--cases /data/.../longmemeval_oracle.json]
+  python3 lme_report.py attribute A.json [--cases /data/.../longmemeval_oracle.json]
 """
 import argparse
 import hashlib
@@ -519,6 +527,552 @@ def headroom(rows, cases=None):
     }
 
 
+# ---- failure attribution ----------------------------------------------
+#
+# ``classify`` groups failures by an observable symptom.  This section goes
+# one step further and names the layer that has to change for the case to be
+# recovered, then asks what an oracle *of that layer alone* would recover.
+# Nothing is keyed on a question id or a gold string at answer time: the
+# buckets are question shapes (aggregate, date arithmetic, preference,
+# assistant voice) and measured archive facts (were the marked evidence
+# turns retrieved, does the archive state the gold anywhere).
+
+ATTRIBUTION_BUCKETS = (
+    "error", "abstention_missed", "abstention", "retrieval",
+    "evidence_assembly", "aggregation", "date_arithmetic", "preference",
+    "role_assistant", "paraphrase", "invented_number", "answer_selection",
+    "grader_normalization", "no_overlap", "correct", "abstention_correct",
+)
+# Buckets whose oracle is "the reader gets the evidence right".
+READER_BUCKETS = frozenset({
+    "evidence_assembly", "aggregation", "date_arithmetic", "preference",
+    "role_assistant", "paraphrase", "invented_number", "answer_selection",
+})
+ATTRIBUTION_NOT_FAILURES = ("correct", "abstention_correct")
+
+_AGG_RE = None
+_DATE_Q_RE = None
+_DURATION_RE = None
+_MONTH_RE = None
+
+
+def _rx():
+    """The question-shape regexes, compiled once on first use."""
+    global _AGG_RE, _DATE_Q_RE, _DURATION_RE, _MONTH_RE
+    if _AGG_RE is not None:
+        return
+    import re
+    _AGG_RE = re.compile(
+        r"\b(?:how many|how much|how long|in total|total|altogether|"
+        r"combined|average|all the|every)\b", re.I)
+    _DATE_Q_RE = re.compile(
+        r"\b(?:how many|how long|how much|days?|weeks?|months?|years?|"
+        r"hours?|minutes?|ago|when|between|first|last|before|after|"
+        r"earlier|later|older|newer|date)\b", re.I)
+    _DURATION_RE = re.compile(
+        r"\b\d+(?:\.\d+)?\s*(?:day|days|week|weeks|month|months|year|years|"
+        r"hour|hours|minute|minutes)\b", re.I)
+    _MONTH_RE = re.compile(
+        r"\b(?:january|february|march|april|may|june|july|august|september|"
+        r"october|november|december)\b", re.I)
+
+
+def _norm_text(s):
+    """The harness's SQuAD normalization, mirrored here to stay import-free."""
+    import re
+    s = str(s).lower()
+    s = re.sub(r"\b(a|an|the)\b", " ", s)
+    s = re.sub(r"[^a-z0-9 ]", " ", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _gold_variants(gold):
+    """Gold plus only the alternatives the gold text itself declares.
+
+    Mirrors ``longmemeval_run.gold_refs``: "X. Y is also acceptable",
+    "answers ranging from A to B", and a parenthesized "(or X)".  A rubric
+    that merely contains "or" stays one reference.
+    """
+    import re
+    base = str(gold).strip()
+    refs = [base]
+    low = base.lower()
+    if "also acceptable" in low:
+        parts = re.split(r"(?<=\.)\s+", base)
+        if len(parts) > 1:
+            refs.append(parts[0].strip())
+            for part in parts[1:]:
+                p = re.sub(r"\s*\([^)]*\)", "", part)
+                p = re.sub(r"(?:is|are) also acceptable.*$", "", p,
+                           flags=re.I).strip(" .")
+                if p:
+                    refs.append(p)
+        m = re.search(r"ranging from (\d+) ([a-z]+) to (\d+) \2", low)
+        if m:
+            a, unit, b = int(m.group(1)), m.group(2), int(m.group(3))
+            if 0 <= b - a <= 10:
+                refs.extend("%d %s" % (n, unit) for n in range(a, b + 1))
+    for m in re.finditer(r"\(or ([^)]+)\)", base):
+        refs.append(m.group(1).strip())
+    out = []
+    for ref in refs:
+        if ref and _norm_text(ref) not in {_norm_text(x) for x in out}:
+            out.append(ref)
+    return out
+
+
+def _contains_gold(pred, gold):
+    """The normalized gold as a token subsequence of the prediction."""
+    g = _norm_text(gold).split()
+    p = _norm_text(pred).split()
+    if not g or len(g) > len(p):
+        return False
+    return any(p[i:i + len(g)] == g for i in range(len(p) - len(g) + 1))
+
+
+def _answer_format(gold):
+    """The shape an answer has to take, from the gold text alone."""
+    import re
+    _rx()
+    s = str(gold).strip()
+    if re.fullmatch(r"-?\d+(?:\.\d+)?", s.replace(",", "")):
+        return "number"
+    if _DURATION_RE.search(s):
+        return "duration"
+    if _MONTH_RE.search(s) or re.search(r"\b\d{4}\b", s) \
+            or re.search(r"\b\d{1,2}/\d{1,2}\b", s):
+        return "date"
+    if re.match(r"^(?:yes|no)\b", s, re.I) and len(s.split()) <= 4:
+        return "boolean"
+    if len(s.split()) > 8 or "," in s:
+        return "list"
+    return "entity"
+
+
+def _retrieved_text(row):
+    """Every passage the answer path actually had in front of it."""
+    res = row.get("result") or {}
+    parts = []
+    for ev in res.get("evidence") or []:
+        if isinstance(ev, dict):
+            parts.append(str(ev.get("text") or ""))
+    if res.get("source_text"):
+        parts.append(str(res["source_text"]))
+    src = res.get("source")
+    parts.append(src if isinstance(src, str) else json.dumps(src))
+    return "\n".join(p for p in parts if p)
+
+
+def _shingles(tokens, k=5):
+    if len(tokens) < k:
+        return {tuple(tokens)} if tokens else set()
+    return {tuple(tokens[i:i + k]) for i in range(len(tokens) - k + 1)}
+
+
+def _turn_coverage(turn_text, text_shingles):
+    """Fraction of a turn's 5-grams present in the retrieved text."""
+    tokens = _norm_text(turn_text).split()
+    if not tokens:
+        return 0.0
+    sh = _shingles(tokens)
+    return len(sh & text_shingles) / len(sh) if sh else 0.0
+
+
+def _evidence_coverage(row, case):
+    """Did retrieval surface the turns the dataset marks as evidence?
+
+    ``has_answer`` is the precise marker; when a case has none, the
+    ``answer_session_ids`` sessions stand in.  A turn counts as retrieved at
+    half of its 5-grams, which tolerates a window boundary without calling a
+    topical neighbour a hit.
+    """
+    empty = {"turns": 0, "retrieved": 0, "coverage": 0.0,
+             "any": False, "all": False}
+    if not case:
+        return empty
+    text_shingles = _shingles(_norm_text(_retrieved_text(row)).split())
+    marked = []
+    for sess in case.get("haystack_sessions") or []:
+        for turn in sess or []:
+            if isinstance(turn, dict) and turn.get("has_answer"):
+                marked.append(str(turn.get("content") or ""))
+    if not marked:
+        wanted = set(case.get("answer_session_ids") or [])
+        ids = case.get("haystack_session_ids") or []
+        sessions = case.get("haystack_sessions") or []
+        for i, sid in enumerate(ids):
+            if sid in wanted and i < len(sessions):
+                marked.append(" ".join(
+                    str(t.get("content") or "") for t in sessions[i]
+                    if isinstance(t, dict)))
+    covs = [_turn_coverage(m, text_shingles) for m in marked]
+    hit = sum(1 for c in covs if c >= 0.5)
+    return {"turns": len(marked), "retrieved": hit,
+            "coverage": (sum(covs) / len(covs)) if covs else 0.0,
+            "any": hit > 0, "all": bool(marked) and hit == len(marked)}
+
+
+def _archive(case):
+    """What the whole archive holds: marked turns and a literal gold."""
+    if not case:
+        return {"turns": False, "gold": False}
+    turns = any(t.get("has_answer")
+                for sess in case.get("haystack_sessions") or []
+                for t in sess or [] if isinstance(t, dict))
+    text = case_index([case]).get(str(case.get("question_id")), "")
+    gold = any(_contains_gold(text, g) for g in _gold_variants(
+        case.get("answer")))
+    return {"turns": turns, "gold": gold}
+
+
+def _source_path(row):
+    """Where the answer came from: memory store, document lanes, or none."""
+    res = row.get("result") or {}
+    src = res.get("source")
+    if isinstance(src, (list, tuple)):
+        return "docs" if src else "none"
+    if not isinstance(src, str) or not src.strip():
+        return "none"
+    low = src.lower()
+    if low.startswith("memory"):
+        return "memory"
+    if ".md" in low:
+        return "docs"
+    return "other"
+
+
+def attribute_case(row, case=None):
+    """One case's evidence, answer path, outcome and blamed layer."""
+    _rx()
+    case = case or {}
+    ev = _evidence_coverage(row, case)
+    arc = _archive(case)
+    question = str(row.get("question") or case.get("question") or "")
+    qtype = row.get("type") or case.get("question_type")
+    pred = str(row.get("pred") or "")
+    gold = row.get("gold", case.get("answer"))
+    retrieved_text = _retrieved_text(row)
+    retrieved_gold = any(_contains_gold(retrieved_text, g)
+                         for g in _gold_variants(gold))
+    refused = not pred
+    aggregate = bool(_AGG_RE.search(question))
+    date_q = bool(_DATE_Q_RE.search(question)) and qtype == \
+        "temporal-reasoning"
+    pref = qtype == "single-session-preference"
+    asst = qtype == "single-session-assistant"
+    invented = list(row.get("invented_numbers") or [])
+    f1 = float(row.get("f1") or 0)
+    em = int(row.get("em") or 0)
+    em_alt = int(row.get("em_alt") or 0)
+    cg = int(row.get("contains_gold") or 0)
+    judge = row.get("judge_label")
+    abst = bool(row.get("abst"))
+    ok = int(row.get("ok") or 0)
+
+    if row.get("error") or row.get("status") in ("error", "timeout"):
+        bucket = "error"
+    elif abst:
+        bucket = "abstention_correct" if ok else "abstention_missed"
+    elif em:
+        bucket = "correct"
+    elif em_alt or cg or judge:
+        bucket = "grader_normalization"
+    elif refused:
+        if ev["any"] or retrieved_gold:
+            bucket = "abstention"
+        elif arc["turns"] or arc["gold"]:
+            bucket = "retrieval"
+        else:
+            bucket = "no_overlap"
+    elif ev["any"] or retrieved_gold:
+        if aggregate:
+            bucket = "aggregation"
+        elif date_q:
+            bucket = "date_arithmetic"
+        elif pref:
+            bucket = "preference"
+        elif asst:
+            bucket = "role_assistant"
+        elif invented:
+            bucket = "invented_number"
+        elif f1 >= 0.5:
+            bucket = "paraphrase"
+        else:
+            bucket = "evidence_assembly"
+    elif arc["turns"] or arc["gold"]:
+        bucket = "retrieval"
+    else:
+        bucket = "no_overlap"
+
+    flags = []
+    if abst and not ok:
+        flags.append("abstention_missed")
+    if refused and not abst and ev["any"]:
+        flags.append("refused_with_evidence")
+    if aggregate:
+        flags.append("aggregate_intent")
+    if date_q:
+        flags.append("date_arithmetic")
+    if pref:
+        flags.append("preference")
+    if asst:
+        flags.append("assistant_role")
+    if invented:
+        flags.append("invented_number")
+    if f1 >= 0.5 and not em:
+        flags.append("paraphrase")
+    if not ev["all"] and not abst:
+        flags.append("evidence_incomplete")
+    if ev["any"] and not refused and not em and not (em_alt or cg):
+        flags.append("evidence_present_wrong")
+
+    rec = {
+        "qid": row.get("qid"), "type": qtype, "abst": abst,
+        "ok": ok,
+        "question_date": row.get("question_date"),
+        "gold": str(gold), "gold_format": _answer_format(gold),
+        "pred": pred, "pred_format": _answer_format(pred) if pred else None,
+        "em": em, "f1": round(f1, 4), "em_alt": em_alt,
+        "f1_alt": round(float(row.get("f1_alt") or 0), 4),
+        "contains_gold": cg, "judge": judge,
+        "rubric_pass": row.get("rubric_pass"),
+        "status": row.get("status"), "reason": row.get("reason"),
+        "tool": row.get("tool"), "answer_source": _source_path(row),
+        "fusion_verdict": (row.get("fusion") or {}).get("verdict"),
+        "fusion_matched": len((row.get("fusion") or {}).get("matched") or []),
+        "fusion_missed": len((row.get("fusion") or {}).get("missed") or []),
+        "fusion_candidates": len(
+            (row.get("fusion") or {}).get("candidates") or []),
+        "evidence_turns": ev["turns"], "evidence_retrieved": ev["retrieved"],
+        "evidence_coverage": round(ev["coverage"], 3),
+        "evidence_any": ev["any"], "evidence_all": ev["all"],
+        "retrieved_gold": retrieved_gold,
+        "archive_turns": arc["turns"], "archive_gold": arc["gold"],
+        "refused": refused, "answered_on_abstain": abst and bool(pred),
+        "invented_numbers": invented, "flags": flags, "bucket": bucket,
+    }
+    rec["oracle_local"] = _local_oracle(bucket, rec)
+    rec["oracle_ladder"] = _ladder(rec)
+    return rec
+
+
+def _local_oracle(bucket, rec):
+    """Could a perfect version of *this bucket's layer alone* recover it?"""
+    if bucket in ATTRIBUTION_NOT_FAILURES or bucket == "error":
+        return False
+    if bucket == "grader_normalization":
+        return True
+    if bucket == "abstention_missed":
+        return True
+    if bucket == "abstention":
+        return bool(rec["evidence_any"] or rec["retrieved_gold"])
+    if bucket in READER_BUCKETS:
+        return bool(rec["evidence_all"] or rec["retrieved_gold"])
+    if bucket in ("retrieval", "no_overlap"):
+        return bool(rec["archive_turns"] or rec["archive_gold"])
+    return False
+
+
+def _ladder(rec):
+    """Cheapest layer that can recover the case, counting other layers as is.
+
+    The order is the cost order: a grader/normalization fix is free, an
+    abstention decision is local, retrieval is the next layer, and only then
+    does the reader have to reason.  ``unreachable`` means no layer-local
+    oracle recovers it from this run's observations.
+    """
+    bucket = rec["bucket"]
+    if bucket in ATTRIBUTION_NOT_FAILURES:
+        return "solved"
+    if bucket == "error":
+        return "unreachable"
+    if bucket == "grader_normalization":
+        return "grader_normalization"
+    if bucket == "abstention_missed":
+        return "abstention"
+    if bucket == "abstention":
+        return ("abstention" if (rec["evidence_any"] or rec["retrieved_gold"])
+                else "retrieval")
+    if not (rec["evidence_all"] or rec["retrieved_gold"]) \
+            and (rec["archive_turns"] or rec["archive_gold"]):
+        return "retrieval"
+    if rec["evidence_all"] or rec["retrieved_gold"]:
+        return bucket if bucket in READER_BUCKETS else "reader"
+    return "unreachable"
+
+
+def _judged(rows, backend):
+    """Rows with the judge's label/rubric columns, or the rows unchanged.
+
+    The judge is optional on purpose: the attribution is a pure function of
+    a report, and a report without judge columns still decomposes.  The
+    import is lazy so the default path never loads the judge harness.
+    """
+    if not backend or backend == "none":
+        return rows
+    try:
+        import lme_judge as J
+    except ImportError:
+        return rows
+    harness = J.JudgeHarness(J.make_backend(backend))
+    return J.judge_rows(rows, harness)[0]
+
+
+def attribute(rows, cases=None, examples=5, judge=None):
+    """Per-case attribution plus exact oracle headroom per bucket.
+
+    Two headroom numbers are reported for every bucket:
+
+    ``local``   a perfect oracle of that bucket's own layer, with every other
+                layer exactly as it ran.  It answers "if I fix this layer,
+                how many cases can move?".
+    ``ladder``  the case is charged to the cheapest layer that could recover
+                it, so buckets do not double-count the same case.  It answers
+                "what is the first thing to fix?".
+
+    Both are ceilings on this run, not expectations.
+    """
+    rows = _judged(rows, judge)
+    case_by_id = {str(q.get("question_id")): q for q in cases or []}
+    per_case = [attribute_case(r, case_by_id.get(
+        str(r.get("base_qid") or r.get("qid")))) for r in rows]
+    buckets = {}
+    for rec in per_case:
+        d = buckets.setdefault(rec["bucket"], {
+            "n": 0, "answerable": 0, "abstention": 0, "types": {},
+            "flags": {}, "formats": {}, "sources": {},
+            "local": 0, "ladder": 0, "examples": []})
+        d["n"] += 1
+        d["answerable"] += int(not rec["abst"])
+        d["abstention"] += int(rec["abst"])
+        for key, field in (("types", "type"), ("formats", "gold_format"),
+                           ("sources", "answer_source")):
+            value = str(rec.get(field))
+            d[key][value] = d[key].get(value, 0) + 1
+        for flag in rec["flags"]:
+            d["flags"][flag] = d["flags"].get(flag, 0) + 1
+        d["local"] += int(rec["oracle_local"])
+        # The ladder charges each case to exactly one layer, so a bucket
+        # counts only the cases whose cheapest recovery is this bucket.
+        d["ladder"] += int(
+            rec["oracle_ladder"] == rec["bucket"]
+            or (rec["bucket"] == "abstention_missed"
+                and rec["oracle_ladder"] == "abstention"))
+        if len(d["examples"]) < examples:
+            d["examples"].append({
+                "qid": rec["qid"], "type": rec["type"],
+                "gold": rec["gold"][:120], "pred": rec["pred"][:120],
+                "evidence": [rec["evidence_retrieved"], rec["evidence_turns"]],
+                "status": rec["status"], "reason": rec["reason"],
+            })
+    for d in buckets.values():
+        for key in ("types", "flags", "formats", "sources"):
+            d[key] = dict(sorted(d[key].items(), key=lambda kv: -kv[1]))
+    n_failed = sum(d["n"] for b, d in buckets.items()
+                   if b not in ATTRIBUTION_NOT_FAILURES)
+    n_answerable = sum(1 for r in per_case if not r["abst"])
+    correct = sum(1 for r in per_case if r["em"])
+    answerable = [r for r in per_case if not r["abst"]]
+    local_fix = sum(1 for r in answerable if r["oracle_local"])
+    ladder_fix = sum(1 for r in answerable
+                     if r["oracle_ladder"] not in ("solved", "unreachable"))
+    abstention_fix = sum(1 for r in per_case
+                         if r["abst"] and not r["em"] and not r["ok"])
+    per_type = {}
+    for rec in per_case:
+        if rec["abst"]:
+            continue
+        d = per_type.setdefault(rec["type"], {
+            "n": 0, "em": 0, "local": 0, "ladder": 0, "buckets": {}})
+        d["n"] += 1
+        d["em"] += rec["em"]
+        d["local"] += int(rec["oracle_local"])
+        d["ladder"] += int(rec["oracle_ladder"] not in
+                           ("solved", "unreachable"))
+        d["buckets"][rec["bucket"]] = d["buckets"].get(rec["bucket"], 0) + 1
+    for d in per_type.values():
+        d["buckets"] = dict(sorted(d["buckets"].items(), key=lambda kv: -kv[1]))
+    inventory = {
+        "cases": len(per_case),
+        "with_evidence_turns": sum(1 for r in per_case if r["evidence_turns"]),
+        "evidence_retrieved": sum(1 for r in per_case if r["evidence_any"]),
+        "evidence_all": sum(1 for r in per_case if r["evidence_all"]),
+        "answer_source": {},
+        "judged": sum(1 for r in per_case if r["judge"] is not None),
+        "rubric": sum(1 for r in per_case if r["rubric_pass"] is not None),
+        "abstention": sum(1 for r in per_case if r["abst"]),
+        "invented_number": sum(1 for r in per_case if r["invented_numbers"]),
+        "question_date": sum(1 for r in per_case if r["question_date"]),
+        "gold_format": {},
+    }
+    for r in per_case:
+        inventory["answer_source"][r["answer_source"]] = \
+            inventory["answer_source"].get(r["answer_source"], 0) + 1
+        inventory["gold_format"][r["gold_format"]] = \
+            inventory["gold_format"].get(r["gold_format"], 0) + 1
+    return {
+        "schema": SCHEMA, "n": len(per_case),
+        "n_answerable": n_answerable,
+        "em": (correct / n_answerable) if n_answerable else 0.0,
+        "correct": correct, "n_failed": n_failed,
+        "buckets": {b: buckets[b] for b in ATTRIBUTION_BUCKETS
+                    if b in buckets},
+        "other": {b: d for b, d in buckets.items()
+                  if b not in ATTRIBUTION_BUCKETS},
+        "headline": {
+            "local_oracle_em": ((correct + local_fix) / n_answerable)
+            if n_answerable else 0.0,
+            "local_oracle_fix": local_fix,
+            "ladder_oracle_em": ((correct + ladder_fix) / n_answerable)
+            if n_answerable else 0.0,
+            "ladder_oracle_fix": ladder_fix,
+            "abstention_fix": abstention_fix,
+            "remaining": n_answerable - correct - ladder_fix,
+            "note": "ceilings from this run's observations, not expectations",
+        },
+        "inventory": inventory,
+        "per_type": dict(sorted(per_type.items())),
+        "per_case": per_case,
+    }
+
+
+def print_attribution(result, stream=sys.stdout):
+    h = result["headline"]
+    print("ATTRIBUTION n=%d answerable=%d EM %.4f"
+          % (result["n"], result["n_answerable"], result["em"]), file=stream)
+    inv = result.get("inventory") or {}
+    if inv:
+        print("  fields: evidence-turn recall %d/%d, judged %d, rubric %d, "
+              "abstention %d, invented %d, answer source %s"
+              % (inv.get("evidence_retrieved", 0), inv.get("cases", 0),
+                 inv.get("judged", 0), inv.get("rubric", 0),
+                 inv.get("abstention", 0), inv.get("invented_number", 0),
+                 ", ".join("%s=%d" % kv for kv in
+                           sorted((inv.get("answer_source") or {}).items(),
+                                  key=lambda kv: -kv[1])[:5])), file=stream)
+    for name, d in result["buckets"].items():
+        print("  %-24s n=%-3d local-fix=%-3d ladder=%-3d types=%s"
+              % (name, d["n"], d["local"], d["ladder"],
+                 ", ".join("%s=%d" % kv for kv in
+                           list(d["types"].items())[:3])), file=stream)
+        if d["examples"] and name not in ATTRIBUTION_NOT_FAILURES:
+            e = d["examples"][0]
+            print("    e.g. %s [%s] ev=%d/%d gold=%r pred=%r"
+                  % (e["qid"], e["type"], e["evidence"][0],
+                     e["evidence"][1], e["gold"][:60], e["pred"][:60]),
+                  file=stream)
+    print("  local-oracle EM %.4f (+%d)  ladder EM %.4f (+%d)  "
+          "abstention +%d  remaining %d"
+          % (h["local_oracle_em"], h["local_oracle_fix"],
+             h["ladder_oracle_em"], h["ladder_oracle_fix"],
+             h["abstention_fix"], h["remaining"]), file=stream)
+    for t, d in result["per_type"].items():
+        print("  %-26s n=%-3d EM %-3d local+%-3d ladder+%-3d  %s"
+              % (t, d["n"], d["em"], d["local"], d["ladder"],
+                 ", ".join("%s=%d" % kv for kv in
+                           list(d["buckets"].items())[:3])), file=stream)
+
+
 # ---- printing ----------------------------------------------------------
 
 def print_determinism(d, stream=sys.stdout):
@@ -631,6 +1185,17 @@ def main(argv=None):
     p.add_argument("report")
     p.add_argument("--cases", default=None)
     p.add_argument("--out", default=None)
+    p = sub.add_parser("attribute",
+                       help="causal per-case attribution and oracle headroom")
+    p.add_argument("report")
+    p.add_argument("--cases", default=None,
+                   help="LongMemEval JSON, for evidence-turn coverage")
+    p.add_argument("--examples", type=int, default=5)
+    p.add_argument("--judge", choices=["none", "local", "api"],
+                   default="none",
+                   help="add judge/rubric columns before decomposing "
+                        "(local = the deterministic proxy)")
+    p.add_argument("--out", default=None)
     args = ap.parse_args(argv)
 
     if args.cmd == "compare":
@@ -667,6 +1232,14 @@ def main(argv=None):
         print_headroom(h)
         if args.out:
             json.dump(h, open(args.out, "w"), indent=1)
+        return 0
+    if args.cmd == "attribute":
+        cases = _load(args.cases) if args.cases else None
+        a = attribute(rows_of(_load(args.report)), cases,
+                      examples=args.examples, judge=args.judge)
+        print_attribution(a)
+        if args.out:
+            json.dump(a, open(args.out, "w"), indent=1)
         return 0
     return 2
 
