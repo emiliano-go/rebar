@@ -214,7 +214,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             if o.before.is_some() { query.scope.before = o.before.clone(); }
             let k = o.k.unwrap_or(10);
             let arch = Archive::open(root)?;
-            if o.rounds {
+            if o.rounds || rebar_organ::rounds::RoundCfg::from_env().enabled {
                 let cfg = round_cfg(&o, k);
                 let res = arch.search_rounds(&query.text, &query.scope, &cfg)?;
                 if o.json { println!("{}", rounds_json(&res)); }

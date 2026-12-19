@@ -154,9 +154,9 @@ $B rounds-search archive/ "what is my dog named" --neighbors 2 --budget 8192
 $B search archive/ "dog name" --rounds        # same query, round granularity
 ```
 
-All of it is gated and off by default: `REBAR_ROUNDS=1` enables the
-derived extras for the round layer, and the ordinary `search` path only
-uses rounds with `--rounds`. `REBAR_ROUNDS_EXPAND`, `REBAR_ROUNDS_TIME`,
+All of it is gated and off by default: the ordinary `search` path uses
+rounds only with `--rounds` (or `REBAR_ROUNDS=1` as its default gate),
+and the round layer's derived extras follow the same flag. `REBAR_ROUNDS_EXPAND`, `REBAR_ROUNDS_TIME`,
 `REBAR_ROUNDS_NEIGHBORS`, `REBAR_ROUNDS_NEIGHBOR_BUDGET`,
 `REBAR_ROUNDS_MAX` and `REBAR_ROUNDS_POOL` tune it without a rebuild.
 The daemon exposes the same three operations as `{"op":"rounds",
