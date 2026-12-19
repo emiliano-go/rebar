@@ -46,6 +46,7 @@ from loop_schema import (  # noqa: E402
 from loop_events import collect  # noqa: E402
 from loop_mine import run as mine_run  # noqa: E402
 from loop_splits import freeze, load_manifest  # noqa: E402
+from loop_verify import load_backend  # noqa: E402
 
 PHASES = ("observe", "mine", "freeze")
 
@@ -89,10 +90,19 @@ def run(root, budget_s=7200, now=None, capture=None, measured=None,
         observed = collect(capture, measured, ledger, summaries, verify, salt)
         day = utc_day(now)
         events_path = os.path.join(root, "events", day + ".jsonl")
-        if observed["events"]:
-            append_jsonl(events_path, observed["events"])
+        # The event stream is append-only but a night may be retried (a
+        # scheduler tick after a partial run, a crash restart). Event ids are
+        # content-derived, so appending an id already in the file is pure
+        # duplication: it grows the tree every retry and teaches the miner
+        # nothing. Only ids the day does not already hold are appended.
+        known = {row.get("id") for row in read_jsonl_safe(events_path)[0]
+                 if isinstance(row, dict)}
+        fresh = [e for e in observed["events"] if e.get("id") not in known]
+        if fresh:
+            append_jsonl(events_path, fresh)
         report["phases"]["observe"] = {
-            "events": len(observed["events"]),
+            "events": len(fresh),
+            "events_already_recorded": len(observed["events"]) - len(fresh),
             "sources": observed["sources"],
             "problems": len(observed["problems"]),
             "seconds": spent(),
@@ -158,11 +168,18 @@ def main(argv=None):
     ap.add_argument("--epoch", type=int, default=1)
     ap.add_argument("--consent", action="store_true",
                     default=os.environ.get("REBAR_LOOP_CONSENT") == "dataset")
+    ap.add_argument("--backend", default="",
+                    help="module:callable replay verifier (default: exact "
+                         "replay, which needs an expected target)")
     args = ap.parse_args(argv)
+    backend, error = load_backend(args.backend)
+    if error:
+        print(json.dumps({"error": error}))
+        return 2
     code, report = run(
         args.root or loop_root(), args.budget_seconds, None, args.capture,
         args.measured, args.ledger, args.summaries, args.verify, args.salt,
-        args.epoch, args.consent)
+        args.epoch, args.consent, backend)
     print(json.dumps(report, indent=1, sort_keys=True))
     return code
 

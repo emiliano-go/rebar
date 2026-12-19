@@ -20,6 +20,7 @@ The leakage check reuses ``training/holdout_audit.py``'s ``text_key`` and
 import argparse
 import json
 import os
+import shutil
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -91,13 +92,17 @@ def freeze(rows, epoch, root, policy=DEFAULT_POLICY, now=None):
                 row.get("expected") or row.get("target") or row.get("text") or ""),
         })
 
-    os.makedirs(folder, exist_ok=True)
+    os.makedirs(os.path.dirname(folder), exist_ok=True)
+    # Stage the rows beside the epoch and rename once they are all written:
+    # a crash between two split files must not leave half an epoch that the
+    # retry then refuses to touch.
+    staging = folder + ".staging-%d" % os.getpid()
+    shutil.rmtree(staging, ignore_errors=True)
+    os.makedirs(staging)
     hashes = {}
     counts = {}
     for name in SPLITS:
-        path = os.path.join(folder, name + ".jsonl")
-        if os.path.exists(path):
-            raise FileExistsError("split rows already frozen: %s" % path)
+        path = os.path.join(staging, name + ".jsonl")
         with open(path, "w", encoding="utf-8") as handle:
             for row in buckets[name]:
                 handle.write(json.dumps(row, sort_keys=True) + "\n")
@@ -115,6 +120,13 @@ def freeze(rows, epoch, root, policy=DEFAULT_POLICY, now=None):
         "retired_at": None,
     }
     validate_manifest(manifest)
+    # The manifest is the write-once marker, checked at the top. An epoch
+    # folder without one is crash residue: the rows only mean something
+    # together with the manifest, and refusing to rebuild them used to wedge
+    # the epoch forever (every retry raised FileExistsError on dev.jsonl).
+    if os.path.exists(folder):
+        shutil.rmtree(folder)
+    os.rename(staging, folder)
     write_json(manifest_path, manifest)
     return manifest_path, manifest
 

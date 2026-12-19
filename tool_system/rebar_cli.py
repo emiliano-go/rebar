@@ -596,9 +596,14 @@ def cmd_check(args):
     proposal are replayed the same way, which makes this a comparison between
     two decisions of the same engine rather than between two pieces of prose.
     """
-    os.environ.pop("REBAR_CAPTURE", None)
-    c = _engine().ToolCtl(user=args.user, data=data_root())
-    moments = c.moment_set(journal=args.journal or None,
+    # The journal is resolved BEFORE the env is cleared: its documented
+    # default is REBAR_CAPTURE, and popping it first turned "no --journal"
+    # into an empty path, so the check always found zero moments.
+    journal = args.journal or os.environ.get("REBAR_CAPTURE") or ""
+    os.environ.pop("REBAR_CAPTURE", None)  # scoring is not a capture turn
+    root = data_root()
+    c = _engine().ToolCtl(user=args.user, data=root)
+    moments = c.moment_set(journal=journal or None,
                            limit=args.limit, per_text=args.per_text)
     if not moments:
         print(json.dumps({"decision": "refuse", "measured": 0,
@@ -607,7 +612,9 @@ def cmd_check(args):
                           "hint": "set REBAR_CAPTURE so turns are journalled"},
                          indent=2))
         return 0
-    seed = c.root
+    # The data root, not c.root: the handle may not expose `root` over a
+    # transport, and this command already built the controller from it.
+    seed = root
     run = tempfile.mkdtemp(prefix="rebar_check_")
 
     def fresh():
