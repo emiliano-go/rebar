@@ -220,10 +220,13 @@ def _normalize_recipe(recipe):
     if isinstance(recipe, dict):
         kind = str(recipe.get("kind") or "brief").lower()
         if kind == "query":
+            raw_args = recipe.get("args")
+            if raw_args is not None and not isinstance(raw_args, dict):
+                raise ValueError("query recipe args must be an object")
             return {"kind": "steps", "steps": [{
                 "id": "s1", "tool": recipe.get("tool"),
                 "action": recipe.get("action") or "query",
-                "args": dict(recipe.get("args") or {}),
+                "args": dict(raw_args or {}),
                 "depends_on": [], "on_result": "stop"}]}
         if kind in ("ask", "reason", "prompt"):
             return {"kind": "ask",

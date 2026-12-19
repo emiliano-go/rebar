@@ -406,9 +406,18 @@ class DispatchRoutes:
                 pipe = proactive_pipeline.load_pipeline(c, name)
             except FileNotFoundError:
                 return self._json(404, {"error": "pipeline not found"})
+            except ValueError as exc:
+                return self._json(400, {"error": str(exc)})
+            results = body.get("results")
+            if results is not None and not isinstance(results, dict):
+                return self._json(400, {
+                    "error": "results must be an object of step id to text"})
+            approved = body.get("approved")
+            if approved is not None and not isinstance(approved, (bool, list)):
+                return self._json(400, {
+                    "error": "approved must be a boolean or a list of step ids"})
             out = proactive_pipeline.run_pipeline(
-                c, pipe, results=body.get("results"),
-                approved=body.get("approved"))
+                c, pipe, results=results, approved=approved)
             return self._json(200, out)
         return _UNHANDLED
 

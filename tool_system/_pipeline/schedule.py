@@ -221,6 +221,8 @@ def from_template(name, params=None, pipeline_name_=None):
     if tpl is None:
         raise ValueError("unknown template %r (have: %s)"
                          % (name, ", ".join(sorted(PIPELINE_TEMPLATES))))
+    if params is not None and not isinstance(params, dict):
+        raise ValueError("template params must be an object")
     given = dict(params or {})
     for key, spec in (tpl.get("params") or {}).items():
         if key not in given and "default" in spec:

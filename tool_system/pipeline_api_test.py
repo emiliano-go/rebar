@@ -181,6 +181,19 @@ try:
     gate("run now executes the saved pipeline",
          code == 200 and run.get("status") == "done", (code, run))
 
+    code, trav_run = post(srv.port, "/v1/rebar/pipelines/run",
+                          {"name": "../../escape"})
+    gate("run refuses a traversal name with a 400",
+         code == 400, (code, trav_run))
+    code, bad_results = post(srv.port, "/v1/rebar/pipelines/run",
+                             {"name": "api-check", "results": ["s1"]})
+    gate("run refuses non-object results with a 400",
+         code == 400, (code, bad_results))
+    code, bad_approved = post(srv.port, "/v1/rebar/pipelines/run",
+                              {"name": "api-check", "approved": 5})
+    gate("run refuses a malformed approved value with a 400",
+         code == 400, (code, bad_approved))
+
     code, bad = post(srv.port, "/v1/rebar/pipelines", {
         "steps": [{"id": "s1", "tool": "shopping", "action": "query",
                    "args": {}, "depends_on": ["s9"]}], "name": "bad-one"})

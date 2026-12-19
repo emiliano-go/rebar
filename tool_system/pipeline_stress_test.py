@@ -39,6 +39,7 @@ def check(name, cond, extra=""):
 
 
 import pipeline as pl  # noqa: E402
+import mcp_client as mc  # noqa: E402
 from rebartools.tool_ctl import ToolCtl  # noqa: E402
 
 UTC = datetime.timezone.utc
@@ -83,6 +84,13 @@ except ValueError as exc:
     unknown_template = exc
 check("an unknown template is refused, not guessed",
       unknown_template is not None, unknown_template)
+try:
+    pl.from_template("daily_query", 5)
+    bad_params = None
+except ValueError as exc:
+    bad_params = exc
+check("non-object template params are refused, not a TypeError",
+      bad_params is not None, bad_params)
 daily = pl.from_template("daily_query", {"tool": "shopping"})
 check("daily_query carries its schedule",
       daily["schedule"] == {"every": "day", "at": "09:00"}, daily)
@@ -113,6 +121,13 @@ check("a null weekday means the default, not never due",
 check("five ordinary words are not a cron schedule",
       pl.parse_schedule("create a note hello world") is None
       and pl.parse_schedule("*/5 * * * *") == {"cron": "*/5 * * * *"})
+check("a word that merely contains a unit is not a schedule",
+      pl.parse_schedule("birthday") is None
+      and pl.parse_schedule("your call") is None
+      and pl.parse_schedule("sunday") is None)
+check("weekly on a named day still parses",
+      pl.parse_schedule("weekly on friday")
+      == {"every": "week", "weekday": "friday", "at": "09:00"})
 check("a malformed cron is refused by validation",
       bool(pl.validate_schedule({"cron": "61 * * * *"}))
       and pl.next_run({"cron": "61 * * * *"}, after) is None)
@@ -149,6 +164,11 @@ malformed = [
                              "depends_on": ["s1", 7]}]}),
     ("args is not an object",
      {"name": "m", "steps": [{"id": "s1", "tool": "t", "args": [1, 2]}]}),
+    ("depends_on holds a non-hashable entry",
+     {"name": "m", "steps": [
+         {"id": "s1", "tool": "t", "args": {}},
+         {"id": "s2", "tool": "t", "depends_on": [{"x": 1}],
+          "condition": {"step": "s1", "result_ok": True}}]}),
     ("duplicate step ids",
      {"name": "m", "steps": [{"id": "s1", "tool": "t", "args": {}},
                              {"id": "s1", "tool": "t", "args": {}}]}),
@@ -163,6 +183,30 @@ for label, bad in malformed:
           validated and not verdict["valid"], verdict)
     run = pl.run_pipeline(None, bad)
     check("run refuses %s" % label, run["status"] == "failed", run)
+
+# --- a transient failure retries and then succeeds -----------------------
+calls = []
+real_execute = mc._host_execute
+
+
+def _flaky(_ctl, _call):
+    calls.append(1)
+    if len(calls) == 1:
+        return {"role": "tool", "isError": True, "content": "Error: transient"}
+    return {"role": "tool", "content": "ok"}
+
+
+mc._host_execute = _flaky
+try:
+    retried = pl.run_pipeline(new_ctl("pipe_retry"), {
+        "name": "retry", "steps": [
+            {"id": "s1", "tool": "text_echo", "args": {"text": "x"},
+             "retries": 2}]})
+finally:
+    mc._host_execute = real_execute
+check("a retry that succeeds is reported as done",
+      retried["status"] == "done" and len(calls) == 2
+      and retried["results"]["s1"] == "ok", (retried, calls))
 
 # --- names cannot leave the pipelines directory --------------------------
 ctl = new_ctl("pipe_names")

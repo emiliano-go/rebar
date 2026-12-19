@@ -11,7 +11,7 @@ import proactive_jobs as pj
 
 import run_ledger
 from .storage import FEEDBACK_MAX, _enqueue_task_job, _job_quotas, _jobs, _load_store, _mutate_store, _safe_text, _save_store, _store_lock, _trigger_last, _worker_id
-from .detection import _append_notification, _deliver_outbox, _mode, _now_iso, add_notification
+from .detection import _append_notification, _deliver_outbox, _mode, _now_iso, _parse_dt, add_notification
 from .runtime import _count_run, _find_task, _run_context, _running_fresh, _running_lease_lost, _safe_run_task_recipe, _seed_trigger_last, notifications
 from .outcomes import _append_history, _apply_pending_jobs, _apply_task_result
 
@@ -406,6 +406,10 @@ def record_feedback(ctl, item_id, signal, category=None, until=None):
     item_id = str(item_id or "").strip()
     if not item_id:
         raise ValueError("item_id is required")
+    if category is not None and not isinstance(category, str):
+        raise ValueError("category must be a string")
+    if until is not None and _parse_dt(until) is None:
+        raise ValueError("until must be an ISO timestamp")
 
     def change(store):
         now = datetime.datetime.now(datetime.timezone.utc)

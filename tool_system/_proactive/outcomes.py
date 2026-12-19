@@ -44,7 +44,13 @@ def _apply_task_outcome(ctl, engine, job, payload, result, now):
     status = str((result or {}).get("status") or "failed")
     inner = (result or {}).get("result") or {}
     durable = job.get("id") is not None
-    marker = "%s:%s" % (job.get("id"), job.get("attempts"))
+    # The fence, not the attempt count: reopen resets attempts, so a
+    # reopened job's first new attempt reused the old marker and its result
+    # was discarded as "already applied". The fence only grows.
+    marker = "%s:%s" % (
+        job.get("id"),
+        job.get("fence") if job.get("fence") is not None
+        else job.get("attempts"))
     with _store_lock(ctl):
         store = _load_store(ctl)
         task = _find_task(store, task_id)
