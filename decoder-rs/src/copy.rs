@@ -658,7 +658,11 @@ mod tests {
             st.apply_stores(t / SUB);
             got[t] = st.index.retrieve(st.key_at(t));
         }
-        assert_eq!(got[7], (0, false), "the first real 8-gram is not stored yet");
+        assert_eq!(
+            got[7],
+            (0, false),
+            "the first real 8-gram is not stored yet"
+        );
         for t in 8..=14 {
             assert_eq!(
                 got[t],
@@ -667,7 +671,10 @@ mod tests {
             );
         }
         for t in 15..ids.len() {
-            assert!(!got[t].1, "position {t} hit after the sentinel went ambiguous");
+            assert!(
+                !got[t].1,
+                "position {t} hit after the sentinel went ambiguous"
+            );
         }
     }
 
