@@ -11,6 +11,7 @@ official one.
 Run: python3 tool_system/preference_consumer_test.py
 """
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -493,13 +494,89 @@ def test_composer_grounding():
          bool(got) and bool(got[2]) and bool(got[2][0]), got)
 
 
+def test_profile_from_questions_and_traits():
+    prof = PP.ProfileMiner().mine(turns([
+        "Can you recommend more documentary series similar to Our Planet "
+        "and Free Solo?",
+        "What are some ways to keep my living room dust-free, especially "
+        "with a cat that sheds a lot?",
+        "I found the meditation experience very relaxing.",
+        "I'll go with the Classic Herbs option.",
+    ]))
+    vals = [(i.kind, i.polarity, i.value.lower()) for i in prof]
+    gate("a question turn contributes its object as a mention",
+         any(k == "mention" and "documentary" in v for k, _, v in vals),
+         vals)
+    gate("a circumstance stated without 'my' is mined",
+         any(k == "possession" and "cat" in v and "shed" in v
+             for k, _, v in vals), vals)
+    gate("uptake of a suggestion is a positive stance",
+         any(k == "preference" and "meditation" in v for k, _, v in vals),
+         vals)
+    gate("a decision is a mention, not an enjoyment",
+         any(k == "mention" and "classic herbs" in v for k, _, v in vals)
+         and not any(k == "preference" and "classic herbs" in v
+                     for k, _, v in vals), vals)
+
+
+def test_selection_is_question_conditioned():
+    prof = PP.ProfileMiner().mine(turns([
+        "I've been getting inspiration from Instagram art accounts.",
+        "I'm setting up a small studio in my apartment.",
+        "I need to price my paintings for online sale.",
+    ]))
+    sel = PP.select(prof, "How can I find new inspiration for my paintings?")
+    vals = [i.value.lower() for i in sel]
+    insp = next((n for n, v in enumerate(vals) if "instagram" in v), 99)
+    studio = next((n for n, v in enumerate(vals) if "studio" in v), 99)
+    gate("the item the question matches ranks before unrelated possessions",
+         insp < studio,
+         [(i.kind, i.value) for i in sel])
+
+
+def test_compose_advice_shape():
+    prof = PP.ProfileMiner().mine(turns([
+        "My living room is hard to keep dust-free.",
+        "I have a cat that sheds a lot.",
+        "I'll get a spider plant for the air.",
+    ]))
+    q = ("I've been sneezing quite a bit lately. Do you think it might be "
+         "my living room?")
+    plan = PL.build_plan(PP.select(prof, q), q)
+    ans = PL.compose(plan)
+    gate("the answer is several sentences, not one semicolon chain",
+         len(re.findall(r"[.!?](?:\s|$)", ans)) >= 3 and ";" not in ans, ans)
+    gate("the stated problem is named back",
+         "sneez" in ans.lower(), ans)
+    gate("the answer weighs causes with the profile rather than generic "
+         "advice", "potential impact" in ans.lower()
+         and "cat" in ans.lower(), ans)
+
+
+def test_abstention_without_positive():
+    prof = PP.ProfileMiner().mine(turns([
+        "I hate crowded gyms.",
+        "I only have 20 minutes on weekdays.",
+    ]))
+    plan = PL.build_plan(PP.select(prof, "Any workout suggestions?"),
+                         "Any workout suggestions?")
+    ans = PL.compose(plan)
+    gate("no enthusiasm is invented when the profile states only limits",
+         "enjoy" not in ans.lower() and "lean into" not in ans.lower(), ans)
+    gate("the stated limits still reach the answer",
+         "crowded" in ans.lower() or "20 minutes" in ans.lower(), ans)
+
+
 def main():
     for fn in (test_value_hygiene, test_mining, test_supersession, test_privacy, test_selection,
                test_plan_and_compose, test_question_shape, test_turns_from_ctx,
                test_synthetic_end_to_end, test_consumer_branch,
                test_judge_proxy, test_profile_slots_and_languages,
                test_plan_without_positive, test_topic_match, test_flag_gate,
-               test_judge_terms, test_store_bound, test_composer_grounding):
+               test_judge_terms, test_store_bound, test_composer_grounding,
+               test_profile_from_questions_and_traits,
+               test_selection_is_question_conditioned,
+               test_compose_advice_shape, test_abstention_without_positive):
         print(fn.__name__)
         fn()
     print("\n%d passed, %d failed" % (len(PASSES), len(FAILS)))
