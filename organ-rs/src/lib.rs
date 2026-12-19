@@ -27,6 +27,7 @@ pub mod events;
 pub mod learned;
 pub mod reader;
 pub mod rounds;
+pub mod reader_features;
 pub mod sheet;
 pub mod segment;
 pub mod sparse;
