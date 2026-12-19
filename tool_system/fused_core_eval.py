@@ -582,7 +582,7 @@ def _labeled_rows(items):
             for cand in fc.candidates_for(item["template"], bundle, index,
                                           segs, command=False, limit=8):
                 f = fc.features(cand.value, "", cand, bundle,
-                                context=item["text"])
+                                context=item["text"], field=name)
                 label = 1.0 if _norm_slot(fam, cand.value) == \
                     _norm_slot(fam, gold) else 0.0
                 rows.append((f, label))
@@ -610,7 +610,8 @@ def _pick_accuracy(items, adapter_obj):
                 continue
             best = max(cands, key=lambda c: (
                 adapter_obj.score(fc.features(c.value, "", c, bundle,
-                                              context=item["text"])),
+                                              context=item["text"],
+                                              field=name)),
                 c.sort_key()))
             total += 1
             if _norm_slot(fam, best.value) == _norm_slot(fam, gold):
