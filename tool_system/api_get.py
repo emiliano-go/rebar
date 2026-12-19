@@ -16,6 +16,7 @@ import proactive as proactive_mod  # noqa: E402
 import pipeline as proactive_pipeline  # noqa: E402
 import re
 import rebar_ops  # noqa: E402  (own module, after the path is set)
+import locale_scope  # noqa: E402  (per-turn language, never a process global)
 import stat
 import sys
 import time
@@ -448,7 +449,8 @@ class GetRoutes:
                 query, state, ip=self._client_ip())
             token, payload = identity.session_store().issue(
                 user, method="oidc", ip=self._client_ip(),
-                user_agent=self.headers.get("User-Agent"))
+                user_agent=self.headers.get("User-Agent"),
+                locale=locale_scope.from_request(self.headers))
         except identity.IdentityError as exc:
             return self._json(exc.status, exc.payload(), {
                 "Set-Cookie": identity.clear_state_cookie()})
@@ -464,7 +466,9 @@ class GetRoutes:
             "user": self._auth_user(), "admin": self._is_admin(),
             "auth": {"method": principal.get("method"),
                      "session_method": principal.get("session_method"),
-                     "session": bool(principal.get("session_id"))}})
+                     "session": bool(principal.get("session_id")),
+                     "locale": principal.get("locale")
+                     or locale_scope.effective()}})
 
     def _auth_sessions_get(self):
         qs = self._query()

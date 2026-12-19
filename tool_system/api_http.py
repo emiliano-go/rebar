@@ -14,6 +14,7 @@ from api_text import (COMPACTION_MARK, DSH_NOTICE_RE, SYS_REM_RE,  # noqa: E402,
                       session_id_of, strip_answer_scaffolding, ui_metadata)
 import random
 import rebar_ops  # noqa: E402  (own module, after the path is set)
+import locale_scope  # noqa: E402  (per-turn language, never a process global)
 import sys
 import time
 import urllib.parse
@@ -64,6 +65,7 @@ class HttpRoutes:
         self._requested_space = None  # the space this turn writes into
         self._sse = False      # a chunked SSE body has started
         self._head = False     # HEAD: send headers, no body
+        self._locale_token = None  # per-request language scope, reset in finally
         _INFLIGHT[0] += 1
         t0 = time.time()
         try:
@@ -81,6 +83,7 @@ class HttpRoutes:
                 if not self._discard_body():
                     self.close_connection = True
             _INFLIGHT[0] -= 1
+            locale_scope.reset(self._locale_token)
             if self._code:
                 ms = (time.time() - t0) * 1000.0
                 METRICS.observe("rebar_request_seconds", ms / 1000.0,
@@ -494,11 +497,19 @@ class HttpRoutes:
                        sid=principal.get("session_id"),
                        ip=self._client_ip(), rid=getattr(self, "_rid", ""),
                        detail=detail)
-    def _set_principal(self, user, method, session_id=None):
+    def _set_principal(self, user, method, session_id=None, locale=None):
         self._req_user = user
+        # The language of this turn, taken from the session (or the request's
+        # explicit header) and held in this thread's context only. Retrieval
+        # never reads it: an archive answers the same query the same way for
+        # every member of the workspace.
+        if locale:
+            locale_scope.reset(getattr(self, "_locale_token", None))
+            self._locale_token = locale_scope.use(locale)
         self._principal = identity.principal(
             user, method, session_id=session_id,
-            admin=user in ADMIN_USERS, ip=self._client_ip())
+            admin=user in ADMIN_USERS, ip=self._client_ip(),
+            locale=locale)
     def _query(self):
         return urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
     def _redirect(self, location, headers=None):
