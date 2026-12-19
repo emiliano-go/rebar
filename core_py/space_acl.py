@@ -57,6 +57,10 @@ SPACE_ID_RE = re.compile(
 PRINCIPAL_RE = re.compile(
     r"^(user|team|org|space|project):[A-Za-z0-9][A-Za-z0-9._@:-]*"
     r"(?:#[A-Za-z][A-Za-z0-9_]*)?$")
+#: A person's workspace id, the same shape the organisation model accepts:
+#: one plain path component and never the org workspace namespace.
+USER_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._@-]{0,63}$")
+ORG_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
 RELATION_RE = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 
 #: What a granted relation implies.  ``member`` is the ordinary membership
@@ -67,7 +71,7 @@ _IMPLIES = {
     "writer": ("writer", "admin", "owner"),
     "admin": ("admin", "owner"),
     "owner": ("owner",),
-    "member": ("member", "admin", "owner"),
+    "member": ("member", "reader", "writer", "admin", "owner"),
 }
 
 #: Organisation RBAC role (orgs.py) -> the relation it gives on org:<org>.
@@ -239,11 +243,30 @@ def _org_members(root, org):
     """
     doc = _read_json(os.path.join(os.path.abspath(root), "orgs", org,
                                   "members.json"), {})
+    org_doc = _read_json(os.path.join(os.path.abspath(root), "orgs", org,
+                                      "org.json"), {})
+    if isinstance(org_doc, dict) and org_doc.get("deleted"):
+        # a soft-deleted organisation has no members any more, whatever the
+        # membership file still lists for audit
+        return {}
     members = doc.get("members") if isinstance(doc, dict) else None
     if not isinstance(members, dict):
         return {}
     return {str(uid): str(ent.get("role"))
             for uid, ent in members.items() if isinstance(ent, dict)}
+
+
+def _org_deleted(root, org):
+    doc = _read_json(os.path.join(os.path.abspath(root), "orgs", org,
+                                  "org.json"), {})
+    return bool(isinstance(doc, dict) and doc.get("deleted"))
+
+
+def valid_user_id(uid):
+    """A person's workspace id: one plain component, not the org namespace."""
+    uid = str(uid or "")
+    return (bool(USER_ID_RE.match(uid)) and uid not in (".", "..")
+            and not uid.startswith("org-"))
 
 
 # -- the relation store -----------------------------------------------------
@@ -382,6 +405,8 @@ class RelationStore:
                 return True
         if obj.startswith("org:"):
             org = obj.split(":", 1)[1]
+            if _org_deleted(self.root, org):
+                return False
             members = self._org_cache.get(org)
             if members is None:
                 members = self._org_cache[org] = _org_members(self.root, org)
@@ -663,6 +688,10 @@ class SpaceAclMixin:
         principal = self._actor_principal()
         tenants = []
         if org:
+            org = str(org)
+            if not ORG_ID_RE.match(org):
+                return {"ok": False, "code": "invalid_org",
+                        "error": "invalid organisation id"}
             tenants.append("org:%s" % org)
         else:
             tenants.append(self._workspace_tenant())
@@ -752,6 +781,9 @@ class SpaceAclMixin:
         if not valid_space_id(space):
             return {"ok": False, "code": "invalid_space",
                     "error": "invalid space id"}
+        if not valid_user_id(user):
+            return {"ok": False, "code": "invalid_user",
+                    "error": "user must be a plain workspace name"}
         if not self._space_admin(space):
             return {"ok": False, "code": "forbidden",
                     "error": "only a space admin may add members"}
@@ -770,6 +802,9 @@ class SpaceAclMixin:
         if not valid_space_id(space):
             return {"ok": False, "code": "invalid_space",
                     "error": "invalid space id"}
+        if not valid_user_id(user):
+            return {"ok": False, "code": "invalid_user",
+                    "error": "user must be a plain workspace name"}
         if not self._space_admin(space):
             return {"ok": False, "code": "forbidden",
                     "error": "only a space admin may remove members"}
@@ -779,6 +814,15 @@ class SpaceAclMixin:
             return {"ok": False, "code": "forbidden",
                     "error": "only the owner can remove an owner; transfer "
                              "ownership first"}
+        if store.check(space, "owner", "user:%s" % user):
+            owners = [row for row in store.tuples()
+                      if row.get("object") == space
+                      and row.get("relation") == "owner"
+                      and str(row.get("subject") or "").startswith("user:")]
+            if len(owners) <= 1:
+                return {"ok": False, "code": "last_owner",
+                        "error": "a space needs an owner; give somebody else "
+                                 "the owner relation first"}
         gone = 0
         for relation in ("reader", "writer", "admin", "owner", "member"):
             gone += store.remove(space, relation, "user:%s" % user)
@@ -833,6 +877,10 @@ class SpaceAclMixin:
 
     # -- relations -----------------------------------------------------
     def relation_add(self, obj, relation, subject):
+        obj = str(obj or "").strip()
+        if not obj:
+            return {"ok": False, "code": "invalid_object",
+                    "error": "an object is required"}
         tenant = tenant_of_space(obj)
         if tenant is None:
             kind, _, name = str(obj or "").partition(":")
@@ -854,6 +902,10 @@ class SpaceAclMixin:
         return {"ok": True, "tuple": row}
 
     def relation_remove(self, obj, relation=None, subject=None):
+        obj = str(obj or "").strip()
+        if not obj:
+            return {"ok": False, "code": "invalid_object",
+                    "error": "an object is required"}
         tenant = tenant_of_space(obj)
         if tenant is None:
             kind, _, name = str(obj or "").partition(":")
@@ -871,6 +923,11 @@ class SpaceAclMixin:
         return {"ok": True, "object": obj, "removed": gone}
 
     def relation_list(self, obj=None):
+        if obj is not None:
+            obj = str(obj or "").strip()
+            if not obj:
+                return {"ok": False, "code": "invalid_object",
+                        "error": "an object is required"}
         store = self._store(tenant_of_space(obj) if obj
                             else self._workspace_tenant())
         rows = [r for r in store.tuples()
@@ -885,9 +942,12 @@ class SpaceAclMixin:
     def _relation_admin(self, obj, store):
         if store.role(obj, self._actor_principal()) in ("admin", "owner"):
             return True
-        org = space_org(obj) or (obj.split(":", 1)[1]
-                                if obj.startswith("org:") else None)
-        if org:
+        # An organisation admin manages the organisation's own space. Team
+        # and project spaces are ReBAC and never inherit that role - letting
+        # relation_add use the org-admin fallback would mint team grants for
+        # somebody the team never admitted.
+        org = space_org(obj)
+        if org and space_type(obj) == "org":
             role, _ = self._require_org_member(org, "admin")
             return role is not None
         return False
@@ -895,6 +955,11 @@ class SpaceAclMixin:
     def access_check(self, principal, obj, relation):
         """Whether a principal holds a relation; only about yourself unless admin."""
         principal = str(principal or "") or self._actor_principal()
+        obj = str(obj or "").strip()
+        relation = str(relation or "").strip()
+        if not obj or not relation:
+            return {"ok": False, "code": "invalid_object",
+                    "error": "an object and a relation are required"}
         if not principal.startswith("user:"):
             principal = "user:%s" % principal
         if principal != self._actor_principal():
@@ -912,6 +977,10 @@ class SpaceAclMixin:
 
     # -- records -------------------------------------------------------
     def record_acl(self, tool, record_id):
+        tool, record_id = str(tool or ""), str(record_id or "")
+        if not tool or not record_id:
+            return {"ok": False, "code": "not_found",
+                    "error": "no such record"}
         rec = self._find_record_raw(tool, record_id)
         if rec is None:
             return {"ok": False, "code": "not_found",
@@ -934,6 +1003,10 @@ class SpaceAclMixin:
         """Grant one principal a role on one record (owner or space admin)."""
         role = str(role or "reader")
         principal = str(principal or "")
+        tool, record_id = str(tool or ""), str(record_id or "")
+        if not tool or not record_id:
+            return {"ok": False, "code": "not_found",
+                    "error": "no such record"}
         if role not in ACL_ROLES:
             return {"ok": False, "code": "invalid_role",
                     "error": "role must be reader, writer or admin"}
@@ -946,6 +1019,15 @@ class SpaceAclMixin:
             return {"ok": False, "code": "not_found", "error": "no such record"}
         owner, tenant, space, acl = effective_meta(
             rec, getattr(self, "user", "default"))
+        target_space = str(principal).split("#", 1)[0]
+        target_tenant = tenant_of_space(target_space)
+        if target_tenant and target_tenant != tenant:
+            # The ACL is evaluated inside the record's tenant store, so a
+            # userset from another organisation's tenant could never match:
+            # accepting it would be a share that silently grants nothing.
+            return {"ok": False, "code": "invalid_principal",
+                    "error": "%s belongs to %s, not this record's organisation"
+                             % (target_space, target_tenant)}
         store = self._store(tenant)
         actor = self._actor_principal()
         row = {"owner": owner, "space": space, "acl": json.dumps(acl)}
@@ -972,6 +1054,10 @@ class SpaceAclMixin:
                 "acl": acl, "shared": principal, "role": role}
 
     def unshare_record(self, tool, record_id, principal=None):
+        tool, record_id = str(tool or ""), str(record_id or "")
+        if not tool or not record_id:
+            return {"ok": False, "code": "not_found",
+                    "error": "no such record"}
         rec = self._find_record_raw(tool, record_id)
         if rec is None:
             return {"ok": False, "code": "not_found", "error": "no such record"}
