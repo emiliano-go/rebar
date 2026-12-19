@@ -556,6 +556,22 @@ ENV_MEANING = {
     "REBAR_REGISTRY": "Inline registry override, as JSON.",
     "REBAR_REGISTRY_FILE": "Registry file loaded instead of the built in one.",
     "REBAR_REQUEST_TIMEOUT": "Seconds before a turn is abandoned.",
+    "REBAR_SERVER_MODE": "Deployment profile: `local` (default) is one workspace on loopback; `server` enables organisation-server behaviour (public discovery, exact browser origins, join policy and deployment quotas). Aliases such as org-server or multi-tenant are accepted.",
+    "REBAR_SERVER_ID": "Stable id this server advertises in discovery; unset uses the id in `<data root>/_server/server.json`, or a derived one before that file exists.",
+    "REBAR_SERVER_NAME": "Human name in discovery; overrides the name stored in the identity file without rewriting it.",
+    "REBAR_SERVER_URL": "Public base URL of this server, advertised in discovery and allowed as a browser origin.",
+    "REBAR_SERVER_DASHBOARD_URL": "Where the organisation dashboard lives; advertised to clients and allowed as a browser origin.",
+    "REBAR_ALLOWED_ORIGINS": "Comma-separated exact browser origins allowed to read this API in server mode (scheme, host and port only). Ignored in local mode, which allows loopback only; wildcards are refused.",
+    "REBAR_SERVER_ALLOWED_ORIGINS": "Alias for REBAR_ALLOWED_ORIGINS.",
+    "REBAR_JOIN_POLICY": "Server-wide join restriction in server mode: `open`, `invite` (default) or `closed`; local mode keeps each organisation's own join_mode.",
+    "REBAR_SERVER_JOIN_POLICY": "Alias for REBAR_JOIN_POLICY.",
+    "REBAR_SERVER_MAX_ORGS": "Deployment ceiling on organisations; 0 (default) is unlimited. Creation is refused at the cap.",
+    "REBAR_SERVER_MAX_MEMBERS": "Deployment ceiling on members per organisation; 0 (default) leaves the engine's per-organisation quota in charge.",
+    "REBAR_SERVER_JOIN_RATE": "Join attempts per minute allowed per client address (default 20).",
+    "REBAR_SERVER_DISCOVERY_RATE": "Discovery requests per minute allowed per client address (default 120).",
+    "REBAR_API_HOST": "Interface the API binds in server mode; default 127.0.0.1. Local mode always binds loopback, and a non-loopback bind without authentication is refused at startup.",
+    "REBAR_BIND_HOST": "Alias for REBAR_API_HOST.",
+    "REBAR_VERSION": "Version string reported by discovery; unset uses the installed distribution version.",
     "REBAR_SCHEDULE": "0 disables the standing job scheduler.",
     "REBAR_SEARX_URL": "Search endpoint the web tools call.",
     "REBAR_SESSION_STORE": "Session-context store file the API records turns in "
@@ -765,6 +781,7 @@ ENV_MEANING = {
     "REBAR_LOCAL_AUTH_TOKEN": "Bearer that allows the local login from a "
                               "non-loopback source; the loopback hop needs "
                               "none.",
+    "REBAR_LOCAL_AUTH_USERS": "Legacy list of users a local login may become; REBAR_LOCAL_USERS is the current spelling.",
     "REBAR_OIDC_ISSUER": "OIDC issuer URL; setting it turns on the OIDC login "
                          "routes.",
     "REBAR_OIDC_CLIENT_ID": "OIDC client id.",

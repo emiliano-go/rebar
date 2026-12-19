@@ -13,6 +13,15 @@ SETTINGS_ROWS = [
 API_ROWS = [
     ("GET", "/healthz", "no", "Liveness: ok, model, user, uptime, rss, inflight."),
     ("GET", "/health", "no", "Alias of /healthz."),
+    ("GET", "/.well-known/rebar", "no",
+     "Public discovery: mode, server identity and version, capabilities, "
+     "public auth settings, join policy, dashboard URL, allowed browser "
+     "origins and limits. Carries no user, organisation or secret."),
+    ("GET", "/v1/rebar/server", "no",
+     "Alias of /.well-known/rebar under the API prefix."),
+    ("GET", "/v1/rebar/server/config", "yes",
+     "Operator view: discovery plus data root, tenant root, identity file, "
+     "organisation count, bind host, warnings and migration state; admin only."),
     ("GET", "/metrics", "yes", "Text counters with bounded path labels."),
     ("GET", "/v1/models", "yes", "The model list, one entry."),
     ("GET", "/models", "yes", "Alias of /v1/models."),
@@ -31,6 +40,15 @@ API_ROWS = [
      "Revoke the presented session and clear the cookie; idempotent."),
     ("GET", "/v1/rebar/auth/me", "yes",
      "The authenticated caller, the admin bit and the auth method."),
+    ("GET", "/v1/rebar/enroll", "yes",
+     "What a logged-in person still has to do (profile, organisation, scope), "
+     "with their organisations and this server's join policy."),
+    ("POST", "/v1/rebar/enroll", "yes",
+     "One enrollment action: join (invite code or open org), create_org, "
+     "profile or complete."),
+    ("POST", "/v1/rebar/orgs/join", "yes",
+     "Join by invite code, optionally scoped to an org, from a client that has "
+     "a code but no organisation id."),
     ("GET", "/v1/rebar/auth/sessions", "yes",
      "The caller's live sessions; ?user= needs an admin."),
     ("POST", "/v1/rebar/auth/sessions/revoke", "yes",

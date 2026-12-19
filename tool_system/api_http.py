@@ -21,7 +21,6 @@ from api_core import (
     MAX_BODY,
     METRICS,
     _BodyTooLarge,
-    _CORS_ORIGIN_RE,
     _INFLIGHT,
     _OPENAI_ERROR_CODES,
     _OPENAI_ERROR_TYPES,
@@ -113,14 +112,21 @@ class HttpRoutes:
             self.wfile.write(body)
 
     def _cors_headers(self):
-        """CORS headers for a loopback browser origin, else nothing.
+        """CORS headers for an allowed browser origin, else nothing.
 
-        The socket is bound to 127.0.0.1 already, so this only decides which
-        local page may read the answer - never which machine may ask.
+        Local mode allows loopback pages only. Server mode adds the exact
+        origins the operator named (and the public/dashboard origins), never a
+        wildcard: an origin that is not on that list gets no header at all.
         """
         origin = self.headers.get("Origin") or ""
-        if _CORS_ORIGIN_RE.match(origin):
-            return {"Access-Control-Allow-Origin": origin, "Vary": "Origin"}
+        if server_mode.origin_allowed(origin):
+            headers = {"Access-Control-Allow-Origin": origin,
+                       "Vary": "Origin"}
+            if server_mode.is_server():
+                # The session is a cookie, so a cross-origin dashboard needs
+                # credentials. Safe only because the origin above is exact.
+                headers["Access-Control-Allow-Credentials"] = "true"
+            return headers
         return {}
 
     @staticmethod
@@ -212,11 +218,13 @@ class HttpRoutes:
 
     def do_OPTIONS(self):
         origin = self.headers.get("Origin") or ""
-        if not _CORS_ORIGIN_RE.match(origin):
+        if not server_mode.origin_allowed(origin):
             self.close_connection = True
             return self._raw(403, b"", "text/plain")
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", origin)
+        if server_mode.is_server():
+            self.send_header("Access-Control-Allow-Credentials", "true")
         self.send_header("Access-Control-Allow-Methods",
                          "GET, HEAD, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers",
@@ -624,6 +632,9 @@ class HttpRoutes:
                 return self._scim_reply(400, self._scim_error(
                     400, "displayName is required"))
             slug = str(body.get("externalId") or "").strip() or None
+            refusal = server_mode.org_quota_refusal(server_mode.data_root())
+            if refusal is not None:
+                return self._scim_org_error(refusal)
             out = ctl(actor).org_create(name, slug=slug)
             if not (isinstance(out, dict) and out.get("ok")):
                 return self._scim_org_error(out)

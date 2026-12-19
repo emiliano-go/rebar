@@ -21,10 +21,166 @@ class OrgRoutes:
                 "orgs": orgs.get("orgs") if isinstance(orgs, dict) else [],
                 # Additive: the dashboard contract keeps every old key, while
                 # a client can tell a session from a service key or a legacy
-                # bearer without guessing from REBAR_* configuration.
+                # bearer without guessing from REBAR_* configuration, and a
+                # client that reached this server by URL can show which one.
+                "server": server_mode.metadata(),
                 "auth": {"method": principal.get("method"),
                          "session_method": principal.get("session_method"),
                          "session": bool(principal.get("session_id"))}}
+
+    # -- server profile, discovery and enrollment ----------------------
+    # A remote client has three questions before it has a user: is this a
+    # Rebar, what may I do here, and where do I join? Discovery answers the
+    # first two without a credential; enrollment answers the third for a
+    # person who has just logged in but has no organisation yet.
+    def _discovery_limited(self):
+        ok, retry = _DISCOVERY_RATE.take("discovery:" + self._client_ip())
+        if ok:
+            return None
+        return self._json(429, {"error": {
+            "message": "too many discovery requests, retry in %ds" % retry}},
+            {"Retry-After": str(retry)})
+
+    def _server_metadata_get(self):
+        limited = self._discovery_limited()
+        if limited is not None:
+            return limited
+        return self._json(200, server_mode.metadata())
+
+    def _server_admin_get(self):
+        """Operator view: identity source, data root and warnings, no keys."""
+        if not self._require_admin():
+            return
+        root = server_mode.data_root()
+        meta = server_mode.metadata(root)
+        meta["admin"] = {
+            "data_root": root,
+            "tenant_root": server_mode.orgs_root(root),
+            "identity_file": server_mode.identity_path(root),
+            "identity_exists": os.path.isfile(
+                server_mode.identity_path(root)),
+            "organisation_count": server_mode.count_orgs(root),
+            "bind_host": server_mode.bind_host(),
+            "warnings": server_mode.warnings(root),
+            "migration": server_mode.migrate(root, apply=False),
+        }
+        return self._json(200, meta)
+
+    def _join_policy_refusal(self, code=None):
+        """The server-wide join policy, as a refusal dict or None.
+
+        It applies to the enrollment surface in server mode. Local mode keeps
+        the organisation model's own join modes, so an existing install does
+        not change behaviour because a new deployment knob exists.
+        """
+        if not server_mode.is_server():
+            return None
+        policy = server_mode.join_policy()
+        if policy == "open":
+            return None
+        if policy == "invite" and code:
+            return None
+        if policy == "closed":
+            return {"ok": False, "code": "forbidden",
+                    "error": "joining is closed on this server; an "
+                             "administrator must add you"}
+        return {"ok": False, "code": "invite_required",
+                "error": "this server requires an invite code to join"}
+
+    def _join_limited(self):
+        ok, retry = _ENROLL_RATE.take("join:" + self._client_ip())
+        if ok:
+            return None
+        return self._json(429, {"error": {
+            "message": "too many join attempts, retry in %ds" % retry,
+            "type": "rate_limit_error", "code": "rate_limit_exceeded"}},
+            {"Retry-After": str(retry)})
+
+    def _enroll_state(self, c):
+        orgs = c.org_list()
+        return {"user": self._auth_user(),
+                "profile": c.profile(),
+                "onboarding": c.onboarding(),
+                "orgs": orgs.get("orgs") if isinstance(orgs, dict) else []}
+
+    def _enroll_get(self):
+        c = ctl(self._auth_user())
+        meta = server_mode.metadata()
+        return self._json(200, dict(self._enroll_state(c),
+                                    ok=True, server=meta,
+                                    join=meta["join"]))
+
+    def _enroll_post(self, body):
+        """One onboarding action: join, create_org, profile or complete."""
+        action = str(body.get("action") or "")
+        c = ctl(self._auth_user())
+        if action in ("join", "create_org"):
+            limited = self._join_limited()
+            if limited is not None:
+                return limited
+        if action == "join":
+            code = body.get("code")
+            org = body.get("org")
+            if not code and not org:
+                return self._json(400, {"error": {
+                    "message": "join needs a code or an org"}})
+            refusal = self._join_policy_refusal(code)
+            if refusal is not None:
+                return self._org_reply(refusal)
+            if org:
+                refusal = server_mode.member_quota_refusal(org)
+                if refusal is not None:
+                    return self._org_reply(refusal)
+            out = (c.org_join(org, code=code) if org
+                   else c.org_invite_accept(code))
+            out = self._after_join(c, out)
+        elif action == "create_org":
+            refusal = server_mode.org_quota_refusal()
+            if refusal is not None:
+                return self._org_reply(refusal)
+            out = c.org_create(body.get("name"), slug=body.get("slug"))
+        elif action == "profile":
+            fields = {k: body.get(k) for k in
+                      ("display_name", "email", "locale", "timezone",
+                       "onboarded") if k in body}
+            out = c.profile_set(**fields)
+        elif action == "complete":
+            out = c.onboarding_step(body.get("step"), body.get("value"))
+        else:
+            return self._json(400, {"error": {
+                "message": "action must be join, create_org, profile or "
+                           "complete"}})
+        if isinstance(out, dict) and out.get("ok") is False:
+            self._audit("enrollment_refused", outcome="denied",
+                        detail={"action": action,
+                                "code": out.get("code")})
+            return self._org_reply(out)
+        self._audit("enrollment", detail={"action": action})
+        return self._json(200, dict(self._enroll_state(c), ok=True,
+                                    action=action, result=out))
+
+    def _after_join(self, c, out):
+        """Undo a join that would exceed the deployment's member ceiling.
+
+        An invite code finds its own organisation, so the ceiling cannot be
+        checked before the engine accepts it. The new membership is the only
+        state the accept wrote, and a fresh member can always leave, so the
+        refusal is honest rather than a report of a state that stayed over
+        quota. The invite use is already consumed: a deployment at its
+        ceiling should hand out no more invites.
+        """
+        if not (isinstance(out, dict) and out.get("ok")):
+            return out
+        org = out.get("org")
+        refusal = server_mode.member_quota_refusal(org, after_join=True)
+        if refusal is None:
+            return out
+        undone = c.org_leave(org)
+        refusal["detail"] = {
+            "org": org,
+            "left": bool(isinstance(undone, dict) and undone.get("ok")),
+        }
+        return refusal
 
     def _org_get(self, org, sub):
         c = ctl(self._auth_user())
@@ -71,6 +227,9 @@ class OrgRoutes:
     def _org_post(self, org, sub, body):
         c = ctl(self._auth_user())
         if org is None:
+            refusal = server_mode.org_quota_refusal()
+            if refusal is not None:
+                return self._org_reply(refusal)
             return self._org_reply(c.org_create(
                 body.get("name"), slug=body.get("slug")))
         if sub is None:
@@ -81,6 +240,9 @@ class OrgRoutes:
         if sub == "members":
             action = str(body.get("action") or "add")
             if action == "add":
+                refusal = server_mode.member_quota_refusal(org)
+                if refusal is not None:
+                    return self._org_reply(refusal)
                 return self._org_reply(c.org_member_add(
                     org, body.get("user"), role=body.get("role") or "member"))
             if action == "remove":
@@ -125,6 +287,12 @@ class OrgRoutes:
             return self._json(400, {"error": {"message":
                                               "action must be set or delete"}})
         if sub == "join":
+            refusal = self._join_policy_refusal(body.get("code"))
+            if refusal is not None:
+                return self._org_reply(refusal)
+            refusal = server_mode.member_quota_refusal(org)
+            if refusal is not None:
+                return self._org_reply(refusal)
             return self._org_reply(c.org_join(org, code=body.get("code")))
         if sub == "leave":
             return self._org_reply(c.org_leave(org))
@@ -320,6 +488,7 @@ class OrgRoutes:
 
     _ORG_STATUS = {"forbidden": 403, "not_found": 404, "rate_limited": 429,
                    "quota_exceeded": 409, "already_member": 409,
+                   "invite_required": 403,
                    "invite_invalid": 404, "invite_expired": 410,
                    "invite_revoked": 410, "invite_used": 410,
                    "owner_must_transfer": 409, "org_exists": 409,
