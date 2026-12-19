@@ -377,6 +377,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_docs_showcase.py` | recorded by the sibling package's own runner | Showcase: Python concept questions are answered from the document archive. |
 | `rebar-mcp/tests/test_documentary_memory.py` | recorded by the sibling package's own runner | Documentary memory survives the module split. |
 | `rebar-mcp/tests/test_duplicate_create.py` | recorded by the sibling package's own runner | An identical create is the same thing said twice, not a second row. |
+| `rebar-mcp/tests/test_evidence_digest.py` | recorded by the sibling package's own runner | Cross-repo contract: the producer's digest is the verifier's digest. |
 | `rebar-mcp/tests/test_export.py` | recorded by the sibling package's own runner | Data export from natural language: content, format and source choice. |
 | `rebar-mcp/tests/test_export_injection.py` | recorded by the sibling package's own runner | A CSV export is data, never a formula a spreadsheet will run. |
 | `rebar-mcp/tests/test_goal_layer.py` | recorded by the sibling package's own runner | Goal reconciliation suite: explicit state -> plan -> confirm -> verify. |
@@ -418,7 +419,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-403 files: 19 clean, 2 not clean, 0 skipped, 188 changed since recorded, 139 never recorded, 55 recorded by the sibling package.
+404 files: 19 clean, 2 not clean, 0 skipped, 188 changed since recorded, 139 never recorded, 56 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

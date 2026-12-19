@@ -16,6 +16,7 @@ to run against the live store.
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import sqlite3
@@ -51,18 +52,25 @@ def default_registry():
 REGISTRY = default_registry()
 
 
-def project(spec, rec):
-    """The fields an answer states about a record. Must match the answer side."""
-    keys = set(spec.get("fields") or {})
-    keys.update(("title", "item", "value"))
-    return {k: json.dumps(rec[k], sort_keys=True, default=str)
-            for k in sorted(keys) if k in rec}
+DIGEST_SCHEMA = "rebar-evidence-v2"
 
 
-def digest_of(tool, rec, spec):
-    body = json.dumps({"tool": tool, "id": str(rec.get("id")),
-                       "fields": project(spec, rec)},
-                      sort_keys=True, default=str)
+def digest_of(tool, rec, spec=None):
+    """SHA-256 over the whole record, in a canonical JSON encoding.
+
+    `spec` is accepted for call-site compatibility and deliberately not used:
+    hashing only the declared fields (plus title/item/value) let a field the
+    registry did not declare change after the citation was made without
+    invalidating it.  Every actual field is part of the record an answer is
+    citing, so every actual field is part of its digest.  JSON's own typing
+    keeps 1, 1.0, true and "1" distinct, and sort_keys makes mapping order
+    irrelevant while list order stays significant.
+    """
+    body = json.dumps(
+        {"schema": DIGEST_SCHEMA, "tool": str(tool),
+         "id": str(rec.get("id")), "record": rec},
+        sort_keys=True, separators=(",", ":"), default=str,
+        ensure_ascii=False)
     return hashlib.sha256(body.encode("utf-8")).hexdigest()
 
 
@@ -102,20 +110,129 @@ def _same_value(stated, actual):
     return str(stated).strip().lower() == str(actual).strip().lower()
 
 
-def _stated_failures(answer, rec, spec, label):
-    """Claims in the answer that the cited record does not support."""
+_AGGREGATES = {"total": "sum", "sum": "sum", "count": "count",
+               "average": "avg", "avg": "avg", "mean": "avg"}
+
+
+def _number(value):
+    """A finite number, or None; bool is not a number here."""
+    if isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _canonical(value):
+    return json.dumps(value, sort_keys=True, default=str, ensure_ascii=False)
+
+
+def _union_field(records, field):
+    """(the one value the union gives for `field`, problem or None)."""
+    missing = [str(r.get("id")) for r in records if field not in r]
+    if missing:
+        return None, ("field %r is absent from cited record(s) %s; a claim "
+                      "cannot rest on a subset" % (field, ", ".join(missing)))
+    values = [r.get(field) for r in records]
+    distinct = {_canonical(v) for v in values}
+    if len(distinct) > 1:
+        return None, ("the cited records disagree on %r (%s); state one "
+                      "record's value or an aggregate"
+                      % (field, ", ".join(sorted(distinct))))
+    return values[0], None
+
+
+def _aggregate(records, field, declared):
+    """(recomputed aggregate over the union, problem or None)."""
+    shape = _AGGREGATES.get(field)
+    if shape is None:
+        return None, None
+    if shape == "count":
+        return len(records), None
+    numeric = []
+    for name in sorted({k for r in records for k in r if k != "id"}):
+        values = [_number(r.get(name)) for r in records]
+        if values and all(v is not None for v in values):
+            numeric.append((name, values))
+    if not numeric:
+        return None, ("%r is an aggregate but the cited records carry no "
+                      "complete numeric field to recompute it from" % field)
+    chosen = [n for n in numeric if n[0] in declared]
+    if len(chosen) != 1:
+        chosen = numeric if len(numeric) == 1 else []
+    if not chosen:
+        base = field
+        for suffix in ("_total", "_sum", "_count", "_average", "_avg", "_mean"):
+            if base.endswith(suffix):
+                base = base[:-len(suffix)]
+        chosen = [n for n in numeric if n[0] == base]
+    if len(chosen) != 1:
+        return None, ("%r does not name which numeric field it aggregates; "
+                      "the union has %s"
+                      % (field, ", ".join(n for n, _ in numeric)))
+    values = chosen[0][1]
+    got = sum(values)
+    if shape == "avg":
+        got /= len(values)
+    return round(got, 10), None
+
+
+def _stated_union_failures(answer, records, declared):
+    """Claims in the answer that the union of cited records does not support."""
     text = answer.get("answer") or answer.get("text") or ""
-    declared = set(spec.get("fields") or {}) | {"title", "item", "value", "id"}
     failures = []
+    fields = {k for r in records for k in r}
     for field, stated in _stated_claims(text):
-        if field not in rec:
+        if field in fields:
+            if field not in declared:
+                failures.append("the answer states undeclared field %r"
+                                % field)
+                continue
+            actual, problem = _union_field(records, field)
+        else:
+            actual, problem = _aggregate(records, field, declared)
+        if problem:
+            failures.append(problem)
+        elif actual is None:
+            failures.append("the answer states field %r, which is absent from "
+                            "the cited records" % field)
+        elif not _same_value(stated, actual):
+            failures.append("the answer says %s=%r, the cited union gives %r"
+                            % (field, stated, actual))
+    return failures
+
+
+def union_check(answer, resolved, specs=None):
+    """Deterministic audit of one turn's already digest-checked citations.
+
+    `resolved` is [{"tool", "id", "record"}] - one item per citation, in the
+    order the turn made them.  Duplicates are refused rather than counted
+    twice, and every stated field or aggregate is checked against the union of
+    the unique records, not each record alone.  This is the evidence-layer
+    entry point an MCP/turn host can call after batching its calls; it does no
+    I/O of its own.
+    """
+    specs = specs or {}
+    seen = set()
+    records = []
+    failures = []
+    for item in resolved or []:
+        record = item.get("record") or {}
+        key = (str(item.get("tool")), _id_key(item.get("id", record.get("id"))))
+        if key in seen:
+            failures.append("%s %s: cited more than once; a duplicate does not "
+                            "add evidence"
+                            % (item.get("tool"),
+                               item.get("id", record.get("id"))))
             continue
-        if field not in declared:
-            failures.append("%s: the answer states undeclared field %r"
-                            % (label, field))
-        elif not _same_value(stated, rec.get(field)):
-            failures.append("%s: the answer says %s=%r, the record says %r"
-                            % (label, field, stated, rec.get(field)))
+        seen.add(key)
+        records.append(record)
+    declared = {"title", "item", "value", "id"}
+    for tool in {str(i.get("tool")) for i in (resolved or [])}:
+        declared |= set((specs.get(tool) or {}).get("fields") or {})
+    failures.extend(_stated_union_failures(answer, records, declared))
     return failures
 
 
@@ -148,6 +265,7 @@ def main():
     failed = 0
     skipped = 0
     grounded = 0
+    resolved = []
     for cite in cites:
         if not isinstance(cite, dict):
             sys.stderr.write("verify_answer: every evidence item must be an "
@@ -204,7 +322,10 @@ def main():
             continue
         print("OK %s %s" % (label, archive))
         grounded += 1
-        for problem in _stated_failures(answer, rec, spec, label):
+        resolved.append({"tool": tool, "id": cite.get("id"), "record": rec})
+
+    if resolved:
+        for problem in union_check(answer, resolved, specs):
             print("MISMATCH %s" % problem)
             failed += 1
 
