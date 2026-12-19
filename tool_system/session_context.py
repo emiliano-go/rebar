@@ -44,6 +44,23 @@ MAX_CLAIM_CHARS = 160      # one claim line, a substring of the source turn
 MAX_SUMMARY_ENTRIES = 80   # per session
 MAX_SUMMARY_CHARS = 2400   # per session, sum of claim lengths
 MAX_SUMMARY_CITES = 2      # one claim repeated later keeps both sources
+# A fact said again in another wording is the same fact: merge near-duplicates
+# on write so a restatement costs one line, not one line per wording. Token
+# Jaccard is deterministic and model-free, and 0.5 is the threshold the sleep
+# lab selected on validation (0.7 under-merges; 0.6 ties on capacity but is
+# worse on the split). REBAR_CLAIM_MERGE tunes it at call time: unset is 0.5,
+# "off"/"0" keeps exact-duplicate-only behaviour, a number in (0, 1] overrides.
+CLAIM_MERGE_ENV = "REBAR_CLAIM_MERGE"
+CLAIM_MERGE_DEFAULT = 0.5
+# A merged entry remembers the last few wordings it stood for: a restatement of
+# an older wording still joins it, while a claim about another fact cannot walk
+# the chain in. Four is the measured bound (two loses coverage, three loses it
+# at 0.6, eight is identical), and the history is normalized text only.
+MAX_CLAIM_HISTORY = 4
+# Jaccard floor for the parsed fact slot ("my flat is 14B" -> flat / 14B) when
+# two claims share a template but state different values: same slot may update
+# its value, a different slot is a different fact.
+CLAIM_KEY_FLOOR = 0.5
 # Turns a conversation keeps and sessions the store keeps are harness caps:
 # read at call time so a settings change applies without a restart, with the
 # constants above as the fallback when core_py is not importable.
@@ -530,6 +547,26 @@ def summary_enabled():
         not in ("0", "off", "false", "no")
 
 
+def claim_merge_threshold():
+    """The near-duplicate merge threshold, or None when merging is off.
+
+    Read at call time so a suite or deployment can change it without a
+    restart. Unset means the sleep-lab recommendation; anything that is not a
+    usable threshold falls back to exact-duplicate-only behaviour, which is
+    always correct, just less compact.
+    """
+    raw = (os.environ.get(CLAIM_MERGE_ENV) or "").strip().lower()
+    if not raw:
+        return CLAIM_MERGE_DEFAULT
+    if raw in ("0", "off", "false", "no", "1.01"):
+        return None
+    try:
+        value = float(raw)
+    except ValueError:
+        return CLAIM_MERGE_DEFAULT if raw in ("on", "true", "yes") else None
+    return value if 0 < value <= 1 else None
+
+
 def _summary_bucket(data, create=False):
     """The reserved summaries mapping of one store, never a session key."""
     bucket = data.get(SUMMARY_KEY) if isinstance(data, dict) else None
@@ -637,6 +674,74 @@ def _claim_norm(entry):
     return " ".join(str((entry or {}).get("claim") or "").lower().split())
 
 
+def _claim_jaccard(a, b):
+    """Token-set overlap of two claims: symmetric, deterministic, in [0, 1]."""
+    ta, tb = set(str(a or "").lower().split()), set(str(b or "").lower().split())
+    if not ta or not tb:
+        return 0.0
+    return len(ta & tb) / len(ta | tb)
+
+
+def _claim_slot(claim):
+    """(key tokens, value) when a claim names a typed fact slot, else (None, None).
+
+    Reads the claim the same way the answer path does, so "the same fact" means
+    the same thing when merging and when retrieving. core_py may be absent (a
+    standalone import of this module): the guard is then skipped, which only
+    makes merging more permissive, never wrong about identity.
+    """
+    try:
+        from core_py import reason_context
+        key, value = reason_context._summary_key(claim)
+    except Exception:
+        return None, None
+    tokens = set(str(key or "").lower().split())
+    return (tokens or None), value
+
+
+def _claim_history(entry):
+    """The wordings one entry has stood for, newest first, bounded.
+
+    An entry written before the history existed has only its current claim.
+    """
+    history = entry.get("history") if isinstance(entry, dict) else None
+    out = [str(h) for h in history if h] if isinstance(history, list) else []
+    claim = _claim_norm(entry)
+    if claim and (not out or out[0] != claim):
+        out.insert(0, claim)
+    return out[:MAX_CLAIM_HISTORY]
+
+
+def _claim_match(claim, entry):
+    """(best Jaccard, wording it matched) for one entry's bounded history."""
+    best, best_text = 0.0, None
+    for old in _claim_history(entry):
+        score = _claim_jaccard(claim, old)
+        if score > best:
+            best, best_text = score, old
+    return best, best_text
+
+
+def _claim_slots_apart(claim, other):
+    """True when both claims name different fact slots with different values.
+
+    Template words ("keep in mind my ... is ...") can dominate the token
+    overlap of two unrelated facts. The parsed slot decides instead: the same
+    slot may restate or update its value, a different slot with a different
+    value is another fact.
+    """
+    claim_key, claim_value = _claim_slot(claim)
+    other_key, other_value = _claim_slot(other)
+    if not claim_key or not other_key:
+        return False
+    if claim_value is None or other_value is None:
+        return False
+    if _claim_jaccard(" ".join(claim_key),
+                      " ".join(other_key)) >= CLAIM_KEY_FLOOR:
+        return False
+    return claim_value != other_value
+
+
 def _summary_cost(entries):
     """The context cost of a summary log: claim text plus its citations."""
     total = 0
@@ -684,12 +789,47 @@ def _absorb_claims(data, key, evicted, user):
             entry = dict(entry)
             entry["cites"] = list(entry.get("cites") or [])
             entries.append(entry)
+    merge = claim_merge_threshold()
     index = {}
-    for entry in entries:
-        index.setdefault(_claim_norm(entry), entry)
+    if merge is None:
+        for entry in entries:
+            index.setdefault(_claim_norm(entry), entry)
     for turn, field, position, kind, claim, norm, ts in fresh:
-        entry = index.get(norm)
         cite = {"turn": turn, "ts": ts, "field": field, "quote": claim}
+        if merge is not None:
+            # Merge-on-write: the closest entry at or above the threshold takes
+            # the newest wording verbatim, keeps its identity, and moves to the
+            # end so the cap evicts by recency. Matching walks the entry's
+            # bounded history, so a restatement of an older wording still
+            # joins it; the parsed fact slot keeps a template-similar claim
+            # about another fact out. The newest cite goes first and the union
+            # stays bounded, so the kept claim is always one of its own cites.
+            # Owner mismatch is never a merge candidate.
+            best, best_score = None, 0.0
+            for cand in entries:
+                if cand.get("owner") not in (None, owner):
+                    continue
+                score, matched = _claim_match(claim, cand)
+                if score > best_score and not _claim_slots_apart(claim, matched):
+                    best, best_score = cand, score
+            if best is not None and best_score >= merge:
+                history = [h for h in _claim_history(best) if h != norm]
+                best["history"] = ([norm] + history)[:MAX_CLAIM_HISTORY]
+                best["claim"] = claim
+                best["kind"] = kind
+                best["turn"] = turn
+                best["ts"] = ts
+                cites = best.setdefault("cites", [])
+                cites[:] = [c for c in cites
+                            if (c.get("turn"), c.get("quote")) != (turn, claim)]
+                cites.insert(0, cite)
+                del cites[MAX_SUMMARY_CITES:]
+                entries[:] = [e for e in entries if e is not best]
+                entries.append(best)
+                continue
+            entry = None
+        else:
+            entry = index.get(norm)
         if entry is not None:
             cites = entry.setdefault("cites", [])
             if not any(c.get("turn") == turn
@@ -703,6 +843,8 @@ def _absorb_claims(data, key, evicted, user):
                  "claim": claim, "kind": kind, "turn": turn,
                  "ts": ts, "owner": owner,
                  "cites": [cite]}
+        if merge is not None:
+            entry["history"] = [norm]
         entries.append(entry)
         index[norm] = entry
     # Cost once, then maintained as entries leave: the old loop recomputed it

@@ -44,7 +44,7 @@ def is_mutation(ctl, step):
         return False
     tool = (step or {}).get("tool")
     action = (step or {}).get("action")
-    if tool not in ctl.tools:
+    if not isinstance(tool, str) or tool not in ctl.tools:
         return False
     if action not in ((ctl.tools[tool] or {}).get("actions") or []):
         return False
@@ -276,6 +276,9 @@ def _host_routed(ctl, tool):
         import mcp_client as mc
         host = mc._host_for(ctl)
     except Exception:
+        return False
+    if not isinstance(tool, str):
+        # a pipeline step with a list/object tool is invalid, not hashable
         return False
     return host is not None and tool in (getattr(host, "routes", None) or {})
 

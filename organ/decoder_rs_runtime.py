@@ -121,6 +121,24 @@ class RustDecoder:
         self._set_features = _bind(
             self.lib, "rb_set_features",
             [ctypes.c_void_p, ctypes.c_uint32], ctypes.c_int)
+        # Deep fusion (decoder-rs/src/fusion.rs): organ-computed memory rows
+        # injected into the input residual at absolute positions. Optional,
+        # like every entry point the library grew later.
+        self._dim = _bind(
+            self.lib, "rb_dim", [ctypes.c_void_p], ctypes.c_uint32)
+        self._embed = _bind(
+            self.lib, "rb_embed",
+            [ctypes.c_void_p, ctypes.c_uint16,
+             ctypes.POINTER(ctypes.c_float)], ctypes.c_int)
+        self._fusion_set = _bind(
+            self.lib, "rb_fusion_set",
+            [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32),
+             ctypes.POINTER(ctypes.c_float), ctypes.c_size_t,
+             ctypes.c_size_t, ctypes.c_float], ctypes.c_int)
+        self._fusion_clear = _bind(
+            self.lib, "rb_fusion_clear", [ctypes.c_void_p], None)
+        self._fusion_rows = _bind(
+            self.lib, "rb_fusion_rows", [ctypes.c_void_p], ctypes.c_size_t)
         self._snaps = set()   # live snapshot pointers this decoder owns
         try:
             self.lib.rb_window.argtypes = [ctypes.c_void_p]
@@ -228,6 +246,70 @@ class RustDecoder:
     @property
     def can_set_features(self):
         return self._set_features is not None
+
+    @property
+    def can_fuse(self):
+        """Whether this library carries the deep-fusion entry points."""
+        return (self._dim is not None and self._fusion_set is not None
+                and self._fusion_clear is not None)
+
+    @property
+    def dim(self):
+        """Residual width adapter rows must have, or 0 when unknown."""
+        if self._dim is None or not getattr(self, "h", None):
+            return 0
+        return int(self._dim(self.h))
+
+    @property
+    def fusion_rows(self):
+        """How many memory rows are currently injected."""
+        if self._fusion_rows is None or not getattr(self, "h", None):
+            return 0
+        return int(self._fusion_rows(self.h))
+
+    def embed(self, token):
+        """One token's input embedding row, or None when unavailable."""
+        if self._embed is None or not getattr(self, "h", None):
+            return None
+        dim = self.dim
+        if dim <= 0:
+            return None
+        row = (ctypes.c_float * dim)()
+        if self._embed(self.h, int(token), row) != 0:
+            return None
+        return list(row)
+
+    def set_fusion(self, positions, rows, gain=1.0):
+        """Inject adapter rows at absolute token positions; rows set.
+
+        `positions[i]` belongs to `rows[i]`, each row `dim` floats wide. A row
+        applies only when a later call visits its position, so the caller sets
+        the memory before the prefill that covers it. Returns the row count,
+        or 0 when the library has no fusion hook or the shapes are empty -
+        the caller then keeps the baseline decode rather than failing.
+        """
+        if not self.can_fuse:
+            return 0
+        positions = [int(p) for p in (positions or ())]
+        rows = [float(v) for row in (rows or ()) for v in row]
+        n = len(positions)
+        dim = self.dim
+        if n == 0 or dim == 0 or len(rows) != n * dim:
+            self.clear_fusion()
+            return 0
+        pos_arr = (ctypes.c_uint32 * n)(*positions)
+        row_arr = (ctypes.c_float * len(rows))(*rows)
+        rc = self._fusion_set(self.h, pos_arr, row_arr, n, dim,
+                              ctypes.c_float(float(gain)))
+        if rc != 0:
+            raise RuntimeError(
+                "rb_fusion_set refused %d rows of width %d" % (n, dim))
+        return n
+
+    def clear_fusion(self):
+        """Drop the injected memory: the next call is the baseline again."""
+        if self._fusion_clear is not None and getattr(self, "h", None):
+            self._fusion_clear(self.h)
 
     def set_think(self, cfg=None):
         """Configure inference-time thinking; True when the library took it.
@@ -730,6 +812,27 @@ class Stepper:
     def features(self):
         """Capability bits of the library underneath (rb_features)."""
         return int(getattr(self.dec, "features", 0) or 0)
+
+    @property
+    def can_fuse(self):
+        """Whether the library can inject organ memory rows."""
+        return bool(getattr(self.dec, "can_fuse", False))
+
+    @property
+    def dim(self):
+        """Residual width of the decoder, for adapter rows."""
+        return int(getattr(self.dec, "dim", 0) or 0)
+
+    def set_fusion(self, positions, rows, gain=1.0):
+        """Inject memory rows at absolute positions (see RustDecoder)."""
+        return self.dec.set_fusion(positions, rows, gain=gain)
+
+    def clear_fusion(self):
+        self.dec.clear_fusion()
+
+    def embed(self, token):
+        """One token's input embedding row (see RustDecoder.embed)."""
+        return self.dec.embed(token)
 
     def set_think(self, cfg=None):
         return self.dec.set_think(cfg)

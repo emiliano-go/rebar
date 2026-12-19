@@ -7,21 +7,24 @@
 mod codec;
 pub mod copy;
 pub mod engram;
+pub mod fusion;
 pub mod model;
 pub mod prefix_cache;
 pub mod weight;
 
 pub const VOCAB: usize = model::VOCAB;
 /// Bumped when a caller-visible entry point or its contract changes.
-pub const ABI_VERSION: u32 = 6;
+pub const ABI_VERSION: u32 = 7;
 
 mod abi_core;
+mod abi_fusion;
 mod abi_handle;
 mod abi_mask;
 mod abi_prefix;
 mod abi_sample;
 
 pub use abi_core::*;
+pub use abi_fusion::*;
 pub use abi_handle::*;
 pub use abi_mask::*;
 pub use abi_prefix::*;

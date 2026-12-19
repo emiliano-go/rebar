@@ -20,6 +20,7 @@
 use crate::codec;
 use crate::copy::{CopyGate, CopyState};
 use crate::engram::{Engram, ResidualEngram};
+use crate::fusion::FusionMemory;
 use crate::weight::Weights;
 use std::sync::Arc;
 
@@ -536,6 +537,10 @@ pub struct Decoder {
     /// The persistent index, when the dump carries both its projections and
     /// its table.
     index: Option<PersistentIndex>,
+    /// Organ-value memory rows injected into the input residual at absolute
+    /// positions (deep fusion, `organ/fused_decode.py`). Transient
+    /// configuration like the think recipe: a snapshot does not carry it.
+    pub fusion: Option<FusionMemory>,
     scratch: Scratch,
 }
 

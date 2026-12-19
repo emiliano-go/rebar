@@ -663,7 +663,8 @@ def _load_now():
     _M_ID = _load_key()
     return _M
 
-def decode(text, max_new=200, constrain=None, templates=None, on_token=None):
+def decode(text, max_new=200, constrain=None, templates=None, on_token=None,
+           fused=None):
     """text -> canonical command ('' when the model proposes nothing).
 
     Trace-trained checkpoints emit the model's derivation steps before
@@ -693,9 +694,16 @@ def decode(text, max_new=200, constrain=None, templates=None, on_token=None):
     # Best-of-N / self-consistency collapses to a single sample (audit
     # find). Greedy decodes keep the cache.
     stochastic = temp > 0
+    fkey = ()
+    if fused is not None:
+        try:
+            from . import fused_decode
+            fkey = (fused.fingerprint(), tuple(sorted(fused_decode.modes())))
+        except Exception:
+            fkey = ("", ())
     key = (text, bool(constrain), int(max_new), _ckpt_id(), _think_key(),
            _templates_key(templates), temp, narrate, _grammar_key(),
-           _trace_env(), _copygate_key())
+           _trace_env(), _copygate_key(), fkey)
     hit = _MISSING if stochastic else _lru_get(_CACHE, key, _MISSING)
     if not stochastic and hit is not _MISSING \
             and (not narrate or _lru_get(_TRACE_CACHE, key) is not None):
@@ -726,10 +734,17 @@ def decode(text, max_new=200, constrain=None, templates=None, on_token=None):
         _nstate = _narrate_begin() if _narrate_on() else None
         try:
             if templates is not None or on_token is not None:
-                raw = _decode(text, max_new, constrain, templates=templates,
-                              emit=on_token)
-            else:
+                if fused is None:
+                    raw = _decode(text, max_new, constrain,
+                                  templates=templates, emit=on_token)
+                else:
+                    raw = _decode(text, max_new, constrain,
+                                  templates=templates, emit=on_token,
+                                  fused=fused)
+            elif fused is None:
                 raw = _decode(text, max_new, constrain)
+            else:
+                raw = _decode(text, max_new, constrain, fused=fused)
         finally:
             _prompt = [EOT] + list(bytes(text, "utf-8")) + list(TOOL_PREFIX)
             _LAST_TRACE = _narrate_end(_nstate, _prompt)
@@ -742,7 +757,7 @@ def decode(text, max_new=200, constrain=None, templates=None, on_token=None):
         return raw
 
 def decode_prompt(prompt_ids, max_new=200, constrain=None, templates=None,
-                  on_token=None):
+                  on_token=None, fused=None):
     """Decode from a pre-built prompt (organ.render.build_prompt).
 
     Same contract as decode() (cache, lock, proposal tail parsing,
@@ -764,9 +779,16 @@ def decode_prompt(prompt_ids, max_new=200, constrain=None, templates=None,
         constrain = os.environ.get("REBAR_CONSTRAIN", "1") == "1"
     temp = _sample_temp()
     stochastic = temp > 0
+    fkey = ()
+    if fused is not None:
+        try:
+            from . import fused_decode
+            fkey = (fused.fingerprint(), tuple(sorted(fused_decode.modes())))
+        except Exception:
+            fkey = ("", ())
     key = (("prompt", tuple(prompt_ids)), bool(constrain), int(max_new),
            _ckpt_id(), _think_key(), _templates_key(templates), temp,
-           _grammar_key(), _trace_env(), _copygate_key())
+           _grammar_key(), _trace_env(), _copygate_key(), fkey)
     hit = _MISSING if stochastic else _lru_get(_CACHE, key, _MISSING)
     if not stochastic and hit is not _MISSING:
         _STATS["hits"] += 1
@@ -784,10 +806,17 @@ def decode_prompt(prompt_ids, max_new=200, constrain=None, templates=None,
                 on_token(hit[0])
             return hit[0]
         if templates is not None or on_token is not None:
-            raw = _decode("", max_new, constrain, prompt_ids=prompt_ids,
-                          templates=templates, emit=on_token)
-        else:
+            if fused is None:
+                raw = _decode("", max_new, constrain, prompt_ids=prompt_ids,
+                              templates=templates, emit=on_token)
+            else:
+                raw = _decode("", max_new, constrain, prompt_ids=prompt_ids,
+                              templates=templates, emit=on_token, fused=fused)
+        elif fused is None:
             raw = _decode("", max_new, constrain, prompt_ids=prompt_ids)
+        else:
+            raw = _decode("", max_new, constrain, prompt_ids=prompt_ids,
+                          fused=fused)
         _LAST_CONF = (math.exp(sum(_LOGPROBS) / len(_LOGPROBS))
                       if _LOGPROBS else None)
         if not stochastic:
@@ -953,3 +982,9 @@ def stats():
     if prof is not None and loaded is not None:
         out["windowMatch"] = loaded == int(prof["window"])
     return out
+
+
+def last_fusion_trace():
+    """The deep-fusion verdict of the last decode (organ/fused_decode.py)."""
+    from . import fused_decode
+    return fused_decode.last_trace()

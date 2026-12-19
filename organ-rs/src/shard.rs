@@ -213,6 +213,17 @@ impl Shard {
                         }
                     }
                 }
+                // Multilingual matching forms: folded spelling, Latinate
+                // cognate key and light Romance stem. Extra forms only, so
+                // the exact surface posting above is never lost.
+                for v in crate::lang::variants(surf) {
+                    extras.push((v, *cnt));
+                }
+            }
+            // Locale-independent number/currency keys: "1.234,56 EUR" and
+            // "1,234.56 euros" must meet in the index.
+            for key in crate::lang::numeric_keys(text) {
+                extras.push((key, 1));
             }
             extras.sort_unstable_by(|a, b| a.0.cmp(&b.0));
             {
@@ -264,9 +275,14 @@ impl Shard {
                     }
                 }
             }
-            // date postings (cheap gate: only when a date-ish separator exists)
-            if seg_bytes.iter().any(|&b| b == b'-' || b == b'/' || b == b'.') {
+            // date postings (cheap gate: a date-ish separator, or a digit and
+            // a space for a month-name date like "15 de enero de 2026")
+            let has_sep = seg_bytes.iter().any(|&b| b == b'-' || b == b'/' || b == b'.');
+            let has_digit_space = seg_bytes.iter().any(|b| b.is_ascii_digit())
+                && seg_bytes.iter().any(|&b| b == b' ');
+            if has_sep || has_digit_space {
                 let mut dates = extract_dates(text);
+                dates.extend(crate::lang::month_dates(text));
                 if !dates.is_empty() {
                     dates.sort();
                     dates.dedup();
@@ -537,4 +553,3 @@ pub(crate) fn load_shard_bytes(buf: &[u8]) -> std::result::Result<(Shard, u64, u
         sec_len: Vec::new(), sec_hlen: Vec::new(), avg_sec_len: 1.0, avg_hlen: 1.0,
         centroid_sum }, mfp, dfp))
 }
-

@@ -268,6 +268,7 @@ impl Decoder {
             eng_hist: Vec::new(),
             summary,
             index,
+            fusion: None,
             scratch: Scratch::default(),
         };
         dec.reset();

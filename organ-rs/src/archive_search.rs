@@ -159,9 +159,8 @@ impl Archive {
         let (_, case_toks) = token::tokenize_both(query);
         let case_resolved: Vec<(u32, bool)> = case_toks.iter()
             .filter_map(|s| self.vocab.get(s).map(|id| (id, token_has_upper(s)))).collect();
-        let dates: Vec<u32> = if query.bytes().any(|b| b.is_ascii_digit()) {
-            extract_dates(query).iter().filter_map(|d| self.vocab.get(d)).collect()
-        } else { Vec::new() };
+        let dates: Vec<u32> = query_dates(query).iter()
+            .filter_map(|d| self.vocab.get(d)).collect();
         let mut scored: Vec<(usize, f64)> = Vec::new();
         for (si, sh) in self.shards.iter().enumerate() {
             let cos = sh.centroid_cos(&sparse);
@@ -408,7 +407,7 @@ impl Archive {
             }
             v
         };
-        let dates = if query.bytes().any(|b| b.is_ascii_digit()) { extract_dates(query) } else { Vec::new() };
+        let dates = query_dates(query);
         let sparse = sparse_query(query.as_bytes());
         let learned_q = self.learned.as_ref().map(|m| m.embed(&lower_raw));
         let expanded_ids: Vec<u32> = expanded.iter().filter_map(|s| self.vocab.get(s)).collect();

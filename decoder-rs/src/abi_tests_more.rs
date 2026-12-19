@@ -136,11 +136,82 @@ fn step_pick_trace_validates_and_needs_a_pointer_head() {
     assert_eq!(rb_position(d.0), before, "a refused call did not advance");
 }
 
+/// Deep fusion: the organ's memory rows are optional, width-checked, and
+/// exactly the baseline at zero gain or after a clear.
+#[test]
+fn fusion_memory_is_optional_and_position_targeted() {
+    assert_eq!(rb_dim(ptr::null_mut()), 0);
+    assert_eq!(
+        rb_fusion_set(ptr::null_mut(), ptr::null(), ptr::null(), 0, 0, 1.0),
+        1
+    );
+    let Some(d) = open() else { return };
+    let dim = rb_dim(d.0) as usize;
+    assert!(dim > 0, "a loaded handle reports its width");
+    let pos = [0u32];
+    let rows = vec![0.25f32; dim];
+    assert_eq!(
+        rb_fusion_set(d.0, pos.as_ptr(), rows.as_ptr(), 1, dim + 1, 1.0),
+        1,
+        "a row of the wrong width is refused"
+    );
+    assert_eq!(
+        rb_fusion_set(d.0, pos.as_ptr(), rows.as_ptr(), 1, dim, f32::NAN),
+        1,
+        "a non-finite gain is refused"
+    );
+    let prompt = [EOT as u16, b'h' as u16, b'i' as u16];
+    let mut base = vec![0f32; VOCAB];
+    rb_reset(d.0);
+    assert_eq!(
+        rb_step(d.0, prompt.as_ptr(), prompt.len(), base.as_mut_ptr()),
+        0
+    );
+    assert_eq!(
+        rb_fusion_set(d.0, pos.as_ptr(), rows.as_ptr(), 1, dim, 0.0),
+        0
+    );
+    assert_eq!(rb_fusion_rows(d.0), 1);
+    let mut zero = vec![0f32; VOCAB];
+    rb_reset(d.0);
+    assert_eq!(
+        rb_step(d.0, prompt.as_ptr(), prompt.len(), zero.as_mut_ptr()),
+        0
+    );
+    assert_eq!(base, zero, "zero gain moved the logits");
+    assert_eq!(
+        rb_fusion_set(d.0, pos.as_ptr(), rows.as_ptr(), 1, dim, 1.0),
+        0
+    );
+    let mut moved = vec![0f32; VOCAB];
+    rb_reset(d.0);
+    assert_eq!(
+        rb_step(d.0, prompt.as_ptr(), prompt.len(), moved.as_mut_ptr()),
+        0
+    );
+    assert_ne!(base, moved, "a memory row at position 0 did nothing");
+    rb_fusion_clear(d.0);
+    assert_eq!(rb_fusion_rows(d.0), 0);
+    let mut after = vec![0f32; VOCAB];
+    rb_reset(d.0);
+    assert_eq!(
+        rb_step(d.0, prompt.as_ptr(), prompt.len(), after.as_mut_ptr()),
+        0
+    );
+    assert_eq!(base, after, "clear did not restore the baseline");
+    assert_eq!(
+        rb_fusion_set(d.0, pos.as_ptr(), rows.as_ptr(), 0, dim, 1.0),
+        0
+    );
+    assert_eq!(rb_fusion_rows(d.0), 0, "n_rows == 0 clears");
+}
+
 #[test]
 fn abi_version_and_features() {
     // 6 adds the prefix-snapshot cache and the flagged masked sampler
-    // beside rb_sample (5) and rb_step_pick_trace.
-    assert_eq!(rb_abi_version(), 6);
+    // beside rb_sample (5) and rb_step_pick_trace; 7 adds the deep-fusion
+    // memory rows (rb_dim, rb_embed, rb_fusion_set/clear/rows).
+    assert_eq!(rb_abi_version(), 7);
     assert_eq!(rb_features(ptr::null_mut()), 0);
     let Some(d) = open() else { return };
     let f = rb_features(d.0);

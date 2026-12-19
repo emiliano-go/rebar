@@ -2,6 +2,7 @@
 from __future__ import annotations
 from .semantic_spec import FEATURE_CACHE, _PILOT, _REPO
 import json
+import math
 import os
 import sys
 import time
@@ -412,40 +413,98 @@ def _select_policy(probs, pred, true_idx, none_idx, th, abstain_pos_limit=0.30,
 
 
 def _val_gate_reasons(base_metrics, cand_metrics, cfg):
+    """Every reason the candidate must not replace the served head.
+
+    Fail closed: a missing or non-numeric metric, or a missing/invalid
+    threshold, is itself a reason. Tolerances are capped so a caller cannot
+    widen the gate back to the old permissive values.
+    """
     reasons = []
-    if cand_metrics["all_top1"] < base_metrics["all_top1"] - float(cfg["val_top1_tolerance"]) - 1e-9:
+    cfg = cfg if isinstance(cfg, dict) else {}
+
+    def metric(metrics, key, label):
+        value = metrics.get(key) if isinstance(metrics, dict) else None
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            reasons.append("val %s is missing or not a number" % label)
+            return None
+        value = float(value)
+        if not math.isfinite(value):
+            reasons.append("val %s is not finite" % label)
+            return None
+        return value
+
+    def limit(key, default, cap):
+        if key not in cfg:
+            reasons.append("val gate config %s is missing" % key)
+            return 0.0
+        value = cfg.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            reasons.append("val gate config %s is not a number" % key)
+            return 0.0
+        value = float(value)
+        if not math.isfinite(value) or value < 0:
+            reasons.append("val gate config %s is not a valid tolerance" % key)
+            return 0.0
+        return min(value, cap)
+
+    base_top1 = metric(base_metrics, "all_top1", "all-row top-1 (baseline)")
+    cand_top1 = metric(cand_metrics, "all_top1", "all-row top-1 (candidate)")
+    tol = limit("val_top1_tolerance", 0.01, 0.01)
+    if (base_top1 is not None and cand_top1 is not None
+            and cand_top1 < base_top1 - tol - 1e-9):
         reasons.append(
             "val all-row top-1 %s < baseline %s - %.3f"
-            % (cand_metrics["all_top1"], base_metrics["all_top1"],
-               float(cfg["val_top1_tolerance"]))
+            % (cand_top1, base_top1, tol)
         )
-    if cand_metrics["conditional_top1"] < base_metrics["conditional_top1"] - float(cfg["val_cond_top1_tolerance"]) - 1e-9:
+
+    base_cond = metric(base_metrics, "conditional_top1",
+                       "conditional top-1 (baseline)")
+    cand_cond = metric(cand_metrics, "conditional_top1",
+                       "conditional top-1 (candidate)")
+    cond_tol = limit("val_cond_top1_tolerance", 0.02, 0.02)
+    if (base_cond is not None and cand_cond is not None
+            and cand_cond < base_cond - cond_tol - 1e-9):
         reasons.append(
             "val conditional top-1 %s < baseline %s - %.3f"
-            % (cand_metrics["conditional_top1"], base_metrics["conditional_top1"],
-               float(cfg["val_cond_top1_tolerance"]))
+            % (cand_cond, base_cond, cond_tol)
         )
-    if cand_metrics["false_route_rate"] > float(cfg["val_false_route_max"]) + 1e-12:
+
+    false_route = metric(cand_metrics, "false_route_rate", "false-route")
+    fr_max = limit("val_false_route_max", 0.05, 0.05)
+    if false_route is not None and false_route > fr_max + 1e-12:
         reasons.append(
             "val false-route %s > %s"
-            % (cand_metrics["false_route_rate"], float(cfg["val_false_route_max"]))
+            % (false_route, fr_max)
         )
-    if cand_metrics["abstention_rate_positives"] > float(cfg["val_abstain_pos_max"]) + 1e-12:
+
+    abstain = metric(cand_metrics, "abstention_rate_positives",
+                     "abstain on positives")
+    abstain_max = limit("val_abstain_pos_max", 0.30, 0.30)
+    if abstain is not None and abstain > abstain_max + 1e-12:
         reasons.append(
             "val abstain on positives %s > %s"
-            % (cand_metrics["abstention_rate_positives"],
-               float(cfg["val_abstain_pos_max"]))
+            % (abstain, abstain_max)
         )
-    old_min = float(cfg.get("old_val_top1_min", 0.0) or 0.0)
-    if cand_metrics["all_top1"] < old_min - 1e-9:
+
+    old_min = cfg.get("old_val_top1_min", 0.0) or 0.0
+    if isinstance(old_min, bool) or not isinstance(old_min, (int, float)) \
+            or not math.isfinite(float(old_min)):
+        reasons.append("val gate config old_val_top1_min is not a number")
+        old_min = 1.0
+    if cand_top1 is not None and cand_top1 < float(old_min) - 1e-9:
         reasons.append(
             "val old-class top-1 %s < %s"
-            % (cand_metrics["all_top1"], old_min)
+            % (cand_top1, old_min)
         )
-    cond_min = float(cfg.get("old_val_cond_min", 0.0) or 0.0)
-    if cand_metrics["conditional_top1"] < cond_min - 1e-9:
+
+    cond_min = cfg.get("old_val_cond_min", 0.0) or 0.0
+    if isinstance(cond_min, bool) or not isinstance(cond_min, (int, float)) \
+            or not math.isfinite(float(cond_min)):
+        reasons.append("val gate config old_val_cond_min is not a number")
+        cond_min = 1.0
+    if cand_cond is not None and cand_cond < float(cond_min) - 1e-9:
         reasons.append(
             "val old-class conditional top-1 %s < %s"
-            % (cand_metrics["conditional_top1"], cond_min)
+            % (cand_cond, cond_min)
         )
     return reasons

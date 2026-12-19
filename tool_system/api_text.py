@@ -4,6 +4,7 @@ Split out of rebar_api.py; imported back there so existing paths
 (`rebar_api.extract_user_text`, `rebar_api.COMPACTION_MARK`, ...) hold.
 """
 import json
+import math
 import os
 import re
 import sys
@@ -83,11 +84,13 @@ def reject_json_constant(name):
 def json_body_problem(value, max_depth=MAX_JSON_DEPTH):
     """Why this parsed JSON cannot be a request body, or None.
 
-    Two shapes are legal JSON but poison everything downstream: a string with
-    an unpaired surrogate cannot be encoded as UTF-8 (the log, the MCP
-    client's stdin and the archives all write UTF-8), and a deeply nested
-    value overflows the recursive serialisers that echo it back. Both are
-    refused here, at the one door every route shares.
+    Three shapes are legal JSON but poison everything downstream: a string
+    with an unpaired surrogate cannot be encoded as UTF-8 (the log, the MCP
+    client's stdin and the archives all write UTF-8), a deeply nested value
+    overflows the recursive serialisers that echo it back, and a non-finite
+    float (1e999 parses to infinity although the literal Infinity is
+    refused) is re-emitted by json.dumps as a bare token no strict client
+    can parse. All are refused here, at the one door every route shares.
 
     Iterative on purpose: a recursive walk would hit the very stack limit a
     hostile 10k-deep body aims for.
@@ -100,6 +103,9 @@ def json_body_problem(value, max_depth=MAX_JSON_DEPTH):
         if isinstance(item, str):
             if _SURROGATE_RE.search(item):
                 return "body contains an unpaired surrogate escape"
+        elif isinstance(item, float):
+            if not math.isfinite(item):
+                return "body contains a non-finite number"
         elif isinstance(item, dict):
             for key, val in item.items():
                 stack.append((key, depth + 1))
