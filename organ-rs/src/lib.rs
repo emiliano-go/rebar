@@ -14,8 +14,7 @@
 //! sheet docs (kind=1) share the manifest; sheet docs carry no text
 //! sections and are served by the structured sheet organ instead.
 
-pub mod memory_organs;
-pub mod validity;
+pub mod ledger;
 pub mod codeindex;
 pub mod context;
 pub mod engram;
@@ -24,7 +23,6 @@ pub mod lang;
 pub mod events;
 pub mod learned;
 pub mod reader;
-pub mod reader_features;
 pub mod sheet;
 pub mod segment;
 pub mod sparse;

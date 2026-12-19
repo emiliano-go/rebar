@@ -26,7 +26,7 @@
 
 use std::sync::Arc;
 
-use crate::memory_organs::{Edge, TemporalLedger};
+use crate::ledger::{Edge, TemporalLedger};
 use crate::token::{extract_dates, stem, tokenize};
 use crate::{json_str, lang, Archive, FastMap, FastSet, QueryScope, Result,
             SectionMeta, SourceRef};

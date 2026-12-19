@@ -628,42 +628,6 @@
       "status": "recorded",
       "basis": "undated recorded figure; see perf/README.md"
     },
-    "document-context.budget_chars": {
-      "value": 1200,
-      "unit": "characters",
-      "precision": 0,
-      "source": "docs/architecture/reason-context.md",
-      "test": "REBAR_REASON_CONTEXT_BUDGET default",
-      "date": "2026-12-18",
-      "status": "configured"
-    },
-    "document-context.prompt_chars": {
-      "value": 400,
-      "unit": "characters",
-      "precision": 0,
-      "source": "docs/architecture/reason-context.md",
-      "test": "REBAR_REASON_CONTEXT_PROMPT default",
-      "date": "2026-12-18",
-      "status": "configured"
-    },
-    "document-context.files_cap": {
-      "value": 8,
-      "unit": "files",
-      "precision": 0,
-      "source": "docs/architecture/reason-context.md",
-      "test": "core_py/reason_context.py document cap",
-      "date": "2026-12-18",
-      "status": "configured"
-    },
-    "document-context.chunks_cap": {
-      "value": 30,
-      "unit": "chunks",
-      "precision": 0,
-      "source": "docs/architecture/reason-context.md",
-      "test": "core_py/reason_context.py document cap",
-      "date": "2026-12-18",
-      "status": "configured"
-    },
     "memory.tier0_rss_mb": {
       "value": 46,
       "unit": "MB",
@@ -1779,42 +1743,6 @@
       "date": "2026-12-18",
       "status": "recorded",
       "basis": "stale total from before the prompt file change"
-    },
-    "document-context.reason_context_cases": {
-      "value": 14,
-      "unit": "cases",
-      "precision": 0,
-      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
-      "test": "tool_system/reason_context_bench.py",
-      "date": "2026-12-18",
-      "status": "measured"
-    },
-    "document-context.reason_context_pass": {
-      "value": 14,
-      "unit": "cases",
-      "precision": 0,
-      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
-      "test": "tool_system/reason_context_bench.py",
-      "date": "2026-12-18",
-      "status": "measured"
-    },
-    "document-context.reason_context_baseline_pass": {
-      "value": 2,
-      "unit": "cases",
-      "precision": 0,
-      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
-      "test": "tool_system/reason_context_bench.py",
-      "date": "2026-12-18",
-      "status": "measured"
-    },
-    "document-context.reason_context_citations": {
-      "value": 14,
-      "unit": "cases",
-      "precision": 0,
-      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
-      "test": "tool_system/reason_context_bench.py",
-      "date": "2026-12-18",
-      "status": "measured"
     },
     "window.2k.intent_exact_pct": {
       "value": 95.0,

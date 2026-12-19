@@ -39,7 +39,7 @@ for _name in ("REBAR_DOC_CONTEXT_WINDOW", "REBAR_RETRIEVAL_K",
               "REBAR_ATTENTION_WINDOW", "REBAR_WINDOW", "REBAR_WINDOW_PROFILE",
               "REBAR_ALLOW_EXTRAPOLATED_WINDOW", "REBAR_CKPT_2K",
               "REBAR_DUMP_2K",
-              "REBAR_REASON_CONTEXT_BUDGET", "REBAR_SESSION_MAX_TURNS",
+              "REBAR_SESSION_MAX_TURNS",
               "REBAR_SESSION_MAX_SESSIONS", "REBAR_IMPRINT_MAX_ENTRIES",
               "REBAR_IMPRINT_MAX_PER_DOCUMENT", "REBAR_IMPRINT_MAX_SCAN_CHARS",
               "REBAR_IMPRINT_MAX_SEEN", "REBAR_IMPRINT_RETENTION_DAYS",
@@ -228,20 +228,6 @@ budgets = harness_caps.cache_budgets()
 gate("serving: the default split fits",
      budgets["effective_bytes"] <= budgets["cap_bytes"], budgets)
 
-# the document window bounds both the reasoning envelope and an explicit ask
-harness_caps.set_caps({"doc_context_window": 2048,
-                       "reason_context_budget": 1200})
-gate("document: the reasoning envelope is at most half the window",
-     harness_caps.reason_budget() == 1024, harness_caps.reason_budget())
-from core_py import reason_context  # noqa: E402
-os.environ["REBAR_REASON_CONTEXT_BUDGET"] = "5000"
-gate("document: an explicit envelope budget is still bounded",
-     reason_context.budget() == 1024, reason_context.budget())
-del os.environ["REBAR_REASON_CONTEXT_BUDGET"]
-harness_caps.set_caps({"doc_context_window": 16384})
-gate("document: a 16k window leaves the normal 1200",
-     reason_context.budget() == 1200, reason_context.budget())
-
 # session store: turns per conversation and conversations retained
 from tool_system import session_context  # noqa: E402
 harness_caps.set_caps({"session_max_turns": 3, "session_max_sessions": 2})
@@ -336,9 +322,6 @@ feat = harness_status.features()
 gate("features: the default-on switches say so",
      all(feat[name] == {"default": True, "enabled": True}
          for name in ("REBAR_IMPRINT", "REBAR_MCP_PARALLEL")), feat)
-gate("features: the reasoning lane stays opt-in",
-     feat["REBAR_REASON_CONTEXT"] == {"default": False, "enabled": False},
-     feat)
 gate("features: parallel writes stay opt-in",
      feat["REBAR_MCP_PARALLEL_WRITES"] == {"default": False,
                                           "enabled": False}, feat)

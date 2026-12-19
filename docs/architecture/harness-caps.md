@@ -51,7 +51,6 @@ python -m core_py.harness_caps reset attention_window
 | `attention_window` | auto (2k) | tokens | 64..32768, trained 128/2048 |
 | `doc_context_window` | auto (32k) | tokens/bytes | 2048..131072 |
 | `retrieval_k` | 20 | sections | 1..64 |
-| `reason_context_budget` | 1200 | chars | 120..8192, also at most half the document window |
 | `session_max_turns` | 20 | turns | 1..256 |
 | `session_max_sessions` | 512 | sessions | 1..100000 |
 | `imprint_max_entries` | 2000 | entries | 1..1000000 |
@@ -81,7 +80,6 @@ Writes are strict, reads are defensive:
 A setting that is only stored is not a cap. Each one bounds a real allocation and reports what it dropped:
 
 - **Document context** (`organ/consumer/consumer_text.py::ranked_spans`): `retrieval_k` bounds the requested sections, then the document window admits spans until their characters are spent. The first span is always admitted (the context-package floor rule: an empty result with nothing dropped is indistinguishable from an empty archive), and the rest are counted. The report lands in `ctx["document_context"]` as `{budget, used, kept, found, dropped, unit}` and rides through `ModelAPI.retrieve`/`document_context`.
-- **Reasoning envelope** (`core_py/reason_context.py::budget`): the envelope is at most half the document window, including when an explicit `REBAR_REASON_CONTEXT_BUDGET` asks for more. The facts line handed to the decoder is never wider than the envelope.
 - **Session store** (`tool_system/session_context.py`): turns per conversation are trimmed on write, conversations past `session_max_sessions` are evicted oldest-first (by their newest turn, so an active conversation is not evicted ahead of an idle one), and `stats(user)` reports `{sessions, turns, max_turns, max_sessions, evicted_sessions}`.
 - **Imprint store** (`core_py/memory_imprint.py`): capacity marks the lowest-scored claims `forgotten` with `forgotten_reason: "capacity"` (never deletes them silently), the dedupe key set is trimmed, and the retention window prunes tombstones. `usage(owner)` reports entries, tombstones, active claims and the caps.
 - **Retrieval caches** (`organ/consumer/rust_organ.py`): entry and byte budgets come from the caps; `serving_cache_bytes` is the shared ceiling and scales the byte budgets down proportionally when their sum exceeds it. `cache_budgets()` returns `{cap_bytes, requested_bytes, effective_bytes, scale, trimmed, budgets}`, so a smaller number is a stated decision, not a mystery.

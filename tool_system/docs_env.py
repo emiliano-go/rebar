@@ -21,8 +21,6 @@ ENV_MEANING = {
     "REBAR_AUTO_WEB": "Starting value of the web on miss setting for a new "
                       "workspace.",
     "REBAR_BACKUP_DIR": "Where `rebar backup` writes its timestamped copy.",
-    "REBAR_BENCH_ROOT": "Directory the reasoning-context benchmark puts its scratch data root and document corpus in; unset uses /var/tmp.",
-    "REBAR_BENCH_KEEP": "Set to keep the benchmark's scratch directory after it finishes; unset removes it.",
     "REBAR_CANVAS_MAX_REPLY": "Largest Canvas HTTP reply read, in bytes; a "
                              "longer one is refused instead of buffered.",
     "REBAR_DIAGRAM_ASSIST": "0 turns off appending a validated Mermaid diagram "
@@ -319,9 +317,11 @@ ENV_MEANING = {
     "REBAR_ORGAN_RS": "`1` wires the Rust organ into the Python consumer: "
                       "ingest and retrieval serve from the Rust daemon, "
                       "with abstention (never a Python index) on failure.",
-    "REBAR_OWNER": "Owner id for the bi-temporal validity claim log and owner-scoped memory reads; unset means the archive's local owner (empty id).",
-    "REBAR_OPERAND_VERIFY": "`1` makes the plan verifier check operand coverage from the memory ledger: an uncovered operand abstains and a conflicting one refuses to pick a value. Unset keeps the old verifier.",
-    "REBAR_VALIDITY": "`1` syncs the claim log into the Rust bi-temporal validity organ (as-of reads, supersession chains, conflicts) and lets the ledger answer from it. Unset keeps the in-memory ledger.",
+    "REBAR_EVENT_PROFILE": "`1` lets the Rust event organ's stance claims "
+                           "join the preference profile; unset keeps the "
+                           "in-process profile alone. Off by default: the "
+                           "extra items measured worse on LongMemEval "
+                           "preference questions.",
     "REBAR_MULTIHOP": "`1` enables conservative multi-hop retrieval repair in "
                       "ranked_spans; unset leaves the original retrieval line "
                       "unchanged.",
@@ -572,13 +572,6 @@ ENV_MEANING = {
     "REBAR_POLICY": "`module:factory` naming an access policy to import and call.",
     "REBAR_RATE_BURST": "Burst allowance for the rate limiter.",
     "REBAR_RATE_PER_MIN": "Sustained requests per minute per key.",
-    "REBAR_READER_MODEL": "Path to the reader artifact the rerank step scores with.",
-    "REBAR_READER_RERANK": "1 enables the reader stage's rerank step (needs REBAR_READER_MODEL and the rebar-organ binary).",
-    "REBAR_READER_RERANK_MARGIN": "Minimum reader score gain before a fused candidate may replace the current answer; default 0.05.",
-    "REBAR_READER_STAGE": "1 enables the optional reader stage after the engine result: rerank the fused candidates, then verify the answer.",
-    "REBAR_READER_VERIFIER": "1 enables the reader stage's deterministic verifier step.",
-    "REBAR_READER_VERIFIER_POLICY": "Verifier policy: `conservative` (default) or `strict`.",
-    "REBAR_READER_VERIFIER_THRESHOLD": "Calibrated confidence threshold for the verifier; 0 (default) disables the confidence gate.",
     "REBAR_REGISTRY": "Inline registry override, as JSON.",
     "REBAR_REGISTRY_FILE": "Registry file loaded instead of the built in one.",
     "REBAR_REQUEST_TIMEOUT": "Seconds before a turn is abandoned.",
@@ -666,11 +659,6 @@ ENV_MEANING = {
     "REBAR_TOTEM_CMD": "Command used to reach totem.",
     "REBAR_TOTEM_EPISODIC": "1 writes journal events into memory as episodes; 0 keeps them out of memory.",
     "REBAR_TOTEM_PROJECT": "Project path handed to totem.",
-    "REBAR_REASON_CONTEXT": "1 enables the reasoning-context lane (opt-in): each turn builds a bounded, owner-tagged envelope from records, session memory, documents and organ state, and an abstention may be answered from it with source ids. Unset is off, leaving the turn unchanged.",
-    "REBAR_REASON_CONTEXT_BUDGET": "Character budget for the rendered reasoning-context envelope; default 1200.",
-    "REBAR_REASON_CONTEXT_PROMPT": "Characters of the reasoning context handed to the decoder's facts line; default 400.",
-    "REBAR_REASON_CONTEXT_TRACE": "1 attaches the envelope summary (sizes, dropped reasons, source ids) to results that consulted it.",
-    "REBAR_REASON_CONTEXT_ANSWER": "0 keeps the reasoning-context envelope but never answers an abstention from it; default 1. Use it to measure the prompt/fused-context effect apart from the answer shortcut.",
     "REBAR_REASON_POLICY": "Plan and reasoning policy for a turn: `checked` (the default) holds each "
                             "step against its own done criterion, re-checks the result before "
                             "counting it done and retries once on a different call; `baseline` counts "

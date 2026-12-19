@@ -31,8 +31,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_BACKUP_DIR` | `-` | `tool_system/rebar_cli.py` | Where `rebar backup` writes its timestamped copy. |
 | `REBAR_BASE_DATE` | `-` | `tool_system/edge_fuzz_case.py` | The day relative dates resolve against (today, tomorrow, weekday names). Unset is the real today; the suite runner pins it so date arithmetic is deterministic under test. |
 | `REBAR_BENCH_DIR` | `-` | `tool_system/bench.py` | Scratch directory the benchmark families write their archives into. Unset is a fresh temporary directory. |
-| `REBAR_BENCH_KEEP` | `-` | `tool_system/reason_context_bench.py` | Set to keep the benchmark's scratch directory after it finishes; unset removes it. |
-| `REBAR_BENCH_ROOT` | `/var/tmp` | `tool_system/reason_context_bench.py` | Directory the reasoning-context benchmark puts its scratch data root and document corpus in; unset uses /var/tmp. |
 | `REBAR_BIND_HOST` | `-` | `tool_system/server_mode.py` | Alias for REBAR_API_HOST. |
 | `REBAR_BOOKS` | `-` | `tool_system/mathbooks_test.py` | Directory of real books the mathbooks battery reads. Unset is ~/Documents/Books; absent, those cases defer. |
 | `REBAR_CANONICAL_TEMPLATES` | `-` | `organ/decoder_meta.py` | Path to a JSON list (or {templates:[...]}) overriding the canonical templates read from training/intent_data.py; a path that does not exist falls back to that file. |
@@ -101,6 +99,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_ENGRAM_ENABLE` | `-` | `organ/consumer/engram_sidecar.py` | 1 lets the document-retrieval engram sidecar influence a ranking; unset leaves document scoring to BM25 and the other channels. |
 | `REBAR_ENTERPRISE_BENCH_ROOT` | `/tmp/ent_bench` | `tool_system/enterprise_bench.py` | Directory enterprise_bench.py uses for its isolated seeded benchmark workspace (default /tmp/ent_bench). |
 | `REBAR_ENTRY` | `-` | `tool_system/codegate.py` | `app.main:app` style entry point named in the code gate's usage text for its level four run; no code in this repository reads it, so setting it changes nothing. |
+| `REBAR_EVENT_PROFILE` | `-` | `tool_system/docs_env.py` | `1` lets the Rust event organ's stance claims join the preference profile; unset keeps the in-process profile alone. Off by default: the extra items measured worse on LongMemEval preference questions. |
 | `REBAR_EXACT_ARITH` | `1` | `tools/calculator_cmd.py` | 1 (the default) checks every arithmetic answer with a second, exact rational evaluation and prints a terminating exact value instead of decimal noise; 0 keeps the decimal display only. |
 | `REBAR_EXPANSIONS_FILE` | `-` | `tool_system/docs_env.py` | Path to expansions.json (default tool_system/expansions.json). |
 | `REBAR_FACTS_CHAIN` | `1` | `tools/routines_answers.py` | 1 (the default) walks possessive relation chains over the facts store ("Solar's provider's provider"), capped at four hops; 0 answers the flat first match only. |
@@ -232,7 +231,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_OIDC_SCOPES` | `-` | `tool_system/identity.py` | Comma-separated OIDC scopes; default openid, email and profile. |
 | `REBAR_OIDC_USER_CLAIM` | `-` | `tool_system/identity.py` | Claim used as the workspace user name; default email. |
 | `REBAR_OIDC_USER_MAP` | `-` | `tool_system/identity.py` | JSON object mapping a claim value (an email) to a workspace user name, for names the default derivation cannot make. |
-| `REBAR_OPERAND_VERIFY` | `-` | `organ/consumer/consumer_plan_exec.py` | `1` makes the plan verifier check operand coverage from the memory ledger: an uncovered operand abstains and a conflicting one refuses to pick a value. Unset keeps the old verifier. |
 | `REBAR_ORG` | `local` | `organ/decoder_decode.py` | Organisation name for the shared vocabulary layer; unset means there is no organisation half. It is also an identity component hashed into the prefix cache namespace (and used for legacy org binding), default `local`. |
 | `REBAR_ORGAN` | `-` | `tool_system/locale_scope_test.py` | Test-only guard (`0`) that keeps the locale-scope tests from binding a real organisation; not read by the engine. |
 | `REBAR_ORGAN_BIN` | `-` | `tool_system/codesearch_eval.py` | Explicit path to the Rust `rebar-organ` binary for code navigation/index discovery; unset searches PATH and the local checkout. |
@@ -252,7 +250,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_ORG_SECRET_KEY` | `-` | `rebar_mcp_server/org_secrets.py` | The 32-byte key protecting organisation secrets at rest (hex:..., base64:... or raw); unset uses the KMS hook or the key file. |
 | `REBAR_ORG_SECRET_KEY_FILE` | `-` | `rebar_mcp_server/org_secrets.py` | Key file for organisation secrets; default keys/org-secrets.key under the data root, created 0600 in a 0700 directory. |
 | `REBAR_ORG_SECRET_KMS` | `-` | `rebar_mcp_server/org_secrets.py` | module:function KMS/HSM hook returning the 32-byte organisation-secrets key; used when REBAR_ORG_SECRET_KEY is unset. |
-| `REBAR_OWNER` | `-` | `organ/consumer/rust_organ.py` | Owner id for the bi-temporal validity claim log and owner-scoped memory reads; unset means the archive's local owner (empty id). |
 | `REBAR_OWNER_ARCHIVE` | `os.path.expanduser("~/.local/share/rebar/organ")` | `tool_system/fused_adapter_train.py` | Owner archive directory used by the fused-adapter training script; default ~/.local/share/rebar/organ. |
 | `REBAR_PAIRS` | `-` | `tool_system/pair_scorer.py` | 1 enables the disjoint facts stage; without a checkpoint it is inert. |
 | `REBAR_PAIRS_CKPT` | `/data/ornith-byte/rebar8_pairs.pt` | `tool_system/pair_scorer.py` | Checkpoint the disjoint facts stage loads. |
@@ -271,20 +268,8 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_PROXY_TOKEN` | `-` | `tool_system/api_core.py` | Shared secret the dashboard proxy presents to assert a browser user's identity (X-Rebar-User). Unset means only Authorization headers identify a caller, and the assertion is read only from a peer in REBAR_TRUSTED_PROXIES. |
 | `REBAR_RATE_BURST` | `60` | `tool_system/api_core.py` | Burst allowance for the rate limiter. |
 | `REBAR_RATE_PER_MIN` | `240` | `tool_system/api_core.py` | Sustained requests per minute per key. |
-| `REBAR_READER_MODEL` | `-` | `tool_system/reader_replay.py` | Path to the reader artifact the rerank step scores with. |
-| `REBAR_READER_RERANK` | `-` | `tool_system/reader_stage.py` | 1 enables the reader stage's rerank step (needs REBAR_READER_MODEL and the rebar-organ binary). |
-| `REBAR_READER_RERANK_MARGIN` | `0.05` | `tool_system/reader_stage.py` | Minimum reader score gain before a fused candidate may replace the current answer; default 0.05. |
-| `REBAR_READER_STAGE` | `-` | `tool_system/reader_stage.py` | 1 enables the optional reader stage after the engine result: rerank the fused candidates, then verify the answer. |
-| `REBAR_READER_VERIFIER` | `-` | `tool_system/reader_stage.py` | 1 enables the reader stage's deterministic verifier step. |
-| `REBAR_READER_VERIFIER_POLICY` | `conservative` | `tool_system/reader_stage.py` | Verifier policy: `conservative` (default) or `strict`. |
-| `REBAR_READER_VERIFIER_THRESHOLD` | `0.0` | `tool_system/reader_stage.py` | Calibrated confidence threshold for the verifier; 0 (default) disables the confidence gate. |
 | `REBAR_REASON` | `-` | `tools/learn_cmd_reason.py` | 1 lets a trace-trained decoder arm reason over the whole turn before splitting (tools/learn_cmd.py _reason_split/_reason_single): compound tails split into canonical parts, same-tool tails stay whole for the plan layer, singles intercept only when unrouted or negation-cued, echo-guarded. Needs REBAR_CONSTRAIN=0 and a trace arm (research/THINK.md). |
 | `REBAR_REASON_CHAIN` | `1` | `tools/calculator_cmd.py` | 1 (the default) lets the calculator follow dependent steps ("17 plus 26, then multiply that by 3"), capped at three steps; 0 answers single expressions only. |
-| `REBAR_REASON_CONTEXT` | `-` | `tool_system/reason_context_bench.py` | 1 enables the reasoning-context lane (opt-in): each turn builds a bounded, owner-tagged envelope from records, session memory, documents and organ state, and an abstention may be answered from it with source ids. Unset is off, leaving the turn unchanged. |
-| `REBAR_REASON_CONTEXT_ANSWER` | `-` | `core_py/reason_context.py` | 0 keeps the reasoning-context envelope but never answers an abstention from it; default 1. Use it to measure the prompt/fused-context effect apart from the answer shortcut. |
-| `REBAR_REASON_CONTEXT_BUDGET` | `-` | `tool_system/reason_context_bench.py` | Character budget for the rendered reasoning-context envelope; default 1200. |
-| `REBAR_REASON_CONTEXT_PROMPT` | `-` | `core_py/reason_context.py` | Characters of the reasoning context handed to the decoder's facts line; default 400. |
-| `REBAR_REASON_CONTEXT_TRACE` | `-` | `tool_system/reason_context_bench.py` | 1 attaches the envelope summary (sizes, dropped reasons, source ids) to results that consulted it. |
 | `REBAR_REASON_MINCONF` | `-` | `tools/learn_cmd_reason.py` | Confidence floor for single-cue reason intercepts in `tools/learn_cmd.py` (default 0.99). |
 | `REBAR_REASON_POLICY` | `-` | `tool_system/mcp_plan.py` | Plan and reasoning policy for a turn: `checked` (the default) holds each step against its own done criterion, re-checks the result before counting it done and retries once on a different call; `baseline` counts a step done when the tool reported no error. It exists so one process can A/B both policies on the same task. |
 | `REBAR_REASON_SAMPLES` | `0` | `tools/learn_cmd_reason.py` | Self-consistency budget for the reasoning path (tools/learn_cmd.py _reason_vote): sample up to N traces adaptively (stop when the majority is decisive), filter by echo + trace-consistency verifiers, majority-vote the tail. 0/unset = argmax decode. |
@@ -328,7 +313,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_SESSION_MAX_SESSIONS` | `-` | `core_py/harness_caps.py` | Conversations kept in the session store before the oldest is evicted; default 512. |
 | `REBAR_SESSION_MAX_TURNS` | `-` | `core_py/harness_caps.py` | Turns kept per conversation in the session-context store; default 20. |
 | `REBAR_SESSION_SECRET` | `-` | `tool_system/identity.py` | HMAC key (32+ characters) for session and OIDC state tokens; unset generates one 0600 secret in REBAR_AUTH_DIR as a dev fallback. |
-| `REBAR_SESSION_STORE` | `-` | `tool_system/reason_context_bench.py` | File holding the per-conversation turn log that the API records turns in and the engine reads referents from ("what did i just say", alias resolution); unset uses the checkout's .rebar/session_context.json. Each user's turns live in a file named after them beside it, two instances on one machine should each name their own, and a suite or a split API/tool- server pair points both processes at one scratch file. |
+| `REBAR_SESSION_STORE` | `-` | `tool_system/session_context.py` | File holding the per-conversation turn log that the API records turns in and the engine reads referents from ("what did i just say", alias resolution); unset uses the checkout's .rebar/session_context.json. Each user's turns live in a file named after them beside it, two instances on one machine should each name their own, and a suite or a split API/tool- server pair points both processes at one scratch file. |
 | `REBAR_SESSION_TTL` | `-` | `tool_system/identity.py` | Lifetime in seconds of a session issued by a local or OIDC login; default 43200 (12 hours). |
 | `REBAR_SETTINGS_FILE` | `-` | `core_py/harness_caps.py` | Settings file read instead of the one under the data root. |
 | `REBAR_SHOWCASE_DOC` | `-` | `tool_system/showcase_script_test.py` | Path to the showcase prompt script whose documented expected values the script-runner suite checks; unset uses the checkout's copy. |
@@ -376,7 +361,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_TRUSTED_PROXIES` | `-` | `tool_system/identity.py` | Comma-separated CIDRs (default 127.0.0.0/8 and ::1/128) from which a proxy identity assertion may be read; from anywhere else those headers are data. |
 | `REBAR_TZ` | `-` | `tool_system/pipeline_create_test.py` | IANA timezone a schedule is interpreted in when the schedule names none; unset uses the server's local zone. |
 | `REBAR_USER` | `local` | `organ/decoder_decode.py` | User identity component hashed into the prefix cache namespace; default `local`. |
-| `REBAR_VALIDITY` | `-` | `organ/consumer/ledger.py` | `1` syncs the claim log into the Rust bi-temporal validity organ (as-of reads, supersession chains, conflicts) and lets the ledger answer from it. Unset keeps the in-memory ledger. |
 | `REBAR_VENV` | `-` | `tool_system/sweep.py` | Interpreter `tool_system/sweep.py` uses to run the suites. |
 | `REBAR_VERBOSE_LOG` | `-` | `tool_system/api_text.py` | Verbose request logging. |
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
@@ -394,4 +378,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-385 variables.
+369 variables.
