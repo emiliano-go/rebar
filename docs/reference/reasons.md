@@ -15,7 +15,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `comparison` | `core_py/shared_words.py:180` | 1 | The question asks for two figures at once, one thing against another. One sentence cannot carry two totals that have to stay apart, so it is refused rather than answered with a sum of both. |
 | `condition_unknown` | `tools/plan_layer.py:497` | 3 | A condition attached to the request could not be evaluated. |
 | `conflicting_sources` | `core_py/reason_context.py:655` | 3 | Two or more stored sources answer the same key with different values and none is stamped newer, so no value is chosen. |
-| `cross_user_denied` | `rebar_mcp_server/engine.py:845` | 1 | A cross-user aggregation was refused in a restricted MCP session. |
+| `cross_user_denied` | `rebar_mcp_server/engine.py:850` | 1 | A cross-user aggregation was refused in a restricted MCP session. |
 | `empty` | `tools/batch_create.py:140` | 1 | A list entry had no text after its marker, so it was skipped instead of stored as an empty note. |
 | `failed` | `tools/crud.py:930` | 5 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |
 | `invalid_value` | `core_py/registry_api.py:265` | 1 | A settings value was outside the declared range, so nothing was saved and the range is named in the refusal. |
