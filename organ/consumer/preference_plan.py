@@ -27,12 +27,16 @@ except ImportError:                      # flat import path
     from preference_profile import content_tokens, soft_overlap, stems
 
 _FOCUS_PATS = [
-    re.compile(r"\b(?:recommend|suggest|give me|show me|find)\s+"
+    re.compile(r"\b(?:recommend\w*|suggest\w*|give me|show me|find)\s+"
                r"(?:some |any |a |an |more )?([a-z][a-z ]{2,40}?)"
                r"(?:\s+(?:that|where|which|for|to|on|in|about|with)\b|[?.!]|$)", re.I),
     re.compile(r"\bany (?:tips|advice|ideas|suggestions|recommendations)\b"
                r"(?:\s+(?:on|for|about)\s+([a-z][a-z ]{2,40}))?", re.I),
     re.compile(r"\bwhat should i (?:serve|do|use|try|get|buy)\b([a-z ,]{0,40})", re.I),
+    # "Do you think it might be my living room?" names the suspect after the
+    # verb, so the ordinary recommend-shape never reaches it.
+    re.compile(r"\b(?:do you think|could|might) it (?:might |could )?be "
+               r"(?:my |the |our )?([a-z][a-z ]{2,40})", re.I),
 ]
 
 _FRAME_STRIP = re.compile(
@@ -63,6 +67,11 @@ around near tonight weekend today tomorrow
 _FOCUS_BREAK = frozenset("i we you me take get do go happening going coming "
                         "available near around".split())
 
+# A determiner ends the object: "dinner this weekend with my ingredients"
+# is about dinner, not about "this homegrown".
+_FOCUS_DET = frozenset("this that these those my your our their a an the "
+                      "some any".split())
+
 
 def question_focus(question):
     """The object the question asks for (resources, hotel, tips, ...).
@@ -77,7 +86,7 @@ def question_focus(question):
             out = []
             for tok in m.group(1).split():
                 low = tok.lower()
-                if low in _FOCUS_BREAK:
+                if low in _FOCUS_BREAK or low in _FOCUS_DET:
                     break
                 if low in _FOCUS_STOP:
                     continue
@@ -86,8 +95,15 @@ def question_focus(question):
                     break
             if out:
                 return " ".join(out)
+    mine = re.search(r"\b(?:my|our)\s+([a-z][a-z ]{2,40})", question, re.I)
+    if mine:
+        toks = [t for t in mine.group(1).split() if t not in _FOCUS_STOP][:3]
+        if toks:
+            return " ".join(toks)
     toks = [t for t in content_tokens(question) if t not in _FOCUS_STOP]
-    return " ".join(toks[:2]) if toks else "this"
+    # Questions put the topic late ("... might be my living room?"), so the
+    # tail is a better fallback than the opening verb phrase.
+    return " ".join(toks[-2:]) if toks else "this"
 
 
 @dataclass
@@ -166,6 +182,13 @@ def build_plan(items, question, max_recall=4, max_prefer=3, max_avoid=2,
         crit.append(Criterion(
             "constraint", "Respect the constraint %s." % it.value,
             tuple(stems(content_tokens(it.value))), (it.item_id,)))
+    if not prefer and not any(it.polarity > 0 for it in items):
+        # Nothing positive was stated: the honest plan is to avoid inventing
+        # an enthusiasm, and to say the answer is built from limits instead.
+        crit.append(Criterion(
+            "no_positive",
+            "Do not invent a positive preference: the profile only states "
+            "limits or dislikes.", (), ()))
     crit.append(Criterion(
         "answer", "Give concrete %s for the question, not a memory dump."
         % focus, tuple(stems(content_tokens(focus))), ()))
@@ -190,16 +213,70 @@ def _short(value, n=24):
 
 
 def _anchor(item):
-    if item.entities:
-        return item.entities[0]
+    low = str(item.value or "").lower()
+    # The anchor must be a name the item is actually about (a turn can mention
+    # a TV while the item is about a plant). Prefer a name the value itself
+    # contains; fall back to any name from the turn, still the person's own
+    # context.
+    ents = [e for e in item.entities if e.lower() in low] or list(item.entities)
+    if ents:
+        return ents[0]
     return _short(item.value, 4)
 
 
 _OPENERS = [
-    "Given what you've told me about {a}, here's how I'd approach {f}:",
-    "For {f}, I'd build on {a} instead of starting from generic advice:",
-    "Since {a} shape what will actually work for you, I'd handle {f} this way:",
+    "For {t}, starting from {a}, here's what I'd do:",
+    "When it comes to {t}, I'd stay with {a} rather than generic advice:",
+    "Given what you've said about {t} and {a}, here's how I'd approach it:",
 ]
+
+# Second person for quoted material: an answer is advice to the person, not
+# a transcript of their own sentences.
+_YOU_SWAP = [
+    (re.compile(r"\bI'm\b"), "you're"), (re.compile(r"\bI've\b"), "you've"),
+    (re.compile(r"\bI'll\b"), "you'll"), (re.compile(r"\bI'd\b"), "you'd"),
+    (re.compile(r"\bI\b"), "you"),
+    (re.compile(r"\bmy\b", re.I), "your"), (re.compile(r"\bme\b", re.I), "you"),
+    (re.compile(r"\bwe're\b", re.I), "you're"),
+    (re.compile(r"\bwe've\b", re.I), "you've"),
+    (re.compile(r"\bwe\b", re.I), "you"),
+    (re.compile(r"\bour\b", re.I), "your"),
+]
+
+
+def _you(text):
+    s = str(text or "")
+    for pat, rep in _YOU_SWAP:
+        s = pat.sub(rep, s)
+    return s
+
+
+_TOPIC_STOP = _FOCUS_STOP | frozenset("""
+look looking find need want try trying know tell help serve make use get
+pick choose decide
+""".split())
+
+
+def answer_topic(question, focus):
+    """The question's own object phrase, for the answer's opening line.
+
+    It joins the focus with the person's "my X" when the question has one
+    ("accessories" + "photography setup"), so the answer opens on the same
+    subject the question named instead of a lone verb.
+    """
+    q = str(question or "")
+    mine = re.search(r"\b(?:my|our)\s+([a-z][a-z ]{2,40})", q, re.I)
+    phrase = ""
+    if mine:
+        toks = [t for t in mine.group(1).split() if t not in _TOPIC_STOP][:3]
+        phrase = " ".join(toks)
+    f = " ".join(str(focus or "").split())
+    if not phrase or (f and f.lower() in phrase.lower()):
+        return ("your " + phrase) if phrase else (f or "this")
+    if not f:
+        return "your " + phrase
+    # "built around", not a second "for": the opener already says "For {t}".
+    return "%s built around your %s" % (f, phrase)
 
 
 def compose(plan: Plan, variant=0):
@@ -209,33 +286,35 @@ def compose(plan: Plan, variant=0):
     the first paragraph of an answer, so a multi-paragraph reply would lose
     everything after the opening line before it reached the reader.
     """
+    topic = answer_topic(plan.question, plan.focus)
     anchors = plan.must_recall or plan.prefer
-    # The opener names what the answer is grounded in, so name the richest
-    # items first instead of whichever kind the plan happened to order first.
     anchors = sorted(anchors, key=lambda it: (-len(content_tokens(it.value)),
                                               -len(it.entities), it.turn))
     anchor_text = " and ".join(
-        dict.fromkeys(_short(_anchor(it), 5) for it in anchors[:2])) or "your setup"
+        dict.fromkeys(_short(_anchor(it), 4)
+                      for it in anchors[:2] if it.entities)
+                      ) or "what you already have"
     sentences = [_OPENERS[variant % len(_OPENERS)].format(
-        a=anchor_text, f=plan.focus)]
-
+        t=topic, a=anchor_text)]
     clauses, said = [], set()
 
     def add(prefix, value, force=False):
-        key = " ".join(content_tokens(value))
+        v = _you(_short(value))
+        key = " ".join(content_tokens(v))
         if not key or (key in said and not force):
             return
         # A bare noun is not something to lean into or build on; only a
         # steering cue may name it, because there the value is what to skip.
-        if not force and len(content_tokens(value)) < 2:
+        if not force and len(content_tokens(v)) < 2:
             return
         said.add(key)
-        clauses.append(prefix + _short(value))
+        clauses.append(prefix + v)
 
-    # Recall items are framed by what they are: a possession or a past
-    # activity is something to build on, a goal is something to aim at.
+    # Each clause is framed by what the item is, so the chain stays
+    # grammatical: a possession is built on, a past activity is something
+    # you've been doing, a goal is aimed at.
     _PREFIX = {"goal": "aim for ", "possession": "build on ",
-               "activity": "build on ", "mention": "keep in mind "}
+               "activity": "you've been ", "mention": "keep in mind "}
     for it in plan.prefer:
         add("lean into ", it.value)
     for it in plan.must_recall:
@@ -256,10 +335,10 @@ def compose(plan: Plan, variant=0):
         # Saying so gives the reader (and any rubric that names generic
         # advice as a negative criterion) the steering context explicitly.
         sentences.append("I'd skip generic picks that ignore %s." % anchor_text)
-    pick = (plan.must_recall or plan.prefer or plan.constraints or [None])[0]
+    pick = (plan.prefer or plan.must_recall or plan.constraints or [None])[0]
     if pick is not None:
         sentences.append(
-            "Next step: pick one %s that fits %s and try it this week."
+            "Next step: pick one option for %s that fits %s and try it this week."
             % (plan.focus, _anchor(pick)))
     else:
         sentences.append(
