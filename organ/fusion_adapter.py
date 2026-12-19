@@ -108,7 +108,6 @@ class LearnedAdapter(FusionAdapter):
     def __init__(self, path=None):
         self.path = path or os.environ.get(CKPT_ENV, "")
         self._proj = None
-        self._dim = None
 
     def _load(self):
         if self._proj is not None:

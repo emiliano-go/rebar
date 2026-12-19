@@ -40,11 +40,7 @@ mod shard;
 mod tests;
 
 pub use retrieval::par_workers;
-pub(crate) use archive_ingest::*;
 pub(crate) use archive_join::*;
-pub(crate) use archive_misc::*;
-pub(crate) use archive_search::*;
-pub(crate) use archive_store::*;
 pub(crate) use retrieval::*;
 pub(crate) use shard::*;
 
@@ -245,13 +241,6 @@ fn trigram_quantized(bytes: &[u8]) -> [u8; DIM] {
         }
     }
     out
-}
-
-#[allow(dead_code)]
-fn quantize_into(v: &[f32; DIM], out: &mut Vec<u8>) {
-    for &x in v.iter() {
-        out.push((x * 127.0).round().clamp(0.0, 127.0) as u8);
-    }
 }
 
 /// Sparse integer query: (bucket, u8-scaled value). Dot with a tile key

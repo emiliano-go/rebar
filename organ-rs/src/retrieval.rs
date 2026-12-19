@@ -117,48 +117,6 @@ impl Default for RankScratch {
     fn default() -> Self { Self::new() }
 }
 
-// Segment-level BM25 is kept as the reference scorer for the sparse channel
-// experiments; the live channel is section_bm25_rank below.
-#[allow(dead_code)]
-pub(crate) fn bm25_rank(sh: &Shard, terms: &[u32], top: usize, scr: &mut RankScratch) -> Vec<u32> {
-    const K1: f32 = 1.2;
-    let n = sh.segs.len() as f64;
-    if n == 0.0 { return Vec::new(); }
-    let mut present: Vec<(&Vec<u32>, f64)> = terms.iter().filter_map(|tok| {
-        sh.postings.get(tok).map(|post| {
-            let df = post.len() as f64;
-            (post, (1.0 + (n - df + 0.5) / (df + 0.5)).ln())
-        })
-    }).collect();
-    if present.is_empty() { return Vec::new(); }
-    // prune near-universal terms when a rarer term carries the query:
-    // their idf is ~0 and their posting scans dominate cost on
-    // natural text (stopwords in almost every segment)
-    if present.iter().any(|(post, _)| (post.len() as f64) <= 0.5 * n) {
-        present.retain(|(post, _)| (post.len() as f64) <= 0.90 * n);
-    }
-    scr.ensure(sh.segs.len());
-    let scores = &mut scr.scores;
-    let touched = &mut scr.touched;
-    for (post, idf) in present {
-            for &ent in post.iter() {
-                let (sid, tf) = unpack_entry(ent);
-                let norm = if (sid as usize) < sh.seg_norm.len() && sh.seg_norm[sid as usize] > 0.0 {
-                    sh.seg_norm[sid as usize]
-                } else {
-                    1.0 - 0.75 + 0.75 * sh.seg_len[sid as usize] as f32 / sh.avgdl as f32
-                };
-                let tf_f = tf as f32;
-                let s = idf * ((tf_f * (K1 + 1.0)) / (tf_f + K1 * norm)) as f64;
-                if scores[sid as usize] == 0.0 { touched.push(sid); }
-                scores[sid as usize] += s;
-            }
-    }
-    let ranked = top_ranked(scores, touched, top);
-    scr.reset();
-    ranked
-}
-
 /// Section-level field-weighted BM25.
 ///
 /// Body tf is folded from the segment postings into its section (a section is

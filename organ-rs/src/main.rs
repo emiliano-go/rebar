@@ -514,7 +514,6 @@ fn hits_json(arch: &Archive, hits: &[rebar_organ::Hit]) -> Result<String, Box<dy
 // ---------------------------------------------------------------- daemon serve
 
 #[derive(Clone, Debug)]
-#[allow(dead_code)]
 enum Json {
     Null,
     Bool(bool),

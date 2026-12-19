@@ -64,7 +64,6 @@ def _refresh_head(cfg, desired, feat, feat_device, np, old_classes, old_head, ol
             "removed_classes": removed_classes,
         }
     cv_metrics = {}
-    new_eval = gates["new_tool"]
     synth_info = None
     aug_stats = {}
     n_new_train = 0
@@ -73,7 +72,6 @@ def _refresh_head(cfg, desired, feat, feat_device, np, old_classes, old_head, ol
     fit_rows_n = 0
     neg_n = 0
     weights_power = cfg.get("weights_power")
-    classes_len = len(classes)
     return {
         "W": W,
         "aug_stats": aug_stats,
@@ -165,7 +163,6 @@ def _train_new_head(cache_path, cfg, covered_old, desired, feat, feat_device, fi
         missing_by_tool.setdefault(t, []).append(a)
     for t in sorted(missing_by_tool):
         spec = tool_map[t]
-        new_tool = t not in covered_old
         rows_t = synthesize_spec_examples(
             spec,
             per_action=int(cfg["per_action_examples"]),
@@ -327,7 +324,6 @@ def _train_new_head(cache_path, cfg, covered_old, desired, feat, feat_device, fi
     # softmax classes). OOF rows for frozen classes are in-sample, so
     # their confidence is optimistic and OOF thresholds would abstain
     # too much on held-out val families.
-    inherited_policy = False
     if (
         0 < len(missing_classes) <= max(4, len(old_classes) // 10)
         and 0.0 < old_tau <= 1.0
@@ -348,8 +344,6 @@ def _train_new_head(cache_path, cfg, covered_old, desired, feat, feat_device, fi
         cv_metrics["fold_sizes"] = fold_sizes
         cv_metrics["weights_power"] = float(weights_power)
         cv_metrics["recall@3"] = round(th.recall_at_k(true_fit, oof), 4)
-        inherited_policy = True
-
     # ---- final head on all fit rows (old class rows frozen)
     w_full = th.class_weights(y_fit, classes, float(weights_power)) \
         if weights_power > 0 else None
@@ -431,7 +425,6 @@ def _train_new_head(cache_path, cfg, covered_old, desired, feat, feat_device, fi
     n_holdout = len(holdout)
     fit_rows_n = len(fit_rows)
     neg_n = len(neg_rows)
-    classes_len = len(classes)
     return {
         "W": W,
         "aug_stats": aug_stats,
@@ -508,7 +501,6 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
                          if k not in tool_map})
         report["mcp_tools"] = sorted(mcp_map)
         classes_old, meta_old = _load_artifact_meta(artifact_path)
-        cov = _coverage(meta_old, classes_old, tool_map)
         digest = registry_digest(tool_map)
 
         desired = {"none:none"}

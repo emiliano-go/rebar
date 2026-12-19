@@ -700,9 +700,6 @@ def _field_tags(field, base, anchor, meta):
     name = field.lower()
     ntok = set(re.findall(r"[a-z]+", name.replace("_", " ")))
     atok = set(re.findall(r"[a-z]+", anchor.replace("_", " ")))
-    desc = str((meta or {}).get("description") or "").lower()
-    dtok = set(re.findall(r"[a-z]+", desc))
-    toks = ntok | dtok
     tags = set()
     # a type/select slot holds a category, never a proper name: "object_type"
     # is "TV show", not the title "TV"

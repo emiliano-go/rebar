@@ -1,7 +1,5 @@
 use super::*;
 
-    use super::*;
-
     fn tmpdir(name: &str) -> PathBuf {
         let p = std::env::temp_dir().join(format!(
             "rebar-organ-test-{}-{}-{}",

@@ -338,7 +338,6 @@ class RouteRsMixin:
                          _snames, _punct, kh_arr, ki_arr, _core,
                          eh_arr, ei_arr)
                 self._route_kw_cache = cache
-                self._route_plain_set = set(kw_strs)
             _key, vocab, kw_strs, kw_data_arr, kw_lens_arr = cache[:5]
             _kh = cache[11] if len(cache) > 11 else None
             _ki = cache[12] if len(cache) > 12 else None
@@ -398,12 +397,10 @@ class RouteRsMixin:
             cache = getattr(self, "_slip_kw_cache", None)
             if cache is None or cache[0] != key:
                 qs, seen = [], set()
-                noun_sets = {}
-                for _nm, t in self.tools.items():
+                for t in self.tools.values():
                     pool = [wn.lower()
                             for wn in ((t.get("nouns") or {}).get("specific") or [])
                             if " " not in wn and len(wn) >= 4]
-                    noun_sets[_nm] = frozenset(pool)
                     pool += [k for k in (t.get("strong_keywords") or [])
                              if len(k) >= 4 and " " not in k]
                     for q in pool:
@@ -420,7 +417,6 @@ class RouteRsMixin:
                          (ctypes.c_uint32 * len(q_data))(*q_data),
                          (ctypes.c_uint32 * len(q_lens))(*q_lens))
                 self._slip_kw_cache = cache
-                self._slip_noun_sets = noun_sets
             _key, qs, q_data_arr, q_lens_arr = cache
             t_data, t_lens = array("I"), []
             for w in toks:
