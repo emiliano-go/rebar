@@ -48,6 +48,12 @@ _UNHANDLED = object()
 class GetRoutes:
     def do_GET(self):
         path = urllib.parse.urlparse(self.path).path
+        # Discovery is how a client that has only a URL learns what this server
+        # is. It runs before the workspace gate because there is no user yet,
+        # and it answers capabilities and public auth settings only.
+        if path in ("/.well-known/rebar", "/v1/rebar/server",
+                    "/v1/rebar/server/"):
+            return self._server_metadata_get()
         # Login and provisioning run before the workspace gate: they are how a
         # caller becomes someone, or how an IdP manages the directory, and
         # neither is a turn in a person's workspace.
@@ -380,6 +386,14 @@ class GetRoutes:
             if not self._authorized():
                 return self._unauthorized()
             return self._json(200, self._me_payload())
+        if path in ("/v1/rebar/server/config", "/v1/rebar/server/config/"):
+            if not self._authorized():
+                return self._unauthorized()
+            return self._server_admin_get()
+        if path in ("/v1/rebar/enroll", "/v1/rebar/enroll/"):
+            if not self._authorized():
+                return self._unauthorized()
+            return self._enroll_get()
         if path in ("/v1/rebar/auth/me", "/v1/rebar/auth/me/"):
             if not self._authorized():
                 return self._unauthorized()

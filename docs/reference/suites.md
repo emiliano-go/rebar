@@ -279,6 +279,8 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/semantic_fallback_test.py` | changed since it was recorded (model/loader.py, organ/semantic_route.py): SEMANTIC-FALLBACK-OK | Gate tests for the opt-in learned semantic fallback in _handle_route. |
 | `tool_system/semantic_route_test.py` | changed since it was recorded: SEMANTIC-ROUTE-OK | Gate suite for the learned semantic router (organ/semantic_route.py). |
 | `tool_system/semantic_screen_test.py` | SEMANTIC-SCREEN-OK | Gate tests for keyword-path control-character and negation screens. |
+| `tool_system/server_mode_api_test.py` | not recorded | End to end: an organisation server, a remote client, and a local install. |
+| `tool_system/server_mode_test.py` | not recorded | Server profile: mode, identity, origins, limits, quotas and migration. |
 | `tool_system/serving_rework_test.py` | changed since it was recorded (model/copyfix2.py, model/v6.py): SERVING-REWORK-OK: 27 gate(s), 0 failed | Gates for the serving rework: zero-copy Rust rows, metadata, batching, caches. |
 | `tool_system/session_claim_summary_test.py` | not recorded | Rolling claim summary suite: what the twenty-turn window evicts is not lost. |
 | `tool_system/session_leak_fuzz_test.py` | not recorded | Concurrent session/user leak audit and fuzz for the rebar stack. |
@@ -409,7 +411,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-394 files: 18 clean, 2 not clean, 0 skipped, 188 changed since recorded, 132 never recorded, 54 recorded by the sibling package.
+396 files: 18 clean, 2 not clean, 0 skipped, 188 changed since recorded, 134 never recorded, 54 recorded by the sibling package.
 
 4 of the 18 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

@@ -779,6 +779,17 @@
    },
    "reason": "not a migrated measurement: a count, identifier, config default or prose figure; listed so a new number fails instead of slipping in"
   },
+  "docs/setup/server-mode.md": {
+   "counts": {
+    "1": 2,
+    "2": 2,
+    "3": 2,
+    "4": 2,
+    "5": 2,
+    "50": 1
+   },
+   "reason": "not a migrated measurement: a count, identifier, config default or prose figure; listed so a new number fails instead of slipping in"
+  },
   "docs/start-here/learns-at-runtime.md": {
    "counts": {
     "180": 1,

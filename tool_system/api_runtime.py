@@ -515,13 +515,28 @@ def _warm_decoder():
 
 
 def main():
+    import server_mode
+
+    # Resolve the deployment profile before the socket exists: an invalid
+    # mode, an unwritable identity directory or a public bind with no
+    # authentication is a startup error, not a half-open server.
+    try:
+        identity = server_mode.ensure_identity()
+    except (server_mode.ServerConfigError, OSError) as exc:
+        sys.stderr.write("rebar-api: %s\n" % exc)
+        raise SystemExit(2)
+    host = server_mode.bind_host()
+    problem = server_mode.exposure_problem(host)
+    if problem:
+        sys.stderr.write("rebar-api: %s\n" % problem)
+        raise SystemExit(2)
     stop = threading.Event()
     ticker = None
     if os.environ.get("REBAR_TICK", "1") == "1":
         ticker = threading.Thread(target=_tick_loop, args=(stop,),
                                   name="rebar-tick", daemon=True)
         ticker.start()
-    srv = Server(("127.0.0.1", _api.PORT), _api.Handler)
+    srv = Server((host, _api.PORT), _api.Handler)
     if os.environ.get("REBAR_DECODER") == "1":
         # after the bind: a supervisor's first /healthz must never wait for
         # torch, and must be able to see the warm-up it reports on.
@@ -548,8 +563,12 @@ def main():
             pass
     _api.rebar_ops.log(event="serve", model=_api.MODEL_ID, port=_api.PORT, user=_api.CHAT_USER,
                   max_body=_api.MAX_BODY, rate_per_min=_api.RATE_PER_MIN)
-    sys.stderr.write("rebar-api serving model %s on 127.0.0.1:%d (user %s, totem %s)\n"
-                     % (_api.MODEL_ID, _api.PORT, _api.CHAT_USER, os.environ.get("REBAR_TOTEM")))
+    sys.stderr.write(
+        "rebar-api serving model %s on %s:%d (mode %s, server %s, user %s, "
+        "totem %s)\n"
+        % (_api.MODEL_ID, host, _api.PORT, server_mode.mode(),
+           identity.get("id"), _api.CHAT_USER,
+           os.environ.get("REBAR_TOTEM")))
     try:
         srv.serve_forever()
     finally:

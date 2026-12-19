@@ -43,6 +43,7 @@ import rebar_ops  # noqa: E402  (own module, after the path is set)
 import verify  # noqa: E402  (own module: repeats an answer's arithmetic)
 import session_context as _sc  # noqa: E402  (turn carry-over, referents, store)
 import identity  # noqa: E402  (principals, sessions, service keys, audit)
+import server_mode  # noqa: E402  (deployment profile, discovery, quotas)
 
 MODEL_ID = os.environ.get("REBAR_API_MODEL", "rebar")
 PORT = int(os.environ.get("REBAR_API_PORT", "8791"))
@@ -165,9 +166,8 @@ STARTED = time.time()
 # One stable timestamp for every /v1/models answer: a model's `created` is
 # when it appeared, not when it was listed.
 MODEL_CREATED = int(STARTED)
-# The only origins a browser page may read this API from. The socket is
-# loopback-only, so this is about which local page, not which machine.
-_CORS_ORIGIN_RE = re.compile(r"^http://(127\.0\.0\.1|localhost):\d+$")
+# Browser origins are resolved by server_mode: loopback in local mode, plus
+# the operator's exact list in server mode. Nothing here ever widens to `*`.
 
 # OpenAI clients branch on `error.type`/`error.code`; several SDKs raise a
 # generic APIError when they are absent. The HTTP status stays the source of
@@ -725,6 +725,16 @@ def _render_core(r):
 # learned, which is why they are reported separately and with their evidence.
 
 _LOGIN_RATE = rebar_ops.RateLimiter(60, 10)
+# Discovery is unauthenticated by design and cheap, but it is still a surface:
+# an address-keyed bucket keeps one client from using it as an amplifier.
+_DISCOVERY_RATE = rebar_ops.RateLimiter(
+    server_mode.limits()["discovery_rate_per_min"],
+    max(10, server_mode.limits()["discovery_rate_per_min"] // 4))
+# Redeeming an invite code is a guessable-capability check even though the
+# codes are long: one address gets a small bucket, separate from turns.
+_ENROLL_RATE = rebar_ops.RateLimiter(
+    server_mode.limits()["join_rate_per_min"],
+    max(5, server_mode.limits()["join_rate_per_min"] // 4))
 
 
 class _BodyTooLarge(Exception):

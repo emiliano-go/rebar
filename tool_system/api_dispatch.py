@@ -55,6 +55,7 @@ class DispatchRoutes:
                         "/v1/rebar/aliases/delete/",
                         "/v1/rebar/verify", "/v1/rebar/verify/",
                         "/v1/rebar/reconcile", "/v1/rebar/reconcile/",
+                        "/v1/rebar/enroll", "/v1/rebar/enroll/",
                         "/v1/rebar/auth/sessions/revoke",
                         "/v1/rebar/auth/sessions/revoke/",
                         "/v1/rebar/service-keys",
@@ -149,6 +150,21 @@ class DispatchRoutes:
 
     def _dispatch_identity(self, path, org_route):
         """Organisation routes and the signed-in person's own routes."""
+        # One join endpoint for a wizard that has a code but not an org id:
+        # /orgs/join would otherwise be read as an organisation named "join".
+        if path in ("/v1/rebar/orgs/join", "/v1/rebar/orgs/join/"):
+            body = self._read_body()
+            if body is None:
+                return
+            return self._enroll_post(dict(body, action="join"))
+        if path in ("/v1/rebar/enroll", "/v1/rebar/enroll/"):
+            body = self._read_body()
+            if body is None:
+                return
+            if not isinstance(body, dict):
+                return self._json(400, {"error": {
+                    "message": "body must be an object"}})
+            return self._enroll_post(body)
         if org_route is not None:
             body = self._read_body()
             if body is None:
@@ -167,8 +183,12 @@ class DispatchRoutes:
             body = self._read_body()
             if body is None:
                 return
-            return self._org_reply(ctl(self._auth_user()).org_invite_accept(
-                body.get("code")))
+            refusal = self._join_policy_refusal(body.get("code"))
+            if refusal is not None:
+                return self._org_reply(refusal)
+            c = ctl(self._auth_user())
+            return self._org_reply(self._after_join(
+                c, c.org_invite_accept(body.get("code"))))
         if path in ("/v1/rebar/me/profile", "/v1/rebar/me/profile/"):
             body = self._read_body()
             if body is None:
