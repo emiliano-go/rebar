@@ -8,6 +8,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 
 | Variable | Default | Read in | What it does |
 |---|---|---|---|
+| `REBAR_ACL` | `-` | `tool_system/prefilter_bench.py` | Space/record ACL mode: `enforce` (default) prefilters reads and enforces per-record writes; `compat` keeps legacy post-filtering; `off` disables the ACL layer. |
 | `REBAR_ADMIN_USERS` | `-` | `tool_system/rebar_api.py` | Comma-separated users allowed to configure MCP servers from the dashboard. Unset grants no operator in a multi-user deployment; only the single-user local install keeps REBAR_CHAT_USER, its workspace owner, as the operator. |
 | `REBAR_ALLOWED_PRIVATE_HOSTS` | `-` | `tool_system/net_guard.py` | Comma-separated hosts exempt from the private-address refusal, for a local MCP or Canvas server a deployment means to reach. |
 | `REBAR_ALLOW_ANONYMOUS` | `-` | `tool_system/rebar_api.py` | 1 accepts callers when no API key is configured. Unset refuses them: loopback is not an identity, so single-user local use opts in explicitly. |
@@ -312,4 +313,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-303 variables.
+304 variables.
