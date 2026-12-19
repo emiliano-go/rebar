@@ -484,6 +484,10 @@
    },
    "reason": "not a migrated measurement: a count, identifier, config default or prose figure; listed so a new number fails instead of slipping in"
   },
+  "docs/architecture/plan-ledger.md": {
+   "counts": {},
+   "reason": "not a migrated measurement: a count, identifier, config default or prose figure; listed so a new number fails instead of slipping in"
+  },
   "docs/architecture/preference.md": {
    "counts": {
     "1": 1
