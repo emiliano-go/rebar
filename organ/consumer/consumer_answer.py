@@ -651,12 +651,10 @@ def _answer_doc(q, L, ctx):
             ((-_hdr_hits(s), i, s) for i, s in enumerate(spans)),
             key=lambda t: (t[0], t[1]))]
     return ("answer", spans[0][1], spans[0])
-    return None
 
 
 def _answer_diagram(q, L, ctx, depth, stems, spans):
     return diagram_answer(q, L, ctx)
-    return None
 
 
 def _answer_verify(q, ctx, depth, stems, spans):
@@ -674,7 +672,6 @@ def _answer_verify(q, ctx, depth, stems, spans):
     if len(supported) > 1:
         return ("conflict", "both supported", spans[:2])
     return ("abstain", "neither claim found verbatim", None)
-    return None
 
 
 def _answer_diff(q, ctx, depth, stems, spans):
@@ -723,7 +720,6 @@ def _answer_diff(q, ctx, depth, stems, spans):
     if not changed:
         return ("abstain", "no numeric changes between the versions", None)
     return ("answer", "; ".join(changed), (a, ha))
-    return None
 
 
 def _answer_date(q, ctx, depth, stems, spans):
@@ -768,7 +764,6 @@ def _answer_date(q, ctx, depth, stems, spans):
         return ("abstain", "no date near anchor", None)
     tm = next((ts[0] for ds, ts, _ in hits if ts), "")
     return ("answer", allv[0] + ((" at " + tm) if tm else ""), spans[0])
-    return None
 
 
 def _answer_money(q, ctx, depth, stems, spans):
@@ -792,7 +787,6 @@ def _answer_money(q, ctx, depth, stems, spans):
             return ("abstain", "several amounts in %s" % hdr, (tx, hdr))
         return ("answer", "%d dollars" % moneys[0], (tx, hdr))
     return ("abstain", "no money near anchor", None)
-    return None
 
 
 def _answer_count(q, ctx, depth, stems, spans):
@@ -858,7 +852,6 @@ def _answer_sum(q, ctx, depth, stems, spans):
     if len(uq) == 1:
         return ("abstain", "only one item found for a total; aggregation may be incomplete", None)
     return ("answer", "%d dollars (sum of %s)" % (sum(uq), " + ".join(str(x) for x in uq)), spans)
-    return None
 
 
 def _answer_expire(q, ctx, depth, stems, spans):
@@ -876,7 +869,6 @@ def _answer_expire(q, ctx, depth, stems, spans):
         if m2:
             return ("answer", m2.group(1), (tx, hdr))
     return ("abstain", "no start date or stated expiry found", None)
-    return None
 
 
 def _answer_name(q, ctx, depth, stems, spans):
@@ -889,7 +881,6 @@ def _answer_name(q, ctx, depth, stems, spans):
         if names:
             return ("answer", names[0], (tx, hdr))
     return ("abstain", "no name stated for the anchor", None)
-    return None
 
 
 def _answer_whatis(q, ctx, depth, stems, spans):
@@ -1065,7 +1056,6 @@ def _answer_whatis(q, ctx, depth, stems, spans):
                 + (" - %s" % hint if hint else ""), None)
     tx, hdr, ln = pick
     return ("answer", whatis_text(tx, ln, hdr, depth=depth), (tx, hdr))
-    return None
 
 
 def _answer_list(q, ctx, depth):
@@ -1131,7 +1121,6 @@ def _answer_list(q, ctx, depth):
     if len(files) > 1:
         body += "\n\n*defined in %s*" % ", ".join(files[:6])
     return ("answer", "**%s**\n\n%s" % (head, body), None)
-    return None
 
 
 # ---------- archive-first definitions ----------

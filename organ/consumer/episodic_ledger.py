@@ -1,18 +1,15 @@
 """episodic submodule: episodic_ledger (split of consumer_episodic.py)."""
-import math
 import re
 
 try:
     from . import consumer_calendar as CAL
-    from .consumer_text import (DATE, _rs_stem_hits_many, content_words,
-                                ranked_spans, token_stem)
+    from .consumer_text import ranked_spans, token_stem
     from .consumer_aggregate import (aggregate_answer, archive_spans,
                                      aggregate_intent, demand)
     from . import ledger as LED
 except ImportError:  # loaded flat (script/test path inserts the package dir)
     import consumer_calendar as CAL
-    from consumer_text import (DATE, _rs_stem_hits_many, content_words,
-                               ranked_spans, token_stem)
+    from consumer_text import ranked_spans, token_stem
     from consumer_aggregate import (aggregate_answer, archive_spans,
                                     aggregate_intent, demand)
     import ledger as LED
@@ -738,27 +735,6 @@ def _best_candidate(scored, q, qtype, terms, limit=12):
         if best is None or quality > best[0]:
             best = (quality, v, window, turn)
     return best
-
-
-    for sc, window, turn in scored[:6]:
-        value = _extract(window, q, qtype, terms)
-        if not _plausible(value, qtype):
-            continue
-        # Confidence: the sentence that answers must carry more of the
-        # question than a passing topical overlap. One shared word is a
-        # coincidence; two, or half the question, is evidence. Without this
-        # the best-looking sentence of a barely related archive is answered
-        # from, which turns "not on record" into a confident wrong value.
-        shared = set(_stem_seq(window)) & set(terms)
-        if len(terms) >= 2 and not (len(shared) >= 2
-                                   or len(shared) * 2 >= len(terms)):
-            continue
-        return ("answer", value, (window, turn.get("file") or ""))
-    if aggregate_intent(q):
-        agg = aggregate_answer(q, _archive_turns(ctx) or turns)
-        if agg:
-            return ("answer", agg, ("", ""))
-    return ("abstain", "no answer-shaped phrase in the retrieved turns", None)
 
 def _archive_turns(ctx):
     """Dated turns of the whole archive, or None when the context has none."""

@@ -35,6 +35,8 @@ import os
 import sys
 import tempfile
 
+from .paths import ATTENTION_CKPTS as _BUILTIN_ATTENTION_CKPTS
+
 # --------------------------------------------------------------------------
 # The trained sets. A window not in these tables is not a profile: it is an
 # extrapolation, and it is never reported as trained.
@@ -69,17 +71,6 @@ ATTENTION_ENV = "REBAR_ATTENTION_WINDOW"
 LEGACY_ENV = "REBAR_WINDOW"
 DOC_PROFILE_ENV = "REBAR_DOC_PROFILE"
 ALLOW_EXTRAPOLATED_ENV = "REBAR_ALLOW_EXTRAPOLATED_WINDOW"
-
-# Checkpoints that carry each trained attention window, in preference order.
-# The environment (REBAR_CKPT_<NAME>) and settings.json window_profiles win;
-# these are the local defaults so a fresh install still finds the trained arm
-# where it is kept. 128 has no entry because the organ resolves the shipped
-# arm itself.
-_BUILTIN_ATTENTION_CKPTS = {
-    2048: ("/data/ornith-byte/reason_arm8w2048.pt",
-           "/data/ornith-byte/rebar8_v6_win2048.pt"),
-}
-
 
 class WindowProfileError(ValueError):
     """A window that cannot be served as the thing it was asked for."""
