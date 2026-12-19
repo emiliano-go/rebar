@@ -110,7 +110,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/episodic_consumer_test.py` | not recorded | Unit battery for the episodic consumer path (organ/consumer/consumer_episodic). |
 | `tool_system/episodic_memory_test.py` | changed since it was recorded (tool_system/totem_client.py): EPISODIC-DONE | Episodic memory: every mutation leaves one recallable event. |
 | `tool_system/episodic_temporal_test.py` | not recorded | Temporal mechanisms of the episodic path, with invariance checks. |
-| `tool_system/eval_interval_test.py` | changed since it was recorded (organ/decoder.py, training/train_intent.py): AttributeError: module 'eval_window' has no attribute 'interval' | The reading gate's resolution: what a column of 110 rows can and cannot say. |
+| `tool_system/eval_interval_test.py` | changed since it was recorded (organ/decoder.py, training/eval_window.py): AttributeError: module 'eval_window' has no attribute 'interval' | The reading gate's resolution: what a column of 110 rows can and cannot say. |
 | `tool_system/fact_dated_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): DONE | A fact the owner dates began when they said it did, not when they said it. |
 | `tool_system/fact_history_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): FACT-HISTORY-OK | A corrected fact keeps the value it replaced, and both reads agree. |
 | `tool_system/fact_window_test.py` | changed since it was recorded (tool_system/totem_client.py): FACT-WINDOW-DONE fails=0 | A correction replaces a value without leaving both values true. |
@@ -147,7 +147,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/hybrid_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): HYBRID-DONE 26 pass, 0 fail | Hybrid slot filling (organ/hybrid.py) through its own gates. |
 | `tool_system/identity_test.py` | not recorded | Identity, sessions, service keys, provisioning and the auth audit. |
 | `tool_system/if_test.py` | changed since it was recorded: IF-TEST-DONE | Conditional plans: 'if <condition>, (then) <action>' resolves at parse. |
-| `tool_system/ingest_folder_test.py` | changed since it was recorded (organ/consumer/consumer_extract.py, organ/consumer/ingest.py): 0 failure(s); archive left at /tmp/rebar-archive-test-20261216T160Z | Controlled ingest test against a FRESH organ archive (recovery path). |
+| `tool_system/ingest_folder_test.py` | changed since it was recorded: 0 failure(s); archive left at /tmp/rebar-archive-test-20261216T160Z | Controlled ingest test against a FRESH organ archive (recovery path). |
 | `tool_system/ingest_stress_test.py` | INGEST-STRESS-OK | Ingest decoders under hostile and real-world-shaped uploads. |
 | `tool_system/injection_test.py` | changed since it was recorded: INJECTION-DONE | Adversarial prompt-injection / jailbreak suite (both parts). |
 | `tool_system/intent_correction_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): INTENT-CORRECTION-OK | A correction of intent is a lesson, and it is not a correction of data. |
@@ -281,7 +281,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/rsc1_eval_test.py` | changed since it was recorded (organ/hybrid.py, organ/semantic_route.py): 10 checks, 0 failed | RSC-1 calibration and frozen semantic-contract suite checks. |
 | `tool_system/run_ledger_test.py` | changed since it was recorded: run_ledger_test: 17 passed, 0 failed | Run-ledger suite: a scheduled pipeline runs once per due instant. |
 | `tool_system/rust_constrained_sampling_test.py` | not recorded | Rust whole-generation sampling and grammar masking. |
-| `tool_system/rust_features_test.py` | changed since it was recorded (model/copyfix2.py, model/v6.py): RUST-FEATURES-OK: 146 gate(s), 0 skipped, 0 failed | Feature parity gates for the Rust decoder's optional features. |
+| `tool_system/rust_features_test.py` | changed since it was recorded (model/copyfix2.py, model/v5.py): RUST-FEATURES-OK: 146 gate(s), 0 skipped, 0 failed | Feature parity gates for the Rust decoder's optional features. |
 | `tool_system/rust_organ_batch_test.py` | not recorded | Daemon-level gate for ``search_batch``: one round trip, same hit lists. |
 | `tool_system/scaffold_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): SKIP scaffold fixtures absent (/tmp/fastapi, /tmp/vite) - clone them there to run | - |
 | `tool_system/schedule_migration_test.py` | 0 failure(s) | Hermetic tests for scripts/migrate_schedule_zones.py. |
@@ -339,7 +339,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/trace_schema_test.py` | not recorded | Trace-document regression tests: the user-facing reasoning trace. |
 | `tool_system/trace_test.py` | changed since it was recorded: TRACE-TEST PASS | Decision-trace regression tests. |
 | `tool_system/ui_aliases_api_test.py` | not recorded | The dashboard's alias panel against a real rebar-api process. |
-| `tool_system/undo_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): UNDO-TEST-DONE: 0 | Bounded undo: one step back over this session's own last mutation. |
+| `tool_system/undo_test.py` | changed since it was recorded: UNDO-TEST-DONE: 0 | Bounded undo: one step back over this session's own last mutation. |
 | `tool_system/unicode_span_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): UNICODE-SPAN-OK | Unicode/byte-offset safety through the Rust binder (rb_bind_arguments). |
 | `tool_system/uploaded_data_edge_test.py` | not recorded | Uploaded XML/CSV edge cases: the shapes real exports arrive in. |
 | `tool_system/uploaded_json_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): UPLOADED-JSON-DONE: 0 | Uploaded JSON and Markdown tables are data, not just documents. |
@@ -361,13 +361,13 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/zip_cap_test.py` | not recorded | A zip container is decompressed under a cap, not all at once. |
 | `model/hidden_tap_test.py` | not recorded | The hidden-state tap: return_hidden adds the normed states, changes nothing. |
 | `model/ingest_test.py` | changed since it was recorded: INGEST-TEST FAIL (17/18) | Ingest tests. Three evidence classes, per the anti-circularity rule: |
-| `model/kvcache_test.py` | changed since it was recorded (core_py/rebar_window.py, model/v6.py): KV-CACHE-OK | The steppers must be exact where they are used and must refuse where they are not. |
+| `model/kvcache_test.py` | changed since it was recorded (core_py/rebar_window.py, model/v5.py): KV-CACHE-OK | The steppers must be exact where they are used and must refuse where they are not. |
 | `model/lang_test.py` | changed since it was recorded (model/rebar_lang/es.py, organ/consumer/consumer_extract.py): LANG-TEST PASS | One install, one language: the pack is chosen at start and refuses quietly. |
 | `model/model_audit_test.py` | changed since it was recorded (model/copyfix2.py, model/loader.py): MODEL-AUDIT-OK | Regressions for the confirmed audit bugs, one gate per bug. |
 | `model/pool_dense_test.py` | POOL-OK: 5 gate(s), 0 failed | The conditional-capacity pool must not read the card to decide what to skip. |
 | `model/ptr_bf16_test.py` | not recorded | Pointer head under bf16 autocast: the copy-side scatter must not mismatch. |
 | `model/ptr_head_test.py` | changed since it was recorded (model/v6.py, training/train_intent.py): PTRHEAD-OK | Pointer-head invariants on a tiny random-init model (no checkpoint). |
-| `model/think_test.py` | changed since it was recorded (model/copyfix2.py, model/v6.py): think_test: all gates ok | Think modes: off is bit-identical, K=1 is the identity, anchors land home. |
+| `model/think_test.py` | changed since it was recorded (model/copyfix2.py, model/v5.py): think_test: all gates ok | Think modes: off is bit-identical, K=1 is the identity, anchors land home. |
 | `calc/business_test.py` | changed since it was recorded: ASK-DONE 56/56 | A money question, read as an operation and settled by exact arithmetic. |
 | `calc/sources_test.py` | SOURCES-DONE 19/19 | Which table the words are about, when there is more than one. |
 | `rebar-mcp/tests/fused_answer_hook_test.py` | recorded by the sibling package's own runner | The docs answer hook: fused fields verify before the answer leaves. |

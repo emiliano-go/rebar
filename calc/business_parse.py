@@ -1,7 +1,7 @@
 """Reading a question and a table: words to an operation, csv to rows, and the checks between them."""
 import business_vocab  # noqa: F401  (bootstrap: path/import setup)
 from business_vocab import COST_BASE_WORDS, CSV_RE, FILLER, GROUPS, METRICS, METRIC_WORDS, MONTHS, MONTH_RE, RELATIVE, ROLES, SOURCE_RE
-from decimal import Decimal, getcontext, ROUND_HALF_UP
+from decimal import Decimal
 import calendar
 import csv
 import datetime

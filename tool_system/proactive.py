@@ -15,22 +15,10 @@ jobs, fenced leases, approval objects and a transactional outbox in SQLite.
 The JSON files here stay the API/UX projection; the job store is the
 authority for what ran, what is running and what may still run, so a killed
 worker cannot duplicate a side effect or leave a lease stuck."""
-import datetime
-import contextlib
 try:                     # POSIX only; the lock degrades to in-process there
     import fcntl
 except ImportError:      # pragma: no cover - non-POSIX host
     fcntl = None
-import hashlib
-import json
-import os
-import re
-import sys
-import tempfile
-import threading
-import pipeline as pl
-import proactive_jobs as pj
-import run_ledger
 
 try:  # imported as part of the tool_system package
     from . import _proactive as _impl

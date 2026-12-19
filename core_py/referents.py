@@ -35,11 +35,6 @@ from core_py.shared import (CREATE_VERBS, DELETE_VERBS, EDIT_VERBS,
 #: record: rewriting it would answer a question nobody asked.
 _REQUEST_VERBS = CREATE_VERBS + EDIT_VERBS + DELETE_VERBS + QUERY_VERBS
 
-#: Fields that identify a record rather than constrain a new one. They are
-#: kept (the referent is still a record) but never copied into a request.
-IDENTITY_FIELDS = ("id", "title", "item", "who", "valid_from", "updated",
-                   "created", "source", "_nouns")
-
 #: The most fields and the longest value a referent keeps. A record is a row
 #: of declared fields; anything past this is not context a later sentence can
 #: use, and keeping it would only make the referent a second copy of the store.

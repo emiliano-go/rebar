@@ -410,7 +410,6 @@ def _part3(S):
 
     print("\nREACH-OK: %d gate(s), %d failed" % (len(S["seen"]), len(S["fails"])))
     return 1 if S["fails"] else 0
-    return None
 
 
 

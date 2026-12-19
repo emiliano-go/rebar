@@ -16,7 +16,6 @@ Each gate pins one behaviour the cache must not lose:
 - purge removes one tenant and leaves the other;
 - batched forced runs emit exactly the per-byte sequence.
 """
-import ctypes
 import os
 import shutil
 import sys

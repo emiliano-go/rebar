@@ -24,7 +24,6 @@ repository:
 It needs torch and the base checkpoint; without either it skips rather than
 failing, because "the model is not installed here" is not "the code is wrong".
 """
-import json
 import os
 import sys
 

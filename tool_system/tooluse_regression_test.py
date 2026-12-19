@@ -19,7 +19,6 @@ benchmark item is embedded here, so a pass means the rule generalizes.
 
 Run: python3 tool_system/tooluse_regression_test.py
 """
-import json
 import os
 import sys
 import tempfile

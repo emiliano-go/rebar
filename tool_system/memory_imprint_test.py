@@ -15,7 +15,6 @@ Run it with any interpreter that can see the checkout (no model, no totem):
 
     python tool_system/memory_imprint_test.py
 """
-import json
 import os
 import shutil
 import sys

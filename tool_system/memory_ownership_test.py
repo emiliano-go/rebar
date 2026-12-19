@@ -147,7 +147,6 @@ def policy_gates():
 # ---------------------------------------------------------------- C owned_by
 def owned_gates():
     alice = row("alice-fact", "alice")
-    bob = row("bob-fact", "bob")
     legacy = row("old-fact")
     e = env(REBAR_MULTI_TENANT="1")
     saved = dict(os.environ)

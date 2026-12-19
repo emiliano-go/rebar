@@ -84,14 +84,6 @@ from v4 import Rebar4                      # noqa: E402
 
 GRAFT_ORDER = ("bank", "index", "slow", "moe", "zp")
 
-GRAFT_WHERE = {
-    "bank": "exact blocks: x += g * sigmoid(sg(x)) * (attn(x) @ bank)",
-    "index": "rolling-index inject: x += g * idx_add",
-    "slow": "level-hierarchy read: x += g * read_vec",
-    "moe": "shared expert pool above the MLP: x += g * pool(x, layer)",
-    "zp": "cross-layer z_p mixture: z = (1-g) * z_final + g * z_mix",
-}
-
 # Ceiling for values written by ``set_value`` (the Phase-2 ramp, the ablations
 # and the self-test).  The gate parameter itself is unbounded, so the optimiser
 # can also push a graft past 1.0 if that is what lowers the loss.

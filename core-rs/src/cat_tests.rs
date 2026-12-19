@@ -1,7 +1,5 @@
 use super::*;
 
-    use super::*;
-
     fn call(
         vocab: &[&str],
         fields: &[u32],
@@ -130,5 +128,4 @@ use super::*;
         };
         assert_eq!(rc, -4);
     }
-
 

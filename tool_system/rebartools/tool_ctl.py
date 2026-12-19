@@ -227,7 +227,6 @@ class ToolCtl:
         # read `pending` once, confirmed it, and then still saw it armed,
         # which is exactly the lost-pending confusion the cache created.
         return got.get("value")
-        return values[name]
 
     def __setattr__(self, name, value):
         # instance monkeypatches (spies, flags) are local: a function cannot

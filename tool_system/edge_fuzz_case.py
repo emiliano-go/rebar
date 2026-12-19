@@ -5,7 +5,6 @@ date oracles and the per-case failure report, so a suite file is only its
 generated inputs and the properties it checks.
 """
 import datetime
-import json
 import math
 import os
 import re
