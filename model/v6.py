@@ -337,7 +337,8 @@ class Rebar6(Rebar5):
     def forward(self, ids, ids_cpu=None, ent=None, persistent_index=None,
                 force_byte=None,
                 sink=None, state=None, state_out=None, keys=None,
-                emb_override=None, pos_off=None, valid=None):
+                emb_override=None, pos_off=None, valid=None,
+                return_hidden=False):
         """emb_override=(B, T, d) replaces the embedding lookup, so a caller can
         put a continuous vector at a position that stands for a thought rather
         than a byte. ids is still read for positions, keys and the output head.
@@ -358,7 +359,14 @@ class Rebar6(Rebar5):
         The body is setup -> per-tile (embed, blocks, join, tail) -> head
         biases, split into one helper per stage (<200 lines each) over a
         shared state dict; the order and every computation are unchanged.
+
+        return_hidden=True appends the final normed hidden states (B, T, d)
+        to the return: (logits, bank_reads, hidden). It is the tap a reader
+        head needs, and it is refused with sink= because a released tile
+        cannot be returned.
         """
+        if return_hidden and sink is not None:
+            raise ValueError("return_hidden cannot be combined with sink=")
         S = self._forward_setup(ids, ids_cpu, ent, persistent_index, state,
                                 keys, valid)
         for ti, (t0, t1) in enumerate(S["tiles"]):
@@ -391,8 +399,11 @@ class Rebar6(Rebar5):
             # stream does not hold sequence x vocabulary activations at once.
             return None, S["bank_reads"]
         h = torch.cat(S["outs"], dim=1)
-        logits = torch.nn.functional.linear(self.norm(h), self.emb.weight)
+        hn = self.norm(h)
+        logits = torch.nn.functional.linear(hn, self.emb.weight)
         logits = self._head_biases(S, h, logits, state, force_byte)
+        if return_hidden:
+            return logits, S["bank_reads"], hn
         return logits, S["bank_reads"]
 
     def _forward_setup(self, ids, ids_cpu, ent, persistent_index, state,
@@ -1057,11 +1068,17 @@ class Rebar6(Rebar5):
                                     torch.zeros_like(_attn))
                 if _cap is not None and _qe == T:
                     _cap["attn"] = _attn[:, -1].detach()
+                # fp32 accumulator, always: under autocast the matmul above
+                # is bf16 but softmax promotes to fp32, and scatter_add_
+                # refuses a source dtype that differs from the destination.
+                # The pointer head is a small fp32 head by design (the Rust
+                # pointer weights are kept f32 under REBAR_RS_F16 too), so
+                # the cast is the contract rather than a workaround.
                 out = torch.zeros(B, _qe - _qs, logits.shape[2],
-                                  device=logits.device, dtype=logits.dtype)
+                                  device=logits.device, dtype=torch.float32)
                 out.scatter_add_(
                     2, cand.unsqueeze(1).expand(B, _qe - _qs, -1).clamp(min=0),
-                    _attn)
+                    _attn.float())
                 # Auxiliary pointer supervision (--ptr-aux-weight): when the
                 # trainer has set ptr_aux_full (global source position per
                 # query position, -1 = unsupervised), the CE of the pointer
