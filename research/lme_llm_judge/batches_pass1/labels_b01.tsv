@@ -1,0 +1,20 @@
+945e3d21	yes	exact match "three times a week"
+e831120c	no	gold 3.5 weeks; response says two weeks
+352ab8bd	no	gold ~20% framerate improvement; response "200mm"
+d6233ab6	yes	recalls debate team + AP courses as high-school memories in reunion advice; rubric needs no full coverage
+c19f7a0b	yes	exact match 6:30 pm
+gpt4_74aed68e	yes	29 days matches gold (30 also acceptable)
+f685340e	no	gold weekly -> every other week; response "4"
+1f2b8d4f	no	gold $750; response $50
+ceb54acb	no	only one of four suggested terms (subset)
+09d032c9	no	names power bank but gives accessory-organizing advice, not battery/power-bank optimization; rubric steers away from unrelated advice
+5d3d2817	no	gold marketing specialist at a small startup; response never states the occupation
+gpt4_85da3956	yes	exact match 3 weeks ago
+2698e78f_abs	no	empty response does not identify the question as unanswerable
+gpt4_d12ceb0e	no	gold 59.6; empty response
+1d4da289	no	gold biometric auth or OTP; response only "Two-factor authentication" (subset)
+6b7dfb22	yes	recalls Instagram flower paintings and online tutorials, the rubric's own inspiration sources
+4fd1909e	no	gold Xfinity Center; response does not give the venue
+gpt4_5dcc0aab	no	gold white Adidas sneakers; response "spare pair of running"
+dfde3500	yes	exact match Wednesday
+88432d0a_abs	no	empty response does not identify the question as unanswerable
