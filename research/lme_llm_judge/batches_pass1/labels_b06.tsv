@@ -1,0 +1,20 @@
+15745da0_abs	no	answers "three months" instead of identifying the question as unanswerable
+gpt4_fa19884c	yes	6 days matches gold
+0ddfec37_abs	no	answers 15 instead of identifying the question as unanswerable
+e56a43b9	no	gold $5; response $6
+7e00a6cb	yes	exact match International Budget Hostel
+07b6f563	yes	iPhone 13 Pro screen protector, power bank, wallet case - compatible accessories
+bc8a6e93_abs	no	answers lemon blueberry cake instead of identifying the question as unanswerable
+gpt4_2d58bcd6	yes	The Hate U Give matches gold
+6a27ffc2	no	gold 30; response 20
+7405e8b1	no	empty response; gold Yes
+a40e080f	no	gold Patagonia and Southwest Airlines; only Southwest given
+06878be2	yes	Sony A7R IV flash and camera bag, Sony-compatible gear
+545bd2b5	yes	bare "2" means 2 hours in context
+a3045048	no	gold 7 days (8 acceptable); 23 days is far outside tolerance
+852ce960	yes	exact match $400,000
+4adc0475	yes	exact match 5
+778164c6	no	gold Grilled Snapper with Mango Salsa; response is restaurant advice
+1c0ddc50	yes	history podcasts and book, beyond the true crime/self-improvement they already consume
+ccb36322	no	empty response; gold Spotify
+71017277	no	empty response; gold my aunt

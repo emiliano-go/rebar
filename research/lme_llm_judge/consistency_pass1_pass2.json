@@ -1,0 +1,14 @@
+{
+ "schema": "lme-independent-judge-consistency/v1",
+ "labels_a": "/data/agent-work/wt-lme-llm-judge/research/lme_llm_judge/batches_pass1/labels_pass1.tsv",
+ "labels_b": "/data/agent-work/wt-lme-llm-judge/research/lme_llm_judge/batches_pass2/labels_pass2.tsv",
+ "labels_a_sha256": "13be6c1fa744dfdb572c22bd9d0c627c836fe92e84e02aac3ee1bfa8da093cdb",
+ "labels_b_sha256": "11cfa96e35057af35c12f563bf3ea88440ebd53b362d1c059e989003787d03cf",
+ "n_common": 30,
+ "n_paired": 30,
+ "agreement": 1.0,
+ "kappa": 1.0,
+ "flips": [],
+ "errors_a": 0,
+ "errors_b": 0
+}

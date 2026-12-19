@@ -1,0 +1,20 @@
+4100d0a0	no	gold is Irish and Italian mix; response Italian is only a subset
+gpt4_d6585ce9	no	empty response; gold my parents
+ce6d2d27	no	gold Friday; response Thursday
+gpt4_2f91af09	no	gold 23; response 3
+e9327a54	yes	contains the shop name Sugar Factory; Icon Park location was not asked
+505af2f5	yes	recalls their almond-milk/vanilla creamer and sugar/money goals, no commercial creamer
+c960da58	yes	exact match 20
+gpt4_21adecb5	yes	exact match 6 months
+7a87bd0c	yes	exact match 4 weeks
+61f8c8f8	no	empty response; gold 10 minutes
+8464fc84	yes	exact match Roscioli
+54026fce	no	no specific personal fact recalled; generic remote-work advice
+6b168ec8	yes	exact match three
+gpt4_a2d1d1f6	yes	3 days ago matches gold
+b6019101	no	empty response; gold 5
+aae3761f	yes	15 hours matches the gold's one-way total
+fea54f57	yes	exact match Evolution
+8a2466db	yes	Premiere Pro advanced settings and Lumetri Color Panel, exactly the rubric's requested tailoring
+6f9b354f	yes	exact match a lighter shade of gray
+gpt4_cd90e484	no	gold two weeks (~14 days); 21 days is a 7-day error, outside the off-by-one-day tolerance
