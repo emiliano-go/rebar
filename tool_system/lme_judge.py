@@ -178,6 +178,11 @@ provide provides focus focuses focusing aspect aspects element elements
 feature features detail details thing things idea ideas way ways helpful
 useful based them they their there this that these those with from into
 about your you it its is are be been being was were will can not no
+of or the as such to have has had which for while her his she he we us our
+at by an a and but if when where who whom whose why how all any some more
+most other others own same than too very just only also both each few many
+much neither nor now once so then through under until up down out off over
+again further here in on per via
 """.split())
 
 _PREF_NEG_CUE = re.compile(
@@ -200,7 +205,22 @@ _PREF_QSTOP = frozenset(
 
 
 def _pref_stem(tok):
-    return str(tok)[:5]
+    """Crude symmetric stem, the same shape the profile miner uses.
+
+    Folding inflections matters for a judge too: "baking" and "bake",
+    "using" and "use" are one concept, and a judge that calls them different
+    words under-credits an honest paraphrase.
+    """
+    t = str(tok or "").lower()
+    for suf in ("ing", "edly", "ed", "ly", "est", "er", "es", "s"):
+        if len(t) >= (4 if suf == "s" else 5) and t.endswith(suf):
+            t = t[:-len(suf)]
+            break
+    if len(t) >= 3 and t.endswith("e"):
+        t = t[:-1]
+    if len(t) > 3 and t[-1] == t[-2] and t[-1].isalpha():
+        t = t[:-1]
+    return t[:5]
 
 
 def _pref_terms(text):

@@ -194,6 +194,15 @@ def _user_id(ctx):
     return "default"
 
 
+def _flag(name, default=True):
+    """A kill switch in the house style: empty/unset keeps the default;
+    0/off/false/no disables; any other value enables."""
+    raw = os.environ.get(name)
+    if raw is None or not str(raw).strip():
+        return default
+    return str(raw).strip().lower() not in {"0", "off", "false", "no"}
+
+
 def profile_for_ctx(ctx, user=None, miner=None):
     """Mine this archive into a per-user ProfileStore (in memory only)."""
     user = user or _user_id(ctx)
@@ -234,6 +243,8 @@ def answer_preference(q, ctx, L=None):
     existing order whenever the archive is not a conversation, the question
     is not advice-seeking, or the profile is too thin to compose from.
     """
+    if not _flag("REBAR_PREFERENCE", True):
+        return None
     if not is_preference_question(q):
         return None
     turns = turns_from_ctx(ctx)
