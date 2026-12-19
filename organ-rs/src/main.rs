@@ -789,7 +789,7 @@ fn handle_serve_request(arch: &mut Archive, validity: &mut ValidityStore, req: &
             // treats as daemon death). `context` is the only gated one today.
             "ping" => Ok("{\"ok\":true,\"ops\":[\"context\",\"has_terms\",\"sessions\",\
                 \"search_batch\",\"claim_ingest\",\"as_of\",\"chain\",\"conflicts\",\
-                \"claim_revoke\",\"validity_stats\",\"validity_compact\"]}".to_string()),
+                \"claim_revoke\",\"certain\",\"validity_stats\",\"validity_compact\"]}".to_string()),
             "search" => {
                 let query = req.get("query").and_then(|v| v.as_str()).unwrap_or("");
                 let k = req.get("k").and_then(|v| v.as_usize()).unwrap_or(10);
@@ -1110,6 +1110,18 @@ fn handle_serve_request(arch: &mut Archive, validity: &mut ValidityStore, req: &
                 let id = req.get("id").and_then(|v| v.as_usize()).unwrap_or(usize::MAX);
                 let t = req_i64(req, "t").unwrap_or(0);
                 Ok(format!("{{\"ok\":true,\"revoked\":{}}}", validity.revoke(owner, id, t)))
+            }
+            "certain" => {
+                // KU/conflict resolver input: one value per key is an answer,
+                // several live values are undetermined and never collapsed.
+                let owner = req_str(req, "owner");
+                let t = req_i64(req, "t").unwrap_or(0);
+                let (certain, undetermined) = validity.certain(owner, t);
+                let groups: Vec<String> = undetermined.iter().map(|(s, r, _, claims)| format!(
+                    "{{\"subject\":{},\"relation\":{},\"claims\":[{}]}}",
+                    json_str(s), json_str(r), claims_json(claims))).collect();
+                Ok(format!("{{\"ok\":true,\"certain\":[{}],\"undetermined\":[{}]}}",
+                           claims_json(&certain), groups.join(",")))
             }
             "validity_stats" => Ok(validity.stats().to_string()),
             "validity_compact" => {

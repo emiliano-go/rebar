@@ -305,6 +305,38 @@ impl<K: Ord + Clone, V: Clone + Eq + Ord> ValidityLedger<K, V> {
         vec![c]
     }
 
+    /// Certain answers at `t`: for each owner key, the live claims when the
+    /// key has exactly one distinct value, and the undetermined groups when
+    /// it has several. A conflict is reported, never resolved by a pick.
+    pub fn certain_as_of(
+        &self, owner: &K, t: Ts,
+    ) -> (Vec<&Claim<K, V>>, Vec<(&K, &K, &K, Vec<&Claim<K, V>>)>) {
+        let mut certain = Vec::new();
+        let mut undetermined = Vec::new();
+        for ((o, s, r), ids) in &self.by_key {
+            if o != owner {
+                continue;
+            }
+            let live: Vec<&Claim<K, V>> = ids.iter()
+                .map(|&i| &self.claims[i])
+                .filter(|c| !c.revoked && c.valid_from <= t
+                    && c.valid_to.map_or(true, |to| t < to))
+                .collect();
+            let mut values: Vec<&V> = Vec::new();
+            for c in &live {
+                if !values.iter().any(|v| *v == &c.value) {
+                    values.push(&c.value);
+                }
+            }
+            match values.len() {
+                0 => {}
+                1 => certain.extend(live),
+                _ => undetermined.push((o, s, r, live)),
+            }
+        }
+        (certain, undetermined)
+    }
+
     /// Key groups with at least two live claims of different value whose
     /// valid windows overlap: the read side must not choose between them.
     pub fn conflicts(&self, owner: &K) -> Vec<(&K, &K, &K, Vec<&Claim<K, V>>)> {
@@ -554,6 +586,14 @@ impl ValidityStore {
 
     pub fn conflicts(&self, owner: &str) -> Vec<(&String, &String, &String, Vec<&Claim<String, String>>)> {
         self.ledger.conflicts(&owner.to_string())
+    }
+
+    /// Certain answers at `t` for one owner, plus the groups left undetermined
+    /// by a conflict (the KU resolver's input).
+    pub fn certain(&self, owner: &str, t: Ts)
+        -> (Vec<&Claim<String, String>>,
+            Vec<(&String, &String, &String, Vec<&Claim<String, String>>)>) {
+        self.ledger.certain_as_of(&owner.to_string(), t)
     }
 
     pub fn revoke(&mut self, owner: &str, id: ClaimId, t: Ts) -> bool {
@@ -833,6 +873,23 @@ mod tests {
         assert!(s.as_of("alice", "secret", "is", 5).is_empty());
         assert_eq!(s.as_of("bob", "secret", "is", 5)[0].value, "y");
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn certain_answers_separate_one_value_from_a_conflict() {
+        let mut l = TemporalLedger::new();
+        l.assert(edge(10, 1, 1));
+        l.assert(edge(20, 5, 5));            // supersedes: still one value at t=6
+        let (certain, undetermined) = l.certain_as_of(&1, 6);
+        assert_eq!(certain.len(), 1);
+        assert_eq!(certain[0].value, 20);
+        assert!(undetermined.is_empty());
+        l.assert(edge(30, 5, 6));            // same instant, different value
+        let (certain, undetermined) = l.certain_as_of(&1, 6);
+        assert_eq!(certain.len(), 0);
+        assert_eq!(undetermined.len(), 1);
+        assert_eq!(undetermined[0].3.len(), 2);
+        assert!(l.certain_as_of(&2, 6).0.is_empty(), "owner scope");
     }
 
     #[test]
