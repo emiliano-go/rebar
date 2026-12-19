@@ -337,6 +337,64 @@ def unit_print():
          "APPROXIMATION" in text, text)
 
 
+def unit_rubric():
+    """The rubric proxy: criterion detail, entity-only, polarity, report."""
+    rubric = ("The user would prefer suggestions of photography gear that "
+              "can enhance their photography experience. They may not "
+              "prefer suggestions of other brands' equipment.")
+    question = "Can you suggest some accessories for my photography setup?"
+    tailored = ("For your photography setup I'd add a Sony-compatible lens "
+                "and lighting gear that enhances the photography experience "
+                "you already have.")
+    generic = "Here are some popular accessories you could buy anywhere."
+    good = J.preference_proxy(question, rubric, tailored)
+    bad = J.preference_proxy(question, rubric, generic)
+    gate("rubric proxy passes an answer that uses the rubric content",
+         good["pass"] is True, good)
+    gate("rubric proxy rejects a generic answer", bad["pass"] is False, bad)
+    gate("rubric proxy reports one verdict per criterion",
+         len(good["criteria"]) == good["rubric_criteria"]
+         == len(J.split_preference_rubric(rubric)), good["criteria"])
+    gate("rubric proxy names the terms an unmet criterion still misses",
+         any(c["missing"] for c in bad["criteria"]), bad["criteria"])
+    # An entity alone is a name-drop, not an answer: the criterion's content
+    # words must also appear.
+    named = J.preference_proxy(
+        question, rubric,
+        "Sony is a brand, and this sentence says nothing about the rest.")
+    gate("a named entity alone does not satisfy a criterion",
+         named["pass"] is False, named)
+    # Pushing the negative side without a steering cue is a violation.
+    pushed = J.preference_proxy(
+        question, rubric,
+        "I'd buy other brands' equipment for your photography gear because "
+        "photography experience comes from variety.")
+    steered = J.preference_proxy(
+        question, rubric,
+        "I'd skip other brands' equipment and pick photography gear that "
+        "enhances your photography experience.")
+    gate("pushing an avoided criterion is a violation",
+         pushed["violations"] >= 1 and pushed["pass"] is False, pushed)
+    gate("naming it as something to skip is not a violation",
+         steered["violations"] == 0, steered)
+    # The harness carries the same measurement on the row and in the report.
+    rows = [row(qid="p1", base_qid="p1", type="single-session-preference",
+                question=question, gold=rubric, pred=tailored, em=0, f1=0.0)]
+    judged, summary = J.judge_rows(rows, J.JudgeHarness(
+        J.ConservativeLocalJudge()))
+    rb = summary["rubric"]
+    gate("judge rows carry the rubric verdict beside the judge label",
+         judged[0]["rubric_pass"] == 1
+         and judged[0]["rubric_criteria_total"] >= 1, judged[0])
+    gate("the judge summary aggregates the rubric block",
+         rb["n"] == 1 and rb["passed"] == 1 and rb["accuracy"] == 1.0
+         and rb["criteria_total"] >= 1, rb)
+    out = io.StringIO()
+    J.print_judge_summary(summary, stream=out)
+    gate("the report prints the rubric accuracy",
+         "preference rubric proxy" in out.getvalue(), out.getvalue()[-400:])
+
+
 def main():
     print("lme_judge unit gates")
     unit_prompts()
@@ -348,6 +406,7 @@ def main():
     unit_rows()
     unit_summary_math()
     unit_agreement()
+    unit_rubric()
     unit_print()
     print("LME-JUDGE-TEST-DONE %d pass, %d fail"
           % (len(PASSES), len(FAILS)))

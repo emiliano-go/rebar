@@ -184,6 +184,16 @@ _PREF_NEG_CUE = re.compile(
     r"\b(?:skip|avoid|steer away|stay away|don'?t|do not|not|instead of|"
     r"rather than|no need)\b", re.I)
 
+# A rubric states the negative side in several ordinary ways ("would not
+# prefer", "would rather not", "does not want", "should avoid").  The list
+# stays general English so a new rubric phrasing needs no new table.
+_PREF_NEG_PAT = re.compile(
+    r"\b(?:would|might|may|could|does|do|is|are)\s+(?:not|n't)\s+"
+    r"(?:prefer|be interested|interested|want|like|appreciate|enjoy|"
+    r"care about|need)\b"
+    r"|\bwould\s+rather\s+not\b|\bavoid\b|\bnot\s+(?:prefer|interested)\b",
+    re.I)
+
 _PREF_QSTOP = frozenset(
     "can you please give some any what how do does the a an for me my i about "
     "more could would should".split())
@@ -227,10 +237,7 @@ def split_preference_rubric(rubric):
         if len(sent.split()) < 3:
             continue
         low = sent.lower()
-        if re.search(r"\b(?:would|might|may|could) not (?:prefer|be interested|"
-                     r"interested|want|like|appreciate)", low) \
-                or re.search(r"\bnot (?:prefer|interested)", low) \
-                or "avoid" in low:
+        if _PREF_NEG_PAT.search(low):
             polar = -1
         elif re.search(r"\b(?:would|might|may|could) (?:prefer|appreciate|"
                        r"be interested|like)", low) or "preferred" in low:
@@ -243,15 +250,24 @@ def split_preference_rubric(rubric):
     return out
 
 
-def _pref_covered(crit, a_stems, a_low, need_frac=0.34):
+def _pref_covered(crit, a_stems, a_low, need_frac=0.5):
+    """Does the answer address this criterion's content?
+
+    A criterion counts as addressed when the answer covers at least
+    ``need_frac`` of its content terms.  A named entity alone is not enough:
+    dropping a place or product name satisfies no rubric sentence unless the
+    answer also says something about it, so an entity hit must come with at
+    least one term hit.  This is still a lexical approximation - it can
+    credit the wrong paraphrase - and every report must say so.
+    """
     terms = set(crit["terms"])
+    ent = any(e.lower() in a_low for e in crit["entities"])
     if not terms:
-        return bool(crit["entities"]) and any(
-            e.lower() in a_low for e in crit["entities"])
+        return bool(crit["entities"]) and ent
     hits = _pref_overlap(terms, a_stems)
-    if hits and len(hits) >= max(1, int(need_frac * len(terms) + 0.999)):
+    if len(hits) >= max(1, int(need_frac * len(terms) + 0.999)):
         return True
-    return any(e.lower() in a_low for e in crit["entities"])
+    return ent and bool(hits)
 
 
 def preference_proxy(question, rubric, answer):
@@ -259,6 +275,13 @@ def preference_proxy(question, rubric, answer):
 
     Deliberately conservative about what it can claim: term overlap is not
     satisfaction, so every report using it must label it an approximation.
+
+    The pass contract follows the official preference prompt: the answer
+    does not have to reflect every rubric point, but it has to address at
+    least one positive criterion, must not push something a negative
+    criterion steers away from (unless it names it as something to avoid),
+    and must be about the question.  ``criteria`` carries the per-criterion
+    verdicts so a failure can be read instead of guessed at.
     """
     crit = split_preference_rubric(rubric)
     a_stems = {_pref_stem(w)
@@ -267,22 +290,34 @@ def preference_proxy(question, rubric, answer):
     pos = [c for c in crit if c["polarity"] >= 0]
     neg = [c for c in crit if c["polarity"] < 0]
     pos_cov = [c for c in pos if _pref_covered(c, a_stems, a_low)]
+    steered = bool(_PREF_NEG_CUE.search(a_low))
     violations = [c for c in neg
-                  if _pref_covered(c, a_stems, a_low)
-                  and not _PREF_NEG_CUE.search(a_low)]
+                  if _pref_covered(c, a_stems, a_low) and not steered]
     q_stems = {_pref_stem(w)
                for w in _PREF_WORD.findall(str(question or "").lower())
                if w not in _PREF_QSTOP}
-    answered = (bool(q_stems) and bool(_pref_overlap(q_stems, a_stems))
-                and len(str(answer or "").split()) >= 20)
+    q_hits = _pref_overlap(q_stems, a_stems) if q_stems else set()
+    answered = (bool(q_stems) and bool(q_hits)
+                and len(str(answer or "").split()) >= 12)
+    criteria = []
+    for c in crit:
+        hit = _pref_covered(c, a_stems, a_low)
+        criteria.append({
+            "text": c["text"], "polarity": c["polarity"], "hit": hit,
+            "violation": bool(hit and c["polarity"] < 0 and not steered),
+            "missing": sorted(set(c["terms"]) - _pref_overlap(
+                set(c["terms"]), a_stems)),
+        })
     return {
         "rubric_criteria": len(crit),
         "positive": len(pos),
         "covered_positive": len(pos_cov),
         "coverage": (len(pos_cov) / len(pos)) if pos else 0.0,
         "violations": len(violations),
+        "question_terms_hit": len(q_hits),
         "answers_question": answered,
         "pass": bool(pos_cov) and not violations and answered,
+        "criteria": criteria,
     }
 
 
@@ -526,6 +561,17 @@ def judge_rows(rows, harness, sample=None):
             rec = harness.judge(case, row.get("pred", ""),
                                 abstention=row.get("abst"))
         out = dict(row)
+        if (case.get("question_type") == "single-session-preference"
+                and case.get("question")):
+            rb = preference_proxy(case["question"], case.get("answer"),
+                                  row.get("pred", ""))
+            out["rubric_pass"] = int(bool(rb["pass"]))
+            out["rubric_coverage"] = rb["coverage"]
+            out["rubric_violations"] = rb["violations"]
+            out["rubric_criteria_hit"] = rb["covered_positive"]
+            out["rubric_criteria_total"] = rb["positive"]
+            out["rubric_answers_question"] = bool(rb["answers_question"])
+            out["rubric_criteria"] = rb["criteria"]
         out["judge_label"] = rec["label"]
         out["judge_raw"] = rec["raw"]
         out["judge_error"] = rec["error"]
@@ -561,8 +607,23 @@ def summarise(rows, backend=None, sample=None):
     per_type = {}
     for r in answerable:
         per_type.setdefault(r.get("type"), []).append(r)
+    def rubric_block(rs):
+        usable = [r for r in rs if "rubric_pass" in r]
+        return {
+            "n": len(usable),
+            "passed": sum(r["rubric_pass"] for r in usable),
+            "accuracy": _avg([r["rubric_pass"] for r in usable]),
+            "mean_coverage": _avg([r["rubric_coverage"] for r in usable]),
+            "violations": sum(r["rubric_violations"] for r in usable),
+            "criteria_hit": sum(r["rubric_criteria_hit"] for r in usable),
+            "criteria_total": sum(r["rubric_criteria_total"] for r in usable),
+            "answers_question": sum(
+                1 for r in usable if r["rubric_answers_question"]),
+        }
+
     out = dict(backend)
     out["source"] = dict(OFFICIAL_SOURCE)
+    out["rubric"] = rubric_block(rows)
     out["answerable"] = block(answerable)
     out["abstention"] = block(abst)
     out["per_type"] = {t: block(rs) for t, rs in sorted(per_type.items())}
@@ -668,6 +729,13 @@ def print_judge_summary(judge, em_summary=None, stream=None):
     ab = judge["abstention"]
     out("  abstention judge acc %.4f (%d/%d judged)",
         ab["accuracy"], ab["judged"], ab["n"])
+    rb = judge.get("rubric") or {}
+    if rb.get("n"):
+        out("  preference rubric proxy: acc %.4f (%d/%d) mean coverage "
+            "%.4f criteria %d/%d violations %d answers-question %d",
+            rb["accuracy"], rb["passed"], rb["n"], rb["mean_coverage"],
+            rb["criteria_hit"], rb["criteria_total"], rb["violations"],
+            rb["answers_question"])
     em_types = (em_summary or {}).get("per_type", {})
     out("  %-26s %6s %6s %8s %s", "type", "EM", "F1", "judge", "n")
     for t, v in judge["per_type"].items():

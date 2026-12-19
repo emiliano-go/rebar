@@ -64,6 +64,39 @@ def ctx_from_sessions(sessions, dates=None, user="test-user"):
 
 # ---- mining ------------------------------------------------------------
 
+def test_value_hygiene():
+    """Mined values and question focus stay about the person's own topic."""
+    gate("a request tail is cut from a stated preference",
+         PP.clean_value("making yogurt in it, can you give me a recipe")
+         == "making yogurt in it",
+         PP.clean_value("making yogurt in it, can you give me a recipe"))
+    gate("a request frame is stripped from a statement",
+         PP.clean_value("I'm looking for a recipe for chocolate cake")
+         == "a recipe for chocolate cake",
+         PP.clean_value("I'm looking for a recipe for chocolate cake"))
+    gate("a value keeps a full clause instead of a 14-token stub",
+         len(PP.clean_value(
+             "watching a lot of documentaries lately especially on Netflix "
+             "and really enjoying the nature ones about oceans").split()) > 14,
+         PP.clean_value(
+             "watching a lot of documentaries lately especially on Netflix "
+             "and really enjoying the nature ones about oceans"))
+    prof = PP.ProfileMiner().mine(turns([
+        "My room is upstairs.",
+        "I love trail running on the weekends.",
+    ]))
+    picked = PP.select(prof, "what should I do this weekend?")
+    gate("a bare-noun possession is not selected as preference material",
+         all(i.value != "room" for i in picked),
+         [(i.kind, i.value) for i in picked])
+    gate("the focus drops evaluative adjectives",
+         PL.question_focus(
+             "recommend some interesting cultural events happening near me")
+         == "cultural events",
+         PL.question_focus(
+             "recommend some interesting cultural events happening near me"))
+
+
 def test_mining():
     prof = PP.ProfileMiner().mine(turns([
         "I love trail running but hate treadmills.",
@@ -343,7 +376,7 @@ def test_judge_proxy():
 
 
 def main():
-    for fn in (test_mining, test_supersession, test_privacy, test_selection,
+    for fn in (test_value_hygiene, test_mining, test_supersession, test_privacy, test_selection,
                test_plan_and_compose, test_question_shape, test_turns_from_ctx,
                test_synthetic_end_to_end, test_consumer_branch,
                test_judge_proxy):
