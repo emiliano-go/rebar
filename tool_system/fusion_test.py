@@ -257,7 +257,7 @@ gate("a hop never re-packs a spent source",
 gate("the chain carries one hop per retrieval",
      len(chain.hops) == 3
      and [f.hop for f in chain.context().fields if f.kind != "state"]
-     == [0, 1, 2], [f.hop for f in chain.context().fields])
+     == [2, 1, 0], [f.hop for f in chain.context().fields])
 gate("the chain's values stay distinct per hop",
      chain.context().value_for("city") == ("Lisbon",)
      and chain.context().value_for("country") == ("Portugal",))
@@ -267,7 +267,7 @@ gate("a hop with nothing new stops the chain",
 
 proposals, final = fd.decode_chain(
     lambda c: "the answer is %s" % [f.value for f in c.fields
-                                   if f.kind != "state"][-1],
+                                   if f.kind != "state"][0],
     first, retrieve, max_hops=3)
 gate("decode_chain proposes once per hop",
      proposals == ["the answer is Acme", "the answer is Lisbon",
@@ -304,8 +304,8 @@ def rust_pair():
 
 
 st = rust_pair()
-if st is None:
-    print("SKIP the Rust fusion hook (no library/dump in this checkout)")
+if st is None or not hasattr(st.dec, "set_fusion"):
+    print("SKIP the Rust fusion hook (no library/dump/fusion binding here)")
 else:
     dim = st.dim
     gate("the decoder reports its width", dim > 0, dim)
@@ -354,6 +354,156 @@ gate("no Rust hook means no rows, and a reason",
 gate("memory mode is still refused without the hook",
      fd.rows_for(doc_ctx, fake, (1, 2))[0] is None)
 clear_env()
+
+# -- the fused-core bundle is the same turn context --------------------------
+from organ import fused_core as fcore  # noqa: E402
+
+bundle = fcore.Bundle(query="wifi", user="alice")
+bundle.add(fcore.value_slot("wifi", "net7", "record:1", owner="alice",
+                           score=2.0))
+bundle.add(fcore.evidence_slot("the router is in the hall", "doc:1",
+                              owner="alice"))
+bundle.add(fcore.memory_slot("car", "polo", "mem:1", owner="bob"))
+bundle.add(fcore.check_slot("sum", "ok", "calc:1"))
+bundle.add(fcore.value_slot("secret", "hunter2", "record:2", owner="alice"))
+bctx = fc.from_bundle(bundle, user="alice")
+bnames = [f.name for f in bctx.fields]
+gate("bundle: another owner's slot is dropped", "car" not in bnames, bnames)
+gate("bundle: a credential slot is dropped", "secret" not in bnames, bnames)
+gate("bundle: slot kinds map to fused kinds",
+     {f.name: f.kind for f in bctx.fields}.get("wifi") == "record"
+     and {f.name: f.kind for f in bctx.fields}.get("sum") == "computed",
+     sorted((f.name, f.kind) for f in bctx.fields))
+gate("bundle: the same bundle reads the same twice",
+     bctx.fingerprint() == fc.from_bundle(bundle, user="alice").fingerprint())
+
+
+# -- the per-hop verifier (C3) -----------------------------------------------
+bad_hop = fc.FusedContext(query="", fields=(
+    fc.FusedField(name="when", value="2026-02-30", kind="record",
+                  source_id="rec:bad"),
+    fc.FusedField(name="amount", value="42 kg", kind="record",
+                  source_id="rec:kg")))
+rejecting = fc.HopChain(query="how many dollars").extend(bad_hop)
+gate("the verifier rejects an impossible date and a wrong unit",
+     rejecting.hops == () and len(rejecting.verdicts[0]["rejected"]) == 2,
+     rejecting.verdicts)
+gate("a rejected hop never becomes the bridge",
+     rejecting.bridge() == "how many dollars", rejecting.bridge())
+kept_hop = fc.HopChain(query="when is it").extend(fc.FusedContext(query="", fields=(
+    fc.FusedField(name="when", value="2026-12-18", kind="record",
+                  source_id="rec:ok"),)))
+gate("a verified hop is kept and bridged",
+     len(kept_hop.hops) == 1 and kept_hop.bridge().endswith("2026-12-18"),
+     kept_hop.bridge())
+in_q = fc.HopChain(query="who is Acme").extend(first)
+gate("a value already in the question is not bridged again",
+     in_q.bridge() == "who is Acme", in_q.bridge())
+
+
+# -- failure is the one-shot fallback ----------------------------------------
+def boom(query, spent):
+    raise RuntimeError("archive down")
+
+
+props, final = fd.decode_chain(lambda c: "first", first, boom, max_hops=3)
+gate("a retrieval failure keeps the one-shot proposal",
+     props == ["first"] and final.query == first.query, props)
+gate("a chain with no retrievable move is one hop",
+     len(fc.fuse_hops("where did Ana work", boom, max_hops=3).hops) == 0)
+
+
+# -- the union is bounded, newest evidence first ----------------------------
+h0 = fc.FusedContext(query="", fields=(fc.FusedField(
+    name="a", value="A" * 40, kind="record", source_id="r:1"),))
+h1 = fc.FusedContext(query="", fields=(fc.FusedField(
+    name="b", value="B" * 8, kind="record", source_id="r:2"),))
+union = fc.merge(h0, h1, budget_chars=30)
+gate("the newest hop survives a tight union budget",
+     [f.name for f in union.fields] == ["b"], union.summary())
+
+# -- the decoder hook: per-hop decode is opt-in ------------------------------
+from organ import decoder as dec  # noqa: E402
+
+_calls = []
+
+
+def _fake_decode(text, max_new=200, constrain=None, templates=None,
+                 emit=None, fused=None):
+    _calls.append(None if fused is None else fused.fingerprint())
+    return "proposal %d" % len(_calls)
+
+
+_orig_decode = dec._decode
+dec._decode = _fake_decode
+try:
+    dec._CACHE.clear()
+    os.environ[fc.ENV] = "hops,trace"
+    out = dec.decode("where did Ana work", fused=first, retrieve=retrieve,
+                     max_hops=3)
+    gate("the decoder runs one proposal per hop", len(_calls) == 3, _calls)
+    gate("the decoder returns the last hop's proposal",
+         out == "proposal 3", out)
+    trace = fd.last_trace() or {}
+    gate("the hop chain leaves a trace",
+         trace.get("chain") is True and trace.get("hops") == 3
+         and len(trace.get("proposals") or ()) == 3, trace.get("hops"))
+    os.environ[fc.ENV] = "off"
+    one = dec.decode("where did Ana work", fused=first, retrieve=retrieve)
+    gate("without the hops mode the decoder is one-shot",
+         len(_calls) == 4 and one == "proposal 4", _calls[-1])
+    os.environ[fc.ENV] = "hops"
+    dec._CACHE.clear()
+    a = dec.decode("cache probe", fused=first, retrieve=lambda q, s: None)
+    b = dec.decode("cache probe", fused=h1, retrieve=lambda q, s: None)
+    gate("a different fused context is not served from the cache",
+         a != b, (a, b))
+finally:
+    dec._decode = _orig_decode
+    clear_env()
+
+
+# -- the fallback retriever stays inside the turn's envelope ----------------
+from core_py import fallback as fb  # noqa: E402
+from core_py import reason_context as rc  # noqa: E402
+
+
+class Ctl:
+    user = "alice"
+    actor = "alice"
+    _reason_ctx = Env([item("record", "wifi is net7", key="wifi", value="net7",
+                            owner="alice", source="record:1"),
+                       item("record", "car is polo", key="car", value="polo",
+                            owner="bob", source="record:2"),
+                       item("record", "city is Lisbon", key="city",
+                            value="Lisbon", owner="alice",
+                            source="record:3")], query="wifi")
+
+
+asked = []
+_orig_select = rc.select
+
+
+def _fake_select(query, items, user=None, **kw):
+    asked.append((query, [i.source_id for i in items], user))
+    return Env(items, query=query)
+
+
+rc.select = _fake_select
+try:
+    ret = fb.FallbackMixin._fused_hop_retriever(Ctl())
+    got = ret("bridge query", {"record:1"})
+finally:
+    rc.select = _orig_select
+gate("a hop asks with the bridge query, the unspent items and the owner",
+     asked == [("bridge query", ["record:2", "record:3"], "alice")], asked)
+gate("a hop returns the re-selected context",
+     got is not None and got.query == "bridge query", got)
+gate("a hop keeps only the turn owner's items",
+     "car" not in [f.name for f in got.fields], [f.name for f in got.fields])
+gate("no envelope means no retriever",
+     fb.FallbackMixin._fused_hop_retriever(
+         type("C", (), {"user": "a"})()) is None)
 
 print("FUSION-%s (%d failed)" % ("OK" if not fails else "FAILED", fails))
 sys.exit(1 if fails else 0)

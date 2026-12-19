@@ -69,6 +69,11 @@ def arm_env(modes):
     os.environ[fc.ENV] = modes if modes else "off"
 
 
+def clear_env():
+    for name in (fc.ENV, fc.BUDGET_ENV, fd.HOPS_ENV, fd.STRICT_ENV):
+        os.environ.pop(name, None)
+
+
 def decoder_ready():
     try:
         from organ import decoder
@@ -182,20 +187,111 @@ def run_reasoning(modes, limit):
         second = ctx_from_values(
             {k: v for k, v in values.items() if k != bridge_key})
 
-        def proposal(ctx, _prompt=prompt):
-            return decode_prompt(_prompt, templates=templates, fused=ctx)
-
-        def retrieve(query, spent):
-            if values[bridge_key] in query \
+        def retrieve(query, spent, _key=bridge_key):
+            if values[_key].lower() in query.lower() \
                     and not (set(second.sources()) & set(spent)):
                 return second
             return None
 
-        proposals, _final = fd.decode_chain(proposal, first, retrieve,
-                                            max_hops=2)
-        joint_ok += bool(proposals) and \
-            proposals[-1].strip().lower() == canon.strip().lower()
+        # the joint arm is the same decode with the per-hop path on: each hop
+        # reads the context grown so far, and the grammar is re-narrowed.
+        arm_env((modes + ",hops") if modes else "hops")
+        joint = decode_prompt(prompt, templates=templates, fused=first,
+                              retrieve=retrieve, max_hops=2)
+        joint_ok += joint.strip().lower() == canon.strip().lower()
     return (ok, joint_ok, len(items), lat)
+
+
+# ------------------------------------------------------- synthetic multi-hop
+PEOPLE = ("Ana", "Ben", "Cara", "Dan", "Eve", "Finn", "Gus", "Hana",
+          "Ivo", "Jo", "Kai", "Lena")
+ORGS = ("Acme", "Borealis", "Cipher", "Dune", "Ember", "Fathom", "Grove",
+        "Harbor", "Iron", "Juniper", "Kelpie", "Lumen")
+CITIES = ("Lisbon", "Oslo", "Quito", "Riga", "Sofia", "Tunis", "Ulm",
+          "Vienna", "Warsaw", "Xian", "Yerevan", "Zurich")
+COUNTRIES = ("Portugal", "Norway", "Ecuador", "Latvia", "Bulgaria", "Tunisia",
+             "Germany", "Austria", "Poland", "China", "Armenia", "Switzerland")
+
+
+def doc_item(text, source):
+    from core_py.reason_context import ContextItem
+    return ContextItem(source_id=source, kind="document", text=text,
+                       owner="bench")
+
+
+def multihop_cases(n):
+    """(question, items, gold source ids, final answer) per chain.
+
+    Each chain is three linked facts in separate documents plus a distractor
+    that shares the org name, so a hop that does not bridge re-reads a spent
+    source or the distractor instead of the next link.
+    """
+    out = []
+    for i in range(n):
+        person, org = PEOPLE[i], ORGS[i]
+        city, country = CITIES[i], COUNTRIES[i]
+        items = [
+            doc_item("%s works at %s." % (person, org), "doc:%d:0" % i),
+            doc_item("%s is headquartered in %s." % (org, city),
+                     "doc:%d:1" % i),
+            doc_item("%s is a city in %s." % (city, country), "doc:%d:2" % i),
+            doc_item("%s has an office in %s." % (org, CITIES[(i + 1) % n]),
+                     "doc:%d:x" % i),
+        ]
+        out.append(("where does %s work" % person, items,
+                    ("doc:%d:0" % i, "doc:%d:1" % i, "doc:%d:2" % i), country))
+    return out
+
+
+def _reader(ctx):
+    """A deterministic proposal: the newest grounded value in the context."""
+    for f in ctx.fields:
+        if f.kind != "state" and f.grounded():
+            return f.value
+    return ""
+
+
+def run_multihop(limit=0):
+    """Chain recall and answer for the one-shot, grammar and joint arms.
+
+    Recall is the fraction of the chain's gold sources the final context
+    holds (evidence union); answer is whether the deterministic reader's
+    proposal names the final entity. The reader stands in for the decoder so
+    the numbers measure the retrieval chain itself, not one checkpoint draw.
+    """
+    from core_py import reason_context as rc
+    cases = multihop_cases(limit or 4)
+    rows = {}
+    for arm in ("baseline", "grammar", "joint"):
+        recall, answer = [], []
+        for q, items, gold, final in cases:
+            arm_env("" if arm == "baseline" else
+                    ("grammar" if arm == "grammar" else "hops,grammar"))
+            env = rc.select(q, items, user="bench")
+            ctx0 = fc.from_envelope(env, user="bench", query=q)
+            if arm == "joint":
+                def retrieve(query, spent, _items=items):
+                    kept = [i for i in _items
+                            if i.source_id not in set(spent)]
+                    if not kept:
+                        return None
+                    env = rc.select(query, kept, user="bench")
+                    return fc.from_envelope(env, user="bench",
+                                            query=query) or None
+                proposals, final_ctx = fd.decode_chain(
+                    _reader, ctx0, retrieve, max_hops=3)
+                got = proposals[-1] if proposals else ""
+            else:
+                final_ctx = ctx0
+                got = _reader(final_ctx)
+            recall.append(len(set(final_ctx.sources()) & set(gold))
+                          / float(len(gold)))
+            answer.append(1.0 if final.lower() in str(got).lower() else 0.0)
+        rows[arm] = {"n": len(cases),
+                     "recall": sum(recall) / max(1, len(recall)),
+                     "answer": sum(answer) / max(1, len(answer))}
+    clear_env()
+    return rows
 
 
 # --------------------------------------------------------------------- LME
@@ -204,35 +300,48 @@ def heldout(qid):
     return int(hashlib.sha1(str(qid).encode("utf-8")).hexdigest(), 16) % 5 == 0
 
 
-def lme_items(limit):
+def lme_items(limit, split="heldout"):
     if not os.path.exists(LME_DATA):
         return None, "no LongMemEval data at %s" % LME_DATA
     with open(LME_DATA, encoding="utf-8") as fh:
-        cases = [q for q in json.load(fh) if heldout(q.get("question_id"))]
+        cases = list(json.load(fh))
+    if split == "heldout":
+        cases = [q for q in cases if heldout(q.get("question_id"))]
     return (cases[:limit] if limit else cases), None
 
 
 def lme_arm(cases):
+    """Context-layer LME: gold survival and answer-session recall per arm.
+
+    ``facts``/``fused`` encode the answer sessions only (the old comparison);
+    ``base`` and ``joint`` select over every haystack session with the real
+    reason-context kernel - one shot vs the per-hop chain - and report how
+    many answer sessions reached the final context and whether the gold answer
+    survived it. No decoder and no judge: this measures retrieval, not prose.
+    """
     from core_py import reason_context as rc
     base_hit, equal_hit, fused_hit = 0, 0, 0
+    one_recall, hop_recall, one_hit, hop_hit = 0, 0, 0, 0
     base_bytes, equal_bytes, fused_bytes, lat = [], [], [], []
+    hops = []
     used = 0
     for case in cases:
         want = set(case.get("answer_session_ids") or ())
         ids = case.get("haystack_session_ids") or []
-        items = []
+        items, all_items = [], []
         for si, session in enumerate(case.get("haystack_sessions") or []):
             sid = ids[si] if si < len(ids) else "s%d" % si
-            if want and sid not in want:
-                continue
             for ti, turn in enumerate(session or []):
                 text = str(turn.get("content") or "")
                 if not text:
                     continue
-                items.append(rc.ContextItem(
+                row = rc.ContextItem(
                     source_id="%s:%d" % (sid, ti), kind="document",
-                    text=text, owner="bench"))
-        if not items:
+                    text=text, owner="bench")
+                all_items.append(row)
+                if not want or sid in want:
+                    items.append(row)
+        if not items or not all_items:
             continue
         used += 1
         question = case.get("question") or ""
@@ -241,19 +350,45 @@ def lme_arm(cases):
         line = rc.facts_line(env)
         equal = rc.facts_line(env, max_chars=fc.budget())
         fused = fc.from_envelope(env, user="bench", query=question)
+        # the same question over the whole haystack: one-shot vs per-hop
+        one_ctx = fc.from_envelope(
+            rc.select(question, all_items, user="bench"),
+            user="bench", query=question)
+
+        def retrieve(query, spent, _items=all_items):
+            kept = [i for i in _items if i.source_id not in set(spent)]
+            if not kept:
+                return None
+            return fc.from_envelope(
+                rc.select(query, kept, user="bench"),
+                user="bench", query=query) or None
+
+        os.environ[fc.ENV] = "hops,grammar"
+        _props, joint_ctx = fd.decode_chain(_reader, one_ctx, retrieve,
+                                           max_hops=2)
+        clear_env()
         lat.append((time.perf_counter() - started) * 1000.0)
+        hops.append(len(joint_ctx.verification.get("verdicts") or ()))
         gold = str(case.get("answer") or "").strip().lower()
-        if not gold:
-            continue
-        base_hit += gold in line.lower()
-        equal_hit += gold in equal.lower()
-        fused_hit += gold in fused.prefix_text().lower()
-        base_bytes.append(len(line))
-        equal_bytes.append(len(equal))
-        fused_bytes.append(len(fused.prefix_text()))
+        if gold:
+            base_hit += gold in line.lower()
+            equal_hit += gold in equal.lower()
+            fused_hit += gold in fused.prefix_text().lower()
+            one_hit += gold in one_ctx.prefix_text().lower()
+            hop_hit += gold in joint_ctx.prefix_text().lower()
+            base_bytes.append(len(line))
+            equal_bytes.append(len(equal))
+            fused_bytes.append(len(fused.prefix_text()))
+        nwant = max(1, len(want))
+        one_recall += len({src.split(":")[0] for src in one_ctx.sources()}
+                          & want) / float(nwant)
+        hop_recall += len({src.split(":")[0] for src in joint_ctx.sources()}
+                          & want) / float(nwant)
     n = max(1, used)
     return {"n": used, "base_hit": base_hit, "equal_hit": equal_hit,
-            "fused_hit": fused_hit,
+            "fused_hit": fused_hit, "one_hit": one_hit, "hop_hit": hop_hit,
+            "one_recall": one_recall / n, "hop_recall": hop_recall / n,
+            "hops": sum(hops) / n,
             "base_bytes": sum(base_bytes) / n,
             "equal_bytes": sum(equal_bytes) / n,
             "fused_bytes": sum(fused_bytes) / n,
@@ -288,7 +423,11 @@ def main(argv=None):
     ap.add_argument("--limit", type=int, default=0,
                     help="cap items per section (0 = all)")
     ap.add_argument("--skip", default="",
-                    help="comma list: reasoning,qa,lme,regression")
+                    help="comma list: multihop,reasoning,qa,lme,regression")
+    ap.add_argument("--lme-split", default="heldout",
+                    choices=("heldout", "all"),
+                    help="LME rows to measure: the stable 20%% held-out split "
+                         "or every row (default heldout)")
     args = ap.parse_args(argv)
     skip = {part.strip() for part in args.skip.split(",") if part.strip()}
     print("host: %s  peak RSS %.0f MB" % (sys.platform, rss_mb()))
@@ -316,9 +455,22 @@ def main(argv=None):
                 print("  %-30s one-shot %d/%d  joint %d/%d  median %6.1f ms"
                       % (modes or "baseline", one, n, joint, n, med))
 
+    if "multihop" not in skip:
+        print("\nSYNTHETIC MULTI-HOP (retrieval chain, deterministic reader)")
+        try:
+            got = run_multihop(args.limit)
+        except Exception as exc:                    # noqa: BLE001 - benchmark
+            print("  SKIP %s" % exc)
+        else:
+            for arm, row in got.items():
+                print("  %-30s recall %.3f  answer %.3f  (%d chains)"
+                      % (arm, row["recall"], row["answer"], row["n"]))
+
     if "lme" not in skip:
-        print("\nLME (oracle, held-out split; context layer)")
-        cases, why = lme_items(args.limit)
+        print("\nLME (oracle, %s; context layer)"
+              % ("all rows" if args.lme_split == "all"
+                 else "held-out split"))
+        cases, why = lme_items(args.limit, args.lme_split)
         if cases is None:
             print("  SKIP %s" % why)
         else:
@@ -336,6 +488,12 @@ def main(argv=None):
                          got["equal_hit"] / n, got["fused_hit"] / n,
                          got["base_bytes"], got["equal_bytes"],
                          got["fused_bytes"], med))
+                print("  %-30s answer-session recall %.3f  gold kept %.3f"
+                      % ("one-shot", got["one_recall"], got["one_hit"] / n))
+                print("  %-30s answer-session recall %.3f  gold kept %.3f  "
+                      "(%.1f hops/chain)"
+                      % ("joint (per-hop)", got["hop_recall"],
+                         got["hop_hit"] / n, got["hops"]))
 
     if "regression" not in skip:
         print("\nREGRESSION (existing suites, unmodified)")

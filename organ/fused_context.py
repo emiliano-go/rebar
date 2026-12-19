@@ -50,6 +50,7 @@ import hashlib
 import json
 import os
 import re
+import datetime
 from dataclasses import dataclass, field, replace
 
 ENV = "REBAR_FUSION"
@@ -103,6 +104,157 @@ def _clean(text, cap):
 
 def _secret(*texts):
     return any(_SECRET_RE.search(str(t or "")) for t in texts)
+
+
+# ---------------------------------------------------------------- verification
+#: Dimensions of the measurement units a fused value may name. Small on
+#: purpose: a check that claims to know every unit is how a wrong conversion
+#: gets through, and this one only ever rejects a value that names a unit it
+#: knows while the question asks for another dimension.
+_UNIT_DIM = {
+    "s": "time", "sec": "time", "secs": "time", "second": "time",
+    "seconds": "time", "min": "time", "mins": "time", "minute": "time",
+    "minutes": "time", "h": "time", "hr": "time", "hrs": "time",
+    "hour": "time", "hours": "time", "day": "time", "days": "time",
+    "week": "time", "weeks": "time",
+    "m": "length", "meter": "length", "meters": "length", "km": "length",
+    "kilometer": "length", "kilometers": "length", "mile": "length",
+    "miles": "length", "ft": "length", "feet": "length",
+    "kg": "mass", "g": "mass", "gram": "mass", "grams": "mass",
+    "lb": "mass", "lbs": "mass", "pound": "mass", "pounds": "mass",
+    "usd": "money", "dollar": "money", "dollars": "money", "$": "money",
+    "eur": "money", "euro": "money", "euros": "money", "\u20ac": "money",
+    "\u00b0c": "temp", "celsius": "temp", "\u00b0f": "temp",
+    "fahrenheit": "temp",
+}
+#: A number with the unit word that follows it (``42 dollars``, ``3 km``).
+_MEASURE_RE = re.compile(
+    r"(?<![\w.])(-?\d+(?:[.,]\d+)?)\s*([A-Za-z$\u20ac\u00b0]+)")
+#: A unit word in the question, with no number required (``how many dollars``).
+_UNIT_WORD_RE = re.compile(
+    r"(?i)\b(seconds?|minutes?|hours?|days?|weeks?|meters?|kilometers?|"
+    r"miles?|feet|kg|grams?|pounds?|dollars?|euros?|celsius|fahrenheit)\b")
+_DATE_RE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+
+
+def _date_verdict(text):
+    """(ok, reason) for every ISO date ``text`` claims.
+
+    A date that does not exist is never admitted: ``2026-02-30`` is a typo or
+    an invented value, and a bridge built on it retrieves the wrong document.
+    The range check keeps a plausible year: a fused value is turn material,
+    not a historical record or a far-future claim.
+    """
+    for match in _DATE_RE.finditer(str(text or "")):
+        try:
+            day = datetime.date(int(match.group(1)), int(match.group(2)),
+                                int(match.group(3)))
+        except ValueError:
+            return False, "impossible date %s" % match.group(0)
+        if not 1900 <= day.year <= 2100:
+            return False, "date out of range %s" % match.group(0)
+    return True, ""
+
+
+def _unit_verdict(value, query):
+    """(ok, reason) for a value's unit against the question's unit.
+
+    Only a disagreement between two known dimensions rejects: an unknown unit
+    word is not evidence of a wrong one, and a bare number can answer a unit
+    question (``42`` for ``how many dollars``).
+    """
+    asked = {_UNIT_DIM[m.group(1).lower()]
+             for m in _UNIT_WORD_RE.finditer(str(query or ""))
+             if m.group(1).lower() in _UNIT_DIM}
+    for match in _MEASURE_RE.finditer(str(value or "")):
+        dim = _UNIT_DIM.get(match.group(2).lower())
+        if dim is None:
+            continue
+        if asked and dim not in asked:
+            return False, "unit %s does not answer %s" % (
+                match.group(2), "/".join(sorted(asked)))
+    return True, ""
+
+
+def verify_field(f, query=""):
+    """The per-hop verdict for one field: grounding, date and unit.
+
+    Returns ``{"field", "source", "value", "ok", "reasons"}``. A state label is
+    turn metadata, not a claim, so it always passes. The checks are the C3
+    rule: a hop may only bridge on a value that is grounded in its evidence,
+    is not stale, and whose date and unit do not contradict the question.
+    """
+    reasons = []
+    if f.kind != "state":
+        if f.stale:
+            reasons.append("stale")
+        if not f.grounded():
+            reasons.append("ungrounded")
+        ok, why = _date_verdict(f.value)
+        if not ok:
+            reasons.append(why)
+        ok, why = _unit_verdict(f.value, query)
+        if not ok:
+            reasons.append(why)
+    return {"field": f.name, "source": f.source_id, "value": f.value,
+            "ok": not reasons, "reasons": tuple(reasons)}
+
+
+def best_bridge(ctx, exclude=()):
+    """The grounded field a next hop should start from, or None.
+
+    Newest hop first (its value is the one just grounded), then score, then
+    the shorter value: a short value is an entity and makes a clean query,
+    while a long window is a sentence that matches everything loosely. The
+    order is total, so two processes pick the same field.
+
+    ``exclude`` names values already used as bridges: a value that was asked
+    once cannot move the query a second time, so it is skipped rather than
+    re-asked. A value already inside the question is skipped too.
+    """
+    blocked = {str(v).strip().lower() for v in exclude or ()}
+    asked = str(getattr(ctx, "query", "") or "").lower()
+    vals = [f for f in ctx.fields
+            if f.kind != "state" and f.grounded() and f.value.strip()
+            and f.value.strip().lower() not in blocked
+            and f.value.strip().lower() not in asked]
+    if not vals:
+        return None
+    return sorted(vals, key=lambda f: (-int(f.hop), -float(f.score or 0.0),
+                                      len(f.value), f.source_id))[0]
+
+
+#: Capitalized spans are how a decoded value names an entity. The stop list
+#: keeps a sentence's first word ("The", "It") from becoming a bridge.
+_NAME_RE = re.compile(r"[A-Z][\w'\u2019-]*(?:\s+[A-Z][\w'\u2019-]*)*")
+_BRIDGE_STOP = {
+    "a", "an", "and", "as", "at", "by", "for", "from", "he", "her", "his",
+    "i", "in", "is", "it", "its", "my", "of", "on", "or", "our", "she",
+    "that", "the", "their", "they", "this", "to", "was", "we", "were",
+    "what", "when", "where", "which", "who", "why", "with", "you", "your",
+}
+
+
+def bridge_phrase(value, query=""):
+    """The shortest name-like span of ``value`` the query does not carry yet.
+
+    A decoded value is often a whole window ("Ana works at Acme."), and
+    appending it to the query dilutes the next retrieval: every word of the
+    old sentence competes with the one new entity. The shortest new
+    capitalized span is the entity a next hop should ask about; a value with
+    no such span (a number, a lowercase token) is used verbatim, and a value
+    whose spans are all already asked stays whole so the query still moves.
+    """
+    text = " ".join(str(value or "").split())
+    if not text:
+        return ""
+    asked = str(query or "").lower()
+    spans = [m.group(0) for m in _NAME_RE.finditer(text)
+             if m.group(0).lower() not in _BRIDGE_STOP]
+    new = [span for span in spans if span.lower() not in asked]
+    if not new:
+        return text
+    return sorted(new, key=lambda span: (len(span), text.find(span)))[0]
 
 
 @dataclass(frozen=True)
@@ -330,7 +482,13 @@ class FusedContext:
                 "adapter": self.adapter}
 
 
-def _bounded(fields, budget_chars, adapter=""):
+#: Hard ceiling on the evidence union of a hop chain. Each hop is already
+#: bounded on its own, so the union may grow with the hops, but never without
+#: a limit: the prefix is prompt bytes, and a chain is not a document.
+MAX_UNION_CHARS = 4096
+
+
+def _bounded(fields, budget_chars, adapter="", max_fields=MAX_FIELDS):
     """Dedupe, rank and cap fields so the prefix fits the budget.
 
     State fields are always kept (they are two short always-on lines), tool
@@ -346,12 +504,17 @@ def _bounded(fields, budget_chars, adapter=""):
         uniq.append(f)
     state = [f for f in uniq if f.kind == "state"]
     rest = [f for f in uniq if f.kind != "state"]
-    rest.sort(key=lambda f: (-float(f.score or 0.0), f.source_id, f.name))
+    # Newest hop first, then score: a one-shot package is all hop 0, so its
+    # order is unchanged, while a multi-hop union keeps the evidence the last
+    # hop just grounded instead of letting an early high-score hop crowd it
+    # out of the budget.
+    rest.sort(key=lambda f: (-int(f.hop), -float(f.score or 0.0),
+                             f.source_id, f.name))
     cap = max(0, int(budget_chars))
     out, used = [], 0
     for f in state + rest:
         need = len("m:%s:%s" % (f.kind, f.text())) + (1 if out else 0)
-        if used + need > cap or len(out) >= MAX_FIELDS:
+        if used + need > cap or len(out) >= max_fields:
             continue
         out.append(f)
         used += need
@@ -392,6 +555,47 @@ def from_envelope(envelope, user=None, query=None, budget_chars=None,
     ctx = _bounded(fields, budget() if budget_chars is None else budget_chars)
     return replace(ctx, query=str(query if query is not None
                                   else getattr(envelope, "query", "")))
+
+
+#: Which fused-core slot kind reads as which fused field kind. A value is an
+#: assertion, a passage is evidence, a memory is a prior, a check is computed.
+_BUNDLE_KIND = {"value": "record", "evidence": "document",
+                "memory": "memory", "verification": "computed"}
+
+
+def from_bundle(bundle, user=None, query=None, budget_chars=None):
+    """A fused context from a fused-core ``Bundle`` (organ/fused_core.py).
+
+    The main line already builds one bundle per turn (values, evidence,
+    memory, checks). The hop chain starts from that same bundle instead of
+    re-deriving the turn: one context, two readings. Guidance and stale
+    slots are skipped - exactly what ``Bundle.citable`` refuses - so a hop
+    can never bridge on material the answer may not cite.
+    """
+    fields = []
+    for slot in getattr(bundle, "slots", ()) or ():
+        if getattr(slot, "stale", False) or not getattr(slot, "citable", True):
+            continue
+        kind = _BUNDLE_KIND.get(getattr(slot, "kind", "") or "")
+        if not kind:
+            continue
+        name = str(getattr(slot, "name", "") or "ctx")
+        value = str(getattr(slot, "value", "") or "")
+        source = str(getattr(slot, "source", "") or "")
+        if not source or _secret(name, value):
+            continue
+        owner = getattr(slot, "owner", None)
+        if owner is not None and user is not None and str(owner) != str(user):
+            continue
+        fields.append(FusedField(
+            name=name, value=value, kind=kind, source_id=source,
+            score=float(getattr(slot, "score", 0.0) or 0.0),
+            verified=bool(getattr(slot, "citable", False)),
+            owner=owner,
+            evidence=value if kind == "document" else ""))
+    ctx = _bounded(fields, budget() if budget_chars is None else budget_chars)
+    return replace(ctx, query=str(query if query is not None
+                                  else getattr(bundle, "query", "") or ""))
 
 
 def from_package(package, user=None, query=None, budget_chars=None, extra=()):
@@ -513,8 +717,13 @@ def state_field(name, value, source_id="organ:state"):
                       source_id=source_id, score=0.0, verified=True)
 
 
-def merge(*contexts, budget_chars=None, adapter=""):
-    """Union of several contexts, bounded and deduped (first keeps order)."""
+def merge(*contexts, budget_chars=None, adapter="", max_fields=None):
+    """Union of several contexts, bounded and deduped (first keeps order).
+
+    ``max_fields`` defaults to the one-context cap; a caller that merges n
+    already-bounded contexts (the hop chain) may raise it to keep the union,
+    and is then responsible for its own ceiling.
+    """
     fields, verification = [], {}
     query = ""
     for ctx in contexts:
@@ -524,7 +733,8 @@ def merge(*contexts, budget_chars=None, adapter=""):
         verification.update(ctx.verification or {})
         query = query or ctx.query
     out = _bounded(fields, budget() if budget_chars is None else budget_chars,
-                   adapter=adapter)
+                   adapter=adapter,
+                   max_fields=MAX_FIELDS if max_fields is None else max_fields)
     return replace(out, query=query, verification=verification)
 
 
@@ -537,11 +747,18 @@ class HopChain:
     re-packs a source an earlier hop spent. The chain is immutable - every
     extend returns a new chain - so a caller can keep the one-shot context and
     the grown one side by side and compare them.
+
+    Every hop is verified before it is packed (``verify_field``): a field that
+    is ungrounded, stale, or carries an impossible date or a unit the question
+    did not ask for is rejected and recorded in ``verdicts``, never bridged on.
+    The chain therefore grows only on evidence that survived the check, and
+    the verdict is part of the trace even when a hop adds nothing.
     """
 
     query: str
     hops: tuple = ()
     budget: int = DEFAULT_BUDGET
+    verdicts: tuple = ()
 
     def sources(self):
         seen, out = set(), []
@@ -552,54 +769,132 @@ class HopChain:
                     out.append(f.source_id)
         return tuple(out)
 
-    def extend(self, ctx):
+    def citations(self):
+        """source id -> the hop that first cited it (union across hops)."""
+        out = {}
+        for index, hop in enumerate(self.hops):
+            for f in hop.fields:
+                if f.kind == "state":
+                    continue
+                out.setdefault(f.source_id, index)
+        return out
+
+    def extend(self, ctx, query=None, verify=True):
         """This chain plus ``ctx``'s unspent fields as the next hop."""
         spent = set(self.sources())
-        kept = []
+        asked = self.query if query is None else str(query)
+        kept, rejected = [], []
         for f in ctx.fields:
             if f.kind != "state" and f.source_id in spent:
                 continue
+            if verify and f.kind != "state":
+                verdict = verify_field(f, asked)
+                if not verdict["ok"]:
+                    rejected.append(verdict)
+                    continue
             kept.append(replace(f, hop=len(self.hops)))
+        verdict = {"hop": len(self.hops), "query": asked,
+                   "kept": tuple(f.source_id for f in kept
+                                 if f.kind != "state"),
+                   "rejected": tuple(rejected)}
         if not any(f.kind != "state" for f in kept):
-            return self
+            return replace(self, verdicts=self.verdicts + (verdict,))
         hop = replace(ctx, fields=tuple(kept), dropped=ctx.dropped)
-        return replace(self, hops=self.hops + (hop,))
+        return replace(self, hops=self.hops + (hop,),
+                       verdicts=self.verdicts + (verdict,))
 
-    def bridge(self):
-        """The next hop's query: the question plus the last grounded value."""
+    def bridge_field(self, exclude=()):
+        """The newest grounded field a next hop may bridge on, or None.
+
+        Only the newest hop with a usable field is read, so the query keeps
+        moving forward through the chain instead of re-bridging on an early
+        value. ``exclude`` names values already spent as bridges.
+        """
+        blocked = {str(v).strip().lower() for v in exclude or ()}
+        asked = self.query.lower()
         for hop in reversed(self.hops):
             vals = [f for f in hop.fields
-                    if f.kind != "state" and f.grounded()]
+                    if f.kind != "state" and f.grounded() and f.value.strip()
+                    and f.value.strip().lower() not in blocked
+                    and f.value.strip().lower() not in asked]
             if vals:
-                best = sorted(vals, key=lambda f: (-f.score, f.source_id))[0]
-                return "%s %s" % (self.query, best.value)
-        return self.query
+                return sorted(vals, key=lambda f: (-float(f.score or 0.0),
+                                                   len(f.value),
+                                                   f.source_id))[0]
+        return None
+
+    def bridge(self, exclude=()):
+        """The next hop's query: the question plus the last grounded value."""
+        best = self.bridge_field(exclude)
+        if best is None:
+            return self.query
+        return "%s %s" % (self.query, bridge_phrase(best.value, self.query))
 
     def context(self):
-        """Every hop merged into the one context a decode reads."""
-        merged = merge(*self.hops, budget_chars=self.budget)
-        return replace(merged, query=self.query)
+        """Every hop merged into the one context a decode reads.
+
+        The union keeps each hop's own bounded evidence instead of shrinking
+        the whole chain back into one hop's budget: the per-hop budget is the
+        unit, the union is capped at ``MAX_UNION_CHARS`` and a field ceiling
+        that grows with the hops. A later hop therefore adds evidence instead
+        of evicting what an earlier hop already grounded.
+        """
+        n = max(1, len(self.hops))
+        cap = max(self.budget, min(MAX_UNION_CHARS, self.budget * n))
+        merged = merge(*self.hops, budget_chars=cap,
+                       max_fields=min(4 * MAX_FIELDS, MAX_FIELDS * n))
+        return replace(merged, query=self.query, verification={
+            "hops": len(self.hops), "citations": self.citations(),
+            "verdicts": self.verdicts, "chars": len(merged.prefix_text()),
+            "budget": cap})
+
+    def summary(self):
+        return {"hops": len(self.hops), "sources": list(self.sources()),
+                "citations": self.citations(), "verdicts": list(self.verdicts),
+                "bridge": self.bridge()}
 
 
-def fuse_hops(query, retrieve, max_hops=2, budget_chars=None):
+def fuse_hops(query, retrieve, max_hops=2, budget_chars=None, verify=True):
     """Grow a :class:`HopChain` by calling ``retrieve(query, spent)`` per hop.
 
     ``retrieve`` is the organ query (an archive in production, a fixture in a
     test); it receives the bridge query and the source ids already spent, and
     returns a FusedContext or None. A hop with nothing new stops the chain,
-    so the deterministic fallback is the one-shot package.
+    so the deterministic fallback is the one-shot package. A hop whose fields
+    all fail verification also stops the chain: the bridge would not move and
+    retrying the same query would only re-pack the same rejected sources.
     """
     chain = HopChain(query=str(query),
                      budget=budget() if budget_chars is None else budget_chars)
+    seen = set()
+    prev = chain.query
     for _ in range(max(0, int(max_hops))):
+        if chain.hops:
+            field_ = chain.bridge_field(exclude=seen)
+            if field_ is None:
+                break
+            seen.add(field_.value.strip().lower())
+            # the phrase is read against the last query asked, so the entity
+            # the previous hop already spent is not chosen again
+            bridge = "%s %s" % (chain.query,
+                               bridge_phrase(field_.value, prev))
+        else:
+            # the first hop asks the question itself
+            bridge = chain.query
+        prev = bridge
         try:
-            nxt = retrieve(chain.bridge(), chain.sources())
+            nxt = retrieve(bridge, chain.sources())
         except TypeError:
-            nxt = retrieve(chain.bridge())
+            nxt = retrieve(bridge)
+        except Exception:
+            # A retrieval failure is the deterministic fallback, never a
+            # failed turn: the chain stops where the evidence stops.
+            break
         if not nxt:
             break
-        grown = chain.extend(nxt)
-        if grown.hops == chain.hops:
-            break
+        grown = chain.extend(nxt, query=bridge, verify=verify)
+        before = len(chain.hops)
         chain = grown
+        if len(chain.hops) == before:
+            break
     return chain
