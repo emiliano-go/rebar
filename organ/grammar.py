@@ -25,7 +25,11 @@ from functools import lru_cache
 HERE = os.path.dirname(os.path.abspath(__file__))
 PARENT = os.path.dirname(HERE)
 
-_WORD = "abcdefghijklmnopqrstuvwxyz0123456789.,:/-' "
+# '_' is part of the class because code-mode slots carry identifiers and
+# file names ("audit_cmd", "mod_name.py"); it was missing while every slot
+# value was a record field. Widening a value class never narrows the
+# grammar tokens, so record commands are unaffected.
+_WORD = "abcdefghijklmnopqrstuvwxyz0123456789.,:/-'_ "
 _PROPER = _WORD + "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 

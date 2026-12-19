@@ -68,6 +68,37 @@ def main():
     gate("longest_tail sane",
          G.longest_tail(templates) >= max(len(t) for t in templates))
 
+    # Code-mode commands share the canonical grammar with the record lane.
+    # Each entry is the canonical form, a filled instance and the parser in
+    # core_py/code_commands that must still recognise it.
+    from core_py import code_commands as CC  # noqa: E402
+    code_templates = [
+        ("review {path}", "review src/roles.py", CC.review_command),
+        ("outline {path}", "outline src/roles.py", CC.outline_command),
+        ("explain {path}", "explain src/roles.py", CC.outline_command),
+        ("generate {name} from {path}", "generate audit_cmd from src/roles.py",
+         CC.generate_command),
+        ("scaffold {name} from {path}", "scaffold audit_cmd from src/roles.py",
+         CC.scaffold_command),
+    ]
+    trie = G.TrieGrammar(dfa)
+    nfa = G.Grammar(templates)
+    for tmpl, sample, parser in code_templates:
+        gate("code template in grammar: %s" % tmpl, tmpl in templates)
+        gate("code command parses: %r" % sample, parser(sample) is not None)
+        gate("code grammar accepts: %r" % sample,
+             nfa.feed(sample) and trie.feed(sample))
+    # Path slots carry '_' (mod_name.py); the record slot class already had
+    # every other path byte, so this is the one class widening to pin.
+    gate("path slot accepts underscore",
+         nfa.feed("review src/mod_name.py") and trie.feed("review src/mod_name.py"))
+    # The record lane must be untouched by the code templates.
+    for record in ("add milk to my shopping list",
+                   "remember that my wifi is net5",
+                   "schedule a meeting with Nina on monday at 3pm"):
+        gate("record grammar still accepts: %r" % record,
+             nfa.feed(record) and trie.feed(record))
+
     # Systematic filled instances of every template and all their prefixes.
     rng = random.Random(7)
     filled = []
