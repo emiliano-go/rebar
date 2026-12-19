@@ -12,23 +12,29 @@ _WN = ("zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven"
 _NUM_ALT = r"(?:\d+|%s)" % _WN
 
 
-def name_at(s):
+def name_at(s, keep_punct=False):
     """The capitalized name run at the start of s, connectors kept.
 
     "Monument of Lihula" is one name: a lowercase connector (and any
     determiner after it) belongs to the run when a capitalized word follows.
     The old ASCII cap pattern stopped at the first lowercase word, so a
     place named with "of" was cut to its first word.
+
+    keep_punct keeps the source spelling between the tokens: a place is
+    "New York, USA", and joining its words with spaces loses the comma
+    that makes it the name a caller wrote.
     """
     toks = list(re.finditer(r"[A-Za-z\u00c0-\u024f][\w.'&:/-]*", s or ""))
     if not toks or not toks[0].group(0)[0].isupper():
         return ""
     words = [toks[0].group(0)]
+    last = 0
     k = 1
     while k < len(toks):
         w = toks[k].group(0)
         if w[0].isupper():
             words.append(w)
+            last = k
             k += 1
             continue
         if w.lower() in _NAME_CONNECT:
@@ -37,19 +43,22 @@ def name_at(s):
                 j += 1
             if j < len(toks) and toks[j].group(0)[0].isupper():
                 words.extend(t.group(0) for t in toks[k:j + 1])
+                last = j
                 k = j + 1
                 continue
         break
+    if keep_punct:
+        return s[toks[0].start():toks[last].end()].strip()
     return " ".join(words)
 
 
-def _after(text, cue):
+def _after(text, cue, keep_punct=False):
     """(name, start, end) for the name run after the cue pattern, or None."""
     m = re.search(cue, text, re.I)
     if not m:
         return None
     rest = text[m.end():]
-    v = name_at(rest)
+    v = name_at(rest, keep_punct=keep_punct)
     if not v:
         return None
     start = m.end() + len(rest) - len(rest.lstrip())
@@ -95,27 +104,27 @@ def role_value(anchor, text):
             # "from Lisbon to Porto" names two roles: the origin ends where
             # the next one begins.
             seg = re.split(r"\b(?:to|and)\b", text[m.end():], maxsplit=1)[0]
-            v = name_at(seg)
+            v = name_at(seg, keep_punct=True)
             if v:
                 return (_clean(v), m.end(), m.end() + len(v))
         m = re.search(r"\bbetween\s+", text, re.I)
         if m:
             seg = re.split(r"\band\b", text[m.end():], maxsplit=1)[0]
-            v = name_at(seg)
+            v = name_at(seg, keep_punct=True)
             if v:
                 return (_clean(v), m.end(), m.end() + len(v))
     if end:
         m = re.search(r"\bto\s+", text, re.I)
         if m:
             seg = re.split(r"\b(?:from|and)\b", text[m.end():], maxsplit=1)[0]
-            v = name_at(seg)
+            v = name_at(seg, keep_punct=True)
             if v:
                 return (_clean(v), m.end(), m.end() + len(v))
         m = re.search(r"\bbetween\s+", text, re.I)
         if m and re.search(r"\band\s+", text[m.end():], re.I):
             ma = re.search(r"\band\s+", text[m.end():], re.I)
             base = m.end() + ma.end()
-            v = name_at(text[base:])
+            v = name_at(text[base:], keep_punct=True)
             if v:
                 return (_clean(v), base, base + len(v))
     if toks & {"location", "place", "city", "address", "state",

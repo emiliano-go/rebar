@@ -466,3 +466,36 @@ fn array_regions_and_paren_literals() {
         assert!(!schema::format_ok("日本語日本語日本語", "date-time"));
         assert!(schema::format_ok("2026-12-19T10:00:00", "date-time"));
     }
+
+    #[test]
+    fn array_regions_split_siblings_sharing_a_stem() {
+        // dataset_A and dataset_B both stem to "dataset": the region must
+        // be decided by the distinguishing token, and a clause naming the
+        // sibling ends the region even when it repeats the shared stem.
+        let s = spec(json!({
+            "dataset_A": {"type": "array", "items": {"type": "integer"}},
+            "dataset_B": {"type": "array", "items": {"type": "integer"}},
+            "alpha": {"type": "number"}
+        }), &["dataset_A", "dataset_B"]);
+        let ir = bind(&s, "significance between dataset_A with the values 12, 24, 36 and dataset_B with the values 15, 30, 45", &[], false);
+        assert_eq!(arg(&ir, "dataset_A")["value"], json!([12, 24, 36]), "{}", ir);
+        assert_eq!(arg(&ir, "dataset_B")["value"], json!([15, 30, 45]), "{}", ir);
+    }
+
+    #[test]
+    fn single_letter_enum_matches_symbols_not_articles() {
+        let s = spec(json!({"preferences": {"type": "array",
+            "items": {"type": "string", "enum": ["A", "T", "C", "G"]}}}), &[]);
+        let ir = bind(&s, "generate a sequence including more G (Guanine) and C (Cytosine)",
+                      &[], false);
+        assert_eq!(arg(&ir, "preferences")["value"], json!(["G", "C"]), "{}", ir);
+    }
+
+    #[test]
+    fn range_frame_keeps_negative_endpoint() {
+        let s = spec(json!({"limits": {"type": "array",
+                                       "items": {"type": "float"},
+                                       "maxItems": 2}}), &[]);
+        let ir = bind(&s, "between x = -1 and x = 2", &[], false);
+        assert_eq!(arg(&ir, "limits")["value"], json!([-1.0, 2.0]), "{}", ir);
+    }
