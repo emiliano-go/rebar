@@ -1450,6 +1450,21 @@ class CodeIndex:
             if mod is not None:
                 return ("answer", self.render_file(mod), [("", mod.rel)])
 
+        # 9b. "show me the code": the ask is for the source itself, not a
+        # summary of it. render_file (below) answers what a file holds, but a
+        # person who asks to SEE the code and gets a list of definitions was
+        # not answered - and the docs layer quotes a named file verbatim for
+        # exactly this reason. Quote it with the same citation shape.
+        if named_file is not None and re.search(
+                r"\b(?:show|quote|print|display|open|dump|list|cat)\b"
+                r".{0,30}\b(?:code|source|contents?|file|lines?)\b", low):
+            body = named_file.text().strip()
+            if body:
+                return ("answer",
+                        "```%s\n%s\n```\n\nFrom %s." % (
+                            named_file.lang or "text", body, named_file.rel),
+                        [("", named_file.rel)])
+
         # 10. a bare name plus a code cue: explain the best match
         if named_sym is not None and wants:
             return ("answer", self.render_symbol(named_sym),

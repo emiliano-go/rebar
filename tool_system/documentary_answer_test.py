@@ -46,6 +46,15 @@ BAKE = ("Kitchen handbook > Bread. Prove the dough for ninety minutes at "
         "twenty-two degrees before shaping it.")
 
 ctl, client = scratch()
+# Asked before anything is seeded: the empty install is this same store with no
+# documents yet. A second scratch() cannot stand for it, because the tool
+# server's Totem client is created once and keeps the project it was opened
+# with - changing REBAR_TOTEM_PROJECT mid-process would leave it reading the
+# first store and the "empty" install would answer from the seeded one.
+nothing = ctl.handle("what is the tidal range at the north quay")
+gate("an install with no documents read refuses the same question",
+     nothing.get("status") == "abstain",
+     (nothing.get("status"), nothing.get("reason")))
 for title, body, name, span in (
         ("Harbour notes > Tides", TIDES, "harbour.md", [1024, 2048]),
         ("Kitchen handbook > Bread", BAKE, "kitchen.md", [64, 512])):
@@ -138,11 +147,5 @@ gate("an imperative is never answered from memory instead of its tool",
      imp.get("source") != "documentary memory" and imp.get("status") == "done",
      (imp.get("status"), imp.get("source"), imp.get("reason")))
 
-empty, _ = scratch()
-nothing = empty.handle("what is the tidal range at the north quay")
-gate("an install with no documents read refuses the same question",
-     nothing.get("status") == "abstain", (nothing.get("status"), nothing.get("reason")))
-
 print("DOCUMENTARY-ANSWER-DONE fails=%d" % fails)
 sys.exit(0 if fails == 0 else 1)
-

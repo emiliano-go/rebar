@@ -9,6 +9,7 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "..", "rebar", "tool_system"))
 
 from rebartools import tool_ctl  # noqa: E402
+from rebar_mcp_server import testing as engine_testing  # noqa: E402
 from totem_client import TotemClient  # noqa: E402
 
 fails = 0
@@ -26,8 +27,12 @@ def scratch():
     os.environ["REBAR_TOTEM"] = "1"
     os.environ["REBAR_TOTEM_PROJECT"] = store
     client = TotemClient(project=store)
-    ctl = tool_ctl.ToolCtl(user="probe",
-                           data=tempfile.mkdtemp(prefix="procans_data_"))
+    # The rule is settled through a private engine method and the mirror is
+    # swapped for the scratch client: neither crosses the MCP wire, so this
+    # suite composes the same engine in-process (the documented test seam)
+    # rather than patching a proxy whose patches the server never sees.
+    ctl = engine_testing.engine_ctl(
+        user="probe", data=tempfile.mkdtemp(prefix="procans_data_"))
     ctl._totem = lambda: client
     return ctl, client
 
@@ -79,4 +84,3 @@ gate("an install that settled no rule refuses the question",
 
 print("PROCEDURAL-ANSWER-DONE fails=%d" % fails)
 sys.exit(0 if fails == 0 else 1)
-

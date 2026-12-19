@@ -78,6 +78,21 @@ for p, raw in [(md_p, MD), (csv_p, CSV), (json_p, JSON)]:
          blob == raw and kind == "text",
          "kind=%s" % kind)
 
+# --- 1b. a byte-order mark is the file's own encoding claim ---
+# UTF-16 "code" is c\0o\0d\0e\0: read raw, no word in the archive can be found
+# and the document is held but unaskable. The mark says how to read it.
+for codec, bom in (("utf-16-le", b"\xff\xfe"), ("utf-16-be", b"\xfe\xff"),
+                   ("utf-32-le", b"\xff\xfe\x00\x00"),
+                   ("utf-32-be", b"\x00\x00\xfe\xff"),
+                   ("utf-8-sig", b"\xef\xbb\xbf")):
+    p = os.path.join(TMP, "bom_%s.txt" % codec)
+    body = "The caf\u00e9 code is BOM-7.".encode(codec)
+    open(p, "wb").write(body if codec == "utf-8-sig" else bom + body)
+    blob, kind = read_file(p)
+    gate("bom %s" % codec,
+         kind == "text" and b"BOM-7" in blob and b"\x00" not in blob,
+         blob[:40])
+
 # --- 2. decoders vs third-party files ---
 blob, kind = read_file(docx_p)
 gate("docx decode", kind == "docx"

@@ -7,7 +7,7 @@ import time
 from core_py.shared import (CAP_STOP, CREATE_VERBS, DELETE_VERBS,
                      EDIT_VERBS, HOSTILE_RE, LEARN_CREATE_RE, LEARN_STOP,
                      LEARN_WITH_RE, NONAME_GEN, PUT_OFF_RE, QUERY_VERBS,
-                     REQ_FIELDS, RE_MONEY, SECRET_RE, DATE_WORDS,
+                     REQ_FIELDS, RE_MONEY, SECRET_RE, SECRET_SHAPE_RE, DATE_WORDS,
                      _question_shape,
                      TAKE_OFF_RE, UNSUPPORTED, _date_words, _has_word,
                      _noun_rx, _owned_lesson, _verb_hit, _verb_positions,
