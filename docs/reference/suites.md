@@ -122,6 +122,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/ffi_crashguard_test.py` | FFI-GUARD-OK | FFI crash-guard: adversarial sizes must not segfault the host process. |
 | `tool_system/footprint_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FOOTPRINT-OK (0 failed) | What each runtime tier costs, on this machine, in memory and in latency. |
 | `tool_system/forget_target_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FORGET-TARGET-OK | A destructive sentence must name the record it means, not the nearest one. |
+| `tool_system/fused_answer_test.py` | not recorded | Fused-answer policy: the answer is verified against typed fields first. |
 | `tool_system/fused_core_test.py` | not recorded | Gates for the fused core (organ/fused_core.py). |
 | `tool_system/fusion_holdout_test.py` | not recorded | Held-out fusion micro cases: the selector's joint rules on a fixed set. |
 | `tool_system/fusion_test.py` | not recorded | Deep organ-core fusion: the typed context, the adapter and the decode hook. |
@@ -363,6 +364,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `model/think_test.py` | changed since it was recorded (model/copyfix2.py, model/v6.py): think_test: all gates ok | Think modes: off is bit-identical, K=1 is the identity, anchors land home. |
 | `calc/business_test.py` | changed since it was recorded: ASK-DONE 56/56 | A money question, read as an operation and settled by exact arithmetic. |
 | `calc/sources_test.py` | SOURCES-DONE 19/19 | Which table the words are about, when there is more than one. |
+| `rebar-mcp/tests/fused_answer_hook_test.py` | recorded by the sibling package's own runner | The docs answer hook: fused fields verify before the answer leaves. |
 | `rebar-mcp/tests/test_all_tools.py` | recorded by the sibling package's own runner | Every record tool, rendered from structured args and run through the engine. |
 | `rebar-mcp/tests/test_calculator.py` | recorded by the sibling package's own runner | Calculator: arithmetic is computed, never retrieved and never executed. |
 | `rebar-mcp/tests/test_chart_tool.py` | recorded by the sibling package's own runner | Data-driven chart pipeline: structured data in, a true chart out. |
@@ -420,7 +422,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-405 files: 19 clean, 1 not clean, 0 skipped, 189 changed since recorded, 140 never recorded, 56 recorded by the sibling package.
+407 files: 19 clean, 1 not clean, 0 skipped, 189 changed since recorded, 141 never recorded, 57 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

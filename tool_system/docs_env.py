@@ -386,6 +386,8 @@ ENV_MEANING = {
                          "fused `hops` mode; default 2, capped at 4.",
     "REBAR_OWNER_ARCHIVE": "Owner archive directory used by the fused-adapter "
                            "training script; default ~/.local/share/rebar/organ.",
+    "REBAR_FUSION_ANSWER": "Server-side fused docs-answer modes: a comma list "
+                           "of verify/render/trace; default empty (off).",
     "REBAR_FUSION_CHAIN": "Deep fusion's product hop chain in the fallback "
                           "decoder is opt-in: any value but empty/0/off/"
                           "false/no enables it; unset keeps the one-shot "
