@@ -154,6 +154,18 @@ pub(super) fn find_word(lower: &str, word: &str) -> Vec<(usize, usize)> {
     out
 }
 
+/// Whether a byte span sits inside a `[ ... ]` literal.
+pub(super) fn in_brackets(text: &str, span: (usize, usize)) -> bool {
+    let head = &text[..span.0.min(text.len())];
+    let Some(open) = head.rfind('[') else {
+        return false;
+    };
+    if head[open..].rfind(']').is_some() {
+        return false;
+    }
+    text[span.1.min(text.len())..].contains(']')
+}
+
 pub(super) fn edit_le1(a: &str, b: &str) -> bool {
     let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
     let (la, lb) = (a.len() as i64, b.len() as i64);
@@ -248,6 +260,11 @@ re_accessor!(re_expr, r"\d[\d\s+\-*/().]*\d|\d");
 re_accessor!(re_proper, r"\b[A-Z][a-z]+(?: [A-Z][a-z]+)?");
 re_accessor!(re_item_sep, r"(?i)\s*(?:,|;|\band\b|\bor\b)\s*");
 re_accessor!(re_paren_group, r"\(([^()]*)\)");
+re_accessor!(re_bracket_group, r"\[([^\[\]]*)\]");
+re_accessor!(
+    re_range_frame,
+    r"(?i)(?:from|between)\s+[^0-9]{0,12}(-?\d+(?:\.\d+)?)\s*(?:to|and)\s+[^0-9]{0,12}(-?\d+(?:\.\d+)?)"
+);
 
 pub(super) fn parse_time_str(t: &str) -> Option<String> {
     let t = ascii_lower(t.trim()).replace('.', "");
@@ -605,7 +622,12 @@ pub(super) fn pick_number(
             }
         }
     }
-    let cands = num_candidates(text, ctx, text_id);
+    // A figure inside a bracketed list is an array argument, not a scalar:
+    // "alpha equals to 0.05" must not lose to the 10 in "[10, 15, ...]".
+    let cands: Vec<_> = num_candidates(text, ctx, text_id)
+        .into_iter()
+        .filter(|(_, span, _)| !in_brackets(text, *span))
+        .collect();
     if cands.is_empty() {
         return None;
     }
@@ -621,10 +643,24 @@ pub(super) fn pick_number(
     let mut best: Option<(bool, usize, usize, usize, f64, (usize, usize))> = None;
     for (i, (v, span, _raw)) in cands.iter().enumerate() {
         let in_range = minv.map_or(true, |mn| *v >= mn) && maxv.map_or(true, |mx| *v <= mx);
+        // A label precedes its value ("alpha equals to 0.05"): a number
+        // after the cue is a better reading than one just before it, so a
+        // preceding number pays a fixed penalty instead of winning on raw
+        // distance.
         let dist = if cue_positions.is_empty() {
             usize::MAX / 2
         } else {
-            cue_positions.iter().map(|p| p.abs_diff(span.0)).min().unwrap()
+            cue_positions
+                .iter()
+                .map(|p| {
+                    if span.0 >= *p {
+                        span.0 - *p
+                    } else {
+                        p - span.0 + 20
+                    }
+                })
+                .min()
+                .unwrap()
         };
         let key = (!in_range, dist, span.0, i, *v, *span);
         if best.as_ref().map_or(true, |b| (key.0, key.1, key.2) < (b.0, b.1, b.2)) {

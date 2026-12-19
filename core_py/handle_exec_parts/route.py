@@ -176,7 +176,12 @@ class RouteMixin:
     def _classify_action(self, text, low, tool, t, declared, _stmt,
                         _keyword_route_tool):
         """Action from CRUD verbs, tool verbs, statements and relevance."""
-        if any(low.startswith(v) for v in QUERY_VERBS):
+        if any(low.startswith(v) for v in QUERY_VERBS) \
+                and "query" in t["actions"]:
+            # a leading query word is a query only when the tool can read:
+            # a call-shaped tool that cannot is still being asked to run
+            # ("Find the hypotenuse ..."), so the declared verb family
+            # below gets its say instead of an action_not_allowed refusal
             action = "query"
         elif _question_shape(low) and any(
                 low.startswith(v) for v in

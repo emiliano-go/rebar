@@ -76,6 +76,17 @@ class DatesMixin:
                                     int(dm.group(1))).isoformat()
                 except ValueError:
                     pass
+        # a month and a year with no day is still a stated date: "next
+        # month (April 2022)" is April 2022, and the first of the month is
+        # the safe edge the range code already uses for a stated period.
+        my = re.search(r"\b%s\.?\s*,?\s*(\d{4})\b" % mon, low)
+        if my:
+            mm = STATED_MONTHS.get(my.group(1)[:3])
+            if mm:
+                try:
+                    return _dt.date(int(my.group(2)), mm, 1).isoformat()
+                except ValueError:
+                    pass
         # composed expressions before the week table: "day after tomorrow"
         # contains "tomorrow", and the table would answer it as tomorrow -
         # one day early, from two answers that are each right alone. The
@@ -160,7 +171,9 @@ class DatesMixin:
         only. Comma-years are protected first so "March 11, 2022" is not
         read as "March 11" plus a stray "2022".
         """
-        text = re.sub(r"(?<=\d),(?=\s*\d{4}\b)", "", text or "")
+        # a comma between a date and its year is punctuation, not a list
+        # separator: "March 10th, 2023", "15th October,2023"
+        text = re.sub(r",(?=\s*(?:19|20)\d{2}\b)", "", text or "")
         out = []
         for chunk in list_chunks(text):
             # "from July 10 to July 20" is two dates in one breath: "to"
@@ -170,7 +183,9 @@ class DatesMixin:
                 if d and not re.search(r"\b(?:19|20)\d{2}\b", part) \
                         and out:
                     # a range's second end inherits the first one's year
-                    d = self.ex_date(part + " " + out[-1][:4]) or d
+                    d = self.ex_date(
+                        re.sub(r"[^\w\s]+$", "", part.rstrip())
+                        + " " + out[-1][:4]) or d
                 if d and d not in out:
                     out.append(d)
         return out

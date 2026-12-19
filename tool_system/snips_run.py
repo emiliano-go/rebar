@@ -47,6 +47,15 @@ def _setup_work():
     base_reg["tools"] = []
     json.dump(base_reg, open(REG, "w"))
     os.environ["REBAR_REGISTRY_FILE"] = REG
+    # The tool server enforces its own bounds: this bench's workspace is the
+    # isolated WORK tree, and registering the SNIPS intents as tools is the
+    # deployment broad mode exists for (same knobs bfcl_run sets).
+    roots = [p for p in (os.environ.get("REBAR_MCP_ALLOWED_ROOTS") or "")
+             .split(os.pathsep) if p]
+    if WORK not in roots:
+        roots.append(WORK)
+    os.environ["REBAR_MCP_ALLOWED_ROOTS"] = os.pathsep.join(roots)
+    os.environ.setdefault("REBAR_MCP_ALLOW_BROAD", "1")
 
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
