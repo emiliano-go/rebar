@@ -29,7 +29,9 @@ os.environ["REBAR_DECODER"] = "1"
 os.environ.pop("REBAR_CAPTURE", None)
 
 import intent_decoder
-import rebartools.tool_ctl as tool_ctl
+# The measurement calls the engine's private fallback path, which the MCP
+# proxy cannot expose; open the engine in this process (see engine_inproc).
+import engine_inproc as tool_ctl
 
 if not intent_decoder.runnable():
     if intent_decoder.available():
