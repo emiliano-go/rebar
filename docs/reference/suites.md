@@ -239,6 +239,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/registry_contract_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): 0 unexpected | The tool registry as a contract, and the router honouring it. |
 | `tool_system/registry_isolation_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): REGISTRY-ISOLATION-OK | Registry isolation: redirecting REBAR_REGISTRY_FILE after import must |
 | `tool_system/registry_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): REGISTRY-DONE 9 pass, 0 fail, 0 skip | registry_test - lever 1.3: measured rename-hazard warnings. |
+| `tool_system/relevance_test.py` | RELEVANCE-OK | Calibrated relevance, schema-grounded action selection and canonical values. |
 | `tool_system/render_specs_test.py` | changed since it was recorded: RENDER-SPECS-OK | Schema rendering for decoder format v2 (organ.render): byte-exact |
 | `tool_system/render_test.py` | changed since it was recorded: answers-plain gates: OK 1 | Native-markdown renderer battery: every response surface must render as |
 | `tool_system/renderer_test.py` | RENDERER-TEST-DONE 93/93 | Renderer tests: facts are copied, only the glue answers to temperature. |
@@ -370,9 +371,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-355 files: 19 clean, 2 not clean, 0 skipped, 186 changed since recorded, 109 never recorded, 39 recorded by the sibling package.
+356 files: 20 clean, 2 not clean, 0 skipped, 186 changed since recorded, 109 never recorded, 39 recorded by the sibling package.
 
-4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+4 of the 20 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
 Reading the result column:
 
