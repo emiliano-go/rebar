@@ -1180,6 +1180,13 @@ def answer_turn(ctl, text, result):
                "context_sources": found.get("sources") or [],
                "evidence": evidence,
                "note": "from stored context, not from a new record"}
+        # The abstain path this replaces may have run the decoder (deep
+        # fusion, injected memory rows). Keeping its trace is what makes the
+        # turn auditable after the context answer: dropping it hides work
+        # that was already paid for, and a benchmark could no longer tell
+        # injection from no injection.
+        if isinstance(result, dict) and result.get("fallback_trace"):
+            out["fallback_trace"] = result["fallback_trace"]
         if found.get("hops"):
             out["context_hops"] = found["hops"]
         if found.get("correction"):
