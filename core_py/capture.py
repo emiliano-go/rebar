@@ -99,10 +99,16 @@ def read(p=None, user=None):
     return out
 
 
-def export(out_path, p=None, accepted_only=True):
-    """Turn captures into intent training rows, deduped on (text, target)."""
+def export(out_path, p=None, accepted_only=True, user=None):
+    """Turn captures into intent training rows, deduped on (text, target).
+
+    ``user`` narrows the export to one workspace's rows, the same rule
+    :func:`read` applies. A caller that trains must pass it (or prove the
+    journal holds one owner): rows from two people are two training sets,
+    and pooling them teaches one person's phrasing to the other's model.
+    """
     rows, seen = [], set()
-    for e in read(p):
+    for e in read(p, user=user):
         if accepted_only and e.get("verdict") != ACCEPTED:
             continue
         text = (e.get("text") or "").strip()
