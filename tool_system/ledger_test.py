@@ -162,5 +162,51 @@ gate("answer: a question the ledger cannot read returns None",
      E.ledger_answer("Can you suggest a good restaurant for tonight?",
                      led) is None)
 
+# ---- parity: the indexed lookup equals a brute-force scan ---------------
+# The inverted index and cached stems are an optimization, not a rule: for
+# every query shape, the entries it returns must be exactly the ones the
+# original per-entry scan returns.
+def _ref_stems(text):
+    return {LG.token_stem(w) for w in
+            __import__("re").findall(r"[a-z0-9']+", str(text).lower())
+            if len(w) > 1}
+
+
+def brute_lookup(index, subject=None, predicate=None, kind=None,
+                 speaker=None, terms=None):
+    tset = _ref_stems(" ".join(terms)) if terms else None
+    out = []
+    for e in index.entries:
+        if kind and e["kind"] != kind:
+            continue
+        if speaker and e["speaker"] != speaker:
+            continue
+        if subject and not (_ref_stems(subject) & _ref_stems(e["subject"])):
+            continue
+        if predicate and not (_ref_stems(predicate) & _ref_stems(e["predicate"])):
+            continue
+        if tset:
+            hay = _ref_stems(" ".join((e["subject"], e["predicate"],
+                                       str(e["value"]), e["unit"])))
+            if not (hay & tset):
+                continue
+        out.append(e)
+    return out
+
+
+_QUERIES = [
+    dict(terms=["cats"]),
+    dict(terms=["favorite", "color"]),
+    dict(terms=["bike", "helmet"], kind="event"),
+    dict(subject="favorite color"),
+    dict(predicate="cost"),
+    dict(terms=["berlin"], speaker="user"),
+    dict(terms=["zzz-not-there"]),
+]
+for q in _QUERIES:
+    got = [e["event_id"] for e in led.lookup(**q)]
+    want = [e["event_id"] for e in brute_lookup(led, **q)]
+    gate("parity: lookup%s" % (q,), got == want, (len(got), len(want)))
+
 print("LEDGER-%s (%d failed)" % ("OK" if not fails else "BROKEN", fails))
 sys.exit(1 if fails else 0)
