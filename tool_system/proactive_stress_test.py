@@ -140,6 +140,33 @@ check("reopen clears the cancel mark",
 check("a reopened job can be claimed again",
       len(store.claim("w2", 1, now=NOW)) == 1)
 
+# --- a reopened job is not mistaken for a replayed attempt ---------------
+ctl = new_ctl("stress_marker")
+marked = pa.save_task(ctl, {
+    "name": "Marked", "trigger": {"type": "api"},
+    "recipe": {"kind": "brief"}})
+engine = pa._jobs(ctl)
+job = engine.enqueue("task", "task:marker:1", {"task_id": marked["id"]},
+                     subject="task:%s" % marked["id"], now=NOW)["job"]
+claim1 = engine.claim("w1", 1, job_id=job["id"], now=NOW)[0]
+payload = {"task_id": marked["id"], "mode": "act",
+           "task_version": marked["version"], "due_indexes": [],
+           "before_fps": {}}
+engine.fail(claim1["id"], claim1["lease_token"], claim1["fence"], "boom",
+            retryable=True, now=NOW)
+pa._apply_task_outcome(ctl, engine, claim1, payload,
+                       {"status": "failed", "result": {"status": "failed"}},
+                       NOW)
+engine.cancel(job_id=job["id"], now=NOW)
+engine.reopen(job["id"], now=NOW)
+claim2 = engine.claim("w2", 1, job_id=job["id"], now=NOW)[0]
+pa._apply_task_outcome(ctl, engine, claim2, payload,
+                       {"status": "done", "result": {"status": "done"}}, NOW)
+check("a reopened job's result is applied, not read as a replay",
+      task_row(ctl, marked["id"]).get("last_status") == "done"
+      and task_row(ctl, marked["id"]).get("consecutive_failures") == 0,
+      task_row(ctl, marked["id"]))
+
 # --- at-least-once outbox projects one notification -----------------------
 ctl = new_ctl("stress_outbox")
 engine = pa._jobs(ctl)
@@ -277,11 +304,42 @@ check("an ask recipe without text is refused",
 check("a malformed cron schedule is refused",
       refused({"name": "bad", "trigger": {
           "type": "time", "schedule": {"cron": "not a cron"}}}))
+check("a query recipe with non-object args is refused",
+      refused({"name": "bad", "trigger": {"type": "api"},
+               "recipe": {"kind": "query", "tool": "shopping", "args": 5}}))
 check("no malformed task was saved", pa.list_tasks(ctl) == [],
       pa.list_tasks(ctl))
 
+
+def feedback_refused(**kwargs):
+    try:
+        pa.record_feedback(ctl, "item", **kwargs)
+        return False
+    except ValueError:
+        return True
+    except Exception:  # noqa: BLE001 - any other error is a crash
+        return False
+
+
+check("feedback refuses a non-string category",
+      feedback_refused(signal="dismiss", category=["x"]))
+check("feedback refuses an unparseable snooze time",
+      feedback_refused(signal="snooze", until="tomorrow-ish"))
+check("a valid snooze is still accepted",
+      pa.record_feedback(ctl, "item", "snooze",
+                         until="2026-12-20T10:00:00+00:00").get("signal")
+      == "snooze")
+
 # --- several due triggers are one run, and each advances ----------------
 ctl = new_ctl("stress_multi_due")
+weekly = pa.save_task(ctl, {
+    "name": "weekly default",
+    "trigger": {"type": "time", "schedule": {
+        "every": "week", "weekday": None, "at": "09:00"}},
+    "recipe": {"kind": "brief"}})
+weekly_view = pa.task_view(ctl, weekly, now=NOW)
+check("a null weekday still shows a next run instead of never",
+      weekly_view["next_run"] is not None, weekly_view)
 multi = pa.save_task(ctl, {
     "name": "two clocks",
     "triggers": [

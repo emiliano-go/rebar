@@ -264,7 +264,7 @@ def validate_pipeline(pipeline, specs=None, permitted=None):
                               % s.get("id"))
         cond = s.get("condition")
         if cond is not None:
-            dep_set = set(deps)
+            dep_set = {d for d in deps if isinstance(d, str)}
             if not _condition_shape_ok(cond, idset):
                 violations.append("%s: malformed condition %r"
                                   % (s.get("id"), cond))
