@@ -77,6 +77,12 @@ def checkpoint_arm(a, model, kw, data=None):
     return arm
 
 
+def _want_aux(a, model):
+    """Whether pointer-aux targets are trained: a weight needs a head."""
+    return (bool(float(getattr(a, "ptr_aux_weight", 0.0) or 0.0))
+            and int(getattr(model, "pointer_head", 0) or 0) > 0)
+
+
 def _prepare_model(a, ap, carry, resume_state):
     """Load the arm, install the grafts and geometry, build the optimizer."""
     torch.manual_seed(a.seed)
@@ -146,7 +152,7 @@ def _prepare_model(a, ap, carry, resume_state):
         ap.error("--ptr-aux-weight %.4f asks for pointer supervision and this "
                  "model has no pointer head: pass --pointer-head as well"
                  % ptr_w)
-    want_aux = bool(ptr_w) and int(getattr(model, "pointer_head", 0) or 0) > 0
+    want_aux = _want_aux(a, model)
     model.ptr_variant = str(getattr(a, "ptr_variant", "") or "")
     if int(getattr(model, "pointer_head", 0) or 0):
         _pdev = next(model.parameters()).device
@@ -460,7 +466,7 @@ def _prepare(a, ap, carry):
             return ("error", "--resume %s: not a training checkpoint" % a.resume)
     model, dev, opt, opt_sched, pidx, kw = _prepare_model(
         a, ap, carry, resume_state)
-    source, va_rows, va_long = _prepare_data(a, ap, dev, want_aux)
+    source, va_rows, va_long = _prepare_data(a, ap, dev, _want_aux(a, model))
 
     def val_pass():
         """Val CE over packed single-example rows + exact-decode on a small
@@ -573,7 +579,12 @@ def _prepare(a, ap, carry):
     # tensor form, and keeping both alive would double the data the prestack
     # was meant to stop rebuilding. The record only needs the long pool's
     # length and whether it is non-empty, which a range carries.
-    return (model, dev, opt, len(long_rows), val_pass,
+    # The long pool's count is a record field; the pool itself lives in the
+    # BatchSource, so read it from there instead of a local that only
+    # _prepare_data has.
+    long_count = (int(source.long_ids.shape[0])
+                  if source.long_ids is not None else 0)
+    return (model, dev, opt, long_count, val_pass,
             report, checkpoint, (ce0, ex0), pidx, step_path, val_on,
             opt_sched, source)
 
