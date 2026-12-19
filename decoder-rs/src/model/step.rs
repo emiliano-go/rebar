@@ -117,6 +117,11 @@ impl Decoder {
         // adds what it finds to the input residual, exactly where v6's
         // `_tile_embed` does: after the embedding and the slow read.
         self.index_observe(tokens, &mut x, &mut s);
+        // Deep fusion: the organ's memory rows land on the input residual at
+        // the positions they were encoded for, before the blocks read them.
+        if let Some(fusion) = &self.fusion {
+            fusion.apply(t0, n, &mut x);
+        }
         let dbg = self.debug;
         let mut trace: Vec<(String, Vec<f32>)> = Vec::new();
         if dbg {
