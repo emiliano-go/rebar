@@ -348,6 +348,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_mcp_roundtrip.py` | recorded by the sibling package's own runner | MCP round trip: a client, the wire, and the engine behind it. |
 | `rebar-mcp/tests/test_mcp_security.py` | recorded by the sibling package's own runner | Security regressions for the REBAR MCP surface. |
 | `rebar-mcp/tests/test_mcp_strict.py` | recorded by the sibling package's own runner | The MCP server as a shared stdio endpoint: sessions are capabilities. |
+| `rebar-mcp/tests/test_mcp_workflow.py` | recorded by the sibling package's own runner | The workflow layer over the MCP wire, in a strict session. |
 | `rebar-mcp/tests/test_multisource_seams.py` | recorded by the sibling package's own runner | In-process seams of the multisource scan, kept out of the MCP-wire suite. |
 | `rebar-mcp/tests/test_multitool_matrix.py` | recorded by the sibling package's own runner | Multi-tool matrix: sequences of 2-6 dependent operations, all record tools. |
 | `rebar-mcp/tests/test_multiuser_isolation.py` | recorded by the sibling package's own runner | Strict multi-user isolation: alice, bob and carol share one data root. |
@@ -364,9 +365,11 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_server_hardening.py` | recorded by the sibling package's own runner | The MCP stdio surface refuses hostile shapes instead of dying on them. |
 | `rebar-mcp/tests/test_showcase_fixture.py` | recorded by the sibling package's own runner | The showcase fixture is the documented baseline, and seeding is safe. |
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
+| `rebar-mcp/tests/test_workflow_mechanisms.py` | recorded by the sibling package's own runner | The workflow layer: one gate per general mechanism. |
+| `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-351 files: 19 clean, 2 not clean, 0 skipped, 186 changed since recorded, 109 never recorded, 35 recorded by the sibling package.
+354 files: 19 clean, 2 not clean, 0 skipped, 186 changed since recorded, 109 never recorded, 38 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
