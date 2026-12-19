@@ -84,7 +84,13 @@ fn find_stem(low: &str, tok: &str) -> Option<usize> {
     if let Some((s, _e)) = find_word(low, tok).first() {
         return Some(*s);
     }
-    let stem = if tok.len() >= 5 { &tok[..5] } else { tok };
+    // The prefix is five characters, not five bytes: a declared enum
+    // value is external schema input and may be any Unicode, and slicing
+    // a multibyte token at byte 5 panics inside a character.
+    let stem = match tok.char_indices().nth(5) {
+        Some((i, _)) => &tok[..i],
+        None => tok,
+    };
     let b = low.as_bytes();
     let sb = stem.as_bytes();
     let mut i = 0;
