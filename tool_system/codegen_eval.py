@@ -33,6 +33,8 @@ Exit 0 always: the numbers are the result, not a verdict. A check that
 cannot run (no pytest, no node) is reported na, never counted as a pass.
 """
 import argparse
+import ast
+import re
 import json
 import os
 import shutil
@@ -210,7 +212,7 @@ def build_tasks(archive):
     """The task list, all against one archive root."""
     tasks = _task_specs()
     for task in tasks:
-        task["archive_root"] = archive
+        task.setdefault("archive_root", archive)
     return tasks
 
 
@@ -427,6 +429,143 @@ return [("named", hasattr(m, "price"), dir(m)[:8]),
             "checks": [],
         },
     ]
+
+
+# ------------------------------------------------------- public corpus
+def fastapi_root(env=None):
+    """The fastapi checkout: REBAR_FASTAPI, else a cached shallow clone
+    under TMPDIR. Returns the docs_src directory or None (no network is
+    attempted unless the clone is missing)."""
+    env = env if env is not None else os.environ
+    base = env.get("REBAR_FASTAPI")
+    if base and os.path.isdir(os.path.join(base, "docs_src")):
+        return os.path.join(base, "docs_src")
+    cache = os.path.join(TMP, "fastapi-codegen")
+    if not os.path.isdir(os.path.join(cache, "docs_src")):
+        try:
+            p = subprocess.run(
+                ["git", "clone", "--depth", "1", "--quiet",
+                 "https://github.com/fastapi/fastapi.git", cache],
+                capture_output=True, text=True, timeout=240)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        if p.returncode != 0:
+            return None
+    return os.path.join(cache, "docs_src")
+
+
+def _top_names(src):
+    try:
+        tree = ast.parse(src)
+    except (SyntaxError, ValueError):
+        return []
+    return [n.name for n in tree.body
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef,
+                              ast.ClassDef))]
+
+
+def _segments(name):
+    return [x.lower() for x in re.findall(
+        r"[A-Z]+(?![a-z])|[A-Z][a-z0-9]*|[a-z0-9]+", name)]
+
+
+def _compatible(pairs):
+    """Every pair must share its trailing segment: ItemCreate -> UserCreate
+    is a rename, Item -> Tags is a coincidence and would make the task
+    nonsense."""
+    return all(_segments(a)[-1:] == _segments(b)[-1:]
+               for a, b in pairs)
+
+
+def _public_pair(directory):
+    """(template, target, rename map) for one docs_src directory, or None.
+
+    The template is the sibling that shares the most top-level definitions
+    with the target; the map pairs the differing names in source order, the
+    same clause a user would type.
+    """
+    names = sorted(n for n in os.listdir(directory) if n.endswith(".py")
+                   and n != "__init__.py")
+    best = None
+    for target in names:
+        try:
+            t_src = open(os.path.join(directory, target),
+                         encoding="utf-8", errors="replace").read()
+        except OSError:
+            continue
+        t_names = _top_names(t_src)
+        for template in names:
+            if template == target:
+                continue
+            try:
+                p_src = open(os.path.join(directory, template),
+                             encoding="utf-8", errors="replace").read()
+            except OSError:
+                continue
+            p_names = _top_names(p_src)
+            common = len(set(p_names) & set(t_names))
+            p_only = [n for n in p_names if n not in set(t_names)]
+            t_only = [n for n in t_names if n not in set(p_names)]
+            if not common or not p_only or len(p_only) != len(t_only):
+                continue
+            if not _compatible(list(zip(p_only, t_only))):
+                continue
+            score = (common, -abs(len(p_names) - len(t_names)))
+            if best is None or score > best[0]:
+                best = (score, template, target,
+                        {a.lower(): b.lower()
+                         for a, b in zip(p_only, t_only)},
+                        t_names)
+    return best[1:4] + (best[4],) if best else None
+
+
+def public_tasks(limit=8):
+    """Adaptation tasks over fastapi's public docs_src.
+
+    Each task asks for one tutorial file from a sibling with the rename
+    clause its own top-level names imply, and is graded by importing the
+    generated module and requiring every top-level definition the target
+    has. Empty when no checkout can be found.
+    """
+    root = fastapi_root()
+    if not root:
+        return []
+    tasks, seen = [], set()
+    for dirpath, dirs, names in os.walk(root):
+        dirs.sort()
+        if not 2 <= len([n for n in names if n.endswith(".py")]) <= 8:
+            continue
+        pair = _public_pair(dirpath)
+        if not pair:
+            continue
+        template, target, renames, t_names = pair
+        stem = target[:-3]
+        if stem in seen:
+            continue
+        seen.add(stem)
+        ren = " and ".join("%s to %s" % (a, b)
+                          for a, b in sorted(renames.items()))
+        tasks.append({
+            "id": "public_" + os.path.relpath(os.path.join(dirpath, stem),
+                                             root).replace("/", "_"),
+            "family": "function",
+            "perturbation": "public_docs_src",
+            "archive_root": dirpath,
+            "command": "generate %s from %s renaming %s" % (
+                stem, template, ren),
+            "entry": target,
+            "checks": [
+                _py_check("target API importable", (
+                    'm = T.load(%r)\n'
+                    'want = %r\n'
+                    'missing = [n for n in want if not hasattr(m, n)]\n'
+                    'return [("defines target API", not missing, missing)]\n'
+                    % (target, t_names))),
+            ],
+        })
+        if len(tasks) >= limit:
+            break
+    return tasks
 
 
 # ---------------------------------------------------------------- engine
@@ -780,13 +919,24 @@ def main(argv=None):
     ap.add_argument("--archive", default="",
                     help="use this archive root instead of the built-in"
                          " shop corpus (tasks are still the built-in ones)")
+    ap.add_argument("--corpus", action="append", default=None,
+                    choices=["shop", "fastapi"],
+                    help="task corpus to build (repeatable; default shop)."
+                         " fastapi needs REBAR_FASTAPI or network for a"
+                         " cached shallow clone")
     args = ap.parse_args(argv)
     engines = args.engine or ["legacy", "template", "scaffold"]
     work = tempfile.mkdtemp(prefix="codegen_eval_corpus_", dir=TMP)
     try:
-        archive = (os.path.abspath(args.archive) if args.archive
-                   else materialize_corpus(work))
-        tasks = build_tasks(archive)
+        corpus = args.corpus or ["shop"]
+        tasks = []
+        archive = ""
+        if "shop" in corpus or args.archive:
+            archive = (os.path.abspath(args.archive) if args.archive
+                       else materialize_corpus(work))
+            tasks += build_tasks(archive)
+        if "fastapi" in corpus:
+            tasks += public_tasks()
         rows = run(engines, tasks, only=set(args.task) if args.task else None,
                    families=set(args.family) if args.family else None)
         summarize(rows)

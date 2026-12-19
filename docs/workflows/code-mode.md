@@ -59,7 +59,10 @@ honesty tasks, each with executable checks), an `identity` control, the
 `legacy` and `template` generate paths and the `scaffold`/`mcp_scaffold`
 executors, with per-family pass/compile/check counts and latency. It grades
 by materializing the submission into the corpus and running it - never by
-matching words. `tool_system/codegen_eval_test.py` pins the harness itself
+matching words. `--corpus fastapi` adds adaptation tasks over fastapi's public
+`docs_src` (a cached shallow clone, or `REBAR_FASTAPI`), pairing files only when
+their differing top-level names share a trailing segment so the rename clause
+is a real one. `tool_system/codegen_eval_test.py` pins the harness itself
 (a known-good submission passes, the identity control fails, an expected
 abstain rejects an answer, a raising check is a failed check) and the
 `code_spec` passes.
