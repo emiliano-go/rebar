@@ -121,11 +121,21 @@ def identity_gates():
         h = _FakeHandler({})
         gate("A anonymous use is an explicit opt-in named by CHAT_USER",
              h._authorized() and h._auth_user() == rebar_api.CHAT_USER)
-        gate("A the operator set defaults to the chat user",
-             rebar_api.ADMIN_USERS == {rebar_api.CHAT_USER},
-             rebar_api.ADMIN_USERS)
-        risk("A admin defaults to CHAT_USER: a proxy identity that maps to "
-             "that name is an operator without an explicit REBAR_ADMIN_USERS")
+        gate("A a single-user local install keeps its owner as operator",
+             rebar_api._operator_users(
+                 env={"REBAR_ADMIN_USERS": ""}) == {rebar_api.CHAT_USER},
+             rebar_api._operator_users(env={"REBAR_ADMIN_USERS": ""}))
+        gate("A a multi-user deployment grants no implicit operator",
+             rebar_api._operator_users(
+                 env={"REBAR_ADMIN_USERS": "",
+                      "REBAR_MULTI_TENANT": "1"}) == set(),
+             rebar_api._operator_users(
+                 env={"REBAR_ADMIN_USERS": "",
+                      "REBAR_MULTI_TENANT": "1"}))
+        gate("A an explicit operator list is the whole answer",
+             rebar_api._operator_users(
+                 env={"REBAR_ADMIN_USERS": "root",
+                      "REBAR_MULTI_TENANT": "1"}) == {"root"})
     finally:
         for k, v in saved.items():
             setattr(rebar_api, k, v)
@@ -441,6 +451,36 @@ def live_gates(srv):
     gate("F another user's caps write does not touch alice's file",
          ((still.get("harness_caps") or {}).get("session_max_turns") == 5),
          still.get("harness_caps"))
+
+    # the audit sub-resources over the real HTTP route: verify is readable by
+    # an org admin, refused to a member, and the POST-only prune never falls
+    # through to another resource on a GET
+    code, body, _ = srv.request("POST", "/v1/rebar/orgs",
+                                {"name": "Live Org"}, _bearer("alice"))
+    made = json.loads(body) if code == 200 else {}
+    org = ((made.get("org") or {}).get("id")
+           if isinstance(made, dict) else None)
+    gate("F an organisation is created over HTTP",
+         code == 200 and bool(org), (code, body[:120]))
+    if org:
+        code, body, _ = srv.request(
+            "GET", "/v1/rebar/orgs/%s/audit_verify" % org,
+            headers=_bearer("alice"))
+        got = json.loads(body) if code == 200 else {}
+        gate("F an org admin verifies the audit over HTTP",
+             code == 200 and got.get("ok") is True, (code, got))
+        srv.request("POST", "/v1/rebar/orgs/%s/members" % org,
+                    {"action": "add", "user": "bob"}, _bearer("alice"))
+        code, body, _ = srv.request(
+            "GET", "/v1/rebar/orgs/%s/audit_verify" % org,
+            headers=_bearer("bob"))
+        gate("F a member cannot verify the audit over HTTP",
+             code == 403, (code, body[:120]))
+        code, body, _ = srv.request(
+            "GET", "/v1/rebar/orgs/%s/audit_prune" % org,
+            headers=_bearer("alice"))
+        gate("F a POST-only audit action is not served as a GET",
+             code == 404, (code, body[:120]))
 
     # download: a name is a basename in the caller's own exports, never a path
     alice_exports = os.path.join(DATA, "users", "alice", "exports")

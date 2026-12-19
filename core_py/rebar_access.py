@@ -35,6 +35,57 @@ import os
 import sys
 
 
+def multi_tenant_mode(api_keys=None, users_root=None, env=None):
+    """Whether this deployment serves more than one person or tenant.
+
+    One rule, shared by everything that has to tell a single-user local
+    install from a multi-user one (legacy-memory ownership, and whether an
+    operator identity may be inferred at all). First hit wins:
+
+        REBAR_MULTI_TENANT=1/0     the deployment says so, explicitly
+        a non-empty API key map   several principals are configured
+        more than one workspace   under users_root (an org workspace counts)
+        otherwise                 single-user
+
+    ``api_keys`` and ``users_root`` may be passed by a caller that already
+    holds them; the environment is only read for the values not given. An
+    invalid explicit value raises rather than guessing, because the guess
+    would decide whether an implicit admin exists.
+    """
+    env = os.environ if env is None else env
+    raw = env.get("REBAR_MULTI_TENANT")
+    if raw is not None and str(raw).strip() != "":
+        value = str(raw).strip().lower()
+        if value in ("1", "true", "yes", "on"):
+            return True
+        if value in ("0", "false", "no", "off"):
+            return False
+        raise ValueError("REBAR_MULTI_TENANT must be 1/0, got %r" % raw)
+    keys = api_keys if api_keys is not None else env.get("REBAR_API_KEYS")
+    keys = str(keys or "").strip()
+    if keys:
+        try:
+            if keys.startswith("{"):
+                if json.loads(keys):
+                    return True
+            elif any("=" in part for part in keys.split(",") if part.strip()):
+                return True
+        except ValueError:
+            # a malformed key map is still a key map: the safe direction is
+            # to treat the deployment as multi-user
+            return True
+    if users_root:
+        try:
+            names = [n for n in os.listdir(users_root)
+                     if not n.startswith(".")
+                     and os.path.isdir(os.path.join(users_root, n))]
+        except OSError:
+            names = []
+        if len(names) > 1:
+            return True
+    return False
+
+
 class AccessDenied(Exception):
     """A mutation was refused by the access policy. Raised from the
     do_* choke points and converted to an abstain response at the one
