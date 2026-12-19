@@ -305,6 +305,7 @@ pub fn geometry_tag(d: &Decoder) -> u64 {
     if inject != 0 {
         h.update(b"injection-v1\0");
         h.update(&inject.to_le_bytes());
+    }
     // Deep fusion changes the input residual (and so the KV) at the
     // positions it targets. A page taken under one memory must not be
     // served to another or to the baseline; zero contributes no bytes, so
