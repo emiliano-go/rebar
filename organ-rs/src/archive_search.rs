@@ -82,22 +82,17 @@ impl Archive {
     /// corresponds to an indexed section.
     pub fn verify_ref(&self, r: &SourceRef) -> Result<DocMeta> {
         let meta = self.versions.get(&(r.doc_id.clone(), r.version))
-            .ok_or_else(|| msg(format!("no such version: {}@v{}", r.doc_id, r.version)))?.clone();
+            .ok_or_else(|| msg(format!("no such version: {}@v{}", r.doc_id, r.version)))?;
         if r.end > meta.len || r.start > r.end {
             return Err(msg(format!("range {}..{} outside {}@v{}", r.start, r.end, r.doc_id, r.version)));
         }
-        let mut f = File::open(self.doc_path(&r.doc_id, r.version))?;
+        let bytes = std::fs::read(self.doc_path(&r.doc_id, r.version))?;
         let mut fp = fnv_init();
-        let mut buf = vec![0u8; 65536];
-        loop {
-            let n = f.read(&mut buf)?;
-            if n == 0 { break; }
-            fnv_update(&mut fp, &buf[..n]);
-        }
+        fnv_update(&mut fp, &bytes);
         if fp != meta.fingerprint {
             return Err(msg(format!("fingerprint mismatch for {}@v{}", r.doc_id, r.version)));
         }
-        let is_latest = self.latest_docs().iter().any(|d| d.id == r.doc_id && d.version == r.version);
+        let is_latest = self.latest.get(&r.doc_id).copied() == Some(r.version);
         if is_latest && meta.kind == KIND_TEXT {
             let si = self.shard_of(&r.doc_id);
             let sh = &self.shards[si];
@@ -109,7 +104,7 @@ impl Archive {
                 return Err(msg(format!("range {}..{} is not an indexed section of {}@v{}", r.start, r.end, r.doc_id, r.version)));
             }
         }
-        Ok(meta)
+        Ok(meta.clone())
     }
 
     pub fn load_sheet(&self, doc_id: &str) -> Option<&sheet::Workbook> {

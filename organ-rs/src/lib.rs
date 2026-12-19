@@ -184,6 +184,15 @@ type StemCache = std::sync::RwLock<Option<((u64, usize), std::sync::Arc<StemInde
 pub type FastSet<T> = HashSet<T, std::hash::BuildHasherDefault<FastHasher>>;
 
 pub fn json_str(s: &str) -> String {
+    // Fast path: most evidence text has nothing to escape, and pushing it
+    // char by char cost more than the JSON it produced.
+    if !s.as_bytes().iter().any(|&b| b == b'"' || b == b'\\' || b < 0x20) {
+        let mut out = String::with_capacity(s.len() + 2);
+        out.push('"');
+        out.push_str(s);
+        out.push('"');
+        return out;
+    }
     let mut out = String::with_capacity(s.len() + 2);
     out.push('"');
     for c in s.chars() {

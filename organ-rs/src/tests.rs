@@ -811,6 +811,14 @@ same content every time here\n");
     }
 
     #[test]
+    fn json_str_fast_path_matches_escaping() {
+        assert_eq!(json_str(""), "\"\"");
+        assert_eq!(json_str("plain text"), "\"plain text\"");
+        assert_eq!(json_str("a\"b\\c\n\t"), "\"a\\\"b\\\\c\\n\\t\"");
+        assert_eq!(json_str("uni ✓"), "\"uni ✓\"");
+    }
+
+    #[test]
     fn latest_index_matches_bruteforce_across_versions() {
         let base = tmpdir("latestidx");
         let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
