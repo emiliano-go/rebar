@@ -626,6 +626,9 @@ def generalization_report(rows):
         out[kind] = {
             "n": len(rs),
             "n_paired": len(paired),
+            # Only an evidence-removal probe can detect leakage; for shuffled
+            # or noise a correct answer is just correct.
+            "leak_signal": kind in ("masked", "masked_turns"),
             "em": _avg([r["em"] for _, r in ans]),
             "f1": _avg([r["f1"] for _, r in ans]),
             "delta_em": _avg([r["em"] - b["em"] for b, r in ans]),
@@ -652,11 +655,12 @@ def print_generalization(report, stream=sys.stdout):
         return
     print("GENERALIZATION (paired against baseline)", file=stream)
     for kind, d in report.items():
+        label = "leak-correct" if d.get("leak_signal") else "correct"
         print("  %-14s EM %.4f (%+.4f)  F1 %.4f (%+.4f)  abstain %d/%d  "
-              "answered %-3d  leak-correct %d  leak-answered %d"
+              "answered %-3d  %s %d  answered %d"
               % (kind, d["em"], d["delta_em"], d["f1"], d["delta_f1"],
                  d["abstain_ok"][0], d["abstain_ok"][1], d["answered"],
-                 d["leak_correct"], d["leak_answered"]), file=stream)
+                 label, d["leak_correct"], d["leak_answered"]), file=stream)
         if d["leak_qids"]:
             print("    answered without evidence: %s"
                   % ", ".join(d["leak_qids"]), file=stream)
@@ -682,6 +686,7 @@ def run_case(index, q, work, timeout=None):
         "qid": (base_qid if variant == "baseline"
                 else "%s::%s" % (base_qid, variant)),
         "base_qid": base_qid, "variant": variant, "seed": q.get("_seed", 0),
+        "repeat": q.get("_repeat", 0),
         "type": q.get("question_type"),
         "abst": is_abstention(q.get("question_id")),
         "question": q.get("question"),
