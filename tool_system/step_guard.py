@@ -12,6 +12,7 @@ fails the run closed. A timeout is deliberately not part of the decision: a
 slow write is not evidence of anything.
 """
 import json
+import os
 
 import run_ledger
 
@@ -54,7 +55,17 @@ def _journal_rows(ctl, tool):
     try:
         path = ctl._path(tool, "journal")
     except Exception:
-        return []
+        # ToolCtl is an MCP client handle: `_path` is an engine-private method
+        # and the server's allowlist refuses it, so asking the handle always
+        # raises. The journal location is the engine's public layout
+        # (registry_api._path): journal_<tool>.jsonl under the workspace root.
+        # Without this fallback reconciliation saw an empty journal, so a
+        # killed delete was "unprovable" and failed the resumed run even
+        # though its journal line was on disk.
+        data = getattr(ctl, "data", None)
+        if not data or not isinstance(tool, str) or not tool:
+            return []
+        path = os.path.join(data, "journal_%s.jsonl" % tool)
     rows = []
     try:
         with open(path, encoding="utf-8", errors="replace") as fh:

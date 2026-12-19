@@ -217,6 +217,13 @@ ADMIN_ROUTES = {
     "/v1/rebar/mcp/profile": ("admin", "mcp_profile"),
     "/v1/rebar/harness/caps": ("admin", "harness_caps"),
     "/v1/rebar/harness/caps/reset": ("admin", "harness_caps_reset"),
+    "/v1/rebar/pipelines": ("admin", "pipeline_create"),
+    "/v1/rebar/pipelines/preview": ("admin", "pipeline_preview"),
+    "/v1/rebar/pipelines/update": ("admin", "pipeline_update"),
+    "/v1/rebar/pipelines/delete": ("admin", "pipeline_delete"),
+    "/v1/rebar/pipelines/duplicate": ("admin", "pipeline_duplicate"),
+    "/v1/rebar/pipelines/schedule": ("admin", "pipeline_schedule"),
+    "/v1/rebar/pipelines/run": ("admin", "pipeline_run"),
     "/v1/rebar/proactive/settings": ("admin", "proactive_settings"),
     "/v1/rebar/proactive/approve": ("admin", "proactive_approve"),
     "/v1/rebar/proactive/schedule": ("admin", "proactive_schedule"),
@@ -365,6 +372,38 @@ def _proactive_payload(user=None, can_manage=True):
         },
         "canManage": bool(can_manage),
     }
+
+
+def _pipeline_payload(user=None, name=None):
+    """Pipelines for the dashboard: summaries, or one with its preview."""
+    c = ctl(user)
+    if name:
+        pipe = proactive_pipeline.load_pipeline(c, name)
+        return {"pipeline": pipe,
+                "preview": proactive_pipeline.preview_pipeline(pipe, ctl=c),
+                "history": proactive_pipeline.pipeline_history(c, name)}
+    items = []
+    for pipe_name in proactive_pipeline.list_pipelines(c):
+        try:
+            pipe = proactive_pipeline.load_pipeline(c, pipe_name)
+            nxt = None
+            if isinstance(pipe.get("schedule"), dict) and pipe["schedule"]:
+                try:
+                    got = proactive_pipeline.next_run(
+                        proactive_pipeline.normalize_schedule(pipe["schedule"]),
+                        datetime.datetime.now(datetime.timezone.utc))
+                    nxt = got.isoformat(timespec="seconds") if got else None
+                except Exception:
+                    nxt = None
+            items.append({
+                "name": pipe_name, "version": pipe.get("version"),
+                "steps": len(pipe.get("steps") or []),
+                "schedule": pipe.get("schedule"),
+                "next_run": nxt})
+        except Exception as exc:
+            items.append({"name": pipe_name, "error": str(exc)})
+    return {"pipelines": items,
+            "templates": proactive_pipeline.templates()}
 
 
 # ---------------------------------------------------------------------------
@@ -1310,6 +1349,18 @@ class Handler(BaseHTTPRequestHandler):
             if not self._authorized():
                 return self._unauthorized()
             return self._json(200, mcp_client.profiles(ctl(self._auth_user())))
+        if path in ("/v1/rebar/pipelines", "/v1/rebar/pipelines/"):
+            if not self._authorized():
+                return self._unauthorized()
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            name = (qs.get("name") or [None])[0]
+            try:
+                return self._json(200, _pipeline_payload(
+                    self._auth_user(), name=name))
+            except FileNotFoundError:
+                return self._json(404, {"error": "pipeline not found"})
+            except Exception as exc:
+                return self._json(400, {"error": str(exc)})
         if path in ("/v1/rebar/proactive", "/v1/rebar/proactive/"):
             if not self._authorized():
                 return self._unauthorized()
@@ -2226,6 +2277,20 @@ class Handler(BaseHTTPRequestHandler):
                         "/v1/rebar/harness/caps/",
                         "/v1/rebar/harness/caps/reset",
                         "/v1/rebar/harness/caps/reset/",
+                        "/v1/rebar/pipelines",
+                        "/v1/rebar/pipelines/",
+                        "/v1/rebar/pipelines/preview",
+                        "/v1/rebar/pipelines/preview/",
+                        "/v1/rebar/pipelines/update",
+                        "/v1/rebar/pipelines/update/",
+                        "/v1/rebar/pipelines/delete",
+                        "/v1/rebar/pipelines/delete/",
+                        "/v1/rebar/pipelines/duplicate",
+                        "/v1/rebar/pipelines/duplicate/",
+                        "/v1/rebar/pipelines/schedule",
+                        "/v1/rebar/pipelines/schedule/",
+                        "/v1/rebar/pipelines/run",
+                        "/v1/rebar/pipelines/run/",
                         "/v1/rebar/proactive/settings",
                         "/v1/rebar/proactive/settings/",
                         "/v1/rebar/proactive/approve",
@@ -2385,6 +2450,122 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as exc:
                 return self._json(400, {"error": str(exc)})
             return self._json(200, result)
+        if path in ("/v1/rebar/pipelines", "/v1/rebar/pipelines/",
+                    "/v1/rebar/pipelines/preview",
+                    "/v1/rebar/pipelines/preview/"):
+            body = self._read_body()
+            if body is None:
+                return
+            preview = path.rstrip("/").endswith("preview")
+            schedule = body.get("schedule")
+            if isinstance(schedule, str):
+                schedule = proactive_pipeline.parse_schedule(schedule)
+                if schedule is None:
+                    return self._json(400, {
+                        "error": "cannot read schedule %r"
+                                 % body.get("schedule")})
+            try:
+                out = proactive_pipeline.create_pipeline(
+                    ctl(self._auth_user()),
+                    request=body.get("request"),
+                    steps=body.get("steps"),
+                    template=body.get("template"),
+                    params=body.get("params"),
+                    name=body.get("name"),
+                    schedule=schedule,
+                    save=not preview and body.get("save", True) is not False,
+                    dry_run=preview or bool(body.get("dry_run")))
+            except ValueError as exc:
+                return self._json(400, {"error": str(exc)})
+            return self._json(200 if out.get("ok") else 400, out)
+        if path in ("/v1/rebar/pipelines/update",
+                    "/v1/rebar/pipelines/update/"):
+            body = self._read_body()
+            if body is None:
+                return
+            name = str(body.get("name") or "").strip()
+            changes = body.get("changes") or body.get("pipeline")
+            if not name or not isinstance(changes, dict):
+                return self._json(400, {
+                    "error": "name and changes (or pipeline) are required"})
+            try:
+                out = proactive_pipeline.update_pipeline(
+                    ctl(self._auth_user()), name, changes,
+                    bump=body.get("bump", True) is not False)
+            except FileNotFoundError:
+                return self._json(404, {"error": "pipeline not found"})
+            except ValueError as exc:
+                return self._json(400, {"error": str(exc)})
+            return self._json(200, out)
+        if path in ("/v1/rebar/pipelines/delete",
+                    "/v1/rebar/pipelines/delete/"):
+            body = self._read_body()
+            if body is None:
+                return
+            name = str(body.get("name") or "").strip()
+            if not name:
+                return self._json(400, {"error": "name is required"})
+            try:
+                gone = proactive_pipeline.delete_pipeline(
+                    ctl(self._auth_user()), name,
+                    hard=bool(body.get("hard")))
+            except ValueError as exc:
+                return self._json(400, {"error": str(exc)})
+            if not gone:
+                return self._json(404, {"error": "pipeline not found"})
+            return self._json(200, {"deleted": name})
+        if path in ("/v1/rebar/pipelines/duplicate",
+                    "/v1/rebar/pipelines/duplicate/"):
+            body = self._read_body()
+            if body is None:
+                return
+            name = str(body.get("name") or "").strip()
+            if not name:
+                return self._json(400, {"error": "name is required"})
+            try:
+                out = proactive_pipeline.duplicate_pipeline(
+                    ctl(self._auth_user()), name, body.get("new_name"))
+            except FileNotFoundError:
+                return self._json(404, {"error": "pipeline not found"})
+            except ValueError as exc:
+                return self._json(400, {"error": str(exc)})
+            return self._json(200, out)
+        if path in ("/v1/rebar/pipelines/schedule",
+                    "/v1/rebar/pipelines/schedule/"):
+            body = self._read_body()
+            if body is None:
+                return
+            name = str(body.get("name") or "").strip()
+            schedule = body.get("schedule")
+            if isinstance(schedule, str):
+                schedule = proactive_pipeline.parse_schedule(schedule)
+            if not name:
+                return self._json(400, {"error": "name is required"})
+            try:
+                out = proactive_pipeline.set_pipeline_schedule(
+                    ctl(self._auth_user()), name, schedule)
+            except FileNotFoundError:
+                return self._json(404, {"error": "pipeline not found"})
+            except ValueError as exc:
+                return self._json(400, {"error": str(exc)})
+            return self._json(200, out)
+        if path in ("/v1/rebar/pipelines/run",
+                    "/v1/rebar/pipelines/run/"):
+            body = self._read_body()
+            if body is None:
+                return
+            name = str(body.get("name") or "").strip()
+            if not name:
+                return self._json(400, {"error": "name is required"})
+            c = ctl(self._auth_user())
+            try:
+                pipe = proactive_pipeline.load_pipeline(c, name)
+            except FileNotFoundError:
+                return self._json(404, {"error": "pipeline not found"})
+            out = proactive_pipeline.run_pipeline(
+                c, pipe, results=body.get("results"),
+                approved=body.get("approved"))
+            return self._json(200, out)
         if path in ("/v1/rebar/proactive/settings",
                     "/v1/rebar/proactive/settings/"):
             body = self._read_body()

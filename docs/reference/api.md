@@ -55,6 +55,14 @@ The server binds to `127.0.0.1` (see [operations](../setup/operations.md)). A "y
 | `POST` | `/v1/rebar/connections/delete` | yes | Drop one connection. |
 | `GET` | `/v1/rebar/mcp/profile` | yes | The active MCP allow profile. |
 | `POST` | `/v1/rebar/mcp/profile` | yes | Switch the MCP allow profile. |
+| `GET` | `/v1/rebar/pipelines` | yes | Saved pipelines as summaries (or one with `?name=`), plus creation templates. |
+| `POST` | `/v1/rebar/pipelines` | yes | Create a pipeline from a request, a template or steps; invalid input returns violations and fixes. |
+| `POST` | `/v1/rebar/pipelines/preview` | yes | Validate and summarise a pipeline without saving or running it. |
+| `POST` | `/v1/rebar/pipelines/update` | yes | Merge changes into a pipeline and save the next version. |
+| `POST` | `/v1/rebar/pipelines/delete` | yes | Delete a pipeline, keeping its saved history by default. |
+| `POST` | `/v1/rebar/pipelines/duplicate` | yes | Copy a pipeline under a new name as version 1. |
+| `POST` | `/v1/rebar/pipelines/schedule` | yes | Set or clear a schedule from an object or a phrase ("every day at 9"). |
+| `POST` | `/v1/rebar/pipelines/run` | yes | Run one saved pipeline now; `approved` satisfies confirm-gated steps. |
 | `GET` | `/v1/rebar/proactive` | yes | The proactive overview: mode, cards, scheduled pipelines, tasks and brief. |
 | `POST` | `/v1/rebar/proactive/settings` | yes | Set proactive mode and recording. |
 | `POST` | `/v1/rebar/proactive/approve` | yes | Approve one pattern card. |

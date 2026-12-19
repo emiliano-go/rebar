@@ -157,6 +157,7 @@ Tools exposed:
 | `rebar_register_tool` | `spec` (object, required), `user` | Installs a validated tool spec at runtime (contract below). Refusals return an `errors` list, never an exception; nothing lands on a refusal. |
 | `rebar_unregister_tool` | `name` (required), `user` | Removes the definition. Records and journals stay on disk; locked tools (`facts`) are refused. |
 | `rebar_list_tools` | (none) | Registered tools with keywords, nouns, actions, archive file. |
+| `rebar_pipeline` | `operation` (`list`, `templates`, `show`, `validate`, `preview`, `create`, `duplicate`, `delete`, `schedule`, `run`, `history`), `name`, `request`, `template`, `params`, `steps`, `schedule`, `dry_run`, `approved`, `user` | Creates and manages pipelines in one call. `create` accepts a plain-language request, a template plus parameters, or explicit steps; `preview` validates and summarises without saving or running. Invalid input comes back with the violations and a suggested fix for each. |
 
 Call example:
 
