@@ -259,7 +259,7 @@ def answer_preference(q, ctx, L=None):
     if not items:
         return None
     focus = question_focus(q)
-    selected = select(items, q, k=8, focus=focus)
+    selected = select(items, q, k=10, focus=focus)
     if not selected:
         return None
     plan = build_plan(selected, q)

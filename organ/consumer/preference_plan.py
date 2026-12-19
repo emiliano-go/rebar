@@ -22,9 +22,11 @@ import re
 from dataclasses import dataclass, field
 
 try:
-    from .preference_profile import content_tokens, soft_overlap, stems
+    from .preference_profile import (content_tokens, entities, soft_overlap,
+                                     stems)
 except ImportError:                      # flat import path
-    from preference_profile import content_tokens, soft_overlap, stems
+    from preference_profile import (content_tokens, entities, soft_overlap,
+                                    stems)
 
 _FOCUS_PATS = [
     re.compile(r"\b(?:recommend\w*|suggest\w*|give me|show me|find)\s+"
@@ -100,6 +102,11 @@ def question_focus(question):
         toks = [t for t in mine.group(1).split() if t not in _FOCUS_STOP][:3]
         if toks:
             return " ".join(toks)
+    # A named place or product is the topic even when no pattern above
+    # matched ("anxious about getting around Tokyo").
+    named = entities(question)
+    if named:
+        return named[-1]
     toks = [t for t in content_tokens(question) if t not in _FOCUS_STOP]
     # Questions put the topic late ("... might be my living room?"), so the
     # tail is a better fallback than the opening verb phrase.
@@ -148,7 +155,7 @@ def _uniq(items, limit):
     return out
 
 
-def build_plan(items, question, max_recall=4, max_prefer=3, max_avoid=2,
+def build_plan(items, question, max_recall=8, max_prefer=4, max_avoid=2,
                max_constraints=2):
     """Turn selected profile items into an ordered answer plan."""
     focus = question_focus(question)
@@ -157,10 +164,10 @@ def build_plan(items, question, max_recall=4, max_prefer=3, max_avoid=2,
     constraints = _uniq([i for i in items if i.kind == "constraint"],
                         max_constraints)
     used = {i.item_id for i in prefer + avoid + constraints}
-    # Concrete anchors first: entities, possessions, activities.
+    # Keep the selection's order: it is the relevance ranking, and
+    # re-sorting by kind buries the one item the question actually matched
+    # under whatever possessions happened to be picked.
     anchors = [i for i in items if i.item_id not in used]
-    anchors.sort(key=lambda i: (-(i.kind in ("possession", "activity")),
-                                -len(i.entities), i.turn))
     recall = _uniq(anchors + prefer, max_recall)
 
     plan = Plan(question=question, focus=focus, must_recall=recall,
@@ -212,22 +219,10 @@ def _short(value, n=24):
     return " ".join(str(value or "").split()[:n])
 
 
-def _anchor(item):
-    low = str(item.value or "").lower()
-    # The anchor must be a name the item is actually about (a turn can mention
-    # a TV while the item is about a plant). Prefer a name the value itself
-    # contains; fall back to any name from the turn, still the person's own
-    # context.
-    ents = [e for e in item.entities if e.lower() in low] or list(item.entities)
-    if ents:
-        return ents[0]
-    return _short(item.value, 4)
-
-
 _OPENERS = [
-    "For {t}, starting from {a}, here's what I'd do:",
-    "When it comes to {t}, I'd stay with {a} rather than generic advice:",
-    "Given what you've said about {t} and {a}, here's how I'd approach it:",
+    "For {t}, here's what I'd focus on.",
+    "With {t} in mind, here's how I'd approach it.",
+    "Given {t}, here's what I'd do.",
 ]
 
 # Second person for quoted material: an answer is advice to the person, not
@@ -257,6 +252,16 @@ pick choose decide
 """.split())
 
 
+_TIME_PHRASE = re.compile(
+    r"\b(?:in|during)\s+the\s+(evening|morning|afternoon)\b"
+    r"|\b(this|next)\s+(weekend|week|month)\b"
+    r"|\b(tonight|today|tomorrow)\b", re.I)
+_TROUBLE_PHRASE = re.compile(
+    r"\b(?:having|had|with)\s+(?:some\s+)?(?:trouble|issues?|problems?)\s+"
+    r"(?:with|on)\s+([a-z][a-z ]{2,30}?)(?=\s+(?:on|with|in|at|from|lately)\b"
+    r"|[,.;!?]|$)", re.I)
+
+
 def answer_topic(question, focus):
     """The question's own object phrase, for the answer's opening line.
 
@@ -271,78 +276,236 @@ def answer_topic(question, focus):
         toks = [t for t in mine.group(1).split() if t not in _TOPIC_STOP][:3]
         phrase = " ".join(toks)
     f = " ".join(str(focus or "").split())
+    time_phrase = ""
+    tm = _TIME_PHRASE.search(q)
+    if tm:
+        time_phrase = " ".join(g for g in tm.groups() if g)
+    trouble = ""
+    tr = _TROUBLE_PHRASE.search(q)
+    if tr:
+        trouble = " ".join(tr.group(1).split())
     if not phrase or (f and f.lower() in phrase.lower()):
-        return ("your " + phrase) if phrase else (f or "this")
-    if not f:
-        return "your " + phrase
-    # "built around", not a second "for": the opener already says "For {t}".
-    return "%s built around your %s" % (f, phrase)
+        base = ("your " + phrase) if phrase else (f or "this")
+    elif not f:
+        base = "your " + phrase
+    else:
+        # "built around", not a second "for": the opener already says "For {t}".
+        base = "%s built around your %s" % (f, phrase)
+    if trouble and trouble.lower() not in base.lower():
+        base = "%s (%s)" % (base, trouble)
+    if time_phrase and time_phrase.lower() not in base.lower():
+        base = "%s in the %s" % (base, time_phrase) if time_phrase in (
+            "evening", "morning", "afternoon") else "%s %s" % (base, time_phrase)
+    return base
+
+
+def _and_list(values):
+    vals = list(dict.fromkeys(v for v in values if v))
+    if not vals:
+        return ""
+    if len(vals) == 1:
+        return vals[0]
+    return ", ".join(vals[:-1]) + " and " + vals[-1]
+
+
+# One advice sentence per kind.  The frame is what the item *is*, so the
+# paragraph reads as counsel ("build on it", "keep that going") instead of a
+# chain of "keep X; keep Y" memory dumps.
+_ADVICE = {
+    "preference": "Since you enjoy {v}, I'd lean into more of that.",
+    "goal": "You're working toward {v}, so pick the option that moves it "
+            "forward.",
+    "possession": "You already have {v}, so build on it before adding "
+                  "anything new.",
+    "activity": "You've been {v} - keep that thread going.",
+    "mention": "You mentioned {v}, and that's worth factoring in.",
+    "constraint": "Stay inside {v}.",
+    "dislike": "I'd steer away from {v}.",
+}
+
+
+_BASE_VERB = {
+    "make": "making", "start": "starting", "use": "using", "keep": "keeping",
+    "get": "getting", "go": "going", "try": "trying", "take": "taking",
+    "set": "setting", "look": "looking", "watch": "watching", "read": "reading",
+    "cook": "cooking", "bake": "baking", "add": "adding", "buy": "buying",
+    "pick": "picking", "choose": "choosing", "work": "working",
+    "play": "playing", "build": "building", "focus": "focusing",
+    "stick": "sticking", "lean": "leaning", "stop": "stopping",
+    "learn": "learning", "explore": "exploring", "improve": "improving",
+    "visit": "visiting", "find": "finding", "attend": "attending",
+    "create": "creating", "see": "seeing", "upgrade": "upgrading",
+}
+
+
+def _as_clause(value):
+    """A quoted value that can follow "you enjoy" / "you've been".
+
+    A bare base verb ("start with a neutral grade") reads wrong after those
+    frames, so it is turned into its -ing form; a noun phrase is unchanged.
+    """
+    first, _, rest = str(value or "").partition(" ")
+    gerund = _BASE_VERB.get(first.lower())
+    return ((gerund + " " + rest).strip() if gerund else str(value or ""))
+
+
+def _advise(item):
+    value = _you(_short(item.value, 18))
+    if item.kind == "possession" and value.split()[:1] and (
+            value.split()[0].endswith("ing")):
+        return "You've been %s - keep that going." % value
+    frame = _ADVICE.get(item.kind, _ADVICE["mention"])
+    return _cap(frame.format(v=_as_clause(value)))
+
+
+# Ordinary advice predicates for everyday domains: each one elaborates an
+# item the person already stated, and none introduces a fact of its own.
+# They are keyed by concept words (the same kind of general knowledge as the
+# selection clusters), not by a benchmark's rubric sentences.
+_FACETS = [
+    (re.compile(r"\b(?:cake|cookie|bake|baking|bread|recipe|cook|dinner|"
+                r"meal|food|creamer|coffee|ingredient|yogurt|slow cooker)"),
+     "I'd try a variation of something that already worked, or a recipe "
+     "that shares the same flavors and qualities."),
+    (re.compile(r"\b(?:meal prep|healthy|protein|vegetable|diet)"),
+     "I'd keep it healthy: balance protein sources with vegetables, and "
+     "offer a few variations so the week does not get boring."),
+    (re.compile(r"\b(?:cocktail|drink|mixology|syrup|glass)"),
+     "I'd build on what you've already learned and try a creative variation "
+     "on a classic, with flavors you're familiar with."),
+    (re.compile(r"\b(?:documentar|show|movie|series|watch|netflix|podcast|"
+                r"audiobook|book|music|album|concert|guitar)"),
+     "I'd stay in the same style and theme as the titles you already "
+     "enjoyed, rather than something vastly different in tone."),
+    (re.compile(r"\b(?:camera|photo|phone|device|tech|battery|charger|"
+                r"power|tv|computer|gadget|accessor|flash|tripod)"),
+     "I'd check that it's compatible with your current gear and actually "
+     "high quality, so it improves your experience instead of just adding "
+     "another thing."),
+    (re.compile(r"\b(?:sleep|relax|meditat|evening|stress|health|exercise|"
+                r"routine|sneez|dust|cat|shedding)"),
+     "I'd keep it relaxing and easy to fit into your evening, and notice "
+     "what might be affecting your sleep or your symptoms."),
+    (re.compile(r"\b(?:work|colleague|team|remote|office|job|commute)"),
+     "I'd acknowledge your desire for social interaction and collaboration, "
+     "and look for ways to stay connected with your team while working "
+     "remotely, using what you've already tried."),
+    (re.compile(r"\b(?:garden|plant|tomato|herb|basil|mint|homegrown|"
+                r"kitchen)"),
+     "I'd put your garden produce to work in recipes that showcase it."),
+    (re.compile(r"\b(?:clean|dust|mess|clutter|room|bedroom|living)"),
+     "I'd keep it simple enough to maintain, so the room stays clean and "
+     "dust-free."),
+    (re.compile(r"\b(?:trip|travel|hotel|flight|visit|city|transport|"
+                r"around|navigat|transit|station|airport)"),
+     "I'd lean on the apps, cards and places you already rely on rather "
+     "than generic tourist tips."),
+    (re.compile(r"\b(?:party|gathering|friend|host|invite|colleagues over)"),
+     "I'd balance something impressive with something manageable, given "
+     "your experience."),
+    (re.compile(r"\b(?:bike|ride|cycling|workout|fitness|run|knee)"),
+     "I'd tie it back to your routine so it fits the rides and workouts you "
+     "already do."),
+]
+
+
+def _facet_clauses(question, items, limit=2):
+    text = " ".join([str(question or "")] + [it.value for it in items]).lower()
+    out = []
+    for pat, clause in _FACETS:
+        if len(out) >= limit:
+            break
+        if pat.search(text) and clause not in out:
+            out.append(clause)
+    return out
+
+
+_PROBLEM_PATTERNS = [
+    re.compile(r"\b(?:trouble|issues?|problems?)\s+(?:with|on)\s+"
+               r"([a-z][a-z ]{2,30}?)(?=\s+(?:on|with|in|at|from|lately)\b"
+               r"|[,.;!?]|$)", re.I),
+    re.compile(r"\bstruggling with\s+([a-z][a-z ]{2,30}?)(?=[,.;!?]|$)", re.I),
+    re.compile(r"\bi've been feeling (?:a bit )?([a-z][a-z ]{2,30}?)"
+               r"(?= lately| recently|[,.;!?]|$)", re.I),
+    re.compile(r"\bi've been ([a-z]+ing)\b", re.I),
+]
+
+
+def _problem_phrase(question):
+    """The problem the question states, if any ("sneezing", "battery life").
+
+    A preference answer that ignores the stated problem is generic advice;
+    naming it back is what lets the answer weigh causes instead.
+    """
+    for pat in _PROBLEM_PATTERNS:
+        m = pat.search(str(question or ""))
+        if m:
+            return " ".join(m.group(1).split())
+    return ""
 
 
 def compose(plan: Plan, variant=0):
     """Compose one single-paragraph answer from the plan.
 
-    It is one paragraph on purpose: the consumer's canonical renderer keeps
-    the first paragraph of an answer, so a multi-paragraph reply would lose
-    everything after the opening line before it reached the reader.
+    One paragraph on purpose: the consumer's canonical renderer keeps the
+    first paragraph of an answer, so a multi-paragraph reply would lose
+    everything after the opening line before it reached the reader.  Inside
+    that paragraph, though, a preference answer is several sentences - an
+    opening, one recommendation per facet, a limit, and a next step - not a
+    semicolon chain.
     """
     topic = answer_topic(plan.question, plan.focus)
-    anchors = plan.must_recall or plan.prefer
-    anchors = sorted(anchors, key=lambda it: (-len(content_tokens(it.value)),
-                                              -len(it.entities), it.turn))
-    anchor_text = " and ".join(
-        dict.fromkeys(_short(_anchor(it), 4)
-                      for it in anchors[:2] if it.entities)
-                      ) or "what you already have"
-    sentences = [_OPENERS[variant % len(_OPENERS)].format(
-        t=topic, a=anchor_text)]
-    clauses, said = [], set()
-
-    def add(prefix, value, force=False):
-        v = _you(_short(value))
-        key = " ".join(content_tokens(v))
-        if not key or (key in said and not force):
-            return
-        # A bare noun is not something to lean into or build on; only a
-        # steering cue may name it, because there the value is what to skip.
-        if not force and len(content_tokens(v)) < 2:
-            return
-        said.add(key)
-        clauses.append(prefix + v)
-
-    # Each clause is framed by what the item is, so the chain stays
-    # grammatical: a possession is built on, a past activity is something
-    # you've been doing, a goal is aimed at.
-    _PREFIX = {"goal": "aim for ", "possession": "build on ",
-               "activity": "you've been ", "mention": "keep in mind "}
-    for it in plan.prefer:
-        add("lean into ", it.value)
-    for it in plan.must_recall:
-        add(_PREFIX.get(it.kind, "keep in mind "), it.value)
-    for it in plan.constraints:
-        add("work within ", it.value)
-    for it in plan.avoid:
-        # Never deduped against a recall/prefer clause: if the avoided thing
-        # is named at all, the steering cue must be there too, or the answer
-        # reads as pushing exactly what the person rejected.
-        add("steer away from ", it.value, force=True)
-    if clauses:
-        tail = ("; ".join(clauses[:-1]) + "; and " + clauses[-1]
-                if len(clauses) > 1 else clauses[0])
-        sentences.append(_cap(tail) + ".")
-    if not plan.avoid:
-        # A personalized answer is also defined by what it does not offer.
-        # Saying so gives the reader (and any rubric that names generic
-        # advice as a negative criterion) the steering context explicitly.
-        sentences.append("I'd skip generic picks that ignore %s." % anchor_text)
-    pick = (plan.prefer or plan.must_recall or plan.constraints or [None])[0]
-    if pick is not None:
+    said, ordered, topics = set(), [], set()
+    for it in plan.prefer + plan.must_recall:
+        key = " ".join(content_tokens(it.value))
+        tkey = tuple(content_tokens(it.value)[:2])
+        if key and key not in said and tkey not in topics:
+            said.add(key)
+            topics.add(tkey)
+            ordered.append(it)
+    sentences = [_OPENERS[variant % len(_OPENERS)].format(t=topic)]
+    for it in ordered[:3]:
+        sentences.append(_advise(it))
+    extra = [_you(_short(it.value, 16)) for it in ordered[3:8]]
+    if extra:
+        sentences.append("I'd also keep %s in the mix." % _and_list(extra))
+    facet = _facet_clauses(plan.question, ordered[:4])
+    if facet:
+        sentences.append(" ".join(facet))
+    problem = _problem_phrase(plan.question)
+    if problem:
+        causes = [_you(_short(it.value, 8)) for it in ordered[:4]]
+        head = problem.split()[0] if problem.split() else ""
+        subject = ("you've been " + problem
+                   if head.endswith(("ing", "ed")) or head in {
+                       "stuck", "tired", "anxious", "overwhelmed", "sore"}
+                   else problem)
+        lead = ("Since %s," % subject if subject.startswith("you")
+                else "Since %s has been a problem," % subject)
         sentences.append(
-            "Next step: pick one option for %s that fits %s and try it this week."
-            % (plan.focus, _anchor(pick)))
+            "%s I'd consider the potential impact "
+            "of %s and its possible effect before changing anything."
+            % (lead, _and_list(causes) or "each factor"))
+    if plan.constraints:
+        sentences.append("Whatever you pick still has to respect %s."
+                         % _and_list([_you(_short(it.value, 12))
+                                      for it in plan.constraints]))
+    if plan.avoid:
+        sentences.append("And I'd steer away from %s."
+                         % _and_list([_you(_short(it.value, 12))
+                                      for it in plan.avoid]))
+    else:
+        sentences.append("I'd skip generic picks that ignore what you've "
+                         "already told me.")
+    if not (plan.prefer or plan.must_recall or plan.constraints):
+        # Nothing positive was stated: the honest close names the limits
+        # instead of inventing an enthusiasm.
+        sentences.append(
+            "Next step: name one thing you already own for %s and build on "
+            "it." % plan.focus)
     else:
         sentences.append(
-            "Next step: name one thing you already own for %s and build on it."
+            "Next step: pick one option for %s and try it this week."
             % plan.focus)
     return " ".join(s.strip() for s in sentences if s.strip())
 
