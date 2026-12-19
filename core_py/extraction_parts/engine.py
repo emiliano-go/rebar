@@ -2,6 +2,7 @@
 from core_py.extraction_parts.common import *  # noqa: F401,F403
 from core_py.extraction_parts.common import (_ALIAS_STOP, _ALNUM_RX, _AMOUNT, _FIGURE_RX, _NOT_A_PERSON, _NUMBER_RX, _UNIT_RE, _VALUE_STOP, _VALUE_STOP_START, _WORD_NUM_START, _measure_at, _noun_rx, _number_of, _one_slip, _target_unit, _title_tokens, _unit_factor)  # noqa: F401
 from core_py.extraction_values import in_brackets, _DIM_WORDS
+from core_py.extraction_roles import currency_roles
 
 
 class EngineMixin:
@@ -104,10 +105,28 @@ class EngineMixin:
             if base == "value" and "currency" in anchor.lower():
                 # the currency a money field is in ("20 euros", "$20"): the
                 # field was declared but nothing filled it, so euros were
-                # stored as a bare number
+                # stored as a bare number. A pair of fields is a conversion:
+                # the base is what the caller holds, the target what they
+                # want, and both come from the one sentence's roles.
+                cur_fields = [g for g, gt in t["fields"].items()
+                              if "@" in gt
+                              and gt.split("@", 1)[0] == "value"
+                              and "currency" in gt.split("@", 1)[1].lower()]
+                roles = currency_roles(stripped)
+                for g in cur_fields:
+                    if g in out:
+                        continue
+                    hint = g.lower()
+                    if re.search(r"base|from|source|input", hint):
+                        code = roles.get("base")
+                    elif re.search(r"target|to|output|result", hint):
+                        code = roles.get("target")
+                    else:
+                        code = None
+                    if code:
+                        out[g] = code
                 cv = currency_value(stripped)
                 if cv:
-                    out[field] = cv[0]
                     rest = stripped[:cv[1]] + " " + stripped[cv[2]:]
                     # A word amount ("twenty five dollars") is only a money
                     # reading while the currency word is still attached to
@@ -267,6 +286,15 @@ class EngineMixin:
                 if m and re.search(r"\d", m.group(0)) \
                         and (cur is None or not re.search(r"\d", str(cur))):
                     out[field] = m.group(0)
+                    continue
+            if re.search(r"\b(?:season|year_range|period|term)\b", key):
+                # a season is a two-year span: "2019-2020 season" is the
+                # range, not its first year.
+                m = re.search(
+                    r"\b((?:19|20)\d{2})\s*[-\u2013/]\s*((?:19|20)?\d{2})\b",
+                    stripped)
+                if m and (cur is None or "-" not in str(cur)):
+                    out[field] = m.group(1) + "-" + m.group(2)
                     continue
             if re.search(r"\b(?:database|db)\b", key):
                 m = re.search(r"\b([A-Za-z_][\w-]*DB)\b", stripped)

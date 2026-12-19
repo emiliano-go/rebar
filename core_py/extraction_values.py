@@ -563,6 +563,7 @@ def percent_adjust(v, rest, meta):
 
 
 _DATE_STYLES = (
+    ("my", r"\b(?:mm|month)[-/. ]?(?:yyyy|year)"),
     ("mdy", r"\b(?:mm|month)[-/. ]?(?:dd|day)[-/. ]?(?:yyyy|yy|year)"),
     ("dmy", r"\b(?:dd|day)[-/. ]?(?:mm|month)[-/. ]?(?:yyyy|yy|year)"),
     ("iso", r"\b(?:yyyy|year)[-/. ]?(?:mm|month)[-/. ]?(?:dd|day)"),
@@ -585,6 +586,8 @@ def format_date(iso, style):
         return "%s-%s-%s" % (m, d, y)
     if style == "dmy":
         return "%s-%s-%s" % (d, m, y)
+    if style == "my":
+        return "%s-%s" % (m, y)
     return iso
 
 

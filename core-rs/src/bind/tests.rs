@@ -421,3 +421,27 @@ fn bracket_literals_keep_their_nesting() {
     assert!(ir3["invalid"].as_array().unwrap().iter()
             .any(|x| x == "pair"), "{}", ir3);
 }
+
+#[test]
+fn array_regions_and_paren_literals() {
+    // one argument never collects a sibling's values
+    let s = spec(json!({"group1": {"type": "array", "items": {"type": "number"}},
+                        "group2": {"type": "array", "items": {"type": "number"}}}), &[]);
+    let ir = bind(&s, "group1 with the values 12, 24, 36 and group2 with the values 15, 30, 45", &[], false);
+    assert_eq!(arg(&ir, "group1")["value"], json!([12.0, 24.0, 36.0]), "{}", ir);
+    assert_eq!(arg(&ir, "group2")["value"], json!([15.0, 30.0, 45.0]), "{}", ir);
+    // a parenthesized coordinate group is one literal point
+    let s2 = spec(json!({"p1": {"type": "array", "items": {"type": "number"},
+                                "maxItems": 2},
+                         "p2": {"type": "array", "items": {"type": "number"},
+                                "maxItems": 2}}), &[]);
+    let ir2 = bind(&s2, "points (40.7128, -74.0060) and (34.0522, -118.2437)", &[], false);
+    assert_eq!(arg(&ir2, "p1")["value"], json!([40.7128, -74.006]), "{}", ir2);
+    assert_eq!(arg(&ir2, "p2")["value"], json!([34.0522, -118.2437]), "{}", ir2);
+    // enum items match by stem, and a compound by all of its tokens
+    let s3 = spec(json!({"traits": {"type": "array",
+                                    "items": {"type": "string",
+                                              "enum": ["strengths", "weaknesses"]}}}), &[]);
+    let ir3 = bind(&s3, "strength and weakness traits", &[], false);
+    assert_eq!(arg(&ir3, "traits")["value"], json!(["strengths", "weaknesses"]), "{}", ir3);
+}
