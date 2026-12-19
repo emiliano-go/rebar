@@ -70,6 +70,17 @@ class HttpRoutes:
         try:
             return BaseHTTPRequestHandler.handle_one_request(self)
         finally:
+            if (self._code and not self.close_connection
+                    and getattr(self, "command", None)
+                    in ("GET", "HEAD", "OPTIONS")):
+                # These handlers never read a request body. Leaving one in
+                # the socket did not just waste it: the next request on a
+                # keep-alive connection was parsed from those bytes (a GET
+                # with a 20-byte body answered 200 and then 400 for the
+                # body glued to the next request line). Drain it, bounded,
+                # or close when it cannot be drained safely.
+                if not self._discard_body():
+                    self.close_connection = True
             _INFLIGHT[0] -= 1
             if self._code:
                 ms = (time.time() - t0) * 1000.0
