@@ -590,8 +590,50 @@ def verify(text, base=None, claimed=None):
     if c is None:
         return _reject("claim", "no claim to check")
     d = c["date"] if c["kind"] == "day" else None
+    _res = _verify_range(low, base_day, c, d)
+    if _res is not None:
+        return _res
+    _res = _verify_weekday(low, base_day, c, d)
+    if _res is not None:
+        return _res
+    _res = _verify_quarter(low, base_day, c, d)
+    if _res is not None:
+        return _res
+    _res = _verify_mid_month(low, base_day, c, d)
+    if _res is not None:
+        return _res
+    _res = _verify_month_end(low, base_day, c, d)
+    if _res is not None:
+        return _res
+    _res = _verify_business_days(low, base_day, c, d)
+    if _res is not None:
+        return _res
+    _res = _verify_clock(low, base, c)
+    if _res is not None:
+        return _res
+    _res = _verify_iso_offset(low, c, d)
+    if _res is not None:
+        return _res
+    _res = _verify_anchor(low, base_day, c, d)
+    if _res is not None:
+        return _res
+    _res = _verify_plain_dates(low, c, d)
+    if _res is not None:
+        return _res
+    _res = _verify_weekday_anchor(low, base_day, c, d)
+    if _res is not None:
+        return _res
+    _res = _verify_relative(low, base_day, c, d)
+    if _res is not None:
+        return _res
+    _res = _verify_composite(low, base_day, c, d)
+    if _res is not None:
+        return _res
+    return _checked()
 
-    # ---- span: order, a week at most, named endpoints, forward for "from"
+
+def _verify_range(low, base_day, c, d):
+    """One verify shape family; None when the text is not this shape."""
     m = _V_RANGE_FROM_RE.search(low) if "from" in low else None
     forward = True
     if not m and "between" in low:
@@ -626,8 +668,10 @@ def verify(text, base=None, claimed=None):
                            "%s is not in the week of %s" % (start, base_day))
         return _ok("range-order", "start=%s end=%s span=%d days"
                    % (start, end, (end - start).days))
+    return None
 
-    # ---- weekday with a direction
+def _verify_weekday(low, base_day, c, d):
+    """One verify shape family; None when the text is not this shape."""
     m = (_V_WEEKDAY_MOD_RE.search(low)
          if "last" in low or "next" in low or "this" in low else None)
     if m:
@@ -648,8 +692,10 @@ def verify(text, base=None, claimed=None):
                            "%s delta=%d for %s" % (d, delta, m.group(1)))
         return _ok("weekday-direction", "weekday=%s delta=%d"
                    % (_DAYS[d.weekday()], delta))
+    return None
 
-    # ---- end of quarter, then the start: the end form contains the start
+def _verify_quarter(low, base_day, c, d):
+    """One verify shape family; None when the text is not this shape."""
     m = _V_QUARTER_END_RE.search(low) if "quarter" in low else None
     if m:
         if d is None:
@@ -676,8 +722,10 @@ def verify(text, base=None, claimed=None):
                            "%s quarter=%d want=%d first-day=%s"
                            % (d, got, want, d.day == 1))
         return _ok("quarter-start", "quarter=%d starts %s" % (got, d))
+    return None
 
-    # ---- mid-month, named first (the generic form needs the word "month")
+def _verify_mid_month(low, base_day, c, d):
+    """One verify shape family; None when the text is not this shape."""
     m = _V_MID_MONTH_RE.search(low) if "mid" in low else None
     if m:
         if d is None:
@@ -700,8 +748,10 @@ def verify(text, base=None, claimed=None):
             return _reject("mid-month", "%s is not the 15th of %s"
                            % (d, base_day))
         return _ok("mid-month", "day 15 of %s" % base_day)
+    return None
 
-    # ---- end of month
+def _verify_month_end(low, base_day, c, d):
+    """One verify shape family; None when the text is not this shape."""
     m = _V_MONTH_END_RE.search(low) if "month" in low else None
     if m:
         if d is None:
@@ -715,8 +765,10 @@ def verify(text, base=None, claimed=None):
                            "%s month-index=%d want=%d last=%d"
                            % (d, got, want, last))
         return _ok("month-end", "month-index=%d last day=%d" % (got, last))
+    return None
 
-    # ---- business days: closed-form weekday count, no day-by-day loop
+def _verify_business_days(low, base_day, c, d):
+    """One verify shape family; None when the text is not this shape."""
     m = _V_BUSINESS_RE.search(low) if "business" in low else None
     if m:
         if d is None:
@@ -730,8 +782,10 @@ def verify(text, base=None, claimed=None):
                            % (d, between, n, d.weekday() < 5))
         return _ok("business-days", "weekdays between=%d want=%d"
                    % (between, n))
+    return None
 
-    # ---- hour/minute offset: exact timedelta from the base instant
+def _verify_clock(low, base, c):
+    """One verify shape family; None when the text is not this shape."""
     m = (_V_CLOCK_RE.search(low)
          if "hour" in low or "min" in low or "hr" in low else None)
     if m:
@@ -746,8 +800,10 @@ def verify(text, base=None, claimed=None):
             return _reject("clock-offset", "%s - base = %s want %s"
                            % (c["datetime"], got, want))
         return _ok("clock-offset", "%s - base = %s" % (c["datetime"], got))
+    return None
 
-    # ---- ISO date plus an offset
+def _verify_iso_offset(low, c, d):
+    """One verify shape family; None when the text is not this shape."""
     m = _V_ISO_OFFSET_RE.search(low) if "-" in low else None
     if m:
         if d is None:
@@ -760,8 +816,10 @@ def verify(text, base=None, claimed=None):
             return _reject("iso-offset", "%s - %s = %s want %s"
                            % (d, anchor, d - anchor, want))
         return _ok("iso-offset", "%s - %s = %s" % (d, anchor, d - anchor))
+    return None
 
-    # ---- anchored offset: subtract the offset back off the claim
+def _verify_anchor(low, base_day, c, d):
+    """One verify shape family; None when the text is not this shape."""
     m = (_V_ANCHOR_RE.search(low)
          if "after" in low or "from" in low else None)
     if m:
@@ -795,8 +853,10 @@ def verify(text, base=None, claimed=None):
                            % (d, n, unit, anchors))
         return _ok("anchor-offset", "%s is %d %s after %s"
                    % (d, n, unit, anchors[0]))
+    return None
 
-    # ---- plain ISO and day-first numeric dates
+def _verify_plain_dates(low, c, d):
+    """One verify shape family; None when the text is not this shape."""
     m = _V_ISO_RE.search(low) if "-" in low else None
     if m:
         if d is None:
@@ -821,8 +881,10 @@ def verify(text, base=None, claimed=None):
             return _reject("dmy-date", "%s != %s" % (d, want))
         return _ok("dmy-date", "strptime(%s, %%d/%%m/%%Y) = %s"
                    % (m.group(0), want))
+    return None
 
-    # ---- N days/weeks from a named weekday
+def _verify_weekday_anchor(low, base_day, c, d):
+    """One verify shape family; None when the text is not this shape."""
     m = (_V_FROM_WEEKDAY_RE.search(low)
          if "from" in low and _DAY_TOKEN_RE.search(low) else None)
     if m:
@@ -838,8 +900,10 @@ def verify(text, base=None, claimed=None):
                            % (d, want, anchor))
         return _ok("weekday-anchor", "%s = %s + %d %s"
                    % (d, anchor, n, m.group(2)))
+    return None
 
-    # ---- relative offset from now/today
+def _verify_relative(low, base_day, c, d):
+    """One verify shape family; None when the text is not this shape."""
     m, sign = None, 1
     if "in" in low or "from" in low or "after" in low or "before" in low:
         m = _V_REL_IN_RE.search(low)
@@ -869,8 +933,10 @@ def verify(text, base=None, claimed=None):
                            % (d, sign * n, unit, base_day))
         return _ok("relative-offset", "%s - %s = %d %s"
                    % (d, base_day, sign * n, unit))
+    return None
 
-    # ---- named composite days, before the plain words inside them
+def _verify_composite(low, base_day, c, d):
+    """One verify shape family; None when the text is not this shape."""
     for pattern, delta in (_V_COMPOSITES if "day" in low else ()):
         if pattern.search(low):
             if d is None:
@@ -892,8 +958,8 @@ def verify(text, base=None, claimed=None):
             return _reject("relative-day", "%s is %+d days, want %+d"
                            % (d, got, delta))
         return _ok("relative-day", "%s is %+d days" % (d, got))
+    return None
 
-    return _checked()
 
 
 def parse_with_status(text, base=None):

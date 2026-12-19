@@ -339,6 +339,17 @@ class FallbackMixin:
             trace.append({"step": "learned repair",
                           "verdict": "the stored repair no longer answers, so "
                                      "it was forgotten and the repairer asked"})
+        _decoded = self._fallback_decoder_phase(text, r, trace)
+        if isinstance(_decoded, dict):
+            return _decoded
+        (prop, _hook_changed, _allowed, _tmpls, _fused,
+         _decode_once, _floor) = _decoded
+        prop, _fixes = self._fallback_hybrid_phase(
+            text, r, trace, prop, _hook_changed, _allowed, _tmpls, _fused,
+            _decode_once, _floor)
+        return self._fallback_replay_phase(text, r, trace, prop, _fixes)
+    def _fallback_decoder_phase(self, text, r, trace):
+        """Decoder proposal through display; a dict is a final response."""
         if os.environ.get("REBAR_DECODER") != "1":
             # the repairer is not here, so a dead end gets a question instead
             # of nothing: the words may be one slip from a name that IS on the
@@ -520,11 +531,11 @@ class FallbackMixin:
         if _conf is not None:
             _shown["confidence"] = round(_conf, 3)
         trace.append(_shown)
-        # Fused-core selection and verification: the same generation turn
-        # proposes under typed constraints, then the bundle re-picks a slot
-        # value and checks the result. A failed check falls back to the
-        # contract's own family list - one extra decode, and the proposal the
-        # deterministic path would have made is what proceeds.
+        return (prop, _hook_changed, _allowed, _tmpls, _fused,
+                _decode_once, _floor)
+    def _fallback_hybrid_phase(self, text, r, trace, prop, _hook_changed,
+                              _allowed, _tmpls, _fused, _decode_once, _floor):
+        """Fused selection/verification, hybrid repair and fusion vetoes."""
         try:
             from organ import fused_core as _fc
             _fused_now = locals().get("_fused")
@@ -678,6 +689,9 @@ class FallbackMixin:
                     _fixes = []
             except Exception:
                 pass
+        return prop, _fixes
+    def _fallback_replay_phase(self, text, r, trace, prop, _fixes):
+        """Contract/copy gates, cross-tool guard and replay of the repair."""
         if hasattr(self, "_restore_user_names"):
             prop = self._restore_user_names(text, prop)
         try:

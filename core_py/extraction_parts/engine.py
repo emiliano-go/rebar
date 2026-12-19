@@ -1,0 +1,697 @@
+"""Engine half of ExtractionMixin."""
+from core_py.extraction_parts.common import *  # noqa: F401,F403
+from core_py.extraction_parts.common import (_ALIAS_STOP, _ALNUM_RX, _AMOUNT, _FIGURE_RX, _NOT_A_PERSON, _NUMBER_RX, _UNIT_RE, _VALUE_STOP, _VALUE_STOP_START, _WORD_NUM_START, _measure_at, _noun_rx, _number_of, _one_slip, _target_unit, _title_tokens, _unit_factor)  # noqa: F401
+
+
+class EngineMixin:
+    def extract(self, text, tool):
+        """Extract every declared field of the tool from the text."""
+        out = {}
+        t = self.tools[tool]
+        stripped = text
+        stripped = self._extract_anchored(t, text, out, stripped)
+        stripped = self._extract_structural(t, out, stripped)
+        stripped = self._extract_number_binding(t, text, out, stripped)
+        self._extract_finalize(t, text, tool, out, stripped)
+        return out
+    def _extract_anchored(self, t, text, out, stripped):
+        """Anchored/meta/date/year/unit readers; returns the stripped text."""
+        for field, ftype in t["fields"].items():
+            if field in out or "@" not in ftype:
+                continue
+            base, anchor = ftype.split("@", 1)
+            if base != "value" or not (set(re.split(r"[_ ]+", anchor.lower()))
+                                       & {"function", "expression", "formula",
+                                          "equation", "polynomial"}):
+                continue
+            m = re.search(
+                r"\b(?:function|polynomial|expression)\s+(?:is\s+)?"
+                r"([A-Za-z0-9(][^,;]*?)"
+                r"(?=\s+(?:from|between|using|at|for|with|where|over|on)\b"
+                r"|[,;]|$)", text, re.I)
+            if m is None:
+                m = re.search(
+                    r"\b(?:y|f\s*\(\s*x\s*\))\s*=\s*"
+                    r"([A-Za-z0-9(][^,;]*?)"
+                    r"(?=\s+(?:from|between|using|at|for|with|where|over|on)\b"
+                    r"|[,;]|$)", text, re.I)
+            if m is None:
+                continue
+            v = m.group(1).strip().rstrip(".")
+            v = re.sub(r"\s+", " ", v).replace("^", "**")
+            if v:
+                out[field] = v
+        for field, ftype in t["fields"].items():
+            if "@" not in ftype or field in out:
+                continue
+            base, anchor = ftype.split("@", 1)
+            m = self._anchored(
+                base, anchor, stripped,
+                meta=((t.get("field_meta") or {}).get(field)
+                      if isinstance(t.get("field_meta"), dict) else None))
+            if m is None:
+                continue
+            if base == "value" and anchor.split("_")[-1] in (
+                    "function", "expression", "formula", "equation") \
+                    and isinstance(m[0], str):
+                m = (m[0].replace("^", "**"), m[1], m[2])
+            out[field] = m[0]
+            stripped = stripped[:m[1]] + " " + stripped[m[2]:]
+        # a date-valued slot reads the sentence's date in the format the
+        # schema declares
+        stripped = date_value_fill(self, t, out, stripped)
+        # A year/date/season slot takes the four-digit year the sentence
+        # states before any positional fill could hand it to an unrelated
+        # number argument ("in 2022" is the year, not the land area).
+        for field, ftype in t["fields"].items():
+            if field in out or "@" not in ftype \
+                    or ftype.split("@", 1)[0] != "number":
+                continue
+            desc = str(((t.get("field_meta") or {}).get(field) or {})
+                       .get("description") or "")
+            if not re.search(r"\b(?:year|date|season|month|day)s?\b",
+                             field.replace("_", " ") + " " + desc, re.I):
+                continue
+            ym = re.search(r"\b(?:19|20)\d{2}\b", stripped)
+            if ym:
+                out[field] = int(ym.group(0))
+                stripped = stripped[:ym.start()] + " " + stripped[ym.end():]
+        # schema-declared string candidates: enum values or quoted values
+        # from a parameter description ("real"/"all", "list"/"dictionary")
+        lenient_meta = t.get("field_meta") or {}
+        for field, ftype in t["fields"].items():
+            if field in out or "@" not in ftype:
+                continue
+            if ftype.split("@", 1)[0] != "value":
+                continue
+            meta = (lenient_meta.get(field)
+                    if isinstance(lenient_meta, dict) else None)
+            for cand in self._meta_candidates(meta):
+                if len(cand) < 2:
+                    continue
+                stem = cand[:-1] if cand.endswith("s") else cand
+                if re.search(r"(?<!\w)%s(?:s|es)?(?!\w)" % re.escape(stem),
+                             stripped, re.I):
+                    out[field] = cand
+                    break
+        # a field named *unit gets the measurement unit word from the
+        # query ("radius 4 inches" -> unit inches; "10 units" -> units)
+        for field, ftype in t["fields"].items():
+            if field in out or "@" not in ftype:
+                continue
+            base, anchor = ftype.split("@", 1)
+            if base == "value" and "currency" in anchor.lower():
+                # the currency a money field is in ("20 euros", "$20"): the
+                # field was declared but nothing filled it, so euros were
+                # stored as a bare number
+                cv = currency_value(stripped)
+                if cv:
+                    out[field] = cv[0]
+                    rest = stripped[:cv[1]] + " " + stripped[cv[2]:]
+                    # A word amount ("twenty five dollars") is only a money
+                    # reading while the currency word is still attached to
+                    # it; stripping first left "twenty five" and the amount
+                    # field parsed nothing. Keep the text when removing the
+                    # currency would destroy the only figure it has.
+                    if self.ex_money(rest) is not None \
+                            or RE_MONEY_BARE.search(rest):
+                        stripped = rest
+                continue
+            if base != "value" or "unit" not in anchor.lower():
+                continue
+            fmeta = (lenient_meta.get(field)
+                     if isinstance(lenient_meta, dict) else None)
+            desc = str((fmeta or {}).get("description") or "")
+            dm = re.search(r"\bdefaults?\s+(?:is|to|of)?\s*['\"]?"
+                           r"([A-Za-z0-9_.\-/\u00b3\u00b2]+)",
+                           desc, re.I)
+            default = (dm.group(1).rstrip(".") if dm
+                       else (fmeta or {}).get("default"))
+            # An explicit compound unit ("km/h", "kg per m3") is the
+            # answer's own unit and beats any single word.
+            cm = re.search(r"\b([A-Za-z\u00b5\u03bc]{1,6})\s*(?:/|per)\s*"
+                           r"([A-Za-z0-9\u00b3\u00b2\u00b5\u03bc]{1,6})\b",
+                           stripped)
+            if cm:
+                out[field] = "%s/%s" % (cm.group(1).lower(),
+                                       cm.group(2).lower())
+                continue
+            # one stated unit, attached to a quantity the sentence gives,
+            # is the unit of the answer ("radius of 4 inches")
+            stated = {m.group(1).lower() for m in _UNIT_RE.finditer(stripped)}
+            if len(stated) == 1 and not (
+                    default and "/" in str(default)):
+                out[field] = stated.pop()
+                continue
+            # "in miles" states the unit the answer wants.
+            im = re.search(r"\bin\s+([A-Za-z\u00b5\u03bc/\u00b3\u00b2]{1,10})\b",
+                           stripped)
+            if im and (_unit_factor(im.group(1).split("/")[0]) or "/" in
+                       im.group(1)):
+                out[field] = im.group(1).lower()
+                continue
+            if default not in (None, "") or re.search(
+                    r"\bdefaults?\s+(?:is|to|of)\b", desc, re.I):
+                # the declared default is the unit the API uses; a stray
+                # measurement word in the sentence is a different slot's
+                continue
+            if "rating" in anchor.lower():
+                um = re.search(r"\b(stars?|points?)\b", stripped, re.I) \
+                    or _UNIT_RE.search(stripped)
+            else:
+                um = _UNIT_RE.search(stripped)
+            if um:
+                out[field] = um.group(1).lower()
+        return stripped
+    def _extract_structural(self, t, out, stripped):
+        """Booleans, role values, shape readers and frequency; returns text."""
+        for field, ftype in t["fields"].items():
+            if field in out or not ftype.startswith("boolean@"):
+                continue
+            if self._bool_presence(ftype.split("@", 1)[1], stripped):
+                out[field] = True
+        # "started from rest" states a zero initial speed; leave the
+        # phrase out of positional number filling.
+        if re.search(r"\b(?:started\s+)?from\s+rest\b|\bat\s+rest\b",
+                     stripped, re.I):
+            for field, ftype in t["fields"].items():
+                if field in out or "@" not in ftype:
+                    continue
+                base, anchor = ftype.split("@", 1)
+                toks = set(re.split(r"[_ ]+", anchor.lower()))
+                if base == "number" and "initial" in toks \
+                        and toks & {"velocity", "speed"}:
+                    out[field] = 0
+            stripped = re.sub(
+                r"\b(?:started\s+)?from\s+rest\b|\bat\s+rest\b",
+                " ", stripped, flags=re.I)
+        # role-named string fields take their value from the matching
+        # preposition ("from Sydney to Melbourne", "in Boston, MA")
+        role_assign = []
+        for field, ftype in t["fields"].items():
+            if field in out or "@" not in ftype:
+                continue
+            base, anchor = ftype.split("@", 1)
+            if base != "value":
+                continue
+            rv = self._role_value(anchor, stripped)
+            if rv is not None:
+                role_assign.append((field, rv))
+        for field, rv in sorted(role_assign, key=lambda x: -x[1][1]):
+            out[field] = rv[0]
+            stripped = stripped[:rv[1]] + " " + stripped[rv[2]:]
+        # A value whose shape names its own slot: a path is a path, a
+        # chemical formula is a formula, a *DB name is a database.
+        for field, ftype in t["fields"].items():
+            if field in out or "@" not in ftype:
+                continue
+            base, _anchor = ftype.split("@", 1)
+            if base != "value":
+                continue
+            fmeta = ((t.get("field_meta") or {}).get(field) or {})
+            key = (field + " " + str(fmeta.get("description") or "")).lower()
+            if re.search(r"\b(?:path|file|filename|directory|url|uri)\b", key):
+                m = re.search(
+                    r"(?:[A-Za-z]:[\\/][^\s,;'\"]+"
+                    r"|(?:\.{0,2}/)?(?:[\w.-]+/)+[\w.-]+"
+                    r"|[\w.-]+\.(?:csv|json|txt|tsv|xlsx?|xml|pdf))",
+                    stripped)
+                if m:
+                    out[field] = m.group(0).strip(".,;")
+                    continue
+            if re.search(r"\b(?:formula|compound|chemical|molecule)\b", key):
+                m = re.search(r"\b(?:[A-Z][a-z]?\d*){2,}\b", stripped)
+                if m and re.search(r"\d", m.group(0)):
+                    out[field] = m.group(0)
+                    continue
+            if re.search(r"\b(?:database|db)\b", key):
+                m = re.search(r"\b([A-Za-z_][\w-]*DB)\b", stripped)
+                if m:
+                    out[field] = m.group(0)
+        # Compounding frequency is a period name: "compounded quarterly"
+        # is four times a year, "monthly" twelve.
+        _freq = (("semi-annually", 2), ("quarterly", 4), ("monthly", 12),
+                 ("weekly", 52), ("daily", 365), ("annually", 1),
+                 ("yearly", 1))
+        for field, ftype in t["fields"].items():
+            if field in out or "@" not in ftype \
+                    or ftype.split("@", 1)[0] != "number":
+                continue
+            hint = (field + " " + str(
+                ((t.get("field_meta") or {}).get(field) or {})
+                .get("description") or "")).lower()
+            if not re.search(r"compound|periods?\s+per", hint):
+                continue
+            for w, n in _freq:
+                if re.search(r"\b%s\b" % w.replace("-", r"[- ]?"),
+                             stripped, re.I):
+                    out[field] = n
+                    break
+        return stripped
+    def _extract_number_binding(self, t, text, out, stripped):
+        """Alias/number/unit-aware/positional binding; returns text."""
+        lenient_meta = t.get("field_meta") or {}
+        named_fill(t, out, stripped, _ALIAS_STOP)
+        # numeric fields the name anchor missed can be bound by a unique
+        # descriptive word from their schema: "5 seconds" -> time,
+        # "dropped from 100" -> height, "for 6 hours" -> duration.
+        missing_num = [f for f, fty in t["fields"].items()
+                       if "@" in fty and fty.split("@", 1)[0] == "number"
+                       and f not in out]
+        desc_sets = {}
+        for f in missing_num:
+            meta = (lenient_meta.get(f)
+                    if isinstance(lenient_meta, dict) else None)
+            desc = str((meta or {}).get("description") or "").lower()
+            desc_sets[f] = {
+                w for w in re.findall(r"[a-z]+", desc)
+                if len(w) >= 4 and w not in _ALIAS_STOP}
+        # A number carrying a unit the description names is that field's:
+        # "for 5 seconds" is the duration, "2 m/s^2" the acceleration. Only
+        # when one missing field owns the dimension, so two time fields are
+        # never guessed between.
+        _unit_owner = {}
+        for f in missing_num:
+            meta = (lenient_meta.get(f)
+                    if isinstance(lenient_meta, dict) else None)
+            tgt = _target_unit(meta)
+            if tgt:
+                _unit_owner.setdefault(tgt[0], []).append((f, tgt))
+        for _dim, _owners in _unit_owner.items():
+            if len(_owners) != 1:
+                continue
+            _f, _tgt = _owners[0]
+            if _f in out:
+                continue
+            for _m in re.finditer(
+                    r"(%s)\s*([A-Za-z\u00b5\u03bc]{1,5})\b"
+                    % RE_FIGURE_SCI, stripped, re.I):
+                _uf = _unit_factor(_m.group(2))
+                if not _uf or _uf[0] != _tgt[0]:
+                    continue
+                _v = number_value(_m.group(1))
+                if _v is None:
+                    continue
+                _conv = _v * _uf[1] / _tgt[1]
+                out[_f] = (int(round(_conv))
+                           if abs(_conv - round(_conv)) < 1e-9
+                           else round(_conv, 12))
+                stripped = stripped[:_m.start()] + " " + stripped[_m.end():]
+                break
+        for field in list(missing_num):
+            if field in out:
+                continue
+            aliases = []
+            for w in desc_sets.get(field, set()):
+                stem = w[:5] if len(w) >= 5 else w
+                owners = [g for g in missing_num
+                          if g not in out and any(
+                              x.startswith(stem)
+                              for x in desc_sets.get(g, set()))]
+                if owners == [field]:
+                    aliases.append(w)
+            aliases.sort(key=len, reverse=True)
+            for alias in aliases:
+                stem = alias[:5] if len(alias) >= 5 else alias
+                rx = re.escape(stem) + r"\w*"
+                m = re.search(
+                    r"(?<![A-Za-z0-9^/])(%s)\s+%s\b"
+                    % (RE_FIGURE_SCI, rx), stripped, re.I)
+                if m is None:
+                    m = re.search(
+                        r"\b%s\s+(?:(?:of|is|to|at|from|equals?|=|:)\s*)?"
+                        r"(%s)" % (rx, RE_FIGURE_SCI), stripped, re.I)
+                if m is None:
+                    continue
+                v = number_value(m.group(1))
+                if v is None:
+                    continue
+                out[field] = int(v) if v == int(v) else v
+                stripped = stripped[:m.start()] + " " + stripped[m.end():]
+                break
+        # unit-aware bind: a description that names its unit ("in seconds",
+        # "meters/second") is the contract for what a number carrying that
+        # unit means. Read those before positional order, which otherwise
+        # hands "5 seconds" and "10 meters/second" to whichever field is
+        # declared first (a measured swap: initial_velocity=5, time=10).
+        for field in list(missing_num):
+            if field in out:
+                continue
+            meta = (lenient_meta.get(field)
+                    if isinstance(lenient_meta, dict) else None)
+            desc = str((meta or {}).get("description") or "").lower()
+            words = sorted({w for w in re.findall(r"[a-z\u00b5\u03bc]+", desc)
+                            if _unit_factor(w)}, key=len, reverse=True)
+            for w in words:
+                m = re.search(r"(%s)\s*%s\b" % (RE_FIGURE_SCI, re.escape(w)),
+                              stripped, re.I)
+                if m is None:
+                    continue
+                v = number_value(m.group(1))
+                if v is None:
+                    continue
+                out[field] = int(v) if v == int(v) else v
+                stripped = stripped[:m.start()] + " " + stripped[m.end():]
+                break
+        # positional fill (call tools only): unfilled anchored NUMBER
+        # fields take the unclaimed numbers in appearance order ("gcd of
+        # 12 and 18" -> num1=12, num2=18) - the declaration order is the
+        # position. Model CRUD tools never declare verbs, so they stay
+        # strictly named-field
+        if t.get("verbs"):
+            def _declared_default(f_, fty):
+                # a parameter with a declared default already has the value
+                # the API uses when the sentence omits it: an unclaimed
+                # number in the prose must not overwrite it ("two charged
+                # bodies" is a count, not the Coulomb constant).
+                fmeta = (lenient_meta.get(f_)
+                         if isinstance(lenient_meta, dict) else None)
+                if not isinstance(fmeta, dict):
+                    return False
+                raw = fmeta.get("default")
+                if raw in (None, ""):
+                    dm = re.search(
+                        r"\bdefaults?\s+(?:is|to|of)?\s*['\"]?"
+                        r"([A-Za-z0-9_.\-/\u00b3\u00b2]+)",
+                        str(fmeta.get("description") or ""), re.I)
+                    raw = dm.group(1).rstrip(".") if dm else None
+                if raw in (None, ""):
+                    return False
+                # only a default of this field's own type is a value the
+                # API already has; "default to today" for a day count is
+                # prose, and the sentence's "three days" is the argument
+                if fty.startswith("number@"):
+                    return number_value(str(raw)) is not None
+                return True
+
+            todo = [f_ for f_, fty in t["fields"].items()
+                    if "@" in fty and fty.split("@", 1)[0] == "number"
+                    and f_ not in out and not _declared_default(f_, fty)]
+            # a figure already stored in another field is spoken for
+            used_vals = {str(v).strip().lower() for v in out.values()
+                         if not isinstance(v, (dict, list, int, float))}
+            while todo:
+                dm = _NUMBER_RX.search(stripped)
+                if dm is None:
+                    break
+                v = _number_of(dm)
+                if v is None or str(v).strip().lower() in used_vals:
+                    stripped = stripped[:dm.start()] + " " + stripped[dm.end():]
+                    continue
+                f_ = todo.pop(0)
+                out[f_] = v
+                used_vals.add(str(v).strip().lower())
+                stripped = stripped[:dm.start()] + " " + stripped[dm.end():]
+            # A written-out number is much weaker evidence: it fills a field
+            # only when the description names the unit right after it
+            # ("5 seconds" for a duration), never a bare count in prose.
+            while todo:
+                wm = _WORD_NUM_START.search(stripped)
+                if wm is None:
+                    break
+                wn = word_number(stripped[wm.start():])
+                if wn is None:
+                    stripped = stripped[:wm.start()] + " " + stripped[wm.end():]
+                    continue
+                v, used = wn
+                tail = stripped[wm.start() + used:]
+                um = re.match(r"\s*([A-Za-z\u00b5\u03bc]{1,12})\b", tail)
+                noun = um.group(1).lower() if um else ""
+                # "two numbers, say 36 and 48" counts the arguments; it is
+                # not an argument. A written number directly before a
+                # plural of a declared field's own name is a count of the
+                # things that field measures, so it never fills one.
+                if noun.endswith("s") and any(
+                        f.lower().replace("_", "").startswith(
+                            noun.rstrip("s"))
+                        for f in t["fields"]):
+                    stripped = (stripped[:wm.start()] + " "
+                                + stripped[wm.start() + used:])
+                    continue
+                picked = None
+                for f_ in todo:
+                    meta = (lenient_meta.get(f_)
+                            if isinstance(lenient_meta, dict) else None)
+                    tgt = _target_unit(meta)
+                    uf = _unit_factor(noun) if noun else None
+                    if uf and tgt and uf[0] == tgt[0]:
+                        picked = (f_, v * uf[1] / tgt[1])
+                        break
+                    words = set(re.findall(
+                        r"[a-z]+", f_.replace("_", " ") + " " + str(
+                            (meta or {}).get("description") or "").lower()))
+                    if noun and any(w.startswith(noun[:4])
+                                    for w in words if len(w) >= 4):
+                        picked = (f_, v)
+                        break
+                if picked is None:
+                    stripped = stripped[:wm.start()] + " " + stripped[wm.end():]
+                    continue
+                f_, val = picked
+                out[f_] = int(val) if float(val).is_integer() else val
+                todo.remove(f_)
+                stripped = (stripped[:wm.start()] + " "
+                            + stripped[wm.start() + used:])
+        for field, ftype in t["fields"].items():
+            if "@" in ftype or field in ("item", "title"):
+                continue  # keyword fields resolved separately
+            fn = getattr(self, "ex_" + ftype, None)
+            if not fn:
+                continue
+            if ftype == "person":
+                names = self.ex_person_all(stripped)
+                if names:
+                    out[field] = names[0]
+                    if len(names) > 1:
+                        out["_persons"] = names[1:]
+                continue
+            val = (fn(stripped, t) if ftype == "boolean"
+                   else fn(stripped)) if ftype != "keyword" else None
+            if val is not None:
+                out[field] = val
+                if ftype == "date":
+                    stripped = RE_ISO.sub("", stripped)
+                    # year first: "20/12/20" of "20/12/2026" left "26"
+                    stripped = re.sub(
+                        r"\b\d{1,2}/\d{1,2}/\d{4}\b"
+                        r"|\b\d{1,2}/\d{1,2}/\d{2}\b|\b\d{4}\b",
+                        "", stripped)
+                elif ftype == "time":
+                    stripped = RE_TIME.sub("", stripped)
+                elif ftype == "money":
+                    stripped = RE_MONEY.sub("", stripped)
+        return stripped
+    def _extract_finalize(self, t, text, tool, out, stripped):
+        """Scalar fill, defaults, typed binding, containers, learned nouns."""
+        lenient_meta = t.get("field_meta") or {}
+        for field, ftype in t["fields"].items():
+            if ftype != "money" or out.get(field):
+                continue
+            # amounts trail the thing they price ("invoice Acme 400"), and
+            # by now every date and time has already been claimed above.
+            # _FIGURE_RX keeps a decimal together: a bare \b(\d+)\b read
+            # "amount 2.5" as two hits and the last one won - an invoice for
+            # 2.5 was stored as 5 (and 12.75 as 75).
+            m = RE_MONEY_BARE.search(stripped)
+            if m is None:
+                figs = list(_FIGURE_RX.finditer(stripped))
+                m = figs[-1] if figs else None
+            if m is not None:
+                v = figure_value(m.group(1) if m.lastindex else m.group(0))
+                out[field] = int(v) if v.is_integer() else v
+                stripped = stripped[:m.start()] + " " + stripped[m.end():]
+        # Quoted spans are arguments by convention: an id, a path, a code
+        # expression or a title is quoted precisely so the reader can tell
+        # it apart from the prose around it ("DNA molecule with id
+        # `DNA123`"). A missing string field takes them in declaration
+        # order - the same order the API's own signature lists them.
+        missing_str = [f for f, fty in t["fields"].items()
+                       if f not in out and "@" in fty
+                       and fty.split("@", 1)[0] == "value"]
+        if missing_str:
+            quoted = []
+            for m in re.finditer(
+                    r"`([^`]+)`|\"([^\"]+)\"|(?<![A-Za-z])'([^']{2,60})'",
+                    stripped):
+                v = (m.group(1) or m.group(2) or m.group(3) or "").strip()
+                taken = {str(x).strip().lower() for x in out.values()
+                         if isinstance(x, str)}
+                if v and v not in quoted and v.lower() not in taken:
+                    quoted.append(v)
+            for field, v in zip(missing_str, quoted):
+                out[field] = v
+        # A parameter's declared default is what the API uses when the
+        # sentence omits it, so a call that leaves it out is still the call
+        # the author specified. Read from the schema first, then from the
+        # description's own "default is X" (the BFCL-style spec carries
+        # defaults only in prose). Never overrides an extracted value.
+        for field, ftype in t["fields"].items():
+            if field in out or "@" not in ftype:
+                continue
+            meta = (lenient_meta.get(field)
+                    if isinstance(lenient_meta, dict) else None)
+            if not isinstance(meta, dict):
+                continue
+            # The prose description is what the caller reads, so a default
+            # it states outranks the schema's machine field when the two
+            # disagree (the BFCL-style spec often carries only the prose).
+            dtext = str(meta.get("description") or "")
+            dm = re.search(r"\bdefaults?\s+(?:is|to|of)?\s*['\"]([^'\"]+)['\"]",
+                           dtext, re.I) or re.search(
+                r"\bdefaults?\s+(?:is|to|of)?\s*"
+                r"([A-Za-z0-9_.\-/\u00b3]+)", dtext, re.I)
+            raw = dm.group(1).rstrip(".") if dm else meta.get("default")
+            if raw is None or raw == "":
+                continue
+            base = ftype.split("@", 1)[0]
+            if base == "number":
+                v = number_value(str(raw))
+            elif base == "boolean":
+                v = str(raw).strip().lower() in ("true", "yes", "on", "1")
+            else:
+                v = str(raw).strip()
+            if v is None:
+                continue
+            out[field] = int(v) if isinstance(v, float) and v.is_integer() else v
+        # A value that repeats the field's own head noun is the sentence's
+        # label, not part of the name: hotel_name of "The Plaza hotel" is
+        # The Plaza. Only a trailing whole word, never the whole value.
+        for k, v in list(out.items()):
+            if k.startswith("_") or not isinstance(v, str):
+                continue
+            toks = [w for w in re.split(r"[_ ]+", k.lower()) if len(w) >= 3]
+            words = v.split()
+            if len(toks) > 1 and len(words) > 1 \
+                    and words[-1].lower().rstrip("s") in {
+                    w.rstrip("s") for w in toks}:
+                out[k] = " ".join(words[:-1]).strip(" ,")
+        # typed span binding: a field the anchor/role grammar left empty takes
+        # the sentence span that matches what its own name asks for (party
+        # size, rating, place, title, service, ...). Runs before the broad
+        # named-entity copy so a typed reader owns its field first.
+        out["_nouns"] = self.ex_keyword(text, tool)
+        # the full binding pass: title spans fill what the named-entity copy
+        # left empty.
+        bind_missing(self, t, out, text)
+        # schema-guided containers: a tool that carries its original JSON
+        # Schema can declare arrays, objects, tuples and nested combinations
+        # the scalar field grammar cannot hold. The shared Rust binder fills
+        # exactly those properties. Its typed value wins over a scalar guess
+        # for the same property: the schema says the argument is a container,
+        # so a string bound there is a type error, not a better answer.
+        params = t.get("parameters")
+        if isinstance(params, dict) and params:
+            from core_py import schema_bind as _sb
+            want = set(_sb.container_props({"parameters": params}))
+            if want:
+                ir = _sb.bind_ir({"name": t.get("name") or tool,
+                                  "parameters": params}, text)
+                if ir:
+                    invalid = set(ir.get("invalid") or [])
+                    for key, meta in (ir.get("arguments") or {}).items():
+                        if key in want and key not in invalid \
+                                and isinstance(meta, dict) \
+                                and "value" in meta:
+                            out[key] = meta["value"]
+        # learned nouns: an item this user CONFIRMED into an archive is a
+        # nameable record of that tool from then on ("add bananas" ->
+        # confirm -> "mark bananas as bought" resolves; the next add is
+        # immediate). Toolless entries are the legacy multi-word labels.
+        if isinstance(out["_nouns"], dict) and out["_nouns"].get("specific") \
+                is not None:
+            for e in self._learn_get():
+                if e.get("to") or not e.get("created"):
+                    continue
+                if e.get("tool") not in (None, tool):
+                    continue
+                w = (e.get("from") or "").lower().strip()
+                if not w or w in out["_nouns"]["specific"]:
+                    continue
+                if re.search(r"\b%s\b" % re.escape(w), text.lower()):
+                    out["_nouns"]["specific"].append(w)
+        self._multi_slot_fill(t, text, out)
+        self._canonicalize_fields(tool, t, out)
+
+    def _multi_slot_fill(self, t, text, out):
+        """Collect every value a multi-valued field can hold.
+
+        A call may name the same slot twice ("from Boston to New York",
+        "rated 4 and 5 stars").  The record keeps all of them in one
+        field, joined in the order stated, because dropping one silently
+        loses an argument the caller supplied.  Only specs that declare
+        ``multi_fields`` participate, and each extra value is read with the
+        same typed reader as the first (anchor, unit, date/time, person) -
+        never "every number in the sentence".
+        """
+        multi = t.get("multi_fields") or ()
+        if not multi:
+            return
+        for field in multi:
+            ftype = (t.get("fields") or {}).get(field)
+            if not ftype:
+                continue
+            base = ftype.split("@", 1)[0]
+            anchor = ftype.split("@", 1)[1] if "@" in ftype else field
+            vals = []
+            if out.get(field) not in (None, ""):
+                vals.append(out[field])
+            if base in ("date", "time"):
+                fn = getattr(self, "ex_dates_all" if base == "date"
+                             else "ex_times_all", None)
+                if fn:
+                    vals.extend(fn(text))
+            elif base == "person":
+                vals.extend(self.ex_person_all(text))
+            else:
+                rest = text
+                meta = ((t.get("field_meta") or {}).get(field)
+                        if isinstance(t.get("field_meta"), dict) else None)
+                for _ in range(4):
+                    got = self._anchored(base, anchor, rest, meta=meta)
+                    if got is None:
+                        break
+                    vals.append(got[0])
+                    rest = rest[:got[1]] + " " + rest[got[2]:]
+            seen, keep = set(), []
+            for v in vals:
+                if v in (None, ""):
+                    continue
+                k = str(v).strip().lower()
+                if k in seen:
+                    continue
+                seen.add(k)
+                keep.append(v)
+            # A numeric slot stays a number: callers compare numbers
+            # numerically, and a joined "4, 5" is no longer one. Identity
+            # slots are the ones that benefit from keeping every value.
+            if len(keep) > 1 and base != "number":
+                out[field] = ", ".join(str(v) for v in keep[:6])
+    def _canonicalize_fields(self, tool, t, out):
+        """One canonical surface per extracted value.
+
+        Two values that differ only in case, spacing, quotes or a trailing
+        article are the same entity; the first spelling this tool's archive
+        already knows wins, so a record added later says "New York" the way
+        the first one did.  Purely lexical - no gazetteer, no dataset list.
+        """
+        from core_py.relevance import canonical_key, canonical_value
+        alias = {}
+        try:
+            for rec in self._load(tool):
+                for k, v in (rec or {}).items():
+                    if k.startswith("_") or not isinstance(v, str) or not v:
+                        continue
+                    alias.setdefault(canonical_key(v), v)
+        except Exception:
+            alias = {}
+        for k, v in list(out.items()):
+            if k.startswith("_") or not isinstance(v, str):
+                continue
+            # The archive spelling is the only rewrite: an extracted value
+            # is never edited beyond what the speaker said, because
+            # "the united states" and "united states" are different strings
+            # to a caller even when they name the same place.
+            known = alias.get(canonical_key(canonical_value(
+                v, (t.get("fields") or {}).get(k))))
+            if known:
+                out[k] = known
