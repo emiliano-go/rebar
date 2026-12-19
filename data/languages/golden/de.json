@@ -1,0 +1,17 @@
+{
+  "code": "de",
+  "detect": [["der Wasserfilter ist mit Aktivkohle und das Wasser ist hart", "de"]],
+  "fold": [["Müller", "Muller"]],
+  "stem": [["informaciones", "informacion"]],
+  "cognate_pairs": [["biology", "biología"]],
+  "month_dates": [["15. Januar 2026", ["20260115"]]],
+  "numeric_keys": [["EUR 1.234,56", ["@n:1234.56", "@c:eur"]]],
+  "variants_include": [["euros", "@c:eur"]],
+  "sentences": [["Prof. Müller kommt. Er bleibt.", ["Prof. Müller kommt.", "Er bleibt."]]],
+  "pack": {
+    "analyzer": "latin",
+    "month": [1, "januar"],
+    "locale_supported": false,
+    "answer_templates": false
+  }
+}

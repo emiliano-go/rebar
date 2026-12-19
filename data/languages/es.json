@@ -1,0 +1,51 @@
+{
+  "schema": "rebar-language-pack/v1",
+  "code": "es",
+  "name": "Spanish",
+  "aliases": ["es-UY", "es-419", "spa"],
+  "script": "latin",
+  "analyzer": "latin",
+  "function_words": [
+    "el", "la", "de", "que", "en", "un", "una", "por",
+    "con", "para", "los", "las", "del", "es", "y"
+  ],
+  "stopwords": [
+    "el", "la", "los", "las", "un", "una", "unos", "unas", "de", "del", "al",
+    "que", "en", "por", "con", "para", "sin", "sobre", "entre", "hasta",
+    "desde", "como", "cuando", "donde", "porque", "pero", "sino", "tambien",
+    "es", "son", "era", "fue", "ser", "esta", "estan", "hay", "ha", "han",
+    "se", "su", "sus", "mi", "mis", "tu", "tus", "lo", "le", "les", "nos",
+    "y", "o", "si", "no", "muy", "mas", "menos", "este", "estos",
+    "estas", "ese", "esa", "esos", "esas", "aquel", "cada", "todo", "toda",
+    "todos", "todas", "otro", "otra"
+  ],
+  "months": {
+    "1": ["enero"],
+    "2": ["febrero"],
+    "3": ["marzo", "mar"],
+    "4": ["abril", "abr"],
+    "5": ["mayo"],
+    "6": ["junio"],
+    "7": ["julio"],
+    "8": ["agosto", "ago"],
+    "9": ["septiembre", "setiembre", "set"],
+    "10": ["octubre"],
+    "11": ["noviembre"],
+    "12": ["diciembre", "dic"]
+  },
+  "date": {
+    "order": ["dmy", "mdy", "ymd"]
+  },
+  "sentence": {
+    "start_ranges": ["¿", "¡", "«"],
+    "abbreviations": [
+      "sr", "sra", "srta", "dr", "dra", "lic", "ing", "avda",
+      "núm", "pág", "pag", "ej", "aprox", "ud", "uds", "dña", "sta"
+    ]
+  },
+  "templates": {},
+  "locale": {
+    "supported": true,
+    "answer_templates": false
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "schema": "rebar-language-pack/v1",
+  "code": "en",
+  "name": "English",
+  "aliases": ["en-US", "en-GB", "eng"],
+  "script": "latin",
+  "analyzer": "latin",
+  "default": true,
+  "function_words": [
+    "the", "and", "of", "to", "is", "in", "for", "with", "on",
+    "that", "this", "was", "are", "from"
+  ],
+  "stopwords": [],
+  "months": {
+    "1": ["january", "jan"],
+    "2": ["february", "feb"],
+    "3": ["march", "mar"],
+    "4": ["april"],
+    "5": ["may"],
+    "6": ["june", "jun"],
+    "7": ["july", "jul"],
+    "8": ["august", "ago"],
+    "9": ["september", "sep"],
+    "10": ["october", "oct"],
+    "11": ["november", "nov", "nico"],
+    "12": ["december"]
+  },
+  "date": {
+    "order": ["mdy", "dmy", "ymd"]
+  },
+  "sentence": {
+    "abbreviations": ["mr", "mrs", "ms", "dr", "prof", "st", "ave"]
+  },
+  "templates": {
+    "declined": "Declined - nothing was changed."
+  },
+  "locale": {
+    "supported": true,
+    "answer_templates": true
+  }
+}

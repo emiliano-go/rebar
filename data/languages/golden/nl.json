@@ -1,0 +1,17 @@
+{
+  "code": "nl",
+  "detect": [["de factuur is voor het onderhoud en de betaling", "nl"]],
+  "fold": [["café", "cafe"]],
+  "stem": [["informaciones", "informacion"]],
+  "cognate_pairs": [["information", "información"]],
+  "month_dates": [["15 maart 2026", ["20260315"]]],
+  "numeric_keys": [["€ 1.234,56", ["@n:1234.56", "@c:eur"]]],
+  "variants_include": [["euros", "@c:eur"]],
+  "sentences": [["De dhr. Van Dijk is hier. Hij blijft.", ["De dhr. Van Dijk is hier.", "Hij blijft."]]],
+  "pack": {
+    "analyzer": "latin",
+    "month": [3, "maart"],
+    "locale_supported": false,
+    "answer_templates": false
+  }
+}

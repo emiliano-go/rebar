@@ -477,6 +477,7 @@ ENV_MEANING = {
     "REBAR_JOURNAL_MAX": "Journal cap in bytes; 0 disables rotation.",
     "REBAR_LEARN": "Learned noun store; 0 disables learning, which the tests do.",
     "REBAR_LANG": "Language of this install's question words; a code that is not shipped refuses at import instead of answering in English.",
+    "REBAR_LANGUAGE_PACKS": "Platform path list of extra language-pack JSON files or directories, loaded after the built-in packs in data/languages. A malformed external pack is reported as a diagnostic and skipped; an unknown language keeps generic Unicode matching and no stopwords.",
     "REBAR_MAX_BODY": "Largest request body accepted, in bytes.",
     "REBAR_MAX_UPLOAD": "Largest attachment an intake handle may stage, in "
                         "bytes. The digest is checked while it is copied.",

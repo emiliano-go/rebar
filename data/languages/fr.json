@@ -1,0 +1,42 @@
+{
+  "schema": "rebar-language-pack/v1",
+  "code": "fr",
+  "name": "French",
+  "aliases": ["fr-FR", "fra", "fre"],
+  "script": "latin",
+  "analyzer": "latin",
+  "function_words": [
+    "le", "la", "de", "et", "un", "une", "des", "du",
+    "pour", "dans", "les", "est", "au", "avec"
+  ],
+  "stopwords": [
+    "le", "les", "des", "du", "et", "est", "une", "aux", "avec", "dans",
+    "sur", "sous", "par", "pour", "pas", "plus", "ce", "cet", "cette", "ces",
+    "qui", "quoi", "dont", "au", "sa", "son", "ses"
+  ],
+  "months": {
+    "1": ["janvier"],
+    "2": ["fevrier"],
+    "3": ["mars"],
+    "4": ["avril"],
+    "5": ["mai"],
+    "6": ["juin"],
+    "7": ["juillet"],
+    "8": ["aout"],
+    "9": ["septembre"],
+    "10": ["octobre"],
+    "11": ["novembre"],
+    "12": ["decembre"]
+  },
+  "date": {
+    "order": ["dmy", "ymd"]
+  },
+  "sentence": {
+    "abbreviations": ["m", "mme", "mlle", "av", "bd"]
+  },
+  "templates": {},
+  "locale": {
+    "supported": false,
+    "answer_templates": false
+  }
+}
