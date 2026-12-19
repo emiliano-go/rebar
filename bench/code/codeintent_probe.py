@@ -13,6 +13,14 @@ core_py/code_commands.py, never hand-asserted), then evaluates a checkpoint
 by greedy byte decoding in the training stream format
 ``[EOT] text \\ntool> target \\n [EOT]``.
 
+The default split is a row shuffle, so a val path also appears in train and
+the score mostly measures the path/name priors the arm memorised. Passing
+``--holdout-paths`` / ``--holdout-names`` moves every row whose canonical
+mentions a held-out item into a separate ``val_held.jsonl`` and keeps those
+items out of train entirely: the score on that file is the compositional
+one (new paths, same command grammar). ``val.jsonl`` stays the in-distribution
+split so the two numbers are comparable.
+
 Usage:
   python codeintent_probe.py build --out /tmp/codeintent --n 400
   python codeintent_probe.py eval --ckpt models/rebar-intent-v3d.pt \
@@ -37,14 +45,21 @@ from core_py import code_commands as cc  # noqa: E402
 FILES = ["src/roles.py", "internal/ddl.go", "app/server.py", "tests/test_policy.py",
          "scripts/generate_seo.py", "pkg/reader.rs", "docs/architecture.md"]
 NAMES = ["audit_cmd", "reviews_app", "reader", "policy", "wire", "ledger"]
+TEMPLATED = ["check", "users", "zone", "parser", "handler"]
+RENAMED = ["audit", "reviews", "area", "ledger", "policy"]
 TEMPLATES = [
     lambda r: ("review %s" % r.choice(FILES), "review"),
     lambda r: ("outline %s" % r.choice(FILES), "outline"),
     lambda r: ("explain %s" % r.choice(FILES), "explain"),
     lambda r: ("generate %s from %s" % (r.choice(NAMES), r.choice(FILES)), "generate"),
+    lambda r: ("generate %s from %s renaming %s to %s" % (
+        r.choice(NAMES), r.choice(FILES), r.choice(TEMPLATED),
+        r.choice(RENAMED)), "generate"),
+    lambda r: ("scaffold %s from %s" % (r.choice(NAMES), r.choice(FILES)),
+               "scaffold"),
     lambda r: ("scaffold %s from %s renaming %s to %s" % (
-        r.choice(NAMES), r.choice(FILES), r.choice(["check", "users", "zone"]),
-        r.choice(["audit", "reviews", "area"])), "scaffold"),
+        r.choice(NAMES), r.choice(FILES), r.choice(TEMPLATED),
+        r.choice(RENAMED)), "scaffold"),
 ]
 SYNONYM = {
     "review": ["look over", "check", "go through", "audit", "inspect"],
@@ -78,6 +93,10 @@ def messy(r, canonical, kind):
     return text.strip()
 
 
+def mentions(canonical, items):
+    return any(item in canonical for item in items)
+
+
 def cmd_build(a):
     r = random.Random(a.seed)
     rows = []
@@ -92,16 +111,33 @@ def cmd_build(a):
         seen.add((text, canonical))
         rows.append({"text": text, "target": canonical, "kind": kind})
     r.shuffle(rows)
-    cut = max(1, int(len(rows) * 0.8))
+    holdout = [x for x in (a.holdout_paths.split(",") if a.holdout_paths else [])
+               if x] + [x for x in (a.holdout_names.split(",") if a.holdout_names else [])
+                        if x]
+    if holdout:
+        held = [row for row in rows if mentions(row["target"], holdout)]
+        free = [row for row in rows if not mentions(row["target"], holdout)]
+    else:
+        held = []
+        free = rows
+    cut = max(1, int(len(free) * (1.0 - a.val_frac)))
+    parts = [("train.jsonl", free[:cut]), ("val.jsonl", free[cut:])]
+    if held:
+        parts.append(("val_held.jsonl", held))
     os.makedirs(a.out, exist_ok=True)
-    for name, part in (("train.jsonl", rows[:cut]), ("val.jsonl", rows[cut:])):
+    for name, part in parts:
         with open(os.path.join(a.out, name), "w") as fh:
             for row in part:
                 fh.write(json.dumps(row) + "\n")
     kinds = {}
     for row in rows:
         kinds[row["kind"]] = kinds.get(row["kind"], 0) + 1
-    print("wrote %d train / %d val to %s  kinds=%s" % (cut, len(rows) - cut, a.out, kinds))
+    held_kinds = {}
+    for row in held:
+        held_kinds[row["kind"]] = held_kinds.get(row["kind"], 0) + 1
+    print("wrote %s to %s  kinds=%s  held=%s"
+          % (", ".join("%s:%d" % (name, len(part)) for name, part in parts),
+             a.out, kinds, held_kinds or "none"))
 
 
 def load_rows(path, limit=None):
@@ -166,6 +202,13 @@ def main():
     b.add_argument("--out", default="/data/agent-work/tmp/codeintent")
     b.add_argument("--n", type=int, default=400)
     b.add_argument("--seed", type=int, default=0)
+    b.add_argument("--val-frac", type=float, default=0.2,
+                   help="share of non-held rows written to val.jsonl")
+    b.add_argument("--holdout-paths", default="",
+                   help="comma list of paths kept out of train; rows that "
+                        "mention one go to val_held.jsonl")
+    b.add_argument("--holdout-names", default="",
+                   help="comma list of names kept out of train")
     b.set_defaults(fn=cmd_build)
     e = sub.add_parser("eval")
     e.add_argument("--ckpt", default=os.path.join(ROOT, "models", "rebar-intent-v3d.pt"))
@@ -174,7 +217,9 @@ def main():
     e.add_argument("--general-n", type=int, default=100)
     e.add_argument("--device", default="cuda:0")
     e.add_argument("--allow-cpu", action="store_true")
-    e.add_argument("--max-new", type=int, default=40)
+    e.add_argument("--max-new", type=int, default=120,
+                   help="scaffold targets run past 40 bytes; the old default "
+                        "truncated them and scored every one wrong")
     e.add_argument("--show", type=int, default=8)
     e.set_defaults(fn=cmd_eval)
     a = ap.parse_args()
