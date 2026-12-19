@@ -384,6 +384,8 @@ ENV_MEANING = {
                            "fused values; 0 keeps the generic form too.",
     "REBAR_FUSION_HOPS": "Maximum per-hop retrieval hops for the opt-in "
                          "fused `hops` mode; default 2, capped at 4.",
+    "REBAR_OWNER_ARCHIVE": "Owner archive directory used by the fused-adapter "
+                           "training script; default ~/.local/share/rebar/organ.",
     "REBAR_TENANT_HANDLES": "Maximum tenant SQLite handles kept in the "
                             "process-wide LRU cache; default 8 (in-use "
                             "connections are pinned).",
