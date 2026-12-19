@@ -685,10 +685,11 @@ def _sentences(text):
     body = str(text or "")[:_cap_value("imprint_max_scan_chars", MAX_SCAN_CHARS)]
     out = []
     for raw in _SENTENCE_SPLIT.split(body):
-        line = raw.strip(" \t\r*-•")
-        if not line:
+        line = raw.strip(" \t\r\n*-•")
+        if not line.strip():
             continue
-        if out and out[-1].split()[-1].rstrip(".").lower() in _ABBREV:
+        words = out[-1].split() if out else []
+        if words and words[-1].rstrip(".").lower() in _ABBREV:
             out[-1] = out[-1] + " " + line
         else:
             out.append(line)

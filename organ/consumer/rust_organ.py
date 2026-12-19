@@ -43,6 +43,15 @@ _STEM_CACHE = {}
 _STEM_CACHE_LOCK = threading.Lock()
 
 
+class OrganError(RuntimeError):
+    """The organ ran and failed (a panic or a refused request).
+
+    Distinct from "the organ is not there": callers that can fall back to
+    another retrieval path may do so for an unavailable organ, but a failed
+    organ must become a named abstention, never an unrelated answer.
+    """
+
+
 def _env_int(name, default):
     try:
         return max(0, int(os.environ.get(name, default)))
@@ -473,8 +482,13 @@ class RustOrgan:
             self._daemon_failed = True
             return None
 
-    def _call(self, obj):
-        """Daemon request -> parsed response, or None to use CLI fallback."""
+    def _call(self, obj, raise_errors=False):
+        """Daemon request -> parsed response, or None to use CLI fallback.
+
+        With ``raise_errors`` an explicit ``{"error": ...}`` reply raises
+        :class:`OrganError` instead of being treated as an absent daemon, so
+        the caller can tell "the organ failed" from "the organ is not here".
+        """
         with self._lock:
             p = self._daemon()
             if p is None:
@@ -487,8 +501,12 @@ class RustOrgan:
                     raise RuntimeError("daemon closed")
                 resp = json.loads(line)
                 if isinstance(resp, dict) and "error" in resp:
+                    if raise_errors:
+                        raise OrganError(str(resp["error"]))
                     raise RuntimeError(resp["error"])
                 return resp
+            except OrganError:
+                raise
             except Exception:
                 self._daemon_failed = True
                 try:
@@ -659,13 +677,55 @@ class RustOrgan:
 
     def find_definition(self, name):
         """{doc_id, version, section, text} of the section defining
-        `name` (def/class), or None."""
-        resp = self._call({"op": "find_definition", "name": name})
+        `name` (def/class), or None when nothing defines it.
+
+        Raises OrganError when the organ itself failed: a crash is not an
+        absence, and the caller must abstain by name instead of answering
+        from unrelated retrieval.
+        """
+        resp = self._call({"op": "find_definition", "name": name},
+                          raise_errors=True)
         if resp is None:
-            r = subprocess.run([self.binary, "find-definition", self.archive, name],
-                               check=True, capture_output=True, text=True)
-            resp = json.loads(r.stdout)
+            try:
+                r = subprocess.run(
+                    [self.binary, "find-definition", self.archive, name],
+                    capture_output=True, text=True)
+            except OSError as exc:
+                raise OrganError("organ unavailable: %s" % exc) from exc
+            if r.returncode != 0:
+                detail = (r.stderr or r.stdout or "").strip().splitlines()
+                raise OrganError("find-definition failed (exit %d): %s" % (
+                    r.returncode, detail[-1][:300] if detail else "no output"))
+            try:
+                resp = json.loads(r.stdout)
+            except ValueError as exc:
+                raise OrganError(
+                    "find-definition returned non-JSON: %s"
+                    % r.stdout.strip()[:200]) from exc
         return resp if resp.get("found") else None
+
+    def has_terms(self, text):
+        """True/False: every token of `text` is attested in the archive.
+
+        None when the binary predates the op: the caller must then keep its
+        old path rather than read "unknown" as "absent".
+        """
+        p = self._daemon()
+        # Only ask a daemon that advertised the op: an older one would refuse
+        # it, and a refused request kills the daemon for every later call.
+        if p is not None and "has_terms" in (self._caps or ()):
+            resp = self._call({"op": "has_terms", "text": text})
+            if resp is not None and "present" in resp:
+                return bool(resp["present"])
+        try:
+            r = subprocess.run([self.binary, "has-terms", self.archive, text],
+                               capture_output=True, text=True)
+        except OSError:
+            return None
+        if r.returncode != 0:
+            return None
+        out = r.stdout.strip().lower()
+        return True if out == "true" else (False if out == "false" else None)
 
     def ingest_blobs(self, items):
         """items: [(doc_id, data_bytes)] -> list of 'id@vN (...)' lines."""

@@ -113,19 +113,29 @@ impl Archive {
     pub(crate) fn text_defines(bytes: &[u8], name_lower: &str) -> bool {
         let hay: Vec<u8> = bytes.iter().map(|b| b.to_ascii_lowercase()).collect();
         let word = |b: u8| b.is_ascii_alphanumeric() || b == b'_';
+        let name = name_lower.as_bytes();
+        if name.is_empty() {
+            return false;
+        }
         for kw in [&b"def "[..], &b"class "[..]] {
             let mut start = 0usize;
-            while start + kw.len() + name_lower.len() <= hay.len() {
+            while start + kw.len() + name.len() <= hay.len() {
                 match hay[start..].windows(kw.len()).position(|w| w == kw) {
                     None => break,
                     Some(pos) => {
                         let i = start + pos;
                         let name_at = i + kw.len();
+                        // A keyword with fewer than `name.len()` bytes left
+                        // cannot define the name. Every later match starts
+                        // further right, so stop this keyword's scan instead
+                        // of slicing past the end (the range panic this
+                        // guard replaced).
+                        let Some(name_end) = name_at.checked_add(name.len())
+                            .filter(|end| *end <= hay.len()) else { break };
                         let before_ok = i == 0 || !word(hay[i - 1]);
-                        let after_ok = name_at + name_lower.len() >= hay.len()
-                            || !word(hay[name_at + name_lower.len()]);
+                        let after_ok = name_end == hay.len() || !word(hay[name_end]);
                         if before_ok
-                            && hay[name_at..name_at + name_lower.len()].eq(name_lower.as_bytes())
+                            && hay[name_at..name_end].eq(name)
                             && after_ok {
                             return true;
                         }
@@ -135,6 +145,19 @@ impl Archive {
             }
         }
         false
+    }
+
+    /// Whether every token of `text` is attested in this archive.
+    ///
+    /// A definition lookup that finds nothing must still tell "not defined
+    /// here" from "this identifier is not in the archive at all": only the
+    /// second is an abstention, the first may be another language's syntax
+    /// that the def/class scan does not parse.
+    pub fn has_terms(&self, text: &str) -> bool {
+        let toks = tokenize(text);
+        !toks.is_empty() && toks.iter().all(|t| {
+            self.vocab.get(t).is_some() || self.vocab.get(&stem(t)).is_some()
+        })
     }
 
     /// Find a section defining `name` (`def name(` / `class name` in
@@ -174,4 +197,3 @@ impl Archive {
         (docs, sections, tiles, key_bytes)
     }
 }
-

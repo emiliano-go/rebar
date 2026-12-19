@@ -212,6 +212,9 @@ def answer(q, L, ctx, depth=False):
 
 def _answer(q, L, ctx, depth=False):
     """The routing body of :func:`answer`, before canonical rendering."""
+    absent = absent_code_symbol(q, ctx)
+    if absent is not None:
+        return ("abstain", "no definition for %s in the archive" % absent, None)
     # A transcript-shaped archive is episodic by nature: its evidence is a
     # turn by a speaker, so the general path goes first and the prose
     # handlers remain the fallback. On a prose archive the order is the
@@ -247,6 +250,47 @@ def _answer(q, L, ctx, depth=False):
         if ep[0] == "answer":
             return ep
     return r
+
+
+_CODE_IDENT_RE = re.compile(r"[a-z_][a-z0-9_]{3,}")
+_DEFINITION_ASK_RE = re.compile(r"\b(?:implements?|defines?)\b")
+_QUOTED_RE = re.compile(r"`([^`]+)`")
+
+
+def absent_code_symbol(q, ctx):
+    """The code-style identifier a definition question names that the
+    archive does not contain, or None.
+
+    An absent symbol is an abstention, not an invitation to answer from a
+    wordy neighbour: the episodic and prose paths both happily quote a file
+    that shares words with `foo_bar_capability_probe` when nothing in the
+    archive carries that name. Only asked when the organ can prove absence;
+    without it (or on a failed lookup) the old path stands.
+    """
+    rust = ctx.get("rust") if isinstance(ctx, dict) else None
+    low = (q or "").lower()
+    if rust is None:
+        return None
+    quoted = set(_QUOTED_RE.findall(low))
+    # Without an implements/defines verb only an explicitly quoted name is
+    # a definition question: "what file has the sql_query setting" may be
+    # answered by prose that writes "SQL query", so absence of the exact
+    # token must not refuse it.
+    strict = not _DEFINITION_ASK_RE.search(low)
+    if strict and not quoted:
+        return None
+    for word in _CODE_IDENT_RE.findall(low):
+        if "_" not in word:
+            continue
+        if strict and word not in quoted:
+            continue
+        try:
+            present = rust.has_terms(word)
+        except Exception:
+            present = None
+        if present is False:
+            return word
+    return None
 
 
 def _answer_planned(q, L, ctx):

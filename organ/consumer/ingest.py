@@ -805,11 +805,32 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
     used_ids = dict(base.get("rust_used_ids") or {})
     doc_dates = dict(base.get("rust_doc_dates") or {})
     base_order = max(order.values(), default=-1) + 1
+    # The answer name of a file keeps the path below the ingested root: two
+    # files can share a basename, and a "which file" answer that drops
+    # `scripts/` names no file a person can find. With unrelated roots the
+    # common prefix is too broad to be meaningful, so the basename stays.
+    _root = ""
+    try:
+        _abs = [os.path.abspath(str(p)) for p in paths]
+        if _abs:
+            _root = os.path.commonpath(_abs)
+            if os.path.isfile(_root):
+                _root = os.path.dirname(_root)
+    except (ValueError, OSError):
+        _root = ""
     for idx, pth in enumerate(paths, start=base_order):
         blob, kind = read_file(pth)
         if strip is not None:
             blob = strip(blob)
         name = os.path.basename(pth)
+        display = name
+        if _root and _root not in ("/", os.sep):
+            try:
+                _rel = os.path.relpath(os.path.abspath(pth), _root)
+            except ValueError:
+                _rel = name
+            if _rel != ".." and not _rel.startswith(".." + os.sep):
+                display = _rel
         base_id = slugify(os.path.splitext(name)[0])
         # distinct files can slug-collide (test.md vs test.csv): the
         # second becomes its own doc instead of a new version of the first
@@ -824,16 +845,16 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
             if len(pages) > 1:
                 for i, pg in pages:
                     doc_id = "%s-p%d" % (base_id, i)
-                    pdata = ("# %s p%d\n" % (name, i)).encode("latin-1", "replace") + pg
+                    pdata = ("# %s p%d\n" % (display, i)).encode("latin-1", "replace") + pg
                     blobs.append((doc_id, pdata))
                     kinds[doc_id] = kind
-                    filemap[doc_id] = name
+                    filemap[doc_id] = display
                     order.setdefault(doc_id, idx)
                     page_idx[doc_id] = i
                 continue
         blobs.append((base_id, blob))
         kinds[base_id] = kind
-        filemap[base_id] = name
+        filemap[base_id] = display
         # A retrieved excerpt is a window of a document, not its heading:
         # the session date written on line one is often outside the window.
         # Keep it per document here, where the whole blob is in hand, so the
