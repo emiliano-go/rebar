@@ -322,6 +322,10 @@ ENV_MEANING = {
                            "in-process profile alone. Off by default: the "
                            "extra items measured worse on LongMemEval "
                            "preference questions.",
+    "REBAR_STATE_KEYS": "`0` disables the state-key repair in ranked_spans "
+                        "(a state question's latest-valid mention is placed "
+                        "first and the replaced ones are dropped); unset keeps "
+                        "it on.",
     "REBAR_MULTIHOP": "`1` enables conservative multi-hop retrieval repair in "
                       "ranked_spans; unset leaves the original retrieval line "
                       "unchanged.",
