@@ -335,6 +335,69 @@ def main():
     gate("habitat from its preposition",
          out.get("habitat") == "forest", out)
 
+    # 17. closed sets, quoted arguments, address shapes, name heads
+    espec = {
+        "name": "report_lookup", "keywords": ["report"],
+        "strong_keywords": ["report"], "verbs": {"create": ["lookup"]},
+        "archive": "report.json", "id_prefix": "rp", "actions": ["create"],
+        "fields": {"detail_level": "value@detail_level",
+                   "recipient": "value@recipient",
+                   "cc": "value@cc",
+                   "body": "value@body",
+                   "museum": "value@museum"},
+        "field_meta": {
+            "detail_level": {"description": "How detailed. Default is "
+                                            "'basic'.",
+                             "enum": ["basic", "detailed"]},
+            "recipient": {"description": "The email address to send to."},
+            "cc": {"description": "The email address to carbon copy. "
+                                  "Default is empty if not specified."},
+            "body": {"description": "The body content."},
+            "museum": {"description": "The name of the museum."}},
+        "nouns": {"specific": [], "generic": []},
+    }
+    ectx = ctl_for([espec])
+    out = ectx.extract("give me the report in detail", espec["name"])
+    gate("a declared enum value matches by stem, not just literally",
+         out.get("detail_level") == "detailed", out)
+    out = ectx.extract("send it to john.doe@example.com", espec["name"])
+    gate("an address field takes the mailbox, not the name before @",
+         out.get("recipient") == "john.doe@example.com", out)
+    gate("a prose placeholder is not stored as a default",
+         "cc" not in out, out)
+    out = ectx.extract("write the body 'Let's meet at 10 AM tomorrow'.",
+                       espec["name"])
+    gate("an apostrophe inside a quoted argument does not close it",
+         out.get("body") == "Let's meet at 10 AM tomorrow", out)
+    out = ectx.extract("opening hours of the Louvre Museum", espec["name"])
+    gate("a capitalized head noun is part of the name",
+         out.get("museum") == "Louvre Museum", out)
+
+    pspec = {
+        "name": "movie_find", "keywords": ["movie"],
+        "strong_keywords": ["movie"], "verbs": {"create": ["find"]},
+        "archive": "movie.json", "id_prefix": "mv", "actions": ["create"],
+        "fields": {"actor_name": "value@actor_name"},
+        "field_meta": {"actor_name": {"description": "The name of the "
+                                                     "actor."}},
+        "nouns": {"specific": [], "generic": []},
+    }
+    pctl2 = ctl_for([pspec])
+    out = pctl2.extract("find movies starring Leonardo DiCaprio from IMDB",
+                        pspec["name"])
+    gate("a person is who starred, not where the data came from",
+         out.get("actor_name") == "Leonardo DiCaprio", out)
+
+    dates = pctl2.ex_dates_all(
+        "book from March 10th, 2023 and from 2023 April 4th to April 8th")
+    gate("a stated year attaches to its month-day",
+         dates[:1] == ["2023-03-10"], dates)
+    gate("a range's second end inherits the first end's year",
+         dates[1:3] == ["2023-04-04", "2023-04-08"], dates)
+    gate("a month and year with no day is still a date",
+         pctl2.ex_dates_all("next month (April 2022)") == ["2022-04-01"],
+         pctl2.ex_dates_all("next month (April 2022)"))
+
     print("TOOLUSE-REGRESSION-%s" % ("FAILED" if FAILS else "OK"))
     return 1 if FAILS else 0
 

@@ -1,6 +1,45 @@
 """Anchor half of ExtractionMixin."""
 from core_py.extraction_parts.common import *  # noqa: F401,F403
 from core_py.extraction_parts.common import (_ALIAS_STOP, _ALNUM_RX, _AMOUNT, _FIGURE_RX, _NOT_A_PERSON, _NUMBER_RX, _UNIT_RE, _VALUE_STOP, _VALUE_STOP_START, _WORD_NUM_START, _measure_at, _noun_rx, _number_of, _one_slip, _target_unit, _title_tokens, _unit_factor)  # noqa: F401
+from core_py.extraction_values import NAME_CONNECTORS, NON_VALUE_WORDS
+
+
+# Anchors whose value is a place name: a place may nest prepositions
+# ("Museum of Art in New York"), so its tail is not cut. Every other value is
+# one name or one figure, and a trailing prepositional phrase after it is the
+# rest of the sentence ("Bitcoin in US", "CA123456 in San Diego County").
+_PLACE_ANCHOR_WORDS = frozenset({
+    "location", "city", "state", "country", "address", "origin",
+    "destination", "place", "poi", "venue", "region", "county", "street",
+    "geographic", "current_location",
+})
+
+
+def _place_anchor(anchor):
+    return bool(set(re.split(r"[_ ]+", anchor.lower())) & _PLACE_ANCHOR_WORDS)
+
+
+def _trim_name_tail(value):
+    """Cut a capitalized run at the first non-connector preposition."""
+    words = value.split()
+    for i, w in enumerate(words[1:], 1):
+        bare = w.strip(".,;:!?()").lower()
+        if bare in _VALUE_STOP_START and bare not in NAME_CONNECTORS:
+            return " ".join(words[:i]).strip()
+    return value
+
+
+def _keep_final_period(value, text, end):
+    """(value, end) with an abbreviation's last period kept.
+
+    "Washington D.C." is a name whose period belongs to it; the value regex
+    stops before a sentence-final period, so an initialism would lose its
+    last dot ("D.C"). Only a single capital letter preceded by a dot counts.
+    """
+    if (text[end:end + 1] == "." and len(value) >= 2
+            and value[-1].isupper() and value[-2] == "."):
+        return value + ".", end + 1
+    return value, end
 
 
 class AnchorMixin:
@@ -108,14 +147,14 @@ class AnchorMixin:
                 if nxt and nxt.group(1).isupper():
                     continue
             rest = text[a1:]
-            sep = (r"\s*(?:(?:(?:of|is|to|at|equals?|by|with|for)\s+"
+            sep = (r"\s*(?:(?:(?:(?:of|is|are|to|at|equals?|equal|by|with|for)\s+){1,2}"
                    r"|(?:=|:)\s*)"
                    r"(?:(?:a|an|the)\s+)?"
                    r"(?:(?:rate|value|speed|distance|duration|height|mass|"
                    r"force|temperature|time|amount|factor|number|level|"
                    r"pressure|volume)\s+)?(?:of\s+)?)?"
-                   if base == "number"
-                   else r"\s*(?:(?:(?:of|is|to|equals?)\s+)|(?:=|:)\s*)?")
+                    if base == "number"
+                    else r"\s*(?:(?:(?:of|is|to|equals?)\s+)|(?:=|:)\s*)?")
             msep = re.match(sep, rest, re.I)
             off = a1 + (msep.end() if msep else 0)
             while off < len(text) and text[off].isspace():
@@ -193,6 +232,11 @@ class AnchorMixin:
             if lstripped[0] in "'\"`":
                 q = lstripped[0]
                 end = lstripped.find(q, 1)
+                # an apostrophe inside a word is not the closing quote:
+                # 'Let's meet' is one quoted argument, not 'Let'.
+                while q == "'" and end > 0 and end + 1 < len(lstripped) \
+                        and lstripped[end + 1] not in " \t\n.,;:!?":
+                    end = lstripped.find(q, end + 1)
                 if end > 1:
                     v = lstripped[1:end].strip()
                     if v:
@@ -208,6 +252,9 @@ class AnchorMixin:
             v = vm.group(0).strip()
             if not v or not re.search(r"[A-Za-z0-9]", v):
                 continue
+            if v.lower() in NON_VALUE_WORDS:
+                # "my location, Manhattan": a determiner is not a value
+                continue
             # the field's own label is not its value: "genotype frequency"
             # names the argument, and the value follows ("of AA")
             labels = set(re.findall(r"[a-z]+", anchor.replace("_", " ")))
@@ -222,9 +269,13 @@ class AnchorMixin:
                 # a capitalized name keeps its connectors: "A Twist in the
                 # Tale" is one value, not "A Twist"
                 run = cap_run(lstripped).rstrip(".,;:!?")
+                if run and not _place_anchor(anchor):
+                    run = _trim_name_tail(run)
                 if len(run) > len(v):
-                    return (run, a0, off + len(run))
-            return (v, a0, off + len(vm.group(0)))
+                    run, end = _keep_final_period(run, text, off + len(run))
+                    return (run, a0, end)
+            v, end = _keep_final_period(v, text, off + len(vm.group(0)))
+            return (v, a0, end)
         if base == "value":
             # suffix-style noun fields ("Santa Clara County", "Louvre
             # Museum"): the value precedes the anchor. Take the short
@@ -261,6 +312,21 @@ class AnchorMixin:
                     picked.pop(0)
                 if picked:
                     v = " ".join(w for w, _p in picked)
+                    # The head noun the anchor matched belongs to the
+                    # name when it is capitalized in the sentence:
+                    # "Premier League" is the league, not "Premier", and
+                    # "Metropolitan Museum of Art" keeps its whole run.
+                    # A lowercase head is the common noun of the request
+                    # ("Santa Clara county"), not part of the name.
+                    head = cap_run(text[a0:].lstrip())
+                    last = head.split()[-1] if head.split() else ""
+                    if head.endswith(".") and not (
+                            len(last.rstrip(".")) <= 4 or "." in head[:-1]):
+                        # a sentence period is not part of the name; an
+                        # abbreviation's is ("Apple Inc.", "D.C.")
+                        head = head[:-1]
+                    if head[:1].isupper():
+                        v = (v + " " + head).strip()
                     if re.search(r"[A-Za-z]", v) and not re.fullmatch(
                             r"[\d.,-]+", v):
                         return (v, picked[0][1], a1)

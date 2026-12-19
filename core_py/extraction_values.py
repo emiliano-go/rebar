@@ -21,6 +21,25 @@ LIST_BREAK = re.compile(
     r"\s*(?:[,;]|&|\+|\u2022|\n|\r|\band\b|\bplus\b|"
     r"(?:^|(?<=\s))[-*]\s+)\s*", re.I)
 
+# Words that can never be a field's value on their own: a determiner or a
+# possessive in front of the head noun modifies the request, it does not name
+# the thing asked for ("my location, Manhattan" is Manhattan, not my).
+NON_VALUE_WORDS = frozenset({
+    "the", "a", "an", "my", "your", "our", "his", "her", "its", "their",
+    "this", "that", "these", "those", "any", "some", "each", "every",
+    "all", "both", "either", "neither", "no", "not", "me", "you", "we",
+    "they", "them", "us", "it", "here", "there",
+})
+
+# Prepositions that join a name ("Bank of America", "University of
+# California") rather than start a separate phrase after it. A value that
+# already has content stops at any other preposition: "CA123456 in San Diego
+# County" is a case number, not a sentence.
+NAME_CONNECTORS = frozenset({
+    "of", "the", "de", "del", "della", "van", "von", "der", "den", "la",
+    "le", "du", "da", "di", "and", "&",
+})
+
 
 def list_chunks(text):
     """The pieces of a list-shaped request, separators dropped.
@@ -33,6 +52,15 @@ def list_chunks(text):
     splits here and is put back when neither piece names a thing.
     """
     return [c.strip() for c in LIST_BREAK.split(text or "") if c.strip()]
+
+
+def in_brackets(text, span):
+    """Whether a span sits inside a ``[ ... ]`` literal."""
+    head = text[:span[0]]
+    open_at = head.rfind("[")
+    if open_at < 0 or head[open_at:].rfind("]") >= 0:
+        return False
+    return "]" in text[span[1]:]
 
 
 # One numeric lexer for every slot: scientific notation, "x 10^n",
@@ -352,9 +380,10 @@ def named_fill(t, out, text, alias_stop):
                                   if caprun else (w, tok.start(), tok.end()))
                     elif mod is None and w.lower() not in alias_stop \
                             and w.lower() not in own_words \
+                            and w.lower() not in NON_VALUE_WORDS \
                             and w.lower() not in (
                                 "in", "at", "of", "for", "with", "from", "to",
-                                "by", "on", "and", "or", "the", "a", "an"):
+                                "by", "on", "and", "or"):
                         # a word of the field's own description is a label,
                         # not a value: "red dominant color" is red
                         mod = (w, tok.start(), tok.end())
@@ -534,6 +563,7 @@ def percent_adjust(v, rest, meta):
 
 
 _DATE_STYLES = (
+    ("my", r"\b(?:mm|month)[-/. ]?(?:yyyy|year)"),
     ("mdy", r"\b(?:mm|month)[-/. ]?(?:dd|day)[-/. ]?(?:yyyy|yy|year)"),
     ("dmy", r"\b(?:dd|day)[-/. ]?(?:mm|month)[-/. ]?(?:yyyy|yy|year)"),
     ("iso", r"\b(?:yyyy|year)[-/. ]?(?:mm|month)[-/. ]?(?:dd|day)"),
@@ -556,6 +586,8 @@ def format_date(iso, style):
         return "%s-%s-%s" % (m, d, y)
     if style == "dmy":
         return "%s-%s-%s" % (d, m, y)
+    if style == "my":
+        return "%s-%s" % (m, y)
     return iso
 
 

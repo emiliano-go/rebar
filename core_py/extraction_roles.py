@@ -134,8 +134,17 @@ def role_value(anchor, text):
             return (m.group(1), m.start(1), m.end(1))
     if toks & {"artist", "singer", "band", "author", "writer",
                "director", "actor", "actress", "performer", "composer",
-               "creator", "company", "organization", "brand"}:
-        got = _after(text, r"\b(?:by|from)\s+")
+               "creator"}:
+        # A person is introduced by who made or performed the work, not
+        # by where the data came from: "movies starring Leonardo
+        # DiCaprio ... from IMDB" is DiCaprio, never IMDB.
+        got = _after(text, r"\b(?:by|starring|featuring|performed by"
+                      r"|directed by|written by)\s+")
+        if got:
+            return (_clean(got[0]), got[1], got[2])
+    if toks & {"company", "organization", "brand", "publisher",
+               "manufacturer", "maker"}:
+        got = _after(text, r"\b(?:by|from|at)\s+")
         if got:
             return (_clean(got[0]), got[1], got[2])
     if toks & {"substance", "material", "chemical", "element",
@@ -192,6 +201,62 @@ def role_value(anchor, text):
         if m:
             return (m.group(0).strip(" ,.;"), m.start(), m.end())
     return None
+
+
+def currency_roles(text):
+    """{'base': code, 'target': code} for a conversion sentence.
+
+    "convert 200 US dollars to British Pounds" holds USD and wants GBP;
+    "current cost in British Pounds if I need to convert 200 US dollars"
+    says the same thing with the wanted currency first. An explicit
+    from/to pair is the strongest statement, then the convert frame, then
+    the order the currencies appear.
+    """
+    from core_py.currency_words import _TOKEN_RE, currency_code
+    low = (text or "").lower()
+    mentions = []
+    for tok in _TOKEN_RE.finditer(text or ""):
+        code = currency_code(tok.group(0))
+        if code:
+            mentions.append((code, tok.start(), tok.end()))
+    ded = []
+    for m in mentions:
+        if ded and ded[-1][0] == m[0]:
+            continue
+        ded.append(m)
+    roles = {}
+    if not ded:
+        return roles
+    mto = re.search(r"\bto\b", low)
+    mfrom = re.search(r"\bfrom\b", low)
+    if mfrom and mto and mto.start() > mfrom.start():
+        before = [m for m in ded if m[1] < mto.start()]
+        after = [m for m in ded if m[1] >= mto.start()]
+        if before:
+            roles["base"] = before[-1][0]
+        if after:
+            roles["target"] = after[0][0]
+    mc = re.search(r"\bconvert(?:ed|ing)?\b", low)
+    if mc:
+        after_c = [m for m in ded if m[1] >= mc.end()]
+        if after_c:
+            roles.setdefault("base", after_c[0][0])
+        # the wanted currency is named after in/to, before or after convert
+        for m in ded:
+            if m[0] in roles.values():
+                continue
+            lead = low[:m[1]]
+            if re.search(r"\b(?:in|to|into)\s+[^,;.]*$", lead):
+                roles.setdefault("target", m[0])
+                break
+    if "base" not in roles:
+        roles["base"] = ded[0][0]
+    if "target" not in roles:
+        for m in ded:
+            if m[0] != roles["base"]:
+                roles["target"] = m[0]
+                break
+    return roles
 
 
 def currency_value(text):
