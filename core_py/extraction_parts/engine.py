@@ -122,7 +122,8 @@ class EngineMixin:
                     elif re.search(r"target|to|output|result", hint):
                         code = roles.get("target")
                     else:
-                        code = None
+                        # a single currency slot takes the first code
+                        code = roles.get("base")
                     if code:
                         out[g] = code
                 cv = currency_value(stripped)

@@ -293,7 +293,11 @@ class RouteMixin:
         # texts never reach here: relevance between a call and a
         # lookalike chit-chat question is semantic, and the syntactic
         # layer must refuse rather than guess (the decoder owns that gap)
-        if action is None:
+        if action is None or action not in t["actions"]:
+            # A generic CRUD reading the tool cannot perform is not a
+            # decision: "get me the directions" reads as a query, and a
+            # call-shaped tool has only its call. The tool's own declared
+            # vocabulary gets to reclassify it.
             for aname, vlist in (t.get("verbs") or {}).items():
                 if aname in t["actions"] and _verb_hit(low, vlist):
                     # call semantics: the request must name the tool's own
