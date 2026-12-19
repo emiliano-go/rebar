@@ -18,8 +18,10 @@ import os
 import sys
 import tempfile
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import rebartools.tool_ctl as tool_ctl  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# The suite reads engine internals (_resolve_anaphor) that the MCP proxy
+# cannot expose, so it opens the engine in this process (see engine_inproc).
+import engine_inproc as tool_ctl  # noqa: E402
 
 os.environ["REBAR_TOTEM"] = "0"
 DATA = tempfile.mkdtemp(prefix="forget_target_")

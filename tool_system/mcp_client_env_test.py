@@ -74,9 +74,12 @@ real, home = client._env()
 parts = (real.get("PYTHONPATH") or "").split(os.pathsep)
 gate("the child's PYTHONPATH starts with the MCP home and the rebar root",
      parts[:2] == [home, mcp_client._rebar_root()], parts[:3])
-gate("the child's PYTHONPATH keeps the inherited tail", "/old/path" in parts or
-     os.environ.get("PYTHONPATH") in (None, "") or
-     os.environ["PYTHONPATH"] in parts, parts)
+inherited = [p for p in (os.environ.get("PYTHONPATH") or "").split(os.pathsep)
+             if p]
+gate("the child's PYTHONPATH keeps the inherited tail",
+     all(p in parts for p in inherited), parts)
+gate("the child's PYTHONPATH has no duplicate entries",
+     len(parts) == len(set(parts)), parts)
 gate("REBAR_MCP_HOME points at the checkout", real.get("REBAR_MCP_HOME") == home)
 
 # A deliberately supplied variable is the caller's decision: passing a parent
