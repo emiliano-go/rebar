@@ -322,6 +322,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/suite_runner_test.py` | changed since it was recorded (run_suites.py, tool_system/sweep.py): SUITE-RUNNER-OK | The evidence runner gives every suite the sibling tool packages on its path. |
 | `tool_system/summarize_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FAILS: 1 | Summarize-safety battery: the extractive summarize shapes (roster, |
 | `tool_system/surface_contract_test.py` | changed since it was recorded: 0 unexpected | The surfaces outside the record registry, declared and obeyed. |
+| `tool_system/synthesis_test.py` | not recorded | Gates for the typed answer plans in synthesis.py. |
 | `tool_system/temporal_skill_test.py` | not recorded | Temporal skill: every date shape pinned, verified, and mutation-tested. |
 | `tool_system/tenant_store_test.py` | not recorded | The organisation tenant store: ownership, bounded handles, resources. |
 | `tool_system/test_reason_context.py` | not recorded | Reasoning-context injection suite. |
@@ -433,7 +434,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-418 files: 18 clean, 0 not clean, 0 skipped, 191 changed since recorded, 150 never recorded, 59 recorded by the sibling package.
+419 files: 18 clean, 0 not clean, 0 skipped, 191 changed since recorded, 151 never recorded, 59 recorded by the sibling package.
 
 4 of the 18 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
