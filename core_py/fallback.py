@@ -485,10 +485,10 @@ class FallbackMixin:
         if isinstance(_decoded, dict):
             return _decoded
         (prop, _hook_changed, _allowed, _tmpls, _fused,
-         _decode_once, _floor) = _decoded
+         _decode_once, _floor, _decode_tmpls, intent_decoder) = _decoded
         prop, _fixes = self._fallback_hybrid_phase(
             text, r, trace, prop, _hook_changed, _allowed, _tmpls, _fused,
-            _decode_once, _floor)
+            _decode_once, _floor, _decode_tmpls, intent_decoder)
         return self._fallback_replay_phase(text, r, trace, prop, _fixes,
                                            _tmpls)
     def _fallback_decoder_phase(self, text, r, trace):
@@ -775,13 +775,14 @@ class FallbackMixin:
             _shown["confidence"] = round(_conf, 3)
         trace.append(_shown)
         return (prop, _hook_changed, _allowed, _tmpls, _fused,
-                _decode_once, _floor)
+                _decode_once, _floor, _decode_tmpls, intent_decoder)
     def _fallback_hybrid_phase(self, text, r, trace, prop, _hook_changed,
-                              _allowed, _tmpls, _fused, _decode_once, _floor):
+                              _allowed, _tmpls, _fused, _decode_once, _floor,
+                              _decode_tmpls, intent_decoder):
         """Fused selection/verification, hybrid repair and fusion vetoes."""
         try:
             from organ import fused_core as _fc
-            _fused_now = locals().get("_fused")
+            _fused_now = _fused
             if _fused_now is not None and prop:
                 if _fc.on("select"):
                     _picked, _decisions = _fc.select(

@@ -47,7 +47,6 @@ class _State:
         self.qdate = qdate
         self.steps = {}
         self.ledger = []
-        self._turn_cache = {}
 
     def add_evidence(self, by, turn, text=None):
         ev = {"id": "%s#%d" % (by, len(self.ledger)),

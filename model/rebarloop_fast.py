@@ -73,7 +73,6 @@ class FastLoop:
         self.mask = torch.zeros(1, 1, 1, cap, dtype=torch.bool, device=dev)
         self.mask[0, 0, 0, :S] = True
         self.offs = torch.arange(192, device=dev)
-        self.zero_f = torch.zeros((), device=dev)
         self.bank = torch.zeros(B, self.bank_cap, self.d, device=dev)
         self.bank_bias = torch.full((1, 1, self.bank_cap), -1e9, device=dev)
         self.bank_n = 0

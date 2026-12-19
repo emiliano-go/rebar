@@ -115,18 +115,6 @@ def cache_configuration():
     return {key: _cache_value(key) for key in _CACHE_ROWS}
 
 
-# Kept at their historical names for callers that read them; the constructors
-# below use _cache_value() so configure_caches() can change them at runtime.
-_CHUNK_CACHE_ENTRIES = _cache_value("chunk_entries")
-_CHUNK_CACHE_BYTES = _cache_value("chunk_bytes")
-_DOC_CACHE_BYTES = _cache_value("doc_bytes")
-_FETCH_CACHE_ENTRIES = _cache_value("fetch_entries")
-_FETCH_CACHE_BYTES = _cache_value("fetch_bytes")
-_SEARCH_CACHE_ENTRIES = _cache_value("search_entries")
-_CONTEXT_CACHE_ENTRIES = _cache_value("context_entries")
-_JOIN_CACHE_ENTRIES = _cache_value("join_entries")
-
-
 class _LRU:
     """Small thread-safe LRU with an optional byte budget."""
 
