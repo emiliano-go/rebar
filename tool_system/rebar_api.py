@@ -154,8 +154,8 @@ PROXY_TOKEN = os.environ.get("REBAR_PROXY_TOKEN", "")
 # by the tool server before it becomes a path; this only splits the URL.
 _ORG_PATH_RE = re.compile(r"^/v1/rebar/orgs(?:/([^/]+))?(?:/([a-z_]+))?/?$")
 #: Sub-resources a member can read; the tool server decides who may see them.
-_ORG_SUBS = ("members", "invites", "settings", "audit", "activity", "quota",
-             "secrets", "learning")
+_ORG_SUBS = ("members", "invites", "settings", "audit", "audit_verify",
+             "audit_prune", "activity", "quota", "secrets", "learning")
 
 # Ops knobs. The cap and the limit exist so one client cannot take the worker
 # pool or the RSS with it; both are far above what a person types and both are
@@ -282,9 +282,31 @@ os.environ.setdefault("REBAR_TOTEM", "1")
 CHAT_USER = os.environ.get("REBAR_CHAT_USER", "default")
 
 # Who may use the administrative dashboard surface (MCP server configuration).
-# Empty means the workspace owner: the single-user deployment keeps working,
-# while a multi-user one names its operators explicitly.
-ADMIN_USERS = _parse_users(os.environ.get("REBAR_ADMIN_USERS")) or {CHAT_USER}
+# There is no implicit operator in a multi-user deployment: an unset
+# REBAR_ADMIN_USERS means nobody is an admin there (the surface denies). A
+# single-user local install keeps the historical convenience of its one
+# workspace owner being the operator, and that is the only case where the
+# chat user is inferred - never because a proxy asserted that name.
+def _operator_users(env=None):
+    env = os.environ if env is None else env
+    explicit = _parse_users(env.get("REBAR_ADMIN_USERS"))
+    if explicit:
+        return explicit
+    try:
+        from rebartools import paths as _paths
+        from rebartools.rebar_access import multi_tenant_mode
+        root = env.get("REBAR_DATA_ROOT") or _paths.DATA
+        users_root = os.path.join(root, "users") if root else None
+        if multi_tenant_mode(api_keys=env.get("REBAR_API_KEYS"),
+                             users_root=users_root, env=env):
+            return set()
+    except (ValueError, ImportError, OSError):
+        # cannot prove this is the single-user case: grant nothing
+        return set()
+    return {CHAT_USER}
+
+
+ADMIN_USERS = _operator_users()
 
 # The served `ToolCtl` is the checkout's package, not the wheel: the tool
 # directory precedes site-packages on sys.path, so `rebartools.tool_ctl` here is
@@ -973,13 +995,19 @@ class Handler(BaseHTTPRequestHandler):
             return self._org_reply(c.org_settings(org))
         if sub == "audit":
             return self._org_reply(c.org_audit(org))
+        if sub == "audit_verify":
+            return self._org_reply(c.org_audit_verify(org))
         if sub == "activity":
             return self._org_reply(c.org_activity(org))
         if sub == "quota":
             return self._org_reply(c.org_quota(org))
         if sub == "learning":
             return self._org_reply(c.org_learning(org))
-        return self._org_reply(c.org_secrets(org))
+        if sub == "secrets":
+            return self._org_reply(c.org_secrets(org))
+        # audit_prune is a POST-only action: a GET must not fall through to
+        # another resource (it used to answer the secrets list).
+        return self._json(404, {"error": {"message": "not found"}})
 
     def _org_post(self, org, sub, body):
         c = ctl(self._auth_user())
@@ -1017,6 +1045,9 @@ class Handler(BaseHTTPRequestHandler):
                     org, body.get("id") or body.get("invite")))
             return self._json(400, {"error": {"message":
                                               "action must be create or revoke"}})
+        if sub == "audit_prune":
+            return self._org_reply(c.org_audit_prune(
+                org, days=body.get("days")))
         if sub == "settings":
             patch = body.get("settings") if isinstance(
                 body.get("settings"), dict) else body

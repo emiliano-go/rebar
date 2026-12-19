@@ -119,6 +119,12 @@ def _multi_tenant(env, names, root):
     return bool(names is not None and len(names) > 1)
 
 
+def multi_tenant_mode(root=None, env=None):
+    """The deployment's multi-tenant answer, for callers outside this module."""
+    env = os.environ if env is None else env
+    return _multi_tenant(env, _workspaces(root), root)
+
+
 def legacy_policy(root=None, chat_user=None, env=None):
     """{owner, mode, reason} for rows that carry no owner tag.
 
