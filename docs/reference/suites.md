@@ -329,6 +329,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `calc/sources_test.py` | SOURCES-DONE 19/19 | Which table the words are about, when there is more than one. |
 | `rebar-mcp/tests/test_all_tools.py` | recorded by the sibling package's own runner | Every record tool, rendered from structured args and run through the engine. |
 | `rebar-mcp/tests/test_calculator.py` | recorded by the sibling package's own runner | Calculator: arithmetic is computed, never retrieved and never executed. |
+| `rebar-mcp/tests/test_chart_tool.py` | recorded by the sibling package's own runner | Data-driven chart pipeline: structured data in, a true chart out. |
 | `rebar-mcp/tests/test_command_definition.py` | recorded by the sibling package's own runner | A builtin command question answers with the manual's own definition. |
 | `rebar-mcp/tests/test_contact_flow.py` | recorded by the sibling package's own runner | Contact and note flow over the real MCP wire. |
 | `rebar-mcp/tests/test_contract_parity.py` | recorded by the sibling package's own runner | Parity between vocabulary that is split across the two repositories. |
@@ -362,7 +363,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-347 files: 19 clean, 2 not clean, 0 skipped, 186 changed since recorded, 106 never recorded, 34 recorded by the sibling package.
+348 files: 19 clean, 2 not clean, 0 skipped, 186 changed since recorded, 106 never recorded, 35 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

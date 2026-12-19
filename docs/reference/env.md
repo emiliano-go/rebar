@@ -139,7 +139,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MCP_FILE_ROOTS` | `-` | `tool_system/mcp_validate.py` | Directory roots MCP file arguments may read or write, os.pathsep-separated; when set, paths outside them are refused. |
 | `REBAR_MCP_GITHUB_BIN` | `-` | `tool_system/mcp_real_servers_test.py` | Path to the GitHub MCP server executable for the real-server integration test; unset skips that half. |
 | `REBAR_MCP_HARMLESS` | `-` | `tool_system/mcp_client.py` | Harness tools that need no confirmation because they only read. |
-| `REBAR_MCP_HOME` | `-` | `tool_system/engine_inproc.py` | Where the rebar-mcp checkout or installed package lives, for the MCP client that hosts the tool layer. Unset uses the installed package, then the sibling checkout. |
+| `REBAR_MCP_HOME` | `_mcp_home()` | `tool_system/chart_eval.py` | Where the rebar-mcp checkout or installed package lives, for the MCP client that hosts the tool layer. Unset uses the installed package, then the sibling checkout. |
 | `REBAR_MCP_MAX_CHILD_LINE` | `str(8 * 1024 * 1024)` | `tool_system/mcp_host.py` | Largest line read from a spawned MCP server's stdout or stderr; a longer one is discarded. |
 | `REBAR_MCP_MAX_LINE` | `str(16 * 1024 * 1024)` | `rebar_mcp_server/server.py` | Largest JSON-RPC line the MCP stdio server accepts, in characters (default 16 MB); a longer line is discarded and answered with an error. |
 | `REBAR_MCP_MAX_REPLY` | `str(8 * 1024 * 1024)` | `tool_system/dashboard_connections.py` | Largest HTTP reply read from a streamable-HTTP MCP server, in bytes. |
