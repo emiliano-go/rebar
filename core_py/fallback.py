@@ -266,8 +266,17 @@ class FallbackMixin:
         # decoder already reads, bounded and source-tagged. Empty when the
         # lane is off or nothing was selected, so the prompt is unchanged.
         try:
-            from core_py import reason_context as _rc
-            line = _rc.facts_line(getattr(self, "_reason_ctx", None))
+            from organ import fused_core as _fc
+            bundle = getattr(self, "_fused_bundle", None)
+            if bundle is not None and _fc.on("slots"):
+                # Fused encoding: the same turn's values, evidence, memory
+                # and checks as typed slots instead of prose. It is shorter
+                # on purpose - the decoder's attention window is 128 bytes,
+                # so the compact line is the part it can actually read.
+                line = _fc.facts_line(bundle)
+            else:
+                from core_py import reason_context as _rc
+                line = _rc.facts_line(getattr(self, "_reason_ctx", None))
         except Exception:
             line = ""
         return facts + ("; " + line if line else "")
@@ -278,6 +287,9 @@ class FallbackMixin:
         # the doorman refused, what the decoder proposed, what the
         # gates said. The model's thinking is inspectable, not hidden.
         trace = _LiveTrace(self._on_event)
+        # A bundle belongs to one turn: never let a previous turn's typed
+        # slots (another owner's, an earlier question's) reach this prompt.
+        self._fused_bundle = None
         if self._in_fallback:
             return r
         allowed_reasons = ("no_tool", "no_action",
@@ -402,26 +414,58 @@ class FallbackMixin:
                 r["fallback_trace"] = trace
                 return r
             _tmpls = _allowed
-            if os.environ.get("REBAR_DECODER_V2") == "1" \
-                    and hasattr(intent_decoder, "decode_prompt"):
-                from organ.render import build_prompt as _bp
+            _fused = None
+            _decode_tmpls = _tmpls
+            # Fused core (organ/fused_core.py): this turn's typed values,
+            # evidence, memory and verification results as one bundle. The
+            # grammar mode narrows the contract's shortlist to the values the
+            # bundle already carries, so the decode cannot leave them. A
+            # failure here leaves the deterministic path untouched.
+            try:
+                from organ import fused_core as _fc
+                if _fc.active():
+                    _fused = _fc.bundle_for(
+                        self, text, r, getattr(self, "_reason_ctx", None))
+                    self._fused_bundle = _fused
+                    if _fc.on("grammar") and _fused:
+                        _special = _fc.specialize(_decode_tmpls, _fused)
+                        if _special and _special != _decode_tmpls:
+                            trace.append({
+                                "step": "fused grammar",
+                                "verdict": "typed values from this turn "
+                                           "narrowed the grammar",
+                                "templates": len(_decode_tmpls),
+                                "specialized": len(_special)})
+                            _decode_tmpls = _special
+            except Exception as _why:
+                _fused = None
+                _decode_tmpls = _tmpls
+                trace.append({"step": "fused core",
+                              "verdict": "error: %s" % _why})
+
+            def _decode_once(_templates):
+                if os.environ.get("REBAR_DECODER_V2") == "1" \
+                        and hasattr(intent_decoder, "decode_prompt"):
+                    from organ.render import build_prompt as _bp
+                    try:
+                        return intent_decoder.decode_prompt(
+                            _bp(text, self._v2_candidates(text, r),
+                                facts=self._v2_facts()),
+                            templates=_templates,
+                            on_token=getattr(self, "_on_token", None))
+                    except TypeError:
+                        return intent_decoder.decode_prompt(
+                            _bp(text, self._v2_candidates(text, r),
+                                facts=self._v2_facts()),
+                            on_token=getattr(self, "_on_token", None))
                 try:
-                    prop = intent_decoder.decode_prompt(
-                        _bp(text, self._v2_candidates(text, r),
-                            facts=self._v2_facts()), templates=_tmpls,
+                    return intent_decoder.decode(
+                        text, templates=_templates,
                         on_token=getattr(self, "_on_token", None))
                 except TypeError:
-                    prop = intent_decoder.decode_prompt(
-                        _bp(text, self._v2_candidates(text, r),
-                            facts=self._v2_facts()),
-                        on_token=getattr(self, "_on_token", None))
-            else:
-                try:
-                    prop = intent_decoder.decode(
-                        text, templates=_tmpls,
-                        on_token=getattr(self, "_on_token", None))
-                except TypeError:
-                    prop = intent_decoder.decode(text)
+                    return intent_decoder.decode(text)
+
+            prop = _decode_once(_decode_tmpls)
             if prop:
                 self._turn_trace = getattr(intent_decoder, "last_trace",
                                            lambda: None)()
@@ -476,6 +520,59 @@ class FallbackMixin:
         if _conf is not None:
             _shown["confidence"] = round(_conf, 3)
         trace.append(_shown)
+        # Fused-core selection and verification: the same generation turn
+        # proposes under typed constraints, then the bundle re-picks a slot
+        # value and checks the result. A failed check falls back to the
+        # contract's own family list - one extra decode, and the proposal the
+        # deterministic path would have made is what proceeds.
+        try:
+            from organ import fused_core as _fc
+            _fused_now = locals().get("_fused")
+            if _fused_now is not None and prop:
+                if _fc.on("select"):
+                    _picked, _decisions = _fc.select(
+                        _fused_now, prop, _allowed or _tmpls or [],
+                        context=text)
+                    if _decisions:
+                        trace.append({
+                            "step": "fused select",
+                            "verdict": "re-picked %d value(s) from typed "
+                                       "candidates" % len(_decisions),
+                            "decisions": _decisions, "proposal": _picked})
+                        prop = _picked
+                if _fc.on("verify"):
+                    _fv = _fc.verify(_fused_now, prop, _allowed or _tmpls or [],
+                                     source=text)
+                    trace.append({
+                        "step": "fused verify",
+                        "verdict": "ok" if _fv.get("ok") else
+                                   "rejected - %s" % _fv.get("reason"),
+                        "proposal": prop,
+                        "slots": _fv.get("slots") or []})
+                    if not _fv.get("ok") and _decode_tmpls is not _allowed:
+                        _kept_bundle = self._fused_bundle
+                        self._fused_bundle = None
+                        try:
+                            prop = _decode_once(_allowed)
+                        finally:
+                            self._fused_bundle = _kept_bundle
+                        # The confidence floor already passed once; the
+                        # fallback decode is a different generation and must
+                        # pass it too, or the fused path would be a way around
+                        # the gate the deterministic path enforces.
+                        _conf2 = getattr(intent_decoder, "last_confidence",
+                                         lambda: None)()
+                        if _conf2 is not None and _conf2 < _floor:
+                            prop = ""
+                        trace.append({
+                            "step": "fused fallback",
+                            "verdict": "the fused proposal did not verify; "
+                                       "decoded again under the contract's "
+                                       "own grammar",
+                            "proposal": prop})
+        except Exception as _why:
+            trace.append({"step": "fused core",
+                          "verdict": "error: %s" % _why})
         _fixes = []
         _pre_hybrid = prop
         # A hook-rewritten proposal is judged as written by the copy gate
