@@ -32,6 +32,7 @@ import os
 import re
 import shutil
 import sys
+import unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -97,6 +98,23 @@ should would must also which into without per each when where what""".split())
 
 def sanitize(name):
     return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+
+
+def anchor(arg):
+    """A BFCL argument name as a registrable field anchor.
+
+    Registration requires ``^[a-z][a-z0-9_]*$``; BFCL's argument names are
+    arbitrary identifiers ("año_vehiculo", "user-id", "__x").  The anchor is
+    transliterated and folded, never truncated to a guess: the field name
+    itself stays the original argument, only the anchor the extractor reads
+    has to be a lowercase ASCII word.
+    """
+    text = unicodedata.normalize("NFKD", str(arg))
+    text = text.encode("ascii", "ignore").decode("ascii").lower()
+    text = re.sub(r"[^a-z0-9]+", "_", text).strip("_")
+    if not text or not text[0].isalpha():
+        text = "f_" + text
+    return text
 
 
 def tokens(name, desc):
@@ -196,10 +214,10 @@ def build_spec(fn, idx, used_kws, ntoks, names_set=None):
             # number named by 'base'; several numbers per call allowed.
             # Anchors lowercase: registration requires a lowercase word,
             # _anchored matches case-insensitively.
-            fields[arg] = "number@" + arg.lower().lstrip("_")
+            fields[arg] = "number@" + anchor(arg)
             arg_map[arg] = arg
         elif ty == "boolean":
-            fields[arg] = "boolean@" + arg.lower().lstrip("_")
+            fields[arg] = "boolean@" + anchor(arg)
             arg_map[arg] = arg
         elif arg in ("title", "item"):
             # reserved model field names: keyword semantics (validated)
@@ -210,7 +228,7 @@ def build_spec(fn, idx, used_kws, ntoks, names_set=None):
             # ("value@city" parses "city Paris" via _anchored's string
             # branch). The old one-keyword + one-value grammar dropped the
             # 3rd+ string arg (the measured args 5.0% ceiling).
-            fields[arg] = "value@" + arg.lower().lstrip("_")
+            fields[arg] = "value@" + anchor(arg)
             arg_map[arg] = arg
         elif ty in ("array", "object", "dict", "tuple", "any"):
             # structured args are not scalar fields: the spec carries the
@@ -218,7 +236,7 @@ def build_spec(fn, idx, used_kws, ntoks, names_set=None):
             # The field entry is the store's declaration (do_create copies
             # only declared fields); the scalar pass's guess is kept only
             # when the binder has nothing better.
-            fields[arg] = "value@" + arg.lower().lstrip("_")
+            fields[arg] = "value@" + anchor(arg)
             arg_map[arg] = arg
         else:
             dropped.append(arg)
