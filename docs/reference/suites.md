@@ -358,6 +358,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_goal_layer.py` | recorded by the sibling package's own runner | Goal reconciliation suite: explicit state -> plan -> confirm -> verify. |
 | `rebar-mcp/tests/test_hooks_env.py` | recorded by the sibling package's own runner | REBAR_HOOKS is honoured by the server process, not only by the client. |
 | `rebar-mcp/tests/test_item_list.py` | recorded by the sibling package's own runner | Unit tests for the structured-list reader. |
+| `rebar-mcp/tests/test_jobs_budget.py` | recorded by the sibling package's own runner | Standing-job gates: the daily budget and digest delivery. |
 | `rebar-mcp/tests/test_mcp_fuzz.py` | recorded by the sibling package's own runner | MCP chaos suite: malformed JSON-RPC, hostile params and a server that must not die. |
 | `rebar-mcp/tests/test_mcp_roundtrip.py` | recorded by the sibling package's own runner | MCP round trip: a client, the wire, and the engine behind it. |
 | `rebar-mcp/tests/test_mcp_security.py` | recorded by the sibling package's own runner | Security regressions for the REBAR MCP surface. |
@@ -390,7 +391,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-375 files: 19 clean, 2 not clean, 0 skipped, 187 changed since recorded, 122 never recorded, 45 recorded by the sibling package.
+376 files: 19 clean, 2 not clean, 0 skipped, 187 changed since recorded, 122 never recorded, 46 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

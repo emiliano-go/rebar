@@ -1808,8 +1808,14 @@ def build(out_dir, measured_path):
                else os.path.join(_root, _layer))
         if not os.path.isdir(_ld):
             continue
-        _reason_files += [(os.path.join(_ld, fn), _layer + "/" + fn)
-                          for fn in sorted(os.listdir(_ld)) if fn.endswith(".py")]
+        for _dir, _dirs, _files in os.walk(_ld):
+            _dirs[:] = [d for d in _dirs if d != "__pycache__"]
+            for fn in sorted(_files):
+                if not fn.endswith(".py"):
+                    continue
+                _p = os.path.join(_dir, fn)
+                _reason_files.append(
+                    (_p, _layer + "/" + os.path.relpath(_p, _ld)))
     _srv = os.path.join(_mcp, "rebar_mcp_server")
     if os.path.isdir(_srv):
         _reason_files += [(os.path.join(_srv, fn), "rebar_mcp_server/" + fn)
