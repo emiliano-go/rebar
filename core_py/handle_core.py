@@ -553,7 +553,7 @@ class HandleCoreMixin:
                     from core_py import reason_context as _reason_ctx_mod
                     if _reason_ctx_mod.enabled():
                         self._reason_ctx = _reason_ctx_mod.build_for(
-                            self, text, user=getattr(self, "user", "default"),
+                            self, text, user=_reason_ctx_mod.owner_for(self),
                             session_id=getattr(self, "session_id", None))
                     else:
                         self._reason_ctx = None

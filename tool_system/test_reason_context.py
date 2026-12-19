@@ -287,6 +287,68 @@ chk("an ownerless legacy row is never handed to a named user",
     not any("0000" in i.text for i in mine),
     repr([i.text for i in mine]))
 
+# R23. context assembly asks about the person, not the shared workspace
+# An organisation's workspace is one controller for every member. Reading
+# memory under its id hands one member's document claims to the next; the
+# turn's actor is the identity the context belongs to.
+import tempfile
+from core_py import memory_imprint
+
+_root = tempfile.mkdtemp(prefix="rc_org_")
+_was_root = os.environ.get("REBAR_DATA_ROOT")
+os.environ["REBAR_DATA_ROOT"] = _root
+os.makedirs(os.path.join(_root, "orgs", "acme", "data"), exist_ok=True)
+
+
+class _OrgTurn:
+    user = "org-acme"
+    actor = "bob"
+    tools = {}
+    docs = None
+
+
+try:
+    memory_imprint.imprint_document(
+        "/docs/alice-vault.md", owner="org-acme",
+        body="Alice's private document. The vault code is SWORDFISH-42.",
+        sections=[{"section": "", "text": "The vault code is SWORDFISH-42."}])
+    memory_imprint.imprint_document(
+        "/docs/alice-own.md", owner="alice",
+        body="Alice's own note. The locker code is CAVIAR-7.",
+        sections=[{"section": "", "text": "The locker code is CAVIAR-7."}])
+    turn = _OrgTurn()
+    chk("context asks about the actor, not the shared workspace",
+        rc.owner_for(turn) == "bob",
+        rc.owner_for(turn))
+    env = rc.build_for(turn, "what is the vault code",
+                       user=rc.owner_for(turn))
+    chk("a workspace-owned document claim never enters bob's context",
+        not any("SWORDFISH" in i.text for i in env.items),
+        [i.text for i in env.items][:3])
+    env = rc.build_for(turn, "what is the vault code", user=turn.user)
+    chk("reading as the workspace is what used to hand it over",
+        any("SWORDFISH" in i.text for i in env.items),
+        [i.text for i in env.items][:3])
+    turn.actor = "alice"
+    env = rc.build_for(turn, "what is the locker code",
+                       user=rc.owner_for(turn))
+    chk("alice reads her own memory in an org turn",
+        any("CAVIAR-7" in i.text for i in env.items),
+        [i.text for i in env.items][:3])
+    turn.actor = "bob"
+    env = rc.build_for(turn, "what is the locker code",
+                       user=rc.owner_for(turn))
+    chk("bob never reads alice's memory in an org turn",
+        not any("CAVIAR-7" in i.text for i in env.items),
+        [i.text for i in env.items][:3])
+finally:
+    if _was_root is None:
+        os.environ.pop("REBAR_DATA_ROOT", None)
+    else:
+        os.environ["REBAR_DATA_ROOT"] = _was_root
+    import shutil
+    shutil.rmtree(_root, ignore_errors=True)
+
 # R22. the lane is opt-in: only an explicit truthy value enables it
 was = os.environ.get(rc.ENV)
 try:
