@@ -383,7 +383,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-367 files: 20 clean, 2 not clean, 0 skipped, 186 changed since recorded, 115 never recorded, 44 recorded by the sibling package.
+368 files: 20 clean, 2 not clean, 0 skipped, 186 changed since recorded, 116 never recorded, 44 recorded by the sibling package.
 
 4 of the 20 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
