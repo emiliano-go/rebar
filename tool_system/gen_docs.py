@@ -1012,6 +1012,9 @@ ENV_MEANING = {
     "REBAR_ORGAN_BIN": "Explicit path to the Rust `rebar-organ` binary for "
                        "code navigation/index discovery; unset searches PATH "
                        "and the local checkout.",
+    "REBAR_CODE_TESTS": "`1` (default) runs generated-test verification "
+                        "(L5.5) after code scaffold generation; `0` disables "
+                        "that extra test gate.",
     "REBAR_ORGAN_MODEL_FUSION": "Organ-model fusion modes, a comma list of "
                                "`route`, `score`, `veto`, `budget`, `spans` "
                                "and `consistency` (`all` turns every mode on, "

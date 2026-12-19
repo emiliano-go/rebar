@@ -377,6 +377,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_mcp_workflow.py` | recorded by the sibling package's own runner | The workflow layer over the MCP wire, in a strict session. |
 | `rebar-mcp/tests/test_multisource_seams.py` | recorded by the sibling package's own runner | In-process seams of the multisource scan, kept out of the MCP-wire suite. |
 | `rebar-mcp/tests/test_multitool_matrix.py` | recorded by the sibling package's own runner | Multi-tool matrix: sequences of 2-6 dependent operations, all record tools. |
+| `rebar-mcp/tests/test_multiuser_fuzz.py` | recorded by the sibling package's own runner | Randomised multi-user/multi-session isolation of one shared controller. |
 | `rebar-mcp/tests/test_multiuser_isolation.py` | recorded by the sibling package's own runner | Strict multi-user isolation: alice, bob and carol share one data root. |
 | `rebar-mcp/tests/test_multiuser_org_security.py` | recorded by the sibling package's own runner | Multi-user and organisation security: the MCP boundary and the org layer. |
 | `rebar-mcp/tests/test_notes_batch.py` | recorded by the sibling package's own runner | The structured-list create path, through the record adapter and engine. |
@@ -403,7 +404,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-388 files: 19 clean, 2 not clean, 0 skipped, 187 changed since recorded, 128 never recorded, 52 recorded by the sibling package.
+389 files: 19 clean, 2 not clean, 0 skipped, 187 changed since recorded, 128 never recorded, 53 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
