@@ -259,7 +259,12 @@ def main(argv=None):
     ap.add_argument("--judge-sample", type=int, default=0,
                     help="stratified rows for the proxy agreement/kappa check "
                          "(0 = every judged row)")
+    ap.add_argument("--answer", default=None,
+                    help="override REBAR_FUSION_ANSWER for this run "
+                         "(e.g. shape, render, verify)")
     args = ap.parse_args(argv)
+    if args.answer is not None:
+        os.environ["REBAR_FUSION_ANSWER"] = args.answer
     backend = J.make_backend(args.judge, model=args.judge_model,
                              base_url=args.judge_base_url)
     harness = J.JudgeHarness(backend) if backend else None

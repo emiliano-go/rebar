@@ -181,11 +181,30 @@ def entities(text):
 _VALUE_CUT = re.compile(
     r",\s*(?:and|but|so|because|which|while)\b"
     r"|\s+(?:but|because|so that|which|while|whereas)\s+"
-    r"|\s+and\s+(?:i|we|it|they|my|our)\b", re.I)
+    r"|\s+and\s+(?:i|we|it|they|my|our)\b"
+    r"|\s+and\s+(?:for|to|in|on|at|with|about|from|of|then)\b", re.I)
+
+# A stated preference often runs into the request that follows it ("I love
+# making yogurt in it, can you give me a recipe?").  The request is not part
+# of the preference, so it is cut like any other clause boundary.
+_REQUEST_TAIL = re.compile(
+    r"[,;]\s*(?:can|could|would|will|do|does|did|is|are|what|how|why|where|"
+    r"when|who|any|maybe|also)\b"
+    r"|\s+(?:can|could|would|will) you\b"
+    r"|\s+(?:do|does|did) (?:you|any)\b", re.I)
 
 _FILLER = re.compile(
     r"^(?:also |just |really |actually |maybe |perhaps |i think |i guess |"
     r"i suppose |honestly |so )+", re.I)
+
+# A statement often opens with the frame of the request rather than its
+# object ("I'm looking for a recipe for ...").  The frame is conversation,
+# not the thing the person cares about, so the fallback keeps the object.
+_FRAME = re.compile(
+    r"^(?:i'm|i am|i was|i've been|i have been|i've|i just|i also|i)\s+"
+    r"(?:looking for|searching for|thinking about|thinking of|planning|"
+    r"considering|trying|hoping|working on|excited about|curious about|"
+    r"wondering about|interested in|in need of|after)\s+", re.I)
 _CLAUSE_START = re.compile(r"\b(?:i|i'm|i've|i'll|i'd|we|we're|we've)\b", re.I)
 _META = re.compile(
     r"^(?:that's|that is|thanks|thank you|okay|ok|great|sounds|got it|"
@@ -195,14 +214,16 @@ _TRAIL = re.compile(r"\s+(?:though|anyway|honestly|lol|haha)\s*$", re.I)
 
 def clean_value(s):
     s = _VALUE_CUT.split(str(s or ""))[0]
+    s = _REQUEST_TAIL.split(s)[0]
     s = _FILLER.sub("", s.strip())
+    s = _FRAME.sub("", s.strip())
     m = _CLAUSE_START.search(s)
     if m and m.start() > 0:
         s = s[:m.start()]
     s = _TRAIL.sub("", s)
     s = s.strip(" .,;:!?-\u2014")
     s = re.sub(r"\s+", " ", s)
-    toks = s.split()[:14]
+    toks = s.split()[:24]
     while toks and toks[-1].lower() in {"that", "which", "and", "or", "the",
                                        "a", "an", "to", "of", "in", "for",
                                        "with", "my", "your", "is", "are"}:
@@ -520,9 +541,9 @@ class ProfileMiner:
                             content_tokens(value) + content_tokens(sent))),
                         session=turn.session, turn=turn.index,
                         date=turn.date, source=turn.source))
-            if not used and ents and not asking:
+            if not used and not asking:
                 body = clean_value(sent)
-                if (len(content_tokens(body)) >= 2 and is_informative(body)
+                if (len(content_tokens(body)) >= 3 and is_informative(body)
                         and not is_meta(body)):
                     items.append(ProfileItem(
                         item_id="", kind="mention", topic=topic_key(body),
@@ -721,6 +742,12 @@ def select(profile, question, k=8, neighbor_boost=True, use_concepts=True,
     limits or dislikes - the things an answer must respect - are dropped.
     """
     items = [it for it in profile if it.status == "active"]
+    # A single bare noun ("room", "video") names no preference and no limit:
+    # it only crowds out an item that says something.  A stance or a limit
+    # is kept even when short, because "no dairy" is a whole constraint.
+    items = [it for it in items
+             if len(content_tokens(it.value)) >= 2
+             or it.kind in ("dislike", "constraint") or it.entities]
     if not items:
         return []
     q_stems = stems(content_tokens(question))
@@ -761,6 +788,10 @@ def select(profile, question, k=8, neighbor_boost=True, use_concepts=True,
                      if it.kind == kind and it.item_id not in seen), None)
         if cand is None and kind in ("dislike", "constraint"):
             cand = strongest.get(kind)
+        if cand is not None and len(content_tokens(cand.value)) < 2 \
+                and not cand.entities and cand.kind not in ("dislike",
+                                                           "constraint"):
+            cand = None
         if cand is not None and cand.item_id not in seen:
             picked.append(cand)
             seen.add(cand.item_id)

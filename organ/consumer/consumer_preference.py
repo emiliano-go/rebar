@@ -14,6 +14,8 @@ carries one; the archive itself is per user in this deployment).
 """
 from __future__ import annotations
 
+import json
+import os
 import re
 from dataclasses import dataclass
 
@@ -202,6 +204,22 @@ def profile_for_ctx(ctx, user=None, miner=None):
     return store
 
 
+def _debug(record):
+    """Append one JSON line of pipeline detail when REBAR_PREF_DEBUG names a file.
+
+    Diagnostics only: unset (the default) does nothing, and a write failure
+    must never break an answer.
+    """
+    path = os.environ.get("REBAR_PREF_DEBUG")
+    if not path:
+        return
+    try:
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+
+
 def _evidence_span(items):
     if not items:
         return None
@@ -234,6 +252,11 @@ def answer_preference(q, ctx, L=None):
         return None
     plan = build_plan(selected, q)
     text = compose_with_repair(plan)
+    _debug({"question": q, "user": user, "focus": plan.focus,
+            "items": [it.as_dict() for it in selected],
+            "profile": [it.as_dict() for it in items],
+            "criteria": [c.text for c in plan.criteria],
+            "answer": text})
     if not text or len(text.split()) < 8:
         return None
     return ("answer", text[:1400], _evidence_span(selected))
