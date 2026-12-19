@@ -297,7 +297,7 @@ impl CodeIndex {
     /// module text to a file in the index). The module text keeps every
     /// segment the parser saw (`crate::pkg::core::Engine`), so resolution
     /// tries the full path and then progressively shorter prefixes.
-    pub fn resolve_import(&self, from: usize, module: &str) -> Vec<usize> {
+    fn import_candidates(&self, from: usize, module: &str) -> Vec<String> {
         let lang = self.files[from].lang;
         let from_dir = Path::new(&self.files[from].path)
             .parent()
@@ -369,8 +369,12 @@ impl CodeIndex {
                 variants.push(format!("{c}/{tail}"));
             }
         }
+        variants
+    }
+
+    pub fn resolve_import(&self, from: usize, module: &str) -> Vec<usize> {
         let mut out = Vec::new();
-        for c in variants {
+        for c in self.import_candidates(from, module) {
             if let Some(i) = self.file_by_path(&c) {
                 if !out.contains(&i) {
                     out.push(i);
@@ -385,6 +389,54 @@ impl CodeIndex {
             }
         }
         out
+    }
+
+    /// Every import resolved once, with path and basename maps instead of a
+    /// scan per candidate: the difference between O(imports x files) and
+    /// O(imports) on a large tree. The result is indexed [file][import].
+    fn resolved_targets(&self) -> Vec<Vec<Vec<usize>>> {
+        let by_path: HashMap<&str, usize> = self
+            .files
+            .iter()
+            .enumerate()
+            .map(|(i, f)| (f.path.as_str(), i))
+            .collect();
+        let mut by_base: HashMap<&str, Vec<usize>> = HashMap::new();
+        for (i, f) in self.files.iter().enumerate() {
+            if let Some(b) = f.path.rsplit('/').next() {
+                by_base.entry(b).or_default().push(i);
+            }
+        }
+        self.files
+            .iter()
+            .enumerate()
+            .map(|(fi, f)| {
+                f.imports
+                    .iter()
+                    .map(|im| {
+                        let mut out: Vec<usize> = Vec::new();
+                        for c in self.import_candidates(fi, &im.module) {
+                            if let Some(i) = by_path.get(c.as_str()) {
+                                if !out.contains(i) {
+                                    out.push(*i);
+                                }
+                                continue;
+                            }
+                            let tail = format!("/{c}");
+                            let base = c.rsplit('/').next().unwrap_or(&c);
+                            for i in by_base.get(base).map(|v| v.as_slice()).unwrap_or(&[]) {
+                                if self.files[*i].path.ends_with(&tail)
+                                    && !out.contains(i)
+                                {
+                                    out.push(*i);
+                                }
+                            }
+                        }
+                        out
+                    })
+                    .collect()
+            })
+            .collect()
     }
 
     pub fn stats(&self) -> IndexStats {
@@ -461,6 +513,31 @@ impl Names {
 
 // ---------------------------------------------------------------- file walk
 
+/// Extensions indexed as generic source. They get no symbol parser, but they
+/// are part of the tree: in a polyglot repository packages, entry points,
+/// tests and diagrams must see the Go or Java file, not only the Python one.
+pub const GENERIC_SOURCE_EXTS: &[&str] = &[
+    "go", "java", "kt", "kts", "scala", "groovy", "c", "h", "cc", "cpp", "cxx", "hpp", "hh",
+    "hxx", "rb", "php", "cs", "swift", "m", "mm", "sh", "bash", "zsh", "fish", "sql", "lua",
+    "pl", "pm", "r", "ex", "exs", "erl", "hrl", "hs", "ml", "mli", "clj", "cljs", "dart",
+    "vue", "svelte", "proto", "graphql", "gql",
+];
+
+/// Files with no extension that name a build or program root.
+const GENERIC_SOURCE_NAMES: &[&str] = &["go.mod", "go.work", "Gemfile", "Rakefile", "Makefile"];
+
+pub fn is_generic_source(name: &str) -> bool {
+    if GENERIC_SOURCE_NAMES.contains(&name) {
+        return true;
+    }
+    let ext = name.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+    GENERIC_SOURCE_EXTS.contains(&ext.as_str())
+}
+
+fn is_indexable(name: &str) -> bool {
+    Lang::from_path(name) != Lang::Other || is_generic_source(name)
+}
+
 pub const SKIP_DIRS: &[&str] = &[
     ".git",
     ".hg",
@@ -533,7 +610,7 @@ fn walk_dir(root: &Path, dir: &Path, opts: &WalkOptions, out: &mut Vec<String>, 
                 walk_dir(root, &path, opts, out, depth + 1);
             }
         } else if ft.is_file() {
-            if Lang::from_path(&name) == Lang::Other {
+            if !is_indexable(&name) {
                 continue;
             }
             if let Ok(md) = e.metadata() {
@@ -2382,6 +2459,915 @@ impl CodeIndex {
     }
 }
 
+// ---------------------------------------------------------------- overview
+
+/// One top-level directory's share of the index.
+#[derive(Clone, Debug, Default)]
+pub struct PackageRow {
+    pub path: String,
+    pub files: usize,
+    /// Code files: what a reader means by "the architecture".
+    pub source_files: usize,
+    /// JSON/TOML/YAML: fixtures, lockfiles, configuration.
+    pub data_files: usize,
+    /// Markdown: documentation.
+    pub doc_files: usize,
+    pub symbols: usize,
+    pub lines: u32,
+    pub langs: Vec<String>,
+    pub imports_out: usize,
+    pub imports_in: usize,
+}
+
+/// The onboarding brief: what a repository is made of, where it starts, what
+/// is central and what is tested. Every field is counted from the index;
+/// entry-point reasons are the stated filename/definition rules, never a
+/// guess about intent.
+#[derive(Clone, Debug, Default)]
+pub struct Overview {
+    pub files: usize,
+    pub symbols: usize,
+    pub refs: usize,
+    pub imports: usize,
+    pub languages: Vec<(String, usize)>,
+    pub packages: Vec<PackageRow>,
+    /// (path, line, name, why)
+    pub entry_points: Vec<(String, u32, String, String)>,
+    /// (path, importers)
+    pub hub_files: Vec<(String, usize)>,
+    /// (name, path, line, call sites, definitions sharing the name)
+    pub hub_symbols: Vec<(String, String, u32, usize, usize)>,
+    pub test_files: usize,
+    pub frameworks: Vec<String>,
+    /// (name, path, line, test files that call it, definitions sharing the name)
+    pub tested_subjects: Vec<(String, String, u32, usize, usize)>,
+    /// (name, path, line, call sites, definitions sharing the name)
+    pub untested_hubs: Vec<(String, String, u32, usize, usize)>,
+    pub reading_order: Vec<String>,
+    /// Package-level Mermaid flowchart, from the same resolution pass.
+    pub mermaid: String,
+}
+
+/// What a change to one name can touch, counted from the index.
+#[derive(Clone, Debug, Default)]
+pub struct Impact {
+    pub name: String,
+    /// (path, line, kind)
+    pub definitions: Vec<(String, u32, String)>,
+    /// (path, owner line, owner, call sites)
+    pub direct_callers: Vec<(String, u32, String, usize)>,
+    /// (path, owner line, owner, depth)
+    pub transitive_callers: Vec<(String, u32, String, usize)>,
+    pub importer_files: Vec<String>,
+    pub test_files: Vec<String>,
+    pub packages: Vec<String>,
+    pub risk: String,
+}
+
+/// What a file contributes to an onboarding brief. Code is architecture;
+/// JSON/TOML/YAML is data and configuration; Markdown is documentation.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum FileRole {
+    Source,
+    Data,
+    Docs,
+}
+
+impl FileRole {
+    pub fn of(lang: Lang) -> FileRole {
+        match lang {
+            Lang::Json | Lang::Toml | Lang::Yaml => FileRole::Data,
+            Lang::Markdown => FileRole::Docs,
+            _ => FileRole::Source,
+        }
+    }
+}
+
+/// Directory -> package label for directories that are module roots, found
+/// from the marker each ecosystem already writes: `__init__.py` (Python),
+/// `Cargo.toml` (Rust), `package.json` (JS/TS), `go.mod` (Go). A root marker
+/// (repository root) is ignored: it would swallow every package below it.
+fn module_roots(files: &[FileIndex]) -> HashMap<String, String> {
+    let mut roots: HashMap<String, String> = HashMap::new();
+    for f in files {
+        let Some((dir, base)) = f.path.rsplit_once('/') else { continue };
+        if dir.is_empty() {
+            continue;
+        }
+        let is_root = match (f.lang, base) {
+            (Lang::Python, "__init__.py") => true,
+            (Lang::Rust, "Cargo.toml") => true,
+            (Lang::Json, "package.json") => true,
+            (Lang::Other, "go.mod") => true,
+            _ => false,
+        };
+        if is_root {
+            roots.entry(dir.to_string()).or_insert_with(|| dir.to_string());
+        }
+    }
+    roots
+}
+
+/// The module a path belongs to: nearest module root above it, else the
+/// first path segment (the old, always-available fallback).
+fn package_of(roots: &HashMap<String, String>, path: &str) -> String {
+    let mut dir = path.rsplit_once('/').map(|(d, _)| d).unwrap_or("");
+    loop {
+        if let Some(p) = roots.get(dir) {
+            return p.clone();
+        }
+        if dir.is_empty() {
+            break;
+        }
+        dir = dir.rsplit_once('/').map(|(d, _)| d).unwrap_or("");
+    }
+    match path.split_once('/') {
+        Some((head, _)) => head.to_string(),
+        None => "(root)".to_string(),
+    }
+}
+
+fn is_test_path(path: &str) -> bool {
+    let lower = path.to_ascii_lowercase();
+    let name = lower.rsplit('/').next().unwrap_or("");
+    let stem = name.rsplit_once('.').map(|(s, _)| s).unwrap_or(name);
+    // CamelCase conventions are case-sensitive: MainTest.java and
+    // WidgetTests.kt are tests, latest.py and edit.cs are not.
+    let raw_name = path.rsplit('/').next().unwrap_or(path);
+    let raw_stem = raw_name.rsplit_once('.').map(|(s, _)| s).unwrap_or(raw_name);
+    let camel_test = ["Test", "Tests", "Spec", "IT"]
+        .iter()
+        .any(|suf| raw_stem.ends_with(suf) && raw_stem.len() > suf.len());
+    // Directory conventions: tests/, test/, spec/, __tests__/ and the
+    // Maven/Gradle src/test/java layout. `testdata` is fixtures, not tests.
+    lower.split('/').any(|seg| {
+        matches!(seg, "test" | "tests" | "testing" | "spec" | "specs" | "__tests__")
+    }) || stem == "conftest"
+        || stem.starts_with("test_")
+        || stem.starts_with("test-")
+        || stem.ends_with("_test")
+        || stem.ends_with("-test")
+        || stem.ends_with("_spec")
+        || stem.ends_with("-spec")
+        || stem.ends_with(".test")
+        || stem.ends_with(".spec")
+        || camel_test
+}
+
+fn mermaid_id(text: &str) -> String {
+    let mut out = String::new();
+    for c in text.chars() {
+        if c.is_ascii_alphanumeric() || c == '_' {
+            out.push(c);
+        } else {
+            out.push('_');
+        }
+    }
+    if out.is_empty() {
+        out.push('n');
+    }
+    if out.chars().next().map(|c| c.is_ascii_digit()).unwrap_or(false) {
+        out.insert_str(0, "n_");
+    }
+    out
+}
+
+fn mermaid_label(text: &str) -> String {
+    text.replace('"', "'")
+        .replace('\n', " ")
+        .replace('[', "(")
+        .replace(']', ")")
+}
+
+impl CodeIndex {
+    fn entry_points(&self) -> Vec<(String, u32, String, String)> {
+        let mut out: Vec<(String, u32, String, String)> = Vec::new();
+        let mut seen: HashSet<(String, u32, String)> = HashSet::new();
+        for f in &self.files {
+            let base = f.path.rsplit('/').next().unwrap_or(&f.path);
+            let mut file_why = "";
+            match f.lang {
+                Lang::Python => {
+                    if matches!(
+                        base,
+                        "__main__.py" | "manage.py" | "cli.py" | "server.py" | "app.py" | "main.py"
+                    ) {
+                        file_why = "python entry file";
+                    } else if f.path.starts_with("scripts/") || f.path.starts_with("bin/") {
+                        file_why = "script";
+                    }
+                    let guard = f.refs.iter().any(|r| {
+                        r.owner == u32::MAX && self.name(r.name) == "__name__"
+                    }) && f
+                        .refs
+                        .iter()
+                        .any(|r| r.owner == u32::MAX && r.kind == RefKind::Call);
+                    if guard {
+                        file_why = "python __main__ guard";
+                    }
+                }
+                Lang::Rust => {
+                    // A workspace member keeps its crate root under its own
+                    // directory: organ-rs/src/main.rs is still a binary root.
+                    if f.path == "src/main.rs" || f.path.ends_with("/src/main.rs") {
+                        file_why = "rust binary crate root";
+                    } else if f.path.starts_with("src/bin/") || f.path.contains("/src/bin/") {
+                        file_why = "rust bin target";
+                    } else if base == "lib.rs" {
+                        file_why = "rust library crate root";
+                    }
+                }
+                Lang::Js | Lang::Ts => {
+                    if matches!(
+                        base,
+                        "index.ts" | "index.js" | "main.ts" | "main.js" | "server.ts"
+                            | "server.js" | "cli.ts" | "cli.js" | "app.ts" | "app.js"
+                    ) {
+                        file_why = "module entry file";
+                    }
+                }
+                Lang::Other => {
+                    // No symbol parser for these languages, so the entry
+                    // point is the filename convention a reader knows.
+                    match base {
+                        "main.go" => file_why = "go main package",
+                        "Main.java" | "Application.java" => file_why = "java main class",
+                        "main.rb" | "config.ru" => file_why = "ruby entry file",
+                        "main.c" | "main.cpp" | "main.cc" => file_why = "c/c++ entry file",
+                        "index.php" => file_why = "php entry file",
+                        "App.swift" => file_why = "swift app entry",
+                        "settings.gradle" | "build.gradle" => file_why = "gradle build root",
+                        _ => {}
+                    }
+                    if f.path.starts_with("cmd/") && base == "main.go" {
+                        file_why = "go command entry";
+                    }
+                }
+                Lang::Json | Lang::Toml | Lang::Yaml | Lang::Markdown => {}
+            }
+            for s in &f.symbols {
+                let nm = self.name(s.name);
+                if !matches!(s.kind, SymKind::Function | SymKind::Method) {
+                    continue;
+                }
+                let why = if nm == "main" && s.container == u32::MAX {
+                    "main function"
+                } else if nm == "main" {
+                    "main method"
+                } else {
+                    continue;
+                };
+                let key = (f.path.clone(), s.line, nm.to_string());
+                if seen.insert(key) {
+                    out.push((f.path.clone(), s.line, nm.to_string(), why.to_string()));
+                }
+            }
+            if !file_why.is_empty() {
+                let key = (f.path.clone(), 1u32, String::new());
+                if seen.insert(key) {
+                    out.push((f.path.clone(), 1, String::new(), file_why.to_string()));
+                }
+            }
+        }
+        // A reader wants the program's own doors first: binary/module roots,
+        // then main functions, then scripts; test mains are a footnote, never
+        // the first page.
+        let rank = |x: &(String, u32, String, String)| -> (u8, usize, String, u32) {
+            let why = x.3.as_str();
+            let cat = if is_test_path(&x.0) {
+                4
+            } else if why == "script" {
+                3
+            } else if x.2.is_empty() {
+                0
+            } else if why.contains("main") {
+                1
+            } else {
+                2
+            };
+            (cat, x.0.matches('/').count(), x.0.clone(), x.1)
+        };
+        out.sort_by_key(rank);
+        // Keep a few test entries at the end rather than letting them crowd
+        // production entries out of the cap.
+        let (mut prod, test): (Vec<_>, Vec<_>) =
+            out.into_iter().partition(|x| !is_test_path(&x.0));
+        prod.truncate(20);
+        prod.extend(test.into_iter().take(4));
+        prod
+    }
+
+    fn package_rows(
+        &self,
+        resolved: &[Vec<Vec<usize>>],
+        roots: &HashMap<String, String>,
+    ) -> Vec<PackageRow> {
+        let mut rows: BTreeMap<String, PackageRow> = BTreeMap::new();
+        for f in &self.files {
+            let pkg = package_of(roots, &f.path);
+            let row = rows
+                .entry(pkg.clone())
+                .or_insert_with(|| PackageRow { path: pkg, ..Default::default() });
+            row.files += 1;
+            match FileRole::of(f.lang) {
+                FileRole::Source => row.source_files += 1,
+                FileRole::Data => row.data_files += 1,
+                FileRole::Docs => row.doc_files += 1,
+            }
+            row.symbols += f.symbols.len();
+            row.lines += f.lines;
+            let lang = format!("{:?}", f.lang);
+            if !row.langs.contains(&lang) {
+                row.langs.push(lang);
+            }
+        }
+        for (fi, f) in self.files.iter().enumerate() {
+            let src = package_of(roots, &f.path);
+            for targets in &resolved[fi] {
+                for t in targets {
+                    let dst = package_of(roots, &self.files[*t].path);
+                    if dst == src {
+                        continue;
+                    }
+                    if let Some(row) = rows.get_mut(&src) {
+                        row.imports_out += 1;
+                    }
+                    if let Some(row) = rows.get_mut(&dst) {
+                        row.imports_in += 1;
+                    }
+                }
+            }
+        }
+        let mut out: Vec<PackageRow> = rows.into_values().collect();
+        // Source first: a directory of 500 JSON fixtures is not the place to
+        // start reading a repository.
+        out.sort_by(|a, b| {
+            (b.source_files > 0)
+                .cmp(&(a.source_files > 0))
+                .then(b.source_files.cmp(&a.source_files))
+                .then(b.files.cmp(&a.files))
+                .then(a.path.cmp(&b.path))
+        });
+        out
+    }
+
+    fn import_fanin(&self, resolved: &[Vec<Vec<usize>>]) -> HashMap<usize, usize> {
+        let mut fanin: HashMap<usize, usize> = HashMap::new();
+        for (fi, per) in resolved.iter().enumerate() {
+            for targets in per {
+                for t in targets {
+                    if *t != fi {
+                        *fanin.entry(*t).or_default() += 1;
+                    }
+                }
+            }
+        }
+        fanin
+    }
+
+    fn hub_files(&self, resolved: &[Vec<Vec<usize>>]) -> Vec<(String, usize)> {
+        let fanin = self.import_fanin(resolved);
+        let mut rows: Vec<(String, usize)> = fanin
+            .into_iter()
+            .map(|(i, n)| (self.files[i].path.clone(), n))
+            .collect();
+        rows.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+        rows.truncate(10);
+        rows
+    }
+
+    /// Call sites per name, and how many distinct files own them: a helper
+    /// called 2000 times from one file is less central to a reader than an
+    /// API called once from 30 modules.
+    fn call_counts(&self) -> HashMap<u32, (usize, HashSet<usize>)> {
+        let mut calls: HashMap<u32, (usize, HashSet<usize>)> = HashMap::new();
+        for (fi, f) in self.files.iter().enumerate() {
+            for r in &f.refs {
+                if r.kind == RefKind::Call {
+                    let e = calls.entry(r.name).or_default();
+                    e.0 += 1;
+                    e.1.insert(fi);
+                }
+            }
+        }
+        calls
+    }
+
+    /// A name as a reader would say it: `Engine.run` for a method, `handle`
+    /// for a top-level function.
+    fn display_name(&self, id: u32, file: usize, sym: usize) -> String {
+        let s = &self.files[file].symbols[sym];
+        if s.container != u32::MAX {
+            format!("{}.{}", self.name(s.container), self.name(id))
+        } else {
+            self.name(id).to_string()
+        }
+    }
+
+    /// Test functions that live inside an ordinary source file: a Rust
+    /// `#[cfg(test)] mod tests` or a Python `class TestX`. Such a file is
+    /// test evidence even when its path says nothing about testing.
+    fn has_inline_tests(&self, f: &FileIndex) -> bool {
+        f.symbols.iter().any(|s| {
+            let nm = self.name(s.name);
+            let container = if s.container == u32::MAX {
+                ""
+            } else {
+                self.name(s.container)
+            };
+            let in_test_mod = container.eq_ignore_ascii_case("test")
+                || container.eq_ignore_ascii_case("tests")
+                || container.to_ascii_lowercase().starts_with("test");
+            in_test_mod || (f.lang == Lang::Rust && nm.starts_with("test_"))
+        })
+    }
+
+    /// Test frameworks evidenced by the tree itself, never guessed from a
+    /// single file name: inline `#[cfg(test)]` functions mean cargo test, a
+    /// bare top-level `test_*` Python function means pytest style.
+    fn test_frameworks(&self, test_files: &[usize]) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        fn add(out: &mut Vec<String>, label: &str) {
+            if !out.iter().any(|x| x == label) {
+                out.push(label.to_string());
+            }
+        }
+        let rust_tests = self.files.iter().any(|f| {
+            f.lang == Lang::Rust
+                && (is_test_path(&f.path)
+                    || f.symbols
+                        .iter()
+                        .any(|s| self.name(s.name).starts_with("test_")))
+        });
+        if rust_tests {
+            add(&mut out, "cargo test");
+        }
+        let py_tests: Vec<usize> = test_files
+            .iter()
+            .copied()
+            .filter(|&i| self.files[i].lang == Lang::Python)
+            .collect();
+        if !py_tests.is_empty() {
+            let mut has_pytest = false;
+            let mut has_unittest = false;
+            let mut bare_test_fn = false;
+            for &fi in &py_tests {
+                for im in &self.files[fi].imports {
+                    let m = im.module.to_ascii_lowercase();
+                    has_pytest |= m.contains("pytest");
+                    has_unittest |= m.contains("unittest");
+                }
+                bare_test_fn |= self.files[fi].symbols.iter().any(|s| {
+                    s.container == u32::MAX
+                        && s.kind == SymKind::Function
+                        && self.name(s.name).starts_with("test_")
+                });
+            }
+            if has_pytest || (bare_test_fn && !has_unittest) {
+                add(&mut out, "pytest");
+            }
+            if has_unittest {
+                add(&mut out, "unittest");
+            }
+            if !has_pytest && !has_unittest && !bare_test_fn {
+                add(&mut out, "python tests");
+            }
+        }
+        for &fi in test_files {
+            let f = &self.files[fi];
+            let base = f.path.rsplit('/').next().unwrap_or("");
+            if base.ends_with("_test.go") {
+                add(&mut out, "go test");
+            }
+            if base.ends_with("Test.java") || base.ends_with("Tests.java") {
+                add(&mut out, "java tests");
+            }
+            for im in &f.imports {
+                let m = im.module.to_ascii_lowercase();
+                for (needle, label) in [
+                    ("hypothesis", "hypothesis"),
+                    ("vitest", "vitest"),
+                    ("jest", "jest"),
+                    ("mocha", "mocha"),
+                    ("@testing-library", "testing-library"),
+                ] {
+                    if m.contains(needle) {
+                        add(&mut out, label);
+                    }
+                }
+            }
+        }
+        out.sort();
+        out
+    }
+
+    /// One definition for a name: a non-test file first, then the file other
+    /// code imports most, then path/line. Names are shared across files, so a
+    /// row without this choice would credit every `get` with every call.
+    fn canonical_def(
+        &self,
+        name_id: u32,
+        fanin: &HashMap<usize, usize>,
+    ) -> Option<(usize, usize, usize)> {
+        let mut best: Option<(usize, usize, (u8, usize, String, u32))> = None;
+        let mut ndefs = 0usize;
+        for (fi, f) in self.files.iter().enumerate() {
+            for (si, s) in f.symbols.iter().enumerate() {
+                if s.name != name_id {
+                    continue;
+                }
+                ndefs += 1;
+                let rank = (
+                    if is_test_path(&f.path) { 1 } else { 0 },
+                    usize::MAX - fanin.get(&fi).copied().unwrap_or(0),
+                    f.path.clone(),
+                    s.line,
+                );
+                if best.as_ref().map(|b| rank < b.2).unwrap_or(true) {
+                    best = Some((fi, si, rank));
+                }
+            }
+        }
+        best.map(|(fi, si, _)| (fi, si, ndefs))
+    }
+
+    /// (name id, name, path, line, call sites, definitions), one row per name.
+    fn hub_symbols(
+        &self,
+        calls: &HashMap<u32, (usize, HashSet<usize>)>,
+        fanin: &HashMap<usize, usize>,
+    ) -> Vec<(u32, String, String, u32, usize, usize)> {
+        let mut ranked: Vec<(u32, usize, usize)> = calls
+            .iter()
+            .map(|(k, (sites, files))| (*k, files.len(), *sites))
+            .collect();
+        // Breadth before raw volume: cross-module API first, local helpers after.
+        ranked.sort_by(|a, b| b.1.cmp(&a.1).then(b.2.cmp(&a.2)).then(a.0.cmp(&b.0)));
+        let mut rows = Vec::new();
+        for (id, _, n) in ranked {
+            if rows.len() >= 12 {
+                break;
+            }
+            if let Some((fi, si, ndefs)) = self.canonical_def(id, fanin) {
+                let s = &self.files[fi].symbols[si];
+                rows.push((id, self.display_name(id, fi, si),
+                           self.files[fi].path.clone(), s.line, n, ndefs));
+            }
+        }
+        rows
+    }
+
+    /// One pass over the index into the onboarding brief.
+    pub fn overview(&self) -> Overview {
+        let mut o = Overview {
+            files: self.files.len(),
+            ..Default::default()
+        };
+        let mut langs: BTreeMap<String, usize> = BTreeMap::new();
+        for f in &self.files {
+            o.symbols += f.symbols.len();
+            o.refs += f.refs.len();
+            o.imports += f.imports.len();
+            *langs.entry(format!("{:?}", f.lang)).or_default() += 1;
+        }
+        o.languages = langs.into_iter().collect();
+        o.languages
+            .sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+        let resolved = self.resolved_targets();
+        let roots = module_roots(&self.files);
+        o.packages = self.package_rows(&resolved, &roots);
+        o.entry_points = self.entry_points();
+        o.hub_files = self.hub_files(&resolved);
+        let fanin = self.import_fanin(&resolved);
+        let calls = self.call_counts();
+        let hubs = self.hub_symbols(&calls, &fanin);
+        o.hub_symbols = hubs
+            .iter()
+            .map(|h| (h.1.clone(), h.2.clone(), h.3, h.4, h.5))
+            .collect();
+
+        // tests: files by name, frameworks by import, subjects by call
+        let test_files: Vec<usize> = self
+            .files
+            .iter()
+            .enumerate()
+            .filter(|(_, f)| is_test_path(&f.path) || self.has_inline_tests(f))
+            .map(|(i, _)| i)
+            .collect();
+        o.test_files = test_files.len();
+        o.frameworks = self.test_frameworks(&test_files);
+        let mut subjects: HashMap<u32, HashSet<usize>> = HashMap::new();
+        for &fi in &test_files {
+            for r in &self.files[fi].refs {
+                if r.kind == RefKind::Call {
+                    subjects.entry(r.name).or_default().insert(fi);
+                }
+            }
+        }
+        let mut ranked: Vec<(u32, usize)> =
+            subjects.iter().map(|(k, v)| (*k, v.len())).collect();
+        ranked.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+        let mut credited: HashSet<u32> = HashSet::new();
+        for (id, n) in ranked {
+            if o.tested_subjects.len() >= 30 {
+                break;
+            }
+            if let Some((fi, si, ndefs)) = self.canonical_def(id, &fanin) {
+                if is_test_path(&self.files[fi].path) {
+                    continue;
+                }
+                // A shared name is only credited to the canonical definition
+                // when the calling test can actually see it: it imports the
+                // defining file (directly or through a resolved module).
+                // A unique name is unambiguous in this repository.
+                let reachable = ndefs == 1
+                    || subjects
+                        .get(&id)
+                        .map(|tfs| {
+                            tfs.iter().any(|tf| {
+                                resolved[*tf].iter().flatten().any(|t| *t == fi)
+                            })
+                        })
+                        .unwrap_or(false);
+                if !reachable {
+                    continue;
+                }
+                credited.insert(id);
+                let s = &self.files[fi].symbols[si];
+                o.tested_subjects.push((
+                    self.display_name(id, fi, si),
+                    self.files[fi].path.clone(),
+                    s.line,
+                    n,
+                    ndefs,
+                ));
+            }
+        }
+        o.untested_hubs = hubs
+            .iter()
+            .filter(|h| !credited.contains(&h.0))
+            .map(|h| (h.1.clone(), h.2.clone(), h.3, h.4, h.5))
+            .collect();
+
+        // Reading order: docs, entry points, hubs, one representative per
+        // package. Test files are not reading material for onboarding.
+        let mut order: Vec<String> = Vec::new();
+        if let Some(f) = self.files.iter().find(|f| {
+            let b = f.path.rsplit('/').next().unwrap_or("");
+            b.eq_ignore_ascii_case("readme.md") || b.eq_ignore_ascii_case("readme.rst")
+        }) {
+            order.push(f.path.clone());
+        }
+        let push = |p: &str, order: &mut Vec<String>| {
+            if order.len() < 12 && !is_test_path(p) && !order.iter().any(|x| x == p) {
+                order.push(p.to_string());
+            }
+        };
+        for p in o.entry_points.iter().map(|e| e.0.clone()) {
+            push(&p, &mut order);
+        }
+        for (p, _) in &o.hub_files {
+            push(p, &mut order);
+        }
+        for row in &o.packages {
+            if order.len() >= 12 {
+                break;
+            }
+            let mut cand: Option<&FileIndex> = None;
+            for f in &self.files {
+                if package_of(&roots, &f.path) != row.path || is_test_path(&f.path) {
+                    continue;
+                }
+                if cand.map(|c| f.size > c.size).unwrap_or(true) {
+                    cand = Some(f);
+                }
+            }
+            if let Some(f) = cand {
+                push(&f.path, &mut order);
+            }
+        }
+        o.reading_order = order;
+        o.mermaid = self.architecture_mermaid_from(&resolved);
+        o
+    }
+
+    /// Package-level architecture as a Mermaid flowchart, from resolved
+    /// imports only. The diagram is bounded to the largest 24 packages and
+    /// every node/edge label is escaped.
+    pub fn architecture_mermaid(&self) -> String {
+        self.architecture_mermaid_from(&self.resolved_targets())
+    }
+
+    fn architecture_mermaid_from(&self, resolved: &[Vec<Vec<usize>>]) -> String {
+        let roots = module_roots(&self.files);
+        let mut pkgs: BTreeMap<String, usize> = BTreeMap::new();
+        for f in &self.files {
+            *pkgs.entry(package_of(&roots, &f.path)).or_default() += 1;
+        }
+        let mut ranked: Vec<(String, usize)> = pkgs.into_iter().collect();
+        ranked.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+        ranked.truncate(24);
+        let keep: HashSet<&str> = ranked.iter().map(|(p, _)| p.as_str()).collect();
+        let mut edges: BTreeMap<(String, String), usize> = BTreeMap::new();
+        for (fi, f) in self.files.iter().enumerate() {
+            let src = package_of(&roots, &f.path);
+            if !keep.contains(src.as_str()) {
+                continue;
+            }
+            for targets in &resolved[fi] {
+                for t in targets {
+                    let dst = package_of(&roots, &self.files[*t].path);
+                    if dst != src && keep.contains(dst.as_str()) {
+                        *edges.entry((src.clone(), dst)).or_default() += 1;
+                    }
+                }
+            }
+        }
+        let mut rows = vec!["flowchart LR".to_string()];
+        for (p, n) in &ranked {
+            rows.push(format!(
+                "  {}[\"{} ({} files)\"]",
+                mermaid_id(p),
+                mermaid_label(p),
+                n
+            ));
+        }
+        for ((a, b), n) in &edges {
+            rows.push(format!(
+                "  {} -->|\"{} imports\"| {}",
+                mermaid_id(a),
+                n,
+                mermaid_id(b)
+            ));
+        }
+        rows.join("\n")
+    }
+
+    /// Change impact for one written name: definitions, direct and
+    /// transitive callers, importing files, tests and the packages touched.
+    pub fn impact(&self, name: &str, depth: usize) -> Impact {
+        let mut im = Impact {
+            name: name.to_string(),
+            ..Default::default()
+        };
+        let target_ids: HashSet<u32> = self.matching_ids(name).into_iter().collect();
+        for h in self.defs(name) {
+            let s = &self.files[h.file].symbols[h.sym];
+            im.definitions.push((
+                self.files[h.file].path.clone(),
+                s.line,
+                s.kind.as_str().to_string(),
+            ));
+        }
+        // reverse call edges by callee name id
+        let mut rev_call: HashMap<u32, Vec<(usize, u32)>> = HashMap::new();
+        for (fi, f) in self.files.iter().enumerate() {
+            for r in &f.refs {
+                if r.kind == RefKind::Call && r.owner != u32::MAX {
+                    rev_call.entry(r.name).or_default().push((fi, r.owner));
+                }
+            }
+        }
+        // reverse import edges by target file, from the same one-pass
+        // resolution the overview uses (not a rescan per import)
+        let resolved = self.resolved_targets();
+        let mut rev_import: HashMap<usize, Vec<usize>> = HashMap::new();
+        for (fi, per) in resolved.iter().enumerate() {
+            for targets in per {
+                for t in targets {
+                    if *t != fi {
+                        rev_import.entry(*t).or_default().push(fi);
+                    }
+                }
+            }
+        }
+        let max_depth = depth.clamp(1, 5);
+        let mut seen: HashSet<u32> = target_ids.iter().copied().collect();
+        let mut frontier: Vec<(u32, usize)> = seen.iter().map(|id| (*id, 0usize)).collect();
+        let mut direct: BTreeMap<(usize, u32), ()> = BTreeMap::new();
+        let mut trans: BTreeMap<(usize, u32), usize> = BTreeMap::new();
+        while !frontier.is_empty() {
+            let mut next: Vec<(u32, usize)> = Vec::new();
+            for (id, d) in frontier.drain(..) {
+                if d >= max_depth {
+                    continue;
+                }
+                if let Some(callers) = rev_call.get(&id) {
+                    for (fi, owner) in callers {
+                        if d == 0 {
+                            direct.insert((*fi, *owner), ());
+                        } else if !direct.contains_key(&(*fi, *owner)) {
+                            trans.entry((*fi, *owner)).or_insert(d + 1);
+                        }
+                        let owner_name = self.files[*fi].symbols[*owner as usize].name;
+                        if seen.insert(owner_name) {
+                            next.push((owner_name, d + 1));
+                        }
+                    }
+                }
+            }
+            frontier = next;
+        }
+        for ((fi, owner), _) in &direct {
+            let s = &self.files[*fi].symbols[*owner as usize];
+            let sites = self.files[*fi]
+                .refs
+                .iter()
+                .filter(|r| {
+                    r.owner == *owner && r.kind == RefKind::Call && target_ids.contains(&r.name)
+                })
+                .count();
+            im.direct_callers.push((
+                self.files[*fi].path.clone(),
+                s.line,
+                self.name(s.name).to_string(),
+                sites,
+            ));
+        }
+        for ((fi, owner), d) in trans {
+            let s = &self.files[fi].symbols[owner as usize];
+            im.transitive_callers.push((
+                self.files[fi].path.clone(),
+                s.line,
+                self.name(s.name).to_string(),
+                d,
+            ));
+        }
+        im.transitive_callers.sort_by(|a, b| a.3.cmp(&b.3).then(a.0.cmp(&b.0)));
+        let mut imported: Vec<String> = Vec::new();
+        for d in &im.definitions {
+            if let Some(fi) = self.file_by_path(&d.0) {
+                for src in rev_import.get(&fi).map(|v| v.as_slice()).unwrap_or(&[]) {
+                    let p = self.files[*src].path.clone();
+                    if !imported.contains(&p) {
+                        imported.push(p);
+                    }
+                }
+            }
+        }
+        imported.sort();
+        im.importer_files = imported;
+        let mut tests: Vec<String> = Vec::new();
+        for p in im
+            .direct_callers
+            .iter()
+            .map(|c| &c.0)
+            .chain(im.transitive_callers.iter().map(|c| &c.0))
+            .chain(im.importer_files.iter())
+        {
+            if is_test_path(p) && !tests.contains(p) {
+                tests.push(p.clone());
+            }
+        }
+        tests.sort();
+        im.test_files = tests;
+        let roots = module_roots(&self.files);
+        let mut pk: Vec<String> = Vec::new();
+        for p in im
+            .definitions
+            .iter()
+            .map(|d| &d.0)
+            .chain(im.direct_callers.iter().map(|c| &c.0))
+            .chain(im.transitive_callers.iter().map(|c| &c.0))
+            .chain(im.importer_files.iter())
+        {
+            let pkg = package_of(&roots, p);
+            if !pk.contains(&pkg) {
+                pk.push(pkg);
+            }
+        }
+        pk.sort();
+        im.packages = pk;
+        let n = im.direct_callers.len() + im.transitive_callers.len();
+        im.risk = if im.definitions.is_empty() {
+            "no definition in the index: nothing to change".to_string()
+        } else if n == 0 {
+            "isolated: no indexed caller and no importer".to_string()
+        } else if im.direct_callers.len() <= 3 && im.packages.len() <= 1 {
+            format!(
+                "low: {} direct caller(s), {} package(s)",
+                im.direct_callers.len(),
+                im.packages.len()
+            )
+        } else if im.direct_callers.len() <= 10 && im.packages.len() <= 3 {
+            format!(
+                "medium: {} direct caller(s), {} transitive, {} package(s)",
+                im.direct_callers.len(),
+                im.transitive_callers.len(),
+                im.packages.len()
+            )
+        } else {
+            format!(
+                "high: {} direct caller(s), {} transitive, {} package(s)",
+                im.direct_callers.len(),
+                im.transitive_callers.len(),
+                im.packages.len()
+            )
+        };
+        im
+    }
+}
+
 // ---------------------------------------------------------------- context
 
 pub struct ContextPack {
@@ -2625,7 +3611,7 @@ pub fn cli(args: &[String]) -> Option<Result<(), String>> {
 fn run_cmd(cmd: &str, rest: &[String]) -> Result<(), String> {
     let a = parse_cmd(
         rest,
-        &["index", "k", "budget", "max-file-bytes", "max-files"],
+        &["index", "k", "budget", "depth", "max-file-bytes", "max-files"],
     );
     let root_arg = a.pos.first().cloned().unwrap_or_else(|| ".".to_string());
     let root = abs_root(&root_arg);
@@ -3021,6 +4007,305 @@ fn run_cmd(cmd: &str, rest: &[String]) -> Result<(), String> {
             }
             Ok(())
         }
+        "code-overview" => {
+            let idx = load_or_build(&root, &a)?;
+            let o = idx.overview();
+            // overview() already built the diagram from the same resolution
+            let mermaid = o.mermaid.clone();
+            if a.has("mermaid") && !a.has("json") {
+                println!("{mermaid}");
+                return Ok(());
+            }
+            if a.has("json") {
+                let langs: Vec<String> = o
+                    .languages
+                    .iter()
+                    .map(|(k, v)| format!("{}:{}", crate::json_str(k), v))
+                    .collect();
+                let pkgs: Vec<String> = o
+                    .packages
+                    .iter()
+                    .map(|p| {
+                        let ls: Vec<String> =
+                            p.langs.iter().map(|l| crate::json_str(l)).collect();
+                        format!(
+                            "{{\"path\":{},\"files\":{},\"symbols\":{},\"lines\":{},\"languages\":[{}],\"imports_out\":{},\"imports_in\":{}}}",
+                            crate::json_str(&p.path),
+                            p.files,
+                            p.symbols,
+                            p.lines,
+                            ls.join(","),
+                            p.imports_out,
+                            p.imports_in
+                        )
+                    })
+                    .collect();
+                let entries: Vec<String> = o
+                    .entry_points
+                    .iter()
+                    .map(|(p, l, n, w)| {
+                        format!(
+                            "{{\"path\":{},\"line\":{},\"name\":{},\"why\":{}}}",
+                            crate::json_str(p),
+                            l,
+                            crate::json_str(n),
+                            crate::json_str(w)
+                        )
+                    })
+                    .collect();
+                let hubs: Vec<String> = o
+                    .hub_files
+                    .iter()
+                    .map(|(p, n)| {
+                        format!("{{\"path\":{},\"imported_by\":{}}}", crate::json_str(p), n)
+                    })
+                    .collect();
+                let hub_syms: Vec<String> = o
+                    .hub_symbols
+                    .iter()
+                    .map(|(n, p, l, c, d)| {
+                        format!(
+                            "{{\"name\":{},\"path\":{},\"line\":{},\"calls\":{},\"defs\":{}}}",
+                            crate::json_str(n),
+                            crate::json_str(p),
+                            l,
+                            c,
+                            d
+                        )
+                    })
+                    .collect();
+                let subjects: Vec<String> = o
+                    .tested_subjects
+                    .iter()
+                    .map(|(n, p, l, c, d)| {
+                        format!(
+                            "{{\"name\":{},\"path\":{},\"line\":{},\"test_files\":{},\"defs\":{}}}",
+                            crate::json_str(n),
+                            crate::json_str(p),
+                            l,
+                            c,
+                            d
+                        )
+                    })
+                    .collect();
+                let untested: Vec<String> = o
+                    .untested_hubs
+                    .iter()
+                    .map(|(n, p, l, c, d)| {
+                        format!(
+                            "{{\"name\":{},\"path\":{},\"line\":{},\"calls\":{},\"defs\":{}}}",
+                            crate::json_str(n),
+                            crate::json_str(p),
+                            l,
+                            c,
+                            d
+                        )
+                    })
+                    .collect();
+                let order: Vec<String> =
+                    o.reading_order.iter().map(|p| crate::json_str(p)).collect();
+                println!(
+                    "{{\"root\":{},\"index\":{},\"files\":{},\"symbols\":{},\"refs\":{},\"imports\":{},\"languages\":{{{}}},\"packages\":[{}],\"entry_points\":[{}],\"hub_files\":[{}],\"hub_symbols\":[{}],\"tests\":{{\"files\":{},\"frameworks\":[{}],\"subjects\":[{}],\"untested_hubs\":[{}]}},\"reading_order\":[{}],\"mermaid\":{},\"ms\":{:.3},\"peak_rss_kb\":{}}}",
+                    crate::json_str(&root.to_string_lossy()),
+                    crate::json_str(&index_path(&root, &a).to_string_lossy()),
+                    o.files,
+                    o.symbols,
+                    o.refs,
+                    o.imports,
+                    langs.join(","),
+                    pkgs.join(","),
+                    entries.join(","),
+                    hubs.join(","),
+                    hub_syms.join(","),
+                    o.test_files,
+                    o.frameworks
+                        .iter()
+                        .map(|f| crate::json_str(f))
+                        .collect::<Vec<_>>()
+                        .join(","),
+                    subjects.join(","),
+                    untested.join(","),
+                    order.join(","),
+                    crate::json_str(&mermaid),
+                    ms_since(t),
+                    peak_rss_kb()
+                );
+                return Ok(());
+            }
+            println!("repository: {}", root.display());
+            println!(
+                "  {} files, {} symbols, {} refs, {} imports",
+                o.files, o.symbols, o.refs, o.imports
+            );
+            println!(
+                "languages: {}",
+                o.languages
+                    .iter()
+                    .map(|(k, v)| format!("{k} {v}"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            );
+            println!("\npackages (largest first):");
+            for p in &o.packages {
+                println!(
+                    "  {:<24} {:>5} files {:>7} symbols  {:>4} out {:>4} in",
+                    p.path, p.files, p.symbols, p.imports_out, p.imports_in
+                );
+            }
+            println!("\nentry points:");
+            for (p, l, n, w) in &o.entry_points {
+                if n.is_empty() {
+                    println!("  {p}:{l}  ({w})");
+                } else {
+                    println!("  {p}:{l}  {n}  ({w})");
+                }
+            }
+            println!("\ncentral files:");
+            for (p, n) in &o.hub_files {
+                println!("  {p}  (imported by {n})");
+            }
+            println!("\ncentral symbols:");
+            for (n, p, l, c, d) in &o.hub_symbols {
+                println!("  {n}  {p}:{l}  ({c} call sites, {d} definition(s))");
+            }
+            println!(
+                "\ntests: {} files{}",
+                o.test_files,
+                if o.frameworks.is_empty() {
+                    String::new()
+                } else {
+                    format!(" ({})", o.frameworks.join(", "))
+                }
+            );
+            if !o.tested_subjects.is_empty() {
+                println!("  exercises:");
+                for (n, p, l, c, d) in &o.tested_subjects {
+                    println!("    {n}  {p}:{l}  ({c} test file(s), {d} definition(s))");
+                }
+            }
+            if !o.untested_hubs.is_empty() {
+                println!("  central but not called by any test:");
+                for (n, p, l, c, d) in &o.untested_hubs {
+                    println!("    {n}  {p}:{l}  ({c} call sites, {d} definition(s))");
+                }
+            }
+            println!("\nreading order:");
+            for (i, p) in o.reading_order.iter().enumerate() {
+                println!("  {}. {p}", i + 1);
+            }
+            println!("\narchitecture (mermaid):\n{mermaid}");
+            Ok(())
+        }
+        "code-impact" => {
+            let name = a.pos.get(1).cloned().unwrap_or_default();
+            if name.is_empty() {
+                return Err("code-impact needs a name".into());
+            }
+            let idx = load_or_build(&root, &a)?;
+            let im = idx.impact(&name, a.num("depth", 3));
+            if a.has("json") {
+                let defs: Vec<String> = im
+                    .definitions
+                    .iter()
+                    .map(|(p, l, k)| {
+                        format!(
+                            "{{\"path\":{},\"line\":{},\"kind\":{}}}",
+                            crate::json_str(p),
+                            l,
+                            crate::json_str(k)
+                        )
+                    })
+                    .collect();
+                let direct: Vec<String> = im
+                    .direct_callers
+                    .iter()
+                    .map(|(p, l, n, c)| {
+                        format!(
+                            "{{\"path\":{},\"owner_line\":{},\"owner\":{},\"calls\":{}}}",
+                            crate::json_str(p),
+                            l,
+                            crate::json_str(n),
+                            c
+                        )
+                    })
+                    .collect();
+                let trans: Vec<String> = im
+                    .transitive_callers
+                    .iter()
+                    .map(|(p, l, n, d)| {
+                        format!(
+                            "{{\"path\":{},\"owner_line\":{},\"owner\":{},\"depth\":{}}}",
+                            crate::json_str(p),
+                            l,
+                            crate::json_str(n),
+                            d
+                        )
+                    })
+                    .collect();
+                let imports: Vec<String> =
+                    im.importer_files.iter().map(|p| crate::json_str(p)).collect();
+                let tests: Vec<String> =
+                    im.test_files.iter().map(|p| crate::json_str(p)).collect();
+                let pkgs: Vec<String> =
+                    im.packages.iter().map(|p| crate::json_str(p)).collect();
+                println!(
+                    "{{\"name\":{},\"found\":{},\"definitions\":[{}],\"direct_callers\":[{}],\"transitive_callers\":[{}],\"imported_by\":[{}],\"test_files\":[{}],\"packages\":[{}],\"risk\":{},\"ms\":{:.3}}}",
+                    crate::json_str(&im.name),
+                    !im.definitions.is_empty(),
+                    defs.join(","),
+                    direct.join(","),
+                    trans.join(","),
+                    imports.join(","),
+                    tests.join(","),
+                    pkgs.join(","),
+                    crate::json_str(&im.risk),
+                    ms_since(t)
+                );
+                return Ok(());
+            }
+            if im.definitions.is_empty() {
+                println!("no definition for {name} in the index");
+                return Ok(());
+            }
+            println!("impact of changing {name}:");
+            for (p, l, k) in &im.definitions {
+                println!("  defined {k} at {p}:{l}");
+            }
+            println!("  risk: {}", im.risk);
+            if !im.direct_callers.is_empty() {
+                println!("  direct callers:");
+                for (p, l, n, c) in &im.direct_callers {
+                    println!("    {p}:{l}  {n}  ({c} call site(s))");
+                }
+            }
+            if !im.transitive_callers.is_empty() {
+                println!("  transitive callers:");
+                for (p, l, n, d) in &im.transitive_callers {
+                    println!("    depth {d}  {p}:{l}  {n}");
+                }
+            }
+            if !im.importer_files.is_empty() {
+                println!("  files importing it:");
+                for p in &im.importer_files {
+                    println!("    {p}");
+                }
+            }
+            if !im.test_files.is_empty() {
+                println!("  tests touching it:");
+                for p in &im.test_files {
+                    println!("    {p}");
+                }
+            }
+            println!(
+                "  packages: {}",
+                if im.packages.is_empty() {
+                    "-".to_string()
+                } else {
+                    im.packages.join(", ")
+                }
+            );
+            Ok(())
+        }
         other => Err(format!("unknown code command: {other}")),
     }
 }
@@ -3153,6 +4438,94 @@ mod tests {
         assert!(pack.text.contains("caller"), "caller section missing: {}", pack.text);
         let tight = idx.context("target", 20, 4);
         assert!(tight.used <= tight.budget || tight.sections == 1);
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    /// A small mixed-language tree whose structure is the ground truth:
+    /// pkg/db.query <- pkg/core.Engine.run <- pkg/api.handle <- tests/test_api.
+    fn demo_repo(tag: &str) -> PathBuf {
+        let d = tmpdir(tag);
+        for sub in ["pkg", "tests", "web", "src"] {
+            std::fs::create_dir_all(d.join(sub)).unwrap();
+        }
+        std::fs::write(d.join("pkg/__init__.py"), "").unwrap();
+        std::fs::write(d.join("pkg/db.py"), "def query(sql):\n    return sql\n").unwrap();
+        std::fs::write(
+            d.join("pkg/core.py"),
+            "from pkg.db import query\n\nclass Engine:\n    def run(self):\n        return query('select 1')\n",
+        )
+        .unwrap();
+        std::fs::write(
+            d.join("pkg/api.py"),
+            "from pkg.core import Engine\n\ndef handle():\n    return Engine().run()\n",
+        )
+        .unwrap();
+        std::fs::write(
+            d.join("tests/test_api.py"),
+            "from pkg.api import handle\n\ndef test_handle():\n    assert handle()\n",
+        )
+        .unwrap();
+        std::fs::write(d.join("src/main.rs"), "fn main() {\n    println!(\"hi\");\n}\n").unwrap();
+        std::fs::write(d.join("web/index.ts"), "export function start() { return 1; }\n").unwrap();
+        std::fs::write(d.join("README.md"), "# demo\n").unwrap();
+        d
+    }
+
+    #[test]
+    fn overview_names_structure_entry_points_and_tests() {
+        let d = demo_repo("overview");
+        let (idx, _) = build(&d, None, &BuildOptions::default()).unwrap();
+        let o = idx.overview();
+        let pkg = o.packages.iter().find(|p| p.path == "pkg").unwrap();
+        assert_eq!(pkg.files, 4, "pkg holds __init__, db, core, api");
+        assert!(o.entry_points.iter().any(|e| e.0 == "src/main.rs"),
+                "rust binary root is an entry point: {:?}", o.entry_points);
+        assert!(o.entry_points.iter().any(|e| e.0 == "web/index.ts"),
+                "module entry file is an entry point: {:?}", o.entry_points);
+        assert!(o.hub_files.iter().any(|h| h.0 == "pkg/api.py"),
+                "the file tests import is central: {:?}", o.hub_files);
+        assert!(o.tested_subjects.iter().any(|t| t.0 == "handle"),
+                "a test calling handle credits it: {:?}", o.tested_subjects);
+        assert!(o.frameworks.is_empty() || o.frameworks.iter().any(|f| f == "pytest"),
+                "no framework is invented: {:?}", o.frameworks);
+        assert_eq!(o.reading_order.first().map(|p| p.as_str()), Some("README.md"));
+        let m = idx.architecture_mermaid();
+        assert!(m.starts_with("flowchart LR"), "{m}");
+        assert!(m.contains("tests[\"tests"), "{m}");
+        assert!(m.contains("tests -->|\"") && m.contains("| pkg"), "{m}");
+        assert!(m.contains("pkg[\"pkg (4 files)\"]"), "{m}");
+        for line in m.lines().skip(1) {
+            let t = line.trim();
+            assert!(t.contains("[\"") || t.contains("-->|\""),
+                    "every line is a node or a labelled edge: {line}");
+        }
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn impact_follows_callers_importers_and_tests() {
+        let d = demo_repo("impact");
+        let (idx, _) = build(&d, None, &BuildOptions::default()).unwrap();
+        let q = idx.impact("query", 3);
+        assert_eq!(q.definitions.len(), 1, "{:?}", q.definitions);
+        assert!(q.direct_callers.iter().any(|c| c.2 == "run"),
+                "run calls query directly: {:?}", q.direct_callers);
+        assert!(q.transitive_callers.iter().any(|c| c.2 == "handle" && c.3 == 2),
+                "handle reaches query at depth 2: {:?}", q.transitive_callers);
+        assert!(q.transitive_callers.iter().any(|c| c.2 == "test_handle"),
+                "the test reaches query at depth 3: {:?}", q.transitive_callers);
+        assert!(q.importer_files.contains(&"pkg/core.py".to_string()),
+                "core imports db: {:?}", q.importer_files);
+        assert!(q.test_files.contains(&"tests/test_api.py".to_string()),
+                "the test file is reported: {:?}", q.test_files);
+        assert!(q.packages.contains(&"pkg".to_string())
+                && q.packages.contains(&"tests".to_string()), "{:?}", q.packages);
+        assert!(q.risk.starts_with("medium") || q.risk.starts_with("high")
+                || q.risk.starts_with("low"), "{}", q.risk);
+        // a name with no definition is still an answer, not a crash
+        let none = idx.impact("not_in_the_repo", 2);
+        assert!(none.definitions.is_empty());
+        assert!(none.risk.contains("no definition"), "{}", none.risk);
         std::fs::remove_dir_all(&d).ok();
     }
 }
