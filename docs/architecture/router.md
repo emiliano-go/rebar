@@ -65,3 +65,62 @@ Turn: `how much did i spend in my ledger`. The expenses tool declares `spend` bo
 | Routine | Nothing matched at all | decided by the routine | No keyword/noun evidence exists anywhere |
 
 Multi-word and colon keywords are excluded from both fuzzy tiers: their length would let one slip outweigh exact short evidence elsewhere.
+
+## After routing: is the turn a call at all?
+
+Routing names the tool; the action layer then decides whether the turn is a
+call or an abstention. The original evidence gate counted shared words
+(`core_py/spec_evidence.py`: one name hit plus three content hits). A count is
+not a probability: it weighs a rare, distinctive term like a generic one,
+ignores how much of the request is left unexplained, and cannot use the rest
+of the catalogue as context.
+
+`core_py/relevance.py` replaces the count with a calibrated score over the
+tool's declared contract:
+
+- Each spec is a document of weighted parts: name (3), field names and their
+  anchors, parameter descriptions and enums (2.5), declared verbs (1.5), and
+  prose description (1). Terms are stemmed with a small Porter-style stemmer.
+- Terms are weighted by inverse document frequency over the **live
+  catalogue** (`log(1 + N/(1+df))`). A word every tool shares carries little;
+  a word only this tool declares carries much. A one-tool registry does not
+  make real matches worthless, and a 369-tool stress catalogue still
+  distinguishes the owner of a rare term.
+- Features are coverage of the request, coverage of the tool's name
+  (`name_frac`, the strongest single signal), description and spec coverage,
+  schema support (can the declared field types consume what the request
+  states), concrete-value count, question shape, and character n-gram
+  similarity for morphology the stemmer misses.
+- The features become a probability through a logistic with frozen weights
+  (`WEIGHTS`). The weights were fitted once on a development split
+  (instance-id parity) of the BFCL v3 official simple+irrelevance protocols
+  and never on the measured test split; no benchmark term, tool or answer
+  appears in the module.
+- The call is taken when the probability reaches `TAU` (0.9 by default;
+  `REBAR_RELEVANCE_TAU` moves it). The threshold is an expected-utility
+  operating point, not a tuned count: 0.5 is the symmetric-cost point, and a
+  higher value is chosen because a false call costs a benchmark's
+  irrelevance rung while a missed call only leaves the existing abstention.
+
+The score is a decision at the margin only: `handle_exec.py` consults it when
+the verb and CRUD readings produced no usable action, so a decision the rules
+already made is never overridden. The action itself is chosen by
+`select_action` from the tool's own verb family and declared fields, not from
+the model-wide CRUD classifier that just failed to apply.
+
+Measured on BFCL v3 official (400 simple, 240 irrelevance) at three
+thresholds, everything else unchanged:
+
+| `REBAR_RELEVANCE_TAU` | action | args | irrelevance |
+|---|---|---|---|
+| (off / baseline) | 75.8 | 39.2 | 94.6 |
+| 0.95 | 76.5 | 39.8 | 94.6 |
+| 0.9 (default) | 77.8 | 40.0 | 93.3 |
+| 0.8 | 81.2 | 40.2 | 91.2 |
+
+The curve is the honest result: lexical evidence separates most calls from
+irrelevance, but the irrelevance set deliberately contains requests that are
+lexically about the offered function and still expect no call, so precision
+is bounded without a learned semantic model. The stress catalogue, SNIPS,
+rigidity and the held-out suite are unchanged at the default threshold; see
+`tool_system/relevance_test.py` for the gate.

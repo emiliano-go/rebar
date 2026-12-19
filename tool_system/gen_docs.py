@@ -1119,6 +1119,12 @@ ENV_MEANING = {
                            "the keyword pick, `1` or `all` refuses for every "
                            "described one-action tool, and `0` or `off` "
                            "disables the refusal so the verb rules decide.",
+    "REBAR_RELEVANCE_TAU": "Operating point of the calibrated call-relevance "
+                           "score: a routed tool is called only when the "
+                           "probability that the request is about it reaches "
+                           "this value (default 0.9; 0.5 is the symmetric-"
+                           "cost point). Raising it preserves abstention on "
+                           "plausible irrelevance; lowering it buys calls.",
     "REBAR_SPEC_ROUTE": "Zero-shot spec-router mode in routing: unset or "
                        "`described` ranks described single-action tools by "
                        "BM25 over their specs and may override a keyword "

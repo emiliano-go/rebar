@@ -4569,6 +4569,19 @@
    "sha256": "37a96720a0771a633c738dc3d9869484be3bf2acd0d3ffe5eabf4d917df4afe1",
    "status": "pass"
   },
+  "relevance_test": {
+   "file": "tool_system/relevance_test.py",
+   "imports": {
+    "core_py/__init__.py": "646fdc518f3943d0dc1bbee40f0d320f678af948e10fa65398a92f672bdc4653",
+    "tool_system/engine_inproc.py": "6777188c20e189bc8fd59cc0893b12e75db060cd2e9738b987a1951ea21d756b",
+    "tool_system/relevance_test.py": "c762b65e6a7ba3305f7748ae1a1f32bc463a3aed85d0b82b288093bbeab11421"
+   },
+   "rc": 0,
+   "recorded": "18/12/26",
+   "result": "RELEVANCE-OK",
+   "sha256": "c762b65e6a7ba3305f7748ae1a1f32bc463a3aed85d0b82b288093bbeab11421",
+   "status": "pass"
+  },
   "render_specs_test": {
    "file": "tool_system/render_specs_test.py",
    "imports": {

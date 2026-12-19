@@ -245,6 +245,12 @@ def main():
                 "verbs": {"create": INTENT_VERBS[intent]},
                 "archive": "snips_%s.json" % intent,
                 "actions": ["create"], "fields": fields,
+                # SNIPS slots are open-vocabulary identity values: an
+                # utterance may name two cities or two tracks for one call
+                # ("from Boston to New York"). Declaring them multi-valued
+                # lets the engine keep every anchored value instead of
+                # silently dropping all but the first.
+                "multi_fields": [f for f, ft in fields.items() if "@" in ft],
                 "id_prefix": pref,
                 "nouns": {"specific": [], "generic": []}}
         r = ctl.register_tool(spec)
