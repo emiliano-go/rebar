@@ -135,6 +135,36 @@ CASES = [
         },
     },
     {
+        "id": "payment-lifecycle",
+        "kind": "state",
+        "question": "explain how a payment moves through its lifecycle",
+        "text": (
+            "A payment starts as pending. When the bank approves it, it "
+            "becomes authorized. After capture it moves to settled. On "
+            "failure it becomes declined."),
+        "expect": {
+            "nodes": ["pending", "authorized", "settled", "declined"],
+            "edges": [["pending", "authorized"], ["authorized", "settled"]],
+            "labels": ["bank"],
+            "forbid": ["refunded"],
+        },
+    },
+    {
+        "id": "release-timeline",
+        "kind": "timeline",
+        "question": "explain the release timeline",
+        "text": (
+            "On 2026-01-05 we froze the branch. On 2026-01-07 we cut the "
+            "release candidate. On 2026-01-10 the QA team signed off. On "
+            "2026-01-12 we shipped."),
+        "expect": {
+            "nodes": ["2026-01-05", "2026-01-07", "2026-01-10", "2026-01-12"],
+            "edges": [],
+            "labels": ["shipped"],
+            "forbid": ["2025"],
+        },
+    },
+    {
         "id": "simple-variable",
         "kind": None,
         "control": True,
