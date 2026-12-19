@@ -20,6 +20,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `error` | `tools/plan_layer.py:343` | 1 | A step failed without a more specific reason, or a code tool or check reported an execution error; the message names the failure, and the answer carries it instead of a result that is treated as success. |
 | `failed` | `tools/crud_memory.py:417` | 5 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |
 | `forbidden` | `tools/learning_words.py:554` | 1 | The caller's role or policy does not allow this organisation action; nothing was changed. |
+| `fused_answer` | `tools/docs_mixin_answer.py:857` | 1 | The fused docs-answer policy refused a proposed answer because its shape, unit, or grounded value did not match the archive's typed evidence. |
 | `invalid_value` | `core_py/registry_api.py:266` | 1 | A settings value was outside the declared range, so nothing was saved and the range is named in the refusal. |
 | `no_action` | `core_py/handle_exec_parts/definition.py:39` | 3 | A tool was named but no verb said what to do with it. |
 | `no_database` | `tools/db_cmd.py:45` | 4 | The turn asks about a database and none is connected, so there is nothing to ask: the refusal names the connect command rather than guessing at an empty store. |
@@ -52,4 +53,4 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `unsupported_field` | `core_py/fallback.py:178` | 5 | A field was named that this tool does not declare. |
 | `verify_failed` | `tools/goal_layer.py:184` | 2 | The answer was re-read from the store and could not be reproduced, so it was refused rather than shipped with a citation for something it could not stand behind. |
 
-45 reasons.
+46 reasons.
