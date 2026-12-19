@@ -122,9 +122,13 @@ class Client:
         root = _rebar_root()
         env = child_env()
         parts = [home, root, os.path.join(root, "tool_system")]
-        old = env.get("PYTHONPATH")
-        if old:
-            parts.append(old)
+        # Keep the inherited tail, but one entry per path: the parent already
+        # has this checkout on its path in a suite run, and a duplicate entry
+        # in the child's sys.path is an import that can resolve to a stale
+        # copy of the module it just loaded.
+        for part in (env.get("PYTHONPATH") or "").split(os.pathsep):
+            if part and part not in parts:
+                parts.append(part)
         env["PYTHONPATH"] = os.pathsep.join(parts)
         env.setdefault("REBAR_MCP_HOME", home)
         # The child is reachable by anything that shares its stdio, so it

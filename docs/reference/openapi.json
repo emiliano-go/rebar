@@ -4131,6 +4131,125 @@
       "group": "Provisioning",
       "summary": "SCIM Groups map to organisations; membership changes go through the org model as REBAR_SCIM_ACTOR.",
       "auth": "scimBearer"
+    },
+    {
+      "path": "/.well-known/rebar",
+      "methods": [
+        "GET"
+      ],
+      "group": "Discovery",
+      "summary": "Public discovery: mode, server identity and version, capabilities, public auth settings, join policy, dashboard URL and limits.",
+      "auth": null
+    },
+    {
+      "path": "/v1/rebar/server",
+      "methods": [
+        "GET"
+      ],
+      "group": "Discovery",
+      "summary": "Alias of /.well-known/rebar under the API prefix.",
+      "auth": null
+    },
+    {
+      "path": "/v1/rebar/server/config",
+      "methods": [
+        "GET"
+      ],
+      "group": "Discovery",
+      "summary": "Operator view: discovery plus data root, tenant root, identity file, organisation count, bind host, warnings and migrations.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/enroll",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "Account",
+      "summary": "What a logged-in person still has to do to enroll, or one enrollment action (join, create_org, profile, complete).",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/orgs/join",
+      "methods": [
+        "POST"
+      ],
+      "group": "Organisations",
+      "summary": "Join by invite code, optionally scoped to an org, from a client that has a code but no organisation id.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/pipelines",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "Pipelines",
+      "summary": "List pipelines and creation templates, or create one from a request, template or steps.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/pipelines/preview",
+      "methods": [
+        "POST"
+      ],
+      "group": "Pipelines",
+      "summary": "Validate and summarise a pipeline without saving or running it.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/pipelines/update",
+      "methods": [
+        "POST"
+      ],
+      "group": "Pipelines",
+      "summary": "Merge changes into a pipeline and save the next version.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/pipelines/delete",
+      "methods": [
+        "POST"
+      ],
+      "group": "Pipelines",
+      "summary": "Delete a pipeline, keeping its saved history by default.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/pipelines/duplicate",
+      "methods": [
+        "POST"
+      ],
+      "group": "Pipelines",
+      "summary": "Copy a pipeline under a new name as version 1.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/pipelines/schedule",
+      "methods": [
+        "POST"
+      ],
+      "group": "Pipelines",
+      "summary": "Set or clear a schedule from an object or a phrase (\"every day at 9\").",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/pipelines/run",
+      "methods": [
+        "POST"
+      ],
+      "group": "Pipelines",
+      "summary": "Run one saved pipeline now; `approved` satisfies confirm-gated steps.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/pipelines/pause",
+      "methods": [
+        "POST"
+      ],
+      "group": "Pipelines",
+      "summary": "Pause or resume a saved pipeline's schedule without losing it.",
+      "auth": "bearerAuth"
     }
   ],
   "x-rebar-trailing-slash-aliases": "Most /v1/rebar routes also match their trailing-slash form; the pair is one resource. /v1/models and /models, and /v1/chat/completions and /chat/completions, are explicit aliases."

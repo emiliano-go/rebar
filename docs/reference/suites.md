@@ -121,11 +121,11 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/fallback_battery.py` | not recorded | Fallback battery: the fixed target for the intent decoder on the sentences |
 | `tool_system/ffi_crashguard_test.py` | FFI-GUARD-OK | FFI crash-guard: adversarial sizes must not segfault the host process. |
 | `tool_system/footprint_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FOOTPRINT-OK (0 failed) | What each runtime tier costs, on this machine, in memory and in latency. |
-| `tool_system/forget_target_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FORGET-TARGET-OK | A destructive sentence must name the record it means, not the nearest one. |
+| `tool_system/forget_target_test.py` | changed since it was recorded: FORGET-TARGET-OK | A destructive sentence must name the record it means, not the nearest one. |
 | `tool_system/fused_core_test.py` | not recorded | Gates for the fused core (organ/fused_core.py). |
 | `tool_system/fusion_holdout_test.py` | not recorded | Held-out fusion micro cases: the selector's joint rules on a fixed set. |
 | `tool_system/fusion_test.py` | not recorded | Deep organ-core fusion: the typed context, the adapter and the decode hook. |
-| `tool_system/gen_docs_test.py` | 45 doc(s) checked, 0 fail(s) | The docs are a claim about the code, so they are tested like one. |
+| `tool_system/gen_docs_test.py` | changed since it was recorded: 45 doc(s) checked, 0 fail(s) | The docs are a claim about the code, so they are tested like one. |
 | `tool_system/generalization_holdout_test.py` | not recorded | Held-out generalization suite for tool use, extraction and memory QA. |
 | `tool_system/grammar_dfa_test.py` | changed since it was recorded: grammar_dfa_test: all gates ok | Unit gates for the byte DFA, TrieGrammar and TailGrammar (Track 1). |
 | `tool_system/grammar_utf8_test.py` | changed since it was recorded (organ/grammar.py): GRAMMAR-UTF8-DONE fail=0 | UTF-8 FSM regression tests for grammar.py. |
@@ -165,7 +165,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/loop_measure_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): LOOP-MEASURE-OK (0 failed) | The songe loop, measured with the real repair model. |
 | `tool_system/mathbooks_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FAILED: ingested corpus is the real text (megabytes, not stubs), en doc-find: integration by parts -> the Solutions Manual, en whatis: linear combination quotes a book that defines it, en: a character one byte can carry comes back as itself, en theorem whatis: MVT answered from the calculus book, proof request refuses (never fabricates) | MATH-BOOKS QA battery for the REBAR consumer QA model. |
 | `tool_system/mcp_binder_test.py` | not recorded | Binder parity, whole-span extraction and pre-execution validators. |
-| `tool_system/mcp_client_env_test.py` | 1 case(s) failed (exit 1) | The MCP child gets workspace configuration, never credentials. |
+| `tool_system/mcp_client_env_test.py` | changed since it was recorded: 1 case(s) failed | The MCP child gets workspace configuration, never credentials. |
 | `tool_system/mcp_client_test.py` | changed since it was recorded: 0 case(s) failed, 6 skipped | - |
 | `tool_system/mcp_host_compat_test.py` | not recorded | MCP host protocol-compatibility tests. |
 | `tool_system/mcp_host_integration_test.py` | not recorded | MCP host integration: real external servers when present, stubs always. |
@@ -420,9 +420,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-405 files: 19 clean, 1 not clean, 0 skipped, 189 changed since recorded, 140 never recorded, 56 recorded by the sibling package.
+405 files: 18 clean, 0 not clean, 0 skipped, 191 changed since recorded, 140 never recorded, 56 recorded by the sibling package.
 
-4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+4 of the 18 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
 Reading the result column:
 
