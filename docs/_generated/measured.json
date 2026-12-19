@@ -2398,12 +2398,12 @@
    "file": "tool_system/ingest_stress_test.py",
    "imports": {
     "organ/consumer/__init__.py": "b4d3bfa26e416b910577d919eb3c5ab06b7ba9547aaa88310bf403fc23b33341",
-    "tool_system/ingest_stress_test.py": "68782490a97ca2e5a51143ae96daca463be69d212b7793b3a921a2573c5cb09a"
+    "tool_system/ingest_stress_test.py": "0c9d9c3b97a6477598a0f4fbaa2b2ec847d3b408db17934627fded2d1cdb3b8c"
    },
    "rc": 0,
    "recorded": "19/12/26",
    "result": "INGEST-STRESS-OK",
-   "sha256": "68782490a97ca2e5a51143ae96daca463be69d212b7793b3a921a2573c5cb09a",
+   "sha256": "0c9d9c3b97a6477598a0f4fbaa2b2ec847d3b408db17934627fded2d1cdb3b8c",
    "status": "pass"
   },
   "ingest_test": {

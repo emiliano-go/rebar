@@ -30,6 +30,7 @@ import stat
 import subprocess
 import tempfile
 import threading
+import unicodedata
 import urllib.parse
 import zipfile
 import zlib
@@ -98,9 +99,18 @@ def _as_latin1(raw: bytes) -> bytes:
         except UnicodeDecodeError:
             pass
     try:
-        return raw.decode("utf-8").encode("latin-1", errors="replace")
+        text = raw.decode("utf-8")
     except UnicodeDecodeError:
         return raw
+    # Invisible format characters (zero-width space/joiner, bidi marks,
+    # variation selectors) are not visible text; left alone they become a
+    # visible '?' in the middle of a word. Everything else outside latin-1
+    # still becomes '?' below: one byte per character is the archive contract.
+    # The scan is allocation-free and the rebuild runs only when one is
+    # present: joining every document would double peak memory for nothing.
+    if any(unicodedata.category(c) == "Cf" for c in text):
+        text = "".join(c for c in text if unicodedata.category(c) != "Cf")
+    return text.encode("latin-1", errors="replace")
 
 
 _PDF_TIMEOUT = 300
