@@ -15,7 +15,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `comparison` | `core_py/shared_words.py:180` | 1 | The question asks for two figures at once, one thing against another. One sentence cannot carry two totals that have to stay apart, so it is refused rather than answered with a sum of both. |
 | `condition_unknown` | `tools/plan_layer.py:850` | 3 | A condition attached to the request could not be evaluated. |
 | `conflicting_sources` | `core_py/reason_context.py:655` | 3 | Two or more stored sources answer the same key with different values and none is stamped newer, so no value is chosen. |
-| `cross_user_denied` | `rebar_mcp_server/engine_tool_ctl.py:568` | 1 | A cross-user aggregation was refused in a restricted MCP session. |
+| `cross_user_denied` | `rebar_mcp_server/engine_tool_ctl.py:571` | 1 | A cross-user aggregation was refused in a restricted MCP session. |
 | `empty` | `tools/batch_create.py:140` | 1 | A list entry had no text after its marker, so it was skipped instead of stored as an empty note. |
 | `error` | `tools/plan_layer.py:343` | 1 | A code tool or check reported an execution error; the message names the failure and the result is not treated as success. |
 | `failed` | `tools/crud_memory.py:417` | 5 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |
@@ -44,7 +44,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `reconcile_failed` | `tools/goal_layer.py:178` | 1 | A goal-reconciliation plan could not be applied to the store, so the goal was refused before verification and nothing was reported as done. |
 | `secret_refused` | `core_py/handle_exec_parts/route.py:529` | 1 | The request looked like it wanted a secret printed, so it was refused. |
 | `separator` | `tools/item_list.py:211` | 1 | A list entry was only a visual separator such as ---, so it was skipped instead of stored as a note. |
-| `space_denied` | `rebar_mcp_server/engine_tool_ctl.py:614` | 1 | The caller's space, role or record ACL does not allow the requested read or write, so it was refused. |
+| `space_denied` | `rebar_mcp_server/engine_tool_ctl.py:617` | 1 | The caller's space, role or record ACL does not allow the requested read or write, so it was refused. |
 | `stale_epoch` | `rebar_mcp_server/org_sync.py:419` | 1 | The write carried an older tenant or sync epoch than the current one, so it was refused instead of regressing state. |
 | `teach_refused` | `tools/learn_cmd_basics.py:445` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
 | `tool_ambiguous` | `core_py/handle_exec_parts/route.py:477` | 2 | More than one tool claims the request and none wins. |
