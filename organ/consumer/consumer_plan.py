@@ -338,8 +338,10 @@ def _plan_for(frame):
         mode = frame["mode"]
         if mode == "between":
             a, b = ops[0], ops[1]
-            return [ _lookup("g1", _operand_query(a, frame["question"]), "date"),
-                     _lookup("g2", _operand_query(b, frame["question"]), "date"),
+            return [ _lookup("g1", _operand_query(a, frame["question"]), "date",
+                              extra={"role": "a", "operand": a}),
+                     _lookup("g2", _operand_query(b, frame["question"]), "date",
+                              extra={"role": "b", "operand": b}),
                      make_step("g3", "interval",
                                {"a": "$g1", "b": "$g2",
                                 "unit": frame.get("unit") or "day",
@@ -352,15 +354,18 @@ def _plan_for(frame):
                            "mode": frame["mode"]}, ["g1"])]
     if it == "order":
         a, b = ops[0], ops[1]
-        return [_lookup("g1", _operand_query(a, frame["question"]), "date"),
-                _lookup("g2", _operand_query(b, frame["question"]), "date"),
+        return [_lookup("g1", _operand_query(a, frame["question"]), "date",
+                        extra={"role": "a", "operand": a}),
+                _lookup("g2", _operand_query(b, frame["question"]), "date",
+                        extra={"role": "b", "operand": b}),
                 make_step("g3", "order",
                           {"a": "$g1", "b": "$g2",
                            "prefer": frame.get("prefer", "first"),
                            "a_label": a, "b_label": b}, ["g1", "g2"])]
     if it == "diff":
         a, b = ops[0], ops[1]
-        return [_lookup("g1", a, "money"), _lookup("g2", b, "money"),
+        return [_lookup("g1", a, "money", extra={"role": "a", "operand": a}),
+                _lookup("g2", b, "money", extra={"role": "b", "operand": b}),
                 make_step("g3", "sum", {"in": "$g1"}, ["g1"]),
                 make_step("g4", "sum", {"in": "$g2"}, ["g2"]),
                 make_step("g5", "diff", {"a": "$g3", "b": "$g4"},

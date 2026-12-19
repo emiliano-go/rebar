@@ -64,6 +64,12 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_CONSTRAIN` | `1` | `organ/decoder_decode.py` | 0 decodes free-form; anything else (default 1) decodes under the grammar templates: every byte masked to template-legal continuations (plain-target checkpoints only). Measured neutral on BFCL (10/12/26): identical ladder, guaranteed-parseable proposals. |
 | `REBAR_CONSTRAIN_SAMPLE` | `0` | `organ/decoder_decode.py` | 1 applies the configured grammar inside sample_decode (vote path); default 0 keeps unconstrained sampling. |
 | `REBAR_CONSTRAIN_TAIL` | `0` | `organ/decoder_meta.py` | 1 enables tail-only constrained decoding for trace arms: free derivation until the ' >> ' marker, then a byte-DFA constrained canonical tail (up to REBAR_MAX_CLAUSES clauses joined by ' and ', or 'none'). Default 0 preserves free decode. |
+| `REBAR_CONSUMER_PLAN` | `1` | `organ/consumer/consumer_extract.py` | 0 disables the plan-execute-verify layer in the consumer (it is a fill-in for an abstention, on by default); any other value leaves it enabled. |
+| `REBAR_CONSUMER_PLAN_BATCH` | `1` | `organ/consumer/consumer_plan_exec.py` | 0 disables batched retrieval for a plan's independent subqueries, one search per subquery instead of one shared search. |
+| `REBAR_CONSUMER_PLAN_BATCH_MAX` | `-` | `organ/consumer/consumer_plan_exec.py` | Most subqueries one batched organ search may carry (default 16). |
+| `REBAR_CONSUMER_PLAN_BUDGET_MS` | `-` | `organ/consumer/consumer_plan_exec.py` | Latency budget of one plan execution in milliseconds; 0 (the default) measures latency without capping it. |
+| `REBAR_CONSUMER_PLAN_KMAX` | `-` | `organ/consumer/consumer_plan_exec.py` | Highest k a lookup may grow to while its evidence is still truncated (default 40). |
+| `REBAR_CONSUMER_PLAN_MAX_LOOKUPS` | `-` | `organ/consumer/consumer_plan_exec.py` | Most subquery retrievals one plan execution may spend (default 32). |
 | `REBAR_COPYGATE` | `1` | `organ/decoder_rust.py` | 0 disables the Rebar7 copy-gate mixed decode (default on for v7 checkpoints). |
 | `REBAR_CORE_RS_LIB` | `-` | `organ/head_train.py` | Path to the core-rs shared library (default: `<repo>/core-rs/target/release/librebar_core.so`). The semantic head trainer uses its `rb_train_head` kernel when the library loads, and falls back to the torch path when it does not. |
 | `REBAR_CROSS_FUSION_DUMP` | `-` | `tool_system/docs_env.py` | Tensor dump the decoder's CrossFusion Rust parity test reads; with REBAR_CROSS_FUSION_EXPECT unset the test is skipped. |
@@ -143,6 +149,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_LANG` | `en` | `model/rebar_lang/__init__.py` | Language of this install's question words; a code that is not shipped refuses at import instead of answering in English. |
 | `REBAR_LANGUAGE_PACKS` | `-` | `core_py/language_packs.py` | Platform path list of extra language-pack JSON files or directories, loaded after the built-in packs in data/languages. A malformed external pack is reported as a diagnostic and skipped; an unknown language keeps generic Unicode matching and no stopwords. |
 | `REBAR_LEARN` | `-` | `tool_system/bash_composite_test.py` | Learned noun store; 0 disables learning, which the tests do. |
+| `REBAR_LEDGER_ANSWER` | `1` | `organ/consumer/consumer_plan_exec.py` | 0 disables the ledger-backed plan answer (the typed evidence ledger feeding the plan verifier); on by default, and it only ever fills an abstention, never overrides a rule answer. |
 | `REBAR_LIST_TABLE_TEST_DATA` | `-` | `tool_system/list_table_test.py` | Scratch data root for the list-and-table suite, so it never touches a real archive. |
 | `REBAR_LIVE_WEB` | `-` | `tool_system/web_live_test.py` | Opt in to the live web lookup suite: it queries the configured search proxy and checks the answer contract, and without it the suite reports SKIP. A network result is not a gate, so it is never run by default. |
 | `REBAR_LME_DATA` | `/data/longmemeval/data/longmemeval_oracle.json` | `tool_system/longmemeval_run.py` | Path to the LongMemEval oracle JSON used by longmemeval_run.py/qa_bench.py. |
@@ -386,4 +393,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-377 variables.
+384 variables.

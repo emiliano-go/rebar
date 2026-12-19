@@ -537,6 +537,52 @@ class RustOrgan:
             self._search_cache.put(key, tuple(dict(h) for h in hits))
         return hits
 
+    def search_batch(self, queries, k=10, doc_ids=None):
+        """Many queries in one round trip: one hit list per query, in order.
+
+        ``queries`` items are strings or ``{"query", "k", "doc_ids"}`` dicts;
+        a dict's own k/doc_ids win over the arguments, so both call shapes
+        share one method.  The daemon resolves the archive's vocabulary and
+        walks each shard's postings once for the whole batch, while every
+        query keeps its own text, k and scope - so the lists are exactly what
+        per-query searches would return.  When the running binary predates
+        the op (or no daemon runs) this falls back to per-query searches; an
+        empty query list is an empty result, never a daemon call.
+        """
+        reqs = []
+        for item in queries:
+            if isinstance(item, dict):
+                q = item.get("query")
+                ik = item.get("k", k)
+                ids = item.get("doc_ids")
+            else:
+                q, ik, ids = item, k, doc_ids
+            obj = {"query": q, "k": int(ik)}
+            if ids:
+                obj["scope"] = {"doc_ids": list(ids)}
+            reqs.append(obj)
+        if not reqs:
+            return []
+        key = ("batch", tuple((r["query"], r["k"],
+                               tuple((r.get("scope") or {}).get("doc_ids") or ()))
+                              for r in reqs))
+        cached = self._search_cache.get(key)
+        if cached is not None:
+            return [list(hits) for hits in cached]
+        resp = None
+        if self._daemon() is not None and "search_batch" in (self._caps or ()):
+            resp = self._call({"op": "search_batch", "k": int(k),
+                               "queries": reqs})
+        if isinstance(resp, dict):
+            resp = resp.get("results")
+        if not (isinstance(resp, list) and len(resp) == len(reqs)):
+            return [self.search_hits(r["query"], k=r["k"],
+                                     doc_ids=(r.get("scope") or {}).get("doc_ids"))
+                    for r in reqs]
+        self._search_cache.put(
+            key, tuple(tuple(dict(h) for h in hits) for hits in resp))
+        return resp
+
     def ranked_hits(self, query, k=10, doc_ids=None):
         """Full organ hits: doc_id/version/start/end/section/score/text."""
         return self.search_hits(query, k=k, doc_ids=doc_ids)
@@ -676,35 +722,6 @@ class RustOrgan:
             return False
         return self._caps is not None and op in self._caps
 
-    def search_batch(self, queries):
-        """Several searches in one round trip.
-
-        ``queries`` items are ``{"query", "k", "doc_ids"}`` dicts or plain
-        query strings. Falls back to one ``search_hits`` per item when the
-        binary does not advertise ``search_batch``, so an older organ keeps
-        working (just slower). One malformed item falls back for the whole
-        batch: partial ordering would be a silent mismatch.
-        """
-        reqs = []
-        for item in queries:
-            if isinstance(item, dict):
-                q = item.get("query")
-                k = item.get("k", 10)
-                ids = item.get("doc_ids")
-            else:
-                q, k, ids = item, 10, None
-            obj = {"query": q, "k": int(k)}
-            if ids:
-                obj["scope"] = {"doc_ids": list(ids)}
-            reqs.append(obj)
-        if reqs and self._supports("search_batch"):
-            resp = self._call({"op": "search_batch", "queries": reqs})
-            out = (resp or {}).get("results")
-            if isinstance(out, list) and len(out) == len(reqs):
-                return out
-        return [self.search_hits(r["query"], k=r["k"],
-                                 doc_ids=(r.get("scope") or {}).get("doc_ids"))
-                for r in reqs]
 
     def sessions_for(self, doc_ids):
         """Every section row of the named documents (session-complete).

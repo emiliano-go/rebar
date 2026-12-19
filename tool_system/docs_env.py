@@ -301,6 +301,25 @@ ENV_MEANING = {
                             "call to. Unset writes no trace, which is the "
                             "serving default: the file is for diagnosing a "
                             "client, not for reading in production.",
+    "REBAR_LEDGER_ANSWER": "0 disables the ledger-backed plan answer (the "
+                           "typed evidence ledger feeding the plan verifier); "
+                           "on by default, and it only ever fills an "
+                           "abstention, never overrides a rule answer.",
+    "REBAR_CONSUMER_PLAN": "0 disables the plan-execute-verify layer in the "
+                           "consumer (it is a fill-in for an abstention, on by "
+                           "default); any other value leaves it enabled.",
+    "REBAR_CONSUMER_PLAN_BATCH": "0 disables batched retrieval for a plan's "
+                                 "independent subqueries, one search per "
+                                 "subquery instead of one shared search.",
+    "REBAR_CONSUMER_PLAN_BATCH_MAX": "Most subqueries one batched organ search "
+                                     "may carry (default 16).",
+    "REBAR_CONSUMER_PLAN_BUDGET_MS": "Latency budget of one plan execution in "
+                                     "milliseconds; 0 (the default) measures "
+                                     "latency without capping it.",
+    "REBAR_CONSUMER_PLAN_KMAX": "Highest k a lookup may grow to while its "
+                                "evidence is still truncated (default 40).",
+    "REBAR_CONSUMER_PLAN_MAX_LOOKUPS": "Most subquery retrievals one plan "
+                                       "execution may spend (default 32).",
     "REBAR_ORGAN_RS": "`1` wires the Rust organ into the Python consumer: "
                       "ingest and retrieval serve from the Rust daemon, "
                       "with abstention (never a Python index) on failure.",

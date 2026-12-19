@@ -362,6 +362,8 @@ def _answer_planned(q, L, ctx):
     """
     if not isinstance(ctx, dict):
         return None
+    if os.environ.get("REBAR_CONSUMER_PLAN", "1").strip() == "0":
+        return None
     cached = ctx.get("_planexec")
     if isinstance(cached, tuple) and cached[0] == q:
         return cached[1]

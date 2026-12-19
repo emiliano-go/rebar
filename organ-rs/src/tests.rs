@@ -1242,3 +1242,49 @@ fn consolidation_cards_are_owner_scoped_and_dry_run_is_pure() {
     assert_eq!(third.cards, 2);
     assert_eq!(first, std::fs::read_to_string(dir.join(consolidation::FILE)).unwrap());
 }
+    #[test]
+    fn search_batch_matches_each_single_search() {
+        let base = tmpdir("search-batch");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "a.md", "# Plumbing\nthe plumber charge is 42 dollars\n# Harbour\nwhen the harbour master leaves the relief team takes over\n");
+        put(&src, "b.md", "# Kitchen\nthe kitchen needle is in the drawer\n# Plumbing\nanother plumber visited in May\n");
+        put(&src, "c.md", "# Garden\nthe garden harbour is quiet in winter\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        arch.ingest(&src.join("a.md"), None).unwrap();
+        arch.ingest(&src.join("b.md"), None).unwrap();
+        arch.ingest(&src.join("c.md"), None).unwrap();
+        let queries = [
+            Query::parse("plumber charge"),
+            Query::parse("harbour master"),
+            Query::parse("needle"),
+            Query::parse("no such term anywhere"),
+            Query::parse(""),
+        ];
+        for max_shards in [usize::MAX, 1] {
+            let batch = arch.search_batch(&queries, 5, max_shards);
+            assert_eq!(batch.len(), queries.len());
+            for (q, got) in queries.iter().zip(&batch) {
+                let one = arch.search_scoped(&q.text, 5, &q.scope, max_shards);
+                let key = |h: &Hit| (h.source.doc_id.clone(), h.source.version,
+                                     h.source.start, h.source.end);
+                assert_eq!(got.iter().map(key).collect::<Vec<_>>(),
+                           one.iter().map(key).collect::<Vec<_>>(),
+                           "batch differs for {:?} at max_shards={max_shards}", q.text);
+            }
+        }
+        // A scope is per subquery: a doc-scoped batch entry sees only that doc.
+        let scoped = [Query { text: "plumber".into(),
+                              scope: QueryScope { doc_ids: vec!["a".into()], ..Default::default() } },
+                      Query::parse("plumber")];
+        let batch = arch.search_batch(&scoped, 5, usize::MAX);
+        assert!(batch[0].iter().all(|h| h.source.doc_id == "a"), "{:?}", batch[0]);
+        assert!(batch[1].iter().any(|h| h.source.doc_id == "b"), "{:?}", batch[1]);
+        // The batch owns no state: a second call returns the same lists.
+        let again = arch.search_batch(&scoped, 5, usize::MAX);
+        assert_eq!(batch[0].len(), again[0].len());
+        assert_eq!(batch[1].len(), again[1].len());
+        assert!(arch.search_batch(&[], 5, usize::MAX).is_empty());
+        let zero = arch.search_batch(&queries[..2], 0, usize::MAX);
+        assert_eq!(zero.len(), 2);
+        assert!(zero.iter().all(|h| h.is_empty()));
+    }
