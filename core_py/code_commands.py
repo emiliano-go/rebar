@@ -22,12 +22,12 @@ import re
 # -- outline / explain -----------------------------------------------------
 OUTLINE_RE = re.compile(
     r"\b(?:outline|explain)\s+(?:the\s+)?(?:code\s+(?:at|in)\s+)?"
-    r"(?:file\s+)?(?:at\s+)?(.+?)\s*$", re.I)
+    r"(?:file\s+)?(?:at\s+)?(.+?)\s*$", re.I | re.S)
 
 # -- review / lint ---------------------------------------------------------
 REVIEW_RE = re.compile(
     r"\b(?:review|lint)\s+(?:the\s+)?(?:code\s+(?:at|in)\s+)?"
-    r"(?:file\s+)?(?:at\s+)?(.+?)\s*$", re.I)
+    r"(?:file\s+)?(?:at\s+)?(.+?)\s*$", re.I | re.S)
 REVIEW_WHOLE = ("my code", "the code", "code", "the app", "app",
                 "this app", "the tree", "tree", "the scaffold",
                 "scaffold")
