@@ -148,5 +148,32 @@ gate("the same docs produce the same fingerprint",
          span_text="I have five issues finished.").fingerprint())
 clear_env()
 
+
+# -- shape: safe surface fixing from the cited span ------------------------
+os.environ[FA.ENV] = "shape"
+gate("shape trims a dangling function-word tail",
+     FA.shape("how far", "70-200mm zoom lens at a") == "70-200mm zoom lens",
+     FA.shape("how far", "70-200mm zoom lens at a"))
+gate("shape keeps a complete phrase",
+     FA.shape("where", "at home") == "at home",
+     FA.shape("where", "at home"))
+gate("shape reattaches a token cut at the hyphen",
+     FA.shape("what truck", "Ford F",
+              "I drive a Ford F-150 pickup truck.") == "Ford F-150",
+     FA.shape("what truck", "Ford F",
+              "I drive a Ford F-150 pickup truck."))
+gate("shape never invents a continuation",
+     FA.shape("what truck", "Ford F", "The F was a letter.") == "Ford F",
+     FA.shape("what truck", "Ford F", "The F was a letter."))
+gate("shape leaves a complete token alone",
+     FA.shape("what lens", "70-200mm",
+              "the 70-200mm lens") == "70-200mm",
+     FA.shape("what lens", "70-200mm", "the 70-200mm lens"))
+d = FA.decide("What truck do I drive?", "answer", "Ford F",
+              span_text="I drive a Ford F-150 pickup truck.")
+gate("decide applies shape when the mode is on",
+     d.status == "answer" and d.value == "Ford F-150", d)
+clear_env()
+
 print("FUSED-ANSWER-%s (%d failed)" % ("OK" if not fails else "FAILED", fails))
 sys.exit(1 if fails else 0)

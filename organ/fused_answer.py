@@ -48,7 +48,7 @@ import re
 from dataclasses import dataclass, field, replace
 
 ENV = "REBAR_FUSION_ANSWER"
-MODES = ("verify", "render", "trace")
+MODES = ("verify", "shape", "render", "trace")
 DEFAULT_MODES = ()
 
 #: How many ledger rows may become fields. The fused prefix is bounded too;
@@ -96,6 +96,14 @@ _TYPE_OF_RE = re.compile(
     r"\b(?:type|kind|brand|model|make) of (?:the )?"
     r"([a-z][a-z0-9 ]{2,30}?)(?:\s+(?:is|do|did|have|am|was|are)\b|\?|$)",
     re.I)
+# Trailing function words carry no value: an extractive answer that ends
+# "at a" was cut mid-phrase.  Only words that cannot end a complete answer
+# are listed, so "at home" or "on Monday" stays intact.
+_DANGLE = re.compile(
+    r"(?:\s+(?:at|a|an|the|of|in|on|for|to|with|and|or|by|from|is|was|"
+    r"were|are|be|as|that|which|who|my|your|our|their|its|about|into|over|"
+    r"under|than|then|so|but|if|when|where|while))+\s*$", re.I)
+
 _STOP = frozenset("""
 a an and are as at be been but by can could did do does for from had has have
 how i if in into is it its just me my of on or our so that the their them then
@@ -329,6 +337,62 @@ def zero_unsupported(answer, ctx):
     return True
 
 
+def _trim_dangling(text):
+    """Drop trailing function words that cannot end an answer."""
+    out = " ".join(str(text or "").split())
+    while out:
+        new = _DANGLE.sub("", out).strip(" ,;:-")
+        if new == out:
+            break
+        if not new:
+            return out
+        out = new
+    return out
+
+
+def _complete_token(text, span_text):
+    """Reattach a token the answer cut in half, using the cited span.
+
+    Extractive answers sometimes stop inside a hyphenated or numeric token
+    ("Ford F" from "Ford F-150").  The span the answer cites is evidence,
+    not a source of new content, so completion only ever extends the last
+    token with the span's own continuation and only when the preceding word
+    also matches.
+    """
+    words = str(text or "").split()
+    span = str(span_text or "")
+    if len(words) < 2 or not span:
+        # A one-token answer is a complete value ("10", "2"); there is no
+        # preceding word to prove the token is the same occurrence, and a
+        # span full of "10-20" must not turn "10" into "10-20".
+        return text
+    last = words[-1]
+    if not re.fullmatch(r"[A-Za-z0-9]{1,6}", last) or last.isdigit():
+        return text
+    prev = words[-2]
+    if re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(last), span):
+        # The span also has the token standing alone: the answer's token is
+        # complete, and a longer neighbour is a different value.
+        return text
+    m = re.search(r"(?<![\w-])%s\s+(%s[\w./+#-]*)"
+                  % (re.escape(prev), re.escape(last)), span)
+    if not m:
+        return text
+    full = m.group(1)
+    if full == last or not re.search(r"[-+./#\d]", full[len(last):]):
+        return text
+    return " ".join(words[:-1] + [full])
+
+
+def shape(query, answer, span_text=""):
+    """Safe surface shaping: trim a dangling tail, reattach a split token.
+
+    It never adds content of its own: the tail it drops is function words
+    and the token it completes comes from the cited span.
+    """
+    return _complete_token(_trim_dangling(answer), span_text)
+
+
 def render(query, answer):
     """The grounded value, canonically: no header, article, unit echo or tail.
 
@@ -386,7 +450,11 @@ def decide(query, status, value, docs=None, span_text="", user=None):
             reason = "the answer is in %s, the question asks %s" % (b, a)
         elif zero_unsupported(value, ctx):
             reason = "zero is not a value the archive states"
-    rendered = render(query, value) if on("render") and not reason else value
+    rendered = value
+    if on("shape"):
+        rendered = shape(query, rendered, span_text)
+    if on("render") and not reason:
+        rendered = render(query, rendered)
     trace = {}
     if on("trace") or reason or rendered != value:
         matched = [f.source_id for f in ctx.fields

@@ -55,9 +55,13 @@ recommend suggest give show find any some more about that where which for to on 
 with and or how should could would do does what i me my we you your it next take get
 think tips tip advice ideas idea suggestions recommendation help trouble issue problem
 question lately really please can
+interesting recent new good great useful best fun nice upcoming current actually
+really particularly especially specific generally available happening going coming
+around near tonight weekend today tomorrow
 """.split())
 
-_FOCUS_BREAK = frozenset("i we you me take get do go".split())
+_FOCUS_BREAK = frozenset("i we you me take get do go happening going coming "
+                        "available near around".split())
 
 
 def question_focus(question):
@@ -206,6 +210,10 @@ def compose(plan: Plan, variant=0):
     everything after the opening line before it reached the reader.
     """
     anchors = plan.must_recall or plan.prefer
+    # The opener names what the answer is grounded in, so name the richest
+    # items first instead of whichever kind the plan happened to order first.
+    anchors = sorted(anchors, key=lambda it: (-len(content_tokens(it.value)),
+                                              -len(it.entities), it.turn))
     anchor_text = " and ".join(
         dict.fromkeys(_short(_anchor(it), 5) for it in anchors[:2])) or "your setup"
     sentences = [_OPENERS[variant % len(_OPENERS)].format(
@@ -217,15 +225,23 @@ def compose(plan: Plan, variant=0):
         key = " ".join(content_tokens(value))
         if not key or (key in said and not force):
             return
+        # A bare noun is not something to lean into or build on; only a
+        # steering cue may name it, because there the value is what to skip.
+        if not force and len(content_tokens(value)) < 2:
+            return
         said.add(key)
         clauses.append(prefix + _short(value))
 
+    # Recall items are framed by what they are: a possession or a past
+    # activity is something to build on, a goal is something to aim at.
+    _PREFIX = {"goal": "aim for ", "possession": "build on ",
+               "activity": "build on ", "mention": "keep in mind "}
     for it in plan.prefer:
         add("lean into ", it.value)
     for it in plan.must_recall:
-        add("keep ", it.value)
+        add(_PREFIX.get(it.kind, "keep in mind "), it.value)
     for it in plan.constraints:
-        add("stay inside ", it.value)
+        add("work within ", it.value)
     for it in plan.avoid:
         # Never deduped against a recall/prefer clause: if the avoided thing
         # is named at all, the steering cue must be there too, or the answer
