@@ -354,8 +354,10 @@ ENV_MEANING = {
     "REBAR_FUSED_MARGIN": "Margin threshold for adapter value selection in "
                           "fused-core `select`; default 0.0.",
     "REBAR_FUSION": "Deep fusion modes, a comma list of fields/memory/grammar/"
-                    "trace/hops (or all/default/-name); unset uses the shipped "
-                    "default grammar,trace; off/none/0 disables.",
+                    "trace/hops (or all/default/-name). The core grammar,trace "
+                    "is mandatory and always on: unset uses it, and off/none/0 "
+                    "or -grammar cannot disable it. The variable only adds the "
+                    "optional modes.",
     "REBAR_FUSION_ADAPTER": "Deep-fusion adapter kind (`hash`, `zero`, "
                             "`embedding`, `learned`); default `hash`.",
     "REBAR_FUSION_ADAPTER_CKPT": "Path to the learned adapter checkpoint "
@@ -373,9 +375,11 @@ ENV_MEANING = {
     "REBAR_OWNER_ARCHIVE": "Owner archive directory used by the fused-adapter "
                            "training script; default ~/.local/share/rebar/organ.",
     "REBAR_FUSION_ANSWER": "Server-side fused docs-answer modes: a comma list "
-                           "of verify/render/canon/shape/trace; unset uses "
-                           "the shipped default verify,render,trace, and 0/off "
-                           "disables the policy.",
+                           "of verify/render/canon/shape/trace. The core "
+                           "verify,render,trace is mandatory and always on: "
+                           "unset uses it, and 0/off or -verify cannot disable "
+                           "the policy. The variable only adds the optional "
+                           "modes.",
     "REBAR_PREF_DEBUG": "File path that receives one JSON line of preference "
                         "pipeline detail per turn; unset disables.",
     "REBAR_PREFERENCE": "Preference-advice branch kill switch: unset or any "

@@ -81,6 +81,10 @@ run under the shipped decoder-off configuration. Keep `REBAR_FUSION` at
 `REBAR_ORGAN_MODEL_FUSION` at `spans`, `REBAR_RETRIEVAL_K` at 20, and
 `REBAR_REASON_CONTEXT` off.
 
+Since 19/12/2026 the two fusion cores are mandatory: `REBAR_FUSION=off` and
+`REBAR_FUSION_ANSWER=0` are no-ops, so the rows above that measured them are
+historical, and the variables only add optional modes.
+
 ### Value QA and copy: the prompt wins every paired comparison
 
 All runs: frozen `reason_arm8w2048`, batch 4, gradient checkpointing,

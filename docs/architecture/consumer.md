@@ -336,7 +336,7 @@ The deep-fusion path crosses typed fields into the decoder, but a document turn 
 
 Its fields come from three bounded sources - the archive's typed ledger rows that share words with the question, the ledger's matching claim sentences, and the exact cited span - each keeping its source id so a trace can say which row supported or missed the answer. Every field passes `fused_context.verify_field` (grounding, staleness, date and unit verdicts). The same isolation rules are re-checked in this lane rather than assumed: a ledger or claim row whose owner is not the turn's user is dropped, a credential-shaped field is dropped, and the policy reads its own copy of the ledger rows so a read cannot mutate the archive context.
 
-`REBAR_FUSION_ANSWER` is a comma list of modes; unset uses the shipped default `verify,render,trace`, and `0`/`off` restores the pre-policy path byte for byte:
+`REBAR_FUSION_ANSWER` is a comma list of modes. The core `verify,render,trace` is mandatory and always runs; `0`/`off` is a no-op and the variable only adds optional modes:
 
 | Mode | What it does |
 |---|---|
@@ -345,7 +345,7 @@ Its fields come from three bounded sources - the archive's typed ledger rows tha
 | `canon` | The lossy rewrites: drops a unit the question asked for and a trailing "ago"/date tail. Measured separately because they change a correct answer's own words. |
 | `trace` | Records the bounded verdict (modes, field count, verified count, matched/missed source ids, fingerprint, expected vs answer type, units, candidates, reason, before/after) on the result. |
 
-A refusal is a structured abstain (`status: abstain`, `reason: fused_answer`, `detail` and the trace), not a bare `None`: the docs layer's verdict travels back with its evidence instead of being lost on the way to the pipeline. A consumer abstain that the policy did not cause still falls through to the rest of the pipeline, and the policy is a byte-identical no-op when off. Preference questions are exempt from the shape checks: their answer is prose by nature and a rubric is the only gold, so refusing one for "not being a count" would discard the only answer the question can have.
+A refusal is a structured abstain (`status: abstain`, `reason: fused_answer`, `detail` and the trace), not a bare `None`: the docs layer's verdict travels back with its evidence instead of being lost on the way to the pipeline. A consumer abstain that the policy did not cause still falls through to the rest of the pipeline. The policy cannot be switched off; if it raises, the docs layer keeps the consumer's answer and writes the error to stderr, which is the only remaining fallback. Preference questions are exempt from the shape checks: their answer is prose by nature and a rubric is the only gold, so refusing one for "not being a count" would discard the only answer the question can have.
 ## Bi-temporal validity organ and session-complete assembly
 
 A memory question is often not one span: the fact was stated in one session and corrected in another, and "what is true now" and "what did I believe then" are different questions over the same evidence. The validity organ answers both from one claim log instead of re-reading the archive.

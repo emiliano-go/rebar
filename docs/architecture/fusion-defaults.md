@@ -2,12 +2,19 @@
 
 What the fusion modes do is in [The decoder](decoder.md); this page is the
 record of which ones are on by default and why, with the numbers that decided
-it. Two switches are involved and they are not the same experiment:
+it. Two mode lists are involved and they are not the same experiment:
 
 - `REBAR_FUSION` (`organ/fused_decode.py`): `fields`, `memory`, `grammar`,
-  `trace`, `hops`. Shipped default: `grammar,trace`.
+  `trace`, `hops`. Mandatory core: `grammar,trace`.
 - `REBAR_FUSION_ANSWER` (`organ/fused_answer.py`): `verify`, `shape`,
-  `render`, `canon`, `trace`. Shipped default: `verify,render,trace`.
+  `render`, `canon`, `trace`. Mandatory core: `verify,render,trace`.
+
+As of 19/12/2026 the cores are always on and no setting can remove them
+(owner directive: fusion is the default with no way to turn it off). The
+variables still select the extra modes, and an `off`/`0` value or a `-name`
+that names a core mode is a no-op. The `off` rows below are the measurements
+that justified the core before it became mandatory; they are kept as the
+evidence, not as an arm that still exists.
 
 The fused decode modes run inside the neural decoder. LongMemEval answers are
 produced by the consumer over retrieved spans, so the LME harness never enters

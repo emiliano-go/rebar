@@ -27,18 +27,16 @@ disagreement, not a conversion the system performed. Each of those was
 measured to lose nothing that was correct, while the type check alone caught
 three unanswerable questions the reader answered.
 
-The mode switch is ``REBAR_FUSION_ANSWER``:
+The mandatory policy is always on: ``verify``, ``render`` and ``trace`` run on
+every docs answer. ``REBAR_FUSION_ANSWER`` only selects *extra* modes:
 
-    unset/empty      the shipped default (verify,render,trace)
-    0/off/none       off (the pre-policy behavior, byte identical)
-    verify           apply the type/unit/zero checks
+    unset/empty      the mandatory core (verify,render,trace)
+    0/off/none       the same core: off is a no-op, not a disable
     shape            repair the surface: dangling tail, split token
-    render           safe rendering: page furniture, article, asked head noun
     canon            canonicalise further: drop an asked unit and a trailing
                      "ago"/date tail (lossy on the benchmark, measured)
-    trace            record the field/verification verdict on the result
     all/1/on         every mode
-    -name            remove one mode from the set
+    -name            remove an optional mode; verify/render/trace stay
 
 Env knobs (read at call time):
 
@@ -129,13 +127,18 @@ would you your
 
 # ------------------------------------------------------------------ modes
 def modes():
-    """The fused-answer modes this process enables (parsed per call)."""
+    """The fused-answer modes this process enables (parsed per call).
+
+    ``DEFAULT_MODES`` is mandatory and always included; the env var can only
+    add optional modes. An off value or a ``-name`` that names a core mode is
+    a no-op, so no setting can take the policy out of the answer path.
+    """
     raw = os.environ.get(ENV) or ""
     if not raw.strip():
         return frozenset(DEFAULT_MODES)
     low = raw.strip().lower()
     if low in ("0", "off", "none", "false"):
-        return frozenset()
+        return frozenset(DEFAULT_MODES)
     out = set()
     for part in raw.replace(";", ",").split(","):
         p = part.strip().lower()
@@ -149,7 +152,7 @@ def modes():
             out.add(p)
         elif p.startswith("-") and p[1:] in MODES:
             out.discard(p[1:])
-    return frozenset(out)
+    return frozenset(out | set(DEFAULT_MODES))
 
 
 def on(mode):
@@ -562,8 +565,8 @@ class Decision:
 def decide(query, status, value, docs=None, span_text="", user=None):
     """Verify (and optionally render) a docs answer against fused fields.
 
-    A no-op unless a mode is on: the caller's status and value come back
-    unchanged, so the product path is byte-identical by default.
+    The mandatory modes (verify, render, trace) always run; only an answer
+    that is not an answer (another status or no value) comes back unchanged.
     """
     if not enabled() or status != "answer" or not value:
         return Decision(status, value)

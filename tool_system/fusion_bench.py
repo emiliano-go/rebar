@@ -434,7 +434,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--modes", nargs="*", default=["", "grammar",
                                                   "fields,grammar,memory,trace"],
-                    help="REBAR_FUSION values to compare ('' is baseline)")
+                    help="REBAR_FUSION values to compare ('' is the mandatory "
+                         "core grammar,trace, no longer an un-fused baseline)")
     ap.add_argument("--limit", type=int, default=0,
                     help="cap items per section (0 = all)")
     ap.add_argument("--skip", default="",
@@ -457,7 +458,7 @@ def main(argv=None):
                 ok, n, lat = run_qa(modes, args.limit)
                 med, p95 = stats(lat)
                 print("  %-30s %2d/%2d  median %6.1f ms  p95 %6.1f ms"
-                      % (modes or "baseline", ok, n, med, p95))
+                      % (modes or "core", ok, n, med, p95))
 
     if "reasoning" not in skip:
         print("\nREASONING (multi-slot composition, EM)")
@@ -468,7 +469,7 @@ def main(argv=None):
                 one, joint, n, lat = run_reasoning(modes, args.limit)
                 med, p95 = stats(lat)
                 print("  %-30s one-shot %d/%d  joint %d/%d  median %6.1f ms"
-                      % (modes or "baseline", one, n, joint, n, med))
+                      % (modes or "core", one, n, joint, n, med))
 
     if "multihop" not in skip:
         print("\nSYNTHETIC MULTI-HOP (retrieval chain, deterministic reader)")

@@ -3,15 +3,16 @@
 
 What must hold before the policy is allowed to change a product answer:
 
-  * the switch is off by default, and an unknown mode turns nothing on;
+  * the policy's three proven modes are mandatory: an off value or a removal
+    is a no-op, and an unknown word only fails to add an optional mode;
   * a question that asks a count/duration gets a refusal when the answer is
     prose, and a zero answer is refused unless a field itself says zero;
   * a unit disagreement (asked hours, answered days) is refused, while a
     bare number is accepted;
   * rendering only drops a unit the question asked for and completes an
     asked head noun - it never changes the value's own words;
-  * the policy is a no-op when off, deterministic when on, and its trace is
-    bounded JSON carrying the field fingerprint;
+  * the policy is deterministic, and its trace is bounded JSON carrying the
+    field fingerprint;
   * fields come from the archive's typed ledger and cited span, keep source
     ids, and are verified with the same per-field check as the hop chain.
 
@@ -48,11 +49,13 @@ clear_env()
 gate("the product default is the gated set",
      FA.modes() == set(FA.DEFAULT_MODES))
 for raw, want in ((None, set(FA.DEFAULT_MODES)), ("", set(FA.DEFAULT_MODES)),
-                  ("0", set()), ("off", set()),
-                  ("verify", {"verify"}),
-                  ("verify,render", {"verify", "render"}),
-                  ("all", set(FA.MODES)), ("-verify", set()),
-                  ("bogus", set())):
+                  ("0", set(FA.DEFAULT_MODES)),
+                  ("off", set(FA.DEFAULT_MODES)),
+                  ("verify", set(FA.DEFAULT_MODES)),
+                  ("verify,render", set(FA.DEFAULT_MODES)),
+                  ("all", set(FA.MODES)),
+                  ("-verify,-render,-trace", set(FA.DEFAULT_MODES)),
+                  ("bogus", set(FA.DEFAULT_MODES))):
     if raw is None:
         os.environ.pop(FA.ENV, None)
     else:
@@ -132,8 +135,8 @@ clear_env()
 gate("unset means the default is on", FA.enabled())
 os.environ[FA.ENV] = "0"
 d = FA.decide("How long was I in Korea for?", "answer", "North and South")
-gate("off is a no-op", (d.status, d.value) == ("answer", "North and South")
-     and not d.trace)
+gate("off cannot disable the policy", d.status == "abstain"
+     and "not a duration" in d.reason, d.reason)
 
 os.environ[FA.ENV] = "verify,render,canon,trace"
 d = FA.decide("How long was I in Korea for?", "answer", "North and South")

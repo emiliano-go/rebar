@@ -1027,9 +1027,11 @@ def main(argv=None):
     ap.add_argument("--decoder", choices=("0", "1"), default=None,
                     help="override REBAR_DECODER for this run")
     ap.add_argument("--fusion", default=None,
-                    help="override REBAR_FUSION for this run")
+                    help="override REBAR_FUSION for this run (adds optional "
+                         "modes; grammar,trace always run)")
     ap.add_argument("--answer", default=None,
-                    help="override REBAR_FUSION_ANSWER for this run")
+                    help="override REBAR_FUSION_ANSWER for this run (adds "
+                         "optional modes; verify,render,trace always run)")
     args = ap.parse_args(argv)
     if args.decoder is not None:
         os.environ["REBAR_DECODER"] = args.decoder
@@ -1058,7 +1060,7 @@ def main(argv=None):
           % (args.split, args.variant, len(cases),
              os.environ.get("REBAR_DECODER"),
              os.environ.get("REBAR_FUSION", "<default>"),
-             os.environ.get("REBAR_FUSION_ANSWER", "<off>"), work))
+             os.environ.get("REBAR_FUSION_ANSWER", "<default>"), work))
     rows = []
     for i, q in enumerate(cases):
         rows.append(run_case(i, q, work, timeout=args.timeout))
