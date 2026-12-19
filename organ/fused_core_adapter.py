@@ -537,9 +537,12 @@ def _rebuild(segs, values):
 
 def _margin():
     try:
-        return float(os.environ.get(MARGIN_ENV) or 0.0)
+        value = float(os.environ.get(MARGIN_ENV) or 0.0)
     except (TypeError, ValueError):
         return 0.0
+    # A NaN margin makes every comparison false, which would turn the
+    # "must beat the current value" gate into "always replace".
+    return value if math.isfinite(value) else 0.0
 
 def select(bundle, proposal, templates, scorer=None, context=""):
     """Re-pick each slot value from the typed candidates; return decisions.

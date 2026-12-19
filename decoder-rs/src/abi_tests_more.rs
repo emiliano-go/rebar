@@ -79,6 +79,35 @@ fn snapshot_restores_identically_and_is_isolated() {
     unsafe { (*d2.0).cfg.index_val = val };
     assert_eq!(rb_restore(d2.0, snap), 0);
 
+    // An injected deep-fusion memory changes the KV, so a snapshot taken
+    // under one memory must not be restored under another (or the baseline).
+    let dim = rb_dim(d1.0) as usize;
+    let pos = [0u32];
+    let rows = vec![0.25f32; dim];
+    assert_eq!(
+        rb_fusion_set(d1.0, pos.as_ptr(), rows.as_ptr(), 1, dim, 1.0),
+        0
+    );
+    let mut fused_snap: *mut c_void = ptr::null_mut();
+    assert_eq!(rb_snapshot(d1.0, &mut fused_snap), 0);
+    rb_fusion_clear(d1.0);
+    assert_eq!(
+        rb_restore(d1.0, fused_snap),
+        1,
+        "a fused snapshot was restored into the baseline"
+    );
+    assert_eq!(
+        rb_fusion_set(d1.0, pos.as_ptr(), rows.as_ptr(), 1, dim, 1.0),
+        0
+    );
+    assert_eq!(
+        rb_restore(d1.0, fused_snap),
+        0,
+        "the same memory must restore its own snapshot"
+    );
+    rb_fusion_clear(d1.0);
+    rb_snap_free(fused_snap);
+
     // Restoring again proves the snapshot was cloned, not consumed.
     assert_eq!(rb_restore(d1.0, snap), 0);
     rb_snap_free(snap);
@@ -204,6 +233,35 @@ fn fusion_memory_is_optional_and_position_targeted() {
         0
     );
     assert_eq!(rb_fusion_rows(d.0), 0, "n_rows == 0 clears");
+    // The prefix cache and snapshot geometry must see the memory: KV
+    // computed under these rows must not be served to another memory (or to
+    // the baseline). A cleared handle is the baseline key.
+    let baseline_tag = crate::prefix_cache::geometry_tag(unsafe { &*d.0 });
+    assert_eq!(
+        rb_fusion_set(d.0, pos.as_ptr(), rows.as_ptr(), 1, dim, 1.0),
+        0
+    );
+    let fused_tag = crate::prefix_cache::geometry_tag(unsafe { &*d.0 });
+    assert_ne!(
+        baseline_tag, fused_tag,
+        "a fused prefill shared the baseline cache key"
+    );
+    let other = vec![0.5f32; dim];
+    assert_eq!(
+        rb_fusion_set(d.0, pos.as_ptr(), other.as_ptr(), 1, dim, 1.0),
+        0
+    );
+    assert_ne!(
+        fused_tag,
+        crate::prefix_cache::geometry_tag(unsafe { &*d.0 }),
+        "two memories shared one cache key"
+    );
+    rb_fusion_clear(d.0);
+    assert_eq!(
+        baseline_tag,
+        crate::prefix_cache::geometry_tag(unsafe { &*d.0 }),
+        "clear did not restore the baseline cache key"
+    );
 }
 
 #[test]

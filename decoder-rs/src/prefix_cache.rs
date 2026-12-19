@@ -305,6 +305,14 @@ pub fn geometry_tag(d: &Decoder) -> u64 {
     if inject != 0 {
         h.update(b"injection-v1\0");
         h.update(&inject.to_le_bytes());
+    // Deep fusion changes the input residual (and so the KV) at the
+    // positions it targets. A page taken under one memory must not be
+    // served to another or to the baseline; zero contributes no bytes, so
+    // an unfused cache key is exactly what it was.
+    let fusion = d.fusion_identity();
+    if fusion != 0 {
+        h.update(b"deep-fusion-v1\0");
+        h.update(&fusion.to_le_bytes());
     }
     let digest = h.finish();
     u64::from_le_bytes(digest[..8].try_into().unwrap())

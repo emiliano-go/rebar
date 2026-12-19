@@ -105,6 +105,11 @@ gate("another owner's item is dropped", "car" not in names, names)
 gate("a credential is dropped", "password" not in names, names)
 gate("an ownerless legacy row is kept as public",
      "wifi" in names, names)
+anon = fc.from_envelope(Env(items), user=None)
+anon_sources = [f.source_id for f in anon.fields]
+gate("an unnamed user sees only public rows",
+     "record:facts:1" not in anon_sources
+     and "record:legacy:4" in anon_sources, anon_sources)
 again = fc.from_envelope(Env(items), user="alice")
 gate("same fields, same fingerprint",
      ctx.fingerprint() == again.fingerprint(), ctx.fingerprint())
@@ -198,6 +203,11 @@ gate("a learned adapter without its checkpoint falls back",
 clear_env()
 gate("an unknown adapter name resolves to the default",
      fa.get("no-such-adapter").name == "hash")
+os.environ[fa.ENV] = "no-such-adapter"
+unknown_rows, unknown_why = fa.rows_for(doc_ctx, 8)
+gate("an unknown adapter injects nothing and says why",
+     unknown_rows is None and "no-such-adapter" in unknown_why, unknown_why)
+clear_env()
 
 
 # -- the prefill layout -----------------------------------------------------
@@ -292,6 +302,123 @@ gate("the model's confidence is not in the context",
      and not any("confidence" in f.summary() for f in loud.fields))
 
 
+# -- failure semantics: one bad input is one missing field ------------------
+class OddItem:
+    source_id = "odd:1"
+    kind = "not-a-fused-kind"
+    text = "something"
+    key = "odd"
+    value = "v"
+    owner = None
+    meta = {}
+    stale = False
+
+
+odd = fc.from_envelope(Env([OddItem()]), user="alice")
+gate("an unknown kind is skipped, not fatal",
+     odd.fields == (), [f.summary() for f in odd.fields])
+gate("a fingerprint survives a non-JSON verification value",
+     bool(fc.replace(doc_ctx, verification={"row": object()}).fingerprint()))
+
+
+# -- grounding: exact token, and whitespace is formatting -------------------
+num_short = fc.FusedField(name="n", value="10", kind="document",
+                          source_id="doc:n1", evidence="the total is 100")
+num_exact = fc.FusedField(name="n", value="10", kind="document",
+                          source_id="doc:n2", evidence="it costs $10")
+wrapped = fc.FusedField(name="where", value="in the hall", kind="document",
+                        source_id="doc:n3", evidence="the router is\n  in the"
+                                                      " hall today")
+gate("a number is grounded in its own token, not a longer one",
+     not num_short.grounded())
+gate("a number with its own token is grounded", num_exact.grounded())
+gate("whitespace is formatting, not content", wrapped.grounded())
+
+
+# -- retrieve arity is read from the signature, not from an exception ------
+seen = []
+
+
+def two_arg_boom(query, spent):
+    seen.append((query, spent))
+    raise TypeError("a real failure inside the retrieval")
+
+
+try:
+    fc.call_retrieve(two_arg_boom, "q", ("s",))
+except TypeError:
+    pass
+gate("an inner TypeError is not retried as an arity probe", len(seen) == 1,
+     seen)
+
+
+def one_arg(query):
+    seen.append(query)
+    return "ok"
+
+
+gate("a one-argument retrieve still runs",
+     fc.call_retrieve(one_arg, "q", ("s",)) == "ok" and seen[-1] == "q")
+
+
+# -- memory rows belong to the kept fields, not the first n -----------------
+class _Stepper:
+    can_fuse = True
+    dim = 8
+
+
+os.environ[fc.ENV] = "fields,memory"
+many = fc.FusedContext(query="q", fields=(
+    fc.FusedField(name="a", value="x" * 45, kind="record", source_id="s1"),
+    fc.FusedField(name="b", value="y" * 45, kind="record", source_id="s2"),
+    fc.FusedField(name="c", value="z", kind="record", source_id="s3"),
+), budget=70)
+_lines, _kept = many.lines()
+_rows, _ = fd.rows_for(many, _Stepper(), tuple(range(len(_lines))))
+_want, _ = fa.rows_for(fc.replace(many, fields=_kept), 8)
+gate("rows follow the kept fields, not the first n",
+     len(_kept) < len(many.fields) and _rows == _want,
+     (len(_kept), len(many.fields)))
+gate("a row/position mismatch injects nothing",
+     fd.rows_for(many, _Stepper(), (1,))[0] is None)
+clear_env()
+
+
+# -- the trace is per decode, per thread ------------------------------------
+import threading  # noqa: E402
+
+os.environ[fc.ENV] = "trace"
+fd.begin()
+barrier = threading.Barrier(2)
+traces = {}
+
+
+def _fused_side():
+    fd.note_proposal("answer", doc_ctx, adapter="hash", rows=1)
+    barrier.wait()
+    traces["fused"] = fd.last_trace()
+
+
+def _plain_side():
+    barrier.wait()
+    fd.note_fallback("no fused context")
+    traces["plain"] = fd.last_trace()
+
+
+_t1 = threading.Thread(target=_fused_side)
+_t2 = threading.Thread(target=_plain_side)
+_t1.start()
+_t2.start()
+_t1.join()
+_t2.join()
+gate("one thread's verdict is not another's",
+     traces["fused"] and traces["fused"]["fused"] is True
+     and traces["plain"] and traces["plain"]["fused"] is False, traces)
+fd.begin()
+gate("begin clears the previous verdict", fd.last_trace() is None)
+clear_env()
+
+
 # -- the Rust hook: optional, position-targeted, bit-identical at zero ------
 def rust_pair():
     try:
@@ -328,6 +455,32 @@ else:
          and (st.dec.reset() or True)
          and list(st.chunk(prompt)) == base)
     st.dec.clear_fusion()
+    # The prefix cache's geometry tag carries the memory too: KV computed
+    # under one memory must not be served to another or to the baseline.
+    from organ import decoder_rs_runtime as _drs
+    _pc = _drs.PrefixCache(st.dec)
+    _tokens = [EOT] + list(b"hey")
+    st.dec.clear_fusion()
+    st.dec.reset()
+    st.chunk(_tokens)
+    gate("prefix put under no memory",
+         _pc.put(_tokens, org="o", owner="u", scope="mem"))
+    st.dec.reset()
+    gate("prefix get under no memory",
+         _pc.get(_tokens, org="o", owner="u", scope="mem"))
+    st.dec.set_fusion([0], [[0.25] * dim], gain=1.0)
+    st.dec.reset()
+    st.chunk(_tokens)
+    gate("a fused handle refuses the baseline entry",
+         not _pc.get(_tokens, org="o", owner="u", scope="mem"))
+    gate("prefix put under a memory",
+         _pc.put(_tokens, org="o", owner="u", scope="mem"))
+    st.dec.reset()
+    gate("the same memory restores its entry",
+         _pc.get(_tokens, org="o", owner="u", scope="mem"))
+    st.dec.clear_fusion()
+    gate("the baseline refuses the fused entry",
+         not _pc.get(_tokens, org="o", owner="u", scope="mem"))
     # CrossFusion (decoder-rs/src/cross_fusion.rs), negotiated through
     # FEATURE_CROSS_FUSION: identity at a zero gate, nonzero injector moves
     # the logits, and the prefix cache refuses a snapshot taken under a
@@ -518,6 +671,20 @@ try:
     b = dec.decode("cache probe", fused=h1, retrieve=lambda q, s: None)
     gate("a different fused context is not served from the cache",
          a != b, (a, b))
+    os.environ[fc.ENV] = "fields,memory"
+    base_key = dec._fused_key(first)
+    os.environ["REBAR_FUSION_AT"] = "tail"
+    gate("the cache key follows the field position",
+         dec._fused_key(first) != base_key)
+    os.environ.pop("REBAR_FUSION_AT", None)
+    os.environ[fd.STRICT_ENV] = "0"
+    gate("the cache key follows strict narrowing",
+         dec._fused_key(first) != base_key)
+    os.environ.pop(fd.STRICT_ENV, None)
+    os.environ[fa.GAIN_ENV] = "2.0"
+    gate("the cache key follows the adapter gain",
+         dec._fused_key(first) != base_key)
+    os.environ.pop(fa.GAIN_ENV, None)
 finally:
     dec._decode = _orig_decode
     clear_env()

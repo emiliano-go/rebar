@@ -86,6 +86,9 @@ eb = fc.from_envelope(env, user="default")
 gate("another owner's record is dropped before encoding",
      not any(s.value == "hunter2" for s in eb.slots)
      and eb.dropped.get("private") == 1, eb.dropped)
+eanon = fc.from_envelope(env, user=None)
+gate("an unnamed user's envelope drops owned items",
+     not any(s.value == "hunter2" for s in eanon.slots), eanon.dropped)
 gate("record values are citable",
      [s.authority for s in eb.by_name("wifi")] == ["record"])
 gate("imprint is guidance, never citable",
@@ -116,6 +119,13 @@ gate("the most important slot is nearest the query",
          fc.memory_slot("pref", "dark", "m1")]), max_chars=200)
      .endswith("v:amount=42"))
 gate("empty bundle encodes to nothing", fc.encode(fc.Bundle()) == "")
+os.environ[fc.PROMPT_ENV] = "not-a-number"
+gate("a malformed prompt budget falls back, not to empty",
+     fc.encode(lb) != "")
+os.environ[fc.PROMPT_ENV] = "-5"
+gate("a negative prompt budget is bounded, not unbounded",
+     len(fc.encode(lb)) <= 1)
+os.environ.pop(fc.PROMPT_ENV, None)
 
 # --------------------------------------------------------------- matching
 gate("a title slot is not a time slot",
@@ -203,6 +213,10 @@ gate("selection is deterministic",
                context="log my ibuprofen dose at 19:45")[0] == new)
 gate("selection never invents bytes outside the source",
      fc.select(sel_b, prop, templates, context="")[0] == prop)
+os.environ[fc.MARGIN_ENV] = "nan"
+gate("a non-finite margin is refused, not always-replace",
+     fc._margin() == 0.0)
+os.environ.pop(fc.MARGIN_ENV, None)
 
 # ---------------------------------------------------------------- verify
 vb = fc.Bundle()

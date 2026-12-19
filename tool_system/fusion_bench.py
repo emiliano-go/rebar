@@ -85,7 +85,10 @@ def decoder_ready():
 # --------------------------------------------------------------------- QA
 FILL = {"a": "milk", "n": "42", "b": "groceries", "p": "Iris",
         "d": "2026-12-15", "t": "14:30", "m": "ibuprofen", "bk": "emma",
-        "c": "wifi", "v": "net7"}
+        "c": "wifi", "v": "net7",
+        # the code lane's own slots (CODE_CANONICALS)
+        "path": "src/roles.py", "name": "audit_cmd"}
+_QA_UNFILLED = set()
 
 
 def fill(template, values):
@@ -121,6 +124,15 @@ def qa_items(limit):
     for template in battery_templates():
         names = slots(template)
         if not names or template == "none":
+            continue
+        missing = tuple(n for n in names if n not in FILL)
+        if missing:
+            # A template with no fixture value is a gap in this benchmark,
+            # not a crash: report it once and measure the rest.
+            if missing not in _QA_UNFILLED:
+                _QA_UNFILLED.add(missing)
+                print("  QA: skipping a template with no fixture value: %s"
+                      % ", ".join(missing))
             continue
         values = {name: FILL[name] for name in names}
         canon = fill(template, values)
@@ -228,14 +240,17 @@ def multihop_cases(n):
     """
     out = []
     for i in range(n):
-        person, org = PEOPLE[i], ORGS[i]
-        city, country = CITIES[i], COUNTRIES[i]
+        # The name tables are shorter than a large --limit; cycle them
+        # instead of indexing past the end (the chain is still distinct
+        person, org = PEOPLE[i % len(PEOPLE)], ORGS[i % len(ORGS)]
+        city, country = CITIES[i % len(CITIES)], COUNTRIES[i % len(COUNTRIES)]
         items = [
             doc_item("%s works at %s." % (person, org), "doc:%d:0" % i),
             doc_item("%s is headquartered in %s." % (org, city),
                      "doc:%d:1" % i),
             doc_item("%s is a city in %s." % (city, country), "doc:%d:2" % i),
-            doc_item("%s has an office in %s." % (org, CITIES[(i + 1) % n]),
+            doc_item("%s has an office in %s."
+                     % (org, CITIES[(i + 1) % len(CITIES)]),
                      "doc:%d:x" % i),
         ]
         out.append(("where does %s work" % person, items,

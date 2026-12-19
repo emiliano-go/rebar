@@ -33,8 +33,10 @@ whenever fusion cannot run, which is the deterministic fallback.
 """
 from __future__ import annotations
 
+import contextvars
 import os
 import re
+from dataclasses import replace
 
 ENV = "REBAR_FUSION"
 
@@ -56,7 +58,21 @@ DEFAULT_MODES = ("grammar", "trace")
 
 _SLOT_RE = re.compile(r"\{([A-Za-z0-9_]+)\}")
 
-_LAST = None
+#: The trace of the current decode. A ContextVar, not a module global: the
+#: server decodes several sessions in one process (threads and tasks share the
+#: module), and a global would hand one turn's verdict to the next - the
+#: fallback trace of another session would read as this turn's.
+_LAST = contextvars.ContextVar("rebar_fusion_trace", default=None)
+
+
+def begin():
+    """Start a fresh decode's trace: no earlier turn's verdict is readable.
+
+    A decode that fuses nothing must report nothing, not the last fused
+    decode's note. Called by the decoder entry points, and cheap enough that
+    a caller may call it per hop.
+    """
+    _LAST.set(None)
 
 
 def modes():
@@ -147,18 +163,31 @@ def rows_for(ctx, stepper, positions):
     reason, not an error.
     """
     from . import fusion_adapter
-    if not on("memory") or not ctx or not positions:
+    if not on("memory"):
         return None, "memory mode off"
+    if not ctx:
+        return None, "no fused context"
+    if not positions:
+        return None, "no fused positions in the prompt"
     if not getattr(stepper, "can_fuse", False):
         return None, "the Rust library has no fusion hook"
     dim = int(getattr(stepper, "dim", 0) or 0)
     if dim <= 0:
         return None, "the decoder did not report its width"
+    # Only the fields the prefix actually kept have a position. Encoding the
+    # whole context and slicing the rows to len(positions) would pair a
+    # dropped field's row with a kept field's position whenever the budget
+    # skipped an early field, i.e. inject the wrong vector at the wrong byte.
+    _lines, kept = ctx.lines()
+    if len(kept) != len(ctx.fields):
+        ctx = replace(ctx, fields=kept)
     rows, adapter = fusion_adapter.rows_for(ctx, dim, decoder=stepper)
     if not rows:
         return None, adapter
-    if len(rows) > len(positions):
-        rows = rows[:len(positions)]
+    if len(rows) != len(positions):
+        # rows and positions come from the same kept fields, so a mismatch
+        # is a broken invariant: inject nothing rather than misalign.
+        return None, "%d rows for %d positions" % (len(rows), len(positions))
     return rows, adapter
 
 
@@ -200,6 +229,9 @@ def value_templates(templates, ctx, cap=64):
     base = list(templates or ())
     if not on("grammar") or not ctx or not base:
         return base
+    cap = int(cap)
+    if cap <= 0:
+        return base
     narrow = strict()
     out, seen = [], set()
     for tmpl in base:
@@ -234,7 +266,6 @@ def _fold(text):
 
 def note_proposal(proposal, ctx, adapter="", rows=0, reason=""):
     """Record how the proposal relates to the fused fields (turn trace)."""
-    global _LAST
     if not ctx or not on("trace"):
         return None
     prop = _fold(proposal)
@@ -247,7 +278,7 @@ def note_proposal(proposal, ctx, adapter="", rows=0, reason=""):
             matched.append(f.source_id)
         else:
             missed.append(f.source_id)
-    _LAST = {
+    note = {
         "fused": True,
         "adapter": adapter or "",
         "rows": int(rows),
@@ -258,29 +289,29 @@ def note_proposal(proposal, ctx, adapter="", rows=0, reason=""):
         "fingerprint": ctx.fingerprint(),
         "modes": tuple(sorted(modes())),
     }
-    return _LAST
+    _LAST.set(note)
+    return note
 
 
 def note_fallback(reason, ctx=None):
     """Record that the fused arm ran the baseline instead, and why."""
-    global _LAST
     if not on("trace"):
         return None
-    _LAST = {
+    note = {
         "fused": False,
         "reason": str(reason or ""),
         "fingerprint": ctx.fingerprint() if ctx else "",
         "modes": tuple(sorted(modes())),
     }
-    return _LAST
+    _LAST.set(note)
+    return note
 
 
 def note_chain(chain, proposals):
     """Record the per-hop verdict: what each hop retrieved, kept and spent."""
-    global _LAST
     if not on("trace"):
         return None
-    _LAST = {
+    note = {
         "fused": True,
         "chain": True,
         "hops": len(chain.hops),
@@ -291,7 +322,8 @@ def note_chain(chain, proposals):
         "fingerprint": chain.context().fingerprint(),
         "modes": tuple(sorted(modes())),
     }
-    return _LAST
+    _LAST.set(note)
+    return note
 
 
 # -------------------------------------------------------------- hop chain
@@ -334,6 +366,11 @@ def chain_decode(proposal_fn, ctx, retrieve, max_hops=None, verify=True):
     """
     from . import fused_context
     limit = hop_limit() if max_hops is None else max_hops
+    try:
+        limit = int(limit)
+    except (TypeError, ValueError):
+        # A bad hop count is the configured default, not a failed decode.
+        limit = hop_limit()
     limit = max(1, min(MAX_HOPS, int(limit)))
     chain = fused_context.HopChain(
         query=ctx.query, budget=ctx.budget).extend(ctx, verify=verify)
@@ -359,9 +396,8 @@ def chain_decode(proposal_fn, ctx, retrieve, max_hops=None, verify=True):
         asked.add(query.strip().lower())
         prev = query
         try:
-            nxt = retrieve(query, frozenset(chain.sources()))
-        except TypeError:
-            nxt = retrieve(query)
+            nxt = fused_context.call_retrieve(retrieve, query,
+                                             frozenset(chain.sources()))
         except Exception:
             # A retrieval failure is the deterministic fallback, never a
             # failed turn: the chain stops where the evidence stops.
@@ -403,4 +439,5 @@ def run_hops(proposal_fn, ctx, retrieve, max_hops=None, emit=None):
 
 def last_trace():
     """The last fused-decode verdict, or None before any decode."""
-    return dict(_LAST) if _LAST else None
+    note = _LAST.get()
+    return dict(note) if note else None

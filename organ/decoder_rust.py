@@ -209,8 +209,16 @@ def _decode_rust(st, prompt, fsm, max_new, emit=None, trace=False,
     injected = False
     try:
         if rows:
-            injected = st.set_fusion(fused_positions, rows,
-                                     fused_decode.gain()) > 0
+            try:
+                injected = st.set_fusion(fused_positions, rows,
+                                         fused_decode.gain()) > 0
+            except Exception as exc:            # noqa: BLE001 - degrade
+                # The rows are an optional extra: a refused injection is the
+                # baseline decode with a reason in the trace, never a failed
+                # turn.
+                rows, adapter = None, "fusion set failed: %s" % exc
+            if rows and not injected:
+                rows, adapter = None, "the decoder refused the memory rows"
         if getattr(st, "can_pick", False):
             nxt, lp = st.chunk_pick(prompt, _keep_mask(now()))
             _LOGPROBS.append(lp)
@@ -284,6 +292,7 @@ def _decode(text, max_new, constrain, prompt_ids=None, templates=None,
             prompt, fused_positions = fused_decode.embed_prefix(prompt, fused)
         except Exception:
             fused_positions = ()
+    rust_error = ""
     if _dec.backend() == "rust":
         st = _dec._rust()
         if st is not None:
@@ -306,6 +315,7 @@ def _decode(text, max_new, constrain, prompt_ids=None, templates=None,
                     # Serving does not fall back: a Rust failure is a failure
                     # to report, not a reason to import torch behind it.
                     raise
+                rust_error = str(e)
                 sys.stderr.write(
                     "rebar decoder: the rust path failed, falling back (%s)\n"
                     % e)
@@ -387,5 +397,13 @@ def _decode(text, max_new, constrain, prompt_ids=None, templates=None,
                 _note(nxt)
                 if fsm is not None and _was_tail and not fsm.step(nxt):
                     break
-    return _proposal(out)
-
+    result = _proposal(out)
+    if fused is not None:
+        from . import fused_decode
+        if fused_decode.on("memory"):
+            # The memory rows are a Rust injection; this path cannot apply
+            # them. Say so instead of returning bytes that look fused.
+            fused_decode.note_fallback(
+                "memory rows need the Rust decoder%s"
+                % (": " + rust_error if rust_error else ""), fused)
+    return result
