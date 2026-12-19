@@ -26,6 +26,21 @@ Rebar configures through environment variables, not files. There is no config fi
 | `REBAR_MAX_BODY` | 8 MiB | Uploads bigger than the cap (received-file flow). |
 | `REBAR_RATE_PER_MIN` / `REBAR_RATE_BURST` | 240 / 60 | Bench loads that should not be rate-limited. |
 
+## Identity and sessions
+
+| Variable | Default | Set it when |
+|---|---|---|
+| `REBAR_ADMIN_USERS` | none | You want operator routes (MCP configuration, service keys, the user directory). `REBAR_CHAT_USER` is not an operator implicitly. |
+| `REBAR_SESSION_SECRET` | generated 0600 secret in the auth dir | Any deployment: it is the HMAC key for session and OIDC state tokens (32+ characters). |
+| `REBAR_SESSION_TTL` | `43200` (12 h) | Sessions should expire sooner or last longer. |
+| `REBAR_SESSION_COOKIE_SECURE` | off | The dashboard is served over https. |
+| `REBAR_OIDC_ISSUER` / `REBAR_OIDC_CLIENT_ID` / `REBAR_OIDC_CLIENT_SECRET` | unset | People sign in through an OIDC provider instead of local login or keys. |
+| `REBAR_OIDC_USER_MAP` | `{}` | An email maps to a workspace name the default local-part rule cannot make (JSON object). |
+| `REBAR_LOCAL_AUTH` / `REBAR_LOCAL_USERS` | off / chat user | Development or a single-user machine wants a passwordless session (`POST /v1/rebar/auth/local`, loopback only). |
+| `REBAR_TRUSTED_PROXIES` | `127.0.0.0/8,::1/128` | The dashboard proxy runs on a different host or network than the engine. |
+| `REBAR_SCIM_TOKEN` / `REBAR_SCIM_ACTOR` | unset | An IdP provisioning agent manages users and group membership over `/scim/v2`. |
+| `REBAR_AUTH_DIR` | `<data root>/_auth` | Sessions, hashed service keys, the SCIM directory and the auth audit should live elsewhere (for example on encrypted storage). |
+
 ## Tiers and the decoder
 
 | Variable | Default | Set it when |

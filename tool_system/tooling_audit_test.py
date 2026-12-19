@@ -113,6 +113,13 @@ class FakeHandler:
         self.wfile = io.BytesIO()
         self.rfile = io.BytesIO()
         self.close_connection = False
+        self.client_address = ("127.0.0.1", 4242)
+
+    _client_ip = rebar_api.Handler._client_ip
+    _set_principal = rebar_api.Handler._set_principal
+    _audit = rebar_api.Handler._audit
+    _error_envelope = staticmethod(rebar_api.Handler._error_envelope)
+    _cors_headers = rebar_api.Handler._cors_headers
 
     def send_response(self, code, message=None):
         self.code = code

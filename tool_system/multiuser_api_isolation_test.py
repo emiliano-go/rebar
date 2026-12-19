@@ -81,9 +81,14 @@ def auth_gates():
         def __init__(self, header):
             self.headers = {"Authorization": header} if header else {}
             self._req_user = None
+            self._principal = None
+            self.client_address = ("127.0.0.1", 4242)
 
         _authorized = rebar_api.Handler._authorized
         _auth_user = rebar_api.Handler._auth_user
+        _client_ip = rebar_api.Handler._client_ip
+        _set_principal = rebar_api.Handler._set_principal
+        _audit = rebar_api.Handler._audit
 
     saved_key, saved_keys = rebar_api.API_KEY, rebar_api.API_KEYS
     rebar_api.API_KEY, rebar_api.API_KEYS = "", {"tok-alice": "alice",

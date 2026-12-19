@@ -77,14 +77,21 @@ class _FakeHandler:
     def __init__(self, headers):
         self.headers = headers
         self._req_user = None
+        self._principal = None
+        self.client_address = ("127.0.0.1", 4242)
 
     _authorized = rebar_api.Handler._authorized
     _auth_user = rebar_api.Handler._auth_user
+    _is_admin = rebar_api.Handler._is_admin
+    _client_ip = rebar_api.Handler._client_ip
+    _set_principal = rebar_api.Handler._set_principal
+    _audit = rebar_api.Handler._audit
 
 
 def identity_gates():
     saved = {k: getattr(rebar_api, k) for k in
-             ("API_KEY", "API_KEYS", "PROXY_TOKEN", "ALLOW_ANONYMOUS")}
+             ("API_KEY", "API_KEYS", "PROXY_TOKEN", "ALLOW_ANONYMOUS",
+              "ADMIN_USERS")}
     try:
         rebar_api.API_KEY = ""
         rebar_api.API_KEYS = {"tok-alice": "alice", "tok-bob": "bob"}
@@ -121,6 +128,9 @@ def identity_gates():
         h = _FakeHandler({})
         gate("A anonymous use is an explicit opt-in named by CHAT_USER",
              h._authorized() and h._auth_user() == rebar_api.CHAT_USER)
+        h = _FakeHandler({"X-Rebar-User": "bob"})
+        gate("A an unproven assertion never becomes anonymous",
+             not h._authorized())
         gate("A a single-user local install keeps its owner as operator",
              rebar_api._operator_users(
                  env={"REBAR_ADMIN_USERS": "",

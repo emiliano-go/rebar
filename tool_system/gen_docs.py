@@ -1321,7 +1321,65 @@ ENV_MEANING = {
     "REBAR_PROXY_TOKEN": "Shared secret the dashboard proxy presents to "
                          "assert a browser user's identity (X-Rebar-User). "
                          "Unset means only Authorization headers identify a "
-                         "caller.",
+                         "caller, and the assertion is read only from a peer "
+                         "in REBAR_TRUSTED_PROXIES.",
+    "REBAR_TRUSTED_PROXIES": "Comma-separated CIDRs (default 127.0.0.0/8 and "
+                             "::1/128) from which a proxy identity assertion "
+                             "may be read; from anywhere else those headers "
+                             "are data.",
+    "REBAR_AUTH_DIR": "Directory holding sessions, hashed service keys, the "
+                      "SCIM directory and the auth audit; default "
+                      "<data root>/_auth.",
+    "REBAR_AUTH_AUDIT_STDERR": "1 also echoes each auth audit row to stderr.",
+    "REBAR_SESSION_SECRET": "HMAC key (32+ characters) for session and OIDC "
+                            "state tokens; unset generates one 0600 secret in "
+                            "REBAR_AUTH_DIR as a dev fallback.",
+    "REBAR_SESSION_TTL": "Lifetime in seconds of a session issued by a local "
+                         "or OIDC login; default 43200 (12 hours).",
+    "REBAR_SESSION_COOKIE_SECURE": "1 adds Secure to the session cookie; set "
+                                   "it when the dashboard is served over "
+                                   "https.",
+    "REBAR_LOCAL_AUTH": "1 enables the passwordless local login (POST "
+                        "/v1/rebar/auth/local) from the loopback hop; off by "
+                        "default.",
+    "REBAR_LOCAL_USERS": "Comma-separated workspace users a local login may "
+                         "enter as; unset means only REBAR_CHAT_USER.",
+    "REBAR_LOCAL_AUTH_TOKEN": "Bearer that allows the local login from a "
+                              "non-loopback source; the loopback hop needs "
+                              "none.",
+    "REBAR_OIDC_ISSUER": "OIDC issuer URL; setting it turns on the OIDC login "
+                         "routes.",
+    "REBAR_OIDC_CLIENT_ID": "OIDC client id.",
+    "REBAR_OIDC_CLIENT_SECRET": "OIDC client secret, sent to the token "
+                                "endpoint.",
+    "REBAR_OIDC_SCOPES": "Comma-separated OIDC scopes; default openid, email "
+                         "and profile.",
+    "REBAR_OIDC_REDIRECT_URI": "Callback URL registered with the provider; "
+                              "default http://127.0.0.1:<port>/v1/rebar/auth/"
+                              "oidc/callback.",
+    "REBAR_OIDC_POST_LOGIN": "Local path to redirect to after a successful "
+                             "OIDC login; default /.",
+    "REBAR_OIDC_USER_CLAIM": "Claim used as the workspace user name; default "
+                             "email.",
+    "REBAR_OIDC_ALLOWED_DOMAINS": "Comma-separated email domains an OIDC "
+                                 "login may come from; unset allows any "
+                                 "address the provider verified.",
+    "REBAR_OIDC_USER_MAP": "JSON object mapping a claim value (an email) to a "
+                           "workspace user name, for names the default "
+                           "derivation cannot make.",
+    "REBAR_OIDC_INSECURE_HTTP": "1 allows an http:// OIDC issuer; for local "
+                               "tests only.",
+    "REBAR_SCIM_TOKEN": "Bearer an IdP provisioning agent presents to "
+                        "/scim/v2; unset turns the SCIM surface off (404).",
+    "REBAR_SCIM_ACTOR": "Workspace user group provisioning acts as; its "
+                        "organisation roles decide what may change.",
+    "REBAR_WORKFLOW": "Deployment flag that turns on the workflow layer beside "
+                      "rebar_handle in the tool server; in rebar-mcp, the "
+                      "mechanisms are named individually by "
+                      "REBAR_WORKFLOW_<MECHANISM>.",
+    "REBAR_WORKFLOW_": "Prefix of one workflow mechanism flag (for example "
+                       "REBAR_WORKFLOW_<MECHANISM>=1); any of them enables "
+                       "the workflow layer.",
     "REBAR_CONNECTION_HTTP_ALLOW": "Comma-separated hosts or CIDRs the "
                                    "dashboard may reach when adding an HTTP "
                                    "MCP server. Loopback and private targets "
@@ -1412,6 +1470,31 @@ API_ROWS = [
     ("GET", "/v1/models/", "yes",
      "Prefix route for one model by id (`/v1/models/{id}`); 404 "
      "`model_not_found` for any other id."),
+    ("GET", "/v1/rebar/auth/oidc/login", "no",
+     "Start an OIDC login: 302 to the provider, or 404 when no issuer is "
+     "configured."),
+    ("GET", "/v1/rebar/auth/oidc/callback", "no",
+     "Finish an OIDC login (state, nonce and PKCE checked) and set the "
+     "session cookie."),
+    ("POST", "/v1/rebar/auth/local", "no",
+     "Dev fallback login from the loopback hop when REBAR_LOCAL_AUTH=1."),
+    ("POST", "/v1/rebar/auth/logout", "no",
+     "Revoke the presented session and clear the cookie; idempotent."),
+    ("GET", "/v1/rebar/auth/me", "yes",
+     "The authenticated caller, the admin bit and the auth method."),
+    ("GET", "/v1/rebar/auth/sessions", "yes",
+     "The caller's live sessions; ?user= needs an admin."),
+    ("POST", "/v1/rebar/auth/sessions/revoke", "yes",
+     "Revoke one session by id or every session of a user."),
+    ("GET", "/v1/rebar/service-keys", "yes",
+     "Admin: hashed service keys, never a secret."),
+    ("POST", "/v1/rebar/service-keys", "yes",
+     "Admin: create a service key; the clear token is returned once."),
+    ("POST", "/v1/rebar/service-keys/revoke", "yes",
+     "Admin: revoke one service key immediately."),
+    ("GET", "/scim/v2/", "no",
+     "SCIM 2.0 provisioning (Users, Groups, ServiceProviderConfig); needs "
+     "REBAR_SCIM_TOKEN."),
     ("GET", "/v1/rebar/records", "yes",
      "Every record for a workspace."),
     ("GET", "/v1/rebar/records/", "yes", "Alias with the trailing slash."),

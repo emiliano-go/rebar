@@ -4024,6 +4024,113 @@
       "group": "Proactive",
       "summary": "Acknowledge (and optionally dismiss) notifications.",
       "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/auth/oidc/login",
+      "methods": [
+        "GET"
+      ],
+      "group": "Identity",
+      "summary": "Start an OIDC login: 302 to the provider, or 404 when no issuer is configured.",
+      "auth": null
+    },
+    {
+      "path": "/v1/rebar/auth/oidc/callback",
+      "methods": [
+        "GET"
+      ],
+      "group": "Identity",
+      "summary": "Finish an OIDC login (state, nonce and PKCE checked) and set the session cookie.",
+      "auth": null
+    },
+    {
+      "path": "/v1/rebar/auth/local",
+      "methods": [
+        "POST"
+      ],
+      "group": "Identity",
+      "summary": "Dev fallback login from the loopback hop (REBAR_LOCAL_AUTH=1); returns a session cookie.",
+      "auth": null
+    },
+    {
+      "path": "/v1/rebar/auth/logout",
+      "methods": [
+        "POST"
+      ],
+      "group": "Identity",
+      "summary": "Revoke the presented session and clear the cookie; idempotent.",
+      "auth": null
+    },
+    {
+      "path": "/v1/rebar/auth/me",
+      "methods": [
+        "GET"
+      ],
+      "group": "Identity",
+      "summary": "The authenticated caller, the admin bit and the auth method (no secrets).",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/auth/sessions",
+      "methods": [
+        "GET"
+      ],
+      "group": "Identity",
+      "summary": "The caller's live sessions; ?user= needs an admin.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/auth/sessions/revoke",
+      "methods": [
+        "POST"
+      ],
+      "group": "Identity",
+      "summary": "Revoke one session by id or every session of a user.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/service-keys",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "Identity",
+      "summary": "Admin: list hashed service keys or create one (the token is returned once).",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/v1/rebar/service-keys/revoke",
+      "methods": [
+        "POST"
+      ],
+      "group": "Identity",
+      "summary": "Admin: revoke one service key immediately.",
+      "auth": "bearerAuth"
+    },
+    {
+      "path": "/scim/v2",
+      "methods": [
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE"
+      ],
+      "group": "Provisioning",
+      "summary": "SCIM 2.0 Users/Groups provisioning by an IdP agent; requires REBAR_SCIM_TOKEN.",
+      "auth": "scimBearer"
+    },
+    {
+      "path": "/scim/v2/Groups",
+      "methods": [
+        "GET",
+        "POST",
+        "PATCH",
+        "DELETE"
+      ],
+      "group": "Provisioning",
+      "summary": "SCIM Groups map to organisations; membership changes go through the org model as REBAR_SCIM_ACTOR.",
+      "auth": "scimBearer"
     }
   ],
   "x-rebar-trailing-slash-aliases": "Most /v1/rebar routes also match their trailing-slash form; the pair is one resource. /v1/models and /models, and /v1/chat/completions and /chat/completions, are explicit aliases."

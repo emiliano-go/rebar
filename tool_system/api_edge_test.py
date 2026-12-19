@@ -160,6 +160,9 @@ class Server:
             "REBAR_API_PORT": str(self.port),
             "REBAR_API_KEY": KEY,
             "REBAR_API_KEYS": json.dumps({TOK_A: "alice", TOK_B: "bob"}),
+            # The workspace owner is the operator here, named explicitly:
+            # CHAT_USER is no longer an admin just by being the default.
+            "REBAR_ADMIN_USERS": "default",
             "REBAR_TOTEM": "0",
             "REBAR_TICK": "0",
             "REBAR_DECODER": "0",
