@@ -416,6 +416,41 @@ def verify_tests(files):
         return out
 
 
+def verify_generated_tests(files):
+    """L5.5: when the tree carries no tests of its own, synthesize some.
+
+    The generated tests are characterization tests (see codeverify): they
+    record what the tree does rather than what it should do. That is the
+    difference between "nothing ran" and "something ran and agreed", and it
+    is the only verification available for a scaffold whose template ships
+    no tests. REBAR_CODE_TESTS=0 switches the extra run off; the same
+    bounded timeout as L5 applies.
+    """
+    if os.environ.get("REBAR_CODE_TESTS", "1") == "0":
+        return "na"
+    try:
+        import codeverify
+    except ImportError:
+        return "na"
+    try:
+        out = codeverify.verify_code(files, coverage=True, mutation=0,
+                                     timeout=TESTS_TIMEOUT)
+    except Exception as e:  # never let a verifier bug break the answer
+        return {"ok": None,
+                "summary": "codeverify error: %s" % str(e)[:120]}
+    if out.get("verdict") == "na":
+        return "na"
+    run = out.get("run") or {}
+    cov = out.get("coverage") or {}
+    return {"ok": bool(out.get("ok")),
+            "verdict": out.get("verdict"),
+            "generated": (out.get("generated") or {}).get("counts"),
+            "summary": "%s: %s of %s tests passed" % (
+                out.get("verdict"), run.get("passed"), run.get("total")),
+            "coverage": cov.get("percent") if isinstance(cov, dict) else None,
+            "diagnoses": (out.get("diagnoses") or [])[:3]}
+
+
 # ---------- CEGIS: segment repair under the tree gate ----------
 
 _IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")

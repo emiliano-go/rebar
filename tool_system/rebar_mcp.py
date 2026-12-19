@@ -200,6 +200,62 @@ TOOLS = [
         "annotations": {"readOnlyHint": False, "destructiveHint": True,
                         "idempotentHint": False, "openWorldHint": False},
     },
+    {
+        "name": "rebar_test_code",
+        "description": (
+            "Generate and run tests for code, and judge an edit with them. "
+            "operation=generate synthesizes a pytest file from the module's "
+            "signatures, docstrings and observed behaviour; run executes a "
+            "test tree; verify generates, runs, and optionally measures "
+            "line coverage and mutation adequacy; check_patch judges an edit "
+            "(files -> patched) with hidden-style tests; regress keeps only "
+            "the generated tests that fail on the old code and pass on the "
+            "new one. Execution happens in a scratch subprocess under a "
+            "timeout; paths that escape it are refused."),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "operation": {
+                    "type": "string",
+                    "enum": ["generate", "run", "verify", "check_patch",
+                             "regress"],
+                    "default": "verify"},
+                "files": {"type": "object",
+                          "additionalProperties": {"type": "string"},
+                          "description": "relative path -> source text of "
+                                         "the code under test"},
+                "code": {"type": "string",
+                         "description": "single-file shortcut for files"},
+                "filename": {"type": "string", "default": "target.py"},
+                "patched": {"type": "object",
+                            "additionalProperties": {"type": "string"},
+                            "description": "the edited tree for check_patch "
+                                           "and regress"},
+                "patched_code": {"type": "string"},
+                "tests": {"type": "object",
+                          "additionalProperties": {"type": "string"},
+                          "description": "existing tests for operation=run"},
+                "tests_code": {"type": "string"},
+                "hidden_tests": {"type": "object",
+                                 "additionalProperties": {"type": "string"},
+                                 "description": "held-out tests for "
+                                                "check_patch"},
+                "hidden_tests_code": {"type": "string"},
+                "spec": {"type": "object",
+                         "description": "explicit cases: {function: "
+                                        "[{args, kwargs, expect, raises}]}"},
+                "coverage": {"type": "boolean", "default": True},
+                "mutation": {"type": "integer", "minimum": 0,
+                             "maximum": 8, "default": 0},
+                "seed": {"type": "integer", "default": 0},
+                "timeout_s": {"type": "integer", "default": 60,
+                              "minimum": 1, "maximum": 120},
+            },
+            "required": ["operation"],
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": False,
+                        "idempotentHint": True, "openWorldHint": False},
+    },
 ]
 
 
@@ -374,13 +430,74 @@ def call_rebar_pipeline(args):
     return payload
 
 
+def _code_tree(args, tree_key, code_key, default_name="target.py"):
+    tree = (args or {}).get(tree_key)
+    if tree is None:
+        code = (args or {}).get(code_key)
+        if code:
+            tree = {(args or {}).get("filename") or default_name: code}
+    if isinstance(tree, str):
+        tree = {default_name: tree}
+    return tree or {}
+
+
+def call_rebar_test_code(args):
+    import codeverify as cv
+    args = args or {}
+    op = str(args.get("operation") or "verify")
+    files = _code_tree(args, "files", "code")
+    try:
+        timeout = max(1, min(int(args.get("timeout_s") or 60), 120))
+        seed = int(args.get("seed") or 0)
+        if op == "generate":
+            gen = cv.generate_tests(files, spec=args.get("spec"), seed=seed,
+                                    timeout=timeout)
+            out = {k: gen.get(k) for k in
+                   ("module", "tests", "counts", "skipped", "flaky",
+                    "probe")}
+        elif op == "run":
+            out = cv.run_tests(
+                files, _code_tree(args, "tests", "tests_code",
+                                  "test_generated.py"), timeout=timeout)
+        elif op == "verify":
+            out = cv.verify_code(
+                files, spec=args.get("spec"),
+                tests=_code_tree(args, "tests", "tests_code",
+                                 "test_generated.py") or None,
+                seed=seed, coverage=bool(args.get("coverage", True)),
+                mutation=int(args.get("mutation") or 0), timeout=timeout)
+        elif op == "check_patch":
+            out = cv.verify_patch(
+                files, _code_tree(args, "patched", "patched_code"),
+                hidden_tests=_code_tree(args, "hidden_tests",
+                                        "hidden_tests_code") or None,
+                seed=seed, timeout=timeout)
+        elif op == "regress":
+            out = cv.regression_tests(
+                files, _code_tree(args, "patched", "patched_code"),
+                seed=seed, timeout=timeout)
+        else:
+            raise cv.VerifyError("unknown operation %r" % op)
+    except (cv.VerifyError, ValueError) as exc:
+        return {"isError": True,
+                "content": [{"type": "text", "text": str(exc)}],
+                "structuredContent": {"ok": False, "error": str(exc)}}
+    payload = {"isError": False,
+               "content": [{"type": "text",
+                            "text": json.dumps(out, default=str)}]}
+    if isinstance(out, dict):
+        payload["structuredContent"] = out
+    return payload
+
+
 DISPATCH = {"rebar_handle": call_rebar_handle,
             "rebar_status": call_rebar_status,
             "rebar_reconcile": call_rebar_reconcile,
             "rebar_register_tool": call_rebar_register_tool,
             "rebar_unregister_tool": call_rebar_unregister_tool,
             "rebar_list_tools": call_rebar_list_tools,
-            "rebar_pipeline": call_rebar_pipeline}
+            "rebar_pipeline": call_rebar_pipeline,
+            "rebar_test_code": call_rebar_test_code}
 
 
 def result(req_id, payload):
