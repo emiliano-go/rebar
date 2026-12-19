@@ -217,6 +217,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/preference_consumer_test.py` | not recorded | Gates for the consumer preference pipeline. |
 | `tool_system/prefix_cache_test.py` | not recorded | Gates for the decoder prefix-snapshot cache and forced-run batching. |
 | `tool_system/proactive_api_test.py` | not recorded | End-to-end proactive UX contract against a real rebar-api process. |
+| `tool_system/proactive_durable_e2e_test.py` | not recorded | End-to-end durable proactive execution with real worker processes. |
+| `tool_system/proactive_durable_test.py` | not recorded | Proactive tick on top of the durable job plane. |
+| `tool_system/proactive_jobs_test.py` | not recorded | Durable proactive job plane: idempotency, leases, fencing, recovery. |
 | `tool_system/proactive_test.py` | changed since it was recorded: 0 fail(s) | Proactive system tests (roadmap Phase 6): detection ladder, |
 | `tool_system/proactive_ux_test.py` | not recorded | Proactive UX contract units: quiet hours, task views, cancel, ack. |
 | `tool_system/procedural_answer_test.py` | changed since it was recorded (tool_system/totem_client.py): PROCEDURAL-ANSWER-DONE fails=0 | - |
@@ -383,7 +386,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-368 files: 20 clean, 2 not clean, 0 skipped, 186 changed since recorded, 116 never recorded, 44 recorded by the sibling package.
+371 files: 20 clean, 2 not clean, 0 skipped, 186 changed since recorded, 119 never recorded, 44 recorded by the sibling package.
 
 4 of the 20 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
