@@ -271,7 +271,7 @@ def _host_for(ctl):
     # routing vocabulary, so hand it to that path when the flag is on. The
     # call is guarded and never changes the MCP turn's outcome.
     if os.environ.get("REBAR_SEMANTIC_AUTOROUTE") == "1":
-        ctl._mcp_semantic = request_semantic_update(ctl)
+        request_semantic_update(ctl)
     return host
 
 def semantic_tools(ctl):

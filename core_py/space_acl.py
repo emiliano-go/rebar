@@ -46,7 +46,6 @@ import re
 import threading
 import time
 
-SPACE_TYPES = ("personal", "org", "team", "project")
 SPACE_ROLES = ("reader", "writer", "admin", "owner")
 ROLE_RANK = {name: i + 1 for i, name in enumerate(SPACE_ROLES)}
 ACL_ROLES = ("reader", "writer", "admin")
@@ -188,14 +187,6 @@ def personal_space(uid):
 
 def org_space(org):
     return "org:%s" % org
-
-
-def team_space(org, name):
-    return "team:%s:%s" % (org, name)
-
-
-def project_space(org, name):
-    return "project:%s:%s" % (org, name)
 
 
 def tenant_of_space(space):

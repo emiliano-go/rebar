@@ -7,8 +7,7 @@ import os
 import re
 import threading
 
-from core_py.shared_words import (DOCS_NO, DOCS_YES,
-                                  _name_forms, _slip, _vocabulary,
+from core_py.shared_words import (_name_forms, _slip, _vocabulary,
                                   corrected_statement)
 
 from core_py.shared import (CREATE_VERBS, DELETE_VERBS,

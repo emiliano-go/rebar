@@ -682,13 +682,6 @@ def session_store():
     return SessionStore(os.path.join(auth_dir(), "sessions.json"))
 
 
-def issue_session(user, method="local", ttl=None, ip=None, user_agent=None,
-                  locale=None):
-    """Issue one session token on the configured store."""
-    return session_store().issue(user, method=method, ttl=ttl, ip=ip,
-                                 user_agent=user_agent, locale=locale)
-
-
 def verify_session(token, ip=None, touch=True):
     """The session a token names, or None; never raises for a bad token."""
     return session_store().verify(token, ip=ip, touch=touch)
@@ -792,13 +785,6 @@ class OidcConfig:
                 "redirect_uri": self.redirect_uri,
                 "scopes": self.scopes, "post_login": self.post_login,
                 "user_claim": self.user_claim}
-
-
-def oidc_config():
-    """The configured OIDC client, or None when the deployment has none."""
-    if not _text("REBAR_OIDC_ISSUER"):
-        return None
-    return OidcConfig()
 
 
 def oidc_configured():

@@ -20,7 +20,6 @@ Each gate is a bug that was seen live, not a shape invented here:
 Runs hermetically: REBAR_TOTEM off, a throwaway data root under TMPDIR.
 """
 import os
-import re
 import sys
 import tempfile
 from datetime import date

@@ -14,7 +14,6 @@ are. Run: python3 tool_system/ingest_folder_test.py
 import os
 import shutil
 import sys
-import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)

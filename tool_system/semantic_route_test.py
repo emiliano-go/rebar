@@ -373,7 +373,6 @@ def _step_1():
 def _mkdtemp():
 
     tmpdir = tempfile.mkdtemp(prefix="semantic_route_test_")
-    temp_artifact = None
     real_artifact = os.path.isfile(HEAD)
     return real_artifact, tmpdir
 

@@ -3,7 +3,7 @@ import intent_core  # noqa: F401  (bootstrap: path/import setup)
 from intent_core import ptr_aux_term
 import torch.nn.functional as F
 import ledger
-from v6 import Rebar6, PersistentIndex, SummaryConv, recon_term
+from v6 import recon_term
 import torch
 
 

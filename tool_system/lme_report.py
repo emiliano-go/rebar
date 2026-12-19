@@ -439,7 +439,6 @@ def cluster_errors(rows, cases=None, examples=5):
     for d in buckets.values():
         for k in ("types", "statuses", "reasons", "tools"):
             d[k] = dict(sorted(d[k].items(), key=lambda kv: -kv[1]))
-    total = sum(d["n"] for d in buckets.values())
     n_failed = sum(d["n"] for b, d in buckets.items() if b not in NOT_FAILURES)
     return {"schema": SCHEMA, "n_rows": len(rows),
             "buckets": {b: buckets[b] for b in BUCKET_ORDER if b in buckets},

@@ -544,32 +544,6 @@ _LEAD_VERBS = ("put", "add", "save", "grab", "toss", "stick", "keep", "note",
                "get", "buy", "read")
 
 
-def _lead2(text):
-    """Strip an imperative lead-in, tolerating misspelled cue words."""
-    toks = _tokens(text)
-    w = [t[2] for t in toks]
-    n = 0
-    if len(w) >= 4 and _near(w[0], "i") and _near(w[1], "want") \
-            and _near(w[2], "to") and _near(w[3], "read"):
-        n = 4
-    elif len(w) >= 4 and _near(w[0], "i") and _near(w[1], "need") \
-            and _near(w[2], "you") and _near(w[3], "to"):
-        n = 4
-    elif w and any(_near(w[0], v) for v in _LEAD_VERBS):
-        n = 1
-    elif len(w) >= 2 and _near(w[0], "we") and _near(w[1], "need"):
-        n = 2
-    elif len(w) >= 3 and _near(w[0], "im") and _near(w[1], "out") \
-            and _near(w[2], "of"):
-        n = 3
-    elif len(w) >= 5 and _near(w[0], "my") \
-            and (_near(w[1], "reading") or _near(w[1], "shopping")) \
-            and _near(w[2], "list") and _near(w[3], "to") \
-            and _near(w[4], "add"):
-        n = 5
-    return text[toks[n - 1][1]:].lstrip() if n else text
-
-
 def parse_list(text):
     """Anchor from a free-form read/shop request.
 

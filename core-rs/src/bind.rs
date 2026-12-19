@@ -12,7 +12,6 @@ use std::collections::{HashMap, HashSet};
 
 const MAX_DEPTH: usize = 24;
 const MAX_DIAGS: usize = 20;
-const FUZZY_DICE_MIN: f32 = 0.4;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Source {

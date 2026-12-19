@@ -1,7 +1,7 @@
 """Computing one answer: per-group lines, cohort metrics, and the prose that reports them."""
 import business_vocab  # noqa: F401  (bootstrap: path/import setup)
 from business_vocab import METRICS, UNITS
-from decimal import Decimal, getcontext, ROUND_HALF_UP
+from decimal import Decimal, ROUND_HALF_UP
 import datetime
 import re
 

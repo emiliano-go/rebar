@@ -3,7 +3,6 @@
 must survive. Every gate runs through ToolCtl.handle(). Fail-safe rule
 under test everywhere: an unresolvable reference becomes a question or a
 refusal - never a guessed record, never a crash."""
-import json
 import os
 import shutil
 import sys

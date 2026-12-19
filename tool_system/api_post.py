@@ -5,32 +5,18 @@ from api_text import (COMPACTION_MARK, DSH_NOTICE_RE, SYS_REM_RE,  # noqa: E402,
                       json_body_problem, reject_json_constant,
                       session_id_of, strip_answer_scaffolding, ui_metadata)
 import api_errors  # noqa: E402
-import canvas_integration  # noqa: E402
-import dashboard_connections  # noqa: E402
 from trace_render import (LAST_TRACE, TRACE_FOOTER,  # noqa: E402,F401
                           build_trace_document, compose_trace,
                           format_event_line, format_trace)
-import harness_status  # noqa: E402  (caps, store usage, cache split)
 import locale_scope  # noqa: E402  (per-turn language, never a process global)
-import json
 from api_mcp_turn import (MCP_TOOLS, _mcp_turn, _record_route_words,  # noqa: E402,F401
                           mcp_can_own_turn, mcp_client)
-import proactive as proactive_mod  # noqa: E402
-import pipeline as proactive_pipeline  # noqa: E402
-import random
 import rebar_ops  # noqa: E402  (own module, after the path is set)
-import time
 import urllib.parse
 from api_core import (
-    ADMIN_ROUTES,
-    FILE_HANDLE_RE,
-    IDEM,
     MAX_INFLIGHT,
     METRICS,
-    MODEL_ID,
-    _TURN_SLOTS,
-    _chat_shape_error,
-    _proactive_payload)  # noqa: E402
+    _TURN_SLOTS)  # noqa: E402
 
 """Part of rebar_api: PostRoutes.
 

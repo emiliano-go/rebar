@@ -6,7 +6,6 @@ a false condition is an honest no-op; an unanswerable condition asks,
 it never guesses. Every write inside the branch still passes the normal
 confirm gates.
 """
-import json
 import os
 import rebartools.paths as rb_paths
 import shutil
