@@ -148,6 +148,47 @@ def _safe_user(user):
     return name or "default"
 
 
+_ORG_WS_RE = re.compile(r"^org-([a-z0-9][a-z0-9-]{0,31})$")
+
+
+def _org_of(user):
+    """The organisation an org workspace id names, or None for a person."""
+    m = _ORG_WS_RE.match(str(user or ""))
+    return m.group(1) if m else None
+
+
+def _tenant_store_path(root, org, user):
+    """One organisation's memory mirror inside its tenant directory.
+
+    A tenant is the organisation's store (orgs/<org>/data), so a memory row
+    written in an org turn lands beside the organisation's records instead of
+    in a per-member lookalike workspace. The legacy file is the read path
+    until the first access copies it over; it is never deleted, so rollback
+    (which renames the tenant aside) finds it again.
+    """
+    name = "%s.json" % _safe_user(user)
+    primary = os.path.join(os.path.abspath(root), "orgs", org, "data",
+                           "memory", name)
+    legacy = os.path.join(os.path.abspath(root), "users", _safe_user(user),
+                          "imprint.json")
+    if not os.path.exists(primary) and os.path.exists(legacy):
+        try:
+            os.makedirs(os.path.dirname(primary), exist_ok=True)
+            fd, tmp = tempfile.mkstemp(prefix=".imprint-", suffix=".tmp",
+                                      dir=os.path.dirname(primary))
+            try:
+                with open(legacy, "rb") as src, os.fdopen(fd, "wb") as dst:
+                    dst.write(src.read())
+                os.replace(tmp, primary)
+            except Exception:
+                with contextlib.suppress(OSError):
+                    os.unlink(tmp)
+                raise
+        except OSError:
+            return legacy
+    return primary
+
+
 def store_path(user="default", workspace=None):
     """The file one owner's imprints live in.
 
@@ -167,6 +208,10 @@ def store_path(user="default", workspace=None):
     root = (os.environ.get("REBAR_DATA_ROOT")
             or os.environ.get("REBAR_TOOL_DATA") or "").strip()
     if root:
+        org = _org_of(user)
+        if org and os.path.isdir(os.path.join(os.path.abspath(root), "orgs",
+                                             org)):
+            return _tenant_store_path(root, org, user)
         return os.path.join(root, "users", _safe_user(user), "imprint.json")
     return os.path.join(_CHECKOUT, ".rebar", "imprint", "%s.json" % _safe_user(user))
 
