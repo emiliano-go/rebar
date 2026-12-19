@@ -1,0 +1,534 @@
+use super::*;
+
+impl Archive {
+    /// Delete all versions of a doc: manifest + shard updated, sheets removed.
+    /// Original files remain orphaned on disk but unfetchable (versions gone).
+    pub fn delete(&mut self, doc_id: &str) -> Result<usize> {
+        let id = if self.versions.keys().any(|(i, _)| i == doc_id) { doc_id.to_string() } else { slugify(doc_id) };
+        let removed_versions: Vec<u32> = self.versions.keys()
+            .filter(|(i, _)| *i == id).map(|(_, v)| *v).collect();
+        if removed_versions.is_empty() {
+            return Err(msg(format!("no such document: {doc_id}")));
+        }
+        self.versions.retain(|(i, _), _| *i != id);
+        self.latest.remove(&id);
+        // Tombstone rather than rebuild: the rows are skipped by every query
+        // and a compaction drops them once enough have accumulated.
+        for v in &removed_versions {
+            self.pending_records.push(segment::Record::Del { id: id.clone(), version: *v });
+            self.pending_records.push(segment::Record::Tomb { id: id.clone(), version: *v });
+            self.tombstones.insert((id.clone(), *v));
+        }
+        self.sheets.retain(|w| w.id != id);
+        if let Ok(rd) = std::fs::read_dir(self.root.join(SHEETS_DIR)) {
+            for e in rd.flatten() {
+                let p = e.path();
+                if p.file_name().map(|n| n.to_string_lossy().starts_with(&format!("{id}."))).unwrap_or(false) {
+                    let _ = std::fs::remove_file(&p);
+                }
+            }
+        }
+        let si = self.shard_of(&id);
+        for i in 0..self.shards[si].docs.len() {
+            if self.shards[si].docs[i].id == id { self.shards[si].dead[i] = true; }
+        }
+        self.persist_shard(si)?;
+        Ok(removed_versions.len())
+    }
+
+    pub(crate) fn check_ref(&self, r: &SourceRef) -> Result<&DocMeta> {
+        let meta = self.versions.get(&(r.doc_id.clone(), r.version))
+            .ok_or_else(|| msg(format!("no such version: {}@v{}", r.doc_id, r.version)))?;
+        if r.end > meta.len || r.start > r.end {
+            return Err(msg(format!("range {}..{} outside {}@v{} ({} bytes)",
+                r.start, r.end, r.doc_id, r.version, meta.len)));
+        }
+        Ok(meta)
+    }
+
+    pub fn fetch(&self, r: &SourceRef) -> Result<Vec<u8>> {
+        self.check_ref(r)?;
+        let mut f = File::open(self.doc_path(&r.doc_id, r.version))?;
+        f.seek(SeekFrom::Start(r.start))?;
+        let mut out = vec![0u8; (r.end - r.start) as usize];
+        f.read_exact(&mut out)?;
+        Ok(out)
+    }
+
+    /// Fetch many ranges in one pass: each (doc, version) file is opened
+    /// once and its handle is reused for every range from that document.
+    /// Results keep the input order; each range is validated like `fetch`.
+    pub fn fetch_many(&self, refs: &[SourceRef]) -> Result<Vec<Vec<u8>>> {
+        let mut out: Vec<Vec<u8>> = Vec::with_capacity(refs.len());
+        let mut open: FastMap<(&str, u32), File> = FastMap::default();
+        for r in refs {
+            self.check_ref(r)?;
+            let f = match open.entry((r.doc_id.as_str(), r.version)) {
+                std::collections::hash_map::Entry::Occupied(e) => e.into_mut(),
+                std::collections::hash_map::Entry::Vacant(e) => {
+                    e.insert(File::open(self.doc_path(&r.doc_id, r.version))?)
+                }
+            };
+            f.seek(SeekFrom::Start(r.start))?;
+            let mut buf = vec![0u8; (r.end - r.start) as usize];
+            f.read_exact(&mut buf)?;
+            out.push(buf);
+        }
+        Ok(out)
+    }
+
+    /// Verify a ref: version exists, range in bounds, file fingerprint
+    /// matches the manifest, and (for the latest version) the range
+    /// corresponds to an indexed section.
+    pub fn verify_ref(&self, r: &SourceRef) -> Result<DocMeta> {
+        let meta = self.versions.get(&(r.doc_id.clone(), r.version))
+            .ok_or_else(|| msg(format!("no such version: {}@v{}", r.doc_id, r.version)))?.clone();
+        if r.end > meta.len || r.start > r.end {
+            return Err(msg(format!("range {}..{} outside {}@v{}", r.start, r.end, r.doc_id, r.version)));
+        }
+        let mut f = File::open(self.doc_path(&r.doc_id, r.version))?;
+        let mut fp = fnv_init();
+        let mut buf = vec![0u8; 65536];
+        loop {
+            let n = f.read(&mut buf)?;
+            if n == 0 { break; }
+            fnv_update(&mut fp, &buf[..n]);
+        }
+        if fp != meta.fingerprint {
+            return Err(msg(format!("fingerprint mismatch for {}@v{}", r.doc_id, r.version)));
+        }
+        let is_latest = self.latest_docs().iter().any(|d| d.id == r.doc_id && d.version == r.version);
+        if is_latest && meta.kind == KIND_TEXT {
+            let si = self.shard_of(&r.doc_id);
+            let sh = &self.shards[si];
+            let ok = sh.sections.iter().any(|s| {
+                let d = &sh.docs[s.doc];
+                d.id == r.doc_id && s.start == r.start && s.end == r.end
+            });
+            if !ok {
+                return Err(msg(format!("range {}..{} is not an indexed section of {}@v{}", r.start, r.end, r.doc_id, r.version)));
+            }
+        }
+        Ok(meta)
+    }
+
+    pub fn load_sheet(&self, doc_id: &str) -> Option<&sheet::Workbook> {
+        let id = slugify(doc_id);
+        self.sheets.iter().filter(|w| w.id == id || w.id == doc_id)
+            .max_by_key(|w| w.version)
+    }
+
+    pub fn find_tables(&self, query: &str, k: usize) -> Vec<TableHit> {
+        let qtoks: HashSet<String> = tokenize(query).into_iter().collect();
+        if qtoks.is_empty() || k == 0 { return Vec::new(); }
+        let mut latest: HashMap<String, &sheet::Workbook> = HashMap::new();
+        for w in &self.sheets {
+            let e = latest.entry(w.id.clone()).or_insert(w);
+            if w.version > e.version { *e = w; }
+        }
+        let mut out: Vec<TableHit> = Vec::new();
+        for wb in latest.values() {
+            for sh in &wb.sheets {
+                let table = sheet::infer_table(sh, &sh.name);
+                let mut bag: HashSet<String> = HashSet::new();
+                for t in tokenize(&sh.name) { bag.insert(t); }
+                for c in &table.columns { for t in tokenize(&c.name) { bag.insert(t); } }
+                for (n, r) in &wb.named_ranges {
+                    if r.contains(&sh.name) { for t in tokenize(n) { bag.insert(t); } }
+                }
+                for cell in sh.cells.values() {
+                    for t in tokenize(&cell.value.to_display()) { bag.insert(t); }
+                }
+                let hits = qtoks.iter().filter(|t| bag.contains(*t)).count();
+                if hits > 0 {
+                    out.push(TableHit { doc_id: wb.id.clone(), version: wb.version,
+                        sheet_name: sh.name.clone(), table_name: table.name.clone(),
+                        range: table.range(), score: hits as f64 });
+                }
+            }
+        }
+        out.sort_by(|a, b| b.score.total_cmp(&a.score).then(a.doc_id.cmp(&b.doc_id)).then(a.sheet_name.cmp(&b.sheet_name)));
+        out.truncate(k);
+        out
+    }
+
+    pub(crate) fn expand_query(&self, query: &str) -> Vec<String> {
+        expand_terms(&tokenize(query))
+    }
+
+    pub(crate) fn router_select(&self, query: &str, max_shards: usize) -> Vec<usize> {
+        if max_shards >= self.nshards { return (0..self.nshards).collect(); }
+        let sparse = sparse_query(query.as_bytes());
+        let expanded: Vec<u32> = self.expand_query(query).iter()
+            .filter_map(|s| self.vocab.get(s)).collect();
+        let (_, case_toks) = token::tokenize_both(query);
+        let case_resolved: Vec<(u32, bool)> = case_toks.iter()
+            .filter_map(|s| self.vocab.get(s).map(|id| (id, token_has_upper(s)))).collect();
+        let dates: Vec<u32> = if query.bytes().any(|b| b.is_ascii_digit()) {
+            extract_dates(query).iter().filter_map(|d| self.vocab.get(d)).collect()
+        } else { Vec::new() };
+        let mut scored: Vec<(usize, f64)> = Vec::new();
+        for (si, sh) in self.shards.iter().enumerate() {
+            let cos = sh.centroid_cos(&sparse);
+            let mut s = cos as f64 * 2.0;
+            if expanded.iter().any(|t| sh.postings.contains_key(t)) { s += 1.0; }
+            if case_resolved.iter().any(|(tid, up)| {
+                if *up { sh.case_postings.contains_key(tid) }
+                else { sh.postings.contains_key(tid) }
+            }) { s += 0.5; }
+            if expanded.iter().any(|t| sh.field_postings.contains_key(t)) { s += 0.5; }
+            if dates.iter().any(|t| sh.date_postings.contains_key(t)) { s += 0.5; }
+            if self.learned.is_some() { s += 0.0; }
+            scored.push((si, s));
+        }
+        scored.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+        scored.truncate(max_shards.max(1));
+        scored.into_iter().map(|(si, _)| si).collect()
+    }
+
+    pub(crate) fn lex_stats(&self, shard_ids: &[usize], terms: &[u32]) -> LexStats {
+        // Tombstoned rows still count toward the length prior until a
+        // compaction drops them: they are a small fraction by policy and
+        // walking every section per query cost more than the idf shift.
+        let n: f64 = shard_ids.iter().map(|&si| self.shards[si].sections.len() as f64).sum();
+        let body_total: u64 = shard_ids.iter()
+            .map(|&si| self.shards[si].sec_len.iter().map(|&l| l as u64).sum::<u64>()).sum();
+        let head_total: u64 = shard_ids.iter()
+            .map(|&si| self.shards[si].sec_hlen.iter().map(|&l| l as u64).sum::<u64>()).sum();
+        let mut df: FastMap<u32, usize> = FastMap::default();
+        for &t in terms {
+            let mut total = 0usize;
+            for &si in shard_ids {
+                let sh = &self.shards[si];
+                if let Some(post) = sh.postings.get(&t) {
+                    let mut last = u32::MAX;
+                    for &ent in post.iter() {
+                        let sec = sh.segs[(ent & SID_MASK) as usize].section as u32;
+                        if !sh.live(sh.sections[sec as usize].doc) { continue; }
+                        if sec != last { total += 1; last = sec; }
+                    }
+                }
+            }
+            df.insert(t, total);
+        }
+        LexStats {
+            n,
+            avg_body: if n > 0.0 { (body_total as f64 / n).max(1.0) as f32 } else { 1.0 },
+            avg_head: if n > 0.0 { (head_total as f64 / n).max(1.0) as f32 } else { 1.0 },
+            df,
+        }
+    }
+
+    pub fn search(&self, query: &str, k: usize) -> Vec<Hit> {
+        self.search_scoped(query, k, &QueryScope::default(), self.nshards)
+    }
+    pub fn search_query(&self, q: &Query, k: usize) -> Vec<Hit> {
+        self.search_scoped(&q.text, k, &q.scope, self.nshards)
+    }
+    pub fn search_routed(&self, query: &str, k: usize, max_shards: usize) -> Vec<Hit> {
+        self.search_scoped(query, k, &QueryScope::default(), max_shards)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn shard_search(&self, si: usize, expanded: &[u32], expanded_alt: Option<&[u32]>, case_resolved: &[(u32, bool)],
+                    dates: &[u32], sparse: &[(usize, u32)],
+                    learned_q: &Option<[f32; learned::LDIM]>,
+                    mask: Option<&ScopeMask>) -> ShardSearchOut {
+        let sh = &self.shards[si];
+        let mut out = ShardSearchOut { si, adds: Vec::new(), trigram: Vec::new(),
+            lexical_any: false, learned_any: false };
+        if sh.tiles.is_empty() && sh.segs.is_empty() && sh.sections.is_empty() { return out; }
+        // Calibrated on the disjoint 101-question set: 1000 ties 10000
+        // exactly and 100 loses ~0.02 R@5, so 1000 is the saturation knee
+        // without the prototype's extreme weight.
+        const W_SECTION: f64 = 1000.0;
+        macro_rules! matches {
+            ($sec:expr) => {
+                sh.live(sh.sections[$sec].doc)
+                    && mask.map(|m| m.section(si, sh.sections[$sec].doc, &sh.sections[$sec]))
+                        .unwrap_or(true)
+            };
+        }
+        macro_rules! add {
+            ($sec:expr, $rank:expr, $bit:expr) => {{
+                out.adds.push((((si as u64) << 32) | ($sec as u64),
+                                1.0 / (60.0 + $rank as f64), $bit));
+            }};
+        }
+        let mut scr = RankScratch::new();
+        // BM25: section-level field-weighted score, then max over each
+        // document's sections (one RRF entry per document, not one per
+        // matching section, so a doc cannot accumulate fusion mass by having
+        // many mediocre sections).
+        // Shard-local statistics keep the lexical channel consistent with
+        // every other channel's shard-local idf; the section score itself is
+        // what changed, not the archive's sharding model.
+        let lex = self.lex_stats(&[si], expanded);
+        let bm = section_bm25_rank(sh, expanded, 10000, &lex, &self.vocab, &mut scr);
+        // Per-query expansion fallback: rank the same sections with the
+        // unpruned surface+stem expansion and fuse both document rankings
+        // with reciprocal rank fusion, so a query that only one expansion
+        // mode retrieves still reaches the section channel.
+        let bm_alt = expanded_alt.map(|alt| {
+            let lex_alt = self.lex_stats(&[si], alt);
+            section_bm25_rank(sh, alt, 10000, &lex_alt, &self.vocab, &mut scr)
+        }).unwrap_or_default();
+        if !bm.is_empty() || !bm_alt.is_empty() {
+            if bm_alt.is_empty() {
+                let mut seen_doc = vec![false; sh.docs.len()];
+                let mut doc_rank = 0usize;
+                for sec in bm {
+                    let sec = sec as usize;
+                    if !matches!(sec) { continue; }
+                    let doc = sh.sections[sec].doc;
+                    if seen_doc.get(doc).copied().unwrap_or(true) { continue; }
+                    seen_doc[doc] = true;
+                    out.lexical_any = true;
+                    // The section-level lexical channel is the primary signal:
+                    // weight it above the auxiliary channels inside the same RRF
+                    // fusion instead of replacing the fusion.
+                    out.adds.push((((si as u64) << 32) | (sec as u64),
+                        W_SECTION / (60.0 + doc_rank as f64), 1u8));
+                    doc_rank += 1;
+                }
+            } else {
+                let ndoc = sh.docs.len();
+                let mut rank3 = vec![usize::MAX; ndoc];
+                let mut rank0 = vec![usize::MAX; ndoc];
+                let mut sec_of = vec![0usize; ndoc];
+                let mut r = 0usize;
+                for &sec in &bm {
+                    let sec = sec as usize;
+                    if !matches!(sec) { continue; }
+                    let doc = sh.sections[sec].doc;
+                    if doc >= ndoc || rank3[doc] != usize::MAX { continue; }
+                    rank3[doc] = r; sec_of[doc] = sec; r += 1;
+                }
+                let mut r = 0usize;
+                for &sec in &bm_alt {
+                    let sec = sec as usize;
+                    if !matches!(sec) { continue; }
+                    let doc = sh.sections[sec].doc;
+                    if doc >= ndoc || rank0[doc] != usize::MAX { continue; }
+                    rank0[doc] = r;
+                    if rank3[doc] == usize::MAX { sec_of[doc] = sec; }
+                    r += 1;
+                }
+                let w0 = fuse_weight0();
+                // Calibrated on the disjoint 101-question set: the two modes
+                // agree on at most one top-5 document only when the query is
+                // genuinely ambiguous between them; there fusion never lost
+                // R@5 and gained MRR on both halves. When they agree more,
+                // the pruned stem-only ranking is kept untouched.
+                let ov5 = (0..ndoc)
+                    .filter(|&d| rank3[d] < 5 && rank0[d] < 5).count();
+                if ov5 > 1 && std::env::var("ORG_FUSE_GATE").map(|v| v == "1").unwrap_or(false) {
+                    let mut keep: Vec<(usize, usize)> = (0..ndoc)
+                        .filter(|&d| rank3[d] != usize::MAX)
+                        .map(|d| (rank3[d], d)).collect();
+                    keep.sort_unstable();
+                    for (doc_rank, (_, doc)) in keep.into_iter().enumerate() {
+                        out.lexical_any = true;
+                        out.adds.push((((si as u64) << 32) | (sec_of[doc] as u64),
+                            W_SECTION / (60.0 + doc_rank as f64), 1u8));
+                    }
+                } else {
+                    let mut fused: Vec<(usize, f64)> = (0..ndoc)
+                        .filter(|&d| rank3[d] != usize::MAX || rank0[d] != usize::MAX)
+                        .map(|d| {
+                            let mut s = 0.0;
+                            if rank3[d] != usize::MAX { s += 1.0 / (60.0 + rank3[d] as f64); }
+                            if rank0[d] != usize::MAX { s += w0 / (60.0 + rank0[d] as f64); }
+                            (d, s)
+                        })
+                        .collect();
+                    fused.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+                    for (doc_rank, (doc, _)) in fused.iter().enumerate() {
+                        out.lexical_any = true;
+                        out.adds.push((((si as u64) << 32) | (sec_of[*doc] as u64),
+                            W_SECTION / (60.0 + doc_rank as f64), 1u8));
+                    }
+                }
+            }
+        }
+        // trigram (pending; abstention gate applied by caller)
+        let th = trigram_rank_scores(sh, sparse, 20);
+        for (rank, (tid, dot)) in th.iter().enumerate() {
+            let sec = sh.tiles[*tid as usize].section;
+            if matches!(sec) { out.trigram.push((((si as u64) << 32) | sec as u64, rank, *dot)); }
+        }
+        // exact
+        if !case_resolved.is_empty() {
+            let ex = exact_rank(sh, case_resolved, 20, &mut scr);
+            for (rank, sid) in ex.iter().enumerate() {
+                let sec = sh.segs[*sid as usize].section;
+                if matches!(sec) { out.lexical_any = true; add!(sec, rank, 4u8); }
+            }
+        }
+        // field
+        let fr = field_rank(sh, expanded, 20, &mut scr);
+        for (rank, sec) in fr.iter().enumerate() {
+            if matches!(*sec as usize) { out.lexical_any = true; add!(*sec as usize, rank, 8u8); }
+        }
+        // dates
+        if !dates.is_empty() {
+            let dr = date_rank(sh, dates, 20, &mut scr);
+            for (rank, sid) in dr.iter().enumerate() {
+                let sec = sh.segs[*sid as usize].section;
+                if matches!(sec) { out.lexical_any = true; add!(sec, rank, 16u8); }
+            }
+        }
+        // learned
+        if let (Some(model), Some(q)) = (&self.learned, learned_q) {
+            if sh.learned_keys.len() == sh.sections.len() && !sh.learned_keys.is_empty() {
+                let mut sc: Vec<(usize, f32)> = Vec::new();
+                for (sec_idx, key) in sh.learned_keys.iter().enumerate() {
+                    let s = model.score_vec(q, key);
+                    if s >= model.threshold { sc.push((sec_idx, s)); }
+                }
+                sc.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+                sc.truncate(20);
+                for (rank, (sec, _)) in sc.iter().enumerate() {
+                    if matches!(*sec) { out.learned_any = true; add!(*sec, rank, 32u8); }
+                }
+            }
+        }
+        out
+    }
+
+    pub fn search_scoped(&self, query: &str, k: usize, scope: &QueryScope, max_shards: usize) -> Vec<Hit> {
+        if k == 0 || query.trim().is_empty() { return Vec::new(); }
+        let mut shard_ids = self.router_select(query, max_shards);
+        // one tokenization pass for the whole query
+        let (lower_raw, case_raw) = token::tokenize_both(query);
+        let expanded = expand_terms(&lower_raw);
+        let expanded_alt_ids: Option<Vec<u32>> = if expand_mode() == 4 {
+            Some(expand_terms_mode(&lower_raw, 0).iter().filter_map(|s| self.vocab.get(s)).collect())
+        } else { None };
+        let case_unique: Vec<String> = {
+            let mut seen = FastSet::default();
+            let mut v = Vec::new();
+            for tok in case_raw {
+                if seen.insert(tok.clone()) { v.push(tok); }
+            }
+            v
+        };
+        let dates = if query.bytes().any(|b| b.is_ascii_digit()) { extract_dates(query) } else { Vec::new() };
+        let sparse = sparse_query(query.as_bytes());
+        let learned_q = self.learned.as_ref().map(|m| m.embed(&lower_raw));
+        let expanded_ids: Vec<u32> = expanded.iter().filter_map(|s| self.vocab.get(s)).collect();
+        let case_resolved: Vec<(u32, bool)> = case_unique.iter()
+            .filter_map(|s| self.vocab.get(s).map(|id| (id, token_has_upper(s)))).collect();
+        let date_ids: Vec<u32> = dates.iter().filter_map(|d| self.vocab.get(d)).collect();
+        // Resolve the scope once and drop shards with no allowed document
+        // before any channel runs: a doc-scoped query stops scoring 15 of 16
+        // shards, and per-section checks become one array read.
+        let mask = if !scope.doc_ids.is_empty() || !scope.collections.is_empty()
+            || !scope.owners.is_empty() || !scope.tags_any.is_empty()
+            || scope.after.is_some() || scope.before.is_some() {
+            let m = ScopeMask::build(self, scope);
+            shard_ids.retain(|&si| m.shards_any.get(si).copied().unwrap_or(false));
+            Some(m)
+        } else {
+            None
+        };
+        if shard_ids.is_empty() { return Vec::new(); }
+        // Per-shard channel work, optionally parallel over shards with
+        // scoped threads. Small archives stay serial: thread spawn
+        // overhead would dominate the ~50us queries there.
+        const PAR_MIN_WORK: usize = 3000;
+        let work: usize = shard_ids.iter().map(|&si| self.shards[si].tiles.len() + self.shards[si].segs.len()).sum();
+        let mut outs: Vec<ShardSearchOut> = Vec::with_capacity(shard_ids.len());
+        let workers = par_workers(4);
+        if work >= PAR_MIN_WORK && workers > 1 && shard_ids.len() > 1 {
+            // stride partition for balance across uneven shards
+            let groups: Vec<Vec<usize>> = (0..workers).map(|w: usize| {
+                shard_ids.iter().copied().enumerate()
+                    .filter(|(i, _)| i % workers == w).map(|(_, si)| si).collect::<Vec<usize>>()
+            }).filter(|g: &Vec<usize>| !g.is_empty()).collect();
+            std::thread::scope(|scope_h| {
+                let mut handles = Vec::with_capacity(groups.len());
+                for g in &groups {
+                    let expanded = &expanded_ids;
+                    let expanded_alt = expanded_alt_ids.as_deref();
+                    let case_unique = &case_resolved;
+                    let dates = &date_ids;
+                    let sparse = &sparse;
+                    let learned_q = &learned_q;
+                    let mask_ref = mask.as_ref();
+                    handles.push(scope_h.spawn(move || {
+                        g.iter().map(|&si| self.shard_search(si, expanded, expanded_alt, case_unique, dates, sparse, learned_q, mask_ref)).collect::<Vec<_>>()
+                    }));
+                }
+                for h in handles {
+                    match h.join() {
+                        Ok(mut v) => outs.append(&mut v),
+                        Err(_) => { /* a failed worker loses its shards; merge rest */ }
+                    }
+                }
+            });
+            outs.sort_by_key(|o| o.si);
+        } else {
+            for &si in &shard_ids {
+                outs.push(self.shard_search(si, &expanded_ids, expanded_alt_ids.as_deref(), &case_resolved, &date_ids, &sparse, &learned_q, mask.as_ref()));
+            }
+        }
+        // fusion keys are packed (shard << 32 | section); channel bits:
+        // 1 bm25, 2 trigram, 4 exact, 8 field, 16 date, 32 learned
+        let mut scores: FastMap<u64, (f64, u8)> = FastMap::default();
+        scores.reserve(256);
+        // trigram hits are held back until we know whether any lexical
+        // (or learned) channel fired: trigram-only results must clear a
+        // higher bar, else hash collisions at scale produce false hits.
+        let mut pending_trigram: Vec<(u64, usize, u32)> = Vec::new();
+        let mut lexical_any = false;
+        let mut learned_any = false;
+        for out in &outs {
+            lexical_any |= out.lexical_any;
+            learned_any |= out.learned_any;
+            for &(key, delta, bit) in &out.adds {
+                let e = scores.entry(key).or_insert((0.0, 0));
+                e.0 += delta;
+                e.1 |= bit;
+            }
+            pending_trigram.extend(out.trigram.iter().copied());
+        }
+        {
+            let tri_threshold = (0.35f32 * 127.0 * 127.0).ceil() as u32;
+            let max_dot = pending_trigram.iter().map(|x| x.2).max().unwrap_or(0);
+            if lexical_any || learned_any || max_dot >= tri_threshold {
+                for (key, rank, _) in pending_trigram {
+                    let e = scores.entry(key).or_insert((0.0, 0));
+                    e.0 += 1.0 / (60.0 + rank as f64);
+                    e.1 |= 2u8;
+                }
+            }
+        }
+        // cache tie-break keys in the sort vector (no shard/doc chasing
+        // or string clones inside the comparator)
+        let mut order: Vec<(u64, f64, u8, &str, u64)> = scores.into_iter().map(|(key, (score, bits))| {
+            let sec = &self.shards[(key >> 32) as usize].sections[(key & 0xffff_ffff) as usize];
+            let doc_id = self.shards[(key >> 32) as usize].docs[sec.doc].id.as_str();
+            (key, score, bits, doc_id, sec.start)
+        }).collect();
+        order.sort_unstable_by(|a, b| {
+            b.1.total_cmp(&a.1).then_with(|| (a.3, a.4).cmp(&(b.3, b.4)))
+        });
+        order.truncate(k);
+        const CHAN_NAMES: [(u8, &str); 6] = [(1, "bm25"), (2, "trigram"), (4, "exact"), (8, "field"), (16, "date"), (32, "learned")];
+        order.into_iter().map(|(key, score, bits, _doc_id, _start)| {
+            let si = (key >> 32) as usize;
+            let sec_idx = (key & 0xffff_ffff) as usize;
+            let sec = &self.shards[si].sections[sec_idx];
+            let doc = &self.shards[si].docs[sec.doc];
+            Hit {
+                source: SourceRef { doc_id: doc.id.clone(), version: doc.version,
+                    start: sec.start, end: sec.end, section: sec.header.clone() },
+                score,
+                channels: CHAN_NAMES.iter().filter(|(b, _)| bits & b != 0).map(|(_, n)| n.to_string()).collect(),
+            }
+        }).collect()
+    }
+
+
+}
