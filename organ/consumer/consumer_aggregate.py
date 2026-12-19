@@ -614,6 +614,137 @@ def _counted_noun(q):
     return m.group(1).strip().lower() if m else None
 
 
+# Words that frame a count question instead of naming its topic: the unit
+# being counted, the verbs that ask for it, and the window.  Keeping them out
+# of the topic set is what makes "how many days did I spend camping" look for
+# camping statements rather than every sentence that says "day".
+_FRAME_STEMS = frozenset({
+    "how", "many", "much", "long", "total", "spend", "spent", "take", "took",
+    "time", "day", "week", "month", "year", "hour", "minute", "i", "my", "me",
+    "the", "a", "an", "in", "on", "at", "for", "of", "to", "did", "do", "does",
+    "have", "had", "was", "were", "this", "last", "past", "ago", "currently",
+    "it", "you", "your", "there", "over", "all",
+})
+
+
+def _topical_stems(q):
+    return {s for s in _stems(q or "") if s not in _FRAME_STEMS and len(s) > 1}
+
+
+_DAYS_PER = {"day": 1.0, "week": 7.0, "month": 30.0, "hour": 1 / 24.0,
+             "minute": 1 / 1440.0, "year": 365.0}
+
+# A duration total is only asked for by these cues.  "How many months ago did
+# I book X" also matches "how many" but asks for one elapsed span, and summing
+# every duration near the topic there would answer a different question.
+_TOTAL_CUE = re.compile(
+    r"\b(?:in total|total|altogether|combined|overall|spend|spent|"
+    r"take|took|sum)\b", re.I)
+# The cues strong enough to prefer a stated-duration total over an interval
+# between the first and last mention: "in total" asks for a sum, "did it
+# take" can still be an interval.
+_SUM_CUE = re.compile(
+    r"\b(?:in total|total|altogether|combined|overall|spend|spent|sum)\b",
+    re.I)
+
+
+def _duration_total(q, turns, window):
+    """Sum of stated durations for a "how many days/weeks/..." total.
+
+    A duration question is not an event count: "how many days did I spend
+    camping" is 3 + 5, while ``count_answer`` counts the trips and says 2.
+    Only user statements that carry the question's topic words contribute,
+    each distinct sentence once, and one statement alone is a lookup rather
+    than a total.
+    """
+    noun = _counted_noun(q) or ""
+    m = re.search(r"\b(day|week|month|hour|minute|year)s?\b", noun, re.I)
+    if not m or not _TOTAL_CUE.search(q or ""):
+        return None
+    unit = m.group(1).lower()
+    topic = _topical_stems(q)
+    need = min(2, len(topic))
+    if need < 1:
+        return None
+    # The rarest topic word is the one a sentence can carry alone: "a 10-day
+    # break" is about the breaks when the session has already said social
+    # media.  A common word on its own ("trip") is not enough.
+    tidf = _idf(turns, topic)
+    strong = max(topic, key=lambda s: tidf.get(s, 0.0)) if topic else None
+    total_days = 0.0
+    seen = set()
+    events = []
+    hits = 0
+    for t in turns:
+        if t["speaker"] not in ("user", ""):
+            continue
+        if not _in_window(t["date"], window):
+            continue
+        for sent in _sentences(t["text"]):
+            sst = _stem_variants(sent)
+            if len(sst & topic) < need and strong not in sst:
+                continue
+            # "a week-long break": the unit names the length before any
+            # number does, and it is one unit, not zero.
+            for m2 in re.finditer(
+                    r"\b(day|week|month|hour|minute|year)-long\b", sent, re.I):
+                key = ("long", m2.group(1).lower(),
+                       tuple(sorted(_stems(sent))))
+                if key in seen:
+                    continue
+                seen.add(key)
+                events.append((1.0, m2.group(1).lower(), _stem_variants(sent)))
+                total_days += _DAYS_PER[m2.group(1).lower()]
+                hits += 1
+            # Every stated duration counts, whatever unit it is said in;
+            # the total is converted to the unit the question asked for at
+            # the end. "10-day break" and "a week-long break" in the same
+            # answer are 17 days, not two events.
+            stated = re.sub(
+                r"\b(day|week|month|hour|minute|year)s?\s+and\s+a\s+half\b",
+                r"1.5 \1s", sent, flags=re.I)
+            stated = re.sub(
+                r"\bhalf\s+an?\s+(day|week|month|hour|minute|year)\b",
+                r"0.5 \1s", stated, flags=re.I)
+            for mm in _NUM.finditer(stated):
+                n = _num(mm.group(1))
+                if n is None:
+                    continue
+                tail = re.match(r"\s*[- ]?\s*(day|week|month|hour|minute|"
+                                r"year)s?\b", stated[mm.end():], re.I)
+                if not tail:
+                    continue
+                key = (mm.group(1), tail.group(1).lower(),
+                       tuple(sorted(_stems(sent))))
+                if key in seen:
+                    continue
+                seen.add(key)
+                # a restated event is one event: same span, same unit and
+                # mostly the same words is the same statement told again
+                sst = _stem_variants(sent)
+                if any(pn == n and pu == tail.group(1).lower()
+                       and len(sst & pst) / max(1, len(sst | pst)) >= 0.5
+                       for pn, pu, pst in events):
+                    continue
+                events.append((n, tail.group(1).lower(), sst))
+                total_days += n * _DAYS_PER[tail.group(1).lower()]
+                hits += 1
+    if hits < 2:
+        return None
+    total = total_days / _DAYS_PER[unit]
+    if unit == "week":
+        return "%g weeks" % round(total, 1)
+    if unit == "month":
+        return "%g months" % round(total, 1)
+    if unit == "year":
+        return "%g years" % round(total, 1)
+    if unit == "hour":
+        return "%g hours" % round(total, 1)
+    if unit == "minute":
+        return "%g minutes" % round(total, 1)
+    return "%g days" % round(total, 1)
+
+
 def count_answer(q, turns, terms, idf, op, window):
     """Distinct events, or the latest stated total for a state question."""
     noun = _counted_noun(q)
@@ -760,8 +891,34 @@ def _aggregate_answer(q, turns, today=None):
     if not terms:
         return None
     idf = _idf(turns, terms)
+    if (unit == "duration" and op == "count"
+            and re.search(r"\bago\b", q or "")
+            and not _TOTAL_CUE.search(q)):
+        # "how many months ago ..." is one elapsed span, not a total: the
+        # ledger would happily add every duration near the topic. Leave it
+        # to the ordinary reader unless the question asks for a total.
+        return None
     if op == "interval":
-        return interval_answer(q, turns, terms)
+        if unit == "duration" and _SUM_CUE.search(q):
+            # "in total" asks for the sum even when the shape reads as an
+            # interval ("how many days did I take breaks in total")
+            total = _duration_total(q, turns, window)
+            if total is not None:
+                return total
+        got = interval_answer(q, turns, terms)
+        if got:
+            return got
+        # No sum without a total cue: "how many months ago" and "how many
+        # weeks did it take" both read as intervals, and adding every
+        # duration near the topic answers a different question.
+        return None
+    if unit == "duration":
+        # "how many days/weeks" is a total of durations, not a count of
+        # events; it is also the fallback when the interval reader found
+        # fewer than two dated mentions.
+        total = _duration_total(q, turns, window)
+        if total is not None:
+            return total
     if unit == "count":
         return count_answer(q, turns, terms, idf, op, window)
     predicate = _PURCHASE if unit == "money" else (
