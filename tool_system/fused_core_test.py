@@ -128,6 +128,34 @@ gate("a meeting with slot is a person",
      fc._slot_family("p", (("lit", "meeting with "), ("slot", "p")), 1)
      == "person")
 
+# A text field is not a rival of another text field just because both are
+# text; the hard-negative list is opt-in so the gym/thinkpad repair cannot
+# come back through the default path.
+rb = fc.Bundle()
+rb.add(fc.value_slot("value", "thinkpad", "record:1", authority="record"))
+rb.add(fc.value_slot("key", "gym", "record:1", authority="record"))
+rsegs = [("lit", "remember that my "), ("slot", "c"), ("lit", " is "),
+         ("slot", "v")]
+gate("a text field is not a rival by family alone",
+     [c.value for c in fc.candidates_for("remember that my {c} is {v}", rb, 3,
+                                        rsegs, command=False)] == ["thinkpad"])
+gate("rivals exposes the hard negative on request",
+     {c.value for c in fc.candidates_for("remember that my {c} is {v}", rb, 3,
+                                        rsegs, command=False, rivals=True)}
+     == {"thinkpad", "gym"})
+tb = fc.Bundle()
+tb.add(fc.value_slot("amount", "42", "r1", authority="record"))
+tb.add(fc.value_slot("cost", "19", "r2", authority="record"))
+gate("a typed synonym is still a rival",
+     {c.value for c in fc.candidates_for(
+         "i spent {n} dollars", tb, 1, [("lit", "i spent "), ("slot", "n")],
+         command=False)} == {"42", "19"})
+gate("field_match reads the template field, not the gold",
+     fc.features("42", "", fc.value_slot("amount", "42", "r1"),
+                 fc.Bundle(), field="n")["field_match"] == 1.0
+     and fc.features("42", "", fc.value_slot("cost", "42", "r1"),
+                     fc.Bundle(), field="n")["field_match"] == 0.0)
+
 # --------------------------------------------------------------- specialize
 sb = fc.Bundle()
 sb.add(fc.value_slot("time", "19:45", "request", authority="user"))
