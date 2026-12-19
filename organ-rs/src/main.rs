@@ -28,7 +28,8 @@ fn err(s: impl Into<String>) -> Box<dyn std::error::Error> {
 }
 
 fn usage() -> Box<dyn std::error::Error> {
-    err("usage:\n  rebar-organ init <archive> [--shards N]\n  rebar-organ ingest <archive> <file>... [--id ID] [--collection C] [--owner O] [--tag T]...\n  rebar-organ delete <archive> <doc_id>\n  rebar-organ search <archive> <query...> [--k N] [--json] [--shards N] [--collection C] [--tag T] [--owner O] [--after DATE] [--before DATE]\n  rebar-organ fetch <archive> <doc_id>[@<version>] <start> <end>\n  rebar-organ stats <archive>\n  rebar-organ train-learned <archive> <pairs.tsv> [--epochs N] [--lr F]\n  rebar-organ sheet-info <archive> <doc_id>\n  rebar-organ context <archive> <intent> <query...> [--budget N] [--k N]\n  rebar-organ find-definition <archive> <name>\n  rebar-organ py-stems <archive>\n  rebar-organ serve <archive>")
+    err("usage:\n  rebar-organ init <archive> [--shards N]\n  rebar-organ ingest <archive> <file>... [--id ID] [--collection C] [--owner O] [--tag T]...\n  rebar-organ delete <archive> <doc_id>\n  rebar-organ search <archive> <query...> [--k N] [--json] [--shards N] [--collection C] [--tag T] [--owner O] [--after DATE] [--before DATE]\n  rebar-organ fetch <archive> <doc_id>[@<version>] <start> <end>\n  rebar-organ compact <archive>
+  rebar-organ stats <archive>\n  rebar-organ train-learned <archive> <pairs.tsv> [--epochs N] [--lr F]\n  rebar-organ sheet-info <archive> <doc_id>\n  rebar-organ context <archive> <intent> <query...> [--budget N] [--k N]\n  rebar-organ find-definition <archive> <name>\n  rebar-organ py-stems <archive>\n  rebar-organ serve <archive>")
 }
 
 #[derive(Default)]
@@ -75,6 +76,15 @@ fn scan(args: &[String], from: usize) -> Result<Opts, Box<dyn std::error::Error>
         i += 1;
     }
     Ok(o)
+}
+
+/// One section row as JSON. Additive fields: consumers that only read
+/// doc_id/version/start/end/section keep working.
+fn section_json(s: &rebar_organ::SectionMeta) -> String {
+    format!(
+        "{{\"doc_id\":{},\"version\":{},\"start\":{},\"end\":{},\"section\":{},\"turn\":{},\"speaker\":{},\"date_min\":{},\"date_max\":{}}}",
+        json_str(&s.doc_id), s.version, s.start, s.end, json_str(&s.section),
+        s.turn, json_str(&s.speaker), s.date_min, s.date_max)
 }
 
 fn is_sheet_path(p: &str) -> bool {
@@ -198,6 +208,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             std::io::stdout().write_all(&bytes)?;
             Ok(())
         }
+        "compact" => {
+            let mut arch = Archive::open(root)?;
+            arch.compact()?;
+            println!("{}", root.display());
+            Ok(())
+        }
         "stats" => {
             let arch = Archive::open(root)?;
             let (docs, sections, tiles, key_bytes) = arch.stats();
@@ -276,10 +292,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         "sections" => {
             let arch = Archive::open(root)?;
-            let secs = arch.sections();
-            let arr: Vec<String> = secs.iter().map(|s| format!(
-                "{{\"doc_id\":{},\"version\":{},\"start\":{},\"end\":{},\"section\":{}}}",
-                json_str(&s.doc_id), s.version, s.start, s.end, json_str(&s.section))).collect();
+            let secs = arch.section_meta();
+            let arr: Vec<String> = secs.iter().map(section_json).collect();
             println!("[{}]", arr.join(","));
             Ok(())
         }
@@ -724,10 +738,8 @@ fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
                 Ok(format!("{{\"ok\":true,\"ingested\":[{}]}}", lines.join(",")))
             }
             "sections" => {
-                let secs = arch.sections();
-                let arr: Vec<String> = secs.iter().map(|s| format!(
-                    "{{\"doc_id\":{},\"version\":{},\"start\":{},\"end\":{},\"section\":{}}}",
-                    json_str(&s.doc_id), s.version, s.start, s.end, json_str(&s.section))).collect();
+                let secs = arch.section_meta();
+                let arr: Vec<String> = secs.iter().map(section_json).collect();
                 Ok(format!("{{\"sections\":[{}]}}", arr.join(",")))
             }
             "join_on_record" => {
