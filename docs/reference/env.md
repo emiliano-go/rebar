@@ -239,6 +239,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_ORG_SECRET_KEY` | `-` | `rebar_mcp_server/org_secrets.py` | The 32-byte key protecting organisation secrets at rest (hex:..., base64:... or raw); unset uses the KMS hook or the key file. |
 | `REBAR_ORG_SECRET_KEY_FILE` | `-` | `rebar_mcp_server/org_secrets.py` | Key file for organisation secrets; default keys/org-secrets.key under the data root, created 0600 in a 0700 directory. |
 | `REBAR_ORG_SECRET_KMS` | `-` | `rebar_mcp_server/org_secrets.py` | module:function KMS/HSM hook returning the 32-byte organisation-secrets key; used when REBAR_ORG_SECRET_KEY is unset. |
+| `REBAR_OWNER_ARCHIVE` | `os.path.expanduser("~/.local/share/rebar/organ")` | `tool_system/fused_adapter_train.py` | undescribed |
 | `REBAR_PAIRS` | `-` | `tool_system/pair_scorer.py` | 1 enables the disjoint facts stage; without a checkpoint it is inert. |
 | `REBAR_PAIRS_CKPT` | `/data/ornith-byte/rebar8_pairs.pt` | `tool_system/pair_scorer.py` | Checkpoint the disjoint facts stage loads. |
 | `REBAR_POLICY` | `-` | `tool_system/api_core.py` | `module:factory` naming an access policy to import and call. |
@@ -366,4 +367,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-357 variables.
+358 variables.
