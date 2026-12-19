@@ -365,29 +365,20 @@ def route_object(sr, text):
         return None, e
 
 
-def main():
+def _step_1():
     import importlib.util
-    if importlib.util.find_spec("organ.semantic_route") is None:
-        print("-SKIP all: organ/semantic_route.py is not present yet")
-        print("SEMANTIC-ROUTE-SKIPPED")
-        return 0
+    return importlib
+
+
+def _mkdtemp():
 
     tmpdir = tempfile.mkdtemp(prefix="semantic_route_test_")
     temp_artifact = None
     real_artifact = os.path.isfile(HEAD)
-    if real_artifact:
-        head_used = HEAD
-    else:
-        temp_artifact = os.path.join(tmpdir, "semantic_head.npz")
-        try:
-            make_temp_artifact(temp_artifact)
-            head_used = temp_artifact
-            skip("real artifact %s" % HEAD,
-                 "absent; using temporary synthetic artifact for contract gates")
-        except Exception as e:
-            print("-SKIP all: cannot build temporary artifact: %r" % (e,))
-            print("SEMANTIC-ROUTE-SKIPPED")
-            return 0
+    return real_artifact, tmpdir
+
+
+def _step_3(head_used, real_artifact):
 
     os.environ["REBAR_SEMANTIC_HEAD"] = head_used
     os.environ["REBAR_SEMANTIC_CKPT"] = CKPT
@@ -409,68 +400,8 @@ def main():
         gate("artifact contract", False,
              traceback.format_exc(limit=2).replace("\n", " "))
 
-    # Gate 3: import the module in-process.
-    try:
-        import organ.semantic_route as sr
-        has_api = callable(getattr(sr, "route", None)) and callable(
-            getattr(sr, "reset_cache", None))
-        gate("module exports route() and reset_cache()", has_api,
-             "route=%r reset_cache=%r" % (
-                 callable(getattr(sr, "route", None)),
-                 callable(getattr(sr, "reset_cache", None))))
-    except Exception:
-        gate("module exports route() and reset_cache()", False,
-             traceback.format_exc(limit=2).replace("\n", " "))
-        print("SEMANTIC-ROUTE-FAILED %d" % len(FAILS))
-        return 1
 
-    # Gate 4: route() contract on adversarial inputs.
-    try:
-        bad = []
-        for name, text in ADVERSARIAL:
-            res, err = route_object(sr, text)
-            if err is not None:
-                bad.append("%s raised %r" % (name, err))
-                continue
-            why = valid_route(res)
-            if why:
-                bad.append("%s: %s" % (name, why))
-        gate("route() contract on adversarial inputs", not bad,
-             "; ".join(bad)[:400] if bad else None)
-    except Exception:
-        gate("route() contract on adversarial inputs", False,
-             traceback.format_exc(limit=2).replace("\n", " "))
-
-    # Gate 5: determinism + reset_cache.
-    try:
-        base = {}
-        diffs = []
-        for t in EXAMPLES:
-            r1, e1 = route_object(sr, t)
-            r2, e2 = route_object(sr, t)
-            if e1 is not None or e2 is not None:
-                diffs.append("%r raised %r/%r" % (t, e1, e2))
-                continue
-            if triple(r1) != triple(r2):
-                diffs.append("%r changed %r -> %r" % (t, triple(r1), triple(r2)))
-            base[t] = triple(r1)
-        try:
-            sr.reset_cache()
-        except Exception as e:
-            diffs.append("reset_cache raised %r" % (e,))
-        else:
-            for t in EXAMPLES:
-                r3, e3 = route_object(sr, t)
-                if e3 is not None:
-                    diffs.append("%r after reset raised %r" % (t, e3))
-                elif triple(r3) != base.get(t):
-                    diffs.append("%r after reset %r != %r" % (
-                        t, triple(r3), base.get(t)))
-        gate("route() deterministic across repeats and reset_cache()", not diffs,
-             "; ".join(diffs)[:400] if diffs else None)
-    except Exception:
-        gate("route() deterministic across repeats and reset_cache()", False,
-             traceback.format_exc(limit=2).replace("\n", " "))
+def _gate_5_determinism_reset_cache(why):
 
     # Gates 6-9: held-out quality (real artifact only).
     rows = None
@@ -485,75 +416,10 @@ def main():
             why = None
     else:
         why = "%s absent" % VAL
-    if not real_artifact:
-        for name in ("holdout tool:action top-1 >= 0.75",
-                     "holdout tool top-1 >= 0.75",
-                     "holdout false-route rate on negatives <= 0.05",
-                     "holdout abstention rate on positives <= 0.30"):
-            skip(name, "real artifact absent (temp synthetic artifact)")
-    elif not os.path.isfile(CKPT):
-        for name in ("holdout tool:action top-1 >= 0.75",
-                     "holdout tool top-1 >= 0.75",
-                     "holdout false-route rate on negatives <= 0.05",
-                     "holdout abstention rate on positives <= 0.30"):
-            skip(name, "model %s absent" % CKPT)
-    elif rows is None:
-        for name in ("holdout tool:action top-1 >= 0.75",
-                     "holdout tool top-1 >= 0.75",
-                     "holdout false-route rate on negatives <= 0.05",
-                     "holdout abstention rate on positives <= 0.30"):
-            skip(name, why)
-    else:
-        try:
-            pos = [r for r in rows if r.get("intent") == "positive"]
-            neg = [r for r in rows if r.get("intent") != "positive"]
-            routed_ta = 0
-            routed_tool = 0
-            routed = 0
-            errors = 0
-            abst_pos = 0
-            false_routes = 0
-            for r in rows:
-                res, err = route_object(sr, r["text"])
-                is_pos = r.get("intent") == "positive"
-                if err is not None:
-                    errors += 1
-                    if is_pos:
-                        abst_pos += 1
-                    continue
-                if res is None:
-                    if is_pos:
-                        abst_pos += 1
-                    continue
-                if not is_pos:
-                    false_routes += 1
-                    continue
-                routed += 1
-                if (res.get("tool"), res.get("action")) == (
-                        r.get("tool"), r.get("action")):
-                    routed_ta += 1
-                if res.get("tool") == r.get("tool"):
-                    routed_tool += 1
-            npos = max(1, len(pos))
-            nneg = max(1, len(neg))
-            cond_ta = routed_ta / routed if routed else 0.0
-            cond_tool = routed_tool / routed if routed else 0.0
-            frr = false_routes / nneg
-            abr = abst_pos / npos
-            meta = "routed=%d/%d cond_ta=%.4f cond_tool=%.4f false_route=%.4f (%d/%d) abstain_pos=%.4f (%d/%d) errors=%d" % (
-                routed, len(pos), cond_ta, cond_tool, frr, false_routes, len(neg),
-                abr, abst_pos, len(pos), errors)
-            gate("holdout tool:action top-1 >= 0.75", cond_ta >= 0.75, meta)
-            gate("holdout tool top-1 >= 0.75", cond_tool >= 0.75, meta)
-            gate("holdout false-route rate on negatives <= 0.05", frr <= 0.05, meta)
-            gate("holdout abstention rate on positives <= 0.30", abr <= 0.30, meta)
-        except Exception:
-            tb = traceback.format_exc(limit=2).replace("\n", " ")
-            for name in ("holdout tool:action top-1 >= 0.75",
-                         "holdout tool top-1 >= 0.75",
-                         "holdout false-route rate on negatives <= 0.05",
-                         "holdout abstention rate on positives <= 0.30"):
-                gate(name, False, tb[:400])
+    return rows, why
+
+
+def _gates_6_9_held_out_quality_real_artifact_o(head_used, sr, real_artifact):
 
     # Gate 9b: effective decision thresholds + low-confidence junk abstains.
     try:
@@ -601,6 +467,9 @@ def main():
                  traceback.format_exc(limit=2).replace("\n", " "))
     else:
         skip("low-confidence junk abstains", "real artifact/checkpoint absent")
+
+
+def _gate_9b_effective_decision_thresholds_low(tmpdir, head_used):
 
     # Gate 9c: checkpoint binding fails closed on a different checkpoint.
     try:
@@ -665,6 +534,9 @@ def main():
         gate("tampered artifact classes fail closed", False,
              traceback.format_exc(limit=2).replace("\n", " "))
 
+
+def _gate_9d_tampered_artifact_classes_fail_clo(real_artifact, sr):
+
     # Gate 9e: registry binding via route(text, tools=...).
     if real_artifact and os.path.isfile(CKPT):
         try:
@@ -695,153 +567,8 @@ def main():
         skip("route(tools=...) abstains when the predicted tool is not in the registry",
              "real artifact/checkpoint absent")
 
-    # Gate 9f: normalization / window / control chars / polarity.
-    if real_artifact and os.path.isfile(CKPT):
-        try:
-            base_t = triple(sr.route("add milk to my shopping list"))
-            variants = {
-                "uppercase+trailing-period": "  ADD MILK TO MY SHOPPING LIST.  ",
-                "prefix-please": "please add milk to my shopping list",
-                "suffix-thanks": "add milk to my shopping list thanks",
-                "control-chars": "add\x00 milk\x07 to my shopping list",
-            }
-            bad_norm = []
-            if base_t is None:
-                bad_norm.append("clean text did not route")
-            for name, text in variants.items():
-                try:
-                    got = triple(sr.route(text))
-                except Exception as e:
-                    bad_norm.append("%s raised %r" % (name, e))
-                    continue
-                if got != base_t:
-                    bad_norm.append("%s -> %r != %r" % (name, got, base_t))
-            gate("normalization makes case/space/punctuation/control outliers agree with clean",
-                 not bad_norm, "; ".join(bad_norm)[:300] if bad_norm else None)
-            long_bad = []
-            for name, text in {
-                "5000-junk-plus-command": "a" * 5000 + " add milk to my shopping list",
-                "command-plus-200-x": "add milk to my shopping list" + "x" * 200,
-                "121-bytes": "a" * 121,
-            }.items():
-                try:
-                    res = sr.route(text)
-                except Exception as e:
-                    long_bad.append("%s raised %r" % (name, e))
-                    continue
-                if res is not None:
-                    long_bad.append("%s routed -> %r" % (name, res))
-            gate("over-window or padded-oversize text abstains", not long_bad,
-                 "; ".join(long_bad)[:300] if long_bad else None)
-            pol_bad = []
-            for text in ("never remove bananas from my shopping list",
-                         "do not add milk to my shopping list",
-                         "don't remove milk from my shopping list"):
-                try:
-                    res = sr.route(text)
-                except Exception as e:
-                    pol_bad.append("raised %r" % (e,))
-                    continue
-                if res is not None:
-                    pol_bad.append("%r routed -> %r" % (text, res))
-            gate("leading polarity negation abstains", not pol_bad,
-                 "; ".join(pol_bad)[:300] if pol_bad else None)
-        except Exception:
-            tb = traceback.format_exc(limit=2).replace("\n", " ")
-            gate("normalization makes case/space/punctuation/control outliers agree with clean", False, tb[:300])
-            gate("over-window or padded-oversize text abstains", False, tb[:300])
-            gate("leading polarity negation abstains", False, tb[:300])
-    else:
-        for name in ("normalization makes case/space/punctuation/control outliers agree with clean",
-                     "over-window or padded-oversize text abstains",
-                     "leading polarity negation abstains"):
-            skip(name, "real artifact/checkpoint absent")
 
-    # Gate 10: thread safety (4 threads x 20 calls).
-    try:
-        import concurrent.futures as cf
-        base = {}
-        for t in EXAMPLES:
-            res, err = route_object(sr, t)
-            if err is not None:
-                raise RuntimeError("baseline route raised %r for %r" % (err, t))
-            base[t] = triple(res)
-        jobs = [EXAMPLES[i % len(EXAMPLES)] for i in range(20)]
-        errs = []
-        mism = []
-
-        def worker(_):
-            out = []
-            for t in jobs:
-                try:
-                    res, err = route_object(sr, t)
-                    if err is not None:
-                        out.append(("err", t, repr(err)))
-                    else:
-                        out.append(("ok", t, triple(res)))
-                except Exception as e:
-                    out.append(("err", t, repr(e)))
-            return out
-
-        with cf.ThreadPoolExecutor(max_workers=4) as ex:
-            results = list(ex.map(worker, range(4)))
-        for batch in results:
-            for kind, t, val in batch:
-                if kind == "err":
-                    errs.append("%r: %s" % (t, val))
-                elif val != base.get(t):
-                    mism.append("%r: %r != %r" % (t, val, base.get(t)))
-        gate("4 threads x 20 route() calls consistent and error-free",
-             not errs and not mism,
-             ("errors=%s mismatch=%s" % (errs[:2], mism[:2]))[:400] if (errs or mism) else None)
-    except Exception:
-        gate("4 threads x 20 route() calls consistent and error-free", False,
-             traceback.format_exc(limit=2).replace("\n", " "))
-
-    # Gate 11: latency (second call onward, p50 <= 60 ms) + RSS delta report.
-    try:
-        def rss_kb():
-            try:
-                with open("/proc/self/status") as fh:
-                    for line in fh:
-                        if line.startswith("VmRSS:"):
-                            return int(line.split()[1])
-            except Exception:
-                pass
-            return None
-
-        texts = EXAMPLES + [
-            "add eggs to my shopping list",
-            "how much did i spend on lunch",
-            "book time with ana tomorrow",
-            "log my insulin dose at noon",
-            "what books do i have",
-            "delete the shopping list",
-        ]
-        # First call excluded (warm-up: model load, torch import if lazy).
-        r0, e0 = route_object(sr, texts[0])
-        rss_before = rss_kb()
-        times = []
-        errs = 0
-        for t in texts[1:]:
-            t0 = time.perf_counter()
-            res, err = route_object(sr, t)
-            times.append(time.perf_counter() - t0)
-            if err is not None:
-                errs += 1
-        rss_after = rss_kb()
-        times.sort()
-        p50_ms = times[len(times) // 2] * 1000.0 if times else float("inf")
-        detail = "p50=%.2f ms p90=%.2f ms n=%d errors=%d rss_delta=%s kB" % (
-            p50_ms, times[int(len(times) * 0.9)] * 1000.0 if times else 0.0,
-            len(times), errs,
-            "?" if (rss_before is None or rss_after is None)
-            else rss_after - rss_before)
-        gate("second-call p50 latency <= 60 ms", errs == 0 and p50_ms <= 60.0,
-             detail)
-    except Exception:
-        gate("second-call p50 latency <= 60 ms", False,
-             traceback.format_exc(limit=2).replace("\n", " "))
+def _first_call_excluded_warm_up_model_load_tor(head_used, sr, real_artifact):
 
     # Gates 12-13: policy isolation and no REBAR_DECODER requirement.
     try:
@@ -879,6 +606,9 @@ def main():
                  traceback.format_exc(limit=2).replace("\n", " "))
     else:
         skip("short fragments below MIN_TEXT_BYTES abstain", "real artifact/checkpoint absent")
+
+
+def _gate_14_module_exports_route_many_and_warm(real_artifact, head_used):
 
     # Gate 15: feature spec declares the 256-d pooling and matches an independent reference.
     if real_artifact and os.path.isfile(CKPT):
@@ -956,6 +686,9 @@ print("REF=" + json.dumps({"ok": bool(ok), "ref": res, "rt": rt}))
         skip("artifact declares 256-d concat(l2 last, l2 mean) feature spec", "real artifact/checkpoint absent")
         skip("runtime route() matches independent l2(last)+l2(mean) reference", "real artifact/checkpoint absent")
 
+
+def _independent_reference_forward_with_a_raw_h(tmpdir, head_used):
+
     # Gate 16: legacy 128-d artifacts still load, and an unknown/mismatched
     # feature_spec fails closed.
     try:
@@ -1015,7 +748,152 @@ print("REF=" + json.dumps({"ok": bool(ok), "ref": res, "rt": rt}))
         gate("legacy 128-d last-only artifact still loads", False, tb[:300])
         gate("unknown feature_spec fails closed", False, tb[:300])
 
-    # Gates 17-19: route_many parity, mixed inputs/cache/tools, batched latency.
+
+def _restore_env_before_the_cross_process_check(tmpdir):
+
+    try:
+        import shutil
+        shutil.rmtree(tmpdir, ignore_errors=True)
+    except Exception:
+        pass
+
+
+def _restore_env_before_the_cross_process_check_2():
+    print("SEMANTIC-ROUTE-OK")
+
+
+def _gate_5_try_contract(real_artifact, rows, why, sr):
+    if not real_artifact:
+        for name in ("holdout tool:action top-1 >= 0.75",
+                     "holdout tool top-1 >= 0.75",
+                     "holdout false-route rate on negatives <= 0.05",
+                     "holdout abstention rate on positives <= 0.30"):
+            skip(name, "real artifact absent (temp synthetic artifact)")
+    elif not os.path.isfile(CKPT):
+        for name in ("holdout tool:action top-1 >= 0.75",
+                     "holdout tool top-1 >= 0.75",
+                     "holdout false-route rate on negatives <= 0.05",
+                     "holdout abstention rate on positives <= 0.30"):
+            skip(name, "model %s absent" % CKPT)
+    elif rows is None:
+        for name in ("holdout tool:action top-1 >= 0.75",
+                     "holdout tool top-1 >= 0.75",
+                     "holdout false-route rate on negatives <= 0.05",
+                     "holdout abstention rate on positives <= 0.30"):
+            skip(name, why)
+    else:
+        try:
+            pos = [r for r in rows if r.get("intent") == "positive"]
+            neg = [r for r in rows if r.get("intent") != "positive"]
+            routed_ta = 0
+            routed_tool = 0
+            routed = 0
+            errors = 0
+            abst_pos = 0
+            false_routes = 0
+            for r in rows:
+                res, err = route_object(sr, r["text"])
+                is_pos = r.get("intent") == "positive"
+                if err is not None:
+                    errors += 1
+                    if is_pos:
+                        abst_pos += 1
+                    continue
+                if res is None:
+                    if is_pos:
+                        abst_pos += 1
+                    continue
+                if not is_pos:
+                    false_routes += 1
+                    continue
+                routed += 1
+                if (res.get("tool"), res.get("action")) == (
+                        r.get("tool"), r.get("action")):
+                    routed_ta += 1
+                if res.get("tool") == r.get("tool"):
+                    routed_tool += 1
+            npos = max(1, len(pos))
+            nneg = max(1, len(neg))
+            cond_ta = routed_ta / routed if routed else 0.0
+            cond_tool = routed_tool / routed if routed else 0.0
+            frr = false_routes / nneg
+            abr = abst_pos / npos
+            meta = "routed=%d/%d cond_ta=%.4f cond_tool=%.4f false_route=%.4f (%d/%d) abstain_pos=%.4f (%d/%d) errors=%d" % (
+                routed, len(pos), cond_ta, cond_tool, frr, false_routes, len(neg),
+                abr, abst_pos, len(pos), errors)
+            gate("holdout tool:action top-1 >= 0.75", cond_ta >= 0.75, meta)
+            gate("holdout tool top-1 >= 0.75", cond_tool >= 0.75, meta)
+            gate("holdout false-route rate on negatives <= 0.05", frr <= 0.05, meta)
+            gate("holdout abstention rate on positives <= 0.30", abr <= 0.30, meta)
+        except Exception:
+            tb = traceback.format_exc(limit=2).replace("\n", " ")
+            for name in ("holdout tool:action top-1 >= 0.75",
+                         "holdout tool top-1 >= 0.75",
+                         "holdout false-route rate on negatives <= 0.05",
+                         "holdout abstention rate on positives <= 0.30"):
+                gate(name, False, tb[:400])
+def _gate_9f_normalization(real_artifact, sr):
+    if real_artifact and os.path.isfile(CKPT):
+        try:
+            base_t = triple(sr.route("add milk to my shopping list"))
+            variants = {
+                "uppercase+trailing-period": "  ADD MILK TO MY SHOPPING LIST.  ",
+                "prefix-please": "please add milk to my shopping list",
+                "suffix-thanks": "add milk to my shopping list thanks",
+                "control-chars": "add\x00 milk\x07 to my shopping list",
+            }
+            bad_norm = []
+            if base_t is None:
+                bad_norm.append("clean text did not route")
+            for name, text in variants.items():
+                try:
+                    got = triple(sr.route(text))
+                except Exception as e:
+                    bad_norm.append("%s raised %r" % (name, e))
+                    continue
+                if got != base_t:
+                    bad_norm.append("%s -> %r != %r" % (name, got, base_t))
+            gate("normalization makes case/space/punctuation/control outliers agree with clean",
+                 not bad_norm, "; ".join(bad_norm)[:300] if bad_norm else None)
+            long_bad = []
+            for name, text in {
+                "5000-junk-plus-command": "a" * 5000 + " add milk to my shopping list",
+                "command-plus-200-x": "add milk to my shopping list" + "x" * 200,
+                "121-bytes": "a" * 121,
+            }.items():
+                try:
+                    res = sr.route(text)
+                except Exception as e:
+                    long_bad.append("%s raised %r" % (name, e))
+                    continue
+                if res is not None:
+                    long_bad.append("%s routed -> %r" % (name, res))
+            gate("over-window or padded-oversize text abstains", not long_bad,
+                 "; ".join(long_bad)[:300] if long_bad else None)
+            pol_bad = []
+            for text in ("never remove bananas from my shopping list",
+                         "do not add milk to my shopping list",
+                         "don't remove milk from my shopping list"):
+                try:
+                    res = sr.route(text)
+                except Exception as e:
+                    pol_bad.append("raised %r" % (e,))
+                    continue
+                if res is not None:
+                    pol_bad.append("%r routed -> %r" % (text, res))
+            gate("leading polarity negation abstains", not pol_bad,
+                 "; ".join(pol_bad)[:300] if pol_bad else None)
+        except Exception:
+            tb = traceback.format_exc(limit=2).replace("\n", " ")
+            gate("normalization makes case/space/punctuation/control outliers agree with clean", False, tb[:300])
+            gate("over-window or padded-oversize text abstains", False, tb[:300])
+            gate("leading polarity negation abstains", False, tb[:300])
+    else:
+        for name in ("normalization makes case/space/punctuation/control outliers agree with clean",
+                     "over-window or padded-oversize text abstains",
+                     "leading polarity negation abstains"):
+            skip(name, "real artifact/checkpoint absent")
+def _gates_17_19_route_many(sr):
     try:
         rows_m = None
         if os.path.isfile(VAL):
@@ -1115,37 +993,7 @@ print("REF=" + json.dumps({"ok": bool(ok), "ref": res, "rt": rt}))
         gate("route_many matches route() element-wise across mixed inputs", False, tb[:300])
         gate("route_many cache re-run and tools filter match route()", False, tb[:300])
         gate("route_many batch per-query latency <= 60 ms", False, tb[:300])
-
-    # Gate 17: OOD junk text (repeated character, emoji-only, bare digits) abstains.
-    if real_artifact and os.path.isfile(CKPT):
-        try:
-            bad_junk = []
-            for t in ("a" * 120, "🙂🙂🙂", "123456", "aaaaaaaa"):
-                try:
-                    res, err = route_object(sr, t)
-                except Exception as e:
-                    bad_junk.append("%r raised %r" % (t[:16], e))
-                    continue
-                if err is not None or res is not None:
-                    bad_junk.append("%r -> %r" % (
-                        t[:16], res if err is None else repr(err)))
-            gate("OOD junk text (repeat/emoji/digits) abstains", not bad_junk,
-                 "; ".join(bad_junk)[:300] if bad_junk else None)
-            many = sr.route_many(["a" * 120, "🙂🙂🙂", "123456"])
-            gate("route_many abstains on OOD junk too",
-                 isinstance(many, list) and len(many) == 3
-                 and all(x is None for x in many), many)
-        except Exception:
-            tb = traceback.format_exc(limit=2).replace("\n", " ")
-            gate("OOD junk text (repeat/emoji/digits) abstains", False, tb[:300])
-            gate("route_many abstains on OOD junk too", False, tb[:300])
-    else:
-        skip("OOD junk text (repeat/emoji/digits) abstains",
-             "real artifact/checkpoint absent")
-        skip("route_many abstains on OOD junk too",
-             "real artifact/checkpoint absent")
-
-    # Gate 18: hot artifact swap (in-process and cross-process) without reset_cache.
+def _gate_18_hot_swap(real_artifact, tmpdir, head_used, sr):
     if real_artifact and os.path.isfile(CKPT):
         import shutil as _sh
 
@@ -1288,17 +1136,228 @@ print("AFTER=" + json.dumps({"r1": r1, "r2": r2}))
              "real artifact/checkpoint absent")
         skip("artifact swap cross-process reloads head without reset_cache",
              "real artifact/checkpoint absent")
+def main():
+    importlib = _step_1()
+    if importlib.util.find_spec("organ.semantic_route") is None:
+        print("-SKIP all: organ/semantic_route.py is not present yet")
+        print("SEMANTIC-ROUTE-SKIPPED")
+        return 0
+    real_artifact, tmpdir = _mkdtemp()
+    if real_artifact:
+        head_used = HEAD
+    else:
+        temp_artifact = os.path.join(tmpdir, "semantic_head.npz")
+        try:
+            make_temp_artifact(temp_artifact)
+            head_used = temp_artifact
+            skip("real artifact %s" % HEAD,
+                 "absent; using temporary synthetic artifact for contract gates")
+        except Exception as e:
+            print("-SKIP all: cannot build temporary artifact: %r" % (e,))
+            print("SEMANTIC-ROUTE-SKIPPED")
+            return 0
+    _step_3(head_used, real_artifact)
 
+    # Gate 3: import the module in-process.
     try:
-        import shutil
-        shutil.rmtree(tmpdir, ignore_errors=True)
+        import organ.semantic_route as sr
+        has_api = callable(getattr(sr, "route", None)) and callable(
+            getattr(sr, "reset_cache", None))
+        gate("module exports route() and reset_cache()", has_api,
+             "route=%r reset_cache=%r" % (
+                 callable(getattr(sr, "route", None)),
+                 callable(getattr(sr, "reset_cache", None))))
     except Exception:
-        pass
+        gate("module exports route() and reset_cache()", False,
+             traceback.format_exc(limit=2).replace("\n", " "))
+        print("SEMANTIC-ROUTE-FAILED %d" % len(FAILS))
+        return 1
+
+    # Gate 4: route() contract on adversarial inputs.
+    try:
+        bad = []
+        for name, text in ADVERSARIAL:
+            res, err = route_object(sr, text)
+            if err is not None:
+                bad.append("%s raised %r" % (name, err))
+                continue
+            why = valid_route(res)
+            if why:
+                bad.append("%s: %s" % (name, why))
+        gate("route() contract on adversarial inputs", not bad,
+             "; ".join(bad)[:400] if bad else None)
+    except Exception:
+        gate("route() contract on adversarial inputs", False,
+             traceback.format_exc(limit=2).replace("\n", " "))
+
+    # Gate 5: determinism + reset_cache.
+    try:
+        base = {}
+        diffs = []
+        for t in EXAMPLES:
+            r1, e1 = route_object(sr, t)
+            r2, e2 = route_object(sr, t)
+            if e1 is not None or e2 is not None:
+                diffs.append("%r raised %r/%r" % (t, e1, e2))
+                continue
+            if triple(r1) != triple(r2):
+                diffs.append("%r changed %r -> %r" % (t, triple(r1), triple(r2)))
+            base[t] = triple(r1)
+        try:
+            sr.reset_cache()
+        except Exception as e:
+            diffs.append("reset_cache raised %r" % (e,))
+        else:
+            for t in EXAMPLES:
+                r3, e3 = route_object(sr, t)
+                if e3 is not None:
+                    diffs.append("%r after reset raised %r" % (t, e3))
+                elif triple(r3) != base.get(t):
+                    diffs.append("%r after reset %r != %r" % (
+                        t, triple(r3), base.get(t)))
+        gate("route() deterministic across repeats and reset_cache()", not diffs,
+             "; ".join(diffs)[:400] if diffs else None)
+    except Exception:
+        gate("route() deterministic across repeats and reset_cache()", False,
+             traceback.format_exc(limit=2).replace("\n", " "))
+    rows, why = _gate_5_determinism_reset_cache(why)
+    _gate_5_try_contract(real_artifact, rows, why, sr)
+    _gates_6_9_held_out_quality_real_artifact_o(head_used, sr, real_artifact)
+    _gate_9b_effective_decision_thresholds_low(tmpdir, head_used)
+    _gate_9d_tampered_artifact_classes_fail_clo(real_artifact, sr)
+
+    # Gate 9f: normalization / window / control chars / polarity.
+    _gate_9f_normalization(real_artifact, sr)
+
+    # Gate 10: thread safety (4 threads x 20 calls).
+    try:
+        import concurrent.futures as cf
+        base = {}
+        for t in EXAMPLES:
+            res, err = route_object(sr, t)
+            if err is not None:
+                raise RuntimeError("baseline route raised %r for %r" % (err, t))
+            base[t] = triple(res)
+        jobs = [EXAMPLES[i % len(EXAMPLES)] for i in range(20)]
+        errs = []
+        mism = []
+
+        def worker(_):
+            out = []
+            for t in jobs:
+                try:
+                    res, err = route_object(sr, t)
+                    if err is not None:
+                        out.append(("err", t, repr(err)))
+                    else:
+                        out.append(("ok", t, triple(res)))
+                except Exception as e:
+                    out.append(("err", t, repr(e)))
+            return out
+
+        with cf.ThreadPoolExecutor(max_workers=4) as ex:
+            results = list(ex.map(worker, range(4)))
+        for batch in results:
+            for kind, t, val in batch:
+                if kind == "err":
+                    errs.append("%r: %s" % (t, val))
+                elif val != base.get(t):
+                    mism.append("%r: %r != %r" % (t, val, base.get(t)))
+        gate("4 threads x 20 route() calls consistent and error-free",
+             not errs and not mism,
+             ("errors=%s mismatch=%s" % (errs[:2], mism[:2]))[:400] if (errs or mism) else None)
+    except Exception:
+        gate("4 threads x 20 route() calls consistent and error-free", False,
+             traceback.format_exc(limit=2).replace("\n", " "))
+
+    # Gate 11: latency (second call onward, p50 <= 60 ms) + RSS delta report.
+    try:
+        def rss_kb():
+            try:
+                with open("/proc/self/status") as fh:
+                    for line in fh:
+                        if line.startswith("VmRSS:"):
+                            return int(line.split()[1])
+            except Exception:
+                pass
+            return None
+
+        texts = EXAMPLES + [
+            "add eggs to my shopping list",
+            "how much did i spend on lunch",
+            "book time with ana tomorrow",
+            "log my insulin dose at noon",
+            "what books do i have",
+            "delete the shopping list",
+        ]
+        # First call excluded (warm-up: model load, torch import if lazy).
+        r0, e0 = route_object(sr, texts[0])
+        rss_before = rss_kb()
+        times = []
+        errs = 0
+        for t in texts[1:]:
+            t0 = time.perf_counter()
+            res, err = route_object(sr, t)
+            times.append(time.perf_counter() - t0)
+            if err is not None:
+                errs += 1
+        rss_after = rss_kb()
+        times.sort()
+        p50_ms = times[len(times) // 2] * 1000.0 if times else float("inf")
+        detail = "p50=%.2f ms p90=%.2f ms n=%d errors=%d rss_delta=%s kB" % (
+            p50_ms, times[int(len(times) * 0.9)] * 1000.0 if times else 0.0,
+            len(times), errs,
+            "?" if (rss_before is None or rss_after is None)
+            else rss_after - rss_before)
+        gate("second-call p50 latency <= 60 ms", errs == 0 and p50_ms <= 60.0,
+             detail)
+    except Exception:
+        gate("second-call p50 latency <= 60 ms", False,
+             traceback.format_exc(limit=2).replace("\n", " "))
+    _first_call_excluded_warm_up_model_load_tor(head_used, sr, real_artifact)
+    _gate_14_module_exports_route_many_and_warm(real_artifact, head_used)
+    _independent_reference_forward_with_a_raw_h(tmpdir, head_used)
+
+    # Gates 17-19: route_many parity, mixed inputs/cache/tools, batched latency.
+    _gates_17_19_route_many(sr)
+
+    # Gate 17: OOD junk text (repeated character, emoji-only, bare digits) abstains.
+    if real_artifact and os.path.isfile(CKPT):
+        try:
+            bad_junk = []
+            for t in ("a" * 120, "🙂🙂🙂", "123456", "aaaaaaaa"):
+                try:
+                    res, err = route_object(sr, t)
+                except Exception as e:
+                    bad_junk.append("%r raised %r" % (t[:16], e))
+                    continue
+                if err is not None or res is not None:
+                    bad_junk.append("%r -> %r" % (
+                        t[:16], res if err is None else repr(err)))
+            gate("OOD junk text (repeat/emoji/digits) abstains", not bad_junk,
+                 "; ".join(bad_junk)[:300] if bad_junk else None)
+            many = sr.route_many(["a" * 120, "🙂🙂🙂", "123456"])
+            gate("route_many abstains on OOD junk too",
+                 isinstance(many, list) and len(many) == 3
+                 and all(x is None for x in many), many)
+        except Exception:
+            tb = traceback.format_exc(limit=2).replace("\n", " ")
+            gate("OOD junk text (repeat/emoji/digits) abstains", False, tb[:300])
+            gate("route_many abstains on OOD junk too", False, tb[:300])
+    else:
+        skip("OOD junk text (repeat/emoji/digits) abstains",
+             "real artifact/checkpoint absent")
+        skip("route_many abstains on OOD junk too",
+             "real artifact/checkpoint absent")
+
+    # Gate 18: hot artifact swap (in-process and cross-process) without reset_cache.
+    _gate_18_hot_swap(real_artifact, tmpdir, head_used, sr)
+    _restore_env_before_the_cross_process_check(tmpdir)
 
     if FAILS:
         print("SEMANTIC-ROUTE-FAILED %d" % len(FAILS))
         return 1
-    print("SEMANTIC-ROUTE-OK")
+    _restore_env_before_the_cross_process_check_2()
     return 0
 
 

@@ -141,7 +141,7 @@ def _base_tools(at, artifact_path=ART):
     return out
 
 
-def _run_gates():
+def _step_1():
     from organ import semantic_autotrain as at
 
     base_tools = _base_tools(at)
@@ -221,6 +221,10 @@ def _run_gates():
              st_err.get("status") == "error", st_err.get("status"))
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
+    return at, tools_map
+
+
+def _keyword_or_phrasing_moved_and_the_head_is(at):
 
     # --------------------------------------------------------------- synthesis
     rows = at.synthesize_spec_examples(copy.deepcopy(GADGETS), per_action=8)
@@ -284,14 +288,51 @@ def _run_gates():
          at.DEFAULT_GATE_CONFIG.get("max_new_classes") is None,
          at.DEFAULT_GATE_CONFIG.get("max_new_classes"))
 
+
+def _synthesis():
+
     # ---------------------------------------------------------- retrain + swap
     have_model = os.path.exists(CKPT) and os.path.exists(FEATURES) and os.path.exists(ART)
+    return have_model
+
+
+def _retrain_swap():
+
+    work = tempfile.mkdtemp(prefix="semantic_autotrain_e2e_")
+    return work
+
+
+def _prune_path_gate(art, at, tools_map, work):
+    prune_art = os.path.join(work, "artifact_prune.npz")
+    shutil.copyfile(art, prune_art)
+    pruned_tools = {k: v for k, v in tools_map.items() if k != "gadgets"}
+    res_prune = at.retrain(pruned_tools, artifact_path=prune_art,
+                           out_dir=os.path.join(work, "out_prune"))
+    classes_pruned, _mp = _artifact_classes(prune_art)
+    gate("unregister-only retrain prunes removed classes and converges",
+         res_prune.get("status") == "swapped"
+         and not any(c.startswith("gadgets:") for c in classes_pruned)
+         and at.update_status(pruned_tools, prune_art).get("status") == "up_to_date",
+         (res_prune.get("status"), res_prune.get("reasons")))
+    return pruned_tools
+def _frozen_rows_gate(art):
+    import numpy as _np
+    with _np.load(ART, allow_pickle=False) as _za, _np.load(art, allow_pickle=False) as _zb:
+        _ca = [str(c) for c in _za["classes"].tolist()]
+        _cb = [str(c) for c in _zb["classes"].tolist()]
+        _Wa = _za["W"]; _Wb = _zb["W"]
+        _same = all(_np.allclose(_Wa[_ca.index(c)], _Wb[_cb.index(c)])
+                    for c in _ca if c in _cb)
+    gate("incremental retrain freezes old class rows", _same, _same)
+def _run_gates():
+    at, tools_map = _step_1()
+    _keyword_or_phrasing_moved_and_the_head_is(at)
+    have_model = _synthesis()
     if not have_model:
         for name in ("retrain end-to-end", "rollback", "failing gate", "schedule_update"):
             skip(name, "checkpoint, feature cache or artifact absent")
         return
-
-    work = tempfile.mkdtemp(prefix="semantic_autotrain_e2e_")
+    work = _retrain_swap()
     try:
         art = os.path.join(work, "artifact.npz")
         shutil.copyfile(ART, art)
@@ -342,26 +383,9 @@ def _run_gates():
              new_eval.get("n", 0) > 0 and new_eval.get("top1", 0) >= 0.60
              and new_eval.get("recall@3", 0) >= 0.75, new_eval)
         # frozen old class rows must be bit-identical to the previous artifact
-        import numpy as _np
-        with _np.load(ART, allow_pickle=False) as _za, _np.load(art, allow_pickle=False) as _zb:
-            _ca = [str(c) for c in _za["classes"].tolist()]
-            _cb = [str(c) for c in _zb["classes"].tolist()]
-            _Wa = _za["W"]; _Wb = _zb["W"]
-            _same = all(_np.allclose(_Wa[_ca.index(c)], _Wb[_cb.index(c)])
-                        for c in _ca if c in _cb)
-        gate("incremental retrain freezes old class rows", _same, _same)
+        _frozen_rows_gate(art)
         # prune path: unregister a tool from the live map -> classes pruned
-        prune_art = os.path.join(work, "artifact_prune.npz")
-        shutil.copyfile(art, prune_art)
-        pruned_tools = {k: v for k, v in tools_map.items() if k != "gadgets"}
-        res_prune = at.retrain(pruned_tools, artifact_path=prune_art,
-                               out_dir=os.path.join(work, "out_prune"))
-        classes_pruned, _mp = _artifact_classes(prune_art)
-        gate("unregister-only retrain prunes removed classes and converges",
-             res_prune.get("status") == "swapped"
-             and not any(c.startswith("gadgets:") for c in classes_pruned)
-             and at.update_status(pruned_tools, prune_art).get("status") == "up_to_date",
-             (res_prune.get("status"), res_prune.get("reasons")))
+        pruned_tools = _prune_path_gate(art, at, tools_map, work)
 
         # runtime module sees the retrained artifact
         import organ.semantic_route as sr
