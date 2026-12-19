@@ -1,0 +1,132 @@
+{
+  "schema": "rebar-language-pack/v1",
+  "role": "base",
+  "name": "Generic Unicode base",
+  "script": "any",
+  "analyzer": "unicode",
+  "function_words": [],
+  "stopwords": [],
+  "stem": {
+    "mode": "suffix",
+    "min_len": 5,
+    "ascii_alphabetic": true,
+    "suffixes": [
+      ["aciones", "acion"],
+      ["iciones", "icion"],
+      ["uciones", "ucion"],
+      ["ciones", "cion"],
+      ["dades", "dad"],
+      ["idades", "idad"],
+      ["mente", ""],
+      ["mientos", "miento"],
+      ["imiento", "imiento"],
+      ["ancias", "ancia"],
+      ["encias", "encia"],
+      ["ancia", "ancia"],
+      ["encia", "encia"],
+      ["ando", ""],
+      ["iendo", ""],
+      ["ados", ""],
+      ["adas", ""],
+      ["idos", ""],
+      ["idas", ""],
+      ["ado", ""],
+      ["ada", ""],
+      ["ido", ""],
+      ["ida", ""],
+      ["osos", "oso"],
+      ["osas", "osa"]
+    ],
+    "plural": {
+      "min_len": 5,
+      "keep_suffixes": ["ss", "us", "is"]
+    },
+    "final_vowel": {
+      "min_len": 6,
+      "vowels": ["o", "a", "e"]
+    }
+  },
+  "cognate": {
+    "mode": "suffix",
+    "min_len": 6,
+    "ascii_alphabetic": true,
+    "normalizers": [
+      ["qu", "cu"]
+    ],
+    "suffixes": [
+      ["aciones", "acion"],
+      ["iciones", "icion"],
+      ["uciones", "ucion"],
+      ["ation", "acion"],
+      ["ition", "icion"],
+      ["ution", "ucion"],
+      ["tions", "cion"],
+      ["tion", "cion"],
+      ["ciones", "cion"],
+      ["sion", "sion"],
+      ["idades", "id"],
+      ["ities", "id"],
+      ["idad", "id"],
+      ["ity", "id"],
+      ["mento", "ment"],
+      ["mente", "ment"],
+      ["ment", "ment"],
+      ["ancias", "anc"],
+      ["ancia", "anc"],
+      ["ance", "anc"],
+      ["encias", "enc"],
+      ["encia", "enc"],
+      ["ency", "enc"],
+      ["ence", "enc"],
+      ["ismos", "ism"],
+      ["ismo", "ism"],
+      ["ism", "ism"],
+      ["istas", "ist"],
+      ["ista", "ist"],
+      ["logia", "log"],
+      ["logy", "log"],
+      ["grafia", "graf"],
+      ["graphy", "graf"],
+      ["icos", "ic"],
+      ["icas", "ic"],
+      ["ico", "ic"],
+      ["ica", "ic"],
+      ["ics", "ic"],
+      ["ic", "ic"],
+      ["osos", "os"],
+      ["oso", "os"],
+      ["ous", "os"]
+    ],
+    "shared_prefix": {
+      "min_len": 7,
+      "prefix_len": 4
+    }
+  },
+  "currency": {
+    "@c:eur": ["eur", "euro", "euros", "€"],
+    "@c:usd": ["usd", "dollar", "dollars", "dolar", "dolares", "$"],
+    "@c:gbp": ["gbp", "pound", "pounds", "libra", "libras", "£"],
+    "@c:brl": ["brl", "reais", "r$"],
+    "@c:jpy": ["jpy", "yen", "¥"],
+    "@c:ars": ["ars"],
+    "@c:mxn": ["mxn"]
+  },
+  "numbers": {
+    "decimal_separators": [".", ","],
+    "thousands_separators": [".", ","]
+  },
+  "months": {},
+  "date": {
+    "order": ["ymd"]
+  },
+  "sentence": {
+    "terminators": [".", "!", "?"],
+    "start_ranges": ["A-Z", "0-9", "\"", "'", "(", "*"],
+    "abbreviations": ["e.g", "i.e", "etc", "vs", "ca", "approx", "num"]
+  },
+  "templates": {},
+  "locale": {
+    "supported": false,
+    "answer_templates": false
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "schema": "rebar-language-pack/v1",
+  "code": "de",
+  "name": "German",
+  "aliases": ["de-DE", "deu", "ger"],
+  "script": "latin",
+  "analyzer": "latin",
+  "function_words": [
+    "der", "die", "das", "und", "ist", "ein", "eine",
+    "mit", "fur", "von", "den", "dem", "zu", "im"
+  ],
+  "stopwords": [
+    "der", "die", "das", "und", "ist", "ein", "eine", "einen", "einem",
+    "einer", "mit", "fur", "von", "den", "dem", "zu", "im", "auf", "aus",
+    "bei", "nach", "nicht", "auch", "aber", "oder", "wenn", "wie", "wer",
+    "was", "wo", "sich", "sind", "war", "wird", "werden"
+  ],
+  "months": {
+    "1": ["januar"],
+    "2": ["februar"],
+    "3": ["marz"],
+    "5": ["mai"],
+    "6": ["juni"],
+    "7": ["juli"],
+    "10": ["oktober"],
+    "12": ["dezember", "dez"]
+  },
+  "date": {
+    "order": ["dmy", "ymd"]
+  },
+  "sentence": {
+    "abbreviations": ["hr", "fr", "bzw", "usw", "nr"]
+  },
+  "templates": {},
+  "locale": {
+    "supported": false,
+    "answer_templates": false
+  }
+}

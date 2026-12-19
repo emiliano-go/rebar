@@ -1,0 +1,40 @@
+{
+  "schema": "rebar-language-pack/v1",
+  "code": "it",
+  "name": "Italian",
+  "aliases": ["it-IT", "ita"],
+  "script": "latin",
+  "analyzer": "latin",
+  "function_words": [
+    "il", "lo", "la", "di", "che", "e", "un", "una",
+    "per", "con", "dei", "della", "nel", "e"
+  ],
+  "stopwords": [
+    "il", "gli", "di", "che", "ed", "per", "dei", "della", "nel", "nella",
+    "sono", "non", "piu", "anche", "ma"
+  ],
+  "months": {
+    "1": ["gennaio"],
+    "2": ["febbraio"],
+    "3": ["marzo"],
+    "5": ["maggio", "mag"],
+    "6": ["giugno"],
+    "7": ["luglio"],
+    "8": ["agosto"],
+    "9": ["settembre"],
+    "10": ["ottobre"],
+    "11": ["novembre"],
+    "12": ["dicembre", "dic"]
+  },
+  "date": {
+    "order": ["dmy", "ymd"]
+  },
+  "sentence": {
+    "abbreviations": ["ing", "av"]
+  },
+  "templates": {},
+  "locale": {
+    "supported": false,
+    "answer_templates": false
+  }
+}

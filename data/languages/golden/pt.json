@@ -1,0 +1,17 @@
+{
+  "code": "pt",
+  "detect": [["a horta e os tomates sao para o verao", "pt"]],
+  "fold": [["São Paulo", "Sao Paulo"]],
+  "stem": [["informaciones", "informacion"]],
+  "cognate_pairs": [["biology", "biología"]],
+  "month_dates": [["15 de janeiro de 2026", ["20260115"]]],
+  "numeric_keys": [["R$ 1.234,56", ["@n:1234.56", "@c:brl"]]],
+  "variants_include": [["euros", "@c:eur"]],
+  "sentences": [["A Sra. Silva chegou. Ela saiu.", ["A Sra. Silva chegou.", "Ela saiu."]]],
+  "pack": {
+    "analyzer": "latin",
+    "month": [1, "janeiro"],
+    "locale_supported": false,
+    "answer_templates": false
+  }
+}

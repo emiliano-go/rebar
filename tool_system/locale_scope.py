@@ -17,9 +17,18 @@ default) instead of failing a request over a display preference.
 import contextlib
 import contextvars
 import os
+import sys
 
-SUPPORTED = ("en", "es")
-DEFAULT = "en"
+try:
+    from core_py import language_packs as _LP
+except ImportError:  # flat script path: make the repository root importable
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from core_py import language_packs as _LP
+
+# The set is pack data, never a tuple maintained beside the packs: a language
+# becomes a locale by declaring `"locale": {"supported": true}`.
+SUPPORTED = _LP.supported_locales() or ("en",)
+DEFAULT = _LP.default_locale() if _LP.default_locale() in SUPPORTED else "en"
 HEADER = "X-Rebar-Locale"
 
 _current = contextvars.ContextVar("rebar_locale", default=None)

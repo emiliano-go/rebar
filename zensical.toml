@@ -119,6 +119,7 @@ Reference = [
   {Fields = "reference/fields.md"},
   {API = "reference/api.md"},
   {Reasons = "reference/reasons.md"},
+  {"Language packs" = "reference/languages.md"},
   {Suites = "reference/suites.md"},
   {Glossary = "reference/glossary.md"},
 ]
