@@ -101,17 +101,6 @@ gate("a zero field supports a zero answer",
 gate("safe render keeps the unit",
      FA.render("How many months before my anniversary?", "2 months") ==
      "2 months")
-gate("canon drops an asked unit",
-     FA.canonicalize("How many months before my anniversary?",
-                     "2 months") == "2")
-gate("canon keeps an unasked unit",
-     FA.canonicalize("How many months before my anniversary?",
-                     "2 weeks") == "2 weeks")
-gate("canon converts an exactly convertible time unit",
-     FA.canonicalize("How many hours did I drive?", "0.62 days") ==
-     "15 hours")
-gate("canon does not convert a calendar unit",
-     FA.canonicalize("How many days is that?", "2 months") == "2 months")
 gate("an asked head noun completes the answer",
      FA.render("What type of rice is my favorite?",
                "Japanese short-grain") == "Japanese short-grain rice")
@@ -138,13 +127,13 @@ d = FA.decide("How long was I in Korea for?", "answer", "North and South")
 gate("off cannot disable the policy", d.status == "abstain"
      and "not a duration" in d.reason, d.reason)
 
-os.environ[FA.ENV] = "verify,render,canon,trace"
+os.environ[FA.ENV] = "verify,render,trace"
 d = FA.decide("How long was I in Korea for?", "answer", "North and South")
 gate("verify refuses the prose duration", d.status == "abstain"
      and "not a duration" in d.reason, d.reason)
 d2 = FA.decide("How many months before my anniversary?", "answer", "2 months")
 gate("render keeps the grounded number", (d2.status, d2.value) ==
-     ("answer", "2"), (d2.status, d2.value))
+     ("answer", "2 months"), (d2.status, d2.value))
 gate("the trace is bounded JSON with a fingerprint",
      isinstance(d2.trace, dict) and d2.trace.get("fingerprint")
      and len(json.dumps(d2.trace)) < 4000, d2.trace.get("fingerprint"))
@@ -226,31 +215,6 @@ gate("a count question is not a preference",
 clear_env()
 
 
-# -- shape: safe surface fixing from the cited span ------------------------
-os.environ[FA.ENV] = "shape"
-gate("shape trims a dangling function-word tail",
-     FA.shape("how far", "70-200mm zoom lens at a") == "70-200mm zoom lens",
-     FA.shape("how far", "70-200mm zoom lens at a"))
-gate("shape keeps a complete phrase",
-     FA.shape("where", "at home") == "at home",
-     FA.shape("where", "at home"))
-gate("shape reattaches a token cut at the hyphen",
-     FA.shape("what truck", "Ford F",
-              "I drive a Ford F-150 pickup truck.") == "Ford F-150",
-     FA.shape("what truck", "Ford F",
-              "I drive a Ford F-150 pickup truck."))
-gate("shape never invents a continuation",
-     FA.shape("what truck", "Ford F", "The F was a letter.") == "Ford F",
-     FA.shape("what truck", "Ford F", "The F was a letter."))
-gate("shape leaves a complete token alone",
-     FA.shape("what lens", "70-200mm",
-              "the 70-200mm lens") == "70-200mm",
-     FA.shape("what lens", "70-200mm", "the 70-200mm lens"))
-d = FA.decide("What truck do I drive?", "answer", "Ford F",
-              span_text="I drive a Ford F-150 pickup truck.")
-gate("decide applies shape when the mode is on",
-     d.status == "answer" and d.value == "Ford F-150", d)
-clear_env()
 
 print("FUSED-ANSWER-%s (%d failed)" % ("OK" if not fails else "FAILED", fails))
 sys.exit(1 if fails else 0)

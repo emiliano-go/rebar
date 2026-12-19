@@ -9,7 +9,7 @@ VOCAB = 260
 
 EOT = 256
 
-ABI_VERSION = 7
+ABI_VERSION = 8
 
 FEATURE_POINTER = 256
 
@@ -22,15 +22,6 @@ FEATURE_INDEX = 2048
 FEATURE_ENGRAM = 4096
 
 FEATURE_SUMMARIES = 8192
-
-# CrossFusion injector: capability when decoder-rs is built with the
-# `cross-fusion` cargo feature, activation through rb_set_features.
-FEATURE_CROSS_FUSION = 16384
-
-# General per-session injection (decoder-rs/src/injection.rs): capability is
-# always reported; activation is this bit in the active mask, so a handle
-# that never opts in is the exact baseline.
-FEATURE_INJECTION = 32768
 
 THINK_MODES = {"off": 0, "naive": 1, "damped": 2, "damped_layer": 3}
 

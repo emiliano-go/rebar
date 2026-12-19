@@ -2,15 +2,14 @@
 from __future__ import annotations
 
 import itertools
-import json
 import math
 import os
 import re
 from dataclasses import dataclass, field
 try:
-    from .fused_core_bundle import ADAPTER_ENV, AUTHORITIES, Bundle, MARGIN_ENV, Slot, _AUTH_RANK, _FAMILY_OF, _LETTER_FIELD, _TEMPLATE_SLOT, check_slot, encode, evidence_slot, family, from_envelope, from_text, infer_type, merge, on, value_slot  # noqa: F401
+    from .fused_core_bundle import AUTHORITIES, Bundle, MARGIN_ENV, Slot, _AUTH_RANK, _FAMILY_OF, _LETTER_FIELD, _TEMPLATE_SLOT, check_slot, encode, evidence_slot, family, from_envelope, from_text, infer_type, merge, on, value_slot  # noqa: F401
 except ImportError:  # loaded flat (script/test path)
-    from fused_core_bundle import ADAPTER_ENV, AUTHORITIES, Bundle, MARGIN_ENV, Slot, _AUTH_RANK, _FAMILY_OF, _LETTER_FIELD, _TEMPLATE_SLOT, check_slot, encode, evidence_slot, family, from_envelope, from_text, infer_type, merge, on, value_slot  # noqa: F401
+    from fused_core_bundle import AUTHORITIES, Bundle, MARGIN_ENV, Slot, _AUTH_RANK, _FAMILY_OF, _LETTER_FIELD, _TEMPLATE_SLOT, check_slot, encode, evidence_slot, family, from_envelope, from_text, infer_type, merge, on, value_slot  # noqa: F401
 
 def from_organ(result, owner=None, source="turn"):
     """Typed values a routed organ result carries (record fields, evidence)."""
@@ -135,12 +134,12 @@ class Adapter:
                 "features": dict(features)}
 
 @dataclass(frozen=True)
-class LinearAdapter(Adapter):
-    """A weighted sum of named features - the shipped learned interface."""
+class PriorAdapter(Adapter):
+    """The fixed hand-set prior over the named features."""
 
     weights: dict = field(default_factory=lambda: dict(DEFAULT_WEIGHTS))
     bias: float = 0.0
-    name: str = "linear"
+    name: str = "prior"
 
     def score(self, features):
         total = self.bias
@@ -151,90 +150,10 @@ class LinearAdapter(Adapter):
                 continue
         return total
 
-    def to_dict(self):
-        return {"name": self.name, "bias": self.bias,
-                "weights": dict(self.weights)}
-
-    @classmethod
-    def from_dict(cls, data):
-        if not isinstance(data, dict):
-            raise ValueError("adapter must be an object")
-        weights = {str(k): float(v)
-                   for k, v in (data.get("weights") or {}).items()
-                   if isinstance(v, (int, float))}
-        return cls(weights=weights or dict(DEFAULT_WEIGHTS),
-                   bias=float(data.get("bias") or 0.0),
-                   name=str(data.get("name") or "linear"))
-
-    @classmethod
-    def from_json(cls, path):
-        with open(path) as handle:
-            return cls.from_dict(json.load(handle))
-
-_ADAPTER_CACHE = {}
 
 def adapter():
-    """The configured adapter, or the deterministic prior.
-
-    A path from ``REBAR_FUSED_ADAPTER`` is cached by (mtime, size), so a
-    retrained file is picked up without a restart and a missing or malformed
-    one falls back to the prior instead of failing the turn.
-    """
-    path = (os.environ.get(ADAPTER_ENV) or "").strip()
-    if not path:
-        return LinearAdapter()
-    try:
-        stat = os.stat(path)
-    except OSError:
-        return LinearAdapter()
-    key = (path, stat.st_mtime_ns, stat.st_size)
-    hit = _ADAPTER_CACHE.get(key)
-    if hit is None:
-        try:
-            hit = LinearAdapter.from_json(path)
-        except (OSError, ValueError, TypeError):
-            hit = LinearAdapter()
-        if len(_ADAPTER_CACHE) > 4:
-            _ADAPTER_CACHE.clear()
-        _ADAPTER_CACHE[key] = hit
-    return hit
-
-def fit_adapter(rows, epochs=400, lr=0.15, l2=0.01):
-    """Fit a LinearAdapter from labeled feature rows, deterministically.
-
-    ``rows`` is an iterable of ``(features, label)`` with label 1 for the
-    candidate that should win. Full-batch logistic regression with L2 and
-    class balancing: no shuffling, no randomness, the same rows give the same
-    weights. This is the training side of the adapter interface; a caller
-    that has labels (a dev split) can replace the hand-set prior without
-    touching selection.
-    """
-    data = [(dict(f), float(y)) for f, y in rows]
-    if not data:
-        return LinearAdapter()
-    names = FEATURES
-    weights = {name: 0.0 for name in names}
-    bias = 0.0
-    positives = sum(1 for _f, y in data if y > 0.5)
-    negatives = len(data) - positives
-    w_pos = len(data) / (2.0 * positives) if positives else 0.0
-    w_neg = len(data) / (2.0 * negatives) if negatives else 0.0
-    for _ in range(int(epochs)):
-        grad = {name: 0.0 for name in names}
-        grad_bias = 0.0
-        for f, y in data:
-            z = bias + sum(weights[n] * float(f.get(n, 0.0) or 0.0)
-                           for n in names)
-            p = 1.0 / (1.0 + math.exp(-max(-60.0, min(60.0, z))))
-            cost = (p - y) * (w_pos if y > 0.5 else w_neg)
-            grad_bias += cost
-            for n in names:
-                grad[n] += cost * float(f.get(n, 0.0) or 0.0)
-        scale = 1.0 / len(data)
-        bias -= lr * grad_bias * scale
-        for n in names:
-            weights[n] -= lr * (grad[n] * scale + l2 * weights[n])
-    return LinearAdapter(weights=weights, bias=bias, name="learned")
+    """The deterministic prior scorer."""
+    return PriorAdapter()
 
 def features(value, current="", slot=None, bundle=None, context="",
              model_conf=None, field=""):

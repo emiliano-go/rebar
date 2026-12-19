@@ -13,17 +13,14 @@ fused_core_eval.py.
 
 Run: python3 fused_core_test.py
 """
-import json
 import os
 import sys
-import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 os.environ["REBAR_TOTEM"] = "0"
 os.environ.pop("REBAR_FUSED_CORE", None)
-os.environ.pop("REBAR_FUSED_ADAPTER", None)
 
 from core_py.reason_context import ContextEnvelope, ContextItem  # noqa: E402
 from organ import fused_core as fc  # noqa: E402
@@ -239,22 +236,6 @@ v_ok = fc.verify(fc.Bundle(), "add milk to my shopping list",
                  ["add {a} to my shopping list"],
                  source="add milk to my shopping list")
 gate("a value in the user's words verifies", v_ok["ok"], v_ok)
-
-# ----------------------------------------------------------------- adapter
-lin = fc.LinearAdapter(weights={"exact_cur": 2.0}, bias=0.5)
-gate("a linear adapter is a weighted sum",
-     lin.score({"exact_cur": 1.0, "other": 9.0}) == 2.5)
-tmp = tempfile.mkdtemp(prefix="fused_adapter_")
-path = os.path.join(tmp, "a.json")
-json.dump(lin.to_dict(), open(path, "w"))
-os.environ[fc.ADAPTER_ENV] = path
-gate("an adapter file round-trips", fc.adapter().score({"exact_cur": 1.0})
-     == 2.5)
-open(path, "w").write("{not json")
-os.environ[fc.ADAPTER_ENV] = path + "x"
-gate("a missing adapter falls back to the prior",
-     fc.adapter().score({"exact_cur": 1.0}) == fc.DEFAULT_WEIGHTS["exact_cur"])
-os.environ.pop(fc.ADAPTER_ENV, None)
 
 # ------------------------------------------------------------------ answer
 ab = fc.Bundle()

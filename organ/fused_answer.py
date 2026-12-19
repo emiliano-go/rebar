@@ -32,11 +32,12 @@ every docs answer. ``REBAR_FUSION_ANSWER`` only selects *extra* modes:
 
     unset/empty      the mandatory core (verify,render,trace)
     0/off/none       the same core: off is a no-op, not a disable
-    shape            repair the surface: dangling tail, split token
-    canon            canonicalise further: drop an asked unit and a trailing
-                     "ago"/date tail (lossy on the benchmark, measured)
     all/1/on         every mode
     -name            remove an optional mode; verify/render/trace stay
+
+The core modes: ``verify`` applies the type/unit/zero checks, ``render``
+renders the value safely, and ``trace`` records the field/verification
+verdict on the result.
 
 Env knobs (read at call time):
 
@@ -50,7 +51,7 @@ import re
 from dataclasses import dataclass, field, replace
 
 ENV = "REBAR_FUSION_ANSWER"
-MODES = ("verify", "shape", "render", "canon", "trace")
+MODES = ("verify", "render", "trace")
 DEFAULT_MODES = ("verify", "render", "trace")
 
 #: How many ledger rows may become fields. The fused prefix is bounded too;
@@ -103,19 +104,10 @@ _HEADER_RE = re.compile(
 _BOLD_HEAD_RE = re.compile(r"^\*\*(.+?)\*\*:?\s*")
 _LEAD_ARTICLE_RE = re.compile(
     r"^(?:her|his|my|your|our|their)\s+(?:a|an|the)?\s*", re.I)
-_TRAIL_RE = re.compile(
-    r"\s+(?:ago|soon|now|today|yesterday|on \w+day|at the .*)$", re.I)
 _TYPE_OF_RE = re.compile(
     r"\b(?:type|kind|brand|model|make) of (?:the )?"
     r"([a-z][a-z0-9 ]{2,30}?)(?:\s+(?:is|do|did|have|am|was|are)\b|\?|$)",
     re.I)
-# Trailing function words carry no value: an extractive answer that ends
-# "at a" was cut mid-phrase.  Only words that cannot end a complete answer
-# are listed, so "at home" or "on Monday" stays intact.
-_DANGLE = re.compile(
-    r"(?:\s+(?:at|a|an|the|of|in|on|for|to|with|and|or|by|from|is|was|"
-    r"were|are|be|as|that|which|who|my|your|our|their|its|about|into|over|"
-    r"under|than|then|so|but|if|when|where|while))+\s*$", re.I)
 
 _STOP = frozenset("""
 a an and are as at be been but by can could did do does for from had has have
@@ -290,7 +282,7 @@ def fields_for(query, docs=None, span_text="", budget_chars=None, user=None):
     budget = (FC.budget() if budget_chars is None else int(budget_chars))
     ctx = FC.FusedContext(query=str(query or ""),
                           fields=tuple(fields[:FC.MAX_FIELDS]),
-                          budget=budget, adapter="answer")
+                          budget=budget)
     verification = {}
     for f in ctx.fields:
         try:
@@ -411,72 +403,13 @@ def zero_unsupported(answer, ctx):
     return True
 
 
-def _trim_dangling(text):
-    """Drop trailing function words that cannot end an answer."""
-    out = " ".join(str(text or "").split())
-    while out:
-        new = _DANGLE.sub("", out).strip(" ,;:-")
-        if new == out:
-            break
-        if not new:
-            return out
-        out = new
-    return out
-
-
-def _complete_token(text, span_text):
-    """Reattach a token the answer cut in half, using the cited span.
-
-    Extractive answers sometimes stop inside a hyphenated or numeric token
-    ("Ford F" from "Ford F-150").  The span the answer cites is evidence,
-    not a source of new content, so completion only ever extends the last
-    token with the span's own continuation and only when the preceding word
-    also matches.
-    """
-    words = str(text or "").split()
-    span = str(span_text or "")
-    if len(words) < 2 or not span:
-        # A one-token answer is a complete value ("10", "2"); there is no
-        # preceding word to prove the token is the same occurrence, and a
-        # span full of "10-20" must not turn "10" into "10-20".
-        return text
-    last = words[-1]
-    if not re.fullmatch(r"[A-Za-z0-9]{1,6}", last) or last.isdigit():
-        return text
-    prev = words[-2]
-    if re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(last), span):
-        # The span also has the token standing alone: the answer's token is
-        # complete, and a longer neighbour is a different value.
-        return text
-    m = re.search(r"(?<![\w-])%s\s+(%s[\w./+#-]*)"
-                  % (re.escape(prev), re.escape(last)), span)
-    if not m:
-        return text
-    full = m.group(1)
-    if full == last or not re.search(r"[-+./#\d]", full[len(last):]):
-        return text
-    return " ".join(words[:-1] + [full])
-
-
-def shape(query, answer, span_text=""):
-    """Safe surface shaping: trim a dangling tail, reattach a split token.
-
-    It never adds content of its own: the tail it drops is function words
-    and the token it completes comes from the cited span.
-    """
-    return _complete_token(_trim_dangling(answer), span_text)
-
-
 def render(query, answer, evidence=""):
     """The grounded value, safely: no header, article or missing head noun.
 
     An asked head noun completes a modifier answer ("what type of rice" +
     "Japanese short-grain" -> "... rice") only when the completed phrase is
     grounded in the evidence the answer cites; without an evidence text the
-    completion is the caller's explicit request (a unit test). The lossy
-    rewrites - dropping the unit the question asked for, stripping a
-    trailing "ago" - live in :func:`canonicalize` behind the ``canon`` mode,
-    because they change a correct answer's own words.
+    completion is the caller's explicit request (a unit test).
     """
     p = _HEADER_RE.sub("", str(answer or ""))
     p = _BOLD_HEAD_RE.sub("", p)
@@ -493,29 +426,6 @@ def render(query, answer, evidence=""):
             cand = (p.rstrip() + " " + noun).strip()
             if not evidence or cand.lower() in str(evidence).lower():
                 p = cand
-    return p
-
-
-def canonicalize(query, answer):
-    """The lossy canonical form: asked unit dropped, trailing tail stripped.
-
-    Kept behind ``canon`` because it changes a correct answer's words: a
-    gold that names the unit ("4 days") loses EM when the unit is dropped,
-    while a gold that is a bare number gains it. The policy cannot know
-    which, so this mode is measured rather than assumed.
-    """
-    p = str(answer or "")
-    converted = convert_units(query, p)
-    if converted:
-        return converted
-    if re.match(r"^\s*how (?:many|much|long|often)\b", str(query or ""), re.I):
-        m = re.match(r"\s*(-?\d+(?:[.,]\d+)?)\s*(%s)?\b(.*)$"
-                     % _UNIT_TAIL, p, re.I)
-        if m:
-            unit = m.group(2) or ""
-            if unit and unit.lower().rstrip("s") in str(query).lower():
-                p = m.group(1)
-            p = _TRAIL_RE.sub("", p).strip()
     return p
 
 
@@ -592,12 +502,8 @@ def decide(query, status, value, docs=None, span_text="", user=None):
         if not reason and zero_unsupported(converted or value, ctx):
             reason = "zero is not a value the archive states"
     rendered = converted or value
-    if on("shape"):
-        rendered = shape(query, rendered, span_text)
     if on("render") and not reason and not preference_intent(query):
         rendered = render(query, rendered, span_text)
-    if on("canon") and not reason and not preference_intent(query):
-        rendered = canonicalize(query, rendered)
     trace = {}
     if on("trace") or reason or rendered != value:
         matched = [f.source_id for f in ctx.fields
@@ -630,9 +536,7 @@ def decide(query, status, value, docs=None, span_text="", user=None):
         if on("trace"):
             try:
                 from . import fused_decode
-                fused_decode.note_proposal(
-                    rendered, ctx, adapter="answer", rows=0,
-                    reason=reason or "verified")
+                fused_decode.note_proposal(rendered, ctx)
             except Exception:
                 pass
     if reason:

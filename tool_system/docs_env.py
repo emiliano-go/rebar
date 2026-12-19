@@ -349,33 +349,19 @@ ENV_MEANING = {
                         "keeps the shipped deterministic path (all modes opt-in).",
     "REBAR_FUSED_PROMPT": "Character cap for the fused slots prompt tail; "
                           "default 240.",
-    "REBAR_FUSED_ADAPTER": "Path to JSON weights for the fused-core "
-                           "LinearAdapter; unset uses the hand-set prior.",
-    "REBAR_FUSED_MARGIN": "Margin threshold for adapter value selection in "
+    "REBAR_FUSED_MARGIN": "Margin threshold for prior value selection in "
                           "fused-core `select`; default 0.0.",
-    "REBAR_FUSION": "Deep fusion modes, a comma list of fields/memory/grammar/"
-                    "trace/hops (or all/default/-name). The core grammar,trace "
-                    "is mandatory and always on: unset uses it, and off/none/0 "
-                    "or -grammar cannot disable it. The variable only adds the "
-                    "optional modes.",
-    "REBAR_FUSION_ADAPTER": "Deep-fusion adapter kind (`hash`, `zero`, "
-                            "`embedding`, `learned`); default `hash`.",
-    "REBAR_FUSION_ADAPTER_CKPT": "Path to the learned adapter checkpoint "
-                                 "when REBAR_FUSION_ADAPTER=learned.",
-    "REBAR_FUSION_AT": "Where injected fusion rows sit: `head` (default) "
-                       "after the leading EOT or `tail` at the end.",
-    "REBAR_FUSION_BUDGET": "Character budget for the fused memory prefix; "
+    "REBAR_FUSION": "Fused decode modes, a comma list of grammar/trace "
+                    "(or all/default/-name). The core grammar,trace is "
+                    "mandatory and always on: unset uses it, and off/none/0 "
+                    "or -grammar cannot disable it. The variable only adds "
+                    "the optional modes.",
+    "REBAR_FUSION_BUDGET": "Character budget for the fused field prefix; "
                            "default 240.",
-    "REBAR_FUSION_GAIN": "Scale of injected fusion rows; default 0.5, divided "
-                         "by sqrt(residual width) so a wider row is not louder.",
     "REBAR_FUSION_STRICT": "1 (default) narrows templates only with grounded "
                            "fused values; 0 keeps the generic form too.",
-    "REBAR_FUSION_HOPS": "Maximum per-hop retrieval hops for the opt-in "
-                         "fused `hops` mode; default 2, capped at 4.",
-    "REBAR_OWNER_ARCHIVE": "Owner archive directory used by the fused-adapter "
-                           "training script; default ~/.local/share/rebar/organ.",
     "REBAR_FUSION_ANSWER": "Server-side fused docs-answer modes: a comma list "
-                           "of verify/render/canon/shape/trace. The core "
+                           "of verify/render/trace. The core "
                            "verify,render,trace is mandatory and always on: "
                            "unset uses it, and 0/off or -verify cannot disable "
                            "the policy. The variable only adds the optional "
@@ -389,19 +375,6 @@ ENV_MEANING = {
     "REBAR_LME_TRACE_OUT": "Path where the LME evidence probe's trace hook "
                            "writes per-turn context-package rows; set by the "
                            "probe, unset disables tracing.",
-    "REBAR_FUSION_CHAIN": "Deep fusion's product hop chain in the fallback "
-                          "decoder is opt-in: any value but empty/0/off/"
-                          "false/no enables it; unset keeps the one-shot "
-                          "fused decode and leaves the `hops` mode unchanged.",
-    "REBAR_FUSION_CHAIN_HOPS": "Hops the product chain may take when "
-                               "REBAR_FUSION_CHAIN is set; default 2, "
-                               "capped at 4.",
-    "REBAR_CROSS_FUSION_DUMP": "Tensor dump the decoder's CrossFusion Rust "
-                               "parity test reads; with "
-                               "REBAR_CROSS_FUSION_EXPECT unset the test is "
-                               "skipped.",
-    "REBAR_CROSS_FUSION_EXPECT": "Expected-output tensor dump for the "
-                                 "CrossFusion Rust parity test.",
     "REBAR_TENANT_HANDLES": "Maximum tenant SQLite handles kept in the "
                             "process-wide LRU cache; default 8 (in-use "
                             "connections are pinned).",

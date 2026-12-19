@@ -11,106 +11,6 @@ from core_py import code_ground
 from trace_render import _LiveTrace  # noqa: E402,F401
 from core_py.shared import _without_date
 
-# Deep fusion's hop chain (organ/fused_decode.decode_chain) is opt-in. The
-# one-shot fused package stays the default and is also the deterministic
-# fallback: with the flag off, or a chain that fails, proposes nothing or
-# brings no fresh source, the decode is exactly the one-shot decode.
-CHAIN_ENV = "REBAR_FUSION_CHAIN"
-CHAIN_HOPS_ENV = "REBAR_FUSION_CHAIN_HOPS"
-CHAIN_MAX_HOPS = 4
-
-
-def _chain_hops():
-    """Hops the chain may take, or 0 when it is off (the default)."""
-    raw = os.environ.get(CHAIN_ENV)
-    if raw is None or raw.strip().lower() in ("", "0", "off", "false", "no"):
-        return 0
-    try:
-        hops = int(os.environ.get(CHAIN_HOPS_ENV) or 2)
-    except (TypeError, ValueError):
-        hops = 2
-    return max(1, min(CHAIN_MAX_HOPS, hops))
-
-
-def _chain_retrieve(ctl, user, session_id):
-    """The organ query ``retrieve(query, spent)`` for a bridged hop.
-
-    Re-collects this turn's candidates for the bridge query, drops every
-    source an earlier hop already spent, selects, and returns the typed
-    context - or None when nothing fresh survives. Read-only: it reads the
-    same stores the turn already reads and never writes one.
-    """
-    def retrieve(query, spent=()):
-        from core_py import reason_context as _rc
-        from organ import fused_context as _fc
-        spent = {str(s) for s in (spent or ())}
-        items = _rc.collect(ctl, query, user=user, session_id=session_id)
-        fresh = [it for it in items if str(it.source_id) not in spent]
-        if not fresh:
-            return None
-        env = _rc.select(query, fresh, user=user)
-        ctx = _fc.from_envelope(env, user=user, query=query)
-        kept = tuple(f for f in ctx.fields
-                     if f.kind == "state" or f.source_id not in spent)
-        if not any(f.kind != "state" for f in kept):
-            return None
-        return _fc.replace(ctx, fields=kept)
-    return retrieve
-
-
-def _run_chain(proposal, ctx, retrieve, hops):
-    """Run the per-hop chain; ``(proposal|None, final_ctx, note)``.
-
-    ``proposal(ctx)`` is one constrained decode and ``retrieve(query, spent)``
-    is the organ query. The note is the trace payload: how many hops proposed,
-    the value each hop bridged on, the sources the chain spent, and why it
-    stopped. Nothing here raises: a chain that cannot run returns None so the
-    caller decodes the one-shot context, which is the deterministic fallback.
-    """
-    note = {"enabled": True, "hops": 0, "bridges": [], "spent": [],
-            "fallback": ""}
-    if not ctx or len(getattr(ctx, "fields", ())) == 0:
-        note["fallback"] = "no fused context"
-        return None, ctx, note
-    if hops < 2:
-        note["fallback"] = "fewer than two hops"
-        return None, ctx, note
-    try:
-        from organ import fused_decode as _fd
-    except Exception as why:                       # noqa: BLE001 - fallback
-        note["fallback"] = "error: %s" % why
-        return None, ctx, note
-    bridges = []
-
-    def _proposal(current):
-        text = proposal(current) or ""
-        if text.strip():
-            value = _fd.matched_value(text, current, exclude=bridges)
-            if value is not None:
-                bridges.append(value.value)
-        return text
-
-    from time import perf_counter
-    started = perf_counter()
-    try:
-        proposals, final = _fd.decode_chain(_proposal, ctx, retrieve,
-                                           max_hops=hops)
-    except Exception as why:                       # noqa: BLE001 - fallback
-        note["fallback"] = "error: %s" % why
-        note["ms"] = round((perf_counter() - started) * 1000.0, 1)
-        return None, ctx, note
-    note["ms"] = round((perf_counter() - started) * 1000.0, 1)
-    note["hops"] = len(proposals)
-    note["bridges"] = bridges
-    note["spent"] = list(final.sources()) if final else []
-    note["fingerprint"] = final.fingerprint() if final else ""
-    kept = [p for p in proposals if p and p.strip()]
-    if not kept:
-        note["fallback"] = "the chain proposed nothing"
-        return None, final or ctx, note
-    return kept[-1], final or ctx, note
-
-
 def _turn_owner(ctl):
     """The person this turn's context belongs to (org workspace otherwise)."""
     try:
@@ -350,33 +250,6 @@ class FallbackMixin:
         # code gate (core_py/handle_gates.py), not by the fallback.
         return None
 
-    def _fused_hop_retriever(self):
-        """A ``retrieve(query, spent)`` over this turn's owner-tagged items.
-
-        The items are the ones reason_context already selected for the turn,
-        so a hop can only read what the first hop could: ``select`` drops
-        another owner's item again, and ``from_envelope`` re-checks the owner.
-        Spent source ids are removed before selection, so a hop never re-packs
-        the document an earlier hop used. None means the turn holds nothing to
-        re-select, and the chain then runs its one-shot decode.
-        """
-        from core_py import reason_context as _rc
-        from organ import fused_context as _fc
-        envelope = getattr(self, "_reason_ctx", None)
-        items = tuple(getattr(envelope, "items", ()) or ())
-        if not items:
-            return None
-        user = _rc.owner_for(self)
-
-        def retrieve(query, spent=()):
-            spent = set(spent or ())
-            kept = [i for i in items if i.source_id not in spent]
-            if not kept:
-                return None
-            env = _rc.select(query, kept, user=user)
-            return _fc.from_envelope(env, user=user, query=query) or None
-
-        return retrieve
 
     def _intent_fallback(self, text, r):
         # decision events ride on the response as "fallback_trace"; the
@@ -565,91 +438,21 @@ class FallbackMixin:
                 except Exception:
                     _fused_ctx = None
 
-            # Per-hop fused decoding (organ/fused_decode.py, mode "hops"):
-            # the decoder may retrieve again between its own steps. The seed
-            # is the bundle just built, the turn's fused context and the
-            # result; the retriever re-selects from the same owner-tagged
-            # envelope, so a hop can only read what this turn could read.
-            # The product chain below owns the hops when it is enabled, so
-            # the two never nest.
-            _chain_hops_n = _chain_hops()
-            _hop_ctx, _hop_retrieve, _hop_max = None, None, None
-            try:
-                from organ import fused_decode as _fd
-                if _chain_hops_n < 2 and _fd.on("hops"):
-                    from organ import fused_context as _fctx
-                    _parts = []
-                    if _fused:
-                        _parts.append(_fctx.from_bundle(
-                            _fused, user=_turn_owner(self), query=text))
-                    if _fused_ctx:
-                        _parts.append(_fused_ctx)
-                    _parts.append(_fctx.from_result(r, query=text))
-                    _hop_ctx = _fctx.merge(*_parts) if _parts else None
-                    if _hop_ctx:
-                        _hop_retrieve = self._fused_hop_retriever()
-                        _hop_max = _fd.hop_limit()
-                        trace.append({
-                            "step": "fused hops",
-                            "verdict": "per-hop retrieval enabled",
-                            "fields": len(_hop_ctx.fields),
-                            "max_hops": _hop_max,
-                            "retrieve": _hop_retrieve is not None})
-            except Exception as _why:
-                _hop_ctx, _hop_retrieve, _hop_max = None, None, None
-                trace.append({"step": "fused hops",
-                              "verdict": "error: %s" % _why})
-
-            def _decode_once(_templates, _hop=None):
+            def _decode_once(_templates):
                 _kw = {"templates": _templates,
                        "on_token": getattr(self, "_on_token", None)}
-                if _hop is not None:
-                    _kw["fused"] = _hop
-                    if _hop_retrieve is not None:
-                        _kw["retrieve"] = _hop_retrieve
-                        _kw["max_hops"] = _hop_max
+                if _fused_ctx is not None:
+                    _kw["fused"] = _fused_ctx
                 try:
                     return intent_decoder.decode(text, **_kw)
                 except TypeError:
                     _kw.pop("fused", None)
-                    _kw.pop("retrieve", None)
-                    _kw.pop("max_hops", None)
                     try:
                         return intent_decoder.decode(text, **_kw)
                     except TypeError:
                         return intent_decoder.decode(text)
 
-            # Deep fusion's hop chain: when opted in and this turn has a
-            # fused context, decode hop by hop, bridging each grounded value
-            # into the next organ query and never re-packing a spent source.
-            # The chain's last proposal is used only when it exists; any
-            # failure falls back to the one-shot decode below. It takes
-            # precedence over the per-hop mode, so a turn never runs both.
-            prop = None
-            if _chain_hops_n >= 2:
-                if _fused_ctx is not None:
-                    try:
-                        from core_py import reason_context as _rc
-                        _chain_user = _rc.owner_for(self)
-                    except Exception:
-                        _chain_user = getattr(self, "user", "default")
-                    prop, _chain_ctx, _chain_note = _run_chain(
-                        lambda _c: _decode_once(_decode_tmpls, _c),
-                        _fused_ctx,
-                        _chain_retrieve(self, _chain_user,
-                                        getattr(self, "session_id", None)),
-                        _chain_hops_n)
-                    trace.append(dict(_chain_note, step="fusion chain"))
-                    if _chain_ctx is not None:
-                        self._fused_ctx = _chain_ctx
-                else:
-                    trace.append({"step": "fusion chain", "enabled": True,
-                                  "hops": 0, "fallback": "no fused context"})
-            if not prop:
-                prop = _decode_once(
-                    _decode_tmpls,
-                    _fused_ctx if _chain_hops_n >= 2
-                    else (_hop_ctx if _hop_ctx is not None else _fused_ctx))
+            prop = _decode_once(_decode_tmpls)
             if prop:
                 self._turn_trace = getattr(intent_decoder, "last_trace",
                                            lambda: None)()

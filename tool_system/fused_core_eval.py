@@ -13,7 +13,7 @@ exactly the same evidence for every item; only the encoding differs:
   joint   hard + selection + verification, with a deterministic fallback to
           the unfused decode when verification fails
 
-Five suites, each with its own kind of evidence:
+Four suites, each with its own kind of evidence:
 
   command     decoder-backed (the shipped intent arm through the Rust
               stepper): a battery phrasing, a fresh record, a stale record,
@@ -28,9 +28,6 @@ Five suites, each with its own kind of evidence:
               evidence). The official judge is an LLM and is not available
               here, so answers are scored by containment of the gold answer
               and that is reported as a proxy, never as the official metric.
-  adapter     fits a LinearAdapter on one generated split and reads it on
-              another: the learned interface end to end (fit, serialize,
-              top-1), compared with the hand-set prior.
   regression  existing suites run twice, with fusion off and on: a suite that
               changes its verdict when the fused core is merely enabled is a
               regression, whatever the new verdict says.
@@ -240,7 +237,7 @@ def _decode_prompt_for(text, specs, facts, templates):
         build_prompt(text, specs, facts=facts), templates=templates)
 
 
-def _command_arm(arm, items, adapter_scorer=None):
+def _command_arm(arm, items):
     import intent_decoder
     from organ.contract import allowed_templates
     from organ.decoder import battery_templates
@@ -289,7 +286,7 @@ def _command_arm(arm, items, adapter_scorer=None):
         if arm in ("soft", "joint") and proposal:
             if fc.on("select"):
                 proposal, decisions = fc.select(
-                    bundle, proposal, allowed, scorer=adapter_scorer,
+                    bundle, proposal, allowed,
                     context=item["text"])
                 fused_notes["selected"] = len(decisions)
             if fc.on("verify"):
@@ -562,82 +559,6 @@ def _regression_arm(arm):
 
 
 # ---------------------------------------------------------------------------
-# adapter suite: the learned interface, fitted on one split and read on another
-# ---------------------------------------------------------------------------
-def _labeled_rows(items):
-    from organ import fused_core as fc
-    rows = []
-    for item in items:
-        rng = random.Random(int(re.sub(r"\D", "", item["id"]) or 0))
-        envelope, _secret = _envelope_for(item["text"], item["gold"],
-                                          item["families"], rng)
-        bundle = fc.bundle_for({"user": "default"}, item["text"], {},
-                               envelope)
-        segs = fc._template_slots(item["template"])
-        for index, (kind, name) in enumerate(segs):
-            if kind != "slot":
-                continue
-            gold = item["gold"].get(name)
-            fam = item["families"].get(name)
-            for cand in fc.candidates_for(item["template"], bundle, index,
-                                          segs, command=False, limit=8):
-                f = fc.features(cand.value, "", cand, bundle,
-                                context=item["text"], field=name)
-                label = 1.0 if _norm_slot(fam, cand.value) == \
-                    _norm_slot(fam, gold) else 0.0
-                rows.append((f, label))
-    return rows
-
-
-def _pick_accuracy(items, adapter_obj):
-    from organ import fused_core as fc
-    correct = total = 0
-    for item in items:
-        rng = random.Random(int(re.sub(r"\D", "", item["id"]) or 0))
-        envelope, _secret = _envelope_for(item["text"], item["gold"],
-                                          item["families"], rng)
-        bundle = fc.bundle_for({"user": "default"}, item["text"], {},
-                               envelope)
-        segs = fc._template_slots(item["template"])
-        for index, (kind, name) in enumerate(segs):
-            if kind != "slot":
-                continue
-            gold = item["gold"].get(name)
-            fam = item["families"].get(name)
-            cands = fc.candidates_for(item["template"], bundle, index, segs,
-                                      command=False, limit=8)
-            if not cands:
-                continue
-            best = max(cands, key=lambda c: (
-                adapter_obj.score(fc.features(c.value, "", c, bundle,
-                                              context=item["text"],
-                                              field=name)),
-                c.sort_key()))
-            total += 1
-            if _norm_slot(fam, best.value) == _norm_slot(fam, gold):
-                correct += 1
-    return correct, total
-
-
-def _adapter_arm(arm):
-    from organ import fused_core as fc
-    started = time.perf_counter()
-    train = command_items(count=48, seed=111)
-    held = command_items(count=36, seed=20261218)
-    rows = _labeled_rows(train)
-    learned = fc.fit_adapter(rows)
-    prior_ok, total = _pick_accuracy(held, fc.LinearAdapter())
-    learned_ok, _ = _pick_accuracy(held, learned)
-    shown = {k: round(v, 3) for k, v in learned.weights.items() if abs(v) > 0.05}
-    summary = {"items": len(held), "train_rows": len(rows),
-               "prior_top1": "%d/%d" % (prior_ok, total),
-               "learned_top1": "%d/%d" % (learned_ok, total),
-               "bias": round(learned.bias, 3), "weights": shown,
-               "median_ms": round((time.perf_counter() - started) * 1000.0, 2)}
-    return summary, []
-
-
-# ---------------------------------------------------------------------------
 # driver
 # ---------------------------------------------------------------------------
 def run_suite(suite, arm, args):
@@ -657,8 +578,6 @@ def run_suite(suite, arm, args):
         return _lme_arm(arm, path, limit=args.limit)
     if suite == "regression":
         return _regression_arm(arm)
-    if suite == "adapter":
-        return _adapter_arm(arm)
     raise SystemExit("unknown suite: %s" % suite)
 
 
@@ -678,7 +597,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--suite", default="all",
                         choices=["all", "command", "memory", "lme",
-                                 "regression", "adapter"])
+                                 "regression"])
     parser.add_argument("--arm", default="all", choices=["all"] + list(ARMS))
     parser.add_argument("--count", type=int, default=48,
                         help="command items to generate")
@@ -691,7 +610,7 @@ def main(argv=None):
                         help="write per-item rows here")
     args = parser.parse_args(argv)
 
-    suites = ["command", "memory", "lme", "adapter", "regression"] \
+    suites = ["command", "memory", "lme", "regression"] \
         if args.suite == "all" else [args.suite]
     arms = list(ARMS) if args.arm == "all" else [args.arm]
     report = {}
