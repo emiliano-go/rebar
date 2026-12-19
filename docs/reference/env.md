@@ -111,7 +111,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_FUSION_AT` | `-` | `organ/fused_decode.py` | Where injected fusion rows sit: `head` (default) after the leading EOT or `tail` at the end. |
 | `REBAR_FUSION_BUDGET` | `-` | `organ/fused_context.py` | Character budget for the fused memory prefix; default 240. |
 | `REBAR_FUSION_GAIN` | `-` | `organ/fusion_adapter.py` | Scale of injected fusion rows; default 0.5 divided by the row norm. |
-| `REBAR_FUSION_HOPS` | `-` | `organ/fused_decode.py` | undescribed |
+| `REBAR_FUSION_HOPS` | `-` | `organ/fused_decode.py` | Maximum per-hop retrieval hops for the opt-in fused `hops` mode; default 2, capped at 4. |
 | `REBAR_FUSION_STRICT` | `-` | `organ/fused_decode.py` | 1 (default) narrows templates only with grounded fused values; 0 keeps the generic form too. |
 | `REBAR_FUSION_TRACE` | `-` | `core_py/fallback.py` | `1` writes one stderr line per candidate the `score` fusion mode asks the model to score. |
 | `REBAR_GITHUB_ROOT` | `-` | `tool_system/codebase_test.py` | Root holding the sibling checkouts the codebase batteries probe. Unset is derived from this repo's own location. |
