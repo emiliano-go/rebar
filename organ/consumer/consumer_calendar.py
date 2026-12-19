@@ -87,8 +87,18 @@ def today():
 
 
 def add_days(d, n):
-    t = _mk(*d) + datetime.timedelta(days=int(n))
-    return _t(t)
+    """Shift a date by days, or None when d is not a real date.
+
+    A document's stamped date can be malformed (a version string read as a
+    date, the 30th of February); the shift is then unknown, and returning
+    None lets _emit skip the mention instead of failing the whole ingest.
+    """
+    if not d:
+        return None
+    base = _mk(*d)
+    if base is None:
+        return None
+    return _t(base + datetime.timedelta(days=int(n)))
 
 
 def add_months(d, n):

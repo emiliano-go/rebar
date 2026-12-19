@@ -208,6 +208,15 @@ gate("D5 uncommitted attribution",
      str(fr)[:250])
 gate("D5 last commit", bool(fr) and "v1" in (fr[0].get("last_commit")
                                              or ""), str(fr)[:250])
+# the frame names its function and the functions it calls: where is not why
+gate("D6 frame names its function",
+     bool(fr) and fr[0].get("in_function") == "div", str(fr)[:250])
+_sus = fl.get("suspects") or []
+gate("D6 suspects are the callees",
+     any(x.get("name") == "div" for x in _sus), str(_sus)[:250])
+gate("D6 suspect carries the body",
+     any("return a // (b - 3)" in (x.get("snippet") or "") for x in _sus),
+     str(_sus)[:250])
 with open(os.path.join(repo, "calc.py"), "w") as fh:
     fh.write("def add(a, b):\n    return a + b\n\n\n"
              "def mul(a, b):\n    return a * b\n\n\n"
