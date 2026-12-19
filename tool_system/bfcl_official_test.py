@@ -1,0 +1,141 @@
+"""Official BFCL v3 adapter gates: calls map back, literals match the
+official converters, and the overall arithmetic is the evaluator's."""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bfcl_official as O  # noqa: E402
+import bfcl_run as B  # noqa: E402
+
+fails = 0
+
+
+def gate(name, ok, note=""):
+    global fails
+    print("%s %s %s" % ("PASS" if ok else "FAIL", name, str(note)[:200]))
+    if not ok:
+        fails += 1
+
+
+fn = {
+    "name": "math.add",
+    "description": "Add two numbers.",
+    "parameters": {
+        "type": "dict",
+        "properties": {
+            "a": {"type": "integer"},
+            "b": {"type": "integer"},
+            "label": {"type": "string"},
+        },
+        "required": ["a", "b"],
+    },
+}
+spec, arg_map, dropped = B.build_spec(fn, 0, set(), ["math", "add"], {"math_add"})
+specs = {"math.add": (spec, arg_map, dropped)}
+
+# -- calls_from_result -------------------------------------------------------
+result = {"status": "done", "tool": "math_add", "action": "create",
+          "record": {"a": 2, "b": 3, "id": "b01", "owner": "u",
+                     "tenant": "user:u", "space": "personal:u",
+                     "acl": [], "valid_from": "2026-01-01T00:00:00"}}
+calls = O.calls_from_result(result, specs)
+gate("record envelope is not an argument",
+     calls == [{"math.add": {"a": 2, "b": 3}}], calls)
+
+compound = {"status": "done",
+            "parts": [{"status": "done", "tool": "math_add",
+                       "action": "create", "record": {"a": 1, "b": 2}},
+                      {"status": "abstain", "reason": "no_route"},
+                      {"status": "done", "tool": "math_add",
+                       "action": "create", "record": {"a": 7, "b": 8}}]}
+gate("a compound turn keeps every call in order",
+     O.calls_from_result(compound, specs)
+     == [{"math.add": {"a": 1, "b": 2}}, {"math.add": {"a": 7, "b": 8}}],
+     O.calls_from_result(compound, specs))
+gate("a non-create part is not a call",
+     O.calls_from_result({"status": "done", "tool": "math_add",
+                          "action": "show", "record": {"a": 1}}, specs)
+     == [])
+
+# -- value rendering ---------------------------------------------------------
+gate("python values stay typed",
+     O.render_value(3, "integer", "Python") == 3)
+gate("js booleans are the converter's lowercase text",
+     O.render_value(True, "Boolean", "JavaScript") == "true"
+     and O.render_value(False, "Boolean", "JavaScript") == "false")
+gate("js strings/arrays are js literals",
+     O.render_value("x", "String", "JavaScript") == '"x"'
+     and O.render_value([1, 2], "array", "JavaScript") == "[1, 2]",
+     O.render_value([1, 2], "array", "JavaScript"))
+gate("java arrays are java literals",
+     O.render_value([1, 2], "Array", "Java")
+     == "new Object[]{1, 2}", O.render_value([1, 2], "Array", "Java"))
+
+# -- executable call strings -------------------------------------------------
+text = O.format_call("mv", {"source": "a.pdf", "destination": "temp"})
+parsed = {}
+exec("def mv(source, destination):\n    return source, destination", parsed)
+gate("a formatted call is executable and keeps its values",
+     eval(text, parsed) == ("a.pdf", "temp"), text)
+gate("quotes in a value survive the round trip",
+     eval(O.format_call("mv", {"source": "it's.pdf"}),
+          {"mv": lambda source: source}) == "it's.pdf")
+
+# -- official overall arithmetic --------------------------------------------
+scores = {
+    "simple": {"accuracy": 0.5, "total_count": 4},
+    "java": {"accuracy": 0.25, "total_count": 4},
+    "javascript": {"accuracy": 0.0, "total_count": 4},
+    "multiple": {"accuracy": 1.0, "total_count": 2},
+    "parallel": {"accuracy": 0.5, "total_count": 2},
+    "parallel_multiple": {"accuracy": 0.0, "total_count": 2},
+    "irrelevance": {"accuracy": 1.0, "total_count": 3},
+    "live_simple": {"accuracy": 0.5, "total_count": 4},
+    "live_multiple": {"accuracy": 0.25, "total_count": 4},
+    "live_parallel": {"accuracy": 1.0, "total_count": 1},
+    "live_parallel_multiple": {"accuracy": 0.0, "total_count": 1},
+    "live_irrelevance": {"accuracy": 0.75, "total_count": 8},
+    "live_relevance": {"accuracy": 0.5, "total_count": 2},
+    "multi_turn_base": {"accuracy": 0.25, "total_count": 4},
+    "multi_turn_miss_func": {"accuracy": 0.0, "total_count": 4},
+    "multi_turn_miss_param": {"accuracy": 0.5, "total_count": 4},
+    "multi_turn_long_context": {"accuracy": 0.75, "total_count": 4},
+}
+got = O.aggregate(scores)
+want = {
+    "simple_ast_non_live": 0.25,
+    "non_live": 0.55,
+    "live": 0.55,
+    "multi_turn": 0.375,
+    "overall": 1.475 / 3,
+}
+for key, value in want.items():
+    gate("official %s" % key, abs(got[key] - value) < 1e-9,
+         (got[key], value))
+
+# A missing category counts as 0 (the evaluator's N/A rule), not as dropped.
+partial = O.aggregate({k: v for k, v in scores.items() if k != "java"})
+gate("a missing category counts as zero in the unweighted mean",
+     abs(partial["non_live"] - ((0.5 + 0.0 + 0.0) / 3 + 1.0 + 0.5 + 0.0
+                               + 1.0) / 5) < 1e-9, partial["non_live"])
+
+# -- category selection ------------------------------------------------------
+saved = os.environ.get("BFCL_OFFICIAL_CATEGORIES")
+os.environ["BFCL_OFFICIAL_CATEGORIES"] = "simple, irrelevance"
+gate("category selection accepts commas",
+     O._selected_categories() == ["simple", "irrelevance"],
+     O._selected_categories())
+os.environ["BFCL_OFFICIAL_CATEGORIES"] = "not_a_category"
+try:
+    O._selected_categories()
+    refused = False
+except SystemExit:
+    refused = True
+gate("an unknown category is refused", refused)
+if saved is None:
+    os.environ.pop("BFCL_OFFICIAL_CATEGORIES", None)
+else:
+    os.environ["BFCL_OFFICIAL_CATEGORIES"] = saved
+
+print("BFCL-OFFICIAL-TEST-%s" % ("OK" if not fails else "FAILED"))
+sys.exit(1 if fails else 0)
