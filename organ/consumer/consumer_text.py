@@ -801,6 +801,21 @@ def ranked_spans(query, L, ctx, k=10):
             if full is not None and len(full.get("evidence") or []) > len(
                     pkg.get("evidence") or []):
                 pkg = full
+        # State-key repair: a question about a changing state often retrieves
+        # the OLD statement first (word overlap is equal, the old sentence is
+        # often longer). One extra search for the question's key puts the
+        # latest-valid mention first; it is a no-op when the chain has one
+        # value or the question has no state shape. REBAR_STATE_KEYS=0 turns
+        # it off for a paired measurement.
+        if os.environ.get("REBAR_STATE_KEYS", "1") != "0":
+            try:
+                from . import state_keys as _sk
+            except ImportError:
+                import state_keys as _sk
+            pkg = _sk.rank_package(
+                retrieval_query(query), rust, pkg, doc_ids=doc_ids,
+                doc_dates=ctx.get("rust_doc_dates") or {}, budget=budget,
+                k=k, owner=ctx.get("owner") or "default")
         ctx["_context_package"] = pkg
         evidence = pkg.get("evidence") or []
         if isinstance(ctx, dict):
