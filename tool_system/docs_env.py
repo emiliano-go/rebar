@@ -46,6 +46,9 @@ ENV_MEANING = {
     "REBAR_CLAIM_SUMMARY": "0 disables the rolling summary of evicted session "
                            "turns; default keeps cited extractive claims so "
                            "long sessions keep their earlier facts.",
+    "REBAR_CLAIM_MERGE": "Token-Jaccard threshold for merging a restated claim "
+                         "into its near-duplicate in the rolling summary; "
+                         "default 0.5, 0/off keeps exact duplicates only.",
     "REBAR_CODE": "0 disables code mode (scaffold/generate/review/outline handlers); default on.",
     "REBAR_CODE_HOME": "Where the rebar-code checkout lives, for code mode's external MCP server; `$REBAR_CODE_HOME/codegen/serve` is the launcher. Unset, discovery prefers the sibling rebar-code checkout of the shared repository's main worktree (so a linked worktree finds it too), then this checkout's own parent sibling.",
     "REBAR_CODE_CMD": "Full command line that starts the rebar-code MCP server, overriding REBAR_CODE_HOME and REBAR_CODE_SERVER.",
