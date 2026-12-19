@@ -53,6 +53,16 @@ CREATE TABLE IF NOT EXISTS archives (
     payload TEXT NOT NULL,
     updated_at REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS record_acl (
+    tool TEXT NOT NULL,
+    record_id TEXT NOT NULL,
+    owner TEXT NOT NULL DEFAULT '',
+    tenant TEXT NOT NULL DEFAULT '',
+    space TEXT NOT NULL DEFAULT '',
+    acl TEXT NOT NULL DEFAULT '[]',
+    PRIMARY KEY (tool, record_id)
+);
+CREATE INDEX IF NOT EXISTS record_acl_space ON record_acl (tool, space);
 """
 
 
@@ -168,8 +178,18 @@ def get_version(data_dir: str, tool: str):
     return int(row[0]) if row is not None else None
 
 
-def load_records(data_dir: str, tool: str):
-    """Return (version, records_list) for `tool`, or None if absent."""
+def load_records(data_dir: str, tool: str, keep_ids=None, indexed_ids=None):
+    """Return (version, records_list) for `tool`, or None if absent.
+
+    `keep_ids` is the retrieval prefilter: when it is a set of record ids,
+    only those rows are returned.  The ACL decision is made before this call
+    (from the record_acl index), so a caller that ranks records never sees
+    one it may not read - filtering after ranking is the bug this prevents.
+    `indexed_ids` is the set the index knows about: a row absent from it was
+    written by an older process in a rolling upgrade and is kept, because the
+    conservative default for an unindexed legacy row is the workspace
+    isolation it had, not silent loss.
+    """
     conn = _connect(data_dir)
     row = conn.execute(
         "SELECT version, payload FROM archives WHERE tool = ?", (tool,)
@@ -180,6 +200,14 @@ def load_records(data_dir: str, tool: str):
     records = json.loads(payload)
     if not isinstance(records, list):
         return (ver, [])
+    if keep_ids is not None:
+        kept = {str(i) for i in keep_ids}
+        known = None if indexed_ids is None else {str(i) for i in indexed_ids}
+        records = [r for r in records
+                   if isinstance(r, dict)
+                   and (str(r.get("id") or "") in kept
+                        or (known is not None
+                            and str(r.get("id") or "") not in known))]
     return (ver, records)
 
 
@@ -195,8 +223,15 @@ def list_archives(data_dir: str):
             conn.execute("SELECT tool FROM archives ORDER BY tool")]
 
 
-def save_records(data_dir: str, tool: str, records: list) -> int:
-    """Atomically upsert `records` for `tool` and return the new version."""
+def save_records(data_dir: str, tool: str, records: list,
+                 acl_rows=None) -> int:
+    """Atomically upsert `records` for `tool` and return the new version.
+
+    `acl_rows` (when given) replaces this tool's rows in the ACL index in the
+    same transaction as the archive write, so the index can never describe an
+    older version of the archive.  Each row is {record_id, owner, tenant,
+    space, acl}; the ACL itself is a JSON string.
+    """
     conn = _connect(data_dir)
     payload = json.dumps(records, ensure_ascii=False)
     now = time.time()
@@ -211,6 +246,16 @@ def save_records(data_dir: str, tool: str, records: list) -> int:
             "updated_at = excluded.updated_at",
             (tool, payload, now),
         )
+        if acl_rows is not None:
+            conn.execute("DELETE FROM record_acl WHERE tool = ?", (tool,))
+            conn.executemany(
+                "INSERT INTO record_acl "
+                "(tool, record_id, owner, tenant, space, acl) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                [(tool, str(r.get("record_id") or ""),
+                  str(r.get("owner") or ""), str(r.get("tenant") or ""),
+                  str(r.get("space") or ""), str(r.get("acl") or "[]"))
+                 for r in acl_rows if isinstance(r, dict)])
         row = conn.execute(
             "SELECT version FROM archives WHERE tool = ?", (tool,)
         ).fetchone()
@@ -222,3 +267,18 @@ def save_records(data_dir: str, tool: str, records: list) -> int:
         except sqlite3.Error:
             pass
         raise
+
+
+def acl_rows(data_dir: str, tool=None):
+    """The ACL index rows for one tool (or every tool), as plain dicts."""
+    conn = _connect(data_dir)
+    if tool is None:
+        cur = conn.execute(
+            "SELECT tool, record_id, owner, tenant, space, acl "
+            "FROM record_acl ORDER BY tool, record_id")
+    else:
+        cur = conn.execute(
+            "SELECT tool, record_id, owner, tenant, space, acl "
+            "FROM record_acl WHERE tool = ? ORDER BY record_id", (tool,))
+    keys = ("tool", "record_id", "owner", "tenant", "space", "acl")
+    return [dict(zip(keys, row)) for row in cur]
