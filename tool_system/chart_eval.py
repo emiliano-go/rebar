@@ -47,6 +47,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from xml.sax.saxutils import escape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
@@ -290,6 +291,70 @@ def build_cases(rows, xml_text, csv_text, db_path):
                        "series": True, "labels": sorted(month_truth)},
         },
     ]
+
+
+def fuzz_cases(n=12, seed=20261218):
+    """Seeded cases whose ground truth is computed here, never by the tool.
+
+    The fixture rows carry the shapes real exports have - blanks, negatives,
+    zeros, duplicate and unicode labels, numeric strings - and each case is
+    scored against an independent fold of those rows. Source format rotates
+    through CSV, a JSON row list and XML so the loader is exercised too.
+    """
+    rng = random.Random(seed)
+    regions = ["North", "South", "\u00c9st", "\u5357", "north", "", "West"]
+    products = ["A", "B", "C", "A"]
+    days = ["2026-%02d-%02d" % (m, d) for m in range(1, 13) for d in (3, 17)]
+    fixture = [{"day": rng.choice(days), "region": rng.choice(regions),
+                "product": rng.choice(products),
+                "qty": rng.choice([1, 2, 3, None, 5]),
+                "amount": rng.choice([10.5, None, -3.0, 0.0, 2.25, 100.0, 7.0])}
+               for _ in range(80)]
+    csv_text = "day,region,product,qty,amount\n" + "\n".join(
+        "%s,%s,%s,%s,%s" % (r["day"], r["region"], r["product"],
+                           "" if r["qty"] is None else r["qty"],
+                           "" if r["amount"] is None else r["amount"])
+        for r in fixture) + "\n"
+    xml_text = ["<records>"]
+    for r in fixture:
+        xml_text.append("  <record>%s</record>" % "".join(
+            "<%s>%s</%s>" % (k, escape("" if v is None else str(v)), k)
+            for k, v in r.items()))
+    xml_text.append("</records>")
+    xml_text = "\n".join(xml_text)
+    sources = [{"kind": "inline", "data": csv_text, "format": "csv"},
+               {"kind": "rows", "rows": fixture},
+               {"kind": "inline", "data": xml_text, "format": "xml"}]
+    region_truth = truth_by(fixture, lambda r: r["region"] or "(blank)")
+    product_mean = truth_by(fixture, lambda r: r["product"], fold="mean")
+    region_count = truth_by(fixture, lambda r: r["region"] or "(blank)",
+                            measure=None, fold="count")
+    month_truth = truth_by(fixture, lambda r: month_of(r["day"]))
+    shapes = [
+        ("sum_region", {"group_by": "region", "value": "amount",
+                        "agg": "sum", "sort": "label"}, "bar", region_truth),
+        ("mean_product", {"group_by": "product", "value": "amount",
+                          "agg": "mean", "sort": "label"}, "bar",
+         product_mean),
+        ("count_region", {"group_by": "region", "agg": "count",
+                          "sort": "label"}, "bar", region_count),
+        ("sum_month", {"time": "day", "value": "amount", "agg": "sum",
+                       "bucket": "month"}, "line", month_truth),
+    ]
+    cases = []
+    for i in range(int(n)):
+        name, aggregate, chart_type, truth = shapes[i % len(shapes)]
+        labels = sorted(truth)
+        cases.append({
+            "id": "fuzz_%02d_%s" % (i + 1, name),
+            "request": "seeded fuzz: %s" % name,
+            "source": sources[i % len(sources)],
+            "aggregate": aggregate,
+            "chart": {"type": chart_type},
+            "expect": {"type": chart_type, "labels": labels,
+                       "values": [truth[k] for k in labels]},
+        })
+    return cases
 
 
 # ---------------------------------------------------------------------------
@@ -579,6 +644,8 @@ def main(argv=None):
     ap.add_argument("--mermaid-node-dir",
                     help="directory whose node_modules has mermaid and jsdom")
     ap.add_argument("--json", help="write the scores to this file")
+    ap.add_argument("--fuzz", type=int, default=0,
+                    help="add N seeded fuzz cases with independent truth")
     ap.add_argument("--require-correct", action="store_true",
                     help="in model mode, exit 1 when a case is wrong")
     args = ap.parse_args(argv)
@@ -600,6 +667,8 @@ def main(argv=None):
         conn.commit()
         conn.close()
         cases = build_cases(rows, xml_text, csv_text, db_path)
+        if args.fuzz:
+            cases += fuzz_cases(args.fuzz)
 
         scores, direct = [], []
         drawn = {}                     # case id -> mermaid text

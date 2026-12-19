@@ -86,8 +86,10 @@ _DATE_RE = re.compile(
     r"\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}[/.]\d{1,2}[/.]\d{2,4}|"
     r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+"
     r"\d{1,2}(?:,?\s+\d{4})?|\d{1,2}\s+"
-    r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)\b",
-    re.I)
+    r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)"
+    # a date inside an ISO timestamp ("2026-11-03T10:15") is still a date,
+    # but "2026-11-03x" is not one
+    r"(?=$|[^\w]|T\d{1,2}:\d{2})", re.I)
 
 _STEP_LINE = re.compile(r"^\s*(?:(\d{1,2})[.)]|[-*\u2022])\s+(\S.*)$", re.M)
 _SEQ_CUE = re.compile(
@@ -127,6 +129,8 @@ _STATE_STOP = {
     "the", "a", "an", "it", "its", "this", "that", "then", "and", "or",
     "to", "from", "in", "of", "for", "on", "as", "is", "are", "was", "were",
     "be", "been", "job", "state", "status", "value", "record", "item",
+    "when", "after", "before", "once", "while", "during", "upon", "if",
+    "by", "with", "into", "at",
 }
 _STATE_ARROW = re.compile(r"^\s*([\w.-]+)\s*(?:->|-->|=>)\s*([\w.-]+)"
                           r"\s*(?::\s*(.+))?$", re.M)
@@ -236,6 +240,9 @@ def _validate_flow(rows, errors):
                     _err(errors, n, "end without subgraph")
                     depth = 0
             continue
+        if "%%{" in s:
+            _err(errors, n, "an init directive is not a flowchart statement")
+            continue
         if _flow_statement(s):
             continue
         _err(errors, n, "unrecognised flowchart statement: %r" % s[:60])
@@ -247,7 +254,12 @@ def _validate_sequence(rows, errors):
     depth = 0
     for n, line in rows[1:]:
         s = line.strip()
-        if _SEQ_MSG.match(s) or _SEQ_ACTOR.match(s) or _SEQ_NOTE.match(s) \
+        m = _SEQ_MSG.match(s)
+        if m:
+            if ";" in m.group(4):
+                _err(errors, n, "sequence message text cannot contain ';'")
+            continue
+        if _SEQ_ACTOR.match(s) or _SEQ_NOTE.match(s) \
                 or _SEQ_SIMPLE.match(s):
             continue
         if _SEQ_OPEN.match(s):
@@ -278,6 +290,12 @@ def _validate_timeline(rows, errors):
                 _err(errors, n, "timeline event needs a period and a text")
             else:
                 events += 1
+            first = s.index(":")
+            if first + 1 < len(s) and not s[first + 1].isspace():
+                _err(errors, n, "timeline separator ':' needs a space after it")
+            if event.strip().startswith(":") or event.strip().endswith(":"):
+                _err(errors, n,
+                     "timeline event text cannot start or end with ':'")
             continue
         if len(s) <= 40 and not re.search(r"[.!?]$", s):
             continue                      # a bare period line
@@ -293,8 +311,13 @@ def _validate_state(rows, errors):
     transitions = 0
     for n, line in rows[1:]:
         s = line.strip()
-        if _STATE_TRANS.match(s):
+        m = _STATE_TRANS.match(s)
+        if m:
             transitions += 1
+            event = (m.group(3) or "").strip()
+            if event.endswith(":") or "::" in event:
+                _err(errors, n, "state transition text cannot end with ':' "
+                                "or contain '::'")
             continue
         if _STATE_SIMPLE.match(s) or _STATE_NOTE.match(s):
             continue
@@ -367,6 +390,19 @@ def label(text, n=64):
         cut = s[:n].rfind(" ")
         s = (s[:cut] if cut > n // 2 else s[:n]).rstrip(" ,;:-") + "..."
     return s
+
+
+def _text(text, n=64):
+    """A label for a slot Mermaid reads as ``... : text``.
+
+    A semicolon separates statements and a colon at the edge of the text is
+    read as another separator, so both are normalised here: the picture must
+    parse for text a person actually wrote, not only for tidy text.
+    """
+    s = label(text, n)
+    s = s.replace(";", ",")
+    s = re.sub(r":\s*:", ":", s)
+    return s.strip(" :")
 
 
 def _title(text, fallback="Overview", n=60):
@@ -459,7 +495,23 @@ def _sequence(text):
             src = " ".join(src.split())
             if re.match(r"^(?:a|an|and|or|it|this|that)\b", src, re.I):
                 continue
+            handled = False
             tm = _SEQ_TARGET.search(rest or "")
+            if tm and _DIRECT_VERB.match(verb) and re.match(
+                    r"^for\b", tm.group(0), re.I):
+                # "queries the database for the page": for a direct verb the
+                # object is the thing acted on, not the "for" phrase
+                dm = re.match(r"^\s+(?:the\s+)?([a-z][\w.-]*"
+                              r"(?:\s+[a-z][\w.-]*)?)", rest or "", re.I)
+                if dm:
+                    raw = dm.group(1).split()
+                    if len(raw) > 1 and raw[1].lower() in _TARGET_STOP:
+                        dst, extra = raw[0], " " + " ".join(raw[1:])
+                    else:
+                        dst, extra = " ".join(raw), ""
+                    said = " ".join(((rest[:dm.start()] or "") + extra + " "
+                                     + (rest[dm.end():] or "")).split())
+                    tm, handled = None, True
             if tm:
                 raw = tm.group(1).split()
                 extra = ""
@@ -469,6 +521,8 @@ def _sequence(text):
                     dst = " ".join(raw)
                 said = " ".join(((rest[:tm.start()] or "") + extra + " "
                                  + (rest[tm.end():] or "")).split())
+            elif handled:
+                pass
             elif _DIRECT_VERB.match(verb):
                 dm = re.match(r"^\s+(?:the\s+)?([a-z][\w.-]*"
                               r"(?:\s+[a-z][\w.-]*)?)\s*$", rest or "", re.I)
@@ -566,7 +620,12 @@ def _states(text):
 def _timeline_events(text):
     events = []
     for m in _DATE_RE.finditer(text):
+        # "from X to Y" is one span, not two events with the same sentence
+        if re.search(r"(?:to|until|through)\s*$",
+                     text[max(0, m.start() - 8):m.start()], re.I):
+            continue
         after = text[m.end():m.end() + 140]
+        after = re.sub(r"^[T\s]?\d{1,2}:\d{2}(?::\d{2})?\s*", "", after)
         after = re.split(r"(?<=[.!?])\s|\n", after)[0]
         ev = _clean(after, 80)
         if ev:
@@ -726,7 +785,7 @@ def _seq(st):
         if not a or not b:
             continue
         arrow = "-->>" if m.get("reply") else "->>"
-        msg = label(m["msg"], 60).replace(":", " -") or "message"
+        msg = _text(m["msg"], 60).replace(":", " -") or "message"
         lines.append("    %s%s%s: %s" % (a, arrow, b, msg))
     return "\n".join(lines)
 
@@ -749,7 +808,7 @@ def _state(st):
             continue
         edge = "    %s --> %s" % (names[t["from"]], names[t["to"]])
         if t.get("event"):
-            edge += " : %s" % label(t["event"], 40)
+            edge += " : %s" % _text(t["event"], 40)
         lines.append(edge)
     return "\n".join(lines)
 
@@ -757,11 +816,15 @@ def _state(st):
 def _timeline(st):
     lines = ["timeline"]
     if st.get("title"):
-        lines.append("    title %s" % label(st["title"], 60))
+        lines.append("    title %s" % _text(st["title"], 60))
+    events = 0
     for e in st["items"][:12]:
-        lines.append("    %s : %s" % (label(e["when"], 20),
-                                      label(e["text"], 70)))
-    return "\n".join(lines)
+        when, what = _text(e["when"], 20), _text(e["text"], 70)
+        if not when or not what:
+            continue
+        lines.append("    %s : %s" % (when, what))
+        events += 1
+    return "\n".join(lines) if events else ""
 
 
 _BUILDERS = {"flowchart": _flow, "sequence": _seq, "state": _state,
