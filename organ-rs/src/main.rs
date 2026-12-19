@@ -854,6 +854,8 @@ fn print_round_hits(res: &rebar_organ::rounds::RoundSearch) {
     println!("rounds: base={} expanded={} neighbours={} ({} bytes) dropped_by_budget={} keys={} facts={} window={:?}",
         res.base_rounds, res.expanded_rounds, res.neighbors_added, res.neighbor_bytes,
         res.dropped_by_budget, res.matched_keys, res.matched_facts, res.window);
+}
+
 /// One hit as the JSON object every search reply uses.  The excerpt bytes are
 /// already fetched by the caller, so single and batch replies share exactly
 /// one serialization (and one truncation rule).
