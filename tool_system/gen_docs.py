@@ -110,6 +110,7 @@ REASON_MEANING = {
     "forbidden": "The caller's role or policy does not allow this organisation action; nothing was changed.",
     "protected": "The budget or sync record is protected by an active lease or immutable epoch, so the operation was refused.",
     "stale_epoch": "The write carried an older tenant or sync epoch than the current one, so it was refused instead of regressing state.",
+    "space_denied": "The caller's space, role or record ACL does not allow the requested read or write, so it was refused.",
 
 }
 
@@ -995,6 +996,9 @@ ENV_MEANING = {
     "REBAR_SCOPE": "Scope identity component hashed into the prefix cache "
                    "namespace; default `decode` (cache entries never dedup "
                    "across identities).",
+    "REBAR_ACL": "Space/record ACL mode: `enforce` (default) prefilters "
+                 "reads and enforces per-record writes; `compat` keeps "
+                 "legacy post-filtering; `off` disables the ACL layer.",
     "REBAR_ORGAN_MODEL_FUSION": "Organ-model fusion modes, a comma list of "
                                "`route`, `score`, `veto`, `budget`, `spans` "
                                "and `consistency` (`all` turns every mode on, "

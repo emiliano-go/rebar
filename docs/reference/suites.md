@@ -280,6 +280,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/skeleton_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): SKEL-TEST-DONE | Skeleton layer gates: deterministic copy+rename code generation. |
 | `tool_system/slot_fill_test.py` | changed since it was recorded: SLOT-FILL-DONE fail=0 | Slot-fill regression tests. |
 | `tool_system/songe_loop_test.py` | changed since it was recorded: SONGE-LOOP-FAILED (1 failed) | The songe loop's forgetting-free half: a repaired phrasing stops costing. |
+| `tool_system/space_acl_test.py` | not recorded | Phase 2 spaces and ACLs: default-space visibility, sharing, prefiltering. |
 | `tool_system/spanselect_test.py` | changed since it was recorded (organ/spanselect.py): SPANSELECT-OK: 0 gate(s) failed | The selector's contract: a span of the source, its width, its count, its place. |
 | `tool_system/spec_evidence_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): SPEC-EVIDENCE-OK | Spec-evidence gate for single-action tools. |
 | `tool_system/spec_route_gate_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): SPEC-ROUTE-GATE-OK | Description-aware routing for single-action tools with call authority. |
@@ -381,12 +382,13 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_registry_contract.py` | recorded by the sibling package's own runner | The registry contract: every tool declares itself completely. |
 | `rebar-mcp/tests/test_server_hardening.py` | recorded by the sibling package's own runner | The MCP stdio surface refuses hostile shapes instead of dying on them. |
 | `rebar-mcp/tests/test_showcase_fixture.py` | recorded by the sibling package's own runner | The showcase fixture is the documented baseline, and seeding is safe. |
+| `rebar-mcp/tests/test_spaces_acl.py` | recorded by the sibling package's own runner | Spaces and record ACLs at the engine boundary. |
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_workflow_mechanisms.py` | recorded by the sibling package's own runner | The workflow layer: one gate per general mechanism. |
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-371 files: 20 clean, 2 not clean, 0 skipped, 186 changed since recorded, 119 never recorded, 44 recorded by the sibling package.
+373 files: 20 clean, 2 not clean, 0 skipped, 186 changed since recorded, 120 never recorded, 45 recorded by the sibling package.
 
 4 of the 20 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
