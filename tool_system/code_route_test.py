@@ -39,6 +39,14 @@ def rendered(ctl, text):
 
 ctl = tool_ctl.ToolCtl(user="code", data=TMP_DATA)
 
+# A review carrying a multiline snippet is code-shaped even without a path.
+# The review gate used a non-DOTALL pattern, so the target never matched and
+# the sentence fell through to the record router, which answered it as a
+# meetings request ("review" is a meetings verb there).
+r, _ = rendered(ctl, "review this code: import os\nos.system(input())")
+gate("a multiline code review is not a meetings request",
+     r.get("tool") != "meetings", json.dumps(r)[:160])
+
 # 1. write-shape with no stored snippet abstains honestly, never shops
 r, txt = rendered(ctl, "write a function that computes fibonacci in python")
 gate("write fib without material abstains", r.get("status") == "abstain",

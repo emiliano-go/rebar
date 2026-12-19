@@ -810,6 +810,15 @@ class HandleGatesMixin:
             if rv is not None and (rv.get("status") == "done"
                                    or _rvc["fileish"]):
                 return rv
+            if _rvc["payload"]:
+                # The sentence carried code, not a path. Falling through let
+                # "review this code: import os" be answered by whichever
+                # record tool owns the word "review" (meetings), which is
+                # neither the code nor an honest refusal.
+                return rv or {"status": "abstain", "reason": "no_tool",
+                              "tool": "code", "action": "review",
+                              "note": "reviewing a code snippet is not "
+                                      "available in this workspace"}
         # A taught personal fact outranks everything below for possessive
         # what-is questions: "what is my office" is the user's own ground
         # truth, not a document lookup. It is asked of the user's store
