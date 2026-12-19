@@ -648,7 +648,10 @@ class RustOrgan:
                     stems = got
                 else:
                     stems = cached[2] | got
-                _STEM_CACHE[self.archive] = (epoch, gen, stems)
+                # A pre-epoch archive has no identity to key a cache on: a
+                # re-created archive at the same path could reuse the entry.
+                if epoch:
+                    _STEM_CACHE[self.archive] = (epoch, gen, stems)
                 return set(stems)
         r = subprocess.run([self.binary, "py-stems", self.archive],
                            check=True, capture_output=True, text=True)
