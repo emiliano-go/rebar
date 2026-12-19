@@ -276,6 +276,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/semantic_screen_test.py` | SEMANTIC-SCREEN-OK | Gate tests for keyword-path control-character and negation screens. |
 | `tool_system/serving_rework_test.py` | changed since it was recorded (model/copyfix2.py, model/v6.py): SERVING-REWORK-OK: 27 gate(s), 0 failed | Gates for the serving rework: zero-copy Rust rows, metadata, batching, caches. |
 | `tool_system/session_claim_summary_test.py` | not recorded | Rolling claim summary suite: what the twenty-turn window evicts is not lost. |
+| `tool_system/session_leak_fuzz_test.py` | not recorded | Concurrent session/user leak audit and fuzz for the rebar stack. |
 | `tool_system/session_stamp_test.py` | changed since it was recorded (tool_system/api_text.py): 0 fail(s) | The Session stamp: one thread per conversation, whatever opens it. |
 | `tool_system/showcase_code_test.py` | not recorded | Showcase code suite: review, code explanation, Python concepts, plan steps. |
 | `tool_system/showcase_records_test.py` | not recorded | Record-level regressions from the showcase review. |
@@ -397,7 +398,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-382 files: 19 clean, 2 not clean, 0 skipped, 187 changed since recorded, 125 never recorded, 49 recorded by the sibling package.
+383 files: 19 clean, 2 not clean, 0 skipped, 187 changed since recorded, 126 never recorded, 49 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
