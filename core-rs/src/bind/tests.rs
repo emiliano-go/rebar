@@ -375,3 +375,73 @@ use super::*;
         assert_eq!(arg(&ir, "path")["value"], json!("/tmp"), "{}", ir);
         assert_eq!(arg(&ir, "pattern")["value"], json!("*.py"), "{}", ir);
     }
+
+#[test]
+fn array_bracket_literals_and_range_frames() {
+    // a range frame states a numeric array's endpoints
+    let s = spec(json!({"pair": {"type": "array", "items": {"type": "number"},
+                                 "maxItems": 2}}), &[]);
+    let ir = bind(&s, "interval from x=1 to x=3", &[], false);
+    assert_eq!(arg(&ir, "pair")["value"], json!([1.0, 3.0]), "{}", ir);
+    // an explicit bracketed literal wins over a range frame
+    let s2 = spec(json!({"nums": {"type": "array", "items": {"type": "number"}}}), &[]);
+    let ir2 = bind(&s2, "average of [12, 15, 18] between 0 and 100", &[], false);
+    assert_eq!(arg(&ir2, "nums")["value"], json!([12.0, 15.0, 18.0]), "{}", ir2);
+    // two array properties take one bracketed group each, in declaration order
+    let s3 = spec(json!({"a": {"type": "array", "items": {"type": "integer"}},
+                         "b": {"type": "array", "items": {"type": "integer"}}}), &[]);
+    let ir3 = bind(&s3, "Control [10, 15, 12] and Treated [18, 16, 17]", &[], false);
+    assert_eq!(arg(&ir3, "a")["value"], json!([10, 15, 12]), "{}", ir3);
+    assert_eq!(arg(&ir3, "b")["value"], json!([18, 16, 17]), "{}", ir3);
+    // a scalar does not take a figure out of a bracketed list
+    let s4 = spec(json!({"data": {"type": "array", "items": {"type": "integer"}},
+                          "alpha": {"type": "number"}}), &[]);
+    let ir4 = bind(&s4, "data [10, 15] with alpha equals to 0.05", &[], false);
+    assert_eq!(arg(&ir4, "alpha")["value"], json!(0.05), "{}", ir4);
+}
+
+#[test]
+fn bracket_literals_keep_their_nesting() {
+    // a flat literal
+    let s = spec(json!({"nums": {"type": "array", "items": {"type": "number"}}}), &[]);
+    let ir = bind(&s, "average of [12, 15, 18] between 0 and 100", &[], false);
+    assert_eq!(arg(&ir, "nums")["value"], json!([12.0, 15.0, 18.0]), "{}", ir);
+    // a nested literal: the matrix is two rows, not four scalars
+    let s2 = spec(json!({"matrix": {"type": "array",
+                                    "items": {"type": "array",
+                                              "items": {"type": "number"}}}}), &[]);
+    let ir2 = bind(&s2, "the table [ [10, 20], [30, 40] ]", &[], false);
+    assert_eq!(arg(&ir2, "matrix")["value"],
+               json!([[10.0, 20.0], [30.0, 40.0]]), "{}", ir2);
+    // a literal that does not fit the schema falls through, not in
+    let s3 = spec(json!({"pair": {"type": "array", "items": {"type": "number"},
+                                  "maxItems": 2}}), &[]);
+    let ir3 = bind(&s3, "the pair [1, 2, 3, 4]", &[], false);
+    // the over-long literal is not accepted as a valid argument
+    assert!(ir3["invalid"].as_array().unwrap().iter()
+            .any(|x| x == "pair"), "{}", ir3);
+}
+
+#[test]
+fn array_regions_and_paren_literals() {
+    // one argument never collects a sibling's values
+    let s = spec(json!({"group1": {"type": "array", "items": {"type": "number"}},
+                        "group2": {"type": "array", "items": {"type": "number"}}}), &[]);
+    let ir = bind(&s, "group1 with the values 12, 24, 36 and group2 with the values 15, 30, 45", &[], false);
+    assert_eq!(arg(&ir, "group1")["value"], json!([12.0, 24.0, 36.0]), "{}", ir);
+    assert_eq!(arg(&ir, "group2")["value"], json!([15.0, 30.0, 45.0]), "{}", ir);
+    // a parenthesized coordinate group is one literal point
+    let s2 = spec(json!({"p1": {"type": "array", "items": {"type": "number"},
+                                "maxItems": 2},
+                         "p2": {"type": "array", "items": {"type": "number"},
+                                "maxItems": 2}}), &[]);
+    let ir2 = bind(&s2, "points (40.7128, -74.0060) and (34.0522, -118.2437)", &[], false);
+    assert_eq!(arg(&ir2, "p1")["value"], json!([40.7128, -74.006]), "{}", ir2);
+    assert_eq!(arg(&ir2, "p2")["value"], json!([34.0522, -118.2437]), "{}", ir2);
+    // enum items match by stem, and a compound by all of its tokens
+    let s3 = spec(json!({"traits": {"type": "array",
+                                    "items": {"type": "string",
+                                              "enum": ["strengths", "weaknesses"]}}}), &[]);
+    let ir3 = bind(&s3, "strength and weakness traits", &[], false);
+    assert_eq!(arg(&ir3, "traits")["value"], json!(["strengths", "weaknesses"]), "{}", ir3);
+}

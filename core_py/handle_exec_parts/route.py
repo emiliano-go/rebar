@@ -176,7 +176,12 @@ class RouteMixin:
     def _classify_action(self, text, low, tool, t, declared, _stmt,
                         _keyword_route_tool):
         """Action from CRUD verbs, tool verbs, statements and relevance."""
-        if any(low.startswith(v) for v in QUERY_VERBS):
+        if any(low.startswith(v) for v in QUERY_VERBS) \
+                and "query" in t["actions"]:
+            # a leading query word is a query only when the tool can read:
+            # a call-shaped tool that cannot is still being asked to run
+            # ("Find the hypotenuse ..."), so the declared verb family
+            # below gets its say instead of an action_not_allowed refusal
             action = "query"
         elif _question_shape(low) and any(
                 low.startswith(v) for v in
@@ -288,7 +293,11 @@ class RouteMixin:
         # texts never reach here: relevance between a call and a
         # lookalike chit-chat question is semantic, and the syntactic
         # layer must refuse rather than guess (the decoder owns that gap)
-        if action is None:
+        if action is None or action not in t["actions"]:
+            # A generic CRUD reading the tool cannot perform is not a
+            # decision: "get me the directions" reads as a query, and a
+            # call-shaped tool has only its call. The tool's own declared
+            # vocabulary gets to reclassify it.
             for aname, vlist in (t.get("verbs") or {}).items():
                 if aname in t["actions"] and _verb_hit(low, vlist):
                     # call semantics: the request must name the tool's own

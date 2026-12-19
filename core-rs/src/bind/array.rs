@@ -1,19 +1,244 @@
 use super::*;
 
-pub(crate) fn array_clauses(text: &str, prop_name: &str) -> Vec<(String, (usize, usize))> {
+/// Top-level bracketed groups: each balanced `[ ... ]` run's inner text and
+/// span. Nested brackets stay inside their outer group, so the literal is
+/// parsed as the structure the caller wrote rather than as a flat run.
+fn top_bracket_groups(text: &str) -> Vec<(String, (usize, usize))> {
+    let bytes = text.as_bytes();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'[' {
+            let start = i;
+            let mut depth = 0usize;
+            let mut j = i;
+            while j < bytes.len() {
+                match bytes[j] {
+                    b'[' => depth += 1,
+                    b']' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+                j += 1;
+            }
+            if j < bytes.len() {
+                out.push((text[start + 1..j].to_string(), (start, j + 1)));
+                i = j + 1;
+                continue;
+            }
+        }
+        i += 1;
+    }
+    out
+}
+
+/// The leading figure of a literal item ("10 kg" -> 10), if it starts with one.
+fn leading_number(s: &str) -> Option<f64> {
+    let t = s.trim();
+    let mut end = 0;
+    for (i, c) in t.char_indices() {
+        if c.is_ascii_digit() || c == '.' || c == '-' || c == '+' {
+            end = i + c.len_utf8();
+        } else {
+            break;
+        }
+    }
+    if end == 0 {
+        return None;
+    }
+    t[..end].parse::<f64>().ok()
+}
+
+/// A parsed literal takes the schema's own scalar types: an `integer`
+/// item is an integer even though every literal figure was read as f64.
+fn coerce_literal(v: &Value, schema: &Value, root: &Value, depth: usize) -> Value {
+    let eff = effective(schema, root, depth);
+    match v {
+        Value::Array(a) => {
+            let Some(items) = eff.get("items") else { return v.clone() };
+            Value::Array(a.iter()
+                .map(|x| coerce_literal(x, items, root, depth + 1))
+                .collect())
+        }
+        Value::Number(n) => {
+            if eff.get("type").and_then(|x| x.as_str()) == Some("integer") {
+                if let Some(f) = n.as_f64() {
+                    if f.fract() == 0.0 {
+                        return json!(f as i64);
+                    }
+                }
+            }
+            v.clone()
+        }
+        _ => v.clone(),
+    }
+}
+
+/// The first word in `low` that starts with `tok`, or shares its first five
+/// characters: the declared value's morphology is not the sentence's.
+fn find_stem(low: &str, tok: &str) -> Option<usize> {
+    if let Some((s, _e)) = find_word(low, tok).first() {
+        return Some(*s);
+    }
+    let stem = if tok.len() >= 5 { &tok[..5] } else { tok };
+    let b = low.as_bytes();
+    let sb = stem.as_bytes();
+    let mut i = 0;
+    while i + sb.len() <= b.len() {
+        if &b[i..i + sb.len()] == sb {
+            let before_ok = i == 0
+                || !(b[i - 1].is_ascii_alphanumeric() || b[i - 1] == b'_');
+            if before_ok {
+                return Some(i);
+            }
+        }
+        i += 1;
+    }
+    None
+}
+
+/// One bracketed literal as JSON: numbers keep their unit's figure, quoted or
+/// bare words stay strings, and nested brackets stay nested arrays.
+fn parse_literal(s: &str) -> Option<Value> {
+    let s = s.trim();
+    if s.is_empty() {
+        return None;
+    }
+    let mut parts = Vec::new();
+    let mut depth = 0i32;
+    let mut start = 0usize;
+    for (i, c) in s.char_indices() {
+        match c {
+            '[' => depth += 1,
+            ']' => depth -= 1,
+            ',' if depth == 0 => {
+                parts.push(&s[start..i]);
+                start = i + 1;
+            }
+            _ => {}
+        }
+    }
+    parts.push(&s[start..]);
+    let mut out = Vec::new();
+    for p in parts {
+        let p = p.trim();
+        if p.is_empty() {
+            continue;
+        }
+        if p.starts_with('[') {
+            if !p.ends_with(']') {
+                return None;
+            }
+            out.push(parse_literal(&p[1..p.len() - 1])?);
+        } else if let Some(n) = leading_number(p) {
+            out.push(json!(n));
+        } else {
+            let q = p.trim_matches(|c: char| c.is_whitespace() || "\"'`".contains(c));
+            if q.is_empty() {
+                return None;
+            }
+            out.push(json!(q));
+        }
+    }
+    Some(Value::Array(out))
+}
+
+fn sibling_props(root: &Value, path: &str) -> Vec<String> {
+    let segs: Vec<&str> = path.split('.').filter(|s| !s.is_empty()).collect();
+    if segs.is_empty() {
+        return Vec::new();
+    }
+    let mut cur: Value = match root.get("parameters") {
+        Some(v) => v.clone(),
+        None => return Vec::new(),
+    };
+    for seg in &segs[..segs.len() - 1] {
+        let next = {
+            let eff = effective(&cur, root, 0);
+            eff.get("properties").and_then(|p| p.get(*seg)).cloned()
+        };
+        match next {
+            Some(next) => cur = next,
+            None => return Vec::new(),
+        }
+    }
+    let eff = effective(&cur, root, 0);
+    eff.get("properties")
+        .and_then(|p| p.as_object())
+        .map(|o| o.keys().cloned().collect())
+        .unwrap_or_default()
+}
+
+pub(crate) fn array_clauses(
+    text: &str,
+    prop_name: &str,
+    siblings: &[String],
+) -> Vec<(String, (usize, usize))> {
     // Clauses before the property's own mention belong to sibling
     // arguments ("city Berlin, tags alpha, beta" - the city clause is
-    // not a tag). When the property is named, start there.
+    // not a tag). The region starts at the property's mention and ends
+    // where a sibling argument is named next ("group1 ... group2"), so
+    // one argument never collects another's values.
     let clauses = split_clauses(text);
     let parts = stem_tokens(prop_name);
     if parts.is_empty() {
         return clauses;
     }
-    for (i, (clause, _span)) in clauses.iter().enumerate() {
+    let sib_parts: Vec<Vec<String>> = siblings
+        .iter()
+        .filter(|n| n.as_str() != prop_name)
+        .map(|n| stem_tokens(n))
+        .filter(|p| !p.is_empty())
+        .collect();
+    for (i, (clause, span)) in clauses.iter().enumerate() {
+        let low = ascii_lower(clause);
         let toks = stem_tokens(clause);
-        if parts.iter().any(|p| toks.contains(p)) {
-            return clauses[i..].to_vec();
+        if !parts.iter().any(|p| toks.contains(p)) {
+            continue;
         }
+        let mut out: Vec<(String, (usize, usize))> = Vec::new();
+        let mut start_pos: Option<usize> = None;
+        for p in &parts {
+            if let Some((s, _e)) = find_word(&low, p).first() {
+                start_pos = Some(start_pos.map_or(*s, |c: usize| c.min(*s)));
+            }
+        }
+        match start_pos {
+            Some(sp) => out.push((clause[sp..].to_string(),
+                                  (span.0 + sp, span.1))),
+            None => out.push((clause.clone(), *span)),
+        }
+        for (later, lspan) in clauses.iter().skip(i + 1) {
+            let lt = stem_tokens(later);
+            if parts.iter().any(|p| lt.contains(p)) {
+                out.push((later.clone(), *lspan));
+                continue;
+            }
+            let llow = ascii_lower(later);
+            let mut cut: Option<usize> = None;
+            for sp in &sib_parts {
+                for p in sp {
+                    if let Some((s, _e)) = find_word(&llow, p).first() {
+                        cut = Some(cut.map_or(*s, |c: usize| c.min(*s)));
+                    }
+                }
+            }
+            match cut {
+                Some(c) => {
+                    let piece = later[..c].trim();
+                    if !piece.is_empty() {
+                        out.push((piece.to_string(), (lspan.0, lspan.0 + c)));
+                    }
+                    return out;
+                }
+                None => out.push((later.clone(), *lspan)),
+            }
+        }
+        return out;
     }
     clauses
 }
@@ -28,13 +253,33 @@ pub(crate) fn bind_array(
     path: &str,
     depth: usize,
 ) -> Option<Value> {
+    // An explicit bracketed literal is the structure the caller wrote:
+    // "[10, 15]" is one array, "[[10, 20], [30, 40]]" a nested one. It is
+    // taken when it satisfies this schema; a literal that does not fit
+    // (or was consumed by an earlier property) falls through to the
+    // item-type readers below.
+    for (inner, span) in top_bracket_groups(text) {
+        if ctx.is_used(text_id, span) {
+            continue;
+        }
+        let Some(lit) = parse_literal(&inner) else { continue };
+        let lit = coerce_literal(&lit, schema, root, depth + 1);
+        let mut errs = Vec::new();
+        validate(&lit, schema, root, "", &mut errs, depth + 1);
+        if !errs.is_empty() {
+            continue;
+        }
+        ctx.mark_used(text_id, span);
+        return Some(lit);
+    }
+    let sibs = sibling_props(root, path);
     // Tuple form: items is a list of schemas (draft-4) or prefixItems is.
     let tuple: Option<Vec<Value>> = match schema.get("items") {
         Some(Value::Array(a)) => Some(a.clone()),
         _ => schema.get("prefixItems").and_then(|v| v.as_array()).cloned(),
     };
     if let Some(ts) = tuple {
-        let clauses = array_clauses(text, prop_name);
+        let clauses = array_clauses(text, prop_name, &sibs);
         let mut out = Vec::new();
         for (i, (clause, _span)) in clauses.iter().enumerate() {
             let Some(sch) = ts.get(i).or_else(|| ts.last()) else {
@@ -98,7 +343,7 @@ pub(crate) fn bind_array(
     let is_object = itype == "object" || itype == "dict"
         || eff_items.get("properties").is_some();
     if is_object {
-        let clauses = array_clauses(text, prop_name);
+        let clauses = array_clauses(text, prop_name, &sibs);
         let mut out = Vec::new();
         for (clause, span) in &clauses {
             let saved_used = std::mem::take(&mut ctx.used);
@@ -116,7 +361,7 @@ pub(crate) fn bind_array(
     }
     if itype == "array" || eff_items.get("items").is_some() {
         // Nested arrays: one element per clause, bound by the item schema.
-        let clauses = array_clauses(text, prop_name);
+        let clauses = array_clauses(text, prop_name, &sibs);
         let mut out = Vec::new();
         for (clause, _span) in &clauses {
             let saved_used = std::mem::take(&mut ctx.used);
@@ -131,7 +376,7 @@ pub(crate) fn bind_array(
     // Scalar items: every candidate of the item's own type in the
     // property's region, in text order. One item per clause was the old
     // ceiling - "stops at Santa Barbara and Monterey" is two stops.
-    let clauses = array_clauses(text, prop_name);
+    let clauses = array_clauses(text, prop_name, &sibs);
     if clauses.is_empty() {
         return None;
     }
@@ -152,7 +397,44 @@ pub(crate) fn bind_array(
             if rendered.is_empty() {
                 continue;
             }
+            let mut found: Option<usize> = None;
             for (s, _e) in find_word(&low, &ascii_lower(&rendered)) {
+                if found.is_none() {
+                    found = Some(s);
+                }
+            }
+            if found.is_none() {
+                // The declared value is often a plural or a compound the
+                // sentence states another way: "strengths" for "strength",
+                // "opening_hours" for "opening hours". Every token must
+                // share a stem with a sentence word.
+                let toks: Vec<String> = ascii_lower(&rendered)
+                    .split(|c: char| c == '_' || c == ' ' || c == '-' || c == '/')
+                    .filter(|x| !x.is_empty())
+                    .map(String::from)
+                    .collect();
+                if !toks.is_empty() {
+                    let mut first = None;
+                    let mut all = true;
+                    for tok in &toks {
+                        match find_stem(&low, tok) {
+                            Some(pos) => {
+                                if first.is_none() {
+                                    first = Some(pos);
+                                }
+                            }
+                            None => {
+                                all = false;
+                                break;
+                            }
+                        }
+                    }
+                    if all {
+                        found = first;
+                    }
+                }
+            }
+            if let Some(s) = found {
                 hits.push((s, e.clone()));
             }
         }
@@ -197,9 +479,106 @@ pub(crate) fn bind_array(
     }
     // 3. numeric items: every number in the region, clause order.
     if itype == "number" || itype == "integer" || itype == "float" {
+        // An explicit bracketed literal is the array the caller wrote:
+        // "[10, 15, 12, 14, 11] and [18, 16, 17, 20, 22]" is two array
+        // arguments, taken in declaration order, not every number twice.
+        for caps in re_bracket_group().captures_iter(text) {
+            let whole = caps.get(0).unwrap();
+            let span = (whole.start(), whole.end());
+            if ctx.is_used(text_id, span) {
+                continue;
+            }
+            let inner = caps.get(1).unwrap().as_str();
+            let saved_used = std::mem::take(&mut ctx.used);
+            let cands = num_candidates(inner, ctx, text_id);
+            ctx.used = saved_used;
+            if cands.is_empty() {
+                continue;
+            }
+            let mut vals = Vec::new();
+            let mut ok = true;
+            for (v, _sp, _raw) in cands {
+                if itype == "integer" && v.fract() != 0.0 {
+                    ok = false;
+                    break;
+                }
+                vals.push(if itype == "integer" {
+                    json!(v as i64)
+                } else {
+                    json!(v)
+                });
+            }
+            if !ok || vals.is_empty() {
+                continue;
+            }
+            ctx.mark_used(text_id, span);
+            return Some(Value::Array(vals));
+        }
+        // A parenthesized figure group is a literal list too: the
+        // coordinates "(40.7128, -74.0060)" are one point, and the next
+        // group is the next point. Taken when its length fits the schema.
+        let max_items = schema.get("maxItems").and_then(|v| v.as_u64())
+            .unwrap_or(u64::MAX);
+        let min_items = schema.get("minItems").and_then(|v| v.as_u64())
+            .unwrap_or(0);
+        for caps in re_paren_group().captures_iter(text) {
+            let whole = caps.get(0).unwrap();
+            let span = (whole.start(), whole.end());
+            if ctx.is_used(text_id, span) {
+                continue;
+            }
+            let inner = caps.get(1).unwrap().as_str();
+            let saved_used = std::mem::take(&mut ctx.used);
+            let cands = num_candidates(inner, ctx, text_id);
+            ctx.used = saved_used;
+            let n = cands.len() as u64;
+            if n < 2 || n > max_items || n < min_items {
+                continue;
+            }
+            let mut vals = Vec::new();
+            for (v, _sp, _raw) in cands {
+                vals.push(if itype == "integer" && v.fract() == 0.0 {
+                    json!(v as i64)
+                } else {
+                    json!(v)
+                });
+            }
+            ctx.mark_used(text_id, span);
+            return Some(Value::Array(vals));
+        }
+        // A range frame states a numeric array's endpoints directly:
+        // "from x=1 to x=3" is the interval [1, 3], not every figure.
+        let rangeish = schema.get("maxItems").and_then(|v| v.as_u64()) == Some(2)
+            || stem_tokens(prop_name).iter().any(|t| {
+                ["interval", "range", "limit", "bound", "span", "window", "pair"]
+                    .contains(&t.as_str())
+            });
+        if rangeish {
+            if let Some(caps) = re_range_frame().captures(text) {
+            let whole = caps.get(0).unwrap();
+            if !ctx.is_used(text_id, (whole.start(), whole.end())) {
+                let a = caps.get(1).unwrap().as_str().parse::<f64>().unwrap_or(0.0);
+                let b = caps.get(2).unwrap().as_str().parse::<f64>().unwrap_or(0.0);
+                ctx.mark_used(text_id, (whole.start(), whole.end()));
+                let val = |v: f64| {
+                    if itype == "integer" && v.fract() == 0.0 {
+                        json!(v as i64)
+                    } else {
+                        json!(v)
+                    }
+                };
+                return Some(Value::Array(vec![val(a), val(b)]));
+            }
+            }
+        }
         let saved_used = std::mem::take(&mut ctx.used);
         for (clause, _span) in &clauses {
-            for (v, _sp, _raw) in num_candidates(clause, ctx, text_id) {
+            for (v, sp, _raw) in num_candidates(clause, ctx, text_id) {
+                // an exponent is part of the expression, not a value:
+                // "x^2" contributes one item, not the 2
+                if clause[..sp.0].trim_end().ends_with('^') {
+                    continue;
+                }
                 out.push(if itype == "integer" && v.fract() == 0.0 {
                     json!(v as i64)
                 } else {
@@ -252,4 +631,3 @@ pub(crate) fn bind_array(
 }
 
 // ---------- FFI entry ----------
-
