@@ -155,7 +155,7 @@ PROXY_TOKEN = os.environ.get("REBAR_PROXY_TOKEN", "")
 _ORG_PATH_RE = re.compile(r"^/v1/rebar/orgs(?:/([^/]+))?(?:/([a-z_]+))?/?$")
 #: Sub-resources a member can read; the tool server decides who may see them.
 _ORG_SUBS = ("members", "invites", "settings", "audit", "activity", "quota",
-             "secrets")
+             "secrets", "learning")
 
 # Ops knobs. The cap and the limit exist so one client cannot take the worker
 # pool or the RSS with it; both are far above what a person types and both are
@@ -917,6 +917,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._org_reply(c.org_activity(org))
         if sub == "quota":
             return self._org_reply(c.org_quota(org))
+        if sub == "learning":
+            return self._org_reply(c.org_learning(org))
         return self._org_reply(c.org_secrets(org))
 
     def _org_post(self, org, sub, body):
@@ -976,6 +978,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._org_reply(c.org_leave(org))
         if sub == "delete":
             return self._org_reply(c.org_delete(org))
+        if sub == "learning":
+            if str(body.get("action") or "") != "migrate":
+                return self._json(400, {"error": {
+                    "message": "action must be migrate"}})
+            return self._org_reply(c.org_learning_migrate(org))
         return self._json(404, {"error": {"message": "not found"}})
 
     def _org_turn_begin(self, org):
