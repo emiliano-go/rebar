@@ -43,9 +43,9 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_CLAUSE_GUARD` | `0` | `tools/learn_cmd_reason.py` | 1 replaces the substring ' and ' compound check with the conservative filler-aware clause detector before single-clause repair; default 0 keeps the old substring check. |
 | `REBAR_CLAUSE_SPLIT` | `0` | `tools/learn_cmd_split.py` | 1 chooses the first real request conjunction in _split_commands (skipping polite filler ' and ') and falls back to _reason_single when none; default 0 keeps substring splitting. |
 | `REBAR_CODE` | `1` | `core_py/code_commands.py` | 0 disables code mode (scaffold/generate/review/outline handlers); default on. |
-| `REBAR_CODEGEN_EXAMPLE_TIMEOUT` | `30` | `tool_system/code_spec.py` | Seconds one example from a `generate ... example:` spec may run in its subprocess before it is reported as a timeout; default 30. |
+| `REBAR_CODEGEN_EXAMPLE_TIMEOUT` | `30` | `tool_system/code_spec.py` | Seconds a generated-code `example:` subprocess may run during literal parameterization; default 30. |
 | `REBAR_CODE_CMD` | `-` | `core_py/rebar_code_client.py` | Full command line that starts the rebar-code MCP server, overriding REBAR_CODE_HOME and REBAR_CODE_SERVER. |
-| `REBAR_CODE_HOME` | `-` | `core_py/rebar_code_client.py` | Where the rebar-code checkout lives, for code mode's external MCP server; `$REBAR_CODE_HOME/codegen/serve` is the launcher. Unset, discovery prefers the sibling rebar-code checkout of the shared repository's main worktree (so a linked worktree finds it too), then this checkout's own parent sibling. |
+| `REBAR_CODE_HOME` | `-` | `tool_system/codegen_eval.py` | Where the rebar-code checkout lives, for code mode's external MCP server; `$REBAR_CODE_HOME/codegen/serve` is the launcher. Unset, discovery prefers the sibling rebar-code checkout of the shared repository's main worktree (so a linked worktree finds it too), then this checkout's own parent sibling. |
 | `REBAR_CODE_LOCAL` | `1` | `core_py/rebar_code_client.py` | 0 refuses rebar's local compatibility copy of the code handlers when no external rebar-code server is configured or available; default 1 (fall back with an explicit note). |
 | `REBAR_CODE_SERVER` | `-` | `core_py/rebar_code_client.py` | The rebar-code MCP server executable or script, when it is not `$REBAR_CODE_HOME/codegen/serve`. |
 | `REBAR_CODE_STDERR_LINES` | `200` | `core_py/rebar_code_client.py` | How many stderr lines from the rebar-code server are kept in memory for an error report (a ring buffer, oldest dropped first); default 200. |
@@ -90,6 +90,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_EXACT_ARITH` | `1` | `tools/calculator_cmd.py` | 1 (the default) checks every arithmetic answer with a second, exact rational evaluation and prints a terminating exact value instead of decimal noise; 0 keeps the decimal display only. |
 | `REBAR_EXPANSIONS_FILE` | `-` | `tool_system/gen_docs.py` | Path to expansions.json (default tool_system/expansions.json). |
 | `REBAR_FACTS_CHAIN` | `1` | `tools/routines_answers.py` | 1 (the default) walks possessive relation chains over the facts store ("Solar's provider's provider"), capped at four hops; 0 answers the flat first match only. |
+| `REBAR_FASTAPI` | `-` | `tool_system/codegen_eval.py` | Path to a local FastAPI docs_src checkout for the public codegen adaptation corpus; unset uses the cached shallow clone or network. |
 | `REBAR_FASTPATH` | `1` | `organ/consumer/consumer_text.py` | 1 (the default) uses the Rust anchor/stem/match kernels when `librebar_organ.so` is loadable; 0 keeps the Python rule for parity checks and fallback. |
 | `REBAR_FASTPATH_LIB` | `-` | `organ/spanselect.py` | Explicit path to `librebar_core.so`, tried after the built-in `core-rs/target/release` location. |
 | `REBAR_FIXTURES` | `-` | `tool_system/skeleton_test.py` | Directory holding the dbwarden-org and trustsight fixture checkouts `skeleton_test.py` reads; unset uses the directory above this checkout, which a linked worktree does not have. |
@@ -335,4 +336,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-325 variables.
+327 variables.

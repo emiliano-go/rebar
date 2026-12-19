@@ -58,6 +58,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/codebase_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): CODEBASE-TEST-DONE | Codebase A/B: does the docs layer answer questions over real codebases, |
 | `tool_system/codecorpus_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): CODECORPUS-TEST-DONE | Phase 1: the docs layer pointed at raw CODE (no documents at all). |
 | `tool_system/codegate_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): CODEGATE-TEST-DONE | codegate_test: the deterministic verification ladder (rustc analogy). |
+| `tool_system/codegen_eval_test.py` | not recorded | codegen_eval suite: the harness grades, and the code-spec layer works. |
 | `tool_system/compare_test.py` | not recorded | A comparison answers both sides, their gap, and names a missing side. |
 | `tool_system/complex_request_test.py` | not recorded | Complex requests: spans, composed dates, and references to the last record. |
 | `tool_system/compose_parallel_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): AttributeError: _local_material | Parallel merge drafting in organ/compose.py, and the research scan. |
@@ -396,7 +397,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-381 files: 19 clean, 2 not clean, 0 skipped, 187 changed since recorded, 124 never recorded, 49 recorded by the sibling package.
+382 files: 19 clean, 2 not clean, 0 skipped, 187 changed since recorded, 125 never recorded, 49 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
