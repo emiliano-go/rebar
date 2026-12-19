@@ -560,6 +560,9 @@ def answer_episodic(q, L, ctx, k=None):
             agg = aggregate_answer(q, _archive_turns(ctx) or turns)
             if agg:
                 return ("answer", agg, ("", ""))
+    syn = _synthesis_attempt(q, ctx, turns, stage="override")
+    if syn:
+        return ("answer", syn, ("", ""))
     r = _answer_from_turns(q, turns, terms, ctx, whole)
     if r[0] == "answer":
         return r
@@ -586,7 +589,42 @@ def answer_episodic(q, L, ctx, k=None):
             again = _answer_from_turns(q, turns + extra, terms, ctx, whole)
             if again[0] == "answer":
                 return again
+    # Last: a typed plan is an extra chance only after every existing reader
+    # and the ledger's own arms abstained, so it can never preempt a measured
+    # answer. The override stage above is the one place a plan may lead, and
+    # only for the plans the trust table names.
+    syn = _synthesis_attempt(q, ctx, turns, stage="fallback")
+    if syn:
+        return ("answer", syn, ("", ""))
     return r
+
+
+def _synthesis_attempt(q, ctx, turns, stage):
+    """The typed-plan answer for this stage, or None.
+
+    A synthesis failure is None, never an exception: the plan is an extra
+    chance at the answer, and the ordinary reader must keep working when a
+    row shape it did not expect shows up. Trace mode records the outcome on
+    the context so a probe can attribute a run without changing the answer.
+    """
+    try:
+        from . import synthesis
+    except ImportError:  # loaded flat (script/test path inserts)
+        try:
+            import synthesis
+        except ImportError:
+            return None
+    try:
+        out = synthesis.attempt(q, ctx, turns=turns, today=CAL.today(),
+                                stage=stage)
+    except Exception:
+        return None
+    if out is None:
+        return None
+    if "trace" in synthesis.modes() and isinstance(ctx, dict):
+        traces = ctx.setdefault("_synthesis_trace", [])
+        traces.append(out.trace())
+    return out.value
 
 def _answer_from_turns(q, turns, terms, ctx=None, whole=None):
     """The general path's decision over already-retrieved turns.
@@ -740,4 +778,3 @@ def _archive_turns(ctx):
     """Dated turns of the whole archive, or None when the context has none."""
     spans = archive_spans(ctx)
     return _turns(spans, ctx) if spans else None
-
