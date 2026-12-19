@@ -2,7 +2,7 @@
 import re
 from .build import _template_refs
 from .execute import pipeline_name
-from .schedule import _CLAUSE_SPLIT, _DATE, _EMAIL, _KV, _QUOTED, _STOP, _best_field_for_value, _field_category, _field_for_key, _match_action, _match_tool, _phrase_regex, _tool_entries, _tool_score, _typed_value, _unquote
+from .schedule import _CLAUSE_SPLIT, _DATE, _EMAIL, _KV, _QUOTED, _STOP, _best_field_for_value, _cron_fields, _field_category, _field_for_key, _match_action, _match_tool, _phrase_regex, _tool_entries, _tool_score, _typed_value, _unquote
 
 def _match_phrasing(clause, tool):
     """Args from the tool's declared phrasing, if one matches the clause."""
@@ -168,7 +168,9 @@ def parse_schedule(text):
     low = str(text or "").strip().lower()
     if not low:
         return None
-    if len(low.split()) == 5:
+    if len(low.split()) == 5 and _cron_fields(low) is not None:
+        # Five words are only a cron expression when every field parses:
+        # "create a note hello world" is a request, not a schedule.
         return {"cron": low}
     at = _time_of_day(low)
     m = re.search(r"every\s+(\d+)\s*hours?", low)

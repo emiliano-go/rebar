@@ -613,7 +613,8 @@ class DurableJobStore:
             cur = conn.execute(
                 "UPDATE jobs SET state = ?, attempts = 0, available_at = ?,"
                 " lease_owner = NULL, lease_token = NULL,"
-                " lease_expires_at = NULL, completed_at = NULL, updated_at = ?"
+                " lease_expires_at = NULL, completed_at = NULL,"
+                " cancel_requested = 0, last_error = NULL, updated_at = ?"
                 " WHERE id = ? AND tenant = ? AND state IN (?, ?, ?)",
                 (PENDING, now, now, int(job_id), self.tenant, DEAD, FAILED,
                  CANCELLED))
