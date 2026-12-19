@@ -40,6 +40,7 @@ impl Archive {
             journal_dirty: 0,
             salience: std::sync::Mutex::new(salience::Salience::default()),
             consolidation: std::sync::Mutex::new(consolidation::Consolidation::default()),
+            events_cache: std::sync::Mutex::new(None),
         };
         arch.read_manifest()?;
         // Replay the append journal over the manifest snapshot. Records are

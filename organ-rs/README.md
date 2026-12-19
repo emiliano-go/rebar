@@ -203,6 +203,43 @@ is unchanged and passes: 85 cases, EM 0.1807 -> 0.1807, zero field flips.
 
 ## Verified behavior (cargo test)
 ## Verified behavior (cargo test, 182 tests)
+## Structured event memory
+
+Besides lexical retrieval, the archive carries an event/timeline organ
+(`events.rs`). Every turn section is read once into typed events - speaker,
+said date, event date, subject, attribute, value, unit, number, polarity,
+entities and the exact provenance span - and indexed by document and stem
+under the document's owner/collection/tags. It answers the questions a
+window search cannot: the latest value of an attribute, its history, the
+sum/count/difference of the amounts, the interval between two dated events,
+and whether a candidate answer is outdated.
+
+```
+rebar-organ events <archive> <op> <query...> [--k N] [--as-of DATE]
+  ops: search | profile | aggregate | timeline | claims | conflicts | check
+```
+
+`profile` groups by attribute and reports the chronological values, the
+validity intervals and whether two values are contested at one instant;
+`conflicts` returns only the contested groups. Validity is the same
+bi-temporal `TemporalLedger` the memory organs use (`memory_organs.rs`): a
+newer value closes the older edge at its own start instead of deleting it,
+so `--as-of` reads what was believed on a day. `check` takes `--answer` and
+returns a verdict with an optional better value and its provenance refs.
+
+The index persists as `index/events.bin`: magic `RBEVENT1`, a schema
+version, the archive identity (doc ids/versions/lengths/fingerprints/
+collections/owners/tags) and the events. A sidecar from another version or
+another document set is refused whole and rebuilt from the archive; the
+write is temp-file + rename. Budgets bound a document (`MAX_EVENTS_PER_DOC`),
+the archive (`MAX_EVENTS`), the terms per event and the entities per event,
+and sections are read in batches so a build never assembles the corpus in
+memory. A read always names a scope: `doc_ids`, `collections`, `tags_any`,
+`owners`, `after`/`before`; a tenant is an archive root and a `space` is a
+collection. Nothing in the extractor knows a benchmark, a question id or an
+answer text.
+
+## Verified behavior (cargo test, 54 tests)
 
 - Unicode tokenization (accents NFC/NFD unified, Cyrillic, ids), CJK bigrams.
 - Search → fetch round-trip exact bytes; fetch bounds; tamper verification.
@@ -211,6 +248,11 @@ is unchanged and passes: 85 cases, EM 0.1807 -> 0.1807, zero field flips.
 - Versioning: search sees latest only; old versions stay fetchable; delete removes.
 - Abstention: absent-token queries return no hits (also at 11k-tile scale).
 - Persisted sidecars: reopen loads them; deleting them rebuilds identical hits.
+- Event organ: attributes/preferences/money extracted with dates, latest
+  value wins a profile, owner scope isolates documents, the persisted index
+  survives reopen and rebuilds when the document set or schema version
+  changes, supersession closes an interval, two values at one instant are
+  contested, `check` prefers the newer value and recomputes an aggregate.
 - Sheet organ: CSV/XLSX geometry, formats, named ranges, formulas,
   group/compare/reconcile ops with completeness, persistence round-trip.
 - Learned selector: abstains untrained; after training ranks synonym

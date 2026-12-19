@@ -812,6 +812,29 @@ class RustOrgan:
         if not self._supports("validity_compact"):
             return None
         return self._call({"op": "validity_compact"}, raise_errors=True)
+    def events(self, mode, text, k=10, scope=None, as_of=0, answer=None):
+        """Structured event/timeline memory from the Rust organ, or None.
+
+        `mode` is search, profile, aggregate, timeline, claims or check. A
+        `check` request also carries the candidate `answer` and returns a
+        verdict with an optional better value and the provenance refs.
+        `scope` is the organ scope dict (doc_ids/collections/owners/tags_any/
+        after/before); `as_of` is a YYYYMMDD read date for bi-temporal reads.
+        None means the binary predates the op or the daemon is gone: callers
+        keep their existing path.
+        """
+        p = self._daemon()
+        if p is None or "events" not in (self._caps or ()):
+            return None
+        obj = {"op": "events", "mode": mode, "text": text, "k": int(k)}
+        if scope:
+            obj["scope"] = scope
+        if as_of:
+            obj["as_of"] = int(as_of)
+        if answer is not None:
+            obj["answer"] = answer
+        resp = self._call(obj)
+        return resp if isinstance(resp, dict) and "error" not in resp else None
 
     def ingest(self, *paths):
         resp = self._call({"op": "ingest", "paths": [str(p) for p in paths]})
