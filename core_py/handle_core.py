@@ -568,9 +568,14 @@ class HandleCoreMixin:
                 try:
                     from organ import fused_context as _fused_mod
                     if self._reason_ctx is not None and _fused_mod.enabled():
+                        # The same owner the envelope was selected with:
+                        # reading it under a different name (the workspace
+                        # instead of the actor) would re-filter the very
+                        # items the selection just admitted.
+                        from core_py import reason_context as _rc_mod
                         self._fused_ctx = _fused_mod.from_envelope(
                             self._reason_ctx,
-                            user=getattr(self, "user", "default"),
+                            user=_rc_mod.owner_for(self),
                             query=text)
                     else:
                         self._fused_ctx = None

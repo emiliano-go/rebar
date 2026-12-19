@@ -32,6 +32,7 @@ The mode switch is ``REBAR_FUSION_ANSWER``:
     unset/empty      the shipped default (verify,render,trace)
     0/off/none       off (the pre-policy behavior, byte identical)
     verify           apply the type/unit/zero checks
+    shape            repair the surface: dangling tail, split token
     render           safe rendering: page furniture, article, asked head noun
     canon            canonicalise further: drop an asked unit and a trailing
                      "ago"/date tail (lossy on the benchmark, measured)
@@ -200,8 +201,9 @@ def _ledger(docs):
 def _secret(*texts):
     """The fused-context secret rule, applied to this lane's own fields."""
     from . import fused_context as _fc
-    fn = getattr(_fc, "_secret", None)
-    return bool(fn(*texts)) if fn else False
+    # The public name: a rename of the private one would turn this check into
+    # a silent False, and a credential would ride into a trace or a prompt.
+    return bool(_fc.is_secret(*texts))
 
 
 def fields_for(query, docs=None, span_text="", budget_chars=None, user=None):
@@ -231,8 +233,7 @@ def fields_for(query, docs=None, span_text="", budget_chars=None, user=None):
             if len(fields) >= MAX_LEDGER_FIELDS:
                 break
             owner = e.get("owner")
-            if owner is not None and user is not None \
-                    and str(owner) != str(user):
+            if not FC.owner_visible(owner, user):
                 continue
             value = str(e.get("value") or "")
             if not value:
@@ -269,8 +270,7 @@ def fields_for(query, docs=None, span_text="", budget_chars=None, user=None):
             if not sentence:
                 continue
             owner = row.get("owner")
-            if owner is not None and user is not None \
-                    and str(owner) != str(user):
+            if not FC.owner_visible(owner, user):
                 continue
             if _secret(sentence):
                 continue
@@ -285,7 +285,8 @@ def fields_for(query, docs=None, span_text="", budget_chars=None, user=None):
             name="span", value=_excerpt(span_text, query), kind="evidence",
             source_id="span:cited", score=1.0, evidence=str(span_text)))
     budget = (FC.budget() if budget_chars is None else int(budget_chars))
-    ctx = FC.FusedContext(query=str(query or ""), fields=tuple(fields[:12]),
+    ctx = FC.FusedContext(query=str(query or ""),
+                          fields=tuple(fields[:FC.MAX_FIELDS]),
                           budget=budget, adapter="answer")
     verification = {}
     for f in ctx.fields:
@@ -561,11 +562,13 @@ def decide(query, status, value, docs=None, span_text="", user=None):
     if on("verify") and not preference_intent(query):
         if type_mismatch(query, value):
             reason = ("the answer is not a %s: %r" % (want, str(value)[:80]))
-        elif unit_mismatch(query, value):
-            a, b = unit_mismatch(query, value)
-            reason = "the answer is in %s, the question asks %s" % (b, a)
-        elif zero_unsupported(value, ctx):
-            reason = "zero is not a value the archive states"
+        else:
+            disagreement = unit_mismatch(query, value)
+            if disagreement:
+                a, b = disagreement
+                reason = "the answer is in %s, the question asks %s" % (b, a)
+            elif zero_unsupported(value, ctx):
+                reason = "zero is not a value the archive states"
     rendered = value
     if on("shape"):
         rendered = shape(query, rendered, span_text)

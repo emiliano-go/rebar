@@ -190,6 +190,10 @@ ctx3 = FA.fields_for("how many issues did I finish", docs=docs2, user="someone-e
 gate("the owner's own ledger row is kept",
      any(f.source_id.startswith("ledger:") for f in ctx3.fields),
      [f.source_id for f in ctx3.fields][:3])
+ctx4 = FA.fields_for("how many issues did I finish", docs=docs2, user=None)
+gate("an unnamed user gets no owned ledger row",
+     not any(f.source_id.startswith("ledger:") for f in ctx4.fields),
+     [f.source_id for f in ctx4.fields][:3])
 
 # -- preference-safe --------------------------------------------------------
 os.environ[FA.ENV] = "verify,render,trace"

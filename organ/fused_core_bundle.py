@@ -336,6 +336,19 @@ def _item_authority(kind):
     return {"record": "record", "document": "document", "organ": "organ",
             "imprint": "imprint", "memory": "memory"}.get(kind, "summary")
 
+
+def _owner_visible(owner, user):
+    """Whether an owned item may be encoded for ``user``.
+
+    Ownerless items are public. An owned one is kept only for its owner; a
+    caller that names no user gets none, because not knowing who the turn is
+    for is not permission to show it to anyone.
+    """
+    if owner is None:
+        return True
+    return user is not None and str(owner) == str(user)
+
+
 def from_envelope(envelope, user=None, owner_tag=True):
     """Typed slots from a ``reason_context.ContextEnvelope``.
 
@@ -348,8 +361,7 @@ def from_envelope(envelope, user=None, owner_tag=True):
     items = getattr(envelope, "items", None) or []
     for item in items:
         owner = getattr(item, "owner", None)
-        if owner_tag and user is not None and owner is not None \
-                and str(owner) != str(user):
+        if owner_tag and not _owner_visible(owner, user):
             bundle._drop("private")
             continue
         text = str(getattr(item, "text", "") or "").strip()
@@ -438,8 +450,20 @@ def encode(bundle, max_chars=None, max_slots=None):
     """
     if not isinstance(bundle, Bundle) or not bundle.slots:
         return ""
-    cap = int(os.environ.get(PROMPT_ENV) or 240) if max_chars is None \
-        else max(1, int(max_chars))
+    if max_chars is None:
+        # A malformed budget is the default, not an empty facts line: the
+        # caller reads this inside a try that would otherwise swallow the
+        # error and silently drop every slot.
+        try:
+            cap = int(os.environ.get(PROMPT_ENV) or 240)
+        except (TypeError, ValueError):
+            cap = 240
+    else:
+        try:
+            cap = int(max_chars)
+        except (TypeError, ValueError):
+            cap = 240
+    cap = max(1, cap)
     slot_cap = max_slots if max_slots is not None else 8
     ranked = sorted(bundle.slots, key=lambda s: (_importance(s), s.sort_key()),
                     reverse=True)
@@ -455,4 +479,3 @@ def encode(bundle, max_chars=None, max_slots=None):
     if not accepted:
         return ""
     return "fused:" + ";".join(reversed(accepted))
-

@@ -735,8 +735,6 @@ class FallbackMixin:
             _ft = getattr(intent_decoder, "last_fusion_trace", lambda: None)()
             if _ft:
                 trace.append(dict(_ft, step="fusion"))
-            if _ft:
-                trace.append(dict(_ft, step="fusion"))
         except Exception as e:
             sys.stderr.write("rebar intent decoder failed: %s\n" % e)
             r["fallback_trace"] = trace + [

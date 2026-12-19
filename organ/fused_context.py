@@ -47,6 +47,7 @@ Env knobs (read at call time):
 from __future__ import annotations
 
 import hashlib
+import inspect
 import json
 import os
 import re
@@ -104,6 +105,52 @@ def _clean(text, cap):
 
 def _secret(*texts):
     return any(_SECRET_RE.search(str(t or "")) for t in texts)
+
+
+def is_secret(*texts):
+    """Whether any text names a credential (the one secret rule, public).
+
+    Callers in other fusion lanes (``fused_answer``) must use this name, not
+    the private one: a rename of ``_secret`` would otherwise turn their check
+    into a silent ``False`` and let a credential through.
+    """
+    return _secret(*texts)
+
+
+def owner_visible(owner, user):
+    """Whether a field owned by ``owner`` may be shown to ``user``.
+
+    An ownerless row is public state. An owned row is kept only for its
+    owner, and a caller that names no user gets none of them: not knowing
+    who the turn is for is not permission to show it to anyone.
+    """
+    if owner is None:
+        return True
+    return user is not None and str(owner) == str(user)
+
+
+def call_retrieve(retrieve, query, spent=()):
+    """Call a ``retrieve(query[, spent])`` without guessing by exception.
+
+    The two-argument form is the contract; a one-argument callable is the
+    older shape. The arity is decided from the signature, so a ``TypeError``
+    raised *inside* the retrieval is not read as "wrong arity" and retried:
+    the retry would run the same query twice and hide the real failure.
+    Without a signature (a C function) the legacy probe is the only option,
+    and it is kept exactly as it was.
+    """
+    try:
+        params = list(inspect.signature(retrieve).parameters.values())
+    except (TypeError, ValueError):
+        try:
+            return retrieve(query, spent)
+        except TypeError:
+            return retrieve(query)
+    positional = [p for p in params
+                  if p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)]
+    if any(p.kind == p.VAR_POSITIONAL for p in params) or len(positional) >= 2:
+        return retrieve(query, spent)
+    return retrieve(query)
 
 
 # ---------------------------------------------------------------- verification
@@ -300,7 +347,21 @@ class FusedField:
             return True
         if not self.evidence:
             return False
-        return self.value.strip().lower() in self.evidence.lower()
+        # Whitespace is formatting, not content: an excerpt is re-wrapped by
+        # the pipeline while the span it was read from keeps its newlines, so
+        # both sides are folded before the containment check.
+        value = " ".join(self.value.split()).lower()
+        evidence = " ".join(self.evidence.split()).lower()
+        if not value:
+            return False
+        if value in evidence:
+            # A bare number is grounded in its own token, not in a longer
+            # one: "10" must not be backed by "100" or "1.10".
+            if re.fullmatch(r"-?\d+(?:[.,]\d+)?", value):
+                return re.search(r"(?<![\w.])%s(?![\w.])" % re.escape(value),
+                                 evidence) is not None
+            return True
+        return False
 
     def summary(self):
         out = {"name": self.name, "kind": self.kind,
@@ -447,7 +508,11 @@ class FusedContext:
             "budget": self.budget,
             "adapter": self.adapter,
         }
-        raw = json.dumps(payload, sort_keys=True, ensure_ascii=True)
+        # default=str: a verification row may carry a tuple, a path or an
+        # error object from a Rust package. A digest that raises on one of
+        # them would fail the turn it was meant to make reproducible.
+        raw = json.dumps(payload, sort_keys=True, ensure_ascii=True,
+                         default=str)
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
 
     def lines(self, max_chars=None):
@@ -536,13 +601,23 @@ def from_envelope(envelope, user=None, query=None, budget_chars=None,
     items = getattr(envelope, "items", None) or ()
     for item in items:
         owner = getattr(item, "owner", None)
-        if owner is not None and user is not None and str(owner) != str(user):
+        if not owner_visible(owner, user):
             continue
-        key, value = _key_value(item, query or getattr(envelope, "query", ""))
-        text = str(getattr(item, "text", "") or "")
+        try:
+            key, value = _key_value(item,
+                                    query or getattr(envelope, "query", ""))
+            text = str(getattr(item, "text", "") or "")
+        except Exception:
+            # One malformed item is one missing field, not a failed turn.
+            continue
         if _secret(key, value, text):
             continue
-        kind = item.kind
+        kind = getattr(item, "kind", "")
+        if kind not in KINDS:
+            # A new organ kind must not raise here: the fused context would
+            # vanish for the whole turn because one item was ahead of this
+            # module's vocabulary.
+            continue
         if kind == "organ" and (item.meta or {}).get("always"):
             kind = "state"
         fields.append(FusedField(
@@ -585,7 +660,7 @@ def from_bundle(bundle, user=None, query=None, budget_chars=None):
         if not source or _secret(name, value):
             continue
         owner = getattr(slot, "owner", None)
-        if owner is not None and user is not None and str(owner) != str(user):
+        if not owner_visible(owner, user):
             continue
         fields.append(FusedField(
             name=name, value=value, kind=kind, source_id=source,
@@ -625,7 +700,11 @@ def from_package(package, user=None, query=None, budget_chars=None, extra=()):
         if value is None:
             continue
         refs = row.get("refs") or []
-        src = _ref_id(refs[0]) if refs else "computed:%s" % (name or "?")
+        # A ref that is not a mapping (or an empty one) still leaves a field:
+        # the value is the package's, and dropping it because its pointer is
+        # malformed would lose a computed number the answer may need.
+        src = (_ref_id(refs[0]) if refs else "") \
+            or "computed:%s" % (name or "?")
         verified = bool(row.get("complete_population")
                         and row.get("arithmetic_verified"))
         if _secret(name, value):
@@ -883,9 +962,7 @@ def fuse_hops(query, retrieve, max_hops=2, budget_chars=None, verify=True):
             bridge = chain.query
         prev = bridge
         try:
-            nxt = retrieve(bridge, chain.sources())
-        except TypeError:
-            nxt = retrieve(bridge)
+            nxt = call_retrieve(retrieve, bridge, chain.sources())
         except Exception:
             # A retrieval failure is the deterministic fallback, never a
             # failed turn: the chain stops where the evidence stops.
