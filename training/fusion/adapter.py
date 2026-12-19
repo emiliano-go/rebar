@@ -38,15 +38,26 @@ class LoRALinear(nn.Module):
     def forward(self, x):
         return self.base(x) + (x @ self.A.T) @ self.B.T
 
+    @property
+    def in_features(self):
+        return self.base.in_features
+
+    @property
+    def out_features(self):
+        return self.base.out_features
+
 
 def install_lora(model, r=4):
     """Low-rank updates on the attention and MLP projections of every block."""
+    def wrap(mod):
+        return mod if isinstance(mod, LoRALinear) else LoRALinear(mod, r)
+
     for blk in model.blocks:
-        blk.qkv = LoRALinear(blk.qkv, r)
-        blk.out = LoRALinear(blk.out, r)
+        blk.qkv = wrap(blk.qkv)
+        blk.out = wrap(blk.out)
         if hasattr(blk.mlp, "w1"):
-            blk.mlp.w1 = LoRALinear(blk.mlp.w1, r)
-            blk.mlp.w2 = LoRALinear(blk.mlp.w2, r)
+            blk.mlp.w1 = wrap(blk.mlp.w1)
+            blk.mlp.w2 = wrap(blk.mlp.w2)
 
 
 # ---- memory encoder ----------------------------------------------------
@@ -167,12 +178,105 @@ class CopyHead(nn.Module):
         return x + torch.tanh(self.gate) * copy
 
 
+# ---- residual-stream and weight-space injectors ------------------------
+
+class FiLM(nn.Module):
+    """Per-layer feature-wise modulation from the pooled memory vector.
+
+    One shared generator produces (scale, shift) and a per-layer offset and
+    gate let each block disagree with the others. The gate starts closed, so
+    the untrained adapter is the base arm bit for bit; the generator is
+    zero-initialised as well, but the per-layer offset is not, so the gate
+    receives a non-zero gradient on the first step instead of sitting on a
+    saddle where both factors are zero.
+    """
+
+    def __init__(self, d, layers):
+        super().__init__()
+        self.gen = nn.Linear(d, 2 * d)
+        nn.init.zeros_(self.gen.weight)
+        nn.init.zeros_(self.gen.bias)
+        self.offset = nn.Parameter(torch.randn(layers, 2 * d) * 0.02)
+        self.gate = nn.Parameter(torch.zeros(layers))
+
+    def forward(self, x, mem, layer):
+        pooled = mem.mean(1)
+        s, b = (self.gen(pooled) + self.offset[layer]).chunk(2, dim=-1)
+        g = torch.tanh(self.gate[layer])
+        return x + g * (x * torch.tanh(s)[:, None, :] + torch.tanh(b)[:, None, :])
+
+
+class Steer(nn.Module):
+    """Per-layer residual steering vector generated from the memory.
+
+    A layer-specific linear map turns the pooled memory into one direction
+    added to every position of that block's residual stream. The projection
+    is random-initialised and the gate is closed: the gate's gradient is
+    non-zero from step one, which is the difference between a steering vector
+    that can open and a zero-initialised pair that cannot.
+    """
+
+    def __init__(self, d, layers):
+        super().__init__()
+        self.proj = nn.ModuleList([nn.Linear(d, d) for _ in range(layers)])
+        for lin in self.proj:
+            nn.init.normal_(lin.weight, std=0.02)
+            nn.init.zeros_(lin.bias)
+        self.gate = nn.Parameter(torch.zeros(layers))
+
+    def forward(self, x, mem, layer):
+        v = self.proj[layer](mem.mean(1))
+        return x + torch.tanh(self.gate[layer]) * v[:, None, :]
+
+
+class DynLowRank(nn.Module):
+    """A linear layer plus a memory-generated low-rank weight delta.
+
+    The delta lives in a learned rank-r subspace (in_basis, out_basis) and the
+    memory supplies the r singular-value scalars, so
+
+        delta_W = out_basis^T diag(s(mem)) in_basis
+
+    which is a genuine per-session weight change at rank r. s starts at zero,
+    so the untrained adapter is exactly the base; dL/ds is non-zero because
+    the bases are not zero, so the branch can leave zero (unlike a
+    double-zero-init gate).
+    """
+
+    def __init__(self, base, d, rank, memref, din=None, dout=None):
+        super().__init__()
+        self.base = base
+        din = din or d
+        dout = dout or d
+        # a plain holder, not the adapter itself: assigning an nn.Module here
+        # would register it as a child and cycle the module tree.
+        self.memref = memref
+        self.in_basis = nn.Parameter(torch.randn(rank, din) * 0.02)
+        self.out_basis = nn.Parameter(torch.randn(rank, dout) * 0.02)
+        self.scale = nn.Linear(d, rank, bias=False)
+        nn.init.zeros_(self.scale.weight)
+
+    def forward(self, x):
+        pooled = self.memref.mem.mean(1)
+        s = self.scale(pooled)                  # (B, r)
+        z = torch.einsum("btd,rd->btr", x, self.in_basis)
+        delta = torch.einsum("btr,br,rd->btd", z, s, self.out_basis)
+        return self.base(x) + delta
+
+
+class _MemRef:
+    """Shared slot so weight-space injectors can see the current memory."""
+
+    mem = None
+
+
 # ---- the assembled adapter --------------------------------------------
 
 class FusionAdapter(nn.Module):
     """Owns every trainable parameter of the experiment.
 
-    mode: prompt | prompt_copy | prefix | gated | cross | cross_copy
+    mode: prompt | prompt_copy | prefix | gated | cross | cross_copy |
+          film | steer | lowrank
 
     prompt_copy is the fair prompt-side control for cross_copy: the same
     pointer head, but over the tokens already in the sequence instead of over
@@ -180,12 +284,14 @@ class FusionAdapter(nn.Module):
     """
 
     def __init__(self, base, mode="cross", m=16, enc_layers=2, lora_r=0,
-                 cross_layers=None, copy_head=False):
+                 cross_layers=None, copy_head=False, inject_layers=None,
+                 delta_rank=8, delta_targets=("out", "w2")):
         super().__init__()
         self.base = base
         self.mode = mode
         self.m = m
         self.mem = None
+        self._memref = _MemRef()
         self.tok_states = None
         self.ctx_ids = None
         self.ctx_mask = None
@@ -194,6 +300,17 @@ class FusionAdapter(nn.Module):
         self.cross = nn.ModuleList()
         self.gated = None
         self.copy = None
+        self.film = None
+        self.steer = None
+        # plain list, not a ModuleList: the wrapped linears already live in
+        # base.blocks, and registering them twice would duplicate their
+        # state-dict entries.
+        self.deltas = []
+        if lora_r:
+            # first, so a weight-space injector wraps the LoRA linear rather
+            # than the other way round (and so install_lora sees real
+            # nn.Linear attributes).
+            install_lora(base, lora_r)
         if mode in ("cross", "cross_copy"):
             idx = cross_layers or list(range(len(base.blocks)))
             self.cross_idx = list(idx)
@@ -206,11 +323,34 @@ class FusionAdapter(nn.Module):
                 self._wrap_copy(self.cross_idx[-1])
         elif mode == "gated":
             self.gated = GatedFusion(base.d)
+        elif mode in ("film", "steer", "lowrank"):
+            n = len(base.blocks)
+            idx = list(inject_layers) if inject_layers else list(range(n))
+            if mode == "film":
+                self.film = FiLM(base.d, n)
+                for i in idx:
+                    self._wrap_residual(i, "film")
+            elif mode == "steer":
+                self.steer = Steer(base.d, n)
+                for i in idx:
+                    self._wrap_residual(i, "steer")
+            else:
+                for i in idx:
+                    for target in delta_targets:
+                        lin = getattr(base.blocks[i].mlp, target) \
+                            if target == "w2" else getattr(base.blocks[i], target)
+                        delta = DynLowRank(
+                            lin, base.d, delta_rank, self._memref,
+                            din=4 * base.d if target == "w2" else base.d,
+                            dout=base.d)
+                        if target == "w2":
+                            base.blocks[i].mlp.w2 = delta
+                        else:
+                            setattr(base.blocks[i], target, delta)
+                        self.deltas.append(delta)
         if mode == "prompt_copy":
             self.copy = CopyHead(base.d, base.emb)
             self._wrap_copy(len(base.blocks) - 1)
-        if lora_r:
-            install_lora(base, lora_r)
 
     # -- block hooks -----------------------------------------------------
 
@@ -240,6 +380,24 @@ class FusionAdapter(nn.Module):
             if adapter.tok_states is not None:
                 x = adapter.copy(x, adapter.tok_states,
                                  adapter.ctx_ids, adapter.ctx_mask)
+            return (x,) + out[1:]
+
+        blk.forward = forward
+
+    def _wrap_residual(self, i, kind):
+        blk = self.base.blocks[i]
+        orig = blk.forward
+        adapter = self
+        layer = i
+
+        def forward(*a, __orig=orig, __layer=layer, **kw):
+            out = __orig(*a, **kw)
+            x = out[0]
+            if adapter.mem is not None:
+                if kind == "film":
+                    x = adapter.film(x, adapter.mem, __layer)
+                else:
+                    x = adapter.steer(x, adapter.mem, __layer)
             return (x,) + out[1:]
 
         blk.forward = forward
@@ -278,6 +436,7 @@ class FusionAdapter(nn.Module):
             if self.copy is not None:
                 self.tok_states = tok_states
                 self.ctx_ids, self.ctx_mask = ctx_ids, ctx_mask
+            self._memref.mem = self.mem
         if self.mode == "prefix":
             B, T = ids.shape
             P = self.mem.shape[1]
@@ -290,7 +449,7 @@ class FusionAdapter(nn.Module):
             emb = self.gated(base.emb(ids), self.mem)
             logits, _ = base.forward(ids, emb_override=emb)
             return logits
-        # cross / cross_copy
+        # cross / cross_copy / film / steer / lowrank
         logits, _ = base.forward(ids)
         return logits
 
