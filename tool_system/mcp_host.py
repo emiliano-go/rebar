@@ -226,6 +226,11 @@ class StdioClient:
             self.proc.stdin.flush()
 
     def request(self, method, params):
+        # A closed client has no process to answer; say so as an MCP error
+        # instead of failing later with an AttributeError on None.
+        proc = self.proc
+        if proc is None:
+            raise MCPError("server %s is not running" % self.name)
         with self._cond:
             rid = self._next_id
             self._next_id += 1
@@ -245,7 +250,7 @@ class StdioClient:
                     self._pending.pop(rid, None)
                     raise MCPError("server %s timed out on %s"
                                    % (self.name, method))
-                if self.proc.poll() is not None:
+                if proc.poll() is not None:
                     self._pending.pop(rid, None)
                     raise MCPError("server %s exited during %s"
                                    % (self.name, method))
@@ -370,11 +375,25 @@ class Host:
         self.routes = {}   # exposed name -> (server, original tool name)
         self.specs = {}    # exposed name -> wrapped OpenAI-shaped spec
         self.last_delta = {"added": [], "removed": [], "changed": []}
+        self.closed = False
 
     def connect_all(self):
         self.errors = []
-        for cfg in self.configs:
-            name = cfg.get("name") or ("server%d" % len(self.clients))
+        # Two configured servers under one name would both be spawned and the
+        # second client would silently replace the first in `clients`: the
+        # replaced child is then unreachable and `close()` can never reap it.
+        # Routing is by name, so a duplicate is a configuration error, not
+        # something to merge - refuse it before anything is spawned.
+        names = []
+        for i, cfg in enumerate(self.configs):
+            name = cfg.get("name") or ("server%d" % i)
+            if name in names or name in self.clients:
+                raise MCPError("duplicate MCP server name %r in configuration"
+                               % name)
+            names.append(name)
+        self.closed = False
+        for i, cfg in enumerate(self.configs):
+            name = names[i]
             try:
                 client = StdioClient(name, cfg["command"], cfg.get("env"),
                                      timeout=self.timeout)
@@ -434,6 +453,9 @@ class Host:
         return list(self.specs.values())
 
     def call(self, exposed_name, arguments, permit=None):
+        if self.closed:
+            raise MCPError("MCP host is closed; cannot call %s"
+                           % exposed_name)
         if exposed_name not in self.routes:
             raise MCPError("unknown MCP tool %s" % exposed_name)
         sname, orig = self.routes[exposed_name]
@@ -531,6 +553,7 @@ class Host:
         return delta
 
     def close(self):
+        self.closed = True
         for client in self.clients.values():
             client.close()
         self.clients = {}

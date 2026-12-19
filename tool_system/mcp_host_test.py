@@ -293,5 +293,49 @@ check("non-ASCII tool output survives an ASCII parent locale",
       and "GOT:caf\u00e9 \U0001f680" in _probe.stdout.decode("utf-8", "replace"),
       (_probe.returncode, _probe.stdout[-300:], _probe.stderr[-300:]))
 
+
+# --- closed / duplicate configuration -------------------------------------
+h = mcp_host.Host([{"name": "fix", "command": [sys.executable, _fixture]}],
+                  pins_path=None)
+h.connect_all()
+h.close()
+try:
+    h.call("add_numbers", {"a": 1, "b": 2})
+    closed_err = None
+except Exception as e:  # noqa: BLE001 - the type is what is under test
+    closed_err = e
+check("call after close raises MCPError, not KeyError",
+      isinstance(closed_err, mcp_host.MCPError)
+      and not isinstance(closed_err, KeyError), repr(closed_err))
+
+def _children():
+    out = []
+    for entry in os.listdir("/proc"):
+        if not entry.isdigit():
+            continue
+        try:
+            stat = open("/proc/%s/stat" % entry).read()
+            if int(stat.rsplit(")", 1)[1].split()[1]) == os.getpid():
+                out.append(int(entry))
+        except Exception:
+            pass
+    return out
+
+_before = set(_children())
+_dup = mcp_host.Host([{"name": "same", "command": [sys.executable, _fixture]},
+                      {"name": "same", "command": [sys.executable, _fixture]}])
+try:
+    _dup.connect_all()
+    dup_err = None
+except Exception as e:  # noqa: BLE001
+    dup_err = e
+check("duplicate server names are refused before spawn",
+      isinstance(dup_err, mcp_host.MCPError) and "duplicate" in str(dup_err),
+      repr(dup_err))
+time.sleep(0.2)
+check("duplicate configuration spawns no child",
+      not (set(_children()) - _before), set(_children()) - _before)
+_dup.close()
+
 print("\n%d fail(s)" % fails)
 sys.exit(1 if fails else 0)

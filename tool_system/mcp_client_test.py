@@ -563,5 +563,24 @@ _risk("a true reader stays read",
       _spec("read_file", "Read a file",
             {"path": {"type": "string"}}, ["path"]), "read")
 
+_risk("a real read-only git tool stays read",
+      _spec("git_diff", "Shows differences between branches or commits",
+            {"repo_path": {"type": "string"},
+             "target": {"type": "string"}}, ["repo_path", "target"]), "read")
+_risk("a read-only tool with a message argument stays read",
+      _spec("echo", "Echoes back the input string",
+            {"message": {"type": "string"}}, ["message"]), "read")
+_risk("a readOnlyHint lifts an otherwise unknown pure tool",
+      _spec("convert_time", "Convert time between timezones",
+            {"time": {"type": "string"}}, ["time"],
+            annotations={"readOnlyHint": True}), "read")
+_risk("a real writer stays write",
+      _spec("git_commit", "Commit changes to the repository",
+            {"repo_path": {"type": "string"},
+             "message": {"type": "string"}}, ["repo_path", "message"]), "write")
+_risk("a real deleter stays destructive",
+      _spec("delete_file", "Permanently delete one file",
+            {"path": {"type": "string"}}, ["path"]), "destructive")
+
 print("\n%d case(s) failed, %d skipped" % (fails, skips))
 sys.exit(1 if fails else 0)

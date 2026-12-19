@@ -224,6 +224,36 @@ _args, _missing = mc._drop_repeated_list(
 check("category list does not repeat the query",
       _args == {"query": "mcp", "max_results": 2}, _args)
 
+print("== dotted identifiers stay whole")
+_arxiv = {"name": "search_papers",
+          "description": "Search arXiv by query with optional categories.",
+          "parameters": {"type": "object", "properties": {
+              "query": {"type": "string", "description": "arXiv query string"},
+              "categories": {"type": "array", "items": {"type": "string"},
+                             "description": "arXiv categories (e.g. cs.AI)"}}}}
+_sentence = "find arxiv papers in cs.AI about transformers"
+for _label, _env in (("python", "0"), ("rust", "1")):
+    if _env == "1" and not RUST:
+        skip("dotted identifier (%s)" % _label, "librebar_core unavailable")
+        continue
+    _old = os.environ.get("REBAR_RUST_BIND")
+    os.environ["REBAR_RUST_BIND"] = _env
+    try:
+        _got, _missing = mc.extract(ctl, _sentence, _arxiv)
+    finally:
+        if _old is None:
+            os.environ.pop("REBAR_RUST_BIND", None)
+        else:
+            os.environ["REBAR_RUST_BIND"] = _old
+    _vals = []
+    for _v in (_got or {}).values():
+        _vals.extend(_v if isinstance(_v, list) else [str(_v)])
+    check("%s: no argument takes the dotted prefix 'cs'" % _label,
+          "cs" not in _vals, _got)
+    if _label == "rust":
+        check("rust: cs.AI is bound whole, never split",
+              "cs.AI" in _vals, _got)
+
 print()
 if SKIPS:
     print("SKIPPED: %d (%s)" % (len(SKIPS), ", ".join(SKIPS)))
