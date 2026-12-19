@@ -406,6 +406,10 @@ ENV_MEANING = {
     "REBAR_CODE_TESTS": "`1` (default) runs generated-test verification "
                         "(L5.5) after code scaffold generation; `0` disables "
                         "that extra test gate.",
+    "REBAR_CODE_REAL_HOME": "Path to a real rebar-code checkout used by the "
+                            "deterministic code-grounding MCP end-to-end test; "
+                            "unset defaults to `/home/eclipse/Documents/GitHub/"
+                            "rebar-code`.",
     "REBAR_ORGAN_MODEL_FUSION": "Organ-model fusion modes, a comma list of "
                                "`route`, `score`, `veto`, `budget`, `spans` "
                                "and `consistency` (`all` turns every mode on, "

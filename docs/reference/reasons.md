@@ -30,13 +30,13 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_record` | `core_py/handle_core.py:649` | 18 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
 | `no_relevant_memory` | `core_py/reason_context.py:654` | 4 | The reasoning context held nothing that shares a subject with the question, so no answer was guessed from nearby rows. |
 | `no_rows` | `tools/chart_render.py:604` | 3 | The database answered the question's shape but no rows match its period or filter, so there is nothing to total. |
-| `no_stock` | `core_py/handle_gates.py:194` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
+| `no_stock` | `core_py/handle_gates.py:195` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
 | `no_subject` | `core_py/handle_exec_parts/create.py:303` | 5 | A verb said what to do, but the thing to do it to was not stated. |
-| `no_tool` | `core_py/fallback.py:203` | 99 | No tool was named and no routine knew the word, so nothing was called. |
+| `no_tool` | `core_py/fallback.py:204` | 99 | No tool was named and no routine knew the word, so nothing was called. |
 | `no_value` | `core_py/handle_exec_parts/create.py:336` | 5 | The field the verb needs was not given a value. |
 | `nonexistent` | `core_py/handle_exec_parts/definition.py:16` | 18 | The record the action points at is not in the archive. |
 | `not_a_string` | `tools/batch_create.py:124` | 1 | A list item was not a text value, so it was refused instead of being coerced into a record title. |
-| `nothing_pending` | `core_py/handle_gates.py:615` | 3 | Confirm arrived with no question outstanding. |
+| `nothing_pending` | `core_py/handle_gates.py:616` | 3 | Confirm arrived with no question outstanding. |
 | `off` | `tools/crud_memory.py:402` | 2 | The optional memory mirror is switched off in this deployment, so the answer carries no memory and nothing was written or forgotten. It is said explicitly because a count of zero over a store nobody consulted would read as an empty memory rather than as a missing one. |
 | `plan_active` | `tools/plan_layer.py:459` | 1 | A multi step plan is waiting, so this turn is answered as a step of it. |
 | `protected` | `rebar_mcp_server/org_sync.py:406` | 1 | The budget or sync record is protected by an active lease or immutable epoch, so the operation was refused. |
@@ -49,7 +49,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `teach_refused` | `tools/learn_cmd_basics.py:445` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
 | `tool_ambiguous` | `core_py/handle_exec_parts/route.py:477` | 2 | More than one tool claims the request and none wins. |
 | `unsupported` | `core_py/handle_core.py:105` | 19 | The request asks for something the tool set has no tool for. |
-| `unsupported_field` | `core_py/fallback.py:177` | 5 | A field was named that this tool does not declare. |
+| `unsupported_field` | `core_py/fallback.py:178` | 5 | A field was named that this tool does not declare. |
 | `verify_failed` | `tools/goal_layer.py:184` | 2 | The answer was re-read from the store and could not be reproduced, so it was refused rather than shipped with a citation for something it could not stand behind. |
 
 45 reasons.
