@@ -186,7 +186,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_NAME` | `Rebar` | `tools/routines.py` | Display name the assistant introduces itself with in greetings; default Rebar. |
 | `REBAR_NARRATE` | `0` | `organ/decoder.py` | 1 records the last decoder decision trace (`trace`) on the turn result; unset or 0 omits it. |
 | `REBAR_NARRATE_RUST` | `1` | `organ/narrate.py` | Use the Rust decoder for narration while the suite measures it, instead of the default backend. |
-| `REBAR_ORG` | `-` | `rebar_mcp_server/orgs.py` | Organisation name for the shared vocabulary layer; unset means there is no organisation half. |
+| `REBAR_ORG` | `local` | `organ/decoder.py` | Organisation name for the shared vocabulary layer; unset means there is no organisation half. |
 | `REBAR_ORGAN_CHUNK_CACHE_BYTES` | `-` | `core_py/harness_caps.py` | Byte budget of the Rust organ's chunk cache; default 8 MiB. |
 | `REBAR_ORGAN_CHUNK_CACHE_ENTRIES` | `-` | `core_py/harness_caps.py` | Chunks the Rust organ's chunk cache holds; default 64. |
 | `REBAR_ORGAN_CONTEXT_CACHE_ENTRIES` | `-` | `organ/consumer/rust_organ.py` | Number of context packages the organ adapter caches before eviction. |
@@ -209,6 +209,9 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_POLICY_FILE` | `-` | `tool_system/rebar_api.py` | Path to the access policy a multi-tenant deployment loads. Unset means no policy file, which is the single-user default. |
 | `REBAR_POLITE_STRIP` | `1` | `tools/learn_cmd.py` | 0 disables stripping recognised polite wrapper phrases from both ends of a request before routing/splitting; default 1 peels repeated greetings, apologies, time-pressure filler and thanks while leaving the middle untouched. |
 | `REBAR_PR` | `-` | `core_py/handle_gates.py` | Not read from the environment. The scanner sees the module attribute `_REBAR_PR` in core_py/handle_gates.py, which caches the imported `rebar_pr` module; an empty value here says so rather than leaving the row undescribed. |
+| `REBAR_PREFIX_CACHE_BYTES` | `67108864` | `organ/decoder.py` | In-memory byte cap for the prefix cache; default 67108864 (64 MiB). |
+| `REBAR_PREFIX_CACHE_DIR` | `-` | `organ/decoder.py` | Directory for the decoder prefix-snapshot cache (memory + disk); unset leaves the cache off. |
+| `REBAR_PREFIX_CACHE_DISK_BYTES` | `1073741824` | `organ/decoder.py` | Disk byte cap for persisted prefix snapshots; default 1073741824 (1 GiB). |
 | `REBAR_PROCESS_EXPLAIN` | `1` | `organ/consumer/consumer_extract.py` | 0 turns off the consumer's process route (a walk-through plus diagram for 'how does X work'); unset leaves it on. |
 | `REBAR_PROVENANCE` | `-` | `tool_system/bfcl_run.py` | 1 tags a ToolCtl result with a `provenance` map naming the stage that decided the route, action, fields and gate; unset leaves results unchanged, and the tag never changes the answer. |
 | `REBAR_PROXY_TOKEN` | `-` | `tool_system/rebar_api.py` | Shared secret the dashboard proxy presents to assert a browser user's identity (X-Rebar-User). Unset means only Authorization headers identify a caller. |
@@ -238,6 +241,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_RS_F16` | `-` | `organ/decoder.py` | Rust loader precision switch, read once at load time; it is part of the model cache identity, so changing it reloads the model instead of reusing the old handle. |
 | `REBAR_RUST_BIND` | `1` | `tool_system/mcp_client.py` | 0 forces the Python argument extractor instead of the Rust binding kernel. |
 | `REBAR_SCHEDULE` | `-` | `tool_system/bash_composite_test.py` | 0 disables the standing job scheduler. |
+| `REBAR_SCOPE` | `decode` | `organ/decoder.py` | Scope identity component hashed into the prefix cache namespace; default `decode` (cache entries never dedup across identities). |
 | `REBAR_SEARX_URL` | `http://localhost:8888` | `tool_system/web_fetch.py` | Search endpoint the web tools call. |
 | `REBAR_SEMANTIC_AUTOROUTE` | `-` | `tool_system/mcp_client.py` | 1 allows the gated background retrain of the semantic-router head after registry changes; off by default. A failed gate keeps the existing artifact byte-identical. |
 | `REBAR_SEMANTIC_AUTOTRAIN_DIR` | `-` | `organ/semantic_autotrain.py` | Directory for the semantic auto-retrain status, lock and rollback copies; unset uses the auto-train default under the workspace. |
@@ -291,6 +295,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_TRACE_CACHE` | `512` | `organ/decoder.py` | How many narrated decode traces are kept; 0 disables the cache. Default 512. |
 | `REBAR_TRACE_MAX` | `0` | `organ/decoder.py` | In tail mode, force ' >> ' marker completion after N trace bytes; default 0 means no cap. |
 | `REBAR_TZ` | `-` | `tool_system/pipeline.py` | IANA timezone a schedule is interpreted in when the schedule names none; unset uses the server's local zone. |
+| `REBAR_USER` | `local` | `organ/decoder.py` | User identity component hashed into the prefix cache namespace; default `local`. |
 | `REBAR_VENV` | `-` | `tool_system/sweep.py` | Interpreter `tool_system/sweep.py` uses to run the suites. |
 | `REBAR_VERBOSE_LOG` | `-` | `tool_system/api_text.py` | Verbose request logging. |
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
@@ -307,4 +312,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-298 variables.
+303 variables.
