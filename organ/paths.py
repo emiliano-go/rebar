@@ -26,6 +26,16 @@ SEMANTIC_HEAD = os.path.join(REPO, "organ", "semantic_head.npz")
 LEGACY_INTENT_CKPT = "/data/ornith-byte/rebar8_intent.pt"
 LEGACY_LONG_CKPT = "/data/ornith-byte/xctx/s2r8k5/s2r8k5-w8192-step3500.pt"
 
+#: Checkpoints that carry each trained attention window, in preference order.
+#: The environment (REBAR_CKPT_<NAME>) and settings.json window_profiles win;
+#: these are the local defaults so a fresh install still finds the trained arm
+#: where it is kept. 128 has no entry because the organ resolves the shipped
+#: arm itself.
+ATTENTION_CKPTS = {
+    2048: ("/data/ornith-byte/reason_arm8w2048.pt",
+           "/data/ornith-byte/rebar8_v6_win2048.pt"),
+}
+
 
 def mcp_home():
     """The rebar-mcp checkout/package, or None when none is installed."""

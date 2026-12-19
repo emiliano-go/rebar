@@ -122,11 +122,11 @@ impl Sha256 {
         // `update` counted the padding; the length is the message's, not the
         // padded stream's.
         self.total = bits / 8;
-        let mut len_block = [0u8; 64];
-        len_block[..8].copy_from_slice(&bits.to_be_bytes());
-        // Feed the length without letting update() re-count it.
+        // The buffer holds exactly 56 bytes here, so the 8-byte length fills
+        // it and compresses. Feeding a whole 64-byte block instead would
+        // leave its tail buffered and never compress the length at all.
         let saved = self.total;
-        self.update(&len_block);
+        self.update(&bits.to_be_bytes());
         self.total = saved;
         debug_assert_eq!(self.buf_len, 0);
         let mut out = [0u8; 32];
@@ -1075,6 +1075,18 @@ mod tests {
             hex(&sha256(&long)),
             "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3"
         );
+        // The padding boundary: up to 55 bytes the length word fits in the
+        // same block, from 56 on it needs a block of its own. A finish() that
+        // buffers the length instead of compressing it passes no vector here.
+        for (n, want) in [
+            (55, "9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318"),
+            (56, "b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a"),
+            (63, "7d3e74a05d7db15bce4ad9ec0658ea98e3f06eeecf16b4c6fff2da457ddc2f34"),
+            (64, "ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb"),
+            (65, "635361c48bb9eab14198e76ea8ab7f1a41685d6ad62aa9146d301d4f17eb0ae0"),
+        ] {
+            assert_eq!(hex(&sha256(&vec![b'a'; n])), want, "length {n}");
+        }
     }
 
     #[test]

@@ -254,7 +254,6 @@ def _window(q, qdate):
 
 
 def _frame(q, qdate):
-    low = q.lower()
     alts = [a for a in (_expand_alt(q, _alt_clean(x))
                         for x in _alternatives(q)) if a]
     unit = _unit_of(q)

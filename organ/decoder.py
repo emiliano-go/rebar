@@ -485,8 +485,12 @@ def _load_now():
             "trained arm is %d (%s); quality is unmeasured\n"
             % (window, trained,
                _window_profiles.profile_name(trained) or trained))
+    # The n-gram copy path builds its learned strength in the constructor, so
+    # the arm's width is told there rather than grafted on after the model is
+    # built (a parameter added later would be dropped by load_state_dict).
+    _copy_ngram = int(arm_kw.get("copy_ngram", 0) or 0)
     kw = dict(levels=4, gdn2=True, use_index=use_ix, exact_every=4,
-              moe=True, zp=True, window=window)
+              moe=True, zp=True, window=window, copy_ngram=_copy_ngram)
     for _k in ("levels", "gdn2", "exact_every", "moe", "zp", "tile"):
         if _k in arm_kw:
             kw[_k] = arm_kw[_k]
@@ -509,14 +513,6 @@ def _load_now():
         m.carry = int(arm_kw["carry"])
     if arm_kw.get("win_kv"):
         m.win_kv = int(arm_kw["win_kv"])
-    _copy_ngram = int(arm_kw.get("copy_ngram", 0) or 0)
-    if _copy_ngram > 0:
-        # Rebar6 builds copy_beta only when its constructor was told the
-        # n-gram width; the loader was not, so the parameter would be
-        # dropped as unexpected and the copy path would never fire.
-        m.copy_ngram = _copy_ngram
-        if not hasattr(m, "copy_beta"):
-            m.copy_beta = torch.nn.Parameter(torch.tensor(30.0))
     if arm_kw.get("sink_tiles") is not None:
         m.sink_tiles = int(arm_kw["sink_tiles"])
     _summary_tiles = int(arm_kw.get("summary_tiles", 0) or 0)
