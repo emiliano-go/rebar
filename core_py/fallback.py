@@ -195,8 +195,14 @@ class FallbackMixin:
                     if (isinstance(sk, dict) and sk.get("status") == "done"
                             and isinstance(sk.get("gate"), dict)
                             and not sk["gate"].get("error")):
-                        sk["gate"]["tests"] = rebar_code.verify_tests(
+                        tests = rebar_code.verify_tests(
                             sk.get("output") or {})
+                        if tests == "na":
+                            # no tests in the tree: synthesize and run them
+                            # (bounded, characterization only)
+                            tests = rebar_code.verify_generated_tests(
+                                sk.get("output") or {})
+                        sk["gate"]["tests"] = tests
                     return sk
                 sk = self._code_mode("scaffold", text, files=_files,
                                      template_root=_template_root,
