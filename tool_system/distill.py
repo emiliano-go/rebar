@@ -83,6 +83,27 @@ def _write_pointer(d):
     os.replace(tmp, p)
 
 
+def _secret_shaped(*texts):
+    """True when a text carries something the engine treats as a credential.
+
+    The journal is opt-in and may hold whatever a person typed, so the export
+    is the last place a secret could become a training pair. Uses the engine's
+    own two rules (core_py.shared) instead of a second definition: SECRET_RE
+    for the words around a credential and SECRET_SHAPE_RE for the value's
+    shape. A row that trips either is dropped, not redacted - "[redacted]" is
+    not a repair anybody typed, and the model would learn to emit it.
+    """
+    try:
+        from core_py.shared import SECRET_RE, SECRET_SHAPE_RE
+    except Exception:                       # no rules layer: nothing to apply
+        return False
+    for text in texts:
+        text = text or ""
+        if SECRET_RE.search(text) or SECRET_SHAPE_RE.search(text):
+            return True
+    return False
+
+
 def rows(journal=None, limit=None):
     """Journal rows as decoder pairs: accepted repairs only, deduped.
 
@@ -91,23 +112,35 @@ def rows(journal=None, limit=None):
     model should say nothing, and that is already what the decoder does on
     those texts; training it to abstain on them would teach it to abstain on
     the same phrasing later.
+
+    A pair whose text or target carries credential-shaped material is dropped
+    (see _secret_shaped): a secret must never become weights.
     """
     import rebartools.capture as capture
     tmp = os.path.join(tempfile.mkdtemp(prefix="rebar_distill_"), "rows.jsonl")
     capture.export(tmp, journal or None, accepted_only=True)
     got = []
+    dropped = 0
     try:
         with open(tmp) as fh:
             for line in fh:
                 line = line.strip()
-                if line:
-                    got.append(json.loads(line))
+                if not line:
+                    continue
+                row = json.loads(line)
+                if _secret_shaped(row.get("text"), row.get("target")):
+                    dropped += 1
+                    continue
+                got.append(row)
     except OSError:
         got = []
     try:
         os.unlink(tmp)
     except OSError:
         pass
+    if dropped:
+        sys.stderr.write("distill: dropped %d row(s) carrying "
+                         "credential-shaped text\n" % dropped)
     if limit is not None:
         got = got[:int(limit)]
     return got
@@ -205,7 +238,23 @@ def promote(path):
     if os.path.isdir(p):
         return {"ok": False, "reason": "checkpoint path is a directory: %s" % p}
     cur = pointer()
-    d = {"ckpt": p, "previous": str(cur.get("ckpt") or ""), "since": _now()}
+    current = str(cur.get("ckpt") or "").strip()
+    if current == p:
+        # Promoting what already serves must not rewrite `previous`: the
+        # second write used to set previous = ckpt, so the rollback target
+        # became the candidate itself and "rollback" was a no-op that
+        # reported success.
+        return {"ok": True, "unchanged": True, "ckpt": p,
+                "previous": str(cur.get("previous") or ""),
+                "since": str(cur.get("since") or "")}
+    previous = current
+    if not previous:
+        # The first promotion has to record what was serving BEFORE the
+        # pointer existed, or a promoted arm has no rollback at all.
+        here = serve()
+        if here.get("from") != "pointer":
+            previous = str(here.get("ckpt") or "")
+    d = {"ckpt": p, "previous": previous, "since": _now()}
     _write_pointer(d)
     return dict({"ok": True}, **d)
 
@@ -214,12 +263,20 @@ def rollback():
     """Return to the checkpoint that served before the last promotion."""
     cur = pointer()
     prev = str(cur.get("previous") or "").strip()
+    current = str(cur.get("ckpt") or "").strip()
     if not prev:
         return {"ok": False, "reason": "no previous checkpoint recorded"}
+    if prev == current:
+        # A pointer whose two halves are equal cannot roll anything back
+        # (the old promote wrote exactly that when one arm was promoted
+        # twice); reporting success would hide that nothing moved.
+        return {"ok": False,
+                "reason": "the previous checkpoint is the one serving: %s"
+                          % prev}
     if not os.path.exists(prev):
         return {"ok": False,
                 "reason": "the previous checkpoint is gone: %s" % prev}
-    d = {"ckpt": prev, "previous": str(cur.get("ckpt") or ""), "since": _now()}
+    d = {"ckpt": prev, "previous": current, "since": _now()}
     _write_pointer(d)
     return dict({"ok": True}, **d)
 
