@@ -1,6 +1,5 @@
 //! Decoder methods extracted from model.rs.
 use super::*;
-use crate::injection::InjectTarget;
 
 impl Decoder {
     /// One block pass over `n` positions with the ring state as it is on
@@ -48,10 +47,6 @@ impl Decoder {
                 self.exec.as_ref(),
                 use_gemm,
             );
-            // Context-generated delta on this module's output, before it is
-            // added to the residual: the base weight is untouched and an
-            // empty or zero-gated injection is the exact baseline.
-            self.apply_injection(li, InjectTarget::Out, &att, oall, n);
             for i in 0..n {
                 axpy(1.0, &oall[i * d..i * d + d], &mut x[i * d..i * d + d]);
             }
@@ -117,20 +112,6 @@ impl Decoder {
         if dbg {
             trace.push((format!("x{li}"), x[..d].to_vec()));
         }
-        // Cross fusion, when configured on this layer: the injector reads the
-        // block's output hidden state and adds its gated cross-attention
-        // over organ memory tokens. It runs after this block's own KV was
-        // formed (the block kernel already wrote s.kk/s.vv), exactly like the
-        // training-time forward hook it was ported from, so later blocks see
-        // the injected state and this block's committed KV does not.
-        #[cfg(feature = "cross-fusion")]
-        if self.cross_fusion_active() {
-            if let Some(cf) = &self.cross_fusion {
-                if cf.layer() == li {
-                    cf.apply(x, n);
-                }
-            }
-        }
     }
 
     fn block_qkv(
@@ -186,7 +167,6 @@ impl Decoder {
             self.exec.as_ref(),
             use_gemm,
         );
-        self.apply_injection(li, InjectTarget::Qkv, &xn, qkv, n);
         let half_h = hd / 2;
         if li == 0 || !self.rope_shared {
             for i in 0..n {
@@ -414,7 +394,6 @@ impl Decoder {
                 self.exec.as_ref(),
                 use_gemm,
             );
-            self.apply_injection(li, InjectTarget::W1, &xm_all, h1_all, n);
             matmat_rows(
                 &xm_all,
                 n,
@@ -439,7 +418,6 @@ impl Decoder {
                 self.exec.as_ref(),
                 use_gemm,
             );
-            self.apply_injection(li, InjectTarget::W2, &h1_all, o_all, n);
             for i in 0..n {
                 axpy(1.0, &o_all[i * d..i * d + d], &mut x[i * d..i * d + d]);
             }

@@ -70,8 +70,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_CONSUMER_PLAN_MAX_LOOKUPS` | `-` | `organ/consumer/consumer_plan_exec.py` | Most subquery retrievals one plan execution may spend (default 32). |
 | `REBAR_COPYGATE` | `1` | `organ/decoder_rust.py` | 0 disables the Rebar7 copy-gate mixed decode (default on for v7 checkpoints). |
 | `REBAR_CORE_RS_LIB` | `-` | `organ/head_train.py` | Path to the core-rs shared library (default: `<repo>/core-rs/target/release/librebar_core.so`). The semantic head trainer uses its `rb_train_head` kernel when the library loads, and falls back to the torch path when it does not. |
-| `REBAR_CROSS_FUSION_DUMP` | `-` | `tool_system/docs_env.py` | Tensor dump the decoder's CrossFusion Rust parity test reads; with REBAR_CROSS_FUSION_EXPECT unset the test is skipped. |
-| `REBAR_CROSS_FUSION_EXPECT` | `-` | `tool_system/docs_env.py` | Expected-output tensor dump for the CrossFusion Rust parity test. |
 | `REBAR_CTL_CACHE` | `-` | `tool_system/api_views.py` | How many workspace controllers stay cached; an evicted idle controller is rebuilt on next use. |
 | `REBAR_DATA_DIR` | `-` | `tool_system/showcase_code_test.py` | Named in the showcase code suite's docstring for the hermetic scratch root its test uses. Not read by product code. |
 | `REBAR_DATA_ROOT` | `-` | `organ/consumer/rust_organ.py` | Root of the workspace tree; archives, verdict files and the journal all hang under it. |
@@ -108,20 +106,12 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_FASTPATH_LIB` | `-` | `organ/spanselect.py` | Explicit path to `librebar_core.so`, tried after the built-in `core-rs/target/release` location. |
 | `REBAR_FIXTURES` | `-` | `tool_system/skeleton_test.py` | Directory holding the dbwarden-org and trustsight fixture checkouts `skeleton_test.py` reads; unset uses the directory above this checkout, which a linked worktree does not have. |
 | `REBAR_FOOTPRINT_ALT_PY` | `-` | `tool_system/footprint_test.py` | Second interpreter `footprint_test.py` runs the decoder probe under, so a lighter build is compared rather than described. |
-| `REBAR_FUSED_ADAPTER` | `-` | `organ/fused_core_adapter.py` | Path to JSON weights for the fused-core LinearAdapter; unset uses the hand-set prior. |
 | `REBAR_FUSED_CORE` | `-` | `tool_system/fused_core_eval.py` | Comma list of fused-core modes `slots,grammar,select,verify,all`; unset or empty keeps the shipped deterministic path (all modes opt-in). |
-| `REBAR_FUSED_MARGIN` | `-` | `organ/fused_core_bundle.py` | Margin threshold for adapter value selection in fused-core `select`; default 0.0. |
+| `REBAR_FUSED_MARGIN` | `-` | `organ/fused_core_bundle.py` | Margin threshold for prior value selection in fused-core `select`; default 0.0. |
 | `REBAR_FUSED_PROMPT` | `-` | `organ/fused_core_bundle.py` | Character cap for the fused slots prompt tail; default 240. |
-| `REBAR_FUSION` | `<default>` | `tool_system/longmemeval_run.py` | Deep fusion modes, a comma list of fields/memory/grammar/trace/hops (or all/default/-name). The core grammar,trace is mandatory and always on: unset uses it, and off/none/0 or -grammar cannot disable it. The variable only adds the optional modes. |
-| `REBAR_FUSION_ADAPTER` | `-` | `organ/fusion_adapter.py` | Deep-fusion adapter kind (`hash`, `zero`, `embedding`, `learned`); default `hash`. |
-| `REBAR_FUSION_ADAPTER_CKPT` | `-` | `organ/fusion_adapter.py` | Path to the learned adapter checkpoint when REBAR_FUSION_ADAPTER=learned. |
-| `REBAR_FUSION_ANSWER` | `<default>` | `tool_system/longmemeval_run.py` | Server-side fused docs-answer modes: a comma list of verify/render/canon/shape/trace. The core verify,render,trace is mandatory and always on: unset uses it, and 0/off or -verify cannot disable the policy. The variable only adds the optional modes. |
-| `REBAR_FUSION_AT` | `-` | `organ/decoder.py` | Where injected fusion rows sit: `head` (default) after the leading EOT or `tail` at the end. |
-| `REBAR_FUSION_BUDGET` | `-` | `organ/fused_answer.py` | Character budget for the fused memory prefix; default 240. |
-| `REBAR_FUSION_CHAIN` | `-` | `core_py/fallback.py` | Deep fusion's product hop chain in the fallback decoder is opt-in: any value but empty/0/off/false/no enables it; unset keeps the one-shot fused decode and leaves the `hops` mode unchanged. |
-| `REBAR_FUSION_CHAIN_HOPS` | `-` | `core_py/fallback.py` | Hops the product chain may take when REBAR_FUSION_CHAIN is set; default 2, capped at 4. |
-| `REBAR_FUSION_GAIN` | `-` | `organ/fusion_adapter.py` | Scale of injected fusion rows; default 0.5, divided by sqrt(residual width) so a wider row is not louder. |
-| `REBAR_FUSION_HOPS` | `-` | `organ/fused_decode.py` | Maximum per-hop retrieval hops for the opt-in fused `hops` mode; default 2, capped at 4. |
+| `REBAR_FUSION` | `<default>` | `tool_system/longmemeval_run.py` | Fused decode modes, a comma list of grammar/trace (or all/default/-name). The core grammar,trace is mandatory and always on: unset uses it, and off/none/0 or -grammar cannot disable it. The variable only adds the optional modes. |
+| `REBAR_FUSION_ANSWER` | `<default>` | `tool_system/longmemeval_run.py` | Server-side fused docs-answer modes: a comma list of verify/render/trace. The core verify,render,trace is mandatory and always on: unset uses it, and 0/off or -verify cannot disable the policy. The variable only adds the optional modes. |
+| `REBAR_FUSION_BUDGET` | `-` | `organ/fused_answer.py` | Character budget for the fused field prefix; default 240. |
 | `REBAR_FUSION_STRICT` | `-` | `organ/fused_decode.py` | 1 (default) narrows templates only with grounded fused values; 0 keeps the generic form too. |
 | `REBAR_FUSION_TRACE` | `-` | `core_py/fallback.py` | `1` writes one stderr line per candidate the `score` fusion mode asks the model to score. |
 | `REBAR_GITHUB_ROOT` | `-` | `tool_system/codebase_test.py` | Root holding the sibling checkouts the codebase batteries probe. Unset is derived from this repo's own location. |
@@ -250,7 +240,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_ORG_SECRET_KEY` | `-` | `rebar_mcp_server/org_secrets.py` | The 32-byte key protecting organisation secrets at rest (hex:..., base64:... or raw); unset uses the KMS hook or the key file. |
 | `REBAR_ORG_SECRET_KEY_FILE` | `-` | `rebar_mcp_server/org_secrets.py` | Key file for organisation secrets; default keys/org-secrets.key under the data root, created 0600 in a 0700 directory. |
 | `REBAR_ORG_SECRET_KMS` | `-` | `rebar_mcp_server/org_secrets.py` | module:function KMS/HSM hook returning the 32-byte organisation-secrets key; used when REBAR_ORG_SECRET_KEY is unset. |
-| `REBAR_OWNER_ARCHIVE` | `os.path.expanduser("~/.local/share/rebar/organ")` | `tool_system/fused_adapter_train.py` | Owner archive directory used by the fused-adapter training script; default ~/.local/share/rebar/organ. |
 | `REBAR_PAIRS` | `-` | `tool_system/pair_scorer.py` | 1 enables the disjoint facts stage; without a checkpoint it is inert. |
 | `REBAR_PAIRS_CKPT` | `/data/ornith-byte/rebar8_pairs.pt` | `tool_system/pair_scorer.py` | Checkpoint the disjoint facts stage loads. |
 | `REBAR_PLAN_TRACE` | `-` | `organ/consumer/consumer_plan_exec.py` | Directory that receives one JSONL per process with each plan outcome (planned, ops, verifier reasons, budget); unset writes nothing. |
@@ -378,4 +367,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-369 variables.
+358 variables.

@@ -57,36 +57,29 @@ fn key_order_geometry_accepts_only_8_and_16() {
 
 #[test]
 fn default_feature_mask_is_every_loaded_feature() {
-    // The CrossFusion injector is a build capability: when the cargo feature
-    // is on it is part of the default mask too (and inert until configured).
-    let cross = if cfg!(feature = "cross-fusion") {
-        FEATURE_CROSS_FUSION
-    } else {
-        0
-    };
     assert_eq!(
         default_active_features(false, false, false, false, false),
-        FEATURE_THINK | cross
+        FEATURE_THINK
     );
     assert_eq!(
         default_active_features(true, false, false, false, false),
-        FEATURE_POINTER | FEATURE_THINK | cross
+        FEATURE_POINTER | FEATURE_THINK
     );
     assert_eq!(
         default_active_features(false, true, false, false, false),
-        FEATURE_COPY_GATE | FEATURE_THINK | cross
+        FEATURE_COPY_GATE | FEATURE_THINK
     );
     assert_eq!(
         default_active_features(false, false, true, false, false),
-        FEATURE_INDEX | FEATURE_THINK | cross
+        FEATURE_INDEX | FEATURE_THINK
     );
     assert_eq!(
         default_active_features(false, false, false, true, false),
-        FEATURE_ENGRAM | FEATURE_THINK | cross
+        FEATURE_ENGRAM | FEATURE_THINK
     );
     assert_eq!(
         default_active_features(false, false, false, false, true),
-        FEATURE_SUMMARIES | FEATURE_THINK | cross
+        FEATURE_SUMMARIES | FEATURE_THINK
     );
     assert_eq!(
         default_active_features(true, true, true, true, true),
@@ -96,7 +89,6 @@ fn default_feature_mask_is_every_loaded_feature() {
             | FEATURE_INDEX
             | FEATURE_ENGRAM
             | FEATURE_SUMMARIES
-            | cross
     );
 }
 

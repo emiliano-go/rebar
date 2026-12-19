@@ -33,7 +33,6 @@ os.environ["REBAR_TOTEM"] = "0"
 
 from organ import fused_context as fc  # noqa: E402
 from organ import fused_decode as fd  # noqa: E402
-from organ import fusion_adapter as fa  # noqa: E402
 from organ.vocab import EOT, TOOL_PREFIX  # noqa: E402
 
 fails = 0
@@ -47,8 +46,7 @@ def gate(name, cond, note=""):
 
 
 def clear_env():
-    for name in (fc.ENV, fc.BUDGET_ENV, fd.STRICT_ENV, "REBAR_FUSION_AT",
-                 fa.ENV, fa.GAIN_ENV, fa.CKPT_ENV):
+    for name in (fc.ENV, fc.BUDGET_ENV, fd.STRICT_ENV):
         os.environ.pop(name, None)
 
 
@@ -57,19 +55,15 @@ clear_env()
 gate("default ships grammar and trace",
      fd.modes() == frozenset(fd.DEFAULT_MODES)
      and fd.on("grammar") and fd.on("trace"), sorted(fd.modes()))
-gate("fields and memory are opt-in", not fd.on("fields")
-     and not fd.on("memory"))
 for raw, want in ((None, set(fd.DEFAULT_MODES)), ("", set(fd.DEFAULT_MODES)),
                   ("0", set(fd.DEFAULT_MODES)),
                   ("off", set(fd.DEFAULT_MODES)),
                   ("none", set(fd.DEFAULT_MODES)),
                   ("grammar", set(fd.DEFAULT_MODES)),
-                  ("fields,memory", set(fd.DEFAULT_MODES)
-                   | {"fields", "memory"}),
                   ("score;veto", set(fd.DEFAULT_MODES)),
                   ("all", set(fd.MODES)),
                   ("default", set(fd.DEFAULT_MODES)),
-                  ("all,-memory", set(fd.MODES) - {"memory"}),
+                  ("all,-trace", set(fd.DEFAULT_MODES)),
                   ("-grammar,-trace", set(fd.DEFAULT_MODES)),
                   ("bogus", set(fd.DEFAULT_MODES))):
     if raw is None:
@@ -192,108 +186,6 @@ gate("no context is the baseline templates",
 clear_env()
 
 
-# -- the adapter seam -------------------------------------------------------
-rows, name = fa.rows_for(doc_ctx, 8)
-gate("the hash adapter is the deterministic default",
-     name == "hash" and rows is not None and len(rows) == len(doc_ctx.fields))
-rows2, _ = fa.rows_for(doc_ctx, 8)
-gate("adapters are deterministic", rows == rows2)
-gate("row width is the requested width", all(len(r) == 8 for r in rows))
-os.environ[fa.ENV] = "zero"
-zrows, zname = fa.rows_for(doc_ctx, 8)
-gate("the zero adapter injects nothing",
-     zname == "zero" and all(v == 0.0 for r in zrows for v in r))
-os.environ[fa.ENV] = "learned"
-os.environ[fa.CKPT_ENV] = "/nonexistent/proj.npz"
-lrows, lname = fa.rows_for(doc_ctx, 8)
-gate("a learned adapter without its checkpoint falls back",
-     lrows is None and "learned" in lname, lname)
-clear_env()
-gate("an unknown adapter name resolves to the default",
-     fa.get("no-such-adapter").name == "hash")
-os.environ[fa.ENV] = "no-such-adapter"
-unknown_rows, unknown_why = fa.rows_for(doc_ctx, 8)
-gate("an unknown adapter injects nothing and says why",
-     unknown_rows is None and "no-such-adapter" in unknown_why, unknown_why)
-clear_env()
-
-
-# -- the prefill layout -----------------------------------------------------
-prompt = [EOT] + list(b"hello") + list(TOOL_PREFIX)
-os.environ[fc.ENV] = "fields"
-head, hpos = fd.embed_prefix(prompt, doc_ctx)
-gate("head fields follow the leading EOT",
-     head[0] == EOT and hpos and hpos[0] == 2, hpos)
-os.environ["REBAR_FUSION_AT"] = "tail"
-tail, tpos = fd.embed_prefix(prompt, doc_ctx)
-gate("tail fields precede the tool prefix",
-     bytes(tail[-len(TOOL_PREFIX):]) == TOOL_PREFIX
-     and tpos and tpos[0] > len(prompt) - len(TOOL_PREFIX), tpos)
-os.environ[fc.ENV] = "off"
-unchanged, nopos = fd.embed_prefix(prompt, doc_ctx)
-gate("fields off leaves the prompt untouched",
-     unchanged == prompt and nopos == ())
-clear_env()
-
-
-# -- the hop chain (C3) ------------------------------------------------------
-def fld(name, value, src, kind="document", evidence=None):
-    return fc.FusedField(name=name, value=value, kind=kind, source_id=src,
-                         evidence=value if evidence is None else evidence)
-
-
-first = fc.FusedContext(query="where did Ana work", fields=(
-    fld("employer", "Acme", "doc:1", evidence="Ana worked at Acme"),
-    fc.state_field("window", "2048")))
-archive = {
-    "Ana": first,
-    "Acme": fc.FusedContext(query="", fields=(
-        fld("city", "Lisbon", "doc:2", evidence="Acme is in Lisbon"),)),
-    "Lisbon": fc.FusedContext(query="", fields=(
-        fld("country", "Portugal", "doc:3", evidence="Lisbon, Portugal"),)),
-}
-calls = []
-
-
-def retrieve(query, spent):
-    calls.append((query, tuple(spent)))
-    for key, found in archive.items():
-        srcs = {f.source_id for f in found.fields}
-        if key.lower() in query.lower() and not (srcs & set(spent)):
-            return found
-    return None
-
-
-chain = fc.fuse_hops("where did Ana work", retrieve, max_hops=3)
-gate("the first hop asks the original query",
-     calls and calls[0][0] == "where did Ana work", calls[:1])
-gate("a later hop bridges on the grounded value",
-     len(calls) > 1 and calls[1][0].endswith("Acme"), calls[:2])
-gate("a hop never re-packs a spent source",
-     set(calls[1][1]) == {"doc:1", "organ:state"}
-     and set(calls[2][1]) == {"doc:1", "organ:state", "doc:2"}, calls)
-gate("the chain carries one hop per retrieval",
-     len(chain.hops) == 3
-     and [f.hop for f in chain.context().fields if f.kind != "state"]
-     == [2, 1, 0], [f.hop for f in chain.context().fields])
-gate("the chain's values stay distinct per hop",
-     chain.context().value_for("city") == ("Lisbon",)
-     and chain.context().value_for("country") == ("Portugal",))
-gate("a hop with nothing new stops the chain",
-     fc.fuse_hops("where did Ana work", lambda q, s: None, max_hops=3).hops
-     == ())
-
-proposals, final = fd.decode_chain(
-    lambda c: "the answer is %s" % [f.value for f in c.fields
-                                   if f.kind != "state"][0],
-    first, retrieve, max_hops=3)
-gate("decode_chain proposes once per hop",
-     proposals == ["the answer is Acme", "the answer is Lisbon",
-                   "the answer is Portugal"], proposals)
-gate("decode_chain returns the grown context",
-     final.value_for("country") == ("Portugal",))
-
-
 # -- C5: confidence is not a ranking signal ---------------------------------
 loud = fc.FusedContext(query="wifi", fields=(
     fc.FusedField(name="wifi", value="net7", kind="record",
@@ -343,55 +235,6 @@ gate("a number with its own token is grounded", num_exact.grounded())
 gate("whitespace is formatting, not content", wrapped.grounded())
 
 
-# -- retrieve arity is read from the signature, not from an exception ------
-seen = []
-
-
-def two_arg_boom(query, spent):
-    seen.append((query, spent))
-    raise TypeError("a real failure inside the retrieval")
-
-
-try:
-    fc.call_retrieve(two_arg_boom, "q", ("s",))
-except TypeError:
-    pass
-gate("an inner TypeError is not retried as an arity probe", len(seen) == 1,
-     seen)
-
-
-def one_arg(query):
-    seen.append(query)
-    return "ok"
-
-
-gate("a one-argument retrieve still runs",
-     fc.call_retrieve(one_arg, "q", ("s",)) == "ok" and seen[-1] == "q")
-
-
-# -- memory rows belong to the kept fields, not the first n -----------------
-class _Stepper:
-    can_fuse = True
-    dim = 8
-
-
-os.environ[fc.ENV] = "fields,memory"
-many = fc.FusedContext(query="q", fields=(
-    fc.FusedField(name="a", value="x" * 45, kind="record", source_id="s1"),
-    fc.FusedField(name="b", value="y" * 45, kind="record", source_id="s2"),
-    fc.FusedField(name="c", value="z", kind="record", source_id="s3"),
-), budget=70)
-_lines, _kept = many.lines()
-_rows, _ = fd.rows_for(many, _Stepper(), tuple(range(len(_lines))))
-_want, _ = fa.rows_for(fc.replace(many, fields=_kept), 8)
-gate("rows follow the kept fields, not the first n",
-     len(_kept) < len(many.fields) and _rows == _want,
-     (len(_kept), len(many.fields)))
-gate("a row/position mismatch injects nothing",
-     fd.rows_for(many, _Stepper(), (1,))[0] is None)
-clear_env()
-
-
 # -- the trace is per decode, per thread ------------------------------------
 import threading  # noqa: E402
 
@@ -402,7 +245,7 @@ traces = {}
 
 
 def _fused_side():
-    fd.note_proposal("answer", doc_ctx, adapter="hash", rows=1)
+    fd.note_proposal("answer", doc_ctx)
     barrier.wait()
     traces["fused"] = fd.last_trace()
 
@@ -427,155 +270,6 @@ gate("begin clears the previous verdict", fd.last_trace() is None)
 clear_env()
 
 
-# -- the Rust hook: optional, position-targeted, bit-identical at zero ------
-def rust_pair():
-    try:
-        from organ import decoder_rs
-        from organ.decoder import _ckpt
-        stepper = decoder_rs.load(_ckpt())
-    except Exception:
-        return None
-    return stepper
-
-
-st = rust_pair()
-if st is None or not hasattr(st.dec, "set_fusion"):
-    print("SKIP the Rust fusion hook (no library/dump/fusion binding here)")
-else:
-    dim = st.dim
-    gate("the decoder reports its width", dim > 0, dim)
-    prompt = [EOT] + list(b"hi")
-    st.dec.reset()
-    base = list(st.chunk(prompt))
-    gate("zero gain is the baseline row",
-         st.dec.set_fusion([0], [[0.0] * dim], gain=0.0) == 1
-         and (st.dec.reset() or True)
-         and list(st.chunk(prompt)) == base)
-    st.dec.set_fusion([0], [[0.25] * dim], gain=1.0)
-    st.dec.reset()
-    moved = list(st.chunk(prompt))
-    gate("a nonzero row moves the logits", moved != base)
-    st.dec.clear_fusion()
-    st.dec.reset()
-    gate("clear restores the baseline", list(st.chunk(prompt)) == base)
-    gate("a row outside the call is inert",
-         st.dec.set_fusion([99], [[1.0] * dim], gain=1.0) == 1
-         and (st.dec.reset() or True)
-         and list(st.chunk(prompt)) == base)
-    st.dec.clear_fusion()
-    # The prefix cache's geometry tag carries the memory too: KV computed
-    # under one memory must not be served to another or to the baseline.
-    from organ import decoder_rs_runtime as _drs
-    _pc = _drs.PrefixCache(st.dec)
-    _tokens = [EOT] + list(b"hey")
-    st.dec.clear_fusion()
-    st.dec.reset()
-    st.chunk(_tokens)
-    gate("prefix put under no memory",
-         _pc.put(_tokens, org="o", owner="u", scope="mem"))
-    st.dec.reset()
-    gate("prefix get under no memory",
-         _pc.get(_tokens, org="o", owner="u", scope="mem"))
-    st.dec.set_fusion([0], [[0.25] * dim], gain=1.0)
-    st.dec.reset()
-    st.chunk(_tokens)
-    gate("a fused handle refuses the baseline entry",
-         not _pc.get(_tokens, org="o", owner="u", scope="mem"))
-    gate("prefix put under a memory",
-         _pc.put(_tokens, org="o", owner="u", scope="mem"))
-    st.dec.reset()
-    gate("the same memory restores its entry",
-         _pc.get(_tokens, org="o", owner="u", scope="mem"))
-    st.dec.clear_fusion()
-    gate("the baseline refuses the fused entry",
-         not _pc.get(_tokens, org="o", owner="u", scope="mem"))
-    # CrossFusion (decoder-rs/src/cross_fusion.rs), negotiated through
-    # FEATURE_CROSS_FUSION: identity at a zero gate, nonzero injector moves
-    # the logits, and the prefix cache refuses a snapshot taken under a
-    # different injector identity.
-    from organ import decoder_rs_runtime as R
-    from organ.decoder_rs_geometry import FEATURE_CROSS_FUSION
-    if not st.can_cross_fuse:
-        print("SKIP the CrossFusion hook (decoder-rs built without "
-              "the cross-fusion feature)")
-    else:
-        st.dec.reset()
-        base = list(st.chunk(prompt))
-        zero_w = [0.0] * (4 * dim * dim + dim)
-        gate("a zero-gate injector is configured",
-             st.dec.set_cross_fusion(0, 4, zero_w, [[0.0] * dim],
-                                     mask=[1]) == 1)
-        st.dec.set_features(st.dec.active_features | FEATURE_CROSS_FUSION)
-        st.dec.reset()
-        gate("zero-gate cross fusion is the baseline",
-             list(st.chunk(prompt)) == base)
-        gate("the zero-gate identity leaves the cache tag at zero",
-             st.dec.cross_fusion_digest == 0)
-        rng_w = [0.0] * (4 * dim * dim + dim)
-        for i in range(dim):
-            for proj in range(4):              # Wq, Wk, Wv, Wo diagonals
-                rng_w[proj * dim * dim + i * dim + i] = 0.05
-            rng_w[4 * dim * dim + i] = 0.2     # gate
-        st.dec.set_cross_fusion(0, 4, rng_w, [[0.5] * dim], mask=[1])
-        gate("a nonzero injector has a cache identity",
-             st.dec.cross_fusion_digest != 0)
-        st.dec.reset()
-        moved = list(st.chunk(prompt))
-        gate("a nonzero injector moves the logits", moved != base)
-        pc = R.PrefixCache(st.dec)
-        tokens = [EOT] + list(b"hey")
-        st.dec.clear_cross_fusion()
-        st.dec.set_features(st.dec.active_features & ~FEATURE_CROSS_FUSION)
-        st.dec.reset()
-        st.chunk(tokens)
-        gate("prefix put under the baseline",
-             pc.put(tokens, org="o", owner="u", scope="s"))
-        st.dec.reset()
-        gate("prefix get under the baseline",
-             pc.get(tokens, org="o", owner="u", scope="s"))
-        st.dec.set_cross_fusion(0, 4, rng_w, [[0.5] * dim], mask=[1])
-        st.dec.set_features(st.dec.active_features | FEATURE_CROSS_FUSION)
-        st.dec.reset()
-        st.chunk(tokens)
-        gate("a cross-fused handle refuses the baseline entry",
-             not pc.get(tokens, org="o", owner="u", scope="s"))
-        gate("prefix put under cross fusion",
-             pc.put(tokens, org="o", owner="u", scope="s"))
-        st.dec.reset()
-        gate("the same injector restores its entry",
-             pc.get(tokens, org="o", owner="u", scope="s"))
-        st.dec.clear_cross_fusion()
-        st.dec.set_features(st.dec.active_features & ~FEATURE_CROSS_FUSION)
-        gate("the baseline refuses the cross-fused entry",
-             not pc.get(tokens, org="o", owner="u", scope="s"))
-        st.dec.clear_cross_fusion()
-
-
-# -- deterministic fallback: no hook is the baseline bytes ------------------
-class FakeStepper:
-    can_fuse = False
-    dim = 0
-
-    def __init__(self):
-        self.rows = []
-
-    def set_fusion(self, positions, rows, gain=1.0):
-        self.rows.append(rows)
-        return len(rows)
-
-    def clear_fusion(self):
-        pass
-
-
-os.environ[fc.ENV] = "memory"
-fake = FakeStepper()
-fused_rows, why = fd.rows_for(doc_ctx, fake, (1, 2))
-gate("no Rust hook means no rows, and a reason",
-     fused_rows is None and "hook" in why, why)
-gate("memory mode is still refused without the hook",
-     fd.rows_for(doc_ctx, fake, (1, 2))[0] is None)
-clear_env()
-
 # -- the fused-core bundle is the same turn context --------------------------
 from organ import fused_core as fcore  # noqa: E402
 
@@ -599,48 +293,13 @@ gate("bundle: the same bundle reads the same twice",
      bctx.fingerprint() == fc.from_bundle(bundle, user="alice").fingerprint())
 
 
-# -- the per-hop verifier (C3) -----------------------------------------------
-bad_hop = fc.FusedContext(query="", fields=(
-    fc.FusedField(name="when", value="2026-02-30", kind="record",
-                  source_id="rec:bad"),
-    fc.FusedField(name="amount", value="42 kg", kind="record",
-                  source_id="rec:kg")))
-rejecting = fc.HopChain(query="how many dollars").extend(bad_hop)
-gate("the verifier rejects an impossible date and a wrong unit",
-     rejecting.hops == () and len(rejecting.verdicts[0]["rejected"]) == 2,
-     rejecting.verdicts)
-gate("a rejected hop never becomes the bridge",
-     rejecting.bridge() == "how many dollars", rejecting.bridge())
-kept_hop = fc.HopChain(query="when is it").extend(fc.FusedContext(query="", fields=(
-    fc.FusedField(name="when", value="2026-12-18", kind="record",
-                  source_id="rec:ok"),)))
-gate("a verified hop is kept and bridged",
-     len(kept_hop.hops) == 1 and kept_hop.bridge().endswith("2026-12-18"),
-     kept_hop.bridge())
-in_q = fc.HopChain(query="who is Acme").extend(first)
-gate("a value already in the question is not bridged again",
-     in_q.bridge() == "who is Acme", in_q.bridge())
-
-
-# -- failure is the one-shot fallback ----------------------------------------
-def boom(query, spent):
-    raise RuntimeError("archive down")
-
-
-props, final = fd.decode_chain(lambda c: "first", first, boom, max_hops=3)
-gate("a retrieval failure keeps the one-shot proposal",
-     props == ["first"] and final.query == first.query, props)
-gate("a chain with no retrievable move is one hop",
-     len(fc.fuse_hops("where did Ana work", boom, max_hops=3).hops) == 0)
-
-
 # -- the union is bounded, newest evidence first ----------------------------
 h0 = fc.FusedContext(query="", fields=(fc.FusedField(
     name="a", value="A" * 40, kind="record", source_id="r:1"),))
 h1 = fc.FusedContext(query="", fields=(fc.FusedField(
     name="b", value="B" * 8, kind="record", source_id="r:2"),))
 union = fc.merge(h0, h1, budget_chars=30)
-gate("the newest hop survives a tight union budget",
+gate("the newest evidence survives a tight union budget",
      [f.name for f in union.fields] == ["b"], union.summary())
 ranked = fc.merge(fc.FusedContext(query="q", fields=(
     fc.FusedField(name="a", value="A", kind="record", source_id="r:a",
@@ -651,7 +310,8 @@ gate("verified evidence ranks before unverified at the same score",
      [f.name for f in ranked.fields] == ["b", "a"],
      [f.name for f in ranked.fields])
 
-# -- the decoder hook: per-hop decode is opt-in ------------------------------
+
+# -- the decoder hook: the fused context rides the one-shot decode ----------
 from organ import decoder as dec  # noqa: E402
 
 _calls = []
@@ -667,184 +327,22 @@ _orig_decode = dec._decode
 dec._decode = _fake_decode
 try:
     dec._CACHE.clear()
-    os.environ[fc.ENV] = "hops,trace"
-    out = dec.decode("where did Ana work", fused=first, retrieve=retrieve,
-                     max_hops=3)
-    gate("the decoder runs one proposal per hop", len(_calls) == 3, _calls)
-    gate("the decoder returns the last hop's proposal",
-         out == "proposal 3", out)
-    trace = fd.last_trace() or {}
-    gate("the hop chain leaves a trace",
-         trace.get("chain") is True and trace.get("hops") == 3
-         and len(trace.get("proposals") or ()) == 3, trace.get("hops"))
-    # A hop's memory rows must survive the chain's own note: the chain note
-    # replaces the last decode's note, so without hop_memory an injected hop
-    # would read as "never reached the decoder".
-    fd.begin()
-    _chain = fc.HopChain(query="where did Ana work").extend(first, verify=False)
-    fd.note_chain(_chain, ["proposal"], [
-        {"rows": 4, "memory": "injected", "fields": 1, "matched": ["doc:1"]},
-        {"rows": 0, "memory": "memory mode off", "fields": 1}])
-    _trace = fd.last_trace() or {}
-    gate("the chain trace keeps each hop's memory rows",
-         _trace.get("rows") == 4 and len(_trace.get("hop_memory") or ()) == 2
-         and _trace["hop_memory"][0]["memory"] == "injected",
-         _trace.get("hop_memory"))
-    os.environ[fc.ENV] = "off"
-    one = dec.decode("where did Ana work", fused=first, retrieve=retrieve)
-    gate("without the hops mode the decoder is one-shot",
-         len(_calls) == 4 and one == "proposal 4", _calls[-1])
-    os.environ[fc.ENV] = "hops"
-    dec._CACHE.clear()
-    a = dec.decode("cache probe", fused=first, retrieve=lambda q, s: None)
-    b = dec.decode("cache probe", fused=h1, retrieve=lambda q, s: None)
-    gate("a different fused context is not served from the cache",
-         a != b, (a, b))
-    os.environ[fc.ENV] = "fields,memory"
-    base_key = dec._fused_key(first)
-    os.environ["REBAR_FUSION_AT"] = "tail"
-    gate("the cache key follows the field position",
-         dec._fused_key(first) != base_key)
-    os.environ.pop("REBAR_FUSION_AT", None)
+    out = dec.decode("where did Ana work", fused=doc_ctx)
+    gate("the fused context rides the decode",
+         _calls == [doc_ctx.fingerprint()], _calls)
+    gate("the decode returns the proposal", out == "proposal 1", out)
+    base_key = dec._fused_key(doc_ctx)
     os.environ[fd.STRICT_ENV] = "0"
     gate("the cache key follows strict narrowing",
-         dec._fused_key(first) != base_key)
+         dec._fused_key(doc_ctx) != base_key)
     os.environ.pop(fd.STRICT_ENV, None)
-    os.environ[fa.GAIN_ENV] = "2.0"
-    gate("the cache key follows the adapter gain",
-         dec._fused_key(first) != base_key)
-    os.environ.pop(fa.GAIN_ENV, None)
-    os.environ[fc.ENV] = "hops,memory"
-    os.environ[fa.GAIN_ENV] = "0.5"
-    dec._CACHE.clear()
-    g1 = dec.decode("gain probe", fused=first, retrieve=lambda q, s: None)
-    os.environ[fa.GAIN_ENV] = "0.9"
-    g2 = dec.decode("gain probe", fused=first, retrieve=lambda q, s: None)
-    gate("a changed adapter gain is not served from the cache", g1 != g2,
-         (g1, g2))
+    gate("a different context is a different key",
+         dec._fused_key(doc_ctx) != dec._fused_key(
+             fc.FusedContext(query="other", fields=doc_ctx.fields)))
 finally:
     dec._decode = _orig_decode
     clear_env()
 
-
-# -- the fallback retriever stays inside the turn's envelope ----------------
-from core_py import fallback as fb  # noqa: E402
-from core_py import reason_context as rc  # noqa: E402
-
-
-class Ctl:
-    user = "alice"
-    actor = "alice"
-    _reason_ctx = Env([item("record", "wifi is net7", key="wifi", value="net7",
-                            owner="alice", source="record:1"),
-                       item("record", "car is polo", key="car", value="polo",
-                            owner="bob", source="record:2"),
-                       item("record", "city is Lisbon", key="city",
-                            value="Lisbon", owner="alice",
-                            source="record:3")], query="wifi")
-
-
-asked = []
-_orig_select = rc.select
-
-
-def _fake_select(query, items, user=None, **kw):
-    asked.append((query, [i.source_id for i in items], user))
-    return Env(items, query=query)
-
-
-rc.select = _fake_select
-try:
-    ret = fb.FallbackMixin._fused_hop_retriever(Ctl())
-    got = ret("bridge query", {"record:1"})
-finally:
-    rc.select = _orig_select
-gate("a hop asks with the bridge query, the unspent items and the owner",
-     asked == [("bridge query", ["record:2", "record:3"], "alice")], asked)
-gate("a hop returns the re-selected context",
-     got is not None and got.query == "bridge query", got)
-gate("a hop keeps only the turn owner's items",
-     "car" not in [f.name for f in got.fields], [f.name for f in got.fields])
-gate("no envelope means no retriever",
-     fb.FallbackMixin._fused_hop_retriever(
-         type("C", (), {"user": "a"})()) is None)
-
-# -- the product chain: opt-in, bridged, spent-excluding, falls back --------
-
-os.environ.pop(fb.CHAIN_ENV, None)
-os.environ.pop(fb.CHAIN_HOPS_ENV, None)
-gate("the product hop chain is off by default", fb._chain_hops() == 0)
-os.environ[fb.CHAIN_ENV] = "1"
-gate("the chain defaults to two hops", fb._chain_hops() == 2)
-os.environ[fb.CHAIN_HOPS_ENV] = "99"
-gate("the hop count is clamped", fb._chain_hops() == fb.CHAIN_MAX_HOPS)
-os.environ[fb.CHAIN_HOPS_ENV] = "2"
-
-product_calls = []
-
-
-def product_retrieve(query, spent):
-    product_calls.append((query, tuple(spent)))
-    return retrieve(query, spent)
-
-
-prop, _final, note = fb._run_chain(
-    lambda c: "the answer is %s" % [f.value for f in c.fields
-                                   if f.kind != "state"][0],
-    first, product_retrieve, 3)
-gate("the product chain bridges hop by hop",
-     prop == "the answer is Portugal"
-     and note["bridges"] == ["Acme", "Lisbon", "Portugal"], note)
-gate("the product chain spends every source it packed",
-     set(note["spent"]) == {"doc:1", "doc:2", "doc:3", "organ:state"},
-     note["spent"])
-gate("the retrieve call receives the spent set",
-     set(product_calls[0][1]) == {"doc:1", "organ:state"}
-     and set(product_calls[1][1]) == {"doc:1", "doc:2", "organ:state"},
-     product_calls[:2])
-
-
-def _boom(query, spent):
-    raise RuntimeError("archive down")
-
-
-prop, _final, note = fb._run_chain(lambda c: "Acme", first, _boom, 2)
-gate("a retrieval failure stops the chain without raising",
-     prop == "Acme" and not note["fallback"], (prop, note["fallback"]))
-prop, _final, note = fb._run_chain(lambda c: "", first,
-                                  lambda q, s: None, 2)
-gate("a chain with no proposal falls back",
-     prop is None and note["fallback"], note["fallback"])
-
-_seen = {}
-_orig_collect, _orig_select = rc.collect, rc.select
-
-
-def _fake_collect(ctl, query, user="default", session_id=None):
-    return [rc.ContextItem(source_id="s1", kind="document",
-                           text="Acme is in Lisbon", owner=user),
-            rc.ContextItem(source_id="s2", kind="document",
-                           text="Lisbon is in Portugal", owner=user)]
-
-
-def _fake_select(query, items, user=None, **kw):
-    _seen["items"] = [it.source_id for it in items]
-    return rc.ContextEnvelope(query=query, items=list(items))
-
-
-rc.collect, rc.select = _fake_collect, _fake_select
-try:
-    got = fb._chain_retrieve(None, "alice", None)("Acme", {"s1"})
-    gone = fb._chain_retrieve(None, "alice", None)("Acme", {"s1", "s2"})
-finally:
-    rc.collect, rc.select = _orig_collect, _orig_select
-gate("retrieve drops spent sources before selecting",
-     _seen.get("items") == ["s2"], _seen)
-gate("retrieve returns the fresh typed context",
-     got is not None and got.sources() == ["s2"], got and got.sources())
-gate("retrieve returns None when every source is spent", gone is None)
-os.environ.pop(fb.CHAIN_ENV, None)
-os.environ.pop(fb.CHAIN_HOPS_ENV, None)
 
 print("FUSION-%s (%d failed)" % ("OK" if not fails else "FAILED", fails))
 sys.exit(1 if fails else 0)

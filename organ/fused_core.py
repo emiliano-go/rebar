@@ -8,7 +8,6 @@ import os
 import re
 from dataclasses import dataclass, field
 try:
-    from .fused_core_bundle import ADAPTER_ENV as ADAPTER_ENV  # noqa: F401
     from .fused_core_bundle import AUTHORITIES as AUTHORITIES  # noqa: F401
     from .fused_core_bundle import Bundle as Bundle  # noqa: F401
     from .fused_core_bundle import CITABLE as CITABLE  # noqa: F401
@@ -52,8 +51,7 @@ try:
     from .fused_core_adapter import Adapter as Adapter  # noqa: F401
     from .fused_core_adapter import DEFAULT_WEIGHTS as DEFAULT_WEIGHTS  # noqa: F401
     from .fused_core_adapter import FEATURES as FEATURES  # noqa: F401
-    from .fused_core_adapter import LinearAdapter as LinearAdapter  # noqa: F401
-    from .fused_core_adapter import _ADAPTER_CACHE as _ADAPTER_CACHE  # noqa: F401
+    from .fused_core_adapter import PriorAdapter as PriorAdapter  # noqa: F401
     from .fused_core_adapter import _DATE_FORMATS as _DATE_FORMATS  # noqa: F401
     from .fused_core_adapter import _close as _close  # noqa: F401
     from .fused_core_adapter import _margin as _margin  # noqa: F401
@@ -71,14 +69,12 @@ try:
     from .fused_core_adapter import canonical as canonical  # noqa: F401
     from .fused_core_adapter import facts_line as facts_line  # noqa: F401
     from .fused_core_adapter import features as features  # noqa: F401
-    from .fused_core_adapter import fit_adapter as fit_adapter  # noqa: F401
     from .fused_core_adapter import from_contract as from_contract  # noqa: F401
     from .fused_core_adapter import from_organ as from_organ  # noqa: F401
     from .fused_core_adapter import select as select  # noqa: F401
     from .fused_core_adapter import specialize as specialize  # noqa: F401
     from .fused_core_adapter import verify as verify  # noqa: F401
 except ImportError:  # loaded flat (script/test path)
-    from fused_core_bundle import ADAPTER_ENV as ADAPTER_ENV  # noqa: F401
     from fused_core_bundle import AUTHORITIES as AUTHORITIES  # noqa: F401
     from fused_core_bundle import Bundle as Bundle  # noqa: F401
     from fused_core_bundle import CITABLE as CITABLE  # noqa: F401
@@ -122,8 +118,7 @@ except ImportError:  # loaded flat (script/test path)
     from fused_core_adapter import Adapter as Adapter  # noqa: F401
     from fused_core_adapter import DEFAULT_WEIGHTS as DEFAULT_WEIGHTS  # noqa: F401
     from fused_core_adapter import FEATURES as FEATURES  # noqa: F401
-    from fused_core_adapter import LinearAdapter as LinearAdapter  # noqa: F401
-    from fused_core_adapter import _ADAPTER_CACHE as _ADAPTER_CACHE  # noqa: F401
+    from fused_core_adapter import PriorAdapter as PriorAdapter  # noqa: F401
     from fused_core_adapter import _DATE_FORMATS as _DATE_FORMATS  # noqa: F401
     from fused_core_adapter import _close as _close  # noqa: F401
     from fused_core_adapter import _margin as _margin  # noqa: F401
@@ -141,7 +136,6 @@ except ImportError:  # loaded flat (script/test path)
     from fused_core_adapter import canonical as canonical  # noqa: F401
     from fused_core_adapter import facts_line as facts_line  # noqa: F401
     from fused_core_adapter import features as features  # noqa: F401
-    from fused_core_adapter import fit_adapter as fit_adapter  # noqa: F401
     from fused_core_adapter import from_contract as from_contract  # noqa: F401
     from fused_core_adapter import from_organ as from_organ  # noqa: F401
     from fused_core_adapter import select as select  # noqa: F401

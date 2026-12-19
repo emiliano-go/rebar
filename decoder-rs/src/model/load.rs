@@ -291,10 +291,6 @@ impl Decoder {
             eng_hist: Vec::new(),
             summary,
             index,
-            fusion: None,
-            #[cfg(feature = "cross-fusion")]
-            cross_fusion: None,
-            injection: Injection::new(),
             masters_kept: f16_mode && keep_masters,
             scratch: Scratch::default(),
         };

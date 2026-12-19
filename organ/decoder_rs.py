@@ -13,7 +13,6 @@ try:
     from .decoder_rs_geometry import FEATURE_COPY_GATE as FEATURE_COPY_GATE  # noqa: F401
     from .decoder_rs_geometry import FEATURE_ENGRAM as FEATURE_ENGRAM  # noqa: F401
     from .decoder_rs_geometry import FEATURE_INDEX as FEATURE_INDEX  # noqa: F401
-    from .decoder_rs_geometry import FEATURE_INJECTION as FEATURE_INJECTION  # noqa: F401
     from .decoder_rs_geometry import FEATURE_POINTER as FEATURE_POINTER  # noqa: F401
     from .decoder_rs_geometry import FEATURE_SUMMARIES as FEATURE_SUMMARIES  # noqa: F401
     from .decoder_rs_geometry import FEATURE_THINK as FEATURE_THINK  # noqa: F401
@@ -49,7 +48,6 @@ except ImportError:  # loaded flat (script/test path)
     from decoder_rs_geometry import FEATURE_COPY_GATE as FEATURE_COPY_GATE  # noqa: F401
     from decoder_rs_geometry import FEATURE_ENGRAM as FEATURE_ENGRAM  # noqa: F401
     from decoder_rs_geometry import FEATURE_INDEX as FEATURE_INDEX  # noqa: F401
-    from decoder_rs_geometry import FEATURE_INJECTION as FEATURE_INJECTION  # noqa: F401
     from decoder_rs_geometry import FEATURE_POINTER as FEATURE_POINTER  # noqa: F401
     from decoder_rs_geometry import FEATURE_SUMMARIES as FEATURE_SUMMARIES  # noqa: F401
     from decoder_rs_geometry import FEATURE_THINK as FEATURE_THINK  # noqa: F401

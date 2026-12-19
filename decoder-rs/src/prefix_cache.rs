@@ -289,32 +289,6 @@ pub fn geometry_tag(d: &Decoder) -> u64 {
         crate::model::IndexVal::Next => 3,
     };
     h.update(&[val]);
-    // Cross-fusion changes the KV later blocks write. A snapshot taken under
-    // one injector configuration must not be restored under another, so the
-    // identity joins the geometry. Zero is the baseline and contributes no
-    // bytes, which keeps every existing cache key exactly as it was.
-    let cross = d.cross_fusion_identity();
-    if cross != 0 {
-        h.update(b"cross-fusion-v1\0");
-        h.update(&cross.to_le_bytes());
-    }
-    // The general injection changes the KV the same way, so its identity
-    // joins the geometry beside it. Zero is the baseline and contributes no
-    // bytes, which keeps every existing cache key exactly as it was.
-    let inject = d.injection_identity();
-    if inject != 0 {
-        h.update(b"injection-v1\0");
-        h.update(&inject.to_le_bytes());
-    }
-    // Deep fusion changes the input residual (and so the KV) at the
-    // positions it targets. A page taken under one memory must not be
-    // served to another or to the baseline; zero contributes no bytes, so
-    // an unfused cache key is exactly what it was.
-    let fusion = d.fusion_identity();
-    if fusion != 0 {
-        h.update(b"deep-fusion-v1\0");
-        h.update(&fusion.to_le_bytes());
-    }
     let digest = h.finish();
     u64::from_le_bytes(digest[..8].try_into().unwrap())
 }

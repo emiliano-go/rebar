@@ -342,7 +342,6 @@ Its fields come from three bounded sources - the archive's typed ledger rows tha
 |---|---|
 | `verify` | Refuses an answer whose shape the question did not ask for: prose where a count/duration was asked, a unit disagreement (asked hours, answered days), or a zero no field states. |
 | `render` | Removes page furniture, a leading article and a bullet head; completes an asked head noun only when the completed phrase is grounded in the cited span. |
-| `canon` | The lossy rewrites: drops a unit the question asked for and a trailing "ago"/date tail. Measured separately because they change a correct answer's own words. |
 | `trace` | Records the bounded verdict (modes, field count, verified count, matched/missed source ids, fingerprint, expected vs answer type, units, candidates, reason, before/after) on the result. |
 
 A refusal is a structured abstain (`status: abstain`, `reason: fused_answer`, `detail` and the trace), not a bare `None`: the docs layer's verdict travels back with its evidence instead of being lost on the way to the pipeline. A consumer abstain that the policy did not cause still falls through to the rest of the pipeline. The policy cannot be switched off; if it raises, the docs layer keeps the consumer's answer and writes the error to stderr, which is the only remaining fallback. Preference questions are exempt from the shape checks: their answer is prose by nature and a rubric is the only gold, so refusing one for "not being a count" would discard the only answer the question can have.
