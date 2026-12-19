@@ -31,13 +31,13 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_record` | `core_py/handle_core.py:654` | 18 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
 | `no_relevant_memory` | `core_py/reason_context.py:654` | 4 | The reasoning context held nothing that shares a subject with the question, so no answer was guessed from nearby rows. |
 | `no_rows` | `tools/chart_render.py:604` | 3 | The database answered the question's shape but no rows match its period or filter, so there is nothing to total. |
-| `no_stock` | `core_py/handle_gates.py:195` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
+| `no_stock` | `core_py/handle_gates.py:186` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
 | `no_subject` | `core_py/handle_exec_parts/create.py:303` | 5 | A verb said what to do, but the thing to do it to was not stated. |
 | `no_tool` | `core_py/fallback.py:204` | 99 | No tool was named and no routine knew the word, so nothing was called. |
 | `no_value` | `core_py/handle_exec_parts/create.py:336` | 5 | The field the verb needs was not given a value. |
 | `nonexistent` | `core_py/handle_exec_parts/definition.py:16` | 18 | The record the action points at is not in the archive. |
 | `not_a_string` | `tools/batch_create.py:124` | 1 | A list item was not a text value, so it was refused instead of being coerced into a record title. |
-| `nothing_pending` | `core_py/handle_gates.py:616` | 3 | Confirm arrived with no question outstanding. |
+| `nothing_pending` | `core_py/handle_gates.py:607` | 3 | Confirm arrived with no question outstanding. |
 | `off` | `tools/crud_memory.py:402` | 2 | The optional memory mirror is switched off in this deployment, so the answer carries no memory and nothing was written or forgotten. It is said explicitly because a count of zero over a store nobody consulted would read as an empty memory rather than as a missing one. |
 | `plan_active` | `tools/plan_layer.py:459` | 1 | A multi step plan is waiting, so this turn is answered as a step of it. |
 | `protected` | `rebar_mcp_server/org_sync.py:406` | 1 | The budget or sync record is protected by an active lease or immutable epoch, so the operation was refused. |
