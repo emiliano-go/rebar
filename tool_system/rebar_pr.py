@@ -97,8 +97,11 @@ def _repo_root(start):
 
 
 def _norm_path(p):
-    """numstat rename forms '{old => new}' -> the new path."""
-    return re.sub(r"\{[^}]*=>\s*([^}]*)\}", r"\1", p).strip()
+    """numstat rename forms '{old => new}' or 'old => new' -> the new path."""
+    p = re.sub(r"\{[^}]*=>\s*([^}]*)\}", r"\1", p).strip()
+    if " => " in p:
+        p = p.split(" => ", 1)[1].strip()
+    return p
 
 
 def _fn_map(code):
@@ -125,6 +128,7 @@ def _fn_map(code):
 def _changed_files(repo, base):
     """[{path, status A/M/D, plus, minus}] vs base, incl. untracked."""
     files = {}
+    status_by_path = {}
     rc, out, _ = _git(repo, "diff", "--numstat", base, "--")
     if rc == 0:
         for line in out.splitlines():
@@ -136,6 +140,18 @@ def _changed_files(repo, base):
             plus = int(a) if a.isdigit() else 0
             minus = int(d) if d.isdigit() else 0
             files[path] = {"path": path, "plus": plus, "minus": minus}
+    # One name-status call gives the real status, including renames:
+    # a rename is a modification of the new path, not a brand-new file
+    # whose every line would be reviewed as added.
+    rc, out, _ = _git(repo, "diff", "--name-status", "-M", base, "--")
+    if rc == 0:
+        for line in out.splitlines():
+            parts = line.split("\t")
+            if len(parts) < 2:
+                continue
+            letter = (parts[0] or "M")[:1]
+            path = _norm_path(parts[-1])
+            status_by_path[path] = {"A": "A", "D": "D"}.get(letter, "M")
     rc, out, _ = _git(repo, "ls-files", "--others", "--exclude-standard")
     if rc == 0:
         for path in out.splitlines():
@@ -156,6 +172,8 @@ def _changed_files(repo, base):
         full = os.path.join(repo, e["path"])
         if not os.path.exists(full):
             e["status"] = "D"
+        elif e["path"] in status_by_path:
+            e["status"] = status_by_path[e["path"]]
         else:
             rc, _, _ = _git(repo, "cat-file", "-e",
                             "%s:%s" % (base, e["path"]))
@@ -204,6 +222,38 @@ def _added_ranges(repo, base, path):
     return ranges
 
 
+def _added_ranges_map(repo, base):
+    """{path: [(start, end)]} for the whole diff in ONE git call.
+
+    The per-file form ran `git diff` once per changed file; on a 60-file
+    review that is 60 subprocesses for information the first call already
+    printed.
+    """
+    rc, out, _ = _git(repo, "diff", "-U0", base, "--")
+    if rc != 0:
+        return {}
+    ranges, cur = {}, None
+    for line in out.splitlines():
+        if line.startswith("+++ "):
+            p = line[4:].strip().split("\t")[0]
+            if p == "/dev/null":
+                cur = None
+                continue
+            if len(p) >= 2 and p[0] == p[-1] == '"':
+                p = p[1:-1]
+            m = re.match(r"^[A-Za-z]/(.+)$", p)
+            cur = _norm_path(m.group(1) if m else p)
+            ranges.setdefault(cur, [])
+        elif line.startswith("@@") and cur is not None:
+            m = re.match(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", line)
+            if m:
+                start = int(m.group(1))
+                count = int(m.group(2)) if m.group(2) else 1
+                if count > 0:
+                    ranges[cur].append((start, start + count - 1))
+    return ranges
+
+
 def diff_summary(repo, base):
     files = _changed_files(repo, base)[:MAX_DIFF_FILES]
     for e in files:
@@ -225,6 +275,42 @@ def _in_ranges(line, ranges):
     return any(a <= line <= b for a, b in ranges)
 
 
+_SEVERITY_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
+
+# The same defect reported by two engines: one comment per fact.
+_FAMILY = {"BUG002": "undefined-name", "F821": "undefined-name",
+           "DEAD001": "unused-import", "F401": "unused-import",
+           "DEAD003": "unused-local", "F841": "unused-local",
+           "BUG001": "syntax", "parse": "syntax", "E999": "syntax"}
+
+
+def _family(code):
+    return _FAMILY.get(code or "", code or "")
+
+
+def _severity(f):
+    sev = f.get("severity")
+    if sev in _SEVERITY_RANK:
+        return sev
+    try:
+        import rebar_code
+        return rebar_code._finding_severity(f)
+    except Exception:
+        return "medium"
+
+
+def _dedupe(findings):
+    seen, out = set(), []
+    for f in findings:
+        key = (f.get("file") or "", f.get("line") or 0,
+               _family(f.get("code")))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(f)
+    return out
+
+
 def review_diff(repo, base):
     """The engines scoped to what this diff touches. Pre-existing findings
     on unchanged lines are deliberately NOT reported - a reviewer asked
@@ -235,21 +321,52 @@ def review_diff(repo, base):
         return {"status": "done", "tool": "pr", "action": "review",
                 "base": base, "repo": repo, "changed_files": 0,
                 "deleted_files": 0, "findings": [], "counts": {},
-                "engines_na": [], "clean": True,
+                "severity_counts": {}, "inline": [],
+                "summary_markdown": "", "engines_na": [], "clean": True,
                 "detail": "no changes vs %s" % base}
     findings, na = [], []
     deleted = sum(1 for e in files if e["status"] == "D")
     changed = 0
+    ranges_by_path = _added_ranges_map(repo, base)
     for e in files[:MAX_DIFF_FILES]:
         if e["status"] == "D":
             continue
         path = os.path.join(repo, e["path"])
-        ext = os.path.splitext(path)[1].lower()
-        if ext != ".py":
+        if not os.path.isfile(path):
             continue
+        ext = os.path.splitext(path)[1].lower()
         changed += 1
-        ranges = (_added_ranges(repo, base, e["path"])
-                  if e["status"] == "M" else None)
+
+        def keep(f):
+            """A finding keeps its display name and gains the repo path a
+            PR host needs to anchor an inline comment."""
+            f["path"] = e["path"]
+            findings.append(f)
+
+        if e["status"] == "A":
+            ranges = None
+        else:
+            ranges = ranges_by_path.get(e["path"])
+            if ranges is None:
+                ranges = _added_ranges(repo, base, e["path"])
+        try:
+            with open(path, "r", encoding="utf-8",
+                      errors="replace") as fh:
+                code = fh.read()
+        except OSError:
+            continue
+        if ext != ".py":
+            # The static engine's text rules (secrets, dangerous calls,
+            # manifests) apply to every language, not only python.
+            engine = getattr(rebar_code, "_static_findings", None)
+            if engine is None:
+                if "static" not in na:
+                    na.append("static")
+                continue
+            for f in engine(code, os.path.basename(path)) or []:
+                if ranges is None or _in_ranges(f["line"], ranges):
+                    keep(f)
+            continue
         base_fns = None
         if e["status"] == "M":
             rc, base_code, _ = _git(repo, "show",
@@ -272,13 +389,7 @@ def review_diff(repo, base):
                 continue
             for f in r:
                 if ranges is None or _in_ranges(f["line"], ranges):
-                    findings.append(f)
-        try:
-            with open(path, "r", encoding="utf-8",
-                      errors="replace") as fh:
-                code = fh.read()
-        except OSError:
-            code = ""
+                    keep(f)
         engine = getattr(rebar_code, "_static_findings", None)
         if engine is None:
             if "static" not in na:
@@ -291,29 +402,48 @@ def review_diff(repo, base):
             else:
                 for f in st:
                     if ranges is None or _in_ranges(f["line"], ranges):
-                        findings.append(f)
+                        keep(f)
         s = rebar_code._structural_findings(code)
         if s is None:
             continue
         for f in s:
             name = f["message"].split(" ")[0]
             if e["status"] == "A":
-                findings.append(f)
+                keep(f)
             elif base_fns is not None and name in base_fns:
                 # functions that are NEW in this diff get their structure
-                findings.append(f)
+                keep(f)
             elif ranges and _in_ranges(f["line"], ranges):
-                findings.append(f)
+                keep(f)
+    findings = _dedupe(findings)
     counts = {}
     for f in findings:
         counts[f["engine"]] = counts.get(f["engine"], 0) + 1
-    findings.sort(key=lambda x: (x.get("line") or 0,
-                                 x.get("file", "")))
+    severity_counts = {}
+    for f in findings:
+        sev = _severity(f)
+        severity_counts[sev] = severity_counts.get(sev, 0) + 1
+    severity_counts = dict(sorted(
+        severity_counts.items(), key=lambda kv: _SEVERITY_RANK.get(kv[0], 9)))
+    # Severity first: a critical security finding on line 200 must not be
+    # pushed out of the capped list by a style finding on line 3.
+    findings.sort(key=lambda x: (_SEVERITY_RANK.get(_severity(x), 9),
+                                 x.get("file") or "",
+                                 x.get("line") or 0,
+                                 x.get("code") or ""))
+    try:
+        import code_review
+        inline = code_review.inline_comments(findings[:25], "github")
+        summary_md = code_review.review_markdown(findings[:25])
+    except Exception:
+        inline, summary_md = [], ""
     return {"status": "done", "tool": "pr", "action": "review",
             "base": base, "repo": repo,
             "changed_files": changed, "deleted_files": deleted,
             "findings": findings[:25], "total_findings": len(findings),
-            "counts": counts, "engines_na": sorted(set(na)),
+            "counts": counts, "severity_counts": severity_counts,
+            "inline": inline, "summary_markdown": summary_md,
+            "engines_na": sorted(set(na)),
             "clean": not findings}
 
 

@@ -54,6 +54,8 @@ from core_py.code_commands import (OUTLINE_RE, REVIEW_RE,  # noqa: E402
 
 REVIEW_MAX_FINDINGS = 25
 TESTS_TIMEOUT = 120
+#: Files a diff review may open before it stops and says how much it read.
+REVIEW_DIFF_MAX_FILES = 400
 
 # ---------- 1. canonical shape ----------
 
@@ -165,9 +167,34 @@ def _pyflakes_findings(path):
         m = re.match(r"^(.*?):(\d+):\s*(.*)$", line)
         if m and "unable to detect undefined" not in m.group(3):
             out.append({"engine": "pyflakes", "file": os.path.basename(path),
-                        "line": int(m.group(2)), "code": "",
+                        "line": int(m.group(2)),
+                        "code": _pyflakes_code(m.group(3)),
                         "message": m.group(3)[:160]})
     return out
+
+
+#: pyflakes prints prose, not codes. Mapping the common messages onto the
+#: pyflakes codes makes the finding rankable, dedupable against ruff and
+#: recognisable to a reader who knows F821 means "undefined name".
+_PYFLAKES_CODES = [
+    (r"undefined name", "F821"),
+    (r"imported but unused|imported from line \d+ unused", "F401"),
+    (r"assigned to but never used", "F841"),
+    (r"redefinition of unused", "F811"),
+    (r"unable to detect undefined names", "F403"),
+    (r"syntax error", "E999"),
+    (r"f-string is missing placeholders", "F541"),
+    (r"duplicate argument", "F831"),
+    (r"assigned to before global declaration", "F824"),
+    (r"list comprehension redefines", "F812"),
+]
+
+
+def _pyflakes_code(message):
+    for pattern, code in _PYFLAKES_CODES:
+        if re.search(pattern, message or "", re.I):
+            return code
+    return ""
 
 
 def _structural_findings(code):
@@ -310,6 +337,30 @@ def _severity_counts(findings):
                        key=lambda kv: _SEVERITY_RANK.get(kv[0], 9)))
 
 
+_CONFIDENCE_RANK = {"high": 0, "medium": 1, "low": 2}
+
+
+def _confidence_counts(findings):
+    """How sure the engines said they were: a review's own error bar."""
+    out = {}
+    for f in findings:
+        c = f.get("confidence") or "unknown"
+        out[c] = out.get(c, 0) + 1
+    return dict(sorted(out.items(),
+                       key=lambda kv: _CONFIDENCE_RANK.get(kv[0], 9)))
+
+
+def _display_path(path):
+    """A path relative to the working directory when it is inside it, so a
+    whole-tree review keeps subdirectories instead of collapsing to
+    basenames that collide."""
+    p = (path or "").replace("\\", "/")
+    if not p:
+        return p
+    rel = os.path.relpath(p).replace("\\", "/")
+    return p if rel.startswith("../") else rel
+
+
 def _counts_by(findings, key):
     out = {}
     for f in findings:
@@ -350,7 +401,7 @@ def review(files, text):
             na.append("static")
         else:
             for f in static:
-                f["file"] = os.path.basename(f.get("file") or "")
+                f["file"] = _display_path(f.get("file") or "")
             findings += static
         exe = shutil.which("ruff")
         if not exe:
@@ -368,8 +419,8 @@ def review(files, text):
             for r in rows if isinstance(rows, list) else []:
                 loc = (r.get("location") or {})
                 findings.append({
-                    "engine": "ruff", "file": (r.get("filename") or "?")
-                        .replace("\\", "/").split("/")[-1],
+                    "engine": "ruff",
+                    "file": _display_path(r.get("filename") or "?"),
                     "line": loc.get("row", 0),
                     "code": r.get("code") or r.get("rule") or "",
                     "message": r.get("message", "")[:160]})
@@ -389,6 +440,7 @@ def review(files, text):
                 "counts": dict(sorted(counts.items(),
                                       key=lambda kv: -kv[1])[:8]),
                 "severity_counts": _severity_counts(findings),
+                "confidence_counts": _confidence_counts(findings),
                 "scanned": report["scanned"], "skipped": report["skipped"],
                 "engines_na": sorted(set(na)), "clean": not findings}
     # single target: archive suffix match (find_template), then disk path
@@ -444,8 +496,10 @@ def review(files, text):
                     "detail": "the static engine is not available"}
         root = _repo_root(os.path.dirname(os.path.abspath(path))) or \
             os.path.dirname(os.path.abspath(path))
-        fs = engine.review_diff_text(code, root=root,
-                                     security_only=security)
+        rep = engine.review_diff_report(
+            code, root=root, security_only=security,
+            limit=REVIEW_DIFF_MAX_FILES, budget=STATIC_TREE_BUDGET)
+        fs = rep["findings"]
         return {"status": "done", "tool": "review", "action": "review",
                 "file": path.replace("\\", "/"),
                 "lines": len(code.splitlines()), "ext": "diff",
@@ -454,6 +508,11 @@ def review(files, text):
                 "total_findings": len(fs),
                 "counts": _counts_by(fs, "engine"),
                 "severity_counts": _severity_counts(fs),
+                "confidence_counts": _confidence_counts(fs),
+                "inline": engine.inline_comments(fs[:REVIEW_MAX_FINDINGS],
+                                                 "github"),
+                "scanned": rep["scanned"], "skipped": rep["skipped"],
+                "elapsed": rep["elapsed"],
                 "engines_na": [], "clean": not fs}
     findings, na = [], []
     st = _static_findings(code, os.path.basename(path), security)
@@ -541,6 +600,7 @@ def review(files, text):
             "findings": findings[:REVIEW_MAX_FINDINGS],
             "total_findings": len(findings), "counts": counts,
             "severity_counts": _severity_counts(findings),
+            "confidence_counts": _confidence_counts(findings),
             "engines_na": sorted(set(na)),
             "clean": (len(findings) == 0 or
                       all(f["code"] == "ok" for f in findings))}

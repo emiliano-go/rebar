@@ -39,6 +39,7 @@ dicts, ranked by severity, with the keys the review renderers already read
 """
 import ast
 import builtins
+import json
 import os
 import re
 import time
@@ -128,6 +129,21 @@ def _literal(node):
     return False
 
 
+def _stringish(node):
+    """True when an expression is provably text."""
+    if isinstance(node, ast.Constant):
+        return isinstance(node.value, str)
+    if isinstance(node, ast.JoinedStr):
+        return True
+    if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Mod)):
+        return _stringish(node.left) or _stringish(node.right)
+    if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "format"
+            and _stringish(node.func.value)):
+        return True
+    return False
+
+
 def _constant(node):
     return node.value if isinstance(node, ast.Constant) else None
 
@@ -153,11 +169,20 @@ class _Scope:
 
 
 class _PyReview:
-    """AST rules for one python source."""
+    """AST rules for one python source.
 
-    def __init__(self, code, path=""):
+    ``partial`` marks a fragment (one hunk of a diff, a pasted excerpt)
+    rather than a whole file. Rules that need the whole file's scope -
+    undefined names, unused imports and locals, duplicate definitions -
+    are skipped there: a name imported above the hunk is not undefined
+    just because the fragment cannot see it. Every rule that only needs
+    the text in front of it still runs.
+    """
+
+    def __init__(self, code, path="", partial=False):
         self.code = code
         self.path = path
+        self.partial = partial
         self.tree = None
         self.parents = {}
         self.findings = []
@@ -209,15 +234,18 @@ class _PyReview:
         self._scope_cache = {}
         self._own_cache = {}
         self._module_facts()
-        self._undefined_names()
-        self._unused_imports()
+        if not self.partial:
+            self._undefined_names()
+            self._unused_imports()
         self._dead_code()
         self._exceptions()
         self._resources()
         self._concurrency()
         self._style()
-        self._duplicate_defs()
-        self._unused_locals()
+        self._performance()
+        if not self.partial:
+            self._duplicate_defs()
+            self._unused_locals()
         self._format_strings()
         self._test_smells()
         for fn in self.nodes:
@@ -487,7 +515,7 @@ class _PyReview:
                                       "move it out of the finally block")
         for node in self.nodes:
             if isinstance(node, ast.Raise) and node.exc is None \
-                    and not self._inside_handler(node):
+                    and not self.partial and not self._inside_handler(node):
                 self._add("BUG004", "correctness", "medium", node,
                           "bare raise outside an except block re-raises "
                           "nothing", "raise an explicit exception")
@@ -789,6 +817,49 @@ class _PyReview:
                      "message": "line is %d characters long" % len(line)}
                 self.findings.append(n)
 
+    # -- performance ---------------------------------------------------
+    def _performance(self):
+        """Cheap, provable wins: quadratic string building and index loops."""
+        for fn in self.nodes:
+            if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            str_names = set()
+            for sub in self._own_nodes(fn):
+                if (isinstance(sub, ast.Assign) and len(sub.targets) == 1
+                        and isinstance(sub.targets[0], ast.Name)
+                        and _stringish(sub.value)):
+                    str_names.add(sub.targets[0].id)
+            for sub in self._own_nodes(fn):
+                if (isinstance(sub, (ast.For, ast.AsyncFor))
+                        and isinstance(sub.iter, ast.Call)
+                        and _dotted(sub.iter.func) == "range"
+                        and len(sub.iter.args) == 1
+                        and isinstance(sub.iter.args[0], ast.Call)
+                        and _dotted(sub.iter.args[0].func) == "len"):
+                    # only when the index is actually read: an unused
+                    # counter has nothing to gain from enumerate
+                    tgt = sub.target
+                    if isinstance(tgt, ast.Name) and any(
+                            isinstance(n, ast.Name)
+                            and isinstance(n.ctx, ast.Load)
+                            and n.id == tgt.id for n in _walk_own(sub)):
+                        self._add(
+                            "PERF002", "performance", "low", sub,
+                            "range(len(...)) indexes what enumerate yields",
+                            "for i, item in enumerate(items):")
+                if isinstance(sub, (ast.For, ast.While, ast.AsyncFor)):
+                    for node in _walk_own(sub):
+                        if (isinstance(node, ast.AugAssign)
+                                and isinstance(node.op, ast.Add)
+                                and isinstance(node.target, ast.Name)
+                                and (node.target.id in str_names
+                                     or _stringish(node.value))):
+                            self._add(
+                                "PERF001", "performance", "low", node,
+                                "string '%s' grows by += in a loop (quadratic)"
+                                % node.target.id,
+                                "collect the parts and ''.join(parts)")
+
     # -- format strings ------------------------------------------------
     def _duplicate_defs(self):
         scopes = [self.tree] + [
@@ -867,8 +938,13 @@ class _PyReview:
                     got = len(node.right.elts)
                     starred = any(isinstance(e, ast.Starred)
                                   for e in node.right.elts)
-                else:
+                elif isinstance(node.right, (ast.Constant, ast.List,
+                                             ast.Dict, ast.Set)):
                     got, starred = 1, False
+                else:
+                    # a name or a call may return a tuple with the right
+                    # arity; its count is not knowable here, so stay quiet
+                    continue
                 if not starred and count != got:
                     self._add("BUG007", "correctness", "medium", node,
                               "format string has %d placeholder%s but %d "
@@ -1018,17 +1094,25 @@ def _source_of(node, resolve=None):
     """A human description when the expression is an untrusted source."""
     def full(name):
         return resolve(name) if resolve else name
+
+    def untrusted(name):
+        # urllib.request is a module, not the web framework's request
+        # object: urlopen(urllib.request.Request(url)) is not tainted.
+        if name.startswith("urllib.request") or name == "urllib.request":
+            return False
+        return name.startswith("request.") or ".request." in name
+
     if isinstance(node, ast.Call):
         name = full(_dotted(node.func))
         if name == "input":
             return "input()"
-        if name.startswith("request."):
+        if untrusted(name):
             return "request data"
         if name in ("sys.stdin.read", "sys.stdin.readline"):
             return "stdin"
     if isinstance(node, ast.Attribute):
         name = full(_dotted(node))
-        if name.startswith("request.") or ".request." in name:
+        if untrusted(name):
             return "request data"
         if name.startswith("sys.stdin."):
             return "stdin"
@@ -1511,6 +1595,14 @@ _SECRET_PATTERNS = [
      "GitHub token"),
     ("SEC006", "high", re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b"),
      "Slack token"),
+    ("SEC006", "high", re.compile(r"\bglpat-[A-Za-z0-9_-]{20}\b"),
+     "GitLab personal access token"),
+    ("SEC006", "high", re.compile(r"\bnpm_[A-Za-z0-9]{36}\b"),
+     "npm access token"),
+    ("SEC006", "high", re.compile(r"\b(?:sk|rk)_live_[A-Za-z0-9]{20,}\b"),
+     "Stripe live key"),
+    ("SEC006", "medium", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b"),
+     "Google API key"),
     ("SEC006", "high", re.compile(r"\bsk-[A-Za-z0-9]{20,}\b"),
      "API secret key"),
 ]
@@ -1538,10 +1630,42 @@ def _placeholder(value):
     return False
 
 
+_ALPHABET_WALK = "abcdefghijklmnopqrstuvwxyz0123456789"
+_EXAMPLE_TOKEN = re.compile(
+    r"(?i)(example|sample|dummy|fake|placeholder|redacted|changeme|xxxx)")
+
+
+def _synthetic_secret(token):
+    """A fixture value, not a credential.
+
+    The canonical example keys (AKIA...EXAMPLE), filler (aaaa, abab), an
+    alphabet walk (AbCdEf...) and alternating letter/digit patterns are
+    what test suites and docs carry. A real random token almost never has
+    a six-character ordered run, so suppressing these costs no recall
+    while removing the loudest false positive of a secret scanner.
+    """
+    if _EXAMPLE_TOKEN.search(token):
+        return True
+    body = re.sub(r"[^A-Za-z0-9]", "", token)
+    if len(body) >= 6 and len(set(body)) <= 4:
+        return True
+    # Judge the payload after any vendor prefix (glpat-, sk_live_, npm_):
+    # the WHOLE payload must be structured filler, not just a six-character
+    # window of it - a real key may contain a short run by chance.
+    payload = re.sub(r"^(?:[A-Za-z]+[_-])+", "", token)
+    payload = re.sub(r"[^A-Za-z0-9]", "", payload).lower()
+    if len(payload) >= 8 and (payload in _ALPHABET_WALK
+                             or payload[::-1] in _ALPHABET_WALK):
+        return True
+    return bool(re.fullmatch(r"(?:[a-z]\d){4,}[a-z]?", payload))
+
+
 def _secret_findings(code, path):
     out = []
     for rule, severity, pattern, what in _SECRET_PATTERNS:
         for m in pattern.finditer(code):
+            if _synthetic_secret(m.group(0)):
+                continue
             line, col = _line_col(code, m.start())
             out.append(_text_finding(rule, "security", severity, path, line,
                                      col, "%s: %s" % (what, m.group(0)[:60]),
@@ -2229,6 +2353,136 @@ def _devops_findings(code, path):
         out += _sql_findings(code, path)
     return out
 
+# ---------------------------------------------------------------------------
+# dependency manifests: pinning, insecure indexes, install hooks
+# ---------------------------------------------------------------------------
+
+def _is_dependency_manifest(path):
+    base = os.path.basename(path or "").lower()
+    return ((base.startswith("requirements") or base.startswith("constraints"))
+            and base.endswith((".txt", ".in"))) or base == "package.json"
+
+
+def _line_of(code, needle, start=0):
+    """1-based line of the first occurrence of needle, or 0."""
+    idx = code.find(needle, max(0, start))
+    if idx < 0:
+        return 0
+    return code.count("\n", 0, idx) + 1
+
+
+def _requirement_findings(code, path):
+    """One line, one requirement: the pinning and index rules."""
+    out = []
+    for i, raw in enumerate(code.splitlines(), 1):
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            continue
+        low = line.lower()
+        if low.startswith(("--index-url", "-i ", "-i=")) and "http://" in low:
+            out.append(_text_finding(
+                "DEP003", "security", "high", path, i, 1,
+                "package index is fetched over plain HTTP",
+                "use an https index URL"))
+        elif low.startswith("--trusted-host"):
+            out.append(_text_finding(
+                "DEP003", "security", "medium", path, i, 1,
+                "TLS verification is disabled for a package host",
+                "drop --trusted-host and fix the certificate instead",
+                confidence="medium"))
+        elif low.startswith("--extra-index-url"):
+            out.append(_text_finding(
+                "DEP005", "security", "medium", path, i, 1,
+                "an extra index allows dependency confusion",
+                "pin by hash, or remove the extra index"))
+        elif "http://" in low:
+            out.append(_text_finding(
+                "DEP004", "security", "high", path, i, 1,
+                "dependency is fetched over plain HTTP",
+                "use https, or a pinned local wheel"))
+        elif low.startswith(("--", "-r", "-c", "-e", "-f")):
+            continue
+        elif "==" not in line and "@" not in line:
+            out.append(_text_finding(
+                "DEP001", "dependency", "low", path, i, 1,
+                "dependency '%s' is not pinned" % line.split()[0][:60],
+                "pin it: package==version", confidence="medium"))
+        elif re.search(r"==\s*[\w.\-]*\*", line):
+            out.append(_text_finding(
+                "DEP002", "dependency", "low", path, i, 1,
+                "dependency uses a wildcard version pin",
+                "pin an exact version", confidence="medium"))
+    return out
+
+
+def _npm_dependency_findings(code, path, name, spec):
+    """One package.json dependency entry, checked like a requirement."""
+    line = _line_of(code, '"%s"' % name) or 1
+    if spec in ("", "*", "latest") or spec.startswith(">="):
+        return [_text_finding(
+            "DEP002", "dependency", "medium", path, line, 1,
+            "dependency '%s' floats (%s)" % (name, spec or "empty"),
+            "pin a version or a lockfile range", confidence="medium")]
+    if spec.startswith(("http://", "git+http://")):
+        return [_text_finding(
+            "DEP004", "security", "high", path, line, 1,
+            "dependency '%s' is fetched over plain HTTP" % name,
+            "use https, or a pinned registry version")]
+    if spec.startswith(("file:", "link:")):
+        return [_text_finding(
+            "DEP006", "dependency", "low", path, line, 1,
+            "dependency '%s' points at a local path" % name,
+            "publish it, or make the path explicit for CI",
+            confidence="medium")]
+    return []
+
+
+def _npm_script_findings(code, path, scripts):
+    """Install hooks that pipe a download straight into a shell."""
+    out = []
+    for name, cmd in scripts.items():
+        if not isinstance(cmd, str):
+            continue
+        if re.search(r"\b(?:curl|wget)\b[^|]*\|\s*(?:ba|z)?sh\b", cmd):
+            line = _line_of(code, '"%s"' % name) or 1
+            out.append(_text_finding(
+                "DEP007", "security", "high", path, line, 1,
+                "install script '%s' pipes a download into a shell" % name,
+                "fetch, verify a checksum, then run"))
+    return out
+
+
+def _package_json_findings(code, path):
+    """The same rules for package.json, plus install-hook scripts."""
+    try:
+        data = json.loads(code)
+    except (ValueError, TypeError):
+        return []
+    if not isinstance(data, dict):
+        return []
+    out = []
+    for section in ("dependencies", "devDependencies", "optionalDependencies",
+                    "peerDependencies"):
+        deps = data.get(section)
+        if not isinstance(deps, dict):
+            continue
+        for name, spec in deps.items():
+            if not isinstance(spec, str):
+                continue
+            out += _npm_dependency_findings(code, path, name, spec)
+    scripts = data.get("scripts")
+    if isinstance(scripts, dict):
+        out += _npm_script_findings(code, path, scripts)
+    return out
+
+
+def _dependency_findings(code, path):
+    if not _is_dependency_manifest(path):
+        return []
+    if os.path.basename(path or "").lower() == "package.json":
+        return _package_json_findings(code, path)
+    return _requirement_findings(code, path)
+
 
 # ---------------------------------------------------------------------------
 # diffs
@@ -2237,50 +2491,81 @@ def _devops_findings(code, path):
 _HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 
 
+def _unquote_diff_path(path):
+    """Git C-quotes a path with spaces, tabs or non-ASCII bytes."""
+    if len(path) >= 2 and path[0] == path[-1] == '"':
+        try:
+            return ast.literal_eval(path)
+        except (ValueError, SyntaxError):
+            return path[1:-1]
+    return path
+
+
 def _strip_diff_prefix(path):
     """Drop git's source/destination prefix (a/, b/, or a configured c//w/)."""
     m = re.match(r"^[A-Za-z]/(.+)$", path)
     return m.group(1) if m else path
 
 
+def _diff_path(raw):
+    """The file path from a '---'/'+++' header line."""
+    path = (raw or "").strip().split("\t")[0]
+    return _strip_diff_prefix(_unquote_diff_path(path))
+
+
 def parse_diff(text):
-    """{path: {added: [(start, end)], new: bool, deleted: bool}}.
+    """{path: {added: [(start, end)], new: bool, deleted: bool,
+    hunks: [{header, new_start, lines}]}}.
 
     Ranges are the exact added lines, not the hunk's whole new-file span:
     a finding on an unchanged context line inside a hunk is pre-existing
     and must not be reported as part of the change.
+
+    Each hunk keeps its new-side lines as ``(kind, text, new_line)`` where
+    kind is '+', ' ' or '-' and new_line is the 1-based line in the new
+    file (None for a removed line). That is what lets a fragment be
+    reviewed with its surrounding context instead of as isolated lines.
     """
     out = {}
     cur = None
+    hunk = None
     old_null = False
     new_line = 0
     for line in (text or "").splitlines():
         if line.startswith("--- "):
             old_null = line[4:].strip() == "/dev/null"
         elif line.startswith("+++ "):
-            path = line[4:].strip().split("\t")[0]
+            path = _diff_path(line[4:])
+            hunk = None
             if path == "/dev/null":
                 if cur is not None:
                     cur["deleted"] = True
                 cur = None
                 continue
-            path = _strip_diff_prefix(path)
             cur = out.setdefault(
-                path, {"added": [], "new": old_null, "deleted": False})
+                path, {"added": [], "new": old_null, "deleted": False,
+                       "hunks": []})
         elif line.startswith("@@") and cur is not None:
             m = _HUNK.match(line)
             if m:
                 new_line = int(m.group(1))
-        elif cur is not None:
+                hunk = {"header": line.strip(), "new_start": new_line,
+                        "lines": []}
+                cur["hunks"].append(hunk)
+        elif cur is not None and hunk is not None:
             if line.startswith("+"):
                 ranges = cur["added"]
                 if ranges and ranges[-1][1] == new_line - 1:
                     ranges[-1] = (ranges[-1][0], new_line)
                 else:
                     ranges.append((new_line, new_line))
+                hunk["lines"].append(("+", line[1:], new_line))
                 new_line += 1
             elif line.startswith(" "):
+                hunk["lines"].append((" ", line[1:], new_line))
                 new_line += 1
+            elif line.startswith("-"):
+                hunk["lines"].append(("-", line[1:], None))
     return out
 
 
@@ -2311,32 +2596,107 @@ def _added_lines(text, path):
     return out
 
 
-def review_diff_text(diff_text, root="", security_only=False):
-    """Review a unified diff, reporting only findings on added lines."""
-    parsed = parse_diff(diff_text)
-    findings = []
-    for path, info in parsed.items():
-        if info["deleted"]:
+def _hunk_snippet(hunk):
+    """(text, {fragment line: new-file line}, added new-file lines).
+
+    The fragment is the hunk's new side - context and added lines - so an
+    added line inside an existing block keeps the indentation that makes it
+    parse. Removed lines are left out: they are not in the new file.
+    """
+    lines, mapping, added = [], {}, set()
+    for kind, text, target in hunk.get("lines") or []:
+        if kind == "-":
             continue
+        lines.append(text)
+        mapping[len(lines)] = target
+        if kind == "+" and target is not None:
+            added.add(target)
+    return "\n".join(lines), mapping, added
+
+
+def _hunk_for(info, line):
+    """The hunk header whose new-side span contains a finding line."""
+    for h in info.get("hunks") or []:
+        nums = [n for _, _, n in h.get("lines") or [] if n is not None]
+        if nums and min(nums) <= line <= max(nums):
+            return h.get("header") or ""
+    return ""
+
+
+def _review_fragments(path, info, security_only):
+    """Review a file that is not on disk, one hunk at a time.
+
+    The fragment is analyzed in partial mode, so a name imported above the
+    hunk is not reported as undefined, and only findings whose line is an
+    added line of that hunk are kept. A fragment's own syntax error is not
+    the patch's: half a function is not a syntax error in the file.
+    """
+    out = []
+    for hunk in info.get("hunks") or []:
+        snippet, mapping, added = _hunk_snippet(hunk)
+        if not snippet.strip() or not added:
+            continue
+        for f in analyze_source(snippet, path=path,
+                                security_only=security_only, partial=True):
+            line = mapping.get(f.get("line") or 0)
+            if line is None or line not in added:
+                continue
+            if f.get("code") == "BUG001":
+                continue
+            f = dict(f)
+            f["line"] = line
+            f["hunk"] = hunk.get("header") or ""
+            # The taint message names the source line in fragment
+            # coordinates; report the new-file line instead.
+            msg = f.get("message") or ""
+            m = re.search(r"\(line (\d+)\)", msg)
+            if m:
+                src = mapping.get(int(m.group(1)))
+                if src is not None:
+                    f["message"] = (msg[:m.start()] + "(line %d)" % src
+                                    + msg[m.end():])
+            out.append(f)
+    return out
+
+
+def review_diff_report(diff_text, root="", security_only=False, limit=None,
+                       budget=None):
+    """Review a unified diff within a file cap and an optional time budget.
+
+    Returns ``{"findings", "files", "scanned", "skipped", "elapsed"}`` so a
+    bounded call can say how much of a large diff it actually reviewed.
+    """
+    parsed = parse_diff(diff_text)
+    todo = [(p, i) for p, i in parsed.items() if not i["deleted"]]
+    started = time.monotonic()
+    findings, scanned = [], 0
+    for path, info in todo:
+        if limit is not None and scanned >= limit:
+            break
+        if budget is not None and time.monotonic() - started > budget:
+            break
+        scanned += 1
         full = os.path.join(root, path) if root else path
         if os.path.isfile(full):
             got = analyze_file(full, security_only=security_only)
-            if info["new"]:
-                findings += got
-            else:
-                findings += [f for f in got
-                             if _in_ranges(f["line"], info["added"])]
+            scoped = got if info["new"] else [
+                f for f in got if _in_ranges(f["line"], info["added"])]
+            for f in scoped:
+                f["hunk"] = _hunk_for(info, f.get("line") or 0)
+            findings += scoped
             continue
-        added = _added_lines(diff_text, path)
-        if not added:
-            continue
-        snippet = "\n".join(t for _, t in added)
-        base = added[0][0] - 1
-        for f in analyze_source(snippet, path=path,
-                                security_only=security_only):
-            f["line"] = (f["line"] or 0) + base
-            findings.append(f)
-    return rank(_dedupe(findings))
+        findings += _review_fragments(path, info, security_only)
+    return {"findings": rank(_dedupe(findings)), "files": len(todo),
+            "scanned": scanned, "skipped": len(todo) - scanned,
+            "elapsed": round(time.monotonic() - started, 3)}
+
+
+def review_diff_text(diff_text, root="", security_only=False, limit=None,
+                     budget=None):
+    """Review a unified diff, reporting only findings on added lines."""
+    return review_diff_report(diff_text, root=root,
+                              security_only=security_only,
+                              limit=limit, budget=budget)["findings"]
 
 
 # ---------------------------------------------------------------------------
@@ -2351,15 +2711,17 @@ def _looks_like_python(code):
         return False
 
 
-def analyze_source(code, path="", security_only=False):
+def analyze_source(code, path="", security_only=False, partial=False):
     """Every finding for one source text. ``path`` names it and picks the
     language (python rules only for a .py path, or for a snippet that parses
-    as python)."""
+    as python). ``partial`` marks a fragment: rules that need whole-file
+    scope are skipped rather than guessed from the fragment."""
     code = code or ""
     ext = os.path.splitext(path or "")[1].lower()
     findings = []
     if ext == ".py" or (not ext and _looks_like_python(code)):
-        findings += _PyReview(code, path).review()
+        findings += _PyReview(code, path, partial=partial).review()
+    findings += _dependency_findings(code, path)
     findings += _secret_findings(code, path)
     findings += _other_language_findings(code, path)
     findings += _devops_findings(code, path)
@@ -2424,4 +2786,73 @@ def summarize(findings):
     """The counts a review response reports: by engine, severity, category."""
     return {"by_engine": _counts(findings, "engine"),
             "by_severity": _counts(findings, "severity"),
-            "by_category": _counts(findings, "category")}
+            "by_category": _counts(findings, "category"),
+            "by_confidence": _counts(findings, "confidence")}
+
+
+# ---------------------------------------------------------------------------
+# review output: inline comments for a PR host, and the summary body
+# ---------------------------------------------------------------------------
+
+def _comment_body(finding):
+    """One markdown comment: severity and rule, the message, the fix."""
+    sev = (finding.get("severity") or "info").upper()
+    rule = finding.get("code") or finding.get("rule") or "finding"
+    parts = ["**%s · %s** %s" % (sev, rule, finding.get("message") or "")]
+    if finding.get("suggestion"):
+        parts.append("Suggested fix: %s" % finding["suggestion"])
+    meta = [x for x in (finding.get("engine"),
+                        ("confidence " + finding["confidence"])
+                        if finding.get("confidence") else "") if x]
+    if meta:
+        parts.append("<sub>%s</sub>" % " · ".join(meta))
+    return "\n\n".join(parts)
+
+
+def inline_comments(findings, fmt="github"):
+    """Findings as inline PR comments anchored to their added line.
+
+    github: [{path, line, side: RIGHT, body}] - ready for the review
+            comments API (the commit id belongs to the review request).
+    gitlab: [{body, position: {position_type: text, new_path, new_line}}] -
+            the caller adds base_sha/head_sha/start_sha for a discussion.
+
+    A finding without a file or a line cannot be anchored and is skipped;
+    the summary carries it instead.
+    """
+    if fmt not in ("github", "gitlab"):
+        raise ValueError("unsupported review format: %r" % (fmt,))
+    out = []
+    for f in findings or []:
+        path = (f.get("path") or f.get("file") or "").replace("\\", "/")
+        line = f.get("line") or 0
+        if not path or not line:
+            continue
+        body = _comment_body(f)
+        if fmt == "gitlab":
+            out.append({"body": body,
+                        "position": {"position_type": "text",
+                                     "new_path": path, "new_line": line}})
+        else:
+            out.append({"path": path, "line": line, "side": "RIGHT",
+                        "body": body})
+    return out
+
+
+def review_markdown(findings, limit=25, title=None):
+    """A PR-summary body: findings worst-first with their location."""
+    rows = list(findings or [])[:limit]
+    head = title or "Code review: %d finding%s" % (
+        len(findings or []), "" if len(findings or []) == 1 else "s")
+    lines = [head, ""]
+    for f in rows:
+        lines.append("- **%s** `%s` %s (%s:%s)" % (
+            (f.get("severity") or "info"), f.get("code") or "finding",
+            f.get("message") or "", f.get("path") or f.get("file") or "?",
+            f.get("line") or "?"))
+        if f.get("suggestion"):
+            lines.append("  - fix: %s" % f["suggestion"])
+    if len(findings or []) > len(rows):
+        lines.append("")
+        lines.append("_%d more not shown._" % (len(findings) - len(rows)))
+    return "\n".join(lines)
