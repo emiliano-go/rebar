@@ -323,6 +323,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_SPEC_ROUTE_CKPT` | `-` | `organ/spec_route.py` | Checkpoint the zero-shot spec router embeds tool descriptions with; unset uses the built-in intent checkpoint. |
 | `REBAR_SPEC_ROUTE_REGISTRY` | `-` | `organ/spec_route.py` | Tool registry JSON the zero-shot spec router reads; unset uses the registry in the rebar-mcp checkout. |
 | `REBAR_STATE` | `-` | `tools/learning_words.py` | Scheduler state file. |
+| `REBAR_STATE_KEYS` | `1` | `organ/consumer/consumer_text.py` | `0` disables the state-key repair in ranked_spans (a state question's latest-valid mention is placed first and the replaced ones are dropped); unset keeps it on. |
 | `REBAR_STORAGE` | `-` | `core_py/sqlite_store.py` | Which storage the archives use. `sqlite` is the only accepted value: `json` is refused rather than silently serving a mirror the product no longer writes. |
 | `REBAR_SUITE_KEEP` | `-` | `tool_system/eval_audit_test.py` | 1 keeps a suite's temporary workspace for inspection instead of removing it on exit. |
 | `REBAR_SUITE_MIN_FREE_MB` | `-` | `tool_system/suite_runner_test.py` | Scratch space `run_suites.py` insists on before running a suite; below it a suite is reported as skipped rather than as failing, because a full machine writes its own errors. |
@@ -372,4 +373,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-363 variables.
+364 variables.
