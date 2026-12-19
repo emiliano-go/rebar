@@ -23,6 +23,7 @@ pub mod context;
 pub mod engram;
 pub mod ffi;
 pub mod lang;
+pub mod events;
 pub mod learned;
 pub mod reader;
 pub mod rounds;
@@ -672,6 +673,10 @@ pub struct Archive {
     /// Owner-scoped community cards beside the archive: a sleep-time digest
     /// of the sections, never consulted by a query unless a caller asks.
     consolidation: std::sync::Mutex<consolidation::Consolidation>,
+    /// Structured event/timeline index, keyed by the archive identity it was
+    /// built from (an ingest changes the key and the index is rebuilt).
+    pub(crate) events_cache:
+        std::sync::Mutex<Option<(u64, std::sync::Arc<events::EventIndex>)>>,
 }
 
 pub struct SheetStoredInfo {
