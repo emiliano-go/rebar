@@ -30,6 +30,14 @@ def _add_core_args(ap):
     ap.add_argument("--ckpt", default="/data/ornith-byte/rebar8_v6_clean.pt")
     ap.add_argument("--out", default="/data/ornith-byte/rebar8_intent.pt")
     ap.add_argument("--data", default="/data/ornith-byte/intent")
+    # Shape sweep: read the architecture from an explicit shape instead of the
+    # hardcoded shipped one. Defaults keep 128x8x4 bit-identical.
+    ap.add_argument("--d", type=int, default=None,
+                    help="model width; default 128 (the shipped arm)")
+    ap.add_argument("--layers", type=int, default=None,
+                    help="block count; default 8 (the shipped arm)")
+    ap.add_argument("--heads", type=int, default=None,
+                    help="attention heads; default 4 (the shipped arm)")
 
 
 def _add_geometry_args(ap):

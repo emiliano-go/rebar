@@ -210,12 +210,19 @@ def main():
                     help="check N rows against eval_intent.decode")
     ap.add_argument("--out", default="")
     ap.add_argument("--quiet", action="store_true")
+    # Shape sweep: score an arm built at a non-shipped width/depth. Defaults
+    # keep the shipped 128x8x4 exactly.
+    ap.add_argument("--d", type=int, default=None)
+    ap.add_argument("--layers", type=int, default=None)
+    ap.add_argument("--heads", type=int, default=None)
     a = ap.parse_args()
 
     dev = ("cuda" if torch.cuda.is_available() else "cpu") \
         if a.device == "auto" else a.device
     model, ck, _kw, pidx = trainer.load_model(a.ckpt, dev, pointer_head=None,
-                                             copy_ngram=None)
+                                             copy_ngram=None,
+                                             d=a.d, layers=a.layers,
+                                             heads=a.heads)
     if pidx is not None:
         raise SystemExit("refusing a live index: the batched forward is "
                          "trunk-only and would drop it silently")
