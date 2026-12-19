@@ -22,6 +22,7 @@ pub mod ffi;
 pub mod lang;
 pub mod learned;
 pub mod reader;
+pub mod rounds;
 pub mod sheet;
 pub mod segment;
 pub mod sparse;
@@ -659,6 +660,8 @@ pub struct Archive {
     // Bumped whenever the vocabulary is rewritten (compaction), so a stem map
     // survives ordinary appends but not a renumbering.
     vocab_epoch: std::sync::atomic::AtomicU64,
+    /// Cached round-level index, keyed by the live document-set fingerprint.
+    pub(crate) rounds: std::sync::RwLock<Option<(u64, std::sync::Arc<rounds::RoundIndex>)>>,
 }
 
 pub struct SheetStoredInfo {

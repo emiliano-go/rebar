@@ -31,6 +31,7 @@ impl Archive {
             vocab: Vocab::default(), vocab_logged: 0,
             py_stem_index: std::sync::RwLock::new(None),
             vocab_epoch: std::sync::atomic::AtomicU64::new(0),
+            rounds: std::sync::RwLock::new(None),
             journal: (0..nshards).map(|_| segment::ShardLog::default()).collect(),
             pending: (0..nshards).map(|_| Vec::new()).collect(),
             pending_records: Vec::new(),
