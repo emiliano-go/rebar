@@ -205,12 +205,53 @@ def test_first_open_race():
             shutil.rmtree(root, ignore_errors=True)
 
 
+def test_connection_cache_is_bounded():
+    """A scan over many workspaces keeps a bounded number of handles open.
+
+    An organisation-wide consolidation touches every member workspace in one
+    thread; before the bound, each touch left a connection (and its WAL/SHM
+    files) open, so 400 members meant 1,204 descriptors.
+    """
+    saved = os.environ.get("REBAR_DB_HANDLES")
+    os.environ["REBAR_DB_HANDLES"] = "4"
+    root = tempfile.mkdtemp(prefix="rebar_sqlite_handles_")
+    sqlite_store.close_cached()
+    try:
+        for i in range(20):
+            d = os.path.join(root, "users", "u%02d" % i)
+            os.makedirs(d)
+            sqlite_store.save_records(d, "facts", [{"id": str(i)}])
+            assert sqlite_store.cached_handles() <= 4, (
+                i, sqlite_store.cached_handles())
+        assert sqlite_store.cached_handles() == 4, sqlite_store.cached_handles()
+        # one workspace reached through a symlink is the same handle, not a
+        # second one: the cache key is the real directory
+        link = os.path.join(root, "linked")
+        os.symlink(os.path.join(root, "users", "u00"), link)
+        before = sqlite_store.cached_handles()
+        sqlite_store.load_records(link, "facts")
+        assert sqlite_store.cached_handles() == before, (
+            before, sqlite_store.cached_handles())
+        # ... and the data is still correct after evictions
+        got = sqlite_store.load_records(
+            os.path.join(root, "users", "u00"), "facts")
+        assert got and got[1][0]["id"] == "0", got
+    finally:
+        sqlite_store.close_cached()
+        shutil.rmtree(root, ignore_errors=True)
+        if saved is None:
+            os.environ.pop("REBAR_DB_HANDLES", None)
+        else:
+            os.environ["REBAR_DB_HANDLES"] = saved
+
+
 def main():
     test_crud_and_wal()
     test_json_is_not_auto_imported()
     test_cross_process_concurrent_writes()
     test_first_open_race()
-    print("sqlite_storage_test: PASS (4/4)")
+    test_connection_cache_is_bounded()
+    print("sqlite_storage_test: PASS (5/5)")
 
 
 if __name__ == "__main__":
