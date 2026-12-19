@@ -12,6 +12,7 @@ import json
 import os
 import shutil
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
@@ -21,8 +22,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(REPO), "rebar-mcp"))
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 from core_py import sqlite_store  # noqa: E402
 
-ROOT = "/tmp/rebar_suites/procedural_memory_test"
-shutil.rmtree(ROOT, ignore_errors=True)
+ROOT = tempfile.mkdtemp(prefix="rebar_procedural_memory_")
 DATA = os.path.join(ROOT, "users", "default")
 os.makedirs(DATA, exist_ok=True)
 SEED = json.load(open(tool_ctl.BUNDLED))

@@ -23,6 +23,7 @@ import json
 import os
 import shutil
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -30,7 +31,7 @@ os.environ["REBAR_TOTEM"] = "0"
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 
-ROOT = "/tmp/rebar_docs_save_test"
+ROOT = tempfile.mkdtemp(prefix="rebar_docs_save_")
 TMP_DATA = os.path.join(ROOT, "data")
 STAGE = os.path.join(ROOT, "stage")
 

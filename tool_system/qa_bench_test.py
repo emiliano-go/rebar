@@ -157,6 +157,12 @@ def unit_deadline():
 def unit_error_row(work):
     bad = {"question_id": "bad_1", "question_type": "multi-session",
            "question": "q", "answer": "a", "haystack_sessions": None}
+    # The caller's environment is the baseline, not an empty one: the suite
+    # runner sets REBAR_DATA_ROOT (and a deployment may set more), so a gate
+    # that demanded these names be absent failed on a clean machine and said
+    # nothing about whether the case leaked anything.
+    before = {k: os.environ.get(k) for k in
+              ("REBAR_ORGAN_RS_ARCHIVE", "REBAR_DATA_ROOT")}
     os.environ["REBAR_BASE_DATE"] = "2020-01-01"
     row = L.run_case(0, bad, os.path.join(work, "bad"), timeout=10)
     gate("a malformed case returns an error row instead of raising",
@@ -165,8 +171,8 @@ def unit_error_row(work):
          os.environ.get("REBAR_BASE_DATE") == "2020-01-01",
          os.environ.get("REBAR_BASE_DATE"))
     gate("the failed case leaves no archive env behind",
-         not any(k in os.environ for k in
-                 ("REBAR_ORGAN_RS_ARCHIVE", "REBAR_DATA_ROOT")))
+         {k: os.environ.get(k) for k in before} == before,
+         {k: os.environ.get(k) for k in before})
     os.environ.pop("REBAR_BASE_DATE", None)
 
 
@@ -316,6 +322,9 @@ def _stable(row):
 
 def unit_isolation(work):
     run1 = os.path.join(work, "pair")
+    before = {k: os.environ.get(k) for k in
+              ("REBAR_ORGAN_RS_ARCHIVE", "REBAR_DATA_ROOT",
+               "REBAR_BASE_DATE")}
     s1, rows1 = qa_bench.run(limit=2, workers=2, work=run1, timeout=300)
     gate("two cases ran", s1["n"] == 2, s1["n"])
     gate("both cases ingested into an archive",
@@ -339,9 +348,7 @@ def unit_isolation(work):
          and all(all(f.endswith(".md") for f in files) for files in docs_lists),
          docs_lists)
     gate("the parent environment is left clean",
-         not any(k in os.environ for k in
-                 ("REBAR_ORGAN_RS_ARCHIVE", "REBAR_DATA_ROOT",
-                  "REBAR_BASE_DATE")),
+         {k: os.environ.get(k) for k in before} == before,
          {k: os.environ.get(k) for k in
           ("REBAR_ORGAN_RS_ARCHIVE", "REBAR_DATA_ROOT", "REBAR_BASE_DATE")})
 

@@ -94,7 +94,7 @@ def test_a_turn_round_trips_through_the_mcp_server():
     os.environ["REBAR_TOTEM"] = "0"
     import rebartools.tool_ctl as tool_ctl
     from rebartools import mcp_client
-    data = tempfile.mkdtemp(prefix="ownership_", dir="/var/tmp")
+    data = tempfile.mkdtemp(prefix="ownership_")
     ctl = tool_ctl.ToolCtl(user="gate", data=data)
     got = ctl.handle("add milk to my shopping list")
     assert got.get("status") == "done" and got.get("tool") == "shopping", got

@@ -189,6 +189,9 @@ gate("Q9 config keys", "worker.pool" in t and "queue.backend" in t, t)
 t = ans(IDX, "where is frobnicate handled")
 gate("Q10 missing is said, not invented",
      "not in the ingested code" in t and "frobnicate" in t, t)
+t = ans(IDX, "show me the code in pkg/db.py")
+gate("Q11 show me the code quotes the file",
+     "```python" in t and "def open_store" in t and "From pkg/db.py" in t, t)
 
 # -------------------------------------------------------------- diagrams
 m = IDX.diagram("modules")

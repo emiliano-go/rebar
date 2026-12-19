@@ -35,8 +35,7 @@ def _ctl(policy=None, **kw):
     os.environ.setdefault("REBAR_MCP_HOME", _mcp_home())
     os.environ["REBAR_TOTEM"] = "0"
     from rebartools.tool_ctl import ToolCtl
-    return ToolCtl(user="alice", data=tempfile.mkdtemp(prefix="policy_",
-                                                      dir="/var/tmp"),
+    return ToolCtl(user="alice", data=tempfile.mkdtemp(prefix="policy_"),
                    policy=policy, **kw)
 
 
