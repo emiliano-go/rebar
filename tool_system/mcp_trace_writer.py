@@ -9,10 +9,11 @@ import json
 import os
 import stat
 import sys
+import tempfile
 
 MAX_BYTES = 1_000_000
 MAX_TOOLS = 100
-DEFAULT_PATH = "/tmp/rebar_mcp_trace.jsonl"
+DEFAULT_PATH = os.path.join(tempfile.gettempdir(), "rebar_mcp_trace.jsonl")
 
 
 def enabled():
