@@ -98,6 +98,11 @@ def canonical_answer(text):
     s = s.strip()
     if not s:
         return ""
+    if "```" in s:
+        # A fenced block is content, not page furniture: a diagram answer is
+        # several lines and must reach the reader exactly as written. Taking
+        # its first paragraph would keep the caption and drop the picture.
+        return s
     s = _first_paragraph(s)
     # The wrappers nest in any order ("- The answer is: my X"), so peel them
     # until the surface stops changing instead of assuming one order.
