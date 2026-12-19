@@ -307,7 +307,12 @@ def main(argv=None):
                     help="allowed per-type EM drop (default: the overall)")
     ap.add_argument("--noise-factor", type=float, default=0.0,
                     help="widen the gate by this many measured-noise spreads")
+    ap.add_argument("--answer", default=None,
+                    help="override REBAR_FUSION_ANSWER for this run "
+                         "(e.g. shape, render, verify)")
     args = ap.parse_args(argv)
+    if args.answer is not None:
+        os.environ["REBAR_FUSION_ANSWER"] = args.answer
     backend = J.make_backend(args.judge, model=args.judge_model,
                              base_url=args.judge_base_url)
     harness = J.JudgeHarness(backend) if backend else None
