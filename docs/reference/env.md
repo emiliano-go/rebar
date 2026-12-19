@@ -262,10 +262,10 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_SCOPE` | `_dec.decode` | `organ/decoder_decode.py` | Scope identity component hashed into the prefix cache namespace; default `decode` (cache entries never dedup across identities). |
 | `REBAR_SEARX_URL` | `http://localhost:8888` | `tool_system/web_fetch.py` | Search endpoint the web tools call. |
 | `REBAR_SEMANTIC_AUTOROUTE` | `-` | `tool_system/mcp_client.py` | 1 allows the gated background retrain of the semantic-router head after registry changes; off by default. A failed gate keeps the existing artifact byte-identical. |
-| `REBAR_SEMANTIC_AUTOTRAIN_DIR` | `-` | `organ/semantic_autotrain.py` | Directory for the semantic auto-retrain status, lock and rollback copies; unset uses the auto-train default under the workspace. |
+| `REBAR_SEMANTIC_AUTOTRAIN_DIR` | `-` | `organ/semantic_runtime.py` | Directory for the semantic auto-retrain status, lock and rollback copies; unset uses the auto-train default under the workspace. |
 | `REBAR_SEMANTIC_CKPT` | `-` | `organ/semantic_route.py` | Checkpoint the semantic router embeds text with; unset uses the built-in intent checkpoint. |
 | `REBAR_SEMANTIC_FALLBACK` | `-` | `tool_system/semantic_fallback_test.py` | 1 lets the learned semantic router propose a tool:action route when the deterministic doorman abstains; off by default. Never overrides a deterministic route. |
-| `REBAR_SEMANTIC_HEAD` | `-` | `organ/semantic_autotrain.py` | Path to the learned semantic-router head artifact read by organ/semantic_route.py; unset uses organ/semantic_head.npz. |
+| `REBAR_SEMANTIC_HEAD` | `-` | `organ/semantic_route.py` | Path to the learned semantic-router head artifact read by organ/semantic_route.py; unset uses organ/semantic_head.npz. |
 | `REBAR_SERVING_CACHE_BYTES` | `-` | `core_py/harness_caps.py` | Shared byte ceiling for the retrieval caches: their individual budgets are scaled down proportionally when their sum exceeds it. Unset or `auto` follows the machine (128 MiB, or 256 MiB at 16 GiB RAM). |
 | `REBAR_SESSION_COOKIE_SECURE` | `-` | `tool_system/identity.py` | 1 adds Secure to the session cookie; set it when the dashboard is served over https. |
 | `REBAR_SESSION_MAX_SESSIONS` | `-` | `core_py/harness_caps.py` | Conversations kept in the session store before the oldest is evicted; default 512. |
