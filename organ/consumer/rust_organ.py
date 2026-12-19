@@ -983,6 +983,76 @@ class RustOrgan:
                            check=True, capture_output=True, text=True)
         return json.loads(r.stdout)
 
+    def ppr_info(self):
+        """PPR channel knobs, counters and per-shard graph state.
+
+        None when the binary predates the op; the JSON is the daemon's
+        ``ppr_info`` reply (or the ``ppr-info`` CLI output).
+        """
+        p = self._daemon()
+        if p is not None and "ppr_info" in (self._caps or ()):
+            resp = self._call({"op": "ppr_info"})
+            if resp is not None:
+                return resp
+        try:
+            r = subprocess.run([self.binary, "ppr-info", self.archive],
+                               capture_output=True, text=True)
+        except OSError:
+            return None
+        if r.returncode != 0:
+            return None
+        try:
+            return json.loads(r.stdout)
+        except ValueError:
+            return None
+
+    def ppr_rebuild(self):
+        """Force every shard's PPR graph to be rebuilt; returns the info."""
+        p = self._daemon()
+        if p is not None and "ppr_rebuild" in (self._caps or ()):
+            resp = self._call({"op": "ppr_rebuild"})
+            if resp is not None:
+                return resp
+        try:
+            r = subprocess.run([self.binary, "ppr-rebuild", self.archive],
+                               capture_output=True, text=True)
+        except OSError:
+            return None
+        if r.returncode != 0:
+            return None
+        try:
+            return json.loads(r.stdout)
+        except ValueError:
+            return None
+
+    def ppr_search(self, query, k=10, doc_ids=None):
+        """The PPR channel alone: hits with SourceRef provenance.
+
+        Requires REBAR_PPR=1 in the daemon's environment; an empty list is
+        an honest "no entity seeds", not an unavailable op.
+        """
+        obj = {"op": "ppr_search", "query": query, "k": k}
+        if doc_ids:
+            obj["scope"] = {"doc_ids": list(doc_ids)}
+        p = self._daemon()
+        if p is not None and "ppr_search" in (self._caps or ()):
+            resp = self._call(obj)
+            if resp is not None:
+                return resp
+        cmd = [self.binary, "ppr", self.archive, query, "--k", str(k), "--json"]
+        if doc_ids:
+            cmd += ["--doc", doc_ids[0]]
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True)
+        except OSError:
+            return None
+        if r.returncode != 0:
+            return None
+        try:
+            return json.loads(r.stdout)
+        except ValueError:
+            return None
+
     def fetch_bytes(self, doc_id, version, start, end):
         key = (doc_id, version, start, end)
         cached = self._fetch_cache.get(key)

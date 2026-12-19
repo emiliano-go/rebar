@@ -49,6 +49,18 @@ def main():
     check("_" not in ans, "hard value %r still compound" % ans)
     D.HARD_VALUES = False
 
+    # locate_answer is the pointer-supervision target: it must land exactly on
+    # the answer, including the copy task whose question carries an offset into
+    # a payload that render_context prefixes.
+    for task in D.TASKS:
+        for split in ("train", "heldout"):
+            for _ in range(50):
+                ctx, q, ans = D.gen_episode(rng, task, split)
+                blob = D.render_context(ctx)
+                s = D.locate_answer(blob, q, ans)
+                check(s is not None and blob[s:s + len(ans)] == ans,
+                      "%s/%s: locate_answer misses %r in %r"
+                      % (task, split, ans, blob))
     # ---- split leakage -------------------------------------------------
     # (a) command_value answers: the held-out bucket is reserved, so no
     # held-out answer string is ever a training answer.

@@ -32,7 +32,10 @@ def parse():
     ap = argparse.ArgumentParser()
     ap.add_argument("--arm", default=DEFAULT_ARM)
     ap.add_argument("--mode", default="cross",
-                    choices=["prompt", "prompt_copy", "prefix", "gated", "cross", "cross_copy"])
+                    choices=["prompt", "prompt_copy", "prefix", "gated",
+                             "cross", "cross_copy", "film", "steer",
+                             "lowrank", "wi_bias", "wi_film", "wi_svmod",
+                             "wi_dynlora", "wi_fastw", "wi_fastkv"])
     ap.add_argument("--steps", type=int, default=2000)
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--lr", type=float, default=1e-3)
@@ -43,6 +46,12 @@ def parse():
     ap.add_argument("--eval-tasks", default=",".join(D.TRAIN_TASKS + D.TRANSFER_TASKS))
     ap.add_argument("--eval-split", default="heldout")
     ap.add_argument("--eval-n", type=int, default=64)
+    ap.add_argument("--eval-seed", type=int, default=1234,
+                    help="fixed eval episode stream: every variant and every "
+                         "checkpoint is scored on the same episodes")
+    ap.add_argument("--eval-chunk", type=int, default=8,
+                    help="rows per eval forward: the shared 8 GB GPU cannot "
+                         "hold a full task batch plus activations")
     ap.add_argument("--eval-every", type=int, default=250)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--grad-ckpt", action="store_true",
@@ -63,6 +72,19 @@ def parse():
                     help="also train the last block and/or the byte embedding")
     ap.add_argument("--control", default="none", choices=["none", "shuffle", "drop"],
                     help="eval-only control: shuffle the organ contexts across rows")
+    ap.add_argument("--recon-weight", type=float, default=0.0,
+                    help="auxiliary payload-reconstruction loss on the memory "
+                         "tokens (0 = off; the compression-family objective)")
+    ap.add_argument("--cross-rank", type=int, default=0,
+                    help="low-rank CrossFusion projections (0 = full width)")
+    ap.add_argument("--qk-norm", action="store_true",
+                    help="cosine attention inside CrossFusion")
+    ap.add_argument("--distill-weight", type=float, default=0.0,
+                    help="KL from the prompt form of the same episode into "
+                         "the injection path (0 = off)")
+    ap.add_argument("--distill-start", type=int, default=0,
+                    help="step the distillation term switches on")
+    ap.add_argument("--distill-temp", type=float, default=2.0)
     return ap.parse_args()
 
 
@@ -76,7 +98,8 @@ def _pad(rows, value):
     return out
 
 
-def make_batch(rng, tasks, n, mode, fat=0):
+def gen_episodes(rng, tasks, n, fat=0):
+    """n rendered (context, question, answer) triples."""
     ctxs, qs, ans = [], [], []
     for _ in range(n):
         task = rng.choice(tasks)
@@ -96,6 +119,11 @@ def make_batch(rng, tasks, n, mode, fat=0):
         ctxs.append(D.render_context(ctx))
         qs.append(q)
         ans.append(a)
+    return ctxs, qs, ans
+
+
+def tensorize(ctxs, qs, ans, mode):
+    """Pad one batch of episodes for a given mode (prompt or injected)."""
     if mode == "prompt":
         seq = [D.encode(c + "\nq: " + q + "\na: " + a) + [D.EOT]
                for c, q, a in zip(ctxs, qs, ans)]
@@ -115,7 +143,17 @@ def make_batch(rng, tasks, n, mode, fat=0):
     return ids, cids, cmask, labels
 
 
+def make_batch(rng, tasks, n, mode, fat=0):
+    ctxs, qs, ans = gen_episodes(rng, tasks, n, fat)
+    return tensorize(ctxs, qs, ans, mode)
+
+
 # ---- evaluation -------------------------------------------------------
+
+def _free(dev):
+    if dev.type == "cuda":
+        torch.cuda.empty_cache()
+
 
 @torch.no_grad()
 def decode_batch(adapter, ids, cids, cmask, max_new=12):
@@ -141,12 +179,31 @@ def decode_batch(adapter, ids, cids, cmask, max_new=12):
     return [bytes(o).decode("latin-1") for o in out]
 
 
+def eval_rng(seed, task, split):
+    """A per-(seed, task, split) generator for the eval episodes.
+
+    Using the training rng made every eval a fresh draw, so two runs of the
+    same arm differed by several points of EM and a paired comparison was
+    not paired.  crc32 is used instead of hash() because hash() of a str is
+    salted per process.
+    """
+    import zlib
+    return random.Random((int(seed) * 1000003
+                          + zlib.crc32(("%s/%s" % (task, split)).encode()))
+                         & 0xFFFFFFFF)
+
+
 def evaluate_fast(adapter, a, rng):
     """Held-out exact match and answer CE per task, batched greedy decode."""
     adapter.eval()
     dev = adapter.base.emb.weight.device
+    # The training rng is stateful and interleaved with optimizer steps, so
+    # comparing two variants on it compares two different eval sets. eval_rng
+    # derives a fixed per-(seed, task, split) stream instead: same variant or
+    # not, every call sees the same episodes.
     res = {}
     for task in a.eval_tasks.split(","):
+        rng = eval_rng(a.eval_seed, task, a.eval_split)
         rows = []
         for _ in range(a.eval_n):
             ctx, q, ans = D.gen_episode(rng, task, a.eval_split)
@@ -183,36 +240,60 @@ def evaluate_fast(adapter, a, rng):
             groups.setdefault(len(r[0]), []).append(r)
         preds_all = []
         for L, g in groups.items():
-            ids = torch.tensor([x[0] for x in g], dtype=torch.long, device=dev)
-            cids = _pad([D.encode(x[3]) for x in g], 0).to(dev)
+            for lo in range(0, len(g), a.eval_chunk):
+                sub = g[lo:lo + a.eval_chunk]
+                ids = torch.tensor([x[0] for x in sub], dtype=torch.long,
+                                   device=dev)
+                cids = _pad([D.encode(x[3]) for x in sub], 0).to(dev)
+                cmask = torch.zeros_like(cids, dtype=torch.bool)
+                for i, x in enumerate(sub):
+                    cmask[i, :len(D.encode(x[3]))] = True
+                if a.mode == "prompt":
+                    cids = None
+                preds = decode_batch(adapter, ids, cids, cmask)
+                preds_all += list(zip([x[2] for x in sub], preds))
+                del ids, cids, cmask, preds
+                _free(dev)
+        em = sum(p == t for t, p in preds_all) / max(len(preds_all), 1)
+        ce_sum, tok_hit, tok_n, first_hit, first_n = 0.0, 0, 0, 0, 0
+        for lo in range(0, len(rows), a.eval_chunk):
+            sub = rows[lo:lo + a.eval_chunk]
+            seqs, labs = [], []
+            for pre, q, gold, c in sub:
+                seqs.append(pre + D.encode(gold) + [D.EOT])
+                labs.append([-100] * (len(pre) - 1) + D.encode(gold) + [D.EOT])
+            ids = _pad(seqs, D.EOT).to(dev)
+            labels = _pad(labs, -100).to(dev)
+            cids = _pad([D.encode(r[3]) for r in sub], 0).to(dev)
             cmask = torch.zeros_like(cids, dtype=torch.bool)
-            for i, x in enumerate(g):
-                cmask[i, :len(D.encode(x[3]))] = True
+            for i, r in enumerate(sub):
+                cmask[i, :len(D.encode(r[3]))] = True
             if a.mode == "prompt":
                 cids = None
-            preds = decode_batch(adapter, ids, cids, cmask)
-            preds_all += list(zip([x[2] for x in g], preds))
-        em = sum(p == t for t, p in preds_all) / max(len(preds_all), 1)
-        seqs, labs = [], []
-        for pre, q, gold, c in rows:
-            seqs.append(pre + D.encode(gold) + [D.EOT])
-            labs.append([-100] * (len(pre) - 1) + D.encode(gold) + [D.EOT])
-        ids = _pad(seqs, D.EOT).to(dev)
-        labels = _pad(labs, -100).to(dev)
-        cids = _pad([D.encode(r[3]) for r in rows], 0).to(dev)
-        cmask = torch.zeros_like(cids, dtype=torch.bool)
-        for i, r in enumerate(rows):
-            cmask[i, :len(D.encode(r[3]))] = True
-        if a.mode == "prompt":
-            cids = None
-        logits = adapter(ids, ctx_ids=cids, ctx_mask=cmask)
-        flat = logits[:, :-1].reshape(-1, 260)
-        tgt = labels.reshape(-1)
-        keep = tgt != -100
-        ce = F.cross_entropy(flat, tgt, ignore_index=-100).item()
-        tok = (flat[keep].argmax(-1) == tgt[keep]).float().mean().item()
+            logits = adapter(ids, ctx_ids=cids, ctx_mask=cmask)
+            flat = logits[:, :-1].reshape(-1, 260)
+            tgt = labels.reshape(-1)
+            keep = tgt != -100
+            ce_sum += float(F.cross_entropy(flat, tgt, ignore_index=-100,
+                                           reduction="sum"))
+            tok_hit += int((flat[keep].argmax(-1) == tgt[keep]).sum())
+            tok_n += int(keep.sum())
+            # the first answer byte is the binding decision: the rest of the
+            # value can still be copied once the key has been matched.
+            for i in range(len(sub)):
+                k = (labels[i] != -100).nonzero()
+                if len(k):
+                    j = int(k[0])
+                    first_hit += int(flat[i * labels.shape[1] + j].argmax()
+                                     == labels[i, j])
+                    first_n += 1
+            del ids, labels, cids, cmask, logits, flat, tgt, keep
+            _free(dev)
+        ce = ce_sum / max(tok_n, 1)
+        tok = tok_hit / max(tok_n, 1)
+        first = first_hit / max(first_n, 1)
         res[task] = {"em": round(em, 4), "ce": round(ce, 4),
-                     "tok": round(tok, 4),
+                     "tok": round(tok, 4), "first": round(first, 4),
                      "n": len(preds_all), "examples": preds_all[:4]}
     adapter.train()
     return res
@@ -241,7 +322,11 @@ def main():
     if "emb" in a.unfreeze:
         base.emb.weight.requires_grad_(True)
     adapter = FusionAdapter(base, mode=a.mode, m=a.m, enc_layers=a.enc_layers,
-                            lora_r=a.lora_r).to(dev)
+                            lora_r=a.lora_r, recon_weight=a.recon_weight,
+                            cross_rank=a.cross_rank, qk_norm=a.qk_norm,
+                            distill_weight=a.distill_weight,
+                            distill_start=a.distill_start,
+                            distill_temp=a.distill_temp).to(dev)
     if a.init:
         adapter.load_state_dict(torch.load(a.init, map_location=dev), strict=False)
     params = trainable_params(adapter)
@@ -268,12 +353,27 @@ def main():
                              ctx_mask=cmask)
             loss = F.cross_entropy(logits[:, :-1].reshape(-1, 260),
                                   labels.reshape(-1), ignore_index=-100)
+            if adapter.aux_loss is not None and a.recon_weight:
+                loss = loss + a.recon_weight * adapter.aux_loss
+            if (a.distill_weight and a.mode != "prompt"
+                    and step >= a.distill_start):
+                with torch.no_grad():
+                    tlog = adapter.teacher_logits(ids, cids, cmask)
+                kl = F.kl_div(
+                    torch.log_softmax(logits[:, :-1] / a.distill_temp, -1),
+                    torch.softmax(tlog[:, :-1] / a.distill_temp, -1),
+                    reduction="none").sum(-1)
+                keep = labels != -100
+                loss = loss + a.distill_weight * (
+                    kl[keep].mean() * a.distill_temp * a.distill_temp)
             opt.zero_grad()
             loss.backward()
             torch.nn.utils.clip_grad_norm_(params, 1.0)
             opt.step()
             if step % 50 == 0:
                 print(step, "loss %.4f" % loss.item(),
+                      "aux %.4f" % float(adapter.aux_loss)
+                      if adapter.aux_loss is not None else "",
                       "%.0fs" % (time.time() - t0), flush=True)
             if step % a.eval_every == 0:
                 ev = evaluate_fast(adapter, a, rng)

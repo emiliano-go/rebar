@@ -41,6 +41,7 @@ impl Archive {
             salience: std::sync::Mutex::new(salience::Salience::default()),
             consolidation: std::sync::Mutex::new(consolidation::Consolidation::default()),
             events_cache: std::sync::Mutex::new(None),
+            ppr: ppr::PprStore::new(ppr::PprConfig::from_env(), nshards),
         };
         arch.read_manifest()?;
         // Replay the append journal over the manifest snapshot. Records are
@@ -425,6 +426,7 @@ impl Archive {
     /// Full compaction of one shard: rebuild from live documents and replace
     /// its history with one base generation.
     pub(crate) fn compact_shard(&mut self, si: usize) -> Result<()> {
+        self.ppr.invalidate(si);
         self.rebuild_shard_live(si)?;
         self.pending[si].clear();
         self.persist_base_file(si)?;
@@ -484,6 +486,10 @@ impl Archive {
     }
 
     pub(crate) fn persist_shard(&mut self, si: usize) -> Result<()> {
+        // Any shard mutation (new versions, tombstones, merges) makes the
+        // cached PPR graph and its sidecar stale: drop the slot now, the
+        // sidecar is revalidated by fingerprint on the next PPR query.
+        self.ppr.invalidate(si);
         if self.defer_save {
             self.dirty_shards.insert(si);
             Ok(())
