@@ -7,7 +7,7 @@ What the file is, what it does, and how to load it yourself.
 | | |
 |---|---|
 | File | `rebar-intent-v3d.pt` |
-| Where | the `v0.1.0` release of [`emiliano-go/rebar`](https://github.com/emiliano-go/rebar/releases). No release was published when this page was checked (16/12/26); a development checkout carries the arm at `models/rebar-intent-v3d.pt`, which is the file these numbers describe. |
+| Where | the `v0.1.0` release of [`emiliano-go/rebar`](https://github.com/emiliano-go/rebar/releases). No release was published when this page was checked (19/12/26); a development checkout carries the arm at `models/rebar-intent-v3d.pt`, which is the file these numbers describe. |
 | Size | <!--m:model.checkpoint_bytes-->12,364,092<!--/m--> bytes |
 | sha256 | `fe88fad2339a96f78661b7c51db7167a629b8c4c3c03e425e3428feeb12494fb` |
 | Parameters | <!--m:model.parameters-->3,079,826<!--/m--> (`model.parameters()`; the loader's `describe()` prints <!--m:model.state_elements-->3,079,954<!--/m--> state elements including buffers, which is why the demo header and the release table differ by <!--m:model.rope_buffer_values-->128<!--/m-->) |
@@ -23,12 +23,12 @@ A byte-level transformer, not a token-level one. Its vocabulary allocates 260 id
 |---|---|
 | Width | <!--m:model.width-->128<!--/m--> |
 | Layers | <!--m:model.layers-->8<!--/m--> |
-| Heads | <!--m:model.heads-->4<!--/m-->, over a <!--m:window.attention.default_bytes-->128<!--/m-->-byte window |
+| Heads | <!--m:model.heads-->4<!--/m-->, over the shipped arm's <!--m:window.attention.default_bytes-->128<!--/m-->-byte window |
 | Feed-forward | SwiGLU, 4x, no biases |
 | Position | rotary, on the fly |
 | Memory | 4-level hierarchy with learned gates |
 | Experts | one shared 4-expert pool (top-2 routing, per-layer routers) |
-| Window | <!--m:window.attention.default_bytes-->128<!--/m--> bytes, carried keys, per-tile causal mask |
+| Window | <!--m:window.attention.default_bytes-->128<!--/m--> bytes on the shipped arm (<!--m:window.attention.trained_bytes-->2,048<!--/m--> on the long profile), carried keys, per-tile causal mask |
 
 ## What it does, and what it refuses to do
 

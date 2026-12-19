@@ -182,8 +182,8 @@ ENV_MEANING = {
                               "tool descriptions with; unset uses the "
                               "built-in intent checkpoint.",
     "REBAR_SPEC_ROUTE_REGISTRY": "Tool registry JSON the zero-shot spec "
-                                  "router reads; unset uses "
-                                  "tool_system/rebartools/tools_registry.json.",
+                                  "router reads; unset uses the registry in "
+                                  "the rebar-mcp checkout.",
     "REBAR_LONG_CKPT": "Explicit long-context checkpoint path; overrides "
                        "long_ckpt.json and the built-in 8k default.",
     "REBAR_ROUTE_DEBUG": "1 re-raises Rust route-core load failures "

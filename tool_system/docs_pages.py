@@ -221,6 +221,11 @@ def page_fields(ctl):
                           "currency word.",
         "value@unit": "A measurement unit read from the amount's own unit "
                       "word.",
+        "value@doc_type": "A document type read after the words that name it "
+                          "('doc type').",
+        "value@priority": "A priority read after the word 'priority'.",
+        "value@repeat": "A repeat label (for example daily or weekly) read "
+                        "after the word 'repeat'.",
         "source": "Where a fact came from.",
     }
     users = {}
