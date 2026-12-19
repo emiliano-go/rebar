@@ -122,7 +122,7 @@ def qa_items(limit):
         names = slots(template)
         if not names or template == "none":
             continue
-        values = {name: FILL[name] for name in names}
+        values = {name: FILL.get(name, name) for name in names}
         canon = fill(template, values)
         for name in names:
             bad = dict(values)

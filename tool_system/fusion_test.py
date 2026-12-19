@@ -481,6 +481,14 @@ h1 = fc.FusedContext(query="", fields=(fc.FusedField(
 union = fc.merge(h0, h1, budget_chars=30)
 gate("the newest hop survives a tight union budget",
      [f.name for f in union.fields] == ["b"], union.summary())
+ranked = fc.merge(fc.FusedContext(query="q", fields=(
+    fc.FusedField(name="a", value="A", kind="record", source_id="r:a",
+                  score=0.5),
+    fc.FusedField(name="b", value="B", kind="record", source_id="r:b",
+                  score=0.5, verified=True))), budget_chars=100)
+gate("verified evidence ranks before unverified at the same score",
+     [f.name for f in ranked.fields] == ["b", "a"],
+     [f.name for f in ranked.fields])
 
 # -- the decoder hook: per-hop decode is opt-in ------------------------------
 from organ import decoder as dec  # noqa: E402
@@ -518,6 +526,14 @@ try:
     b = dec.decode("cache probe", fused=h1, retrieve=lambda q, s: None)
     gate("a different fused context is not served from the cache",
          a != b, (a, b))
+    os.environ[fc.ENV] = "hops,memory"
+    os.environ[fa.GAIN_ENV] = "0.5"
+    dec._CACHE.clear()
+    g1 = dec.decode("gain probe", fused=first, retrieve=lambda q, s: None)
+    os.environ[fa.GAIN_ENV] = "0.9"
+    g2 = dec.decode("gain probe", fused=first, retrieve=lambda q, s: None)
+    gate("a changed adapter gain is not served from the cache", g1 != g2,
+         (g1, g2))
 finally:
     dec._decode = _orig_decode
     clear_env()

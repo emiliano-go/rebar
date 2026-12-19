@@ -677,7 +677,15 @@ def _fused_key(fused):
         return ()
     try:
         from . import fused_decode
-        return (fused.fingerprint(), tuple(sorted(fused_decode.modes())))
+        modes = tuple(sorted(fused_decode.modes()))
+        # Adapter rows are part of what the decode reads, so the adapter's
+        # own identity (name, gain, checkpoint) is part of the cache identity
+        # whenever the memory mode can inject them.
+        ident = ()
+        if "memory" in modes:
+            from . import fusion_adapter
+            ident = fusion_adapter.identity()
+        return (fused.fingerprint(), modes, ident)
     except Exception:
         return ("", ())
 

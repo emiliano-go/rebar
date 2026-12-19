@@ -354,6 +354,12 @@ def answer_type(answer):
 def type_mismatch(query, answer):
     want, got = expected_type(query), answer_type(answer)
     if want in ("count", "duration", "freq") and got != "count":
+        # "how much" asks for an amount, and an amount can be money: a
+        # currency answer is the shape that question can have, so refusing
+        # it would throw away a correct "$120" for asking for a count.
+        if got == "money" and re.search(r"\bhow much\b",
+                                           str(query or ""), re.I):
+            return False
         return True
     if want == "money" and got not in ("money", "count"):
         return True
@@ -474,7 +480,12 @@ def render(query, answer, evidence=""):
     m = _TYPE_OF_RE.search(str(query or ""))
     if m:
         noun = re.sub(r"^(?:my|your|our|the)\s+", "", m.group(1).strip().lower())
-        if noun and noun not in p.lower():
+        # An answer that already ends in the noun's head word is complete:
+        # "70-200mm zoom lens" plus "camera lens" would name the lens twice.
+        head = noun.split()[-1] if noun else ""
+        ended = bool(head) and bool(re.search(
+            r"(?<![\w-])%s$" % re.escape(head), p.lower()))
+        if noun and noun not in p.lower() and not ended:
             cand = (p.rstrip() + " " + noun).strip()
             if not evidence or cand.lower() in str(evidence).lower():
                 p = cand
@@ -558,15 +569,25 @@ def decide(query, status, value, docs=None, span_text="", user=None):
     ctx = fields_for(query, docs=docs, span_text=span_text, user=user)
     want, got = expected_type(query), answer_type(value)
     reason = ""
+    converted = ""
     if on("verify") and not preference_intent(query):
         if type_mismatch(query, value):
             reason = ("the answer is not a %s: %r" % (want, str(value)[:80]))
-        elif unit_mismatch(query, value):
-            a, b = unit_mismatch(query, value)
-            reason = "the answer is in %s, the question asks %s" % (b, a)
-        elif zero_unsupported(value, ctx):
+        else:
+            mismatch = unit_mismatch(query, value)
+            if mismatch:
+                # An exactly convertible unit is not a disagreement: the
+                # answer is in days and the question asked hours, so do the
+                # conversion the question asked for instead of refusing a
+                # value the system can compute.
+                converted = convert_units(query, value)
+                if not converted:
+                    a, b = mismatch
+                    reason = ("the answer is in %s, the question asks %s"
+                              % (b, a))
+        if not reason and zero_unsupported(converted or value, ctx):
             reason = "zero is not a value the archive states"
-    rendered = value
+    rendered = converted or value
     if on("shape"):
         rendered = shape(query, rendered, span_text)
     if on("render") and not reason and not preference_intent(query):
