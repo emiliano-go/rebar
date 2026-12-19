@@ -153,6 +153,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_LIST_TABLE_TEST_DATA` | `-` | `tool_system/list_table_test.py` | Scratch data root for the list-and-table suite, so it never touches a real archive. |
 | `REBAR_LIVE_WEB` | `-` | `tool_system/web_live_test.py` | Opt in to the live web lookup suite: it queries the configured search proxy and checks the answer contract, and without it the suite reports SKIP. A network result is not a gate, so it is never run by default. |
 | `REBAR_LME_DATA` | `/data/longmemeval/data/longmemeval_oracle.json` | `tool_system/longmemeval_run.py` | Path to the LongMemEval oracle JSON used by longmemeval_run.py/qa_bench.py. |
+| `REBAR_LME_DECODER` | `-` | `tool_system/longmemeval_run.py` | 1 opts the neural intent decoder into the LongMemEval harness (qa_bench.py --decoder 1); default 0 keeps the deterministic QA track. The runner pins REBAR_DECODER from this value at import. |
 | `REBAR_LME_JUDGE_API_KEY` | `-` | `tool_system/lme_judge.py` | Judge API key; falls back to OPENAI_API_KEY. Unset with the api backend sends no Authorization header. |
 | `REBAR_LME_JUDGE_BACKEND` | `-` | `tool_system/lme_judge.py` | LongMemEval judge backend: none, local (conservative approximation) or api (OpenAI-compatible); default none. |
 | `REBAR_LME_JUDGE_BASE_URL` | `https://api.openai.com/v1` | `tool_system/lme_judge.py` | OpenAI-compatible API root for the judge; point it at a local server to use a local judge model (default https://api.openai.com/v1). |
@@ -283,16 +284,17 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_PROXY_TOKEN` | `-` | `tool_system/api_core.py` | Shared secret the dashboard proxy presents to assert a browser user's identity (X-Rebar-User). Unset means only Authorization headers identify a caller, and the assertion is read only from a peer in REBAR_TRUSTED_PROXIES. |
 | `REBAR_RATE_BURST` | `60` | `tool_system/api_core.py` | Burst allowance for the rate limiter. |
 | `REBAR_RATE_PER_MIN` | `240` | `tool_system/api_core.py` | Sustained requests per minute per key. |
-| `REBAR_READER_MODEL` | `-` | `tool_system/reader_replay.py` | Path to the reader model artifact; required by the reader rerank/verifier stage. |
-| `REBAR_READER_RERANK` | `-` | `tool_system/reader_stage.py` | `1` enables the reader rerank step (needs REBAR_READER_MODEL). |
-| `REBAR_READER_RERANK_MARGIN` | `0.05` | `tool_system/reader_stage.py` | Minimum reader score gain required to replace an answer; default 0.05. |
-| `REBAR_READER_STAGE` | `-` | `tool_system/reader_stage.py` | `1` enables the optional reader rerank/verifier stage in the LME harness; unset disables it. |
-| `REBAR_READER_VERIFIER` | `-` | `tool_system/reader_stage.py` | `1` enables the deterministic reader answer verifier step. |
-| `REBAR_READER_VERIFIER_POLICY` | `conservative` | `tool_system/reader_stage.py` | Reader verifier policy: `conservative` (default) or `strict`. |
-| `REBAR_READER_VERIFIER_THRESHOLD` | `0.0` | `tool_system/reader_stage.py` | Calibrated confidence threshold for the reader verifier; default 0.0. |
+| `REBAR_READER_MODEL` | `-` | `tool_system/reader_replay.py` | Path to the reader artifact the rerank step scores with. |
+| `REBAR_READER_RERANK` | `-` | `tool_system/reader_stage.py` | 1 enables the reader stage's rerank step (needs REBAR_READER_MODEL and the rebar-organ binary). |
+| `REBAR_READER_RERANK_MARGIN` | `0.05` | `tool_system/reader_stage.py` | Minimum reader score gain before a fused candidate may replace the current answer; default 0.05. |
+| `REBAR_READER_STAGE` | `-` | `tool_system/reader_stage.py` | 1 enables the optional reader stage after the engine result: rerank the fused candidates, then verify the answer. |
+| `REBAR_READER_VERIFIER` | `-` | `tool_system/reader_stage.py` | 1 enables the reader stage's deterministic verifier step. |
+| `REBAR_READER_VERIFIER_POLICY` | `conservative` | `tool_system/reader_stage.py` | Verifier policy: `conservative` (default) or `strict`. |
+| `REBAR_READER_VERIFIER_THRESHOLD` | `0.0` | `tool_system/reader_stage.py` | Calibrated confidence threshold for the verifier; 0 (default) disables the confidence gate. |
 | `REBAR_REASON` | `-` | `tools/learn_cmd_reason.py` | 1 lets a trace-trained decoder arm reason over the whole turn before splitting (tools/learn_cmd.py _reason_split/_reason_single): compound tails split into canonical parts, same-tool tails stay whole for the plan layer, singles intercept only when unrouted or negation-cued, echo-guarded. Needs REBAR_CONSTRAIN=0 and a trace arm (research/THINK.md). |
 | `REBAR_REASON_CHAIN` | `1` | `tools/calculator_cmd.py` | 1 (the default) lets the calculator follow dependent steps ("17 plus 26, then multiply that by 3"), capped at three steps; 0 answers single expressions only. |
 | `REBAR_REASON_CONTEXT` | `-` | `tool_system/reason_context_bench.py` | 1 enables the reasoning-context lane (opt-in): each turn builds a bounded, owner-tagged envelope from records, session memory, documents and organ state, and an abstention may be answered from it with source ids. Unset is off, leaving the turn unchanged. |
+| `REBAR_REASON_CONTEXT_ANSWER` | `-` | `core_py/reason_context.py` | 0 keeps the reasoning-context envelope but never answers an abstention from it; default 1. Use it to measure the prompt/fused-context effect apart from the answer shortcut. |
 | `REBAR_REASON_CONTEXT_BUDGET` | `-` | `tool_system/reason_context_bench.py` | Character budget for the rendered reasoning-context envelope; default 1200. |
 | `REBAR_REASON_CONTEXT_PROMPT` | `-` | `core_py/reason_context.py` | Characters of the reasoning context handed to the decoder's facts line; default 400. |
 | `REBAR_REASON_CONTEXT_TRACE` | `-` | `tool_system/reason_context_bench.py` | 1 attaches the envelope summary (sizes, dropped reasons, source ids) to results that consulted it. |
@@ -405,4 +407,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-396 variables.
+398 variables.
