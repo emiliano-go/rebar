@@ -150,7 +150,8 @@ def recorded_copy_ngram(ck, ckpt=""):
 
 
 def load_model(ckpt, dev, use_index=False, summary=0, rate=2, rates=None,
-               copy_ngram=0, pointer_head=0, loop=False, weights_only=True):
+               copy_ngram=0, pointer_head=0, loop=False, weights_only=True,
+               d=None, layers=None, heads=None):
     ck = torch.load(ckpt, map_location=dev, weights_only=bool(weights_only))
     if pointer_head is None:
         # Evaluation callers can ask the checkpoint what it carries instead of
@@ -165,7 +166,11 @@ def load_model(ckpt, dev, use_index=False, summary=0, rate=2, rates=None,
     kw = dict(levels=4, gdn2=True, use_index=use_index, exact_every=4,
               moe=True, zp=True, copy_ngram=int(copy_ngram or 0),
               pointer_head=int(pointer_head or 0))
-    m = Rebar6(d=128, layers=8, loop=loop, **kw).to(dev)
+    # d/layers/heads are opt-in: None keeps the shipped 128x8x4 exactly, and a
+    # caller that passes them is running a shape sweep against a checkpoint
+    # built at that shape (a warm arm, or a random init written for the sweep).
+    m = Rebar6(d=int(d or 128), layers=int(layers or 8),
+               heads=int(heads or 4), loop=loop, **kw).to(dev)
     # A summarised carry has to exist before the state dict is loaded, not after.
     # strict=False turns a compressor built later into an "unexpected keys (ok,
     # index grafts)" line in a log, so a summarised checkpoint scored without this
@@ -202,7 +207,7 @@ def load_model(ckpt, dev, use_index=False, summary=0, rate=2, rates=None,
         # index-graft variant: the session graft is live during training
         # (it updates from stream snapshots) and its trained state ships
         # with the checkpoint so eval/inference see the same graft.
-        pidx = PersistentIndex(table_bits=18, d=128, device=dev)
+        pidx = PersistentIndex(table_bits=18, d=m.d, device=dev)
         # "index" is the key an older writer used; "index_state" is what this
         # trainer writes. Reading only the new one made every older index
         # checkpoint resume empty, which is the bug this loader exists to fix.

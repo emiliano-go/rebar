@@ -34,6 +34,14 @@ def checkpoint_arm(a, model, kw, data=None):
     loader reconstructed defaults instead of the recipe.
     """
     arm = dict(kw)
+    # The shape is part of the arm record: a checkpoint written at a swept
+    # width/depth is unreadable to a loader that reconstructs the shipped
+    # 128x8x4. Only non-default values are written so the shipped record is
+    # unchanged.
+    for _k, _default in (("d", 128), ("layers", 8), ("heads", 4)):
+        _v = int(getattr(model, _k, _default) or _default)
+        if _v != _default:
+            arm[_k] = _v
     arm["window"] = model.window
     arm["carry"] = getattr(model, "carry", model.win_kv)
     arm["win_kv"] = model.win_kv
@@ -126,7 +134,9 @@ def _prepare_model(a, ap, carry, resume_state):
         rates=a.summary_rates, copy_ngram=a.copy_ngram,
         pointer_head=1 if a.pointer_head else 0,
         loop=(a.think_mode == "loop"),
-        weights_only=(resume_state is None))
+        weights_only=(resume_state is None),
+        d=getattr(a, "d", None), layers=getattr(a, "layers", None),
+        heads=getattr(a, "heads", None))
     set_geometry(model, a.window, carry, a.tile, a.detach_carry, a.sink,
                  a.summary_tiles, a.summary_rate, a.recon_weight, a.summary_ramp,
                  rates=a.summary_rates, copy=a.copy_ngram or None,
