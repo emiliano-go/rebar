@@ -466,31 +466,6 @@ ENV_MEANING = {
     "REBAR_HOLDOUT_ROOT": "Scratch data root the held-out fusion evaluation "
                           "(fusion_holdout.py) writes each item's archives "
                           "under; unset uses /tmp/rebar_suites/fusion_holdout.",
-    "REBAR_PPR": "`1` enables the entity-passage personalized-PageRank "
-                 "retrieval channel in the Rust organ. Off by default: it is "
-                 "one extra RRF channel, not a replacement for lexical search.",
-    "REBAR_PPR_W": "RRF weight of the PPR channel, default 1.0. The lexical "
-                   "section channel uses 1000, so a value meant to influence "
-                   "ranking must be comparable (100-1000).",
-    "REBAR_PPR_DAMPING": "PageRank damping factor for the PPR channel; "
-                         "default 0.85, clamped to 0..0.99.",
-    "REBAR_PPR_ITERS": "Power-iteration cap for the PPR channel; default 20, "
-                       "at most 100.",
-    "REBAR_PPR_TOL": "L1 convergence tolerance of the PPR power iteration; "
-                     "default 1e-6.",
-    "REBAR_PPR_SEEDS": "Maximum entity seeds taken from one query; default "
-                       "32, most specific (1/degree) first.",
-    "REBAR_PPR_TOP": "Sections the PPR channel contributes per query before "
-                     "RRF; default 50.",
-    "REBAR_PPR_MAX_ENTITIES": "Entity keys extracted per section (and per "
-                              "query); default 48, at most 512.",
-    "REBAR_PPR_MAX_EDGES": "Edge budget of one shard's PPR graph; default "
-                           "2,000,000.",
-    "REBAR_PPR_MAX_GLOBAL_EDGES": "Edge budget of the merged cross-shard PPR "
-                                 "view built at query time; default "
-                                 "8,000,000.",
-    "REBAR_PPR_PERSIST": "`0` keeps PPR graphs in memory only; default `1` "
-                         "writes one `index/ppr-<nn>.bin` sidecar per shard.",
     "REBAR_ORGAN_RS_BIN": "Path to the rebar-organ binary, when it is not "
                           "in `organ-rs/target/release`.",
     "REBAR_ORGAN_RS_ARCHIVE": "Rust organ archive directory. Unset uses "
