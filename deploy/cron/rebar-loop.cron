@@ -1,0 +1,14 @@
+# Cron form of the same schedule, for hosts without systemd user units.
+#
+# Install with `crontab -e` after replacing the paths. The tick's flock makes
+# an overlapping run a skip, so an every-15-minute entry is safe even when a
+# night takes longer than 15 minutes.
+#
+# Keep TMPDIR on a real disk: the training stage writes a run directory there.
+SHELL=/bin/sh
+PATH=/usr/local/bin:/usr/bin:/bin
+REBAR_LOOP_ROOT=/data/rebar/loop
+REBAR_CAPTURE=/data/rebar/capture.jsonl
+TMPDIR=/data/agent-work/tmp
+
+*/15 * * * * cd /home/eclipse/Documents/GitHub/rebar && python3 training/loop_tick.py --root "$REBAR_LOOP_ROOT" --capture "$REBAR_CAPTURE" --interval-seconds 86400 --quiet 09:00-18:00 --budget-seconds 7200 --max-failures 3 --autonomy --stage-budget 900 --auto-promote >> /data/rebar/loop-tick.log 2>&1

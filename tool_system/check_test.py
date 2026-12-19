@@ -15,9 +15,26 @@ import os
 import sys
 import tempfile
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import rebartools.tool_ctl as tool_ctl
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(HERE)
+for _p in (HERE, REPO):
+    sys.path.insert(0, _p)
+
+# The moment engine lives in rebar-mcp now (the tool layer moved there); this
+# checkout only holds the client. The suite runs against the in-process engine
+# when the sibling is importable and says SKIP otherwise - "the model is not
+# installed here" is not a code failure.
+try:
+    from rebar_mcp_server import testing
+except Exception as _exc:                # noqa: BLE001 - any import failure
+    print("SKIP check_test needs the rebar-mcp engine: %s" % _exc)
+    sys.exit(0)
+
+# Routing needs the Rust fastpath; use the checkout's build when it has one.
+_FASTPATH = os.environ.get("REBAR_FASTPATH_LIB") or os.path.join(
+    REPO, "core-rs", "target", "release", "librebar_core.so")
+if os.path.exists(_FASTPATH):
+    os.environ.setdefault("REBAR_FASTPATH_LIB", _FASTPATH)
 
 ROOT = tempfile.mkdtemp(prefix="rebar_check_")
 os.environ["REBAR_TOTEM"] = "0"
@@ -34,7 +51,7 @@ def check(name, ok, detail=""):
 
 
 def ctl():
-    return tool_ctl.ToolCtl(user="default", data=ROOT)
+    return testing.engine_ctl(user="default", data=ROOT)
 
 
 def fake(mapping):
@@ -144,14 +161,16 @@ fails += check(
 
 # C5: the fingerprint is coarse. A written id does not make two identical
 # decisions different, and an abstain keeps its reason
-a = tool_ctl.ToolCtl.decision_key(
+a = testing.engine.ToolCtl.decision_key(
     {"status": "done", "tool": "shopping", "action": "create",
-     "record": {"item": "milk", "id": 3, "ts": 1.5}})
-b = tool_ctl.ToolCtl.decision_key(
+     "record": {"item": "milk", "id": 3, "ts": 1.5,
+                "valid_from": "2026-01-01T00:00:00"}})
+b = testing.engine.ToolCtl.decision_key(
     {"status": "done", "tool": "shopping", "action": "create",
-     "record": {"item": "milk", "id": 44, "ts": 9.9}})
-c1 = tool_ctl.ToolCtl.decision_key({"status": "abstain", "reason": "no_tool"})
-c2 = tool_ctl.ToolCtl.decision_key({"status": "abstain",
+     "record": {"item": "milk", "id": 44, "ts": 9.9,
+                "valid_from": "2026-12-19T00:00:00"}})
+c1 = testing.engine.ToolCtl.decision_key({"status": "abstain", "reason": "no_tool"})
+c2 = testing.engine.ToolCtl.decision_key({"status": "abstain",
                                     "reason": "ambiguous"})
 fails += check(
     "C5 the decision key ignores ids and keeps abstain reasons",

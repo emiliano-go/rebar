@@ -64,6 +64,8 @@ ROOT_DIRS = (
     "runs",
     "quarantine",
     "reports",
+    "artifacts",
+    "state",
 )
 
 
@@ -285,6 +287,31 @@ def owner_hash(owner, salt=""):
         ("%s\0%s" % (salt or "", owner)).encode("utf-8")).hexdigest()[:16]
 
 
+def row_owner(row):
+    """The owner handle a row carries, whichever shape it was written in.
+
+    Mined failure rows have a top-level ``owner``; curated rows keep it under
+    ``privacy.owner_hash`` because that section is the privacy contract. A
+    split that read only one shape would treat the other as ``shared`` and
+    merge two tenants - the bug the owner key exists to prevent.
+    """
+    if not isinstance(row, dict):
+        return None
+    return row.get("owner") or (row.get("privacy") or {}).get("owner_hash")
+
+
+def owner_key(owner):
+    """The grouping label for an owner handle: itself, or ``shared``.
+
+    A capture row written before rows carried a user, or by a single-user
+    deployment, has no owner. It is still a group - it just must never be
+    merged into a named person's group, so it gets its own explicit label
+    instead of the ambiguity of ``None`` (which a filter reads as "no
+    filter").
+    """
+    return str(owner) if owner else "shared"
+
+
 # ----------------------------------------------------------------- validation
 def _require(row, fields, name):
     if not isinstance(row, dict):
@@ -358,6 +385,57 @@ def validate_manifest(row):
             if split not in row[field]:
                 raise SchemaError("manifest: %r has no %r entry"
                                   % (field, split))
+    return row
+
+
+def validate_proposal(row):
+    _require(row, ("schema", "id", "created", "epoch", "owner", "kind",
+                   "worker", "dataset", "base", "budget", "policy",
+                   "status"), "proposal")
+    for field in ("id", "created", "owner", "kind", "worker", "status"):
+        _typed(row, "proposal", field, str)
+    if not isinstance(row["epoch"], int) or row["epoch"] < 1:
+        raise SchemaError("proposal: epoch must be a positive int")
+    for field in ("dataset", "base", "budget", "policy"):
+        if not isinstance(row[field], dict):
+            raise SchemaError("proposal: %r must be an object" % field)
+    if not row["dataset"].get("digest"):
+        raise SchemaError("proposal: dataset.digest is required")
+    return row
+
+
+def validate_candidate(row):
+    _require(row, ("schema", "id", "proposal", "owner", "created", "worker",
+                   "dataset_digest", "base_sha256", "ok", "metrics",
+                   "lineage"), "candidate")
+    for field in ("id", "proposal", "owner", "created", "worker",
+                  "dataset_digest", "base_sha256"):
+        _typed(row, "candidate", field, str)
+    for field in ("ok",):
+        if not isinstance(row[field], bool):
+            raise SchemaError("candidate: %r must be a bool" % field)
+    for field in ("metrics", "lineage"):
+        if not isinstance(row[field], dict):
+            raise SchemaError("candidate: %r must be an object" % field)
+    return row
+
+
+def validate_decision(row):
+    _require(row, ("schema", "id", "proposal", "candidate", "owner", "at",
+                   "exit", "verdict", "reasons", "gate", "promoted"),
+            "decision")
+    for field in ("id", "proposal", "candidate", "owner", "at", "verdict"):
+        _typed(row, "decision", field, str)
+    if row["exit"] not in EXIT_NAMES:
+        raise SchemaError("decision: exit %r is not 0..3" % (row["exit"],))
+    for field in ("reasons",):
+        if not isinstance(row[field], list):
+            raise SchemaError("decision: %r must be a list" % field)
+    for field in ("gate",):
+        if not isinstance(row[field], dict):
+            raise SchemaError("decision: %r must be an object" % field)
+    if not isinstance(row["promoted"], bool):
+        raise SchemaError("decision: promoted must be a bool")
     return row
 
 

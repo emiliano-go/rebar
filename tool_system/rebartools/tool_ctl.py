@@ -251,8 +251,12 @@ class ToolCtl:
             return
         object.__delattr__(self, name)
 
-    @classmethod
-    def decision_key(cls, *args, **kwargs):
+    def decision_key(self, *args, **kwargs):
+        # An instance call, because the server resolves a session before it
+        # touches the class: a classmethod here had no session to present and
+        # `rebar check` failed with "a session is required" even though the
+        # rule itself is pure.
         return mcp_client.client().call("rebar_engine_class", {
+            **self._session_args(),
             "name": "decision_key", "args": _jsonable(list(args)),
             "kwargs": _jsonable(kwargs)})

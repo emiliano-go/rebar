@@ -3,10 +3,29 @@
 
 A failure row is a claim ("this turn was rejected"). Before it becomes training
 or evaluation material, the loop replays it through a deterministic checker and
-keeps the row only if the replay independently reaches the same place. The
-default backend is the strictest local one available without a model: the
-proposal must be exactly the expected repair, after the same normalisation the
-evals use. A production doorman can be plugged in without editing this file:
+keeps the row only if the replay independently reaches the same place. Two
+backends ship here:
+
+``exact_replay``
+    The strictest local one available without a model: the proposal must be
+    exactly the expected repair, after the same normalisation the evals use.
+    It needs an expected target, which benchmark rows carry and live capture
+    rows do not.
+
+``capture_replay``
+    The production doorman's own answer, as recorded by the engine when the
+    turn happened: capture rows carry the proposal and the replay dict
+    (``status``/``tool``/``action`` for an accepted repair, ``status: abstain``
+    plus the reason for a rejected one). The verifier re-checks that the
+    recorded outcome is internally consistent with the verdict instead of
+    comparing prose to a benchmark answer - an accepted repair must have
+    replayed to a real decision, and a rejected one must have replayed to an
+    abstain. That is the engine's decision, not the benchmark's oracle.
+
+``verify_rows`` picks per row when no backend is given: a row with an expected
+target uses ``exact_replay``, a row with a recorded replay uses
+``capture_replay``. A deployment can still plug in its own doorman without
+editing this file:
 
     --backend core_py.routing:replay_something
 
@@ -35,6 +54,17 @@ from loop_schema import (  # noqa: E402
 ACCEPTED = "accepted"
 REJECTED = "rejected"
 
+#: A replay status that means the repaired turn reached a real decision. The
+#: engine's status vocabulary is open (``core_py`` keeps growing it), so this
+#: is a deny list of the two statuses that are *not* an outcome: nothing was
+#: replayed, or the replay was refused before execution.
+NO_OUTCOME_STATUSES = ("", "refused_pre_execution")
+
+#: Verdicts whose recorded replay must be an abstain: the repair was tried and
+#: the engine still could not answer. An accepted row is the opposite.
+ABSTAIN_VERDICTS = ("rejected", "copy_rejected", "contract_rejected",
+                    "cross_tool", "name_disagreement")
+
 
 def exact_replay(row):
     """The no-model backend: a repair must be exactly the expected text.
@@ -55,6 +85,58 @@ def exact_replay(row):
     if normalise_text(proposal) == normalise_text(text):
         return {"accepted": False, "reason": "proposal_is_source"}
     return {"accepted": True, "reason": "exact_expected"}
+
+
+def capture_replay(row):
+    """The production doorman's recorded answer for one captured turn.
+
+    This is not an oracle comparison: it never looks at a benchmark target.
+    It checks that the row carries a real repair and that the engine's own
+    recorded replay outcome agrees with the verdict the row claims. A capture
+    row that says "accepted" but replayed to an abstain, or one that says
+    "rejected" but replayed into a record, is evidence of a bug in the
+    recorder, and is quarantined rather than learned from.
+    """
+    text = row.get("text") or ""
+    proposal = row.get("proposal")
+    if not isinstance(proposal, str) or not proposal.strip():
+        return {"accepted": False, "reason": "no_proposal"}
+    if normalise_text(proposal) == normalise_text(text):
+        return {"accepted": False, "reason": "proposal_is_source"}
+    replay = row.get("replay")
+    if not isinstance(replay, dict):
+        return {"accepted": False, "reason": "no_recorded_replay"}
+    status = str(replay.get("status") or "")
+    if status in NO_OUTCOME_STATUSES:
+        return {"accepted": False,
+                "reason": "replay_%s" % (status or "missing")}
+    verdict = str(row.get("verdict") or "unknown")
+    if verdict == ACCEPTED:
+        if status == "abstain":
+            return {"accepted": False,
+                    "reason": "accepted_row_replayed_abstain"}
+        return {"accepted": True, "reason": "capture_replay:" + status}
+    if verdict in ABSTAIN_VERDICTS:
+        if status != "abstain":
+            return {"accepted": False,
+                    "reason": "rejected_row_replayed:" + status}
+        return {"accepted": True, "reason": "capture_replay:abstain"}
+    return {"accepted": False, "reason": "verdict_not_replayable:" + verdict}
+
+
+def choose_backend(row):
+    """The strictest backend a row's own evidence can support.
+
+    An expected target is benchmark-grade evidence and exact replay is the
+    stronger check, so it wins. Without one, a recorded production replay is
+    the only honest check; without either, exact replay rejects the row with
+    ``no_expected`` instead of accepting it on faith.
+    """
+    if row.get("expected") or row.get("target"):
+        return exact_replay
+    if isinstance(row.get("replay"), dict):
+        return capture_replay
+    return exact_replay
 
 
 def load_backend(spec):
@@ -91,7 +173,7 @@ def replay_row(row, backend=None):
     record carries a digest of what the backend said so a gate can prove the
     decision it cites was the decision that ran.
     """
-    backend = backend or exact_replay
+    backend = backend or choose_backend(row)
     name = getattr(backend, "__name__", "backend")
     first = _answer(backend(row))
     second = _answer(backend(row))
@@ -140,7 +222,7 @@ def main(argv=None):
     rows, problems = read_jsonl_safe(args.rows)
     backend, error = load_backend(args.backend)
     report = {"rows": len(rows), "problems": problems,
-              "backend": args.backend or "exact_replay"}
+              "backend": args.backend or "auto:exact_replay|capture_replay"}
     if error:
         print(json.dumps({**report, "error": error}, indent=1, sort_keys=True))
         return 2
@@ -151,6 +233,10 @@ def main(argv=None):
     for row in rejected:
         reason = row["quarantine_reason"]
         report["reject_reasons"][reason] = report["reject_reasons"].get(reason, 0) + 1
+    report["backends"] = {}
+    for row in accepted + rejected:
+        name = (row.get("replay") or {}).get("backend", "?")
+        report["backends"][name] = report["backends"].get(name, 0) + 1
     if args.out:
         os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
         from loop_schema import append_jsonl

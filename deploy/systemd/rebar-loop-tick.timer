@@ -1,0 +1,23 @@
+# Drives rebar-loop-tick.service every 15 minutes.
+#
+# Persistent=true means a tick missed while the machine was off runs once on
+# the next boot; RandomizedDelaySec keeps many hosts from waking together.
+# The tick's own interval (--interval-seconds) is what decides whether a night
+# is due, so a 15-minute timer is cheap: most firings are a skip.
+#
+#   systemctl --user enable --now rebar-loop-tick.timer
+#
+# (Installing it is an operator action; this file is the template.)
+[Unit]
+Description=Drive the Rebar slow-learning loop tick
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+Persistent=true
+RandomizedDelaySec=60
+AccuracySec=1min
+Unit=rebar-loop-tick.service
+
+[Install]
+WantedBy=timers.target

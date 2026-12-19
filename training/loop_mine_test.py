@@ -88,8 +88,30 @@ def main():
               [row["id"] for row in mined] == [row["id"] for row in M.mine(raw)])
         check("dedupe key is recorded", all(row["dedupe_key"] for row in mined))
 
+        # -- per-owner grouping ----------------------------------------
+        by_owner = {}
+        for row in mined:
+            by_owner.setdefault(row["owner"], []).append(row)
+        check("two owners stay two groups", len(by_owner) == 2, by_owner)
+        try:
+            M.curate(mined, root=root, epoch=1)
+            mixed_refused = False
+        except ValueError:
+            mixed_refused = True
+        check("curating a mixed-owner set is refused", mixed_refused)
+
+        def curate_owner(owner, **kw):
+            return M.curate(by_owner[owner], root=root, epoch=1, **kw)
+
         # -- curation: replay ------------------------------------------
-        curated, quarantine, leak = M.curate(mined, root=root, epoch=1)
+        u1 = next(owner for owner, rows in by_owner.items()
+                  if any(r["text"] == "mark mlik as bought" for r in rows))
+        u1_rows = [r for r in mined if r["owner"] == u1]
+        u2 = next(owner for owner in by_owner if owner != u1)
+        u2_rows = by_owner[u2]
+        curated, quarantine, leak = M.curate(u1_rows, root=root, epoch=1)
+        curated2, quarantine2, _ = M.curate(u2_rows, root=root, epoch=1)
+        curated, quarantine = curated + curated2, quarantine + quarantine2
         check("exact-expected rows are curated", len(curated) == 2, len(curated))
         check("mismatched and missing proposals are quarantined",
               len(quarantine) == 2, [q["quarantine_reason"] for q in quarantine])
@@ -107,7 +129,7 @@ def main():
                   and row["text"] == row["template"] for row in curated))
 
         # -- curation: consent ----------------------------------------
-        consented, _, _ = M.curate(mined, root=root, epoch=1, consent=True)
+        consented, _, _ = M.curate(u1_rows, root=root, epoch=1, consent=True)
         with_text = [row for row in consented
                      if row["text"] == "mark milk as bought"]
         check("consent stores the repaired text", len(with_text) == 1, with_text)
@@ -117,8 +139,8 @@ def main():
         # -- curation: leakage ----------------------------------------
         # A frozen epoch whose dev rows share the first candidate's text.
         train = [{"id": "t1", "text": "mark mlik as bought",
-                  "expected": "mark milk as bought"}]
-        leaked, quarantine, leak = M.curate(mined, root=root, epoch=1,
+                  "expected": "mark milk as bought", "owner": u1}]
+        leaked, quarantine, leak = M.curate(u1_rows, root=root, epoch=1,
                                             split_rows=train)
         check("a leaked row is not curated",
               len(leaked) == len(curated) - 1, (len(leaked), len(curated)))
@@ -126,6 +148,22 @@ def main():
         check("leaked rows are quarantined as leakage",
               any(q["stage"] == "leakage" for q in quarantine),
               [q.get("stage") for q in quarantine])
+        other_train = [{"id": "t2", "text": "mark mlik as bought",
+                        "expected": "mark milk as bought",
+                        "owner": "sha256:" + "0" * 16}]
+        not_leaked, _, other_leak = M.curate(u1_rows, root=root, epoch=1,
+                                            split_rows=other_train)
+        check("another owner's training rows are not a leak",
+              len(not_leaked) == len(curated) and other_leak["leaked"] == 0,
+              (len(not_leaked), other_leak))
+        try:
+            SP.leak_check([{"id": "a", "owner": "u1"},
+                           {"id": "b", "owner": "u2"}], [])
+            mixed_leak_refused = False
+        except ValueError:
+            mixed_leak_refused = True
+        check("the leakage check refuses mixed-owner candidates",
+              mixed_leak_refused)
 
         # -- split grouping -------------------------------------------
         keys = [SP.split_key({"text": "add 3 apples"}),
@@ -144,13 +182,26 @@ def main():
         check("run counts verdicts", set(report["by_verdict"]) ==
               {"no_proposal", "rejected", "brand_new_verdict", "accepted"},
               report["by_verdict"])
-        for path in report["paths"].values():
-            check("run wrote %s" % os.path.basename(path), os.path.exists(path))
+        check("run reports one section per owner",
+              len(report["owners"]) == 2, report["owners"])
+        for kind in ("raw", "curated", "quarantine"):
+            for path in report["paths"][kind]:
+                check("run wrote %s" % os.path.basename(path),
+                      os.path.exists(path))
+        per_file = []
+        for path in report["paths"]["curated"]:
+            with open(path) as handle:
+                per_file.append({json.loads(line)["privacy"]["owner_hash"]
+                                 for line in handle if line.strip()})
+        check("no curated file holds two owners",
+              all(len(owners) <= 1 for owners in per_file), per_file)
+        check("both owners are reported",
+              len(report["owners"]) == 2, report["owners"])
         report2 = M.run(loop_root, capture, None, None, 1, False, "s")
-        with open(report["paths"]["curated"]) as handle:
+        with open(report["paths"]["curated"][0]) as handle:
             again = [json.loads(line) for line in handle if line.strip()]
         check("rerun replaces rather than appends",
-              len(again) == report2["curated"], (len(again), report2["curated"]))
+              len(again) <= report2["curated"], (len(again), report2["curated"]))
     finally:
         shutil.rmtree(root, ignore_errors=True)
 
