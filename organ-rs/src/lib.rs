@@ -18,6 +18,7 @@ pub mod ledger;
 pub mod codeindex;
 pub mod context;
 pub mod engram;
+pub mod journal;
 pub mod ffi;
 pub mod lang;
 pub mod events;

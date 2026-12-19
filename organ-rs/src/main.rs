@@ -45,7 +45,7 @@ fn err(s: impl Into<String>) -> Box<dyn std::error::Error> {
 }
 
 fn usage() -> Box<dyn std::error::Error> {
-    err("usage:\n  rebar-organ init <archive> [--shards N]\n  rebar-organ ingest <archive> <file>... [--id ID] [--collection C] [--owner O] [--tag T]...\n  rebar-organ delete <archive> <doc_id>\n  rebar-organ search <archive> <query...> [--k N] [--json] [--shards N] [--collection C] [--tag T] [--owner O] [--after DATE] [--before DATE]\n  rebar-organ fetch <archive> <doc_id>[@<version>] <start> <end>\n  rebar-organ compact <archive>\n  rebar-organ stats <archive>\n  rebar-organ train-learned <archive> <pairs.tsv> [--epochs N] [--lr F]\n  rebar-organ sheet-info <archive> <doc_id>\n  rebar-organ context <archive> <intent> <query...> [--budget N] [--k N]\n  rebar-organ find-definition <archive> <name>\n  rebar-organ py-stems <archive>\n  rebar-organ rerank <archive> <query...> --model PATH [--k N] [--repeat N] [--json]\n  rebar-organ reader-score --model PATH --query Q --doc-text D\n  rebar-organ events <archive> <search|profile|aggregate|timeline> <query...> [--k N] [--as-of DATE]\n  rebar-organ serve <archive>")
+    err("usage:\n  rebar-organ init <archive> [--shards N]\n  rebar-organ ingest <archive> <file>... [--id ID] [--collection C] [--owner O] [--tag T]...\n  rebar-organ delete <archive> <doc_id>\n  rebar-organ search <archive> <query...> [--k N] [--json] [--shards N] [--collection C] [--tag T] [--owner O] [--after DATE] [--before DATE]\n  rebar-organ fetch <archive> <doc_id>[@<version>] <start> <end>\n  rebar-organ compact <archive>\n  rebar-organ stats <archive>\n  rebar-organ train-learned <archive> <pairs.tsv> [--epochs N] [--lr F]\n  rebar-organ sheet-info <archive> <doc_id>\n  rebar-organ context <archive> <intent> <query...> [--budget N] [--k N]\n  rebar-organ find-definition <archive> <name>\n  rebar-organ py-stems <archive>\n  rebar-organ rerank <archive> <query...> --model PATH [--k N] [--repeat N] [--json]\n  rebar-organ reader-score --model PATH --query Q --doc-text D\n  rebar-organ events <archive> <search|profile|aggregate|timeline> <query...> [--k N] [--as-of DATE]\n  rebar-organ journal-append <archive> <kind> <key> <value...> [--at DATE] [--supersedes SEQ]...\n  rebar-organ journal-info <archive>\n  rebar-organ journal-verify <archive>\n  rebar-organ journal-history <archive> <key>\n  rebar-organ journal-current <archive> <key>\n  rebar-organ serve <archive>")
 }
 
 #[derive(Default)]
@@ -69,6 +69,8 @@ struct Opts {
     repeat: Option<usize>,
     as_of: Option<String>,
     answer: Option<String>,
+    at: Option<String>,
+    supersedes: Vec<u64>,
 
     rest: Vec<String>,
 }
@@ -100,6 +102,8 @@ fn scan(args: &[String], from: usize) -> Result<Opts, Box<dyn std::error::Error>
             "--repeat" => { i += 1; o.repeat = Some(args.get(i).cloned().ok_or_else(|| err("--repeat needs a value"))?.parse().map_err(|_| err("bad --repeat value"))?); }
             "--as-of" => { i += 1; o.as_of = Some(args.get(i).cloned().ok_or_else(|| err("--as-of needs a value"))?); }
             "--answer" => { i += 1; o.answer = Some(args.get(i).cloned().ok_or_else(|| err("--answer needs a value"))?); }
+            "--at" => { i += 1; o.at = Some(args.get(i).cloned().ok_or_else(|| err("--at needs a value"))?); }
+            "--supersedes" => { i += 1; o.supersedes.push(args.get(i).cloned().ok_or_else(|| err("--supersedes needs a value"))?.parse().map_err(|_| err("bad --supersedes value"))?); }
             other => o.rest.push(other.to_string()),
         }
         i += 1;
@@ -459,6 +463,64 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                             &scope, as_of)?.to_json()
             };
             println!("{}", reply);
+            Ok(())
+        }
+        "journal-append" => {
+            let o = scan(&args, 2)?;
+            if o.rest.len() < 3 {
+                return Err(err("journal-append needs <kind> <key> <value...>"));
+            }
+            let kind = match o.rest[0].as_str() {
+                "ingest" => rebar_organ::journal::KIND_INGEST,
+                "claim" => rebar_organ::journal::KIND_CLAIM,
+                "preference" => rebar_organ::journal::KIND_PREFERENCE,
+                "session" => rebar_organ::journal::KIND_SESSION,
+                other => return Err(err(format!("unknown journal kind {other:?}"))),
+            };
+            let key = o.rest[1].clone();
+            let value = o.rest[2..].join(" ");
+            let at = o.at.as_deref().map(as_of_date).unwrap_or(0);
+            let mut j = rebar_organ::journal::Journal::open(root)?;
+            let seq = j.append(kind, &key, &value, at, &o.supersedes)?;
+            println!("{}", seq);
+            Ok(())
+        }
+        "journal-info" => {
+            let j = rebar_organ::journal::Journal::open(root)?;
+            println!("{}", j.info());
+            Ok(())
+        }
+        "journal-verify" => {
+            let j = rebar_organ::journal::Journal::open(root)?;
+            let v = j.verify();
+            println!("{{\"ok\":{},\"records\":{},\"entries\":{},\"head\":{},\"first_bad\":{},\"reason\":{}}}",
+                v.ok, v.records, v.entries, json_str(&v.head),
+                v.first_bad.map(|x| x.to_string()).unwrap_or("null".into()),
+                json_str(&v.reason));
+            if !v.ok { return Err(err(format!("journal does not verify: {}", v.reason))); }
+            Ok(())
+        }
+        "journal-history" => {
+            if args.len() != 3 { return Err(err("journal-history needs <key>")); }
+            let j = rebar_organ::journal::Journal::open(root)?;
+            for e in j.history(&args[2]) {
+                println!("{}	{}	{}	{}	{}", e.seq, e.kind_name(), e.at,
+                    json_str(&e.value), e.superseded_by.map(|x| x.to_string()).unwrap_or_default());
+            }
+            Ok(())
+        }
+        "journal-current" => {
+            if args.len() != 3 { return Err(err("journal-current needs <key>")); }
+            let j = rebar_organ::journal::Journal::open(root)?;
+            let (cur, conflict) = j.current(&args[2]);
+            if conflict {
+                println!("{{\"conflict\":true,\"values\":[{}]}}",
+                    cur.iter().map(|e| json_str(&e.value)).collect::<Vec<_>>().join(","));
+            } else if let Some(e) = cur.first() {
+                println!("{}", json_str(&e.value));
+            } else {
+                println!("null");
+            }
             Ok(())
         }
         _ => Err(usage()),
