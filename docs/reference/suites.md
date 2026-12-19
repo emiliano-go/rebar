@@ -235,6 +235,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/pipeline_test.py` | changed since it was recorded: 0 fail(s) | Pipeline tests (roadmap Phase 5): recorder hook, build with data |
 | `tool_system/plan_and_test.py` | changed since it was recorded: PLAN-AND-DONE fails=0 | Acceptance battery for the 'A and B' multi-intent composition |
 | `tool_system/plan_hard_test.py` | changed since it was recorded: HARD-RESULT 27/27 | Plan model hardening battery: the edges compose/sustain/repair/replan |
+| `tool_system/plan_ledger_test.py` | not recorded | Gates for the typed plan evidence ledger and the batched executor. |
 | `tool_system/plan_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): PLAN-TEST-DONE 33 pass, 0 fail | Plan suite: the reasoning layer - a plan block is pseudocode whose |
 | `tool_system/pointer_test.py` | changed since it was recorded (organ/spanselect.py): POINTER-OK: 0 gate(s) failed | The reading path's contract: a copied value, its place, and a refusal that says why. |
 | `tool_system/preference_consumer_test.py` | not recorded | Gates for the consumer preference pipeline. |
@@ -287,6 +288,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/run_ledger_test.py` | changed since it was recorded: run_ledger_test: 17 passed, 0 failed | Run-ledger suite: a scheduled pipeline runs once per due instant. |
 | `tool_system/rust_constrained_sampling_test.py` | not recorded | Rust whole-generation sampling and grammar masking. |
 | `tool_system/rust_features_test.py` | changed since it was recorded: RUST-FEATURES-OK: 146 gate(s), 0 skipped, 0 failed | Feature parity gates for the Rust decoder's optional features. |
+| `tool_system/rust_organ_batch_test.py` | not recorded | Daemon-level gate for ``search_batch``: one round trip, same hit lists. |
 | `tool_system/scaffold_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): SKIP scaffold fixtures absent (/tmp/fastapi, /tmp/vite) - clone them there to run | - |
 | `tool_system/schedule_migration_test.py` | 0 failure(s) | Hermetic tests for scripts/migrate_schedule_zones.py. |
 | `tool_system/schema_bind_test.py` | not recorded | Schema-guided container argument binding. |
@@ -436,7 +438,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-421 files: 18 clean, 0 not clean, 0 skipped, 191 changed since recorded, 153 never recorded, 59 recorded by the sibling package.
+423 files: 18 clean, 0 not clean, 0 skipped, 191 changed since recorded, 155 never recorded, 59 recorded by the sibling package.
 
 4 of the 18 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

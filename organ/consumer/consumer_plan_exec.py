@@ -781,7 +781,9 @@ def execute_plan(plan, retrieve, qdate=None, question="", coverage=None,
     optional batch form the executor uses to share one organ search across
     the plan's independent subqueries.  ``ledger`` lets a caller pass an
     existing ledger (a nested execution, a resumed one) and get it extended;
-    ``owner`` isolates the rows of one person's execution.  ``max_lookups``
+    ``owner`` isolates the rows of one person's execution; ``coverage`` is
+    the operand coverage (memory ledger, as of qdate) a lookup with no turn
+    retries against.  ``max_lookups``
     and ``budget_ms`` cap the retrieval work (0 disables the latency cap);
     the measured latency is always reported.
 
