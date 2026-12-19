@@ -22,6 +22,7 @@ pub mod ffi;
 pub mod lang;
 pub mod learned;
 pub mod reader;
+pub mod reader_features;
 pub mod sheet;
 pub mod segment;
 pub mod sparse;

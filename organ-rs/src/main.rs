@@ -45,7 +45,7 @@ fn err(s: impl Into<String>) -> Box<dyn std::error::Error> {
 }
 
 fn usage() -> Box<dyn std::error::Error> {
-    err("usage:\n  rebar-organ init <archive> [--shards N]\n  rebar-organ ingest <archive> <file>... [--id ID] [--collection C] [--owner O] [--tag T]...\n  rebar-organ delete <archive> <doc_id>\n  rebar-organ search <archive> <query...> [--k N] [--json] [--shards N] [--collection C] [--tag T] [--owner O] [--after DATE] [--before DATE]\n  rebar-organ fetch <archive> <doc_id>[@<version>] <start> <end>\n  rebar-organ compact <archive>\n  rebar-organ stats <archive>\n  rebar-organ train-learned <archive> <pairs.tsv> [--epochs N] [--lr F]\n  rebar-organ sheet-info <archive> <doc_id>\n  rebar-organ context <archive> <intent> <query...> [--budget N] [--k N]\n  rebar-organ find-definition <archive> <name>\n  rebar-organ py-stems <archive>\n  rebar-organ rerank <archive> <query...> --model PATH [--k N] [--repeat N] [--json]\n  rebar-organ reader-score --model PATH --query Q --doc-text D\n  rebar-organ serve <archive>")
+    err("usage:\n  rebar-organ init <archive> [--shards N]\n  rebar-organ ingest <archive> <file>... [--id ID] [--collection C] [--owner O] [--tag T]...\n  rebar-organ delete <archive> <doc_id>\n  rebar-organ search <archive> <query...> [--k N] [--json] [--shards N] [--collection C] [--tag T] [--owner O] [--after DATE] [--before DATE]\n  rebar-organ fetch <archive> <doc_id>[@<version>] <start> <end>\n  rebar-organ compact <archive>\n  rebar-organ stats <archive>\n  rebar-organ train-learned <archive> <pairs.tsv> [--epochs N] [--lr F]\n  rebar-organ sheet-info <archive> <doc_id>\n  rebar-organ context <archive> <intent> <query...> [--budget N] [--k N]\n  rebar-organ find-definition <archive> <name>\n  rebar-organ py-stems <archive>\n  rebar-organ rerank <archive> <query...> [--model PATH | --heuristic] [--question-date D] [--k N] [--repeat N] [--json]\n  rebar-organ reader-score [--model PATH | --heuristic] --query Q --doc-text D [--question-date D] [--doc-date D] [--speaker S] [--features a,b] [--json]\n  rebar-organ reader-info --model PATH\n  rebar-organ reader-rerank < request.json   (one bounded batch, JSON in and out)\n  rebar-organ serve <archive>")
 }
 
 #[derive(Default)]
@@ -67,6 +67,11 @@ struct Opts {
     query: Option<String>,
     doc_text: Option<String>,
     repeat: Option<usize>,
+    question_date: Option<String>,
+    doc_date: Option<String>,
+    speaker: Option<String>,
+    features: Option<Vec<String>>,
+    heuristic: bool,
     rest: Vec<String>,
 }
 
@@ -95,6 +100,16 @@ fn scan(args: &[String], from: usize) -> Result<Opts, Box<dyn std::error::Error>
             "--query" => { i += 1; o.query = Some(args.get(i).cloned().ok_or_else(|| err("--query needs a value"))?); }
             "--doc-text" => { i += 1; o.doc_text = Some(args.get(i).cloned().ok_or_else(|| err("--doc-text needs a value"))?); }
             "--repeat" => { i += 1; o.repeat = Some(args.get(i).cloned().ok_or_else(|| err("--repeat needs a value"))?.parse().map_err(|_| err("bad --repeat value"))?); }
+            "--question-date" => { i += 1; o.question_date = Some(args.get(i).cloned().ok_or_else(|| err("--question-date needs a value"))?); }
+            "--doc-date" => { i += 1; o.doc_date = Some(args.get(i).cloned().ok_or_else(|| err("--doc-date needs a value"))?); }
+            "--speaker" => { i += 1; o.speaker = Some(args.get(i).cloned().ok_or_else(|| err("--speaker needs a value"))?); }
+            "--features" => {
+                i += 1;
+                let raw = args.get(i).cloned().ok_or_else(|| err("--features needs a value"))?;
+                o.features = Some(raw.split(',').map(|s| s.trim().to_string())
+                                  .filter(|s| !s.is_empty()).collect());
+            }
+            "--heuristic" => o.heuristic = true,
             other => o.rest.push(other.to_string()),
         }
         i += 1;
@@ -118,6 +133,15 @@ fn is_sheet_path(p: &str) -> bool {
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.is_empty() {
+        return Err(usage());
+    }
+    // reader-rerank is one bounded batch on stdin: no archive, no positional.
+    if args[0] == "reader-rerank" {
+        let raw = read_stdin()?;
+        println!("{}", reader_rerank(&raw)?);
+        return Ok(());
+    }
     if args.len() < 2 {
         return Err(usage());
     }
@@ -228,11 +252,46 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         "reader-score" => {
             // No archive positional: the model and the two texts are options.
             let o = scan(&args, 1)?;
-            let model_path = o.model.ok_or_else(|| err("reader-score needs --model PATH"))?;
+            let query = o.query.clone().unwrap_or_default();
+            let doc = o.doc_text.clone().unwrap_or_default();
+            let input = reader_input(&o, &query, &doc);
+            let model = if o.heuristic {
+                None
+            } else {
+                match &o.model {
+                    Some(path) => Some(rebar_organ::reader::ReaderModel::load(Path::new(path))?),
+                    None => None,
+                }
+            };
+            let enabled = negotiated(model.as_ref(), o.features.as_deref());
+            let (score, mode, params) = match &model {
+                Some(m) => (m.score_input_with(input, enabled.as_deref()), "learned", m.params()),
+                None => (rebar_organ::reader_features::heuristic_score(&input),
+                         "heuristic", 0),
+            };
+            let buckets = rebar_organ::reader_features::feature_buckets(&input);
+            let bucket_list: Vec<String> = buckets.iter().map(|b| b.to_string()).collect();
+            println!(
+                "{{\"score\":{:.8},\"mode\":{},\"params\":{},\"features\":{},\"features_unknown\":{},\"buckets\":[{}]}}",
+                score, json_str(mode), params,
+                json_names(model.as_ref().map(|m| m.known_features()).unwrap_or_else(
+                    || rebar_organ::reader_features::FEATURE_NAMES.to_vec())),
+                json_names(model.as_ref().map(|m| m.unknown_features()).unwrap_or_default()),
+                bucket_list.join(","));
+            Ok(())
+        }
+        "reader-info" => {
+            // What an artifact carries, and what this binary can compute of it.
+            let o = scan(&args, 1)?;
+            let model_path = o.model.ok_or_else(|| err("reader-info needs --model PATH"))?;
             let model = rebar_organ::reader::ReaderModel::load(Path::new(&model_path))?;
-            let query = o.query.unwrap_or_default();
-            let doc = o.doc_text.unwrap_or_default();
-            println!("{{\"score\":{:.8},\"params\":{}}}", model.score(&query, &doc), model.params());
+            println!(
+                "{{\"params\":{},\"dim\":{},\"q_buckets\":{},\"d_buckets\":{},\"i_buckets\":{},\"token_cap\":{},\"features\":{},\"feature_buckets\":{},\"features_unknown\":{}}}",
+                model.params(), model.dim, model.q_buckets, model.d_buckets,
+                model.i_buckets, model.token_cap,
+                json_names(model.features.iter().map(String::as_str).collect()),
+                json_usize(&model.feature_buckets),
+                json_names(model.unknown_features()));
             Ok(())
         }
         "rerank" => {
@@ -240,8 +299,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             if o.rest.is_empty() {
                 return Err(err("rerank needs a query"));
             }
-            let model_path = o.model.ok_or_else(|| err("rerank needs --model PATH"))?;
-            let model = rebar_organ::reader::ReaderModel::load(Path::new(&model_path))?;
+            let model = if o.heuristic {
+                None
+            } else {
+                match &o.model {
+                    Some(path) => Some(rebar_organ::reader::ReaderModel::load(Path::new(path))?),
+                    None => None,
+                }
+            };
             let query = o.rest.join(" ");
             let k = o.k.unwrap_or(20);
             let repeat = o.repeat.unwrap_or(1).max(1);
@@ -251,7 +316,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let mut last = Vec::new();
             for _ in 0..repeat {
                 let t0 = std::time::Instant::now();
-                let (scored, search_seconds) = rerank_hits(&arch, &model, &query, k)?;
+                let (scored, search_seconds) = rerank_hits(
+                    &arch, model.as_ref(), &query, o.question_date.as_deref(), k)?;
                 last = scored;
                 search_times.push(search_seconds);
                 elapsed.push(t0.elapsed().as_secs_f64());
@@ -260,8 +326,11 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let search_median = median(search_times);
             if o.json {
                 let mut out = format!(
-                    "{{\"query\":{},\"k\":{},\"params\":{},\"seconds\":{:.6},\"search_seconds\":{:.6},\"hits\":[",
-                    json_str(&query), k, model.params(), median_seconds, search_median);
+                    "{{\"query\":{},\"k\":{},\"mode\":{},\"params\":{},\"seconds\":{:.6},\"search_seconds\":{:.6},\"hits\":[",
+                    json_str(&query), k,
+                    json_str(if model.is_some() { "learned" } else { "heuristic" }),
+                    model.as_ref().map(|m| m.params()).unwrap_or(0),
+                    median_seconds, search_median);
                 for (i, (search_rank, search_score, reader_score, h)) in last.iter().enumerate() {
                     if i > 0 { out.push(','); }
                     out.push_str(&format!(
@@ -459,8 +528,9 @@ fn excerpt_ref(s: &SourceRef) -> SourceRef {
 /// Search, fetch and rerank the top-k candidates; returns tuples sorted by
 /// the reader score: (search rank, search score, reader score, hit), plus
 /// the seconds spent in search alone so latency can be attributed.
-fn rerank_hits(arch: &Archive, model: &rebar_organ::reader::ReaderModel,
-               query: &str, k: usize) -> Result<(Vec<(usize, f64, f32, rebar_organ::Hit)>, f64), Box<dyn std::error::Error>> {
+fn rerank_hits(arch: &Archive, model: Option<&rebar_organ::reader::ReaderModel>,
+               query: &str, question_date: Option<&str>, k: usize)
+    -> Result<(Vec<(usize, f64, f32, rebar_organ::Hit)>, f64), Box<dyn std::error::Error>> {
     let t0 = std::time::Instant::now();
     let hits = arch.search(query, k);
     let search_seconds = t0.elapsed().as_secs_f64();
@@ -471,11 +541,130 @@ fn rerank_hits(arch: &Archive, model: &rebar_organ::reader::ReaderModel,
         .enumerate()
         .map(|(idx, (h, bytes))| {
             let text = String::from_utf8_lossy(bytes);
-            (idx + 1, h.score, model.score(query, &text), h)
+            let input = rebar_organ::reader_features::ReaderInput {
+                question: query, doc: &text,
+                question_date, doc_date: None, speaker: None,
+            };
+            let score = match model {
+                Some(m) => m.score_input(input),
+                None => rebar_organ::reader_features::heuristic_score(&input),
+            };
+            (idx + 1, h.score, score, h)
         })
         .collect();
     scored.sort_by(|a, b| b.2.partial_cmp(&a.2).unwrap_or(std::cmp::Ordering::Equal));
     Ok((scored, search_seconds))
+}
+
+/// The reader input for one CLI call: the two texts plus the metadata flags.
+fn reader_input<'a>(o: &'a Opts, query: &'a str, doc: &'a str)
+    -> rebar_organ::reader_features::ReaderInput<'a> {
+    rebar_organ::reader_features::ReaderInput {
+        question: query, doc,
+        question_date: o.question_date.as_deref(),
+        doc_date: o.doc_date.as_deref(),
+        speaker: o.speaker.as_deref(),
+    }
+}
+
+/// The negotiated feature subset, or None for "everything the artifact has".
+fn negotiated(model: Option<&rebar_organ::reader::ReaderModel>,
+              requested: Option<&[String]>) -> Option<Vec<String>> {
+    match (model, requested) {
+        (Some(m), Some(req)) => Some(m.negotiate(req)),
+        _ => None,
+    }
+}
+
+fn json_names(names: Vec<&str>) -> String {
+    let parts: Vec<String> = names.iter().map(|name| json_str(name)).collect();
+    format!("[{}]", parts.join(","))
+}
+
+fn json_usize(values: &[usize]) -> String {
+    let parts: Vec<String> = values.iter().map(|v| v.to_string()).collect();
+    format!("[{}]", parts.join(","))
+}
+
+fn read_stdin() -> Result<String, Box<dyn std::error::Error>> {
+    use std::io::Read;
+    let mut raw = String::new();
+    std::io::stdin().read_to_string(&mut raw)?;
+    Ok(raw)
+}
+
+/// The most candidates one reader-rerank request may carry. The per-pair cost
+/// is already bounded by the model's token cap; this bounds the batch.
+const MAX_READER_CANDIDATES: usize = 256;
+
+/// One stateless reader-rerank batch: JSON in, ranked JSON out.
+///
+/// No archive, no session, no file is opened except the model the request
+/// names, so two calls cannot share state and a malformed request cannot
+/// touch anything. The model is optional: without one the same request runs
+/// the deterministic heuristic, with `"mode":"heuristic"` in the reply.
+fn reader_rerank(raw: &str) -> Result<String, Box<dyn std::error::Error>> {
+    let req = parse_json(raw).map_err(|e| err(format!("reader-rerank: {e}")))?;
+    let query = req.get("query").and_then(Json::as_str).unwrap_or("");
+    let question_date = req.get("question_date").and_then(Json::as_str);
+    let model = match req.get("model").and_then(Json::as_str) {
+        Some(path) => Some(rebar_organ::reader::ReaderModel::load(Path::new(path))?),
+        None => None,
+    };
+    let requested: Option<Vec<String>> = req.get("features")
+        .and_then(Json::as_arr)
+        .map(|items| items.iter().filter_map(Json::as_str)
+             .map(str::to_string).collect());
+    let enabled = negotiated(model.as_ref(), requested.as_deref());
+    let top_k = req.get("top_k").and_then(Json::as_usize)
+        .unwrap_or(MAX_READER_CANDIDATES).clamp(1, MAX_READER_CANDIDATES);
+    let mut scored: Vec<(String, f32)> = Vec::new();
+    if let Some(items) = req.get("candidates").and_then(Json::as_arr) {
+        for (index, cand) in items.iter().take(MAX_READER_CANDIDATES).enumerate() {
+            let text = cand.get("text").and_then(Json::as_str).unwrap_or("");
+            let input = rebar_organ::reader_features::ReaderInput {
+                question: query, doc: text, question_date,
+                doc_date: cand.get("doc_date").and_then(Json::as_str),
+                speaker: cand.get("speaker").and_then(Json::as_str),
+            };
+            let score = match &model {
+                Some(m) => m.score_input_with(input, enabled.as_deref()),
+                None => rebar_organ::reader_features::heuristic_score(&input),
+            };
+            let id = cand.get("id").and_then(Json::as_str)
+                .map(str::to_string).unwrap_or_else(|| index.to_string());
+            scored.push((id, score));
+        }
+    }
+    // Descending score, then the request order: a total order, so equal
+    // scores cannot swap between two runs.
+    scored.sort_by(|a, b| b.1.partial_cmp(&a.1)
+                   .unwrap_or(std::cmp::Ordering::Equal)
+                   .then_with(|| a.0.cmp(&b.0)));
+    let ranked: Vec<String> = scored.iter().take(top_k).enumerate()
+        .map(|(rank, (id, score))| format!(
+            "{{\"id\":{},\"score\":{:.8},\"rank\":{}}}", json_str(id), score, rank + 1))
+        .collect();
+    let unknown: Vec<&str> = requested.as_deref().unwrap_or(&[])
+        .iter()
+        .filter(|name| model.as_ref().map(|m| {
+            !m.features.iter().any(|f| f == *name)
+        }).unwrap_or(true))
+        .map(String::as_str)
+        .collect();
+    let negotiated_names: Vec<String> = match &model {
+        Some(m) => m.negotiate(requested.as_deref().unwrap_or(&[])),
+        None => rebar_organ::reader_features::FEATURE_NAMES.iter()
+            .map(|name| name.to_string()).collect(),
+    };
+    Ok(format!(
+        "{{\"mode\":{},\"params\":{},\"features\":{},\"requested_unknown\":{},\"n\":{},\"candidates\":[{}]}}",
+        json_str(if model.is_some() { "learned" } else { "heuristic" }),
+        model.as_ref().map(|m| m.params()).unwrap_or(0),
+        json_names(negotiated_names.iter().map(String::as_str).collect()),
+        json_names(unknown),
+        scored.len(),
+        ranked.join(",")))
 }
 
 fn median(mut values: Vec<f64>) -> f64 {
@@ -1210,9 +1399,9 @@ mod tests {
             q_emb: (0..32).map(|i| (i % 7) as f32 * 0.1).collect(),
             d_emb: (0..32).map(|i| (i % 5) as f32 * 0.2).collect(),
             i_w: (0..16).map(|i| (i % 3) as f32 * 0.05).collect(),
-            bias: 0.25,
+            ..Default::default()
         };
-        let (ranked, _search_seconds) = rerank_hits(&arch, &model, "tide clock water level", 10).unwrap();
+        let (ranked, _search_seconds) = rerank_hits(&arch, Some(&model), "tide clock water level", None, 10).unwrap();
         assert!(!ranked.is_empty());
         // sorted by reader score
         assert!(ranked.windows(2).all(|w| w[0].2 >= w[1].2), "{ranked:?}");
@@ -1223,5 +1412,28 @@ mod tests {
         // the tide document is in the candidate list and scores
         assert!(ranked.iter().any(|r| r.3.source.doc_id == "tide"));
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn reader_rerank_is_stateless_and_negotiates_features() {
+        let raw = "{\"query\":\"when did I move?\",\"candidates\":[\
+                   {\"id\":\"a\",\"text\":\"I moved in March 2023.\"},\
+                   {\"id\":\"b\",\"text\":\"nothing happened\"}]}";
+        let reply = parse_json(&reader_rerank(raw).unwrap()).unwrap();
+        assert_eq!(reply.get("mode").and_then(Json::as_str), Some("heuristic"));
+        assert_eq!(reply.get("n").and_then(Json::as_usize), Some(2));
+        let ranked = reply.get("candidates").and_then(Json::as_arr).unwrap();
+        assert_eq!(ranked.len(), 2);
+        assert_eq!(ranked[0].get("id").and_then(Json::as_str), Some("a"));
+        // Same request, same bytes: no state survives between calls.
+        assert_eq!(reader_rerank(raw).unwrap(), reader_rerank(raw).unwrap());
+        // An unknown requested feature is reported, not silently dropped.
+        let asked = reader_rerank(
+            "{\"query\":\"q\",\"features\":[\"nope\"],\"candidates\":[]}").unwrap();
+        let asked = parse_json(&asked).unwrap();
+        assert_eq!(asked.get("requested_unknown").and_then(Json::as_arr)
+                   .map(|rows| rows.len()), Some(1));
+        // Malformed input is a named error, never a panic.
+        assert!(reader_rerank("not json").is_err());
     }
 }
