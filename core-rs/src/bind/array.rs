@@ -1,5 +1,72 @@
 use super::*;
 
+/// Count and container words that lead an item but are not its name:
+/// "three bottles of olive oil" is olive oil, "a five pound bag of rice"
+/// is rice, "12 pack of bottled water" is bottled water.
+const ITEM_COUNT_WORDS: &[&str] = &[
+    "a", "an", "the", "one", "two", "three", "four", "five", "six",
+    "seven", "eight", "nine", "ten", "eleven", "twelve", "dozen",
+    "of",
+    "pack", "packs", "bottle", "bottles", "bag", "bags", "box", "boxes",
+    "can", "cans", "piece", "pieces", "slice", "slices", "set", "sets",
+    "pair", "pairs", "cup", "cups", "pound", "pounds", "kg", "g",
+    "gallon", "gallons", "liter", "liters", "litre", "litres", "oz",
+];
+
+pub(crate) fn cut_item_tail<'a>(seg: &'a str, prop_name: &str) -> &'a str {
+    let cues = stem_tokens(prop_name);
+    let toks: Vec<&str> = seg.split_whitespace().collect();
+    let mut positions = Vec::new();
+    let mut off = 0;
+    for tok in &toks {
+        let p = seg[off..].find(tok).map(|x| off + x).unwrap_or(off);
+        positions.push(p);
+        off = p + tok.len();
+    }
+    for i in 1..toks.len().saturating_sub(1) {
+        let prep = toks[i].to_ascii_lowercase();
+        let next = toks[i + 1];
+        let next_low = next.to_ascii_lowercase();
+        let candidate = match prep.as_str() {
+            "at" | "in" | "from" | "near" => {
+                next.chars().next().is_some_and(|c| c.is_uppercase())
+                    || matches!(next_low.as_str(), "the" | "a" | "an")
+            }
+            "for" => next.chars().next().is_some_and(|c| c.is_ascii_digit()),
+            _ => false,
+        };
+        if !candidate {
+            continue;
+        }
+        // "stops at Santa Barbara": the preposition introduces this
+        // property's value, it does not end it.
+        let last = toks[i - 1].to_ascii_lowercase();
+        if cues.iter().any(|c| last.starts_with(c.as_str()) || c.starts_with(&last)) {
+            continue;
+        }
+        return seg[..positions[i]].trim();
+    }
+    seg
+}
+pub(crate) fn strip_item_prefix(seg: &str) -> &str {
+    let mut start = 0;
+    let mut seen = 0;
+    for tok in seg.split_whitespace() {
+        let pos = seg[start..].find(tok).map(|p| start + p).unwrap_or(start);
+        let end = pos + tok.len();
+        let count = ITEM_COUNT_WORDS
+            .contains(&tok.to_ascii_lowercase().as_str())
+            || tok.chars().all(|c| c.is_ascii_digit());
+        if !count {
+            // only strip when a name follows the count run
+            return if seen > 0 { seg[pos..].trim() } else { seg.trim() };
+        }
+        seen += 1;
+        start = end;
+    }
+    seg.trim()
+}
+
 /// Top-level bracketed groups: each balanced `[ ... ]` run's inner text and
 /// span. Nested brackets stay inside their outer group, so the literal is
 /// parsed as the structure the caller wrote rather than as a flat run.
@@ -315,9 +382,23 @@ pub(crate) fn array_clauses(
                 key.iter().any(|p| find_part(&low, p).is_some())
             })
         });
-    let Some(start_idx) = start_idx else {
+    let Some(mut start_idx) = start_idx else {
         return clauses;
     };
+    // The property's own label often follows the values ("apples, rice and
+    // water ... show the product list"). When no sibling is named earlier,
+    // an earlier enumeration is this property's, so keep it.
+    if start_idx > 0 {
+        let before = &text[..clauses[start_idx].1 .0];
+        let sibling_before = sib_parts.iter().any(|sp| {
+            let low = ascii_lower(before);
+            sp.iter().any(|p| find_part(&low, p).is_some())
+        });
+        if !sibling_before && (before.matches(',').count() >= 2
+            || before.contains(" and ")) {
+            start_idx = 0;
+        }
+    }
     let (first, fspan) = &clauses[start_idx];
     let low = ascii_lower(first);
     // Trim the start clause to the property's own exact mention: text
@@ -509,11 +590,44 @@ pub(crate) fn bind_array(
     let (rs, re_) = (clauses.first().unwrap().1 .0, clauses.last().unwrap().1 .1);
     let region = &text[rs..re_];
     let mut out: Vec<Value> = Vec::new();
-    // 1. enum items: every declared value the text mentions, in order.
-    if let Some(en) = eff_items.get("enum").and_then(|v| v.as_array()) {
-        let low = ascii_lower(region);
+    // 1. declared items: the schema's enum, or the values its description
+    // quotes as examples ("Supported indexes are 'S&P 500', 'Dow Jones'").
+    let mut declared: Vec<Value> = eff_items
+        .get("enum")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
+    if declared.is_empty() {
+        let desc = eff_items
+            .get("description")
+            .and_then(|v| v.as_str())
+            .or_else(|| schema.get("description").and_then(|v| v.as_str()))
+            .unwrap_or("");
+        for caps in re_quoted().captures_iter(desc) {
+            if let Some(g) = caps.get(1) {
+                let v = g.as_str().trim();
+                if v.len() >= 2 && !declared.iter().any(|d| d.as_str() == Some(v)) {
+                    declared.push(json!(v));
+                }
+            }
+        }
+    }
+    if !declared.is_empty() {
         let mut hits: Vec<(usize, Value)> = Vec::new();
-        for e in en {
+        // The property's own mention can sit after the values
+        // ("Retrieve Personal Info and Job History data of ..."): when the
+        // bounded region finds no declared value, the whole sentence is
+        // still evidence, because a declared value is a specific string.
+        for scope in 0..2 {
+            if scope == 1 {
+                if !hits.is_empty() || region.len() == text.len() {
+                    break;
+                }
+                hits.clear();
+            }
+            let scope_text = if scope == 0 { region } else { text };
+            let low = ascii_lower(scope_text);
+            for e in &declared {
             let rendered = match e {
                 Value::String(s) => s.clone(),
                 Value::Number(n) => n.to_string(),
@@ -536,7 +650,7 @@ pub(crate) fn bind_array(
             let mut found: Option<usize> = None;
             for (s, _e) in find_word(&low, &ascii_lower(&rendered)) {
                 if let Some(ch) = single {
-                    if region[s..].chars().next() != Some(ch) {
+                    if scope_text[s..].chars().next() != Some(ch) {
                         continue;
                     }
                 }
@@ -577,6 +691,10 @@ pub(crate) fn bind_array(
             }
             if let Some(s) = found {
                 hits.push((s, e.clone()));
+            }
+            }
+            if !hits.is_empty() {
+                break;
             }
         }
         hits.sort_by_key(|h| h.0);
@@ -713,6 +831,16 @@ pub(crate) fn bind_array(
             }
         }
         let saved_used = std::mem::take(&mut ctx.used);
+        // A percent sign is part of the value: when the schema says its
+        // numbers are fractions ("must sum to 1", "between 0 and 1"), 40%
+        // is 0.4. A field that says percent keeps the number 40.
+        let fraction_hint = {
+            let d = ascii_lower(schema.get("description")
+                .and_then(|v| v.as_str()).unwrap_or(""));
+            d.contains("fraction") || d.contains("ratio")
+                || d.contains("probability") || d.contains("decimal")
+                || d.contains("sum to 1") || d.contains("between 0 and 1")
+        };
         for (clause, _span) in &clauses {
             for (v, sp, _raw) in num_candidates(clause, ctx, text_id) {
                 // an exponent is part of the expression, not a value:
@@ -720,6 +848,12 @@ pub(crate) fn bind_array(
                 if clause[..sp.0].trim_end().ends_with('^') {
                     continue;
                 }
+                let v = if fraction_hint
+                    && clause[sp.1..].trim_start().starts_with('%') {
+                    v / 100.0
+                } else {
+                    v
+                };
                 out.push(if itype == "integer" && v.fract() == 0.0 {
                     json!(v as i64)
                 } else {
@@ -737,7 +871,7 @@ pub(crate) fn bind_array(
     // 4. string/free items: every delimited segment is one item.
     for (clause, _span) in &clauses {
         for seg in re_item_sep().split(clause) {
-            let seg = seg.trim();
+            let seg = strip_item_prefix(cut_item_tail(seg.trim(), prop_name));
             if seg.is_empty() {
                 continue;
             }

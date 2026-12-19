@@ -21,7 +21,7 @@ from core_py.shared import (NUM_WORDS, WEEKDAY_NAMES, CREATE_VERBS,
                             DELETE_VERBS, EDIT_VERBS, QUERY_VERBS)
 from core_py.shared_words import DATE_WORDS
 from core_py.extraction_values import (_WORD_NUM_START, _cap_spans,
-                                       word_number)
+                                       _unit_factor, word_number)
 
 # ---------------------------------------------------------------------------
 # general lexicons
@@ -417,6 +417,10 @@ def _party_spans(text):
                     r"|days?|hours?|weeks?|months?|years?|minutes?"
                     r"|dollars?|euros?|bucks?|thousand|million)", tail):
             continue
+        # any measurement unit means the number is a quantity, not a party
+        _um = re.match(r"([A-Za-z]+)", tail.strip())
+        if _um and _unit_factor(_um.group(1)):
+            continue
         people = re.match(r"\s*(people|persons?|guests?|adults?|kids?"
                           r"|children|diners|of us)", tail)
         out.append(("party_num", v, m.end(), end,
@@ -629,6 +633,16 @@ def _condition_spans(text):
         kind = "temperature" if w in ("cold", "hot", "warm", "cool",
                                       "freezing") else "condition"
         out.append((kind, w, m.start(1), m.end(1), 1.0))
+    # A relative clause after "that/which" is the condition a result must
+    # meet: "a restaurant that opens on Sundays".
+    for m in re.finditer(
+            r"\b(?:that|which)\s+((?:is|are|has|have|serves?|offers?|opens?"
+            r"|closes?|allows?|requires?|accepts?|includes?|provides?"
+            r"|supports?|works?)\b[^.;,]{1,60})", text, re.I):
+        v = m.group(1).strip()
+        if v:
+            out.append(("condition", v, m.start(1), m.end(1),
+                        2.0 + len(v.split())))
     return out
 
 
@@ -717,7 +731,9 @@ def type_value(field, text):
             if lw in _NP_BREAK or lw in {
                     "the", "a", "an", "my", "your", "our", "their", "this",
                     "that", "these", "those", "of", "for", "in", "on", "at",
-                    "to", "from", "with", "and", "or"}:
+                    "to", "from", "with", "and", "or", "about",
+                    "offering", "serving", "including", "featuring",
+                    "using", "based", "made"}:
                 break
             mods.insert(0, w)
             if len(mods) >= 2:
@@ -878,7 +894,7 @@ def _accept_kinds(tags):
     for tag in ("owner", "select", "party", "rating_den", "rating",
                 "temporal", "place", "person", "title", "media",
                 "venue", "type", "cuisine", "facility", "service", "sort",
-                "spatial", "condition",
+                "spatial", "condition", "topic",
                 "temperature", "money", "unit", "year", "series", "bool",
                 "number"):
         if tag in tags:
