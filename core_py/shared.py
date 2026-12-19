@@ -914,23 +914,42 @@ def stock_statement(text):
     gives None, because a level nobody stated is a level nobody knows.
     """
     low = (text or "").strip().rstrip(".!")
+    # A question is not a statement of what somebody has. "I have 3 boxes
+    # with 12 apples each and give away 7, how many are left" matched the
+    # statement shape and was WRITTEN as a fact (left = ...), and so was a
+    # probability question after a full stop. Only a short declarative
+    # phrase can state a level: a question word, a clause separator or a
+    # second sentence means the sentence is doing something else.
+    if re.search(r"[.?!,;:]", low) or _STOCK_QUESTION.search(low):
+        return None
     m = STOCK_STATEMENT.match(low)
     if not m:
         return None
     rest = m.group("rest").strip()
-    if not rest:
+    if not rest or len(rest.split()) > 6:
         return None
     if " of " in " %s " % rest:
         qty, thing = rest.split(" of ", 1)
     else:
         parts = rest.split()
+        units = []
         while len(parts) > 1 and parts[-1].lower() in STOCK_UNITS:
-            parts.pop()
+            units.append(parts.pop())
         if len(parts) < 2:
-            return None
+            # "i have 3 bottles": the only noun IS a unit, and popping it
+            # left a bare number that was discarded. Put it back as the thing.
+            if not units:
+                return None
+            parts.append(units[-1])
         qty, thing = " ".join(parts[:-1]), parts[-1]
     qty, thing = qty.strip(), thing.strip()
     if not qty or not thing or not QUANTITY_RX.match(qty):
+        return None
+    # One quantity, not a copied sentence: a level is a number and at most
+    # a unit or two ("two litres", "3 boxes"), and "and"/"with" start a new
+    # clause rather than more of the amount.
+    if (len(qty.split()) > 3 or len(re.findall(r"\d+", qty)) > 1
+            or re.search(r"\b(?:and|with|give|left|each)\b", qty, re.I)):
         return None
     if len(thing.split()) > 3:
         return None
@@ -1195,6 +1214,10 @@ STOCK_STATEMENT = re.compile(
     r"\A(?:remember (?:that )?)?(?:i have|i've got|i have got|we have|"
     r"there (?:is|are))\s+(?P<rest>.+)$", re.I)
 
+
+_STOCK_QUESTION = re.compile(
+    r"\b(?:how many|how much|what|which|who|whom|whose|where|when|why)\b",
+    re.I)
 
 STOCK_UNITS = frozenset(
     "litre litres liter liters bottle bottles carton cartons kilo kilos kg "
