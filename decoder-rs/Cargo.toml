@@ -16,5 +16,11 @@ opt-level = 3
 lto = true
 codegen-units = 1
 
+[features]
+default = []
+# CrossFusion injector (src/cross_fusion.rs): off by default, negotiated at
+# runtime through FEATURE_CROSS_FUSION and the optional ABI entry points.
+cross-fusion = []
+
 [dependencies]
 gemm = "0.19.0"

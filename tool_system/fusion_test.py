@@ -328,6 +328,66 @@ else:
          and (st.dec.reset() or True)
          and list(st.chunk(prompt)) == base)
     st.dec.clear_fusion()
+    # CrossFusion (decoder-rs/src/cross_fusion.rs), negotiated through
+    # FEATURE_CROSS_FUSION: identity at a zero gate, nonzero injector moves
+    # the logits, and the prefix cache refuses a snapshot taken under a
+    # different injector identity.
+    from organ import decoder_rs_runtime as R
+    from organ.decoder_rs_geometry import FEATURE_CROSS_FUSION
+    if not st.can_cross_fuse:
+        print("SKIP the CrossFusion hook (decoder-rs built without "
+              "the cross-fusion feature)")
+    else:
+        st.dec.reset()
+        base = list(st.chunk(prompt))
+        zero_w = [0.0] * (4 * dim * dim + dim)
+        gate("a zero-gate injector is configured",
+             st.dec.set_cross_fusion(0, 4, zero_w, [[0.0] * dim],
+                                     mask=[1]) == 1)
+        st.dec.set_features(st.dec.active_features | FEATURE_CROSS_FUSION)
+        st.dec.reset()
+        gate("zero-gate cross fusion is the baseline",
+             list(st.chunk(prompt)) == base)
+        gate("the zero-gate identity leaves the cache tag at zero",
+             st.dec.cross_fusion_digest == 0)
+        rng_w = [0.0] * (4 * dim * dim + dim)
+        for i in range(dim):
+            for proj in range(4):              # Wq, Wk, Wv, Wo diagonals
+                rng_w[proj * dim * dim + i * dim + i] = 0.05
+            rng_w[4 * dim * dim + i] = 0.2     # gate
+        st.dec.set_cross_fusion(0, 4, rng_w, [[0.5] * dim], mask=[1])
+        gate("a nonzero injector has a cache identity",
+             st.dec.cross_fusion_digest != 0)
+        st.dec.reset()
+        moved = list(st.chunk(prompt))
+        gate("a nonzero injector moves the logits", moved != base)
+        pc = R.PrefixCache(st.dec)
+        tokens = [EOT] + list(b"hey")
+        st.dec.clear_cross_fusion()
+        st.dec.set_features(st.dec.active_features & ~FEATURE_CROSS_FUSION)
+        st.dec.reset()
+        st.chunk(tokens)
+        gate("prefix put under the baseline",
+             pc.put(tokens, org="o", owner="u", scope="s"))
+        st.dec.reset()
+        gate("prefix get under the baseline",
+             pc.get(tokens, org="o", owner="u", scope="s"))
+        st.dec.set_cross_fusion(0, 4, rng_w, [[0.5] * dim], mask=[1])
+        st.dec.set_features(st.dec.active_features | FEATURE_CROSS_FUSION)
+        st.dec.reset()
+        st.chunk(tokens)
+        gate("a cross-fused handle refuses the baseline entry",
+             not pc.get(tokens, org="o", owner="u", scope="s"))
+        gate("prefix put under cross fusion",
+             pc.put(tokens, org="o", owner="u", scope="s"))
+        st.dec.reset()
+        gate("the same injector restores its entry",
+             pc.get(tokens, org="o", owner="u", scope="s"))
+        st.dec.clear_cross_fusion()
+        st.dec.set_features(st.dec.active_features & ~FEATURE_CROSS_FUSION)
+        gate("the baseline refuses the cross-fused entry",
+             not pc.get(tokens, org="o", owner="u", scope="s"))
+        st.dec.clear_cross_fusion()
 
 
 # -- deterministic fallback: no hook is the baseline bytes ------------------
@@ -504,6 +564,83 @@ gate("a hop keeps only the turn owner's items",
 gate("no envelope means no retriever",
      fb.FallbackMixin._fused_hop_retriever(
          type("C", (), {"user": "a"})()) is None)
+
+# -- the product chain: opt-in, bridged, spent-excluding, falls back --------
+
+os.environ.pop(fb.CHAIN_ENV, None)
+os.environ.pop(fb.CHAIN_HOPS_ENV, None)
+gate("the product hop chain is off by default", fb._chain_hops() == 0)
+os.environ[fb.CHAIN_ENV] = "1"
+gate("the chain defaults to two hops", fb._chain_hops() == 2)
+os.environ[fb.CHAIN_HOPS_ENV] = "99"
+gate("the hop count is clamped", fb._chain_hops() == fb.CHAIN_MAX_HOPS)
+os.environ[fb.CHAIN_HOPS_ENV] = "2"
+
+product_calls = []
+
+
+def product_retrieve(query, spent):
+    product_calls.append((query, tuple(spent)))
+    return retrieve(query, spent)
+
+
+prop, _final, note = fb._run_chain(
+    lambda c: "the answer is %s" % [f.value for f in c.fields
+                                   if f.kind != "state"][0],
+    first, product_retrieve, 3)
+gate("the product chain bridges hop by hop",
+     prop == "the answer is Portugal"
+     and note["bridges"] == ["Acme", "Lisbon", "Portugal"], note)
+gate("the product chain spends every source it packed",
+     set(note["spent"]) == {"doc:1", "doc:2", "doc:3", "organ:state"},
+     note["spent"])
+gate("the retrieve call receives the spent set",
+     set(product_calls[0][1]) == {"doc:1", "organ:state"}
+     and set(product_calls[1][1]) == {"doc:1", "doc:2", "organ:state"},
+     product_calls[:2])
+
+
+def _boom(query, spent):
+    raise RuntimeError("archive down")
+
+
+prop, _final, note = fb._run_chain(lambda c: "Acme", first, _boom, 2)
+gate("a retrieval failure stops the chain without raising",
+     prop == "Acme" and not note["fallback"], (prop, note["fallback"]))
+prop, _final, note = fb._run_chain(lambda c: "", first,
+                                  lambda q, s: None, 2)
+gate("a chain with no proposal falls back",
+     prop is None and note["fallback"], note["fallback"])
+
+_seen = {}
+_orig_collect, _orig_select = rc.collect, rc.select
+
+
+def _fake_collect(ctl, query, user="default", session_id=None):
+    return [rc.ContextItem(source_id="s1", kind="document",
+                           text="Acme is in Lisbon", owner=user),
+            rc.ContextItem(source_id="s2", kind="document",
+                           text="Lisbon is in Portugal", owner=user)]
+
+
+def _fake_select(query, items, user=None, **kw):
+    _seen["items"] = [it.source_id for it in items]
+    return rc.ContextEnvelope(query=query, items=list(items))
+
+
+rc.collect, rc.select = _fake_collect, _fake_select
+try:
+    got = fb._chain_retrieve(None, "alice", None)("Acme", {"s1"})
+    gone = fb._chain_retrieve(None, "alice", None)("Acme", {"s1", "s2"})
+finally:
+    rc.collect, rc.select = _orig_collect, _orig_select
+gate("retrieve drops spent sources before selecting",
+     _seen.get("items") == ["s2"], _seen)
+gate("retrieve returns the fresh typed context",
+     got is not None and got.sources() == ["s2"], got and got.sources())
+gate("retrieve returns None when every source is spent", gone is None)
+os.environ.pop(fb.CHAIN_ENV, None)
+os.environ.pop(fb.CHAIN_HOPS_ENV, None)
 
 print("FUSION-%s (%d failed)" % ("OK" if not fails else "FAILED", fails))
 sys.exit(1 if fails else 0)
