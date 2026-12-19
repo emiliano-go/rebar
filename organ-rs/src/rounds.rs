@@ -394,32 +394,14 @@ fn group_rounds(sections: &[Section]) -> Vec<(usize, usize)> {
     // belongs to the first round, not to a round of its own.
     if out.len() > 1 {
         let (a, b) = out[0];
-        let preamble = sections[a..=b].iter().all(|s| s.speaker.is_empty() && turn_key(s).is_none());
+        let preamble = sections[a..=b].iter()
+            .all(|s| !speaker_is_user(&s.speaker) && heading_turn(&s.header).is_none());
         if preamble {
             let (_, nb) = out.remove(1);
             out[0] = (a, nb);
         }
     }
     out
-}
-
-/// The section bytes of one round, bounded. Empty ranges are skipped.
-fn round_text(arch: &Archive, secs: &[&Section]) -> Result<(String, u32)> {
-    let mut out = String::new();
-    let mut ntok = 0u32;
-    for s in secs {
-        if out.len() >= MAX_ROUND_TEXT { break; }
-        let bytes = arch.fetch(&SourceRef {
-            doc_id: String::new(), // replaced below by caller-owned ref
-            version: 0, start: s.start, end: s.end, section: s.header.clone(),
-        });
-        // fetch needs the real doc identity; the caller passes sections of
-        // one document, so rebuild the ref from the section's own doc row.
-        let _ = bytes;
-        break;
-    }
-    let _ = ntok;
-    Ok((out, ntok))
 }
 
 fn build_doc(arch: &Archive, meta: &DocMeta) -> Result<DocRounds> {
@@ -535,7 +517,7 @@ fn extract_expansion(text: &str) -> (Vec<String>, Vec<(String, String)>) {
     let (lower, case) = token::tokenize_both(text);
     let stops = stop_set(&lower);
     let mut keys: FastMap<String, u32> = FastMap::default();
-    let mut add = |k: String, keys: &mut FastMap<String, u32>| {
+    let add = |k: String, keys: &mut FastMap<String, u32>| {
         if !k.is_empty() && k.len() <= MAX_KEY_LEN { *keys.entry(k).or_default() += 1; }
     };
     // Unigrams and adjacent content n-grams (2..=3), surface and stem.
@@ -555,7 +537,7 @@ fn extract_expansion(text: &str) -> (Vec<String>, Vec<(String, String)>) {
     }
     // Proper-noun runs: consecutive capitalized tokens, as one phrase.
     let mut run: Vec<String> = Vec::new();
-    let mut flush = |run: &mut Vec<String>, keys: &mut FastMap<String, u32>| {
+    let flush = |run: &mut Vec<String>, keys: &mut FastMap<String, u32>| {
         if run.len() >= 2 { add(run.join(" ").to_lowercase(), keys); }
         run.clear();
     };
@@ -605,8 +587,8 @@ fn quoted_spans(text: &str) -> Vec<String> {
 /// language's possessive pattern).
 fn is_copula(w: &str) -> bool {
     matches!(w, "is" | "are" | "was" | "were" | "es" | "son" | "era" | "est"
-        | "sont" | "ist" | "sind" | "war" | "é" | "são" | "era" | "è" | "sono"
-        | "zijn" | "was" | "é")
+        | "sont" | "ist" | "sind" | "war" | "é" | "são" | "è" | "sono"
+        | "zijn")
 }
 
 /// Possessive determiners: `my X is Y` and its shipped-language equivalents.
@@ -788,8 +770,8 @@ fn num_word(w: &str) -> Option<i64> {
         "two" | "dos" | "deux" | "zwei" | "dois" | "due" => 2,
         "three" | "tres" | "trois" | "drei" | "três" => 3,
         "four" | "cuatro" | "quatre" | "vier" | "quatro" => 4,
-        "five" | "cinco" | "cinq" | "fünf" | "fünf" => 5,
-        "six" | "seis" | "sechs" | "seis" => 6,
+        "five" | "cinco" | "cinq" | "fünf" => 5,
+        "six" | "seis" | "sechs" => 6,
         "seven" | "siete" | "sept" | "sieben" | "sete" => 7,
         "eight" | "ocho" | "huit" | "acht" | "oito" => 8,
         "nine" | "nueve" | "neuf" | "neun" | "nove" => 9,
@@ -824,7 +806,7 @@ pub fn parse_time_window(query: &str, base_date: u64) -> Option<(u64, u64)> {
         return Some(year_range(y));
     }
     let has = |w: &str| words.iter().any(|x| *x == w);
-    let (by, bm, bd) = split_date(base);
+    let (by, bm) = { let (y, m, _) = split_date(base); (y, m) };
     if has("today") { return Some((base, base)); }
     if has("yesterday") { let d = add_days(base, -1); return Some((d, d)); }
     if has("tomorrow") { let d = add_days(base, 1); return Some((d, d)); }
@@ -842,11 +824,11 @@ pub fn parse_time_window(query: &str, base_date: u64) -> Option<(u64, u64)> {
     for (i, w) in words.iter().enumerate() {
         let unit = match *w {
             "day" | "days" | "día" | "días" | "dia" | "dias" | "jour" | "jours"
-            | "tag" | "tage" | "tagen" | "dia" | "dias" | "giorno" | "giorni" | "dag" | "dagen" => "day",
+            | "tag" | "tage" | "tagen" | "giorno" | "giorni" | "dag" | "dagen" => "day",
             "week" | "weeks" | "semana" | "semanas" | "semaine" | "semaines"
-            | "woche" | "wochen" | "settimana" | "settimane" | "week" | "weken" => "week",
+            | "woche" | "wochen" | "settimana" | "settimane" | "weken" => "week",
             "month" | "months" | "mes" | "meses" | "mois" | "monat" | "monate"
-            | "mês" | "meses" | "mese" | "mesi" | "maand" | "maanden" => "month",
+            | "mês" | "mese" | "mesi" | "maand" | "maanden" => "month",
             "year" | "years" | "año" | "años" | "an" | "ans" | "jahr" | "jahre"
             | "ano" | "anos" | "anno" | "anni" | "jaar" | "jaren" => "year",
             _ => continue,
@@ -952,12 +934,6 @@ impl RoundIndex {
             .filter(|(_, ov)| *ov > 0)
             .max_by_key(|(i, ov)| (*ov, std::cmp::Reverse(*i)))
             .map(|(i, _)| d.base + i as u32)
-    }
-
-    /// The rounds of one document, in order (for neighbour expansion).
-    fn doc_round_ids(&self, doc_id: &str, version: u32, gid: u32) -> Vec<u32> {
-        let Some(d) = self.docs.get(&(doc_id.to_string(), version)) else { return Vec::new() };
-        (0..d.rounds.len() as u32).map(|i| d.base + i).collect()
     }
 
     fn n_doc_rounds(&self, doc_id: &str, version: u32) -> u32 {
@@ -1088,7 +1064,7 @@ impl RoundIndex {
         if lower.is_empty() { return out; }
         let content: Vec<bool> = lower.iter().map(|t| is_content(t, &stops)).collect();
         let mut keys: FastSet<String> = FastSet::default();
-        let mut push_key = |k: String, keys: &mut FastSet<String>| { if !k.is_empty() { keys.insert(k); } };
+        let push_key = |k: String, keys: &mut FastSet<String>| { if !k.is_empty() { keys.insert(k); } };
         for i in 0..lower.len() {
             if !content[i] { continue; }
             push_key(lower[i].clone(), &mut keys);
@@ -1212,6 +1188,12 @@ impl Archive {
     /// neighbour rounds are added under their budgets, and the result keeps
     /// round provenance for every hit.
     pub fn search_rounds(&self, query: &str, scope: &QueryScope, cfg: &RoundCfg) -> Result<RoundSearch> {
+        // `enabled` is the product flag: off means round granularity without
+        // the derived extras (expansion, time window, neighbour rounds).
+        let cfg = if cfg.enabled { *cfg } else {
+            RoundCfg { expand: false, time: false, neighbors: 0, ..*cfg }
+        };
+        let cfg = &cfg;
         let idx = self.rounds_index()?;
         // Owner/tenant/space isolation: the same scope mask the section
         // search uses is applied to every round the expansion and neighbour
@@ -1344,7 +1326,7 @@ impl Archive {
             return Vec::new();
         };
         let mut out: Vec<SourceRef> = sh.sections.iter().filter(|s| {
-            s.doc == di && s.start >= r.start && s.end <= r.end.max(s.end)
+            s.doc == di && s.start >= r.start && s.end <= r.end
         }).map(|s| SourceRef { doc_id: r.doc_id.clone(), version: r.version,
             start: s.start, end: s.end, section: s.header.clone() }).collect();
         out.sort_by_key(|s| s.start);
@@ -1563,6 +1545,51 @@ mod tests {
         assert!(!res.hits.is_empty());
         assert!(res.hits.iter().all(|h| h.round.doc_id == "alice_doc"),
             "{:?}", res.hits.iter().map(|h| &h.round.doc_id).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn date_scope_excludes_expanded_rounds() {
+        let dir = tmpdir("datescope");
+        let mut arch = Archive::create(&dir).unwrap();
+        ingest_session(&mut arch, "old", "2023-04-10", &[
+            ("User", "My secret project is ORBITAL."), ("Assistant", "Ok."),
+        ], &IngestOptions::default());
+        ingest_session(&mut arch, "new", "2023-05-10", &[
+            ("User", "My secret project is SUBMARINE."), ("Assistant", "Ok."),
+        ], &IngestOptions::default());
+        let mut scope = QueryScope::default();
+        scope.after = Some("2023-05-01".into());
+        let cfg = RoundCfg { enabled: true, time: false, ..RoundCfg::default() };
+        // "ORBITAL" is a key posting of the old round: the expansion must not
+        // re-introduce it past the date bound the caller set.
+        let res = arch.search_rounds("ORBITAL", &scope, &cfg).unwrap();
+        assert!(res.hits.iter().all(|h| h.round.doc_id == "new"),
+            "{:?}", res.hits.iter().map(|h| &h.round.doc_id).collect::<Vec<_>>());
+        // and a collection scope is honoured through the same mask
+        let mut scope = QueryScope::default();
+        scope.collections = vec!["nope".into()];
+        let res = arch.search_rounds("secret project", &scope, &cfg).unwrap();
+        assert!(res.hits.is_empty(), "{:?}", res.hits.len());
+    }
+
+    #[test]
+    fn disabled_config_keeps_rounds_but_drops_extras() {
+        let dir = tmpdir("gate");
+        let mut arch = Archive::create(&dir).unwrap();
+        ingest_session(&mut arch, "s1", "2023-04-10", &[
+            ("User", "My favourite ice cream flavour is mint chip."),
+            ("Assistant", "Mint chip it is."),
+        ], &IngestOptions::default());
+        let off = RoundCfg { enabled: false, ..RoundCfg::default() };
+        let res = arch.search_rounds("which ice cream do I like", &QueryScope::default(), &off).unwrap();
+        assert!(!res.hits.is_empty());
+        assert_eq!(res.matched_facts, 0);
+        assert_eq!(res.matched_keys, 0);
+        assert_eq!(res.neighbors_added, 0);
+        assert_eq!(res.window, None);
+        let on = RoundCfg { enabled: true, ..RoundCfg::default() };
+        let res = arch.search_rounds("which ice cream do I like", &QueryScope::default(), &on).unwrap();
+        assert!(res.matched_facts >= 1 || res.matched_keys >= 1, "{res:?}");
     }
 
     #[test]
