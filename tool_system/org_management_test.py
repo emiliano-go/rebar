@@ -125,11 +125,13 @@ def model_api_gates():
         gate("M invite", inv.get("ok") and bool(inv.get("code")), inv)
         gate("M invite accepted", bob.accept_org_invite(inv["code"]).get("ok"))
         scoped = alice.for_org("acme")
+        # The principal is still org-acme; its store is the organisation's
+        # tenant (orgs/<id>/data), not a per-member lookalike workspace.
         gate("M org scope is its own workspace",
              scoped.user == "org-acme"
-             and scoped.controller.data.endswith(os.path.join("users",
-                                                              "org-acme")),
-             scoped.user)
+             and scoped.controller.data.endswith(os.path.join("orgs", "acme",
+                                                              "data")),
+             scoped.controller.data)
         scoped.controller.do_create("facts", {"title": "office wifi",
                                               "value": "acme5"})
         gate("M shared record visible in scope",
