@@ -123,6 +123,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/forget_target_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FORGET-TARGET-OK | A destructive sentence must name the record it means, not the nearest one. |
 | `tool_system/fused_core_test.py` | not recorded | Gates for the fused core (organ/fused_core.py). |
 | `tool_system/fusion_holdout_test.py` | not recorded | Held-out fusion micro cases: the selector's joint rules on a fixed set. |
+| `tool_system/fusion_test.py` | not recorded | Deep organ-core fusion: the typed context, the adapter and the decode hook. |
 | `tool_system/gen_docs_test.py` | 45 doc(s) checked, 0 fail(s) | The docs are a claim about the code, so they are tested like one. |
 | `tool_system/generalization_holdout_test.py` | not recorded | Held-out generalization suite for tool use, extraction and memory QA. |
 | `tool_system/grammar_dfa_test.py` | changed since it was recorded: grammar_dfa_test: all gates ok | Unit gates for the byte DFA, TrieGrammar and TailGrammar (Track 1). |
@@ -408,7 +409,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-393 files: 18 clean, 2 not clean, 0 skipped, 188 changed since recorded, 131 never recorded, 54 recorded by the sibling package.
+394 files: 18 clean, 2 not clean, 0 skipped, 188 changed since recorded, 132 never recorded, 54 recorded by the sibling package.
 
 4 of the 18 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
