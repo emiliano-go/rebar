@@ -76,7 +76,8 @@ def _pad(rows, value):
     return out
 
 
-def make_batch(rng, tasks, n, mode, fat=0):
+def gen_episodes(rng, tasks, n, fat=0):
+    """n rendered (context, question, answer) triples."""
     ctxs, qs, ans = [], [], []
     for _ in range(n):
         task = rng.choice(tasks)
@@ -96,6 +97,11 @@ def make_batch(rng, tasks, n, mode, fat=0):
         ctxs.append(D.render_context(ctx))
         qs.append(q)
         ans.append(a)
+    return ctxs, qs, ans
+
+
+def tensorize(ctxs, qs, ans, mode):
+    """Pad one batch of episodes for a given mode (prompt or injected)."""
     if mode == "prompt":
         seq = [D.encode(c + "\nq: " + q + "\na: " + a) + [D.EOT]
                for c, q, a in zip(ctxs, qs, ans)]
@@ -113,6 +119,11 @@ def make_batch(rng, tasks, n, mode, fat=0):
     for i, c in enumerate(ctxs):
         cmask[i, :len(D.encode(c))] = True
     return ids, cids, cmask, labels
+
+
+def make_batch(rng, tasks, n, mode, fat=0):
+    ctxs, qs, ans = gen_episodes(rng, tasks, n, fat)
+    return tensorize(ctxs, qs, ans, mode)
 
 
 # ---- evaluation -------------------------------------------------------
@@ -141,12 +152,27 @@ def decode_batch(adapter, ids, cids, cmask, max_new=12):
     return [bytes(o).decode("latin-1") for o in out]
 
 
+def eval_rng(seed, task, split):
+    """A per-(seed, task, split) generator for the eval episodes.
+
+    Using the training rng made every eval a fresh draw, so two runs of the
+    same arm differed by several points of EM and a paired comparison was
+    not paired.  crc32 is used instead of hash() because hash() of a str is
+    salted per process.
+    """
+    import zlib
+    return random.Random((int(seed) * 1000003
+                          + zlib.crc32(("%s/%s" % (task, split)).encode()))
+                         & 0xFFFFFFFF)
+
+
 def evaluate_fast(adapter, a, rng):
     """Held-out exact match and answer CE per task, batched greedy decode."""
     adapter.eval()
     dev = adapter.base.emb.weight.device
     res = {}
     for task in a.eval_tasks.split(","):
+        rng = eval_rng(a.seed, task, a.eval_split)
         rows = []
         for _ in range(a.eval_n):
             ctx, q, ans = D.gen_episode(rng, task, a.eval_split)
