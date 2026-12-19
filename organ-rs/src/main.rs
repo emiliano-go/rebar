@@ -1884,20 +1884,21 @@ mod tests {
         std::fs::write(src.join("a.md"), "# A\nAlice works at Acme Corp.\n").unwrap();
         let mut arch = Archive::create(&base.join("archive")).unwrap();
         arch.ingest(&src.join("a.md"), None).unwrap();
-        let ping = handle_serve_request(&mut arch, &parse_json("{\"op\":\"ping\"}").unwrap());
+        let mut validity = ValidityStore::open(&base.join("validity")).unwrap();
+        let ping = handle_serve_request(&mut arch, &mut validity, &parse_json("{\"op\":\"ping\"}").unwrap());
         let ping = parse_json(&ping).unwrap();
         let ops = ping.get("ops").and_then(|v| v.as_arr()).unwrap();
         for op in ["ppr_info", "ppr_rebuild", "ppr_search"] {
             assert!(ops.iter().any(|o| o.as_str() == Some(op)), "{op} advertised: {ops:?}");
         }
-        let info = handle_serve_request(&mut arch, &parse_json("{\"op\":\"ppr_info\"}").unwrap());
+        let info = handle_serve_request(&mut arch, &mut validity, &parse_json("{\"op\":\"ppr_info\"}").unwrap());
         let info = parse_json(&info).unwrap();
         assert!(matches!(info.get("enabled"), Some(Json::Bool(false))),
             "gate is off by default: {info:?}");
         assert!(info.get("global").is_some());
-        let rebuilt = handle_serve_request(&mut arch, &parse_json("{\"op\":\"ppr_rebuild\"}").unwrap());
+        let rebuilt = handle_serve_request(&mut arch, &mut validity, &parse_json("{\"op\":\"ppr_rebuild\"}").unwrap());
         assert!(parse_json(&rebuilt).unwrap().get("shards").is_some());
-        let hits = handle_serve_request(&mut arch,
+        let hits = handle_serve_request(&mut arch, &mut validity,
             &parse_json("{\"op\":\"ppr_search\",\"query\":\"Alice\",\"k\":5}").unwrap());
         assert_eq!(hits, "[]", "disabled channel abstains instead of erroring");
         let _ = std::fs::remove_dir_all(&base);
