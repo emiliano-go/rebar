@@ -1,0 +1,678 @@
+//! Decoder methods extracted from model.rs.
+use super::*;
+
+impl Decoder {
+    /// One block pass over `n` positions with the ring state as it is on
+    /// entry. The think modes call this several times per layer and commit
+    /// only the pass whose k/v the reference returns; the caller still owns
+    /// `s.kk`/`s.vv` when this returns, so committing is its decision.
+    pub(super) fn block_forward(
+        &mut self,
+        li: usize,
+        x: &mut [f32],
+        n: usize,
+        t0: usize,
+        s: &mut Scratch,
+        segs: &mut Segs,
+        trace: &mut Vec<(String, Vec<f32>)>,
+    ) {
+        let cfg = self.cfg;
+        let d = cfg.d;
+        let hd = cfg.hd;
+        let use_exp = !self.noexp;
+        let use_gemm = self.gemm;
+        let dbg = self.debug;
+        let mut tseg = std::time::Instant::now();
+
+        let cut = self.block_qkv(li, x, n, t0, s, trace);
+        segs.pre += tseg.elapsed();
+        tseg = std::time::Instant::now();
+
+        self.block_attend(li, n, cut, s, use_exp, trace);
+        segs.attn += tseg.elapsed();
+        tseg = std::time::Instant::now();
+
+        {
+            let att = sized(&mut s.att, n * cfg.heads * hd);
+            let blk = &self.blocks[li];
+            let oall = sized(&mut s.oall, n * d);
+            matmat_rows(
+                &att,
+                n,
+                &blk.out,
+                blk.out_h.as_deref(),
+                d,
+                cfg.heads * hd,
+                oall,
+                self.exec.as_ref(),
+                use_gemm,
+            );
+            for i in 0..n {
+                axpy(1.0, &oall[i * d..i * d + d], &mut x[i * d..i * d + d]);
+            }
+
+            if dbg && li == 0 {
+                trace.push(("l0.out".to_string(), x[..d].to_vec()));
+            }
+            segs.out += tseg.elapsed();
+            tseg = std::time::Instant::now();
+            if let Some(sq) = if self.skip & 4 == 0 {
+                blk.sq.as_ref()
+            } else {
+                None
+            } {
+                let nbank = self.st.bank.len() / d;
+                if nbank > 0 {
+                    let qs_all = sized(&mut s.qs_all, n * d);
+                    matmat_rows(
+                        &x,
+                        n,
+                        sq,
+                        blk.sq_h.as_deref(),
+                        d,
+                        d,
+                        qs_all,
+                        self.exec.as_ref(),
+                        use_gemm,
+                    );
+                    for i in 0..n {
+                        let qs = &qs_all[i * d..i * d + d];
+                        let sc = sized(&mut s.bank_sc, nbank);
+                        for si in 0..nbank {
+                            sc[si] = dot(qs, &self.st.bank[si * d..si * d + d], d);
+                        }
+                        softmax_inplace(sc, use_exp);
+                        let sgv =
+                            dot(&x[i * d..i * d + d], blk.sg_w.as_ref().unwrap(), d) + blk.sg_b;
+                        let gate = self.g_bank * sigmoid(sgv);
+                        for si in 0..nbank {
+                            let w = gate * sc[si];
+                            axpy(
+                                w,
+                                &self.st.bank[si * d..si * d + d],
+                                &mut x[i * d..i * d + d],
+                            );
+                        }
+                    }
+                }
+            }
+            segs.bank += tseg.elapsed();
+            tseg = std::time::Instant::now();
+        }
+
+        self.block_mlp(li, x, n, s, use_exp, use_gemm, trace);
+        segs.ffn += tseg.elapsed();
+        tseg = std::time::Instant::now();
+
+        self.block_moe(li, x, n, s, trace);
+        segs.pool += tseg.elapsed();
+        if dbg && li == 0 {
+            trace.push(("l0.pool".to_string(), x[..d].to_vec()));
+        }
+        if dbg {
+            trace.push((format!("x{li}"), x[..d].to_vec()));
+        }
+    }
+
+    fn block_qkv(
+        &mut self,
+        li: usize,
+        x: &[f32],
+        n: usize,
+        t0: usize,
+        s: &mut Scratch,
+        trace: &mut Vec<(String, Vec<f32>)>,
+    ) -> usize {
+        let cfg = self.cfg;
+        let d = cfg.d;
+        let h = cfg.heads;
+        let hd = cfg.hd;
+        let use_gemm = self.gemm;
+        let dbg = self.debug;
+        let half_h0 = hd / 2;
+        let xn = sized(&mut s.xn, n * d);
+        let qkv = sized(&mut s.qkv, n * 3 * d);
+        let q = sized(&mut s.q, n * h * hd);
+        let kk = sized(&mut s.kk, n * h * hd);
+        let vv = sized(&mut s.vv, n * h * hd);
+        let sin_t = sized(&mut s.sin_t, n * half_h0);
+        let cos_t = sized(&mut s.cos_t, n * half_h0);
+        let lo = self.visible_from(t0);
+        let cut = if self.st.n == 0 {
+            0
+        } else {
+            lo.saturating_sub(self.st.k0).min(self.st.n)
+        };
+        let blk = &self.blocks[li];
+        for i in 0..n {
+            rmsnorm_row(
+                &x[i * d..i * d + d],
+                &blk.n1,
+                &mut xn[i * d..i * d + d],
+                d,
+                RMS_EPS,
+            );
+        }
+        if dbg && li == 0 {
+            trace.push(("l0.xn".to_string(), xn[..d].to_vec()));
+        }
+        matmat_rows(
+            &xn,
+            n,
+            &blk.qkv,
+            blk.qkv_h.as_deref(),
+            3 * d,
+            d,
+            qkv,
+            self.exec.as_ref(),
+            use_gemm,
+        );
+        let half_h = hd / 2;
+        if li == 0 || !self.rope_shared {
+            for i in 0..n {
+                let pos = (t0 + i) as f64;
+                for j in 0..half_h {
+                    let f = pos * (blk.rope_inv[j] as f64);
+                    let (s, c) = f.sin_cos();
+                    sin_t[i * half_h + j] = s as f32;
+                    cos_t[i * half_h + j] = c as f32;
+                }
+            }
+        }
+        for i in 0..n {
+            for hh in 0..h {
+                let base = i * 3 * d + hh * hd;
+                let qd = (i * h + hh) * hd;
+                rmsnorm_row(
+                    &qkv[base..base + hd],
+                    &blk.q_norm,
+                    &mut q[qd..qd + hd],
+                    hd,
+                    RMS_EPS,
+                );
+                rope_with(
+                    &mut q[qd..qd + hd],
+                    &sin_t[i * half_h..(i + 1) * half_h],
+                    &cos_t[i * half_h..(i + 1) * half_h],
+                    hd,
+                );
+                rmsnorm_row(
+                    &qkv[base + d..base + d + hd],
+                    &blk.k_norm,
+                    &mut kk[qd..qd + hd],
+                    hd,
+                    RMS_EPS,
+                );
+                rope_with(
+                    &mut kk[qd..qd + hd],
+                    &sin_t[i * half_h..(i + 1) * half_h],
+                    &cos_t[i * half_h..(i + 1) * half_h],
+                    hd,
+                );
+                vv[qd..qd + hd].copy_from_slice(&qkv[base + 2 * d..base + 2 * d + hd]);
+            }
+        }
+        if dbg && li == 0 {
+            trace.push(("l0.q0".to_string(), q[..hd].to_vec()));
+            trace.push(("l0.k0".to_string(), kk[..hd].to_vec()));
+        }
+        cut
+    }
+
+    fn block_attend(
+        &mut self,
+        li: usize,
+        n: usize,
+        cut: usize,
+        s: &mut Scratch,
+        use_exp: bool,
+        trace: &mut Vec<(String, Vec<f32>)>,
+    ) {
+        let cfg = self.cfg;
+        let h = cfg.heads;
+        let hd = cfg.hd;
+        let scale = 1.0f32 / (hd as f32).sqrt();
+        let dbg = self.debug;
+        let q = sized(&mut s.q, n * h * hd);
+        let kk = sized(&mut s.kk, n * h * hd);
+        let vv = sized(&mut s.vv, n * h * hd);
+        let att = sized(&mut s.att, n * h * hd);
+        let blk = &self.blocks[li];
+        let acc = sized(&mut s.acc, hd);
+        if n >= 16 {
+            if let Some(pool) = self.exec.as_ref() {
+                let q_ptr = q.as_ptr() as usize;
+                let kk_ptr = kk.as_ptr() as usize;
+                let vv_ptr = vv.as_ptr() as usize;
+                let sk_ptr = blk.sink_k.as_ptr() as usize;
+                let sv_ptr = blk.sink_v.as_ptr() as usize;
+                let bk_ptr = self.st.k[li].as_ptr() as usize;
+                let bv_ptr = self.st.v[li].as_ptr() as usize;
+                let att_ptr = att.as_mut_ptr() as usize;
+                let (sinks_, hd_, h_, cap_, cut_, nbank_, scale_, ring0_) = (
+                    cfg.sinks,
+                    hd,
+                    h,
+                    cfg.cap,
+                    cut,
+                    self.st.n,
+                    scale,
+                    self.st.ring0,
+                );
+                let items = n * h_;
+                let nw = (pool.workers() * 2).min(items).max(1);
+                // One accumulator per worker, carved from a step-owned
+                // buffer: no job allocates its own.
+                let acc_ptr = sized(&mut s.attn_acc, nw * hd).as_mut_ptr() as usize;
+                pool.run_jobs((0..nw).map(move |j0| Job::Attend {
+                    q: q_ptr,
+                    kk: kk_ptr,
+                    vv: vv_ptr,
+                    sk: sk_ptr,
+                    sv: sv_ptr,
+                    bk: bk_ptr,
+                    bv: bv_ptr,
+                    out: att_ptr,
+                    // acc_ptr is a byte address; each worker's slice is
+                    // hd_ f32s, so the stride is hd_ elements, not bytes.
+                    acc: acc_ptr + j0 * hd_ * std::mem::size_of::<f32>(),
+                    n,
+                    h: h_,
+                    hd: hd_,
+                    sinks: sinks_,
+                    cap: cap_,
+                    cut: cut_,
+                    nbank: nbank_,
+                    ring0: ring0_,
+                    scale: scale_,
+                    j0,
+                    nw,
+                    items,
+                    use_exp,
+                }));
+            } else {
+                for i in 0..n {
+                    for hh in 0..h {
+                        let qd = (i * h + hh) * hd;
+                        attend_one(
+                            &q[qd..qd + hd],
+                            &kk,
+                            &vv,
+                            &blk.sink_k[hh * cfg.sinks * hd..(hh + 1) * cfg.sinks * hd],
+                            &blk.sink_v[hh * cfg.sinks * hd..(hh + 1) * cfg.sinks * hd],
+                            &self.st.k[li][hh * cfg.cap * hd..(hh + 1) * cfg.cap * hd],
+                            &self.st.v[li][hh * cfg.cap * hd..(hh + 1) * cfg.cap * hd],
+                            cut,
+                            self.st.n,
+                            self.st.ring0,
+                            cfg.cap,
+                            cfg.sinks,
+                            hd,
+                            h,
+                            hh,
+                            i,
+                            scale,
+                            use_exp,
+                            acc,
+                            &mut att[qd..qd + hd],
+                        );
+                    }
+                }
+            }
+        } else {
+            for i in 0..n {
+                for hh in 0..h {
+                    let qd = (i * h + hh) * hd;
+                    attend_one(
+                        &q[qd..qd + hd],
+                        &kk,
+                        &vv,
+                        &blk.sink_k[hh * cfg.sinks * hd..(hh + 1) * cfg.sinks * hd],
+                        &blk.sink_v[hh * cfg.sinks * hd..(hh + 1) * cfg.sinks * hd],
+                        &self.st.k[li][hh * cfg.cap * hd..(hh + 1) * cfg.cap * hd],
+                        &self.st.v[li][hh * cfg.cap * hd..(hh + 1) * cfg.cap * hd],
+                        cut,
+                        self.st.n,
+                        self.st.ring0,
+                        cfg.cap,
+                        cfg.sinks,
+                        hd,
+                        h,
+                        hh,
+                        i,
+                        scale,
+                        use_exp,
+                        acc,
+                        &mut att[qd..qd + hd],
+                    );
+                }
+            }
+        }
+        if dbg && li == 0 {
+            trace.push(("l0.att0".to_string(), att[..hd].to_vec()));
+        }
+    }
+
+    fn block_mlp(
+        &mut self,
+        li: usize,
+        x: &mut [f32],
+        n: usize,
+        s: &mut Scratch,
+        use_exp: bool,
+        use_gemm: bool,
+        trace: &mut Vec<(String, Vec<f32>)>,
+    ) {
+        let cfg = self.cfg;
+        let d = cfg.d;
+        let dbg = self.debug;
+        let blk = &self.blocks[li];
+        let ff = cfg.ffn;
+        // skipped in place rather than duplicated behind an `if`: the mask is
+        // only ever used to bisect a parity difference
+        if self.skip & 2 == 0 {
+            let xm_all = sized(&mut s.xm_all, n * d);
+            for i in 0..n {
+                rmsnorm_row(
+                    &x[i * d..i * d + d],
+                    &blk.n2,
+                    &mut xm_all[i * d..i * d + d],
+                    d,
+                    RMS_EPS,
+                );
+            }
+            let h1_all = sized(&mut s.h1_all, n * ff);
+            let h3_all = sized(&mut s.h3_all, n * ff);
+            matmat_rows(
+                &xm_all,
+                n,
+                &blk.w1,
+                blk.w1_h.as_deref(),
+                ff,
+                d,
+                h1_all,
+                self.exec.as_ref(),
+                use_gemm,
+            );
+            matmat_rows(
+                &xm_all,
+                n,
+                &blk.w3,
+                blk.w3_h.as_deref(),
+                ff,
+                d,
+                h3_all,
+                self.exec.as_ref(),
+                use_gemm,
+            );
+            silu_mul(h1_all, &h3_all, use_exp);
+            let o_all = sized(&mut s.o_all, n * d);
+            matmat_rows(
+                &h1_all,
+                n,
+                &blk.w2,
+                blk.w2_h.as_deref(),
+                d,
+                ff,
+                o_all,
+                self.exec.as_ref(),
+                use_gemm,
+            );
+            for i in 0..n {
+                axpy(1.0, &o_all[i * d..i * d + d], &mut x[i * d..i * d + d]);
+            }
+        }
+
+        if dbg && li == 0 {
+            trace.push(("l0.mlp".to_string(), x[..d].to_vec()));
+        }
+    }
+
+    fn block_moe(
+        &mut self,
+        li: usize,
+        x: &mut [f32],
+        n: usize,
+        s: &mut Scratch,
+        trace: &mut Vec<(String, Vec<f32>)>,
+    ) {
+        let d = self.cfg.d;
+        let dbg = self.debug;
+        let use_exp = !self.noexp;
+        let use_gemm = self.gemm;
+        if let Some(pool) = if self.skip & 1 == 0 {
+            self.pool.as_ref()
+        } else {
+            None
+        } {
+            let half = pool.half;
+            let e_n = pool.experts;
+            // Grouped path: router scores for all tokens in one GEMM,
+            // then one GEMM per expert over its tokens (weights stream
+            // once per group instead of once per token). The per-token
+            // path remains for dbg traces and single-token steps.
+            let grouped = !dbg && n > 1 && self.pool_group;
+            if grouped {
+                let sc_all = sized(&mut s.sc_all, n * e_n);
+                matmat_rows(
+                    &x,
+                    n,
+                    &pool.routers[li],
+                    None,
+                    e_n,
+                    d,
+                    sc_all,
+                    self.exec.as_ref(),
+                    use_gemm,
+                );
+                if s.groups.len() != e_n {
+                    s.groups.resize_with(e_n, Vec::new);
+                }
+                for grp in s.groups.iter_mut() {
+                    grp.clear();
+                }
+                let probs = sized(&mut s.probs, e_n);
+                for i in 0..n {
+                    probs.copy_from_slice(&sc_all[i * e_n..(i + 1) * e_n]);
+                    softmax_inplace(probs, use_exp);
+                    let order = identity_order(&mut s.order, e_n);
+                    order.sort_by(|a, b| probs[*b].partial_cmp(&probs[*a]).unwrap());
+                    let sel = &order[..pool.top_k.min(e_n)];
+                    let tot: f32 = sel.iter().map(|e| probs[*e]).sum();
+                    for &e in sel {
+                        s.groups[e].push((i, probs[e] / tot));
+                    }
+                }
+                let g = self.g_moe;
+                for e in 0..e_n {
+                    let grp = &s.groups[e];
+                    if grp.is_empty() {
+                        continue;
+                    }
+                    let m = grp.len();
+                    let xg = sized(&mut s.xg, m * d);
+                    for (r, &(tok, _)) in grp.iter().enumerate() {
+                        xg[r * d..(r + 1) * d].copy_from_slice(&x[tok * d..(tok + 1) * d]);
+                    }
+                    let w1t: &[f32] = if pool.w1t.is_empty() {
+                        &[]
+                    } else {
+                        &pool.w1t[e * d * 2 * half..(e + 1) * d * 2 * half]
+                    };
+                    let w1t_h = pool
+                        .w1t_h
+                        .as_deref()
+                        .map(|h| &h[e * d * 2 * half..(e + 1) * d * 2 * half]);
+                    let h_all = sized(&mut s.h_all, m * 2 * half);
+                    matmat_rows(
+                        xg,
+                        m,
+                        w1t,
+                        w1t_h,
+                        2 * half,
+                        d,
+                        h_all,
+                        self.exec.as_ref(),
+                        use_gemm,
+                    );
+                    let a_all = sized(&mut s.a_all, m * half);
+                    for r in 0..m {
+                        let hh = &s.h_all[r * 2 * half..(r + 1) * 2 * half];
+                        let act = &mut a_all[r * half..(r + 1) * half];
+                        act.copy_from_slice(&hh[..half]);
+                        silu_mul(act, &hh[half..], use_exp);
+                    }
+                    let w2t: &[f32] = if pool.w2t.is_empty() {
+                        &[]
+                    } else {
+                        &pool.w2t[e * half * d..(e + 1) * half * d]
+                    };
+                    let w2t_h = pool
+                        .w2t_h
+                        .as_deref()
+                        .map(|h| &h[e * half * d..(e + 1) * half * d]);
+                    let o_grp = sized(&mut s.o_grp, m * d);
+                    matmat_rows(
+                        &s.a_all,
+                        m,
+                        w2t,
+                        w2t_h,
+                        d,
+                        half,
+                        o_grp,
+                        self.exec.as_ref(),
+                        use_gemm,
+                    );
+                    for (r, &(tok, wgt)) in grp.iter().enumerate() {
+                        let src = &s.o_grp[r * d..(r + 1) * d];
+                        axpy(g * wgt, src, &mut x[tok * d..(tok + 1) * d]);
+                    }
+                }
+            } else {
+                for i in 0..n {
+                    let sc = sized(&mut s.sc_all, e_n);
+                    matvec(&x[i * d..i * d + d], &pool.routers[li], None, e_n, d, sc);
+                    let probs = sized(&mut s.probs, e_n);
+                    probs.copy_from_slice(sc);
+                    softmax_inplace(probs, use_exp);
+                    if dbg && li == 0 {
+                        trace.push(("l0.probs".to_string(), probs.to_vec()));
+                    }
+                    let order = identity_order(&mut s.order, e_n);
+                    order.sort_by(|a, b| probs[*b].partial_cmp(&probs[*a]).unwrap());
+                    let sel = &order[..pool.top_k.min(e_n)];
+                    let tot: f32 = sel.iter().map(|e| probs[*e]).sum();
+                    let wof = sized(&mut s.wof, e_n);
+                    wof.iter_mut().for_each(|v| *v = 0.0);
+                    for &e in sel {
+                        wof[e] += probs[e] / tot;
+                    }
+                    let hh = sized(&mut s.h_all, 2 * half);
+                    let act = sized(&mut s.a_all, half);
+                    let oe = sized(&mut s.o_grp, d);
+                    // The experts read the same input: accumulate their outputs
+                    // here and touch x once, at the end, the way the reference
+                    // adds `g_moe * pool(x)` to a fresh tensor.
+                    let out_i = sized(&mut s.out_i, d);
+                    out_i.iter_mut().for_each(|v| *v = 0.0);
+                    for e in 0..e_n {
+                        if wof[e] == 0.0 {
+                            continue;
+                        }
+                        // dot formulation over the load-time transposes
+                        // (w1t is (2h, d) row-major): each output is a
+                        // contiguous dot AVX2 kernel, no hh re-reads.
+                        let w1t: &[f32] = if pool.w1t.is_empty() {
+                            &[]
+                        } else {
+                            &pool.w1t[e * d * 2 * half..(e + 1) * d * 2 * half]
+                        };
+                        let w1t_h = pool
+                            .w1t_h
+                            .as_deref()
+                            .map(|h| &h[e * d * 2 * half..(e + 1) * d * 2 * half]);
+                        matvec(&x[i * d..i * d + d], w1t, w1t_h, 2 * half, d, hh);
+                        // Same shape the grouped path uses: silu over the
+                        // first half, gated by the second, eight lanes at a
+                        // time. The scalar form called libm exp twice per
+                        // element and measured 3-4% of a decode byte.
+                        act.copy_from_slice(&hh[..half]);
+                        silu_mul(act, &hh[half..2 * half], use_exp);
+                        if dbg && li == 0 {
+                            trace.push((format!("l0.hh{e}"), hh.to_vec()));
+                            trace.push((format!("l0.act{e}"), act.to_vec()));
+                        }
+                        let w2t: &[f32] = if pool.w2t.is_empty() {
+                            &[]
+                        } else {
+                            &pool.w2t[e * half * d..(e + 1) * half * d]
+                        };
+                        let w2t_h = pool
+                            .w2t_h
+                            .as_deref()
+                            .map(|h| &h[e * half * d..(e + 1) * half * d]);
+                        matvec(act, w2t, w2t_h, d, half, oe);
+                        let w = wof[e];
+                        axpy(w, &oe, out_i);
+                    }
+                    let g = self.g_moe;
+                    axpy(g, out_i, &mut x[i * d..i * d + d]);
+                }
+            }
+        }
+    }
+
+    /// Run every block once. `commit` writes this pass's k/v into the ring and
+    /// adds its per-layer hidden states to the tile sums, which is what the
+    /// reference returns from the final pass only.
+    pub(super) fn run_stack(
+        &mut self,
+        x: &mut [f32],
+        n: usize,
+        t0: usize,
+        s: &mut Scratch,
+        commit: bool,
+        segs: &mut Segs,
+        trace: &mut Vec<(String, Vec<f32>)>,
+    ) {
+        for li in 0..self.cfg.layers {
+            self.block_forward(li, x, n, t0, s, segs, trace);
+            if commit {
+                self.commit_layer(li, x, n, &s.kk, &s.vv);
+            }
+        }
+    }
+
+    /// Commit one layer's k/v for this call and add its hidden state to the
+    /// open tile's sums. `kk`/`vv` are the block kernel's per-position keys
+    /// and values, still in the scratch they were written to.
+    pub(super) fn commit_layer(&mut self, li: usize, x: &[f32], n: usize, kk: &[f32], vv: &[f32]) {
+        let d = self.cfg.d;
+        for i in 0..n {
+            axpy(1.0, &x[i * d..(i + 1) * d], &mut self.st.tile_sums[li][..d]);
+        }
+        self.commit_kv(li, n, kk, vv);
+    }
+
+    pub(super) fn commit_kv(&mut self, li: usize, n: usize, kk: &[f32], vv: &[f32]) {
+        let cfg = self.cfg;
+        let h = cfg.heads;
+        let hd = cfg.hd;
+        for hh in 0..h {
+            for i in 0..n {
+                let phys = (self.st.ring0 + self.st.n + i) % cfg.cap;
+                let dst = (hh * cfg.cap + phys) * hd;
+                let src = (i * h + hh) * hd;
+                self.st.k[li][dst..dst + hd].copy_from_slice(&kk[src..src + hd]);
+                self.st.v[li][dst..dst + hd].copy_from_slice(&vv[src..src + hd]);
+            }
+        }
+    }
+
+    pub(super) fn add_tile_sums(&mut self, li: usize, x: &[f32], n: usize) {
+        let d = self.cfg.d;
+        for i in 0..n {
+            axpy(1.0, &x[i * d..(i + 1) * d], &mut self.st.tile_sums[li][..d]);
+        }
+    }
+}

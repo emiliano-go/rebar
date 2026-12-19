@@ -57,16 +57,14 @@ const FORMAT_VERSION: u32 = 1;
 // ---------------------------------------------------------------------------
 
 const K256: [u32; 64] = [
-    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4,
-    0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe,
-    0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f,
-    0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
-    0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc,
-    0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
-    0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116,
-    0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
-    0xc67178f2,
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
 ];
 
 #[derive(Clone)]
@@ -81,8 +79,8 @@ impl Sha256 {
     pub fn new() -> Sha256 {
         Sha256 {
             state: [
-                0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c,
-                0x1f83d9ab, 0x5be0cd19,
+                0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
+                0x5be0cd19,
             ],
             buf: [0; 64],
             buf_len: 0,
@@ -149,12 +147,8 @@ impl Sha256 {
             ]);
         }
         for i in 16..64 {
-            let s0 = w[i - 15].rotate_right(7)
-                ^ w[i - 15].rotate_right(18)
-                ^ (w[i - 15] >> 3);
-            let s1 = w[i - 2].rotate_right(17)
-                ^ w[i - 2].rotate_right(19)
-                ^ (w[i - 2] >> 10);
+            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
+            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
             w[i] = w[i - 16]
                 .wrapping_add(s0)
                 .wrapping_add(w[i - 7])
@@ -508,8 +502,7 @@ impl PrefixCache {
         let disk_root = match disk_root {
             None => None,
             Some(p) => {
-                fs::create_dir_all(p)
-                    .map_err(|e| format!("cannot create {}: {e}", p.display()))?;
+                fs::create_dir_all(p).map_err(|e| format!("cannot create {}: {e}", p.display()))?;
                 Some(p.to_path_buf())
             }
         };
@@ -559,12 +552,7 @@ impl PrefixCache {
     /// The handle must be exactly at the end of the prefix: a snapshot taken
     /// one byte later would restore a state the tokens do not describe. The
     /// entry replaces any earlier one for the same tenant and prefix.
-    pub fn put(
-        &self,
-        dec: &Decoder,
-        tenant: TenantTag,
-        tokens: &[u16],
-    ) -> Result<(), PutError> {
+    pub fn put(&self, dec: &Decoder, tenant: TenantTag, tokens: &[u16]) -> Result<(), PutError> {
         if dec.position() != tokens.len() {
             return Err(PutError::PositionMismatch);
         }
@@ -739,7 +727,11 @@ impl PrefixCache {
     // -- disk ------------------------------------------------------------
 
     fn page_path(&self, tenant: TenantTag, hash: PageHash) -> Option<PathBuf> {
-        Some(self.tenant_dir(tenant)?.join("pages").join(format!("{}.kvpg", hex(&hash))))
+        Some(
+            self.tenant_dir(tenant)?
+                .join("pages")
+                .join(format!("{}.kvpg", hex(&hash))),
+        )
     }
 
     fn manifest_path(&self, tenant: TenantTag, prefix: PageHash) -> Option<PathBuf> {
@@ -845,7 +837,9 @@ impl PrefixCache {
             };
             for entry in tenants.flatten() {
                 let man_dir = entry.path().join("manifests");
-                let Ok(files) = fs::read_dir(&man_dir) else { continue };
+                let Ok(files) = fs::read_dir(&man_dir) else {
+                    continue;
+                };
                 for f in files.flatten() {
                     let Ok(md) = f.metadata() else { continue };
                     let when = md.modified().unwrap_or(SystemTime::UNIX_EPOCH);
@@ -867,8 +861,7 @@ impl PrefixCache {
     /// Delete page files in `tenant_dir` that no remaining manifest names.
     fn gc_pages(&self, tenant_dir: &Path, disk_bytes: &mut u64) {
         let man_dir = tenant_dir.join("manifests");
-        let mut referenced: std::collections::HashSet<String> =
-            std::collections::HashSet::new();
+        let mut referenced: std::collections::HashSet<String> = std::collections::HashSet::new();
         if let Ok(files) = fs::read_dir(&man_dir) {
             for f in files.flatten() {
                 if let Ok(raw) = fs::read(&f.path()) {
@@ -899,7 +892,9 @@ impl PrefixCache {
 
 fn dir_bytes(path: &Path) -> u64 {
     let mut total = 0u64;
-    let Ok(entries) = fs::read_dir(path) else { return 0 };
+    let Ok(entries) = fs::read_dir(path) else {
+        return 0;
+    };
     for e in entries.flatten() {
         let Ok(md) = e.metadata() else { continue };
         if md.is_dir() {
@@ -1031,7 +1026,9 @@ mod tests {
     }
 
     fn tokens(n: usize, salt: u16) -> Vec<u16> {
-        (0..n).map(|i| ((i as u16).wrapping_mul(7).wrapping_add(salt)) % 256).collect()
+        (0..n)
+            .map(|i| ((i as u16).wrapping_mul(7).wrapping_add(salt)) % 256)
+            .collect()
     }
 
     fn feed(dec: &mut Decoder, toks: &[u16]) {
@@ -1234,16 +1231,14 @@ mod tests {
         dec.restore(before);
         {
             let cache =
-                PrefixCache::open(Some(&root), "model-a", 64 << 20, 0, DEFAULT_PAGE_SIZE)
-                    .unwrap();
+                PrefixCache::open(Some(&root), "model-a", 64 << 20, 0, DEFAULT_PAGE_SIZE).unwrap();
             cache.put(&dec, t(), &prefix).unwrap();
             assert!(cache.stats().disk_bytes > 0);
         }
         // A new process would see the same files: a new instance must hit.
         {
             let cache =
-                PrefixCache::open(Some(&root), "model-a", 64 << 20, 0, DEFAULT_PAGE_SIZE)
-                    .unwrap();
+                PrefixCache::open(Some(&root), "model-a", 64 << 20, 0, DEFAULT_PAGE_SIZE).unwrap();
             dec.reset();
             assert_eq!(cache.get(&mut dec, t(), &prefix), GetOutcome::Hit);
             assert!(cache.stats().disk_hits >= 1);
@@ -1252,16 +1247,14 @@ mod tests {
         // A different model fingerprint must not read those files.
         {
             let cache =
-                PrefixCache::open(Some(&root), "model-b", 64 << 20, 0, DEFAULT_PAGE_SIZE)
-                    .unwrap();
+                PrefixCache::open(Some(&root), "model-b", 64 << 20, 0, DEFAULT_PAGE_SIZE).unwrap();
             dec.reset();
             assert_eq!(cache.get(&mut dec, t(), &prefix), GetOutcome::Miss);
         }
         // A one-byte disk cap evicts everything this cache just wrote.
         {
             let cache =
-                PrefixCache::open(Some(&root), "model-a", 64 << 20, 1, DEFAULT_PAGE_SIZE)
-                    .unwrap();
+                PrefixCache::open(Some(&root), "model-a", 64 << 20, 1, DEFAULT_PAGE_SIZE).unwrap();
             let s = cache.stats();
             assert!(s.disk_bytes <= 1, "{s:?}");
         }
@@ -1276,8 +1269,7 @@ mod tests {
         feed(&mut dec, &prefix);
         {
             let cache =
-                PrefixCache::open(Some(&root), "model-a", 64 << 20, 0, DEFAULT_PAGE_SIZE)
-                    .unwrap();
+                PrefixCache::open(Some(&root), "model-a", 64 << 20, 0, DEFAULT_PAGE_SIZE).unwrap();
             cache.put(&dec, t(), &prefix).unwrap();
         }
         // Flip one byte of one page, the way a torn write or bad sector would.
