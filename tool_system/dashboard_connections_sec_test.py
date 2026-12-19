@@ -6,12 +6,18 @@ gates pin the guard: only http(s), every resolved address checked, private and
 local targets refused unless the operator allows them, and a redirect never
 followed (a checked URL must not become an unchecked one).
 
+The same surface owns child processes and background refresh state, so the
+last gates pin their lifecycle: concurrent callers share one client instead
+of leaking the losers, and a failed cache write cannot wedge a refresh slot.
+
 Run: python3 tool_system/dashboard_connections_sec_test.py
 """
 import http.server
 import os
 import sys
+import tempfile
 import threading
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -113,6 +119,72 @@ except ValueError as exc:
     outcome = str(exc)
 gate("_server_config refuses a loopback HTTP server", "private or local" in outcome,
      outcome)
+
+# --- client and refresh state lifecycle ---------------------------------
+class _FakeClient:
+    """A stdio client that spawns nothing and records its own close."""
+    made = []
+
+    def __init__(self, *args, **kwargs):
+        self.closed = False
+        _FakeClient.made.append(self)
+
+    def connect(self):
+        time.sleep(0.05)      # widen the window two creators can race in
+
+    def close(self):
+        self.closed = True
+
+
+_real_stdio = dc.mcp_host.StdioClient
+dc.mcp_host.StdioClient = _FakeClient
+try:
+    dc._CLIENTS.clear()
+    probe = {"name": "probe", "transport": "stdio", "command": "fake-server"}
+    workers = [threading.Thread(target=dc._client_for, args=(probe,))
+               for _ in range(8)]
+    for worker in workers:
+        worker.start()
+    for worker in workers:
+        worker.join()
+    with dc._LOCK:
+        cached = list(dc._CLIENTS.values())
+    leaked = [c for c in _FakeClient.made
+              if not c.closed and not any(c is v for v in cached)]
+    gate("concurrent client creation leaks no child", not leaked,
+         "%d made, %d cached, %d leaked"
+         % (len(_FakeClient.made), len(cached), len(leaked)))
+finally:
+    dc.mcp_host.StdioClient = _real_stdio
+    with dc._LOCK:
+        for _client in dc._CLIENTS.values():
+            _client.close()
+        dc._CLIENTS.clear()
+
+
+def _refuse_write(*args, **kwargs):
+    raise OSError("disk full")
+
+
+_real_save, _real_fetch = dc._save_cache, dc._fetch_connection
+dc._save_cache = _refuse_write
+dc._fetch_connection = lambda *args, **kwargs: []
+probe_dir = tempfile.mkdtemp(prefix="rebar-dc-")
+try:
+    dc._REFRESHING.add("probe-id")
+    try:
+        dc._refresh_one(probe_dir, {"id": "probe-id"})
+        raised = False
+    except OSError:
+        raised = True
+    gate("a failed cache save still releases the refresh slot",
+         raised and "probe-id" not in dc._REFRESHING,
+         "raised=%s slots=%s" % (raised, sorted(dc._REFRESHING)))
+finally:
+    dc._save_cache, dc._fetch_connection = _real_save, _real_fetch
+    dc._REFRESHING.discard("probe-id")
+    import shutil
+    shutil.rmtree(probe_dir, ignore_errors=True)
 
 print("\n%d case(s) failed" % len(FAILS))
 sys.exit(1 if FAILS else 0)
