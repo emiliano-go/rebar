@@ -202,6 +202,85 @@ try:
 except Exception as e:  # the hook must never be a hard dependency
     gate("render hook", False, e)
 
+# --- 7. Text Mermaid cannot read is normalised, not shipped broken ---------
+# A colon at the edge of an event, a double colon or a semicolon in a message
+# are syntax to Mermaid; a person writing "Finally: deploy." or "retry; then
+# fail" must still get a diagram that parses.
+for text, question in [
+        ("On 2026-11-03: the alert fired. On 2026-11-04: the rollback "
+         "started. On 2026-11-05: the service recovered.",
+         "explain the timeline"),
+        ("The browser sends the credentials; retries once to the auth "
+         "server. The auth server validates the token; returns a session to "
+         "the browser. The browser requests the page; waits for the cache. "
+         "The cache returns the page to the browser.",
+         "explain how the login request works")]:
+    src = M.build(M.structure(text, question))
+    gate("human text builds a valid %s" % M.validate(src)["kind"],
+         bool(src) and M.validate(src)["ok"], (src, M.validate(src)))
+
+BAD_CONTEXT = {
+    "sequence message semicolon": "sequenceDiagram\n    A->>B: hi; there",
+    "state label trailing colon":
+        "stateDiagram-v2\n    [*] --> s1\n    s1 --> s2 : done:",
+    "state label double colon":
+        "stateDiagram-v2\n    [*] --> s1\n    s1 --> s2 : a::b",
+    "timeline separator without space": "timeline\n    P:ev",
+    "timeline event leading colon": "timeline\n    P : : ev",
+    "timeline event trailing colon": "timeline\n    P : ev:",
+    "flow init directive": 'flowchart TD\n    n1["%%{init: {}}%%"]',
+}
+for name, src in BAD_CONTEXT.items():
+    gate("reject %s" % name, not M.validate(src)["ok"], M.validate(src))
+
+GOOD_CONTEXT = {
+    "timeline event with an inner colon": "timeline\n    P : ev: more",
+    "state label with an inner colon":
+        "stateDiagram-v2\n    [*] --> s1\n    s1 --> s2 : a: b",
+}
+for name, src in GOOD_CONTEXT.items():
+    gate("accept %s" % name, M.validate(src)["ok"], M.validate(src))
+
+ctx = M.build({"kind": "timeline", "items": [
+    {"when": "2026-01-05", "text": ": alert; fired:"}]})
+gate("timeline normalises its event text",
+     bool(ctx) and M.validate(ctx)["ok"] and "alert" in ctx, ctx)
+ctx = M.build({"kind": "state", "initial": "a", "items": [
+    {"from": "a", "to": "b", "event": "done:"}]})
+gate("state normalises its event text",
+     bool(ctx) and M.validate(ctx)["ok"], ctx)
+ctx = M.build({"kind": "sequence", "participants": ["A", "B"], "items": [
+    {"from": "A", "to": "B", "msg": "call; retry", "reply": False}]})
+gate("sequence normalises its message text",
+     bool(ctx) and M.validate(ctx)["ok"], ctx)
+
+# --- 8. Seeded fuzz: whatever the text, a built diagram must validate ------
+import random as _random  # noqa: E402
+
+_rng = _random.Random(20261218)
+_words = ["login", "server", "client", "token", "cache", "database", "queue",
+          "worker", "request", "response", "retry", "timeout", "pending",
+          "running", "failed", "done", "user", "session", "é", "😀",
+          "2026-01-05", "Jan 5, 2026", "5/1/2026", "first", "then", "next",
+          "finally", "on", "failure", "error", "if", "when", "after",
+          "becomes", "moves", "to", "from", "state", "status", "lifecycle",
+          ":", ";", ".", ",", "->", "-->", "|", "(", ")", "[", "]", "%%",
+          "\n", "\n\n"]
+_questions = ["", "explain this", "how does it work", "timeline",
+              "sequence diagram", "state machine", "process steps"]
+_fuzz_bad = []
+for _ in range(300):
+    _text_in = " ".join(_rng.choice(_words)
+                        for _ in range(_rng.randrange(0, 70)))
+    try:
+        _src = M.build(M.structure(_text_in, _rng.choice(_questions)))
+    except Exception as _exc:                 # a fuzz failure, not a crash
+        _fuzz_bad.append("%s: %s" % (type(_exc).__name__, _exc))
+        continue
+    if _src and not M.validate(_src)["ok"]:
+        _fuzz_bad.append(_src)
+gate("seeded text fuzz builds valid diagrams", not _fuzz_bad, _fuzz_bad[:1])
+
 n = sum(1 for _name, ok in gates if ok)
 print("MERMAID-TEST %d/%d" % (n, len(gates)))
 sys.exit(0 if n == len(gates) else 1)
