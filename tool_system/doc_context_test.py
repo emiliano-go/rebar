@@ -75,6 +75,44 @@ got, kind = ingest.read_file(xml_path)
 gate("XML: tags dropped, values kept",
      kind == "xml" and b"<order>" not in got and b"3.5" in got and b"B" in got, (kind, got[:80]))
 
+# A deep document is never handed to ElementTree: it makes one Python object
+# per element, so a 7 MB upload of 1M nested tags measured ~350 MB of RSS.
+# The linear depth scan refuses it first; the tag strip still keeps its text.
+import xml.etree.ElementTree as _ET  # noqa: E402
+
+_real_fromstring = _ET.fromstring
+_et_calls = []
+
+
+def _spy_fromstring(data, *args, **kwargs):
+    _et_calls.append(data[:1])
+    return _real_fromstring(data, *args, **kwargs)
+
+
+def _read_with_spy(path):
+    _et_calls.clear()
+    _ET.fromstring = _spy_fromstring
+    try:
+        return ingest.read_file(path)
+    finally:
+        _ET.fromstring = _real_fromstring
+
+
+deep_path = write("deep.xml", "<?xml version='1.0'?>"
+                  + "<a>" * 5000 + "deep text" + "</a>" * 5000)
+got, kind = _read_with_spy(deep_path)
+gate("deep XML is not handed to ElementTree", not _et_calls, len(_et_calls))
+gate("deep XML still yields its text", kind == "xml" and b"deep text" in got,
+     (kind, got[:40]))
+
+wide_path = write("wide.xml", "<?xml version='1.0'?><r>"
+                  + "".join("<v>%d</v>" % i for i in range(5000)) + "</r>")
+got, kind = _read_with_spy(wide_path)
+gate("wide-but-shallow XML still uses ElementTree", bool(_et_calls),
+     len(_et_calls))
+gate("wide XML keeps every value", kind == "xml" and b"4999" in got,
+     (kind, got[:40]))
+
 md_path = write("note.md", "# Title\nplain markdown stays byte-identical\n")
 got, kind = ingest.read_file(md_path)
 gate("Markdown passes through unchanged",

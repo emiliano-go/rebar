@@ -26,12 +26,26 @@ def _diagram_envelope(text):
 # Answer-text scaffolding: the compact trace/ui tail a showcase driver once
 # pasted after the prose. The structured fields (message.trace, message.ui)
 # are the dashboard's, and stay untouched; only a copy inside `content` is
-# removed. Each pattern is anchored at the end, so a sentence that merely
-# mentions a trace is not cut.
-_ANSWER_TRACE_TAIL_RE = re.compile(
-    r"\s*---\s*trace:.*?(?:\s*---\s*ui:\s*\[.*\])?\s*$", re.S)
-_ANSWER_UI_TAIL_RE = re.compile(r"\s*---\s*ui:\s*\[.*\]\s*$", re.S)
-_DANGLING_RULE_RE = re.compile(r"\s+---\s*$")
+# removed. The tail is located by the first marker and cut once, not matched
+# with `.*\]\s*$`: that pattern re-scanned the rest of the text at every
+# candidate, so 1.24 MB of crafted text cost 25 s (quadratic - an 8 MB body
+# would cost minutes). The first marker is where the old pattern cut anyway.
+_TRACE_MARK_RE = re.compile(r"---\s*trace:")
+_UI_MARK_RE = re.compile(r"---\s*ui:\s*\[")
+
+
+def _cut_tail(text, marker):
+    m = marker.search(text)
+    return text[:m.start()].rstrip() if m else text
+
+
+def _cut_ui_tail(text):
+    # the old pattern needed a closing bracket, so an unclosed "ui: [" in
+    # ordinary prose was kept; keep that, but find the bracket linearly
+    m = _UI_MARK_RE.search(text)
+    if m and text.find("]", m.end()) >= 0:
+        return text[:m.start()].rstrip()
+    return text
 
 
 def strip_answer_scaffolding(text):
@@ -43,10 +57,13 @@ def strip_answer_scaffolding(text):
     """
     if not isinstance(text, str) or not text:
         return text
-    out = _ANSWER_TRACE_TAIL_RE.sub("", text)
-    out = _ANSWER_UI_TAIL_RE.sub("", out)
-    out = _DANGLING_RULE_RE.sub("", out)
-    return out.rstrip() if out != text else text
+    out = _cut_ui_tail(_cut_tail(text, _TRACE_MARK_RE))
+    out = out.rstrip()
+    if out.endswith("---"):
+        before = out[:-3]
+        if before and before[-1].isspace():
+            out = before.rstrip()
+    return out if out != text else text
 
 
 _SURROGATE_RE = re.compile("[\ud800-\udfff]")

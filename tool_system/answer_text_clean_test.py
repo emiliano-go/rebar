@@ -18,6 +18,7 @@ Run: .venv/bin/python tool_system/answer_text_clean_test.py
 import os
 import sys
 import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -140,6 +141,20 @@ if callable(strip):
          strip("Saved.\n\n---") == "Saved.", repr(strip("Saved.\n\n---")))
     mid = "Before.\n\n---\n\nAfter."
     gate("a rule in the middle is kept", strip(mid) == mid, strip(mid))
+    # 5. a long hostile tail is stripped in linear time. The tail markers were
+    #    matched with a backtracking `.*\]\s*$`, which rescanned the rest of
+    #    the text at every candidate: 620 KB cost 5.9 s and 1.24 MB cost 25 s,
+    #    quadratic, so an 8 MB body would have taken minutes.
+    gate("an unclosed ui marker is not a tail",
+         strip("prose --- ui: [") == "prose --- ui: [",
+         repr(strip("prose --- ui: [")))
+    hostile = ("--- trace: " + "a" * 10 + " --- ui: [") * 20000
+    t0 = time.perf_counter()
+    got = strip(hostile)
+    dt = time.perf_counter() - t0
+    gate("a hostile 620 KB tail is stripped in linear time", dt < 2.0,
+         "%.2fs" % dt)
+    gate("the hostile tail is gone", got == "", repr(got[:80]))
 
 print("\n%d fail(s)" % fail)
 sys.exit(1 if fail else 0)
