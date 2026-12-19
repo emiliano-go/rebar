@@ -523,7 +523,8 @@ class SessionStore(_JsonFile):
         super().__init__(path, lambda: {"version": 1, "sessions": {},
                                         "revoked": {}})
 
-    def issue(self, user, method="local", ttl=None, ip=None, user_agent=None):
+    def issue(self, user, method="local", ttl=None, ip=None, user_agent=None,
+              locale=None):
         if not valid_user(user):
             raise IdentityError("invalid_user",
                                 "%r is not a workspace user name" % (user,))
@@ -536,6 +537,10 @@ class SessionStore(_JsonFile):
         record = {"user": user, "method": payload["m"], "created": now,
                   "expires": payload["exp"], "last_seen": now,
                   "ip": str(ip or "")[:64],
+                  # The language this session's agent speaks. It is a
+                  # server-side session setting, not part of the signed
+                  # token, so it can change without reissuing the session.
+                  "locale": str(locale or "")[:16],
                   "ua": _ua_digest(user_agent), "revoked": None}
 
         def add(doc):
@@ -594,7 +599,8 @@ class SessionStore(_JsonFile):
                 pass
         return {"sid": sid, "user": user, "method": record.get("method"),
                 "created": record.get("created"),
-                "expires": record.get("expires")}
+                "expires": record.get("expires"),
+                "locale": record.get("locale") or ""}
 
     def revoke(self, sid, reason="logout", actor=None):
         now = int(time.time())
@@ -654,6 +660,7 @@ class SessionStore(_JsonFile):
                          "created": record.get("created"),
                          "expires": record.get("expires"),
                          "last_seen": record.get("last_seen"),
+                         "locale": record.get("locale") or "",
                          "ip": record.get("ip")})
         return sorted(rows, key=lambda row: row.get("created") or 0)
 
@@ -675,10 +682,11 @@ def session_store():
     return SessionStore(os.path.join(auth_dir(), "sessions.json"))
 
 
-def issue_session(user, method="local", ttl=None, ip=None, user_agent=None):
+def issue_session(user, method="local", ttl=None, ip=None, user_agent=None,
+                  locale=None):
     """Issue one session token on the configured store."""
     return session_store().issue(user, method=method, ttl=ttl, ip=ip,
-                                 user_agent=user_agent)
+                                 user_agent=user_agent, locale=locale)
 
 
 def verify_session(token, ip=None, touch=True):
@@ -1243,10 +1251,12 @@ def deprovision(user, actor=None):
 
 
 # -------------------------------------------------------------- principals
-def principal(user, method, session_id=None, admin=False, ip=None):
+def principal(user, method, session_id=None, admin=False, ip=None,
+              locale=None):
     """What one request is, once authentication has decided."""
     return {"user": user, "method": method, "session_id": session_id,
-            "admin": bool(admin), "ip": ip}
+            "admin": bool(admin), "ip": ip,
+            "locale": str(locale or "")}
 
 
 def proxy_assertion(headers, source_ip, proxy_token):
