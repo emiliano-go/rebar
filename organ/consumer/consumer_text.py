@@ -751,9 +751,27 @@ def ranked_spans(query, L, ctx, k=10):
         filemap = ctx.get("rust_filemap") or {}
         doc_ids = ctx.get("rust_doc_ids")
         budget = doc_context_budget(ctx)
-        pkg = rust.context_package(retrieval_query(query), k=k,
-                                   doc_ids=doc_ids,
-                                   budget=budget, intent="ranked_spans")
+        if os.environ.get("REBAR_MULTIHOP"):
+            # Conservative multi-hop repair: the production package stays
+            # byte for byte and a bounded append from uncovered question
+            # aspects follows it.  Off means the old line, unchanged.
+            try:
+                from . import multihop as _mh
+            except ImportError:
+                import multihop as _mh
+            try:
+                _res = _mh.retrieve_multihop(
+                    rust, query, doc_ids=doc_ids, budget=budget, k=k,
+                    config=_mh.multihop_config())
+                pkg = _res.get("package")
+            except Exception:  # never lose retrieval to the planning layer
+                pkg = rust.context_package(retrieval_query(query), k=k,
+                                           doc_ids=doc_ids, budget=budget,
+                                           intent="ranked_spans")
+        else:
+            pkg = rust.context_package(retrieval_query(query), k=k,
+                                       doc_ids=doc_ids,
+                                       budget=budget, intent="ranked_spans")
         if pkg is None:
             return []
         # An older version of an evidence document is invisible to a query:
