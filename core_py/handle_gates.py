@@ -606,7 +606,13 @@ class HandleGatesMixin:
         # a bare confirm with no gate outstanding is a named abstain;
         # sentences that merely contain confirm words route normally
         if pure_confirm(text):
-            return {"status": "abstain", "reason": "nothing_pending"}
+            # ...unless a repaired plan condition asked a yes/no question:
+            # that gate runs before the plan layer, so answering "yes" here
+            # used to abstain as a confirm with nothing pending and leave
+            # the plan stuck in repair.
+            awaits = getattr(self, "_plan_awaits_answer", None)
+            if not (awaits and awaits()):
+                return {"status": "abstain", "reason": "nothing_pending"}
         return None
     def _handle_rewrites(self, text, low):
         _raw = text
