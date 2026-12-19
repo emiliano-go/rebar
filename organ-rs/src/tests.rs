@@ -1203,3 +1203,42 @@ same content every time here\n");
         assert!(!a.has_terms("known_symbol_capability_probe"));
         assert!(!a.has_terms(""));
     }
+
+#[test]
+fn consolidation_cards_are_owner_scoped_and_dry_run_is_pure() {
+    let dir = tmpdir("consolidate");
+    let mut arch = Archive::create(&dir).unwrap();
+    let opts = |owner: &str| IngestOptions { owner: owner.to_string(), ..Default::default() };
+    let blobs = vec![
+        IngestBlob { doc_id: "a1".into(), data:
+            b"## user: 2024-03-01\nProject Atlas budget with Dana.\n".to_vec(), opts: opts("alice") },
+        IngestBlob { doc_id: "a2".into(), data:
+            b"## assistant: 2024-03-02\nDana approved the Atlas budget.\n".to_vec(), opts: opts("alice") },
+        IngestBlob { doc_id: "b1".into(), data:
+            b"## user: 2024-03-01\nProject Atlas budget for Bob.\n".to_vec(), opts: opts("bob") },
+        IngestBlob { doc_id: "b2".into(), data:
+            b"## assistant: 2024-03-02\nThe Atlas budget is fine, Bob.\n".to_vec(), opts: opts("bob") },
+    ];
+    arch.ingest_blobs(blobs).unwrap();
+    arch.flush().unwrap();
+    // Dry run computes the same cards but writes nothing.
+    let dry = arch.consolidate_with(false);
+    assert_eq!(dry.cards, 2, "one card per owner");
+    assert!(dry.kept == 2 && dry.evicted == 0);
+    assert!(!dir.join(consolidation::FILE).exists(), "dry run left a sidecar");
+    let out = arch.consolidate();
+    assert_eq!((out.cards, out.kept), (2, 2));
+    assert!(dir.join(consolidation::FILE).exists());
+    let alice = arch.consolidation_cards("alice", 10);
+    assert!(alice.contains("\"owner\":\"alice\""));
+    assert!(!alice.contains("bob"), "alice's cards cite only alice: {alice}");
+    let bob = arch.consolidation_cards("bob", 10);
+    assert!(bob.contains("\"owner\":\"bob\"") && !bob.contains("alice"));
+    // Idempotent: a second pass over the same archive writes the same cards.
+    let again = arch.consolidate();
+    assert_eq!((again.cards, again.kept, again.evicted), (2, 2, 0));
+    let first = std::fs::read_to_string(dir.join(consolidation::FILE)).unwrap();
+    let third = arch.consolidate();
+    assert_eq!(third.cards, 2);
+    assert_eq!(first, std::fs::read_to_string(dir.join(consolidation::FILE)).unwrap());
+}

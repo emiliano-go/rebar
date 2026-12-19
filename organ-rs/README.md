@@ -47,6 +47,21 @@ resident beside the indexes. This crate is the replacement shape:
   (filter/group/sum/compare/missing/reconcile, formula evaluation)
   report `complete_population` with rows considered; aggregates never
   silently sample.
+- **Owner-scoped salience:** per-section access evidence (`last_access`,
+  `accesses`, bounded `strength`, kind-prior `importance`, correction
+  `pinned`) in a versioned sidecar. It multiplies already-fused RRF keys by
+  at most `1 + beta` (`ORG_SALIENCE=1`, `ORG_SALIENCE_BETA` clamped to
+  `[0, 0.1]`), so it can break a near-tie but never introduce a section no
+  channel retrieved. Updates are bounded and per-owner capped; decay is a
+  sleep-time pass, never a query.
+- **Sleep-time extractive consolidation:** merges duplicate sections by
+  normalized text (keeping every `SourceRef`), clusters sections by shared
+  entities with Jaccard-weighted label propagation, and writes dated
+  community cards whose lines are verbatim excerpts tagged `[doc#start]`.
+  Cards are owner-scoped, capped (`ORG_CONSOLIDATE_MAX`, default 2000 per
+  owner), byte-bounded, persisted atomically, and rebuildable: a crash
+  leaves the previous sidecar, and the same archive always writes the same
+  bytes. No model rewrites text.
 - **Typed context package:** `context::ContextPackage` carries task,
   evidence (exact excerpts + SourceRefs, budget-bounded, deduped),
   computed values kept separate, and verification flags (versions
@@ -79,11 +94,18 @@ $B compact archive/                                # merge runs + rewrite base s
 $B train-learned archive/ pairs.tsv --epochs 80     # query<TAB>pos_doc<TAB>pos_section<TAB>neg_doc<TAB>neg_section<TAB>grade
 $B sheet-info archive/ quarterly-sales
 $B context archive/ compare_supplier "supplier penalty" --budget 8192
+$B salience archive/ stats                       # sidecar health
+ORG_SALIENCE=1 $B search archive/ "supplier penalty"   # salience-aware RRF tie-break
+$B consolidate archive/ --json                  # sleep-time card extraction
+$B consolidate archive/ --dry-run               # same work, no sidecar write
+$B cards archive/ --owner alice --k 20          # owner-scoped cards
 ```
 
 Library use: `Archive::create/open`, `ingest_with`, `ingest_sheet`,
 `delete`, `search` / `search_query` / `search_routed`, `fetch`,
-`verify_ref`, `find_tables`, `load_sheet`, `train_learned`, `stats()`.
+`verify_ref`, `find_tables`, `load_sheet`, `train_learned`, `stats()`,
+`consolidate` / `consolidate_with(persist)`, `consolidation_cards(owner, n)`,
+`salience_stats` / `salience_decay` / `salience_rebuild`.
 
 Archive layout:
 
@@ -99,6 +121,8 @@ archive/
   vocab.bin / vocab.log        # vocabulary snapshot + append-only new terms
   sheets/<id>.v<n>.sheet       # parsed workbooks for sheet documents
   learned.bin                  # learned selector weights (when trained)
+  salience.json                # owner-scoped access evidence (versioned)
+  consolidation.json           # owner-scoped community cards (versioned)
 ```
 
 Ingest appends a segment and a journal record instead of rewriting a
@@ -110,7 +134,7 @@ compacted automatically. Opening an archive replays the journal over the
 snapshot (a torn tail is cut at the last complete record); no corpus
 streaming on the fast path.
 
-## Verified behavior (cargo test, 54 tests)
+## Verified behavior (cargo test, 182 tests)
 
 - Unicode tokenization (accents NFC/NFD unified, Cyrillic, ids), CJK bigrams.
 - Search → fetch round-trip exact bytes; fetch bounds; tamper verification.
@@ -125,6 +149,17 @@ streaming on the fast path.
   evidence (automobile→car) first; persists across reopen.
 - Engram admission/selection, sparse masked attention ≡ dense restricted,
   KV sizing (32768×8×2×128×2 B = 128 MiB).
+- Salience: priors rank a user fact above assistant filler and pin a
+  correction; updates saturate; decay is monotone and prunes only past
+  retention; owners are isolated in reads and eviction; the RRF factor is
+  bounded by `1+beta` and identity for an absent record; v0 sidecars migrate
+  and a future version is read-only.
+- Consolidation: duplicate text merges into one memory with every source
+  kept; shared-entity sections cluster and unrelated ones do not; output is
+  identical under input permutation; per-owner caps and oversized
+  communities split without losing provenance; every excerpt resolves to a
+  `SourceRef`; a dry run writes nothing and a second pass writes identical
+  bytes; corrupt/future/stale sidecars are quarantined or rebuilt.
 
 ## Limits
 
@@ -139,5 +174,11 @@ streaming on the fast path.
   256 MiB (parsed in memory).
 - Learned selector false positives are possible on tiny corpora; it is
   one RRF channel; exact-byte fetch/verify remains the authority.
+- Salience is per archive and per owner: it learns from what that archive
+  returned, so a one-shot question gains nothing and a shared archive must
+  not be assumed to transfer user facts between owners.
+- Consolidation is a sleep-time digest, not a retrieval channel: cards are
+  stored and readable through the CLI/daemon, and nothing in the answer path
+  consults them unless a caller does.
 - Deleted documents' files stay orphaned on disk (unfetchable);
   garbage collection of orphans is future work.

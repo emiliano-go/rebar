@@ -15,6 +15,8 @@
 //! sections and are served by the structured sheet organ instead.
 
 pub mod memory_organs;
+pub mod salience;
+pub mod consolidation;
 pub mod codeindex;
 pub mod context;
 pub mod engram;
@@ -659,6 +661,13 @@ pub struct Archive {
     // Bumped whenever the vocabulary is rewritten (compaction), so a stem map
     // survives ordinary appends but not a renumbering.
     vocab_epoch: std::sync::atomic::AtomicU64,
+    /// Owner-scoped section salience beside the archive. Interior mutability
+    /// because a search reads it (ranking) and writes it (access evidence)
+    /// through `&self`, and the daemon serves many queries from one Archive.
+    salience: std::sync::Mutex<salience::Salience>,
+    /// Owner-scoped community cards beside the archive: a sleep-time digest
+    /// of the sections, never consulted by a query unless a caller asks.
+    consolidation: std::sync::Mutex<consolidation::Consolidation>,
 }
 
 pub struct SheetStoredInfo {

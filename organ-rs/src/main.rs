@@ -45,7 +45,7 @@ fn err(s: impl Into<String>) -> Box<dyn std::error::Error> {
 }
 
 fn usage() -> Box<dyn std::error::Error> {
-    err("usage:\n  rebar-organ init <archive> [--shards N]\n  rebar-organ ingest <archive> <file>... [--id ID] [--collection C] [--owner O] [--tag T]...\n  rebar-organ delete <archive> <doc_id>\n  rebar-organ search <archive> <query...> [--k N] [--json] [--shards N] [--collection C] [--tag T] [--owner O] [--after DATE] [--before DATE]\n  rebar-organ fetch <archive> <doc_id>[@<version>] <start> <end>\n  rebar-organ compact <archive>\n  rebar-organ stats <archive>\n  rebar-organ train-learned <archive> <pairs.tsv> [--epochs N] [--lr F]\n  rebar-organ sheet-info <archive> <doc_id>\n  rebar-organ context <archive> <intent> <query...> [--budget N] [--k N]\n  rebar-organ find-definition <archive> <name>\n  rebar-organ py-stems <archive>\n  rebar-organ rerank <archive> <query...> --model PATH [--k N] [--repeat N] [--json]\n  rebar-organ reader-score --model PATH --query Q --doc-text D\n  rebar-organ serve <archive>")
+    err("usage:\n  rebar-organ init <archive> [--shards N]\n  rebar-organ ingest <archive> <file>... [--id ID] [--collection C] [--owner O] [--tag T]...\n  rebar-organ delete <archive> <doc_id>\n  rebar-organ search <archive> <query...> [--k N] [--json] [--shards N] [--collection C] [--tag T] [--owner O] [--after DATE] [--before DATE]\n  rebar-organ fetch <archive> <doc_id>[@<version>] <start> <end>\n  rebar-organ compact <archive>\n  rebar-organ stats <archive>\n  rebar-organ salience <archive> [stats|decay|rebuild|flush]\n  rebar-organ consolidate <archive> [--json]\n  rebar-organ cards <archive> [--owner O] [--k N] [--json]\n  rebar-organ train-learned <archive> <pairs.tsv> [--epochs N] [--lr F]\n  rebar-organ sheet-info <archive> <doc_id>\n  rebar-organ context <archive> <intent> <query...> [--budget N] [--k N]\n  rebar-organ find-definition <archive> <name>\n  rebar-organ py-stems <archive>\n  rebar-organ rerank <archive> <query...> --model PATH [--k N] [--repeat N] [--json]\n  rebar-organ reader-score --model PATH --query Q --doc-text D\n  rebar-organ serve <archive>")
 }
 
 #[derive(Default)]
@@ -67,6 +67,7 @@ struct Opts {
     query: Option<String>,
     doc_text: Option<String>,
     repeat: Option<usize>,
+    dry_run: bool,
     rest: Vec<String>,
 }
 
@@ -91,6 +92,7 @@ fn scan(args: &[String], from: usize) -> Result<Opts, Box<dyn std::error::Error>
             "--epochs" => { i += 1; o.epochs = Some(args.get(i).cloned().ok_or_else(|| err("--epochs needs a value"))?.parse().map_err(|_| err("bad --epochs value"))?); }
             "--lr" => { i += 1; o.lr = Some(args.get(i).cloned().ok_or_else(|| err("--lr needs a value"))?.parse().map_err(|_| err("bad --lr value"))?); }
             "--json" => o.json = true,
+            "--dry-run" => o.dry_run = true,
             "--model" => { i += 1; o.model = Some(args.get(i).cloned().ok_or_else(|| err("--model needs a value"))?); }
             "--query" => { i += 1; o.query = Some(args.get(i).cloned().ok_or_else(|| err("--query needs a value"))?); }
             "--doc-text" => { i += 1; o.doc_text = Some(args.get(i).cloned().ok_or_else(|| err("--doc-text needs a value"))?); }
@@ -319,6 +321,40 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 println!("doc {}@v{} len={} fp={:016x} collection={} owner={} tags={} kind={}",
                     d.id, d.version, d.len, d.fingerprint, d.collection, d.owner, d.tags.join(","), d.kind);
             }
+            Ok(())
+        }
+        "salience" => {
+            let arch = Archive::open(root)?;
+            match args.get(2).map(|s| s.as_str()).unwrap_or("stats") {
+                "stats" => println!("{}", arch.salience_stats()),
+                "decay" => {
+                    let (decayed, pruned) = arch.salience_decay(rebar_organ::salience::now_unix());
+                    println!("{{\"decayed\":{decayed},\"pruned\":{pruned}}}");
+                }
+                "rebuild" => println!("{{\"changed\":{}}}", arch.salience_rebuild()),
+                "flush" => println!("{{\"saved\":{}}}", arch.flush_salience()),
+                other => return Err(err(&format!("unknown salience action {other}"))),
+            }
+            Ok(())
+        }
+        "consolidate" => {
+            let o = scan(&args, 2)?;
+            let arch = Archive::open(root)?;
+            let rep = arch.consolidate_with(!o.dry_run);
+            if o.json {
+                println!("{}", rep.to_json());
+            } else {
+                println!("sections={} duplicates={} communities={} cards={} kept={} evicted={} bytes={} ms={}",
+                    rep.sections, rep.duplicates, rep.communities, rep.cards,
+                    rep.kept, rep.evicted, rep.bytes, rep.ms);
+            }
+            Ok(())
+        }
+        "cards" => {
+            let o = scan(&args, 2)?;
+            let arch = Archive::open(root)?;
+            let owner = o.owner.first().map(|s| s.as_str()).unwrap_or("");
+            println!("{}", arch.consolidation_cards(owner, o.k.unwrap_or(50)));
             Ok(())
         }
         "train-learned" => {
@@ -725,7 +761,30 @@ fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
             // can fall back without sending one the binary does not know
             // (an unknown op would be an error reply, which the adapter
             // treats as daemon death). `context` is the only gated one today.
-            "ping" => Ok("{\"ok\":true,\"ops\":[\"context\",\"has_terms\"]}".to_string()),
+            "ping" => Ok("{\"ok\":true,\"ops\":[\"context\",\"has_terms\",\"salience_stats\",\"salience_decay\",\"salience_rebuild\",\"salience_flush\",\"consolidate\",\"consolidation_stats\",\"cards\",\"consolidation_flush\"]}".to_string()),
+            "salience_stats" => Ok(arch.salience_stats()),
+            "salience_decay" => {
+                let now = req.get("now").and_then(|v| v.as_usize())
+                    .map(|n| n as i64).unwrap_or_else(rebar_organ::salience::now_unix);
+                let (decayed, pruned) = arch.salience_decay(now);
+                Ok(format!("{{\"ok\":true,\"decayed\":{decayed},\"pruned\":{pruned}}}"))
+            }
+            "salience_rebuild" => Ok(format!(
+                "{{\"ok\":true,\"changed\":{}}}", arch.salience_rebuild())),
+            "salience_flush" => Ok(format!(
+                "{{\"ok\":true,\"saved\":{}}}", arch.flush_salience())),
+            "consolidate" => {
+                let persist = req.get("dry_run").and_then(|v| v.as_bool()) != Some(true);
+                Ok(arch.consolidate_with(persist).to_json())
+            }
+            "consolidation_stats" => Ok(arch.consolidation_stats()),
+            "cards" => {
+                let owner = req.get("owner").and_then(|v| v.as_str()).unwrap_or("");
+                let limit = req.get("limit").and_then(|v| v.as_usize()).unwrap_or(50);
+                Ok(arch.consolidation_cards(owner, limit))
+            }
+            "consolidation_flush" => Ok(format!(
+                "{{\"ok\":true,\"saved\":{}}}", arch.flush_consolidation())),
             "search" => {
                 let query = req.get("query").and_then(|v| v.as_str()).unwrap_or("");
                 let k = req.get("k").and_then(|v| v.as_usize()).unwrap_or(10);
@@ -975,6 +1034,11 @@ fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
 fn serve(root: &Path) -> Result<(), Box<dyn std::error::Error>> {
     use std::io::{BufRead, Write};
     let mut arch = Archive::create(root)?;
+    // Sleep-time consolidation can be armed for a daemon: it runs once at
+    // startup, before the first query, and never inside one.
+    if rebar_organ::consolidation::enabled() {
+        arch.consolidate();
+    }
     let stdin = std::io::stdin();
     let mut reader = stdin.lock();
     let stdout = std::io::stdout();
