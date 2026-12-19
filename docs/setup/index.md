@@ -35,7 +35,7 @@ Bootstrap stops at the first failure and is safe to re-run: completed steps are 
 | 7. Rust builds | Builds `organ-rs` (failure is fatal: it is required to serve documents) and `decoder-rs`, then dumps decoder weights from the downloaded arm (dump failure only warns; the serving decoder then refuses with a named reason, because torch is not a serving fallback). |
 | 8. Demo | Runs `scripts/demo.py`: a typo'd request repaired into a command, proving the decoder tier end to end. |
 
-### The intent arm has no release asset (as of 16/12/2026)
+### The intent arm has no release asset (as of 19/12/2026)
 
 Step 5 fetches `https://github.com/emiliano-go/rebar/releases/download/v0.1.0/rebar-intent-v3d.pt`, which answers HTTP 404. No `v0.1.0` release is published with that asset. On a bare checkout bootstrap stops there with `download failed; fetch rebar-intent-v3d.pt by hand from the release page`.
 
@@ -79,7 +79,7 @@ The default harness for the maintainer's own install is **dsh-rebar**, a DSH for
 
 | Path | Contents |
 |---|---|
-| `<data>/users/<user>/` | Per-user record archives (`<tool>.json`), journals (`journal_<tool>.jsonl`), exports, database manifest (`databases.json`). Default data root is the rebar-mcp install's `tool_data/` (or `$REBAR_TOOL_DATA` when set); `REBAR_DATA_ROOT` on the servers overrides both. Set it deliberately for a service. |
+| `<data>/users/<user>/` | Per-user SQLite record store (`rebar.db`), journals (`journal_<tool>.jsonl`), exports, database manifest (`databases.json`), and the empty `<tool>.json` marker files the registry provisions. Default data root is the rebar-mcp install's `tool_data/` (or `$REBAR_TOOL_DATA` when set); `REBAR_DATA_ROOT` on the servers overrides both. Set it deliberately for a service. |
 | `~/.local/share/rebar/organ/` | The Rust organ archive (default when `REBAR_ORGAN_RS_ARCHIVE` is unset). |
 | `models/rebar-intent-v3d.pt` | The downloaded intent arm; decoder dumps for the Rust backend sit beside it (`<ckpt>.rs.bin`, `<ckpt>.rs.json`). |
 | `~/.rebar/memory/.totem/totem.db` | Facts mirror, only with `REBAR_TOTEM` on (the servers default it on for their process). |

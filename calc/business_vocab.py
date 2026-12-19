@@ -1,17 +1,5 @@
 """Table vocabulary: column roles, the metric catalogue, and the words the reader knows."""
-from decimal import Decimal, getcontext, ROUND_HALF_UP
-import os
-import sys
-
-
-import argparse
-import calendar
-import csv
-import datetime
-import os
-import re
-import sys
-from decimal import Decimal, getcontext, ROUND_HALF_UP
+from decimal import getcontext
 
 getcontext().prec = 28
 
@@ -384,7 +372,3 @@ RELATIVE = ("last", "next", "this", "yesterday", "today", "tomorrow",
 SOURCE_RE = (r"\b(?:in|from|on|using|of|within)\s+(?:the\s+|our\s+|my\s+)?"
              r"([a-z0-9_\-]+?)\s+(?:table|file|csv|report|sheet)\b")
 CSV_RE = r"\b([a-z0-9_\-]+\.csv)\b"
-
-#: Month and day, before the year is known: a date cannot exist without one,
-#: and which year the words mean depends on the table.
-NO_WINDOW = {"first": None, "last": None, "year": None}

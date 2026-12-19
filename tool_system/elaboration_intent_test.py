@@ -40,7 +40,6 @@ except Exception as exc:                       # the module is the change
     print("FAIL elaboration module: %s" % exc)
     sys.exit(1)
 
-import rebar_api                               # noqa: E402
 import rebartools.tool_ctl as tool_ctl          # noqa: E402
 
 fails = 0

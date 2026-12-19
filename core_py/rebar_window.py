@@ -23,8 +23,6 @@ carrying 10 million keys. A window larger than the one the weights were trained
 with is allowed by ``configured`` (the old contract), but it is extrapolation
 and ``describe`` says so; the profile API refuses it unless asked explicitly.
 """
-import json
-import os
 
 from core_py import window_profiles as _profiles
 

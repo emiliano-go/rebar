@@ -380,19 +380,6 @@ def clean_time(t):
     return "%d%s%s" % (int(h), ":" + mi if mi else "", ap or "")
 
 
-def _whole_tokens(pattern, low):
-    """Regex matches that are not a fragment of a longer digit/colon run."""
-    out = []
-    for m in re.finditer(pattern, low):
-        s, e = m.span()
-        if s and (low[s - 1].isdigit() or low[s - 1] == ":"):
-            continue
-        if e < len(low) and low[e] == ":":
-            continue
-        out.append(m.group(0))
-    return out
-
-
 def req_time(text):
     """Complete time span from the request, verbatim.
 

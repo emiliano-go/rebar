@@ -211,7 +211,7 @@ A tool is one JSON entry plus its archive file; behavior (routing, CRUD, confirm
 }
 ```
 
-Two preconditions that the example above does not show, both from the MCP route: `id_prefix` must not collide with a shipped tool (`w` belongs to `inventory`), and the archive file must already exist in the user's workspace (`mkdir -p <data>/users/<user> && : > <data>/users/<user>/workouts.json`). With those in place, registration succeeds, a create returns `wk1`, a query returns one record, and unregistration succeeds; the record stays in `workouts.json` after the tool definition is gone. The chat flow creates the archive provisionally instead, which is why prose registration works without the `touch`.
+Two preconditions that the example above does not show, both from the MCP route: `id_prefix` must not collide with a shipped tool (`w` belongs to `inventory`), and the archive file must already exist in the user's workspace (`mkdir -p <data>/users/<user> && : > <data>/users/<user>/workouts.json`). With those in place, registration succeeds, a create returns `wk1`, a query returns one record, and unregistration succeeds; the record stays in the workspace's SQLite store after the tool definition is gone. The chat flow creates the archive provisionally instead, which is why prose registration works without the `touch`.
 
 Contract rules the validator enforces (full table in [Tools and policy](../architecture/tools-and-policy.md)): name, archive, and id prefix unique; keywords unique across all tools (collisions refused with the clash list); actions a subset of create/edit/delete/query; at most one field per type, with the `keyword` field named `item` or `title`. Registration is admin-gated by policy, journals to `journal_registry.jsonl`, and rolls back completely on refusal, including removing the provisionally created archive file. The nouns are load-bearing: a record is created only when the request names a specific noun.
 
@@ -487,7 +487,7 @@ add a run to my workouts        -> creates record w1
 remove the workouts tool        -> pending_confirm -> confirm -> tool gone, records stay on disk
 ```
 
-Two traps from that contract, both measured: (1) skip the nouns and the tool registers but creates abstain until re-registered with nouns, because a record is created only when the request names a specific noun; (2) chat cannot edit a spec in place, while programmatic registration can replace it (unregister, then register with the new spec; the archive file and its records carry over by name).
+Two traps from that contract, both measured: (1) skip the nouns and the tool registers but creates abstain until re-registered with nouns, because a record is created only when the request names a specific noun; (2) chat cannot edit a spec in place, while programmatic registration can replace it (unregister, then register with the new spec; the archive name and its records carry over).
 
 ## Error shapes by transport
 

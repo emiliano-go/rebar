@@ -316,7 +316,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_SPEC_AUTHORITY` | `-` | `tool_system/spec_route_gate_test.py` | How far the zero-shot spec router may push a one-action tool whose request shares none of its contract: `override` (default) refuses with `no_action` only after the spec router overrode the keyword pick, `1` or `all` refuses for every described one-action tool, and `0` or `off` disables the refusal so the verb rules decide. |
 | `REBAR_SPEC_ROUTE` | `described` | `core_py/routing.py` | Zero-shot spec-router mode in routing: unset or `described` ranks described single-action tools by BM25 over their specs and may override a keyword pick, while `0` or `off` disables it. |
 | `REBAR_SPEC_ROUTE_CKPT` | `-` | `organ/spec_route.py` | Checkpoint the zero-shot spec router embeds tool descriptions with; unset uses the built-in intent checkpoint. |
-| `REBAR_SPEC_ROUTE_REGISTRY` | `-` | `organ/spec_route.py` | Tool registry JSON the zero-shot spec router reads; unset uses tool_system/rebartools/tools_registry.json. |
+| `REBAR_SPEC_ROUTE_REGISTRY` | `-` | `organ/spec_route.py` | Tool registry JSON the zero-shot spec router reads; unset uses the registry in the rebar-mcp checkout. |
 | `REBAR_STATE` | `-` | `tools/learning_words.py` | Scheduler state file. |
 | `REBAR_STORAGE` | `-` | `core_py/sqlite_store.py` | Which storage the archives use. `sqlite` is the only accepted value: `json` is refused rather than silently serving a mirror the product no longer writes. |
 | `REBAR_SUITE_KEEP` | `-` | `tool_system/qa_bench_test.py` | 1 keeps a suite's temporary workspace for inspection instead of removing it on exit. |

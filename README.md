@@ -47,7 +47,7 @@ When it cannot answer, it names the step that stopped it instead of producing so
 
 ## Why own the layer?
 
-A rented assistant holds a copy of your records, answers from a context window you cannot inspect, and fills gaps fluently when the evidence runs out. Rebar inverts each of those: the corpus stays on disk, retrieval returns exact spans with provenance, values are copied rather than generated, and a refusal is a named reason (`no_value`, `tool_ambiguous`, `access_denied`) instead of a plausible paragraph. The small attention window (<!--m:window.attention.default_bytes-->128<!--/m--> bytes by default, <!--m:window.attention.trained_bytes-->2,048<!--/m--> trained) is a measurement, not a limitation being hidden: the archive is outside the window by design, and larger windows are labelled extrapolated wherever they appear.
+A rented assistant holds a copy of your records, answers from a context window you cannot inspect, and fills gaps fluently when the evidence runs out. Rebar inverts each of those: the corpus stays on disk, retrieval returns exact spans with provenance, values are copied rather than generated, and a refusal is a named reason (`no_value`, `tool_ambiguous`, `access_denied`) instead of a plausible paragraph. The small attention window (<!--m:window.attention.default_bytes-->128<!--/m--> bytes on the shipped arm, <!--m:window.attention.trained_bytes-->2,048<!--/m--> on the default long profile) is a measurement, not a limitation being hidden: the archive is outside the window by design, and larger windows are labelled extrapolated wherever they appear.
 
 [Read the full argument](https://rebar.emiliano-go.com/start-here/why-rebar/)
 
@@ -84,7 +84,7 @@ The intent arm's release asset currently returns 404, so bootstrap needs `models
 | Answer possessive questions from documents | "My" questions are memory territory; a typo must not become a document citation |
 | Replace a refusal with a repair of its own choosing | The decoder proposes within grammar and the proposal replays through the same gates |
 | Hold a multi-turn hidden state | Each turn is journaled and decidable from the record; the only state is journaled and named (pendings, plans, session subject), never latent |
-| Claim a trained 32K attention window | The attention window is <!--m:window.attention.default_bytes-->128<!--/m--> bytes by default (<!--m:window.attention.trained_bytes-->2,048<!--/m--> trained); 16k/32k belongs to the document context window, and wider attention settings are labelled extrapolated |
+| Claim a trained 32K attention window | The shipped arm's attention window is <!--m:window.attention.default_bytes-->128<!--/m--> bytes and the default long profile is <!--m:window.attention.trained_bytes-->2,048<!--/m-->; 16k/32k belongs to the document context window, and wider attention settings are labelled extrapolated |
 
 The full statement, component by component, is the [Limits page](https://rebar.emiliano-go.com/architecture/limits/).
 
@@ -102,7 +102,7 @@ The full statement, component by component, is the [Limits page](https://rebar.e
 
 | Layer | Holds | Implemented in |
 |---|---|---|
-| 1. Persistent source of truth | Original documents (immutable, versioned), records, tables, provenance | Record store (JSON files); Rust organ archive |
+| 1. Persistent source of truth | Original documents (immutable, versioned), records, tables, provenance | Record store (SQLite `rebar.db`); Rust organ archive |
 | 2. Organ retrieval | Indexes that locate the relevant passage, cell, or table | `organ-rs`: BM25, exact, field, date, and byte-trigram channels, RRF fusion |
 | 3. Compressed memory | Recurrent summaries carried across tiles; guides retrieval, never replaces evidence | Model slow path; Rust decoder slow state |
 | 4. Active context | The bounded working set for one operation, with verification flags | Typed `ContextPackage`; the Python consumer's span assembly |
@@ -137,5 +137,5 @@ MIT
 | [Architecture](https://rebar.emiliano-go.com/architecture/) | Layers, router, retrieval, decoder, memory, policy, training, limits |
 | [Workflows](https://rebar.emiliano-go.com/workflows/) | Task guides and operations |
 | [Reference](https://rebar.emiliano-go.com/reference/) | Tools, CLI, settings, environment variables, API, reasons, suites (generated from the code) |
-| [Reports](https://rebar.emiliano-go.com/changelog/) | The complete commit history |
+| [Reports](https://rebar.emiliano-go.com/changelog/) | The commit history snapshot through 2026-12-14 |
 | [Contributing](https://rebar.emiliano-go.com/contributing/) | Development setup, testing discipline, releasing |

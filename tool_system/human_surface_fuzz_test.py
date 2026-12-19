@@ -883,7 +883,6 @@ def session_gates():
 # ---------------------------------------------------------------------------
 def concurrency_gates():
     results = {}
-    errors = []
 
     def turn(i):
         nonce = "CONC-%02d-NONCE" % i

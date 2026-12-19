@@ -47,8 +47,6 @@ MAX_QUERY_ROWS = 1000
 ENV_HANDLES = "REBAR_TENANT_HANDLES"
 ENV_TTL = "REBAR_TENANT_TTL"
 
-SPACE_IDS = ("personal", "team", "project", "org")
-
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS tenant_meta (
     key TEXT PRIMARY KEY,
@@ -269,15 +267,6 @@ def default_cache():
             if _DEFAULT_CACHE is None:
                 _DEFAULT_CACHE = HandleCache()
     return _DEFAULT_CACHE
-
-
-def handle_stats():
-    return default_cache().stats()
-
-
-def close_handles():
-    """Close every cached handle (worker shutdown, tests)."""
-    default_cache().close_all()
 
 
 def open_fd_count():
@@ -656,5 +645,3 @@ class TenantStore:
         return report
 
 
-def open_tenant(data_root, org, cache=None):
-    return TenantStore(data_root, org, cache=cache)

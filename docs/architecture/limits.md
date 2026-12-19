@@ -10,7 +10,7 @@ One row per part, its sharpest limit, and the page that owns the detail.
 
 | Part | Sharpest limit | Detail |
 |---|---|---|
-| The model | <!--m:model.parameters|M-->3.08M<!--/m--> parameters, byte level, a <!--m:window.attention.default_bytes-->128<!--/m-->-byte trained window: it repairs phrasing, it does not reason about the world. | [The model](model.md) |
+| The model | <!--m:model.parameters|M-->3.08M<!--/m--> parameters, byte level, a <!--m:window.attention.default_bytes-->128<!--/m-->-byte window on the shipped arm (<!--m:window.attention.trained_bytes-->2,048<!--/m--> on the default long profile): it repairs phrasing, it does not reason about the world. | [The model](model.md) |
 | Routing | It is a vocabulary. A phrase it has no word for abstains rather than guesses. | [the-turn.md](../start-here/the-turn.md) |
 | The decoder | Optional, and it only proposes: every repair is replayed through the same gates. | [Architecture](index.md) |
 | Records | Every field is stated, never inferred from history. | [fields.md](../reference/fields.md) |
@@ -35,7 +35,7 @@ One row per part, its sharpest limit, and the page that owns the detail.
 
 ## Fields and records
 
-- **Every field is a stated value.** There is no closed set field in the registry, so no field can be chosen by habit. Required fields are an amount, a date and two times, and none of them may be supplied from history.
+- **Every field is a stated value.** There is no closed set field in the registry, so no field can be chosen by habit. Required fields are declared per tool (amounts, dates and times, titles, a recipient, a due date), and none of them may be supplied from history.
 - **Hard fields are never inferred.** Where the registry marks a field hard, an explicit mismatch excludes the record rather than being assumed.
 - **An abstain names the step that stopped it.** Every reason the code emits is generated into the [Reasons reference](../reference/reasons.md), which is the count to trust. An abstain is not a refusal, and a denial is never reported as a refusal.
 

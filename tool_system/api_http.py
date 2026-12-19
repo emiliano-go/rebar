@@ -1,10 +1,6 @@
 """Part of rebar_api: HttpRoutes."""
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from api_views import (COST, MEMORY_FORMAT, _COST_LOCK, _DEC_SEEN, _cost_payload, _recall_words,
-                       _note_turn, ctl,
-                       _decoder_counts,
-                       _learning_payload, _memory_export,
-                       _memory_payload, _receipt, _records_payload,
+from http.server import BaseHTTPRequestHandler
+from api_views import (_note_turn, ctl,
                        _recall, _recall_expand, _memory_is_past, _tier_payload)  # noqa: E402,F401
 import json
 from api_text import (COMPACTION_MARK, DSH_NOTICE_RE, SYS_REM_RE,  # noqa: E402,F401

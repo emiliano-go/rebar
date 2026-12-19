@@ -384,7 +384,6 @@ pub(super) fn split_words_with_spans(s: &str) -> Vec<(usize, usize, String)> {
     let chars: Vec<char> = s.chars().collect();
     let mut out = Vec::new();
     let mut cur = String::new();
-    let mut start = 0usize;
     let mut byte_pos = 0usize;
     let starts: Vec<usize> = {
         let mut v = Vec::new();
@@ -410,7 +409,6 @@ pub(super) fn split_words_with_spans(s: &str) -> Vec<(usize, usize, String)> {
     if !cur.is_empty() {
         out.push((byte_pos, s.len(), cur));
     }
-    let _ = start;
     out
 }
 
