@@ -56,13 +56,83 @@ pub(crate) fn expand_terms_mode(lower_raw: &[String], mode: u32) -> Vec<String> 
     out
 }
 
+/// Day keys for relative time a query names, resolved against the question's
+/// own day (`anchor`, `YYYYMMDD`; 0 = unknown, which resolves nothing).
+///
+/// A range ("last week", "3 months ago") is expanded to its days so the date
+/// channel can match any session inside it, sampled weekly when it is long.
+/// The anchor comes from the question date, never from the clock: replaying
+/// the same question over the same archive must retrieve the same evidence.
+pub(crate) fn relative_dates(query: &str, anchor: u64) -> Vec<String> {
+    if anchor == 0 { return Vec::new(); }
+    let low = query.to_lowercase();
+    let words: Vec<&str> = low.split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty()).collect();
+    const NUM_WORDS: [&str; 20] = [
+        "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+        "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
+        "seventeen", "eighteen", "nineteen", "twenty"];
+    let num = |w: &str| -> Option<i64> {
+        if let Ok(n) = w.parse::<i64>() { return Some(n); }
+        if let Some(i) = NUM_WORDS.iter().position(|x| *x == w) {
+            return Some(i as i64 + 1);
+        }
+        match w { "thirty" => Some(30), _ => None }
+    };
+    let mut out: Vec<String> = Vec::new();
+    fn add(anchor: u64, n: i64, out: &mut Vec<String>) {
+        let d = crate::events::add_days(anchor, n);
+        if d != 0 {
+            let s = d.to_string();
+            if !out.contains(&s) { out.push(s); }
+        }
+    }
+    fn span(anchor: u64, lo: i64, hi: i64, out: &mut Vec<String>) {
+        let step = if hi - lo <= 45 { 1 } else { 7 };
+        let mut n = lo;
+        while n <= hi { add(anchor, n, out); n += step; }
+    }
+    for i in 0..words.len() {
+        match words[i] {
+            "yesterday" => add(anchor, -1, &mut out),
+            "today" | "tonight" => add(anchor, 0, &mut out),
+            "tomorrow" => add(anchor, 1, &mut out),
+            "last" | "past" | "this" => {
+                let back = match words.get(i + 1).copied() {
+                    Some("week") => 7, Some("month") => 31, Some("year") => 366,
+                    _ => 0,
+                };
+                if back > 0 {
+                    if words[i] == "this" { span(anchor, 0, back, &mut out) }
+                    else { span(anchor, -back, 0, &mut out) }
+                }
+            }
+            _ => {}
+        }
+        if let (Some(n), Some(unit)) = (num(words[i]), words.get(i + 1)) {
+            if words.get(i + 2).copied() == Some("ago") {
+                let step = match unit.trim_end_matches('s') {
+                    "day" => 1, "week" => 7, "month" => 30, "year" => 365, _ => 0,
+                };
+                if step > 0 {
+                    let back = n * step;
+                    if step == 1 { add(anchor, -back, &mut out) }
+                    else { span(anchor, -back - 3, -back + 3, &mut out) }
+                }
+            }
+        }
+    }
+    out
+}
+
 /// Every date key a query mentions: numeric dates the way `extract_dates`
-/// reads them (`2026-01-15`, `15.01.2026`, `20260115`) plus month-name dates
-/// in EN/ES/FR/DE/PT ("15 de enero de 2026"), deduplicated.
-pub(crate) fn query_dates(query: &str) -> Vec<String> {
-    if !query.bytes().any(|b| b.is_ascii_digit()) { return Vec::new(); }
+/// reads them (`2026-01-15`, `15.01.2026`, `20260115`), month-name dates
+/// in EN/ES/FR/DE/PT ("15 de enero de 2026"), and relative time resolved
+/// against the question's day, deduplicated.
+pub(crate) fn query_dates(query: &str, anchor: u64) -> Vec<String> {
     let mut d = extract_dates(query);
     d.extend(crate::lang::month_dates(query));
+    d.extend(relative_dates(query, anchor));
     d.sort();
     d.dedup();
     d
