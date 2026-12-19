@@ -42,6 +42,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_CKPT` | `-` | `model/arms.py` | Checkpoint override for the legacy loop arm; the shipped intent arm and its 2k sibling are resolved from model/arms.py. |
 | `REBAR_CKPT_` | `-` | `organ/window_profiles.py` | Per-profile checkpoint override, e.g. REBAR_CKPT_2K for the 2k attention arm. |
 | `REBAR_CKPT_2K` | `-` | `tool_system/harness_caps_test.py` | Checkpoint of the 2k attention arm, when it is not where the profile records it. |
+| `REBAR_CLAIM_MERGE` | `-` | `tool_system/session_context.py` | Token-Jaccard threshold for merging a restated claim into its near-duplicate in the rolling summary; default 0.5, 0/off keeps exact duplicates only. |
 | `REBAR_CLAIM_SUMMARY` | `-` | `tool_system/session_context.py` | 0 disables the rolling summary of evicted session turns; default keeps cited extractive claims so long sessions keep their earlier facts. |
 | `REBAR_CLAUSE_GUARD` | `0` | `tools/learn_cmd_reason.py` | 1 replaces the substring ' and ' compound check with the conservative filler-aware clause detector before single-clause repair; default 0 keeps the old substring check. |
 | `REBAR_CLAUSE_SPLIT` | `0` | `tools/learn_cmd_split.py` | 1 chooses the first real request conjunction in _split_commands (skipping polite filler ' and ') and falls back to _reason_single when none; default 0 keeps substring splitting. |
@@ -363,4 +364,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-354 variables.
+355 variables.
