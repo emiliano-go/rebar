@@ -112,6 +112,20 @@ impl Decoder {
         if dbg {
             trace.push((format!("x{li}"), x[..d].to_vec()));
         }
+        // Cross fusion, when configured on this layer: the injector reads the
+        // block's output hidden state and adds its gated cross-attention
+        // over organ memory tokens. It runs after this block's own KV was
+        // formed (the block kernel already wrote s.kk/s.vv), exactly like the
+        // training-time forward hook it was ported from, so later blocks see
+        // the injected state and this block's committed KV does not.
+        #[cfg(feature = "cross-fusion")]
+        if self.cross_fusion_active() {
+            if let Some(cf) = &self.cross_fusion {
+                if cf.layer() == li {
+                    cf.apply(x, n);
+                }
+            }
+        }
     }
 
     fn block_qkv(

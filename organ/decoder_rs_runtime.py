@@ -5,9 +5,9 @@ import math
 import os
 import struct
 try:
-    from .decoder_rs_geometry import DEFAULT_BAND, DEFAULT_TILE, DEFAULT_WINDOW, FEATURE_COPY_GATE, FEATURE_INDEX, MaskDfa, PrefixStats, SampleOpts, VOCAB, _UNSET, _bind, _pick_masked, _think_args, check_abi, describe, fresh, geometry_of, weights_for  # noqa: F401
+    from .decoder_rs_geometry import DEFAULT_BAND, DEFAULT_TILE, DEFAULT_WINDOW, FEATURE_COPY_GATE, FEATURE_CROSS_FUSION, FEATURE_INDEX, MaskDfa, PrefixStats, SampleOpts, VOCAB, _UNSET, _bind, _pick_masked, _think_args, check_abi, describe, fresh, geometry_of, weights_for  # noqa: F401
 except ImportError:  # loaded flat (script/test path)
-    from decoder_rs_geometry import DEFAULT_BAND, DEFAULT_TILE, DEFAULT_WINDOW, FEATURE_COPY_GATE, FEATURE_INDEX, MaskDfa, PrefixStats, SampleOpts, VOCAB, _UNSET, _bind, _pick_masked, _think_args, check_abi, describe, fresh, geometry_of, weights_for  # noqa: F401
+    from decoder_rs_geometry import DEFAULT_BAND, DEFAULT_TILE, DEFAULT_WINDOW, FEATURE_COPY_GATE, FEATURE_CROSS_FUSION, FEATURE_INDEX, MaskDfa, PrefixStats, SampleOpts, VOCAB, _UNSET, _bind, _pick_masked, _think_args, check_abi, describe, fresh, geometry_of, weights_for  # noqa: F401
 
 class RustDecoder:
     """One model, one session of state.
@@ -139,6 +139,22 @@ class RustDecoder:
             self.lib, "rb_fusion_clear", [ctypes.c_void_p], None)
         self._fusion_rows = _bind(
             self.lib, "rb_fusion_rows", [ctypes.c_void_p], ctypes.c_size_t)
+        # CrossFusion (decoder-rs/src/cross_fusion.rs): cross-attention from
+        # block hidden states to organ memory tokens, behind the cargo feature
+        # and negotiated through FEATURE_CROSS_FUSION. Optional symbols.
+        self._cross_set = _bind(
+            self.lib, "rb_cross_fusion_set",
+            [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_size_t,
+             ctypes.POINTER(ctypes.c_float), ctypes.POINTER(ctypes.c_float),
+             ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t], ctypes.c_int)
+        self._cross_clear = _bind(
+            self.lib, "rb_cross_fusion_clear", [ctypes.c_void_p], None)
+        self._cross_rows = _bind(
+            self.lib, "rb_cross_fusion_rows", [ctypes.c_void_p],
+            ctypes.c_size_t)
+        self._cross_digest = _bind(
+            self.lib, "rb_cross_fusion_digest", [ctypes.c_void_p],
+            ctypes.c_uint64)
         self._snaps = set()   # live snapshot pointers this decoder owns
         try:
             self.lib.rb_window.argtypes = [ctypes.c_void_p]
@@ -310,6 +326,59 @@ class RustDecoder:
         """Drop the injected memory: the next call is the baseline again."""
         if self._fusion_clear is not None and getattr(self, "h", None):
             self._fusion_clear(self.h)
+
+    @property
+    def can_cross_fuse(self):
+        """Whether this library carries the CrossFusion entry points."""
+        return (self._cross_set is not None and self._cross_clear is not None
+                and bool(self.features & FEATURE_CROSS_FUSION))
+
+    @property
+    def cross_fusion_rows(self):
+        if self._cross_rows is None or not getattr(self, "h", None):
+            return 0
+        return int(self._cross_rows(self.h))
+
+    @property
+    def cross_fusion_digest(self):
+        if self._cross_digest is None or not getattr(self, "h", None):
+            return 0
+        return int(self._cross_digest(self.h))
+
+    def set_cross_fusion(self, layer, heads, weights, memory, mask=None):
+        """Install a CrossFusion injector; rows read, or 0 when unsupported.
+
+        `weights` is [Wq; Wk; Wv; Wo; gate] flattened, each projection d*d
+        and the gate d wide; `memory` is one d-wide row per memory token and
+        `mask` optionally one byte per row. The injector only changes the
+        decode while FEATURE_CROSS_FUSION is in the active mask, so the
+        caller sets features after configuring it.
+        """
+        if not self.can_cross_fuse or not getattr(self, "h", None):
+            return 0
+        m = len(memory or ())
+        dim = self.dim
+        flat_w = [float(v) for v in (weights or ())]
+        flat_m = [float(v) for row in (memory or ()) for v in row]
+        if m == 0 or dim == 0 or len(flat_w) != 4 * dim * dim + dim \
+                or len(flat_m) != m * dim:
+            self.clear_cross_fusion()
+            return 0
+        w_arr = (ctypes.c_float * len(flat_w))(*flat_w)
+        m_arr = (ctypes.c_float * len(flat_m))(*flat_m)
+        mask_arr = None
+        if mask is not None:
+            mask_arr = (ctypes.c_uint8 * m)(*[int(bool(b)) for b in mask])
+        rc = self._cross_set(
+            self.h, int(layer), int(heads), w_arr, m_arr,
+            mask_arr if mask_arr is not None else None, m)
+        if rc != 0:
+            raise RuntimeError("rb_cross_fusion_set refused the injector")
+        return m
+
+    def clear_cross_fusion(self):
+        if self._cross_clear is not None and getattr(self, "h", None):
+            self._cross_clear(self.h)
 
     def set_think(self, cfg=None):
         """Configure inference-time thinking; True when the library took it.
@@ -829,6 +898,23 @@ class Stepper:
 
     def clear_fusion(self):
         self.dec.clear_fusion()
+
+    @property
+    def can_cross_fuse(self):
+        """Whether the library can run the CrossFusion injector."""
+        return bool(getattr(self.dec, "can_cross_fuse", False))
+
+    def set_cross_fusion(self, layer, heads, weights, memory, mask=None):
+        """Install a CrossFusion injector (see RustDecoder)."""
+        return self.dec.set_cross_fusion(layer, heads, weights, memory,
+                                        mask=mask)
+
+    def clear_cross_fusion(self):
+        self.dec.clear_cross_fusion()
+
+    @property
+    def cross_fusion_digest(self):
+        return int(getattr(self.dec, "cross_fusion_digest", 0) or 0)
 
     def embed(self, token):
         """One token's input embedding row (see RustDecoder.embed)."""
