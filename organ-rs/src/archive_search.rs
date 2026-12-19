@@ -410,6 +410,10 @@ impl Archive {
         let dates = query_dates(query);
         let sparse = sparse_query(query.as_bytes());
         let learned_q = self.learned.as_ref().map(|m| m.embed(&lower_raw));
+        // Entity keys for the PPR channel, extracted once for the whole query.
+        let q_ents: Vec<String> = if self.ppr.cfg.enabled {
+            ppr::extract_entities(query, self.ppr.cfg.max_entities_per_section)
+        } else { Vec::new() };
         let expanded_ids: Vec<u32> = expanded.iter().filter_map(|s| self.vocab.get(s)).collect();
         let case_resolved: Vec<(u32, bool)> = case_unique.iter()
             .filter_map(|s| self.vocab.get(s).map(|id| (id, token_has_upper(s)))).collect();
@@ -467,8 +471,14 @@ impl Archive {
                 outs.push(self.shard_search(si, &expanded_ids, expanded_alt_ids.as_deref(), &case_resolved, &date_ids, &sparse, &learned_q, mask.as_ref()));
             }
         }
+        // ppr: one walk over the merged graph, independent of the lexical
+        // channels (that is its point: an entity bridge can retrieve a section
+        // sharing no query term), so it is not gated on lexical_any.
+        let ppr_adds = if self.ppr.cfg.enabled && !q_ents.is_empty() {
+            self.ppr_channel(&q_ents, mask.as_ref())
+        } else { Vec::new() };
         // fusion keys are packed (shard << 32 | section); channel bits:
-        // 1 bm25, 2 trigram, 4 exact, 8 field, 16 date, 32 learned
+        // 1 bm25, 2 trigram, 4 exact, 8 field, 16 date, 32 learned, 64 ppr
         let mut scores: FastMap<u64, (f64, u8)> = FastMap::default();
         scores.reserve(256);
         // trigram hits are held back until we know whether any lexical
@@ -477,6 +487,11 @@ impl Archive {
         let mut pending_trigram: Vec<(u64, usize, u32)> = Vec::new();
         let mut lexical_any = false;
         let mut learned_any = false;
+        for &(key, delta, bit) in &ppr_adds {
+            let e = scores.entry(key).or_insert((0.0, 0));
+            e.0 += delta;
+            e.1 |= bit;
+        }
         for out in &outs {
             lexical_any |= out.lexical_any;
             learned_any |= out.learned_any;
@@ -539,7 +554,7 @@ impl Archive {
                 sal.maybe_save(now, crate::salience::save_secs());
             }
         }
-        const CHAN_NAMES: [(u8, &str); 6] = [(1, "bm25"), (2, "trigram"), (4, "exact"), (8, "field"), (16, "date"), (32, "learned")];
+        const CHAN_NAMES: [(u8, &str); 7] = [(1, "bm25"), (2, "trigram"), (4, "exact"), (8, "field"), (16, "date"), (32, "learned"), (64, "ppr")];
         order.into_iter().map(|(key, score, bits, _doc_id, _start)| {
             let si = (key >> 32) as usize;
             let sec_idx = (key & 0xffff_ffff) as usize;
