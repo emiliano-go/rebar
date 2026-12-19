@@ -217,7 +217,7 @@ if not srv.wait_ready():
 PORT = srv.port
 
 
-def main():
+def _a_shapes():
     # ---------------------------------------------------------------- A. shapes
     code, body, _ = http(PORT, "POST", "/v1/chat/completions", b"{not json", auth())
     gate("A1 malformed JSON is 400", code == 400, (code, body[:160]))
@@ -279,6 +279,10 @@ def main():
                        b"Content-Length: 999999\r\n\r\n")
     gate("B1 an oversize Content-Length is 413 before reading",
          b"413" in raw.split(b"\r\n")[0], raw[:120])
+    return body, code, got, raw
+
+
+def _b_size_transfer(code, body, got, raw):
 
     conn = http_client.HTTPConnection("127.0.0.1", PORT, timeout=120)
     chunk_body = json.dumps(chat("hello chunked")).encode()
@@ -512,6 +516,10 @@ def main():
 
     # -------------------------------------------------------- G. idempotency
     k = {"Idempotency-Key": "edge-retry-1"}
+    return body, code, k
+
+
+def _g_idempotency(k, body, code):
     h1 = dict(auth(), **k)
     code1, body1, _ = http(PORT, "POST", "/v1/chat/completions",
                            chat("remember that edgecar is a kia"), h1)
@@ -603,6 +611,13 @@ def main():
         results[i] = (code, json.loads(body) if code == 200 else {})
 
     threads = [threading.Thread(target=concurrent, args=(i,)) for i in range(8)]
+    return body, code, rebar_api, results, threads
+
+
+def main():
+    body, code, got, raw = _a_shapes()
+    body, code, k = _b_size_transfer(code, body, got, raw)
+    body, code, rebar_api, results, threads = _g_idempotency(k, body, code)
     for t in threads:
         t.start()
     for t in threads:

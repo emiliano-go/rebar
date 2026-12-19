@@ -289,16 +289,7 @@ class Server:
 srv = Server()
 
 
-def main():
-    if not srv.wait_ready():
-        tail = ""
-        try:
-            tail = open(srv.log_path, "rb").read()[-2000:].decode(
-                "utf-8", "replace")
-        except OSError:
-            pass
-        print("FAIL server did not start\n%s" % tail)
-        return 1
+def _call():
 
     # -- A identity ----------------------------------------------------
     code, body = call(PORT, "GET", "/v1/rebar/me")
@@ -353,6 +344,10 @@ def main():
          and [o["id"] for o in body["orgs"]] == ["acme-corp"], (code, body))
     code, body = call(PORT, "GET", "/v1/rebar/orgs?all=1", token=TOK_A)
     gate("C all=1 is admin only", code == 403, (code, body))
+    return body, code
+
+
+def _c_organisations(body, code):
 
     # -- D membership and roles --------------------------------------
     code, body = call(PORT, "POST", "/v1/rebar/orgs/acme-corp/invites",
@@ -420,6 +415,10 @@ def main():
     code, body = call(PORT, "POST", "/v1/rebar/invites/accept",
                       {"code": revoked_code}, token=TOK_B)
     gate("D a revoked invite cannot be accepted", code == 410, (code, body))
+    return body, code
+
+
+def _d_membership_and_roles(code, body):
 
     # -- E settings and caps -----------------------------------------
     code, body = call(PORT, "GET", "/v1/rebar/orgs/acme-corp/settings",
@@ -469,6 +468,10 @@ def main():
                           "X-Rebar-Proxy-Token": PROXY})
     gate("H the asserted user joins the open org",
          code == 200 and body.get("user") == "dave", (code, body))
+    return body, code
+
+
+def _h_proxy_identity(code, body):
 
     # -- F/G shared scope and viewer --------------------------------
     if not FASTPATH:
@@ -529,6 +532,10 @@ def main():
          and "member.role" in events and "org.settings" in events
          and "secret.set" in events and "sk-org-super-secret" not in events,
          (code, events[:400]))
+    return body, code
+
+
+def _i_secrets(code, body):
 
     # -- J quota -----------------------------------------------------
     code, body = call(PORT, "POST", "/v1/rebar/orgs",
@@ -606,6 +613,10 @@ def main():
     code, body = call(PORT, "GET", "/v1/rebar/users", token=TOK_A)
     gate("M a member's own key does not open the directory",
          code == 403, (code, body))
+    return body, code, rows
+
+
+def _m_wire_contract_and_directory(code, body, rows):
 
     # -- N shared learning -------------------------------------------
     code, body = call(PORT, "GET", "/v1/rebar/orgs/acme-corp/learning",
@@ -688,6 +699,10 @@ def main():
     code, body = call(PORT, "POST", "/v1/rebar/orgs/acme-corp/sync",
                       {"action": "configure", "epoch": 1}, token=TOK_C)
     gate("N a viewer cannot configure sync", code == 403, (code, body))
+    return body, code
+
+
+def _n_durable_budgets_and_the_offline_outbox(code, body):
 
     # -- K lifecycle -------------------------------------------------
     code, body = call(PORT, "POST", "/v1/rebar/orgs/acme-corp",
@@ -705,6 +720,25 @@ def main():
 
     print("ORG-API-%s (%d passed, %d failed)"
           % ("DONE" if not FAIL else "FAIL", PASS, FAIL))
+
+
+def main():
+    if not srv.wait_ready():
+        tail = ""
+        try:
+            tail = open(srv.log_path, "rb").read()[-2000:].decode(
+                "utf-8", "replace")
+        except OSError:
+            pass
+        print("FAIL server did not start\n%s" % tail)
+        return 1
+    body, code = _call()
+    body, code = _c_organisations(body, code)
+    body, code = _d_membership_and_roles(code, body)
+    body, code = _h_proxy_identity(code, body)
+    body, code, rows = _i_secrets(code, body)
+    body, code = _m_wire_contract_and_directory(code, body, rows)
+    _n_durable_budgets_and_the_offline_outbox(code, body)
     return 0 if not FAIL else 1
 
 

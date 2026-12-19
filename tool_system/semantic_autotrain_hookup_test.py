@@ -171,7 +171,7 @@ class _DenyAdmin:
         return True, None
 
 
-def _run_gates():
+def _step_1():
     from organ import semantic_autotrain as at
 
     have_art = os.path.exists(ART)
@@ -239,11 +239,21 @@ print(json.dumps(out))
              os.listdir(outdir) if os.path.exists(outdir) else None)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    return at, base_tools, have_art, tmp
+
+
+def _1_flag_off(tmp):
 
     from rebartools import tool_ctl
 
     # ------------------------------------ 2. flag on: register schedules (mocked)
     tmp = tempfile.mkdtemp(prefix="hookon_")
+    return tmp, tool_ctl
+
+
+def _run_gates():
+    at, base_tools, have_art, tmp = _step_1()
+    tmp, tool_ctl = _1_flag_off(tmp)
     try:
         full_tools = json.load(open(REGISTRY, encoding="utf-8"))["tools"]
         reg_a = _write_registry(tmp, full_tools, "reg_a.json")

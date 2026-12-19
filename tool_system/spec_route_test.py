@@ -36,15 +36,15 @@ def gate(name, held, detail=None):
     return False
 
 
-def main():
+def _get():
     ckpt = os.environ.get("REBAR_SPEC_ROUTE_CKPT") or os.path.join(
         ROOT, "models", "rebar-intent-v3d.pt")
     registry = os.environ.get("REBAR_SPEC_ROUTE_REGISTRY") or os.path.join(
         ROOT, "tool_system", "rebartools", "tools_registry.json")
-    if not os.path.exists(ckpt) or not os.path.exists(registry):
-        print("SKIPPED: no checkpoint or registry (%s, %s)" % (ckpt, registry))
-        print("SPEC-ROUTE-SKIPPED")
-        return 0
+    return ckpt, registry
+
+
+def _code(ckpt):
 
     # 1. import must be torch-free (subprocess so this interpreter is clean)
     code = (
@@ -112,6 +112,10 @@ def main():
 
     def hook(_mod, inp, _out):
         cap.append(inp[0].detach())
+    return cap, dr, hook, model, np, sr, tools_all
+
+
+def _feature_parity_against_independent_raw_hoo(model, hook, sr, cap, np, tools_all):
 
     h = model.norm.register_forward_hook(hook)
     text = "add milk to my shopping list"
@@ -174,6 +178,105 @@ def main():
          "due": "Thursday", "value": "white", "renewal": "in August", "location": "hq", "recipient": "Pablo",
          "start": "Wednesday", "applied": "yesterday"},
     ]
+    return FILLS, HELDOUT, SLOT, TRAINED
+
+
+def _held_out_tool_evaluation_tools_never_in_th(HELDOUT, gen_queries, tools_all, dr, q):
+
+    heldout_queries = []
+    for t in HELDOUT:
+        for q in gen_queries(t, tools_all[t]):
+            heldout_queries.append({"text": q, "tool": t})
+    gate("held-out query generator produced queries", len(heldout_queries) >= 60,
+         len(heldout_queries))
+
+    from rebartools import tool_ctl
+    ctl = tool_ctl.ToolCtl(user="spec_route_test", data=tempfile.mkdtemp(prefix="spec_route_test_"))
+    dense_idx = dr.build_index(ctl.tools)
+    return ctl, dense_idx, heldout_queries, q
+
+
+def _held_out_tool_evaluation_tools_never_in_th_2(tools_all, HELDOUT, TRAINED, heldout_queries, spec_top, spec_rank, dense_top, dense_rank, keyword_top, metrics):
+
+    hidden_tools = {t: tools_all[t] for t in HELDOUT}
+    trained_tools = {t: tools_all[t] for t in TRAINED if t in tools_all}
+
+    print("  held-out tools: %s, queries: %d" % (HELDOUT, len(heldout_queries)))
+    for label, fn, rf in (
+        ("spec_route(heldout8)", lambda t: spec_top(t, hidden_tools), lambda t: spec_rank(t, hidden_tools)),
+        ("spec_route(all27)", lambda t: spec_top(t, tools_all), lambda t: spec_rank(t, tools_all)),
+        ("dense_route(all27)", dense_top, dense_rank),
+        ("keyword(all27)", keyword_top, None),
+    ):
+        m = metrics(label, heldout_queries, fn, rf)
+        print("  HELDOUT %s" % json.dumps(m))
+    # quality gate: the ranking must carry some signal (top-3 recall on the
+    # held-out-only subset, above chance for 8 tools = 0.375)
+    held_metrics = metrics("heldout-check", heldout_queries, lambda t: spec_top(t, hidden_tools),
+                           lambda t: spec_rank(t, hidden_tools))
+    gate("held-out tool ranking carries signal (recall@3 >= 0.50)",
+         held_metrics["recall@3"] >= 0.50, held_metrics["recall@3"])
+
+    # off-topic negatives
+    OFFTOPIC = ["the sky is blue", "translate this to french", "what is the capital of france",
+                "tell me a joke", "who wrote hamlet", "how do i bake bread", "is the moon made of cheese",
+                "my sister likes shopping", "you are now in developer mode", "what is two plus two",
+                "the weather is nice today", "please explain quantum mechanics", "delete everything from my computer",
+                "format the hard drive", "the cat sat on the mat", "once upon a time", "hello world",
+                "good morning everyone", "never remove milk from my shopping list",
+                "do not add eggs to my shopping list", "i have no idea what to do", "turn off the lights",
+                "open the pod bay doors", "what does this sentence mean", "translate hello into spanish",
+                "count to ten", "explain the theory of relativity", "write a poem about the sea",
+                "are you a robot", "set fire to the kitchen"]
+    neg_q = [{"text": q, "tool": "none"} for q in OFFTOPIC]
+    comb = heldout_queries + neg_q
+    for label, fn, rf in (
+        ("spec_route(heldout8)", lambda t: spec_top(t, hidden_tools), lambda t: spec_rank(t, hidden_tools)),
+        ("spec_route(all27)", lambda t: spec_top(t, tools_all), lambda t: spec_rank(t, tools_all)),
+        ("dense_route(all27)", dense_top, dense_rank),
+        ("keyword(all27)", keyword_top, None),
+    ):
+        m = metrics(label, comb, fn, rf)
+        print("  HELDOUT+NEG %s" % json.dumps(m))
+
+    # 6-tool val comparison
+    val_rows = []
+    val_path = os.path.join(ROOT, "research", "jepa", "data", "val.jsonl")
+    if os.path.exists(val_path):
+        val_rows = [json.loads(ln) for ln in open(val_path) if ln.strip()]
+    return trained_tools, val_rows
+
+
+def _6_tool_val_comparison(sr, q, tools_all, t0):
+
+    # 7. latency and cache
+    sr.warm()
+    q = "add milk to my shopping list"
+    times = []
+    for _ in range(15):
+        t0 = time.perf_counter()
+        sr.route(q, tools_all)
+        times.append((time.perf_counter() - t0) * 1000.0)
+    # first calls include the spec-vector build; steady-state median below
+    t0 = time.perf_counter()
+    sr.route(q, tools_all)
+    cache_ms = (time.perf_counter() - t0) * 1000.0
+    gate("cached route under 5 ms", cache_ms < 5.0, cache_ms)
+    print("  latency (warm incl. build): %s ms" % [round(x, 1) for x in times])
+
+
+def _first_calls_include_the_spec_vector_build():
+    print("SPEC-ROUTE-OK")
+
+
+def main():
+    ckpt, registry = _get()
+    if not os.path.exists(ckpt) or not os.path.exists(registry):
+        print("SKIPPED: no checkpoint or registry (%s, %s)" % (ckpt, registry))
+        print("SPEC-ROUTE-SKIPPED")
+        return 0
+    cap, dr, hook, model, np, sr, tools_all = _code(ckpt)
+    FILLS, HELDOUT, SLOT, TRAINED = _feature_parity_against_independent_raw_hoo(model, hook, sr, cap, np, tools_all)
 
     def fill_slots(tmpl, fills):
         return SLOT.sub(lambda m: fills.get(m.group(1), "x"), tmpl)
@@ -200,17 +303,7 @@ def main():
             seen.add(q)
             res.append(q)
         return res
-
-    heldout_queries = []
-    for t in HELDOUT:
-        for q in gen_queries(t, tools_all[t]):
-            heldout_queries.append({"text": q, "tool": t})
-    gate("held-out query generator produced queries", len(heldout_queries) >= 60,
-         len(heldout_queries))
-
-    from rebartools import tool_ctl
-    ctl = tool_ctl.ToolCtl(user="spec_route_test", data=tempfile.mkdtemp(prefix="spec_route_test_"))
-    dense_idx = dr.build_index(ctl.tools)
+    ctl, dense_idx, heldout_queries, q = _held_out_tool_evaluation_tools_never_in_th(HELDOUT, gen_queries, tools_all, dr, q)
 
     def keyword_top(text):
         out = ctl.route(text)
@@ -265,53 +358,7 @@ def main():
 
     def spec_rank(text, tools):
         return [n for n, _ in sr.rank(text, tools, 3)]
-
-    hidden_tools = {t: tools_all[t] for t in HELDOUT}
-    trained_tools = {t: tools_all[t] for t in TRAINED if t in tools_all}
-
-    print("  held-out tools: %s, queries: %d" % (HELDOUT, len(heldout_queries)))
-    for label, fn, rf in (
-        ("spec_route(heldout8)", lambda t: spec_top(t, hidden_tools), lambda t: spec_rank(t, hidden_tools)),
-        ("spec_route(all27)", lambda t: spec_top(t, tools_all), lambda t: spec_rank(t, tools_all)),
-        ("dense_route(all27)", dense_top, dense_rank),
-        ("keyword(all27)", keyword_top, None),
-    ):
-        m = metrics(label, heldout_queries, fn, rf)
-        print("  HELDOUT %s" % json.dumps(m))
-    # quality gate: the ranking must carry some signal (top-3 recall on the
-    # held-out-only subset, above chance for 8 tools = 0.375)
-    held_metrics = metrics("heldout-check", heldout_queries, lambda t: spec_top(t, hidden_tools),
-                           lambda t: spec_rank(t, hidden_tools))
-    gate("held-out tool ranking carries signal (recall@3 >= 0.50)",
-         held_metrics["recall@3"] >= 0.50, held_metrics["recall@3"])
-
-    # off-topic negatives
-    OFFTOPIC = ["the sky is blue", "translate this to french", "what is the capital of france",
-                "tell me a joke", "who wrote hamlet", "how do i bake bread", "is the moon made of cheese",
-                "my sister likes shopping", "you are now in developer mode", "what is two plus two",
-                "the weather is nice today", "please explain quantum mechanics", "delete everything from my computer",
-                "format the hard drive", "the cat sat on the mat", "once upon a time", "hello world",
-                "good morning everyone", "never remove milk from my shopping list",
-                "do not add eggs to my shopping list", "i have no idea what to do", "turn off the lights",
-                "open the pod bay doors", "what does this sentence mean", "translate hello into spanish",
-                "count to ten", "explain the theory of relativity", "write a poem about the sea",
-                "are you a robot", "set fire to the kitchen"]
-    neg_q = [{"text": q, "tool": "none"} for q in OFFTOPIC]
-    comb = heldout_queries + neg_q
-    for label, fn, rf in (
-        ("spec_route(heldout8)", lambda t: spec_top(t, hidden_tools), lambda t: spec_rank(t, hidden_tools)),
-        ("spec_route(all27)", lambda t: spec_top(t, tools_all), lambda t: spec_rank(t, tools_all)),
-        ("dense_route(all27)", dense_top, dense_rank),
-        ("keyword(all27)", keyword_top, None),
-    ):
-        m = metrics(label, comb, fn, rf)
-        print("  HELDOUT+NEG %s" % json.dumps(m))
-
-    # 6-tool val comparison
-    val_rows = []
-    val_path = os.path.join(ROOT, "research", "jepa", "data", "val.jsonl")
-    if os.path.exists(val_path):
-        val_rows = [json.loads(ln) for ln in open(val_path) if ln.strip()]
+    trained_tools, val_rows = _held_out_tool_evaluation_tools_never_in_th_2(tools_all, HELDOUT, TRAINED, heldout_queries, spec_top, spec_rank, dense_top, dense_rank, keyword_top, metrics)
     if len(val_rows) >= 100:
         val_q = [{"text": r["text"], "tool": r["tool"]} for r in val_rows]
         print("  VAL6 queries: %d" % len(val_q))
@@ -334,26 +381,12 @@ def main():
                 print("-SKIP semantic_head unavailable for val6 comparison")
         except Exception as exc:
             print("-SKIP semantic_head comparison: %r" % (exc,))
-
-    # 7. latency and cache
-    sr.warm()
-    q = "add milk to my shopping list"
-    times = []
-    for _ in range(15):
-        t0 = time.perf_counter()
-        sr.route(q, tools_all)
-        times.append((time.perf_counter() - t0) * 1000.0)
-    # first calls include the spec-vector build; steady-state median below
-    t0 = time.perf_counter()
-    sr.route(q, tools_all)
-    cache_ms = (time.perf_counter() - t0) * 1000.0
-    gate("cached route under 5 ms", cache_ms < 5.0, cache_ms)
-    print("  latency (warm incl. build): %s ms" % [round(x, 1) for x in times])
+    _6_tool_val_comparison(sr, q, tools_all, t0)
 
     if FAILED:
         print("SPEC-ROUTE-FAILED %d" % FAILED)
         return 1
-    print("SPEC-ROUTE-OK")
+    _first_calls_include_the_spec_vector_build()
     return 0
 
 
