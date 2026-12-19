@@ -29,9 +29,12 @@ three unanswerable questions the reader answered.
 
 The mode switch is ``REBAR_FUSION_ANSWER``:
 
-    unset/empty      off (the product default until a full run verifies a win)
+    unset/empty      the shipped default (verify,render,trace)
+    0/off/none       off (the pre-policy behavior, byte identical)
     verify           apply the type/unit/zero checks
-    render           render the grounded value canonically
+    render           safe rendering: page furniture, article, asked head noun
+    canon            canonicalise further: drop an asked unit and a trailing
+                     "ago"/date tail (lossy on the benchmark, measured)
     trace            record the field/verification verdict on the result
     all/1/on         every mode
     -name            remove one mode from the set
@@ -48,8 +51,8 @@ import re
 from dataclasses import dataclass, field, replace
 
 ENV = "REBAR_FUSION_ANSWER"
-MODES = ("verify", "shape", "render", "trace")
-DEFAULT_MODES = ()
+MODES = ("verify", "shape", "render", "canon", "trace")
+DEFAULT_MODES = ("verify", "render", "trace")
 
 #: How many ledger rows may become fields. The fused prefix is bounded too;
 #: this keeps the policy's own work independent of archive size.
@@ -72,14 +75,25 @@ _DATE_RE = re.compile(
 _MONEY_RE = re.compile(r"[$€£¥]\s?\d|\d+\s*(?:dollars?|euros?|bucks)", re.I)
 _TIME_UNIT_RE = re.compile(r"\b(?:second|minute|hour|day|week|month|year)s?\b",
                            re.I)
+#: unit word -> (dimension, canonical singular). Aliases matter: "mins" and
+#: "minutes" are the same unit, while "hours" and "days" are not - without a
+#: canonical name the alias pair reads as a disagreement.
 _UNITS = {
-    "second": "time", "seconds": "time", "minute": "time",
-    "minutes": "time", "hour": "time", "hours": "time", "day": "time",
-    "days": "time", "week": "time", "weeks": "time", "month": "time",
-    "months": "time", "year": "time", "years": "time",
-    "dollar": "money", "dollars": "money", "euro": "money",
-    "euros": "money", "mile": "distance", "miles": "distance",
-    "km": "distance", "page": "count", "pages": "count",
+    "second": ("time", "second"), "seconds": ("time", "second"),
+    "sec": ("time", "second"), "secs": ("time", "second"),
+    "minute": ("time", "minute"), "minutes": ("time", "minute"),
+    "min": ("time", "minute"), "mins": ("time", "minute"),
+    "hour": ("time", "hour"), "hours": ("time", "hour"),
+    "hr": ("time", "hour"), "hrs": ("time", "hour"),
+    "day": ("time", "day"), "days": ("time", "day"),
+    "week": ("time", "week"), "weeks": ("time", "week"),
+    "month": ("time", "month"), "months": ("time", "month"),
+    "year": ("time", "year"), "years": ("time", "year"),
+    "dollar": ("money", "dollar"), "dollars": ("money", "dollar"),
+    "euro": ("money", "euro"), "euros": ("money", "euro"),
+    "mile": ("distance", "mile"), "miles": ("distance", "mile"),
+    "km": ("distance", "km"),
+    "page": ("count", "page"), "pages": ("count", "page"),
 }
 _UNIT_RE = re.compile(r"\b(%s)\b" % "|".join(sorted(_UNITS, key=len,
                                                    reverse=True)), re.I)
@@ -173,18 +187,34 @@ def _ledger(docs):
         return None
     try:
         from .consumer.ledger import LedgerIndex
+        # from_dict keeps the entry dicts by reference and reindex() writes
+        # ``supersedes`` back into them: a read-only policy must not mutate
+        # the archive context it was handed, so it gets its own rows.
+        if isinstance(raw, dict):
+            raw = dict(raw, entries=[dict(e) for e in raw.get("entries") or []])
         return LedgerIndex.from_dict(raw)
     except Exception:
         return None
 
 
-def fields_for(query, docs=None, span_text="", budget_chars=None):
+def _secret(*texts):
+    """The fused-context secret rule, applied to this lane's own fields."""
+    from . import fused_context as _fc
+    fn = getattr(_fc, "_secret", None)
+    return bool(fn(*texts)) if fn else False
+
+
+def fields_for(query, docs=None, span_text="", budget_chars=None, user=None):
     """The bounded, verified field context this answer turn may fuse.
 
     Three sources, all already in the server's hand: the archive's typed
     ledger rows that share words with the question, the ledger's matching
     claim sentences, and the exact cited span. A field keeps its source id,
     so the trace can say which row supported (or missed) the answer.
+
+    Owner isolation is re-checked here, not assumed: a ledger row that names
+    an owner other than ``user`` is dropped before it can reach a check or a
+    trace, the same rule ``fused_context.from_items`` applies to envelopes.
     """
     from . import fused_context as FC
     fields = []
@@ -200,6 +230,10 @@ def fields_for(query, docs=None, span_text="", budget_chars=None):
         for e in entries:
             if len(fields) >= MAX_LEDGER_FIELDS:
                 break
+            owner = e.get("owner")
+            if owner is not None and user is not None \
+                    and str(owner) != str(user):
+                continue
             value = str(e.get("value") or "")
             if not value:
                 # an event's number often lives in its subject ("30 videos
@@ -208,6 +242,9 @@ def fields_for(query, docs=None, span_text="", budget_chars=None):
                 if _NUM_RE.search(subject):
                     value = subject
             if not value:
+                continue
+            if _secret(e.get("subject"), e.get("predicate"), value,
+                       e.get("evidence_span")):
                 continue
             shared = len(set(terms) & _query_stems(
                 " ".join(str(e.get(k) or "") for k in
@@ -221,6 +258,7 @@ def fields_for(query, docs=None, span_text="", budget_chars=None):
                 score=float(shared) / max(1, len(terms)),
                 verified=bool(e.get("date") or e.get("valid_from")),
                 stale=(e.get("event_id") in superseded),
+                owner=owner,
                 evidence=str(e.get("subject") or "")))
         try:
             claims = led.evidence(query, limit=MAX_EVIDENCE_FIELDS)
@@ -229,6 +267,12 @@ def fields_for(query, docs=None, span_text="", budget_chars=None):
         for row in claims:
             sentence = str(row.get("text") or "")
             if not sentence:
+                continue
+            owner = row.get("owner")
+            if owner is not None and user is not None \
+                    and str(owner) != str(user):
+                continue
+            if _secret(sentence):
                 continue
             fields.append(FC.FusedField(
                 name="claim", value=_excerpt(sentence, query),
@@ -279,6 +323,22 @@ def expected_type(query):
     return "other"
 
 
+_PREFERENCE_RE = re.compile(
+    r"\b(?:prefer|preference|favorite|favourite|recommend|suggest|"
+    r"would i (?:like|enjoy)|do i like|i like|i love|i enjoy)\b", re.I)
+
+
+def preference_intent(query):
+    """Whether the question asks for a taste, not a fact with a shape.
+
+    A preference answer is prose by nature and its gold is a rubric, not a
+    value: refusing it for "not being a count" would throw away the only
+    answer the question can have. The shape checks skip these turns; the
+    evidence fields are still built, so a trace mode can report them.
+    """
+    return bool(_PREFERENCE_RE.search(str(query or "")))
+
+
 def answer_type(answer):
     """What shape the answer actually has, by the same small vocabulary."""
     text = str(answer or "")
@@ -303,7 +363,8 @@ def type_mismatch(query, answer):
 
 
 def _units(text):
-    return [m.group(1).lower() for m in _UNIT_RE.finditer(str(text or ""))]
+    return [_UNITS[m.group(1).lower()][1]
+            for m in _UNIT_RE.finditer(str(text or ""))]
 
 
 def unit_mismatch(query, answer):
@@ -316,10 +377,13 @@ def unit_mismatch(query, answer):
     asked, got = _units(query), _units(answer)
     if not asked or not got:
         return ()
-    for a in asked:
-        for b in got:
-            if _UNITS[a] == _UNITS[b] and a.rstrip("s") != b.rstrip("s"):
-                return (a, b)
+    # The asked unit appearing anywhere in a compound answer ("2 hours 30
+    # minutes" for "how many hours") is a conversion the answer already did.
+    if any(a in got for a in asked):
+        return ()
+    a, b = asked[0], got[0]
+    if _UNITS[a][0] == _UNITS[b][0] and a != b:
+        return (a, b)
     return ()
 
 
@@ -393,17 +457,42 @@ def shape(query, answer, span_text=""):
     return _complete_token(_trim_dangling(answer), span_text)
 
 
-def render(query, answer):
-    """The grounded value, canonically: no header, article, unit echo or tail.
+def render(query, answer, evidence=""):
+    """The grounded value, safely: no header, article or missing head noun.
 
-    Only shapes the question already names are changed - a unit the question
-    asked for is dropped from the value ("2 months" -> "2" when it asked how
-    many months), and an asked head noun completes a modifier answer ("what
-    type of rice" + "Japanese short-grain" -> "... rice").
+    An asked head noun completes a modifier answer ("what type of rice" +
+    "Japanese short-grain" -> "... rice") only when the completed phrase is
+    grounded in the evidence the answer cites; without an evidence text the
+    completion is the caller's explicit request (a unit test). The lossy
+    rewrites - dropping the unit the question asked for, stripping a
+    trailing "ago" - live in :func:`canonicalize` behind the ``canon`` mode,
+    because they change a correct answer's own words.
     """
     p = _HEADER_RE.sub("", str(answer or ""))
     p = _BOLD_HEAD_RE.sub("", p)
     p = _LEAD_ARTICLE_RE.sub("", p).strip()
+    m = _TYPE_OF_RE.search(str(query or ""))
+    if m:
+        noun = re.sub(r"^(?:my|your|our|the)\s+", "", m.group(1).strip().lower())
+        if noun and noun not in p.lower():
+            cand = (p.rstrip() + " " + noun).strip()
+            if not evidence or cand.lower() in str(evidence).lower():
+                p = cand
+    return p
+
+
+def canonicalize(query, answer):
+    """The lossy canonical form: asked unit dropped, trailing tail stripped.
+
+    Kept behind ``canon`` because it changes a correct answer's words: a
+    gold that names the unit ("4 days") loses EM when the unit is dropped,
+    while a gold that is a bare number gains it. The policy cannot know
+    which, so this mode is measured rather than assumed.
+    """
+    p = str(answer or "")
+    converted = convert_units(query, p)
+    if converted:
+        return converted
     if re.match(r"^\s*how (?:many|much|long|often)\b", str(query or ""), re.I):
         m = re.match(r"\s*(-?\d+(?:[.,]\d+)?)\s*(%s)?\b(.*)$"
                      % _UNIT_TAIL, p, re.I)
@@ -412,12 +501,39 @@ def render(query, answer):
             if unit and unit.lower().rstrip("s") in str(query).lower():
                 p = m.group(1)
             p = _TRAIL_RE.sub("", p).strip()
-    m = _TYPE_OF_RE.search(str(query or ""))
-    if m:
-        noun = re.sub(r"^(?:my|your|our|the)\s+", "", m.group(1).strip().lower())
-        if noun and noun not in p.lower():
-            p = (p.rstrip() + " " + noun).strip()
     return p
+
+
+#: Exact time factors only: a month or a year is a calendar length, not a
+#: conversion, so those never convert.
+_TIME_SECONDS = {"second": 1.0, "minute": 60.0, "hour": 3600.0,
+                 "day": 86400.0, "week": 604800.0}
+
+
+def convert_units(query, answer):
+    """The answer converted to the unit the question asked, or "".
+
+    Only a same-dimension, exactly convertible pair converts (time units with
+    a fixed factor). The converted value keeps the asked unit so the answer
+    still reads as what was asked; a value within 5% of a whole number is
+    rounded, because a count of hours is not reported as 14.88.
+    """
+    asked, got = _units(query), _units(answer)
+    if not asked or not got:
+        return ""
+    a, b = asked[0], got[0]
+    if a == b or a not in _TIME_SECONDS or b not in _TIME_SECONDS:
+        return ""
+    m = re.search(r"(-?\d+(?:[.,]\d+)?)\s*%ss?\b" % b, answer, re.I)
+    if not m:
+        return ""
+    value = float(m.group(1).replace(",", ".")) * \
+        _TIME_SECONDS[b] / _TIME_SECONDS[a]
+    if abs(value - round(value)) <= max(0.05, abs(value) * 0.05):
+        text = "%d" % round(value)
+    else:
+        text = ("%.2f" % value).rstrip("0").rstrip(".")
+    return "%s %s%s" % (text, a, "" if text in ("1", "-1") else "s")
 
 
 # ------------------------------------------------------------------ policy
@@ -439,10 +555,10 @@ def decide(query, status, value, docs=None, span_text="", user=None):
     """
     if not enabled() or status != "answer" or not value:
         return Decision(status, value)
-    ctx = fields_for(query, docs=docs, span_text=span_text)
+    ctx = fields_for(query, docs=docs, span_text=span_text, user=user)
     want, got = expected_type(query), answer_type(value)
     reason = ""
-    if on("verify"):
+    if on("verify") and not preference_intent(query):
         if type_mismatch(query, value):
             reason = ("the answer is not a %s: %r" % (want, str(value)[:80]))
         elif unit_mismatch(query, value):
@@ -453,8 +569,10 @@ def decide(query, status, value, docs=None, span_text="", user=None):
     rendered = value
     if on("shape"):
         rendered = shape(query, rendered, span_text)
-    if on("render") and not reason:
-        rendered = render(query, rendered)
+    if on("render") and not reason and not preference_intent(query):
+        rendered = render(query, rendered, span_text)
+    if on("canon") and not reason and not preference_intent(query):
+        rendered = canonicalize(query, rendered)
     trace = {}
     if on("trace") or reason or rendered != value:
         matched = [f.source_id for f in ctx.fields
@@ -472,6 +590,12 @@ def decide(query, status, value, docs=None, span_text="", user=None):
             "expected": want,
             "answer_type": got,
             "units": {"asked": _units(query), "answer": _units(value)},
+            "candidates": [
+                {"source": f.source_id, "value": f.value[:MAX_VALUE],
+                 "score": round(float(f.score or 0.0), 3),
+                 "verified": bool(
+                     (ctx.verification.get(f.source_id) or {}).get("ok"))}
+                for f in ctx.fields[:6]],
             "verdict": "abstain" if reason else (
                 "render" if rendered != value else "answer"),
             "reason": reason,

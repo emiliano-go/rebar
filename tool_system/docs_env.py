@@ -355,7 +355,9 @@ ENV_MEANING = {
     "REBAR_OWNER_ARCHIVE": "Owner archive directory used by the fused-adapter "
                            "training script; default ~/.local/share/rebar/organ.",
     "REBAR_FUSION_ANSWER": "Server-side fused docs-answer modes: a comma list "
-                           "of verify/render/trace; default empty (off).",
+                           "of verify/render/canon/shape/trace; unset uses "
+                           "the shipped default verify,render,trace, and 0/off "
+                           "disables the policy.",
     "REBAR_PREF_DEBUG": "File path that receives one JSON line of preference "
                         "pipeline detail per turn; unset disables.",
     "REBAR_FUSION_CHAIN": "Deep fusion's product hop chain in the fallback "
