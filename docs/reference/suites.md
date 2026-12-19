@@ -54,6 +54,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/claims_test.py` | not recorded | Claim extraction and claim-evidence gates. |
 | `tool_system/code_docs_test.py` | not recorded | Pinning suite: code-intent questions over the ingested docs archive. |
 | `tool_system/code_index_test.py` | not recorded | Pinning suite: the code structure index and the turns it answers. |
+| `tool_system/code_intent_grammar_test.py` | not recorded | code_intent_grammar_test: the code lane, from command text to gated output. |
 | `tool_system/code_lang_test.py` | not recorded | code_lang suite: detection, parsing, symbols, runners and patching. |
 | `tool_system/code_review_route_test.py` | not recorded | Code-review routing: a file/code review is not a meeting. |
 | `tool_system/code_review_test.py` | not recorded | code_review suite: rules, line numbers, precision/recall, latency, diffs. |
@@ -204,7 +205,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/narrate_test.py` | changed since it was recorded (model/copyfix2.py, model/v6.py): NARRATE-OK | Narration renderer gates: grouping, snippets, flags, JSON, live smoke. |
 | `tool_system/narration_rust_test.py` | not recorded | Rust-derived narration gates: same record, same values, no torch hooks. |
 | `tool_system/net_guard_test.py` | not recorded | The outbound URL guard: user-supplied addresses cannot reach the host. |
-| `tool_system/oov_edit_test.py` | OOVEDIT-FAIL: 1 gate(s) failed (exit 1) | The edit-frame copy control: its invariant, and an instrument that can fail. |
+| `tool_system/oov_edit_test.py` | changed since it was recorded (training/intent_data.py): OOVEDIT-FAIL: 1 gate(s) failed | The edit-frame copy control: its invariant, and an instrument that can fail. |
 | `tool_system/openapi_client_test.py` | not recorded | Contract and smoke test for the Rebar OpenAPI document and stdlib client. |
 | `tool_system/ops_test.py` | changed since it was recorded: 58 passed, 0 failed | Ops suite: the server survives being bashed. |
 | `tool_system/org_edge_test.py` | not recorded | Organisation edge cases over the real HTTP surface. |
@@ -419,7 +420,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-404 files: 19 clean, 2 not clean, 0 skipped, 188 changed since recorded, 139 never recorded, 56 recorded by the sibling package.
+405 files: 19 clean, 1 not clean, 0 skipped, 189 changed since recorded, 140 never recorded, 56 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
