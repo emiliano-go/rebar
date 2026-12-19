@@ -5,7 +5,9 @@
 //! one `rb_step` per byte replaces one full torch call ladder per byte.
 
 pub mod copy;
+mod codec;
 pub mod engram;
+pub mod prefix_cache;
 pub mod model;
 pub mod weight;
 
@@ -16,7 +18,7 @@ use model::Decoder;
 
 pub const VOCAB: usize = model::VOCAB;
 /// Bumped when a caller-visible entry point or its contract changes.
-pub const ABI_VERSION: u32 = 5;
+pub const ABI_VERSION: u32 = 6;
 
 #[no_mangle]
 pub extern "C" fn rb_vocab() -> u32 {
@@ -653,6 +655,26 @@ pub extern "C" fn rb_sample_masked(
     out_ids: *mut u16,
     out_len: *mut usize,
 ) -> i32 {
+    rb_sample_masked_ex(d, tokens, n, opts, dfa, 0, out_ids, out_len)
+}
+
+/// Bit in [`rb_sample_masked_ex`]'s `flags`: fold maximal grammar-forced byte
+/// runs into one forward pass. Only honoured for greedy sampling.
+pub const RB_MASKED_BATCH_FORCED: u32 = 1;
+
+/// [`rb_sample_masked`] with behaviour flags. Unknown bits are ignored, so a
+/// caller can pass a future flag to an older library and still decode.
+#[no_mangle]
+pub extern "C" fn rb_sample_masked_ex(
+    d: *mut Decoder,
+    tokens: *const u16,
+    n: usize,
+    opts: *const RbSampleOpts,
+    dfa: *const RbMaskDfa,
+    flags: u32,
+    out_ids: *mut u16,
+    out_len: *mut usize,
+) -> i32 {
     if out_len.is_null() {
         return 1;
     }
@@ -697,46 +719,9 @@ pub extern "C" fn rb_sample_masked(
     let dec = unsafe { &mut *d };
     let input = unsafe { std::slice::from_raw_parts(tokens, n) };
     let out = unsafe { std::slice::from_raw_parts_mut(out_ids, o.max_new) };
-    let mut rng = SplitMix64::new(o.seed);
+    let batch = flags & RB_MASKED_BATCH_FORCED != 0;
     let run = catch_unwind(AssertUnwindSafe(|| {
-        let mut logits = [0f32; VOCAB];
-        let mut i = 0usize;
-        while i < n {
-            let pos = dec.position();
-            let room = std::cmp::min(
-                dec.cfg.band - pos % dec.cfg.band,
-                dec.cfg.tile - pos % dec.cfg.tile,
-            );
-            let j = std::cmp::min(n, i + room);
-            dec.step_into(&input[i..j], false, &mut logits);
-            i = j;
-        }
-        let mut written = 0usize;
-        let mut sid = t.start;
-        for _ in 0..o.max_new {
-            let Some(tok) = sample_masked_token(
-                &logits,
-                o.temperature,
-                o.top_p,
-                &mut rng,
-                t,
-                sid,
-            ) else {
-                return Err(());
-            };
-            if tok as usize == EOT || tok == 10 {
-                break;
-            }
-            out[written] = tok;
-            written += 1;
-            dec.step_into(&[tok], false, &mut logits);
-            let next = unsafe { *t.trans.add(sid * 256 + tok as usize) };
-            if next == NO_STATE {
-                return Err(());
-            }
-            sid = next as usize;
-        }
-        Ok(written)
+        masked_generate(dec, input, out, o, t, batch)
     }));
     match run {
         Ok(Ok(written)) => {
@@ -748,6 +733,101 @@ pub extern "C" fn rb_sample_masked(
         Ok(Err(())) => 3,
         Err(_) => 2,
     }
+}
+
+/// The byte a DFA state forces, and the state after it: exactly one byte is
+/// allowed, termination is not, and that byte has a transition. `None` means
+/// a caller must sample (or the grammar is dead).
+fn forced_byte(t: &RbMaskDfa, sid: usize) -> Option<(u16, usize)> {
+    if unsafe { *t.term.add(sid) } != 0 {
+        return None;
+    }
+    let bits = unsafe { std::slice::from_raw_parts(t.allowed.add(sid * 32), 32) };
+    let mut found = None;
+    for i in 0..256 {
+        if bits[i / 8] & (1 << (i % 8)) != 0 {
+            if found.is_some() {
+                return None;
+            }
+            found = Some(i);
+        }
+    }
+    let b = found?;
+    let next = unsafe { *t.trans.add(sid * 256 + b) };
+    if next == NO_STATE {
+        return None;
+    }
+    Some((b as u16, next as usize))
+}
+
+/// The shared generation loop. `batch` folds maximal forced runs into one
+/// forward pass; it is only honoured for greedy sampling, where a forced byte
+/// consumes no randomness, so the emitted sequence is the same either way.
+fn masked_generate(
+    dec: &mut Decoder,
+    input: &[u16],
+    out: &mut [u16],
+    o: RbSampleOpts,
+    t: &RbMaskDfa,
+    batch: bool,
+) -> Result<usize, ()> {
+    let mut rng = SplitMix64::new(o.seed);
+    let mut logits = [0f32; VOCAB];
+    let mut i = 0usize;
+    while i < input.len() {
+        let pos = dec.position();
+        let room = std::cmp::min(
+            dec.cfg.band - pos % dec.cfg.band,
+            dec.cfg.tile - pos % dec.cfg.tile,
+        );
+        let j = std::cmp::min(input.len(), i + room);
+        dec.step_into(&input[i..j], false, &mut logits);
+        i = j;
+    }
+    let mut written = 0usize;
+    let mut sid = t.start;
+    let batch = batch && o.temperature <= 0.0;
+    while written < o.max_new {
+        if batch {
+            // Collect the longest forced run that fits this band/tile slice.
+            let pos = dec.position();
+            let room = std::cmp::min(
+                dec.cfg.band - pos % dec.cfg.band,
+                dec.cfg.tile - pos % dec.cfg.tile,
+            )
+            .min(o.max_new - written);
+            let mut run: Vec<u16> = Vec::new();
+            let mut cur = sid;
+            while run.len() < room {
+                let Some((b, next)) = forced_byte(t, cur) else { break };
+                run.push(b);
+                cur = next;
+            }
+            if !run.is_empty() {
+                dec.step_into(&run, false, &mut logits);
+                out[written..written + run.len()].copy_from_slice(&run);
+                written += run.len();
+                sid = cur;
+                continue;
+            }
+        }
+        let Some(tok) = sample_masked_token(&logits, o.temperature, o.top_p, &mut rng, t, sid)
+        else {
+            return Err(());
+        };
+        if tok as usize == EOT || tok == 10 {
+            break;
+        }
+        out[written] = tok;
+        written += 1;
+        dec.step_into(&[tok], false, &mut logits);
+        let next = unsafe { *t.trans.add(sid * 256 + tok as usize) };
+        if next == NO_STATE {
+            return Err(());
+        }
+        sid = next as usize;
+    }
+    Ok(written)
 }
 
 /// One draw under DFA state `sid`, with `_keep_mask`'s rule: the state's byte
@@ -1038,6 +1118,179 @@ pub extern "C" fn rb_snap_free(snap: *mut c_void) {
     unsafe { drop(Box::from_raw(snap as *mut Snap)) };
 }
 
+// ---------------------------------------------------------------------------
+// Prefix-snapshot cache ABI
+// ---------------------------------------------------------------------------
+
+fn cstr_string(p: *const c_char) -> String {
+    if p.is_null() {
+        return String::new();
+    }
+    unsafe { CStr::from_ptr(p) }.to_string_lossy().into_owned()
+}
+
+/// Open a prefix cache. `dir` may be null for a memory-only cache.
+/// `fingerprint` names the model weights (null is the empty fingerprint, so
+/// callers should pass the checkpoint identity); `page_size` 0 selects
+/// [`prefix_cache::DEFAULT_PAGE_SIZE`]. `max_bytes`/`max_disk_bytes` are caps,
+/// with 0 meaning unbounded. Returns null if the directory cannot be created
+/// or the page size is out of range.
+#[no_mangle]
+pub extern "C" fn rb_prefix_cache_open(
+    dir: *const c_char,
+    fingerprint: *const c_char,
+    max_bytes: usize,
+    max_disk_bytes: u64,
+    page_size: usize,
+) -> *mut prefix_cache::PrefixCache {
+    let dir = cstr_string(dir);
+    let page_size = if page_size == 0 {
+        prefix_cache::DEFAULT_PAGE_SIZE
+    } else {
+        page_size
+    };
+    let root = if dir.is_empty() {
+        None
+    } else {
+        Some(std::path::Path::new(&dir))
+    };
+    match prefix_cache::PrefixCache::open(
+        root,
+        &cstr_string(fingerprint),
+        max_bytes,
+        max_disk_bytes,
+        page_size,
+    ) {
+        Ok(c) => Box::into_raw(Box::new(c)),
+        Err(e) => {
+            eprintln!("rb_prefix_cache_open: {e}");
+            std::ptr::null_mut()
+        }
+    }
+}
+
+/// Release a cache from [`rb_prefix_cache_open`]. Null is a no-op.
+#[no_mangle]
+pub extern "C" fn rb_prefix_cache_free(c: *mut prefix_cache::PrefixCache) {
+    if c.is_null() {
+        return;
+    }
+    unsafe { drop(Box::from_raw(c)) };
+}
+
+/// Snapshot the handle's state under `tokens` for one tenant
+/// (`org`/`owner`/`scope`, null treated as empty). Returns 0 on success, 1 if
+/// the handle is not exactly at the end of the prefix, 3 on a disk write
+/// failure and 4 if the snapshot could not be decoded back.
+#[no_mangle]
+pub extern "C" fn rb_prefix_cache_put(
+    c: *mut prefix_cache::PrefixCache,
+    d: *mut Decoder,
+    org: *const c_char,
+    owner: *const c_char,
+    scope: *const c_char,
+    tokens: *const u16,
+    n: usize,
+) -> i32 {
+    if c.is_null() || d.is_null() || (n > 0 && tokens.is_null()) {
+        return 1;
+    }
+    if n > 0 && (tokens as usize) % std::mem::align_of::<u16>() != 0 {
+        return 1;
+    }
+    let toks: &[u16] = if n == 0 {
+        &[]
+    } else {
+        unsafe { std::slice::from_raw_parts(tokens, n) }
+    };
+    let tenant = prefix_cache::TenantTag::of(
+        &cstr_string(org),
+        &cstr_string(owner),
+        &cstr_string(scope),
+    );
+    let cache = unsafe { &*c };
+    let dec = unsafe { &*d };
+    match cache.put(dec, tenant, toks) {
+        Ok(()) => 0,
+        Err(prefix_cache::PutError::PositionMismatch) => 1,
+        Err(prefix_cache::PutError::Storage) => 3,
+        Err(prefix_cache::PutError::Decode) => 4,
+    }
+}
+
+/// Restore the cached state for this tenant and token prefix into `d`.
+/// Returns 0 on a hit, 1 on a miss (absent, evicted or corrupt) and 2 when an
+/// entry exists but does not match this request (prefix length, position or
+/// geometry); the handle is untouched unless the return is 0.
+#[no_mangle]
+pub extern "C" fn rb_prefix_cache_get(
+    c: *mut prefix_cache::PrefixCache,
+    d: *mut Decoder,
+    org: *const c_char,
+    owner: *const c_char,
+    scope: *const c_char,
+    tokens: *const u16,
+    n: usize,
+) -> i32 {
+    if c.is_null() || d.is_null() || (n > 0 && tokens.is_null()) {
+        return 1;
+    }
+    if n > 0 && (tokens as usize) % std::mem::align_of::<u16>() != 0 {
+        return 1;
+    }
+    let toks: &[u16] = if n == 0 {
+        &[]
+    } else {
+        unsafe { std::slice::from_raw_parts(tokens, n) }
+    };
+    let tenant = prefix_cache::TenantTag::of(
+        &cstr_string(org),
+        &cstr_string(owner),
+        &cstr_string(scope),
+    );
+    let cache = unsafe { &*c };
+    let dec = unsafe { &mut *d };
+    match cache.get(dec, tenant, toks) {
+        prefix_cache::GetOutcome::Hit => 0,
+        prefix_cache::GetOutcome::Miss => 1,
+        prefix_cache::GetOutcome::Refused => 2,
+    }
+}
+
+/// Copy the cache counters into `out`. Returns 0, or 1 for a null argument.
+#[no_mangle]
+pub extern "C" fn rb_prefix_cache_stats(
+    c: *mut prefix_cache::PrefixCache,
+    out: *mut prefix_cache::RbPrefixStats,
+) -> i32 {
+    if c.is_null() || out.is_null() {
+        return 1;
+    }
+    let cache = unsafe { &*c };
+    unsafe { *out = cache.stats() };
+    0
+}
+
+/// Drop one tenant's entries in memory and its directory on disk. Returns the
+/// number of in-memory entries removed; other tenants are untouched even when
+/// their page content is identical.
+#[no_mangle]
+pub extern "C" fn rb_prefix_cache_purge(
+    c: *mut prefix_cache::PrefixCache,
+    org: *const c_char,
+    owner: *const c_char,
+    scope: *const c_char,
+) -> u64 {
+    if c.is_null() {
+        return 0;
+    }
+    let tenant = prefix_cache::TenantTag::of(
+        &cstr_string(org),
+        &cstr_string(owner),
+        &cstr_string(scope),
+    );
+    unsafe { &*c }.purge_tenant(tenant)
+}
 #[cfg(test)]
 mod abi_tests {
     use super::*;
@@ -1745,8 +1998,9 @@ mod abi_tests {
 
     #[test]
     fn abi_version_and_features() {
-        // 5 adds rb_sample (whole-generation sampling) beside rb_step_pick_trace.
-        assert_eq!(rb_abi_version(), 5);
+        // 6 adds the prefix-snapshot cache and the flagged masked sampler
+        // beside rb_sample (5) and rb_step_pick_trace.
+        assert_eq!(rb_abi_version(), 6);
         assert_eq!(rb_features(ptr::null_mut()), 0);
         let Some(d) = open() else { return };
         let f = rb_features(d.0);
@@ -1835,6 +2089,120 @@ mod abi_tests {
         let _: extern "C" fn(*mut Decoder, *mut *mut c_void) -> i32 = rb_snapshot;
         let _: extern "C" fn(*mut Decoder, *const c_void) -> i32 = rb_restore;
         let _: extern "C" fn(*mut c_void) = rb_snap_free;
+        let _: extern "C" fn(
+            *const c_char,
+            *const c_char,
+            usize,
+            u64,
+            usize,
+        ) -> *mut prefix_cache::PrefixCache = rb_prefix_cache_open;
+        let _: extern "C" fn(*mut prefix_cache::PrefixCache) = rb_prefix_cache_free;
+        let _: extern "C" fn(
+            *mut prefix_cache::PrefixCache,
+            *mut Decoder,
+            *const c_char,
+            *const c_char,
+            *const c_char,
+            *const u16,
+            usize,
+        ) -> i32 = rb_prefix_cache_put;
+        let _: extern "C" fn(
+            *mut prefix_cache::PrefixCache,
+            *mut Decoder,
+            *const c_char,
+            *const c_char,
+            *const c_char,
+            *const u16,
+            usize,
+        ) -> i32 = rb_prefix_cache_get;
+        let _: extern "C" fn(
+            *mut prefix_cache::PrefixCache,
+            *mut prefix_cache::RbPrefixStats,
+        ) -> i32 = rb_prefix_cache_stats;
+        let _: extern "C" fn(
+            *mut prefix_cache::PrefixCache,
+            *const c_char,
+            *const c_char,
+            *const c_char,
+        ) -> u64 = rb_prefix_cache_purge;
+    }
+
+    /// The C surface of the prefix cache: a hit restores, a different tenant
+    /// misses, stats report it, and a purge removes only that tenant's entry.
+    #[test]
+    fn prefix_cache_ffi_round_trips_and_counts() {
+        let Some(d) = open() else { return };
+        let model = CString::new("ffi-model").unwrap();
+        let c = rb_prefix_cache_open(
+            ptr::null(),
+            model.as_ptr(),
+            1 << 26,
+            0,
+            0,
+        );
+        assert!(!c.is_null());
+        let org = CString::new("acme").unwrap();
+        let owner = CString::new("alice").unwrap();
+        let scope = CString::new("decode").unwrap();
+        let other = CString::new("globex").unwrap();
+
+        let toks: Vec<u16> = (0..64).map(|i| (i * 3 % 256) as u16).collect();
+        let mut row = vec![0f32; VOCAB];
+        assert_eq!(
+            rb_step(d.0, toks.as_ptr(), toks.len(), row.as_mut_ptr()),
+            0
+        );
+        assert_eq!(
+            rb_prefix_cache_put(
+                c,
+                d.0,
+                org.as_ptr(),
+                owner.as_ptr(),
+                scope.as_ptr(),
+                toks.as_ptr(),
+                toks.len()
+            ),
+            0
+        );
+        rb_reset(d.0);
+        assert_eq!(
+            rb_prefix_cache_get(
+                c,
+                d.0,
+                org.as_ptr(),
+                owner.as_ptr(),
+                scope.as_ptr(),
+                toks.as_ptr(),
+                toks.len()
+            ),
+            0
+        );
+        assert_eq!(rb_position(d.0), toks.len() as u64);
+        rb_reset(d.0);
+        assert_eq!(
+            rb_prefix_cache_get(
+                c,
+                d.0,
+                other.as_ptr(),
+                owner.as_ptr(),
+                scope.as_ptr(),
+                toks.as_ptr(),
+                toks.len()
+            ),
+            1
+        );
+        let mut stats = prefix_cache::RbPrefixStats::default();
+        assert_eq!(rb_prefix_cache_stats(c, &mut stats), 0);
+        assert_eq!(stats.puts, 1);
+        assert_eq!(stats.hits, 1);
+        assert_eq!(stats.entries, 1);
+        assert_eq!(
+            rb_prefix_cache_purge(c, org.as_ptr(), owner.as_ptr(), scope.as_ptr()),
+            1
+        );
+        assert_eq!(rb_prefix_cache_stats(c, &mut stats), 0);
+        assert_eq!(stats.entries, 0);
+        rb_prefix_cache_free(c);
     }
 
     #[test]
@@ -1927,5 +2295,117 @@ mod abi_tests {
             ),
             3
         );
+    }
+
+    /// A forced byte is only one when the state allows exactly one byte, is
+    /// not terminal (newline/EOT would be legal there) and has a transition.
+    #[test]
+    fn forced_byte_requires_a_unique_nonterminal_transition() {
+        let dfa = TestDfa::literals(&[b"ab"]);
+        let t = dfa.table();
+        // State 0 allows 'a' only: forced.
+        assert_eq!(forced_byte(&t, 0), Some((b'a' as u16, 1)));
+        // A state that allows many bytes is never forced.
+        let mut many_bits = vec![0u8; 32];
+        for i in 0..256 {
+            many_bits[i / 8] |= 1 << (i % 8);
+        }
+        let many_term = [0u8];
+        let many_trans = vec![0u32; 256];
+        let many = RbMaskDfa {
+            n_states: 1,
+            start: 0,
+            term: many_term.as_ptr(),
+            allowed: many_bits.as_ptr(),
+            trans: many_trans.as_ptr(),
+        };
+        assert_eq!(forced_byte(&many, 0), None);
+        // A terminal state has termination legal, so it is never forced.
+        let one = TestDfa::literals(&[b"z"]);
+        let t1 = one.table();
+        assert_eq!(forced_byte(&t1, 0), Some((b'z' as u16, 1)));
+        assert_eq!(forced_byte(&t1, 1), None);
+        // A mask without a transition is not a forced byte: the per-byte path
+        // must be the one that reports the dead table.
+        let mut allowed = vec![0u8; 32];
+        allowed[b'a' as usize / 8] |= 1 << (b'a' as usize % 8);
+        let term = [0u8];
+        let trans = vec![NO_STATE; 256];
+        let dead = RbMaskDfa {
+            n_states: 1,
+            start: 0,
+            term: term.as_ptr(),
+            allowed: allowed.as_ptr(),
+            trans: trans.as_ptr(),
+        };
+        assert_eq!(forced_byte(&dead, 0), None);
+    }
+
+    /// The sequence-level parity gate: batching forced runs must emit exactly
+    /// what the per-byte loop emits. It is not a logit gate - a batched forward
+    /// reassociates its sums - so the contract is the bytes.
+    #[test]
+    fn batched_forced_runs_match_the_per_byte_sequence() {
+        let (Some(d1), Some(d2)) = (open(), open()) else {
+            return;
+        };
+        let grammar = TestDfa::literals(&[b"add milk to my list", b"add eggs to my list"]);
+        let t = grammar.table();
+        // The shared "add " head is one forced run, so the flag has something
+        // to batch; a grammar of one-byte branches would pass trivially.
+        let mut sid = t.start;
+        let mut run = 0;
+        while let Some((_, next)) = forced_byte(&t, sid) {
+            run += 1;
+            sid = next;
+        }
+        assert!(run >= 2, "the grammar has no forced run to batch: {run}");
+
+        let prompt = [EOT as u16, 32, 33, 34, 35, 36];
+        let mut a = [0u16; 24];
+        let mut b = [0u16; 24];
+        for (temperature, seed) in [(0.0f32, 0u64), (0.0, 7), (0.8, 5)] {
+            let opts = RbSampleOpts {
+                temperature,
+                top_p: 1.0,
+                seed,
+                max_new: 24,
+            };
+            let (mut la, mut lb) = (0usize, 0usize);
+            rb_reset(d1.0);
+            rb_reset(d2.0);
+            assert_eq!(
+                rb_sample_masked(
+                    d1.0,
+                    prompt.as_ptr(),
+                    prompt.len(),
+                    &opts,
+                    &t,
+                    a.as_mut_ptr(),
+                    &mut la
+                ),
+                0
+            );
+            assert_eq!(
+                rb_sample_masked_ex(
+                    d2.0,
+                    prompt.as_ptr(),
+                    prompt.len(),
+                    &opts,
+                    &t,
+                    RB_MASKED_BATCH_FORCED,
+                    b.as_mut_ptr(),
+                    &mut lb
+                ),
+                0
+            );
+            assert_eq!(la, lb, "length differs at temperature {temperature}");
+            assert_eq!(
+                &a[..la],
+                &b[..lb],
+                "batched output differs at temperature {temperature} seed {seed}"
+            );
+            assert!(la > 0);
+        }
     }
 }

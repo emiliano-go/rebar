@@ -29,7 +29,7 @@ EOT = 256
 # differently or drop an entry point this module calls, so it is refused at
 # load time instead of being probed symbol by symbol: feature detection hides a
 # *missing* entry point, never a *changed* one.
-ABI_VERSION = 5
+ABI_VERSION = 6
 # Optional-feature capability bits reported by rb_features (ABI v3). The low
 # bits describe the arithmetic the build can use; these are the ones serving
 # routes on. A library built before a bit existed simply does not report it,
@@ -349,6 +349,24 @@ class SampleOpts(ctypes.Structure):
     ]
 
 
+class PrefixStats(ctypes.Structure):
+    """The C layout of decoder-rs's RbPrefixStats."""
+    _fields_ = [
+        ("puts", ctypes.c_uint64),
+        ("hits", ctypes.c_uint64),
+        ("misses", ctypes.c_uint64),
+        ("disk_hits", ctypes.c_uint64),
+        ("evictions", ctypes.c_uint64),
+        ("corruption", ctypes.c_uint64),
+        ("refused", ctypes.c_uint64),
+        ("entries", ctypes.c_uint64),
+        ("pages", ctypes.c_uint64),
+        ("bytes", ctypes.c_uint64),
+        ("dedup_saved", ctypes.c_uint64),
+        ("disk_bytes", ctypes.c_uint64),
+    ]
+
+
 class MaskDfa(ctypes.Structure):
     """The C layout of decoder-rs's RbMaskDfa: an immutable byte DFA.
 
@@ -496,6 +514,15 @@ class RustDecoder:
             [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint16),
              ctypes.c_size_t, ctypes.POINTER(SampleOpts),
              ctypes.POINTER(MaskDfa),
+             ctypes.POINTER(ctypes.c_uint16),
+             ctypes.POINTER(ctypes.c_size_t)], ctypes.c_int)
+        # The flagged variant: bit 0 batches grammar-forced runs. Absent on a
+        # library from before the flag, where sample_masked ignores it.
+        self._sample_masked_ex = _bind(
+            self.lib, "rb_sample_masked_ex",
+            [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint16),
+             ctypes.c_size_t, ctypes.POINTER(SampleOpts),
+             ctypes.POINTER(MaskDfa), ctypes.c_uint32,
              ctypes.POINTER(ctypes.c_uint16),
              ctypes.POINTER(ctypes.c_size_t)], ctypes.c_int)
         self._snapshot = _bind(
@@ -961,12 +988,19 @@ class RustDecoder:
                                  top_p, seed, None)
 
     def sample_masked(self, tokens, max_new, table,
-                      temperature=0.0, top_p=1.0, seed=0):
+                      temperature=0.0, top_p=1.0, seed=0,
+                      batch_forced=False):
         """`sample` under a MaskDfaTable, with Rust owning the grammar cursor.
 
         One call runs the whole generation: the mask crosses the FFI once as an
         immutable table, never once per byte. Stops on EOT, newline (the
         constrained path's terminator) or after `max_new` ids.
+
+        `batch_forced` folds maximal grammar-forced byte runs into one forward
+        pass (flag 1 of rb_sample_masked_ex). It is honoured only for greedy
+        sampling, where a forced byte consumes no randomness; the emitted
+        sequence is the contract, not the logits (a batched forward
+        reassociates its sums).
         """
         if self._sample_masked is None:
             raise RuntimeError(
@@ -974,7 +1008,16 @@ class RustDecoder:
         if table is None:
             raise ValueError("sample_masked needs a MaskDfaTable")
 
+        ex = self._sample_masked_ex if batch_forced else None
+        if batch_forced and ex is None:
+            raise RuntimeError(
+                "this Rust library has no rb_sample_masked_ex; rebuild "
+                "decoder-rs or drop batch_forced")
+
         def call(h, toks, n, opts, out, out_len):
+            if ex is not None:
+                return ex(h, toks, n, opts, ctypes.byref(table.struct), 1,
+                          out, out_len)
             return self._sample_masked(h, toks, n, opts,
                                        ctypes.byref(table.struct), out, out_len)
 
@@ -1229,3 +1272,126 @@ def load(ckpt, lib=None, allow_index=False, dump=None):
         stepper.dec.close()
         return None
     return stepper
+
+
+class PrefixCache:
+    """A tenant-scoped, content-addressed cache of decoder prefix snapshots.
+
+    Rust owns the storage, the page dedup and the disk format; this class is
+    the ctypes surface plus the token buffers. A snapshot is taken of the
+    handle's current state, so the caller must be exactly at the end of
+    ``tokens`` when it calls :meth:`put`, and a restore only happens when the
+    same tenant asks for the same prefix at a fresh or matching position.
+
+    Tenant identity is ``(org, owner, scope)``. It is hashed in Rust, and two
+    tenants never share a page even when their snapshots are byte-identical.
+
+    ``directory`` None keeps everything in memory. A directory persists
+    snapshots across processes, keyed by ``fingerprint`` (name the checkpoint,
+    not just the model shape: two weight sets with one geometry must not read
+    each other's pages).
+    """
+
+    def __init__(self, decoder, directory=None, fingerprint="",
+                 max_bytes=64 << 20, max_disk_bytes=1 << 30, page_size=0):
+        lib = decoder.lib
+        self._dec = decoder
+        self._open = _bind(
+            lib, "rb_prefix_cache_open",
+            [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_size_t,
+             ctypes.c_uint64, ctypes.c_size_t], ctypes.c_void_p)
+        if self._open is None:
+            raise RuntimeError(
+                "this Rust library has no prefix cache; rebuild decoder-rs")
+        self._free = _bind(lib, "rb_prefix_cache_free", [ctypes.c_void_p],
+                           None)
+        self._put = _bind(
+            lib, "rb_prefix_cache_put",
+            [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_char_p,
+             ctypes.c_char_p, ctypes.c_char_p,
+             ctypes.POINTER(ctypes.c_uint16), ctypes.c_size_t],
+            ctypes.c_int)
+        self._get = _bind(
+            lib, "rb_prefix_cache_get",
+            [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_char_p,
+             ctypes.c_char_p, ctypes.c_char_p,
+             ctypes.POINTER(ctypes.c_uint16), ctypes.c_size_t],
+            ctypes.c_int)
+        self._stats = _bind(
+            lib, "rb_prefix_cache_stats",
+            [ctypes.c_void_p, ctypes.POINTER(PrefixStats)], ctypes.c_int)
+        self._purge = _bind(
+            lib, "rb_prefix_cache_purge",
+            [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p,
+             ctypes.c_char_p], ctypes.c_uint64)
+        d = directory.encode() if directory else None
+        h = self._open(d, fingerprint.encode(), int(max_bytes),
+                       int(max_disk_bytes), int(page_size))
+        if not h:
+            raise RuntimeError(
+                "rb_prefix_cache_open refused %r" % (directory,))
+        self.h = h
+
+    @staticmethod
+    def _tokens(tokens):
+        tokens = list(tokens)
+        return (ctypes.c_uint16 * len(tokens))(*tokens), len(tokens)
+
+    @staticmethod
+    def _ids(org, owner, scope):
+        return (str(org).encode(), str(owner).encode(), str(scope).encode())
+
+    def put(self, tokens, org="", owner="", scope="", decoder=None):
+        """Snapshot the handle's state under this tenant and prefix.
+
+        Returns True on success. False means the handle is not at the end of
+        ``tokens`` (or the snapshot could not be stored), so nothing was
+        cached.
+        """
+        dec = decoder or self._dec
+        buf, n = self._tokens(tokens)
+        o, w, s = self._ids(org, owner, scope)
+        rc = self._put(self.h, dec.h, o, w, s, buf, n)
+        return rc == 0
+
+    def get(self, tokens, org="", owner="", scope="", decoder=None):
+        """Restore the cached state for this tenant and prefix, or False.
+
+        False is a miss (absent, evicted or corrupt) or a refusal (the entry
+        does not match the prefix length, position or geometry). The handle
+        is untouched unless the result is True.
+        """
+        dec = decoder or self._dec
+        buf, n = self._tokens(tokens)
+        o, w, s = self._ids(org, owner, scope)
+        return self._get(self.h, dec.h, o, w, s, buf, n) == 0
+
+    def stats(self):
+        """The cache counters as a dict (see RbPrefixStats)."""
+        s = PrefixStats()
+        if self._stats(self.h, ctypes.byref(s)) != 0:
+            raise RuntimeError("rb_prefix_cache_stats failed")
+        return {name: int(getattr(s, name))
+                for name, _ in PrefixStats._fields_}
+
+    def purge(self, org="", owner="", scope=""):
+        """Drop one tenant's entries in memory and on disk; others stay."""
+        o, w, s = self._ids(org, owner, scope)
+        return int(self._purge(self.h, o, w, s))
+
+    def close(self):
+        if getattr(self, "h", None):
+            self._free(self.h)
+            self.h = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+    def __del__(self):
+        try:
+            self.close()
+        except Exception:
+            pass

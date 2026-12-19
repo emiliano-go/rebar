@@ -19,6 +19,8 @@
 
 use std::collections::HashMap;
 
+use crate::codec::{Reader, Writer};
+
 /// Output width of the decoder head, same as `model::VOCAB`.
 pub const VOCAB: usize = 260;
 /// `ByteIndex(table_bits=18)`: 2^18 slots.
@@ -210,6 +212,77 @@ impl CopyState {
 
     pub fn order(&self) -> usize {
         self.order
+    }
+
+    /// Deterministic byte encoding for a snapshot: the slot table is written
+    /// in slot order (a HashMap's iteration order is not stable), so the same
+    /// stream always encodes to the same bytes and a content-addressed page
+    /// hash means the same state.
+    pub fn encode(&self) -> Vec<u8> {
+        let mut w = Writer::with_capacity(64 + self.index.table.len() * 22);
+        w.u32(self.order as u32);
+        w.u32(self.index.size);
+        let mut slots: Vec<(&u32, &Entry)> = self.index.table.iter().collect();
+        slots.sort_by_key(|(slot, _)| **slot);
+        w.usize(slots.len());
+        for (slot, e) in slots {
+            w.u32(*slot);
+            w.i64(e.fp);
+            w.i64(e.nb);
+            w.u8(e.amb as u8);
+            w.u8(e.seen as u8);
+        }
+        w.vec_u16(&self.ids);
+        w.usize(self.stored_upto);
+        w.into_vec()
+    }
+
+    /// Inverse of [`CopyState::encode`]; `None` for a truncated or malformed
+    /// buffer rather than a partially initialised mixer.
+    pub fn decode(bytes: &[u8]) -> Option<CopyState> {
+        let mut r = Reader::new(bytes);
+        let order = r.u32()? as usize;
+        if order != 8 && order != 16 {
+            return None;
+        }
+        let size = r.u32()?;
+        if size == 0 || !size.is_power_of_two() {
+            return None;
+        }
+        let mut index = ByteIndex {
+            size,
+            table: HashMap::new(),
+        };
+        let count = r.usize()?;
+        if count > r.remaining() / 18 {
+            return None;
+        }
+        for _ in 0..count {
+            let slot = r.u32()?;
+            if slot >= size {
+                return None;
+            }
+            index.table.insert(
+                slot,
+                Entry {
+                    fp: r.i64()?,
+                    nb: r.i64()?,
+                    amb: r.u8()? != 0,
+                    seen: r.u8()? != 0,
+                },
+            );
+        }
+        let ids = r.vec_u16()?;
+        let stored_upto = r.usize()?;
+        if stored_upto > ids.len() || !r.done() {
+            return None;
+        }
+        Some(CopyState {
+            index,
+            ids,
+            stored_upto,
+            order,
+        })
     }
 
     pub fn reset(&mut self) {
