@@ -1,0 +1,465 @@
+use super::*;
+
+pub(crate) fn is_alnum(cp: u32, ascii_only: bool) -> bool {
+    if ascii_only {
+        (48..=57).contains(&cp) || (65..=90).contains(&cp) || (97..=122).contains(&cp)
+    } else {
+        char::from_u32(cp).map(|c| c.is_alphanumeric()).unwrap_or(false)
+    }
+}
+
+pub(crate) fn is_digit(cp: u32, ascii_only: bool) -> bool {
+    if ascii_only {
+        (48..=57).contains(&cp)
+    } else {
+        // Python re \d on str: Unicode category Nd. is_numeric is
+        // broader (Nl/No included) - accepted divergence on exotic
+        // digit blocks only; ASCII serving texts are unaffected.
+        char::from_u32(cp).map(|c| c.is_numeric()).unwrap_or(false)
+    }
+}
+
+pub(crate) fn pairs_any(chars: &[u32], lo: usize, hi: usize, out: &mut Vec<u32>) {
+    let n = chars.len();
+    for w in lo..=hi {
+        if w > n {
+            break;
+        }
+        for at in 0..=(n - w) {
+            out.push(at as u32);
+            out.push((at + w) as u32);
+        }
+    }
+}
+
+pub(crate) fn pairs_word(chars: &[u32], lo: usize, hi: usize, ascii_only: bool, out: &mut Vec<u32>) {
+    let n = chars.len();
+    let mut ends: Vec<usize> = Vec::new();
+    for e in 0..=n {
+        if e == n || !is_alnum(chars[e], ascii_only) {
+            ends.push(e);
+        }
+    }
+    for at in 0..n {
+        if at > 0 && is_alnum(chars[at - 1], ascii_only) {
+            continue;
+        }
+        let lo_i = ends.partition_point(|&e| e < at + lo);
+        let hi_i = ends.partition_point(|&e| e <= at + hi);
+        for &e in &ends[lo_i..hi_i] {
+            out.push(at as u32);
+            out.push(e as u32);
+        }
+    }
+}
+
+pub(crate) fn pairs_digits(chars: &[u32], lo: usize, hi: usize, ascii_only: bool, out: &mut Vec<u32>) {
+    let n = chars.len();
+    let mut i = 0;
+    while i < n {
+        if is_digit(chars[i], ascii_only) {
+            let s = i;
+            while i < n && is_digit(chars[i], ascii_only) {
+                i += 1;
+            }
+            if i - s >= lo && i - s <= hi {
+                out.push(s as u32);
+                out.push(i as u32);
+            }
+        } else {
+            i += 1;
+        }
+    }
+}
+
+/// kind: 0=any, 1=word, 2=digits. Returns 0 on success; on success
+/// *out_ptr owns a buffer of *out_len u32s (free with rb_free_u32).
+#[no_mangle]
+pub unsafe extern "C" fn rb_candidates(
+    chars: *const u32,
+    len: usize,
+    lo: u32,
+    hi: u32,
+    kind: u32,
+    ascii_only: i32,
+    out_ptr: *mut *mut u32,
+    out_len: *mut usize,
+) -> i32 {
+    if chars.is_null() || out_ptr.is_null() || out_len.is_null() || lo < 1 || hi < lo {
+        return -1;
+    }
+    let slice = unsafe { std::slice::from_raw_parts(chars, len) };
+    let mut out: Vec<u32> = Vec::new();
+    match kind {
+        0 => pairs_any(slice, lo as usize, hi as usize, &mut out),
+        1 => pairs_word(slice, lo as usize, hi as usize, ascii_only != 0, &mut out),
+        2 => pairs_digits(slice, lo as usize, hi as usize, ascii_only != 0, &mut out),
+        _ => return -2,
+    }
+    let mut boxed = out.into_boxed_slice();
+    let ptr = boxed.as_mut_ptr();
+    let n = boxed.len();
+    std::mem::forget(boxed);
+    unsafe {
+        *out_ptr = ptr;
+        *out_len = n;
+    }
+    0
+}
+
+/// Keyword-match for the routing scorer: text token ids vs keyword
+/// token-id sequences (concatenated in `kw_data`, separated by
+/// u32::MAX; `kw_lens` gives each keyword's token count). Returns a
+/// leaked u8 per keyword (1 = the token sequence occurs contiguously
+/// in the text). Rolling-hash n-gram set over the text + exact verify
+/// on hash hits, so collisions cannot false-positive.
+#[no_mangle]
+pub unsafe extern "C" fn rb_route_match(
+    text: *const u32,
+    text_len: usize,
+    kw_data: *const u32,
+    kw_data_len: usize,
+    kw_lens: *const u32,
+    n_kw: usize,
+    out_ptr: *mut *mut u8,
+    out_len: *mut usize,
+) -> i32 {
+    if text.is_null() || kw_data.is_null() || kw_lens.is_null()
+        || out_ptr.is_null() || out_len.is_null()
+    {
+        return -1;
+    }
+    let text = unsafe { std::slice::from_raw_parts(text, text_len) };
+    let kw_data = unsafe { std::slice::from_raw_parts(kw_data, kw_data_len) };
+    let kw_lens = unsafe { std::slice::from_raw_parts(kw_lens, n_kw) };
+    let max_n = kw_lens.iter().copied().max().unwrap_or(0) as usize;
+    // Rolling polynomial hash -> occurrence positions per n-gram length.
+    use std::collections::HashSet;
+    let mut grams: HashSet<u64> = HashSet::new();
+    let gram_hash = |w: &[u32]| -> u64 {
+        let n = w.len();
+        let mut h: u64 = 0;
+        for (j, &id) in w.iter().enumerate() {
+            h = h.wrapping_add((id as u64).wrapping_add(1)
+                .wrapping_mul(0x9E3779B97F4A7C15)
+                .rotate_left(((n - 1 - j) * 8) as u32));
+        }
+        h
+    };
+    if max_n > 0 && text_len >= 1 {
+        for n in 1..=max_n.min(text_len) {
+            for w in text.windows(n) {
+                grams.insert(gram_hash(w));
+            }
+        }
+    }
+    let mut out: Vec<u8> = vec![0u8; n_kw];
+    let mut off = 0usize;
+    for (ki, &klen) in kw_lens.iter().enumerate() {
+        let klen = klen as usize;
+        if klen == 0 || off + klen > kw_data.len() {
+            continue;
+        }
+        let kw = &kw_data[off..off + klen];
+        off += klen;
+        if klen > text_len {
+            continue;
+        }
+        if !grams.contains(&gram_hash(kw)) {
+            continue;
+        }
+        // Exact verify (hash collisions cannot false-positive).
+        if text.windows(klen).any(|w| w == kw) {
+            out[ki] = 1;
+        }
+    }
+    // Include the data_len output slot via out_len convention: caller
+    // frees with rb_free_u8.
+    let mut boxed = out.into_boxed_slice();
+    let ptr = boxed.as_mut_ptr();
+    let n = boxed.len();
+    std::mem::forget(boxed);
+    unsafe {
+        *out_ptr = ptr;
+        *out_len = n;
+    }
+    0
+}
+
+/// Indexed variant: `hashes`/`kw_idx` is a sorted (gram_hash,
+/// keyword_index) table built once per registry by the caller.
+/// Text grams are binary-searched in the table; only candidate
+/// keywords are exact-verified. Returns matched keyword indices as
+/// a leaked u32 array (caller frees with rb_free_u32). Same results
+/// as rb_route_match without rehashing every keyword per call.
+#[no_mangle]
+pub unsafe extern "C" fn rb_route_match_idx(
+    text: *const u32,
+    text_len: usize,
+    hashes: *const u64,
+    kw_idx: *const u32,
+    n_ent: usize,
+    kw_data: *const u32,
+    kw_lens: *const u32,
+    n_kw: usize,
+    out_ptr: *mut *mut u32,
+    out_len: *mut usize,
+) -> i32 {
+    if text.is_null() || hashes.is_null() || kw_idx.is_null()
+        || kw_data.is_null() || kw_lens.is_null() || out_ptr.is_null()
+        || out_len.is_null()
+    {
+        return -1;
+    }
+    let text = unsafe { std::slice::from_raw_parts(text, text_len) };
+    let hashes = unsafe { std::slice::from_raw_parts(hashes, n_ent) };
+    let kw_idx = unsafe { std::slice::from_raw_parts(kw_idx, n_ent) };
+    let kw_lens = unsafe { std::slice::from_raw_parts(kw_lens, n_kw) };
+    use std::collections::HashSet;
+    let max_n = kw_lens.iter().copied().max().unwrap_or(0) as usize;
+    let gram_hash = |w: &[u32]| -> u64 {
+        let n = w.len();
+        let mut h: u64 = 0;
+        for (j, &id) in w.iter().enumerate() {
+            h = h.wrapping_add((id as u64).wrapping_add(1)
+                .wrapping_mul(0x9E3779B97F4A7C15)
+                .rotate_left(((n - 1 - j) * 8) as u32));
+        }
+        h
+    };
+    let mut grams: HashSet<u64> = HashSet::new();
+    if max_n > 0 && text_len >= 1 {
+        for n in 1..=max_n.min(text_len) {
+            for w in text.windows(n) {
+                grams.insert(gram_hash(w));
+            }
+        }
+    }
+    let mut cand: Vec<u32> = Vec::new();
+    for g in &grams {
+        let mut i = hashes.partition_point(|&h| h < *g);
+        while i < n_ent && hashes[i] == *g {
+            cand.push(kw_idx[i]);
+            i += 1;
+        }
+    }
+    cand.sort_unstable();
+    cand.dedup();
+    let kw_data_len: usize = kw_lens.iter().map(|&l| l as usize).sum();
+    let kw_data = unsafe { std::slice::from_raw_parts(kw_data, kw_data_len) };
+    let mut offs: Vec<usize> = Vec::with_capacity(n_kw + 1);
+    let mut off = 0usize;
+    offs.push(0);
+    for &l in kw_lens {
+        off += l as usize;
+        offs.push(off);
+    }
+    let mut out: Vec<u32> = Vec::new();
+    for &ki in &cand {
+        let ki = ki as usize;
+        if ki >= n_kw {
+            continue;
+        }
+        let kw = &kw_data[offs[ki]..offs[ki + 1]];
+        if !kw.is_empty() && text.windows(kw.len()).any(|w| w == kw) {
+            out.push(ki as u32);
+        }
+    }
+    let mut boxed = out.into_boxed_slice();
+    let ptr = boxed.as_mut_ptr();
+    let n = boxed.len();
+    std::mem::forget(boxed);
+    unsafe {
+        *out_ptr = ptr;
+        *out_len = n;
+    }
+    0
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rb_free_u8(ptr: *mut u8, len: usize) {
+    if ptr.is_null() {
+        return;
+    }
+    unsafe {
+        let _ = Box::from_raw(std::slice::from_raw_parts_mut(ptr, len));
+    }
+}
+
+pub(crate) fn damerau_le1(a: &[u32], b: &[u32]) -> bool {
+    // Exact port of ToolCtl._edit_le(a, b, 1): banded Damerau-Levenshtein
+    // with adjacent transposition costing one edit (the Python loop with
+    // row-min early exit; k=1 specialization kept faithful row by row).
+    // Stack rows for the common short-token case (no per-call heap
+    // allocation); long inputs keep the allocating DP below.
+    if a == b {
+        return true;
+    }
+    if (a.len() as i64 - b.len() as i64).abs() > 1 {
+        return false;
+    }
+    let nb = b.len();
+    if nb > 32 {
+        let mut prev: Vec<usize> = (0..=nb).collect();
+        let mut pprev: Vec<usize> = vec![0; nb + 1];
+        for i in 1..=a.len() {
+            let mut cur: Vec<usize> = Vec::with_capacity(nb + 1);
+            cur.push(i);
+            let mut row_min = i;
+            for j in 1..=nb {
+                let cost = if a[i - 1] != b[j - 1] { 1 } else { 0 };
+                let mut v = (prev[j] + 1).min(cur[j - 1] + 1).min(prev[j - 1] + cost);
+                if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
+                    v = v.min(pprev[j - 2] + 1);
+                }
+                cur.push(v);
+                if v < row_min {
+                    row_min = v;
+                }
+            }
+            if row_min > 1 {
+                return false;
+            }
+            pprev = prev;
+            prev = cur;
+        }
+        return prev[nb] <= 1;
+    }
+    let mut prev = [0usize; 33];
+    let mut pprev = [0usize; 33];
+    let mut cur = [0usize; 33];
+    for j in 0..=nb {
+        prev[j] = j;
+    }
+    for i in 1..=a.len() {
+        cur[0] = i;
+        let mut row_min = i;
+        for j in 1..=nb {
+            let cost = if a[i - 1] != b[j - 1] { 1 } else { 0 };
+            let mut v = (prev[j] + 1).min(cur[j - 1] + 1).min(prev[j - 1] + cost);
+            if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
+                v = v.min(pprev[j - 2] + 1);
+            }
+            cur[j] = v;
+            if v < row_min {
+                row_min = v;
+            }
+        }
+        if row_min > 1 {
+            return false;
+        }
+        std::mem::swap(&mut pprev, &mut prev);
+        std::mem::swap(&mut prev, &mut cur);
+    }
+    prev[nb] <= 1
+}
+
+/// Batched one-slip check for routing: for each query string (noun or
+/// strong keyword, codepoint-concatenated with per-string lengths),
+/// whether ANY text token is within Damerau distance 1 of it - the
+/// _one_slip test route() runs per tool per turn (73% of route time at
+/// 396 tools, profiled 11/12/26). Adjacent transposition is distance 1
+/// under Damerau, so this also covers _swap_within.
+#[no_mangle]
+pub unsafe extern "C" fn rb_slip_batch(
+    text_data: *const u32,
+    text_lens: *const u32,
+    n_text: usize,
+    q_data: *const u32,
+    q_lens: *const u32,
+    n_q: usize,
+    out_ptr: *mut *mut u8,
+    out_len: *mut usize,
+) -> i32 {
+    if text_data.is_null() || text_lens.is_null() || q_data.is_null()
+        || q_lens.is_null() || out_ptr.is_null() || out_len.is_null()
+    {
+        return -1;
+    }
+    let text_data = unsafe { std::slice::from_raw_parts(text_data, text_lens_to_total(text_lens, n_text)) };
+    let text_lens = unsafe { std::slice::from_raw_parts(text_lens, n_text) };
+    let q_lens = unsafe { std::slice::from_raw_parts(q_lens, n_q) };
+    let mut toks: Vec<&[u32]> = Vec::with_capacity(n_text);
+    let mut off = 0usize;
+    for &l in text_lens {
+        toks.push(&text_data[off..off + l as usize]);
+        off += l as usize;
+    }
+    let total_q: usize = q_lens.iter().map(|&l| l as usize).sum();
+    let q_data = unsafe { std::slice::from_raw_parts(q_data, total_q) };
+    let mut out: Vec<u8> = vec![0u8; n_q];
+    let mut qoff = 0usize;
+    for (qi, &qlen) in q_lens.iter().enumerate() {
+        let q = &q_data[qoff..qoff + qlen as usize];
+        qoff += qlen as usize;
+        if toks.iter().any(|t| damerau_le1(t, q)) {
+            out[qi] = 1;
+        }
+    }
+    let mut boxed = out.into_boxed_slice();
+    let ptr = boxed.as_mut_ptr();
+    let n = boxed.len();
+    std::mem::forget(boxed);
+    unsafe {
+        *out_ptr = ptr;
+        *out_len = n;
+    }
+    0
+}
+
+/// Same matching as rb_slip_batch, but returns the matched queries
+/// themselves as UTF-8 bytes joined by NUL (trailing NUL included),
+/// so the Python side splits one buffer instead of indexing a
+/// per-query hit array in ctypes.
+#[no_mangle]
+pub unsafe extern "C" fn rb_slip_strings(
+    text_data: *const u32,
+    text_lens: *const u32,
+    n_text: usize,
+    q_data: *const u32,
+    q_lens: *const u32,
+    n_q: usize,
+    out_ptr: *mut *mut u8,
+    out_len: *mut usize,
+) -> i32 {
+    if text_data.is_null() || text_lens.is_null() || q_data.is_null()
+        || q_lens.is_null() || out_ptr.is_null() || out_len.is_null()
+    {
+        return -1;
+    }
+    let text_data = unsafe { std::slice::from_raw_parts(text_data, text_lens_to_total(text_lens, n_text)) };
+    let text_lens = unsafe { std::slice::from_raw_parts(text_lens, n_text) };
+    let q_lens = unsafe { std::slice::from_raw_parts(q_lens, n_q) };
+    let mut toks: Vec<&[u32]> = Vec::with_capacity(n_text);
+    let mut off = 0usize;
+    for &l in text_lens {
+        toks.push(&text_data[off..off + l as usize]);
+        off += l as usize;
+    }
+    let total_q: usize = q_lens.iter().map(|&l| l as usize).sum();
+    let q_data = unsafe { std::slice::from_raw_parts(q_data, total_q) };
+    let mut out: Vec<u8> = Vec::new();
+    let mut qoff = 0usize;
+    let mut buf = [0u8; 4];
+    for &qlen in q_lens.iter() {
+        let q = &q_data[qoff..qoff + qlen as usize];
+        qoff += qlen as usize;
+        if toks.iter().any(|t| damerau_le1(t, q)) {
+            for &cp in q {
+                let c = char::from_u32(cp).unwrap_or('\u{FFFD}');
+                out.extend_from_slice(c.encode_utf8(&mut buf).as_bytes());
+            }
+            out.push(0);
+        }
+    }
+    let mut boxed = out.into_boxed_slice();
+    let ptr = boxed.as_mut_ptr();
+    let n = boxed.len();
+    std::mem::forget(boxed);
+    unsafe {
+        *out_ptr = ptr;
+        *out_len = n;
+    }
+    0
+}
+
