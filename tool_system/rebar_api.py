@@ -32,9 +32,6 @@ class Handler(OrgRoutes, HttpRoutes, GetRoutes, TurnRoutes, DispatchRoutes, Post
         """
         return ctl(user)
 
-    def _chat_user(self):
-        """The configured workspace user, read at call time (see _ctl)."""
-        return CHAT_USER
 
     def _authorized(self):
         """Decide who the caller is, in the order that can speak for a person.

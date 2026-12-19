@@ -244,11 +244,6 @@ def _node_text(node):
         return type(node).__name__
 
 
-def _call_text(node):
-    try:
-        return ast.unparse(node)
-    except Exception:
-        return ""
 
 
 def _dotted_name(node):
@@ -950,23 +945,6 @@ class CodeIndex:
         mod = self.modules.get(rel)
         return list(mod.symbols) if mod else []
 
-    def _node_of(self, word):
-        word = re.sub(r"^(?:a|an|the)\s+", "", (word or "").strip(), flags=re.I)
-        word = re.sub(r"\s+(?:in|to|at)$", "", word, flags=re.I)
-        sym = self.symbol(word)
-        if sym is not None:
-            return sym.qualname if sym.qualname in self.symbols else None
-        mod = self.module(word)
-        if mod is not None:
-            return mod.rel
-        low = (word or "").lower()
-        for key, sym in self.symbols.items():
-            if low and low in sym.name.lower():
-                return key
-        for rel, mod in self.modules.items():
-            if low and low in (mod.docstring or "").lower():
-                return rel
-        return None
 
     def error_focus(self, text):
         """Best symbols for a failure description, failure paths first."""
