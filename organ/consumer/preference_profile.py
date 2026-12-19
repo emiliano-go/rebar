@@ -251,6 +251,32 @@ def clean_value(s):
     return " ".join(toks)
 
 
+# The frame of a question is conversation, not content: "can you suggest
+# some more ..." asks about what follows.  Stripping it iteratively leaves
+# the object the person asked about, which is what the profile keeps.
+_QFRAME = frozenset("""
+can could would will do does did is are was were should what which where
+when who why how any some please give show tell recommend suggests suggest
+find help i you we me my our have has had there it think might maybe perhaps
+also just really actually more about on in for to of the a an and or be
+""".split())
+
+
+def question_body(sent):
+    """A question turn's object, with the ask framing removed."""
+    s = str(sent or "").strip().rstrip("?").strip()
+    prev = None
+    while prev != s:
+        prev = s
+        head = s.split(None, 1)
+        if not head or head[0].lower().strip(",.") not in _QFRAME:
+            break
+        s = head[1] if len(head) > 1 else ""
+    s = re.sub(r"\b(?:please|thanks|thank you|for me)\s*$", "", s,
+               flags=re.I).strip()
+    return clean_value(s)
+
+
 _LEAD_GLUE = re.compile(
     r"^(?:(?:of|for|to|that|then|and|but|so|as|in|on|at|with|about|from|by)"
     r"\s+)+", re.I)
@@ -468,6 +494,40 @@ FAMILIES = [
         r"\b([^.;!?]{2,60}?) (?:was|is|turned out) "
         r"(?:a disaster|a failure|terrible|awful|disappointing|"
         r"not worth it)\b", re.I)),
+    # What the person asked about is part of their profile too: a history
+    # turn that is a question ("can you recommend more series like X")
+    # names an interest, and its object is exactly what a later
+    # recommendation should be about.  The question frame is stripped by
+    # question_body() before the item is made.
+    Family("mention", 0, 0.45, re.compile(
+        r"\b(?:similar to|shows? like|things like|something like)\b "
+        r"([^.;!?]{2,110})", re.I)),
+    # Uptake: the person's verdict on what was just discussed.  "I found X
+    # relaxing", "I especially liked X", "I'll go with X" are stances, and
+    # they are the only place a conversation records that a suggestion
+    # landed.
+    Family("preference", +1, 0.65, re.compile(
+        r"\bi (?:especially |really |also )?(?:liked|enjoyed|loved)\b "
+        r"([^.;!?]{2,90})", re.I)),
+    # A decision ("I'll go with X") is a mention of what was chosen, not a
+    # claim that the person loves it: phrasing it as enjoyment would put
+    # words in their mouth.
+    Family("mention", 0, 0.55, re.compile(
+        r"\bi(?:'ll| will| think i(?:'ll| will)) "
+        r"(?:go with|stick with|try|choose|get|use)\b ([^.;!?]{2,90})",
+        re.I)),
+    Family("preference", +1, 0.6, re.compile(
+        r"\bi found\b ([^.;!?]{2,120})", re.I)),
+    # A circumstance stated without "my": "with a cat that sheds a lot",
+    # "I have two hives on the roof".  It is kept as a possession so an
+    # answer can take it into account even when the question never repeats
+    # the noun.
+    Family("possession", 0, 0.5, re.compile(
+        r"\b(?:with|has|have)\s+(?:a|an|the|two|three|some|my|our)\s+"
+        r"([^.;!?]{2,60})", re.I)),
+    Family("constraint", 0, 0.6, re.compile(
+        r"\b(?:having|had) (?:trouble|issues|problems) with "
+        r"([^.;!?]{2,80})", re.I)),
 ]
 
 # The same stance cues in other languages.  These are ordinary words ("me
@@ -767,6 +827,22 @@ class ProfileMiner:
                         terms=tuple(dict.fromkeys(content_tokens(sent))),
                         session=turn.session, turn=turn.index,
                         date=turn.date, source=turn.source))
+            if asking:
+                # The object of a question is an interest even though the
+                # turn states no stance.  It is a mention, not a preference:
+                # asking about something is not yet liking it.
+                body = question_body(sent)
+                dup = any(it.value.lower() == body.lower() for it in items)
+                if (not dup and len(content_tokens(body)) >= 3
+                        and is_informative(body) and not is_meta(body)):
+                    items.append(ProfileItem(
+                        item_id="", kind="mention", topic=topic_key(body),
+                        value=body[:140], polarity=0, strength=0.42,
+                        context=ctx, quote=sent[:240], entities=ents,
+                        terms=tuple(dict.fromkeys(
+                            content_tokens(body) + content_tokens(sent))),
+                        session=turn.session, turn=turn.index,
+                        date=turn.date, source=turn.source))
             for m in _POSS.finditer(sent):
                 value = clean_value(m.group(1))
                 if len(value) < 3 or not content_tokens(value):
@@ -942,6 +1018,12 @@ CONCEPT_CLUSTERS = [
      "dust", "vacuum", "allergy", "sneeze", "sneezing"},
     {"commute", "podcast", "audiobook", "listen", "listening", "episode",
      "drive", "walk", "bus", "train", "music", "book"},
+    # Getting somewhere: a question about navigating a city is about
+    # transit cards, apps, stations and tickets, even when it names none.
+    {"around", "navigate", "navigation", "transit", "transport",
+     "transportation", "subway", "metro", "route", "directions", "map",
+     "ticket", "pass", "card", "suica", "app", "airport", "station",
+     "train", "bus", "walk", "commute"},
     {"netflix", "show", "series", "documentary", "watch", "tv", "comedy",
      "standup", "stand-up"},
     {"clean", "cleaning", "mess", "tidy", "organize", "chore", "laundry"},
@@ -1003,8 +1085,11 @@ def select(profile, question, k=8, neighbor_boost=True, use_concepts=True,
         direct = soft_overlap(q_stems, it_stems)
         focus_hit = soft_overlap(f_stems, it_stems)
         expanded = soft_overlap(q_exp, it_stems)
-        score = (3.0 * len(direct) + 2.0 * len(focus_hit)
-                 + 0.6 * max(0, len(expanded) - len(direct)))
+        # Direct overlap is the evidence; concept neighbourhoods only widen
+        # it.  Weighting them near-equal lets a chain of loosely related
+        # items outrank the one that shares the question's own words.
+        score = (4.0 * len(direct) + 2.5 * len(focus_hit)
+                 + 0.3 * max(0, len(expanded) - len(direct)))
         score += _KIND_W.get(it.kind, 0.4) * 0.4 + 0.4 * it.strength
         # A proper name the question itself uses ("Sony A7R IV", "Kyoto") is
         # stronger evidence of topic than any shared common word.
@@ -1127,11 +1212,14 @@ def select(profile, question, k=8, neighbor_boost=True, use_concepts=True,
             if it.item_id in seen:
                 continue
             shared = soft_overlap(anchor_stems, stems(it.terms))
-            if shared:
+            # Two shared stems, or one plus the same session as an anchor:
+            # a single common word chains half the profile together.
+            if len(shared) >= 2 or (shared and any(
+                    it.session == a.session for a in picked[:4])):
                 extra.append((len(shared) + 0.3 * it.strength, it))
         extra.sort(key=lambda x: -x[0])
         for _, it in extra:
-            if len(picked) >= k + 4:
+            if len(picked) >= k + 2:
                 break
             if it.item_id not in seen:
                 picked.append(it)
@@ -1141,7 +1229,10 @@ def select(profile, question, k=8, neighbor_boost=True, use_concepts=True,
     # at most two raw mentions - a mention is a fallback, not a profile.
     out, mentions = [], 0
     for it in picked:
-        st = stems(it.terms)
+        # Compare what the items *say*, not every term of the sentence they
+        # came from: a possession mined beside another fact shares that
+        # sentence's vocabulary without restating it.
+        st = stems(content_tokens(it.value))
         dup = False
         for j, prev in enumerate(out):
             # Only the same kind can restate the same fact.  A like and a
@@ -1149,7 +1240,7 @@ def select(profile, question, k=8, neighbor_boost=True, use_concepts=True,
             # but are opposite stances, and both must survive.
             if prev.kind != it.kind and it.kind != "mention":
                 continue
-            ps = stems(prev.terms)
+            ps = stems(content_tokens(prev.value))
             if st <= ps:
                 dup = True
                 break
