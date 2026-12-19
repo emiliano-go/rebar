@@ -1,0 +1,760 @@
+"""memory submodule: memory_answer (split of consumer_memory.py)."""
+import math
+import re
+try:
+    from .memory_evidence import MIN_OVERLAP, _BAD_TAIL, _CAP_RE, _COPULA, _DATE_RE, _MONTHS, _MONTH_RE, _NAME_VERB, _NP_JOIN, _NUM_RE, _NUM_WORDS, _PRONOUNS, _REL_DAY, _STOP, _TYPE_RX, _classify, _clauses, _content, _idf, _sentence_segments, _sentence_stems, _span_quality, _span_text, _stem, _toks, analyze, parse_archive, rank_evidence  # noqa: F401
+except ImportError:  # loaded flat (script/test path)
+    from memory_evidence import MIN_OVERLAP, _BAD_TAIL, _CAP_RE, _COPULA, _DATE_RE, _MONTHS, _MONTH_RE, _NAME_VERB, _NP_JOIN, _NUM_RE, _NUM_WORDS, _PRONOUNS, _REL_DAY, _STOP, _TYPE_RX, _classify, _clauses, _content, _idf, _sentence_segments, _sentence_stems, _span_quality, _span_text, _stem, _toks, analyze, parse_archive, rank_evidence  # noqa: F401
+
+def _runs(toks, qa):
+    """Informative runs inside one clause, trimmed to phrase edges."""
+    n = len(toks)
+    out = []
+    i = 0
+    while i < n:
+        if toks[i].cls not in ("N", "Q", "G"):
+            i += 1
+            continue
+        j = i
+        k = i + 1
+        while k < n:
+            t = toks[k]
+            if t.cls in ("N", "Q", "G"):
+                j = k
+                k += 1
+                continue
+            if t.cls == "S" and t.low in _NP_JOIN and k + 1 < n \
+                    and toks[k + 1].cls in ("N", "Q"):
+                k += 1
+                continue
+            break
+        lo = i
+        while lo > 0 and toks[lo - 1].cls == "S" and toks[lo - 1].low in (
+                "a", "an", "the", "my", "our", "your", "some", "new", "other"):
+            lo -= 1
+        while lo <= j and toks[lo].cls in ("Q", "P", "G", "S"):
+            lo += 1
+        while j >= lo and (toks[j].cls in ("Q", "P", "G", "S")
+                           or toks[j].low in _BAD_TAIL):
+            j -= 1
+        if lo <= j:
+            out.append((lo, j))
+        i = max(j + 1, i + 1)
+    return out
+
+_APPOS_RE = re.compile(
+    r"(?:[-–—]|\bwhich (?:is|was|makes?|brings?|means?)\b|"
+    r"\bthat (?:is|was|makes?|brings?)\b|\btotal(?:s|ing)?\s+(?:to|of|is)\b)"
+    r"\s*([^.;!?]{2,60})")
+
+def _frame_spans(sentence, toks, qa):
+    """Spans bound by an explicit frame: copula complements, naming verbs and
+    locative prepositional objects. Frames are the grammar of an answer, so
+    they are preferred over a bare run beside the cue."""
+    out = []
+    n = len(toks)
+    qstems = {_stem(w) for w in qa.get("content", [])}
+    for k, t in enumerate(toks):
+        if t.low in _COPULA or t.low in _NAME_VERB:
+            j = k + 1
+            while j < n and toks[j].cls == "S" and toks[j].low in (
+                    "a", "an", "the", "my", "our", "your", "some", "new",
+                    "other", "of", "in", "from", "at"):
+                j += 1
+            if j >= n or toks[j].cls not in ("N", "Q"):
+                continue
+            e = j
+            while e + 1 < n:
+                nt = toks[e + 1]
+                if nt.cls in ("N", "Q", "G"):
+                    e += 1
+                elif nt.cls == "S" and nt.low in _NP_JOIN and e + 2 < n \
+                        and toks[e + 2].cls in ("N", "Q"):
+                    e += 1
+                else:
+                    break
+            frame = "name" if t.low in _NAME_VERB else "copula"
+            out.append((j, e, frame))
+        if t.low in ("in", "at", "from", "to", "near") and k + 1 < n:
+            j = k + 1
+            while j < n and toks[j].cls == "S" and toks[j].low in (
+                    "a", "an", "the", "my", "our", "your", "some", "new"):
+                j += 1
+            if j >= n or toks[j].cls not in ("N", "Q"):
+                continue
+            e = j
+            while e + 1 < n:
+                nt = toks[e + 1]
+                if nt.cls in ("N", "Q", "G"):
+                    e += 1
+                elif nt.cls == "S" and nt.low in _NP_JOIN and e + 2 < n \
+                        and toks[e + 2].cls in ("N", "Q"):
+                    e += 1
+                else:
+                    break
+            out.append((j, e, "loc"))
+        # "a degree in Economics", "my major is in CS": the question's own
+        # noun followed by in/of names the value, independent of any tool
+        if t.low in ("in", "of") and k > 0 \
+                and _stem(toks[k - 1].low) in qstems and k + 1 < n:
+            j = k + 1
+            while j < n and toks[j].cls == "S" and toks[j].low in (
+                    "a", "an", "the", "my", "our", "your", "some", "new"):
+                j += 1
+            if j < n and toks[j].cls in ("N", "Q"):
+                e = j
+                while e + 1 < n:
+                    nt = toks[e + 1]
+                    if nt.cls in ("N", "Q", "G"):
+                        e += 1
+                    elif nt.cls == "S" and nt.low in _NP_JOIN and e + 2 < n \
+                            and toks[e + 2].cls in ("N", "Q"):
+                        e += 1
+                    else:
+                        break
+                out.append((j, e, "head"))
+    return out
+
+def candidate_spans(sentence, qa, limit=14):
+    """Answer-shaped spans in one sentence, best first."""
+    out = []
+    seen = set()
+    for lo, hi in _clauses(sentence):
+        toks = _classify(sentence, qa, lo, hi)
+        if not toks:
+            continue
+        frames = _frame_spans(sentence, toks, qa)
+        spans = [(i, j, "run") for i, j in _runs(toks, qa)] + frames
+        for i, j, frame in spans:
+            text = _span_text(sentence, toks, i, j)
+            key = text.lower()
+            if key in seen:
+                continue
+            seen.add(key)
+            qv = _span_quality(sentence, toks, i, j, qa, frame)
+            if qv > 0:
+                out.append((qv, text, toks[i].start, toks[j].end))
+    # standalone numbers/dates the run walker may have folded into a span
+    for rx, base in ((_NUM_RE, 0.5), (_DATE_RE, 0.8)):
+        for m in rx.finditer(sentence):
+            p = m.group(0).strip()
+            if not p or any(p in o[1] for o in out):
+                continue
+            qv = base
+            if qa["kind"] in ("count", "duration", "date"):
+                qv += 1.0
+            out.append((qv, p, m.start(), m.end()))
+    out.sort(key=lambda x: (-x[0], -len(x[1])))
+    return out[:limit]
+
+def _explicit_value(sentence, qa):
+    """Patterns that state a value directly about the question's target."""
+    out = []
+    tgt = qa["target"]
+    if tgt:
+        pats = [
+            r"\b(?:my|our|the)\s+" + re.escape(tgt) + r"\s+(?:is|was|are|were)"
+            r"\s+([^.;!?]{2,60})",
+            r"\b" + re.escape(tgt) + r"\s+(?:is|was|are|were)\s+([^.;!?]{2,60})",
+            r"\b" + re.escape(tgt) + r"\s+(?:of|in)\s+([^.;!?]{2,50}?)"
+            r"(?=\s+(?:at|from|in|on|for|with|during)\b|[.;!?]|$)",
+        ]
+        for p in pats:
+            for m in re.finditer(p, sentence, re.I):
+                out.append((1.5, m.group(1).strip()))
+    for m in re.finditer(r"\b(?:I|I've|I'm)\s+(?:have|had|got|own)\s+"
+                         r"([^.;!?]{2,60})", sentence, re.I):
+        out.append((0.8, m.group(1).strip()))
+    return out
+
+_WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday",
+             "saturday", "sunday"]
+
+_REL_UNIT = {"day": 1, "week": 7, "month": 30, "year": 365, "hour": 0}
+
+_REL_RX = re.compile(
+    r"\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
+    r"a few|a couple of)\s+(days?|weeks?|months?|years?)\s+(ago|before|later|after)\b",
+    re.I)
+
+_LAST_RX = re.compile(r"\b(last|this|next)\s+(%s|week|month|year|weekend)\b"
+                      % "|".join(_WEEKDAYS), re.I)
+
+def _num_value(s):
+    s = s.lower()
+    if s in _NUM_WORDS:
+        return _NUM_WORDS[s]
+    if s == "a few":
+        return 3
+    if s == "a couple of":
+        return 2
+    try:
+        return int(s)
+    except ValueError:
+        return None
+
+def _mk_date(y, mo, da):
+    import datetime
+    try:
+        return datetime.datetime(y, mo, da)
+    except ValueError:
+        return None
+
+def _base_ymd(base):
+    return base[:3] if base else None
+
+def parse_dates(text, base=None):
+    """Explicit and relative dates in text, resolved against the segment date."""
+    import datetime
+    out = []
+    by = _base_ymd(base)
+    bdt = _mk_date(*by) if by else None
+    for m in re.finditer(r"\b(\d{4})[-/](\d{1,2})[-/](\d{1,2})\b", text):
+        dt = _mk_date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        if dt:
+            out.append((m.start(), dt, m.group(0)))
+    for m in re.finditer(r"\b(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?\b", text):
+        mo, da = int(m.group(1)), int(m.group(2))
+        y = m.group(3)
+        if y:
+            y = int(y)
+            y = y + 2000 if y < 100 else y
+        elif bdt:
+            y = bdt.year
+        else:
+            continue
+        dt = _mk_date(y, mo, da)
+        if dt:
+            out.append((m.start(), dt, m.group(0)))
+    months = _MONTH_RE
+    for m in re.finditer(r"\b(%s)\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?"
+                         % months, text, re.I):
+        mo = _MONTHS[m.group(1).lower()[:3]]
+        y = int(m.group(3)) if m.group(3) else (bdt.year if bdt else None)
+        if y:
+            dt = _mk_date(y, mo, int(m.group(2)))
+            if dt:
+                out.append((m.start(), dt, m.group(0)))
+    for m in re.finditer(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(%s)"
+                         r"(?:\s+(\d{4}))?" % months, text, re.I):
+        mo = _MONTHS[m.group(2).lower()[:3]]
+        y = int(m.group(3)) if m.group(3) else (bdt.year if bdt else None)
+        if y:
+            dt = _mk_date(y, mo, int(m.group(1)))
+            if dt:
+                out.append((m.start(), dt, m.group(0)))
+    if bdt:
+        for m in _REL_RX.finditer(text):
+            n = _num_value(m.group(1))
+            unit = m.group(2).lower().rstrip("s")
+            if n is None or unit not in _REL_UNIT:
+                continue
+            delta = datetime.timedelta(days=n * _REL_UNIT[unit])
+            sign = -1 if m.group(3).lower() in ("ago", "before") else 1
+            out.append((m.start(), bdt + sign * delta, m.group(0)))
+        for m in _LAST_RX.finditer(text):
+            word, what = m.group(1).lower(), m.group(2).lower()
+            sign = {"last": -1, "this": 0, "next": 1}[word]
+            if what in _WEEKDAYS:
+                wd = _WEEKDAYS.index(what)
+                delta = (bdt.weekday() - wd) % 7
+                dt = bdt - datetime.timedelta(days=delta)
+                if word == "next":
+                    dt += datetime.timedelta(days=7)
+                out.append((m.start(), dt, m.group(0)))
+            elif what == "week":
+                out.append((m.start(), bdt + datetime.timedelta(days=7 * sign),
+                            m.group(0)))
+            elif what == "weekend":
+                delta = (bdt.weekday() - 5) % 7
+                out.append((m.start(), bdt - datetime.timedelta(days=delta)
+                            + datetime.timedelta(days=7 * sign), m.group(0)))
+            elif what == "month":
+                out.append((m.start(), bdt + datetime.timedelta(days=30 * sign),
+                            m.group(0)))
+            elif what == "year":
+                out.append((m.start(), bdt + datetime.timedelta(days=365 * sign),
+                            m.group(0)))
+        for word, delta in _REL_DAY.items():
+            for m in re.finditer(r"\b%s\b" % word, text):
+                out.append((m.start(), bdt + datetime.timedelta(days=delta),
+                            m.group(0)))
+    out.sort()
+    return out
+
+_OPT_STRIP = set("the a an my our i did do was were have had".split())
+
+def _tail_option(part):
+    words = [w for w in re.split(r"\s+", part.strip(" ,.?!;:")) if w]
+    if len(words) > 5:
+        words = words[-5:]
+    while words and words[0].lower() in ("the", "a", "an", "or", "and"):
+        words = words[1:]
+    return " ".join(words)
+
+def _options(qa):
+    """The two alternatives a comparison question names, in question order."""
+    q = qa["q"]
+    quoted = re.findall(r"['\"]([^'\"]{2,60})['\"]", q)
+    if len(quoted) >= 2:
+        return [quoted[0], quoted[1]]
+    m = re.search(r"\bbetween\s+(.+?)\s+and\s+(.+?)\s*\??$", q, re.I)
+    if m:
+        return [_tail_option(m.group(1)), _tail_option(m.group(2))]
+    m = re.search(r"\bbefore\s+(.+?)\s+did\s+(.+?)\s*\??$", q, re.I)
+    if m:
+        return [_tail_option(m.group(1)), _tail_option(m.group(2))]
+    if " or " in q:
+        left, right = re.split(r"\s+or\s+", q, maxsplit=1)
+        return [_tail_option(left), _tail_option(right)]
+    return []
+
+def _option_stems(option):
+    return {_stem(w) for w in _content(option)}
+
+def _event_mentions(option, sents, q_stems):
+    """Dated mentions of an event named by option, best first.
+
+    The option's own words find the sentence; the rest of the question
+    decides between its mentions ("take care of" + "February" picks the
+    service visit over an incidental ride), and an explicit date in the
+    sentence is the event's date while the session date is the fallback.
+    """
+    want = _option_stems(option)
+    if not want:
+        return []
+    out = []
+    for date, role, sent, idx in sents:
+        st = _sentence_stems(sent)
+        hit = want & st
+        if not hit:
+            continue
+        cov = len(hit) / float(len(want))
+        ctx = len(q_stems & st) / float(max(len(q_stems), 1))
+        score = cov + 0.6 * ctx
+        if option.lower() in sent.lower():
+            score += 0.6
+        dates = parse_dates(sent, date)
+        if dates:
+            dt = dates[0][1]
+            score += 0.5
+        elif date:
+            dt = _mk_date(*_base_ymd(date))
+        else:
+            continue
+        if dt:
+            out.append((score, dt, sent))
+    out.sort(key=lambda x: (-x[0], x[1]))
+    return out
+
+def _pair_dates(m1, m2):
+    """Best (score, d1, s1, d2, s2) using distinct dates when possible."""
+    if not m1 or not m2:
+        return None
+    best = None
+    for a in m1[:4]:
+        for b in m2[:4]:
+            if a[1] == b[1] and len(m1) > 1 and len(m2) > 1:
+                continue
+            sc = a[0] + b[0]
+            if best is None or sc > best[0]:
+                best = (sc, a[1], a[2], b[1], b[2])
+    return best
+
+def _fmt_duration(days):
+    if days >= 28 and days % 7 == 0:
+        weeks = days // 7
+        if weeks >= 8 and weeks % 4 == 0:
+            return "%d months" % (weeks // 4)
+        return "%d weeks" % weeks
+    if days >= 14 and days % 7 == 0:
+        return "%d weeks" % (days // 7)
+    return "%d days" % days
+
+def temporal_answer(qa, sents):
+    """Order, interval and elapsed-time questions over dated events."""
+    low = qa["low"]
+    opts = _options(qa)
+    if len(opts) < 2:
+        return None
+    q_stems = qa["stems"]
+    pair = _pair_dates(_event_mentions(opts[0], sents, q_stems),
+                       _event_mentions(opts[1], sents, q_stems))
+    if not pair:
+        return None
+    _ps, d1, s1, d2, s2 = pair
+    if re.search(r"\b(?:which|who|what)\b.*\b(?:first|earliest)\b|\bfirst,", low) \
+            or re.search(r"did i\b.*\bfirst\b", low):
+        pick = opts[0] if d1 < d2 else opts[1]
+        return pick, (s1 if d1 < d2 else s2)
+    if re.search(r"\b(?:which|who|what)\b.*\b(?:last|latest|most recent)\b", low):
+        pick = opts[0] if d1 > d2 else opts[1]
+        return pick, (s1 if d1 > d2 else s2)
+    if re.search(r"\bhow many (?:days|weeks|months)\b", low):
+        days = abs((d1 - d2).days)
+        if re.search(r"\bweeks\b", low):
+            return "%d weeks" % max(1, round(days / 7.0)), s1 + " " + s2
+        if re.search(r"\bmonths\b", low):
+            return "%d months" % max(1, round(days / 30.0)), s1 + " " + s2
+        return "%d days" % days, s1 + " " + s2
+    if re.search(r"\bhow long\b", low):
+        days = abs((d1 - d2).days)
+        return _fmt_duration(days), s1 + " " + s2
+    return None
+
+def _line_date(line):
+    """The date a section header states, as (y, m, d), or None."""
+    m = re.search(r"(\d{4})[-/](\d{1,2})[-/](\d{1,2})", line)
+    if m:
+        return tuple(int(x) for x in m.groups())
+    m = re.search(r"\b(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})\b", line)
+    if m:
+        a, b, y = (int(x) for x in m.groups())
+        return ((y + 2000 if y < 100 else y), a, b)
+    return None
+
+def _sentences_dated(doc):
+    """[(sentence, date-or-None)] in document order.
+
+    The date is the section header the sentence lives under. A personal
+    archive is a record of things said at times, so a later sentence about
+    the same subject can correct an earlier one; the date is what lets the
+    reader prefer the newer statement for a present-tense question without
+    knowing anything about the corpus.
+    """
+    if not isinstance(doc, (bytes, bytearray, str)):
+        try:
+            doc = bytes(doc)
+        except Exception:
+            try:
+                doc = doc[:]
+            except Exception:
+                doc = ""
+    if isinstance(doc, (bytes, bytearray)):
+        try:
+            text = bytes(doc).decode("utf-8")
+        except UnicodeDecodeError:
+            text = bytes(doc).decode("latin-1")
+    else:
+        text = str(doc)
+    out = []
+    cur = None
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if line.startswith("#"):
+            d = _line_date(line)
+            if d:
+                cur = d
+            continue
+        if line.startswith("**") or line.startswith("- "):
+            continue
+        line = re.sub(
+            r"^(?:User|Assistant|Human|System|user|assistant|human|system)"
+            r"\s*:\s*", "", line)
+        for sent in re.split(r"(?<=[.!?])\s+", line):
+            sent = sent.strip()
+            if len(sent) > 15:
+                out.append((sent, cur))
+    return out
+
+def _sentences(doc):
+    """The sentences alone, kept for callers that only want the text."""
+    return [s for s, _d in _sentences_dated(doc)]
+
+_PRESENT_Q = re.compile(
+    r"\b(?:currently|now|still|latest|most recent|these days|today)\b", re.I)
+
+_PAST_FIRST_Q = re.compile(
+    r"\b(?:first|earliest|oldest|initially|originally|started|began)\b", re.I)
+
+_PRESENT_LEAD = re.compile(
+    r"^\s*(?:how many|how much|what is my|what's my|who is my|where is my|"
+    r"do i|did i|have i|am i)\b", re.I)
+
+_UNIT_WORDS = {"hour", "day", "week", "month", "year", "minute", "dollar",
+               "time", "item", "point", "percent", "mile", "km", "page"}
+
+def _counted_stems(qa):
+    """Stems of the noun phrase being counted in 'how many X'."""
+    m = re.search(r"how (?:many|much)\s+(.+?)(?:\s+(?:did|do|does|have|has|"
+                  r"had|in|on|for|this|last|past|from|were|was|am|is|are|of my|"
+                  r"to|since|at|by)\b|\?|$)", qa["low"])
+    if not m:
+        return set(), set()
+    words = _content(m.group(1))
+    unit = {_stem(w) for w in words if w.rstrip("s") in _UNIT_WORDS}
+    return {_stem(w) for w in words}, unit
+
+def count_answer(qa, ranked):
+    """The number the archive states for the thing being counted.
+
+    A count question is answered by the statement that counts the same
+    noun, not by any nearby number: the number must sit within three words
+    of the counted noun (or its unit), and when several statements exist the
+    best-supported one wins while sums add up only when asked for a total.
+    """
+    counted, unit = _counted_stems(qa)
+    if not counted:
+        return None
+    want_sum = bool(re.search(r"\b(?:total|altogether|combined|in total|sum)\b",
+                              qa["low"]))
+    top = ranked[0][0]
+    found = []
+    for score, hits, date, role, sent, idx in ranked[:25]:
+        if score < 0.5 * top:
+            break
+        st = _sentence_stems(sent)
+        if not (counted & st):
+            continue
+        for m in _NUM_RE.finditer(sent):
+            raw = m.group(0).strip()
+            n = _num_value(raw.split()[0].rstrip(","))
+            if n is None:
+                try:
+                    n = int(float(raw.split()[0].replace(",", "")))
+                except ValueError:
+                    continue
+            tail = sent[m.end():m.end() + 40]
+            tail_st = {_stem(w) for w in _toks(tail)}
+            near = bool((counted | unit) & tail_st)
+            if not near and not _NUM_RE.fullmatch(raw.strip()):
+                continue
+            if not near:
+                continue
+            found.append((score + (0.5 if near else 0), n, raw, sent, date))
+    if not found:
+        return None
+    if want_sum:
+        total = sum(f[1] for f in found)
+        return str(total), found[0][3]
+    found.sort(key=lambda f: (-f[0], f[4] or (0, 0, 0, 0, 0)))
+    best = found[0]
+    # several statements count the same thing on different dates: the newest
+    # is the current number unless an older one is explicitly larger and the
+    # question asks about the past
+    if not qa["earliest"]:
+        same = [f for f in found if f[1] != best[1] and f[0] >= 0.85 * best[0]]
+        if same and same[0][4] and best[4] and same[0][4] > best[4]:
+            best = same[0]
+    return str(best[1]), best[3]
+
+_PREF_RX = re.compile(
+    r"\b(?:i (?:like|love|enjoy|prefer|use|have|own|work with|switched to|"
+    r"stick to)|i've been (?:using|loving|enjoying)|my favorite|"
+    r"i'm (?:using|a fan of)|thanks to)\s+([^.;!?]{2,60})", re.I)
+
+def preference_answer(qa, ranked):
+    """What the user would prefer, from what they said they use and like.
+
+    A recommendation question is answered by the person's own stated
+    preferences, not by a shipped fact: collect the entities named in
+    preference statements near the question's topic and name the strongest.
+    """
+    topic = qa["stems"]
+    ents = {}
+    ev = {}
+    for score, hits, date, role, sent, idx in ranked[:24]:
+        if role != "user":
+            continue
+        for m in _PREF_RX.finditer(sent):
+            tail = m.group(1)
+            for cm in _CAP_RE.finditer(tail):
+                p = cm.group(0).strip()
+                if p.lower() in _STOP or p.lower() in _PRONOUNS or len(p) < 2:
+                    continue
+                ents[p] = ents.get(p, 0.0) + score
+                ev.setdefault(p, sent)
+        if topic:
+            for cm in _CAP_RE.finditer(sent):
+                p = cm.group(0).strip()
+                if p.lower() in _STOP or p.lower() in _PRONOUNS or len(p) < 2:
+                    continue
+                ents[p] = ents.get(p, 0.0) + 0.2 * score
+                ev.setdefault(p, sent)
+    if not ents:
+        return None
+    best = max(ents, key=ents.get)
+    return ("You would prefer suggestions about %s." % best), ev.get(best, "")
+
+def _clean(phrase):
+    phrase = phrase.strip(" \t\n\r,.;:!?\"'`()[]{}")
+    phrase = re.sub(r"\s+", " ", phrase)
+    return phrase
+
+_HEDGE = {"around", "about", "roughly", "approximately", "actually", "really",
+          "just", "also", "still", "only", "probably", "maybe", "definitely"}
+
+_TRAIL_TIME = re.compile(
+    r"\s+(?:(?:on|in|at|during)\s+)?(?:last|this|next|that)\s+"
+    r"(?:week|weekend|month|year|night|morning|evening|sunday|monday|tuesday|"
+    r"wednesday|thursday|friday|saturday|time|spring|summer|fall|winter)\b"
+    r"(?:\s+[a-z0-9,]+){0,3}$|\s+(?:yesterday|today|recently|lately|ago)$",
+    re.I)
+
+def _trim_value(text, qa):
+    """Cut a span to its value: no table cells, no leading hedge/verb, no
+    trailing time modifier (unless the answer IS a time)."""
+    text = text.split("|")[0].strip()
+    text = re.sub(r"\s+", " ", text)
+    words = text.split()
+    while len(words) > 1 and words[0].lower() in _HEDGE:
+        words = words[1:]
+    if qa["kind"] not in ("date", "duration"):
+        trimmed = _TRAIL_TIME.sub("", " ".join(words))
+        if trimmed.strip() and len(trimmed.split()) >= 1:
+            words = trimmed.split()
+    text = " ".join(words).strip(" ,.;:-")
+    # a typed value inside a longer run ("5K with 25:50") is the value
+    et = qa.get("etype") or "generic"
+    rx = _TYPE_RX.get(et)
+    if rx is not None and text:
+        m = rx.search(text)
+        if m and m.group(0).strip() and len(m.group(0).split()) < len(text.split()):
+            text = m.group(0).strip(" ,.;:-")
+    return text
+
+def _key(value):
+    v = value.lower()
+    v = re.sub(r"^(?:a|an|the|my|our|your)\s+", "", v)
+    return re.sub(r"[^a-z0-9 ]", "", v).strip()
+
+def _neighbour_map(segments):
+    """segment index -> the reply/statement it answers (same session)."""
+    out = {}
+    for i, seg in enumerate(segments):
+        for j in (i + 1, i - 1):
+            if 0 <= j < len(segments) and segments[j].si == seg.si \
+                    and segments[j].role != seg.role:
+                out[i] = j
+                break
+    return out
+
+def best_answer(qa, ranked, idf=None, segments=None):
+    """Pick one verified (value, sentence) from ranked evidence, or None."""
+    if not ranked:
+        return None
+    top = ranked[0][0]
+    pool = [r for r in ranked[:14] if r[0] >= 0.4 * top]
+    raw = []
+    for score, hits, date, role, sent, idx in pool:
+        for qv, text, _i, _j in candidate_spans(sent, qa):
+            value = _trim_value(_clean(text), qa)
+            if value:
+                raw.append([score, value, sent, date, role, qv])
+        for b, text in _explicit_value(sent, qa):
+            value = _trim_value(_clean(text), qa)
+            if value:
+                raw.append([score, value, sent, date, role, b])
+    if not raw:
+        return None
+    # cross-sentence support: a value the archive states more than once is a
+    # better answer than a one-off fragment, and this is what lets a weakly
+    # matching sentence ("... my undergrad in CS from UCLA") beat a strongly
+    # matching distractor that is never repeated.
+    neighbours = _neighbour_map(segments) if segments else {}
+    pair_ok = {}
+    if neighbours:
+        for c in raw:
+            k = _key(c[1])
+            if not k or len(k) < 3:
+                continue
+            if k in pair_ok:
+                continue
+            pair_ok[k] = 0.0
+            for score, hits, date, role, sent, idx in pool:
+                other = neighbours.get(idx)
+                if other is None:
+                    continue
+                if k in _key(segments[other].text):
+                    pair_ok[k] = 1.0
+                    break
+    support = {}
+    for c in raw:
+        k = _key(c[1])
+        if k and (len(k.split()) > 1 or any(ch.isdigit() for ch in k)):
+            support.setdefault(k, 0.0)
+    for k in support:
+        support[k] = sum(r[0] for r in pool if k in _key(r[4]))
+    cands = []
+    for score, value, sent, date, role, qv in raw:
+        k = _key(value)
+        if not k:
+            continue
+        sup = 0.12 * min(support.get(k, 0.0), 12.0)
+        final = 0.5 * score + 1.5 * qv + sup + 0.8 * pair_ok.get(k, 0.0)
+        cands.append((final, value, sent, date, role, qv, score))
+    cands.sort(key=lambda c: -c[0])
+    # supersession: when the archive states different values for the same
+    # question at different dates, the question's tense picks the current one
+    head = cands[0]
+    near = [c for c in cands[1:] if c[0] >= 0.85 * head[0]
+            and c[5] >= 0.8 and c[3] is not None and head[3] is not None
+            and _key(c[1]) != _key(head[1])]
+    if near:
+        # a conflict: the same question has several stated values on
+        # different dates, so the newest statement is the current fact and
+        # the oldest is the original one - the question's tense decides,
+        # and past tense ("first", "originally", "previous") is explicit.
+        dated = sorted([head] + near,
+                       key=lambda c: c[3], reverse=not qa["earliest"])
+        if dated[0][5] >= 0.8:
+            head = dated[0]
+    if head[5] < 0.4:
+        return None
+    return head[1], head[2]
+
+def memory_span(question, doc, min_overlap=MIN_OVERLAP):
+    """Return (answer_phrase, evidence_sentence) or None."""
+    if not question or doc is None:
+        return None
+    qa = analyze(question)
+    segments = parse_archive(doc)
+    if not segments:
+        return None
+    # a dated multi-turn conversation IS the user's own history even when the
+    # question leaves the pronoun out ("how many days between X and Y?"); a
+    # flat document is only personal when the question says so
+    if not qa["personal"] and not any(seg.date for seg in segments):
+        return None
+    sents = _sentence_segments(segments)
+    if not sents:
+        return None
+    idf = _idf(sents)
+    ranked = rank_evidence(sents, qa, idf)
+    if not ranked:
+        return None
+    if qa["kind"] == "preference":
+        p = preference_answer(qa, ranked)
+        if p:
+            return p
+    if qa["kind"] in ("order", "duration", "count") or re.search(
+            r"\bhow many (?:days|weeks|months)\b|\bwhich\b.*\bfirst\b",
+            qa["low"]):
+        t = temporal_answer(qa, sents)
+        if t:
+            return t
+        if qa["kind"] == "count":
+            c = count_answer(qa, ranked)
+            if c:
+                return c
+    best = ranked[0]
+    n_stem = len(qa["stems"])
+    need = 1 if n_stem <= 2 else min(min_overlap, max(2, (n_stem + 1) // 2))
+    if best[1] < need:
+        return None
+    # subject presence: the question's RAREST words are what it is about, so
+    # at least one of them must appear in the best evidence. A near-miss
+    # archive (it mentions a cat, not the hamster asked about) matches only
+    # common words and must be refused, not answered with the nearest thing.
+    if qa["stems"] and idf:
+        vals = sorted(idf.get(st, max(idf.values()) if idf else 1.0)
+                      for st in qa["stems"])
+        cut = vals[-(len(vals) + 2) // 3]
+        rare = {st for st in qa["stems"]
+                if idf.get(st, max(idf.values()) if idf else 1.0) >= cut}
+        if rare and not (rare & _sentence_stems(best[4])):
+            return None
+    return best_answer(qa, ranked, idf, segments)
+
