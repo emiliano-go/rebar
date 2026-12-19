@@ -123,8 +123,12 @@ def identity_gates():
              h._authorized() and h._auth_user() == rebar_api.CHAT_USER)
         gate("A a single-user local install keeps its owner as operator",
              rebar_api._operator_users(
-                 env={"REBAR_ADMIN_USERS": ""}) == {rebar_api.CHAT_USER},
-             rebar_api._operator_users(env={"REBAR_ADMIN_USERS": ""}))
+                 env={"REBAR_ADMIN_USERS": "",
+                      "REBAR_DATA_ROOT": "/tmp/rebar-single-user-empty"})
+             == {rebar_api.CHAT_USER},
+             rebar_api._operator_users(
+                 env={"REBAR_ADMIN_USERS": "",
+                      "REBAR_DATA_ROOT": "/tmp/rebar-single-user-empty"}))
         gate("A a multi-user deployment grants no implicit operator",
              rebar_api._operator_users(
                  env={"REBAR_ADMIN_USERS": "",

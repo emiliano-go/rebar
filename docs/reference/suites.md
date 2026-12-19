@@ -214,6 +214,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/plan_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): PLAN-TEST-DONE 33 pass, 0 fail | Plan suite: the reasoning layer - a plan block is pseudocode whose |
 | `tool_system/pointer_test.py` | changed since it was recorded (organ/spanselect.py): POINTER-OK: 0 gate(s) failed | The reading path's contract: a copied value, its place, and a refusal that says why. |
 | `tool_system/preference_consumer_test.py` | not recorded | Gates for the consumer preference pipeline. |
+| `tool_system/prefix_cache_test.py` | not recorded | Gates for the decoder prefix-snapshot cache and forced-run batching. |
 | `tool_system/proactive_api_test.py` | not recorded | End-to-end proactive UX contract against a real rebar-api process. |
 | `tool_system/proactive_test.py` | changed since it was recorded: 0 fail(s) | Proactive system tests (roadmap Phase 6): detection ladder, |
 | `tool_system/proactive_ux_test.py` | not recorded | Proactive UX contract units: quiet hours, task views, cancel, ack. |
@@ -381,7 +382,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-366 files: 20 clean, 2 not clean, 0 skipped, 186 changed since recorded, 114 never recorded, 44 recorded by the sibling package.
+367 files: 20 clean, 2 not clean, 0 skipped, 186 changed since recorded, 115 never recorded, 44 recorded by the sibling package.
 
 4 of the 20 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

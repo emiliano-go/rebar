@@ -18,7 +18,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `cross_user_denied` | `rebar_mcp_server/engine.py:868` | 1 | A cross-user aggregation was refused in a restricted MCP session. |
 | `empty` | `tools/batch_create.py:140` | 1 | A list entry had no text after its marker, so it was skipped instead of stored as an empty note. |
 | `failed` | `tools/crud.py:969` | 5 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |
-| `forbidden` | `tools/learning.py:589` | 1 | The caller's role or policy does not allow this organisation action; nothing was changed. |
+| `forbidden` | `tools/learning.py:590` | 1 | The caller's role or policy does not allow this organisation action; nothing was changed. |
 | `invalid_value` | `core_py/registry_api.py:265` | 1 | A settings value was outside the declared range, so nothing was saved and the range is named in the refusal. |
 | `no_action` | `core_py/handle_exec.py:349` | 3 | A tool was named but no verb said what to do with it. |
 | `no_database` | `tools/db_cmd.py:45` | 4 | The turn asks about a database and none is connected, so there is nothing to ask: the refusal names the connect command rather than guessing at an empty store. |

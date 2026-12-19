@@ -980,6 +980,21 @@ ENV_MEANING = {
                             "connections are pinned).",
     "REBAR_TENANT_TTL": "Idle seconds before a tenant handle is closed and "
                         "evicted from the LRU cache; default 300.",
+    "REBAR_PREFIX_CACHE_DIR": "Directory for the decoder prefix-snapshot "
+                              "cache (memory + disk); unset leaves the cache "
+                              "off.",
+    "REBAR_PREFIX_CACHE_BYTES": "In-memory byte cap for the prefix cache; "
+                                "default 67108864 (64 MiB).",
+    "REBAR_PREFIX_CACHE_DISK_BYTES": "Disk byte cap for persisted prefix "
+                                     "snapshots; default 1073741824 (1 GiB).",
+    "REBAR_ORG": "Organisation identity component hashed into the prefix "
+                 "cache namespace (Also used for legacy org binding); default "
+                 "`local`.",
+    "REBAR_USER": "User identity component hashed into the prefix cache "
+                  "namespace; default `local`.",
+    "REBAR_SCOPE": "Scope identity component hashed into the prefix cache "
+                   "namespace; default `decode` (cache entries never dedup "
+                   "across identities).",
     "REBAR_ORGAN_MODEL_FUSION": "Organ-model fusion modes, a comma list of "
                                "`route`, `score`, `veto`, `budget`, `spans` "
                                "and `consistency` (`all` turns every mode on, "
