@@ -11,6 +11,7 @@ from core_py.shared import (CREATE_TOOL_RE, DSH_TIME_RE, DSH_TITLE_RE, HELP_RE,
                      pure_decline, session_title, stock_statement)
 from core_py.shared_words import asks_on_hand, declares_stock
 from core_py import code_commands
+from core_py import code_ground
 from core_py.ar import ar_command
 from core_py.rebar_access import AccessDenied
 from core_py.voice import choose as _voice_choose
@@ -743,15 +744,20 @@ class HandleGatesMixin:
         #     imports, classes with methods, functions with spans). Every
         #     line comes from the AST; non-file-shaped targets fall
         #     through to the docs layer unchanged.
-        _oc = (code_commands.outline_command(text)
+        _oc = (code_commands.outline_command(
+                   text, vocab=code_ground.vocab_from_files(
+                       (self.docs or {}).get("files"),
+                       root=self._archive_root()))
                if code_commands.code_mode_enabled() else None)
         if _oc is not None:
             _files = self.docs["files"] if self.docs is not None else None
             _root = self._archive_root()
             ov = self._code_mode(
-                _oc["kind"], text, files=_files, path=_oc["path"],
+                _oc["kind"], _oc.get("command") or text, files=_files,
+                path=_oc["path"],
                 code=_oc["payload"], root=_root,
-                local=lambda: self._local_code("outline", _files, text))
+                local=lambda: self._local_code("outline", _files,
+                                               _oc.get("command") or text))
             if ov is not None and (ov.get("status") == "done"
                                    or _oc["fileish"]):
                 return ov
@@ -797,22 +803,35 @@ class HandleGatesMixin:
         #     the normal pipeline unless it is clearly file-shaped
         #     (dot/slash/whole-phrase), in which case the honest abstain
         #     names what could not be resolved.
-        _rvc = (code_commands.review_command(text)
+        _rvc = (code_commands.review_command(
+                    text, vocab=code_ground.vocab_from_files(
+                        (self.docs or {}).get("files"),
+                        root=self._archive_root()))
                 if code_commands.code_mode_enabled() else None)
         if _rvc is not None:
             if self.docs is None:
                 self._docs_reload()
             _files = self.docs["files"] if self.docs is not None else None
             _root = self._archive_root()
+            if _files:
+                # The archive was not open for the first parse (or was
+                # smaller): parse again against its identifiers so a
+                # mis-copied path is resolved before the policy and the
+                # server see it.
+                _rvc = (code_commands.review_command(
+                            text, vocab=code_ground.vocab_from_files(
+                                _files, root=_root)) or _rvc)
             _path = _rvc["path"]
             if _path is None and _rvc["fileish"] and _root:
                 # "review the app" names the loaded archive, so the tree the
                 # server should walk is its source, not the server's repo
                 _path = _root
             rv = self._code_mode(
-                "review", text, files=_files, path=_path,
+                "review", _rvc.get("command") or text, files=_files,
+                path=_path,
                 code=_rvc["payload"], security=_rvc["security"], root=_root,
-                local=lambda: self._local_code("review", _files, text))
+                local=lambda: self._local_code("review", _files,
+                                               _rvc.get("command") or text))
             if rv is not None and (rv.get("status") == "done"
                                    or _rvc["fileish"]):
                 return rv
