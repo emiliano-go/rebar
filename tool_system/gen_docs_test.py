@@ -13,6 +13,7 @@ D3 nothing in the docs uses an em dash or a double hyphen.
 D4 every abstain reason in the code has a written meaning.
 """
 
+import ast
 import os
 import re
 import subprocess
@@ -64,6 +65,34 @@ def dangling():
     return bad
 
 
+def repeated_keys():
+    """Duplicate keys in a documentation map.
+
+    A dict literal with the same key twice keeps only the last entry, so the
+    earlier description is dead text and the page silently shows one of two
+    conflicting sentences. The maps are merged from several modules, which is
+    exactly how a duplicate appears without anyone typing it twice.
+    """
+    bad = []
+    for name in sorted(os.listdir(HERE)):
+        if not (name.startswith("docs_") and name.endswith(".py")):
+            continue
+        with open(os.path.join(HERE, name)) as fh:
+            tree = ast.parse(fh.read())
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Dict):
+                continue
+            seen = set()
+            for key in node.keys:
+                if not (isinstance(key, ast.Constant)
+                        and isinstance(key.value, str)):
+                    continue
+                if key.value in seen:
+                    bad.append("%s:%d %s" % (name, key.lineno, key.value))
+                seen.add(key.value)
+    return bad
+
+
 def main():
     fails = 0
     r = subprocess.run([sys.executable, GEN, "--check"],
@@ -103,6 +132,9 @@ def main():
 
     fails += check("D5 no link points at a page that is not there",
                    not dangling(), dangling())
+
+    dups = repeated_keys()
+    fails += check("D6 no documentation map repeats a key", not dups, dups)
     print("\n%s doc(s) checked, %d fail(s)" % (len(pages()), fails))
     return 1 if fails else 0
 

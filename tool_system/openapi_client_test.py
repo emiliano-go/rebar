@@ -7,7 +7,7 @@ Run from anywhere with the repository's venv::
       .venv/bin/python tool_system/openapi_client_test.py
 
 It validates docs/reference/openapi.json, compares its route inventory with
-API_ROWS (the generated docs table) and the path literals in rebar_api.py,
+API_ROWS (the generated docs table) and the path literals in the API modules,
 then starts a real Rebar server on an ephemeral port with a temporary data
 root and exercises the client: health, models, chat, SSE, error mapping and a
 pending confirmation. A second in-process HTTP server checks SSE framing
@@ -196,31 +196,41 @@ def test_spec():
 # 2. Routes: generated table and source literals vs spec + extensions
 # ---------------------------------------------------------------------------
 def load_api_rows():
-    tree = ast.parse(open(os.path.join(HERE, "gen_docs.py"),
-                          encoding="utf-8").read())
-    for node in tree.body:
-        if isinstance(node, ast.Assign) and any(
-                isinstance(t, ast.Name) and t.id == "API_ROWS"
-                for t in node.targets):
-            return ast.literal_eval(node.value)
-    raise AssertionError("API_ROWS not found in gen_docs.py")
+    # API_ROWS is data in docs_api; gen_docs re-exports it for the CLI. Import
+    # the home of the table rather than parsing a shim's source: a re-export
+    # has no assignment for an AST scan to find, and the page is generated
+    # from this exact object.
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    from docs_api import API_ROWS
+    return API_ROWS
 
 
 def source_paths():
-    tree = ast.parse(open(os.path.join(HERE, "rebar_api.py"),
-                          encoding="utf-8").read())
+    # The HTTP surface is the Handler assembled from rebar_api and the api_*
+    # modules beside it, so a route literal may live in any of them. Scan the
+    # same set the generator scans; reading only the front door missed every
+    # route that moved into a module during the split.
     out = set()
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Constant) or not isinstance(node.value, str):
+    for name in sorted(os.listdir(HERE)):
+        if not name.endswith(".py") or name.endswith("_test.py"):
             continue
-        value = node.value.strip()
-        if not value.startswith("/") or value.startswith("//"):
+        if name != "rebar_api.py" and not name.startswith("api_"):
             continue
-        if " " in value or "\n" in value:
-            continue
-        value = norm_path(value)
-        if value not in ("/", "/v1/rebar"):
-            out.add(value)
+        tree = ast.parse(open(os.path.join(HERE, name),
+                              encoding="utf-8").read())
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Constant) \
+                    or not isinstance(node.value, str):
+                continue
+            value = node.value.strip()
+            if not value.startswith("/") or value.startswith("//"):
+                continue
+            if " " in value or "\n" in value:
+                continue
+            value = norm_path(value)
+            if value not in ("/", "/v1/rebar"):
+                out.add(value)
     return out
 
 

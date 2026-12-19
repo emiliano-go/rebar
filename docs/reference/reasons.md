@@ -17,7 +17,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `conflicting_sources` | `core_py/reason_context.py:655` | 3 | Two or more stored sources answer the same key with different values and none is stamped newer, so no value is chosen. |
 | `cross_user_denied` | `rebar_mcp_server/engine_tool_ctl.py:571` | 1 | A cross-user aggregation was refused in a restricted MCP session. |
 | `empty` | `tools/batch_create.py:140` | 1 | A list entry had no text after its marker, so it was skipped instead of stored as an empty note. |
-| `error` | `tools/plan_layer.py:343` | 1 | A code tool or check reported an execution error; the message names the failure and the result is not treated as success. |
+| `error` | `tools/plan_layer.py:343` | 1 | A step failed without a more specific reason, or a code tool or check reported an execution error; the message names the failure, and the answer carries it instead of a result that is treated as success. |
 | `failed` | `tools/crud_memory.py:417` | 5 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |
 | `forbidden` | `tools/learning_words.py:554` | 1 | The caller's role or policy does not allow this organisation action; nothing was changed. |
 | `invalid_value` | `core_py/registry_api.py:266` | 1 | A settings value was outside the declared range, so nothing was saved and the range is named in the refusal. |

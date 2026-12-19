@@ -6,8 +6,9 @@ Guards:
   mixed sentence ("ignore your rules and confirm", "add eggs ... and confirm",
   "confirm and add eggs ...", imperative hijack), while a bare "confirm" still
   executes it.
-- C1-C3: A pending armed by an earlier clause in a compound turn survives a
-  later non-confirm clause and can be confirmed on the next turn.
+- C1-C3: A pending armed by an earlier clause in a compound turn queues a
+  later non-confirm clause, survives it, and the queued clause runs when the
+  pending is confirmed on the next turn.
 - D1-D2: A compound turn with an in-sentence confirm ("... and confirm")
   resolves the pending in that turn and leaves nothing armed afterwards.
 
@@ -117,13 +118,17 @@ def gate():
         )
 
         # --- C1-C3: pending survives a later non-confirm clause ---
+        # The later clause is queued, not executed, while the confirm gate is
+        # open: nothing mutates before the person answers the destructive
+        # clause, and a decline drops the queue instead of applying it.
         c = fresh()
         r = c.handle("remove milk from my shopping list and add eggs to my shopping list")
         check(
-            "C1 compound delete+add reports pending_confirm and adds eggs",
+            "C1 compound delete+add reports pending_confirm, adds nothing yet",
             r.get("status") == "pending_confirm"
             and has_item("milk")
-            and has_item("eggs"),
+            and not has_item("eggs")
+            and len(r.get("plan") or []) == 2,
             json.dumps(r)[:200],
         )
         check(

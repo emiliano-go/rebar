@@ -11,7 +11,6 @@ def _cron_next(expr, after, zone):
     parsed = _cron_fields(expr)
     if parsed is None or not isinstance(after, datetime.datetime):
         return None
-    fields = str(expr).split()
     minutes = sorted(parsed[0])
     hours = sorted(parsed[1])
     doms = parsed[2]

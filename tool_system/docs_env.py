@@ -106,11 +106,6 @@ ENV_MEANING = {
                                  "does not exist falls back to that file.",
     "REBAR_DATA_ROOT": "Root of the workspace tree; archives, verdict files and "
                        "the journal all hang under it.",
-    "REBAR_SESSION_STORE": "File holding the per-conversation turn log that "
-                           "\"what did i just say\" and referent resolution "
-                           "read; default is the checkout's "
-                           ".rebar/session_context.json, and two instances on "
-                           "one machine should each name their own.",
     "REBAR_DEBUG_IRREL": "Prints the irrelevant routing trace when set.",
     "REBAR_DECODE_CACHE": "How many decodes are remembered in process.",
     "REBAR_DECODE_TEMP": "Sampling temperature for the intent decoder; 0 (the "
@@ -141,18 +136,8 @@ ENV_MEANING = {
     "REBAR_REASON_MINCONF": "Confidence floor for single-cue reason "
                             "intercepts in `tools/learn_cmd.py` (default "
                             "0.99).",
-    "REBAR_REASON_POLICY": "Which plan policy a turn runs: `checked` (the "
-                           "default) holds each step against its own done "
-                           "criterion and retries once before asking, "
-                           "`baseline` counts a step done when the tool "
-                           "reported no error. Set it to A/B both policies "
-                           "in one process.",
     "REBAR_REASON_SPLIT_MINCONF": "Confidence floor for compound-tail "
                                   "reason intercepts (default 0.5).",
-    "REBAR_REASON_POLICY": "Policy for the reasoning loop: 'checked' (the "
-                           "default) verifies each step before it counts, "
-                           "'baseline' takes the step as proposed; it exists "
-                           "so one process can A/B both on the same task.",
     "REBAR_SINGLE_TAIL": "0 disables the single-clause prefix repair; default "
                          "1 enables it.",
     "REBAR_RESOLVE": "1 enables context resolution (aliases/possessive "
@@ -169,10 +154,6 @@ ENV_MEANING = {
                     "the plan layer, singles intercept only when unrouted "
                     "or negation-cued, echo-guarded. Needs "
                     "REBAR_CONSTRAIN=0 and a trace arm (research/THINK.md).",
-    "REBAR_REASON_POLICY": "Reasoning policy for a plan: `checked` re-checks "
-                           "each step's result before counting it done, "
-                           "`baseline` skips that check. Unset uses the "
-                           "measured default, `checked`.",
     "REBAR_THINK": "Inference-time thinking for the decoder: "
                    "`naive:K`, `damped:K[:anchor]` or "
                    "`damped_layer:K[:anchor[:lo:hi]]` (K serial sub-steps "
@@ -292,9 +273,6 @@ ENV_MEANING = {
     "REBAR_MCP_PLAYWRIGHT_BIN": "Path to the Playwright MCP server executable for the real-server integration test; unset skips that half.",
     "REBAR_MCP_SQLITE_BIN": "Path to the SQLite MCP server executable for the real-server integration test; unset skips that half.",
     "REBAR_TEST_FILESYSTEM_MCP": "Path to the official filesystem MCP server executable used by the opt-in real-server integration test.",
-    "REBAR_REASON_POLICY": "Plan verification policy: `checked` (default) "
-                           "checks each plan step's result before counting it "
-                           "done; `baseline` skips that check for A/B runs.",
     "REBAR_API_KEYS": "A JSON object mapping bearer token to user, for a "
                       "deployment that serves more than one person. Unset keeps "
                       "the single-user behaviour the loopback bind assumes.",
@@ -304,8 +282,6 @@ ENV_MEANING = {
     "REBAR_POLICY_FILE": "Path to the access policy a multi-tenant deployment "
                          "loads. Unset means no policy file, which is the "
                          "single-user default.",
-    "REBAR_PROVENANCE": "Attach the provenance record to an answer. One means "
-                        "attached; unset means the answer stands alone.",
     "REBAR_PR": "Not read from the environment. The scanner sees the module "
                 "attribute `_REBAR_PR` in core_py/handle_gates.py, which caches "
                 "the imported `rebar_pr` module; an empty value here says so "
@@ -350,14 +326,6 @@ ENV_MEANING = {
     "REBAR_MULTIHOP_TRACE": "`1` attaches numbers-only multi-hop diagnostics "
                             "(coverage, appended bytes, query counts) to "
                             "retrieval results.",
-    "REBAR_WORKFLOW": "`1` enables the general workflow layer: clarification "
-                     "carry-over, transactional compound clauses, cross-tool "
-                     "joins/fanout, natural-language bulk ops, note payload "
-                     "capture, last-action memory and external-action guards.",
-    "REBAR_WORKFLOW_": "Prefix for per-mechanism overrides "
-                       "`REBAR_WORKFLOW_{CLARIFY,COMPOUND,FANOUT,GRAPH,BULK,"
-                       "PAYLOAD,MEMORY,GUARD}=0/1`; when unset each follows "
-                       "the master switch.",
     "REBAR_FUSED_CORE": "Comma list of fused-core modes "
                         "`slots,grammar,select,verify,all`; unset or empty "
                         "keeps the shipped deterministic path (all modes opt-in).",
@@ -413,9 +381,6 @@ ENV_MEANING = {
                                 "default 67108864 (64 MiB).",
     "REBAR_PREFIX_CACHE_DISK_BYTES": "Disk byte cap for persisted prefix "
                                      "snapshots; default 1073741824 (1 GiB).",
-    "REBAR_ORG": "Organisation identity component hashed into the prefix "
-                 "cache namespace (Also used for legacy org binding); default "
-                 "`local`.",
     "REBAR_ORGAN": "Test-only guard (`0`) that keeps the locale-scope tests "
                    "from binding a real organisation; not read by the engine.",
     "REBAR_USER": "User identity component hashed into the prefix cache "
@@ -504,7 +469,6 @@ ENV_MEANING = {
                  "on the path for the suite that measures the tiers.",
     "REBAR_MCP_MAX_CHILD_LINE": "Largest line read from a spawned MCP server's "
                                 "stdout or stderr; a longer one is discarded.",
-    "REBAR_MCP_MAX_LINE": "Largest JSON-RPC line the MCP stdio servers accept.",
     "REBAR_MCP_MAX_REPLY": "Largest HTTP reply read from a streamable-HTTP MCP "
                            "server, in bytes.",
     "REBAR_MCP_MAX_TOOL_PAGES": "tools/list pages followed before a server that "
@@ -528,7 +492,6 @@ ENV_MEANING = {
     "REBAR_METRICS_MAX_SERIES": "Distinct label sets one metric may hold before "
                                "new ones fold into an overflow series.",
     "REBAR_MCP_ALLOW": "Comma separated harness tools that may be called at all.",
-    "REBAR_MCP_DATA": "Data root the harness tool client acts on.",
     "REBAR_MCP_HARMLESS": "Harness tools that need no confirmation because they "
                           "only read.",
     "REBAR_MCP_PATH": "Where the harness tool package lives, when it is not "
@@ -558,20 +521,11 @@ ENV_MEANING = {
     "REBAR_MCP_PARALLEL_WRITES": "1 lets write and destructive harness tools "
                                  "join a parallel batch; unset keeps writes "
                                  "sequential.",
-    "REBAR_MCP_USER": "Workspace the harness tool client acts as.",
-    "REBAR_MCP_STRICT": "1 turns on the strict MCP session rules: a session is a capability (unguessable id plus caller token), opened only by the process holding REBAR_MCP_CALLER_TOKEN, in a workspace this server was configured to serve. Unset stays permissive for a lone local caller that spawned the server itself.",
-    "REBAR_MCP_CALLER_TOKEN": "Secret a strict server requires from the caller that opened the session; empty means the caller is not checked.",
-    "REBAR_MCP_ALLOWED_USERS": "Comma separated workspaces a strict server may open; empty serves any valid workspace name.",
-    "REBAR_MCP_ALLOWED_ROOTS": "Extra data roots (path-separated) a strict session may open, on top of REBAR_DATA_ROOT, REBAR_TOOL_DATA, the configured data root and the temp dir.",
-    "REBAR_MCP_ALLOWED_REGISTRY": "Extra registry files (path-separated) a session may name as its own registry_file; the process's startup registry is always allowed.",
-    "REBAR_MCP_METHOD_ALLOW": "Extra controller method names a strict server lets a tool call reach, comma separated, on top of its builtin list.",
-    "REBAR_MCP_ATTR_ALLOW": "Extra controller attribute names a strict server lets a tool read, comma separated, on top of its builtin list.",
-    "REBAR_MCP_CLASS_ALLOW": "Extra class attribute names a strict server lets a tool read or call, comma separated, on top of its builtin list.",
-    "REBAR_MCP_MAX_LINE": "Byte cap on one MCP request line read into memory; default 16 MiB, overridable for a deployment that ships bigger payloads.",
     "REBAR_FIXTURES": "Directory holding the dbwarden-org and trustsight fixture checkouts `skeleton_test.py` reads; unset uses the directory above this checkout, which a linked worktree does not have.",
     "REBAR_MODEL_DIR": "Directory holding the model checkpoints.",
-    "REBAR_ORG": "Organisation name for the shared vocabulary layer; unset means "
-                 "there is no organisation half.",
+    "REBAR_ORG": "Organisation name for the shared vocabulary layer; unset means there is no "
+                  "organisation half. It is also an identity component hashed into the prefix cache "
+                  "namespace (and used for legacy org binding), default `local`.",
     "REBAR_PAIRS": "1 enables the disjoint facts stage; without a checkpoint it "
                    "is inert.",
     "REBAR_PAIRS_CKPT": "Checkpoint the disjoint facts stage loads.",
@@ -599,21 +553,16 @@ ENV_MEANING = {
     "REBAR_VERSION": "Version string reported by discovery; unset uses the installed distribution version.",
     "REBAR_SCHEDULE": "0 disables the standing job scheduler.",
     "REBAR_SEARX_URL": "Search endpoint the web tools call.",
-    "REBAR_SESSION_STORE": "Session-context store file the API records turns in "
-                           "and the engine reads referents from; unset uses the "
-                           "checkout's .rebar/session_context.json, and each "
-                           "user's turns live in a file named after them beside "
-                           "it.",
     "REBAR_SETTINGS_FILE": "Settings file read instead of the one under the data "
                            "root.",
     "REBAR_SLOT": "1 enables call style span binding; without a checkpoint it is "
                   "inert.",
     "REBAR_SLOT_CKPT": "Checkpoint the span binder loads.",
     "REBAR_STATE": "Scheduler state file.",
-    "REBAR_PROVENANCE": "1 tags a ToolCtl result with a `provenance` map naming "
-                        "the stage that decided the route, action, fields and "
-                        "gate; unset leaves results unchanged, and the tag "
-                        "never changes the answer.",
+    "REBAR_PROVENANCE": "1 tags a ToolCtl result with a `provenance` map naming the stage that "
+                         "decided the route, action, fields and gate, and attaches the provenance "
+                         "record to an answer; unset leaves results unchanged, and the tag never "
+                         "changes the answer.",
     "REBAR_SPEC_AUTHORITY": "How far the zero-shot spec router may push a "
                            "one-action tool whose request shares none of its "
                            "contract: `override` (default) refuses with "
@@ -674,8 +623,17 @@ ENV_MEANING = {
     "REBAR_REASON_CONTEXT_BUDGET": "Character budget for the rendered reasoning-context envelope; default 1200.",
     "REBAR_REASON_CONTEXT_PROMPT": "Characters of the reasoning context handed to the decoder's facts line; default 400.",
     "REBAR_REASON_CONTEXT_TRACE": "1 attaches the envelope summary (sizes, dropped reasons, source ids) to results that consulted it.",
-    "REBAR_REASON_POLICY": "Plan policy for a turn: `checked` (the default) holds each step against its own done criterion and retries once on a different call, `baseline` counts a step done when the tool reported no error.",
-    "REBAR_SESSION_STORE": "Path of the durable session-context log; unset uses the checkout's .rebar/session_context.json. A suite or a split API/tool-server pair points both processes at one scratch file.",
+    "REBAR_REASON_POLICY": "Plan and reasoning policy for a turn: `checked` (the default) holds each "
+                            "step against its own done criterion, re-checks the result before "
+                            "counting it done and retries once on a different call; `baseline` counts "
+                            "a step done when the tool reported no error. It exists so one process "
+                            "can A/B both policies on the same task.",
+    "REBAR_SESSION_STORE": "File holding the per-conversation turn log that the API records turns in "
+                            "and the engine reads referents from (\"what did i just say\", alias "
+                            "resolution); unset uses the checkout's .rebar/session_context.json. Each "
+                            "user's turns live in a file named after them beside it, two instances on "
+                            "one machine should each name their own, and a suite or a split API/tool- "
+                            "server pair points both processes at one scratch file.",
     "REBAR_IMPRINT": "1 (the default) keeps the memory-imprint pipeline on: recorded turns and ingested documents are distilled into durable owner-scoped memories (fact, preference, episode, procedure) with provenance, consolidation and decay, and the reasoning-context lane can retrieve them. 0 turns it off, so nothing is written automatically.",
     "REBAR_IMPRINT_STORE": "Path of the imprint store: a file shared by owners (each entry is owner-tagged and filtered on read) or a directory for one file per owner. Unset uses the owner's workspace under the data root, then the checkout's .rebar/imprint/.",
     "REBAR_IMPRINT_RETENTION_DAYS": "How long a forgotten or superseded imprint is kept as a tombstone before pruning; default 180 days.",
@@ -686,19 +644,6 @@ ENV_MEANING = {
                                "on before running a suite; below it a suite is "
                                "reported as skipped rather than as failing, "
                                "because a full machine writes its own errors.",
-    "REBAR_WINDOW": "Attention window of the byte network, in tokens: how far "
-                    "back the model looks. A construction-time property of the "
-                    "weights (the trained 2k arm is the default; a missing "
-                    "checkpoint or dump is refused, never replaced by the 128 "
-                    "shipped arm); raising it past the trained value is "
-                    "extrapolation. Not the document context window, which is "
-                    "REBAR_DOC_CONTEXT_WINDOW.",
-    "REBAR_DOC_CONTEXT_WINDOW": "Document context window in tokens (one byte "
-                               "each in this byte-level model): how much "
-                               "document evidence, session memory and retrieval "
-                               "output one harness turn may carry. Unset or "
-                               "`auto` resolves to 32k (16k stays selectable). "
-                               "Independent of the attention window.",
     "REBAR_RETRIEVAL_K": "Sections retrieval may return before the document "
                          "context window trims them; default 20.",
     "REBAR_SESSION_MAX_TURNS": "Turns kept per conversation in the "
@@ -719,9 +664,13 @@ ENV_MEANING = {
                                 "down proportionally when their sum exceeds "
                                 "it. Unset or `auto` follows the machine "
                                 "(128 MiB, or 256 MiB at 16 GiB RAM).",
-    "REBAR_WINDOW": "Attention window in bytes (legacy spelling). Only a "
-                    "trained reach is selectable by default; a wider number is "
-                    "extrapolation and is labelled as such.",
+    "REBAR_WINDOW": "Attention window of the byte network, in tokens: how far back the model looks "
+                     "(the legacy spelling calls it bytes). A construction-time property of the "
+                     "weights (the trained 2k arm is the default; a missing checkpoint or dump is "
+                     "refused, never replaced by the 128 shipped arm), and only a trained reach is "
+                     "selectable by default: raising it past the trained value is extrapolation and "
+                     "is labelled as such. Not the document context window, which is "
+                     "REBAR_DOC_CONTEXT_WINDOW.",
     "REBAR_WINDOW_PROFILE": "Trained attention profile by name (`128`, `2k`). "
                             "Selecting a profile also selects the arm that was "
                             "trained at it.",
@@ -806,7 +755,6 @@ ENV_MEANING = {
     "REBAR_LOCAL_AUTH_TOKEN": "Bearer that allows the local login from a "
                               "non-loopback source; the loopback hop needs "
                               "none.",
-    "REBAR_LOCAL_AUTH_USERS": "Legacy list of users a local login may become; REBAR_LOCAL_USERS is the current spelling.",
     "REBAR_OIDC_ISSUER": "OIDC issuer URL; setting it turns on the OIDC login "
                          "routes.",
     "REBAR_OIDC_CLIENT_ID": "OIDC client id.",
@@ -833,46 +781,43 @@ ENV_MEANING = {
                         "/scim/v2; unset turns the SCIM surface off (404).",
     "REBAR_SCIM_ACTOR": "Workspace user group provisioning acts as; its "
                         "organisation roles decide what may change.",
-    "REBAR_WORKFLOW": "Deployment flag that turns on the workflow layer beside "
-                      "rebar_handle in the tool server; in rebar-mcp, the "
-                      "mechanisms are named individually by "
-                      "REBAR_WORKFLOW_<MECHANISM>.",
-    "REBAR_WORKFLOW_": "Prefix of one workflow mechanism flag (for example "
-                       "REBAR_WORKFLOW_<MECHANISM>=1); any of them enables "
-                       "the workflow layer.",
+    "REBAR_WORKFLOW": "`1` enables the general workflow layer beside rebar_handle in the tool "
+                       "server: clarification carry-over, transactional compound clauses, cross-tool "
+                       "joins/fanout, natural-language bulk ops, note payload capture, last-action "
+                       "memory and external-action guards. The mechanisms are named individually by "
+                       "REBAR_WORKFLOW_<MECHANISM>.",
+    "REBAR_WORKFLOW_": "Prefix for per-mechanism overrides `REBAR_WORKFLOW_{CLARIFY,COMPOUND,FANOUT, "
+                        "GRAPH,BULK,PAYLOAD,MEMORY,GUARD}=0/1`; any of them enables the workflow "
+                        "layer, and when unset each follows the master switch.",
     "REBAR_CONNECTION_HTTP_ALLOW": "Comma-separated hosts or CIDRs the "
                                    "dashboard may reach when adding an HTTP "
                                    "MCP server. Loopback and private targets "
                                    "are refused without it; redirects are "
                                    "never followed.",
-    "REBAR_MCP_STRICT": "1 makes MCP sessions capabilities: the caller token "
-                        "is required to open one, a per-session token for "
-                        "every later call, workspaces are limited to the "
-                        "served roots and the engine surface is allowlisted. "
-                        "The rebar engine's own client sets it.",
-    "REBAR_MCP_CALLER_TOKEN": "Secret a strict MCP server requires from the "
-                              "process that opened a session.",
-    "REBAR_MCP_ALLOWED_ROOTS": "Extra data roots (os.pathsep-separated) a "
-                               "strict MCP session may open, beyond "
-                               "REBAR_DATA_ROOT/REBAR_TOOL_DATA and the "
-                               "server's own.",
+    "REBAR_MCP_STRICT": "1 makes MCP sessions capabilities: the caller token is required to open "
+                         "one, a per-session token for every later call, workspaces are limited to "
+                         "the served roots and the engine surface is allowlisted. Unset stays "
+                         "permissive for a lone local caller that spawned the server itself. The "
+                         "rebar engine's own client sets it.",
+    "REBAR_MCP_CALLER_TOKEN": "Secret a strict MCP server requires from the caller that opened a "
+                               "session; empty means the caller is not checked.",
+    "REBAR_MCP_ALLOWED_ROOTS": "Extra data roots (os.pathsep-separated) a strict MCP session may "
+                                "open, beyond REBAR_DATA_ROOT, REBAR_TOOL_DATA, the configured data "
+                                "root, the server's own and the temp dir.",
     "REBAR_MCP_FILE_ROOTS": "Directory roots MCP file arguments may read or "
                             "write, os.pathsep-separated; when set, paths "
                             "outside them are refused.",
-    "REBAR_MCP_ALLOWED_USERS": "Comma-separated workspace users a strict MCP "
-                               "server will serve; unset serves any plain "
-                               "user name under an allowed root.",
-    "REBAR_MCP_ALLOWED_REGISTRY": "Extra registry files "
-                                  "(os.pathsep-separated) a strict MCP "
-                                  "session may name, beyond the one the "
-                                  "process started with.",
-    "REBAR_MCP_METHOD_ALLOW": "Extra ToolCtl method names a strict MCP server "
-                              "exposes over `rebar_engine_call`, comma-separated.",
-    "REBAR_MCP_ATTR_ALLOW": "Extra ToolCtl attribute names a strict MCP server "
-                            "exposes over `rebar_engine_attr`, comma-separated.",
-    "REBAR_MCP_CLASS_ALLOW": "Extra ToolCtl class attribute names a strict MCP "
-                             "server exposes over `rebar_engine_class`, "
-                             "comma-separated.",
+    "REBAR_MCP_ALLOWED_USERS": "Comma-separated workspaces a strict MCP server may open; empty or "
+                                "unset serves any plain user name under an allowed root.",
+    "REBAR_MCP_ALLOWED_REGISTRY": "Extra registry files (os.pathsep-separated) a strict MCP session "
+                                   "may name as its own registry_file, beyond the registry the "
+                                   "process started with.",
+    "REBAR_MCP_METHOD_ALLOW": "Extra ToolCtl method names a strict MCP server exposes over "
+                               "`rebar_engine_call`, comma-separated, on top of its builtin list.",
+    "REBAR_MCP_ATTR_ALLOW": "Extra ToolCtl attribute names a strict MCP server exposes over "
+                             "`rebar_engine_attr`, comma-separated, on top of its builtin list.",
+    "REBAR_MCP_CLASS_ALLOW": "Extra ToolCtl class attribute names a strict MCP server exposes over "
+                              "`rebar_engine_class`, comma-separated, on top of its builtin list.",
     "REBAR_MCP_ALLOW_BROAD": "1 permits the broad engine method and attribute "
                              "surface in a strict MCP session; unset keeps "
                              "only the proxy's narrow allowlist.",
@@ -893,7 +838,11 @@ ENV_MEANING = {
     "REBAR_XML_MAX_EXPANSION_RATIO": "Maximum text-to-byte expansion ratio (default 8.0).",
     "REBAR_XML_EXPANSION_FLOOR": "Text size below which the expansion ratio is not enforced (default 1 MiB).",
     "REBAR_XML_TIME_BUDGET": "Seconds allowed for one XML document read (default 120).",
-    "REBAR_DOC_CONTEXT_WINDOW": "Document-context reach preset (16k or 32k, 32k default; separate from the decoder's attention window).",
+    "REBAR_DOC_CONTEXT_WINDOW": "Document context window in tokens (one byte each in this byte-level "
+                                 "model): how much document evidence, session memory and retrieval "
+                                 "output one harness turn may carry. A reach preset of 16k or 32k "
+                                 "(32k default, 16k stays selectable) resolved from unset or `auto`, "
+                                 "independent of the decoder's attention window.",
     "REBAR_DOC_CONTEXT_BUDGET": "Document-context evidence byte budget; overrides the reach preset derived from REBAR_DOC_CONTEXT_WINDOW.",
     "REBAR_ORGAN_CONTEXT_CACHE_ENTRIES": "Number of context packages the organ adapter caches before eviction.",
     "REBAR_ENTERPRISE_BENCH_ROOT": "Directory enterprise_bench.py uses for its isolated seeded benchmark workspace (default /tmp/ent_bench).",
@@ -906,7 +855,8 @@ ENV_MEANING = {
     "REBAR_LME_JUDGE_TIMEOUT": "Judge request timeout in seconds (default 60).",
     "REBAR_LME_JUDGE_RETRIES": "Retries on a judge transport error (default 2).",
     "REBAR_SUITE_KEEP": "1 keeps a suite's temporary workspace for inspection instead of removing it on exit.",
-    "REBAR_MCP_MAX_LINE": "Largest JSON-RPC line the MCP stdio server accepts, "
-                          "in characters (default 16 MB); a longer line is "
-                          "discarded and answered with an error.",
+    "REBAR_MCP_MAX_LINE": "Largest JSON-RPC line the MCP stdio server accepts, in characters "
+                           "(default 16 MiB); a longer line is discarded and answered with an error. "
+                           "It is the byte cap on one request line read into memory, overridable for "
+                           "a deployment that ships bigger payloads.",
 }

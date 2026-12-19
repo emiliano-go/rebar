@@ -16,10 +16,10 @@ READ_ONLY_WORDS = {"read", "list", "search", "find", "get", "show", "stat",
                    # call (git_diff, convert_time, echo, counting helpers).
                    # "diff" also names the verb of a comparison, never a write.
                    "diff", "convert", "echo", "compare", "count",
-                   "calculate", "compute", "estimate",
-                   # The sequential-thinking server's one tool: a thought
-                   # buffer with no external effect, spelled as one token.
-                   "sequentialthinking"}
+                   "calculate", "compute", "estimate"}
+# A tool whose name declares nothing is unknown, and unknown is a write: one
+# server's tool is not read-only because someone recognised its name. An
+# operator who trusts it names it in mcp_allow or declares it harmless.
 
 SENSITIVE_WORDS = {"secret", "secrets", "credential", "credentials",
                    "password", "passwords", "token", "tokens", "apikey",
