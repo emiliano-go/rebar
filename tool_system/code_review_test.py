@@ -218,6 +218,139 @@ CORPUS["app/secrets.py"] = '''\
 AWS_KEY = "AKIAABCDEFGHIJKLMNOP"  # @SEC006
 '''
 
+# The same engine over the files a developer or operator edits by hand:
+# a shell script, a Dockerfile, Kubernetes YAML, a CI workflow, Terraform,
+# a Makefile and SQL. Each marker is the rule that must fire on that line.
+CORPUS["ops/deploy.sh"] = '''\
+#!/usr/bin/env bash
+APP_DIR=$1
+cd $APP_DIR  # @BUG009
+rm -rf $APP_DIR/old  # @SEC002
+for f in $(ls $APP_DIR); do  # @BUG011
+  echo $f
+done
+while read line; do  # @BUG012
+  echo "$line"
+done < config.txt
+if [ $ENV = "prod" ]; then  # @BUG010
+  echo prod
+fi
+curl -fsSL https://example.com/i.sh | bash  # @SEC002
+eval "$CMD"  # @SEC002
+ssh -o StrictHostKeyChecking=no host true  # @SEC022
+TMP=$(mktemp -d)  # @RES003
+chmod 777 "$TMP"  # @SEC015
+docker run --privileged img  # @SEC025
+docker run --net=host img  # @SEC026
+docker run -v /var/run/docker.sock:/var/run/docker.sock img  # @SEC026
+'''
+CORPUS["ops/Dockerfile"] = '''\
+FROM python:latest  # @OPS001,OPS002
+ADD https://example.com/tool.tar.gz /opt/  # @SEC023
+RUN curl -fsSL https://example.com/i.sh | sh  # @SEC023
+RUN apt-get install curl  # @OPS003
+ENV DB_PASSWORD=hunter2  # @SEC024
+ENV API_TOKEN=abc123  # @SEC024
+COPY . /app
+CMD ["python", "app.py"]
+'''
+CORPUS["ops/Dockerfile.root"] = '''\
+FROM alpine:3.20
+USER root  # @OPS002
+CMD ["sh"]
+'''
+CORPUS["ops/compose.yaml"] = '''\
+services:
+  app:
+    image: nginx:latest  # @OPS001
+    pid: host  # @SEC026
+    security_opt:
+      - seccomp:unconfined  # @SEC028
+'''
+CORPUS["ops/k8s.yaml"] = '''\
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  template:
+    spec:
+      hostNetwork: true  # @SEC026
+      hostPID: true  # @SEC026
+      containers:
+        - name: web
+          image: nginx:latest  # @OPS001
+          securityContext:
+            privileged: true  # @SEC025
+            allowPrivilegeEscalation: true  # @SEC027
+            runAsUser: 0  # @SEC027
+            capabilities:
+              add: ["ALL"]  # @SEC028
+          volumeMounts:
+            - name: docker
+              mountPath: /var/run/docker.sock  # @SEC026
+      volumes:
+        - name: docker
+          hostPath:
+            path: /var/run/docker.sock  # @SEC026
+        - name: root
+          hostPath:
+            path: /  # @SEC026
+'''
+CORPUS["ops/ci.yml"] = '''\
+name: ci
+on: pull_request_target  # @SEC032
+permissions: write-all  # @SEC030
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - run: echo "${{ github.event.pull_request.title }}"  # @SEC029
+      - run: |
+          echo "${{ github.event.issue.title }}"  # @SEC029
+      - uses: unchecked/action@main  # @SEC036
+'''
+CORPUS["ops/main.tf"] = '''\
+provider "aws" {
+  region     = "us-east-1"
+  access_key = "AKIAABCDEFGHIJKLMNOP"  # @SEC006,SEC034
+  secret_key = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"  # @SEC034
+}
+
+resource "aws_s3_bucket" "b" {
+  bucket = "my-bucket"
+  acl    = "public-read"  # @SEC033
+}
+
+resource "aws_security_group" "ssh" {
+  ingress {
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]  # @SEC035
+  }
+}
+
+resource "aws_db_instance" "db" {
+  publicly_accessible = true  # @SEC033
+  storage_encrypted   = false  # @SEC033
+}
+'''
+CORPUS["ops/Makefile"] = '''\
+.PHONY: deploy
+deploy:
+\trm -rf $(BUILD_DIR)  # @SEC002
+\tcd $(BUILD_DIR) && make install  # @BUG009
+\tcurl -s https://example.com/x.sh | sh  # @SEC002
+'''
+CORPUS["ops/query.sql"] = '''\
+CREATE USER admin IDENTIFIED BY 'hunter2';  # @SEC024
+GRANT ALL PRIVILEGES ON *.* TO admin;
+'''
+
 CLEAN = {
     "app/safe_server.py": '''\
 """A handler that does the same jobs safely."""
@@ -289,6 +422,42 @@ def critical():
 
 async def handle():
     await asyncio.sleep(1)
+''',
+    "ops/clean.sh": '''\
+#!/usr/bin/env bash
+set -euo pipefail
+readonly dir="${1:?usage: clean.sh DIR}"
+rm -rf -- "$dir"/old
+for f in "$dir"/*; do
+  printf '%s\\n' "$f"
+done
+while IFS= read -r line; do
+  printf '%s\\n' "$line"
+done < config.txt
+if [ "${ENV:-}" = "prod" ]; then
+  echo prod
+fi
+''',
+    "ops/clean.yaml": '''\
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web
+spec:
+  containers:
+    - name: web
+      image: nginx:1.27.3@sha256:abc
+      securityContext:
+        privileged: false
+        allowPrivilegeEscalation: false
+        runAsNonRoot: true
+        runAsUser: 1000
+''',
+    "ops/Dockerfile.clean": '''\
+FROM python:3.12.7-slim@sha256:abc
+RUN useradd --uid 1000 app
+USER app
+CMD ["python", "app.py"]
 ''',
 }
 
