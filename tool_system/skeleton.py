@@ -414,6 +414,19 @@ def _registry_warnings(seg, kinds):
 
 
 def generate(files, text):
+    """Spec-aware generate: delegates to code_spec, which runs the template
+    executor on the command part and then post-processes the result (import
+    repair, foreign-attribute guard, signature merge, example-verified
+    literal parameterization). Falls back to the template path only when
+    code_spec cannot be imported."""
+    try:
+        import code_spec
+    except ImportError:
+        return _generate_template(files, text)
+    return code_spec.generate(files, text)
+
+
+def _generate_template(files, text):
     """Full generate pipeline over the archive's file list. Returns a
     response dict, or None if the text is not a generate command."""
     m = GEN_RE.search(text)
