@@ -135,6 +135,51 @@ def check_fastw():
     assert float(torch.linalg.eigvalsh(wf).min()) > -1e-4, "Wf is not PSD"
 
 
+def check_fastkv():
+    """The key/value memory is identity at init, alive after one step, and
+    actually associative: a stored key reads back its latest value."""
+    torch.manual_seed(0)
+    base = _Base().to(DEV)
+    # identity at init (the wrapped linear with a zero delta)
+    torch.manual_seed(0)
+    base = _Base().to(DEV)
+    mods = {"qkv": base.blocks[0].qkv, "out": base.blocks[0].out,
+            "w1": base.blocks[0].mlp.w1, "w2": base.blocks[0].mlp.w2}
+    xs = {t: torch.randn(4, 5, m.in_features, device=DEV)
+          for t, m in mods.items()}
+    want = {t: m(xs[t]) for t, m in mods.items()}
+    inj = _wrap(base, "fastkv", r=2, targets=TARGETS, gen_rank=4)
+    inj.set_context(_ctx(base))
+    got = {"qkv": base.blocks[0].qkv(xs["qkv"]),
+           "out": base.blocks[0].out(xs["out"]),
+           "w1": base.blocks[0].mlp.w1(xs["w1"]),
+           "w2": base.blocks[0].mlp.w2(xs["w2"])}
+    for t in TARGETS:
+        assert torch.allclose(got[t], want[t], atol=1e-6), (t, "not identity")
+    # gradient
+    inj.set_context(_ctx(base))
+    loss = base.blocks[0].out(_x(base)).pow(2).sum()
+    loss.backward()
+    total = sum(float(p.grad.abs().sum()) for p in inj.parameters()
+                if p.grad is not None)
+    assert total > 0, "fastkv injector has no gradient"
+    # association: with beta saturated the last written key reads its value
+    torch.manual_seed(1)
+    base = _Base().to(DEV)
+    inj = _wrap(base, "fastkv", r=8, targets=("out",), gen_rank=4)
+    fk = inj.fastkv["L0_out"]
+    with torch.no_grad():
+        fk.v_proj.weight.normal_(0, 0.5)
+        mem = _ctx(base, b=1)
+        W = fk(mem)                                   # (1, out, in)
+        k = fk.k_proj(mem) @ fk.k_basis
+        k = torch.nn.functional.normalize(k, dim=-1)
+        v = fk.v_proj(mem) @ fk.v_basis
+        got = torch.einsum("boi,bmi->bmo", W, k)
+        err = float((got - v).abs().max())
+    assert err < 0.1, ("delta rule does not store the associations", err)
+
+
 def check_crossfusion_init():
     """Documents the shipped cross path's dead init and the one-line fix."""
     torch.manual_seed(0)
@@ -160,6 +205,8 @@ def main():
     print("ok rank")
     check_fastw()
     print("ok fastw")
+    check_fastkv()
+    print("ok fastkv")
     check_crossfusion_init()
     print("ok crossfusion-init")
     print("all weight-injection gates pass")

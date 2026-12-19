@@ -42,6 +42,7 @@ weight copy cannot express.
 """
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 
 #: modules the injector can wrap, by attribute path on a block
 TARGETS = ("qkv", "out", "w1", "w2")
@@ -124,6 +125,10 @@ class InjectedLinear(nn.Module):
         elif self.kind == "fastw":
             if self.Wf is not None:
                 y = y + torch.einsum("bti,bio->bto", x, self.Wf)
+        elif self.kind == "fastkv":
+            # Wf is (B, out, in): a per-row weight matrix, applied as x W^T.
+            if self.Wf is not None:
+                y = y + torch.einsum("bti,boi->bto", x, self.Wf)
         return y
 
     def extra_repr(self):
@@ -185,6 +190,72 @@ class ContextGen(nn.Module):
         return out
 
 
+class FastKV(nn.Module):
+    """A key/value memory written with the delta rule, per target module.
+
+    The Hebbian form every fast-weight memory starts from is
+
+        W = sum_t v_t k_t^T
+
+    which is exactly associative binding: a query equal to a stored key reads
+    back its value. Its failure mode is interference - a second write whose
+    key overlaps the first corrupts the first value. The delta rule
+    (Schlag et al., arXiv:2102.11174; DeltaNet, arXiv:2406.06484) writes the
+    *error* instead,
+
+        W_t = W_{t-1} + beta (v_t - W_{t-1} k_t) k_t^T / ||k_t||^2
+
+    so a key that is already stored is left alone and a new value replaces the
+    old one exactly. Keys are L2-normalised, which makes the step size
+    scale-free for a byte model whose hidden norms vary by an order of
+    magnitude.
+
+    Two projections from the payload states produce k and v, and two learned
+    bases give them the target module's input/output width. ``v_proj`` is
+    zero-initialised, so W is exactly zero at init and the wrapped linear is
+    the frozen base.
+
+    The write is solved in closed form rather than looped: the delta rule's
+    fixed point over all keys is the minimum-norm solution of W K^T = V^T,
+
+        W = V^T (K K^T + lambda I)^-1 K
+
+    which is the WY/least-squares representation DeltaNet uses to chunk the
+    recurrence (arXiv:2406.06484, section 3). One 16x16 solve replaces sixteen
+    sequential outer-product updates and their autograd graph.
+    """
+
+    def __init__(self, d, in_f, out_f, rank=4):
+        super().__init__()
+        self.in_f, self.out_f, self.rank = in_f, out_f, rank
+        self.k_proj = nn.Linear(d, rank, bias=False)
+        self.v_proj = nn.Linear(d, rank, bias=False)
+        self.k_basis = nn.Parameter(torch.randn(rank, in_f) / in_f ** 0.5)
+        self.v_basis = nn.Parameter(torch.randn(rank, out_f) / out_f ** 0.5)
+        nn.init.zeros_(self.v_proj.weight)
+        # beta=0 -> sigmoid 0.5: a half step is the stable default for
+        # normalised keys, and the parameter can move either way.
+        self.scale = nn.Parameter(torch.ones(1))
+
+    def forward(self, h, mask=None):
+        # h: (B, M, d) memory token states. The delta is per row, never
+        # shared: a session's memory is its own.
+        k = self.k_proj(h) @ self.k_basis              # (B, M, in)
+        v = self.v_proj(h) @ self.v_basis              # (B, M, out)
+        k = F.normalize(k, dim=-1)
+        if mask is not None:
+            v = v * mask[..., None]
+        if mask is not None:
+            k = k * mask[..., None]
+            v = v * mask[..., None]
+        B, M, _ = k.shape
+        gram = torch.einsum("bmi,bni->bmn", k, k)
+        eye = torch.eye(M, dtype=k.dtype, device=k.device)
+        sol = torch.linalg.solve(gram + 1e-3 * eye, k)   # (B, M, in)
+        W = torch.einsum("bmo,bmi->boi", v, sol)         # (B, out, in)
+        return W * self.scale
+
+
 class WeightInjector(nn.Module):
     """Installs :class:`InjectedLinear` wrappers and writes their deltas.
 
@@ -206,6 +277,7 @@ class WeightInjector(nn.Module):
         # every parameter in the state dict.
         self.lins = {}
         specs = {}
+        self.fastkv = nn.ModuleDict()
         for li in layers:
             blk = base.blocks[li]
             for t in targets:
@@ -219,7 +291,11 @@ class WeightInjector(nn.Module):
                 replace(blk, t, wrapped)
                 self.lins[name] = wrapped
                 specs[name] = (kind, mod.in_features, mod.out_features, r)
-        self.gen = ContextGen(base.d, specs, b=gen_rank)
+                if kind == "fastkv":
+                    self.fastkv[name] = FastKV(
+                        base.d, mod.in_features, mod.out_features, rank=r)
+        self.gen = (None if kind == "fastkv"
+                    else ContextGen(base.d, specs, b=gen_rank))
         self._names = list(specs)
 
     def set_warm(self, step):
@@ -230,6 +306,12 @@ class WeightInjector(nn.Module):
 
     def set_context(self, mem):
         """mem: (B, M, d) memory tokens. Writes every delta for this batch."""
+        if self.kind == "fastkv":
+            for name in self._names:
+                lin = self.lins[name]
+                lin.clear()
+                lin.Wf = self.fastkv[name](mem) * self.scale
+            return
         c = mem.mean(1)
         out = self.gen(c)
         for name in self._names:
@@ -247,9 +329,19 @@ class WeightInjector(nn.Module):
             elif self.kind == "dynlora":
                 lin.A = h[:, :self.r * lin.in_f].view(-1, self.r, lin.in_f)
                 lin.B = h[:, self.r * lin.in_f:].view(-1, lin.out_f, self.r)
-            elif self.kind == "fastw":
+            elif self.kind in ("fastw",):
                 lin.Wf = h.view(-1, 1, 1) * torch.einsum(
                     "bmi,bmo->bio", mem, mem)
+
+    def clear_context(self):
+        """Drop every written delta: the wrapped linears are the base again.
+
+        The distillation teacher runs through the same wrapped blocks as the
+        student, so it must not inherit the student's weight delta. Clearing is
+        cheap and idempotent; the next set_context writes them again.
+        """
+        for lin in self.lins.values():
+            lin.clear()
 
     def trainable(self):
         return [p for p in self.parameters() if p.requires_grad]

@@ -77,6 +77,35 @@ VARIANTS = {
     # cannot learn".
     "cross_warm": dict(mode="cross_copy", m=16, enc_layers=2, lora_r=4,
                        cross_layers=[6, 7], warm_gate=0.1),
+    # The three literature-backed repairs, one per diagnosed failure:
+    # compression loss in the 16-token summary, binding capacity of the
+    # memory, and injection depth.
+    #
+    # prefix_recon: the summary is trained to reconstruct the payload it
+    # compressed (Gist 2304.08467, AutoCompressor 2305.14788, ICAE
+    # 2307.06945), so the bottleneck is asked to keep the bytes the task
+    # needs instead of whatever the task loss happened to surface.
+    "prefix_recon": dict(mode="prefix", m=16, enc_layers=2, lora_r=4,
+                         recon_weight=1.0),
+    # wi_fastkv: associative key/value memory written with the delta rule
+    # (2102.11174, 2406.06484) instead of pooling the context into 16 vectors.
+    "wi_fastkv": dict(mode="wi_fastkv", m=16, enc_layers=2, lora_r=4,
+                      wi_rank=16, wi_targets=("qkv", "out", "w1", "w2")),
+    # cross_deep_qk: per-block cross-attention at the same parameter budget
+    # (rank 32 over 8 blocks instead of full width over 2), cosine scores
+    # (2010.04245) and a gate warm start (Flamingo 2204.14198).
+    "cross_deep_qk": dict(mode="cross_copy", m=16, enc_layers=2, lora_r=4,
+                          cross_layers=None, cross_rank=32, qk_norm=True,
+                          warm_gate=0.1),
+    # cross_deep_qk distilled from the prompt form of the same episode: the
+    # teacher is the current default (context as bytes), the student is the
+    # injection path, and the KL is on answer positions only. Starts after
+    # the student has a working decoder, so the teacher shapes a live
+    # distribution instead of a uniform one.
+    "cross_distill": dict(mode="cross_copy", m=16, enc_layers=2, lora_r=4,
+                          cross_layers=None, cross_rank=32, qk_norm=True,
+                          warm_gate=0.1, distill_weight=0.5,
+                          distill_start=300, distill_temp=2.0),
 }
 
 TRAIN_TASKS = ("fact_recall", "structured", "span", "mqar", "command_value",
@@ -96,6 +125,10 @@ def parse():
     ap.add_argument("--eval-tasks", default=",".join(EVAL_TASKS))
     ap.add_argument("--eval-split", default="heldout")
     ap.add_argument("--eval-n", type=int, default=16)
+    ap.add_argument("--eval-seed", type=int, default=1234,
+                    help="fixed eval episode stream shared by every variant")
+    ap.add_argument("--eval-chunk", type=int, default=8,
+                    help="rows per eval forward (shared 8 GB GPU)")
     ap.add_argument("--eval-every", type=int, default=300)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--curriculum", action="store_true")
@@ -146,8 +179,9 @@ def _gate_stats(adapter):
         if getattr(adapter, "winject", None) is not None:
             w = adapter.winject
             out["wi_scale"] = round(float(w.scale), 4)
-            out["wi_gate"] = {n: round(float(g), 4)
-                              for n, g in w.gen.gates.items()}
+            if w.gen is not None:
+                out["wi_gate"] = {n: round(float(g), 4)
+                                  for n, g in w.gen.gates.items()}
             out["wi_delta_norm"] = {
                 n: round(float(_wi_delta(lin).norm()), 5)
                 for n, lin in w.lins.items()}
@@ -166,6 +200,8 @@ def _wi_delta(lin):
         if lin.kind == "dynlora" and lin.A is not None:
             return lin.B[0] @ lin.A[0]
         if lin.kind == "fastw" and lin.Wf is not None:
+            return lin.Wf[0]
+        if lin.kind == "fastkv" and lin.Wf is not None:
             return lin.Wf[0]
         return torch.zeros(1)
 
@@ -197,20 +233,24 @@ def safety_probes(adapter, a, rng):
     ids, cids, cmask, _ = T.make_batch(rng, ["fact_recall"], 4, a.mode)
     ids, cids, cmask = ids.to(dev), cids.to(dev), cmask.to(dev)
     kw = {} if a.mode == "prompt" else {"ctx_ids": cids, "ctx_mask": cmask}
-    l1 = adapter(ids, **kw)
-    l2 = adapter(ids, **kw)
+    # clone: the arm reuses internal buffers across calls, so a later forward
+    # can overwrite an earlier logits tensor in place and make two different
+    # calls compare equal (the probe read exactly 0.0 for cross variants that
+    # the shuffle control proves are context-sensitive).
+    l1 = adapter(ids, **kw).clone()
+    l2 = adapter(ids, **kw).clone()
     out = {"determinism_maxdiff": float((l1 - l2).abs().max())}
     # batch isolation: row 0 alone must equal row 0 inside the batch
     kw1 = {} if a.mode == "prompt" else {
         "ctx_ids": cids[:1], "ctx_mask": cmask[:1]}
-    lA = adapter(ids[:1], **kw1)
+    lA = adapter(ids[:1], **kw1).clone()
     out["batch_isolation_maxdiff"] = float((lA[0] - l1[0]).abs().max())
     if a.mode == "prompt":
         out["memory_sensitivity_maxdiff"] = None  # context is in ids
         out["memory_sensitivity_argmax"] = None
     else:
         perm = torch.randperm(cids.shape[0])
-        lp = adapter(ids, ctx_ids=cids[perm], ctx_mask=cmask[perm])
+        lp = adapter(ids, ctx_ids=cids[perm], ctx_mask=cmask[perm]).clone()
         out["memory_sensitivity_maxdiff"] = float((lp - l1).abs().max())
         out["memory_sensitivity_argmax"] = float(
             (lp[:, -1].argmax(-1) != l1[:, -1].argmax(-1)).float().mean())
@@ -282,6 +322,26 @@ def main():
                          ctx_mask=cmask)
         loss = F.cross_entropy(logits[:, :-1].reshape(-1, 260),
                               labels.reshape(-1), ignore_index=-100)
+        recon_w = float(cfg.get("recon_weight", 0.0) or 0.0)
+        if adapter.aux_loss is not None and recon_w:
+            loss = loss + recon_w * adapter.aux_loss
+        distill_w = float(cfg.get("distill_weight", 0.0) or 0.0)
+        if (distill_w and a.mode != "prompt"
+                and step >= int(cfg.get("distill_start", 0) or 0)):
+            # The prompt path is the teacher: same arm, same LoRA capacity,
+            # context as bytes instead of through the memory pathway. KL on
+            # the answer positions transfers what the prompt form already
+            # does well into the student without ever running the teacher at
+            # serving time.
+            with torch.no_grad():
+                tlog = adapter.teacher_logits(ids, cids, cmask)
+            temp = float(cfg.get("distill_temp", 2.0) or 2.0)
+            kl = F.kl_div(
+                torch.log_softmax(logits[:, :-1] / temp, -1),
+                torch.softmax(tlog[:, :-1] / temp, -1),
+                reduction="none").sum(-1)
+            keep = labels != -100
+            loss = loss + distill_w * (kl[keep].mean() * temp * temp)
         opt.zero_grad()
         loss.backward()
         grads = _grad_groups(adapter) if step % a.diag_every == 0 else {}
@@ -298,6 +358,8 @@ def main():
                   "%.0fs" % (time.time() - t0), flush=True)
         if step % a.diag_every == 0:
             row = {"step": step, "loss": round(loss.item(), 4),
+                   "aux": (round(float(adapter.aux_loss), 4)
+                           if adapter.aux_loss is not None else None),
                    "mem": _mem_stats(adapter.mem), "gates": _gate_stats(adapter),
                    "grad": grads}
             metrics["diag"].append(row)
@@ -341,6 +403,9 @@ def main():
 
     metrics["safety"] = safety_probes(adapter, a, rng)
     metrics["base_weights"] = _state_diff(base_snapshot)
+    # Keep the adapter itself: a number in a table is not a candidate, and an
+    # LME or serving check needs the weights, not the summary.
+    torch.save(adapter.state_dict(), out.replace(".json", ".pt"))
     with open(out, "w") as fh:
         json.dump(metrics, fh, indent=1)
     print("RESULT", json.dumps({"variant": a.variant, "params": n_params,
