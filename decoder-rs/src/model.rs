@@ -19,6 +19,7 @@
 
 use crate::copy::{CopyGate, CopyState};
 use crate::engram::{Engram, ResidualEngram};
+use crate::fusion::FusionMemory;
 use crate::weight::Weights;
 use std::sync::Arc;
 
@@ -1219,6 +1220,10 @@ pub struct Decoder {
     /// The persistent index, when the dump carries both its projections and
     /// its table.
     index: Option<PersistentIndex>,
+    /// Organ-value memory rows injected into the input residual at absolute
+    /// positions (deep fusion, `organ/fused_decode.py`). Transient
+    /// configuration like the think recipe: a snapshot does not carry it.
+    pub fusion: Option<FusionMemory>,
     scratch: Scratch,
 }
 
@@ -3446,6 +3451,7 @@ impl Decoder {
             eng_hist: Vec::new(),
             summary,
             index,
+            fusion: None,
             scratch: Scratch::default(),
         };
         dec.reset();
@@ -3488,6 +3494,21 @@ impl Decoder {
             }
         }
         self.st.tile_n = 0;
+    }
+
+    /// One token's input embedding row, read by the deep-fusion adapter.
+    ///
+    /// The adapter projects organ fields into the decoder's own residual
+    /// space; reading the model's embedding is what lets a deterministic
+    /// adapter speak the model's scale instead of inventing one. Returns
+    /// None for a token outside the vocabulary.
+    pub fn embedding(&self, token: u16) -> Option<&[f32]> {
+        let at = token as usize;
+        if at >= VOCAB {
+            return None;
+        }
+        let d = self.cfg.d;
+        Some(&self.emb[at * d..(at + 1) * d])
     }
 
     fn visible_from(&self, t: usize) -> usize {
@@ -4033,6 +4054,11 @@ impl Decoder {
         // adds what it finds to the input residual, exactly where v6's
         // `_tile_embed` does: after the embedding and the slow read.
         self.index_observe(tokens, &mut x, &mut s);
+        // Deep fusion: the organ's memory rows land on the input residual at
+        // the positions they were encoded for, before the blocks read them.
+        if let Some(fusion) = &self.fusion {
+            fusion.apply(t0, n, &mut x);
+        }
         let dbg = self.debug;
         let mut trace: Vec<(String, Vec<f32>)> = Vec::new();
         if dbg {

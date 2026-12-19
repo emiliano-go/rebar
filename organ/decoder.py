@@ -1626,7 +1626,8 @@ def _narrate_end(state, prompt_ids):
         return {"available": False, "reason": "narration failed: %s" % e}
 
 
-def decode(text, max_new=200, constrain=None, templates=None, on_token=None):
+def decode(text, max_new=200, constrain=None, templates=None, on_token=None,
+           fused=None):
     """text -> canonical command ('' when the model proposes nothing).
 
     Trace-trained checkpoints emit the model's derivation steps before
@@ -1656,9 +1657,16 @@ def decode(text, max_new=200, constrain=None, templates=None, on_token=None):
     # Best-of-N / self-consistency collapses to a single sample (audit
     # find). Greedy decodes keep the cache.
     stochastic = temp > 0
+    fkey = ()
+    if fused is not None:
+        try:
+            from . import fused_decode
+            fkey = (fused.fingerprint(), tuple(sorted(fused_decode.modes())))
+        except Exception:
+            fkey = ("", ())
     key = (text, bool(constrain), int(max_new), _ckpt_id(), _think_key(),
            _templates_key(templates), temp, narrate, _grammar_key(),
-           _trace_env(), _copygate_key())
+           _trace_env(), _copygate_key(), fkey)
     hit = _MISSING if stochastic else _lru_get(_CACHE, key, _MISSING)
     if not stochastic and hit is not _MISSING \
             and (not narrate or _lru_get(_TRACE_CACHE, key) is not None):
@@ -1689,10 +1697,17 @@ def decode(text, max_new=200, constrain=None, templates=None, on_token=None):
         _nstate = _narrate_begin() if _narrate_on() else None
         try:
             if templates is not None or on_token is not None:
-                raw = _decode(text, max_new, constrain, templates=templates,
-                              emit=on_token)
-            else:
+                if fused is None:
+                    raw = _decode(text, max_new, constrain,
+                                  templates=templates, emit=on_token)
+                else:
+                    raw = _decode(text, max_new, constrain,
+                                  templates=templates, emit=on_token,
+                                  fused=fused)
+            elif fused is None:
                 raw = _decode(text, max_new, constrain)
+            else:
+                raw = _decode(text, max_new, constrain, fused=fused)
         finally:
             _prompt = [EOT] + list(bytes(text, "utf-8")) + list(TOOL_PREFIX)
             _LAST_TRACE = _narrate_end(_nstate, _prompt)
@@ -1706,7 +1721,7 @@ def decode(text, max_new=200, constrain=None, templates=None, on_token=None):
 
 
 def decode_prompt(prompt_ids, max_new=200, constrain=None, templates=None,
-                  on_token=None):
+                  on_token=None, fused=None):
     """Decode from a pre-built prompt (organ.render.build_prompt).
 
     Same contract as decode() (cache, lock, proposal tail parsing,
@@ -1728,9 +1743,16 @@ def decode_prompt(prompt_ids, max_new=200, constrain=None, templates=None,
         constrain = os.environ.get("REBAR_CONSTRAIN", "1") == "1"
     temp = _sample_temp()
     stochastic = temp > 0
+    fkey = ()
+    if fused is not None:
+        try:
+            from . import fused_decode
+            fkey = (fused.fingerprint(), tuple(sorted(fused_decode.modes())))
+        except Exception:
+            fkey = ("", ())
     key = (("prompt", tuple(prompt_ids)), bool(constrain), int(max_new),
            _ckpt_id(), _think_key(), _templates_key(templates), temp,
-           _grammar_key(), _trace_env(), _copygate_key())
+           _grammar_key(), _trace_env(), _copygate_key(), fkey)
     hit = _MISSING if stochastic else _lru_get(_CACHE, key, _MISSING)
     if not stochastic and hit is not _MISSING:
         _STATS["hits"] += 1
@@ -1748,10 +1770,17 @@ def decode_prompt(prompt_ids, max_new=200, constrain=None, templates=None,
                 on_token(hit[0])
             return hit[0]
         if templates is not None or on_token is not None:
-            raw = _decode("", max_new, constrain, prompt_ids=prompt_ids,
-                          templates=templates, emit=on_token)
-        else:
+            if fused is None:
+                raw = _decode("", max_new, constrain, prompt_ids=prompt_ids,
+                              templates=templates, emit=on_token)
+            else:
+                raw = _decode("", max_new, constrain, prompt_ids=prompt_ids,
+                              templates=templates, emit=on_token, fused=fused)
+        elif fused is None:
             raw = _decode("", max_new, constrain, prompt_ids=prompt_ids)
+        else:
+            raw = _decode("", max_new, constrain, prompt_ids=prompt_ids,
+                          fused=fused)
         _LAST_CONF = (math.exp(sum(_LOGPROBS) / len(_LOGPROBS))
                       if _LOGPROBS else None)
         if not stochastic:
@@ -1768,6 +1797,12 @@ _PREFIX_STATS = {"prefix_prefills": 0, "reused": 0, "fallbacks": 0}
 def prefix_stats():
     """The shared-prefix counters (see _PREFIX_STATS)."""
     return dict(_PREFIX_STATS)
+
+
+def last_fusion_trace():
+    """The deep-fusion verdict of the last decode (organ/fused_decode.py)."""
+    from . import fused_decode
+    return fused_decode.last_trace()
 
 
 def _common_prefix_len(seqs):
@@ -2303,7 +2338,8 @@ def _trace_handoff(fsm, trace):
     return now, note
 
 
-def _decode_rust(st, prompt, fsm, max_new, emit=None, trace=False):
+def _decode_rust(st, prompt, fsm, max_new, emit=None, trace=False,
+                 fused=None, fused_positions=()):
     """The Rust decode loop: chunk, then one pick per generated byte.
 
     With rb_step_pick the row never round-trips through Python (`chunk_pick`
@@ -2320,7 +2356,15 @@ def _decode_rust(st, prompt, fsm, max_new, emit=None, trace=False):
     sink = _UTF8Chunks(emit) if emit is not None else None
     out = []
     now, note = _trace_handoff(fsm, trace)
+    rows, adapter = None, ""
+    if fused is not None:
+        from . import fused_decode
+        rows, adapter = fused_decode.rows_for(fused, st, fused_positions)
+    injected = False
     try:
+        if rows:
+            injected = st.set_fusion(fused_positions, rows,
+                                     fused_decode.gain()) > 0
         if getattr(st, "can_pick", False):
             nxt, lp = st.chunk_pick(prompt, _keep_mask(now()))
             _LOGPROBS.append(lp)
@@ -2346,9 +2390,17 @@ def _decode_rust(st, prompt, fsm, max_new, emit=None, trace=False):
                     break
                 nxt = _pick_np(st.byte(nxt), now())
     finally:
+        if injected:
+            st.clear_fusion()
         if sink is not None:
             sink.close()
-    return _proposal(out)
+    result = _proposal(out)
+    if fused is not None:
+        from . import fused_decode
+        fused_decode.note_proposal(result, fused, "" if injected else adapter,
+                                   rows=len(rows or ()) if injected else 0,
+                                   reason="injected" if injected else adapter)
+    return result
 
 
 _RUST_PROMPT_MAX = 8192   # the port's documented prompt ceiling
@@ -2370,12 +2422,25 @@ def _rust_prompt_limit(st):
 
 
 def _decode(text, max_new, constrain, prompt_ids=None, templates=None,
-            emit=None):
+            emit=None, fused=None):
     """One pass through the model. decode() holds the contract and the cache."""
     _LOGPROBS.clear()
+    if fused is not None:
+        try:
+            from . import fused_decode
+            templates = fused_decode.value_templates(templates, fused)
+        except Exception:
+            pass
     fsm = _fsm(constrain, templates, source=text)
     prompt = (list(prompt_ids) if prompt_ids is not None
               else [EOT] + list(bytes(text, "utf-8")) + list(TOOL_PREFIX))
+    fused_positions = ()
+    if fused is not None:
+        try:
+            from . import fused_decode
+            prompt, fused_positions = fused_decode.embed_prefix(prompt, fused)
+        except Exception:
+            fused_positions = ()
     if backend() == "rust":
         st = _rust()
         if st is not None:
@@ -2391,7 +2456,8 @@ def _decode(text, max_new, constrain, prompt_ids=None, templates=None,
                 # chunk that resets the decode state.
                 _apply_rust_config(st)
                 return _decode_rust(st, prompt, fsm, max_new, emit=emit,
-                                     trace=_ckpt_is_trace())
+                                     trace=_ckpt_is_trace(), fused=fused,
+                                     fused_positions=fused_positions)
             except Exception as e:
                 if not _torch_allowed():
                     # Serving does not fall back: a Rust failure is a failure

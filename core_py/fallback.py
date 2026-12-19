@@ -402,30 +402,61 @@ class FallbackMixin:
                 r["fallback_trace"] = trace
                 return r
             _tmpls = _allowed
+            # Deep fusion (organ/fused_decode.py): the typed organ context
+            # rides the decode as an extra argument. The envelope built this
+            # turn is preferred; a turn with no reasoning lane still fuses the
+            # result it already has. None keeps the call byte-identical.
+            _fused = getattr(self, "_fused_ctx", None)
+            if _fused is None:
+                try:
+                    from organ import fused_context as _fused_mod
+                    if _fused_mod.enabled():
+                        _fused = _fused_mod.from_result(r, query=text)
+                except Exception:
+                    _fused = None
             if os.environ.get("REBAR_DECODER_V2") == "1" \
                     and hasattr(intent_decoder, "decode_prompt"):
                 from organ.render import build_prompt as _bp
+                _prompt = _bp(text, self._v2_candidates(text, r),
+                              facts=self._v2_facts())
+                _kw = {"templates": _tmpls,
+                       "on_token": getattr(self, "_on_token", None)}
+                if _fused is not None:
+                    _kw["fused"] = _fused
                 try:
-                    prop = intent_decoder.decode_prompt(
-                        _bp(text, self._v2_candidates(text, r),
-                            facts=self._v2_facts()), templates=_tmpls,
-                        on_token=getattr(self, "_on_token", None))
+                    prop = intent_decoder.decode_prompt(_prompt, **_kw)
                 except TypeError:
-                    prop = intent_decoder.decode_prompt(
-                        _bp(text, self._v2_candidates(text, r),
-                            facts=self._v2_facts()),
-                        on_token=getattr(self, "_on_token", None))
+                    # an older shim takes neither `fused` nor `templates`
+                    _kw.pop("fused", None)
+                    try:
+                        prop = intent_decoder.decode_prompt(_prompt, **_kw)
+                    except TypeError:
+                        prop = intent_decoder.decode_prompt(
+                            _prompt,
+                            on_token=getattr(self, "_on_token", None))
             else:
+                _kw1 = {"templates": _tmpls,
+                        "on_token": getattr(self, "_on_token", None)}
+                if _fused is not None:
+                    _kw1["fused"] = _fused
                 try:
-                    prop = intent_decoder.decode(
-                        text, templates=_tmpls,
-                        on_token=getattr(self, "_on_token", None))
+                    prop = intent_decoder.decode(text, **_kw1)
                 except TypeError:
-                    prop = intent_decoder.decode(text)
+                    _kw1.pop("fused", None)
+                    try:
+                        prop = intent_decoder.decode(text, **_kw1)
+                    except TypeError:
+                        prop = intent_decoder.decode(text)
             if prop:
                 self._turn_trace = getattr(intent_decoder, "last_trace",
                                            lambda: None)()
                 self._funnel("proposed")
+            # Deep fusion's verdict rides the same decision trace: which
+            # fields matched, how many memory rows were injected, or why the
+            # fused arm ran the baseline instead.
+            _ft = getattr(intent_decoder, "last_fusion_trace", lambda: None)()
+            if _ft:
+                trace.append(dict(_ft, step="fusion"))
         except Exception as e:
             sys.stderr.write("rebar intent decoder failed: %s\n" % e)
             r["fallback_trace"] = trace + [
