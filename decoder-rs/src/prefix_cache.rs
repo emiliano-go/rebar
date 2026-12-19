@@ -289,6 +289,15 @@ pub fn geometry_tag(d: &Decoder) -> u64 {
         crate::model::IndexVal::Next => 3,
     };
     h.update(&[val]);
+    // Cross-fusion changes the KV later blocks write. A snapshot taken under
+    // one injector configuration must not be restored under another, so the
+    // identity joins the geometry. Zero is the baseline and contributes no
+    // bytes, which keeps every existing cache key exactly as it was.
+    let cross = d.cross_fusion_identity();
+    if cross != 0 {
+        h.update(b"cross-fusion-v1\0");
+        h.update(&cross.to_le_bytes());
+    }
     let digest = h.finish();
     u64::from_le_bytes(digest[..8].try_into().unwrap())
 }

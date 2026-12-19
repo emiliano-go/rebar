@@ -609,3 +609,77 @@ fn batched_forced_runs_match_the_per_byte_sequence() {
         assert!(la > 0);
     }
 }
+
+/// CrossFusion (cargo feature `cross-fusion`): negotiated by the feature bit,
+/// optional at the ABI, exactly the baseline at a zero gate, and cleared back
+/// to it.
+#[cfg(feature = "cross-fusion")]
+#[test]
+fn cross_fusion_is_negotiated_and_baseline_safe() {
+    use crate::model::FEATURE_CROSS_FUSION;
+    assert_eq!(rb_cross_fusion_rows(ptr::null_mut()), 0);
+    assert_eq!(rb_cross_fusion_digest(ptr::null_mut()), 0);
+    let Some(d) = open() else { return };
+    let dim = rb_dim(d.0) as usize;
+    assert!(dim > 0);
+    assert!(
+        rb_features(d.0) & FEATURE_CROSS_FUSION != 0,
+        "the build carries cross fusion, so the handle reports it"
+    );
+    let heads = 4;
+    let weights = vec![0f32; 4 * dim * dim + dim];
+    let mem = vec![0.25f32; dim];
+    assert_eq!(
+        rb_cross_fusion_set(d.0, 0, 3, weights.as_ptr(), mem.as_ptr(), ptr::null(), 1),
+        1,
+        "heads must divide the width"
+    );
+    assert_eq!(
+        rb_cross_fusion_set(d.0, 99, heads, weights.as_ptr(), mem.as_ptr(), ptr::null(), 1),
+        1,
+        "a layer outside the stack is refused"
+    );
+    assert_eq!(
+        rb_cross_fusion_set(d.0, 0, heads, weights.as_ptr(), mem.as_ptr(), ptr::null(), 0),
+        0,
+        "m == 0 clears"
+    );
+    assert_eq!(
+        rb_cross_fusion_set(d.0, 0, heads, weights.as_ptr(), mem.as_ptr(), ptr::null(), 1),
+        0
+    );
+    assert_eq!(rb_cross_fusion_rows(d.0), 1);
+    assert_eq!(rb_cross_fusion_digest(d.0), 0, "a zero gate cannot move a byte");
+
+    let prompt = [EOT as u16, b'h' as u16, b'i' as u16];
+    let mut base = vec![0f32; VOCAB];
+    rb_reset(d.0);
+    assert_eq!(rb_step(d.0, prompt.as_ptr(), prompt.len(), base.as_mut_ptr()), 0);
+    let mut zero = vec![0f32; VOCAB];
+    rb_reset(d.0);
+    assert_eq!(rb_step(d.0, prompt.as_ptr(), prompt.len(), zero.as_mut_ptr()), 0);
+    assert_eq!(base, zero, "a zero gate moved the logits");
+
+    let mut w = weights.clone();
+    for i in 0..dim {
+        for proj in 0..4 {
+            w[proj * dim * dim + i * dim + i] = 0.05;
+        }
+        w[4 * dim * dim + i] = 0.2;
+    }
+    assert_eq!(
+        rb_cross_fusion_set(d.0, 0, heads, w.as_ptr(), mem.as_ptr(), ptr::null(), 1),
+        0
+    );
+    assert_ne!(rb_cross_fusion_digest(d.0), 0);
+    let mut moved = vec![0f32; VOCAB];
+    rb_reset(d.0);
+    assert_eq!(rb_step(d.0, prompt.as_ptr(), prompt.len(), moved.as_mut_ptr()), 0);
+    assert_ne!(base, moved, "a nonzero injector did nothing");
+    rb_cross_fusion_clear(d.0);
+    assert_eq!(rb_cross_fusion_rows(d.0), 0);
+    let mut after = vec![0f32; VOCAB];
+    rb_reset(d.0);
+    assert_eq!(rb_step(d.0, prompt.as_ptr(), prompt.len(), after.as_mut_ptr()), 0);
+    assert_eq!(base, after, "clear did not restore the baseline");
+}

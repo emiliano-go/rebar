@@ -6,6 +6,8 @@
 
 mod codec;
 pub mod copy;
+#[cfg(feature = "cross-fusion")]
+pub mod cross_fusion;
 pub mod engram;
 pub mod fusion;
 pub mod model;

@@ -121,6 +121,10 @@ impl Decoder {
         if self.cfg.summary_tiles > 0 {
             f |= FEATURE_SUMMARIES;
         }
+        #[cfg(feature = "cross-fusion")]
+        {
+            f |= FEATURE_CROSS_FUSION;
+        }
         f |= FEATURE_THINK;
         f
     }
@@ -150,6 +154,40 @@ impl Decoder {
     pub fn engram_active(&self) -> bool {
         self.active_features & FEATURE_ENGRAM != 0
             && (self.engram.is_some() || self.res_engram.is_some())
+    }
+
+    /// Whether the cross-fusion injector is configured and switched on.
+    ///
+    /// Both the runtime feature bit and a configured injector are required:
+    /// a build that carries the code defaults to the baseline path.
+    pub fn cross_fusion_active(&self) -> bool {
+        #[cfg(feature = "cross-fusion")]
+        {
+            return self.active_features & FEATURE_CROSS_FUSION != 0
+                && self.cross_fusion.is_some();
+        }
+        #[cfg(not(feature = "cross-fusion"))]
+        {
+            false
+        }
+    }
+
+    /// A stable identity of the active cross-fusion configuration, or 0 when
+    /// it cannot change the computation.
+    ///
+    /// Prefix snapshots and restore tags mix this in: KV bytes computed under
+    /// one injector must never be served to another (or to the baseline).
+    /// Zero is exactly the baseline, so an untouched cache key is unchanged.
+    pub fn cross_fusion_identity(&self) -> u64 {
+        #[cfg(feature = "cross-fusion")]
+        {
+            if self.active_features & FEATURE_CROSS_FUSION != 0 {
+                if let Some(cf) = &self.cross_fusion {
+                    return cf.digest();
+                }
+            }
+        }
+        0
     }
 
     /// Whether the summarised carry is configured and switched on.
@@ -197,6 +235,14 @@ impl Decoder {
         // of this bit restarts the session. `reset` also clears the other
         // features' state, so the remaining steps would be redundant.
         if changed & FEATURE_SUMMARIES != 0 {
+            self.reset();
+            return;
+        }
+        // Cross fusion changes the hidden state every later block reads, so
+        // a stream that switches it mid-session has no coherent KV history:
+        // restart instead of mixing fused and unfused positions. The injector
+        // configuration itself is kept, like the think recipe.
+        if changed & FEATURE_CROSS_FUSION != 0 {
             self.reset();
             return;
         }

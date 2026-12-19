@@ -51,8 +51,11 @@ pub extern "C" fn rb_set_think(
 /// considered; unknown future bits are retained for later stages. The
 /// default is every loaded optional feature: 256 pointer, 512 think,
 /// 1024 copy gate, 2048 persistent index, 4096 engram and 8192 summaries
-/// when their weights/geometry are present. A loaded feature is off while
-/// its bit is absent from `mask`; clearing a bit never unloads it. Capability
+/// when their weights/geometry are present, plus 16384 cross fusion when the
+/// `cross-fusion` cargo feature is compiled in (the injector itself is still
+/// optional configuration, so the bit alone cannot change a byte). A loaded
+/// feature is off while its bit is absent from `mask`; clearing a bit never
+/// unloads it. Capability
 /// is reported separately by [`rb_features`], which this does not change.
 /// Changing a feature's bit resets that feature's session state (pointer,
 /// copy and index histories are cleared and the index returns to its loaded
@@ -105,6 +108,9 @@ pub(crate) struct Geom {
     index_ways: usize,
     index_val: model::IndexVal,
     index_width: usize,
+    /// Active cross-fusion identity: a restore into a handle configured with
+    /// a different injector would reinterpret the restored KV.
+    cross_fusion: u64,
 }
 
 impl Geom {
@@ -129,6 +135,7 @@ impl Geom {
             index_ways,
             index_val,
             index_width,
+            cross_fusion: d.cross_fusion_identity(),
         }
     }
 }
