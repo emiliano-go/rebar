@@ -23,15 +23,6 @@ never the intent decoder. The decoder is trained on the record tools'
 canonical sentences, and pointing it at an arbitrary catalogue is the BFCL
 exercise, which measured 24.1% action accuracy. This module makes that
 catalogue reachable; it does not make the decoder better at it."""
-import fnmatch
-import hashlib
-import json
-import math
-import os
-import re
-import sys
-import threading
-import unicodedata
 try:
     from core_py.shared import SECRET_RE as _CORE_SECRET_RE
 except Exception:                            # pragma: no cover - standalone

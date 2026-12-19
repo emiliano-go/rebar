@@ -100,9 +100,6 @@ def main():
             mixed_refused = True
         check("curating a mixed-owner set is refused", mixed_refused)
 
-        def curate_owner(owner, **kw):
-            return M.curate(by_owner[owner], root=root, epoch=1, **kw)
-
         # -- curation: replay ------------------------------------------
         u1 = next(owner for owner, rows in by_owner.items()
                   if any(r["text"] == "mark mlik as bought" for r in rows))

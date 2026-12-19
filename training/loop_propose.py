@@ -163,13 +163,6 @@ def _for_owner(root, owner):
     return rows
 
 
-def _pending_for_owner(root, owner):
-    for row in _for_owner(root, owner):
-        if row.get("status") == "proposed":
-            return row
-    return None
-
-
 def _same_dataset(root, owner, dataset_digest):
     """A proposal already made from this exact dataset, whatever its outcome.
 

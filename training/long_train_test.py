@@ -590,7 +590,6 @@ def _part4(S):
         return 1
     print("LONG-OK: %d gate(s), 0 failed" % len(CHECKED))
     return 0
-    return None
 
 
 

@@ -288,7 +288,6 @@ def _part2(S):
 
     print("STEPPER-OK" if not FAILS else "STEPPER-FAILED %d" % len(FAILS))
     return 1 if FAILS else 0
-    return None
 
 
 

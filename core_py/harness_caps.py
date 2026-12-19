@@ -173,7 +173,6 @@ CAPS = [
 BY_NAME = {cap.name: cap for cap in CAPS}
 CACHE_CAPS = [cap.name for cap in CAPS
               if cap.group == "retrieval caches" and cap.unit == "bytes"]
-KNOWN_SETTINGS = frozenset(cap.name for cap in CAPS)
 
 
 # ---------------------------------------------------------------------------
@@ -418,12 +417,6 @@ def effective(name, data_root=None, memory_bytes=None):
             "auto_default": _auto_value(name, memory_bytes) if cap.auto else None,
             "min": cap.minimum, "max": cap.maximum, "unit": cap.unit,
             "env": cap.env, "group": cap.group, "doc": cap.doc}
-
-
-def all_caps(data_root=None, memory_bytes=None):
-    """Every effective value as one dict."""
-    return {cap.name: get(cap.name, data_root=data_root,
-                          memory_bytes=memory_bytes) for cap in CAPS}
 
 
 def schema():

@@ -10,7 +10,6 @@ The contract under test:
   * another user's or another session's write is not mine to undo, and a row
     changed after my write is refused rather than silently overwritten.
 """
-import json
 import os
 import shutil
 import sys

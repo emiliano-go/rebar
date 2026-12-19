@@ -30,7 +30,6 @@ Hermetic: a throwaway data root under TMPDIR, REBAR_TOTEM off.
 import argparse
 import datetime
 import json
-import math
 import os
 import random
 import re
@@ -51,7 +50,7 @@ import edge_fuzz_case as harness  # noqa: E402
 import engine_inproc as engine  # noqa: E402
 from core_py import rebar_access as ra  # noqa: E402
 from edge_fuzz_case import (CONFIRM, NUMBER_FIELDS, STATUSES, Case,  # noqa: E402
-                            bad_date, bad_time, core, norm,
+                            bad_date, core, norm,
                             truncated_prefix)
 
 # The answer vocabulary the engine uses across its surfaces. A status outside

@@ -6,7 +6,6 @@ server, so this suite runs everywhere.  The failure it pins: a report that
 compares two runs by their averages only, so a per-type regression or a
 flipping abstention hides inside an unchanged headline.
 """
-import json
 import os
 import sys
 

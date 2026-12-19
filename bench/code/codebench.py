@@ -516,7 +516,6 @@ def run_genexec(tasks, system, args, log):
         if system.name == "rebar":
             req = "write a function that " + re.sub(r"\s+", " ", t["prompt"].strip().split('"""')[1] if '"""' in t["prompt"] else t["prompt"])[:160]
             res = system.handle(req)
-            answer = str(res.get("value") or res.get("answer") or "")
             ok = False
             note = "status=%s reason=%s" % (res.get("status"), res.get("reason"))
             rows.append(dict(task_id=t["task_id"], family="genexec", system=system.name,

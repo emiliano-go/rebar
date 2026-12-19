@@ -60,9 +60,6 @@ _BUILTINS = set(dir(builtins)) | {
 # findings
 # ---------------------------------------------------------------------------
 
-def _normal(name):
-    return re.sub(r"_findings?$", "", str(name or "")).replace("_", "-")
-
 
 def severity_rank(finding):
     return SEVERITY_ORDER.get((finding or {}).get("severity"), 9)
@@ -2569,8 +2566,6 @@ def parse_diff(text):
     return out
 
 
-
-
 def _hunk_snippet(hunk):
     """(text, {fragment line: new-file line}, added new-file lines).
 
@@ -2749,12 +2744,6 @@ def analyze_tree_report(paths, security_only=False, limit=MAX_FILES,
     return {"findings": rank(_dedupe(findings)), "scanned": scanned,
             "skipped": len(todo) - scanned,
             "elapsed": round(time.monotonic() - started, 3)}
-
-
-def analyze_tree(paths, security_only=False, limit=MAX_FILES, budget=None):
-    """Findings for many files, capped; each finding keeps its full path."""
-    return analyze_tree_report(paths, security_only=security_only,
-                               limit=limit, budget=budget)["findings"]
 
 
 def summarize(findings):

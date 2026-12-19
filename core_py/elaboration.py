@@ -178,11 +178,6 @@ def _sentences(text):
     return [s.strip() for s in _SENT_SPLIT.split(str(text or "")) if s.strip()]
 
 
-def _first_sentence(text):
-    got = _sentences(text)
-    return got[0] if got else ""
-
-
 def _find_example(text):
     """A quoted example from the cited material, or None.
 

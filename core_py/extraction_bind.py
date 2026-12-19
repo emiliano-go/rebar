@@ -19,7 +19,7 @@ import re
 
 from core_py.shared import (NUM_WORDS, WEEKDAY_NAMES, CREATE_VERBS,
                             DELETE_VERBS, EDIT_VERBS, QUERY_VERBS)
-from core_py.shared_words import DATE_WORDS, WEEK
+from core_py.shared_words import DATE_WORDS
 from core_py.extraction_values import (_WORD_NUM_START, _cap_spans,
                                        word_number)
 

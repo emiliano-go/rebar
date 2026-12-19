@@ -443,7 +443,6 @@ class _Catalogue:
                 df[tok] = df.get(tok, 0) + 1
         self.idf = {tok: math.log(1.0 + (n - c + 0.5) / (c + 0.5))
                     for tok, c in df.items()}
-        self._idf_default = math.log(1.0 + n)
         # Field weights derived from the catalogue itself: a field
         # whose average entry carries fewer tokens is more specific
         # per match, so it weighs more (name tokens are the scarcest

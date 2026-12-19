@@ -26,7 +26,6 @@ class Rebar4(Rebar2):
     """v2 with the shift-invariant GPU rolling index."""
 
     NGRAM = 8
-    TBL_BITS = 18  # 256K entries per batch element
 
     def _pack_keys(self, ids):
         """ids: (B, T) → (B, T) int64, each position's trailing NGRAM bytes

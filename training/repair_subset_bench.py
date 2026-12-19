@@ -110,16 +110,6 @@ def proposal_of(result):
     return ""
 
 
-def canonical_of(result):
-    """The canonical command the pipeline stands behind, pending included."""
-    if result.get("ask"):
-        return result["ask"]
-    changes = result.get("changes") or {}
-    if isinstance(changes, dict) and changes.get("ask"):
-        return changes["ask"]
-    return ""
-
-
 def run_set(ctl, rows, arm):
     detail = []
     for row in rows:
