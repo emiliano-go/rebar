@@ -1,0 +1,15 @@
+/* Fixture: selectors, a media query and a custom property. */
+:root {
+  --gap: 8px;
+}
+
+.card {
+  display: grid;
+  gap: var(--gap);
+}
+
+@media (max-width: 40rem) {
+  .card {
+    display: block;
+  }
+}
