@@ -40,6 +40,27 @@ def gain():
     return value if math.isfinite(value) else DEFAULT_GAIN
 
 
+def identity():
+    """What a fused decode's cache entry depends on besides the fields.
+
+    The adapter name, the row gain and - for a checkpoint-backed adapter -
+    the checkpoint file's identity (path, mtime, size). Without this a decode
+    cached under one gain or one trained projection is served after either
+    changed, which is a stale answer, not a cache hit.
+    """
+    adapter = get()
+    parts = [adapter.name, "%.6g" % gain()]
+    path = str(getattr(adapter, "path", "") or "")
+    if path:
+        try:
+            stat = os.stat(path)
+            parts.extend([os.path.abspath(path), str(stat.st_mtime_ns),
+                          str(stat.st_size)])
+        except OSError:
+            parts.append(os.path.abspath(path))
+    return tuple(parts)
+
+
 def _seed(field):
     """One stable 64-bit seed for a field's identity and content."""
     raw = "\x00".join((str(field.kind), str(field.name), str(field.value),

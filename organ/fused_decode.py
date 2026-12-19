@@ -49,9 +49,15 @@ MAX_HOPS = 4
 #: The shipped set: the two modes that cannot lose bytes. ``grammar`` only
 #: ever adds template alternatives (``strict`` defaults off, so the baseline
 #: language stays a subset), and ``trace`` records the verdict without
-#: touching the decode. ``fields`` and ``memory`` stay opt-in: the 14-item
-#: registry-template comparison measured fields at 5/14 and 11/14 against
-#: 6/14 baseline and 13/14 for grammar alone, and memory moved nothing.
+#: touching the decode. ``fields`` and ``memory`` stay opt-in: measured
+#: 19/12/2026 through the Rust decoder (fusion_bench.py), QA single-slot
+#: repair scored baseline 6/21, fields 5/21, memory 6/21, trace 6/21,
+#: grammar 12/21 and fields,memory,grammar,trace 11/21, while multi-slot
+#: reasoning scored 1/3 baseline against 3/3 for grammar. ``hops`` stays
+#: opt-in too: it wins the context layer (LME answer-session recall
+#: .860 -> .961, gold kept .064 -> .114; synthetic chains .333/0.0 ->
+#: 1.0/1.0) but no product caller passes a retriever yet, and every hop is
+#: another decode. See docs/architecture/fusion-defaults.md.
 DEFAULT_MODES = ("grammar", "trace")
 
 _SLOT_RE = re.compile(r"\{([A-Za-z0-9_]+)\}")
