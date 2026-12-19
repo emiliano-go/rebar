@@ -1,0 +1,6 @@
+# Fixture: a table and an array.
+title = "fixture"
+
+[server]
+port = 8080
+hosts = ["a", "b"]

@@ -32,7 +32,6 @@ segment, so the loop terminates (finite segment space, CEGIS 1407.5397).
 Every drop is recorded in the ledger; nothing is repaired silently.
 """
 import ast
-import hashlib
 import json
 import os
 import re
@@ -52,95 +51,17 @@ from core_py.code_commands import (OUTLINE_RE, REVIEW_RE,  # noqa: E402
 REVIEW_MAX_FINDINGS = 25
 TESTS_TIMEOUT = 120
 
-_JS_TOKEN = re.compile(
-    r"//.*|/\*.*?\*/"
-    r"|'(?:\\.|[^'])*'|\"(?:\\.|[^\"])*\"|`(?:\\.|[^`])*`"
-    r"|[A-Za-z_$][A-Za-z0-9_$]*|[0-9]+(?:\.[0-9]+)?|\S",
-    re.S)
-
-
 # ---------- 1. canonical shape ----------
 
-class _ShapeNorm(ast.NodeTransformer):
-    """Normalize identifiers and literal values; keep structure."""
-
-    def _n(self, node, attr):
-        setattr(node, attr, "N")
-        return node
-
-    def visit_Name(self, node):
-        return self._n(node, "id")
-
-    def visit_arg(self, node):
-        return self._n(node, "arg")
-
-    def visit_FunctionDef(self, node):
-        self.generic_visit(node)
-        return self._n(node, "name")
-
-    def visit_AsyncFunctionDef(self, node):
-        self.generic_visit(node)
-        return self._n(node, "name")
-
-    def visit_ClassDef(self, node):
-        self.generic_visit(node)
-        return self._n(node, "name")
-
-    def visit_Attribute(self, node):
-        self.generic_visit(node)
-        return self._n(node, "attr")
-
-    def visit_Constant(self, node):
-        return self._n(node, "value")
-
-    def visit_Import(self, node):
-        self.generic_visit(node)
-        for a in node.names:
-            a.name, a.asname = "N", "N" if a.asname else None
-        return node
-
-    def visit_ImportFrom(self, node):
-        self.generic_visit(node)
-        node.module, node.names = "N", node.names
-        for a in node.names:
-            a.name, a.asname = "N", "N" if a.asname else None
-        return node
-
-    def visit_keyword(self, node):
-        self.generic_visit(node)
-        return self._n(node, "arg")
-
-
-def _fp(text):
-    return hashlib.sha1(text.encode("utf-8")).hexdigest()[:16]
-
-
 def shape_fp(code, ext):
-    """Canonical structural fingerprint, or None when unparseable/other."""
-    ext = (ext or "").lower()
-    if ext == ".py":
-        try:
-            tree = ast.parse(code)
-        except (SyntaxError, ValueError):
-            return None
-        _ShapeNorm().visit(tree)
-        return _fp(ast.dump(tree, annotate_fields=False,
-                            include_attributes=False))
-    if ext in (".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx"):
-        kinds = []
-        for m in _JS_TOKEN.finditer(code):
-            t = m.group(0)
-            c = t[0]
-            if c in "'\"`":
-                kinds.append("S")
-            elif c.isalpha() or c in "_$":
-                kinds.append("I")
-            elif c.isdigit():
-                kinds.append("D")
-            else:
-                kinds.append(t)
-        return _fp(" ".join(kinds))
-    return None
+    """Canonical structural fingerprint, or None when unparseable.
+
+    One implementation for every language lives in code_lang: Python keeps
+    the exact AST normalisation, the others use a token-kind sequence over
+    masked source (keywords stay, names/strings/numbers collapse).
+    """
+    import code_lang
+    return code_lang.shape_fp(code, ext)
 
 
 def file_shape(path):
@@ -411,7 +332,21 @@ def review(files, text):
                              os.path.basename(path), "line": 0,
                              "code": "ok", "message": "parses clean"})
     else:
-        na.append("no-engine")
+        import code_lang
+        chk = code_lang.check(code, path)
+        if chk["parse"] == "na":
+            na.append("no-engine")
+        elif chk["parse"] is False:
+            for e in chk["errors"]:
+                findings.append({"engine": chk["engine"],
+                                 "file": os.path.basename(path),
+                                 "line": e["line"],
+                                 "code": e["code"] or "parse",
+                                 "message": e["message"][:160]})
+        else:
+            findings.append({"engine": chk["engine"],
+                             "file": os.path.basename(path), "line": 0,
+                             "code": "ok", "message": "parses clean"})
     order = {"ruff": 0, "pyflakes": 1, "node": 2, "structure": 3}
     findings.sort(key=lambda x: (order.get(x["engine"], 9),
                                  x["line"] or 0))
@@ -436,8 +371,7 @@ def review(files, text):
             "total_findings": len(findings), "counts": counts,
             "engines_na": sorted(set(na)),
             "clean": (len(findings) == 0 or
-                      (ext in (".js", ".mjs", ".cjs")
-                       and all(f["code"] == "ok" for f in findings)))}
+                      all(f["code"] == "ok" for f in findings))}
 
 
 # ---------- 4. L5: run the tree's own tests ----------
@@ -544,6 +478,35 @@ def scaffold_cegis(files, text):
 # ---------- outline: a grounded module map for maintainers ----------
 
 
+def _outline_generic(path, code, lang):
+    """The same module map for a non-Python file, from code_lang."""
+    import code_lang
+    sym = code_lang.symbols(code, path)
+    if sym["engine"] == "none":
+        return {"status": "abstain", "reason": "no_tool",
+                "detail": "no symbol engine for %s" % lang}
+    classes, functions, others = [], [], []
+    for d in sym["defs"]:
+        kind = d.get("kind")
+        if kind in ("class", "struct", "trait", "interface", "type",
+                    "enum", "object", "namespace"):
+            classes.append({"name": d["name"], "line": d["line"],
+                            "methods": []})
+        elif kind in ("function", "method"):
+            functions.append({"name": d["name"], "line": d["line"],
+                              "span": 0, "args": d.get("args", 0)})
+        else:
+            others.append({"kind": kind, "name": d["name"],
+                           "line": d["line"]})
+    return {"status": "done", "tool": "outline", "action": "outline",
+            "file": path.replace("\\", "/"), "lang": lang,
+            "engine": sym["engine"], "lines": len(code.splitlines()),
+            "docstring": "",
+            "imports": sorted({i["name"] for i in sym["imports"]})[:20],
+            "classes": classes[:25], "functions": functions[:25],
+            "definitions": others[:40], "notes": sym["notes"]}
+
+
 def outline(files, text):
     """'outline <file>' / 'explain <file>': the module's structure as the
     parser sees it - docstring, imports, classes with methods, functions
@@ -566,9 +529,6 @@ def outline(files, text):
     if path is None:
         return {"status": "abstain", "reason": "no_tool",
                 "detail": "cannot resolve '%s'" % target}
-    if os.path.splitext(path)[1].lower() != ".py":
-        return {"status": "abstain", "reason": "no_tool",
-                "detail": "outline supports python files for now"}
     try:
         with open(path, "r", encoding="utf-8",
                   errors="replace") as f:
@@ -576,6 +536,10 @@ def outline(files, text):
     except OSError as e:
         return {"status": "abstain", "reason": "no_tool",
                 "detail": "unreadable: %s" % e}
+    import code_lang
+    lang = code_lang.lang_of(path)
+    if lang != "python":
+        return _outline_generic(path, code, lang)
     try:
         tree = ast.parse(code)
     except (SyntaxError, ValueError) as e:
@@ -604,7 +568,8 @@ def outline(files, text):
                               "span": end - node.lineno + 1,
                               "args": len(node.args.args)})
     return {"status": "done", "tool": "outline", "action": "outline",
-            "file": path.replace("\\", "/"),
+            "file": path.replace("\\", "/"), "lang": "python",
+            "engine": "ast",
             "lines": len(code.splitlines()),
             "docstring": doc[0] if doc else "",
             "imports": sorted(set(imports))[:20],
