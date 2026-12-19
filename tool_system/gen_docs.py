@@ -1009,6 +1009,9 @@ ENV_MEANING = {
     "REBAR_CODE_MAX_FILE_BYTES": "Largest file the MCP code session will read, "
                                  "in bytes; default 8388608 (8 MiB), larger "
                                  "files are refused with a clear error.",
+    "REBAR_ORGAN_BIN": "Explicit path to the Rust `rebar-organ` binary for "
+                       "code navigation/index discovery; unset searches PATH "
+                       "and the local checkout.",
     "REBAR_ORGAN_MODEL_FUSION": "Organ-model fusion modes, a comma list of "
                                "`route`, `score`, `veto`, `budget`, `spans` "
                                "and `consistency` (`all` turns every mode on, "
