@@ -10,6 +10,12 @@ scheduled (a pipeline with a schedule exists). Modes from settings
 (validate due pipelines, never execute), act (execute due approved
 pipelines through the Phase 5 runner). Every card carries its
 journal evidence; every action is recorded back into the journal.
+
+Execution is recorded on the durable plane in `proactive_jobs`: idempotent
+jobs, fenced leases, approval objects and a transactional outbox in SQLite.
+The JSON files here stay the API/UX projection; the job store is the
+authority for what ran, what is running and what may still run, so a killed
+worker cannot duplicate a side effect or leave a lease stuck.
 """
 import datetime
 import contextlib
@@ -26,6 +32,7 @@ import tempfile
 import threading
 
 import pipeline as pl
+import proactive_jobs as pj
 import run_ledger
 
 STATE_NAME = "proactive_state.json"
@@ -43,6 +50,12 @@ FEEDBACK_MAX = 500
 RUN_STALE_SECONDS = 3600
 # One workspace's task file stays bounded; the per-task history is capped too.
 TASKS_MAX = 50
+# The durable job plane keeps at most this many open handles in one process;
+# a workspace's SQLite file is reopened when its turn comes back.
+_JOB_STORES_MAX = 32
+
+_JOB_STORES = {}
+_JOB_STORES_LOCK = threading.Lock()
 
 _SENSITIVE_PATTERNS = (
     re.compile(r"\b(?:\d[ -]*?){13,19}\b"),          # payment-card shaped
@@ -176,6 +189,175 @@ def _mutate_store(ctl, change):
         out = change(store)
         _save_store(ctl, store)
         return out
+
+
+def _job_quotas(ctl):
+    """Per-workspace bounds for the durable queue, from settings.
+
+    An unset or malformed value means the engine default; a configured bound
+    is a promise to the tenant, so a value of zero (no work at all) is kept.
+    """
+    settings = _settings(ctl)
+    quotas = {}
+    for setting, name in (
+            ("rebar_proactive_max_jobs", "max_active_jobs"),
+            ("rebar_proactive_max_outbox", "max_outbox"),
+            ("rebar_proactive_max_workers", "max_active_leases")):
+        raw = settings.get(setting)
+        if raw in (None, ""):
+            continue
+        try:
+            quotas[name] = max(0, int(raw))
+        except (TypeError, ValueError):
+            continue
+    return quotas
+
+
+def _jobs(ctl):
+    """The durable job store for this workspace, or None when unavailable.
+
+    Each user or organisation already has its own data directory, and the
+    store repeats the tenant on every row, so one workspace's queue can never
+    be read or claimed through another's handle.  A store that cannot be
+    opened degrades to the old JSON-only path with a warning instead of
+    breaking every proactive call.
+    """
+    data = os.path.abspath(getattr(ctl, "data", ".") or ".")
+    tenant = str(getattr(ctl, "user", "default") or "default")
+    key = (data, tenant)
+    with _JOB_STORES_LOCK:
+        store = _JOB_STORES.get(key)
+        if store is not None and not store.closed:
+            _JOB_STORES[key] = _JOB_STORES.pop(key)
+            return store
+        if store is not None:
+            del _JOB_STORES[key]
+    try:
+        store = pj.DurableJobStore(
+            os.path.join(data, pj.DB_NAME), tenant=tenant,
+            quotas=_job_quotas(ctl))
+    except Exception as exc:  # noqa: BLE001 - proactive must keep working
+        sys.stderr.write("rebar: proactive job store unavailable (%s); "
+                         "using the JSON runner\n" % exc)
+        return None
+    with _JOB_STORES_LOCK:
+        existing = _JOB_STORES.get(key)
+        if existing is not None:
+            store.close()
+            _JOB_STORES[key] = _JOB_STORES.pop(key)
+            return existing
+        _JOB_STORES[key] = store
+        while len(_JOB_STORES) > _JOB_STORES_MAX:
+            _old_key, old = next(iter(_JOB_STORES.items()))
+            del _JOB_STORES[_old_key]
+            try:
+                old.close()
+            except Exception:  # noqa: BLE001 - eviction is best effort
+                pass
+        return store
+
+
+def _worker_id():
+    return "pid-%d-%s" % (os.getpid(), os.urandom(4).hex())
+
+
+def _task_slot(task, due_indexes, update):
+    """A stable identity for the work one due decision represents.
+
+    Two ticks that both see the same due trigger compute the same slot, so the
+    unique idempotency key turns them into one job.  A success moves the
+    trigger's last-run stamp (new slot) and a failure raises the generation in
+    ``_task_job_key`` (also new), which is what lets a retry exist without
+    letting a duplicate exist.
+    """
+    triggers = _task_triggers(task)
+    fingerprints = (update or {}).get("fingerprints") or {}
+    parts = []
+    for idx in sorted(set(due_indexes or [])):
+        trigger = triggers[idx] if 0 <= idx < len(triggers) else {}
+        if trigger.get("type") == "time":
+            parts.append("t%d:%s" % (idx, _trigger_last(task, idx) or "never"))
+        else:
+            parts.append("e%d:%s" % (idx, fingerprints.get(str(idx)) or ""))
+    return "|".join(parts) or "manual"
+
+
+def _task_job_key(task, due_indexes, update):
+    return "task:%s:v%s:g%d:%s" % (
+        task.get("id"), task.get("version", 0),
+        int(task.get("consecutive_failures") or 0),
+        _task_slot(task, due_indexes, update))
+
+
+def _enqueue_task_job(engine, task, key, payload, now, quotas=None,
+                      priority=0):
+    """Enqueue (or find) the durable job for one task decision."""
+    if engine is None:
+        return None
+    try:
+        return engine.enqueue(
+            "task", key, payload, subject="task:%s" % task.get("id"),
+            priority=priority, entity_version=int(task.get("version") or 0),
+            quotas=quotas, now=now)["job"]
+    except pj.QuotaExceeded as exc:
+        return {"state": "quota", "reason": str(exc), "id": None}
+    except pj.JobStoreError as exc:
+        sys.stderr.write("rebar: proactive enqueue failed (%s)\n" % exc)
+        return None
+
+
+def _job_action(job):
+    """A tick action for a job that did not run, or None to keep going."""
+    if not isinstance(job, dict):
+        return None
+    if job.get("state") == "quota":
+        return {"id": None, "action": "deferred", "status": "quota",
+                "reason": job.get("reason")}
+    return None
+
+
+def _deliver_outbox(ctl, engine, now=None, limit=50):
+    """Move committed outbox events into the JSON notification projection.
+
+    Delivery is at-least-once by design; the notification's outbox key makes
+    the projection idempotent, so a crash between "noted" and "delivered"
+    repeats the event without repeating the notification.
+    """
+    if engine is None:
+        return 0
+    owner = _worker_id()
+    try:
+        engine.recover_outbox(now=now)
+        rows = engine.claim_outbox(owner, limit, now=now)
+    except pj.JobStoreError:
+        return 0
+    delivered = 0
+    for row in rows:
+        payload = row.get("payload") or {}
+        try:
+            if payload.get("kind") == "notification":
+                with _store_lock(ctl):
+                    store = _load_store(ctl)
+                    _append_notification(
+                        ctl, store,
+                        payload.get("note_kind") or "task",
+                        payload.get("title") or "",
+                        payload.get("detail") or "",
+                        status=payload.get("status") or "waiting",
+                        source=payload.get("source") or "",
+                        item_id=payload.get("item_id"),
+                        bypass_quiet=bool(payload.get("bypass_quiet")),
+                        now=now, outbox_key=row.get("dedupe_key"))
+                    _save_store(ctl, store)
+            engine.outbox_done(row["id"], row["lease_token"], now=now)
+            delivered += 1
+        except Exception as exc:  # noqa: BLE001 - delivery retries
+            try:
+                engine.outbox_fail(row["id"], row["lease_token"], str(exc),
+                                   now=now)
+            except pj.JobStoreError:
+                pass
+    return delivered
 
 
 def _pattern_id(steps):
@@ -361,8 +543,15 @@ def tick(ctl, specs=None, now=None):
     now = now or datetime.datetime.now(datetime.timezone.utc)
     if mode == "observe":
         return {"mode": mode, "actions": []}
-    with _tick_lock(ctl):
-        return _tick_locked(ctl, specs, now, mode)
+    if _jobs(ctl) is None:
+        # Degraded mode keeps the old single-host serialisation: without the
+        # durable claims two ticks could both run one due item.
+        with _tick_lock(ctl):
+            return _tick_locked(ctl, specs, now, mode)
+    # The durable claims are the mutual exclusion now. Keeping the whole-tick
+    # flock would serialise every worker on one host and hide exactly the
+    # concurrency the lease design exists for.
+    return _tick_locked(ctl, specs, now, mode)
 
 
 def _update_state(ctl, pattern_id, change):
@@ -383,6 +572,54 @@ def _update_state(ctl, pattern_id, change):
         return entry
 
 
+def _apply_pipeline_outcome(ctl, pid, pipeline_name, pipeline_version,
+                            before_last_run, result, run_at,
+                            strict_slot=False):
+    """Project one scheduled-pipeline run onto the JSON state.
+
+    Shared by the live tick and by the replay of a job that committed before
+    a crash. `strict_slot` makes the replay refuse when a newer run already
+    advanced the slot, so an old result cannot overwrite a newer one.
+    """
+    status = (result or {}).get("status")
+
+    def apply(entry_state):
+        if entry_state.get("state") != "scheduled" \
+                or entry_state.get("pipeline") != pipeline_name:
+            return
+        if strict_slot and entry_state.get("last_run") != before_last_run:
+            return
+        entry_state["last_status"] = status
+        if status == "awaiting_harness":
+            # A run that stopped for the harness has not happened yet.
+            # Keeping its pending call only in the transient tick reply lost
+            # it on the next tick and let a loop pipeline advance last_run as
+            # if it had run.
+            entry_state["pending"] = {
+                "call": result.get("call"),
+                "pending": result.get("pending"),
+                "due": before_last_run,
+                "version": pipeline_version,
+                "results": result.get("results") or {}}
+            entry_state.pop("retry_at", None)
+            return
+        entry_state.pop("pending", None)
+        if status != "failed":
+            entry_state["last_run"] = run_at.isoformat(timespec="seconds")
+            entry_state["failures"] = 0
+            entry_state.pop("retry_at", None)
+            entry_state.pop("last_failure", None)
+        else:
+            fails = int(entry_state.get("failures") or 0) + 1
+            entry_state["failures"] = fails
+            entry_state["retry_at"] = _retry_at(
+                run_at, fails).isoformat(timespec="seconds")
+            entry_state["last_failure"] = str(
+                result.get("reason") or status)[:300]
+
+    return _update_state(ctl, pid, apply)
+
+
 def _retry_at(now, failures):
     delay = min(RETRY_BASE_SECONDS * (2 ** max(failures - 1, 0)),
                 RETRY_MAX_SECONDS)
@@ -392,6 +629,7 @@ def _retry_at(now, failures):
 def _tick_locked(ctl, specs, now, mode):
     snapshot = _load_state(ctl)
     actions = []
+    engine = _jobs(ctl)
     for pid, st in sorted(snapshot.items()):
         if not isinstance(st, dict):
             continue
@@ -408,6 +646,12 @@ def _tick_locked(ctl, specs, now, mode):
         except Exception:
             # A schedule whose pipeline file is gone can never run again.
             # Keeping it retried forever and hid the breakage.
+            if engine is not None:
+                try:
+                    engine.cancel(subject="pipeline:%s" % st["pipeline"],
+                                  reason="pipeline not found", now=now)
+                except pj.JobStoreError:
+                    pass
             def drop(entry):
                 entry["state"] = "stale"
                 entry["paused_reason"] = "pipeline not found"
@@ -447,6 +691,40 @@ def _tick_locked(ctl, specs, now, mode):
                             "violations": verdict["violations"]})
             continue
         prior = dict(pending.get("results") or {}) if pending else None
+        job = None
+        job_key = "pipeline:%s:v%s:slot:%s:g%s:p%s" % (
+            st["pipeline"], pipe.get("version") or 0,
+            st.get("last_run") or "never",
+            int(st.get("failures") or 0), 1 if pending else 0)
+        if engine is not None:
+            try:
+                job = engine.enqueue(
+                    "pipeline", job_key,
+                    {"pattern_id": pid, "pipeline": st["pipeline"],
+                     "pipeline_version": pipe.get("version"),
+                     "before_last_run": st.get("last_run"), "mode": mode},
+                    subject="pipeline:%s" % st["pipeline"],
+                    entity_version=int(pipe.get("version") or 0),
+                    now=now)["job"]
+                engine.cancel_other_keys(
+                    "pipeline:%s" % st["pipeline"], job_key,
+                    reason="superseded", now=now)
+                if job.get("state") in (pj.SUCCEEDED, pj.AWAITING_APPROVAL):
+                    # Its outcome is projected by _apply_pending_jobs, or the
+                    # approval gate owns it; this tick must not run it again.
+                    continue
+                if job.get("state") in (pj.DEAD, pj.FAILED, pj.CANCELLED):
+                    engine.reopen(job["id"], now=now)
+                    job = engine.get_job(job["id"])
+                claims = []
+                if job is not None and job.get("state") == pj.PENDING:
+                    claims = engine.claim(_worker_id(), 1, job_id=job["id"],
+                                          now=now)
+                if not claims:
+                    continue
+                job = claims[0]
+            except pj.JobStoreError:
+                job = None
         # The slot a run makes true is this pipeline at this due instant. Two
         # ticks that both see it due, or a tick after a crash before the state
         # save, hit the same key: the ledger runs it once and resumes it.
@@ -458,47 +736,36 @@ def _tick_locked(ctl, specs, now, mode):
                                      gate=gate, key=key)
         except Exception as e:
             result = {"status": "failed", "reason": str(e)}
+        finally:
+            # An unfinished run (failed or paused for the harness) keeps its
+            # ledger run open for the resume; its flock must not stay held.
+            gate.release()
         status = result.get("status")
         entry = {"id": pid, "pipeline": st["pipeline"], "action": "act",
                  "status": status}
         actions.append(entry)
-
-        def apply(entry_state):
-            # Identity changed while the run was in flight (approved,
-            # rescheduled, deleted): leave the new choice alone and only stamp
-            # this run's outcome.
-            if entry_state.get("state") != "scheduled" \
-                    or entry_state.get("pipeline") != st["pipeline"]:
-                return
-            entry_state["last_status"] = status
-            if status == "awaiting_harness":
-                # A run that stopped for the harness has not happened yet.
-                # Keeping its pending call only in the transient tick reply
-                # lost it on the next tick and let a loop pipeline advance
-                # last_run as if it had run.
-                entry_state["pending"] = {
-                    "call": result.get("call"),
-                    "pending": result.get("pending"),
-                    "due": st.get("last_run"),
-                    "version": pipe.get("version"),
-                    "results": result.get("results") or {}}
-                entry_state.pop("retry_at", None)
-                return
-            entry_state.pop("pending", None)
-            if status != "failed":
-                entry_state["last_run"] = now.isoformat(timespec="seconds")
-                entry_state["failures"] = 0
-                entry_state.pop("retry_at", None)
-                entry_state.pop("last_failure", None)
-            else:
-                fails = int(entry_state.get("failures") or 0) + 1
-                entry_state["failures"] = fails
-                entry_state["retry_at"] = _retry_at(
-                    now, fails).isoformat(timespec="seconds")
-                entry_state["last_failure"] = str(
-                    result.get("reason") or status)[:300]
-
-        _update_state(ctl, pid, apply)
+        if engine is not None and job is not None:
+            try:
+                if status in ("done", "skipped", "awaiting_harness"):
+                    outcome = engine.complete(
+                        job["id"], job["lease_token"], job["fence"],
+                        {"status": status, "run_at": now.isoformat(
+                            timespec="seconds"), "result": result}, now=now)
+                else:
+                    outcome = engine.fail(
+                        job["id"], job["lease_token"], job["fence"],
+                        result.get("reason") or status, retryable=True,
+                        now=now)
+                if not outcome.get("ok") and outcome.get("reason") in (
+                        "stale_lease", "cancelled"):
+                    entry["status"] = "superseded"
+                    continue
+                engine.mark_applied(job["id"], now=now)
+            except pj.JobStoreError:
+                pass
+        _apply_pipeline_outcome(
+            ctl, pid, st["pipeline"], pipe.get("version"),
+            st.get("last_run"), result, now)
         if status == "awaiting_harness":
             entry["pending_call"] = result.get("call")
             add_notification(
@@ -952,7 +1219,17 @@ def delete_task(ctl, task_id):
         store["tasks"] = [t for t in store["tasks"]
                           if isinstance(t, dict) and t.get("id") != task_id]
         return store["tasks"]
-    return _mutate_store(ctl, change)
+    out = _mutate_store(ctl, change)
+    engine = _jobs(ctl)
+    if engine is not None:
+        try:
+            engine.cancel(subject="task:%s" % task_id, reason="task deleted",
+                          include_running=True)
+            engine.decide_subject("task:%s" % task_id, False,
+                                  decided_by="owner", reason="task deleted")
+        except pj.JobStoreError:
+            pass
+    return out
 
 
 def approve_task(ctl, task_id, approved=True):
@@ -966,7 +1243,17 @@ def approve_task(ctl, task_id, approved=True):
                 found = task
                 break
         return found
-    return _mutate_store(ctl, change)
+    task = _mutate_store(ctl, change)
+    engine = _jobs(ctl)
+    if engine is not None and task is not None:
+        try:
+            engine.decide_subject("task:%s" % task_id, bool(approved),
+                                  decided_by="owner",
+                                  reason="task approval")
+            _deliver_outbox(ctl, engine)
+        except pj.JobStoreError:
+            pass
+    return task
 
 
 def list_tasks(ctl):
@@ -982,6 +1269,7 @@ def task_view(ctl, task, now=None):
     """
     now = now or datetime.datetime.now(datetime.timezone.utc)
     out = dict(task)
+    out.pop("_applied_job", None)   # durable bookkeeping, not part of the view
     triggers = task.get("triggers") or [task.get("trigger") or {}]
     schedule = task.get("schedule")
     if not isinstance(schedule, dict):
@@ -1048,6 +1336,16 @@ def set_task_enabled(ctl, task_id, enabled, reason=None):
                 break
         return found
     found = _mutate_store(ctl, change)
+    engine = _jobs(ctl)
+    if engine is not None and found is not None and not enabled:
+        # Queued work stops with the task; a job already running keeps its
+        # lease so its outcome can still be recorded as history, and the
+        # version check decides whether it may touch the task's status.
+        try:
+            engine.cancel(subject="task:%s" % task_id, reason=reason
+                          or "task paused")
+        except pj.JobStoreError:
+            pass
     return task_view(ctl, found) if found is not None else None
 
 
@@ -1283,6 +1581,25 @@ def reasoning_turn(ctl, text):
     }
 
 
+_RUN_CONTEXT = threading.local()
+
+
+@contextlib.contextmanager
+def _run_context(gate, key):
+    """Hand the durable run identity to the recipe runner.
+
+    Kept out of the call signature on purpose: ``_run_task_recipe`` is also a
+    seam tests replace with a three-argument function, and a keyword would
+    turn every such replacement into a TypeError.
+    """
+    previous = getattr(_RUN_CONTEXT, "value", None)
+    _RUN_CONTEXT.value = (gate, key)
+    try:
+        yield
+    finally:
+        _RUN_CONTEXT.value = previous
+
+
 def _run_task_recipe(ctl, task, now):
     recipe = task.get("recipe") or {}
     kind = recipe.get("kind")
@@ -1300,8 +1617,12 @@ def _run_task_recipe(ctl, task, now):
     pipe = _task_pipeline(ctl, task)
     if pipe is None:
         return {"status": "failed", "reason": "task pipeline not found"}
+    gate, key = getattr(_RUN_CONTEXT, "value", (None, None))
     try:
-        return pl.run_pipeline(ctl, pipe)
+        # The run ledger is what makes a record mutation exactly-once when a
+        # worker dies between the write and its checkpoint: a retry resumes
+        # the same run and reconciles the pending intent from the journal.
+        return pl.run_pipeline(ctl, pipe, gate=gate, key=key)
     except Exception as exc:
         return {"status": "failed", "reason": str(exc)}
 
@@ -1320,8 +1641,15 @@ def _safe_run_task_recipe(ctl, task, now):
 
 def _append_notification(ctl, store, kind, title, detail="", status="waiting",
                          source="", item_id=None, bypass_quiet=False,
-                         now=None):
+                         now=None, outbox_key=None):
     notes = store.setdefault("notifications", [])
+    if outbox_key:
+        # At-least-once outbox delivery: an event that was projected before a
+        # crash is recognised by its key even after a person read it, so a
+        # retry cannot resurrect an acknowledged notification as a new one.
+        for note in notes:
+            if isinstance(note, dict) and note.get("outbox") == outbox_key:
+                return None
     if source:
         # The same unresolved condition is noticed every tick. One unread
         # notification per source is the signal; a hundred copies are noise.
@@ -1353,6 +1681,8 @@ def _append_notification(ctl, store, kind, title, detail="", status="waiting",
         "acknowledged": False,
         "quiet_until": quiet_until,
     }
+    if outbox_key:
+        note["outbox"] = outbox_key
     notes.append(note)
     store["notifications"] = notes[-100:]
     return note
@@ -1529,10 +1859,133 @@ def _append_history(task, result, mode, trigger, now, stale=False):
     task["history"] = history[-5:]
 
 
+def _running_lease_lost(engine, task):
+    """True when ``_running`` names a durable job this worker no longer owns.
+
+    A manually written ``_running`` (older stores, tests) has no job id and
+    keeps the old time-based meaning; only a lease-backed marker can be
+    cleared early, and only because SQLite says the lease is gone.
+    """
+    running = task.get("_running")
+    if engine is None or not isinstance(running, dict) \
+            or running.get("job_id") is None:
+        return False
+    job = engine.get_job(running.get("job_id"))
+    if job is None or job.get("state") != pj.LEASED:
+        return True
+    return job.get("lease_token") != running.get("token")
+
+
+def _apply_task_outcome(ctl, engine, job, payload, result, now):
+    """Project one durable task attempt onto the JSON task store.
+
+    The marker makes the projection idempotent: a crash between applying the
+    result and marking the job applied replays it on the next tick without
+    appending a second history entry or counting the run twice.
+    """
+    task_id = payload.get("task_id")
+    mode = payload.get("mode") or "act"
+    trigger = payload.get("trigger") or "auto"
+    due_indexes = payload.get("due_indexes") or []
+    before_fps = payload.get("before_fps") or {}
+    task_version = int(payload.get("task_version") or 0)
+    status = str((result or {}).get("status") or "failed")
+    inner = (result or {}).get("result") or {}
+    durable = job.get("id") is not None
+    marker = "%s:%s" % (job.get("id"), job.get("attempts"))
+    with _store_lock(ctl):
+        store = _load_store(ctl)
+        task = _find_task(store, task_id)
+        if task is None:
+            pass
+        elif durable and task.get("_applied_job") == marker:
+            pass
+        else:
+            running = task.get("_running")
+            if isinstance(running, dict) and running.get("job_id") == job.get("id"):
+                task.pop("_running", None)
+            if int(task.get("version") or 0) != task_version:
+                # The task was edited while it ran. Its new definition owns
+                # the status fields; the run only leaves history.
+                _append_history(task, inner, mode, trigger, now, stale=True)
+                task["last_status"] = "stale"
+            else:
+                _apply_task_result(task, inner, mode, trigger=trigger, now=now)
+                if status == "done":
+                    _mark_trigger_ran(task, due_indexes, now)
+                else:
+                    # The event that failed is not consumed: it is retried
+                    # (and eventually auto-paused) rather than vanishing.
+                    task["fingerprints"] = before_fps
+                    task["last_fingerprint"] = before_fps.get("0")
+                _count_run(store, now)
+            if durable:
+                task["_applied_job"] = marker
+            _save_store(ctl, store)
+    if durable and engine is not None:
+        engine.mark_applied(job.get("id"), now=now)
+
+
+def _apply_pending_jobs(ctl, engine, now):
+    """Project succeeded jobs whose JSON update a crash interrupted."""
+    if engine is None:
+        return 0
+    applied = 0
+    try:
+        rows = engine.pending_apply(limit=20)
+    except pj.JobStoreError:
+        return 0
+    for job in rows:
+        payload = job.get("payload") or {}
+        result = job.get("result") or {}
+        if job.get("kind") == "task":
+            _apply_task_outcome(ctl, engine, job, payload, result, now)
+            applied += 1
+            continue
+        if job.get("kind") == "pipeline" and payload.get("pattern_id"):
+            run_at = _parse_dt(result.get("run_at")) or now
+            _apply_pipeline_outcome(
+                ctl, payload.get("pattern_id"), payload.get("pipeline"),
+                payload.get("pipeline_version"),
+                payload.get("before_last_run"), result.get("result") or {},
+                run_at, strict_slot=True)
+            engine.mark_applied(job.get("id"), now=now)
+            applied += 1
+            continue
+        else:
+            engine.mark_applied(job.get("id"), now=now)
+    return applied
+
+
+def _task_outbox(task_id, name, job, status, reason):
+    return {"topic": "notification",
+            "dedupe_key": "task:%s:fail:%s:%s" % (
+                task_id, (job or {}).get("id"), (job or {}).get("attempts")),
+            "payload": {"kind": "notification", "note_kind": "task",
+                        "title": "Task failed: %s" % name,
+                        "detail": str(reason or status),
+                        "status": status,
+                        "source": "task:%s" % task_id,
+                        "item_id": "task:%s" % task_id}}
+
+
 def _tick_tasks(ctl, now, mode):
     settings = _settings(ctl)
     budget = _daily_budget(settings)
+    quotas = _job_quotas(ctl)
     actions = []
+    engine = _jobs(ctl)
+    if engine is not None:
+        try:
+            engine.recover_expired(now=now)
+        except pj.JobStoreError:
+            engine = None
+        if engine is not None:
+            try:
+                engine.prune(now=now)
+            except pj.JobStoreError:
+                pass
+            _apply_pending_jobs(ctl, engine, now)
     task_ids = [t.get("id") for t in _load_store(ctl).get("tasks", [])
                 if isinstance(t, dict) and t.get("id")
                 and t.get("enabled", True)]
@@ -1544,7 +1997,13 @@ def _tick_tasks(ctl, now, mode):
             if task is None or not task.get("enabled", True):
                 continue
             if _running_fresh(task, now):
-                continue
+                if not _running_lease_lost(engine, task):
+                    continue
+                # A worker died between claiming and saving: its lease is
+                # gone, so the marker is stale rather than a reason to wait
+                # out the old hour-long timeout.
+                task.pop("_running", None)
+                _save_store(ctl, store)
             _seed_trigger_last(task)
             before_fps = dict(task.get("fingerprints") or {})
             due, event, update, due_indexes = _task_trigger_due(ctl, task, now)
@@ -1553,9 +2012,39 @@ def _tick_tasks(ctl, now, mode):
                     task.update(update)
                     _save_store(ctl, store)
                 continue
+            key = _task_job_key(task, due_indexes, update)
+            if engine is not None:
+                try:
+                    superseded = engine.cancel_other_keys(
+                        "task:%s" % task_id, key, reason="superseded",
+                        now=now)
+                    if superseded:
+                        engine.cancel_orphan_approvals(
+                            "task:%s" % task_id, reason="task edited", now=now)
+                except pj.JobStoreError:
+                    pass
+            payload = {"task_id": task_id, "mode": mode,
+                       "trigger": "auto",
+                       "task_version": int(task.get("version") or 0),
+                       "due_indexes": list(due_indexes),
+                       "before_fps": before_fps,
+                       "name": task.get("name"),
+                       "slot": _task_slot(task, due_indexes, update)}
             if task.get("requires_approval") and not task.get("approved"):
                 # Never consume the trigger here: the event that woke the task
                 # must still be there after the person approves it.
+                job = _enqueue_task_job(engine, task, key, payload, now, quotas)
+                if engine is not None and job and job.get("id") \
+                        and job.get("state") in pj.ACTIVE_STATES:
+                    try:
+                        engine.ensure_approval(
+                            "task:%s" % task_id, key,
+                            title="Task needs approval: %s" % task.get("name"),
+                            detail="Approve this task to let it run.",
+                            payload={"task_id": task_id, "job_id": job.get("id")},
+                            job_id=job.get("id"), now=now)
+                    except pj.JobStoreError:
+                        pass
                 task["last_status"] = "awaiting_approval"
                 task["paused_reason"] = "requires approval"
                 task["updated_at"] = _now_iso()
@@ -1589,46 +2078,87 @@ def _tick_tasks(ctl, now, mode):
                 actions.append({"id": task_id, "name": task.get("name"),
                                 "action": "deferred", "status": "budget"})
                 continue
-            token = os.urandom(8).hex()
+            job = _enqueue_task_job(engine, task, key, payload, now, quotas)
+            note = _job_action(job)
+            if note is not None:
+                actions.append(note)
+                continue
+            if engine is not None:
+                if job is None:
+                    continue
+                if job.get("state") not in (pj.PENDING,):
+                    # Already run, dead, superseded or waiting: the JSON
+                    # projection is brought up to date by _apply_pending_jobs.
+                    continue
+                try:
+                    claims = engine.claim(_worker_id(), 1,
+                                          job_id=job.get("id"), now=now,
+                                          quotas=quotas)
+                except pj.JobStoreError:
+                    claims = []
+                if not claims:
+                    continue
+                job = claims[0]
+                token = job.get("lease_token")
+            else:
+                job = None
+                token = os.urandom(8).hex()
             task["_running"] = {
                 "token": token,
-                "since": now.isoformat(timespec="seconds")}
+                "since": now.isoformat(timespec="seconds"),
+                "job_id": job.get("id") if job else None,
+                "fence": job.get("fence") if job else None}
             if update:
                 task.update(update)
             _save_store(ctl, store)
-            claimed = (token, dict(task), before_fps, due_indexes)
+            claimed = (job, dict(task), before_fps, due_indexes, payload)
         if claimed is None:
             continue
-        token, snapshot, before_fps, due_indexes = claimed
-        result = _safe_run_task_recipe(ctl, snapshot, now)
+        job, snapshot, before_fps, due_indexes, payload = claimed
+        gate = None
+        if job is not None:
+            gate = run_ledger.RunGate(getattr(ctl, "data", ".") or ".",
+                                      "task_%s" % task_id)
+            run_key = run_ledger.slot_key("task", task_id,
+                                         job.get("dedupe_key"))
+        else:
+            run_key = None
+        try:
+            with _run_context(gate, run_key):
+                result = _safe_run_task_recipe(ctl, snapshot, now)
+        finally:
+            # A failed or paused run leaves the ledger run open; the flock it
+            # holds must not outlive this attempt or the next retry from
+            # another thread waits forever.
+            if gate is not None:
+                gate.release()
         status = str(result.get("status") or "failed")
-        with _store_lock(ctl):
-            store = _load_store(ctl)
-            task = _find_task(store, task_id)
-            if task is not None:
-                running = task.get("_running") or {}
-                if running.get("token") == token:
-                    task.pop("_running", None)
-                    if int(task.get("version") or 0) != int(
-                            snapshot.get("version") or 0):
-                        # The task was edited while it ran. Its new definition
-                        # owns the status fields; the run only leaves history.
-                        _append_history(task, result, mode, "auto", now,
-                                        stale=True)
-                        task["last_status"] = "stale"
-                    else:
-                        _apply_task_result(task, result, mode,
-                                           trigger="auto", now=now)
-                        if status == "done":
-                            _mark_trigger_ran(task, due_indexes, now)
-                        else:
-                            # The event that failed is not consumed: it is
-                            # retried (and eventually auto-paused) instead of
-                            # vanishing on the first failure.
-                            task["fingerprints"] = before_fps
-                            task["last_fingerprint"] = before_fps.get("0")
-                        _count_run(store, now)
-                    _save_store(ctl, store)
+        if engine is not None and job is not None:
+            outbox = ([_task_outbox(task_id, snapshot.get("name"), job,
+                                    status, result.get("reason") or status)]
+                      if status != "done" else [])
+            try:
+                if status == "done":
+                    outcome = engine.complete(
+                        job["id"], job["lease_token"], job["fence"],
+                        {"status": status, "result": result}, outbox=outbox,
+                        now=now)
+                else:
+                    outcome = engine.fail(
+                        job["id"], job["lease_token"], job["fence"],
+                        result.get("reason") or status, retryable=True,
+                        outbox=outbox, now=now)
+            except pj.JobStoreError as exc:
+                sys.stderr.write("rebar: proactive job finish failed (%s)\n"
+                                 % exc)
+                outcome = {"ok": True}
+            if not outcome.get("ok") \
+                    and outcome.get("reason") in ("stale_lease", "cancelled"):
+                actions.append({"id": task_id, "name": snapshot.get("name"),
+                                "action": "act", "status": "superseded"})
+                continue
+        _apply_task_outcome(ctl, engine, job or {}, payload,
+                            {"status": status, "result": result}, now)
         actions.append({"id": task_id, "name": snapshot.get("name"),
                         "action": "act", "status": status})
         pl.record_entry(ctl, {
@@ -1636,12 +2166,14 @@ def _tick_tasks(ctl, now, mode):
             "args": {"task": task_id},
             "status": status,
             "result": _safe_text(json.dumps(result, default=str))[:500]})
-        if status != "done":
+        if status != "done" and engine is None:
             add_notification(
                 ctl, "task", "Task failed: %s" % snapshot.get("name"),
                 str(result.get("reason") or status),
                 status=status, source="task:%s" % task_id,
                 item_id="task:%s" % task_id)
+    if engine is not None:
+        _deliver_outbox(ctl, engine, now=now, limit=20)
     return actions
 
 
@@ -1689,6 +2221,15 @@ def run_task_now(ctl, task_id, now=None):
     now = now or datetime.datetime.now(datetime.timezone.utc)
     task_id = str(task_id)
     token = os.urandom(8).hex()
+    engine = _jobs(ctl)
+    if engine is not None:
+        try:
+            engine.recover_expired(now=now)
+            _apply_pending_jobs(ctl, engine, now)
+        except pj.JobStoreError:
+            engine = None
+    job = None
+    run_key = None
     with _store_lock(ctl):
         store = _load_store(ctl)
         task = _find_task(store, task_id)
@@ -1697,8 +2238,34 @@ def run_task_now(ctl, task_id, now=None):
         if _running_fresh(task, now):
             # The tick (or another click) is already running this task. A
             # second concurrent run would apply its write twice.
-            return {"id": task_id, "action": "run_now", "status": "busy"}
+            if not _running_lease_lost(engine, task):
+                return {"id": task_id, "action": "run_now",
+                        "status": "busy"}
+            task.pop("_running", None)
         if task.get("requires_approval") and not task.get("approved"):
+            approval_key = "task:%s:run_now:approval:v%s:g%s" % (
+                task_id, task.get("version", 0),
+                int(task.get("consecutive_failures") or 0))
+            if engine is not None:
+                try:
+                    queued = engine.enqueue(
+                        "task", approval_key,
+                        {"task_id": task_id, "mode": _mode(ctl),
+                         "run_now": True, "trigger": "run_now",
+                         "task_version": int(task.get("version") or 0),
+                         "due_indexes": [],
+                         "before_fps": dict(task.get("fingerprints") or {})},
+                        subject="task:%s" % task_id,
+                        entity_version=int(task.get("version") or 0), now=now)
+                    engine.ensure_approval(
+                        "task:%s" % task_id, approval_key,
+                        title="Task needs approval: %s" % task.get("name"),
+                        detail="Approve this task before running it.",
+                        payload={"task_id": task_id,
+                                 "job_id": queued["job"]["id"]},
+                        job_id=queued["job"]["id"], now=now)
+                except pj.JobStoreError:
+                    pass
             task["last_status"] = "awaiting_approval"
             task["paused_reason"] = "requires approval"
             _append_notification(
@@ -1712,19 +2279,70 @@ def run_task_now(ctl, task_id, now=None):
             return {"id": task_id, "action": "run_now",
                     "status": "awaiting_approval"}
         _seed_trigger_last(task)
+        if engine is not None:
+            run_key = "task:%s:run_now:%s" % (task_id, os.urandom(8).hex())
+            queued = _enqueue_task_job(
+                engine, task, run_key,
+                {"task_id": task_id, "mode": _mode(ctl), "run_now": True,
+                 "trigger": "run_now",
+                 "task_version": int(task.get("version") or 0),
+                 "due_indexes": [],
+                 "before_fps": dict(task.get("fingerprints") or {})},
+                now, _job_quotas(ctl))
+            claims = []
+            if queued and queued.get("id") and queued.get("state") == pj.PENDING:
+                try:
+                    claims = engine.claim(_worker_id(), 1,
+                                          job_id=queued["id"], now=now)
+                except pj.JobStoreError:
+                    claims = []
+            if not claims:
+                if queued and queued.get("state") == "quota":
+                    return {"id": task_id, "action": "run_now",
+                            "status": "quota", "reason": queued.get("reason")}
+                return {"id": task_id, "action": "run_now", "status": "busy"}
+            job = claims[0]
+            token = job["lease_token"]
         task["_running"] = {
             "token": token,
-            "since": now.isoformat(timespec="seconds")}
+            "since": now.isoformat(timespec="seconds"),
+            "job_id": job.get("id") if job else None,
+            "fence": job.get("fence") if job else None}
         _save_store(ctl, store)
         snapshot = dict(task)
-    result = _safe_run_task_recipe(ctl, snapshot, now)
+    gate = None
+    if job is not None:
+        gate = run_ledger.RunGate(getattr(ctl, "data", ".") or ".",
+                                  "task_%s_run_now" % task_id)
+    try:
+        with _run_context(gate, run_key):
+            result = _safe_run_task_recipe(ctl, snapshot, now)
+    finally:
+        if gate is not None:
+            gate.release()
     status = str(result.get("status") or "failed")
     out = {"id": task_id, "action": "run_now", "status": status}
+    accepted = True
+    if engine is not None and job is not None:
+        try:
+            if status == "done":
+                outcome = engine.complete(
+                    job["id"], job["lease_token"], job["fence"],
+                    {"status": status, "result": result}, now=now)
+            else:
+                outcome = engine.fail(
+                    job["id"], job["lease_token"], job["fence"],
+                    result.get("reason") or status, retryable=True, now=now)
+            accepted = bool(outcome.get("ok"))
+        except pj.JobStoreError:
+            accepted = True
     with _store_lock(ctl):
         store = _load_store(ctl)
         task = _find_task(store, task_id)
         if task is None:
             out["deleted"] = True
+        elif not accepted:
+            out["superseded"] = True
         elif (task.get("_running") or {}).get("token") == token:
             task.pop("_running", None)
             if int(task.get("version") or 0) != int(
@@ -1752,6 +2370,12 @@ def run_task_now(ctl, task_id, now=None):
                         status=status, source="task:%s" % task_id,
                         item_id="task:%s" % task_id, now=now)
             _save_store(ctl, store)
+    if engine is not None and job is not None:
+        try:
+            engine.mark_applied(job["id"], now=now)
+            _deliver_outbox(ctl, engine, now=now)
+        except pj.JobStoreError:
+            pass
     pl.record_entry(ctl, {
         "tool": "proactive_task", "action": "run_now",
         "args": {"task": task_id},
