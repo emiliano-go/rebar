@@ -382,6 +382,8 @@ ENV_MEANING = {
                          "by the row norm.",
     "REBAR_FUSION_STRICT": "1 (default) narrows templates only with grounded "
                            "fused values; 0 keeps the generic form too.",
+    "REBAR_FUSION_HOPS": "Maximum per-hop retrieval hops for the opt-in "
+                         "fused `hops` mode; default 2, capped at 4.",
     "REBAR_TENANT_HANDLES": "Maximum tenant SQLite handles kept in the "
                             "process-wide LRU cache; default 8 (in-use "
                             "connections are pinned).",
