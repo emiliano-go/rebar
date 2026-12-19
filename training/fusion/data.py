@@ -217,6 +217,11 @@ def _bucket(text, k=5):
     return sum(text.encode("utf-8")) % k
 
 
+#: answer bucket reserved for held-out episodes: a train episode never asks
+#: for a value in it, so a held-out answer string was never a training answer.
+HELDOUT_BUCKET = 1
+
+
 def gen_command_value(rng, split="train", n=None):
     """Bind a value to a command id, Rebar's own command/value vocabulary.
 
@@ -228,14 +233,27 @@ def gen_command_value(rng, split="train", n=None):
     bucket, so a held-out answer was never a training answer.
     """
     items = _args_items()
-    want = 0 if split == "train" else 1
-    for _ in range(200):
+    want = None if split == "train" else HELDOUT_BUCKET
+    rows = target = field = alt = None
+    value = ""
+    for _ in range(400):
         rows = rng.sample(items, rng.randint(3, 6))
         target = rng.choice(rows)
         field = rng.choice(sorted(target["gold"]["check"]))
         value = _fmt_value(target["gold"]["check"][field])
-        if _bucket(field + "=" + value) % 5 == want or split == "train":
+        alt = None
+        if rng.random() < 0.35:
+            alt = dict(target["gold"]["check"])
+            new = _value(rng) if isinstance(alt[field], str) else \
+                float(rng.randint(2, 90))
+            alt[field] = new
+            value = _fmt_value(new)
+        bucket = _bucket(field + "=" + value) % 5
+        if (want is None and bucket != HELDOUT_BUCKET) or bucket == want:
             break
+    else:
+        raise RuntimeError("no %s episode for bucket %r after 400 draws"
+                           % (split, want))
     cmds = []
     for i, row in enumerate(rows):
         check = row["gold"]["check"]
@@ -243,17 +261,10 @@ def gen_command_value(rng, split="train", n=None):
                      "action": row["gold"]["action"],
                      "fields": {k: _fmt_value(v) for k, v in check.items()}})
     tid = cmds[rows.index(target)]["id"]
-    conflict = rng.random() < 0.35
-    if conflict:
-        alt = dict(target["gold"]["check"])
-        old = _fmt_value(alt[field])
-        new = _value(rng) if isinstance(alt[field], str) else \
-            float(rng.randint(2, 90))
-        alt[field] = new
+    if alt is not None:
         cmds.append({"id": tid, "tool": target["gold"]["tool"],
                      "action": target["gold"]["action"],
                      "fields": {k: _fmt_value(v) for k, v in alt.items()}})
-        value = _fmt_value(new)
     return ({"commands": cmds}, "%s %s?" % (tid, field), value)
 
 

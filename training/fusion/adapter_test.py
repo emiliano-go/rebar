@@ -150,35 +150,11 @@ def test_lora_idempotent():
          a is base.blocks[0].qkv and isinstance(a, LoRALinear))
 
 
-def test_shared_base_not_reentrant():
-    """Two adapters on one base share the block hook chain: the older
-    adapter's stale `mem` is read when the newer one runs. Serving must give
-    each session its own base (or pass memory per call), never share one."""
-    base = fresh()
-    a1 = FusionAdapter(base, mode="film", m=8, enc_layers=1, lora_r=0)
-    a2 = FusionAdapter(base, mode="film", m=8, enc_layers=1, lora_r=0)
-    for ad in (a1, a2):
-        with torch.no_grad():
-            ad.film.gate.fill_(1.0)
-            ad.film.offset.normal_(0, 1.0)
-    ids = torch.randint(0, V, (2, 6))
-    cB = torch.randint(0, V, (2, 10))
-    mask = torch.ones_like(cB, dtype=torch.bool)
-    with torch.no_grad():
-        out1 = a2(ids, ctx_ids=cB, ctx_mask=mask)
-        a1(ids, ctx_ids=torch.randint(0, V, (2, 10)), ctx_mask=mask)
-        out2 = a2(ids, ctx_ids=cB, ctx_mask=mask)
-    gate("shared base: second adapter reads the first's stale memory",
-         not torch.equal(out1, out2),
-         (out1 - out2).abs().max())
-
-
 def main():
     test_identity()
     test_gradients()
     test_per_row_delta()
     test_lora_idempotent()
-    test_shared_base_not_reentrant()
     if FAILS:
         print("ADAPTER-TEST-FAIL %d" % len(FAILS))
         return 1

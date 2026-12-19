@@ -206,9 +206,13 @@ def evaluate_fast(adapter, a, rng):
         if a.mode == "prompt":
             cids = None
         logits = adapter(ids, ctx_ids=cids, ctx_mask=cmask)
-        ce = F.cross_entropy(logits[:, :-1].reshape(-1, 260),
-                            labels.reshape(-1), ignore_index=-100).item()
+        flat = logits[:, :-1].reshape(-1, 260)
+        tgt = labels.reshape(-1)
+        keep = tgt != -100
+        ce = F.cross_entropy(flat, tgt, ignore_index=-100).item()
+        tok = (flat[keep].argmax(-1) == tgt[keep]).float().mean().item()
         res[task] = {"em": round(em, 4), "ce": round(ce, 4),
+                     "tok": round(tok, 4),
                      "n": len(preds_all), "examples": preds_all[:4]}
     adapter.train()
     return res
