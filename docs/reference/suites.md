@@ -92,7 +92,6 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/decoder_ceiling_test.py` | CEILING-OK: 0 gate(s) failed | The decoder's input ceiling: 120 bytes by default, settable for measurement. |
 | `tool_system/decoder_geometry_test.py` | changed since it was recorded (core_py/rebar_window.py, model/loader.py): decoder-geometry: OK | Geometry is a property of the checkpoint, not of the port. |
 | `tool_system/decoder_rs_test.py` | changed since it was recorded (core_py/rebar_window.py, organ/decoder.py): decoder-rs: OK | The Rust port is a port only if it proposes what the torch path proposes. |
-| `tool_system/decoder_v2_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): DECODER-V2-FAILED | Decoder v2 serving path (fallback): env-gated schema-rendered prompt. |
 | `tool_system/decoder_warm_test.py` | not recorded | Warm-up gates: the decoder loads off the request path and says so. |
 | `tool_system/diagram_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): DIAGRAM-TEST 11/11 | Diagram follow-up over the docs layer ("full session" context). |
 | `tool_system/distill_pipeline_test.py` | not recorded | The distillation pipeline's glue: export filter, score shape, and the gate. |
@@ -438,7 +437,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-423 files: 18 clean, 0 not clean, 0 skipped, 191 changed since recorded, 155 never recorded, 59 recorded by the sibling package.
+422 files: 18 clean, 0 not clean, 0 skipped, 190 changed since recorded, 155 never recorded, 59 recorded by the sibling package.
 
 4 of the 18 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

@@ -87,7 +87,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_DECODER_MIN_CONFIDENCE` | `-` | `core_py/fallback.py` | Decode-score floor for decoder proposals: a proposal scoring below it is treated as no proposal. Default 0.98 (measured on intent val: catches 2/3 of wrong proposals at ~5% of right ones); 0 disables the floor. A malformed value falls back to the default floor. |
 | `REBAR_DECODER_RS_LIB` | `-` | `organ/decoder_rs_runtime.py` | Path to the Rust decoder library, when it is not in `decoder-rs/target/release`. |
 | `REBAR_DECODER_RUST_ONLY` | `-` | `organ/decoder_meta.py` | Refuse the torch backend even when it is installed, so a measurement or a deployment can only ever take the Rust path. |
-| `REBAR_DECODER_V2` | `-` | `core_py/fallback.py` | 1 decodes fallback proposals from a schema-rendered prompt (candidate specs + facts line) instead of the bare query. Needs a v2-trained checkpoint; unset = v1 prompt. |
 | `REBAR_DECODE_CACHE` | `512` | `organ/decoder_meta.py` | How many decodes are remembered in process. |
 | `REBAR_DECODE_TEMP` | `0` | `organ/decoder_ckpt.py` | Sampling temperature for the intent decoder; 0 (the default) is greedy, >0 samples from the masked pick. |
 | `REBAR_DEVICE_CACHE` | `2` | `organ/decoder_decode.py` | How many per-device model copies the batched decoder keeps; default 2. |
@@ -102,7 +101,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_ENGRAM_ENABLE` | `-` | `organ/consumer/engram_sidecar.py` | 1 lets the document-retrieval engram sidecar influence a ranking; unset leaves document scoring to BM25 and the other channels. |
 | `REBAR_ENTERPRISE_BENCH_ROOT` | `/tmp/ent_bench` | `tool_system/enterprise_bench.py` | Directory enterprise_bench.py uses for its isolated seeded benchmark workspace (default /tmp/ent_bench). |
 | `REBAR_ENTRY` | `-` | `tool_system/codegate.py` | `app.main:app` style entry point named in the code gate's usage text for its level four run; no code in this repository reads it, so setting it changes nothing. |
-| `REBAR_EVENT_PROFILE` | `-` | `organ/consumer/consumer_preference.py` | `1` lets the Rust event organ's stance claims join the preference profile; unset keeps the in-process profile alone. Off by default: the extra items measured worse on LongMemEval preference questions. |
 | `REBAR_EXACT_ARITH` | `1` | `tools/calculator_cmd.py` | 1 (the default) checks every arithmetic answer with a second, exact rational evaluation and prints a terminating exact value instead of decimal noise; 0 keeps the decimal display only. |
 | `REBAR_EXPANSIONS_FILE` | `-` | `tool_system/docs_env.py` | Path to expansions.json (default tool_system/expansions.json). |
 | `REBAR_FACTS_CHAIN` | `1` | `tools/routines_answers.py` | 1 (the default) walks possessive relation chains over the facts store ("Solar's provider's provider"), capped at four hops; 0 answers the flat first match only. |
@@ -360,7 +358,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_STORAGE` | `-` | `core_py/sqlite_store.py` | Which storage the archives use. `sqlite` is the only accepted value: `json` is refused rather than silently serving a mirror the product no longer writes. |
 | `REBAR_SUITE_KEEP` | `-` | `tool_system/qa_bench_test.py` | 1 keeps a suite's temporary workspace for inspection instead of removing it on exit. |
 | `REBAR_SUITE_MIN_FREE_MB` | `-` | `tool_system/suite_runner_test.py` | Scratch space `run_suites.py` insists on before running a suite; below it a suite is reported as skipped rather than as failing, because a full machine writes its own errors. |
-| `REBAR_SYNTHESIS` | `-` | `organ/consumer/synthesis.py` | Typed answer-plan modes for the episodic path: a comma list of fallback/override/trace. Override may replace the turn reader's answer for a plan whose operands the verifier can replay (temporal day differences and orderings); fallback is tried only after the reader abstains. Unset disables the plans and 0/off is the same; the default is measured, not assumed. |
+| `REBAR_SYNTHESIS` | `-` | `organ/consumer/synthesis.py` | Typed answer-plan modes for the episodic path: a comma list of fallback/override/trace. Override may replace the turn reader's answer for a plan whose operands the verifier can replay (temporal day differences and orderings); fallback is tried only after the reader abstains. Unset is the measured override-only default and 0/off disables the plans. Fallback and trace stay opt-in: on a 60-case LongMemEval oracle sample, override-only scored EM .2586/F1 .384, fallback-only and off both .2414/.3754, and override+fallback .2586/.384 (no gain over override alone). |
 | `REBAR_TENANT_HANDLES` | `-` | `core_py/tenant_store.py` | Maximum tenant SQLite handles kept in the process-wide LRU cache; default 8 (in-use connections are pinned). |
 | `REBAR_TENANT_TTL` | `-` | `core_py/tenant_store.py` | Idle seconds before a tenant handle is closed and evicted from the LRU cache; default 300. |
 | `REBAR_TEST_FILESYSTEM_MCP` | `-` | `tool_system/mcp_host_integration_test.py` | Path to the official filesystem MCP server executable used by the opt-in real-server integration test. |
@@ -407,4 +405,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-398 variables.
+396 variables.

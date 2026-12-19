@@ -29,6 +29,8 @@ Extraction is ordinary language, not a benchmark's vocabulary: stance cues ("I l
 
 A later statement on the same family and topic retires the older item through `supersede()`: a same-value restatement merges into the newer item, a polarity flip or an explicit change cue ("now", "instead", "used to") supersedes, and an unrelated interest with the same topic word survives. Superseded items stay for deletion and history; selection only sees active ones. Ties in selection go to the more recent item.
 
+The Rust event organ can also emit stance claims, but joining them into this profile measured worse on LongMemEval preference questions, so that path is deferred and the in-process miner is the only profile source.
+
 ## Privacy, isolation and bounds
 
 The profile is derived per request from the user's own archive and held in memory only: nothing is written to disk by this pipeline. `ProfileStore` is keyed by user id (`ctx["user"]`, falling back to `default`), `delete_item` / `delete_user` / `purge` are first-class, and `export(redact=True)` hides quotes. Mining is bounded by turn and character caps, and each user's store is capped by `MAX_PROFILE_ITEMS` (oldest superseded items dropped first), so a long archive cannot turn one request into an unbounded allocation.

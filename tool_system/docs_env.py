@@ -190,10 +190,6 @@ ENV_MEANING = {
                        "long_ckpt.json and the built-in 8k default.",
     "REBAR_ROUTE_DEBUG": "1 re-raises Rust route-core load failures "
                          "instead of falling back silently.",
-    "REBAR_DECODER_V2": "1 decodes fallback proposals from a "
-                        "schema-rendered prompt (candidate specs + facts "
-                        "line) instead of the bare query. Needs a "
-                        "v2-trained checkpoint; unset = v1 prompt.",
     "REBAR_HOOKS": "'module:factory' whose return value (one hook or a "
                     "sequence) is installed on the serving ToolCtl. Unset = "
                     "no hooks. A factory that fails to load refuses to boot.",
@@ -326,11 +322,6 @@ ENV_MEANING = {
     "REBAR_OWNER": "Owner id for the bi-temporal validity claim log and owner-scoped memory reads; unset means the archive's local owner (empty id).",
     "REBAR_OPERAND_VERIFY": "`1` makes the plan verifier check operand coverage from the memory ledger: an uncovered operand abstains and a conflicting one refuses to pick a value. Unset keeps the old verifier.",
     "REBAR_VALIDITY": "`1` syncs the claim log into the Rust bi-temporal validity organ (as-of reads, supersession chains, conflicts) and lets the ledger answer from it. Unset keeps the in-memory ledger.",
-    "REBAR_EVENT_PROFILE": "`1` lets the Rust event organ's stance claims "
-                           "join the preference profile; unset keeps the "
-                           "in-process profile alone. Off by default: the "
-                           "extra items measured worse on LongMemEval "
-                           "preference questions.",
     "REBAR_MULTIHOP": "`1` enables conservative multi-hop retrieval repair in "
                       "ranked_spans; unset leaves the original retrieval line "
                       "unchanged.",
@@ -934,7 +925,7 @@ ENV_MEANING = {
     "REBAR_LME_JUDGE_TIMEOUT": "Judge request timeout in seconds (default 60).",
     "REBAR_LME_JUDGE_RETRIES": "Retries on a judge transport error (default 2).",
     "REBAR_SUITE_KEEP": "1 keeps a suite's temporary workspace for inspection instead of removing it on exit.",
-    "REBAR_SYNTHESIS": "Typed answer-plan modes for the episodic path: a comma list of fallback/override/trace. Override may replace the turn reader's answer for a plan whose operands the verifier can replay (temporal day differences and orderings); fallback is tried only after the reader abstains. Unset disables the plans and 0/off is the same; the default is measured, not assumed.",
+    "REBAR_SYNTHESIS": "Typed answer-plan modes for the episodic path: a comma list of fallback/override/trace. Override may replace the turn reader's answer for a plan whose operands the verifier can replay (temporal day differences and orderings); fallback is tried only after the reader abstains. Unset is the measured override-only default and 0/off disables the plans. Fallback and trace stay opt-in: on a 60-case LongMemEval oracle sample, override-only scored EM .2586/F1 .384, fallback-only and off both .2414/.3754, and override+fallback .2586/.384 (no gain over override alone).",
     "REBAR_MCP_MAX_LINE": "Largest JSON-RPC line the MCP stdio server accepts, in characters "
                            "(default 16 MiB); a longer line is discarded and answered with an error. "
                            "It is the byte cap on one request line read into memory, overridable for "
