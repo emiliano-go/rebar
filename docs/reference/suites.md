@@ -344,6 +344,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/uploaded_data_edge_test.py` | not recorded | Uploaded XML/CSV edge cases: the shapes real exports arrive in. |
 | `tool_system/uploaded_json_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): UPLOADED-JSON-DONE: 0 | Uploaded JSON and Markdown tables are data, not just documents. |
 | `tool_system/uploaded_xml_test.py` | not recorded | Uploaded XML/CSV business flow: handle -> inbox -> read -> business answers. |
+| `tool_system/validity_organ_test.py` | not recorded | Bi-temporal validity organ + session-complete assembly gates. |
 | `tool_system/verify_answer_test.py` | not recorded | Adversarial regressions for the citation/grounding checker. |
 | `tool_system/verify_test.py` | changed since it was recorded: VERIFY-OK | A stated figure can be checked by someone who does not trust the answer. |
 | `tool_system/vocab_drift_test.py` | changed since it was recorded: FAILS: 0 | Drift gate for the generated vocab artifact (Stage 2). |
@@ -430,7 +431,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-415 files: 18 clean, 0 not clean, 0 skipped, 191 changed since recorded, 147 never recorded, 59 recorded by the sibling package.
+416 files: 18 clean, 0 not clean, 0 skipped, 191 changed since recorded, 148 never recorded, 59 recorded by the sibling package.
 
 4 of the 18 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

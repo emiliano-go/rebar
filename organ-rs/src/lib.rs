@@ -15,6 +15,7 @@
 //! sections and are served by the structured sheet organ instead.
 
 pub mod memory_organs;
+pub mod validity;
 pub mod codeindex;
 pub mod context;
 pub mod engram;

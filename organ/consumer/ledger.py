@@ -36,7 +36,9 @@ shapes and the English calendar, the query side is stem matching against
 the question's own words. Nothing here knows a benchmark, a question id or
 an answer text; the archive is the only input.
 """
+import datetime
 import hashlib
+import os
 import re
 
 try:
@@ -773,6 +775,33 @@ def extract_claims(text, doc_id=""):
 
 # ------------------------------------------------------------------- index
 
+def validity_enabled():
+    """REBAR_VALIDITY gates the Rust bi-temporal claim log during rollout."""
+    return os.environ.get("REBAR_VALIDITY", "").strip().lower() in (
+        "1", "true", "yes", "on")
+
+
+def day_ordinal(iso):
+    """ISO day -> days since 1970-01-01 (the Rust ledger's Ts), or None."""
+    if not iso:
+        return None
+    try:
+        d = datetime.date.fromisoformat(str(iso)[:10])
+    except ValueError:
+        return None
+    return (d - datetime.date(1970, 1, 1)).days
+
+
+def operand_text(op):
+    """An operand from a plan arg (dict) or a bare string."""
+    if isinstance(op, dict):
+        for k in ("entity", "query", "text", "value", "subject"):
+            if op.get(k):
+                return str(op[k])
+        return str(op)
+    return str(op or "")
+
+
 class LedgerIndex:
     """The sidecar attached to a consumer context as ``ctx["ledger"]``.
 
@@ -1032,6 +1061,133 @@ class LedgerIndex:
                  "confidence": c.confidence,
                  "score": score}
                 for score, _conf, _order, c in rows[:limit]]
+
+    # -- bi-temporal validity ------------------------------------------
+    def validity_sync(self, rust=None, owner=None):
+        """Push the claim log into the archive's bi-temporal validity organ.
+
+        The organ is the durable, owner-scoped claim log served by the Rust
+        daemon; it stores valid_from/valid_to plus supersession links so a
+        correction made in a later session is still answerable as of an
+        earlier date. Returns the number of claims accepted, or None when
+        the feature is off or the binary has no validity op - the in-memory
+        ledger keeps working either way.
+        """
+        if not validity_enabled():
+            return None
+        rust = rust or getattr(self, "validity", None)
+        if rust is None:
+            return None
+        rows = []
+        for c in self.claims:
+            subj = c.entity or c.predicate or (c.sentence or c.text or "")[:60]
+            rel = c.predicate or c.kind
+            val = c.value or c.text or ""
+            day = c.time_start or c.session_date or ""
+            ts = day_ordinal(day)
+            if not subj or not val or ts is None:
+                continue
+            rows.append((c, {"subject": subj, "relation": rel, "value": val,
+                             "valid_from": ts, "observed_at": ts,
+                             "source": "%s#%s" % ((c.attrs or {}).get("doc_id", ""),
+                                                  c.turn),
+                             "lang": (c.attrs or {}).get("lang", "")}))
+        if not rows:
+            return 0
+        res = rust.claim_ingest([r for _, r in rows], owner=owner)
+        if res is None:
+            return None
+        ids = {}
+        for (c, _), out in zip(rows, res):
+            cid = out.get("id") if isinstance(out, dict) else None
+            if cid is None:
+                continue
+            ids[c.id] = cid
+            c.attrs["validity_id"] = cid
+            if out.get("status") == "conflict":
+                c.attrs["validity_conflict"] = True
+        self.validity_ids = ids
+        return len(ids)
+
+    def validity_scope(self, t=None, rust=None, owner=None):
+        """The as-of view at day ``t``: {(subject, relation): slot}.
+
+        A slot is ``{"values", "conflict", "source"}``. From the organ, a
+        conflict means two values claim the same instant and the read side
+        must not pick one; without the organ the view is computed from the
+        claims' own valid-from dates (source "claims"), so callers can tell
+        how strong the answer is.
+        """
+        rust = rust or getattr(self, "validity", None)
+        ts = day_ordinal(t) if t else None
+        if rust is not None and ts is not None and validity_enabled():
+            got = rust.as_of(ts, owner=owner)
+            if got is not None:
+                scope = {}
+                for c in got:
+                    slot = scope.setdefault(
+                        (c.get("subject"), c.get("relation")),
+                        {"values": [], "conflict": False, "source": "organ"})
+                    v = c.get("value")
+                    if v not in slot["values"]:
+                        slot["values"].append(v)
+                    slot["conflict"] = len(slot["values"]) > 1
+                return scope
+        scope = {}
+        cut = str(t or "9999")[:10]
+        for c in self.claims:
+            day = (c.time_start or c.session_date or "")[:10]
+            if day and day > cut:
+                continue
+            key = (c.entity or c.predicate or "", c.predicate or c.kind)
+            slot = scope.setdefault(key, {"values": [], "conflict": False,
+                                          "source": "claims"})
+            v = c.value or c.text or ""
+            if v and v not in slot["values"]:
+                slot["values"].append(v)
+            slot["conflict"] = len(slot["values"]) > 1
+        return scope
+
+    def covered_operands(self, operands, t=None, rust=None, owner=None):
+        """Which plan operands the memory covers as of ``t``.
+
+        An operand is covered when some as-of key or value shares a content
+        stem with it. ``conflict`` lists operands whose value is undetermined
+        (two live values): an answer that picks one would be a guess, so the
+        caller abstains or asks. Returns indices, not strings, so duplicate
+        operands stay distinguishable.
+        """
+        scope = self.validity_scope(t, rust=rust, owner=owner)
+        out = {"covered": [], "uncovered": [], "conflict": [],
+               "values": {}, "source": "organ" if any(
+                   s["source"] == "organ" for s in scope.values()) else "claims"}
+        for i, op in enumerate(operands or ()):
+            want = _claim_terms(operand_text(op))
+            vals, conflict = [], False
+            if want:
+                for key, slot in scope.items():
+                    hay = _claim_terms(" ".join(
+                        [str(x) for x in key if x]
+                        + [str(v) for v in slot["values"]]))
+                    if not (want & hay):
+                        continue
+                    vals.extend(v for v in slot["values"] if v not in vals)
+                    conflict = conflict or slot["conflict"]
+            out["values"][i] = vals
+            if not vals:
+                out["uncovered"].append(i)
+            else:
+                out["covered"].append(i)
+                if conflict:
+                    out["conflict"].append(i)
+        return out
+
+    def validity_conflicts(self, rust=None, owner=None):
+        """Open conflicting keys from the organ ([] without it)."""
+        rust = rust or getattr(self, "validity", None)
+        if rust is None or not validity_enabled():
+            return []
+        return rust.conflicts(owner=owner) or []
 
     # -- query operations ----------------------------------------------
     def _matches(self, e, terms, subject=None, predicate=None, kind=None,
