@@ -32,6 +32,19 @@ if not binary:
     print("SKIP search_batch daemon gate (no rebar-organ binary)")
     sys.exit(0)
 
+# Relative time in a query anchors on the question's day, never the clock.
+_prev = os.environ.get("REBAR_BASE_DATE")
+os.environ["REBAR_BASE_DATE"] = "2026-03-15"
+gate("anchor reads the question date", RO.anchor_iso() == "2026-03-15",
+     RO.anchor_iso())
+os.environ["REBAR_BASE_DATE"] = "not-a-date"
+gate("an unparseable anchor resolves nothing", RO.anchor_iso() is None,
+     RO.anchor_iso())
+if _prev is None:
+    os.environ.pop("REBAR_BASE_DATE", None)
+else:
+    os.environ["REBAR_BASE_DATE"] = _prev
+
 tmp = tempfile.mkdtemp(prefix="organ-batch-", dir=os.environ.get("TMPDIR"))
 archive = os.path.join(tmp, "archive")
 org = RO.RustOrgan(binary, archive)

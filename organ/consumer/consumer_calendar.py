@@ -230,6 +230,21 @@ def mentions(text, ref, prefer_past=True):
         if d:
             _emit(found, m.start(), m.end(), _t(d), "day", "abs", m.group(0))
 
+    # short numeric forms: a conversation writes "3/1" or "2/15/22" and drops
+    # the year. The month comes first, and the reference year fills a missing
+    # one, past first (a December session saying "1/5" means last January).
+    for m in re.finditer(r"\b(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?\b", text):
+        mon, day, yr = int(m.group(1)), int(m.group(2)), m.group(3)
+        if not (1 <= mon <= 12 and 1 <= day <= 31):
+            continue
+        if yr and len(yr) == 2:
+            yr = str(2000 + int(yr))
+        y = _year_for(yr, mon, day, ref, prefer_past)
+        d = _mk(y, mon, day)
+        if d:
+            _emit(found, m.start(), m.end(), _t(d), "day", "abs-short",
+                  m.group(0))
+
     for m in re.finditer(r"\b(" + _MONTHS_RX + r")\.?\s+(\d{1,2})(?:st|nd|rd|th)?"
                          r"(?:\s*,?\s*(\d{4}))?\b", text, re.I):
         mon, day, yr = _month(m.group(1)), int(m.group(2)), m.group(3)

@@ -728,6 +728,41 @@ use super::*;
         let hits2 = arch.search_query(&q, 5);
         assert!(hits2.iter().all(|h| h.source.doc_id == "new"), "{hits2:?}");
     }
+
+    #[test]
+    fn relative_time_resolves_against_the_question_date() {
+        let q = Query::parse("asof:2026-03-15 what did I buy last week");
+        assert_eq!(q.scope.anchor, 20260315);
+        assert_eq!(q.text, "what did I buy last week");
+        let days = crate::retrieval::relative_dates("what did I buy last week",
+                                                   20260315);
+        assert!(days.contains(&"20260308".to_string()), "{days:?}");
+        assert!(days.contains(&"20260315".to_string()), "{days:?}");
+        // "3 days ago" names one day, not a window around it.
+        assert_eq!(crate::retrieval::relative_dates("3 days ago", 20260315),
+                   vec!["20260312".to_string()]);
+        // No anchor, no resolution: the wall clock is never a substitute.
+        assert!(crate::retrieval::relative_dates("last week", 0).is_empty());
+    }
+
+    #[test]
+    fn anchored_relative_date_reaches_the_date_channel() {
+        let base = tmpdir("relative_dates");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        // The document ids sort against the wanted hit, so only the date
+        // channel can put the right one first.
+        put(&src, "a-now.md", "# Invoice\ninvoice issued 2026-03-15 for paper\n");
+        put(&src, "z-last.md", "# Invoice\ninvoice issued 2026-03-12 for paper\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        for n in ["a-now.md", "z-last.md"] { arch.ingest(&src.join(n), None).unwrap(); }
+        let plain = Query::parse("invoice 3 days ago");
+        assert_eq!(arch.search_query(&plain, 2)[0].source.doc_id, "a-now");
+        let anchored = Query::parse("asof:2026-03-15 invoice 3 days ago");
+        let hits = arch.search_query(&anchored, 2);
+        assert_eq!(hits[0].source.doc_id, "z-last", "{hits:?}");
+        assert!(hits[0].channels.contains(&"date".to_string()), "{hits:?}");
+    }
+
     #[test]
     fn router_finds_needle_shard() {
         let base = tmpdir("router");

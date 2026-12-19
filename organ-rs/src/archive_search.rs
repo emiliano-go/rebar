@@ -503,7 +503,7 @@ impl Archive {
             .filter(|tok| seen.insert((*tok).clone()))
             .filter_map(|s| terms.id(s).map(|id| (id, token_has_upper(s))))
             .collect();
-        let date_ids: Vec<u32> = query_dates(query).iter()
+        let date_ids: Vec<u32> = query_dates(query, scope.anchor).iter()
             .filter_map(|d| terms.id(d)).collect();
         let sparse = sparse_query(query.as_bytes());
         let learned_q = self.learned.as_ref().map(|m| m.embed(&lower_raw));
