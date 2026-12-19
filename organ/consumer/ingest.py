@@ -27,6 +27,8 @@ import os
 import re
 import sqlite3
 import subprocess
+import tempfile
+import threading
 import urllib.parse
 import zipfile
 
@@ -63,25 +65,72 @@ def _as_latin1(raw: bytes) -> bytes:
         return raw
 
 
+_PDF_TIMEOUT = 300
+
+
 def _pdf(path: str) -> bytes:
+    """pdftotext's text, capped while it is produced, not after.
+
+    A PDF is a compressed object graph: a 1 MB file can make pdftotext emit
+    hundreds of MB. Reading it with capture_output() buffered all of that in
+    this process before the cap could refuse it (measured: 1.1 MB in, 264 MB
+    peak RSS, 23 s), and a few concurrent uploads would take the worker down.
+    The child's stdout is drained in one reader thread that stops at
+    _READ_CAP and kills the child; stderr goes to a temporary file so a
+    hostile document cannot fill that pipe and deadlock the wait either.
+    """
+    err = tempfile.TemporaryFile()
     try:
-        p = subprocess.run(["pdftotext", "-layout", "-q", path, "-"],
-                           capture_output=True, timeout=300)
-    except FileNotFoundError:
-        raise RuntimeError(
-            "pdf ingest needs the pdftotext binary (poppler-utils); the model must not "
-            "learn to inflate zlib streams - see ingest.py docstring")
-    if p.returncode != 0 or not p.stdout.strip():
-        raise RuntimeError("pdftotext failed on %s: %s"
-                           % (path, p.stderr[:200].decode("utf-8", "ignore")))
-    if len(p.stdout) > _READ_CAP:
-        raise RuntimeError("pdf text exceeds %d MB cap"
-                           % (_READ_CAP // 1024 // 1024))
-    # pdftotext emits UTF-8; the model decodes the archive as latin-1 (1 byte =
-    # 1 char). Re-encode so accents round-trip and question stems match the
-    # stored text byte-for-byte; chars outside latin-1 become '?' (rare in
-    # western-language books, and loud when it happens).
-    return _as_latin1(p.stdout)
+        try:
+            p = subprocess.Popen(["pdftotext", "-layout", "-q", path, "-"],
+                                 stdout=subprocess.PIPE, stderr=err)
+        except FileNotFoundError:
+            raise RuntimeError(
+                "pdf ingest needs the pdftotext binary (poppler-utils); the model must not "
+                "learn to inflate zlib streams - see ingest.py docstring")
+        chunks, total = [], 0
+        overflow = []
+
+        def _drain():
+            nonlocal total
+            while True:
+                chunk = p.stdout.read(64 * 1024)
+                if not chunk:
+                    return
+                total += len(chunk)
+                if total > _READ_CAP:
+                    overflow.append(total)
+                    p.kill()
+                    return
+                chunks.append(chunk)
+
+        reader = threading.Thread(target=_drain, daemon=True)
+        reader.start()
+        try:
+            p.wait(timeout=_PDF_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+            raise RuntimeError("pdftotext timed out on %s after %ds"
+                               % (path, _PDF_TIMEOUT))
+        reader.join(timeout=10)
+        err.seek(0)
+        detail = err.read(200).decode("utf-8", "ignore")
+        if overflow:
+            label = ("%d MB" % (_READ_CAP // 1024 // 1024)
+                     if _READ_CAP >= 1024 * 1024
+                     else "%d bytes" % _READ_CAP)
+            raise RuntimeError("pdf text exceeds %s cap" % label)
+        out = b"".join(chunks)
+        if p.returncode != 0 or not out.strip():
+            raise RuntimeError("pdftotext failed on %s: %s" % (path, detail))
+        # pdftotext emits UTF-8; the model decodes the archive as latin-1 (1
+        # byte = 1 char). Re-encode so accents round-trip and question stems
+        # match the stored text byte-for-byte; chars outside latin-1 become
+        # '?' (rare in western-language books, and loud when it happens).
+        return _as_latin1(out)
+    finally:
+        err.close()
 
 
 def _strip_tags(xml: str) -> str:
@@ -156,6 +205,79 @@ def _epub(zf: zipfile.ZipFile) -> bytes:
     return _as_latin1("\n".join(out).encode("utf-8"))
 
 
+_ET_MAX_BYTES = 8 * 1024 * 1024
+_ET_MAX_DEPTH = 256
+
+
+def _xml_too_deep(raw: bytes, limit: int = _ET_MAX_DEPTH) -> bool:
+    """True when the markup nests deeper than `limit` (or cannot be scanned).
+
+    ElementTree materialises one Python object per element, so a 7 MB
+    document of 1M nested tags costs ~350 MB of RSS - 50x the upload - even
+    though its text is one character. Depth is cheap to measure linearly
+    before the tree exists, and a document this deep is never ordinary data,
+    so it takes the linear tag strip instead. Anything the scan cannot trust
+    (an unterminated tag, comment or declaration) is reported as too deep:
+    the strip is the safe path, and a malformed document is refused by
+    ElementTree anyway.
+    """
+    i, n, depth = 0, len(raw), 0
+    while True:
+        i = raw.find(b"<", i)
+        if i < 0:
+            return False
+        if raw.startswith(b"<!--", i):
+            end, i = raw.find(b"-->", i + 4), None
+        elif raw.startswith(b"<![CDATA[", i):
+            end, i = raw.find(b"]]>", i + 9), None
+        elif raw.startswith(b"<?", i):
+            end, i = raw.find(b"?>", i + 2), None
+        elif raw.startswith(b"<!", i):
+            # declaration or DOCTYPE: its internal subset may hold '>' inside
+            # quotes or brackets, so skip to the matching '>' outside both
+            k, quote, bracket = i + 2, None, 0
+            while k < n:
+                c = raw[k:k + 1]
+                if quote:
+                    if c == quote:
+                        quote = None
+                elif c in (b'"', b"'"):
+                    quote = c
+                elif c == b"[":
+                    bracket += 1
+                elif c == b"]":
+                    bracket = max(0, bracket - 1)
+                elif c == b">" and bracket == 0:
+                    break
+                k += 1
+            end, i = (k if k < n else -1), None
+        elif raw.startswith(b"</", i):
+            depth = max(0, depth - 1)
+            end, i = raw.find(b">", i + 2), None
+        else:
+            k, quote = i + 1, None
+            while k < n:
+                c = raw[k:k + 1]
+                if quote:
+                    if c == quote:
+                        quote = None
+                elif c in (b'"', b"'"):
+                    quote = c
+                elif c == b">":
+                    break
+                k += 1
+            if k >= n:
+                return True
+            if raw[k - 1:k] != b"/":
+                depth += 1
+                if depth > limit:
+                    return True
+            end, i = k, None
+        if end < 0:
+            return True
+        i = end + 1
+
+
 def _xml_text(raw: bytes) -> bytes:
     """Generic XML: keep the text, drop tags/attributes, one line per element text.
 
@@ -166,8 +288,10 @@ def _xml_text(raw: bytes) -> bytes:
     try:
         # ElementTree materializes the whole tree; for a large feed the linear
         # tag strip is the safer read (same cap, bounded memory).
-        if len(raw) > 8 * 1024 * 1024:
+        if len(raw) > _ET_MAX_BYTES:
             raise ValueError("large xml: use the linear strip")
+        if _xml_too_deep(raw):
+            raise ValueError("deeply nested xml: use the linear strip")
         import xml.etree.ElementTree as ET
         root = ET.fromstring(raw)
         parts = [t for t in root.itertext() if t and t.strip()]
