@@ -13,10 +13,11 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `bad_structure` | `tool_system/rebar_plan.py:172` | 3 | The text was understood as a plan and failed validation (no end line, an empty body, or too many steps), so it is refused rather than repaired into a different query. |
 | `bad_target` | `tools/batch_create.py:128` | 1 | A batch target was not a contact name or record object, so the request was refused rather than guessed. |
 | `comparison` | `core_py/shared_words.py:180` | 1 | The question asks for two figures at once, one thing against another. One sentence cannot carry two totals that have to stay apart, so it is refused rather than answered with a sum of both. |
-| `condition_unknown` | `tools/plan_layer.py:497` | 3 | A condition attached to the request could not be evaluated. |
+| `condition_unknown` | `tools/plan_layer.py:648` | 3 | A condition attached to the request could not be evaluated. |
 | `conflicting_sources` | `core_py/reason_context.py:655` | 3 | Two or more stored sources answer the same key with different values and none is stamped newer, so no value is chosen. |
 | `cross_user_denied` | `rebar_mcp_server/engine_tool_ctl.py:452` | 1 | A cross-user aggregation was refused in a restricted MCP session. |
 | `empty` | `tools/batch_create.py:140` | 1 | A list entry had no text after its marker, so it was skipped instead of stored as an empty note. |
+| `error` | `tools/plan_layer.py:304` | 1 | Not described yet. |
 | `failed` | `tools/crud_memory.py:417` | 5 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |
 | `forbidden` | `tools/learning_words.py:554` | 1 | The caller's role or policy does not allow this organisation action; nothing was changed. |
 | `invalid_value` | `core_py/registry_api.py:266` | 1 | A settings value was outside the declared range, so nothing was saved and the range is named in the refusal. |
@@ -26,7 +27,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_field` | `core_py/shared_words.py:188` | 7 | A grouping was asked for on a field this tool does not declare. The refusal names the fields that would work, because guessing which one was meant would file a breakdown under the wrong heading. |
 | `no_history` | `core_py/handle_exec_parts/query.py:260` | 1 | The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report. |
 | `no_rate` | `tools/currency_cmd.py:165` | 2 | A currency conversion named a currency missing from the rate table, or did not say which currency the amount is in. The refusal names the known currencies rather than guessing a rate. |
-| `no_record` | `core_py/handle_core.py:632` | 16 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
+| `no_record` | `core_py/handle_core.py:632` | 18 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
 | `no_relevant_memory` | `core_py/reason_context.py:654` | 4 | The reasoning context held nothing that shares a subject with the question, so no answer was guessed from nearby rows. |
 | `no_rows` | `tools/chart_render.py:529` | 3 | The database answered the question's shape but no rows match its period or filter, so there is nothing to total. |
 | `no_stock` | `core_py/handle_gates.py:194` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
@@ -37,7 +38,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `not_a_string` | `tools/batch_create.py:124` | 1 | A list item was not a text value, so it was refused instead of being coerced into a record title. |
 | `nothing_pending` | `core_py/handle_gates.py:609` | 3 | Confirm arrived with no question outstanding. |
 | `off` | `tools/crud_memory.py:402` | 2 | The optional memory mirror is switched off in this deployment, so the answer carries no memory and nothing was written or forgotten. It is said explicitly because a count of zero over a store nobody consulted would read as an empty memory rather than as a missing one. |
-| `plan_active` | `tools/plan_layer.py:267` | 1 | A multi step plan is waiting, so this turn is answered as a step of it. |
+| `plan_active` | `tools/plan_layer.py:420` | 1 | A multi step plan is waiting, so this turn is answered as a step of it. |
 | `protected` | `rebar_mcp_server/org_sync.py:406` | 1 | The budget or sync record is protected by an active lease or immutable epoch, so the operation was refused. |
 | `read_only` | `tools/db_tool.py:732` | 1 | Databases are read-only here: a write verb against a connected database is refused before parsing, and the connection itself cannot write. |
 | `reconcile_failed` | `tools/goal_layer.py:178` | 1 | A goal-reconciliation plan could not be applied to the store, so the goal was refused before verification and nothing was reported as done. |
@@ -51,4 +52,6 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `unsupported_field` | `core_py/fallback.py:69` | 5 | A field was named that this tool does not declare. |
 | `verify_failed` | `tools/goal_layer.py:184` | 2 | The answer was re-read from the store and could not be reproduced, so it was refused rather than shipped with a citation for something it could not stand behind. |
 
-44 reasons.
+45 reasons.
+
+Reasons in the code with no entry in this page: `error`
