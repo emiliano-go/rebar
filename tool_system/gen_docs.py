@@ -1174,6 +1174,10 @@ ENV_MEANING = {
                 "names none; unset uses the server's local zone.",
     "REBAR_CTL_CACHE": "How many workspace controllers stay cached; an evicted "
                        "idle controller is rebuilt on next use.",
+    "REBAR_DB_HANDLES": "How many SQLite workspace connections one thread keeps "
+                        "open (default 16). An organisation-wide scan touches "
+                        "every member workspace, so the cache is a bounded LRU "
+                        "instead of one descriptor set per workspace.",
     "REBAR_TORCH_BATCH_THREADS": "Thread count the batched torch decoder forward uses; unset or 0 restores the pool torch had before serving pinned one.",
     "REBAR_TORCH_THREADS": "Thread count the serving torch decoder pins; default 1, which measures faster than a pool for batch-1 byte decode.",
     "REBAR_TRACE": "1 enables trace-format decoding (free derivation prefix, "
@@ -1269,8 +1273,28 @@ ENV_MEANING = {
                    "repository reads it, so setting it changes nothing.",
     "REBAR_VENV": "Interpreter `tool_system/sweep.py` uses to run the suites.",
     "REBAR_ADMIN_USERS": "Comma-separated users allowed to configure MCP "
-                         "servers from the dashboard; unset means "
-                         "REBAR_CHAT_USER, the workspace owner.",
+                         "servers from the dashboard. Unset grants no operator "
+                         "in a multi-user deployment; only the single-user "
+                         "local install keeps REBAR_CHAT_USER, its workspace "
+                         "owner, as the operator.",
+    "REBAR_ORG_SECRET_KEY": "The 32-byte key protecting organisation secrets "
+                            "at rest (hex:..., base64:... or raw); unset uses "
+                            "the KMS hook or the key file.",
+    "REBAR_ORG_SECRET_KEY_FILE": "Key file for organisation secrets; default "
+                                 "keys/org-secrets.key under the data root, "
+                                 "created 0600 in a 0700 directory.",
+    "REBAR_ORG_SECRET_KMS": "module:function KMS/HSM hook returning the 32-byte "
+                            "organisation-secrets key; used when "
+                            "REBAR_ORG_SECRET_KEY is unset.",
+    "REBAR_AUDIT_ANCHOR_HOOK": "module:function external WORM/anchor sink that "
+                              "receives each organisation audit checkpoint.",
+    "REBAR_AUDIT_ANCHOR_KEY": "The 32-byte key MACing audit anchors; separate "
+                              "from the secrets key.",
+    "REBAR_AUDIT_ANCHOR_KEY_FILE": "Anchor key file; default "
+                                  "keys/audit-anchor.key under the data root.",
+    "REBAR_AUDIT_RETENTION_DAYS": "Default audit retention when an organisation "
+                                 "has no audit_retention_days setting; pruning "
+                                 "keeps an anchored retention base.",
     "REBAR_PROXY_TOKEN": "Shared secret the dashboard proxy presents to "
                          "assert a browser user's identity (X-Rebar-User). "
                          "Unset means only Authorization headers identify a "

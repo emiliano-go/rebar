@@ -5,6 +5,7 @@ with WAL mode enabled so readers never block writers and writes are atomic
 and durable. REBAR_STORAGE=json is refused; the JSON archives are migrated by
 tool_system/migrate_to_sqlite.py.
 """
+import collections
 import json
 import os
 import sqlite3
@@ -12,6 +13,38 @@ import threading
 import time
 
 _THREAD_LOCAL = threading.local()
+
+#: One cached connection per workspace is a file descriptor (three with WAL:
+#: the database, the -wal and the -shm). An organisation-wide scan touches
+#: every member workspace, so an unbounded cache turns a 400-member org into
+#: 1,204 open descriptors and can exhaust a process limit. The cache is a
+#: small LRU instead: the hot workspace stays open, the rest are closed.
+_DEFAULT_HANDLES = 16
+
+
+def _max_handles():
+    try:
+        return max(1, int(os.environ.get("REBAR_DB_HANDLES",
+                                        _DEFAULT_HANDLES)))
+    except (TypeError, ValueError):
+        return _DEFAULT_HANDLES
+
+
+def cached_handles():
+    """How many SQLite connections this thread currently keeps open."""
+    return len(getattr(_THREAD_LOCAL, "conns", {}) or {})
+
+
+def close_cached():
+    """Close this thread's cached connections (tests, worker shutdown)."""
+    conns = getattr(_THREAD_LOCAL, "conns", None) or {}
+    for conn, _ino in list(conns.values()):
+        try:
+            conn.close()
+        except sqlite3.Error:
+            pass
+    conns.clear()
+
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS archives (
@@ -69,11 +102,14 @@ def _retry_locked(conn, sql, timeout=5.0):
 
 
 def _connect(data_dir: str) -> sqlite3.Connection:
-    abs_dir = os.path.abspath(data_dir)
+    # The cache key is the real directory: two spellings of the same workspace
+    # (a symlink and its target, a relative and an absolute path) must share
+    # one handle, or the bound below counts the same database twice.
+    abs_dir = os.path.realpath(os.path.abspath(data_dir))
     path = os.path.join(abs_dir, "rebar.db")
     conns = getattr(_THREAD_LOCAL, "conns", None)
     if conns is None:
-        conns = _THREAD_LOCAL.conns = {}
+        conns = _THREAD_LOCAL.conns = collections.OrderedDict()
 
     cached = conns.get(abs_dir)
     if cached is not None:
@@ -81,6 +117,7 @@ def _connect(data_dir: str) -> sqlite3.Connection:
         try:
             st = os.stat(path)
             if st.st_ino == cached_ino:
+                conns.move_to_end(abs_dir)
                 return conn
         except OSError:
             pass
@@ -112,6 +149,13 @@ def _connect(data_dir: str) -> sqlite3.Connection:
 
     ino = os.stat(path).st_ino
     conns[abs_dir] = (conn, ino)
+    conns.move_to_end(abs_dir)
+    while len(conns) > _max_handles():
+        _old_dir, (old_conn, _old_ino) = conns.popitem(last=False)
+        try:
+            old_conn.close()
+        except sqlite3.Error:
+            pass
     return conn
 
 
