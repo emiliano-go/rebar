@@ -232,6 +232,33 @@ fails += check("D15 a credential-shaped pair is dropped, not exported",
                [r["text"] for r in secret_rows] == ["add bred"],
                secret_rows)
 
+# D16: the export is one tenant's. A journal holding two people's repairs is
+# refused by default (pooling one person's phrasing into another's model is
+# the bug), can be narrowed to one workspace, and only pools when asked.
+multi_jp = journal([
+    {"ts": 1.0, "text": "add bred", "proposal": "add bread",
+     "verdict": "accepted", "user": "alice"},
+    {"ts": 2.0, "text": "add milk", "proposal": "add milk",
+     "verdict": "accepted", "user": "bob"},
+    {"ts": 3.0, "text": "add eggs", "proposal": "add eggs",
+     "verdict": "accepted", "user": "alice"},
+])
+try:
+    distill.rows(journal=multi_jp)
+    refused = False
+except ValueError:
+    refused = True
+alice = distill.rows(journal=multi_jp, user="alice")
+bob = distill.rows(journal=multi_jp, user="bob")
+pooled = distill.rows(journal=multi_jp, allow_shared=True)
+fails += check("D16 a multi-owner journal is refused unless narrowed",
+               refused
+               and [r["text"] for r in alice] == ["add bred", "add eggs"]
+               and [r["text"] for r in bob] == ["add milk"]
+               and len(pooled) == 3
+               and {r["user"] for r in pooled} == {"alice", "bob"},
+               [refused, alice, bob, pooled])
+
 print("")
 print("distill: %d FAIL" % fails if fails else "distill: all pass")
 sys.exit(1 if fails else 0)

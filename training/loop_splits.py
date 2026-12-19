@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 """Frozen split manifests and the leakage check for the offline RSI loop.
 
-Two rules make an offline self-improvement loop honest, and both live here:
+Three rules make an offline self-improvement loop honest, and all live here:
 
 1. **A template belongs to exactly one split.** Rows are grouped by their
    skeleton key before assignment, so a paraphrase of a held-out command can
    never appear in the dev set that proposals are built from. Assignment is
    ``sha256(skeleton) mod 5``: 0-2 dev, 3 heldout, 4 canary.
-2. **An epoch is write-once.** ``freeze`` refuses to overwrite an existing
+2. **A tenant is never another tenant's training set.** The split key carries
+   the owner hash, so two people's identical phrasing is two groups, not one;
+   ``manifest_train_rows(owner=...)`` returns one owner's rows only, and the
+   leakage check refuses a candidate that mixes owners instead of quietly
+   scoring one person against another's data.
+3. **An epoch is write-once.** ``freeze`` refuses to overwrite an existing
    manifest. Rerunning it is not a no-op to be tolerated: a changed manifest
    is a changed evaluation, and the gate record that cites the old hash would
    silently stop meaning anything.
@@ -34,7 +39,9 @@ from loop_schema import (  # noqa: E402
     ensure_root,
     loop_root,
     now_iso,
+    owner_key,
     read_json,
+    row_owner,
     skeleton,
     validate_manifest,
     write_json,
@@ -50,11 +57,19 @@ DEFAULT_POLICY = "skeleton-sha256-mod-5: 0-2 dev, 3 heldout, 4 canary"
 
 
 def split_key(row):
-    """The grouping key: the command template, not the individual row."""
+    """The grouping key: the command template *within one owner*.
+
+    The owner is part of the key on purpose. Splitting on the template alone
+    would put the same phrasing from two people in one bucket, and a proposal
+    trained on one person's dev rows would then be evaluated on the other's
+    held-out row - the exact cross-tenant leak the loop must never have.
+    """
     target = row.get("expected") or row.get("target") or ""
     if target:
-        return "skeleton:" + (skeleton_key(target) or skeleton(target))
-    return "skeleton:" + skeleton(row.get("text") or "")
+        base = skeleton_key(target) or skeleton(target)
+    else:
+        base = skeleton(row.get("text") or "")
+    return "skeleton:" + base + "|owner:" + owner_key(row_owner(row))
 
 
 def assign_split(key):
@@ -86,6 +101,7 @@ def freeze(rows, epoch, root, policy=DEFAULT_POLICY, now=None):
         name = grouped[split_key(row)]
         buckets[name].append({
             "id": row.get("id") or "row-%d" % index,
+            "owner": owner_key(row_owner(row)),
             "split_key": split_key(row),
             "text_key": text_key(row.get("text") or ""),
             "skeleton_key": skeleton_key(
@@ -155,6 +171,19 @@ def leak_check(rows, train_rows):
     or the three-token skeleton key voids the candidate: the second catches a
     paraphrase the first cannot.
     """
+    owners = {owner_key(row_owner(row)) for row in rows}
+    if len(owners) > 1:
+        raise ValueError(
+            "leak_check got rows from %d owners (%s): a candidate is one "
+            "tenant's" % (len(owners), ", ".join(sorted(
+                str(owner) for owner in owners))))
+    owner = owner_key(owners.pop() if owners else None)
+    # Only the same tenant's rows can leak into this candidate. Another
+    # owner's identical template is not this tenant's training data.
+    train_rows = [row for row in train_rows
+                  if isinstance(row, dict)
+                  and owner_key(row_owner(row)) == owner]
+
     def row_text(row):
         return row.get("text_key") or text_key(row.get("text") or "")
 
@@ -194,14 +223,32 @@ def leak_check(rows, train_rows):
     }
 
 
-def manifest_train_rows(root, epoch, exclude="heldout"):
-    """Rows from every frozen split except the one being evaluated."""
+def manifest_train_rows(root, epoch, exclude="heldout", owner=None):
+    """Rows from every frozen split except the one being evaluated.
+
+    ``owner`` narrows the result to one tenant's rows. A caller that trains on
+    the result must pass it: the unfiltered list is every tenant's data, and a
+    proposal that learns from it is the cross-user training the loop forbids.
+    """
     rows = load_split_rows(root, epoch)
     out = []
     for name in SPLITS:
         if name != exclude:
-            out.extend(rows.get(name) or [])
+            for row in rows.get(name) or []:
+                if owner is not None and owner_key(row_owner(row)) != owner_key(owner):
+                    continue
+                out.append(row)
     return out
+
+
+def manifest_owners(root, epoch):
+    """Owner handle -> row count across the frozen splits, for the report."""
+    counts = {}
+    for rows in load_split_rows(root, epoch).values():
+        for row in rows:
+            key = owner_key(row_owner(row))
+            counts[key] = counts.get(key, 0) + 1
+    return counts
 
 
 def main(argv=None):

@@ -1,0 +1,42 @@
+# One unattended tick of the offline loop.
+#
+# This unit is a template, not an installed service: point WorkingDirectory at
+# the checkout, put the deployment's environment in ~/.config/rebar/loop.env,
+# and let rebar-loop-tick.timer drive it. Installing or restarting it is an
+# operator action; the repository only ships the unit.
+#
+# The tick itself is one leader per root (flock), so a timer that fires while a
+# previous tick still runs is a skip, not a second night.
+[Unit]
+Description=Rebar slow-learning loop tick (consolidate, propose, promote)
+Documentation=file:%h/rebar/training/loop_README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/rebar
+EnvironmentFile=-%h/.config/rebar/loop.env
+# REBAR_LOOP_ROOT, REBAR_CAPTURE, REBAR_LOOP_SALT, REBAR_LOOP_WORKER and
+# REBAR_DATA_ROOT come from loop.env. TMPDIR must be on a real disk with room
+# for a training run, not a tmpfs.
+Environment=TMPDIR=/data/agent-work/tmp
+ExecStart=/usr/bin/python3 training/loop_tick.py \
+    --root ${REBAR_LOOP_ROOT} \
+    --capture ${REBAR_CAPTURE} \
+    --interval-seconds 86400 \
+    --quiet 09:00-18:00 \
+    --budget-seconds 7200 \
+    --max-failures 3 \
+    --autonomy \
+    --stage-budget 900 \
+    --auto-promote
+# A tick that exits 4 stopped the loop on purpose; the timer keeps firing but
+# the tick returns 4 until a person clears state/tick.json. Do not add
+# Restart=: the timer is the retry, and a restart would fight the flock.
+TimeoutStartSec=3h
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=default.target

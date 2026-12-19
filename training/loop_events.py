@@ -65,19 +65,79 @@ def _event(source, kind, summary, ref="", owner=None, payload=None, at=None,
 
 
 # ---------------------------------------------------------------- capture rows
-def read_capture(path, salt=""):
-    """Capture JSONL -> failure-shaped events, one per row.
+def capture_cursor(path, state=None):
+    """The byte offset to resume a capture file from, or 0.
 
-    The row is the decoder's encounter, and every verdict is kept: an
-    ``accepted`` row is how the loop measures a repair's before/after, while
-    ``rejected``/``no_proposal`` rows are the failures it learns from. Unknown
-    verdicts are kept under their own name rather than filtered.
+    A capture file is append-only and a night may be retried, so re-reading it
+    from the start every tick is wasted work that grows with the journal. The
+    saved cursor is only trusted while it still describes the same file: a
+    rotated or truncated journal starts over, because an offset into different
+    bytes would silently skip rows.
     """
-    from loop_schema import read_jsonl_safe
+    try:
+        st = os.stat(path)
+    except OSError:
+        return 0
+    state = state or {}
+    offset = int(state.get("offset") or 0)
+    if (state.get("path") not in (None, path)
+            or state.get("inode") not in (None, st.st_ino)
+            or offset < 0 or offset > st.st_size):
+        return 0
+    return offset
 
-    rows, problems = read_jsonl_safe(path)
+
+def _capture_rows(path, offset=0):
+    """Read complete lines from ``offset``; report the cursor after them.
+
+    A half-written last line (the normal crash shape) is left for the next
+    read instead of being parsed or counted: the cursor stops at the last
+    newline, so retrying resumes exactly there and no row is lost or torn.
+    """
+    import json as _json
+
+    rows = []
+    problems = []
+    consumed = offset
+    if not os.path.exists(path):
+        return [], [{"line": 0, "error": "missing: %s" % path}], offset
+    try:
+        with open(path, "rb") as handle:
+            handle.seek(offset)
+            data = handle.read()
+    except OSError as exc:
+        return [], [{"line": 0, "error": str(exc)}], offset
+    end = data.rfind(b"\n") + 1
+    for line in data[:end].splitlines(keepends=True):
+        # The absolute byte offset is the row's stable address. A line number
+        # counted from the slice would change when the same row is read from
+        # a later cursor, and the content-derived event id would then differ
+        # on retry - the dedupe that makes a retried night idempotent would
+        # stop working exactly when it is needed.
+        at = consumed
+        consumed += len(line)
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            row = _json.loads(line)
+        except ValueError as exc:
+            problems.append({"line": at, "error": str(exc)})
+            continue
+        if not isinstance(row, dict):
+            problems.append({"line": at,
+                             "error": "row is %s, not an object"
+                                      % type(row).__name__})
+            continue
+        rows.append((at, row))
+    return rows, problems, consumed
+
+
+def read_capture_at(path, salt="", offset=0):
+    """Capture JSONL from ``offset`` -> events, problems and the next cursor."""
+    rows, problems, offset = _capture_rows(path, offset)
     events = []
-    for line, row in enumerate(rows, 1):
+    for at, row in rows:
         text = str(row.get("text") or "")
         clean, redacted = redact(text)
         verdict = str(row.get("verdict") or "unknown")
@@ -97,13 +157,28 @@ def read_capture(path, salt=""):
         events.append(_event(
             "capture", "failure" if verdict != "accepted" else "pass",
             "%s: %s" % (verdict, reason or "-"),
-            ref="%s#%d" % (path, line),
+            ref="%s#%d" % (path, at),
             owner=owner_hash(row.get("user"), salt),
             payload=payload,
             at=now_iso(row.get("ts")) if row.get("ts") else None,
-            row_id="evt-cap-" + digest([path, line, text, verdict])[:16],
+            row_id="evt-cap-" + digest([path, at, text, verdict])[:16],
         ))
-    return events, problems
+    return {"events": events, "problems": problems,
+            "cursor": {"path": path, "offset": offset,
+                       "size": os.path.getsize(path)
+                       if os.path.exists(path) else offset}}
+
+
+def read_capture(path, salt=""):
+    """Capture JSONL -> failure-shaped events, one per row.
+
+    The row is the decoder's encounter, and every verdict is kept: an
+    ``accepted`` row is how the loop measures a repair's before/after, while
+    ``rejected``/``no_proposal`` rows are the failures it learns from. Unknown
+    verdicts are kept under their own name rather than filtered.
+    """
+    got = read_capture_at(path, salt, 0)
+    return got["events"], got["problems"]
 
 
 # ------------------------------------------------------------ measured summary
@@ -275,19 +350,24 @@ SOURCES = {
 
 
 def collect(capture=None, measured=None, ledger=None, summaries=None,
-            verify=None, salt=""):
+            verify=None, salt="", capture_offset=None):
     """Read every configured source. Returns events, problems and a per-source count."""
     paths = {"capture": capture, "measured": measured, "ledger": ledger,
              "summaries": summaries, "verify": verify}
     events = []
     problems = []
     counts = {}
+    cursor = None
     for name in ("capture", "measured", "ledger", "summaries", "verify"):
         path = paths[name]
         if not path:
             counts[name] = {"configured": False, "rows": 0, "problems": 0}
             continue
-        if name in ("capture", "ledger", "summaries", "verify"):
+        if name == "capture":
+            got_at = read_capture_at(path, salt, capture_offset or 0)
+            got, bad = got_at["events"], got_at["problems"]
+            cursor = got_at["cursor"]
+        elif name in ("ledger", "summaries", "verify"):
             got, bad = SOURCES[name](path, salt)
         else:
             got, bad = SOURCES[name](path)
@@ -295,7 +375,8 @@ def collect(capture=None, measured=None, ledger=None, summaries=None,
         problems.extend({"source": name, **p} for p in bad)
         counts[name] = {"configured": True, "rows": len(got),
                         "problems": len(bad)}
-    return {"events": events, "problems": problems, "sources": counts}
+    return {"events": events, "problems": problems, "sources": counts,
+            "capture_cursor": cursor if capture else None}
 
 
 def main(argv=None):

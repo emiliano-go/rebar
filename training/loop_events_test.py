@@ -71,8 +71,8 @@ def main():
         check("owner is a hash, not the user id",
               all(e.get("owner", "").startswith("sha256:") for e in events)
               and "u1" not in blob)
-        check("provenance keeps path and line",
-              events[0]["ref"] == capture + "#1", events[0]["ref"])
+        check("provenance keeps path and the row's byte offset",
+              events[0]["ref"] == capture + "#0", events[0]["ref"])
         check("payload carries a text digest",
               len(events[0]["payload"]["text_digest"]) == 64)
         check("events validate",
@@ -134,6 +134,44 @@ def main():
         out = E.collect()
         check("collect with nothing configured is empty and calm",
               out["events"] == [] and out["problems"] == [])
+
+        # -- offsets ---------------------------------------------------
+        # A retried night resumes from the saved cursor. The row id must be
+        # the same whether the row is read from 0 or from a later offset, or
+        # the dedupe that makes a retry idempotent would stop matching.
+        with open(capture, "rb") as handle:
+            data = handle.read()
+        lines = data.splitlines(keepends=True)
+        # resume at the second row: the last line of the fixture is
+        # intentionally malformed, so there is no event to compare at the end
+        last_offset = len(lines[0])
+        from_zero = E.read_capture_at(capture, salt="s", offset=0)
+        from_mid = E.read_capture_at(capture, salt="s", offset=last_offset)
+        check("a mid-file cursor resumes at the same row identity",
+              from_mid["events"][0]["id"] == from_zero["events"][1]["id"],
+              ([e["id"] for e in from_mid["events"]],
+               [e["id"] for e in from_zero["events"]]))
+        check("the cursor is the end of the complete lines",
+              from_zero["cursor"]["offset"] == len(data),
+              (from_zero["cursor"], len(data)))
+        before = E.read_capture_at(capture, salt="s", offset=0)
+        with open(capture, "a") as handle:
+            handle.write(json.dumps({"text": "add tea", "verdict": "accepted",
+                                     "proposal": "add tea",
+                                     "replay": {"status": "ok"}}) + "\n")
+        after = E.read_capture_at(capture, salt="s",
+                                  offset=before["cursor"]["offset"])
+        check("only the appended row is read after the cursor",
+              len(after["events"]) == 1, after["events"])
+        with open(capture, "a") as handle:
+            handle.write('{"text": "torn')
+        torn = E.read_capture_at(capture, salt="s", offset=after["cursor"]["offset"])
+        check("a torn last line is left for the next read",
+              torn["events"] == []
+              and torn["cursor"]["offset"] == after["cursor"]["offset"],
+              torn)
+        check("a rotated file restarts at zero",
+              E.capture_cursor(capture, {"offset": 10 ** 9}) == 0)
 
         # -- cli -------------------------------------------------------
         loop_root = os.path.join(root, "loop")

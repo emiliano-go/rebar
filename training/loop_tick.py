@@ -197,23 +197,38 @@ def _due(state, moment, interval):
 
 def tick(root=None, capture="", backend=None, interval=86400, quiet=None,
          budget=7200, max_failures=3, now=None, epoch=1, salt="",
-         nightly_run=None):
-    """One tick. Returns the report dict; never raises for a skipped tick."""
+         nightly_run=None, stages=None):
+    """One tick. Returns the report dict; never raises for a skipped tick.
+
+    ``stages`` is an optional ordered mapping of extra callables to run after a
+    night that did not fail: ``propose``, ``promote`` and ``monitor``. Each is
+    called with the budget seconds left and its answer is recorded in the tick
+    report and journal. The stage name is written to the state file before the
+    call, so a crash inside one is visible as a crashed stage on the next tick;
+    every stage is idempotent (write-once proposals, a resumable promoter,
+    a monitor that only advances its own counter), so the retry is safe.
+    """
     root = ensure_root(root or loop_root())
     moment = now or datetime.datetime.now()
     at = moment.isoformat(timespec="seconds")
     quiet_window = parse_quiet(quiet) if isinstance(quiet, str) else quiet
     run_night = nightly_run or nightly.run
+    stages = stages or {}
     lock = _Lock(root)
     report = {"schema": SCHEMA_VERSION, "at": at, "root": root,
               "action": "skipped", "reason": "", "exit": EXIT_RAN,
               "seconds": 0.0}
 
     def journal(report):
+        stages = report.get("stages") or {}
         row = {"schema": SCHEMA_VERSION, "at": at, "pid": os.getpid(),
                "action": report["action"], "reason": report.get("reason"),
                "exit": report.get("exit"), "seconds": report.get("seconds"),
-               "budget_seconds": budget}
+               "budget_seconds": budget,
+               "stages": {name: ((rep or {}).get("action")
+                                 or (rep or {}).get("error")
+                                 or (rep or {}).get("skipped"))
+                          for name, rep in stages.items()} or None}
         append_jsonl(_journal_path(root), [row])
 
     if not lock.acquire():
@@ -243,6 +258,8 @@ def tick(root=None, capture="", backend=None, interval=86400, quiet=None,
             state["pid"] = None
             state["last_start"] = None
             state["last_crash_at"] = at
+            report["stage_crashed"] = state.get("stage")
+            state["stage"] = None
             if state["consecutive_failures"] >= max_failures:
                 state["stopped"] = True
             save_state(root, state)
@@ -283,6 +300,33 @@ def tick(root=None, capture="", backend=None, interval=86400, quiet=None,
         state = load_state(root)
         state.update(running=False, pid=None, last_end=at, last_exit=code,
                      runs=int(state.get("runs") or 0) + 1)
+        # The night is over; the extra stages share what the budget has left.
+        # They run only after a night that did not fail (a veto would spend
+        # the rest of the budget on a broken input), and never after a stop.
+        stage_reports = {}
+        left = max(0.0, budget - seconds)
+        if code in (0, 3) and stages and not state.get("stopped"):
+            for name in ("propose", "promote", "monitor"):
+                fn = stages.get(name)
+                if fn is None:
+                    continue
+                if left <= 0:
+                    stage_reports[name] = {"skipped": "budget"}
+                    continue
+                state["stage"] = name
+                save_state(root, state)
+                stage_started = time.monotonic()
+                try:
+                    stage_reports[name] = fn(left)
+                except Exception as exc:   # noqa: BLE001 - recorded, not raised
+                    stage_reports[name] = {
+                        "error": "%s: %s" % (type(exc).__name__, exc)}
+                left = max(0.0, left - (time.monotonic() - stage_started))
+            state["stage"] = None
+            state["last_stages"] = {name: (rep or {}).get("action")
+                                    or (rep or {}).get("error")
+                                    or (rep or {}).get("skipped")
+                                    for name, rep in stage_reports.items()}
         if code == 0:
             state["consecutive_failures"] = 0
         elif code == 3:
@@ -302,7 +346,8 @@ def tick(root=None, capture="", backend=None, interval=86400, quiet=None,
                       consecutive_failures=state["consecutive_failures"],
                       stopped=bool(state.get("stopped")),
                       phases=(night or {}).get("phases"),
-                      skipped_phases=(night or {}).get("skipped"))
+                      skipped_phases=(night or {}).get("skipped"),
+                      stages=stage_reports)
         journal(report)
         return report
     finally:
@@ -321,6 +366,21 @@ def main(argv=None):
     ap.add_argument("--epoch", type=int, default=1)
     ap.add_argument("--salt", default=os.environ.get("REBAR_LOOP_SALT", ""))
     ap.add_argument("--now", default="", help="ISO-8601, for tests")
+    ap.add_argument("--autonomy", action="store_true",
+                    help="after the night, propose a candidate, promote it "
+                         "through the gate and monitor what was promoted")
+    ap.add_argument("--propose", action="store_true")
+    ap.add_argument("--promote", action="store_true")
+    ap.add_argument("--monitor", action="store_true")
+    ap.add_argument("--auto-promote", action="store_true", default=None,
+                    help="promote a candidate whose gate passed without "
+                         "waiting for a person (the decision is still recorded)")
+    ap.add_argument("--worker", default=os.environ.get(
+        "REBAR_LOOP_WORKER", "training.loop_workers:semantic_head_worker"))
+    ap.add_argument("--baseline", default="")
+    ap.add_argument("--gate-config", default="")
+    ap.add_argument("--stage-budget", type=float, default=600,
+                    help="cap for each post-night stage, in seconds")
     args = ap.parse_args(argv)
     backend, error = load_backend(args.backend)
     if error:
@@ -332,9 +392,31 @@ def main(argv=None):
     except ValueError as exc:
         print(json.dumps({"error": str(exc)}))
         return 2
-    report = tick(args.root or loop_root(), args.capture, backend,
+    root = args.root or loop_root()
+    stages = {}
+    want = {"propose": args.propose or args.autonomy,
+            "promote": args.promote or args.autonomy,
+            "monitor": args.monitor or args.autonomy}
+    stamp = now.timestamp()
+    if want["propose"]:
+        from loop_propose import propose
+        gate_config = read_json(args.gate_config) if args.gate_config else {}
+        stages["propose"] = (
+            lambda left: propose(root, args.epoch, None, args.worker,
+                                 args.baseline, min(left, args.stage_budget),
+                                 gate_config, now=stamp))
+    if want["promote"]:
+        from loop_promote import promote
+        stages["promote"] = (
+            lambda left: promote(root, None, min(left, args.stage_budget),
+                                 args.auto_promote, now=stamp))
+    if want["monitor"]:
+        from loop_promote import monitor
+        stages["monitor"] = lambda left: monitor(root, now=stamp)
+    report = tick(root, args.capture, backend,
                   args.interval_seconds, quiet, args.budget_seconds,
-                  args.max_failures, now, args.epoch, args.salt)
+                  args.max_failures, now, args.epoch, args.salt,
+                  stages=stages)
     print(json.dumps(report, indent=1, sort_keys=True, default=str))
     if report["action"] == "stopped":
         return EXIT_STOPPED
