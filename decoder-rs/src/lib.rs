@@ -6,6 +6,7 @@
 
 pub mod copy;
 pub mod engram;
+pub mod fusion;
 pub mod model;
 pub mod weight;
 
@@ -859,6 +860,102 @@ pub extern "C" fn rb_features(d: *mut Decoder) -> u32 {
         return 0;
     }
     unsafe { &*d }.features()
+}
+
+/// The residual width `d` this handle computes with, or 0 for a null handle.
+///
+/// Deep fusion (`rb_fusion_set`) needs rows of exactly this width, and the
+/// adapter that builds them lives on the Python side, so the width is asked
+/// for instead of being duplicated in a constant there.
+#[no_mangle]
+pub extern "C" fn rb_dim(d: *mut Decoder) -> u32 {
+    if d.is_null() {
+        return 0;
+    }
+    unsafe { (*d).cfg.d as u32 }
+}
+
+/// One token's input embedding row into `out` (`rb_dim` floats).
+///
+/// The deep-fusion adapter reads this to build memory rows in the decoder's
+/// own residual space. Returns 0 on success, 1 on a null argument or a token
+/// outside the vocabulary.
+#[no_mangle]
+pub extern "C" fn rb_embed(d: *mut Decoder, token: u16, out: *mut f32) -> i32 {
+    if d.is_null() || out.is_null() {
+        return 1;
+    }
+    let dec = unsafe { &*d };
+    let Some(row) = dec.embedding(token) else {
+        return 1;
+    };
+    unsafe { std::ptr::copy_nonoverlapping(row.as_ptr(), out, row.len()) };
+    0
+}
+
+/// Inject organ-computed memory rows into the input residual.
+///
+/// `positions[i]` is the absolute token position the row
+/// `rows[i * dim..(i + 1) * dim]` belongs to; a position the decoder has
+/// already passed (or has not reached) is ignored by that call. `dim` must be
+/// [`rb_dim`]'s width. `gain` scales every row, so 0 is exactly the baseline
+/// path. Passing `n_rows == 0` clears the memory. The memory is transient
+/// configuration, like the think recipe: it is not part of a snapshot, and
+/// `rb_fusion_clear` restores the baseline.
+///
+/// Returns 0 on success, 1 on bad arguments (null handle/pointers, a wrong
+/// width, a non-finite gain, or rows that do not match positions).
+#[no_mangle]
+pub extern "C" fn rb_fusion_set(
+    d: *mut Decoder,
+    positions: *const u32,
+    rows: *const f32,
+    n_rows: usize,
+    dim: usize,
+    gain: f32,
+) -> i32 {
+    if d.is_null() {
+        return 1;
+    }
+    let dec = unsafe { &mut *d };
+    if n_rows == 0 {
+        dec.fusion = None;
+        return 0;
+    }
+    if positions.is_null() || rows.is_null() || dim != dec.cfg.d {
+        return 1;
+    }
+    let positions = unsafe { std::slice::from_raw_parts(positions, n_rows) }.to_vec();
+    let rows = unsafe { std::slice::from_raw_parts(rows, n_rows * dim) }.to_vec();
+    match fusion::FusionMemory::new(positions, rows, dim, gain) {
+        Some(mem) => {
+            dec.fusion = Some(mem);
+            0
+        }
+        None => 1,
+    }
+}
+
+/// Drop the injected memory: the next call is the baseline path again.
+#[no_mangle]
+pub extern "C" fn rb_fusion_clear(d: *mut Decoder) {
+    if d.is_null() {
+        return;
+    }
+    unsafe { &mut *d }.fusion = None;
+}
+
+/// How many memory rows are currently set (0 when cleared).
+#[no_mangle]
+pub extern "C" fn rb_fusion_rows(d: *mut Decoder) -> usize {
+    if d.is_null() {
+        return 0;
+    }
+    unsafe { &*d }
+        .fusion
+        .as_ref()
+        .map(|m| m.len())
+        .unwrap_or(0)
 }
 
 /// Configure inference-time thinking.
@@ -1753,6 +1850,80 @@ mod abi_tests {
         assert!(f & 4 != 0, "the shipped arm has an exact bank: {f:#x}");
         assert!(f & 16 != 0, "the shipped arm has a MoE pool: {f:#x}");
         assert!(f & 512 != 0, "thinking is always supported: {f:#x}");
+    }
+
+    /// Deep fusion: the organ's memory rows are optional, width-checked, and
+    /// exactly the baseline at zero gain or after a clear.
+    #[test]
+    fn fusion_memory_is_optional_and_position_targeted() {
+        assert_eq!(rb_dim(ptr::null_mut()), 0);
+        assert_eq!(
+            rb_fusion_set(
+                ptr::null_mut(),
+                ptr::null(),
+                ptr::null(),
+                0,
+                0,
+                1.0
+            ),
+            1
+        );
+        let Some(d) = open() else { return };
+        let dim = rb_dim(d.0) as usize;
+        assert!(dim > 0, "a loaded handle reports its width");
+        let pos = [0u32];
+        let rows = vec![0.25f32; dim];
+        assert_eq!(
+            rb_fusion_set(d.0, pos.as_ptr(), rows.as_ptr(), 1, dim + 1, 1.0),
+            1,
+            "a row of the wrong width is refused"
+        );
+        assert_eq!(
+            rb_fusion_set(d.0, pos.as_ptr(), rows.as_ptr(), 1, dim, f32::NAN),
+            1,
+            "a non-finite gain is refused"
+        );
+        let prompt = [EOT as u16, b'h' as u16, b'i' as u16];
+        let mut base = vec![0f32; VOCAB];
+        rb_reset(d.0);
+        assert_eq!(
+            rb_step(d.0, prompt.as_ptr(), prompt.len(), base.as_mut_ptr()),
+            0
+        );
+        assert_eq!(
+            rb_fusion_set(d.0, pos.as_ptr(), rows.as_ptr(), 1, dim, 0.0),
+            0
+        );
+        assert_eq!(rb_fusion_rows(d.0), 1);
+        let mut zero = vec![0f32; VOCAB];
+        rb_reset(d.0);
+        assert_eq!(
+            rb_step(d.0, prompt.as_ptr(), prompt.len(), zero.as_mut_ptr()),
+            0
+        );
+        assert_eq!(base, zero, "zero gain moved the logits");
+        assert_eq!(
+            rb_fusion_set(d.0, pos.as_ptr(), rows.as_ptr(), 1, dim, 1.0),
+            0
+        );
+        let mut moved = vec![0f32; VOCAB];
+        rb_reset(d.0);
+        assert_eq!(
+            rb_step(d.0, prompt.as_ptr(), prompt.len(), moved.as_mut_ptr()),
+            0
+        );
+        assert_ne!(base, moved, "a memory row at position 0 did nothing");
+        rb_fusion_clear(d.0);
+        assert_eq!(rb_fusion_rows(d.0), 0);
+        let mut after = vec![0f32; VOCAB];
+        rb_reset(d.0);
+        assert_eq!(
+            rb_step(d.0, prompt.as_ptr(), prompt.len(), after.as_mut_ptr()),
+            0
+        );
+        assert_eq!(base, after, "clear did not restore the baseline");
+        assert_eq!(rb_fusion_set(d.0, pos.as_ptr(), rows.as_ptr(), 0, dim, 1.0), 0);
+        assert_eq!(rb_fusion_rows(d.0), 0, "n_rows == 0 clears");
     }
 
     #[test]
