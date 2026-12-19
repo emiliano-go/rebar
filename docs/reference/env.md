@@ -84,6 +84,10 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_FASTPATH_LIB` | `-` | `organ/spanselect.py` | Explicit path to `librebar_core.so`, tried after the built-in `core-rs/target/release` location. |
 | `REBAR_FIXTURES` | `-` | `tool_system/skeleton_test.py` | Directory holding the dbwarden-org and trustsight fixture checkouts `skeleton_test.py` reads; unset uses the directory above this checkout, which a linked worktree does not have. |
 | `REBAR_FOOTPRINT_ALT_PY` | `-` | `tool_system/footprint_test.py` | Second interpreter `footprint_test.py` runs the decoder probe under, so a lighter build is compared rather than described. |
+| `REBAR_FUSED_ADAPTER` | `-` | `organ/fused_core.py` | Path to JSON weights for the fused-core LinearAdapter; unset uses the hand-set prior. |
+| `REBAR_FUSED_CORE` | `-` | `tool_system/fused_core_eval.py` | Comma list of fused-core modes `slots,grammar,select,verify,all`; unset or empty keeps the shipped deterministic path (all modes opt-in). |
+| `REBAR_FUSED_MARGIN` | `-` | `organ/fused_core.py` | Margin threshold for adapter value selection in fused-core `select`; default 0.0. |
+| `REBAR_FUSED_PROMPT` | `-` | `organ/fused_core.py` | Character cap for the fused slots prompt tail; default 240. |
 | `REBAR_FUSION_TRACE` | `-` | `core_py/fallback.py` | `1` writes one stderr line per candidate the `score` fusion mode asks the model to score. |
 | `REBAR_GITHUB_ROOT` | `-` | `tool_system/codebase_test.py` | Root holding the sibling checkouts the codebase batteries probe. Unset is derived from this repo's own location. |
 | `REBAR_GPU_MEM_BYTES` | `-` | `organ/window_profiles.py` | GPU memory the window auto-choice may assume, in bytes, for hosts where this module cannot ask the driver (it is stdlib-only by design). |
@@ -291,4 +295,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-282 variables.
+286 variables.

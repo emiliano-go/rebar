@@ -114,6 +114,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/ffi_crashguard_test.py` | FFI-GUARD-OK | FFI crash-guard: adversarial sizes must not segfault the host process. |
 | `tool_system/footprint_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FOOTPRINT-OK (0 failed) | What each runtime tier costs, on this machine, in memory and in latency. |
 | `tool_system/forget_target_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FORGET-TARGET-OK | A destructive sentence must name the record it means, not the nearest one. |
+| `tool_system/fused_core_test.py` | not recorded | Gates for the fused core (organ/fused_core.py). |
 | `tool_system/fusion_holdout_test.py` | not recorded | Held-out fusion micro cases: the selector's joint rules on a fixed set. |
 | `tool_system/gen_docs_test.py` | 45 doc(s) checked, 0 fail(s) | The docs are a claim about the code, so they are tested like one. |
 | `tool_system/generalization_holdout_test.py` | not recorded | Held-out generalization suite for tool use, extraction and memory QA. |
@@ -373,7 +374,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-358 files: 20 clean, 2 not clean, 0 skipped, 186 changed since recorded, 111 never recorded, 39 recorded by the sibling package.
+359 files: 20 clean, 2 not clean, 0 skipped, 186 changed since recorded, 112 never recorded, 39 recorded by the sibling package.
 
 4 of the 20 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
