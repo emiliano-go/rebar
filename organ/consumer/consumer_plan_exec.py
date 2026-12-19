@@ -43,11 +43,15 @@ except ImportError:  # loaded flat (script/test path inserts the package dir)
 # --------------------------------------------------------------- executor
 
 class _State:
-    def __init__(self, retrieve, qdate):
+    def __init__(self, retrieve, qdate, coverage=None):
         self.retrieve = retrieve
         self.qdate = qdate
         self.steps = {}
         self.ledger = []
+        # Operand coverage from the memory ledger, keyed by step id; the
+        # retry reads the as-of values when a lookup found nothing.
+        self.coverage = coverage or {}
+        self.retries = 0
 
     def add_evidence(self, by, turn, text=None):
         ev = {"id": "%s#%d" % (by, len(self.ledger)),
@@ -108,14 +112,21 @@ def _retrieve_turns(state, query, args):
     turns = _turns(spans)
     if not turns and operand_verify_enabled():
         # The operand verifier's retry: a lookup that retrieved nothing gets
-        # one relaxed pass over the query's content stems before the step is
-        # allowed to abstain. The retry is counted on the state so the trace
-        # says the difference between "found first time" and "found on retry".
+        # one relaxed pass over the query's content stems, then one pass over
+        # the as-of values the validity organ already believes for the
+        # operand. The retry is counted on the state so the trace says the
+        # difference between "found first time" and "found on retry".
         relaxed = " ".join(sorted(set(_qterms(query))))
         if relaxed and relaxed != query:
             more = state.retrieve(relaxed, k) or []
             turns = _merge_turns(turns, _turns(more))
-            state.retries = getattr(state, "retries", 0) + 1
+            state.retries += 1
+        cov = state.coverage.get(args.get("_step")) or {}
+        values = [str(v) for v in cov.get("values") or [] if v]
+        if not turns and values:
+            more = state.retrieve(" ".join(values), k) or []
+            turns = _merge_turns(turns, _turns(more))
+            state.retries += 1
     complete = len(spans) < k
     while want_all and not complete and k < 40:
         k = min(40, k * 2)
@@ -552,7 +563,7 @@ _OP_FN = {"lookup": _op_lookup, "filter_date": _op_filter_date,
           "order": _op_order, "interval": _op_interval, "list": _op_list}
 
 
-def execute_plan(plan, retrieve, qdate=None, question=""):
+def execute_plan(plan, retrieve, qdate=None, question="", coverage=None):
     """Run a plan IR; return ``{"steps", "trace", "ledger", "answer"}``.
 
     ``retrieve(query, k) -> [(text, fname), ...]`` is the only outside
@@ -562,7 +573,7 @@ def execute_plan(plan, retrieve, qdate=None, question=""):
     errors = validate_plan(plan)
     if errors:
         raise ValueError("invalid plan: " + "; ".join(errors))
-    state = _State(retrieve, qdate or CAL.today())
+    state = _State(retrieve, qdate or CAL.today(), coverage)
     state.q = question
     values = {}
     for step in plan:
@@ -589,10 +600,11 @@ def _short(v):
     return v
 
 
-def execute_question(plan_doc, retrieve):
+def execute_question(plan_doc, retrieve, coverage=None):
     """execute_plan bound to a plan_question document (carries qdate/q)."""
     ex = execute_plan(plan_doc["plan"], retrieve, qdate=plan_doc.get("qdate"),
-                      question=plan_doc.get("question") or "")
+                      question=plan_doc.get("question") or "",
+                      coverage=coverage)
     return ex
 
 
@@ -705,7 +717,7 @@ def operand_verify_enabled():
         "1", "true", "yes", "on")
 
 
-def operand_coverage(plan_doc, ex, ctx):
+def operand_coverage(plan_doc, ctx):
     """Per-lookup operand coverage from the memory ledger, as of qdate.
 
     Only lookup steps that carry an operand text are checked; a step whose
@@ -816,8 +828,9 @@ def plan_answer(q, L, ctx, qdate=None):
     if not plan_doc or len(plan_doc["plan"]) < 2:
         return None, plan_doc, None, None
     try:
-        ex = execute_question(plan_doc, _retrieve_for(ctx, L))
-        ex["coverage"] = operand_coverage(plan_doc, ex, ctx)
+        coverage = operand_coverage(plan_doc, ctx)
+        ex = execute_question(plan_doc, _retrieve_for(ctx, L), coverage)
+        ex["coverage"] = coverage
         verdict = verify_plan(plan_doc, ex)
     except Exception:
         return None, plan_doc, None, None

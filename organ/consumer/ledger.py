@@ -1103,6 +1103,8 @@ class LedgerIndex:
             if cid is None:
                 continue
             ids[c.id] = cid
+            if c.attrs is None:
+                c.attrs = {}
             c.attrs["validity_id"] = cid
             if out.get("status") == "conflict":
                 c.attrs["validity_conflict"] = True

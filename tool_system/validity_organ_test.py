@@ -137,6 +137,13 @@ def daemon_block(binary):
         gate("claims survive a daemon restart",
              again and sorted(c["value"] for c in again) == ["Lisbon", "Madrid"],
              again)
+        cert = rust2.certain(LG.day_ordinal("2023-07-01"), owner="alice")
+        gate("a conflicted key is undetermined, not a pick",
+             cert and not cert["certain"] and len(cert["undetermined"]) == 1
+             and len(cert["undetermined"][0]["claims"]) == 2, cert)
+        cert_bob = rust2.certain(LG.day_ordinal("2023-07-01"), owner="bob")
+        gate("certain answers are owner scoped",
+             cert_bob == {"certain": [], "undetermined": []}, cert_bob)
         stats = rust2.validity_stats()
         gate("stats count the replayed journal",
              stats and stats.get("claims") == 3
@@ -149,6 +156,10 @@ def daemon_block(binary):
                              "sister", "live in", owner="alice") or [])))
         gate("an id from another owner is refused",
              rust2.claim_revoke(0, 1, owner="bob") is False)
+        cert_after = rust2.certain(LG.day_ordinal("2023-09-01"), owner="alice")
+        gate("after the revoke the remaining value is certain",
+             cert_after and [c["value"] for c in cert_after["certain"]] == ["Lisbon"]
+             and not cert_after["undetermined"], cert_after)
 
         # -- session-complete assembly and batched search -----------------
         with open(os.path.join(corpus, "day.md"), "w", encoding="utf-8") as fh:

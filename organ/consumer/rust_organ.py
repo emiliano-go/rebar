@@ -731,6 +731,22 @@ class RustOrgan:
         resp = self._call({"op": "conflicts", "owner": self._owner(owner)})
         return None if resp is None else resp.get("conflicts") or []
 
+    def certain(self, t, owner=None):
+        """Certain answers at ``t``: {"certain": [...], "undetermined": [...]}.
+
+        A key with one live value is certain; a key with several is listed as
+        undetermined with every competing claim, so a caller can abstain or
+        ask instead of picking one.
+        """
+        if not self._supports("certain"):
+            return None
+        resp = self._call({"op": "certain", "owner": self._owner(owner),
+                           "t": int(t)})
+        if resp is None:
+            return None
+        return {"certain": resp.get("certain") or [],
+                "undetermined": resp.get("undetermined") or []}
+
     def claim_revoke(self, claim_id, t, owner=None):
         """Withdraw a claim from ``t`` on (kept for history)."""
         if not self._supports("claim_revoke"):
