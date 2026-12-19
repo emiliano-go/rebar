@@ -30,6 +30,7 @@ read-only; nothing here writes to the repository."""
 import ast
 import os
 import re
+import sys
 import tempfile
 
 import rebar_code
@@ -636,7 +637,7 @@ _FAILED_RE = re.compile(r"^(FAILED|ERROR)\s+(\S+?)\s+-\s+(.*)$",
                         re.MULTILINE)
 
 
-def debug_handler(text, source):
+def debug_handler(text, source, files=None):
     """Run the repo's tests; on failure, anchor every traceback frame to
     its source line and attribute it: last commit touching the file and
     whether that exact line is in the uncommitted diff. Grounded - no
@@ -656,7 +657,14 @@ def debug_handler(text, source):
                               "--tb=native"], cwd=repo,
                              env=_py_path_env(repo), timeout=180)
     out = txt.strip()
-    summary = out.splitlines()[-1] if out else ""
+    # the pytest summary line, not whatever warning happened to print last
+    summary = ""
+    for line in reversed(out.splitlines()):
+        if re.search(r"\b\d+ (?:passed|failed|error|errors|skipped)\b", line):
+            summary = line.strip()
+            break
+    if not summary:
+        summary = out.splitlines()[-1] if out else ""
     pm = re.search(r"(\d+) passed", out)
     passed = int(pm.group(1)) if pm else 0
     if rc == 0:
@@ -699,6 +707,46 @@ def debug_handler(text, source):
                 break
         failures.append({"test": test, "exception": exc[:200],
                          "frames": frames})
+    # anchor each failing frame to its function and to what that function
+    # calls: a traceback line alone says where, not why
+    if files is None and source:
+        # a standalone debug ask has no archive list: the repository IS the
+        # list, bounded and with the generated trees left out
+        files = []
+        for dirpath, dirnames, names in os.walk(source):
+            dirnames[:] = [d for d in dirnames if d not in (
+                ".git", "__pycache__", "target", "node_modules", ".venv",
+                "dist", "build")]
+            for n in sorted(names):
+                if n.endswith((".py", ".pyi")):
+                    files.append(os.path.join(dirpath, n))
+            if len(files) >= 2000:
+                break
+    if failures and files:
+        try:
+            from core_py.code_index import CodeIndex
+            idx = CodeIndex([f for f in files
+                             if str(f).endswith((".py", ".pyi"))], root=repo)
+            for fail in failures:
+                suspects = []
+                for fr in fail["frames"]:
+                    sym = idx.enclosing(fr["file"], fr["line"])
+                    if sym is None:
+                        continue
+                    fr["in_function"] = sym.qualname
+                    for c in sym.callees[:6]:
+                        tgt = idx.symbols.get(c)
+                        if tgt is None or tgt.kind not in ("function", "method"):
+                            continue
+                        if any(x["name"] == tgt.qualname for x in suspects):
+                            continue
+                        suspects.append({"name": tgt.qualname,
+                                         "file": tgt.rel, "line": tgt.line,
+                                         "snippet": idx.excerpt(tgt, 10)})
+                if suspects:
+                    fail["suspects"] = suspects
+        except Exception as e:      # an anchor is an aid, never a crash
+            sys.stderr.write("rebar debug anchor failed: %s\n" % e)
     return {"status": "done", "tool": "debug", "action": "run",
             "ok": False, "passed": passed, "failed": failed_n,
             "summary": summary[:200], "failures": failures,
@@ -776,7 +824,7 @@ def handle(text, files=None, source=None):
             # repository loaded: not clearly a dev ask over a repo -
             # fall through to the normal pipeline
             return None
-        return debug_handler(text, source)
+        return debug_handler(text, source, files)
     if DOCINV_RE.search(text):
         return doc_inventory(files or [], text)
     return None

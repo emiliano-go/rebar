@@ -50,6 +50,14 @@ canon("the ask-back is not the answer",
       "H064 is a hub\n\nWant to know about **H065**?", "H064 is a hub")
 canon("first paragraph only", "the mixer costs 40 dollars\n\nit was bought "
       "in March", "the mixer costs 40 dollars")
+canon("a structured explanation is kept whole",
+      "`a.py:8` **function f**\n  signature: `f(x)`\n"
+      "  calls: `g` (b.py:2)\n```python\ndef f(x):\n    return x\n```",
+      "`a.py:8` **function f**\n  signature: `f(x)`\n"
+      "  calls: `g` (b.py:2)\n```python\ndef f(x):\n    return x\n```")
+canon("a markdown list is kept whole",
+      "import edges:\n  - `a.py` -> `b.py`\n  - `b.py` -> `c.py`",
+      "import edges:\n  - `a.py` -> `b.py`\n  - `b.py` -> `c.py`")
 canon("a file label is not the first paragraph",
       "**s000.md**\n\nI have two cats.", "I have two cats.")
 canon("a heading is not the first paragraph",
