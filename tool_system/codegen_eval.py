@@ -92,6 +92,13 @@ def shout(text):
 def pad(text, width):
     return text.ljust(width)
 ''',
+    "shop/stats.py": '''"""Counting helpers."""
+from collections import Counter
+
+
+def counts(items):
+    return Counter(items)
+''',
     "shop/report.py": '''"""Order reports."""
 from ids import order_id
 
@@ -382,6 +389,21 @@ return [
     ("heading", "<h1>Billing</h1>" in html, ""),
     ("id", 'id="billing-list"' in html, ""),
 ]
+'''),
+            ],
+        },
+        {
+            "id": "external_import_guard",
+            "family": "multi_file",
+            "perturbation": "external_import",
+            "command": "generate stats2 from stats.py renaming counter "
+                       "to tally",
+            "entry": "stats2.py",
+            "checks": [
+                _py_check("external import still resolves", '''
+m = T.load("stats2.py")
+got = m.counts([1, 1, 2])
+return [("counts", got == {1: 2, 2: 1}, got)]
 '''),
             ],
         },

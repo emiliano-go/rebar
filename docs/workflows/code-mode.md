@@ -42,7 +42,7 @@ the generated file:
 
 | Pass | What it does | Why |
 |---|---|---|
-| import repair | `from ids import invoice_id` when `ids.py` defines `order_id` becomes `from ids import order_id as invoice_id` (inverse rename first, then a unique shared suffix; no candidate means no change and a recorded reason) | a renamed reference still compiles and dies at import time |
+| import repair | `from ids import invoice_id` when `ids.py` defines `order_id` becomes `from ids import order_id as invoice_id` (inverse rename first, then a unique shared suffix; no candidate means no change and a recorded reason); an external import keeps its original name and gains the rename as an alias (`from collections import Counter as Tally`) | a renamed reference still compiles and dies at import time |
 | attribute guard | a renamed attribute is reverted when its object is not owned by the file: `self.items.get(k)` keeps `get` under `{get: fetch}`, while `self.get(k)` and `mod.get(k)` rename | a segment rename is blind to ownership and renames dict methods by accident |
 | signature merge | the requested `signature:` is adopted on the generated definition (new parameters appended with their annotation/default, function renamed when the spec names it) | the template's signature is not the requested one |
 | example-verified parameterization | with `example:` lines, the bounded candidates that replace a new parameter's default literal in the body (including a string prefix: `"$%d.%02d"` becomes `symbol + "%d.%02d"`) are run in a subprocess against the archive, and the first candidate that passes every example is kept | a default that the body hard-codes is a silent contract break |

@@ -150,6 +150,17 @@ def main():
          "from ids import order_id as invoice_id" in fixed
          and repairs and repairs[0]["repaired"], (fixed, repairs))
 
+    # B5b an external import keeps its name and gains the rename as an alias
+    tpl = "from collections import Counter\n\n\ndef f(x):\n" \
+          "    return Counter(x)\n"
+    new = "from collections import Tally\n\n\ndef f(x):\n" \
+          "    return Tally(x)\n"
+    fixed, repairs = code_spec.guard_external_imports(
+        tpl, new, {"counter": "tally"}, ARCHIVE)
+    gate("B5b external import aliased",
+         "from collections import Counter as Tally" in fixed
+         and repairs, (fixed, repairs))
+
     # B6 example verification runs the code (and catches a wrong answer)
     ok = code_spec.verify_examples(
         "def add(a, b):\n    return a + b\n",
