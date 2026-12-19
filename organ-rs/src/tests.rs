@@ -1126,3 +1126,82 @@ same content every time here\n");
         assert!(!a.join_on_record_spans(&["quokk".into()], &headers, Some(&only_a)));
         assert!(a.join_on_record_spans(&["quokk".into()], &headers, Some(&only_b)));
     }
+
+    #[test]
+    fn text_defines_keyword_at_buffer_end_does_not_panic() {
+        // Regression: a section that ends in `def ` (or `class `) used to
+        // slice `hay[name_at..name_at + name.len()]` past the buffer:
+        // "range end index 74 out of range for slice of length 73".
+        let name = "first_heading_capability_probe";
+        for kw in ["def ", "class "] {
+            for lead in 0..8 {
+                for tail in 0..8 {
+                    let hay = format!("{}{}{}", "x".repeat(lead), kw, "y".repeat(tail));
+                    assert!(!Archive::text_defines(hay.as_bytes(), name), "{hay:?}");
+                }
+            }
+            // the keyword itself sits at the very end, after enough padding
+            // for the loop condition to pass: the exact shape that panicked
+            let hay = format!("{}{}", "x".repeat(name.len() + 4), kw);
+            assert!(!Archive::text_defines(hay.as_bytes(), name));
+        }
+        // every name length around the remaining-bytes boundary is safe
+        let hay = b"padding padding def ";
+        for n in 0..40 {
+            let n = n as usize;
+            let long: String = "n".repeat(n);
+            let _ = Archive::text_defines(hay, &long);
+        }
+        // deterministic fuzz: arbitrary bytes and name lengths never panic
+        let mut state = 0x9E37_79B9_7F4A_7C15u64;
+        let mut next = move || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            state
+        };
+        for _ in 0..1000 {
+            let n = (next() % 96) as usize;
+            let hay: Vec<u8> = (0..n).map(|_| (next() % 256) as u8).collect();
+            let m = (next() % 48) as usize;
+            let name: String = (0..m)
+                .map(|_| (b'a' + (next() % 26) as u8) as char)
+                .collect();
+            let _ = Archive::text_defines(&hay, &name);
+        }
+    }
+
+    #[test]
+    fn text_defines_still_finds_real_definitions() {
+        let src = b"class Foo:\n    pass\n\ndef target_name(x):\n    return x\n";
+        assert!(Archive::text_defines(src, "target_name"));
+        assert!(Archive::text_defines(src, "foo"));
+        assert!(!Archive::text_defines(src, "target"));
+        assert!(!Archive::text_defines(src, "missing_name"));
+        // an empty name is not a definition
+        assert!(!Archive::text_defines(src, ""));
+    }
+
+    #[test]
+    fn find_definition_abstains_when_a_section_ends_mid_keyword() {
+        // The archive-level path the code query takes: an absent symbol over
+        // a section whose bytes end in `def ` must return None, not panic.
+        let dir = tmpdir("finddefbounds");
+        let mut a = Archive::create(&dir.join("archive")).unwrap();
+        a.ingest(&put(&dir, "t.py", "x def "), Some("t")).unwrap();
+        assert!(a.find_definition("first_heading_capability_probe").is_none());
+    }
+
+    #[test]
+    fn has_terms_tells_absent_from_present() {
+        // The abstention rule: an identifier the archive never mentions is
+        // absent, while one it does mention (even without a def/class line)
+        // keeps the ordinary answer path.
+        let dir = tmpdir("hasterms");
+        let mut a = Archive::create(&dir.join("archive")).unwrap();
+        a.ingest(&put(&dir, "t.py", "def known_symbol(x):\n    return x\n"),
+                 Some("t")).unwrap();
+        assert!(a.has_terms("known_symbol"));
+        assert!(!a.has_terms("known_symbol_capability_probe"));
+        assert!(!a.has_terms(""));
+    }

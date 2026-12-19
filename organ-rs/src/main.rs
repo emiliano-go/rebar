@@ -14,12 +14,29 @@ fn main() -> ExitCode {
         }
         signal(13, 0);
     }
-    match run() {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(e) => {
+    // A panic is a failed request, not an answer: report it by name on the
+    // error channel so no caller mistakes a crash for a result.
+    match std::panic::catch_unwind(run) {
+        Ok(Ok(())) => ExitCode::SUCCESS,
+        Ok(Err(e)) => {
             eprintln!("error: {e}");
             ExitCode::FAILURE
         }
+        Err(payload) => {
+            eprintln!("error: organ panic: {}", panic_text(payload));
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// The message a caught panic carried, for a named error instead of a crash.
+fn panic_text(payload: Box<dyn std::any::Any + Send>) -> String {
+    if let Some(s) = payload.downcast_ref::<&str>() {
+        (*s).to_string()
+    } else if let Some(s) = payload.downcast_ref::<String>() {
+        s.clone()
+    } else {
+        "unknown panic".to_string()
     }
 }
 
@@ -357,6 +374,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                         json_str(&src.section), json_str(&text));
                 }
             }
+            Ok(())
+        }
+        "has-terms" => {
+            if args.len() < 3 {
+                return Err(usage());
+            }
+            let arch = Archive::open(root)?;
+            println!("{}", arch.has_terms(&args[2..].join(" ")));
             Ok(())
         }
         "py-stems" => {
@@ -701,7 +726,7 @@ fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
             // can fall back without sending one the binary does not know
             // (an unknown op would be an error reply, which the adapter
             // treats as daemon death). `context` is the only gated one today.
-            "ping" => Ok("{\"ok\":true,\"ops\":[\"context\"]}".to_string()),
+            "ping" => Ok("{\"ok\":true,\"ops\":[\"context\",\"has_terms\"]}".to_string()),
             "search" => {
                 let query = req.get("query").and_then(|v| v.as_str()).unwrap_or("");
                 let k = req.get("k").and_then(|v| v.as_usize()).unwrap_or(10);
@@ -935,6 +960,10 @@ fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
                     }
                 }
             }
+            "has_terms" => {
+                let text = req.get("text").and_then(|v| v.as_str()).unwrap_or("");
+                Ok(format!("{{\"ok\":true,\"present\":{}}}", arch.has_terms(text)))
+            }
             _ => Err(err(&format!("unknown op {op}")).into()),
         }
     })();
@@ -959,7 +988,23 @@ fn serve(root: &Path) -> Result<(), Box<dyn std::error::Error>> {
         let trimmed = line.trim();
         if trimmed.is_empty() { continue; }
         let resp = match parse_json(trimmed) {
-            Ok(req) => handle_serve_request(&mut arch, &req),
+            Ok(req) => {
+                // A panicking request must not take the daemon down silently
+                // (the client then falls back and can answer from unrelated
+                // retrieval). Report it as a named error and stop serving:
+                // the archive may be half-mutated by the panic.
+                match std::panic::catch_unwind(std::panic::AssertUnwindSafe(
+                    || handle_serve_request(&mut arch, &req))) {
+                    Ok(resp) => resp,
+                    Err(payload) => {
+                        let msg = format!("organ panic: {}", panic_text(payload));
+                        out.write_all(format!("{{\"error\":{}}}", json_str(&msg)).as_bytes())?;
+                        out.write_all(b"\n")?;
+                        out.flush()?;
+                        break;
+                    }
+                }
+            }
             Err(e) => format!("{{\"error\":{}}}", json_str(&e)),
         };
         out.write_all(resp.as_bytes())?;
@@ -1049,6 +1094,19 @@ mod tests {
         let base = std::env::temp_dir().join(format!("rebar_organ_{name}_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         base
+    }
+
+    #[test]
+    fn a_caught_panic_is_reported_by_name() {
+        // `main` and `serve` turn a panic into "organ panic: <message>"
+        // instead of letting a crash look like an ordinary answer.
+        let caught = std::panic::catch_unwind(|| panic!("range end out of range"))
+            .unwrap_err();
+        assert_eq!(panic_text(caught), "range end out of range");
+        let owned: Box<dyn std::any::Any + Send> = Box::new(String::from("owned message"));
+        assert_eq!(panic_text(owned), "owned message");
+        let other: Box<dyn std::any::Any + Send> = Box::new(7u32);
+        assert_eq!(panic_text(other), "unknown panic");
     }
 
     #[test]

@@ -347,6 +347,19 @@ def main():
     finally:
         os.environ[mi.STORE_ENV] = saved_store
 
+    # --- 16b. sentence splitting survives whitespace-only fragments ----------
+    # Regression: a fragment made only of whitespace the strip set does not
+    # cover (\x0b, \xa0) was appended, and the next fragment indexed
+    # out[-1].split()[-1] -> IndexError ("rebar memory imprint failed").
+    for sep in ("\x0b", "\xa0", "\x0c"):
+        try:
+            got = mi._sentences("alpha.\n%s\nbeta." % sep)
+            check("a %r-only fragment does not break sentence splitting"
+                  % sep, got == ["alpha.", "beta."], got)
+        except IndexError:
+            check("a %r-only fragment does not break sentence splitting"
+                  % sep, False, "IndexError")
+
     # --- 17. the switch -------------------------------------------------------
     saved = os.environ.pop(mi.ENV, None)
     try:

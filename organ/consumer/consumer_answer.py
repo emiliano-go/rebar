@@ -602,12 +602,25 @@ def _answer_doc(q, L, ctx):
         if _rust is not None:
             try:
                 _fd = _rust.find_definition(w)
-            except Exception:
-                _fd = None
+            except Exception as exc:
+                # A failed organ is not an absence: name it and abstain
+                # instead of answering from a span that merely shares words.
+                return ("abstain", "organ error for %s: %s: %s"
+                        % (w, type(exc).__name__, exc), None)
             if _fd:
                 _fname = (ctx.get("rust_filemap") or {}).get(_fd["doc_id"], _fd["doc_id"])
                 _text = "### %s (text)\n" % _fname + _fd["text"]
                 return ("answer", _fname, (_text, _fname))
+            # Nothing defines the name. When the archive does not contain the
+            # identifier at all, the honest answer is an abstention: a
+            # topical span that shares words is not an implementation.
+            try:
+                _present = _rust.has_terms(w)
+            except Exception:
+                _present = None     # cannot prove absence: keep the old path
+            if _present is False:
+                return ("abstain",
+                        "no definition for %s in the archive" % w, None)
         pat = re.compile(r"\b(?:def|class) %s\b" % re.escape(w))
         for a, b, hdr in ctx["spans"]:
             tx = ctx["doc"][a:b].decode("latin-1").lower()
