@@ -1762,12 +1762,77 @@ def decode_prompt(prompt_ids, max_new=200, constrain=None, templates=None,
 # Shared-prefix accounting for decode_prompts: how often a prefix was
 # prefilled, how many prompts restored it, and how many had to fall back to a
 # full prefill. Cumulative; a caller reads the delta around one batch.
-_PREFIX_STATS = {"prefix_prefills": 0, "reused": 0, "fallbacks": 0}
+_PREFIX_STATS = {"prefix_prefills": 0, "reused": 0, "fallbacks": 0,
+                 "cache_hits": 0, "cache_puts": 0}
 
 
 def prefix_stats():
     """The shared-prefix counters (see _PREFIX_STATS)."""
     return dict(_PREFIX_STATS)
+
+
+_PREFIX_CACHE = None
+_PREFIX_CACHE_KEY = None
+
+
+def _prefix_cache():
+    """The process-wide persistent prefix cache, or None.
+
+    Off unless REBAR_PREFIX_CACHE_DIR names a directory.
+    The checkpoint identity is part of the fingerprint, so a promoted arm
+    never reads the previous arm's pages. Rust-only: a cache needs the Rust
+    stepper, and a cache that cannot be opened is a warning and a fallback to
+    plain prefill, never a failed turn.
+    """
+    global _PREFIX_CACHE, _PREFIX_CACHE_KEY
+    path = (os.environ.get("REBAR_PREFIX_CACHE_DIR") or "").strip()
+    if not path or path == "0":
+        return None
+    ident = _load_key()
+    try:
+        max_bytes = int(os.environ.get("REBAR_PREFIX_CACHE_BYTES", "67108864"))
+        max_disk = int(os.environ.get("REBAR_PREFIX_CACHE_DISK_BYTES",
+                                     "1073741824"))
+    except ValueError:
+        max_bytes, max_disk = 64 << 20, 1 << 30
+    key = (path, ident, max_bytes, max_disk)
+    if _PREFIX_CACHE is not None and _PREFIX_CACHE_KEY == key:
+        return _PREFIX_CACHE
+    if _PREFIX_CACHE is not None:
+        try:
+            _PREFIX_CACHE.close()
+        except Exception:
+            pass
+    _PREFIX_CACHE, _PREFIX_CACHE_KEY = None, key
+    st = _rust()
+    if st is None:
+        return None
+    from organ import decoder_rs
+    try:
+        _PREFIX_CACHE = decoder_rs.PrefixCache(
+            st.dec, directory=path,
+            fingerprint="%s:%s:%s" % (ident[0], ident[1], ident[2]),
+            max_bytes=max_bytes, max_disk_bytes=max_disk)
+    except Exception as e:
+        sys.stderr.write(
+            "rebar decoder: prefix cache unavailable (%s)\n" % e)
+        return None
+    return _PREFIX_CACHE
+
+
+def _prefix_tenant(tenant=None):
+    """(org, owner, scope) for the prefix cache.
+
+    An explicit argument wins; otherwise the deployment's environment names
+    it. The defaults are one local tenant, not "no tenant": the cache key is
+    never allowed to be tenant-blind.
+    """
+    if tenant:
+        parts = list(tenant) + ["", "", ""]
+        return tuple(str(x) for x in parts[:3])
+    return (os.environ.get("REBAR_ORG", "local"),
+            os.environ.get("REBAR_USER", "local"),
+            os.environ.get("REBAR_SCOPE", "decode"))
 
 
 def _common_prefix_len(seqs):
@@ -1781,20 +1846,50 @@ def _common_prefix_len(seqs):
     return i
 
 
-def _decode_prompt_group(st, prompts, max_new, constrain, templates, on_token):
+def _decode_prompt_group(st, prompts, max_new, constrain, templates, on_token,
+                         tenant=None):
     """Decode prompts that share a prefix, prefilling that prefix once.
 
     The prefix's state is snapshotted and restored before each tail. A prompt
     whose restore fails is decoded from a full prefill instead, so a stale or
     rejected snapshot can only cost time, never change the bytes.
+
+    With REBAR_PREFIX_CACHE_DIR set, a prefix another call already decoded is
+    restored from the tenant-scoped persistent cache instead of prefilled.
+    The cache is keyed by the token prefix and the tenant, and a hit is
+    validated against the handle's geometry and position before it is used.
     """
     prefix_len = _common_prefix_len(prompts)
     prefix = prompts[0][:prefix_len]
+    cache = _prefix_cache()
+    tenant = _prefix_tenant(tenant)
+    cached = False
+    # Reset before the lookup: a cache restore is validated against a fresh
+    # handle (position 0), and a miss would reset anyway before prefilling.
     st.dec.reset()
-    row = st.prefill(prefix)
-    prefix_row = list(row) if row is not None else None
-    _PREFIX_STATS["prefix_prefills"] += 1
-    snap = st.snapshot() if (prefix and st.can_snapshot) else None
+    if cache is not None and prefix:
+        try:
+            cached = cache.get(prefix, *tenant, decoder=st.dec)
+        except Exception as e:
+            sys.stderr.write(
+                "rebar decoder: prefix cache read failed (%s)\n" % e)
+    row = None
+    prefix_row = None
+    if cached:
+        _PREFIX_STATS["cache_hits"] += 1
+        snap = st.snapshot() if st.can_snapshot else None
+    else:
+        row = st.prefill(prefix)
+        prefix_row = list(row) if row is not None else None
+        _PREFIX_STATS["prefix_prefills"] += 1
+        snap = st.snapshot() if (prefix and st.can_snapshot) else None
+        if cache is not None and prefix:
+            try:
+                if cache.put(prefix, *tenant, decoder=st.dec):
+                    _PREFIX_STATS["cache_puts"] += 1
+            except Exception as e:
+                sys.stderr.write(
+                    "rebar decoder: prefix cache write failed (%s)\n" % e)
     outs = []
     try:
         for prompt in prompts:
@@ -1829,7 +1924,13 @@ def _decode_prompt_group(st, prompts, max_new, constrain, templates, on_token):
                 else:
                     # No tail: the row after the prefix is the one a fresh
                     # prefill would pick from, and the restored state is that
-                    # same state.
+                    # same state. A cache hit carries the state, not the row,
+                    # so this one prompt pays a prefill to get it back.
+                    if prefix_row is None:
+                        st.dec.reset()
+                        row = st.prefill(prefix)
+                        prefix_row = list(row) if row is not None else None
+                        _PREFIX_STATS["prefix_prefills"] += 1
                     nxt = _pick_np_raw(prefix_row, fsm)
                     _note_np(prefix_row, nxt, fsm)
                 _PREFIX_STATS["reused"] += 1 if reused else 0
@@ -1855,7 +1956,7 @@ def _decode_prompt_group(st, prompts, max_new, constrain, templates, on_token):
 
 
 def decode_prompts(prompt_ids_list, max_new=200, constrain=None,
-                   templates=None, on_token=None):
+                   templates=None, on_token=None, tenant=None):
     """Decode several prompts that share a prefix, prefilling it once.
 
     The proposals are byte-identical to calling decode_prompt on each prompt:
@@ -1893,7 +1994,7 @@ def decode_prompts(prompt_ids_list, max_new=200, constrain=None,
                 _apply_rust_config(st)
                 raws = _decode_prompt_group(
                     st, [prompts[i] for i in valid], max_new, constrain,
-                    templates, on_token)
+                    templates, on_token, tenant)
             except Exception as e:
                 sys.stderr.write(
                     "rebar decoder: shared-prefix decode failed, "

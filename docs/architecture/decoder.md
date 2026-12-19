@@ -29,6 +29,13 @@ Decoding runs under a finite-state grammar (`organ/grammar.py`):
 
 In `_slot_fill` on the extraction path, a separate **copy-only span tagger** may fill fields the deterministic parsers missed. It runs only for call-style specs (tools declaring `verbs`, which personal tools never do), only with `REBAR_SLOT=1` and an existing checkpoint (`REBAR_SLOT_CKPT`): a wrong path makes it silently inert, a measured trap documented in its suite. Filling is anchor-proximity first (a span binds to the nearest missing field whose anchor word precedes it within 40 bytes), order-based only as fallback; string spans never cross commas (the pair separator).
 
+## Prefix snapshots and forced-run batching
+
+Two Rust-serving mechanisms avoid repeating work, both off by default:
+
+- **Prefix-snapshot cache** (`rb_prefix_cache_*` in `decoder-rs`, bound as `decoder_rs.PrefixCache`). A prefix's whole decoder state is encoded deterministically, split into fixed-size pages, and each page is stored under its SHA-256. Entries are keyed by `(org, owner, scope)` plus the token prefix, and pages are namespaced by tenant, so identical snapshots of two tenants are two copies - dedup never crosses a tenant. Pages carry a refcount, so evicting a leaf entry keeps pages a shared ancestor still names. With a directory the pages and a compact manifest persist on disk (`<root>/<model fingerprint>/<tenant>/pages|manifests`), with header and page checksums; a corrupt or foreign-fingerprint file is a counted miss, never a restore. A hit is validated against the prefix length, the recorded position and a geometry tag before it is applied, and the handle must end at the recorded position afterwards. Serving turns it on with `REBAR_PREFIX_CACHE_DIR` (plus `REBAR_PREFIX_CACHE_BYTES` and `REBAR_PREFIX_CACHE_DISK_BYTES` caps); the tenant comes from the `tenant` argument of `decode_prompts` or `REBAR_ORG`/`REBAR_USER`/`REBAR_SCOPE`.
+- **Forced-run batching** (`rb_sample_masked_ex` flag `RB_MASKED_BATCH_FORCED`, `sample_masked(..., batch_forced=True)`). When the grammar state allows exactly one byte and no termination, the maximal run is collected (split at band/tile edges) and stepped in one forward pass. It is honoured only for greedy sampling, where a forced byte consumes no randomness. The contract is the emitted sequence, not the logits: a batched forward reassociates its sums, so `tool_system/prefix_cache_test.py` gates the sequence over a template grammar.
+
 ## Backends and selection rules
 
 `organ/decoder.py:backend()` picks the arithmetic, and the serving process (`REBAR_DECODER=1`) has one answer: **Rust**, for decode, prefill and cold start.
