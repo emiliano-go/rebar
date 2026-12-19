@@ -168,6 +168,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/lme_evidence_probe_test.py` | not recorded | Tests for the LongMemEval evidence probe (no pipeline, no archive). |
 | `tool_system/lme_judge_test.py` | not recorded | lme_judge gates: official prompt port, label contract, backends, report. |
 | `tool_system/lme_report_test.py` | not recorded | Gates for lme_report: determinism flips, comparison gate, buckets, ceilings. |
+| `tool_system/lme_rounds_eval_test.py` | not recorded | Round-level LME retrieval measurement: metric math, id normalization, budget counters through the real organ binary. |
 | `tool_system/locale_scope_test.py` | not recorded | Per-session language scope: isolation, no leakage, shared retrieval. |
 | `tool_system/long_tasks_test.py` | LONGTASKS-OK: 0 gate(s) failed | The three shapes that are not single-needle retrieval, and one family that was lost. |
 | `tool_system/loop_measure_test.py` | changed since it was recorded: LOOP-MEASURE-OK (0 failed) | The songe loop, measured with the real repair model. |

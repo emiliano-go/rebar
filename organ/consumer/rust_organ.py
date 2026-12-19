@@ -550,6 +550,54 @@ class RustOrgan:
         return [SpanHit(h["text"], h["doc_id"], h)
                 for h in self.ranked_hits(query, k=k, doc_ids=doc_ids)]
 
+    def rounds_info(self):
+        """Descriptive metadata of the round sidecar, or None if unavailable.
+
+        The layer is derived: a missing sidecar is rebuilt from the archive
+        documents on first use, so an archive without one still answers.
+        """
+        resp = self._call({"op": "rounds", "action": "info"})
+        if resp is None:
+            try:
+                r = subprocess.run([self.binary, "rounds-info", self.archive],
+                                   check=True, capture_output=True, text=True)
+                resp = json.loads(r.stdout)
+            except Exception:
+                return None
+        return resp
+
+    def rounds_search(self, query, k=10, doc_ids=None, neighbors=1,
+                      budget=16384, expand=True, time=True):
+        """Round-granularity hits with provenance and turn refs, or None.
+
+        Each hit carries the round's doc/version/round number, turn_start/
+        turn_end, date range, byte span, score, channels, a `neighbor` flag
+        and the member turn refs. Neighbour rounds are admitted under
+        `budget` bytes; `dropped_by_budget` counts the ones refused.
+        """
+        obj = {"op": "rounds", "query": query, "k": int(k),
+               "neighbors": int(neighbors), "budget": int(budget),
+               "expand": bool(expand), "time": bool(time)}
+        if doc_ids:
+            obj["scope"] = {"doc_ids": list(doc_ids)}
+        resp = self._call(obj)
+        if resp is None:
+            cmd = [self.binary, "rounds-search", self.archive, query,
+                   "--k", str(int(k)), "--neighbors", str(int(neighbors)),
+                   "--budget", str(int(budget)), "--json"]
+            if not expand:
+                cmd.append("--no-expand")
+            if not time:
+                cmd.append("--no-time")
+            for d in (doc_ids or []):
+                cmd += ["--doc", d]
+            try:
+                r = subprocess.run(cmd, check=True, capture_output=True, text=True)
+                resp = json.loads(r.stdout)
+            except Exception:
+                return None
+        return resp
+
     def context_package(self, query=None, k=20, doc_ids=None, budget=32768,
                         intent="answer", refs=None, include_versions=False):
         """Typed context package from the Rust organ, or None if unavailable.

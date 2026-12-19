@@ -110,6 +110,60 @@ compacted automatically. Opening an archive replays the journal over the
 snapshot (a torn tail is cut at the last complete record); no corpus
 streaming on the fast path.
 
+## Round-level memory (`rounds`)
+
+A section is a retrieval unit, but a question is usually about an
+exchange: what the user said and what answered it. `rounds.rs` derives a
+second, additive layer on top of the same archive - nothing in the shard
+format changes, and an archive without a sidecar behaves exactly as
+before.
+
+- **Rounds.** Sections of one document are grouped into rounds: a user
+  turn starts one and the following turns belong to it; headings that
+  only carry numbers pair turns (`turn / 2`); plain documents keep one
+  round per section. Each round stores `turn_range`, `date_min/date_max`
+  (heading dates folded with dates written in the text) and its byte
+  span, so a hit cites the round *and* the member turns.
+- **Deterministic expansion postings.** Keys and facts are extracted
+  from the round text alone - content n-grams, proper-noun runs, quoted
+  spans, number/date keys, and user facts (`my X is Y`, `I live in Z`)
+  whose copulas/possessives cover the shipped language packs. No model,
+  no oracle, no benchmark text: the same rules run for every language.
+- **Query expansion.** A query resolves through the same rules: its
+  keyphrases and fact keys/values look up rounds, and a time expression
+  ("April 2023", "3 days ago", "last month", "yesterday") becomes a date
+  window via the existing interval helpers, adding rounds whose range
+  overlaps it.
+- **Search.** `search_rounds` folds ordinary section hits into rounds,
+  adds expansion candidates and neighbour rounds (one or more on each
+  side, decaying score) under a byte budget, and reports the counters
+  (`neighbors_added`, `neighbor_bytes`, `dropped_by_budget`,
+  `matched_keys`, `matched_facts`, `window`). Every derived candidate is
+  checked against the caller's `QueryScope` mask, so owner/collection/
+  tag/doc and date isolation is the same as section search.
+- **Sidecar.** `index/rounds.bin` is versioned (format + rules version),
+  checksummed, and validated against the archive epoch and a doc-set
+  fingerprint. A changed rule set or an old format rebuilds from the
+  stored documents; a new ingest rebuilds only the documents whose
+  fingerprint changed. `rounds-info` reports docs/rounds/keys/facts/
+  bytes/loaded, `rounds-rebuild` forces a rebuild.
+
+```bash
+$B rounds-info archive/
+$B rounds-search archive/ "what is my dog named" --neighbors 2 --budget 8192
+$B search archive/ "dog name" --rounds        # same query, round granularity
+```
+
+All of it is gated and off by default: `REBAR_ROUNDS=1` enables the
+derived extras for the round layer, and the ordinary `search` path only
+uses rounds with `--rounds`. `REBAR_ROUNDS_EXPAND`, `REBAR_ROUNDS_TIME`,
+`REBAR_ROUNDS_NEIGHBORS`, `REBAR_ROUNDS_NEIGHBOR_BUDGET`,
+`REBAR_ROUNDS_MAX` and `REBAR_ROUNDS_POOL` tune it without a rebuild.
+The daemon exposes the same three operations as `{"op":"rounds",
+"action":"info"|"rebuild"|"search", ...}` and advertises `rounds` in its
+ping capability list; the Python adapter (`organ/consumer/rust_organ.py`)
+has `rounds_info()` / `rounds_search()` with the CLI as fallback.
+
 ## Verified behavior (cargo test, 54 tests)
 
 - Unicode tokenization (accents NFC/NFD unified, Cyrillic, ids), CJK bigrams.
