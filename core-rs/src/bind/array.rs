@@ -1,5 +1,72 @@
 use super::*;
 
+/// Count and container words that lead an item but are not its name:
+/// "three bottles of olive oil" is olive oil, "a five pound bag of rice"
+/// is rice, "12 pack of bottled water" is bottled water.
+const ITEM_COUNT_WORDS: &[&str] = &[
+    "a", "an", "the", "one", "two", "three", "four", "five", "six",
+    "seven", "eight", "nine", "ten", "eleven", "twelve", "dozen",
+    "of",
+    "pack", "packs", "bottle", "bottles", "bag", "bags", "box", "boxes",
+    "can", "cans", "piece", "pieces", "slice", "slices", "set", "sets",
+    "pair", "pairs", "cup", "cups", "pound", "pounds", "kg", "g",
+    "gallon", "gallons", "liter", "liters", "litre", "litres", "oz",
+];
+
+pub(crate) fn cut_item_tail<'a>(seg: &'a str, prop_name: &str) -> &'a str {
+    let cues = stem_tokens(prop_name);
+    let toks: Vec<&str> = seg.split_whitespace().collect();
+    let mut positions = Vec::new();
+    let mut off = 0;
+    for tok in &toks {
+        let p = seg[off..].find(tok).map(|x| off + x).unwrap_or(off);
+        positions.push(p);
+        off = p + tok.len();
+    }
+    for i in 1..toks.len().saturating_sub(1) {
+        let prep = toks[i].to_ascii_lowercase();
+        let next = toks[i + 1];
+        let next_low = next.to_ascii_lowercase();
+        let candidate = match prep.as_str() {
+            "at" | "in" | "from" | "near" => {
+                next.chars().next().is_some_and(|c| c.is_uppercase())
+                    || matches!(next_low.as_str(), "the" | "a" | "an")
+            }
+            "for" => next.chars().next().is_some_and(|c| c.is_ascii_digit()),
+            _ => false,
+        };
+        if !candidate {
+            continue;
+        }
+        // "stops at Santa Barbara": the preposition introduces this
+        // property's value, it does not end it.
+        let last = toks[i - 1].to_ascii_lowercase();
+        if cues.iter().any(|c| last.starts_with(c.as_str()) || c.starts_with(&last)) {
+            continue;
+        }
+        return seg[..positions[i]].trim();
+    }
+    seg
+}
+pub(crate) fn strip_item_prefix(seg: &str) -> &str {
+    let mut start = 0;
+    let mut seen = 0;
+    for tok in seg.split_whitespace() {
+        let pos = seg[start..].find(tok).map(|p| start + p).unwrap_or(start);
+        let end = pos + tok.len();
+        let count = ITEM_COUNT_WORDS
+            .contains(&tok.to_ascii_lowercase().as_str())
+            || tok.chars().all(|c| c.is_ascii_digit());
+        if !count {
+            // only strip when a name follows the count run
+            return if seen > 0 { seg[pos..].trim() } else { seg.trim() };
+        }
+        seen += 1;
+        start = end;
+    }
+    seg.trim()
+}
+
 /// Top-level bracketed groups: each balanced `[ ... ]` run's inner text and
 /// span. Nested brackets stay inside their outer group, so the literal is
 /// parsed as the structure the caller wrote rather than as a flat run.
@@ -179,6 +246,59 @@ fn sibling_props(root: &Value, path: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// Position of a property-name token in `low`, treating any non-alphanumeric
+/// character (including `_`) as a boundary and allowing a shared stem.
+/// `find_word` cannot see the `b` of `dataset_b` because `_` is a word
+/// character to `\b`; property names are identifiers, so their parts are
+/// separated by underscores as well as spaces.
+fn find_part_exact(low: &str, tok: &str) -> Option<usize> {
+    let bytes = low.as_bytes();
+    let mut runs: Vec<(usize, &str)> = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        if !bytes[i].is_ascii_alphanumeric() {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        while i < bytes.len() && bytes[i].is_ascii_alphanumeric() {
+            i += 1;
+        }
+        runs.push((start, &low[start..i]));
+    }
+    if let Some((s, _)) = runs.iter().find(|(_, r)| r.eq_ignore_ascii_case(tok)) {
+        return Some(*s);
+    }
+    None
+}
+
+fn find_part(low: &str, tok: &str) -> Option<usize> {
+    if let Some(s) = find_part_exact(low, tok) {
+        return Some(s);
+    }
+    if tok.chars().count() < 4 {
+        return None;
+    }
+    let bytes = low.as_bytes();
+    let mut runs: Vec<(usize, &str)> = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        if !bytes[i].is_ascii_alphanumeric() {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        while i < bytes.len() && bytes[i].is_ascii_alphanumeric() {
+            i += 1;
+        }
+        runs.push((start, &low[start..i]));
+    }
+    let stem: String = tok.chars().take(5).collect();
+    runs.iter()
+        .find(|(_, r)| r.starts_with(&stem))
+        .map(|(s, _)| *s)
+}
+
 pub(crate) fn array_clauses(
     text: &str,
     prop_name: &str,
@@ -190,63 +310,144 @@ pub(crate) fn array_clauses(
     // where a sibling argument is named next ("group1 ... group2"), so
     // one argument never collects another's values.
     let clauses = split_clauses(text);
-    let parts = stem_tokens(prop_name);
+    // Property names are identifiers: keep short parts ("dataset_B" is
+    // "dataset" + "b", and the b is what distinguishes it from A).
+    let mut parts: Vec<String> = Vec::new();
+    for w in split_words(prop_name) {
+        if STOP.contains(&w.as_str()) {
+            continue;
+        }
+        let st = stem(&w);
+        if !parts.contains(&st) {
+            parts.push(st);
+        }
+    }
     if parts.is_empty() {
         return clauses;
     }
     let sib_parts: Vec<Vec<String>> = siblings
         .iter()
         .filter(|n| n.as_str() != prop_name)
-        .map(|n| stem_tokens(n))
+        .map(|n| {
+            let mut v: Vec<String> = Vec::new();
+            for w in split_words(n) {
+                if STOP.contains(&w.as_str()) {
+                    continue;
+                }
+                let st = stem(&w);
+                if !v.contains(&st) {
+                    v.push(st);
+                }
+            }
+            v
+        })
         .filter(|p| !p.is_empty())
         .collect();
-    for (i, (clause, span)) in clauses.iter().enumerate() {
-        let low = ascii_lower(clause);
-        let toks = stem_tokens(clause);
-        if !parts.iter().any(|p| toks.contains(p)) {
-            continue;
+    // A token shared with a sibling does not identify this property:
+    // dataset_A and dataset_B both stem to "dataset", so only the
+    // remaining token ("a"/"b") says which region is meant. When every
+    // token is shared, fall back to the whole set.
+    let shared: HashSet<String> = parts
+        .iter()
+        .filter(|p| sib_parts.iter().any(|sp| sp.contains(p)))
+        .cloned()
+        .collect();
+    let own: Vec<String> = parts
+        .iter()
+        .filter(|p| !shared.contains(*p))
+        .cloned()
+        .collect();
+    let key: Vec<String> = if own.is_empty() { parts.clone() } else { own };
+    let start_idx = clauses
+        .iter()
+        .position(|(c, _)| {
+            let low = ascii_lower(c);
+            key.iter().all(|p| find_part_exact(&low, p).is_some())
+        })
+        .or_else(|| {
+            clauses.iter().position(|(c, _)| {
+                let low = ascii_lower(c);
+                key.iter().any(|p| find_part_exact(&low, p).is_some())
+            })
+        })
+        .or_else(|| {
+            clauses.iter().position(|(c, _)| {
+                let low = ascii_lower(c);
+                key.iter().all(|p| find_part(&low, p).is_some())
+            })
+        })
+        .or_else(|| {
+            clauses.iter().position(|(c, _)| {
+                let low = ascii_lower(c);
+                key.iter().any(|p| find_part(&low, p).is_some())
+            })
+        });
+    let Some(mut start_idx) = start_idx else {
+        return clauses;
+    };
+    // The property's own label often follows the values ("apples, rice and
+    // water ... show the product list"). When no sibling is named earlier,
+    // an earlier enumeration is this property's, so keep it.
+    if start_idx > 0 {
+        let before = &text[..clauses[start_idx].1 .0];
+        let sibling_before = sib_parts.iter().any(|sp| {
+            let low = ascii_lower(before);
+            sp.iter().any(|p| find_part(&low, p).is_some())
+        });
+        if !sibling_before && (before.matches(',').count() >= 2
+            || before.contains(" and ")) {
+            start_idx = 0;
         }
-        let mut out: Vec<(String, (usize, usize))> = Vec::new();
-        let mut start_pos: Option<usize> = None;
-        for p in &parts {
-            if let Some((s, _e)) = find_word(&low, p).first() {
-                start_pos = Some(start_pos.map_or(*s, |c: usize| c.min(*s)));
-            }
-        }
-        match start_pos {
-            Some(sp) => out.push((clause[sp..].to_string(),
-                                  (span.0 + sp, span.1))),
-            None => out.push((clause.clone(), *span)),
-        }
-        for (later, lspan) in clauses.iter().skip(i + 1) {
-            let lt = stem_tokens(later);
-            if parts.iter().any(|p| lt.contains(p)) {
-                out.push((later.clone(), *lspan));
-                continue;
-            }
-            let llow = ascii_lower(later);
-            let mut cut: Option<usize> = None;
-            for sp in &sib_parts {
-                for p in sp {
-                    if let Some((s, _e)) = find_word(&llow, p).first() {
-                        cut = Some(cut.map_or(*s, |c: usize| c.min(*s)));
-                    }
-                }
-            }
-            match cut {
-                Some(c) => {
-                    let piece = later[..c].trim();
-                    if !piece.is_empty() {
-                        out.push((piece.to_string(), (lspan.0, lspan.0 + c)));
-                    }
-                    return out;
-                }
-                None => out.push((later.clone(), *lspan)),
-            }
-        }
-        return out;
     }
-    clauses
+    let (first, fspan) = &clauses[start_idx];
+    let low = ascii_lower(first);
+    // Trim the start clause to the property's own exact mention: text
+    // before it belongs to a sibling or to the request. A stem-only
+    // mention ("traits" for property "trait") is not a boundary, because
+    // the values may be stated before that word ("strength and weakness
+    // traits").
+    let start_pos = key.iter().filter_map(|p| find_part_exact(&low, p)).min();
+    let mut out: Vec<(String, (usize, usize))> = Vec::new();
+    match start_pos {
+        Some(sp) => out.push((first[sp..].to_string(), (fspan.0 + sp, fspan.1))),
+        None => out.push((first.clone(), *fspan)),
+    }
+    for (later, lspan) in clauses.iter().skip(start_idx + 1) {
+        let llow = ascii_lower(later);
+        // A sibling mention ends this property's region, even when the
+        // same clause also repeats this property's own stem.
+        let mut cut: Option<usize> = None;
+        for sparts in &sib_parts {
+            let sib_shared: HashSet<String> = sparts
+                .iter()
+                .filter(|p| parts.contains(*p))
+                .cloned()
+                .collect();
+            let sib_own: Vec<&String> = sparts
+                .iter()
+                .filter(|p| !sib_shared.contains(*p))
+                .collect();
+            let sib_key: Vec<&String> = if sib_own.is_empty() {
+                sparts.iter().collect()
+            } else {
+                sib_own
+            };
+            for p in sib_key {
+                if let Some(s) = find_part(&llow, p) {
+                    cut = Some(cut.map_or(s, |c: usize| c.min(s)));
+                }
+            }
+        }
+        if let Some(c) = cut {
+            let piece = later[..c].trim();
+            if !piece.is_empty() {
+                out.push((piece.to_string(), (lspan.0, lspan.0 + c)));
+            }
+            return out;
+        }
+        out.push((later.clone(), *lspan));
+    }
+    out
 }
 
 pub(crate) fn bind_array(
@@ -389,11 +590,44 @@ pub(crate) fn bind_array(
     let (rs, re_) = (clauses.first().unwrap().1 .0, clauses.last().unwrap().1 .1);
     let region = &text[rs..re_];
     let mut out: Vec<Value> = Vec::new();
-    // 1. enum items: every declared value the text mentions, in order.
-    if let Some(en) = eff_items.get("enum").and_then(|v| v.as_array()) {
-        let low = ascii_lower(region);
+    // 1. declared items: the schema's enum, or the values its description
+    // quotes as examples ("Supported indexes are 'S&P 500', 'Dow Jones'").
+    let mut declared: Vec<Value> = eff_items
+        .get("enum")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
+    if declared.is_empty() {
+        let desc = eff_items
+            .get("description")
+            .and_then(|v| v.as_str())
+            .or_else(|| schema.get("description").and_then(|v| v.as_str()))
+            .unwrap_or("");
+        for caps in re_quoted().captures_iter(desc) {
+            if let Some(g) = caps.get(1) {
+                let v = g.as_str().trim();
+                if v.len() >= 2 && !declared.iter().any(|d| d.as_str() == Some(v)) {
+                    declared.push(json!(v));
+                }
+            }
+        }
+    }
+    if !declared.is_empty() {
         let mut hits: Vec<(usize, Value)> = Vec::new();
-        for e in en {
+        // The property's own mention can sit after the values
+        // ("Retrieve Personal Info and Job History data of ..."): when the
+        // bounded region finds no declared value, the whole sentence is
+        // still evidence, because a declared value is a specific string.
+        for scope in 0..2 {
+            if scope == 1 {
+                if !hits.is_empty() || region.len() == text.len() {
+                    break;
+                }
+                hits.clear();
+            }
+            let scope_text = if scope == 0 { region } else { text };
+            let low = ascii_lower(scope_text);
+            for e in &declared {
             let rendered = match e {
                 Value::String(s) => s.clone(),
                 Value::Number(n) => n.to_string(),
@@ -403,13 +637,28 @@ pub(crate) fn bind_array(
             if rendered.is_empty() {
                 continue;
             }
+            // A one-letter enum ("A"/"T"/"C"/"G") is a symbol, not a
+            // stem: only a standalone token with the same case counts.
+            // Stem matching would read the article "a" as nucleotide A.
+            let single = {
+                let mut it = rendered.chars();
+                match (it.next(), it.next()) {
+                    (Some(c), None) => Some(c),
+                    _ => None,
+                }
+            };
             let mut found: Option<usize> = None;
             for (s, _e) in find_word(&low, &ascii_lower(&rendered)) {
+                if let Some(ch) = single {
+                    if scope_text[s..].chars().next() != Some(ch) {
+                        continue;
+                    }
+                }
                 if found.is_none() {
                     found = Some(s);
                 }
             }
-            if found.is_none() {
+            if found.is_none() && single.is_none() {
                 // The declared value is often a plural or a compound the
                 // sentence states another way: "strengths" for "strength",
                 // "opening_hours" for "opening hours". Every token must
@@ -442,6 +691,10 @@ pub(crate) fn bind_array(
             }
             if let Some(s) = found {
                 hits.push((s, e.clone()));
+            }
+            }
+            if !hits.is_empty() {
+                break;
             }
         }
         hits.sort_by_key(|h| h.0);
@@ -578,6 +831,16 @@ pub(crate) fn bind_array(
             }
         }
         let saved_used = std::mem::take(&mut ctx.used);
+        // A percent sign is part of the value: when the schema says its
+        // numbers are fractions ("must sum to 1", "between 0 and 1"), 40%
+        // is 0.4. A field that says percent keeps the number 40.
+        let fraction_hint = {
+            let d = ascii_lower(schema.get("description")
+                .and_then(|v| v.as_str()).unwrap_or(""));
+            d.contains("fraction") || d.contains("ratio")
+                || d.contains("probability") || d.contains("decimal")
+                || d.contains("sum to 1") || d.contains("between 0 and 1")
+        };
         for (clause, _span) in &clauses {
             for (v, sp, _raw) in num_candidates(clause, ctx, text_id) {
                 // an exponent is part of the expression, not a value:
@@ -585,6 +848,12 @@ pub(crate) fn bind_array(
                 if clause[..sp.0].trim_end().ends_with('^') {
                     continue;
                 }
+                let v = if fraction_hint
+                    && clause[sp.1..].trim_start().starts_with('%') {
+                    v / 100.0
+                } else {
+                    v
+                };
                 out.push(if itype == "integer" && v.fract() == 0.0 {
                     json!(v as i64)
                 } else {
@@ -602,7 +871,7 @@ pub(crate) fn bind_array(
     // 4. string/free items: every delimited segment is one item.
     for (clause, _span) in &clauses {
         for seg in re_item_sep().split(clause) {
-            let seg = seg.trim();
+            let seg = strip_item_prefix(cut_item_tail(seg.trim(), prop_name));
             if seg.is_empty() {
                 continue;
             }

@@ -121,6 +121,8 @@ _TARGET_WORDS = {
     "pounds": ("mass", 0.45359237), "gram": ("mass", 0.001),
     "grams": ("mass", 0.001),
     "second": ("time", 1.0), "seconds": ("time", 1.0),
+    "day": ("time", 86400.0), "days": ("time", 86400.0),
+    "week": ("time", 604800.0), "weeks": ("time", 604800.0),
     "minute": ("time", 60.0), "minutes": ("time", 60.0),
     "hour": ("time", 3600.0), "hours": ("time", 3600.0),
     "farad": ("cap", 1.0), "farads": ("cap", 1.0),
@@ -204,8 +206,13 @@ _CAP_CONNECT = {"of", "in", "the", "and", "de", "van", "der", "da", "du",
                 "la", "le"}
 
 
-def _cap_spans(text):
-    """Capitalized entity phrases, longest-first deduplicated, in order."""
+def _cap_spans(text, source_spelling=False):
+    """Capitalized entity phrases, longest-first deduplicated, in order.
+
+    source_spelling keeps the text between the first and last token, so a
+    name's own comma survives ("Denver, Colorado") instead of being
+    flattened to spaces by the token join.
+    """
     toks = [(m.group(0), m.start(), m.end())
             for m in _CAP_WORD.finditer(text or "")]
     raw = []
@@ -233,7 +240,7 @@ def _cap_spans(text):
                 j += 2
                 continue
             break
-        v = " ".join(words)
+        v = text[toks[i][1]:end] if source_spelling else " ".join(words)
         if words[0] in _CAP_LEAD:
             # the lead word is sentence machinery, not part of the run:
             # re-scan from the next token instead of swallowing the name
@@ -398,7 +405,10 @@ def named_fill(t, out, text, alias_stop):
             fields.remove(f)
     if not fields:
         return
-    spans = _cap_spans(text)
+    # keep the source spelling: a place is "New York, USA" and a company
+    # "Apple Inc.", and the token join dropped both the comma and the
+    # abbreviation's period
+    spans = _cap_spans(text, source_spelling=True)
     if not spans:
         return
     # A description word shared by two missing fields does not tell
@@ -433,6 +443,10 @@ def named_fill(t, out, text, alias_stop):
                 for w in cue[f]):
             return -1
         for w in cue[f]:
+            # a candidate that itself contains the field's head noun is the
+            # field's own name: "Plaza Hotel" for hotel_name.
+            if re.search(r"\b%s\b" % re.escape(w), v.lower()):
+                sc = max(sc, 3)
             if re.search(r"\b%s\b" % re.escape(w), before):
                 sc = max(sc, 3)
             elif re.search(r"\b%s\b" % re.escape(w), after):
@@ -645,10 +659,20 @@ def date_value_fill(engine, t, out, text):
     if dates:
         # the dates are consumed: the named-entity fill must not read
         # "March.11, 2022" as a company name
+        _month = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?"
+                  r"|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?"
+                  r"|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)")
+        # year-first ("2023 April 4th") and day-first ("10th December
+        # 2022") spellings: leaving their figures behind lets the number
+        # pass read a year or a day as an unrelated argument.
         text = re.sub(
-            r"\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may"
-            r"|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?"
-            r"|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b\.?\s*"
+            r"\b(?:19|20)\d{2}\s+%s\b\.?\s*\d{1,2}(?:st|nd|rd|th)?" % _month,
+            " ", text, flags=re.I)
+        text = re.sub(
+            r"\b\d{1,2}(?:st|nd|rd|th)?\s+%s\b\.?,?\s*(?:19|20)\d{2}"
+            % _month, " ", text, flags=re.I)
+        text = re.sub(
+            r"\b%s\b\.?\s*" % _month +
             r"\d{1,2}(?:st|nd|rd|th)?(?:,?\s*(?:19|20)\d{2})?",
             " ", text, flags=re.I)
         text = re.sub(r"\b(?:19|20)\d{2}[/-]\d{1,2}[/-]\d{1,2}\b", " ", text)

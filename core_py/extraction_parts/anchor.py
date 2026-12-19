@@ -14,17 +14,32 @@ _PLACE_ANCHOR_WORDS = frozenset({
     "geographic", "current_location",
 })
 
+# Ordinary abbreviations whose period belongs to the word. A sentence
+# period after an ordinary noun ("New York.") is still punctuation.
+_ABBREV_TAILS = frozenset("""
+inc ltd co corp llc plc st ave blvd rd dr mr mrs ms jr sr vs etc no fig
+dept univ assn bros mt ft
+""".split())
+
 
 def _place_anchor(anchor):
     return bool(set(re.split(r"[_ ]+", anchor.lower())) & _PLACE_ANCHOR_WORDS)
 
 
+_NAME_TAIL_VERBS = frozenset("""
+performing featuring starring directed written produced located based
+released published born founded owned operating serving offering available
+including appearing playing held scheduled
+""".split())
+
+
 def _trim_name_tail(value):
-    """Cut a capitalized run at the first non-connector preposition."""
+    """Cut a capitalized run at the first non-connector preposition/participle."""
     words = value.split()
     for i, w in enumerate(words[1:], 1):
         bare = w.strip(".,;:!?()").lower()
-        if bare in _VALUE_STOP_START and bare not in NAME_CONNECTORS:
+        if (bare in _VALUE_STOP_START or bare in _NAME_TAIL_VERBS) \
+                and bare not in NAME_CONNECTORS:
             return " ".join(words[:i]).strip()
     return value
 
@@ -36,9 +51,11 @@ def _keep_final_period(value, text, end):
     stops before a sentence-final period, so an initialism would lose its
     last dot ("D.C"). Only a single capital letter preceded by a dot counts.
     """
-    if (text[end:end + 1] == "." and len(value) >= 2
-            and value[-1].isupper() and value[-2] == "."):
-        return value + ".", end + 1
+    if text[end:end + 1] == "." and len(value) >= 2:
+        last = re.split(r"[^A-Za-z.]+", value)[-1].strip(".").lower()
+        if (value[-1].isupper() and value[-2] == ".") \
+                or last in _ABBREV_TAILS:
+            return value + ".", end + 1
     return value, end
 
 
@@ -272,8 +289,10 @@ class AnchorMixin:
                 if run and not _place_anchor(anchor):
                     run = _trim_name_tail(run)
                 if len(run) > len(v):
+                    run = run.rstrip("'\u2019\u2018\"")
                     run, end = _keep_final_period(run, text, off + len(run))
                     return (run, a0, end)
+            v = v.rstrip("'\u2019\u2018\"")
             v, end = _keep_final_period(v, text, off + len(vm.group(0)))
             return (v, a0, end)
         if base == "value":
