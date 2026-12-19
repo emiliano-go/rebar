@@ -505,10 +505,40 @@ impl Archive {
             let doc_id = self.shards[(key >> 32) as usize].docs[sec.doc].id.as_str();
             (key, score, bits, doc_id, sec.start)
         }).collect();
+        // Salience is a bounded multiplier on already-fused keys: it can break
+        // a near-tie but can never introduce a section no channel retrieved
+        // (no lexical override) and its maximum lift is 1 + beta.
+        let beta = if crate::salience::enabled() { crate::salience::beta() } else { 0.0 };
+        let now = crate::salience::now_unix();
+        if beta > 0.0 {
+            if let Ok(sal) = self.salience.lock() {
+                for row in order.iter_mut() {
+                    let sh = &self.shards[(row.0 >> 32) as usize];
+                    let sec = &sh.sections[(row.0 & 0xffff_ffff) as usize];
+                    let owner = &sh.docs[sec.doc].owner;
+                    row.1 *= sal.factor(owner, row.3, row.4, beta);
+                }
+            }
+        }
         order.sort_unstable_by(|a, b| {
             b.1.total_cmp(&a.1).then_with(|| (a.3, a.4).cmp(&(b.3, b.4)))
         });
         order.truncate(k);
+        // Access evidence is recorded only for what was actually returned, and
+        // only after ranking: a read never influences its own result.
+        if beta > 0.0 && crate::salience::touch_enabled() && !order.is_empty() {
+            if let Ok(mut sal) = self.salience.lock() {
+                for (key, ..) in &order {
+                    let sh = &self.shards[(key >> 32) as usize];
+                    let sec = &sh.sections[(key & 0xffff_ffff) as usize];
+                    let doc = &sh.docs[sec.doc];
+                    sal.touch(&doc.owner, &doc.id, sec.start,
+                              crate::salience::Prior::from_section(&sec.speaker, &sec.header),
+                              now);
+                }
+                sal.maybe_save(now, crate::salience::save_secs());
+            }
+        }
         const CHAN_NAMES: [(u8, &str); 6] = [(1, "bm25"), (2, "trigram"), (4, "exact"), (8, "field"), (16, "date"), (32, "learned")];
         order.into_iter().map(|(key, score, bits, _doc_id, _start)| {
             let si = (key >> 32) as usize;

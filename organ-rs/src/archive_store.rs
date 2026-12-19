@@ -38,6 +38,8 @@ impl Archive {
             tombstones: HashSet::new(),
             retired_files: Vec::new(),
             journal_dirty: 0,
+            salience: std::sync::Mutex::new(salience::Salience::default()),
+            consolidation: std::sync::Mutex::new(consolidation::Consolidation::default()),
         };
         arch.read_manifest()?;
         // Replay the append journal over the manifest snapshot. Records are
@@ -175,6 +177,17 @@ impl Archive {
         if compacted { arch.checkpoint()?; }
         arch.cleanup_orphans();
         arch.load_sheets()?;
+        // Salience is a rebuildable sidecar: load it after the shards so rows
+        // for documents that left the archive can be dropped on the spot.
+        {
+            let live: HashSet<String> = arch.latest.keys().cloned().collect();
+            let mut sal = salience::Salience::open(&arch.root, &live);
+            sal.maybe_save(salience::now_unix(), 0);
+            arch.salience = std::sync::Mutex::new(sal);
+            let mut con = consolidation::Consolidation::open(&arch.root, &live);
+            con.maybe_save(consolidation::now_unix(), 0);
+            arch.consolidation = std::sync::Mutex::new(con);
+        }
         Ok(arch)
     }
 
@@ -496,6 +509,9 @@ impl Archive {
         // The durability point: everything appended since the last flush is
         // on disk before the caller is told the ingest is done.
         segment::sync_journal(&self.root).map_err(msg)?;
+        if let Ok(mut sal) = self.salience.lock() {
+            sal.flush();
+        }
         Ok(())
     }
 
