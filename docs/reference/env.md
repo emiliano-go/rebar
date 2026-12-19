@@ -255,6 +255,8 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_STORAGE` | `-` | `core_py/sqlite_store.py` | Which storage the archives use. `sqlite` is the only accepted value: `json` is refused rather than silently serving a mirror the product no longer writes. |
 | `REBAR_SUITE_KEEP` | `-` | `tool_system/qa_bench_test.py` | 1 keeps a suite's temporary workspace for inspection instead of removing it on exit. |
 | `REBAR_SUITE_MIN_FREE_MB` | `-` | `tool_system/suite_runner_test.py` | Scratch space `run_suites.py` insists on before running a suite; below it a suite is reported as skipped rather than as failing, because a full machine writes its own errors. |
+| `REBAR_TENANT_HANDLES` | `-` | `core_py/tenant_store.py` | Maximum tenant SQLite handles kept in the process-wide LRU cache; default 8 (in-use connections are pinned). |
+| `REBAR_TENANT_TTL` | `-` | `core_py/tenant_store.py` | Idle seconds before a tenant handle is closed and evicted from the LRU cache; default 300. |
 | `REBAR_TEST_FILESYSTEM_MCP` | `-` | `tool_system/mcp_host_integration_test.py` | Path to the official filesystem MCP server executable used by the opt-in real-server integration test. |
 | `REBAR_THINK` | `-` | `organ/decoder.py` | Inference-time thinking for the decoder: `naive:K`, `damped:K[:anchor]` or `damped_layer:K[:anchor[:lo:hi]]` (K serial sub-steps per tile, model/v6.py). Unset uses the checkpoint's recorded think config if any; empty/`off` disables even then. Malformed values fail loudly. Only helps on think-trained arms (research/THINK.md). |
 | `REBAR_TICK` | `1` | `tool_system/api_runtime.py` | 1 runs the scheduler on a one second tick; 0 stops it. |
@@ -295,4 +297,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-286 variables.
+288 variables.
