@@ -612,6 +612,169 @@ def acl_gates(srv):
          code == 200 and marker in text.lower(), (code, text[:160]))
 
 
+# ------------------------------------------------- H human org/permission cases
+def _json(body):
+    try:
+        return json.loads(body)
+    except Exception:  # noqa: BLE001 - a bad body is the gate's detail
+        return {}
+
+
+def human_gates(srv):
+    """The org/multiuser cases as a person would phrase them.
+
+    Every call goes over the real HTTP route with a real identity: a bearer
+    key or the dashboard proxy assertion, and the X-Rebar-Org a browser
+    sends when the chat is switched to an organisation.
+    """
+    proxy = {"X-Rebar-Proxy-Token": "proxy-secret"}
+
+    def as_user(user):
+        return {**proxy, "X-Rebar-User": user}
+
+    def org_headers(user, org):
+        return {**as_user(user), "X-Rebar-Org": org}
+
+    def turn(user, text, org=None, extra=None):
+        headers = org_headers(user, org) if org else as_user(user)
+        headers.update(extra or {})
+        code, body, _ = srv.request(
+            "POST", "/v1/chat/completions",
+            {"model": "rebar", "messages": [{"role": "user", "content": text}]},
+            headers)
+        return code, body.decode("utf-8", "replace")
+
+    # "make an organisation and put three people in it"
+    code, body, _ = srv.request("POST", "/v1/rebar/orgs",
+                                {"name": "Human Org"}, _bearer("alice"))
+    org = (_json(body).get("org") or {}).get("id")
+    gate("H alice creates an organisation", code == 200 and org == "human-org",
+         (code, body[:120]))
+    if not org:
+        return
+    gate("H bob is added as a member",
+         srv.request("POST", "/v1/rebar/orgs/%s/members" % org,
+                     {"user": "bob", "role": "member"},
+                     _bearer("alice"))[0] == 200)
+    gate("H carol is added as a viewer",
+         srv.request("POST", "/v1/rebar/orgs/%s/members" % org,
+                     {"user": "carol", "role": "viewer"},
+                     _bearer("alice"))[0] == 200)
+
+    # "I said Acme in the body and Human Org in the tab"
+    code, body, _ = srv.request(
+        "POST", "/v1/chat/completions",
+        {"model": "rebar", "org": org,
+         "messages": [{"role": "user", "content": "hello"}]},
+        {**_bearer("alice"), "X-Rebar-Org": "other-org"})
+    gate("H two organisations in one request are a 400", code == 400,
+         (code, body[:120]))
+    code, body, _ = srv.request(
+        "POST", "/v1/chat/completions",
+        {"model": "rebar", "space": "team:human-org:one",
+         "messages": [{"role": "user", "content": "hello"}]},
+        {**_bearer("alice"), "X-Rebar-Space": "team:human-org:two"})
+    gate("H two spaces in one request are a 400", code == 400,
+         (code, body[:120]))
+
+    # "switch the chat to the org and add milk"
+    code, text = turn("bob", "add milk to my shopping list", org)
+    gate("H a member runs a turn in the org", code == 200, (code, text[:120]))
+    code, body, _ = srv.request("GET", "/v1/rebar/records",
+                                headers=org_headers("alice", org))
+    gate("H the org record is in the shared workspace",
+         code == 200 and b"milk" in body.lower(), (code, body[:160]))
+    code, body, _ = srv.request("GET", "/v1/rebar/records",
+                                headers=as_user("bob"))
+    gate("H the org record is not in bob's personal workspace",
+         code == 200 and b"milk" not in body.lower(), (code, body[:160]))
+
+    # "my personal list must not show up at the office"
+    turn("bob", "add eggs to my shopping list")
+    code, body, _ = srv.request("GET", "/v1/rebar/records",
+                                headers=org_headers("alice", org))
+    gate("H a personal record never appears in an org turn's workspace",
+         b"eggs" not in body.lower(), body[:160])
+
+    # "a viewer can read the org but cannot chat as it"
+    code, body, _ = srv.request("GET", "/v1/rebar/records",
+                                headers=org_headers("carol", org))
+    gate("H a viewer may read the org workspace", code == 200,
+         (code, body[:120]))
+    code, text = turn("carol", "add zzviewermilk to my shopping list", org)
+    gate("H a viewer cannot run an org turn", code == 403, (code, text[:120]))
+
+    # "Erin is not in this org"
+    code, text = turn("erin", "add zzoutsidermilk to my shopping list", org)
+    gate("H a non-member cannot run an org turn", code == 403,
+         (code, text[:120]))
+    code, body, _ = srv.request("GET", "/v1/rebar/records",
+                                headers=org_headers("erin", org))
+    gate("H a non-member cannot read the org workspace", code == 403,
+         (code, body[:120]))
+    code, body, _ = srv.request("GET", "/v1/rebar/records",
+                                headers=org_headers("bob", "../etc"))
+    gate("H a path-shaped org header is refused",
+         code in (400, 403) and b"root:" not in body, (code, body[:120]))
+
+    # "who may change the org's settings and secrets"
+    code, body, _ = srv.request(
+        "POST", "/v1/rebar/orgs/%s/secrets" % org,
+        {"name": "K", "value": "human-secret"}, _bearer("alice"))
+    gate("H an admin sets a secret", code == 200, (code, body[:120]))
+    code, body, _ = srv.request(
+        "POST", "/v1/rebar/orgs/%s/secrets" % org,
+        {"name": "K", "value": "x"}, _bearer("bob"))
+    gate("H a member cannot set a secret", code == 403, (code, body[:120]))
+    code, body, _ = srv.request("GET", "/v1/rebar/orgs/%s/secrets" % org,
+                                headers=_bearer("bob"))
+    gate("H a member cannot list secrets", code == 403, (code, body[:120]))
+    code, body, _ = srv.request(
+        "POST", "/v1/rebar/orgs/%s/settings" % org,
+        {"settings": {"join_mode": "open"}}, _bearer("bob"))
+    gate("H a member cannot change org settings", code == 403,
+         (code, body[:120]))
+
+    # "invite Erin, then take the invite back"
+    code, body, _ = srv.request("POST", "/v1/rebar/orgs/%s/invites" % org,
+                                {"action": "create"}, _bearer("alice"))
+    invite = _json(body).get("code")
+    gate("H an admin mints an invite", code == 200 and bool(invite),
+         (code, body[:120]))
+    if invite:
+        code, body, _ = srv.request("POST", "/v1/rebar/invites/accept",
+                                    {"code": invite}, as_user("erin"))
+        gate("H Erin accepts the invite", code == 200, (code, body[:120]))
+    code, body, _ = srv.request("POST", "/v1/rebar/orgs/%s/invites" % org,
+                                {"action": "create"}, _bearer("alice"))
+    second = _json(body)
+    srv.request("POST", "/v1/rebar/orgs/%s/invites" % org,
+                {"action": "revoke", "id": second.get("id")},
+                _bearer("alice"))
+    code, body, _ = srv.request("POST", "/v1/rebar/invites/accept",
+                                {"code": second.get("code")}, as_user("frank"))
+    gate("H a revoked invite is a 410", code == 410, (code, body[:120]))
+
+    # "remove Bob and watch his next request"
+    gate("H an admin removes bob",
+         srv.request("POST", "/v1/rebar/orgs/%s/members" % org,
+                     {"action": "remove", "user": "bob"},
+                     _bearer("alice"))[0] == 200)
+    code, text = turn("bob", "add zzremovedmilk to my shopping list", org)
+    gate("H a removed member's next org turn is refused", code == 403,
+         (code, text[:120]))
+
+    # "delete the org and nothing answers for it any more"
+    gate("H the owner deletes the org",
+         srv.request("POST", "/v1/rebar/orgs/%s/delete" % org, {},
+                     _bearer("alice"))[0] == 200)
+    code, text = turn("alice", "hello", org)
+    gate("H a deleted org refuses turns", code == 404, (code, text[:120]))
+    code, body, _ = srv.request("GET", "/v1/rebar/records",
+                                headers=org_headers("alice", org))
+    gate("H a deleted org refuses reads", code == 404, (code, body[:120]))
+
+
 def main():
     identity_gates()
     policy_gates()
@@ -627,6 +790,7 @@ def main():
             live_gates(srv)
             turn_gates(srv)
             acl_gates(srv)
+            human_gates(srv)
     finally:
         srv.stop()
     print("\n%d gate(s) failed, %d residual risk(s) noted"
