@@ -166,14 +166,16 @@ has `rounds_info()` / `rounds_search()` with the CLI as fallback.
 Measured with `python3 tool_system/lme_rounds_eval.py` on all 500
 LongMemEval oracle cases (one archive per case, section search and round
 search paired on the same daemon, k = 10): session recall is 1.000 for
-both, turn recall rises from 0.521 (sections) to 0.957 (rounds), round
-precision is 1.000, 2.8 neighbour rounds (3.9 KB) are added per case and
-0.16 are refused by the byte budget. At k = 3 the same run gives turn
-recall 0.183 -> 0.655 with session recall 0.979 for both. Median query
-latency 1.3 -> 1.5 ms, sidecar build 67 ms, daemon peak RSS 6 MB. The
-neighbour budget behaves as a curve on a 100-case sample: at 512 bytes
-turn recall is 0.881 with 1.39 rounds refused per case, at 4 KiB 0.920
-with 0.83 refused, at 16 KiB 0.957 with 0.12 refused.
+both, turn recall rises from 0.521 (sections) to 0.960 (rounds), round
+precision is 1.000, 1.5 neighbour rounds (3.7 KB) are added per case and
+0.17 are refused by the byte budget. At k = 3 the same run gives turn
+recall 0.183 -> 0.653 with session recall 0.979 for both. The neighbour
+budget is a curve (100-case sample): at 512 bytes turn recall is 0.881
+with 1.39 rounds refused per case, at 4 KiB 0.920 with 0.83, at 16 KiB
+0.960 with 0.17. Median query latency is 1.5 ms (3.9 ms under a loaded
+machine), sidecar build 67-162 ms, daemon peak RSS 6 MB. With the layer
+off (the default), `qa_bench --split heldout --repeat 2 --compare --gate`
+is unchanged and passes: 85 cases, EM 0.1807 -> 0.1807, zero field flips.
 
 ## Verified behavior (cargo test)
 
