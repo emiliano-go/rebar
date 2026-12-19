@@ -146,6 +146,33 @@ try:
     r = tool("rebar_pipeline", {"operation": "delete", "name": "mcp-check"})
     check("M12 delete over MCP", r.get("deleted") is True, r)
 
+    # M13-M15 code verification over MCP: generate tests, verify the code,
+    # and let a hidden-style test reject an edit that breaks it.
+    r = tool("rebar_test_code", {
+        "operation": "generate",
+        "code": "def add(a, b):\n    return a + b\n",
+        "filename": "mathbox.py"})
+    check("M13 generate tests over MCP",
+          r.get("module") == "mathbox"
+          and "test_codeverify_generated.py" in (r.get("tests") or {}),
+          json.dumps(r)[:140])
+    r = tool("rebar_test_code", {
+        "operation": "verify",
+        "code": "def add(a, b):\n    return a + b\n",
+        "filename": "mathbox.py", "coverage": False})
+    check("M14 verify code over MCP",
+          r.get("ok") is True and r.get("verdict") == "pass",
+          json.dumps(r)[:140])
+    r = tool("rebar_test_code", {
+        "operation": "check_patch",
+        "files": {"m.py": "def add(a, b):\n    return a + b\n"},
+        "patched": {"m.py": "def add(a, b):\n    return a - b\n"},
+        "hidden_tests": {"test_h.py":
+                         "import m\n\ndef test_add():\n"
+                         "    assert m.add(2, 3) == 5\n"}})
+    check("M15 check_patch rejects a broken edit",
+          r.get("verdict") == "reject", json.dumps(r)[:160])
+
     p.stdin.close()
     p.terminate()
     tc.close()
