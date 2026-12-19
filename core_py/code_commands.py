@@ -98,9 +98,15 @@ def review_command(text):
     target = _REVIEW_QUALIFIER_RE.sub("", m.group(1)).strip() or m.group(1)
     whole = target.strip().lower() in REVIEW_WHOLE
     fileish = ("." in target or "/" in target or whole)
+    payload = None if fileish else code_payload(target)
+    if not fileish and not re.search(
+            r"(?m)(?:^\s*(?:import|from|def|class|function|const|let|var|"
+            r"#include|SELECT|return|if|for|while)\b|[{}();=<>])",
+            payload or ""):
+        return None
     return {"target": target, "fileish": fileish,
             "path": target if ("." in target or "/" in target) else None,
-            "payload": None if fileish else code_payload(target),
+            "payload": payload,
             "security": bool(SECURITY_RE.search(text or ""))}
 
 
