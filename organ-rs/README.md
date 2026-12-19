@@ -146,7 +146,7 @@ before.
   fingerprint. A changed rule set or an old format rebuilds from the
   stored documents; a new ingest rebuilds only the documents whose
   fingerprint changed. `rounds-info` reports docs/rounds/keys/facts/
-  bytes/loaded, `rounds-rebuild` forces a rebuild.
+  bytes/loaded/rebuilt, `rounds-rebuild` forces a rebuild.
 
 ```bash
 $B rounds-info archive/
