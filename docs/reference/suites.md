@@ -352,6 +352,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_all_tools.py` | recorded by the sibling package's own runner | Every record tool, rendered from structured args and run through the engine. |
 | `rebar-mcp/tests/test_calculator.py` | recorded by the sibling package's own runner | Calculator: arithmetic is computed, never retrieved and never executed. |
 | `rebar-mcp/tests/test_chart_tool.py` | recorded by the sibling package's own runner | Data-driven chart pipeline: structured data in, a true chart out. |
+| `rebar-mcp/tests/test_code_nav.py` | recorded by the sibling package's own runner | rebar_code_nav: the MCP face of the organ's code index. |
 | `rebar-mcp/tests/test_code_session.py` | recorded by the sibling package's own runner | The code-fixing session: patches, approvals, tests and rollback. |
 | `rebar-mcp/tests/test_code_tools_mcp.py` | recorded by the sibling package's own runner | The rebar_code tool over the real MCP wire. |
 | `rebar-mcp/tests/test_command_definition.py` | recorded by the sibling package's own runner | A builtin command question answers with the manual's own definition. |
@@ -401,7 +402,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-386 files: 19 clean, 2 not clean, 0 skipped, 187 changed since recorded, 127 never recorded, 51 recorded by the sibling package.
+387 files: 19 clean, 2 not clean, 0 skipped, 187 changed since recorded, 127 never recorded, 52 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
