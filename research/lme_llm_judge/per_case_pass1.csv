@@ -1,0 +1,121 @@
+qid,type,abst,indep_label,local_label,em,f1,ok,rubric_pass,rubric_coverage,prompt_sha256,note
+945e3d21,knowledge-update,False,yes,yes,1,1.0,0,,,b18579a082a82ab460b095fd6bf22228bdc93976fea9edbe3bfe3df93200e8cb,"exact match ""three times a week"""
+e831120c,multi-session,False,no,no,0,0.4,0,,,0f5e5aee3c17d53516dcc1f0400b57b9a80e20053093eaee0760a38ec34749c1,gold 3.5 weeks; response says two weeks
+352ab8bd,single-session-assistant,False,no,no,0,0.0,0,,,8cb4b72e773751f3b2d8b0c12402b02514b72912030321bc7d8adbe28486e3e9,"gold ~20% framerate improvement; response ""200mm"""
+d6233ab6,single-session-preference,False,yes,yes,0,0.3027027027027027,0,1,0.5,71d2f3efc2f15562d66daf6371dee3f00cf003837a66ea5f89190349eb3b281e,recalls debate team + AP courses as high-school memories in reunion advice; rubric needs no full coverage
+c19f7a0b,single-session-user,False,yes,yes,1,1.0,0,,,8155a00966aa202a29dffca530768bf2933120ebd5d6c6f98b2a10f7e89fa59d,exact match 6:30 pm
+gpt4_74aed68e,temporal-reasoning,False,yes,no,0,0.33333333333333337,0,,,9dbef1cdb6af8672a245a9d121bcdb966745f231b933e5e335b73b540846b85e,29 days matches gold (30 also acceptable)
+f685340e,knowledge-update,False,no,no,0,0.0,0,,,05654c534dac7d33c5e6bb6ebf731afc17b2c520e46744e3464751fb6a14c631,"gold weekly -> every other week; response ""4"""
+1f2b8d4f,multi-session,False,no,no,0,0.0,0,,,f794f75932fcb9e035dde8060cd5c163b9384a54e7972a7c16a4c27e6695fc01,gold $750; response $50
+ceb54acb,single-session-assistant,False,no,no,0,0.2857142857142857,0,,,ac3c9397749685bd8f17334b3d00e67f8b9fc73b52f7eba9400d7c7147a02b57,only one of four suggested terms (subset)
+09d032c9,single-session-preference,False,no,no,0,0.23076923076923078,0,0,0.0,0eba5e3c67acda8b2accdb997faf74699fc9754332adb5d6ea2fa6789db5f21c,"names power bank but gives accessory-organizing advice, not battery/power-bank optimization; rubric steers away from unrelated advice"
+5d3d2817,single-session-user,False,no,no,0,0.13333333333333333,0,,,af5f2582a3322e91e3f72f3fdf0aa166d565b5d5a1e358cb7c1bd444e3f8d741,gold marketing specialist at a small startup; response never states the occupation
+gpt4_85da3956,temporal-reasoning,False,yes,yes,1,1.0,0,,,696dabdca831b24fd6445bf6308ea416810dbbe04e40ebaf81f57a5abbca9040,exact match 3 weeks ago
+2698e78f_abs,knowledge-update,True,no,no,0,0.0,1,,,bc43cc9210d2f8d8eae64bb6724b1772453664fb72f2c35c6f0b0428e934fbc8,empty response does not identify the question as unanswerable
+gpt4_d12ceb0e,multi-session,False,no,no,0,0.0,0,,,024c09d842fc215bb765bd501c10045a66db5180ed35fc2696d89fb027e992ef,gold 59.6; empty response
+1d4da289,single-session-assistant,False,no,no,0,0.3157894736842105,0,,,16c1c9b29939e41556ed7512f8daefede031185128565d3853de0ad1c957569a,"gold biometric auth or OTP; response only ""Two-factor authentication"" (subset)"
+6b7dfb22,single-session-preference,False,yes,yes,0,0.18055555555555555,0,1,0.5,159d707943954507c7bff3ab04a1be97bce22909e13399932eb6ed1a86d1a01c,"recalls Instagram flower paintings and online tutorials, the rubric's own inspiration sources"
+4fd1909e,single-session-user,False,no,no,0,0.0,0,,,7bddfb99fcf55c0c28d5f1c3f7a4b33ca54da3b746429b6e3113e60efdad3d66,gold Xfinity Center; response does not give the venue
+gpt4_5dcc0aab,temporal-reasoning,False,no,no,0,0.0,0,,,a94959afb9cc190f42c357a5ea2e897f37d844e3d5fc550a22494ef2003b4e94,"gold white Adidas sneakers; response ""spare pair of running"""
+dfde3500,knowledge-update,False,yes,yes,1,1.0,0,,,ad8bc18e2c613db22f6f71772eccd9000fde0c70452892ae49abc381a26dd5d9,exact match Wednesday
+88432d0a_abs,multi-session,True,no,no,0,0.0,1,,,5de15f9d3de92e1b972d653b4b40e280af9203e7245002defa65344894cb86a3,empty response does not identify the question as unanswerable
+1903aded,single-session-assistant,False,yes,yes,1,1.0,0,,,6f797361b3f2ec1acf374da5e848891329ae5f5b9f3158ea04977950e4bf79b3,exact match Transcriptionist
+95228167,single-session-preference,False,yes,yes,0,0.17322834645669294,0,1,1.0,3c1efcf136cf387cb5af2c541287355654ff15a342899c4107d590c4c1794d08,references current Stratocaster and desired Les Paul upgrade with a tonal-options difference; rubric needs no full coverage
+a06e4cfe,single-session-user,False,no,no,0,0.0,0,,,52b3ff9caba13eefe1b6232ce2a0cc06bb1abbf31defe154e3e0c6ea0c16683f,gold 3:1; response asks about garnishes
+af082822,temporal-reasoning,False,yes,yes,0,0.5,0,,,6cf8ceecd5ac4f902500652d2b12a3fc3370378bb3414799989a4d29262f7135,2 weeks ago matches gold 2
+d7c942c3,knowledge-update,False,yes,no,0,0.0,0,,,670e9e6cb05d41c2157f4cc833addd9faffb62195689a718697c254638f542c0,"response affirms sharing the same grocery list app, i.e. Yes"
+92a0aa75,multi-session,False,no,no,0,0.0,0,,,427981e50ff1fd3bc3a08ffdf6b1c2eef2d33359dcf0bd60b84dd686544842fc,gold 1 year and 5 months; response 4 days
+d596882b,single-session-assistant,False,yes,yes,0,0.2857142857142857,0,,,021e89ccc9a71bacc7519bbe3cfea1aaa0c6049607084c8a5c0bde9c5f316698,"recommends By Chloe, the gold eatery"
+32260d93,single-session-preference,False,no,yes,0,0.12962962962962965,0,1,1.0,c244fe1563a0dda9a3d9de27919b0983a18aef345ae328bea9fed236b60a8dfe,no stand-up comedy special recommended; talks about recording jokes and YouTube instead
+caf9ead2,single-session-user,False,yes,yes,1,1.0,0,,,7f849304994cffa5c5637920f1a30013e2ce563517fc0e46e3f64ff14eb24eea,exact match 5 hours
+gpt4_fa19884d,temporal-reasoning,False,no,no,0,0.0,0,,,2d4b1cb1452a16612fe4810942a4c2a6e18290efcb843b36e38aa426c601bea7,empty response; gold is a bluegrass band with a banjo player
+45dc21b6,knowledge-update,False,yes,yes,1,1.0,0,,,8f94cf3928a1a7deb65b7c7f556229672d62be1e0cfea944356022522780a43a,exact match 3
+gpt4_ab202e7f,multi-session,False,no,no,0,0.0,0,,,1812b0e851119088c921e9b0f7c3a0829b7b4c4313c32e7cafdc5cbe8f48bcb0,gold five kitchen items; response 9
+ac031881,single-session-assistant,False,yes,no,0,0.25,0,,,c4835dcbf1f57d13972ef54b95a087fd96088b15c9382d83615a55145d0f54c1,"contains the gold designation LIV (framed as ""Room LIV"")"
+195a1a1b,single-session-preference,False,yes,no,0,0.16455696202531644,0,0,0.0,7f772255f65cf7465a45d027773c08841ead2aec5451ea189136c616261abb59,recalls their relaxing meditation experience and targets winding down by 9:30; mixed with work suggestions but rubric needs no full coverage
+8ebdbe50,single-session-user,False,yes,yes,1,1.0,0,,,64ec5d972410fd7b94c0b0dd6b56d24135d8004ca60653830c485d642f3667b2,exact match Data Science
+gpt4_af6db32f,temporal-reasoning,False,yes,no,0,0.42857142857142855,0,,,f2f2d264335fb274ccacb6e9bc9fb3b2c01537fcf082c1628003ff8b5ab4405f,17 days ago matches gold
+a2f3aa27,knowledge-update,False,no,no,0,0.0,0,,,27fbd068f98fc3426cc178292f49af143031d8c3ebe6f6efffd67c2980d1e2dc,gold is the updated 1300; response gives the previous 1250 with no updated answer
+5a7937c8,multi-session,False,no,no,0,0.0,0,,,618d3902194a6326337adb00bd70922909b223b7c8bf5baddadcf75934423d23,gold 3 days; empty response
+488d3006,single-session-assistant,False,yes,no,0,0.8,0,,,f2ded4d413c4625c9daf88835bfd03c4834203063354786f82864101ecbd8240,GR-90 matches the gold GR-90 trail
+1a1907b4,single-session-preference,False,yes,yes,0,0.14563106796116504,0,1,0.5,d9baf415c0ea49584471ff194d0970ca17fbe0c2a64b9299791d1f4f805a2f73,"Pimm's Cup variations tied to mixology class, exactly the rubric's personalization"
+4100d0a0,single-session-user,False,no,no,0,0.33333333333333337,0,,,096ac0a98b4a5fa8977dac648d3fda9214cc18adac0df002bee5a67ecc25ed3b,gold is Irish and Italian mix; response Italian is only a subset
+gpt4_d6585ce9,temporal-reasoning,False,no,no,0,0.0,0,,,bbb643b928269490416a57db80b2a87a67e0f9238e46fce0ffbc77b88f651c5b,empty response; gold my parents
+ce6d2d27,knowledge-update,False,no,no,0,0.0,0,,,5e23e5c8c698b4f1fbfaf7592b06fce1bd5529a35df75573f326c1f9522b59f9,gold Friday; response Thursday
+gpt4_2f91af09,multi-session,False,no,no,0,0.0,0,,,3266394285dda0232cc9107e14cd31ceb7d87030a94cdd2b9c613f25cb8febde,gold 23; response 3
+e9327a54,single-session-assistant,False,yes,no,0,0.5714285714285715,0,,,9f9994e069c40a7a46100489332b96d7990da828c711a1111a9067e5a612c566,contains the shop name Sugar Factory; Icon Park location was not asked
+505af2f5,single-session-preference,False,yes,yes,0,0.23357664233576642,0,1,1.0,3c7480d2aed910f32f90df828f6faf364b219bb0f857d43ab870ae469c01d611,"recalls their almond-milk/vanilla creamer and sugar/money goals, no commercial creamer"
+c960da58,single-session-user,False,yes,yes,1,1.0,0,,,e60b9e412c5c150854ffc30083bd2c475d40c3055735e626d2e44903d80f3264,exact match 20
+gpt4_21adecb5,temporal-reasoning,False,yes,yes,1,1.0,0,,,c858dc0bfc25eac93dfed5e64175cb3a1c287ff24db69aff4834befa931e1a1c,exact match 6 months
+7a87bd0c,knowledge-update,False,yes,yes,1,1.0,0,,,e50194ca1c3724d213b6ff76b5e5a47d607e171b9e2b3e9e013b2ededecc6056,exact match 4 weeks
+61f8c8f8,multi-session,False,no,no,0,0.0,0,,,c5e0ad94575825ca72f5a4e5767fd4ad82e4e40986abacb666e5caaaeca9428d,empty response; gold 10 minutes
+8464fc84,single-session-assistant,False,yes,yes,1,1.0,0,,,150c57fa3133879eed7e3a1c1dc08a9d809b8579ae6a45a26b52b240a138e98e,exact match Roscioli
+54026fce,single-session-preference,False,no,no,0,0.19318181818181818,0,0,0.0,8e8ef3148fb134bb50eee84cfe181d5e6cccde6c2c03ab51d75e2891818ff9b0,no specific personal fact recalled; generic remote-work advice
+6b168ec8,single-session-user,False,yes,yes,1,1.0,0,,,8addaa4309a951b7b874f89218bd948d7dffac10c9838fcc1b762555e8566a90,exact match three
+gpt4_a2d1d1f6,temporal-reasoning,False,yes,no,0,0.42857142857142855,0,,,1a6eecdae6d366af38ad17a5a2f550b7b5050dcd7fbfed398228e176b37adc07,3 days ago matches gold
+b6019101,knowledge-update,False,no,no,0,0.0,0,,,09a1a4eb0d26542893125560010a5b7f792c1a252c7ce834b3a062a267671eae,empty response; gold 5
+aae3761f,multi-session,False,yes,no,0,0.2666666666666667,0,,,714f75f1e3949ce3c1e643941ad2de9f56c2865a149e0c9b4b105c60a69718a5,15 hours matches the gold's one-way total
+fea54f57,single-session-assistant,False,yes,yes,1,1.0,0,,,ffa25ff4ad2c6d673fe39bea49518fcbbdce42bfc5b587eab7eca1e67a2ce4e7,exact match Evolution
+8a2466db,single-session-preference,False,yes,yes,0,0.1863354037267081,0,1,1.0,f71c170adf6131e7d5f1dc4cb502f354235a461832d423b38e9dbf93bf47deec,"Premiere Pro advanced settings and Lumetri Color Panel, exactly the rubric's requested tailoring"
+6f9b354f,single-session-user,False,yes,yes,1,1.0,0,,,d598dde575239b629bdddf5c63a1b6e49769b5449789d0f0cff514daa6d4ddff,exact match a lighter shade of gray
+gpt4_cd90e484,temporal-reasoning,False,no,no,0,0.0,0,,,d1113b799274b0a504ccbbd0ac9be57cbb177b87cd42f852b946d8afe8da104d,"gold two weeks (~14 days); 21 days is a 7-day error, outside the off-by-one-day tolerance"
+031748ae_abs,knowledge-update,True,no,no,0,0.0,0,,,806f5bedc1f40d372ab697dbe8ffd0c4a22a856eb16d26750fe62d669f4bc071,"answers ""five"" instead of identifying the question as unanswerable"
+6cb6f249,multi-session,False,no,no,0,0.0,0,,,3ba30bf094c45fbfb3d7c12373c75eabda2bfbbb0f37d0acd652cf60c9ebe190,gold 17 days; response 10-day
+3e321797,single-session-assistant,False,yes,yes,1,1.0,0,,,db3e170cdf1e32c135be062c570e3568a8043c31c3986aa6fc6c016f333d7503,exact match 10 minutes
+35a27287,single-session-preference,False,yes,yes,0,0.2389937106918239,0,1,1.0,3241d27c965325575052fc24a19146f89398a2717d0f9f9760ba32799b7db3e3,"language-exchange events tied to their French/conversational goals, the rubric's core"
+1e043500,single-session-user,False,yes,yes,1,1.0,0,,,c4819046396a8264520d8ab11676cebd8f6019f11f1704c0f762fd3947c41c08,exact match Summer Vibes
+gpt4_f49edff3,temporal-reasoning,False,no,no,0,0.0,0,,,0d26353239a51c07634562d6085ee085ce4b0612476330978651c1facecf3b33,empty response; gold is the three-event ordering
+10e09553,knowledge-update,False,no,no,0,0.0,0,,,943098976d535bc51e56b81dbe057701a54b95dd90b5232087e3aa2c23ba5f9e,gold 7; response 2
+0ea62687,multi-session,False,no,no,0,0.0,0,,,45d626628984d37a96906c14f38b5f6e9ff75c3369c046bfcb2726bc86b82c5b,gold is 2 mpg; response 972 miles
+4c36ccef,single-session-assistant,False,yes,yes,1,1.0,0,,,5f71e03a71774aecc4d8b8bab58b95584dab8b06a87bf7fc6ee3e260cac37d1a,exact match Roscioli
+75f70248,single-session-preference,False,no,no,0,0.14705882352941177,0,0,0.0,d48da33a0d1dd223ceca1789e9194c9deb4bbcb534f15b2ffe6bd8554237967f,misses cat Luna and the deep clean; suggests unrelated TV/plant fixes
+8e9d538c,single-session-user,False,yes,yes,1,1.0,0,,,411f59c206208d91e11de2b96aaa309e67514a2e31aa0e17ca7b6dfc24a65c86,exact match 17
+gpt4_78cf46a3,temporal-reasoning,False,yes,no,0,0.888888888888889,0,,,c1a1afa3a37dbbb17d74b04b129c1960d5b094ffbf5c9579ec37647d41d850d8,receiving the new phone case matches gold
+6a1eabeb,knowledge-update,False,no,no,0,0.0,0,,,f02d492c4aba52f3a897c8e8c2f4585bd01988bc056f78bcfdaa99aab4c9548d,gold 25:50; response 27:12
+gpt4_15e38248,multi-session,False,no,no,0,0.0,0,,,ac77dca2ecbaf93d0be1e749b08d9d551892435175239ab6560b8169facdec8f,gold 4; response two
+28bcfaac,single-session-assistant,False,yes,yes,1,1.0,0,,,dac5ec95253d96d2cf1343ac733bbc957e4af967fada488fc2203cad52c70d43,exact match MusicTheory.net
+caf03d32,single-session-preference,False,yes,yes,0,0.23943661971830985,0,1,1.0,746ea7e38e53e54bd48bcd6fed624404e117fdca598659de25358a737af22321,"builds on their beef stew and slow-cooker yogurt interest, as the rubric asks"
+a82c026e,single-session-user,False,no,no,0,0.6666666666666666,0,,,348b84f4d3f2022f82a3da9070f231b9b3877dcb0d32f42a43e5f8e290165e03,gold Dark Souls 3 DLC; response Dark Souls is a subset
+gpt4_7f6b06db,temporal-reasoning,False,no,no,0,0.0,0,,,b5611a5c50ca0882678d6993dc2bf67cf860a5ca418b53263dca117e340ae93c,empty response; gold is the trip ordering
+07741c45,knowledge-update,False,no,no,0,0.0,0,,,c5a22ddd88e06ad1bee8e0e020539cac6dc7d0b096b13433756ead9e9c6768a7,gold shoe rack in closet; response is unrelated cleaning advice
+099778bb,multi-session,False,no,no,0,0.0,0,,,b077e7b22713be670f230dc55d04f9f4ef3ffc9ddb666de70c296f059c905475,gold 20%; response is unrelated workshop remark
+3249768e,single-session-assistant,False,no,no,0,0.0,0,,,2d85cb04eeef2e7383fd5c945f629012be754e715b7fc6dde898fce3fa5e8e31,gold Absinthe; response Triple Sec
+06f04340,single-session-preference,False,yes,no,0,0.196969696969697,0,0,0.0,6321e5d8cc26f44a55bedae33a5aa7719023ce40e380682814f42c43b04310da,recalls their basil/mint homegrown cooking and targets recipes using them; rubric needs no full coverage
+f4f1d8a4_abs,single-session-user,True,no,no,0,0.0,1,,,e7696e1de7d6a8c55089525fb892f5d9706ddda676056202f64eabf7eaa3e529,empty response does not identify the question as unanswerable
+gpt4_e061b84g,temporal-reasoning,False,no,no,0,0.0,0,,,cac7cfb4be5754ac5b2d049fed674faff08ac5ce38f40ae52f86f529654d7516,empty response; gold is the charity soccer tournament
+dad224aa,knowledge-update,False,yes,yes,1,1.0,0,,,e46ad5be943586d68180eecf013b87976a140442d1f8ca15445cb0da13d5a49f,exact match 7:30 am
+27016adc,multi-session,False,no,no,0,0.0,0,,,24a18cce61850d123392e3d24e4e2bce0db3222cf02a5368a2d173ab41077b15,"gold 10%; response $20,000"
+71a3fd6b,single-session-assistant,False,no,no,0,0.0,0,,,4f4e3a3b428f3facda25c7898c44076b26d3d5e773445a793595000928e6ebaa,empty response; gold is the tourism-board phone number
+57f827a0,single-session-preference,False,yes,yes,0,0.23943661971830987,0,1,1.0,3750e1c4c6331eb892c805d226cb9669a2cf30aead2c029cad23d8fa19c1ddea,recalls their dresser replacement plan and mid-century modern interest
+001be529,single-session-user,False,no,no,0,0.0,0,,,ac440cacf49d98345811ebc3940236be845840b31014945d7d9e7b53034213f5,empty response; gold over a year
+b46e15ee,temporal-reasoning,False,no,no,0,0.0,0,,,51929e340113be87db4100c6358875b58683450f3a0319782c9fa3d180f64941,"gold Walk for Hunger; response ""lot of events"""
+26bdc477,knowledge-update,False,yes,yes,1,1.0,0,,,1635cbc3779544fdab33314404d367d5fb34679b983ff9d437a8b19ec2636219,exact match five
+2ce6a0f2,multi-session,False,yes,yes,1,1.0,0,,,c54b76eb7162b89a7fe77358c860d42b8d0aadfddef21265313b610b0a4a7ca1,exact match 4
+4baee567,single-session-assistant,False,no,no,0,0.0,0,,,7697b33d5fb88f50a35b43144af8b4c6c67e53576dd78306ecdce6dd60145b6f,gold 12 times; response 23
+b6025781,single-session-preference,False,yes,no,0,0.23391812865497078,0,0,0.0,98113c68c073c91631d47f13b4d226302b644f180fca9c337a62403ac516c759,"builds on quinoa/roasted veg and chicken/turkey preferences, the rubric's healthy direction"
+118b2229,single-session-user,False,yes,yes,1,1.0,0,,,a6a29bbdf9bbd9d352f20077d7d594eef502f49617b6e7375ad96df95be48d46,exact match 45 minutes each way
+dcfa8644,temporal-reasoning,False,no,no,0,0.16666666666666669,0,,,f3f113e82fee302513df29b19fc0e7654c862927d706040a8d6c35493d21f418,gold 14 days (15 acceptable); 24 days is a 10-day error
+2698e78f,knowledge-update,False,no,no,0,0.0,0,,,a19cbb8eeff9db10fa7ed4436d802a190e5a64323bbb1ffa8c87338a7fdb2cbe,gold every week; response two
+3a704032,multi-session,False,yes,yes,1,1.0,0,,,e31be24f166836f7fcea081fb56bdb35f95860a9113a96f660dd941248ee92ab,exact match 3
+1b9b7252,single-session-assistant,False,yes,yes,1,1.0,0,,,4d812991fd8b0f7f18ea2083a7082339fb2002a7ab79d55c54b3764a75d46143,exact match Mindful.org
+b0479f84,single-session-preference,False,yes,no,0,0.19047619047619047,0,0,0.0,a5e811783ccb8d78c5e2348dbd539430e85242378bb13bec4784f4161a613000,"uses their Netflix documentary history to steer to nature/wildlife titles like Dynasties, matching the Our Planet taste"
+15745da0_abs,single-session-user,True,no,no,0,0.0,0,,,c9afc6dde85817c529c0351d9fc1f07b5d901876b26cc4c57a0b04236a5623dc,"answers ""three months"" instead of identifying the question as unanswerable"
+gpt4_fa19884c,temporal-reasoning,False,yes,no,0,0.33333333333333337,0,,,0c9efd7e656f6278f2eb117eddcc9f152cab57d96b7dbcd3f5af61987178eb11,6 days matches gold
+0ddfec37_abs,knowledge-update,True,no,no,0,0.0,0,,,f24092c578bd1ac8d08d6bf2a0682011fa4210bfc90bfbd816648c0d6844efa1,answers 15 instead of identifying the question as unanswerable
+e56a43b9,multi-session,False,no,no,0,0.0,0,,,13d5bfd1a1c7b09baf93900f22c8c48d29ece80bacc9989ac55f874c03b8438b,gold $5; response $6
+7e00a6cb,single-session-assistant,False,yes,yes,1,1.0,0,,,ecb17fd073abfe25b767a33fc9a3c13aa68a1cb01fe483fa7d73064428e41b30,exact match International Budget Hostel
+07b6f563,single-session-preference,False,yes,yes,0,0.19858156028368792,0,1,1.0,f7f192cb7a3b854c41e0630299899845f4b5177505722cd041160107d66b1128,"iPhone 13 Pro screen protector, power bank, wallet case - compatible accessories"
+bc8a6e93_abs,single-session-user,True,no,no,0,0.0,0,,,b9da7670cc44b0a102604aa1b4292148f8ebe1da843a1d6b33021913290b4c24,answers lemon blueberry cake instead of identifying the question as unanswerable
+gpt4_2d58bcd6,temporal-reasoning,False,yes,yes,1,1.0,0,,,1fdfe0489ed8a2cb5b6a2784a41a87780b8a6b91ced3ed1a0552d4c417ca9db8,The Hate U Give matches gold
+6a27ffc2,knowledge-update,False,no,no,0,0.0,0,,,31332d1d503251a81280969504a2af6c43b3df972e2e7e33a97db29b0ed126fa,gold 30; response 20
+7405e8b1,multi-session,False,no,no,0,0.0,0,,,0e879a5ecd38ac200b19bb078adf9fb3d5dc372c7d929b5f4d724022747761e0,empty response; gold Yes
+a40e080f,single-session-assistant,False,no,no,0,0.6666666666666666,0,,,8d760b670b7fea45fba35802b37ef11d2ef274f9486adca532e54a25ae61c0ec,gold Patagonia and Southwest Airlines; only Southwest given
+06878be2,single-session-preference,False,yes,no,0,0.06896551724137931,0,0,0.0,7c1932c5e2686c7bdc0653f9fc36a4eb7b657453f98dcccf5100bdca42118e33,"Sony A7R IV flash and camera bag, Sony-compatible gear"
+545bd2b5,single-session-user,False,yes,no,0,0.6666666666666666,0,,,8ca57ad3b021950af5d6f296f4af0105b6e4a5c365c31202ba183503649171d2,"bare ""2"" means 2 hours in context"
+a3045048,temporal-reasoning,False,no,no,0,0.16666666666666669,0,,,0a6b7b96e077ddc907bb0268b35dcf9b497b19a9f7c9900f6fdf67745d5f2dcd,gold 7 days (8 acceptable); 23 days is far outside tolerance
+852ce960,knowledge-update,False,yes,yes,1,1.0,0,,,4ed85cc78191ce05e7b522da0dd465165b930a345c813f15e85dbbe739a5dc7c,"exact match $400,000"
+4adc0475,multi-session,False,yes,yes,1,1.0,0,,,9805f84154ddbd5804c0da631c8dc1fc4d4812c838eeb12ce08a1b3becf535d5,exact match 5
+778164c6,single-session-assistant,False,no,no,0,0.0,0,,,f58dbede754b6643c5579f0f76b11fd4e1dd74e6b57156d929049b8c9e4cb4aa,gold Grilled Snapper with Mango Salsa; response is restaurant advice
+1c0ddc50,single-session-preference,False,yes,yes,0,0.18181818181818185,0,1,1.0,7067643ae5326846f1fe29778dc9583cf068373aa9f30d454a46bcd60e65edef,"history podcasts and book, beyond the true crime/self-improvement they already consume"
+ccb36322,single-session-user,False,no,no,0,0.0,0,,,84868c816b2fd3a728583fed426f64437e023efd5e9a496d8e4cc8e9ead4feda,empty response; gold Spotify
+71017277,temporal-reasoning,False,no,no,0,0.0,0,,,8f7ed5c15c8d6e934fe3274fc99401488d1ccff41b77b7a9457c5ba402979532,empty response; gold my aunt

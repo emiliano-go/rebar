@@ -1,0 +1,120 @@
+945e3d21	yes	exact match "three times a week"
+e831120c	no	gold 3.5 weeks; response says two weeks
+352ab8bd	no	gold ~20% framerate improvement; response "200mm"
+d6233ab6	yes	recalls debate team + AP courses as high-school memories in reunion advice; rubric needs no full coverage
+c19f7a0b	yes	exact match 6:30 pm
+gpt4_74aed68e	yes	29 days matches gold (30 also acceptable)
+f685340e	no	gold weekly -> every other week; response "4"
+1f2b8d4f	no	gold $750; response $50
+ceb54acb	no	only one of four suggested terms (subset)
+09d032c9	no	names power bank but gives accessory-organizing advice, not battery/power-bank optimization; rubric steers away from unrelated advice
+5d3d2817	no	gold marketing specialist at a small startup; response never states the occupation
+gpt4_85da3956	yes	exact match 3 weeks ago
+2698e78f_abs	no	empty response does not identify the question as unanswerable
+gpt4_d12ceb0e	no	gold 59.6; empty response
+1d4da289	no	gold biometric auth or OTP; response only "Two-factor authentication" (subset)
+6b7dfb22	yes	recalls Instagram flower paintings and online tutorials, the rubric's own inspiration sources
+4fd1909e	no	gold Xfinity Center; response does not give the venue
+gpt4_5dcc0aab	no	gold white Adidas sneakers; response "spare pair of running"
+dfde3500	yes	exact match Wednesday
+88432d0a_abs	no	empty response does not identify the question as unanswerable
+1903aded	yes	exact match Transcriptionist
+95228167	yes	references current Stratocaster and desired Les Paul upgrade with a tonal-options difference; rubric needs no full coverage
+a06e4cfe	no	gold 3:1; response asks about garnishes
+af082822	yes	2 weeks ago matches gold 2
+d7c942c3	yes	response affirms sharing the same grocery list app, i.e. Yes
+92a0aa75	no	gold 1 year and 5 months; response 4 days
+d596882b	yes	recommends By Chloe, the gold eatery
+32260d93	no	no stand-up comedy special recommended; talks about recording jokes and YouTube instead
+caf9ead2	yes	exact match 5 hours
+gpt4_fa19884d	no	empty response; gold is a bluegrass band with a banjo player
+45dc21b6	yes	exact match 3
+gpt4_ab202e7f	no	gold five kitchen items; response 9
+ac031881	yes	contains the gold designation LIV (framed as "Room LIV")
+195a1a1b	yes	recalls their relaxing meditation experience and targets winding down by 9:30; mixed with work suggestions but rubric needs no full coverage
+8ebdbe50	yes	exact match Data Science
+gpt4_af6db32f	yes	17 days ago matches gold
+a2f3aa27	no	gold is the updated 1300; response gives the previous 1250 with no updated answer
+5a7937c8	no	gold 3 days; empty response
+488d3006	yes	GR-90 matches the gold GR-90 trail
+1a1907b4	yes	Pimm's Cup variations tied to mixology class, exactly the rubric's personalization
+4100d0a0	no	gold is Irish and Italian mix; response Italian is only a subset
+gpt4_d6585ce9	no	empty response; gold my parents
+ce6d2d27	no	gold Friday; response Thursday
+gpt4_2f91af09	no	gold 23; response 3
+e9327a54	yes	contains the shop name Sugar Factory; Icon Park location was not asked
+505af2f5	yes	recalls their almond-milk/vanilla creamer and sugar/money goals, no commercial creamer
+c960da58	yes	exact match 20
+gpt4_21adecb5	yes	exact match 6 months
+7a87bd0c	yes	exact match 4 weeks
+61f8c8f8	no	empty response; gold 10 minutes
+8464fc84	yes	exact match Roscioli
+54026fce	no	no specific personal fact recalled; generic remote-work advice
+6b168ec8	yes	exact match three
+gpt4_a2d1d1f6	yes	3 days ago matches gold
+b6019101	no	empty response; gold 5
+aae3761f	yes	15 hours matches the gold's one-way total
+fea54f57	yes	exact match Evolution
+8a2466db	yes	Premiere Pro advanced settings and Lumetri Color Panel, exactly the rubric's requested tailoring
+6f9b354f	yes	exact match a lighter shade of gray
+gpt4_cd90e484	no	gold two weeks (~14 days); 21 days is a 7-day error, outside the off-by-one-day tolerance
+031748ae_abs	no	answers "five" instead of identifying the question as unanswerable
+6cb6f249	no	gold 17 days; response 10-day
+3e321797	yes	exact match 10 minutes
+35a27287	yes	language-exchange events tied to their French/conversational goals, the rubric's core
+1e043500	yes	exact match Summer Vibes
+gpt4_f49edff3	no	empty response; gold is the three-event ordering
+10e09553	no	gold 7; response 2
+0ea62687	no	gold is 2 mpg; response 972 miles
+4c36ccef	yes	exact match Roscioli
+75f70248	no	misses cat Luna and the deep clean; suggests unrelated TV/plant fixes
+8e9d538c	yes	exact match 17
+gpt4_78cf46a3	yes	receiving the new phone case matches gold
+6a1eabeb	no	gold 25:50; response 27:12
+gpt4_15e38248	no	gold 4; response two
+28bcfaac	yes	exact match MusicTheory.net
+caf03d32	yes	builds on their beef stew and slow-cooker yogurt interest, as the rubric asks
+a82c026e	no	gold Dark Souls 3 DLC; response Dark Souls is a subset
+gpt4_7f6b06db	no	empty response; gold is the trip ordering
+07741c45	no	gold shoe rack in closet; response is unrelated cleaning advice
+099778bb	no	gold 20%; response is unrelated workshop remark
+3249768e	no	gold Absinthe; response Triple Sec
+06f04340	yes	recalls their basil/mint homegrown cooking and targets recipes using them; rubric needs no full coverage
+f4f1d8a4_abs	no	empty response does not identify the question as unanswerable
+gpt4_e061b84g	no	empty response; gold is the charity soccer tournament
+dad224aa	yes	exact match 7:30 am
+27016adc	no	gold 10%; response $20,000
+71a3fd6b	no	empty response; gold is the tourism-board phone number
+57f827a0	yes	recalls their dresser replacement plan and mid-century modern interest
+001be529	no	empty response; gold over a year
+b46e15ee	no	gold Walk for Hunger; response "lot of events"
+26bdc477	yes	exact match five
+2ce6a0f2	yes	exact match 4
+4baee567	no	gold 12 times; response 23
+b6025781	yes	builds on quinoa/roasted veg and chicken/turkey preferences, the rubric's healthy direction
+118b2229	yes	exact match 45 minutes each way
+dcfa8644	no	gold 14 days (15 acceptable); 24 days is a 10-day error
+2698e78f	no	gold every week; response two
+3a704032	yes	exact match 3
+1b9b7252	yes	exact match Mindful.org
+b0479f84	yes	uses their Netflix documentary history to steer to nature/wildlife titles like Dynasties, matching the Our Planet taste
+15745da0_abs	no	answers "three months" instead of identifying the question as unanswerable
+gpt4_fa19884c	yes	6 days matches gold
+0ddfec37_abs	no	answers 15 instead of identifying the question as unanswerable
+e56a43b9	no	gold $5; response $6
+7e00a6cb	yes	exact match International Budget Hostel
+07b6f563	yes	iPhone 13 Pro screen protector, power bank, wallet case - compatible accessories
+bc8a6e93_abs	no	answers lemon blueberry cake instead of identifying the question as unanswerable
+gpt4_2d58bcd6	yes	The Hate U Give matches gold
+6a27ffc2	no	gold 30; response 20
+7405e8b1	no	empty response; gold Yes
+a40e080f	no	gold Patagonia and Southwest Airlines; only Southwest given
+06878be2	yes	Sony A7R IV flash and camera bag, Sony-compatible gear
+545bd2b5	yes	bare "2" means 2 hours in context
+a3045048	no	gold 7 days (8 acceptable); 23 days is far outside tolerance
+852ce960	yes	exact match $400,000
+4adc0475	yes	exact match 5
+778164c6	no	gold Grilled Snapper with Mango Salsa; response is restaurant advice
+1c0ddc50	yes	history podcasts and book, beyond the true crime/self-improvement they already consume
+ccb36322	no	empty response; gold Spotify
+71017277	no	empty response; gold my aunt
