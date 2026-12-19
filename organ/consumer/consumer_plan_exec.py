@@ -21,6 +21,7 @@ so the existing rule path stays the fallback for every question PEV cannot
 settle.
 """
 import datetime
+import json
 import os
 import re
 import time
@@ -1109,6 +1110,25 @@ def _retrieve_for(ctx, L):
     return retrieve, retrieve_many
 
 
+def _trace(event):
+    """Append one diagnostic event when REBAR_PLAN_TRACE names a directory.
+
+    Off by default and never part of an answer: it exists so a benchmark run
+    can report how often the plan layer fired and why it was rejected,
+    without turning on a log level in every process.
+    """
+    root = os.environ.get("REBAR_PLAN_TRACE")
+    if not root:
+        return
+    try:
+        os.makedirs(root, exist_ok=True)
+        with open(os.path.join(root, "plan-%d.jsonl" % os.getpid()), "a",
+                  encoding="utf-8") as fh:
+            fh.write(json.dumps(event, default=str) + "\n")
+    except Exception:
+        pass
+
+
 def plan_answer(q, L, ctx, qdate=None):
     """Plan, execute and verify one question -> ``(triple, plan_doc, ex, verdict)``.
 
@@ -1123,6 +1143,7 @@ def plan_answer(q, L, ctx, qdate=None):
     except Exception:
         return None, None, None, None
     if not plan_doc or len(plan_doc["plan"]) < 2:
+        _trace({"q": q, "planned": False, "why": "no plan"})
         return None, plan_doc, None, None
     try:
         coverage = operand_coverage(plan_doc, ctx)
@@ -1131,8 +1152,13 @@ def plan_answer(q, L, ctx, qdate=None):
                               retrieve_many=retrieve_many)
         ex["coverage"] = coverage
         verdict = verify_plan(plan_doc, ex)
-    except Exception:
+    except Exception as exc:
+        _trace({"q": q, "planned": True, "error": repr(exc)})
         return None, plan_doc, None, None
+    _trace({"q": q, "planned": True, "ops": [st["op"] for st in plan_doc["plan"]],
+            "ok": bool(verdict.get("ok")), "reasons": verdict.get("reasons"),
+            "budget": ex.get("budget"),
+            "steps": {k: v.get("status") for k, v in ex["steps"].items()}})
     if not verdict["ok"]:
         return None, plan_doc, ex, verdict
     final = ex["steps"][ex["answer"]]

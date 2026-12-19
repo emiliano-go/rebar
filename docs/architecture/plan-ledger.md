@@ -66,12 +66,15 @@ for a newer schema.
 
 ## Completeness, budgets and errors
 
+Only a question is planned (`is_question`: a trailing `?` or an
+interrogative opener), so a teaching statement does not spend a retrieval.
 A lookup is `complete` only when its last retrieval did not fill `k`; the
 flag propagates to every dependent step, and the verifier rejects an
 incomplete operand. Retrieval calls and latency are measured on every run
 (`ex["budget"]`), and `REBAR_CONSUMER_PLAN_MAX_LOOKUPS` /
 `REBAR_CONSUMER_PLAN_BUDGET_MS` can cap them; an exhausted budget is the
 named status `budget`, a failed organ is `error`, and both reject the plan
-instead of raising. `REBAR_LEDGER_ANSWER=0` disables the ledger-backed plan
+instead of raising. `REBAR_PLAN_TRACE=<dir>` writes one JSONL per process
+with each plan outcome (ops, verifier reasons, budget) for diagnosing a run. `REBAR_LEDGER_ANSWER=0` disables the ledger-backed plan
 answer, which only ever fills an abstention - it never overrides a rule
 answer.
