@@ -2,7 +2,7 @@
 //! Split from bind.rs (see docs/phase2-rust-binding-plan.md).
 use super::span::{re_email, valid_date};
 use super::MAX_DEPTH;
-use serde_json::{json, Map, Value};
+use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
@@ -111,7 +111,7 @@ pub(super) fn type_ok(v: &Value, t: &str) -> bool {
         (_, "any") => true,
         (Value::Null, "null") => true,
         (Value::Number(_), "float") => true,
-        (Value::Number(n), "number") => true,
+        (Value::Number(_), "number") => true,
         (Value::Number(n), "integer") => {
             n.is_i64() || n.is_u64() || n.as_f64().map_or(false, |f| f.fract() == 0.0)
         }
@@ -315,4 +315,3 @@ pub(super) fn join_path(path: &str, key: &str) -> String {
 pub(super) fn top_segment(path: &str) -> String {
     path.split(|c| c == '.' || c == '[').next().unwrap_or(path).to_string()
 }
-

@@ -9,12 +9,7 @@ from trace_render import (LAST_TRACE, TRACE_FOOTER,  # noqa: E402,F401
                           format_event_line, format_trace)
 from api_mcp_turn import (MCP_TOOLS, _mcp_turn, _record_route_words,  # noqa: E402,F401
                           mcp_can_own_turn, mcp_client)
-from api_views import (COST, MEMORY_FORMAT, _COST_LOCK, _DEC_SEEN, _cost_payload, _recall_words,
-                       _note_turn, ctl,
-                       _decoder_counts,
-                       _learning_payload, _memory_export,
-                       _memory_payload, _receipt, _records_payload,
-                       _recall, _recall_expand, _memory_is_past, _tier_payload)  # noqa: E402,F401
+from api_views import (_note_turn, _receipt, _recall, _recall_expand, _memory_is_past, _tier_payload)  # noqa: E402,F401
 import session_context as _sc  # noqa: E402  (turn carry-over, referents, store)
 import json
 import os
@@ -56,8 +51,6 @@ class TurnRoutes:
             _sc.compact_preamble(req.get("messages"), drop_current=True))
         original = extract_user_text(req.get("messages"))
         text = _sc.resolve_referent(original, _sc_turns)
-        if text != original:
-            self._web_referent = text
         _say("in", text)
         emit_reasoning("How I decided your last message:\n\n")
         emit_event({"step": "you", "text": text, "ms": 0})

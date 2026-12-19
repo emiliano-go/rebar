@@ -11,7 +11,6 @@ Doctrine under test:
 - a legacy row with no metadata keeps exactly the workspace isolation it had
 - migration only makes the existing effective metadata explicit
 """
-import json
 import os
 import random
 import shutil

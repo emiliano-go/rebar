@@ -1,10 +1,8 @@
 """Part of rebar_api: GetRoutes."""
 from ui_page import ALIASES_PAGE, UI_PAGE  # noqa: E402,F401
-from api_views import (COST, MEMORY_FORMAT, _COST_LOCK, _DEC_SEEN, _cost_payload, _recall_words,
-                       _note_turn, ctl,
-                       _decoder_counts,
+from api_views import (_cost_payload, ctl,
                        _learning_payload, _memory_export,
-                       _memory_payload, _receipt, _records_payload,
+                       _memory_payload, _records_payload,
                        _recall, _recall_expand, _memory_is_past, _tier_payload)  # noqa: E402,F401
 import canvas_integration  # noqa: E402
 import dashboard_connections  # noqa: E402
@@ -21,7 +19,6 @@ import stat
 import sys
 import time
 import urllib.parse
-import verify  # noqa: E402  (own module: repeats an answer's arithmetic)
 from api_core import (
     IDEM,
     METRICS,

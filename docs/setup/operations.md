@@ -85,6 +85,22 @@ Schedules now name an IANA zone, and a schedule that names none is read in the s
 2. `python3 scripts/migrate_schedule_zones.py --root <data_root> --apply` rewrites only zone-less schedules. It writes a timestamped `.bak` beside every file it touches and is idempotent; a second run changes nothing.
 3. `--zone server` pins the server zone instead of UTC. Pipeline YAML files are rewritten as whole documents, so operator comments in them are not preserved: keep the backup until the schedules have been verified.
 
+## Upgrading from JSON archives
+
+Records live in `<data_root>/users/<user>/rebar.db` (SQLite, WAL). The old per-tool `<tool>.json` archives are no longer read: `REBAR_STORAGE=json` is refused. Back up the data root, then migrate once with the migrator (idempotent, so a second run changes nothing):
+
+```bash
+# --dry-run first: writes nothing, prints what would change
+python3 tool_system/migrate_to_sqlite.py --data-root <data_root> \
+  --registry <rebar-mcp checkout>/tools_registry.json --dry-run
+python3 tool_system/migrate_to_sqlite.py --data-root <data_root> \
+  --registry <rebar-mcp checkout>/tools_registry.json
+python3 tool_system/migrate_to_sqlite.py --data-root <data_root> \
+  --registry <rebar-mcp checkout>/tools_registry.json --verify
+```
+
+`--verify` compares the JSON and SQLite record sets per tool and exits nonzero on a mismatch. The migrator replays `journal_<tool>.jsonl` as evidence and reports journal-only or archive-only rows rather than resurrecting one over the other. Pass `--registry` explicitly: the script's bundled default still names the pre-split `tool_system/rebartools/tools_registry.json`, which now lives in the rebar-mcp checkout.
+
 ## What must never happen
 
 - Do not expose port 8791 publicly without authentication in front of it. If you put a proxy or tunnel in front, terminate authentication there: the service's own key does not stop a local page that sends the dashboard headers, and the bind cannot be widened from configuration.

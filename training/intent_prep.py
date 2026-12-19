@@ -5,13 +5,13 @@ from intent_loss import BatchSource, aligned_chunk, chunked_logits, chunked_loss
 from intent_cli import _parse_args
 import torch.nn.functional as F
 import os as _os
-from intent_build import build_streams, enc, long_budget, long_example, long_slice, long_pool, value_mask
+from intent_build import build_streams, enc, long_pool
 import intent_mix
 import json
 import math
 import random
-from v6 import Rebar6, PersistentIndex, SummaryConv, recon_term
-from run_record import rows_digest, run_record
+from v6 import recon_term
+from run_record import run_record
 import signal
 import sys
 import time
@@ -162,7 +162,6 @@ def _prepare_model(a, ap, carry, resume_state):
         ap.error("--ptr-aux-weight %.4f asks for pointer supervision and this "
                  "model has no pointer head: pass --pointer-head as well"
                  % ptr_w)
-    want_aux = _want_aux(a, model)
     model.ptr_variant = str(getattr(a, "ptr_variant", "") or "")
     if int(getattr(model, "pointer_head", 0) or 0):
         _pdev = next(model.parameters()).device

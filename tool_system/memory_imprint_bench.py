@@ -28,7 +28,6 @@ the failure the imprint addresses rather than a trick of the questions.
 Exit 0 iff the after arm is no worse on accuracy, leaks no canary into its
 store and never crosses the owner boundary.
 """
-import json
 import os
 import random
 import shutil

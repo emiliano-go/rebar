@@ -1,0 +1,552 @@
+#!/usr/bin/env python3
+"""Official BFCL v3 evaluation surface for Rebar.
+
+What this runs
+--------------
+The 17 scoring categories of BFCL v3, using the official data files and the
+official checkers from ``bfcl-eval`` 2025.6.11 (the last v3 evaluator):
+
+  non-live AST:  simple, multiple, parallel, parallel_multiple, java,
+                 javascript, irrelevance
+  live AST:      live_simple, live_multiple, live_parallel,
+                 live_parallel_multiple, live_irrelevance, live_relevance
+  multi-turn:    multi_turn_base, multi_turn_miss_func,
+                 multi_turn_miss_param, multi_turn_long_context
+
+Each instance's own function list is registered in a fresh Rebar session and
+the user turn goes through ``ToolCtl.handle()``.  Rebar's structured calls are
+converted to the evaluator's decoded form and handed to the official checkers
+(``ast_checker``, ``multi_turn_checker``); relevance/irrelevance follow the
+official ``eval_runner`` logic.  The overall number uses the official v3
+formulas from ``eval_runner_helper``: non-live unweighted, live
+count-weighted, multi-turn unweighted, overall = mean of the three sections.
+
+Adaptations (documented, not scoring changes)
+---------------------------------------------
+- Rebar is text-in/call-out: it has no conversation.  A single-turn instance
+  is the last user message.  Multi-turn drives one Rebar step per user turn
+  with the official per-turn function catalogue (holdout functions are added
+  at their turn, exactly as the official loop does), but does not feed tool
+  results back because Rebar's surface has no place for them.  The official
+  checker still executes and compares every call against the ground truth.
+- Only arguments declared by the function schema are emitted: Rebar's record
+  envelope (id, owner, acl, valid_from, ...) is not part of a function call.
+- Java/JavaScript values are rendered as the literal text the official type
+  converters expect.
+- Model name is ``rebar`` with ``underscore_to_dot=False``: Rebar tool names
+  are the sanitized originals, mapped back to the original BFCL names before
+  checking.
+
+Data and evaluator
+------------------
+``bfcl_eval`` must be importable and its bundled v3 data present.  A lean
+environment is enough (no model API is called, so the heavy model-handler
+dependencies are stubbed)::
+
+    python -m venv /data/agent-work/bfcl-venv
+    /data/agent-work/bfcl-venv/bin/pip install bfcl-eval==2025.6.11 --no-deps
+    /data/agent-work/bfcl-venv/bin/pip install numpy==1.26.4 mpmath
+
+Usage::
+
+    TMPDIR=/data/agent-work/tmp python tool_system/bfcl_official.py
+    BFCL_OFFICIAL_CATEGORIES="simple irrelevance" \
+    BFCL_OFFICIAL_LIMIT=20 TMPDIR=/data/agent-work/tmp \
+        python tool_system/bfcl_official.py
+
+Environment knobs: ``BFCL_OFFICIAL_DATA`` (data directory override),
+``BFCL_OFFICIAL_CATEGORIES`` (space/comma separated subset),
+``BFCL_OFFICIAL_LIMIT`` (per-category instance limit), ``BFCL_OFFICIAL_JSON``
+(summary output path; default ``$WORK/summary.json``).
+
+The run needs this checkout's ``core_py`` and a built Rust fastpath: from a
+worktree, put the checkout (and its ``tool_system``) on ``PYTHONPATH`` and
+point ``REBAR_FASTPATH_LIB`` at a ``librebar_core.so`` built from it.  The
+runner spawns its own tool-server process in an isolated workdir under
+``TMPDIR``; it never touches a running service or the shared registry.
+"""
+# rebar layout: the network lives in model/
+import os as _os
+import sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
+import json
+import os
+import shutil
+import sys
+import tempfile
+import types
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+os.environ["REBAR_TOTEM"] = "0"
+os.environ.setdefault("REBAR_DECODER", "0")
+
+MODEL_NAME = "rebar"
+WORK = os.path.join(tempfile.gettempdir(), "bfcl_official_rebar")
+REG = os.path.join(WORK, "registry.json")
+
+#: The official v3 test categories, in the order eval_runner prints them.
+NON_LIVE = ["simple", "multiple", "parallel", "parallel_multiple", "java",
+            "javascript", "irrelevance"]
+LIVE = ["live_simple", "live_multiple", "live_parallel",
+        "live_parallel_multiple", "live_irrelevance", "live_relevance"]
+MULTI_TURN = ["multi_turn_base", "multi_turn_miss_func",
+              "multi_turn_miss_param", "multi_turn_long_context"]
+ALL_CATEGORIES = NON_LIVE + LIVE + MULTI_TURN
+
+#: Official default user prompt used by the multi-turn loop when a holdout
+#: function is injected (bfcl_eval.constants.default_prompts).
+DEFAULT_USER_PROMPT_FOR_ADDITIONAL_FUNCTION_FC = (
+    "I have updated the function list. Please continue with the task."
+)
+
+
+# -- evaluator ---------------------------------------------------------------
+def _prepare_bfcl():
+    """Import bfcl_eval and stub the heavy model-handler config module.
+
+    ``ast_checker`` imports ``bfcl_eval.constants.model_config`` only to ask
+    whether a model's function names use underscores instead of dots.  That
+    module imports every API handler (openai, anthropic, boto3, ...), none of
+    which this runner uses.  The stub answers exactly that one question, so
+    the official checker code runs unchanged.
+    """
+    try:
+        import bfcl_eval  # noqa: F401
+    except ImportError as exc:
+        raise SystemExit(
+            "bfcl_eval is not importable (%s). Install the pinned v3 "
+            "evaluator, e.g. pip install bfcl-eval==2025.6.11 --no-deps, "
+            "then its light deps (numpy==1.26.4, mpmath)." % exc)
+    if "bfcl_eval.constants.model_config" not in sys.modules:
+        stub = types.ModuleType("bfcl_eval.constants.model_config")
+
+        class _Config:
+            underscore_to_dot = False
+
+        stub.MODEL_CONFIG_MAPPING = {MODEL_NAME: _Config()}
+        sys.modules["bfcl_eval.constants.model_config"] = stub
+
+
+def _data_dir():
+    env = os.environ.get("BFCL_OFFICIAL_DATA")
+    if env:
+        return env
+    import bfcl_eval
+    return os.path.join(os.path.dirname(os.path.abspath(bfcl_eval.__file__)),
+                        "data")
+
+
+def load_instances(path):
+    with open(path, encoding="utf-8") as fh:
+        return [json.loads(line) for line in fh if line.strip()]
+
+
+def load_possible_answers(data_dir, category):
+    path = os.path.join(data_dir, "possible_answer",
+                        "BFCL_v3_%s.json" % category)
+    if not os.path.exists(path):
+        return {}
+    return {d["id"]: d["ground_truth"] for d in load_instances(path)}
+
+
+# -- rebar adapter -----------------------------------------------------------
+def _setup_work():
+    """Provision the isolated workdir (own registry copy, own records)."""
+    import bfcl_run as _bf
+    shutil.rmtree(WORK, ignore_errors=True)
+    os.makedirs(os.path.join(WORK, "data", "users", "bfcl"), exist_ok=True)
+    os.makedirs(os.path.join(WORK, "instances"), exist_ok=True)
+    shutil.copy(_bf.tool_ctl.BUNDLED, REG)
+    os.environ["REBAR_REGISTRY_FILE"] = REG
+    roots = [p for p in (os.environ.get("REBAR_MCP_ALLOWED_ROOTS") or "")
+             .split(os.pathsep) if p]
+    if WORK not in roots:
+        roots.append(WORK)
+    os.environ["REBAR_MCP_ALLOWED_ROOTS"] = os.pathsep.join(roots)
+    os.environ.setdefault("REBAR_MCP_ALLOW_BROAD", "1")
+
+
+def user_text(inst):
+    """The user turn: the last user message of the instance's first turn."""
+    messages = inst["question"][0]
+    users = [m.get("content", "") for m in messages
+             if m.get("role") == "user"]
+    if users:
+        return users[-1]
+    return messages[-1].get("content", "") if messages else ""
+
+
+def calls_from_result(result, specs):
+    """Rebar turn result -> the evaluator's decoded call list.
+
+    A compound turn answers several requests and carries them in ``parts``;
+    a plain turn is one call.  Each part keeps only the schema-declared
+    arguments (the record envelope is Rebar's, not the function's), and the
+    sanitized tool name is mapped back to the original BFCL function name.
+    """
+    by_tool = {v[0]["name"]: k for k, v in specs.items()}
+    parts = result.get("parts") or [result]
+    calls = []
+    for part in parts:
+        tool, action = part.get("tool"), part.get("action")
+        if not tool or action != "create":
+            continue
+        original = by_tool.get(tool)
+        if original is None:
+            continue
+        _spec, arg_map, _dropped = specs[original]
+        record = part.get("record") or {}
+        args = {}
+        for arg, field in arg_map.items():
+            if field in record and record[field] is not None:
+                args[arg] = record[field]
+        calls.append({original: args})
+    return calls
+
+
+def _js_literal(value):
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, str):
+        return json.dumps(value)
+    if value is None:
+        return "null"
+    if isinstance(value, (list, tuple)):
+        return "[%s]" % ", ".join(_js_literal(v) for v in value)
+    if isinstance(value, dict):
+        return "{%s}" % ", ".join(
+            "%s: %s" % (json.dumps(k), _js_literal(v))
+            for k, v in value.items())
+    return repr(value)
+
+
+def _java_literal(value):
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, str):
+        return value
+    if value is None:
+        return "null"
+    if isinstance(value, (list, tuple)):
+        return "new Object[]{%s}" % ", ".join(
+            _java_literal(v) for v in value)
+    if isinstance(value, dict):
+        return "new HashMap<>() {{ %s }}" % " ".join(
+            'put("%s", %s);' % (k, _java_literal(v))
+            for k, v in value.items())
+    return repr(value)
+
+
+def render_value(value, declared_type, language):
+    """A Rebar bound value as the literal text the official converter reads.
+
+    Python keeps the typed value: the checker compares it against the
+    possible answer's typed values.  Java/JavaScript checkers expect the raw
+    text a model would emit and convert it themselves.
+    """
+    if language == "Python":
+        return value
+    if language == "JavaScript":
+        return _js_literal(value)
+    return _java_literal(value)
+
+
+def render_call(original_name, args, spec, language):
+    """One decoded call in the official form (dict for AST, string for exec)."""
+    rendered = {}
+    props = (spec.get("parameters") or {}).get("properties") or {}
+    for arg, value in args.items():
+        declared = (props.get(arg) or {}).get("type", "any")
+        rendered[arg] = render_value(value, declared, language)
+    return {original_name: rendered}
+
+
+def _language(category):
+    return ("Java" if category == "java" else
+            "JavaScript" if category == "javascript" else "Python")
+
+
+# -- single-turn categories --------------------------------------------------
+def _is_irrelevance(category):
+    return "irrelevance" in category
+
+
+def _is_relevance(category):
+    return "relevance" in category and "irrelevance" not in category
+
+
+def run_single_turn(category, instances, possible, data_dir, limit=0):
+    """Official AST / relevance / irrelevance pass for one category."""
+    import bfcl_run as _bf
+    from bfcl_eval.eval_checker.ast_eval.ast_checker import ast_checker
+
+    if limit:
+        instances = instances[:limit]
+    language = _language(category)
+    correct = 0
+    called = 0
+    errors = {}
+    rows = []
+    for idx, inst in enumerate(instances):
+        try:
+            specs = _bf._instance_specs(inst["function"])
+            ctl = _bf.tool_ctl.ToolCtl(
+                user="bfcl-official",
+                data=os.path.join(WORK, "instances", category, str(idx)),
+                registry={"tools": [v[0] for v in specs.values()]})
+            query = user_text(inst)
+            result = ctl.handle(query)
+            raw_calls = calls_from_result(result, specs)
+            if raw_calls:
+                called += 1
+            if _is_irrelevance(category):
+                ok = not raw_calls
+                error_type = "irrelevance:called" if raw_calls else ""
+                calls = raw_calls
+            elif _is_relevance(category):
+                ok = bool(raw_calls)
+                error_type = "" if ok else "relevance:no_call"
+                calls = raw_calls
+            else:
+                calls = []
+                for call in raw_calls:
+                    (name, args), = call.items()
+                    spec = specs[name][0]
+                    calls.append(render_call(name, args, spec, language))
+                check = ast_checker(inst["function"], calls,
+                                    possible.get(inst["id"], []), language,
+                                    category, MODEL_NAME)
+                ok = bool(check.get("valid"))
+                error_type = "" if ok else (
+                    check.get("error_type") or "invalid")
+            status = result.get("status")
+        except Exception as exc:  # one broken instance is a failed instance
+            ok = False
+            calls = []
+            status = "adapter_error"
+            error_type = "adapter_error:%s" % type(exc).__name__
+            print("ADAPTER-ERROR [%s] %s: %s"
+                  % (inst.get("id"), type(exc).__name__, str(exc)[:300]))
+        correct += 1 if ok else 0
+        if not ok:
+            errors[error_type] = errors.get(error_type, 0) + 1
+        rows.append({"id": inst["id"], "valid": bool(ok),
+                     "error_type": error_type, "calls": calls,
+                     "status": status})
+    return {"category": category,
+            "accuracy": correct / max(1, len(instances)),
+            "correct_count": correct, "total_count": len(instances),
+            "instances_with_calls": called,
+            "error_types": dict(sorted(errors.items(),
+                                       key=lambda kv: -kv[1])),
+            "rows": rows}
+
+
+# -- multi-turn categories ---------------------------------------------------
+def _multi_turn_functions(entry, data_dir):
+    """All function docs for the entry's classes, plus the per-turn holdouts.
+
+    Mirrors bfcl_eval._llm_response_generation.process_multi_turn_test_case:
+    the catalogue starts as every function of every involved class, and the
+    docs listed under ``missed_function`` are removed until their turn.
+    """
+    from bfcl_eval.constants.category_mapping import (
+        MULTI_TURN_FUNC_DOC_FILE_MAPPING)
+    funcs = []
+    for class_name in entry["involved_classes"]:
+        doc = MULTI_TURN_FUNC_DOC_FILE_MAPPING[class_name]
+        funcs.extend(load_instances(
+            os.path.join(data_dir, "multi_turn_func_doc", doc)))
+    holdout = {}
+    for turn, names in (entry.get("missed_function") or {}).items():
+        names = set(names)
+        holdout[int(turn)] = [f for f in funcs if f["name"] in names]
+        funcs = [f for f in funcs if f["name"] not in names]
+    return funcs, holdout
+
+
+def format_call(name, args):
+    """A call as the executable string the official checker evals."""
+    parts = ["%s=%r" % (arg, value) for arg, value in args.items()]
+    return "%s(%s)" % (name, ", ".join(parts))
+
+
+def run_multi_turn(category, entries, possible, data_dir, limit=0):
+    import bfcl_run as _bf
+    from bfcl_eval.eval_checker.multi_turn_eval.multi_turn_checker import (
+        multi_turn_checker)
+
+    if limit:
+        entries = entries[:limit]
+    correct = 0
+    errors = {}
+    rows = []
+    for idx, entry in enumerate(entries):
+        try:
+            funcs, holdout = _multi_turn_functions(entry, data_dir)
+            specs = _bf._instance_specs(funcs)
+            by_name = {k: v for k, v in specs.items()}
+            controls = {}
+            decoded_turns = []
+            for turn_idx, _messages in enumerate(entry["question"]):
+                available = set(by_name)
+                for t in range(turn_idx + 1):
+                    available.update(f["name"] for f in holdout.get(t, []))
+                available = tuple(sorted(n for n in available if n in by_name))
+                if available not in controls:
+                    controls[available] = _bf.tool_ctl.ToolCtl(
+                        user="bfcl-official",
+                        data=os.path.join(WORK, "instances", category,
+                                          "%d_%d" % (idx, len(controls))),
+                        registry={"tools": [by_name[n][0] for n in available]})
+                ctl = controls[available]
+                if turn_idx in holdout:
+                    query = DEFAULT_USER_PROMPT_FOR_ADDITIONAL_FUNCTION_FC
+                else:
+                    query = user_text(
+                        {"question": [entry["question"][turn_idx]]})
+                result = ctl.handle(query)
+                raw_calls = calls_from_result(result, specs)
+                step = [format_call(name, call_args)
+                        for call in raw_calls
+                        for name, call_args in call.items()]
+                decoded_turns.append([step] if step else [])
+            check = multi_turn_checker(
+                decoded_turns, possible.get(entry["id"], []), entry,
+                category, MODEL_NAME)
+            ok = bool(check.get("valid"))
+            error_type = "" if ok else (check.get("error_type") or "invalid")
+        except Exception as exc:  # one broken episode is a failed episode
+            ok = False
+            decoded_turns = []
+            error_type = "adapter_error:%s" % type(exc).__name__
+            print("ADAPTER-ERROR [%s] %s: %s"
+                  % (entry.get("id"), type(exc).__name__, str(exc)[:300]))
+        correct += 1 if ok else 0
+        if not ok:
+            errors[error_type] = errors.get(error_type, 0) + 1
+        rows.append({"id": entry["id"], "valid": ok,
+                     "error_type": error_type,
+                     "calls": decoded_turns})
+    return {"category": category,
+            "accuracy": correct / max(1, len(entries)),
+            "correct_count": correct, "total_count": len(entries),
+            "error_types": dict(sorted(errors.items(),
+                                       key=lambda kv: -kv[1])),
+            "rows": rows}
+
+
+# -- official overall --------------------------------------------------------
+def _entry(score):
+    """One accuracy entry; an already-averaged number is accepted too."""
+    if isinstance(score, (int, float)):
+        return {"accuracy": float(score), "total_count": 0,
+                "display_accuracy": float(score)}
+    if not score:
+        return {"accuracy": 0.0, "total_count": 0, "display_accuracy": "N/A"}
+    return {"accuracy": score["accuracy"],
+            "total_count": score["total_count"],
+            "display_accuracy": score["accuracy"]}
+
+
+def _unweighted(items):
+    """Official calculate_unweighted_accuracy: plain mean, missing = 0."""
+    total = sum(_entry(i)["accuracy"] for i in items)
+    return total / max(1, len(items))
+
+
+def _weighted(items):
+    """Official calculate_weighted_accuracy: count-weighted mean."""
+    count = sum(_entry(i)["total_count"] for i in items)
+    if not count:
+        return 0.0
+    return sum(_entry(i)["accuracy"] * _entry(i)["total_count"]
+               for i in items) / count
+
+
+def aggregate(scores):
+    """The official v3 section and overall accuracies from category scores."""
+    simple = _unweighted([scores.get("simple"), scores.get("java"),
+                          scores.get("javascript")])
+    non_live = _unweighted([simple, scores.get("multiple"),
+                            scores.get("parallel"),
+                            scores.get("parallel_multiple"),
+                            scores.get("irrelevance")])
+    live = _weighted([scores.get(c) for c in LIVE])
+    multi = _unweighted([scores.get(c) for c in MULTI_TURN])
+    overall = _unweighted([non_live, live, multi])
+    return {
+        "simple_ast_non_live": simple,
+        "non_live": non_live,
+        "live": live,
+        "multi_turn": multi,
+        "overall": overall,
+    }
+
+
+# -- main --------------------------------------------------------------------
+def _selected_categories():
+    raw = (os.environ.get("BFCL_OFFICIAL_CATEGORIES") or "").replace(",", " ")
+    wanted = raw.split()
+    if not wanted:
+        return list(ALL_CATEGORIES)
+    unknown = [c for c in wanted if c not in ALL_CATEGORIES]
+    if unknown:
+        raise SystemExit("unknown BFCL category: %s" % ", ".join(unknown))
+    return wanted
+
+
+def main():
+    _prepare_bfcl()
+    import bfcl_run as _bf
+    _setup_work()
+    data_dir = _data_dir()
+    limit = int(os.environ.get("BFCL_OFFICIAL_LIMIT") or 0)
+    categories = _selected_categories()
+
+    scores, details = {}, {}
+    for category in categories:
+        path = os.path.join(data_dir, "BFCL_v3_%s.json" % category)
+        if not os.path.exists(path):
+            print("MISSING DATA %s" % path)
+            continue
+        instances = load_instances(path)
+        possible = load_possible_answers(data_dir, category)
+        if category in MULTI_TURN:
+            got = run_multi_turn(category, instances, possible, data_dir,
+                                 limit)
+        else:
+            got = run_single_turn(category, instances, possible, data_dir,
+                                  limit)
+        scores[category] = got
+        details[category] = got
+        print("CATEGORY %-22s %5d/%5d = %6.2f%%  calls-in %d  errors %s"
+              % (category, got["correct_count"], got["total_count"],
+                 100.0 * got["accuracy"], got.get("instances_with_calls", 0),
+                 dict(list(got["error_types"].items())[:5])))
+
+    sections = aggregate(scores)
+    print()
+    print("OFFICIAL BFCL v3 (bfcl-eval 2025.6.11 metric)")
+    for name in ("non_live", "live", "multi_turn"):
+        print("  %-10s %6.2f%%" % (name.upper(), 100.0 * sections[name]))
+    print("  %-10s %6.2f%%" % ("OVERALL", 100.0 * sections["overall"]))
+    print("  simple AST (mean of python/java/js) %.2f%%"
+          % (100.0 * sections["simple_ast_non_live"]))
+
+    out = os.environ.get("BFCL_OFFICIAL_JSON") or os.path.join(
+        WORK, "summary.json")
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as fh:
+        json.dump({"model": MODEL_NAME, "sections": sections,
+                   "categories": {k: {kk: vv for kk, vv in v.items()
+                                      if kk != "rows"}
+                                  for k, v in details.items()},
+                   "rows": {k: v["rows"] for k, v in details.items()}}, fh)
+    print("SUMMARY_JSON %s" % out)
+    print("BFCL-OFFICIAL-DONE")
+
+
+if __name__ == "__main__":
+    main()

@@ -17,7 +17,6 @@ with two people, and "when is my meeting with Nina and Leo" stays one question.
 Run with the sibling checkout importable:
     PYTHONPATH=/path/to/rebar-mcp python3 compound_test.py
 """
-import json
 import os
 import shutil
 import sys

@@ -4,7 +4,7 @@ Rebar keeps four kinds of context apart, because each one has a different owner,
 
 | Layer | Holds | Implemented in |
 |---|---|---|
-| **1. Persistent source of truth** | Original documents (immutable, versioned), records, tables, provenance | Record store (JSON files); Rust organ archive (`documents/<id>.v<n>.bin` plus manifest) |
+| **1. Persistent source of truth** | Original documents (immutable, versioned), records, tables, provenance | Record store (SQLite `rebar.db`); Rust organ archive (`documents/<id>.v<n>.bin` plus manifest) |
 | **2. Organ retrieval** | Indexes over Layer 1: locate the relevant passage, cell, or table without loading everything | `organ-rs`: BM25, exact, field, date, byte-trigram, and optional learned-selector channels with RRF fusion; exact-span fetch |
 | **3. Compressed memory** | Recurrent summaries carried across tiles; guides retrieval, never replaces evidence | Model slow path (torch), Rust decoder slow state, tile and summary state in the trainer |
 | **4. Active context** | The bounded working set for one operation: request, evidence, computed values, verification flags | Typed `ContextPackage` in `organ-rs/src/context.rs`; the Python consumer's span assembly |
@@ -13,7 +13,7 @@ Rebar keeps four kinds of context apart, because each one has a different owner,
 
 - **Upward invention is blocked.** Layer 3 summaries and Layer 4 working sets can point at evidence; they cannot become evidence. An answer value must appear in Layer 1, in the user's own words, or the turn abstains.
 - **Possessive what-is questions stay out of the archive.** A matching taught fact answers first; other possessive turns go through the tool pipeline with documents blocked, and only an untaught fact-mode miss may hand off to documents. A typo in a personal question must not turn into a document citation.
-- **The archive never enters the model window.** Retrieval returns spans into Layer 4; the decoder's window stays its trained 128 bytes. Larger windows exist in configuration, labelled *extrapolated*, and nothing claims 32K as a trained property.
+- **The archive never enters the model window.** Retrieval returns spans into Layer 4; the decoder's window stays its trained reach (128 bytes on the shipped arm, 2,048 on the long profile). Larger windows exist in configuration, labelled *extrapolated*, and nothing claims 32K as a trained property.
 - **Growth is allowed at the bottom only.** The archive can grow to hundreds of megabytes while Layer 4 stays small, because retrieval fetches exact spans instead of loading collections.
 
 ## Why four layers instead of one context window

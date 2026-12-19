@@ -233,7 +233,7 @@ def _compose_step(clause, tools, index, fallback_tool=None, prev_step=None):
     clause = clause.strip(" .")
     if not clause:
         return None, [], []
-    action, action_word = _match_action(clause)
+    action, _ = _match_action(clause)
     tool, tied = _match_tool(clause, tools)
     if tool is None and fallback_tool is not None:
         # a request usually names its tool once: "buy eggs then list shopping"

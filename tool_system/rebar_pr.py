@@ -479,7 +479,7 @@ def _walk_text_files(repo):
     return out
 
 
-def _risk_weights(code_str):
+def _risk_weights():
     """Deterministic severity weights: undefined names are critical,
     everything else is proportional. Explainable, no learning."""
     return {"F821": 10, "F": 3, "E": 1, "W": 1,
@@ -509,8 +509,8 @@ def triage(repo):
         for row in rows if isinstance(rows, list) else []:
             fn = (row.get("filename") or "?")
             code = row.get("code") or ""
-            w = _risk_weights(None).get(code,
-                                        _risk_weights(None).get(code[:1], 1))
+            w = _risk_weights().get(code,
+                                    _risk_weights().get(code[:1], 1))
             ruff_by_file.setdefault(fn, []).append((code, w,
                                                     row.get("message", "")))
     files = []
@@ -529,7 +529,7 @@ def triage(repo):
         ruff_n = len(ruff_f)
         st_n = len(s)
         for f in s:
-            score += _risk_weights(None).get(f["code"], 2)
+            score += _risk_weights().get(f["code"], 2)
         score += loc // 500
         top = [("%s %s" % (c, m[:70])) for c, _, m in ruff_f[:2]] + \
               [f["message"][:80] for f in s[:2]]

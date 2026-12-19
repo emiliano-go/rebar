@@ -8,7 +8,7 @@ Paths beginning `tools/` name modules in the rebar-mcp repository, which owns th
 
 **abstain**: the result saying what stopped it: `{"status": "abstain", "reason": ...}` with one of the reasons listed in [reference/reasons.md](reasons.md). Not a refusal: `access_denied` is policy, `no_value` is a missing word.
 
-**archive**: a persisted store on disk. Two senses: the per-tool record file (`shopping.json`, named by that tool's `archive` key in `tools_registry.json`) and the organ's document archive (`organ-rs`, rooted at `REBAR_ORGAN_RS_ARCHIVE`).
+**archive**: a persisted store on disk. Two senses: one tool's records, kept in the workspace SQLite store (`rebar.db`) under the `archive` name that tool declares in `tools_registry.json`, and the organ's document archive (`organ-rs`, rooted at `REBAR_ORGAN_RS_ARCHIVE`).
 
 **arm**: a checkpoint plus the `arm_kw` geometry recorded inside it (window, carry, pointer head, think settings), which serving restores from the checkpoint; `tool_system/distill.py:serve()` and `organ/decoder.py` resolve which arm serves, with the same order.
 
@@ -20,13 +20,13 @@ Paths beginning `tools/` name modules in the rebar-mcp repository, which owns th
 
 **channel**: one retrieval scorer in the organ, fused by reciprocal rank fusion: BM25, exact, field, date, byte trigram, and the optional learned selector (`organ-rs/src/lib.rs`, channel bits on every hit).
 
-**checkpoint**: a set of model weights on disk. The decoder loads one, resolved by `organ/decoder.py:_ckpt()`: `REBAR_INTENT_CKPT`, then the checkpoint the pointer names, then the shipped `models/rebar-intent-v3d.pt`, then the legacy built-in default.
+**checkpoint**: a set of model weights on disk. The decoder loads one, resolved by `organ/decoder_meta.py:_ckpt()`: `REBAR_INTENT_CKPT`, then the checkpoint the pointer names, then the shipped `models/rebar-intent-v3d.pt`, then the legacy built-in default.
 
-**constituent**: a modifier that names what a product is made of or an actual different product, so a bare noun already on your list may be a second line and the engine asks: `olive` in `olive oil`. The code's word for it is `material` (`CONSTITUENTS` in `tools/wordbanks.py`, `tools/learning.py:_modifier_kind`).
+**constituent**: a modifier that names what a product is made of or an actual different product, so a bare noun already on your list may be a second line and the engine asks: `olive` in `olive oil`. The code's word for it is `material` (`CONSTITUENTS` in `tools/wordbanks.py`, `tools/learning_words.py:_modifier_kind`).
 
 **context package**: the typed Layer 4 working set for one operation: task, evidence items, computed values, and verification flags (`organ-rs/src/context.rs`, `ContextPackage`). The Python consumer assembles an equivalent shape without constructing the type.
 
-**copy gate**: the check that a repair only echoes your words, never invents one and never drops one (`tools/learn_cmd.py:_copy_ok`): numbers exact, words within edit distance 1 or 2, an adjacent transposition as one edit, with stop words, grammar tokens, and learned phrasing words exempt.
+**copy gate**: the check that a repair only echoes your words, never invents one and never drops one (`tools/learn_cmd_misc.py:_copy_ok`): numbers exact, words within edit distance 1 or 2, an adjacent transposition as one edit, with stop words, grammar tokens, and learned phrasing words exempt.
 
 **daemon**: the long-lived `rebar-organ serve` process that owns an archive and answers one JSON object per line; the Python adapter (`organ/consumer/rust_organ.py`) talks to it and falls back to one-shot CLI calls when it dies.
 
@@ -46,7 +46,7 @@ Paths beginning `tools/` name modules in the rebar-mcp repository, which owns th
 
 **journal**: an append only record. Each record tool keeps a mutation journal of before and after states (`journal_<tool>.jsonl`); registry mutations go to `journal_registry.jsonl`; `REBAR_CAPTURE` adds the decoder journal of encounters and verdicts, off unless set.
 
-**label verdict**: your answer to whether a longer name is a second line, stored in `label_verdicts.json` as `separate` or `same`. A `kind:<word>` key records that the modifier itself means a separate line (`tools/learning.py:_label_settle`).
+**label verdict**: your answer to whether a longer name is a second line, stored in `label_verdicts.json` as `separate` or `same`. A `kind:<word>` key records that the modifier itself means a separate line (`tools/learning_org.py:_label_settle`).
 
 **layer**: one of the four kinds of context kept apart by owner and lifetime: 1 persistent source of truth, 2 organ retrieval, 3 compressed memory, 4 active context ([Architecture overview](../architecture/index.md), [Layers](../architecture/layers.md)). Prose says "Layer 1" or "Layer 4" for short.
 
@@ -54,7 +54,7 @@ Paths beginning `tools/` name modules in the rebar-mcp repository, which owns th
 
 **manifest**: `manifest.tsv`, the organ archive's index of documents: id, version, length, FNV fingerprint, collection, owner, tags, kind (format v2, `organ-rs`).
 
-**moment**: a journal row that carries a request, a proposal and a hard outcome, so it can be replayed and scored later (`tools/routines.py:moment_set`); the promotion gate needs at least five measurable ones (`MIN_MOMENTS` in `tool_system/distill.py`).
+**moment**: a journal row that carries a request, a proposal and a hard outcome, so it can be replayed and scored later (`tools/routines_jobs.py:moment_set`); the promotion gate needs at least five measurable ones (`MIN_MOMENTS` in `tool_system/distill.py`).
 
 **near miss**: a candidate that came close without matching: a name one slip from a word you used, a table missing one column, a condition that almost holds. Reported so a person can choose or reword instead of guessing (`calc/sources.py` returns near misses with reasons; the decoder's near-name question is captured as `name_disagreement`).
 
@@ -62,7 +62,7 @@ Paths beginning `tools/` name modules in the rebar-mcp repository, which owns th
 
 **organisation layer**: phrasing that crosses people in one organisation: a word needs three people and five uses (`ORG_MIN_USERS`, `ORG_MIN_USES`), expires after 180 days, and is promoted or revoked by review (`tools/wordbanks.py`, `tool_system/rebar_cli.py`).
 
-**pointer**: `intent_ckpt.json` in the data root (`tool_system/distill.py:pointer_path()`, read the same way by `organ/decoder.py:_pointer_path()`), which names the serving checkpoint and the one before it. Promotion and rollback are one write to it.
+**pointer**: `intent_ckpt.json` in the data root (`tool_system/distill.py:pointer_path()`, read the same way by `organ/decoder_meta.py:_pointer_path()`), which names the serving checkpoint and the one before it. Promotion and rollback are one write to it.
 
 **promotion**: moving a reviewed organisation word into service, or making a candidate checkpoint serve. Checkpoint promotion is gated by `distill.decide()` (moments plus battery); `promote()` itself only checks the path exists and writes the pointer.
 
@@ -78,7 +78,7 @@ Paths beginning `tools/` name modules in the rebar-mcp repository, which owns th
 
 **revocation**: removing a promoted word from the organisation layer (`rebar_cli` org revoke).
 
-**routine**: where a word has been filed before, learned from records: at least three filings (`ROUTINE_MIN`), most evidence on one tool (`ROUTINE_SHARE` 0.6), fresh enough (180 days), newest filing agreeing with the majority, and consulted only where nothing else named a tool (`tools/learning.py:_routine_tool`).
+**routine**: where a word has been filed before, learned from records: at least three filings (`ROUTINE_MIN`), most evidence on one tool (`ROUTINE_SHARE` 0.6), fresh enough (180 days), newest filing agreeing with the majority, and consulted only where nothing else named a tool (`tools/routines_jobs.py:_routine_tool`).
 
 **section**: a heading-bounded unit of a document, the unit a `SourceRef` names and retrieval returns; segments are the heading-bounded runs inside a tile that sections are built from (`organ-rs`).
 

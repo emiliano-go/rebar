@@ -468,7 +468,6 @@ def _part3(S):
                 S["bad"] += 1
     print("end-state invariants: %s" % ("all hold" if S["bad"] == 0 else "%d broken" % S["bad"]))
     return S["fails"] + S["bad"]
-    return None
 
 
 
