@@ -59,6 +59,16 @@ def build(docs):
 gate("schema: case/determiner/plural are one surface",
      normalise_surface("My Sister") == normalise_surface("sisters"))
 
+# ---- sentence splitting, in every language the archive holds ------------
+got = CR.sentences("Hola. ¿Qué tal? Bien.")
+gate("sentences: Spanish opening marks start a sentence",
+     got == ["Hola.", "¿Qué tal?", "Bien."], got)
+got = CR.sentences("La Sra. Gómez firmó el contrato. Vence en marzo.")
+gate("sentences: a Spanish title does not split a name",
+     got == ["La Sra. Gómez firmó el contrato.", "Vence en marzo."], got)
+got = CR.sentences("M. Dupont arrive. Mme. Martin part.")
+gate("sentences: French titles stay inside their sentence", len(got) == 2, got)
+
 # ---- OpenIE --------------------------------------------------------------
 cl = CR.clauses("The Plesiosaur had a blue scaly body.")
 gate("openie: finds the main verb 'had'", cl and cl[0]["verb"] == "had",

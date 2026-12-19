@@ -11,6 +11,7 @@ from trace_render import (LAST_TRACE, TRACE_FOOTER,  # noqa: E402,F401
                           build_trace_document, compose_trace,
                           format_event_line, format_trace)
 import harness_status  # noqa: E402  (caps, store usage, cache split)
+import locale_scope  # noqa: E402  (per-turn language, never a process global)
 import json
 from api_mcp_turn import (MCP_TOOLS, _mcp_turn, _record_route_words,  # noqa: E402,F401
                           mcp_can_own_turn, mcp_client)
@@ -164,7 +165,8 @@ class PostRoutes:
                 "message": "that user has been deprovisioned"}})
         token, payload = identity.session_store().issue(
             user, method="local", ip=source,
-            user_agent=self.headers.get("User-Agent"))
+            user_agent=self.headers.get("User-Agent"),
+            locale=locale_scope.from_request(self.headers, body))
         return self._json(200, {"ok": True, "user": user,
                                 "method": "local",
                                 "expires": payload["exp"]},

@@ -283,6 +283,10 @@ impl Archive {
         }
         let mut m: FastMap<String, Vec<u32>> = FastMap::default();
         for (id, term) in self.vocab.terms.iter().enumerate() {
+            // Synthetic multilingual keys ("@n:1234.56", "@p:elec") are
+            // matching aids, not words: the span-join stem map must not
+            // bucket them under their first five characters.
+            if term.starts_with('@') { continue; }
             let mut stems_here = vec![token::py_token_stem(term)];
             if term.contains('_') {
                 for part in term.split('_') {

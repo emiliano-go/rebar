@@ -15,6 +15,7 @@ from api_get import GetRoutes
 from api_turn import TurnRoutes
 from api_post import PostRoutes
 from api_dispatch import DispatchRoutes
+import locale_scope  # noqa: E402  (per-turn language, never a process global)
 
 
 class Handler(OrgRoutes, HttpRoutes, GetRoutes, TurnRoutes, DispatchRoutes, PostRoutes,
@@ -80,7 +81,9 @@ class Handler(OrgRoutes, HttpRoutes, GetRoutes, TurnRoutes, DispatchRoutes, Post
                 return False
             if not record:
                 return False
-            self._set_principal(record["user"], "session", record["sid"])
+            self._set_principal(record["user"], "session", record["sid"],
+                                locale=locale_scope.from_request(self.headers)
+                                or record.get("locale"))
             self._principal["session_method"] = record.get("method")
             return True
         if identity.looks_like_service_key(given):
@@ -105,7 +108,9 @@ class Handler(OrgRoutes, HttpRoutes, GetRoutes, TurnRoutes, DispatchRoutes, Post
                 return False
             if not record:
                 return False
-            self._set_principal(record["user"], "session", record["sid"])
+            self._set_principal(record["user"], "session", record["sid"],
+                                locale=locale_scope.from_request(self.headers)
+                                or record.get("locale"))
             self._principal["session_method"] = record.get("method")
             return True
         # 4. The legacy environment keys: one bearer bound to CHAT_USER, or a

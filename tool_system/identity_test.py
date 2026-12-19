@@ -518,6 +518,23 @@ def live_gates():
              and body.get("auth", {}).get("session_method") == "local",
              (status, body))
         gate("G the named admin is an operator", body.get("admin") is True)
+        # The language is per session, never per process: bob's client asks
+        # for Spanish and alice's keeps the install default, at the same time
+        # and on the same server.
+        lang = Client(srv.port)
+        status, body, _ = lang.request(
+            "POST", "/v1/rebar/auth/local", {"user": "bob"},
+            {"X-Rebar-Locale": "es-UY"})
+        gate("G a login stores the requested locale", status == 200,
+             (status, body))
+        status, body, _ = lang.request("GET", "/v1/rebar/auth/me")
+        gate("G that session reports its own locale",
+             status == 200 and body.get("auth", {}).get("locale") == "es",
+             (status, body))
+        status, body, _ = c.request("GET", "/v1/rebar/auth/me")
+        gate("G another user's session keeps the install locale",
+             status == 200 and body.get("auth", {}).get("locale") == "en",
+             (status, body))
         status, body, _ = c.request("GET", "/v1/rebar/me")
         gate("G the dashboard /me contract still answers",
              status == 200 and body.get("user") == "alice"

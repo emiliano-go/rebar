@@ -14,11 +14,19 @@ pub(crate) fn expand_terms_mode(lower_raw: &[String], mode: u32) -> Vec<String> 
     //   4 fuse the mode-3 ranking with the mode-0 ranking per query
     let prune = mode == 1 || mode == 3;
     let stem_only = mode >= 2;
+    // Stopwords are pruned only for the language the query is written in.
+    // A short or mixed query detects as Other and keeps every token: pruning
+    // a content word because it is a function word elsewhere is worse than
+    // scanning one extra posting.
+    let qlang = crate::lang::detect(lower_raw);
+    let lang_stops = crate::lang::stop_words(qlang);
+    let lang_stop = |s: &str| lang_stops.iter().any(|w| w == s);
     let mut seen: FastSet<String> = FastSet::default();
     let mut out = Vec::with_capacity(lower_raw.len() * 2);
     for tok in lower_raw {
         if !stem_only {
-            if !(prune && is_bridge_stop(tok)) && seen.insert(tok.clone()) { out.push(tok.clone()); }
+            if !(prune && (is_bridge_stop(tok) || lang_stop(&crate::lang::fold(tok))))
+                && seen.insert(tok.clone()) { out.push(tok.clone()); }
             if tok.contains('_') {
                 for part in tok.split('_') {
                     if part.chars().count() >= 2 && seen.insert(part.to_string()) { out.push(part.to_string()); }
@@ -28,8 +36,36 @@ pub(crate) fn expand_terms_mode(lower_raw: &[String], mode: u32) -> Vec<String> 
         let st = stem(tok);
         if prune && is_bridge_stop(&st) { continue; }
         if seen.insert(st.clone()) { out.push(st); }
+        // Multilingual forms: folded spelling, cognate key, Romance stem.
+        // Same prune policy as the surface token.
+        for v in crate::lang::variants(tok) {
+            if prune && (is_bridge_stop(&v) || lang_stop(&crate::lang::fold(&v))) { continue; }
+            if seen.insert(v.clone()) { out.push(v); }
+        }
+    }
+    // A query made only of stopwords would expand to nothing; keep the
+    // unpruned forms instead of answering with an empty query.
+    if out.is_empty() {
+        for tok in lower_raw {
+            if seen.insert(tok.clone()) { out.push(tok.clone()); }
+            for v in crate::lang::variants(tok) {
+                if seen.insert(v.clone()) { out.push(v); }
+            }
+        }
     }
     out
+}
+
+/// Every date key a query mentions: numeric dates the way `extract_dates`
+/// reads them (`2026-01-15`, `15.01.2026`, `20260115`) plus month-name dates
+/// in EN/ES/FR/DE/PT ("15 de enero de 2026"), deduplicated.
+pub(crate) fn query_dates(query: &str) -> Vec<String> {
+    if !query.bytes().any(|b| b.is_ascii_digit()) { return Vec::new(); }
+    let mut d = extract_dates(query);
+    d.extend(crate::lang::month_dates(query));
+    d.sort();
+    d.dedup();
+    d
 }
 
 pub(crate) fn expand_mode() -> u32 {
@@ -444,4 +480,3 @@ pub(crate) fn trigram_rank_scores(sh: &Shard, sparse: &[(usize, u32)], top: usiz
     cand.into_iter().take(top).collect()
 }
 // ---------------------------------------------------------------- shard persistence
-
