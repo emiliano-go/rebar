@@ -1,0 +1,8 @@
+# Fixture: nested mappings and a list.
+service:
+  name: api
+  ports:
+    - 8080
+    - 8443
+features:
+  cache: true

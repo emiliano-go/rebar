@@ -124,6 +124,22 @@ def verify_js(code):
         os.unlink(path)
 
 
+def verify_code(code, target="", timeout=60):
+    """L1 for any language code_lang knows; na when no engine exists.
+
+    Returns {'lang', 'parse' (True/False/'na'), 'errors': [text], 'engine'}.
+    The messages carry the tool's own line numbers.
+    """
+    import code_lang
+    res = code_lang.check(code, target, timeout=timeout)
+    errors = []
+    for e in res["errors"]:
+        where = "line %s: " % e["line"] if e["line"] else ""
+        errors.append("%s: %s%s" % (res["lang"], where, e["message"]))
+    return {"lang": res["lang"], "parse": res["parse"],
+            "errors": errors[:8], "engine": res["engine"]}
+
+
 def verify_tree(files, entry=None):
     """L2 per python file + L3/L4 for the whole tree (the runnable unit).
 
@@ -147,6 +163,17 @@ def verify_tree(files, entry=None):
             os.makedirs(os.path.dirname(p), exist_ok=True)
             with open(p, "w", encoding="utf-8") as fh:
                 fh.write(code)
+        multi = {}
+        for rel in sorted(files):
+            if rel.endswith(".py"):
+                continue
+            if len(multi) >= 200:
+                break
+            v = verify_code(files[rel], rel)
+            multi[rel] = v["parse"]
+        res["multi_ok"] = sum(1 for v in multi.values() if v is True)
+        res["multi_bad"] = sorted(r for r, v in multi.items() if v is False)
+        res["multi_na"] = sum(1 for v in multi.values() if v == "na")
         for rel in sorted(files):
             if not rel.endswith(".py"):
                 continue
