@@ -279,8 +279,8 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_WINDOW` | `-` | `core_py/harness_caps.py` | Attention window in bytes (legacy spelling). Only a trained reach is selectable by default; a wider number is extrapolation and is labelled as such. |
 | `REBAR_WINDOW_PROFILE` | `-` | `core_py/harness_caps.py` | Trained attention profile by name (`128`, `2k`). Selecting a profile also selects the arm that was trained at it. |
-| `REBAR_WORKFLOW` | `-` | `rebar_mcp_server/server.py` | undescribed |
-| `REBAR_WORKFLOW_` | `-` | `rebar_mcp_server/server.py` | undescribed |
+| `REBAR_WORKFLOW` | `-` | `rebar_mcp_server/server.py` | `1` enables the general workflow layer: clarification carry-over, transactional compound clauses, cross-tool joins/fanout, natural-language bulk ops, note payload capture, last-action memory and external-action guards. |
+| `REBAR_WORKFLOW_` | `-` | `rebar_mcp_server/server.py` | Prefix for per-mechanism overrides `REBAR_WORKFLOW_{CLARIFY,COMPOUND,FANOUT,GRAPH,BULK,PAYLOAD,MEMORY,GUARD}=0/1`; when unset each follows the master switch. |
 | `REBAR_XML_EXPANSION_FLOOR` | `-` | `tools/xml_bounds.py` | Text size below which the expansion ratio is not enforced (default 1 MiB). |
 | `REBAR_XML_MAX_BYTES` | `-` | `tools/xml_bounds.py` | Uploaded XML byte budget (default 200 MiB). |
 | `REBAR_XML_MAX_DEPTH` | `-` | `tools/xml_bounds.py` | Maximum XML element nesting depth (default 128). |
