@@ -379,8 +379,8 @@ def main(argv=None):
         by_type = {}
         for q in cases:
             by_type.setdefault(q["question_type"], []).append(q)
-        for bucket in by_type.values():
-            rng.shuffle(bucket)
+        for group in by_type.values():
+            rng.shuffle(group)
         order = sorted(by_type)
         picked = []
         while len(picked) < min(args.sample, len(cases)):
