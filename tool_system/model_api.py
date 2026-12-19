@@ -285,7 +285,7 @@ class ModelAPI:
         ToolCtl = _engine_class(self.in_process)
         args = dict(self._init_args)
         ctl = ToolCtl(user=scope["workspace_user"], settings_root=(
-            scope.get("settings_root")), **args)
+            scope.get("settings_root")), actor=self.user, **args)
         clone = object.__new__(type(self))
         clone.in_process = self.in_process
         clone._started = self._started
@@ -387,6 +387,56 @@ class ModelAPI:
 
     def delete_org_secret(self, org, name):
         return self._ctl.org_secret_delete(org, name)
+
+    # -- spaces and record ACLs -------------------------------------------
+    # The same controller methods the MCP tool and the HTTP org route call.
+    def spaces(self, org=None):
+        return self._ctl.space_list(org=org)
+
+    def space(self, space):
+        return self._ctl.space_get(space)
+
+    def create_space(self, kind, name, parent=None, org=None):
+        return self._ctl.space_create(kind, name, parent=parent, org=org)
+
+    def add_space_member(self, space, user, role="reader"):
+        return self._ctl.space_member_add(space, user, role=role)
+
+    def remove_space_member(self, space, user):
+        return self._ctl.space_member_remove(space, user)
+
+    def delete_space(self, space):
+        return self._ctl.space_delete(space)
+
+    def set_space(self, space):
+        return self._ctl.set_space(space)
+
+    def relations(self, obj=None):
+        return self._ctl.relation_list(obj)
+
+    def add_relation(self, obj, relation, subject):
+        return self._ctl.relation_add(obj, relation, subject)
+
+    def remove_relation(self, obj, relation=None, subject=None):
+        return self._ctl.relation_remove(obj, relation, subject)
+
+    def access_check(self, principal, obj, relation):
+        return self._ctl.access_check(principal, obj, relation)
+
+    def record_acl(self, tool, record):
+        return self._ctl.record_acl(tool, record)
+
+    def share_record(self, tool, record, principal, role="reader"):
+        return self._ctl.share_record(tool, record, principal, role=role)
+
+    def unshare_record(self, tool, record, principal=None):
+        return self._ctl.unshare_record(tool, record, principal)
+
+    def acl_report(self):
+        return self._ctl.acl_report()
+
+    def migrate_acl(self, write=False):
+        return self._ctl.acl_migrate(write=write)
 
     # -- caps / settings -------------------------------------------------
     def caps(self):

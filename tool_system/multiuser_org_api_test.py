@@ -539,6 +539,75 @@ def turn_gates(srv):
          "ALICE-123" not in body.decode("utf-8", "replace"), body[:160])
 
 
+def acl_gates(srv):
+    """Spaces over the org route, and a turn that writes into one."""
+    code, body, _ = srv.request("POST", "/v1/rebar/orgs",
+                                {"name": "Acme"}, _bearer("alice"))
+    org = (json.loads(body).get("org") or {}).get("id")
+    gate("S alice creates an organisation", code == 200 and org == "acme",
+         (code, body[:120]))
+    if org != "acme":
+        return
+    srv.request("POST", "/v1/rebar/orgs/acme/members",
+                {"user": "bob", "role": "member"}, _bearer("alice"))
+    code, body, _ = srv.request(
+        "GET", "/v1/rebar/orgs/acme/spaces", headers=_bearer("alice"))
+    spaces = json.loads(body).get("spaces") or []
+    gate("S an org member sees the org space",
+         code == 200 and any(s.get("id") == "org:acme" for s in spaces),
+         (code, spaces[:3]))
+    code, body, _ = srv.request(
+        "POST", "/v1/rebar/orgs/acme/spaces",
+        {"action": "create", "kind": "team", "name": "bobteam"},
+        _bearer("bob"))
+    gate("S bob creates a team space", code == 200
+         and json.loads(body).get("ok") is True, (code, body[:160]))
+    code, body, _ = srv.request(
+        "GET", "/v1/rebar/orgs/acme/spaces", headers=_bearer("alice"))
+    spaces = json.loads(body).get("spaces") or []
+    gate("S the org owner does NOT see a team they are not in",
+         all(s.get("id") != "team:acme:bobteam" for s in spaces),
+         [s.get("id") for s in spaces])
+
+    marker = "milk"
+    code, body, _ = srv.request(
+        "POST", "/v1/chat/completions",
+        {"model": "rebar", "space": "team:acme:bobteam",
+         "messages": [{"role": "user",
+                       "content": "add %s to my shopping list" % marker}]},
+        {**_bearer("bob"), "X-Rebar-Org": "acme"})
+    try:
+        written = json.loads(body)["choices"][0]["message"]["content"]
+    except Exception:  # noqa: BLE001 - a bad body is the gate's detail
+        written = body.decode("utf-8", "replace")
+    gate("S bob writes a turn inside the team space",
+         code == 200 and marker in written.lower(), (code, written[:160]))
+
+    def org_query(user):
+        code, body, _ = srv.request(
+            "POST", "/v1/chat/completions",
+            {"model": "rebar", "messages": [
+                {"role": "user", "content": "what is in my shopping"}]},
+            {**_bearer(user), "X-Rebar-Org": "acme"})
+        try:
+            return code, json.loads(body)["choices"][0]["message"]["content"]
+        except Exception:  # noqa: BLE001 - a bad body is the gate's detail
+            return code, body.decode("utf-8", "replace")
+
+    code, text = org_query("alice")
+    gate("S the org owner's query does not read the team record",
+         code == 200 and marker not in text.lower(), (code, text[:160]))
+    code, text = org_query("bob")
+    gate("S the team member's query reads it",
+         code == 200 and marker in text.lower(), (code, text[:160]))
+    srv.request("POST", "/v1/rebar/orgs/acme/spaces",
+                {"action": "member_add", "space": "team:acme:bobteam",
+                 "user": "alice", "role": "reader"}, _bearer("bob"))
+    code, text = org_query("alice")
+    gate("S sharing the team makes the record readable",
+         code == 200 and marker in text.lower(), (code, text[:160]))
+
+
 def main():
     identity_gates()
     policy_gates()
@@ -553,6 +622,7 @@ def main():
         else:
             live_gates(srv)
             turn_gates(srv)
+            acl_gates(srv)
     finally:
         srv.stop()
     print("\n%d gate(s) failed, %d residual risk(s) noted"

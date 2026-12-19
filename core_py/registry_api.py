@@ -16,6 +16,7 @@ from core_py import rebar_access
 from core_py import rebar_window# noqa: F401
 from core_py import window_profiles
 from core_py import sqlite_store
+from core_py import space_acl
 from core_py.shared import BASE_DATE, BUILTIN_SPECS
 from core_py.shared import validate_tool
 from core_py import shared as _shared
@@ -90,7 +91,7 @@ DOC_WINDOW_RE = re.compile(
     r"|context[\s-]+budget)[\s:=-]*(auto|\d+[kmg]?|status)?[.!]?\s*$", re.I)
 
 
-class RegistryApiMixin:
+class RegistryApiMixin(space_acl.SpaceAclMixin):
     def _settings_path(self):
         # workspace-scoped: a test instance (isolated data root) never
         # inherits the choices of the live model, and the switch travels
@@ -353,12 +354,19 @@ class RegistryApiMixin:
             self._mark_write()
 
     def _read(self, tool):
-        """Load the tool's archive through the policy's visibility
-        filter. Hidden records are invisible in EVERY read path - they
-        never resolve, never join, never count. Writes deliberately use
-        the unfiltered _load: a hidden record must never be dropped by
-        a filtered read-modify-write."""
-        return self.policy.visible(self.user, tool, self._load(tool))
+        """Load only the records this principal may read.
+
+        The ACL decision runs first, against the per-workspace ACL index,
+        and the archive is asked for that id set - so a hidden record is
+        never materialised by a retrieval path, let alone ranked and then
+        discarded. Writes deliberately use _load_raw: a hidden record must
+        never be dropped by a filtered read-modify-write.
+
+        The harness policy's visible() still runs afterwards for the old
+        declarative `hide` rules; the space ACL is not a post-filter.
+        """
+        records = self._load(tool)
+        return self.policy.visible(self.user, tool, records)
 
     def capabilities(self):
         """What every installed tool declares it may do, for inspection.
@@ -388,7 +396,57 @@ class RegistryApiMixin:
             return p
         return os.path.join(self.data, "journal_%s.jsonl" % tool)
 
+    def _acl_mode(self):
+        try:
+            return space_acl.acl_mode()
+        except ValueError as exc:
+            # a misconfigured mode is loud but never opens the archive
+            sys.stderr.write("rebar-acl: %s - enforcing\n" % exc)
+            return "enforce"
+
+    def _acl_principal(self):
+        return "user:%s" % (getattr(self, "actor", None) or self.user)
+
+    def _acl_store(self, tenant):
+        return space_acl.RelationStore(
+            getattr(self, "root", os.path.dirname(os.path.dirname(self.data))),
+            tenant)
+
+    def _visible_ids(self, tool):
+        """(allowed ids, indexed ids) for this principal, or None for every row.
+
+        None is the conservative legacy answer: an archive with no ACL
+        index has never been through a Phase 2 write, and workspace
+        isolation is exactly the boundary it had before.  Once the index
+        exists it is complete by construction (every _save rewrites it for
+        the whole archive), so an id absent from it is not a row this
+        workspace can be holding.
+        """
+        if self._acl_mode() != "enforce":
+            return None
+        rows = sqlite_store.acl_rows(self.data, tool)
+        if not rows:
+            return None
+        principal = self._acl_principal()
+        stores, allowed = {}, set()
+        for row in rows:
+            tenant = row.get("tenant") or ""
+            store = stores.get(tenant)
+            if store is None:
+                store = stores[tenant] = self._acl_store(tenant)
+            if space_acl.row_can(row, principal, "read", store):
+                allowed.add(str(row.get("record_id")))
+        return allowed, {str(row.get("record_id")) for row in rows}
+
     def _load(self, tool):
+        """The tool's rows this principal may read (the prefiltered read)."""
+        decided = self._visible_ids(tool)
+        if decided is None:
+            return self._load_raw(tool)
+        keep, indexed = decided
+        return self._load_raw(tool, keep_ids=keep, indexed_ids=indexed)
+
+    def _load_raw(self, tool, keep_ids=None, indexed_ids=None):
         """The tool's rows off disk, or none when no archive exists yet.
 
         A person who has never written to a tool has no file for it, and that
@@ -396,7 +454,20 @@ class RegistryApiMixin:
         a query against a tool whose archive had been removed crashed the turn
         instead of answering "nothing on record", and the mirror fallback that
         exists exactly for a missing local record could never run.
+
+        `keep_ids` bypasses the cache and asks the store for that id set
+        (`indexed_ids` keeps an unindexed legacy row, see sqlite_store): it is
+        the prefilter's arm, used by _load.  Internal mutation paths call this
+        without it and see the whole archive.
         """
+        if keep_ids is not None:
+            loaded = sqlite_store.load_records(self.data, tool,
+                                               keep_ids=keep_ids,
+                                               indexed_ids=indexed_ids)
+            if loaded is None:
+                return []
+            _normalize_ids(loaded[1])
+            return _snapshot(loaded[1])
         _cache = getattr(self, "_load_cache", None)
         if _cache is None:
             _cache = self._load_cache = {}
@@ -422,13 +493,71 @@ class RegistryApiMixin:
         return _snapshot(records)
 
     def _save(self, tool, records):
-        """Write the archive to SQLite and refresh the load cache."""
+        """Write the archive to SQLite and refresh the load cache.
+
+        Before the write: new records get their owner/space/tenant metadata
+        (the conservative default is the workspace's own space), every row's
+        ACL index entry is rebuilt, and a changed row is checked against the
+        writer's role. The metadata and the index are written in the same
+        transaction as the archive, so retrieval can never see a version of
+        one without the other.
+        """
         with self._write_guard():
-            ver = sqlite_store.save_records(self.data, tool, records)
+            old = self._load_raw(tool)
+            self._acl_before_save(tool, old, records)
+            index = [space_acl.acl_index_row(r, self.user) for r in records]
+            ver = sqlite_store.save_records(self.data, tool, records,
+                                            acl_rows=index)
             _cache = getattr(self, "_load_cache", None)
             if _cache is None:
                 _cache = self._load_cache = {}
             _cache[tool] = (("sqlite", ver), copy.deepcopy(records))
+
+    def _acl_before_save(self, tool, old, records):
+        """Stamp new rows, refuse an unauthorised change, index every row."""
+        mode = self._acl_mode()
+        actor = self._acl_principal()
+        old_by_id = {str(r.get("id")): r for r in old if isinstance(r, dict)}
+        for rec in records:
+            rid = str(rec.get("id"))
+            if rid in old_by_id:
+                continue
+            if rec.get("space"):
+                continue
+            space = self._active_space()
+            if (space_acl.space_type(space) == "personal"
+                    and space_acl.org_of_workspace(self.user)):
+                raise rebar_access.AccessDenied(
+                    "records", "create",
+                    "personal records stay in the personal workspace; "
+                    "choose a shared space in an organisation workspace")
+            tenant = space_acl.tenant_of_space(space) or \
+                space_acl.tenant_of_workspace(self.user)
+            rec.setdefault("owner", getattr(self, "actor", None) or self.user)
+            rec["tenant"] = tenant
+            rec["space"] = space
+            rec.setdefault("acl", [])
+        if mode != "enforce":
+            return
+        new_by_id = {str(r.get("id")): r for r in records if isinstance(r, dict)}
+        changed = [r for rid, r in new_by_id.items()
+                   if old_by_id.get(rid) != r]
+        changed += [r for rid, r in old_by_id.items() if rid not in new_by_id]
+        for rec in changed:
+            row = space_acl.acl_index_row(rec, self.user)
+            store = self._acl_store(row.get("tenant") or "")
+            # A record's owner may change it, but ownership is not a way into
+            # a space: a new row has to enter through the space's own write
+            # relation (or an explicit ACL grant), or a reader could create
+            # one and become its owner.
+            check = dict(row)
+            if str(rec.get("id")) not in old_by_id:
+                check["owner"] = ""
+            if not space_acl.row_can(check, actor, "write", store):
+                raise rebar_access.AccessDenied(
+                    tool, "write",
+                    "you do not have write access to record %s"
+                    % row.get("record_id"))
 
     def _turn_active(self):
         return getattr(_TURN_STATE, "held", None) == \
