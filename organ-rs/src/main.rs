@@ -276,6 +276,49 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
             Ok(())
         }
+        // Entity-passage PPR channel ops. The gate is REBAR_PPR=1; `ppr-info`
+        // reports the effective knobs and per-shard graph state without
+        // touching the archive, `ppr-rebuild` forces the sidecars to be
+        // regenerated, and `ppr` runs that channel alone with provenance.
+        "ppr-info" => {
+            let arch = Archive::open(root)?;
+            println!("{}", arch.ppr_info());
+            Ok(())
+        }
+        "ppr-rebuild" => {
+            let arch = Archive::open(root)?;
+            arch.rebuild_ppr()?;
+            println!("{}", arch.ppr_info());
+            Ok(())
+        }
+        "ppr" => {
+            let o = scan(&args, 2)?;
+            if o.rest.is_empty() {
+                return Err(err("ppr needs a query"));
+            }
+            let mut query = Query::parse(&o.rest.join(" "));
+            for c in &o.collection { query.scope.collections.push(c.clone()); }
+            for t in &o.tags { query.scope.tags_any.push(t.clone()); }
+            for ow in &o.owner { query.scope.owners.push(ow.clone()); }
+            query.scope.doc_ids.extend(o.doc.iter().cloned());
+            if o.after.is_some() { query.scope.after = o.after.clone(); }
+            if o.before.is_some() { query.scope.before = o.before.clone(); }
+            let arch = Archive::open(root)?;
+            let hits = arch.ppr_search(&query.text, o.k.unwrap_or(10), &query.scope);
+            if o.json {
+                println!("{}", hits_json(&arch, &hits)?);
+            } else if hits.is_empty() {
+                println!("(no hits)");
+            } else {
+                for (idx, h) in hits.iter().enumerate() {
+                    let s = &h.source;
+                    println!("{}. {:.6} {}@v{} [{}:{}] {} [{}]",
+                        idx + 1, h.score, s.doc_id, s.version, s.start, s.end,
+                        s.section, h.channels.join(","));
+                }
+            }
+            Ok(())
+        }
         "reader-score" => {
             // No archive positional: the model and the two texts are options.
             let o = scan(&args, 1)?;
@@ -1194,7 +1237,7 @@ fn handle_serve_request(arch: &mut Archive, validity: &mut ValidityStore, req: &
             // can fall back without sending one the binary does not know
             // (an unknown op would be an error reply, which the adapter
             // treats as daemon death). `context` is the only gated one today.
-            "ping" => Ok("{\"ok\":true,\"ops\":[\"context\",\"has_terms\",\"rounds\",\"events\",\"sessions\",\"search_batch\",\"claim_ingest\",\"as_of\",\"chain\",\"conflicts\",\"claim_revoke\",\"certain\",\"validity_stats\",\"validity_compact\",\"salience_stats\",\"salience_decay\",\"salience_rebuild\",\"salience_flush\",\"consolidate\",\"consolidation_stats\",\"cards\",\"consolidation_flush\"]}".to_string()),
+            "ping" => Ok("{\"ok\":true,\"ops\":[\"context\",\"has_terms\",\"rounds\",\"events\",\"sessions\",\"search_batch\",\"claim_ingest\",\"as_of\",\"chain\",\"conflicts\",\"claim_revoke\",\"certain\",\"validity_stats\",\"validity_compact\",\"salience_stats\",\"salience_decay\",\"salience_rebuild\",\"salience_flush\",\"consolidate\",\"consolidation_stats\",\"cards\",\"consolidation_flush\",\"ppr_info\",\"ppr_rebuild\",\"ppr_search\"]}".to_string()),
             "salience_stats" => Ok(arch.salience_stats()),
             "salience_decay" => {
                 let now = req.get("now").and_then(|v| v.as_usize())
@@ -1605,6 +1648,24 @@ fn handle_serve_request(arch: &mut Archive, validity: &mut ValidityStore, req: &
                 let n = validity.compact().map_err(|e| err(&e))?;
                 Ok(format!("{{\"ok\":true,\"claims\":{n}}}"))
             }
+            // PPR channel ops (see the `ppr-*` CLI verbs). `ppr_info` is
+            // read-only; `ppr_rebuild` forces every shard's sidecar to be
+            // regenerated; `ppr_search` runs the channel alone.
+            "ppr_info" => Ok(arch.ppr_info()),
+            "ppr_rebuild" => {
+                arch.rebuild_ppr()?;
+                Ok(arch.ppr_info())
+            }
+            "ppr_search" => {
+                let query = req.get("query").and_then(|v| v.as_str()).unwrap_or("");
+                let k = req.get("k").and_then(|v| v.as_usize()).unwrap_or(10);
+                let mut q = Query::parse(query);
+                if let Some(scope) = req.get("scope") {
+                    apply_scope(scope, &mut q);
+                }
+                let hits = arch.ppr_search(&q.text, k, &q.scope);
+                hits_json(arch, &hits)
+            }
             _ => Err(err(&format!("unknown op {op}")).into()),
         }
     })();
@@ -1846,6 +1907,34 @@ mod tests {
             let truncated = matches!(v.get("truncated"), Some(Json::Bool(true)));
             assert_eq!(truncated, full.chars().count() > EXCERPT_CHARS);
         }
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn ppr_daemon_ops_are_advertised_and_answer() {
+        let base = tmp_base("ppr_ops");
+        let src = base.join("src");
+        std::fs::create_dir_all(&src).unwrap();
+        std::fs::write(src.join("a.md"), "# A\nAlice works at Acme Corp.\n").unwrap();
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        arch.ingest(&src.join("a.md"), None).unwrap();
+        let mut validity = ValidityStore::open(&base.join("validity")).unwrap();
+        let ping = handle_serve_request(&mut arch, &mut validity, &parse_json("{\"op\":\"ping\"}").unwrap());
+        let ping = parse_json(&ping).unwrap();
+        let ops = ping.get("ops").and_then(|v| v.as_arr()).unwrap();
+        for op in ["ppr_info", "ppr_rebuild", "ppr_search"] {
+            assert!(ops.iter().any(|o| o.as_str() == Some(op)), "{op} advertised: {ops:?}");
+        }
+        let info = handle_serve_request(&mut arch, &mut validity, &parse_json("{\"op\":\"ppr_info\"}").unwrap());
+        let info = parse_json(&info).unwrap();
+        assert!(matches!(info.get("enabled"), Some(Json::Bool(false))),
+            "gate is off by default: {info:?}");
+        assert!(info.get("global").is_some());
+        let rebuilt = handle_serve_request(&mut arch, &mut validity, &parse_json("{\"op\":\"ppr_rebuild\"}").unwrap());
+        assert!(parse_json(&rebuilt).unwrap().get("shards").is_some());
+        let hits = handle_serve_request(&mut arch, &mut validity,
+            &parse_json("{\"op\":\"ppr_search\",\"query\":\"Alice\",\"k\":5}").unwrap());
+        assert_eq!(hits, "[]", "disabled channel abstains instead of erroring");
         let _ = std::fs::remove_dir_all(&base);
     }
 
