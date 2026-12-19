@@ -21,6 +21,7 @@ use crate::codec;
 use crate::copy::{CopyGate, CopyState};
 use crate::engram::{Engram, ResidualEngram};
 use crate::fusion::FusionMemory;
+use crate::injection::Injection;
 #[cfg(feature = "cross-fusion")]
 use crate::cross_fusion::CrossFusion;
 use crate::weight::Weights;
@@ -72,6 +73,11 @@ pub const FEATURE_SUMMARIES: u32 = 8192;
 /// bit in the active mask, so a build that carries the code still defaults
 /// to the baseline path.
 pub const FEATURE_CROSS_FUSION: u32 = 16384;
+/// General per-session injection compiled in (`src/injection.rs`).
+/// Capability is always reported; activation is this bit in the active mask,
+/// so a build that carries the code still defaults to the baseline path and
+/// an existing active mask means exactly what it did before.
+pub const FEATURE_INJECTION: u32 = 32768;
 
 /// One `__geometry.<name>` entry, or the shipped default when the dump has
 /// none. A recorded zero is refused: a zero tile or band would divide by zero
@@ -246,6 +252,20 @@ pub struct Block {
     sq_h: Option<Vec<u16>>,
     sg_w: Option<Vec<f32>>,
     sg_b: f32,
+}
+
+impl Block {
+    /// The f32 master of one injectable module, or an empty slice when f16
+    /// mode dropped it. Injection materialization needs the master: a delta
+    /// on a half copy would be a different number than the one decode runs.
+    pub(crate) fn module_weight(&self, target: crate::injection::InjectTarget) -> &[f32] {
+        match target {
+            crate::injection::InjectTarget::Qkv => &self.qkv,
+            crate::injection::InjectTarget::Out => &self.out,
+            crate::injection::InjectTarget::W1 => &self.w1,
+            crate::injection::InjectTarget::W2 => &self.w2,
+        }
+    }
 }
 
 struct Pool {
@@ -554,6 +574,13 @@ pub struct Decoder {
     /// [`FEATURE_CROSS_FUSION`] is active.
     #[cfg(feature = "cross-fusion")]
     pub cross_fusion: Option<CrossFusion>,
+    /// Context-generated per-session deltas on block modules
+    /// (`src/injection.rs`). Configuration, not state: a snapshot does not
+    /// carry it, and it is applied only while [`FEATURE_INJECTION`] is active.
+    /// The loaded weights are never modified.
+    pub injection: Injection,
+    /// Whether f16 mode kept the f32 masters it converted (opt-in).
+    masters_kept: bool,
     scratch: Scratch,
 }
 

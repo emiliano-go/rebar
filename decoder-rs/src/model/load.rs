@@ -22,13 +22,33 @@ impl Decoder {
         let f16_mode = std::env::var("REBAR_RS_F16")
             .map(|v| v == "1" || v == "true")
             .unwrap_or(false);
-        Decoder::load_with(path, f16_mode)
+        let keep_masters = std::env::var("REBAR_RS_F16_KEEP_MASTERS")
+            .map(|v| v == "1" || v == "true")
+            .unwrap_or(false);
+        Decoder::load_with_masters(path, f16_mode, keep_masters)
     }
 
     /// `load` with the f16 choice explicit. The environment is process-wide
     /// and tests run in parallel, so a test that compares the two precisions
     /// calls this instead of setting `REBAR_RS_F16`.
+    #[cfg(test)]
     pub(super) fn load_with(path: &str, f16_mode: bool) -> Result<Decoder, String> {
+        let keep_masters = std::env::var("REBAR_RS_F16_KEEP_MASTERS")
+            .map(|v| v == "1" || v == "true")
+            .unwrap_or(false);
+        Decoder::load_with_masters(path, f16_mode, keep_masters)
+    }
+
+    /// [`load_with`](Self::load_with) plus the f16 master choice: when
+    /// `keep_masters` is set, the f32 tensors an f16 run converts are kept
+    /// instead of dropped, so a caller can materialize effective weights. The
+    /// arithmetic path is unchanged either way - f16 kernels still read the
+    /// f16 copies - so this trades memory for inspectability, not accuracy.
+    pub(super) fn load_with_masters(
+        path: &str,
+        f16_mode: bool,
+        keep_masters: bool,
+    ) -> Result<Decoder, String> {
         let mut w = Weights::load(path)?;
         let d = w.find("emb.weight").map(|t| t.dims[1]).ok_or("no emb")?;
         let vocab = w.find("emb.weight").map(|t| t.dims[0]).ok_or("no emb")?;
@@ -91,13 +111,16 @@ impl Decoder {
                 b.w1_h = Some(to_half(&b.w1));
                 b.w2_h = Some(to_half(&b.w2));
                 b.w3_h = Some(to_half(&b.w3));
-                // Keep one representation, not two: these are the bytes that
-                // decode actually reads, so the f32 copy is dead weight.
-                b.qkv = Vec::new();
-                b.out = Vec::new();
-                b.w1 = Vec::new();
-                b.w2 = Vec::new();
-                b.w3 = Vec::new();
+                if !keep_masters {
+                    // Keep one representation, not two: these are the bytes
+                    // that decode actually reads, so the f32 copy is dead
+                    // weight. A caller that may materialize later opts out.
+                    b.qkv = Vec::new();
+                    b.out = Vec::new();
+                    b.w1 = Vec::new();
+                    b.w2 = Vec::new();
+                    b.w3 = Vec::new();
+                }
                 b.sq_h = b.sq.as_ref().map(|sq| to_half(sq));
             }
             blocks.push(b);
@@ -271,6 +294,8 @@ impl Decoder {
             fusion: None,
             #[cfg(feature = "cross-fusion")]
             cross_fusion: None,
+            injection: Injection::new(),
+            masters_kept: f16_mode && keep_masters,
             scratch: Scratch::default(),
         };
         dec.reset();

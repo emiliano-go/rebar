@@ -298,6 +298,14 @@ pub fn geometry_tag(d: &Decoder) -> u64 {
         h.update(b"cross-fusion-v1\0");
         h.update(&cross.to_le_bytes());
     }
+    // The general injection changes the KV the same way, so its identity
+    // joins the geometry beside it. Zero is the baseline and contributes no
+    // bytes, which keeps every existing cache key exactly as it was.
+    let inject = d.injection_identity();
+    if inject != 0 {
+        h.update(b"injection-v1\0");
+        h.update(&inject.to_le_bytes());
+    }
     let digest = h.finish();
     u64::from_le_bytes(digest[..8].try_into().unwrap())
 }
