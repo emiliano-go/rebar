@@ -393,8 +393,8 @@ check("verify: a reproducible tool citation passes",
       got.stdout + got.stderr)
 
 got = run_verify([{"source": "totem", "id": "m1", "memory": "wifi is net5"}])
-check("verify: a Totem citation is skipped, not counted as a failure",
-      got.returncode == 0 and "MISMATCH" not in got.stdout
+check("verify: a Totem-only citation is ungrounded, not a silent pass",
+      got.returncode == 1 and "UNGROUNDED" in got.stdout
       and "totem" in got.stdout.lower(), got.stdout + got.stderr)
 
 got = run_verify([{"tool": "no_such_tool", "id": "x1"}])

@@ -18,6 +18,8 @@ A receipt is a dict:
 
 Nothing here opens a store, reads a file or asks the model anything.
 """
+import json
+import math
 
 MONEY_TOLERANCE = 0.005
 SHAPES = ("sum", "count", "min", "max", "group")
@@ -28,10 +30,13 @@ def _fail(reason, shape=None):
 
 
 def _number(value):
+    if isinstance(value, bool):
+        return None
     try:
-        return float(value)
+        number = float(value)
     except (TypeError, ValueError):
         return None
+    return number if math.isfinite(number) else None
 
 
 def _rows_or_none(receipt):
@@ -40,9 +45,22 @@ def _rows_or_none(receipt):
         return None, _fail("no rows to recompute from; a figure without its "
                            "rows is a claim, not evidence",
                            receipt.get("shape"))
+    seen_ids, seen_rows = set(), set()
     for row in rows:
         if not isinstance(row, dict):
             return None, _fail("a row is not a record", receipt.get("shape"))
+        marker = json.dumps(row, sort_keys=True, default=str)
+        if marker in seen_rows:
+            return None, _fail("the same row is listed twice; a duplicated row "
+                               "inflates every figure over the list",
+                               receipt.get("shape"))
+        seen_rows.add(marker)
+        if "id" in row:
+            row_id = str(row.get("id"))
+            if row_id in seen_ids:
+                return None, _fail("two rows share the id %r; row identity is "
+                                   "ambiguous" % row_id, receipt.get("shape"))
+            seen_ids.add(row_id)
     return rows, None
 
 
@@ -96,11 +114,21 @@ def _verify_breakdown(receipt, rows):
         cell["count"] += 1
         if money:
             n = _number(row.get(money))
-            if n is not None:
-                cell["sum"] += n
-    _claimed_keys = {str(g.get("key") or "") for g in claimed
-                     if isinstance(g, dict)}
-    _omitted = sorted(set(tally) - _claimed_keys)
+            if n is None:
+                return _fail("group %r has a row with no number in %r, so its "
+                             "sum would silently drop that row"
+                             % (key, money), "group")
+            cell["sum"] += n
+    _claimed_keys = []
+    for group in claimed:
+        if isinstance(group, dict):
+            _claimed_keys.append(str(group.get("key") or ""))
+    _duplicates = sorted({key for key in _claimed_keys
+                          if _claimed_keys.count(key) > 1})
+    if _duplicates:
+        return _fail("the answer states group(s) %s more than once"
+                     % ", ".join(_duplicates), "group")
+    _omitted = sorted(set(tally) - set(_claimed_keys))
     if _omitted:
         return _fail("the answer omits group(s) %s the rows contain"
                      % ", ".join(_omitted), "group")
@@ -112,7 +140,8 @@ def _verify_breakdown(receipt, rows):
         if got is None:
             return _fail("the answer states a group %r that no row supports"
                          % key, "group")
-        if int(_number(group.get("count")) or 0) != got["count"]:
+        stated_count = _number(group.get("count"))
+        if stated_count is None or stated_count != got["count"]:
             return _fail("group %r states %s records and the rows give %d"
                          % (key, group.get("count"), got["count"]), "group")
         if money:

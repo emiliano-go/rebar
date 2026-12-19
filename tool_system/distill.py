@@ -24,6 +24,7 @@ Commands:
   python -m distill serve
 """
 import json
+import math
 import os
 import sys
 import tempfile
@@ -116,24 +117,31 @@ def _rate(rep, key):
     """A battery report's ratio, or None when it does not carry one.
 
     Shapes in the wild: hits + ``<key>_total`` (args/paraphrase
-    batteries), hits + ``<key>_n`` (older reports/tests), and a bare
-    ratio with tp/fp counts (pair battery). All three normalize here;
-    the fabricated-shape-only version vetoed every real report."""
+    batteries) and hits + ``<key>_n`` (older reports/tests). A bare
+    ratio has no denominator behind it, so it is not evidence and
+    returns None; booleans are not counts either."""
     if not isinstance(rep, dict):
         return None
     num = rep.get(key)
+    if isinstance(num, bool):
+        return None
     for den_key in (key + "_total", key + "_n"):
         den = rep.get(den_key)
-        try:
-            if num is not None and den:
-                return float(num) / float(den)
-        except (TypeError, ValueError):
+        if den is None:
             continue
-    try:
-        r = float(num)
-    except (TypeError, ValueError):
-        return None
-    return r if 0.0 <= r <= 1.0 else None
+        if isinstance(den, bool):
+            return None
+        try:
+            num_f, den_f = float(num), float(den)
+        except (TypeError, ValueError):
+            return None
+        if (not math.isfinite(num_f) or not math.isfinite(den_f)
+                or den_f <= 0 or num_f < 0 or num_f > den_f):
+            return None
+        return num_f / den_f
+    # A bare ratio has no count behind it and cannot be distinguished from
+    # 1 of 1. Only a report with a denominator is evidence.
+    return None
 
 
 def decide(moment, incumbent, candidate):
