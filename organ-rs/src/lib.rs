@@ -381,6 +381,11 @@ pub struct QueryScope {
     pub owners: Vec<String>,
     pub after: Option<String>,
     pub before: Option<String>,
+    /// The day the question is asked about, `YYYYMMDD` (0 = unknown).
+    /// Relative time in the query ("last week", "3 days ago") resolves
+    /// against this, never against the wall clock: the same question over
+    /// the same archive must retrieve the same evidence whenever replayed.
+    pub anchor: u64,
 }
 
 #[derive(Clone, Debug)]
@@ -399,6 +404,10 @@ impl Query {
             else if let Some(v) = tok.strip_prefix("owner:") { q.scope.owners.push(v.into()); }
             else if let Some(v) = tok.strip_prefix("after:") { q.scope.after = Some(v.into()); }
             else if let Some(v) = tok.strip_prefix("before:") { q.scope.before = Some(v.into()); }
+            else if let Some(v) = tok.strip_prefix("asof:") {
+                q.scope.anchor = extract_dates(v).first()
+                    .and_then(|d| d.parse().ok()).unwrap_or(0);
+            }
             else { rest.push(tok); }
         }
         q.text = rest.join(" ");

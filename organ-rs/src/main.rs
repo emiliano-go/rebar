@@ -817,6 +817,9 @@ fn apply_scope(scope: &Json, q: &mut Query) {
     q.scope.owners = strs("owners");
     q.scope.after = scope.get("after").and_then(|v| v.as_str()).map(|s| s.to_string());
     q.scope.before = scope.get("before").and_then(|v| v.as_str()).map(|s| s.to_string());
+    if let Some(a) = scope.get("asof").and_then(|v| v.as_str()) {
+        q.scope.anchor = as_of_date(a);
+    }
 }
 
 /// A date argument (`2023/04/10`, `April 10 2023`, `20230410`) as YYYYMMDD.

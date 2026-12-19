@@ -59,6 +59,24 @@ def _env_int(name, default):
         return default
 
 
+def anchor_iso():
+    """The day a query's relative time resolves against, ISO, or None.
+
+    REBAR_BASE_DATE is the harness's question date (the day the person is
+    asking), so relative words in a question ("last week", "3 days ago")
+    resolve against it and not the machine's clock. Read per call: one
+    long-lived server answers many questions, each with its own date.
+    """
+    raw = (os.environ.get("REBAR_BASE_DATE") or "").strip()
+    if not raw:
+        return None
+    import datetime as _dt
+    try:
+        return _dt.date.fromisoformat(raw).isoformat()
+    except ValueError:
+        return None
+
+
 # Bounded caches: a slice only pays for the chunks it spans, and a long-lived
 # daemon session cannot grow without limit while it serves many documents.
 #
@@ -613,6 +631,7 @@ class RustOrgan:
         """
         if refs is None and query is None:
             return None
+        anchor = None if refs is not None else anchor_iso()
         if refs is not None:
             key = ("refs", tuple((r.get("doc_id"), int(r.get("version", 1)),
                                  int(r.get("start", 0)), int(r.get("end", 0)),
@@ -620,7 +639,7 @@ class RustOrgan:
                    int(budget), intent)
         else:
             key = ("q", query, int(k), tuple(doc_ids or ()), int(budget), intent,
-                   bool(include_versions))
+                   bool(include_versions), anchor)
         cached = self._context_cache.get(key)
         if cached is not None:
             return cached
@@ -640,8 +659,14 @@ class RustOrgan:
         else:
             obj["query"] = query
             obj["k"] = int(k)
+            scope_obj = {}
             if doc_ids:
-                obj["scope"] = {"doc_ids": list(doc_ids)}
+                scope_obj["doc_ids"] = list(doc_ids)
+            if anchor:
+                # the question's own day, for relative time in the query
+                scope_obj["asof"] = anchor
+            if scope_obj:
+                obj["scope"] = scope_obj
         resp = self._call(obj)
         if resp is None:
             # daemon died mid-request: the CLI answers the same question.

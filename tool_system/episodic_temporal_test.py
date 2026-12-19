@@ -79,6 +79,30 @@ check("a clock time with meridiem", C.clock_times("I wake at 6:45 AM"),
 check("a 24h clock time", C.clock_times("around 22:50 we stopped"),
       [(22, 50)])
 
+# a conversation writes "3/1", not "2023/03/01": the month comes first and a
+# missing year is read from the reference, past-first like every other date
+check("short numeric date", C.first_date("I saw the house on 3/1", ref),
+      (2023, 3, 1))
+check("short numeric date rolls back when future",
+      C.first_date("since I started on 2/15", ref), (2023, 2, 15))
+check("short numeric date with a two-digit year",
+      C.first_date("signed on 2/15/22", ref), (2022, 2, 15))
+check("an impossible month is not a date",
+      C.first_date("we are open 24/7", ref), None)
+
+# ---- event dating: a stated date beats an inherited one -----------------
+# The session says when the topic was discussed; only the sentence can say
+# when the event happened. A better lexical match must not hide that.
+DATED = [
+    turn("user", "2023/03/02 (Thu) 10:00",
+         "Congratulations on finally finding the house you love!", rank=0),
+    turn("user", "2023/03/02 (Thu) 10:05",
+         "I saw a house I really love on 3/1.", rank=1),
+]
+_ment = E._mentioned(DATED, "find a house I loved", (), (2023, 3, 2), "user")
+check("a stated date outranks an inherited session date",
+      E._pick_date(_ment, mode="best"), (2023, 3, 1))
+
 # months clamp instead of overflowing (31 Jan -> 28 Feb)
 check("month shift clamps the day", C.add_months((2023, 3, 31), -1),
       (2023, 2, 28))
