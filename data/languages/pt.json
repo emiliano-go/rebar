@@ -1,0 +1,39 @@
+{
+  "schema": "rebar-language-pack/v1",
+  "code": "pt",
+  "name": "Portuguese",
+  "aliases": ["pt-BR", "pt-PT", "por"],
+  "script": "latin",
+  "analyzer": "latin",
+  "function_words": [
+    "o", "a", "de", "que", "e", "um", "uma",
+    "para", "com", "os", "as", "nao", "do", "da", "em"
+  ],
+  "stopwords": [
+    "do", "da", "dos", "das", "em", "no", "na", "nos", "nas", "sem", "ao",
+    "aos", "sua", "seu", "suas", "seus", "nao", "e"
+  ],
+  "months": {
+    "1": ["janeiro"],
+    "2": ["fevereiro"],
+    "3": ["marco"],
+    "5": ["maio"],
+    "6": ["junho"],
+    "7": ["julho"],
+    "9": ["setembro", "set"],
+    "10": ["outubro"],
+    "11": ["novembro"],
+    "12": ["dezembro", "dez"]
+  },
+  "date": {
+    "order": ["dmy", "ymd"]
+  },
+  "sentence": {
+    "abbreviations": ["dr", "dra", "sr", "sra", "av", "pág"]
+  },
+  "templates": {},
+  "locale": {
+    "supported": false,
+    "answer_templates": false
+  }
+}

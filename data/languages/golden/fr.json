@@ -1,0 +1,17 @@
+{
+  "code": "fr",
+  "detect": [["le potager et les tomates sont dans le jardin", "fr"]],
+  "fold": [["Müller", "Muller"]],
+  "stem": [["informations", "information"]],
+  "cognate_pairs": [["nation", "nación"]],
+  "month_dates": [["15 janvier 2026", ["20260115"]]],
+  "numeric_keys": [["EUR 980,50", ["@n:980.5", "@c:eur"]]],
+  "variants_include": [["euros", "@c:eur"]],
+  "sentences": [["Mme. Dupont arrive. Mme. Martin part.", ["Mme. Dupont arrive.", "Mme. Martin part."]]],
+  "pack": {
+    "analyzer": "latin",
+    "month": [3, "mars"],
+    "locale_supported": false,
+    "answer_templates": false
+  }
+}

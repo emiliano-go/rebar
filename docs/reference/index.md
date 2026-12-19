@@ -13,5 +13,6 @@ Every generated page is rendered from the code by `tool_system/gen_docs.py` and 
 | [Fields](fields.md) | Record fields, their types, and where each type is used. |
 | [API](api.md) | The HTTP surface: endpoints, auth, and what each one returns. |
 | [Reasons](reasons.md) | Every abstain and refusal reason, and where each is raised. |
+| [Language packs](languages.md) | The JSON language schema, how to add a language, and pack diagnostics. |
 | [Suites](suites.md) | The test files, their measured results, and what each one claims. |
 | [Glossary](glossary.md) | Every term, defined once (hand written). |

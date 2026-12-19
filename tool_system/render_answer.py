@@ -2,13 +2,14 @@
 import re
 from api_text import _date_text, _kv_md, _since, _tidy_fragment
 from render_records import (_engine_label, _voice)  # noqa: E402
+from answer_i18n import template as _i18n  # noqa: E402
 
 def _render_b0(r, st):
     return r.get("reply", "")
 
 
 def _render_b1(r, st):
-    return "Declined - nothing was changed."
+    return _i18n("declined", "Declined - nothing was changed.")
 
 
 _HELP_HEADS = (

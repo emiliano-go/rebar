@@ -1,0 +1,43 @@
+{
+  "schema": "rebar-language-pack/v1",
+  "code": "nl",
+  "name": "Dutch",
+  "aliases": ["nl-NL", "nld", "dut"],
+  "script": "latin",
+  "analyzer": "latin",
+  "function_words": [
+    "de", "het", "een", "van", "en", "is", "in", "op", "dat", "die",
+    "voor", "met", "zijn", "niet", "aan", "als", "bij", "door", "om", "te"
+  ],
+  "stopwords": [
+    "de", "het", "een", "van", "en", "is", "in", "op", "dat", "die",
+    "voor", "met", "zijn", "niet", "aan", "als", "bij", "door", "om", "te",
+    "maar", "ook", "er", "was", "wat", "wie", "waar", "hoe", "wanneer",
+    "welke", "dit", "deze", "kan", "moet", "heeft", "hebben", "wordt", "werd"
+  ],
+  "months": {
+    "1": ["januari"],
+    "2": ["februari"],
+    "3": ["maart"],
+    "4": ["april"],
+    "5": ["mei"],
+    "6": ["juni"],
+    "7": ["juli"],
+    "8": ["augustus"],
+    "9": ["september"],
+    "10": ["oktober"],
+    "11": ["november"],
+    "12": ["december"]
+  },
+  "date": {
+    "order": ["dmy", "ymd"]
+  },
+  "sentence": {
+    "abbreviations": ["dhr", "mevr", "dr", "ir", "mr", "nr", "bv", "nv"]
+  },
+  "templates": {},
+  "locale": {
+    "supported": false,
+    "answer_templates": false
+  }
+}

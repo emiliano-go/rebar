@@ -41,6 +41,15 @@ except ImportError:  # loaded flat (script/test path inserts the package dir)
     import consumer_calendar as CAL
     from claims import Claim, normalise_surface, singular
 
+try:
+    from core_py import language_packs as LP
+except ImportError:  # flat script path: make the repository root importable
+    import os
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(
+        os.path.abspath(__file__)))))
+    from core_py import language_packs as LP
+
 # ---------------------------------------------------------------- time
 
 _RECUR_RE = re.compile(
@@ -187,15 +196,14 @@ def quantities(sentence):
 # A sentence starts at an upper-case letter, a digit, a quote/bracket, or the
 # opening marks Spanish and French prose put before the capital: "Hola.
 # ¿Qué tal?" is two sentences, and the ASCII-only lookahead used to keep it one.
-_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(*¿¡«])")
+# Both classes are pack data, so a new language adds its own marks without an
+# edit here.
+_SPLIT_RE = re.compile(LP.sentence_split_pattern())
 # Titles and common abbreviations whose period is not a sentence end, in every
-# language the archive is read in. One list rather than a language switch: a
+# language the archive is read in. One union rather than a language switch: a
 # wrong split turns a name into the next sentence, a wrong merge only keeps two
 # sentences together, so the list stays conservative.
-_ABBREV_RE = re.compile(
-    r"\b(?:dr|dra|mr|mrs|ms|mme|mlle|m|prof|st|sta|sr|sra|srta|"
-    r"ing|lic|av|ave|avda|bd|nr|num|núm|pág|pag|ej|e\.g|i\.e|etc|vs|"
-    r"hr|fr|bzw|usw|ca|approx|aprox|ud|uds|dña)\.$", re.I)
+_ABBREV_RE = re.compile(LP.abbreviation_pattern(), re.I)
 
 
 def sentences(text):

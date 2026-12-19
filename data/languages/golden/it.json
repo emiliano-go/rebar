@@ -1,0 +1,17 @@
+{
+  "code": "it",
+  "detect": [["il pomodoro e maturo e la pianta ha bisogno di acqua", "it"]],
+  "fold": [["città", "citta"]],
+  "stem": [["informazioni", "informazioni"]],
+  "cognate_pairs": [["biology", "biología"]],
+  "month_dates": [["15 marzo 2026", ["20260315"]]],
+  "numeric_keys": [["EUR 1.234,56", ["@n:1234.56", "@c:eur"]]],
+  "variants_include": [["euros", "@c:eur"]],
+  "sentences": [["L'Ing. Rossi è arrivato. Poi è partito.", ["L'Ing. Rossi è arrivato.", "Poi è partito."]]],
+  "pack": {
+    "analyzer": "latin",
+    "month": [3, "marzo"],
+    "locale_supported": false,
+    "answer_templates": false
+  }
+}
