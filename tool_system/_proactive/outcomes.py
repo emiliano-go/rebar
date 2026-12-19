@@ -151,6 +151,21 @@ def _tick_tasks(ctl, now, mode):
                 # A worker died between claiming and saving: its lease is
                 # gone, so the marker is stale rather than a reason to wait
                 # out the old hour-long timeout.
+                running = task.get("_running") or {}
+                stale_job = (engine.get_job(running.get("job_id"))
+                             if engine is not None
+                             and running.get("job_id") is not None else None)
+                if stale_job is not None \
+                        and stale_job.get("state") != pj.SUCCEEDED \
+                        and "before_fps" in (stale_job.get("payload") or {}):
+                    # The event fingerprints were advanced and saved before
+                    # the run, so a crash in between consumed the trigger
+                    # without a result and left its job pending forever.
+                    # Restoring them makes the same slot due again, and the
+                    # pending row is reused rather than duplicated.
+                    task["fingerprints"] = dict(
+                        stale_job["payload"].get("before_fps") or {})
+                    task["last_fingerprint"] = task["fingerprints"].get("0")
                 task.pop("_running", None)
                 _save_store(ctl, store)
             _seed_trigger_last(task)
@@ -235,6 +250,14 @@ def _tick_tasks(ctl, now, mode):
             if engine is not None:
                 if job is None:
                     continue
+                if job.get("state") in (pj.DEAD, pj.FAILED, pj.CANCELLED):
+                    # Pausing a task cancels its queued job and an approval
+                    # keeps the row; resuming used to leave it cancelled
+                    # forever, so the due trigger could never run again for
+                    # the same slot. Reopening keeps the idempotency key.
+                    job = engine.reopen(job["id"], now=now)
+                    if not job or job.get("state") != pj.PENDING:
+                        continue
                 if job.get("state") not in (pj.PENDING,):
                     # Already run, dead, superseded or waiting: the JSON
                     # projection is brought up to date by _apply_pending_jobs.

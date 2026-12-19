@@ -191,6 +191,25 @@ def _run_pipeline_body(ctl, pipeline, specs=None, results=None, gate=None,
     if bad:
         return {"status": "failed", "reason": "; ".join(bad),
                 "results": results}
+    # A persisted pipeline is user-editable, and the runner is what a tick
+    # calls without validate first. Duplicate ids used to collapse to one
+    # step in the topological order (the second silently never ran), and a
+    # non-list depends_on raised TypeError out of the tick.
+    ids = [s.get("id") for s in steps]
+    if len(set(ids)) != len(ids):
+        return {"status": "failed", "reason": "duplicate step ids",
+                "results": results}
+    for s in steps:
+        deps = s.get("depends_on")
+        if deps is not None and (not isinstance(deps, list)
+                                 or any(not isinstance(d, str) for d in deps)):
+            return {"status": "failed", "failed_step": s.get("id"),
+                    "reason": "step %s has malformed depends_on"
+                              % s.get("id"), "results": results}
+        if s.get("args") is not None and not isinstance(s.get("args"), dict):
+            return {"status": "failed", "failed_step": s.get("id"),
+                    "reason": "step %s args must be an object" % s.get("id"),
+                    "results": results}
     order = _topo_order(steps)
     if order is None:
         missing = sorted({dep for step in steps

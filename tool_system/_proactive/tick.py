@@ -133,7 +133,12 @@ def _tick_locked(ctl, specs, now, mode):
         # save, hit the same key: the ledger runs it once and resumes it.
         gate = run_ledger.RunGate(getattr(ctl, "data", ".") or ".",
                                   st["pipeline"])
-        key = run_ledger.slot_key(st["pipeline"], st.get("last_run") or "never")
+        # The version is part of the slot's identity: the job key already
+        # carries it, and without it an edited pipeline resumed the old
+        # run's stored step results (skipping every reused step id) or was
+        # reported "already ran" and its slot consumed without executing.
+        key = run_ledger.slot_key(st["pipeline"], pipe.get("version") or 0,
+                                  st.get("last_run") or "never")
         try:
             result = pl.run_pipeline(ctl, pipe, specs=specs, results=prior,
                                      gate=gate, key=key)
