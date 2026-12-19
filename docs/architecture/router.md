@@ -46,8 +46,6 @@ _core = self._rust_route_core(low, toks)
 if _core is not None:
     return self._route_finish(toks, self._route_core_hits(low, _core), low)
 _matched = self._rust_kw_matches(low)
-_slip = self._rust_slip(toks)
-_rs = self._rust_route_scores(low)
 ...                          # python scoring fallback below
 ```
 

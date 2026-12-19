@@ -2569,31 +2569,6 @@ def parse_diff(text):
     return out
 
 
-def _added_lines(text, path):
-    """[(target_line, text)] for the added lines of one file in a diff."""
-    out = []
-    cur = None
-    new_line = 0
-    for line in (text or "").splitlines():
-        if line.startswith("+++ "):
-            p = line[4:].strip().split("\t")[0]
-            cur = _strip_diff_prefix(p)
-            continue
-        if line.startswith("@@") and cur == path:
-            m = _HUNK.match(line)
-            if m:
-                new_line = int(m.group(1))
-            continue
-        if cur != path:
-            continue
-        if line.startswith("+"):
-            out.append((new_line, line[1:]))
-            new_line += 1
-        elif line.startswith(" "):
-            new_line += 1
-        elif line.startswith("-"):
-            continue
-    return out
 
 
 def _hunk_snippet(hunk):

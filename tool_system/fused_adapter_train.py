@@ -203,17 +203,6 @@ def run_arms(arms, items):
     return out
 
 
-def _with_poison(items):
-    """Set the rng's poison variant for each item before it is consumed."""
-    class Rng(random.Random):
-        pass
-    original = random.Random
-
-    def factory(*a, **k):
-        rng = original(*a, **k)
-        n = int(re.sub(r"\D", "", "") or 0)
-        return rng
-    return factory
 
 
 def labeled_rows(items, rivals=True):

@@ -346,19 +346,8 @@ class FallbackMixin:
                     local_only=True)
             if sk is not None:
                 return sk
-        # 3.5b-pr model (rebar-pr): PR assistance and maintainer triage over
-        #     the repository behind the loaded archive. git is READ-ONLY
-        #     here (diff/status/show/ls-files/rev-parse only - never any
-        #     write, stage, commit or checkout): 'what changed [since
-        #     <ref>]' gives a grounded diff summary with AST function
-        #     changes, 'review my changes' scopes the review engines to
-        #     lines this diff actually touches, 'what needs review' ranks
-        #     files by deterministic risk, 'todo list' inventories
-        #     TODO/FIXME markers.
-        try:
-            import rebar_pr  # noqa: F401
-        except ImportError:
-            pass
+        # PR assistance and maintainer triage are handled by the doorman's
+        # code gate (core_py/handle_gates.py), not by the fallback.
         return None
 
 

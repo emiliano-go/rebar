@@ -261,20 +261,6 @@ def note_proposal(proposal, ctx, adapter="", rows=0, reason=""):
     return _LAST
 
 
-def note_fallback(reason, ctx=None):
-    """Record that the fused arm ran the baseline instead, and why."""
-    global _LAST
-    if not on("trace"):
-        return None
-    _LAST = {
-        "fused": False,
-        "reason": str(reason or ""),
-        "fingerprint": ctx.fingerprint() if ctx else "",
-        "modes": tuple(sorted(modes())),
-    }
-    return _LAST
-
-
 def note_chain(chain, proposals):
     """Record the per-hop verdict: what each hop retrieved, kept and spent."""
     global _LAST

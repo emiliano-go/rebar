@@ -100,27 +100,6 @@ def declare(lo, hi, kind="any", role="thing"):
     return Slot(lo, hi, kind, role)
 
 
-def _digit(unit):
-    """Whether one unit is a decimal digit, for bytes or for str."""
-    if isinstance(unit, int):
-        return 48 <= unit <= 57
-    return unit in "0123456789"
-
-
-def _whole_run(source, at, end):
-    """Whether a span is the whole number the source writes there, not a piece of it.
-
-    In `ticket 404` the span `404` is aligned at both ends, and so is `40` when the
-    next byte is a space only if the page breaks the run, which it does not. The
-    test that says `404` is the number is that no digit touches either end.
-    """
-    if at > 0 and _digit(source[at - 1]):
-        return False
-    if end < len(source) and _digit(source[end]):
-        return False
-    return True
-
-
 def _candidates_py(source, slot):
     """Every distinct span of `source` inside the declared width and kind.
 
@@ -136,8 +115,8 @@ def _candidates_py(source, slot):
     where the FFI marshaling measured faster than the Python enumeration.
     """
     if slot.kind == "digits":
-        # _whole_run forces the span to be the entire digit run, so the runs are the
-        # candidates - enumerated by regex (C speed) instead of per position.
+        # A digits slot takes whole runs only, so the runs are the candidates -
+        # enumerated by regex (C speed) instead of per position.
         pat = _DIGITS_B if isinstance(source, bytes) else _DIGITS
         return {m.group() for m in pat.finditer(source)
                 if slot.lo <= len(m.group()) <= slot.hi}

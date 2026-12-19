@@ -69,7 +69,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/codeverify_test.py` | not recorded | codeverify suite: generation, running, coverage, mutation, patching. |
 | `tool_system/compare_test.py` | not recorded | A comparison answers both sides, their gap, and names a missing side. |
 | `tool_system/complex_request_test.py` | not recorded | Complex requests: spans, composed dates, and references to the last record. |
-| `tool_system/compose_parallel_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): AttributeError: _local_material | Parallel merge drafting in organ/compose.py, and the research scan. |
+| `tool_system/compose_parallel_test.py` | changed since it was recorded: AttributeError: _local_material | Deterministic merge drafting in organ/compose.py, and the research scan. |
 | `tool_system/compose_test.py` | changed since it was recorded (organ/compose.py): 0 fail(s) | Hierarchical compose (organ/compose.py over the Rust core in |
 | `tool_system/compound_test.py` | changed since it was recorded: COMPOUND-OK: 0 gate(s) failed | Two requests in one sentence are two requests, not one chimera. |
 | `tool_system/concurrency_rework_test.py` | changed since it was recorded: CONCURRENCY-REWORK-DONE fail=0 | Concurrency rework battery - lock scope and registry read copies. |

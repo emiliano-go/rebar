@@ -245,7 +245,7 @@ cargo test    --manifest-path organ-rs/Cargo.toml        # ranking, archive, con
 ToolCtl.route(text)
   -> _rust_route_core(low, toks)            [core-rs, one FFI call]
        ok        -> _route_finish over core hits
-       lib absent -> _rust_kw_matches + _rust_slip + _rust_route_scores
+       lib absent -> _rust_kw_matches, then python scoring
        all absent -> python scoring (reference implementation)
 
 consumer.ranked_spans
