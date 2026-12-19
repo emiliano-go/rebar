@@ -175,6 +175,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/memory_recall_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-RECALL-OK | How well the memory answers a question, as a number rather than a claim. |
 | `tool_system/memory_surface_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-SURFACE-OK | What the model remembers is inspectable, and the four systems share one name. |
 | `tool_system/memory_systems_test.py` | changed since it was recorded (tool_system/totem_client.py): MEMORY-SYSTEMS-OK | Four memory systems, one store, four things that stay distinguishable. |
+| `tool_system/mermaid_test.py` | not recorded | Mermaid explanation mechanism: validator, structure, assist, process route. |
 | `tool_system/metamorphic_route_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): METAMORPHIC-OK | Metamorphic relations over routing (LLMorph-style, arXiv:2511.02108). |
 | `tool_system/metrics_bound_test.py` | not recorded | Metric label cardinality is bounded even when the labels are attacker-led. |
 | `tool_system/metrics_docs_test.py` | not recorded | The documented numbers come from one file, so this suite proves the file rules them. |
@@ -323,7 +324,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/zip_cap_test.py` | not recorded | A zip container is decompressed under a cap, not all at once. |
 | `model/ingest_test.py` | changed since it was recorded: INGEST-TEST FAIL (17/18) | Ingest tests. Three evidence classes, per the anti-circularity rule: |
 | `model/kvcache_test.py` | changed since it was recorded (core_py/rebar_window.py, model/v6.py): KV-CACHE-OK | The steppers must be exact where they are used and must refuse where they are not. |
-| `model/lang_test.py` | changed since it was recorded (organ/consumer/consumer_extract.py): LANG-TEST PASS | One install, one language: the pack is chosen at start and refuses quietly. |
+| `model/lang_test.py` | changed since it was recorded (model/rebar_lang/es.py, organ/consumer/consumer_extract.py): LANG-TEST PASS | One install, one language: the pack is chosen at start and refuses quietly. |
 | `model/model_audit_test.py` | changed since it was recorded (model/copyfix2.py, model/loader.py): MODEL-AUDIT-OK | Regressions for the confirmed audit bugs, one gate per bug. |
 | `model/pool_dense_test.py` | POOL-OK: 5 gate(s), 0 failed | The conditional-capacity pool must not read the card to decide what to skip. |
 | `model/ptr_head_test.py` | changed since it was recorded (model/v6.py, training/train_intent.py): PTRHEAD-OK | Pointer-head invariants on a tiny random-init model (no checkpoint). |
@@ -370,7 +371,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-355 files: 19 clean, 2 not clean, 0 skipped, 186 changed since recorded, 109 never recorded, 39 recorded by the sibling package.
+356 files: 19 clean, 2 not clean, 0 skipped, 186 changed since recorded, 110 never recorded, 39 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

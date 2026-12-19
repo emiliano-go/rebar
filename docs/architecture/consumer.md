@@ -236,6 +236,20 @@ Changelog spans are excluded from the prose-sentence fallback (a changelog is a 
 
 Attestation is topic-based, not question-based: retrieved spans only count when the topic's stems actually occur in them (the same attestation the date branch uses). The recorded failure this prevents: "diagram the teapot" happily drew the delivery dates of whatever BM25 returned first, because retrieval alone was treated as relevance. Topic stems come from the question minus filler/structure words, so "diagram the delivery timeline" attests on `delivery` even though the question-side anchor extraction treats it as structure.
 
+## Process explanations: steps plus a diagram
+
+A question shaped "how does X work", "explain the login flow", "walk me through
+the dispatcher" or "what happens when a job fails" is classified `process`
+before the definition lookup. `process_answer` (`consumer_process.py`) retrieves
+the spans for the subject, keeps only spans that attest the topic's stems, and
+reads one span at a time for ordered steps, messages, state transitions or dated
+events. With enough structure it answers as a short walk-through plus a
+validated Mermaid diagram, citing the source. With too little - a simple
+definition, an unattested subject - it returns `None` and the ordinary what-is
+path answers, so a picture is never forced onto a one-line answer. The diagram
+families, the usefulness gate and the measured quality are in
+[Diagrams in explanations](diagrams.md).
+
 ## List answers in detail
 
 `_answer_list` parses the question with `q_list` into `(letter, subject, explain, count)`. A depth follow-up on a list forces the explained form and clears count. It scans `ctx["spans"]` lines for definition headings matching `^#{1,6}\\s+([A-Z]\\d{1,4})\\s*[:\\-]?\\s*(.+)$`, skipping bare anchor stubs (title empty after stripping `{#id}` markers, because a stub points at the definition elsewhere), discussion headings whose titles start with "and/or/vs/why" (they talk about ids, they do not define them), file-header lines, and ids not starting with the requested series letter. Results sort by `(letter, numeric part)`. Rendering: count-only asks answer with just the head line (`<letter>-series <noun> (N defined)`); plain lists cap at 60 items (`- **R001**: title`), explained lists at 30 (each with its definition paragraph via `_explain_prose`), then `...and N more`, plus a footer naming at most six source files (`defined in ...`) when the ids span files. No matches abstain `no <letter>-series ids are defined in the archive`.

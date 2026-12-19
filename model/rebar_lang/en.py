@@ -36,6 +36,21 @@ DIAGRAM_LATE = (r"\b(?:diagram|timeline|visuali[sz]e|flowchart)\b",
                 r"\b(?:chart|graph)\b")
 DRAW = r"\s*draw\b"
 
+# A question about how something works: the answer shape is an explanation
+# with ordered structure, not a definition. Kept to explicit process frames so
+# "explain rule 116" stays a definition request.
+PROCESS = (r"\bhow\s+(?:does|do|did|is|are|was|were)\b.{0,80}?"
+           r"\b(?:work|works|working|happen|happens|flow|flows|run|runs|"
+           r"process|processed)\b",
+           r"\bexplain\s+how\b",
+           r"\bdescribe\s+how\b",
+           r"\bexplain\b.{0,60}\b(?:flow|process|pipeline|lifecycle|"
+           r"steps?|sequence|timeline|works?)\b",
+           r"\bwalk\s+me\s+through\b",
+           r"\bstep\s+by\s+step\b",
+           r"\bwhat\s+happens\s+(?:when|during|after|if|to)\b",
+           r"\bprocess\s+(?:of|for)\b")
+
 # The definition lookup, last: every specialised shape above owns its
 # interrogatives, so only unmatched questions land here. "Where is X" belongs in
 # this list because over a personal archive the sentence that names a thing is

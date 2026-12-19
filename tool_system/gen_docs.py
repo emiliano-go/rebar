@@ -632,6 +632,9 @@ ENV_MEANING = {
     "REBAR_BENCH_KEEP": "Set to keep the benchmark's scratch directory after it finishes; unset removes it.",
     "REBAR_CANVAS_MAX_REPLY": "Largest Canvas HTTP reply read, in bytes; a "
                              "longer one is refused instead of buffered.",
+    "REBAR_DIAGRAM_ASSIST": "0 turns off appending a validated Mermaid diagram "
+                            "to multi-step answers at the chat render surface; "
+                            "unset leaves it on.",
     "REBAR_NAME": "Display name the assistant introduces itself with in "
                   "greetings; default Rebar.",
     "REBAR_BASE_DATE": "The day relative dates resolve against (today, tomorrow, "
@@ -674,6 +677,9 @@ ENV_MEANING = {
     "REBAR_CONSTRAIN_SAMPLE": "1 applies the configured grammar inside "
                               "sample_decode (vote path); default 0 keeps "
                               "unconstrained sampling.",
+    "REBAR_PROCESS_EXPLAIN": "0 turns off the consumer's process route (a "
+                             "walk-through plus diagram for 'how does X work'); "
+                             "unset leaves it on.",
     "REBAR_POLITE_STRIP": "0 disables stripping recognised polite wrapper "
                           "phrases from both ends of a request before "
                           "routing/splitting; default 1 peels repeated "

@@ -43,6 +43,7 @@ try:
     from .consumer_arch import *  # noqa: F401,F403,F405
     from .consumer_arch import _mmd_label, diagram_answer  # noqa: F401
     from .consumer_text import *  # noqa: F401,F403,F405
+    from .consumer_process import process_answer
     from .consumer_span import minimal_span
     from .consumer_memory import memory_span
     from .consumer_episodic import answer_episodic
@@ -58,6 +59,7 @@ except ImportError:  # loaded flat (script/test path inserts)
     from consumer_arch import *  # noqa: F401,F403,F405
     from consumer_arch import _mmd_label, diagram_answer  # noqa: F401
     from consumer_text import *  # noqa: F401,F403,F405
+    from consumer_process import process_answer
     from consumer_span import minimal_span
     from consumer_memory import memory_span
     from consumer_episodic import answer_episodic
@@ -289,6 +291,16 @@ def _answer_prose(q, L, ctx, depth=False):
         if hit:
             return ("answer", hit[0], (hit[1], "memory"))
     t = qtype(q)
+    if t == "process":
+        # an explanation with attested structure is answered as a walk-through
+        # plus a diagram; anything thinner falls back to the definition path
+        # rather than forcing a picture onto a one-line answer. The switch is
+        # for measurement: off reproduces the definition-only behaviour.
+        if os.environ.get("REBAR_PROCESS_EXPLAIN", "1") != "0":
+            r = process_answer(q, L, ctx, depth)
+            if r is not None:
+                return r
+        t = "whatis"
     if t == "whatis":
         rq, rerr = resolve_bare_number(q, ctx)
         if rerr:
