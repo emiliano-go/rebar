@@ -70,6 +70,13 @@ def call_grounded(text, tool):
     ev = evidence(text, tool)
     if ev["name_hits"] >= 1 and ev["hits"] >= 3:
         return True
+    # An imperative that shares three content terms with the contract is
+    # asking for this capability even when none of them is spelled exactly
+    # like the tool's name ("Calculate the hypotenuse" for math_hypot). A
+    # question keeps the stricter spelled-out-name rule: the same overlap in
+    # a question is often about a neighbouring capability.
+    if ev["hits"] >= 3 and not _QUESTION_SHAPE.search(str(text or "")):
+        return True
     if ev["stem_hits"] >= 2 and ev["hits"] >= 2 \
             and not _QUESTION_SHAPE.search(str(text or "")):
         # Two shared stems ground an imperative ("Calculate the factorial of

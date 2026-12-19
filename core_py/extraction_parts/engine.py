@@ -1,6 +1,7 @@
 """Engine half of ExtractionMixin."""
 from core_py.extraction_parts.common import *  # noqa: F401,F403
 from core_py.extraction_parts.common import (_ALIAS_STOP, _ALNUM_RX, _AMOUNT, _FIGURE_RX, _NOT_A_PERSON, _NUMBER_RX, _UNIT_RE, _VALUE_STOP, _VALUE_STOP_START, _WORD_NUM_START, _measure_at, _noun_rx, _number_of, _one_slip, _target_unit, _title_tokens, _unit_factor)  # noqa: F401
+from core_py.extraction_values import in_brackets, _DIM_WORDS
 
 
 class EngineMixin:
@@ -162,7 +163,32 @@ class EngineMixin:
                 um = _UNIT_RE.search(stripped)
             if um:
                 out[field] = um.group(1).lower()
+        # Quoted spans are explicit arguments by convention: an id, a path, a
+        # code expression or a name is quoted precisely so the reader can tell
+        # it apart from the prose around it ("company 'ABC Ltd.'"). They are
+        # assigned here, before the heuristic name copy, so a guess can never
+        # take the slot an explicit quote was written for.
+        self._quoted_fill(t, out, stripped)
         return stripped
+    @staticmethod
+    def _quoted_fill(t, out, text):
+        missing = [f for f, fty in t["fields"].items()
+                   if f not in out and "@" in fty
+                   and fty.split("@", 1)[0] == "value"]
+        if not missing:
+            return
+        quoted = []
+        for m in re.finditer(
+                r"`([^`]+)`|\"([^\"]+)\"|(?<![A-Za-z])'(.{2,60}?)'"
+                r"(?=\s|$|[.,;:!?])",
+                text):
+            v = (m.group(1) or m.group(2) or m.group(3) or "").strip()
+            taken = {str(x).strip().lower() for x in out.values()
+                     if isinstance(x, str)}
+            if v and v not in quoted and v.lower() not in taken:
+                quoted.append(v)
+        for field, v in zip(missing, quoted):
+            out[field] = v
     def _extract_structural(self, t, out, stripped):
         """Booleans, role values, shape readers and frequency; returns text."""
         for field, ftype in t["fields"].items():
@@ -203,30 +229,49 @@ class EngineMixin:
         # A value whose shape names its own slot: a path is a path, a
         # chemical formula is a formula, a *DB name is a database.
         for field, ftype in t["fields"].items():
-            if field in out or "@" not in ftype:
+            if "@" not in ftype:
                 continue
             base, _anchor = ftype.split("@", 1)
             if base != "value":
                 continue
+            cur = out.get(field)
             fmeta = ((t.get("field_meta") or {}).get(field) or {})
             key = (field + " " + str(fmeta.get("description") or "")).lower()
+            _fname = set(re.split(r"[_ ]+", field.lower()))
+            if (_fname & {"email", "mail", "to", "cc", "bcc", "recipient",
+                          "sender", "from"}
+                    or re.search(r"e-?mail\s+address|mailbox", key)):
+                # an address argument is an address, not the person before
+                # the @: "to John Doe at john.doe@example.com" binds the
+                # mailbox.
+                m = re.search(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", stripped)
+                if m and (cur is None or "@" not in str(cur)):
+                    out[field] = m.group(0).rstrip(".")
+                    stripped = (stripped[:m.start()] + " "
+                                + stripped[m.end():])
+                    continue
             if re.search(r"\b(?:path|file|filename|directory|url|uri)\b", key):
                 m = re.search(
                     r"(?:[A-Za-z]:[\\/][^\s,;'\"]+"
                     r"|(?:\.{0,2}/)?(?:[\w.-]+/)+[\w.-]+"
                     r"|[\w.-]+\.(?:csv|json|txt|tsv|xlsx?|xml|pdf))",
                     stripped)
-                if m:
-                    out[field] = m.group(0).strip(".,;")
+                # a shape reader outranks a generic role guess: a value that
+                # is not path-shaped is replaced by one that is
+                if m and (cur is None
+                          or not re.search(r"[/\\]|\.\w+$", str(cur))):
+                    out[field] = m.group(0).strip(".,;?")
                     continue
             if re.search(r"\b(?:formula|compound|chemical|molecule)\b", key):
                 m = re.search(r"\b(?:[A-Z][a-z]?\d*){2,}\b", stripped)
-                if m and re.search(r"\d", m.group(0)):
+                if m and re.search(r"\d", m.group(0)) \
+                        and (cur is None or not re.search(r"\d", str(cur))):
                     out[field] = m.group(0)
                     continue
             if re.search(r"\b(?:database|db)\b", key):
                 m = re.search(r"\b([A-Za-z_][\w-]*DB)\b", stripped)
-                if m:
+                if m and (cur is None
+                          or not str(cur).strip().endswith("DB")):
                     out[field] = m.group(0)
         # Compounding frequency is a period name: "compounded quarterly"
         # is four times a year, "monthly" twelve.
@@ -317,13 +362,27 @@ class EngineMixin:
                 m = re.search(
                     r"(?<![A-Za-z0-9^/])(%s)\s+%s\b"
                     % (RE_FIGURE_SCI, rx), stripped, re.I)
+                num = m.group(1) if m else None
                 if m is None:
                     m = re.search(
-                        r"\b%s\s+(?:(?:of|is|to|at|from|equals?|=|:)\s*)?"
+                        r"\b%s\s+((?:of|is|to|at|from|in|for|equals?|=|:)\s*)?"
                         r"(%s)" % (rx, RE_FIGURE_SCI), stripped, re.I)
+                    if m is not None:
+                        num = m.group(2)
+                        conn = (m.group(1) or "").strip().lower()
+                        # A measure word ("temperature at 30", "5 seconds")
+                        # may attach through any connector. An ordinary
+                        # noun only names the argument through a strong
+                        # one: "water at 30" is a substance and a
+                        # temperature, not the specific heat capacity.
+                        if not (_unit_factor(alias)
+                                or alias in _DIM_WORDS) \
+                                and conn not in ("of", "is", "to", "equals",
+                                                 "equal", "=", ":"):
+                            m = None
                 if m is None:
                     continue
-                v = number_value(m.group(1))
+                v = number_value(num)
                 if v is None:
                     continue
                 out[field] = int(v) if v == int(v) else v
@@ -394,14 +453,41 @@ class EngineMixin:
                 dm = _NUMBER_RX.search(stripped)
                 if dm is None:
                     break
+                # a figure in a bracketed list belongs to an array argument,
+                # not to the next scalar: "[10, 15] ... alpha 0.05" keeps 0.05
+                # for alpha
+                if in_brackets(stripped, dm.span()):
+                    _open = stripped.rfind("[", 0, dm.start())
+                    _close = stripped.find("]", dm.end())
+                    if _open >= 0 and _close > _open and len(
+                            _NUMBER_RX.findall(stripped[_open:_close])) >= 2:
+                        stripped = (stripped[:dm.start()] + " "
+                                    + stripped[dm.end():])
+                        continue
                 v = _number_of(dm)
                 if v is None or str(v).strip().lower() in used_vals:
                     stripped = stripped[:dm.start()] + " " + stripped[dm.end():]
                     continue
                 f_ = todo.pop(0)
+                meta = (lenient_meta.get(f_)
+                        if isinstance(lenient_meta, dict) else None)
+                desc = str((meta or {}).get("description") or "").lower()
+                tail = stripped[dm.end():]
+                # the percent sign and the hour suffix are part of the value
+                v, extra = percent_adjust(v, tail, meta)
+                hm = re.match(r"\s*(am|pm)\b", tail[extra:], re.I)
+                hint = f_ + " " + desc
+                if hm and re.search(r"\b(?:hour|time|clock|open|closing"
+                                    r"|close)\b", hint):
+                    h = int(v) % 12
+                    if hm.group(1).lower() == "pm":
+                        h += 12
+                    v = h
+                    extra += hm.end()
                 out[f_] = v
                 used_vals.add(str(v).strip().lower())
-                stripped = stripped[:dm.start()] + " " + stripped[dm.end():]
+                stripped = (stripped[:dm.start()] + " "
+                            + stripped[dm.end() + extra:])
             # A written-out number is much weaker evidence: it fills a field
             # only when the description names the unit right after it
             # ("5 seconds" for a duration), never a bare count in prose.
@@ -481,6 +567,42 @@ class EngineMixin:
                 elif ftype == "money":
                     stripped = RE_MONEY.sub("", stripped)
         return stripped
+    @staticmethod
+    def _enum_in_text(text, choices):
+        """The declared value the sentence mentions, longest match first.
+
+        A token matches on a shared prefix of at least four characters, so
+        "detail" finds "detailed" and "hours" finds "opening_hours"; every
+        token of a multiword value must match.
+        """
+        words = re.findall(r"[a-z0-9]+", text.lower())
+        best = None
+        for ch in choices:
+            toks = [x for x in re.split(r"[_ \-/]+", str(ch).lower()) if x]
+            if not toks:
+                continue
+            pos, hit = None, True
+            for tok in toks:
+                stem = tok[:5] if len(tok) >= 5 else tok
+                found = None
+                for w in words:
+                    if len(stem) >= 4 and len(w) >= 4 and (
+                            w.startswith(stem) or stem.startswith(w[:4])):
+                        found = w
+                        break
+                    if w == tok:
+                        found = w
+                        break
+                if found is None:
+                    hit = False
+                    break
+                if pos is None:
+                    pos = text.lower().find(found)
+            if hit:
+                key = (len(toks), sum(len(x) for x in toks))
+                if best is None or key > best[0]:
+                    best = (key, pos if pos is not None else 0, ch)
+        return best[2] if best else None
     def _extract_finalize(self, t, text, tool, out, stripped):
         """Scalar fill, defaults, typed binding, containers, learned nouns."""
         lenient_meta = t.get("field_meta") or {}
@@ -500,26 +622,31 @@ class EngineMixin:
                 v = figure_value(m.group(1) if m.lastindex else m.group(0))
                 out[field] = int(v) if v.is_integer() else v
                 stripped = stripped[:m.start()] + " " + stripped[m.end():]
-        # Quoted spans are arguments by convention: an id, a path, a code
-        # expression or a title is quoted precisely so the reader can tell
-        # it apart from the prose around it ("DNA molecule with id
-        # `DNA123`"). A missing string field takes them in declaration
-        # order - the same order the API's own signature lists them.
-        missing_str = [f for f, fty in t["fields"].items()
-                       if f not in out and "@" in fty
-                       and fty.split("@", 1)[0] == "value"]
-        if missing_str:
-            quoted = []
-            for m in re.finditer(
-                    r"`([^`]+)`|\"([^\"]+)\"|(?<![A-Za-z])'([^']{2,60})'",
-                    stripped):
-                v = (m.group(1) or m.group(2) or m.group(3) or "").strip()
-                taken = {str(x).strip().lower() for x in out.values()
-                         if isinstance(x, str)}
-                if v and v not in quoted and v.lower() not in taken:
-                    quoted.append(v)
-            for field, v in zip(missing_str, quoted):
-                out[field] = v
+        # A closed-set field holds one of its declared values. An earlier
+        # pass can miss the value's morphology ("in detail" is the enum
+        # "detailed") or a multiword underscore spelling ("opening hours"
+        # is "opening_hours"), and a guess outside the set is a type error
+        # by definition. Match the set against the sentence first; only a
+        # field with no hit falls through to its declared default.
+        for field, ftype in t["fields"].items():
+            meta = (lenient_meta.get(field)
+                    if isinstance(lenient_meta, dict) else None)
+            choices = [v for v in ((meta or {}).get("enum") or [])
+                       if isinstance(v, (str, int, float, bool))]
+            if not choices:
+                continue
+            cur = out.get(field)
+            if isinstance(cur, (list, dict)):
+                continue
+            canon = {str(v).strip().lower(): v for v in choices}
+            if cur is not None and str(cur).strip().lower() in canon:
+                out[field] = canon[str(cur).strip().lower()]
+                continue
+            hit = self._enum_in_text(text, choices)
+            if hit is not None:
+                out[field] = hit
+            elif cur is not None:
+                out.pop(field, None)
         # A parameter's declared default is what the API uses when the
         # sentence omits it, so a call that leaves it out is still the call
         # the author specified. Read from the schema first, then from the
@@ -542,6 +669,11 @@ class EngineMixin:
                 r"([A-Za-z0-9_.\-/\u00b3]+)", dtext, re.I)
             raw = dm.group(1).rstrip(".") if dm else meta.get("default")
             if raw is None or raw == "":
+                continue
+            if str(raw).strip().lower() in (
+                    "empty", "none", "null", "n/a", "na", "not specified"):
+                # "Default is empty if not specified" states an absence,
+                # not a value to store.
                 continue
             base = ftype.split("@", 1)[0]
             if base == "number":

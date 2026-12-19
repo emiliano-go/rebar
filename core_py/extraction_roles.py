@@ -134,8 +134,17 @@ def role_value(anchor, text):
             return (m.group(1), m.start(1), m.end(1))
     if toks & {"artist", "singer", "band", "author", "writer",
                "director", "actor", "actress", "performer", "composer",
-               "creator", "company", "organization", "brand"}:
-        got = _after(text, r"\b(?:by|from)\s+")
+               "creator"}:
+        # A person is introduced by who made or performed the work, not
+        # by where the data came from: "movies starring Leonardo
+        # DiCaprio ... from IMDB" is DiCaprio, never IMDB.
+        got = _after(text, r"\b(?:by|starring|featuring|performed by"
+                      r"|directed by|written by)\s+")
+        if got:
+            return (_clean(got[0]), got[1], got[2])
+    if toks & {"company", "organization", "brand", "publisher",
+               "manufacturer", "maker"}:
+        got = _after(text, r"\b(?:by|from|at)\s+")
         if got:
             return (_clean(got[0]), got[1], got[2])
     if toks & {"substance", "material", "chemical", "element",
