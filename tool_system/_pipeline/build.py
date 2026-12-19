@@ -259,13 +259,16 @@ def validate_pipeline(pipeline, specs=None, permitted=None):
             elif sid not in (s.get("depends_on") or []):
                 violations.append("%s: template references %s without a "
                                   "declared dependency" % (s.get("id"), sid))
-        if not s.get("tool"):
+        # A tool name is a string. A list/object here is invalid, and using
+        # it as a dict/set key raised TypeError out of the HTTP route.
+        tool = s.get("tool") if isinstance(s.get("tool"), str) else None
+        if not tool:
             violations.append("%s: missing tool" % s.get("id"))
-        if permitted is not None and s.get("tool") not in permitted:
+        if permitted is not None and tool not in permitted:
             violations.append("%s: tool %s not permitted"
                               % (s.get("id"), s.get("tool")))
-        if specs and s.get("tool") in specs:
-            spec = specs[s["tool"]]
+        if specs and tool in specs:
+            spec = specs[tool]
             # host specs are OpenAI-shaped ({"function": {...}}), while a
             # caller may hand the inner function object; accept both or the
             # required-arg and type checks silently do nothing.
