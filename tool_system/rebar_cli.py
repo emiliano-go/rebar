@@ -534,6 +534,34 @@ def cmd_org(args):
     raise SystemExit("unknown org command %r" % verb)
 
 
+def cmd_server(args):
+    """Deployment profile, server identity and discovery document.
+
+    ``show`` prints what a remote client would see plus the operator-only
+    warnings; ``init`` writes the identity file server mode uses; ``migrate``
+    upgrades an older identity document (a dry run unless --apply).
+    """
+    import server_mode
+
+    root = data_root()
+    verb = args.servercmd
+    if verb == "show":
+        return _print({
+            "mode": server_mode.mode(),
+            "identity": server_mode.identity(root),
+            "join_policy": server_mode.join_policy(),
+            "allowed_origins": server_mode.allowed_origins(),
+            "limits": server_mode.limits(),
+            "warnings": server_mode.warnings(root),
+            "metadata": server_mode.metadata(root),
+        })
+    if verb == "init":
+        return _print(server_mode.ensure_identity(root, name=args.name))
+    if verb == "migrate":
+        return _print(server_mode.migrate(root, apply=bool(args.apply)))
+    raise SystemExit("unknown server command %r" % verb)
+
+
 def cmd_user(args):
     """The caller's own account profile and onboarding."""
     c = _org_ctl(args)
@@ -677,6 +705,19 @@ def build_parser():
 
     p = sub.add_parser("serve", help="run the API in the foreground")
     p.set_defaults(fn=cmd_serve)
+
+    p = sub.add_parser("server",
+                       help="deployment profile, identity and discovery")
+    server = p.add_subparsers(dest="servercmd", required=True)
+    q = server.add_parser("show", help="profile, metadata and warnings")
+    q.set_defaults(fn=cmd_server)
+    q = server.add_parser("init", help="write the server identity file")
+    q.add_argument("--name", default=None)
+    q.set_defaults(fn=cmd_server)
+    q = server.add_parser("migrate", help="upgrade an older identity document")
+    q.add_argument("--apply", action="store_true",
+                   help="write the migration (default: dry run)")
+    q.set_defaults(fn=cmd_server)
 
     p = sub.add_parser("org", help="organisations, members, invites, settings")
     org = p.add_subparsers(dest="orgcmd", required=True)

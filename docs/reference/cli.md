@@ -103,6 +103,12 @@ run the API in the foreground
 
 `--help` displays command help.
 
+## `rebar server`
+
+deployment profile, identity and discovery
+
+`--help` displays command help.
+
 ## `rebar user`
 
 your profile and onboarding
