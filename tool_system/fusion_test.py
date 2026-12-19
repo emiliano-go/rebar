@@ -669,6 +669,19 @@ try:
     gate("the hop chain leaves a trace",
          trace.get("chain") is True and trace.get("hops") == 3
          and len(trace.get("proposals") or ()) == 3, trace.get("hops"))
+    # A hop's memory rows must survive the chain's own note: the chain note
+    # replaces the last decode's note, so without hop_memory an injected hop
+    # would read as "never reached the decoder".
+    fd.begin()
+    _chain = fc.HopChain(query="where did Ana work").extend(first, verify=False)
+    fd.note_chain(_chain, ["proposal"], [
+        {"rows": 4, "memory": "injected", "fields": 1, "matched": ["doc:1"]},
+        {"rows": 0, "memory": "memory mode off", "fields": 1}])
+    _trace = fd.last_trace() or {}
+    gate("the chain trace keeps each hop's memory rows",
+         _trace.get("rows") == 4 and len(_trace.get("hop_memory") or ()) == 2
+         and _trace["hop_memory"][0]["memory"] == "injected",
+         _trace.get("hop_memory"))
     os.environ[fc.ENV] = "off"
     one = dec.decode("where did Ana work", fused=first, retrieve=retrieve)
     gate("without the hops mode the decoder is one-shot",

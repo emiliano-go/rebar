@@ -313,10 +313,24 @@ def note_fallback(reason, ctx=None):
     return note
 
 
-def note_chain(chain, proposals):
-    """Record the per-hop verdict: what each hop retrieved, kept and spent."""
+def note_chain(chain, proposals, hop_notes=()):
+    """Record the per-hop verdict: what each hop retrieved, kept and spent.
+
+    ``hop_notes`` are the decode notes of the individual hops. The chain's
+    own note replaces the last decode's note (it is the fuller verdict), so
+    without them the memory rows a hop injected would vanish from the trace:
+    the fused pipeline would look like it never reached the decoder even when
+    every hop did. Only bounded identifiers are kept.
+    """
     if not on("trace"):
         return None
+    hop_rows = [{
+        "hop": index,
+        "rows": int(note.get("rows") or 0),
+        "memory": str(note.get("memory") or ""),
+        "fields": int(note.get("fields") or 0),
+        "matched": list(note.get("matched") or [])[:8],
+    } for index, note in enumerate(hop_notes) if isinstance(note, dict)]
     note = {
         "fused": True,
         "chain": True,
@@ -327,6 +341,8 @@ def note_chain(chain, proposals):
         "bridge": chain.bridge(),
         "fingerprint": chain.context().fingerprint(),
         "modes": tuple(sorted(modes())),
+        "rows": sum(row["rows"] for row in hop_rows),
+        "hop_memory": tuple(hop_rows),
     }
     _LAST.set(note)
     return note
@@ -381,12 +397,16 @@ def chain_decode(proposal_fn, ctx, retrieve, max_hops=None, verify=True):
     chain = fused_context.HopChain(
         query=ctx.query, budget=ctx.budget).extend(ctx, verify=verify)
     proposals = []
+    hop_notes = []
     seen, asked = set(), set()
     prev = ctx.query
     for _ in range(limit):
         current = chain.context()
         proposal = proposal_fn(current)
         proposals.append(proposal)
+        note = last_trace()
+        if note:
+            hop_notes.append(note)
         field_ = matched_value(proposal, current, exclude=seen)
         if field_ is None:
             field_ = fused_context.best_bridge(current, exclude=seen)
@@ -418,7 +438,10 @@ def chain_decode(proposal_fn, ctx, retrieve, max_hops=None, verify=True):
         # The hop budget ended right after a successful chain, so the last
         # retrieved evidence has not been decoded yet: one more step reads it.
         proposals.append(proposal_fn(chain.context()))
-    note_chain(chain, proposals)
+        note = last_trace()
+        if note:
+            hop_notes.append(note)
+    note_chain(chain, proposals, hop_notes)
     return proposals, chain.context()
 
 
