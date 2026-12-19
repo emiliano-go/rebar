@@ -178,6 +178,19 @@ class RouteMixin:
         """Action from CRUD verbs, tool verbs, statements and relevance."""
         if any(low.startswith(v) for v in QUERY_VERBS):
             action = "query"
+        elif _question_shape(low) and any(
+                low.startswith(v) for v in
+                CREATE_VERBS + EDIT_VERBS + DELETE_VERBS):
+            # "add milk?" is a command with a question mark on it, not a
+            # query: the imperative leads, so the trailing punctuation
+            # cannot turn the write into a read that looks for a record
+            # named "milk?" and answers nonexistent.
+            for aname, verbs in (("create", CREATE_VERBS),
+                                 ("delete", DELETE_VERBS),
+                                 ("edit", EDIT_VERBS)):
+                if any(low.startswith(v) for v in verbs):
+                    action = aname if aname in t["actions"] else None
+                    break
         elif _question_shape(low):
             # question-shaped text: read-only, no matter which verbs it
             # contains. A tool WITH a query action gets the query; a
