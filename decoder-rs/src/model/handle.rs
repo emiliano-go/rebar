@@ -40,6 +40,21 @@ impl Decoder {
         self.st.tile_n = 0;
     }
 
+    /// One token's input embedding row, read by the deep-fusion adapter.
+    ///
+    /// The adapter projects organ fields into the decoder's own residual
+    /// space; reading the model's embedding is what lets a deterministic
+    /// adapter speak the model's scale instead of inventing one. Returns
+    /// None for a token outside the vocabulary.
+    pub fn embedding(&self, token: u16) -> Option<&[f32]> {
+        let at = token as usize;
+        if at >= VOCAB {
+            return None;
+        }
+        let d = self.cfg.d;
+        Some(&self.emb[at * d..(at + 1) * d])
+    }
+
     pub(super) fn visible_from(&self, t: usize) -> usize {
         let cfg = self.cfg;
         let t_off = (t / cfg.tile) * cfg.tile;

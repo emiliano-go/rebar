@@ -152,12 +152,24 @@ def feedback_state(ctl):
     """What a person already said about brief items, keyed by item id."""
     return dict(_load_store(ctl).get("feedback") or {})
 
+def _wanted_note_ids(ids):
+    """The id filter for a notification call, or None for "all of them".
+
+    An explicit list means exactly its ids. It used to mean every
+    notification when it was empty, so an empty list silently cleared the
+    whole queue, and one malformed id (a dict is unhashable) was a 500.
+    """
+    if ids is None:
+        return None
+    raw = ids if isinstance(ids, (list, tuple, set)) else [ids]
+    return {str(i) for i in raw if isinstance(i, (str, int))}
+
 def mark_notifications_read(ctl, ids=None):
     def change(store):
-        wanted = set(ids or [])
+        wanted = _wanted_note_ids(ids)
         for note in store.get("notifications", []):
-            if isinstance(note, dict) and (not wanted
-                                           or note.get("id") in wanted):
+            if isinstance(note, dict) and (wanted is None
+                                           or str(note.get("id")) in wanted):
                 note["read"] = True
     _mutate_store(ctl, change)
     return notifications(ctl)
@@ -170,13 +182,13 @@ def acknowledge_notifications(ctl, ids=None, dismiss=False):
     makes a notification stop asking for attention.
     """
     def change(store):
-        wanted = set(ids or [])
+        wanted = _wanted_note_ids(ids)
         kept = []
         at = _now_iso()
         for note in store.get("notifications", []):
             if not isinstance(note, dict):
                 continue
-            if not wanted or note.get("id") in wanted:
+            if wanted is None or str(note.get("id")) in wanted:
                 note["read"] = True
                 note["acknowledged"] = True
                 note["acknowledged_at"] = at

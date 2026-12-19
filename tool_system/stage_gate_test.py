@@ -103,6 +103,16 @@ def main():
          S.column({"ckpt": "old", "rows": []}, "unguessable") is None)
     gate("a report whose column is empty yields no column",
          S.column(report(0, 0), "unguessable") is None)
+    gate("bool counts are not counts",
+         S.column(report(True, True), "unguessable") is None)
+    gate("k greater than n is not a column",
+         S.column(report(100, 150), "unguessable") is None)
+    gate("a negative k is not a column",
+         S.column(report(100, -5), "unguessable") is None)
+    gate("integral JSON floats are accepted as counts",
+         S.column({"summary": {"unguessable_n": 100.0,
+                               "unguessable_exact_n": 30.0}},
+                  "unguessable") == (30, 100))
     passed, lines = S.rule(None, S.column(reference, "unguessable"),
                            short_pct=9.0, short_floor_pct=7.0)
     gate("an unreadable column fails rather than passing", not passed, lines)
@@ -168,11 +178,14 @@ def main():
         good = write("good.json", report(296, need))
         bad = write("bad.json", report(296, need - 1))
         old = write("old.json", {"ckpt": "old", "rows": []})
+        as_list = write("list.json", [1, 2, 3])
         ref = write("ref.json", reference)
         gate("the command exits 0 on a pass", call([good, ref, "9.0", "7.0"])[0] == 0)
         gate("the command exits 1 on a fail", call([bad, ref, "9.0", "7.0"])[0] == 1)
         gate("the command exits 2 when it cannot see its evidence",
              call([old, ref, "9.0", "7.0"])[0] == 2)
+        gate("a JSON list report exits 2 instead of crashing",
+             call([as_list, ref, "9.0", "7.0"])[0] == 2)
 
         code, records = call([good, ref, "9.6", "7.0"])
         gate("a pass writes exactly one ruling",

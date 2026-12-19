@@ -116,6 +116,29 @@ gate("a sum on a field no row has is not verified",
                         "rows": [{"amount": 1}], "claimed": 1})["ok"])
 gate("nothing at all is not verified", not verify.verify(None)["ok"])
 
+# ---------- adversarial receipts ----------
+rows = [{"id": 1, "amount": 10.0}, {"id": 2, "amount": 20.0}]
+gate("a NaN claim is not accepted",
+     not verify.verify({"shape": "sum", "field": "amount", "rows": rows,
+                        "claimed": float("nan")})["ok"])
+gate("a bool claim is not a number",
+     not verify.verify({"shape": "count", "rows": [{"id": 1}],
+                        "claimed": True})["ok"])
+gate("a duplicated row is rejected rather than double counted",
+     not verify.verify({"shape": "sum", "field": "amount",
+                        "rows": rows + rows, "claimed": 60})["ok"])
+gate("a group row with no money value is rejected",
+     not verify.verify({"shape": "group", "groupBy": "kind",
+                        "moneyField": "amount",
+                        "rows": [{"kind": "a", "amount": 5}, {"kind": "a"}],
+                        "claimed": [{"key": "a", "count": 2, "sum": 5}]})["ok"])
+gate("a group stated twice is rejected",
+     not verify.verify({"shape": "group", "groupBy": "kind",
+                        "rows": [{"kind": "a", "x": 1},
+                                 {"kind": "a", "x": 2}],
+                        "claimed": [{"key": "a", "count": 2},
+                                    {"key": "a", "count": 2}]})["ok"])
+
 # ---------- a plain listing claims no figure ----------
 res, receipt = ask("what expenses do i have")
 gate("a listing carries no receipt", receipt is None, receipt and receipt.get("shape"))

@@ -27,6 +27,7 @@ Runnable clients (no template editing needed, they read the same env values):
 - `openai_python_example.py`: the official OpenAI Python SDK, with `--stream` and `--confirm-flow`.
 - `openai_node_example.mjs`: the official OpenAI Node SDK, with `--stream` and `--confirm-flow`.
 - `stdlib_client_example.py`: `urllib` plus a hand-written SSE parser, no third-party package.
+- `rebar_server.py`: discovers and validates a Rebar server URL (`/.well-known/rebar`) before login, for the first-login/join-org wizard; read-only, no credential sent.
 
 The wire contract these examples follow is [OpenAI-compatible API integration](../docs/setup/api-integration.md).
 

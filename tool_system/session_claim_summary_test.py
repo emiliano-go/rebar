@@ -99,7 +99,9 @@ chk("M2 every claim is a substring of the turn it cites",
 # M3. rolling caps hold under pressure
 path = fresh("m3")
 for turn in range(1, 260):
-    write("s3", "we decided option %d for the plan" % turn, ts=turn)
+    # distinct topics: under merge-on-write a counter-only variant of one
+    # sentence is one fact, and this test is about the cap, not merging
+    write("s3", "remember fact%d is value%d" % (turn, turn), ts=turn)
 entries = sc.summary_entries("s3")
 cost = sum(len(e["claim"]) + 24 * len(e["cites"]) for e in entries)
 chk("M3 count cap holds", len(entries) <= sc.MAX_SUMMARY_ENTRIES,
@@ -201,8 +203,11 @@ path = fresh("m10")
 base = sc.MAX_TURNS
 sc.MAX_TURNS = 5
 try:
-    for turn in range(1, 9):
-        write("s10", "we decided turn %d" % turn, ts=turn)
+    for turn, said in enumerate(
+            ["we decided alpha", "I prefer beta units",
+             "remember gamma is 7", "filler 4", "filler 5", "filler 6",
+             "filler 7", "filler 8"], 1):
+        write("s10", said, ts=turn)
 finally:
     sc.MAX_TURNS = base
 chk("M10 a lowered turn cap summarizes the extra rows",
@@ -258,6 +263,168 @@ def build(name):
 
 chk("M12 the same turns produce the same summary", build("d1") == build("d2"),
     "")
+
+
+# M13. merge-on-write: a restated fact is one entry, newest wording kept
+def merged(name, said_turns, value=None):
+    """Build a store from `said_turns` and return its summary entries."""
+    old = os.environ.get(sc.CLAIM_MERGE_ENV)
+    if value is None:
+        os.environ.pop(sc.CLAIM_MERGE_ENV, None)
+    else:
+        os.environ[sc.CLAIM_MERGE_ENV] = value
+    try:
+        fresh(name)
+        for turn in range(1, 31):
+            write(name, said_turns.get(turn, "filler %d" % turn), ts=turn)
+        return sc.summary_entries(name)
+    finally:
+        if old is None:
+            os.environ.pop(sc.CLAIM_MERGE_ENV, None)
+        else:
+            os.environ[sc.CLAIM_MERGE_ENV] = old
+
+
+restated = {1: "remember my wifi network is net9",
+            2: "note that my wifi network is net9"}
+entries = merged("m13", restated)
+chk("M13 near-duplicate wording merges to one entry",
+    len(entries) == 1, repr([e["claim"] for e in entries]))
+chk("M13 the newest claim is kept verbatim with its turn/ts",
+    entries and entries[0]["claim"] == restated[2]
+    and entries[0]["turn"] == 2 and entries[0]["ts"] == 1.7e9 + 2,
+    repr(entries))
+chk("M13 citations union, newest first, kept claim still cited",
+    entries and [c["turn"] for c in entries[0]["cites"]] == [2, 1]
+    and entries[0]["cites"][0]["quote"] == entries[0]["claim"],
+    repr(entries))
+
+# M14. different facts never merge
+entries = merged("m14", {1: "remember my wifi network is net9",
+                         2: "remember my library card is LIB-88"})
+chk("M14 unrelated facts stay separate",
+    len(entries) == 2
+    and {e["claim"] for e in entries} == {"remember my wifi network is net9",
+                                         "remember my library card is LIB-88"},
+    repr([e["claim"] for e in entries]))
+
+# M15. the threshold is configurable at call time
+chk("M15 merging off keeps the exact-duplicate-only behaviour",
+    len(merged("m15off", restated, "off")) == 2, "")
+chk("M15 a higher threshold does not merge the same pair",
+    len(merged("m15high", restated, "0.9")) == 2, "")
+chk("M15 an explicit 0.5 merges the same pair",
+    len(merged("m15low", restated, "0.5")) == 1, "")
+
+
+def threshold_with(value):
+    old = os.environ.get(sc.CLAIM_MERGE_ENV)
+    if value is None:
+        os.environ.pop(sc.CLAIM_MERGE_ENV, None)
+    else:
+        os.environ[sc.CLAIM_MERGE_ENV] = value
+    try:
+        return sc.claim_merge_threshold()
+    finally:
+        if old is None:
+            os.environ.pop(sc.CLAIM_MERGE_ENV, None)
+        else:
+            os.environ[sc.CLAIM_MERGE_ENV] = old
+
+
+chk("M15 threshold parsing: default 0.5, off/bad values are safe",
+    threshold_with(None) == 0.5 and threshold_with("off") is None
+    and threshold_with("bogus") is None and threshold_with("1.01") is None
+    and threshold_with("0.6") == 0.6, "")
+
+# M16. three wordings: one entry, at most two cites, newest first
+entries = merged("m16", {1: "remember my wifi network is net9",
+                         2: "note that my wifi network is net9",
+                         3: "keep in mind my wifi network is net9"})
+chk("M16 the citation union is bounded and newest-first",
+    len(entries) == 1 and len(entries[0]["cites"]) == 2
+    and [c["turn"] for c in entries[0]["cites"]] == [3, 2]
+    and entries[0]["cites"][0]["quote"] == entries[0]["claim"],
+    repr(entries))
+
+# M17. owner isolation: a mismatched-owner entry is never a merge target
+data = {"s17": [], sc.SUMMARY_KEY: {"s17": {"entries": [
+    {"id": "bob-1", "claim": "remember my wifi network is net9",
+     "kind": "fact", "turn": 1, "ts": 1.0, "owner": "bob",
+     "cites": [{"turn": 1, "ts": 1.0, "field": "user",
+                "quote": "remember my wifi network is net9"}]}]}}}
+sc._absorb_claims(data, "s17",
+                  [{"seq": 2, "ts": 2.0, "user": "note that my wifi network is net9",
+                    "assistant": "ok"}], "alice")
+kept = data[sc.SUMMARY_KEY]["s17"]["entries"]
+bob = next(e for e in kept if e.get("owner") == "bob")
+alice = next(e for e in kept if e.get("owner") == "alice")
+chk("M17 an entry owned by another user is not merged into",
+    bob["claim"] == "remember my wifi network is net9"
+    and len(bob["cites"]) == 1 and alice["claim"] != bob["claim"],
+    repr(kept))
+
+# M18. a secret is never merged in or resurrected by a near-duplicate
+entries = merged("m18", {1: "remember my password is hunter2",
+                         2: "note that my password is hunter2"})
+chk("M18 near-duplicate secret wording is still refused",
+    not any("hunter2" in e["claim"] for e in entries), repr(entries))
+
+# M19. merge keeps the cap sound: many near-duplicates of a long claim
+long_claim = "remember my " + "x" * 120 + " account is 12345"
+entries = merged("m19", {t: long_claim + " v%d" % t for t in range(1, 29)})
+cost = sum(len(e["claim"]) + 24 * len(e["cites"]) for e in entries)
+chk("M19 merged entries still respect entries and character caps",
+    len(entries) <= sc.MAX_SUMMARY_ENTRIES and cost <= sc.MAX_SUMMARY_CHARS,
+    "%d entries, %d chars" % (len(entries), cost))
+
+# M20. template-similar claims about different facts never merge. The plain
+# token overlap of these pairs is at or above 0.5, so only the parsed fact
+# slot can keep them apart.
+template_trap = ["keep in mind my car is a Corolla",
+                 "keep in mind my flat is 14B",
+                 "keep in mind my gym locker is 4471"]
+entries = merged("m20", {i: said for i, said in enumerate(template_trap, 1)})
+chk("M20 template-similar different facts stay separate",
+    len(entries) == 3
+    and {e["claim"] for e in entries} == set(template_trap),
+    repr([e["claim"] for e in entries]))
+chk("M20 the trap is real: plain Jaccard would merge the pair",
+    sc._claim_jaccard(template_trap[0], template_trap[1]) >= 0.5
+    and sc._claim_jaccard(template_trap[1], template_trap[2]) >= 0.5,
+    "%.3f %.3f" % (sc._claim_jaccard(template_trap[0], template_trap[1]),
+                   sc._claim_jaccard(template_trap[1], template_trap[2])))
+
+# M21. bounded chained history: a wording that drifted away from the newest
+# claim still merges when it restates an older wording the entry stood for.
+chained = {1: "my car is a Corolla",
+           2: "my red car is a Corolla",
+           3: "my car is a Corolla fast"}
+entries = merged("m21", chained, "0.8")
+chk("M21 a restatement of an older wording still merges",
+    len(entries) == 1 and entries[0]["claim"] == chained[3],
+    repr([e["claim"] for e in entries]))
+chk("M21 the merge needed history: newest alone is below threshold",
+    sc._claim_jaccard(chained[3], chained[2]) < 0.8
+    <= sc._claim_jaccard(chained[3], chained[1]),
+    "%.3f vs %.3f" % (sc._claim_jaccard(chained[3], chained[2]),
+                      sc._claim_jaccard(chained[3], chained[1])))
+
+# M22. the history is bounded and newest-first
+many = {t: "my wifi network is net9 v%d" % t for t in range(1, 11)}
+entries = merged("m22", many, "0.4")
+history = entries[0].get("history") if entries else []
+chk("M22 history stays bounded, newest first, current claim included",
+    len(entries) == 1 and len(history) <= sc.MAX_CLAIM_HISTORY
+    and history[0] == " ".join(entries[0]["claim"].lower().split()),
+    repr(history))
+
+# M23. the slot guard does not block a real update: same slot, new value
+entries = merged("m23", {1: "my car is a Corolla",
+                         2: "my car is a Tesla"})
+chk("M23 same fact slot with a new value still merges (latest wins)",
+    len(entries) == 1 and entries[0]["claim"] == "my car is a Tesla",
+    repr([e["claim"] for e in entries]))
 
 print()
 print("session_claim_summary_test: %s (%d fail)"

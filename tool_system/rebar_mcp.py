@@ -37,6 +37,7 @@ os.environ.setdefault("REBAR_TOTEM", "1")
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 import rebartools.rebar_access as rebar_access  # noqa: E402
+from api_text import json_body_problem  # noqa: E402
 
 import collections  # noqa: E402
 
@@ -500,41 +501,100 @@ DISPATCH = {"rebar_handle": call_rebar_handle,
             "rebar_test_code": call_rebar_test_code}
 
 
-def result(req_id, payload):
-    sys.stdout.write(json.dumps(
-        {"jsonrpc": "2.0", "id": req_id, "result": payload}) + "\n")
+def _write(payload):
+    """One JSON-RPC line, always valid JSON.
+
+    A tool result is engine data: it can carry a non-finite float (imported
+    JSON, a division) or an object json cannot serialise. Plain json.dumps
+    would then emit NaN/Infinity - tokens no strict client can parse - or
+    raise and kill the loop. Both become a parseable internal error instead.
+    """
+    try:
+        line = json.dumps(payload, allow_nan=False)
+    except (TypeError, ValueError):
+        line = json.dumps({
+            "jsonrpc": "2.0", "id": None,
+            "error": {"code": -32603,
+                      "message": "the result could not be encoded as JSON"}})
+    sys.stdout.write(line + "\n")
     sys.stdout.flush()
+
+
+def result(req_id, payload):
+    _write({"jsonrpc": "2.0", "id": req_id, "result": payload})
 
 
 def error(req_id, code, message):
-    sys.stdout.write(json.dumps(
-        {"jsonrpc": "2.0", "id": req_id,
-         "error": {"code": code, "message": message}}) + "\n")
-    sys.stdout.flush()
+    _write({"jsonrpc": "2.0", "id": req_id,
+            "error": {"code": code, "message": message}})
+
+
+def _reject_constant(name):
+    """Refuse NaN/Infinity, which Python's json accepts but JSON does not."""
+    raise ValueError("invalid JSON constant %s" % name)
+
+
+def _read_line(stream):
+    """One bounded input line as bytes, or b"" at EOF.
+
+    Bytes, not text: a client that sends a stray non-UTF-8 byte used to raise
+    UnicodeDecodeError out of readline and end the whole server. A bad line
+    is now just a bad request.
+    """
+    raw = stream.readline(_MAX_LINE + 1)
+    if isinstance(raw, str):      # a stdin replaced by a text stream in tests
+        return raw.encode("utf-8", "replace")
+    return raw
 
 
 def main():
+    stream = getattr(sys.stdin, "buffer", sys.stdin)
     while True:
-        line = sys.stdin.readline(_MAX_LINE + 1)
-        if not line:
+        raw = _read_line(stream)
+        if not raw:
             break
-        if len(line) > _MAX_LINE:
-            while line and not line.endswith("\n"):
-                line = sys.stdin.readline(_MAX_LINE + 1)
+        if len(raw) > _MAX_LINE:
+            while raw and not raw.endswith(b"\n"):
+                raw = _read_line(stream)
             error(None, -32600, "request too large")
+            continue
+        try:
+            line = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            error(None, -32700, "request is not UTF-8")
             continue
         line = line.strip()
         if not line:
             continue
         try:
-            req = json.loads(line)
+            req = json.loads(line, parse_constant=_reject_constant)
+        except RecursionError:
+            error(None, -32600, "request nested too deeply")
+            continue
         except ValueError:
+            # A non-empty line that is not JSON (NaN is not JSON, nor is a
+            # truncated object). Answering the parse error is what a JSON-RPC
+            # peer waits for; staying silent made a client hang on its id.
+            error(None, -32700, "parse error")
             continue
         if not isinstance(req, dict):
             error(None, -32600, "request must be an object")
             continue
+        problem = json_body_problem(req)
+        if problem:
+            # legal JSON syntax, but not text a JSON-RPC peer can safely
+            # echo: an unpaired surrogate, a non-finite number, 10k depth
+            error(None, -32600, problem)
+            continue
         method = req.get("method", "")
         rid = req.get("id")
+        if rid is not None and (isinstance(rid, bool)
+                               or not isinstance(rid, (str, int, float))):
+            # JSON-RPC ids are strings, numbers or null. Echoing an object
+            # or a list is out of spec, and a 10k-deep id would overflow the
+            # serialiser that writes the answer.
+            error(None, -32600, "id must be a string, number or null")
+            continue
         params = req.get("params")
         if params is None:
             params = {}

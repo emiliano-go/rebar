@@ -18,6 +18,12 @@ import consumer_extract as CE
 
 TMP = "/tmp/rebar_ingest"
 os.makedirs(TMP, exist_ok=True)
+# The organ archive is persistent, so without an explicit root this suite
+# reads whatever archive the developer already has in ~/.local/share: the
+# sequential-ingest gate then loses its own documents among unrelated ones
+# and fails on a machine where the code is fine. Keep the suite hermetic;
+# an explicit REBAR_ORGAN_RS_ARCHIVE still wins (setdefault).
+os.environ.setdefault("REBAR_ORGAN_RS_ARCHIVE", os.path.join(TMP, "organ"))
 GATES = []
 
 

@@ -518,7 +518,10 @@ def parse(text, base=None):
 # A shape the verifier does not know is "checked", never "verified".
 
 def _verdict(status, check, detail):
-    return {"status": status, "check": check, "detail": detail}
+    # ``accepted`` is the gate-safe reading: only an independently verified
+    # claim is accepted. ``checked`` means the shape parsed but was not checked.
+    return {"status": status, "check": check, "detail": detail,
+            "accepted": status == "verified"}
 
 
 def _reject(check, detail):
@@ -976,4 +979,5 @@ def parse_with_status(text, base=None):
                 "detail": "no date shape"}
     verdict = verify(text, base, result)
     return {"result": result, "status": verdict["status"],
-            "check": verdict["check"], "detail": verdict["detail"]}
+            "check": verdict["check"], "detail": verdict["detail"],
+            "accepted": verdict["accepted"]}

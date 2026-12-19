@@ -9,15 +9,17 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | Variable | Default | Read in | What it does |
 |---|---|---|---|
 | `REBAR_ACL` | `-` | `tool_system/prefilter_bench.py` | Space/record ACL mode: `enforce` (default) prefilters reads and enforces per-record writes; `compat` keeps legacy post-filtering; `off` disables the ACL layer. |
-| `REBAR_ADMIN_USERS` | `-` | `tool_system/identity.py` | Comma-separated users allowed to configure MCP servers from the dashboard. Unset grants no operator in a multi-user deployment; only the single-user local install keeps REBAR_CHAT_USER, its workspace owner, as the operator. |
+| `REBAR_ADMIN_USERS` | `-` | `tool_system/api_core.py` | Comma-separated users allowed to configure MCP servers from the dashboard. Unset grants no operator in a multi-user deployment; only the single-user local install keeps REBAR_CHAT_USER, its workspace owner, as the operator. |
+| `REBAR_ALLOWED_ORIGINS` | `-` | `tool_system/server_mode.py` | Comma-separated exact browser origins allowed to read this API in server mode (scheme, host and port only). Ignored in local mode, which allows loopback only; wildcards are refused. |
 | `REBAR_ALLOWED_PRIVATE_HOSTS` | `-` | `tool_system/net_guard.py` | Comma-separated hosts exempt from the private-address refusal, for a local MCP or Canvas server a deployment means to reach. |
-| `REBAR_ALLOW_ANONYMOUS` | `-` | `tool_system/rebar_api.py` | 1 accepts callers when no API key is configured. Unset refuses them: loopback is not an identity, so single-user local use opts in explicitly. |
+| `REBAR_ALLOW_ANONYMOUS` | `-` | `tool_system/api_core.py` | 1 accepts callers when no API key is configured. Unset refuses them: loopback is not an identity, so single-user local use opts in explicitly. |
 | `REBAR_ALLOW_EXTRAPOLATED_WINDOW` | `-` | `organ/window_profiles.py` | 1 allows an attention window no arm was trained at. Every record then labels it extrapolated, never trained. |
 | `REBAR_ALLOW_PRIVATE_CONNECTIONS` | `-` | `tool_system/net_guard.py` | 1 lets a user-supplied dashboard or Canvas URL reach a private or loopback address. Unset refuses them, which is what stops a saved URL from becoming a request into the host's own network. |
+| `REBAR_API_HOST` | `-` | `tool_system/server_mode.py` | Interface the API binds in server mode; default 127.0.0.1. Local mode always binds loopback, and a non-loopback bind without authentication is refused at startup. |
 | `REBAR_API_KEY` | `-` | `tool_system/rebar_cli.py` | Bearer token every guarded endpoint requires; empty means the check is off, which only the loopback bind makes tolerable. |
-| `REBAR_API_KEYS` | `-` | `tool_system/rebar_api.py` | A JSON object mapping bearer token to user, for a deployment that serves more than one person. Unset keeps the single-user behaviour the loopback bind assumes. |
-| `REBAR_API_MODEL` | `rebar` | `tool_system/rebar_api.py` | Model id the API reports and echoes on a turn. |
-| `REBAR_API_PORT` | `8791` | `tool_system/rebar_api.py` | Port the API binds. |
+| `REBAR_API_KEYS` | `-` | `tool_system/api_core.py` | A JSON object mapping bearer token to user, for a deployment that serves more than one person. Unset keeps the single-user behaviour the loopback bind assumes. |
+| `REBAR_API_MODEL` | `rebar` | `tool_system/api_core.py` | Model id the API reports and echoes on a turn. |
+| `REBAR_API_PORT` | `8791` | `tool_system/api_core.py` | Port the API binds. |
 | `REBAR_ATTENTION_WINDOW` | `-` | `core_py/harness_caps.py` | Attention window in bytes instead of a profile name; the same trained-set rule as REBAR_WINDOW_PROFILE. |
 | `REBAR_AUDIT_ANCHOR_HOOK` | `-` | `rebar_mcp_server/org_audit.py` | module:function external WORM/anchor sink that receives each organisation audit checkpoint. |
 | `REBAR_AUDIT_ANCHOR_KEY` | `-` | `rebar_mcp_server/org_audit.py` | The 32-byte key MACing audit anchors; separate from the secrets key. |
@@ -31,6 +33,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_BENCH_DIR` | `-` | `tool_system/bench.py` | Scratch directory the benchmark families write their archives into. Unset is a fresh temporary directory. |
 | `REBAR_BENCH_KEEP` | `-` | `tool_system/reason_context_bench.py` | Set to keep the benchmark's scratch directory after it finishes; unset removes it. |
 | `REBAR_BENCH_ROOT` | `/var/tmp` | `tool_system/reason_context_bench.py` | Directory the reasoning-context benchmark puts its scratch data root and document corpus in; unset uses /var/tmp. |
+| `REBAR_BIND_HOST` | `-` | `tool_system/server_mode.py` | Alias for REBAR_API_HOST. |
 | `REBAR_BOOKS` | `-` | `tool_system/mathbooks_test.py` | Directory of real books the mathbooks battery reads. Unset is ~/Documents/Books; absent, those cases defer. |
 | `REBAR_CANONICAL_TEMPLATES` | `-` | `organ/decoder_meta.py` | Path to a JSON list (or {templates:[...]}) overriding the canonical templates read from training/intent_data.py; a path that does not exist falls back to that file. |
 | `REBAR_CANVAS_MAX_REPLY` | `str(8 * 1024 * 1024)` | `tool_system/canvas_integration.py` | Largest Canvas HTTP reply read, in bytes; a longer one is refused instead of buffered. |
@@ -39,6 +42,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_CKPT` | `-` | `model/arms.py` | Checkpoint override for the legacy loop arm; the shipped intent arm and its 2k sibling are resolved from model/arms.py. |
 | `REBAR_CKPT_` | `-` | `organ/window_profiles.py` | Per-profile checkpoint override, e.g. REBAR_CKPT_2K for the 2k attention arm. |
 | `REBAR_CKPT_2K` | `-` | `tool_system/harness_caps_test.py` | Checkpoint of the 2k attention arm, when it is not where the profile records it. |
+| `REBAR_CLAIM_MERGE` | `-` | `tool_system/session_context.py` | Token-Jaccard threshold for merging a restated claim into its near-duplicate in the rolling summary; default 0.5, 0/off keeps exact duplicates only. |
 | `REBAR_CLAIM_SUMMARY` | `-` | `tool_system/session_context.py` | 0 disables the rolling summary of evicted session turns; default keeps cited extractive claims so long sessions keep their earlier facts. |
 | `REBAR_CLAUSE_GUARD` | `0` | `tools/learn_cmd_reason.py` | 1 replaces the substring ' and ' compound check with the conservative filler-aware clause detector before single-clause repair; default 0 keeps the old substring check. |
 | `REBAR_CLAUSE_SPLIT` | `0` | `tools/learn_cmd_split.py` | 1 chooses the first real request conjunction in _split_commands (skipping polite filler ' and ') and falls back to _reason_single when none; default 0 keeps substring splitting. |
@@ -78,7 +82,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_DECODE_CACHE` | `512` | `organ/decoder_meta.py` | How many decodes are remembered in process. |
 | `REBAR_DECODE_TEMP` | `0` | `organ/decoder_ckpt.py` | Sampling temperature for the intent decoder; 0 (the default) is greedy, >0 samples from the masked pick. |
 | `REBAR_DEVICE_CACHE` | `2` | `organ/decoder_decode.py` | How many per-device model copies the batched decoder keeps; default 2. |
-| `REBAR_DIAGRAM_ASSIST` | `1` | `tool_system/rebar_api.py` | 0 turns off appending a validated Mermaid diagram to multi-step answers at the chat render surface; unset leaves it on. |
+| `REBAR_DIAGRAM_ASSIST` | `1` | `tool_system/api_core.py` | 0 turns off appending a validated Mermaid diagram to multi-step answers at the chat render surface; unset leaves it on. |
 | `REBAR_DOC_CONTEXT_BUDGET` | `-` | `organ/window_profiles.py` | Document-context evidence byte budget; overrides the reach preset derived from REBAR_DOC_CONTEXT_WINDOW. |
 | `REBAR_DOC_CONTEXT_WINDOW` | `-` | `core_py/harness_caps.py` | Document-context reach preset (16k or 32k, 32k default; separate from the decoder's attention window). |
 | `REBAR_DOC_PROFILE` | `-` | `organ/window_profiles.py` | Document context profile by name (`16k`, `32k`); shorthand for REBAR_DOC_CONTEXT_WINDOW. |
@@ -90,7 +94,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_ENTERPRISE_BENCH_ROOT` | `/tmp/ent_bench` | `tool_system/enterprise_bench.py` | Directory enterprise_bench.py uses for its isolated seeded benchmark workspace (default /tmp/ent_bench). |
 | `REBAR_ENTRY` | `-` | `tool_system/codegate.py` | `app.main:app` style entry point named in the code gate's usage text for its level four run; no code in this repository reads it, so setting it changes nothing. |
 | `REBAR_EXACT_ARITH` | `1` | `tools/calculator_cmd.py` | 1 (the default) checks every arithmetic answer with a second, exact rational evaluation and prints a terminating exact value instead of decimal noise; 0 keeps the decimal display only. |
-| `REBAR_EXPANSIONS_FILE` | `-` | `tool_system/gen_docs.py` | Path to expansions.json (default tool_system/expansions.json). |
+| `REBAR_EXPANSIONS_FILE` | `-` | `tool_system/docs_env.py` | Path to expansions.json (default tool_system/expansions.json). |
 | `REBAR_FACTS_CHAIN` | `1` | `tools/routines_answers.py` | 1 (the default) walks possessive relation chains over the facts store ("Solar's provider's provider"), capped at four hops; 0 answers the flat first match only. |
 | `REBAR_FASTAPI` | `-` | `tool_system/codegen_eval.py` | Path to a local FastAPI docs_src checkout for the public codegen adaptation corpus; unset uses the cached shallow clone or network. |
 | `REBAR_FASTPATH` | `1` | `organ/consumer/consumer_text.py` | 1 (the default) uses the Rust anchor/stem/match kernels when `librebar_organ.so` is loadable; 0 keeps the Python rule for parity checks and fallback. |
@@ -101,6 +105,13 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_FUSED_CORE` | `-` | `tool_system/fused_core_eval.py` | Comma list of fused-core modes `slots,grammar,select,verify,all`; unset or empty keeps the shipped deterministic path (all modes opt-in). |
 | `REBAR_FUSED_MARGIN` | `-` | `organ/fused_core_bundle.py` | Margin threshold for adapter value selection in fused-core `select`; default 0.0. |
 | `REBAR_FUSED_PROMPT` | `-` | `organ/fused_core_bundle.py` | Character cap for the fused slots prompt tail; default 240. |
+| `REBAR_FUSION` | `-` | `tool_system/fusion_bench.py` | Deep fusion modes, a comma list of fields/memory/grammar/trace (or all/default/-name); unset uses the shipped default grammar,trace; off/none/0 disables. |
+| `REBAR_FUSION_ADAPTER` | `-` | `organ/fusion_adapter.py` | Deep-fusion adapter kind (`hash`, `zero`, `embed`, `learned`); default `hash`. |
+| `REBAR_FUSION_ADAPTER_CKPT` | `-` | `organ/fusion_adapter.py` | Path to the learned adapter checkpoint when REBAR_FUSION_ADAPTER=learned. |
+| `REBAR_FUSION_AT` | `-` | `organ/fused_decode.py` | Where injected fusion rows sit: `head` (default) after the leading EOT or `tail` at the end. |
+| `REBAR_FUSION_BUDGET` | `-` | `organ/fused_context.py` | Character budget for the fused memory prefix; default 240. |
+| `REBAR_FUSION_GAIN` | `-` | `organ/fusion_adapter.py` | Scale of injected fusion rows; default 0.5 divided by the row norm. |
+| `REBAR_FUSION_STRICT` | `-` | `organ/fused_decode.py` | 1 (default) narrows templates only with grounded fused values; 0 keeps the generic form too. |
 | `REBAR_FUSION_TRACE` | `-` | `core_py/fallback.py` | `1` writes one stderr line per candidate the `score` fusion mode asks the model to score. |
 | `REBAR_GITHUB_ROOT` | `-` | `tool_system/codebase_test.py` | Root holding the sibling checkouts the codebase batteries probe. Unset is derived from this repo's own location. |
 | `REBAR_GPU_MEM_BYTES` | `-` | `organ/window_profiles.py` | GPU memory the window auto-choice may assume, in bytes, for hosts where this module cannot ask the driver (it is stdlib-only by design). |
@@ -119,6 +130,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_IMPRINT_RETENTION_DAYS` | `-` | `core_py/harness_caps.py` | How long a forgotten or superseded imprint is kept as a tombstone before pruning; default 180 days. |
 | `REBAR_IMPRINT_STORE` | `-` | `core_py/memory_imprint.py` | Path of the imprint store: a file shared by owners (each entry is owner-tagged and filtered on read) or a directory for one file per owner. Unset uses the owner's workspace under the data root, then the checkout's .rebar/imprint/. |
 | `REBAR_INTENT_CKPT` | `-` | `organ/decoder_meta.py` | Checkpoint the intent decoder loads. |
+| `REBAR_JOIN_POLICY` | `-` | `tool_system/server_mode.py` | Server-wide join restriction in server mode: `open`, `invite` (default) or `closed`; local mode keeps each organisation's own join_mode. |
 | `REBAR_JOURNAL_MAX` | `8 * 1024 * 1024` | `core_py/jsonl.py` | Journal cap in bytes; 0 disables rotation. |
 | `REBAR_LANG` | `en` | `model/rebar_lang/__init__.py` | Language of this install's question words; a code that is not shipped refuses at import instead of answering in English. |
 | `REBAR_LEARN` | `-` | `tool_system/bash_composite_test.py` | Learned noun store; 0 disables learning, which the tests do. |
@@ -132,13 +144,14 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_LME_JUDGE_RETRIES` | `2` | `tool_system/lme_judge.py` | Retries on a judge transport error (default 2). |
 | `REBAR_LME_JUDGE_TIMEOUT` | `60` | `tool_system/lme_judge.py` | Judge request timeout in seconds (default 60). |
 | `REBAR_LME_WORK` | `-` | `tool_system/longmemeval_run.py` | Scratch root for LongMemEval case workspaces; unset uses a unique TMPDIR subdirectory. |
-| `REBAR_LOCAL_AUTH` | `-` | `tool_system/identity.py` | 1 enables the passwordless local login (POST /v1/rebar/auth/local) from the loopback hop; off by default. |
+| `REBAR_LOCAL_AUTH` | `-` | `tool_system/api_post.py` | 1 enables the passwordless local login (POST /v1/rebar/auth/local) from the loopback hop; off by default. |
 | `REBAR_LOCAL_AUTH_TOKEN` | `-` | `tool_system/identity.py` | Bearer that allows the local login from a non-loopback source; the loopback hop needs none. |
-| `REBAR_LOCAL_USERS` | `-` | `tool_system/identity.py` | Comma-separated workspace users a local login may enter as; unset means only REBAR_CHAT_USER. |
+| `REBAR_LOCAL_AUTH_USERS` | `-` | `tool_system/docs_env.py` | Legacy list of users a local login may become; REBAR_LOCAL_USERS is the current spelling. |
+| `REBAR_LOCAL_USERS` | `-` | `tool_system/api_post.py` | Comma-separated workspace users a local login may enter as; unset means only REBAR_CHAT_USER. |
 | `REBAR_LONG_CKPT` | `-` | `organ/decoder_meta.py` | Explicit long-context checkpoint path; overrides long_ckpt.json and the built-in 8k default. |
-| `REBAR_MAX_BODY` | `str(8 * 1024 * 1024)` | `tool_system/rebar_api.py` | Largest request body accepted, in bytes. |
+| `REBAR_MAX_BODY` | `str(8 * 1024 * 1024)` | `tool_system/api_core.py` | Largest request body accepted, in bytes. |
 | `REBAR_MAX_CLAUSES` | `2` | `organ/decoder_meta.py` | Maximum clauses in a tail-constrained canonical (single or ' and '-joined); default 2. |
-| `REBAR_MAX_INFLIGHT` | `64` | `tool_system/rebar_api.py` | Requests allowed to run at once before the next is refused. |
+| `REBAR_MAX_INFLIGHT` | `64` | `tool_system/api_core.py` | Requests allowed to run at once before the next is refused. |
 | `REBAR_MAX_UPLOAD` | `str(64 * 1024 * 1024)` | `rebar_mcp_server/server_state.py` | Largest attachment an intake handle may stage, in bytes. The digest is checked while it is copied. |
 | `REBAR_MCP` | `-` | `tool_system/sweep.py` | Where the sibling tool repository lives, which `sweep.py` puts on the path for the suite that measures the tiers. |
 | `REBAR_MCP_ALLOW` | `-` | `tool_system/api_mcp_turn.py` | Comma separated harness tools that may be called at all. |
@@ -148,17 +161,17 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MCP_ALLOW_BROAD` | `-` | `rebar_mcp_server/server_tools.py` | 1 permits the broad engine method and attribute surface in a strict MCP session; unset keeps only the proxy's narrow allowlist. |
 | `REBAR_MCP_ALLOW_CROSS_USER` | `-` | `rebar_mcp_server/engine_tool_ctl.py` | 1 permits direct cross-user aggregation methods in a strict MCP session; unset refuses them for one session. |
 | `REBAR_MCP_ALLOW_RAW_WRITES` | `-` | `tool_system/rebartools/mcp_client.py` | 1 lets a strict MCP session call the raw write methods (do_create/do_edit/do_delete, _settings_save, _mark_write, _save); unset refuses them so writes go through handle and its confirmation gate. The rebar proxy opts in for its own background writes. |
-| `REBAR_MCP_APPROVED_DEFAULTS` | `-` | `tool_system/gen_docs.py` | 1 permits schema defaults to bind as approved_default arguments. |
+| `REBAR_MCP_APPROVED_DEFAULTS` | `-` | `tool_system/docs_env.py` | 1 permits schema defaults to bind as approved_default arguments. |
 | `REBAR_MCP_ATTR_ALLOW` | `-` | `rebar_mcp_server/server_tools.py` | Extra ToolCtl attribute names a strict MCP server exposes over `rebar_engine_attr`, comma-separated. |
 | `REBAR_MCP_CALLER_TOKEN` | `-` | `rebar_mcp_server/server_state.py` | Secret a strict MCP server requires from the process that opened a session. |
 | `REBAR_MCP_CATALOGUE` | `-` | `tool_system/mcp_client_test.py` | BM25 catalogue discovery for harness tools (names/descriptions/schemas/examples); 0 restores the legacy fixed-5 shortlist. |
 | `REBAR_MCP_CHROMIUM` | `-` | `tool_system/mcp_real_servers_test.py` | Path to the Chromium binary for the Playwright MCP real-server tests; unset lets Playwright locate it. |
 | `REBAR_MCP_CLASS_ALLOW` | `-` | `rebar_mcp_server/server_tools.py` | Extra ToolCtl class attribute names a strict MCP server exposes over `rebar_engine_class`, comma-separated. |
-| `REBAR_MCP_DATA` | `-` | `tool_system/gen_docs.py` | Data root the harness tool client acts on. |
-| `REBAR_MCP_EXPANSIONS` | `-` | `tool_system/gen_docs.py` | 0 disables supervised query expansions in catalogue ranking. |
+| `REBAR_MCP_DATA` | `-` | `tool_system/docs_env.py` | Data root the harness tool client acts on. |
+| `REBAR_MCP_EXPANSIONS` | `-` | `tool_system/docs_env.py` | 0 disables supervised query expansions in catalogue ranking. |
 | `REBAR_MCP_FILE_ROOTS` | `-` | `tool_system/mcp_validate.py` | Directory roots MCP file arguments may read or write, os.pathsep-separated; when set, paths outside them are refused. |
 | `REBAR_MCP_GITHUB_BIN` | `-` | `tool_system/mcp_real_servers_test.py` | Path to the GitHub MCP server executable for the real-server integration test; unset skips that half. |
-| `REBAR_MCP_HARMLESS` | `-` | `tool_system/gen_docs.py` | Harness tools that need no confirmation because they only read. |
+| `REBAR_MCP_HARMLESS` | `-` | `tool_system/docs_env.py` | Harness tools that need no confirmation because they only read. |
 | `REBAR_MCP_HOME` | `-` | `tool_system/model_api.py` | Where the rebar-mcp checkout or installed package lives, for the MCP client that hosts the tool layer. Unset uses the installed package, then the sibling checkout. |
 | `REBAR_MCP_MAX_CHILD_LINE` | `str(8 * 1024 * 1024)` | `tool_system/mcp_host.py` | Largest line read from a spawned MCP server's stdout or stderr; a longer one is discarded. |
 | `REBAR_MCP_MAX_LINE` | `str(16 * 1024 * 1024)` | `rebar_mcp_server/server_state.py` | Largest JSON-RPC line the MCP stdio server accepts, in characters (default 16 MB); a longer line is discarded and answered with an error. |
@@ -169,17 +182,17 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MCP_METHOD_ALLOW` | `-` | `rebar_mcp_server/server_tools.py` | Extra ToolCtl method names a strict MCP server exposes over `rebar_engine_call`, comma-separated. |
 | `REBAR_MCP_PARALLEL` | `1` | `tool_system/mcp_plan.py` | 1 (the default) groups independent read-only harness tool calls into one parallel batch; 0 keeps one call at a time. |
 | `REBAR_MCP_PARALLEL_WRITES` | `-` | `tool_system/mcp_plan.py` | 1 lets write and destructive harness tools join a parallel batch; unset keeps writes sequential. |
-| `REBAR_MCP_PATH` | `-` | `tool_system/gen_docs.py` | Where the harness tool package lives, when it is not beside rebar. |
-| `REBAR_MCP_PLAN` | `-` | `tool_system/gen_docs.py` | 0 disables multi-step plan decomposition in harness-tool turns. |
+| `REBAR_MCP_PATH` | `-` | `tool_system/docs_base.py` | Where the harness tool package lives, when it is not beside rebar. |
+| `REBAR_MCP_PLAN` | `-` | `tool_system/docs_env.py` | 0 disables multi-step plan decomposition in harness-tool turns. |
 | `REBAR_MCP_PLAYWRIGHT_BIN` | `-` | `tool_system/mcp_real_servers_test.py` | Path to the Playwright MCP server executable for the real-server integration test; unset skips that half. |
-| `REBAR_MCP_PROFILE` | `-` | `tool_system/gen_docs.py` | MCP access profile: built-in read, write or danger, or a custom name under settings mcp_profiles. Unset defaults to read. |
+| `REBAR_MCP_PROFILE` | `-` | `tool_system/docs_env.py` | MCP access profile: built-in read, write or danger, or a custom name under settings mcp_profiles. Unset defaults to read. |
 | `REBAR_MCP_SEMANTIC` | `-` | `tool_system/mcp_client_test.py` | 0 disables the corpus LSI semantic bonus in catalogue ranking. |
 | `REBAR_MCP_SQLITE_BIN` | `-` | `tool_system/mcp_real_servers_test.py` | Path to the SQLite MCP server executable for the real-server integration test; unset skips that half. |
 | `REBAR_MCP_STRICT` | `-` | `tool_system/rebartools/mcp_client.py` | 1 makes MCP sessions capabilities: the caller token is required to open one, a per-session token for every later call, workspaces are limited to the served roots and the engine surface is allowlisted. The rebar engine's own client sets it. |
 | `REBAR_MCP_TOOLS` | `-` | `tool_system/api_mcp_turn.py` | Catalogue of harness tools offered to a turn. |
 | `REBAR_MCP_TRACE` | `-` | `tool_system/api_mcp_turn.py` | 1 writes one stderr line per harness tool array offered, with the permitted subset, for debugging the MCP turn. |
 | `REBAR_MCP_TRACE_PATH` | `-` | `tool_system/mcp_trace_writer.py` | File the MCP trace writer appends one line per call to. Unset writes no trace, which is the serving default: the file is for diagnosing a client, not for reading in production. |
-| `REBAR_MCP_USER` | `-` | `tool_system/gen_docs.py` | Workspace the harness tool client acts as. |
+| `REBAR_MCP_USER` | `-` | `tool_system/docs_env.py` | Workspace the harness tool client acts as. |
 | `REBAR_MEMORY_LEGACY_OWNER` | `-` | `tool_system/memory_ownership.py` | Workspace that owns memory rows written before ownership tags existed; it is an explicit claim, and unset lets REBAR_MULTI_TENANT decide. |
 | `REBAR_META_CACHE` | `8` | `organ/decoder_meta.py` | How many checkpoint metadata entries the decoder's metadata cache keeps; default 8. |
 | `REBAR_METRICS_MAX_SERIES` | `2000` | `tool_system/rebar_ops.py` | Distinct label sets one metric may hold before new ones fold into an overflow series. |
@@ -207,6 +220,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_OIDC_USER_CLAIM` | `-` | `tool_system/identity.py` | Claim used as the workspace user name; default email. |
 | `REBAR_OIDC_USER_MAP` | `-` | `tool_system/identity.py` | JSON object mapping a claim value (an email) to a workspace user name, for names the default derivation cannot make. |
 | `REBAR_ORG` | `local` | `organ/decoder_decode.py` | Organisation name for the shared vocabulary layer; unset means there is no organisation half. |
+| `REBAR_ORGAN` | `-` | `tool_system/locale_scope_test.py` | Test-only guard (`0`) that keeps the locale-scope tests from binding a real organisation; not read by the engine. |
 | `REBAR_ORGAN_BIN` | `-` | `tool_system/codesearch_eval.py` | Explicit path to the Rust `rebar-organ` binary for code navigation/index discovery; unset searches PATH and the local checkout. |
 | `REBAR_ORGAN_CHUNK_CACHE_BYTES` | `-` | `core_py/harness_caps.py` | Byte budget of the Rust organ's chunk cache; default 8 MiB. |
 | `REBAR_ORGAN_CHUNK_CACHE_ENTRIES` | `-` | `core_py/harness_caps.py` | Chunks the Rust organ's chunk cache holds; default 64. |
@@ -226,8 +240,8 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_ORG_SECRET_KMS` | `-` | `rebar_mcp_server/org_secrets.py` | module:function KMS/HSM hook returning the 32-byte organisation-secrets key; used when REBAR_ORG_SECRET_KEY is unset. |
 | `REBAR_PAIRS` | `-` | `tool_system/pair_scorer.py` | 1 enables the disjoint facts stage; without a checkpoint it is inert. |
 | `REBAR_PAIRS_CKPT` | `/data/ornith-byte/rebar8_pairs.pt` | `tool_system/pair_scorer.py` | Checkpoint the disjoint facts stage loads. |
-| `REBAR_POLICY` | `-` | `tool_system/api_views.py` | `module:factory` naming an access policy to import and call. |
-| `REBAR_POLICY_FILE` | `-` | `tool_system/rebar_api.py` | Path to the access policy a multi-tenant deployment loads. Unset means no policy file, which is the single-user default. |
+| `REBAR_POLICY` | `-` | `tool_system/api_core.py` | `module:factory` naming an access policy to import and call. |
+| `REBAR_POLICY_FILE` | `-` | `tool_system/api_core.py` | Path to the access policy a multi-tenant deployment loads. Unset means no policy file, which is the single-user default. |
 | `REBAR_POLITE_STRIP` | `1` | `tools/learn_cmd_split.py` | 0 disables stripping recognised polite wrapper phrases from both ends of a request before routing/splitting; default 1 peels repeated greetings, apologies, time-pressure filler and thanks while leaving the middle untouched. |
 | `REBAR_PR` | `-` | `core_py/handle_gates.py` | Not read from the environment. The scanner sees the module attribute `_REBAR_PR` in core_py/handle_gates.py, which caches the imported `rebar_pr` module; an empty value here says so rather than leaving the row undescribed. |
 | `REBAR_PREFIX_CACHE_BYTES` | `67108864` | `organ/decoder.py` | In-memory byte cap for the prefix cache; default 67108864 (64 MiB). |
@@ -235,9 +249,9 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_PREFIX_CACHE_DISK_BYTES` | `1073741824` | `organ/decoder.py` | Disk byte cap for persisted prefix snapshots; default 1073741824 (1 GiB). |
 | `REBAR_PROCESS_EXPLAIN` | `1` | `organ/consumer/consumer_extract.py` | 0 turns off the consumer's process route (a walk-through plus diagram for 'how does X work'); unset leaves it on. |
 | `REBAR_PROVENANCE` | `-` | `tool_system/bfcl_run.py` | 1 tags a ToolCtl result with a `provenance` map naming the stage that decided the route, action, fields and gate; unset leaves results unchanged, and the tag never changes the answer. |
-| `REBAR_PROXY_TOKEN` | `-` | `tool_system/rebar_api.py` | Shared secret the dashboard proxy presents to assert a browser user's identity (X-Rebar-User). Unset means only Authorization headers identify a caller, and the assertion is read only from a peer in REBAR_TRUSTED_PROXIES. |
-| `REBAR_RATE_BURST` | `60` | `tool_system/rebar_api.py` | Burst allowance for the rate limiter. |
-| `REBAR_RATE_PER_MIN` | `240` | `tool_system/rebar_api.py` | Sustained requests per minute per key. |
+| `REBAR_PROXY_TOKEN` | `-` | `tool_system/api_core.py` | Shared secret the dashboard proxy presents to assert a browser user's identity (X-Rebar-User). Unset means only Authorization headers identify a caller, and the assertion is read only from a peer in REBAR_TRUSTED_PROXIES. |
+| `REBAR_RATE_BURST` | `60` | `tool_system/api_core.py` | Burst allowance for the rate limiter. |
+| `REBAR_RATE_PER_MIN` | `240` | `tool_system/api_core.py` | Sustained requests per minute per key. |
 | `REBAR_REASON` | `-` | `tools/learn_cmd_reason.py` | 1 lets a trace-trained decoder arm reason over the whole turn before splitting (tools/learn_cmd.py _reason_split/_reason_single): compound tails split into canonical parts, same-tool tails stay whole for the plan layer, singles intercept only when unrouted or negation-cued, echo-guarded. Needs REBAR_CONSTRAIN=0 and a trace arm (research/THINK.md). |
 | `REBAR_REASON_CHAIN` | `1` | `tools/calculator_cmd.py` | 1 (the default) lets the calculator follow dependent steps ("17 plus 26, then multiply that by 3"), capped at three steps; 0 answers single expressions only. |
 | `REBAR_REASON_CONTEXT` | `-` | `tool_system/reason_context_bench.py` | 1 enables the reasoning-context lane (opt-in): each turn builds a bounded, owner-tagged envelope from records, session memory, documents and organ state, and an abstention may be answered from it with source ids. Unset is off, leaving the turn unchanged. |
@@ -253,17 +267,17 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_REGISTRY_FILE` | `-` | `tool_system/bfcl_run.py` | Registry file loaded instead of the built in one. |
 | `REBAR_RELEVANCE_TAU` | `-` | `core_py/relevance.py` | Operating point of the calibrated call-relevance score: a routed tool is called only when the probability that the request is about it reaches this value (default 0.9; 0.5 is the symmetric-cost point). Raising it preserves abstention on plausible irrelevance; lowering it buys calls. |
 | `REBAR_RENDER_TEST_DATA` | `-` | `tool_system/render_test.py` | Scratch data root the render battery uses, so a machine whose /tmp is a small tmpfs can point it somewhere with room. Unset follows TMPDIR. |
-| `REBAR_REQUEST_TIMEOUT` | `20` | `tool_system/rebar_api.py` | Seconds before a turn is abandoned. |
+| `REBAR_REQUEST_TIMEOUT` | `20` | `tool_system/api_core.py` | Seconds before a turn is abandoned. |
 | `REBAR_RERANKER` | `-` | `tool_system/train_reranker.py` | 0 disables the learned catalogue reranker. |
-| `REBAR_RERANKER_WEIGHTS` | `-` | `tool_system/gen_docs.py` | Path to reranker weights JSON (default tool_system/reranker_weights.json). |
+| `REBAR_RERANKER_WEIGHTS` | `-` | `tool_system/docs_env.py` | Path to reranker weights JSON (default tool_system/reranker_weights.json). |
 | `REBAR_RESOLVE` | `-` | `core_py/handle_core.py` | 1 enables context resolution (aliases/possessive chains) before split/route, expanding them from the user's own facts and record vocabulary; unresolved aliases stay untouched. |
 | `REBAR_RETRIEVAL_K` | `-` | `core_py/harness_caps.py` | Sections retrieval may return before the document context window trims them; default 20. |
 | `REBAR_ROUTE_DEBUG` | `-` | `core_py/route_rs.py` | 1 re-raises Rust route-core load failures instead of falling back silently. |
 | `REBAR_RS_F16` | `-` | `organ/decoder_ckpt.py` | Rust loader precision switch, read once at load time; it is part of the model cache identity, so changing it reloads the model instead of reusing the old handle. |
 | `REBAR_RUST_BIND` | `-` | `tool_system/copygate_refusal_test.py` | 0 forces the Python argument extractor instead of the Rust binding kernel. |
 | `REBAR_SCHEDULE` | `-` | `tool_system/bash_composite_test.py` | 0 disables the standing job scheduler. |
-| `REBAR_SCIM_ACTOR` | `-` | `tool_system/identity.py` | Workspace user group provisioning acts as; its organisation roles decide what may change. |
-| `REBAR_SCIM_TOKEN` | `-` | `tool_system/identity.py` | Bearer an IdP provisioning agent presents to /scim/v2; unset turns the SCIM surface off (404). |
+| `REBAR_SCIM_ACTOR` | `-` | `tool_system/api_http.py` | Workspace user group provisioning acts as; its organisation roles decide what may change. |
+| `REBAR_SCIM_TOKEN` | `-` | `tool_system/api_http.py` | Bearer an IdP provisioning agent presents to /scim/v2; unset turns the SCIM surface off (404). |
 | `REBAR_SCOPE` | `_dec.decode` | `organ/decoder_decode.py` | Scope identity component hashed into the prefix cache namespace; default `decode` (cache entries never dedup across identities). |
 | `REBAR_SEARX_URL` | `http://localhost:8888` | `tool_system/web_fetch.py` | Search endpoint the web tools call. |
 | `REBAR_SEMANTIC_AUTOROUTE` | `-` | `rebar_mcp_server/engine_tool_ctl.py` | 1 allows the gated background retrain of the semantic-router head after registry changes; off by default. A failed gate keeps the existing artifact byte-identical. |
@@ -271,6 +285,17 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_SEMANTIC_CKPT` | `-` | `organ/semantic_route.py` | Checkpoint the semantic router embeds text with; unset uses the built-in intent checkpoint. |
 | `REBAR_SEMANTIC_FALLBACK` | `-` | `tool_system/semantic_fallback_test.py` | 1 lets the learned semantic router propose a tool:action route when the deterministic doorman abstains; off by default. Never overrides a deterministic route. |
 | `REBAR_SEMANTIC_HEAD` | `-` | `organ/semantic_route.py` | Path to the learned semantic-router head artifact read by organ/semantic_route.py; unset uses organ/semantic_head.npz. |
+| `REBAR_SERVER_ALLOWED_ORIGINS` | `-` | `tool_system/server_mode.py` | Alias for REBAR_ALLOWED_ORIGINS. |
+| `REBAR_SERVER_DASHBOARD_URL` | `-` | `tool_system/server_mode.py` | Where the organisation dashboard lives; advertised to clients and allowed as a browser origin. |
+| `REBAR_SERVER_DISCOVERY_RATE` | `-` | `tool_system/server_mode.py` | Discovery requests per minute allowed per client address (default 120). |
+| `REBAR_SERVER_ID` | `-` | `tool_system/server_mode.py` | Stable id this server advertises in discovery; unset uses the id in `<data root>/_server/server.json`, or a derived one before that file exists. |
+| `REBAR_SERVER_JOIN_POLICY` | `-` | `tool_system/server_mode.py` | Alias for REBAR_JOIN_POLICY. |
+| `REBAR_SERVER_JOIN_RATE` | `-` | `tool_system/server_mode.py` | Join attempts per minute allowed per client address (default 20). |
+| `REBAR_SERVER_MAX_MEMBERS` | `-` | `tool_system/server_mode.py` | Deployment ceiling on members per organisation; 0 (default) leaves the engine's per-organisation quota in charge. |
+| `REBAR_SERVER_MAX_ORGS` | `-` | `tool_system/server_mode.py` | Deployment ceiling on organisations; 0 (default) is unlimited. Creation is refused at the cap. |
+| `REBAR_SERVER_MODE` | `-` | `tool_system/server_mode.py` | Deployment profile: `local` (default) is one workspace on loopback; `server` enables organisation-server behaviour (public discovery, exact browser origins, join policy and deployment quotas). Aliases such as org-server or multi-tenant are accepted. |
+| `REBAR_SERVER_NAME` | `-` | `tool_system/server_mode.py` | Human name in discovery; overrides the name stored in the identity file without rewriting it. |
+| `REBAR_SERVER_URL` | `-` | `tool_system/server_mode.py` | Public base URL of this server, advertised in discovery and allowed as a browser origin. |
 | `REBAR_SERVING_CACHE_BYTES` | `-` | `core_py/harness_caps.py` | Shared byte ceiling for the retrieval caches: their individual budgets are scaled down proportionally when their sum exceeds it. Unset or `auto` follows the machine (128 MiB, or 256 MiB at 16 GiB RAM). |
 | `REBAR_SESSION_COOKIE_SECURE` | `-` | `tool_system/identity.py` | 1 adds Secure to the session cookie; set it when the dashboard is served over https. |
 | `REBAR_SESSION_MAX_SESSIONS` | `-` | `core_py/harness_caps.py` | Conversations kept in the session store before the oldest is evicted; default 512. |
@@ -326,6 +351,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VENV` | `-` | `tool_system/sweep.py` | Interpreter `tool_system/sweep.py` uses to run the suites. |
 | `REBAR_VERBOSE_LOG` | `-` | `tool_system/api_text.py` | Verbose request logging. |
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
+| `REBAR_VERSION` | `-` | `tool_system/server_mode.py` | Version string reported by discovery; unset uses the installed distribution version. |
 | `REBAR_WINDOW` | `-` | `core_py/harness_caps.py` | Attention window in bytes (legacy spelling). Only a trained reach is selectable by default; a wider number is extrapolation and is labelled as such. |
 | `REBAR_WINDOW_PROFILE` | `-` | `core_py/harness_caps.py` | Trained attention profile by name (`128`, `2k`). Selecting a profile also selects the arm that was trained at it. |
 | `REBAR_WORKFLOW` | `-` | `rebar_mcp_server/server_tools.py` | Deployment flag that turns on the workflow layer beside rebar_handle in the tool server; in rebar-mcp, the mechanisms are named individually by REBAR_WORKFLOW_<MECHANISM>. |
@@ -339,4 +365,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-330 variables.
+356 variables.

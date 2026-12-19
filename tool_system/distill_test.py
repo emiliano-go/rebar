@@ -97,6 +97,18 @@ fails += check("D4 promotion needs both gates and enough moments",
                and any("only 4 measurable" in w for w in r4b["why"]),
                [r4["promote"], r4b["why"]])
 
+# D4b: a bare ratio has no denominator, and bools are not counts.
+bare = {"recall": 1.0, "precision": 1.0}
+bools = {"recall": True, "recall_n": True,
+         "precision": True, "precision_n": True}
+r4c = distill.decide(mom_good, bare, bare)
+r4d = distill.decide(mom_good, bools, bools)
+fails += check("D4b a bare ratio or bool counts cannot promote",
+               r4c["promote"] is False and r4d["promote"] is False
+               and any("recall" in w for w in r4c["why"])
+               and any("precision" in w for w in r4d["why"]),
+               [r4c["why"], r4d["why"]])
+
 # D5: promotion is a pointer, and rollback needs nothing but the pointer
 a, b = ckpt("a.pt"), ckpt("b.pt")
 p1 = distill.promote(a)
