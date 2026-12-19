@@ -74,6 +74,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/corpus_flask_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): SKIP corpus_flask_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON) | corpus_flask_test - lever 1.2: a THIRD real corpus (flask repo). |
 | `tool_system/correction_phrasing_test.py` | changed since it was recorded: CORRECTION-PHRASING-DONE fails=0 | A correction phrased the way a person corrects is still a correction. |
 | `tool_system/cost_report_test.py` | changed since it was recorded: COST-REPORT-OK | What a turn costs is measured, and the claim it supports is checked. |
+| `tool_system/create_required_name_test.py` | not recorded | A required name field is checked after the colon label can fill it. |
 | `tool_system/dashboard_connections_sec_test.py` | not recorded | The dashboard's MCP connection surface cannot be turned into SSRF. |
 | `tool_system/declaration_test.py` | DECLARATION-DONE | A tool that exists only as a declaration, used in plain words. |
 | `tool_system/declared_dimension_test.py` | changed since it was recorded: DECLARED-DIMENSION-OK | A tool declared from the contract answers the three shapes people ask. |
@@ -238,7 +239,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/reasoning_bench_test.py` | not recorded | Reasoning suite gate: the checked plan policy must beat the baseline. |
 | `tool_system/rebar_mcp_test.py` | changed since it was recorded: REBARMCP-DONE | rebar_mcp.py protocol test: the server the harness will connect to. |
 | `tool_system/rebarcode_mcp_test.py` | changed since it was recorded (core_py/fallback.py, core_py/handle_gates.py): 0 gate(s) failed | rebar-code MCP contract: the external server is the executor. |
-| `tool_system/rebarcode_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): REBARCODE-DONE 33 pass, 0 fail | rebar_code suite: shape, review layer, L5, CEGIS, LOO A/B. |
+| `tool_system/rebarcode_test.py` | changed since it was recorded (core_py/code_commands.py, core_py/shared.py): REBARCODE-DONE 33 pass, 0 fail | rebar_code suite: shape, review layer, L5, CEGIS, LOO A/B. |
 | `tool_system/rebardev_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): REBARDEV-DONE | rebar_dev round-3 suite: the measured-usage parts (tests, debug, |
 | `tool_system/rebarpr_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): REBARPR-TEST-DONE | rebar_pr + outline suite. |
 | `tool_system/record_limits_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): RECORD-LIMITS-DONE: 0 | Record-engine limits: a create's own subject, and set-like quantities. |
@@ -291,6 +292,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/stage_gate_test.py` | GATE-OK: 0 gate(s) failed | What the stage gate must decide, and what it must refuse to decide. |
 | `tool_system/stdlib_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): STDLIB-TEST-DONE 10 pass, 0 fail | Stdlib corpus test: given python source as the archive, can the |
 | `tool_system/stock_question_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): STOCK-QUESTION-OK | What the owner has is not what they need to buy and not what they spent. |
+| `tool_system/stock_statement_test.py` | not recorded | A question is not a statement of what somebody has. |
 | `tool_system/storage_migration_test.py` | not recorded | Storage migration: JSON archives -> SQLite, then JSON is refused. |
 | `tool_system/stream_test.py` | not recorded | Streaming gates: Rust bytes reach a consumer as complete UTF-8 text. |
 | `tool_system/suite_runner_test.py` | changed since it was recorded (run_suites.py, tool_system/sweep.py): SUITE-RUNNER-OK | The evidence runner gives every suite the sibling tool packages on its path. |
@@ -353,6 +355,8 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_currency.py` | recorded by the sibling package's own runner | Currency conversion and table ordering: the two owner-reported errors. |
 | `rebar-mcp/tests/test_docs_sequential_ingest.py` | recorded by the sibling package's own runner | Sequential document ingests accumulate: no folder is lost by reading another. |
 | `rebar-mcp/tests/test_docs_showcase.py` | recorded by the sibling package's own runner | Showcase: Python concept questions are answered from the document archive. |
+| `rebar-mcp/tests/test_documentary_memory.py` | recorded by the sibling package's own runner | Documentary memory survives the module split. |
+| `rebar-mcp/tests/test_duplicate_create.py` | recorded by the sibling package's own runner | An identical create is the same thing said twice, not a second row. |
 | `rebar-mcp/tests/test_export.py` | recorded by the sibling package's own runner | Data export from natural language: content, format and source choice. |
 | `rebar-mcp/tests/test_export_injection.py` | recorded by the sibling package's own runner | A CSV export is data, never a formula a spreadsheet will run. |
 | `rebar-mcp/tests/test_goal_layer.py` | recorded by the sibling package's own runner | Goal reconciliation suite: explicit state -> plan -> confirm -> verify. |
@@ -392,7 +396,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-377 files: 19 clean, 2 not clean, 0 skipped, 187 changed since recorded, 122 never recorded, 47 recorded by the sibling package.
+381 files: 19 clean, 2 not clean, 0 skipped, 187 changed since recorded, 124 never recorded, 49 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
