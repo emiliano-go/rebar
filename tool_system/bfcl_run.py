@@ -79,7 +79,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "training"))
 import extract_data as _ed  # noqa: E402
 
-DATA = "/data/bfcl_v3"
+DATA = os.environ.get("BFCL_DATA") or "/data/bfcl_v3"
 
 # the BFCL call verb family (measured: calculate 31, find 29, get 6,
 # predict 3, perform 3, identify 2, generate 2, retrieve/analyze/plot 1
