@@ -146,7 +146,16 @@ pub fn stem(word: &str) -> String {
         if let Some(s) = w.strip_suffix(suf) { return s.to_string(); }
     }
     if let Some(s) = w.strip_suffix("es") {
-        if s.len() >= 3 && !w.ends_with("ss") { return s.to_string(); }
+        // "-es" is only the plural of a sibilant or an "-o" word
+        // ("boxes" -> "box", "goes" -> "go"); after any other consonant the
+        // plural is a bare "-s" ("lives" -> "live", "houses" -> "house").
+        // Stripping "es" everywhere made "lives" stem to "liv" while "live"
+        // stayed "live", so a question about where someone lives missed the
+        // statement that they live there.
+        if s.len() >= 3 && !w.ends_with("ss") {
+            if s.ends_with('o') { return s.to_string(); }
+            return w[..w.len() - 1].to_string();
+        }
     }
     if let Some(s) = w.strip_suffix('s') {
         if s.len() >= 3 && !w.ends_with("ss") && !w.ends_with("us") { return s.to_string(); }
@@ -200,7 +209,13 @@ pub fn stem_into<'a>(word: &str, buf: &'a mut String) -> &'a str {
         }
     }
     if word.ends_with("es") && n - 2 >= 3 && !word.ends_with("ss") {
-        buf.truncate(n - 2);
+        // Same rule as `stem`: keep "-es" only after a sibilant or "-o",
+        // otherwise the plural is a bare "-s" ("lives" -> "live").
+        if word.ends_with("oes") {
+            buf.truncate(n - 2);
+        } else {
+            buf.truncate(n - 1);
+        }
         return buf;
     }
     if word.ends_with('s') && n > 3
@@ -276,6 +291,23 @@ mod tests {
             let mut buf = String::new();
             assert_eq!(stem_into(w, &mut buf), stem(w), "{w}");
         }
+    }
+    #[test]
+    fn plural_and_singular_agree_after_a_silent_e() {
+        // A word ending in a silent "e" takes a bare "-s" plural. Stripping
+        // "-es" split the pair ("lives" -> "liv", "live" -> "live").
+        for (plural, singular) in [("lives", "live"), ("houses", "house"),
+                                   ("uses", "use")] {
+            assert_eq!(stem(plural), stem(singular), "{plural}/{singular}");
+            assert_eq!(py_stem5(plural), py_stem5(singular), "{plural}/{singular}");
+        }
+        // Sibilant and "-o" plurals keep their "-es".
+        assert_eq!(stem("boxes"), "box");
+        assert_eq!(py_stem5("boxes"), "box");
+        assert_eq!(stem("watches"), "watch");
+        assert_eq!(py_stem5("watches"), "watch");
+        assert_eq!(stem("goes"), "go");
+        assert_eq!(py_stem5("goes"), "go");
     }
     #[test]
     fn nfd_equals_nfc() {
@@ -363,7 +395,18 @@ pub(crate) fn py_stem5(w: &str) -> String {
     };
     for suf in ["ing", "ed", "es", "s"] {
         if w.len() > suf.len() + 2 && w.ends_with(suf) {
-            w.truncate(w.len() - suf.len());
+            if suf == "es" {
+                // Same rule as `stem`/`stem_into` and consumer_text.stem5:
+                // "-es" survives only after a sibilant or "-o"; elsewhere
+                // the plural is a bare "-s" ("lives" -> "live").
+                let base = &w[..w.len() - 2];
+                let keep_es = base.ends_with('x') || base.ends_with('z')
+                    || base.ends_with("ch") || base.ends_with("sh")
+                    || base.ends_with("ss") || base.ends_with('o');
+                w.truncate(if keep_es { w.len() - 2 } else { w.len() - 1 });
+            } else {
+                w.truncate(w.len() - suf.len());
+            }
             break;
         }
     }
