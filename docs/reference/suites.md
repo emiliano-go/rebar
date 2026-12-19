@@ -254,6 +254,8 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/qa_memory_test.py` | changed since it was recorded: QA-MEMORY-OK | Personal-memory reader: grounded spans, dated reasoning, abstention. |
 | `tool_system/qa_span_test.py` | QA-SPAN-OK | Minimal-span extractive answer mode: grounded spans or abstention. |
 | `tool_system/read_after_write_test.py` | not recorded | A turn sees every row written before it, from every write path. |
+| `tool_system/reader_stage_test.py` | not recorded | Tests for the optional reader stage's flags and safety behaviour. |
+| `tool_system/reader_verifier_test.py` | not recorded | Tests for the deterministic answer verifier. |
 | `tool_system/reason_bench_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): GATE PASS: improved gains +7 with no category regression | Reasoning bench: a fixed task set through the real pipeline, A/B measured. |
 | `tool_system/reason_chain_test.py` | not recorded | reason_chain: generated fact graphs, both phrasings, held-out by seed. |
 | `tool_system/reason_context_rs_test.py` | not recorded | Equivalence gate for the Rust reason-context scoring kernel. |
@@ -434,7 +436,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-419 files: 18 clean, 0 not clean, 0 skipped, 191 changed since recorded, 151 never recorded, 59 recorded by the sibling package.
+421 files: 18 clean, 0 not clean, 0 skipped, 191 changed since recorded, 153 never recorded, 59 recorded by the sibling package.
 
 4 of the 18 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
