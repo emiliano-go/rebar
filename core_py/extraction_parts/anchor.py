@@ -26,12 +26,20 @@ def _place_anchor(anchor):
     return bool(set(re.split(r"[_ ]+", anchor.lower())) & _PLACE_ANCHOR_WORDS)
 
 
+_NAME_TAIL_VERBS = frozenset("""
+performing featuring starring directed written produced located based
+released published born founded owned operating serving offering available
+including appearing playing held scheduled
+""".split())
+
+
 def _trim_name_tail(value):
-    """Cut a capitalized run at the first non-connector preposition."""
+    """Cut a capitalized run at the first non-connector preposition/participle."""
     words = value.split()
     for i, w in enumerate(words[1:], 1):
         bare = w.strip(".,;:!?()").lower()
-        if bare in _VALUE_STOP_START and bare not in NAME_CONNECTORS:
+        if (bare in _VALUE_STOP_START or bare in _NAME_TAIL_VERBS) \
+                and bare not in NAME_CONNECTORS:
             return " ".join(words[:i]).strip()
     return value
 
@@ -281,8 +289,10 @@ class AnchorMixin:
                 if run and not _place_anchor(anchor):
                     run = _trim_name_tail(run)
                 if len(run) > len(v):
+                    run = run.rstrip("'\u2019\u2018\"")
                     run, end = _keep_final_period(run, text, off + len(run))
                     return (run, a0, end)
+            v = v.rstrip("'\u2019\u2018\"")
             v, end = _keep_final_period(v, text, off + len(vm.group(0)))
             return (v, a0, end)
         if base == "value":

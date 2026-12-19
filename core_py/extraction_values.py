@@ -121,6 +121,8 @@ _TARGET_WORDS = {
     "pounds": ("mass", 0.45359237), "gram": ("mass", 0.001),
     "grams": ("mass", 0.001),
     "second": ("time", 1.0), "seconds": ("time", 1.0),
+    "day": ("time", 86400.0), "days": ("time", 86400.0),
+    "week": ("time", 604800.0), "weeks": ("time", 604800.0),
     "minute": ("time", 60.0), "minutes": ("time", 60.0),
     "hour": ("time", 3600.0), "hours": ("time", 3600.0),
     "farad": ("cap", 1.0), "farads": ("cap", 1.0),
@@ -403,7 +405,10 @@ def named_fill(t, out, text, alias_stop):
             fields.remove(f)
     if not fields:
         return
-    spans = _cap_spans(text)
+    # keep the source spelling: a place is "New York, USA" and a company
+    # "Apple Inc.", and the token join dropped both the comma and the
+    # abbreviation's period
+    spans = _cap_spans(text, source_spelling=True)
     if not spans:
         return
     # A description word shared by two missing fields does not tell
@@ -438,6 +443,10 @@ def named_fill(t, out, text, alias_stop):
                 for w in cue[f]):
             return -1
         for w in cue[f]:
+            # a candidate that itself contains the field's head noun is the
+            # field's own name: "Plaza Hotel" for hotel_name.
+            if re.search(r"\b%s\b" % re.escape(w), v.lower()):
+                sc = max(sc, 3)
             if re.search(r"\b%s\b" % re.escape(w), before):
                 sc = max(sc, 3)
             elif re.search(r"\b%s\b" % re.escape(w), after):

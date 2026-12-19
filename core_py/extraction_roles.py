@@ -153,7 +153,7 @@ def role_value(anchor, text):
             return (_clean(got[0]), got[1], got[2])
     if toks & {"company", "organization", "brand", "publisher",
                "manufacturer", "maker"}:
-        got = _after(text, r"\b(?:by|from|at)\s+")
+        got = _after(text, r"\b(?:by|from|at|of)\s+")
         if got:
             return (_clean(got[0]), got[1], got[2])
     if toks & {"substance", "material", "chemical", "element",

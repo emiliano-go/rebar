@@ -5,6 +5,31 @@ from core_py.extraction_values import in_brackets, _DIM_WORDS
 from core_py.extraction_roles import currency_roles
 
 
+_ORDER_FIRST = frozenset("""
+start begin min minimum lower low from source initial first oldest earliest
+""".split())
+_ORDER_SECOND = frozenset("""
+end stop max maximum upper high to target final last newest latest
+""".split())
+
+
+def _slot_order_rank(name):
+    """0 for a leading slot, 1 for a trailing one, 2 otherwise.
+
+    A sentence states an ordered pair in order ("from 1871 to 1945"), so
+    the start slot must take the first number even when the registry
+    stores fields alphabetically.
+    """
+    toks = set(re.split(r"[_ ]+", name.lower()))
+    first = bool(toks & _ORDER_FIRST)
+    second = bool(toks & _ORDER_SECOND)
+    if first and not second:
+        return 0
+    if second and not first:
+        return 1
+    return 2
+
+
 class EngineMixin:
     def extract(self, text, tool):
         """Extract every declared field of the tool from the text."""
@@ -18,6 +43,15 @@ class EngineMixin:
         return out
     def _extract_anchored(self, t, text, out, stripped):
         """Anchored/meta/date/year/unit readers; returns the stripped text."""
+        # a category slot reads its head noun's modifier before a generic
+        # name copy can take the wrong phrase ("Thai food", "theft crimes")
+        from core_py.extraction_bind import type_value as _type_value
+        for _f in t["fields"]:
+            if _f in out:
+                continue
+            _tv = _type_value(_f, stripped)
+            if _tv:
+                out[_f] = _tv
         for field, ftype in t["fields"].items():
             if field in out or "@" not in ftype:
                 continue
@@ -65,22 +99,40 @@ class EngineMixin:
         # a date-valued slot reads the sentence's date in the format the
         # schema declares
         stripped = date_value_fill(self, t, out, stripped)
+        # a clock time states its parts: the minutes slot of "6:30 PM" is
+        # 30, not whatever other figure the sentence contains.
+        clock = re.search(r"\b\d{1,2}:(\d{2})\b", stripped) \
+            or re.search(r"\bhalf\s+past\b", stripped, re.I)
+        if clock:
+            minute = int(clock.group(1)) if clock.lastindex else 30
+            for field in t["fields"]:
+                if field in out:
+                    continue
+                toks = set(re.split(r"[_ ]+", field.lower()))
+                if toks & {"minute", "minutes"}:
+                    out[field] = minute
         # A year/date/season slot takes the four-digit year the sentence
         # states before any positional fill could hand it to an unrelated
         # number argument ("in 2022" is the year, not the land area).
+        year_fields = []
         for field, ftype in t["fields"].items():
             if field in out or "@" not in ftype \
                     or ftype.split("@", 1)[0] != "number":
                 continue
             desc = str(((t.get("field_meta") or {}).get(field) or {})
                        .get("description") or "")
-            if not re.search(r"\b(?:year|date|season|month|day)s?\b",
-                             field.replace("_", " ") + " " + desc, re.I):
-                continue
-            ym = re.search(r"\b(?:19|20)\d{2}\b", stripped)
-            if ym:
-                out[field] = int(ym.group(0))
-                stripped = stripped[:ym.start()] + " " + stripped[ym.end():]
+            if re.search(r"\b(?:year|date|season|month|day)s?\b",
+                         field.replace("_", " ") + " " + desc, re.I):
+                year_fields.append(field)
+        # a period's start slot takes the first stated year, its end slot
+        # the second, whatever order the registry lists the fields in
+        year_fields.sort(key=_slot_order_rank)
+        for field in year_fields:
+            ym = re.search(r"\b(?:1[6-9]|20)\d{2}\b", stripped)
+            if not ym:
+                break
+            out[field] = int(ym.group(0))
+            stripped = stripped[:ym.start()] + " " + stripped[ym.end():]
         # schema-declared string candidates: enum values or quoted values
         # from a parameter description ("real"/"all", "list"/"dictionary")
         lenient_meta = t.get("field_meta") or {}
@@ -148,14 +200,20 @@ class EngineMixin:
             fmeta = (lenient_meta.get(field)
                      if isinstance(lenient_meta, dict) else None)
             desc = str((fmeta or {}).get("description") or "")
-            dm = re.search(r"\bdefaults?\s+(?:is|to|of)?\s*['\"]?"
-                           r"([A-Za-z0-9_.\-/\u00b3\u00b2]+)",
-                           desc, re.I)
-            default = (dm.group(1).rstrip(".") if dm
+            dm = re.search(
+                r"\bdefaults?\s+(?:is|to|of)?\s*"
+                r"(?:['\"]([^'\"]+)['\"]"
+                r"|([A-Za-z0-9_.\-/\u00b3\u00b2]+"
+                r"(?:\s+[A-Za-z0-9_.\-/\u00b3\u00b2]+){0,2}))",
+                desc, re.I)
+            default = ((dm.group(1) or dm.group(2)).rstrip(".") if dm
                        else (fmeta or {}).get("default"))
+            if default is not None:
+                default = re.split(r"\s+(?:if|for|when)\b", str(default),
+                                   maxsplit=1)[0].rstrip(".")
             # An explicit compound unit ("km/h", "kg per m3") is the
             # answer's own unit and beats any single word.
-            cm = re.search(r"\b([A-Za-z\u00b5\u03bc]{1,6})\s*(?:/|per)\s*"
+            cm = re.search(r"\b([A-Za-z\u00b5\u03bc]{1,6})\s*(?:/|per\b)\s*"
                            r"([A-Za-z0-9\u00b3\u00b2\u00b5\u03bc]{1,6})\b",
                            stripped)
             if cm:
@@ -164,14 +222,14 @@ class EngineMixin:
                 continue
             # one stated unit, attached to a quantity the sentence gives,
             # is the unit of the answer ("radius of 4 inches")
-            stated = {m.group(1).lower() for m in _UNIT_RE.finditer(stripped)}
+            stated = {m.group(1).lower() for m in _UNIT_RE.finditer(text)}
             if len(stated) == 1 and not (
                     default and "/" in str(default)):
                 out[field] = stated.pop()
                 continue
             # "in miles" states the unit the answer wants.
             im = re.search(r"\bin\s+([A-Za-z\u00b5\u03bc/\u00b3\u00b2]{1,10})\b",
-                           stripped)
+                           text)
             if im and (_unit_factor(im.group(1).split("/")[0]) or "/" in
                        im.group(1)):
                 out[field] = im.group(1).lower()
@@ -197,23 +255,60 @@ class EngineMixin:
         return stripped
     @staticmethod
     def _quoted_fill(t, out, text):
-        missing = [f for f, fty in t["fields"].items()
-                   if f not in out and "@" in fty
-                   and fty.split("@", 1)[0] == "value"]
-        if not missing:
-            return
+        """Quoted spans are explicit arguments, matched to their own label.
+
+        A quote is written for one slot: "title 'David'" is the title even
+        when another string field is declared first. The nearest field name
+        before the quote claims it; leftovers go to remaining value fields
+        in declaration order.
+        """
         quoted = []
         for m in re.finditer(
                 r"`([^`]+)`|\"([^\"]+)\"|(?<![A-Za-z])'(.{2,60}?)'"
                 r"(?=\s|$|[.,;:!?])",
                 text):
             v = (m.group(1) or m.group(2) or m.group(3) or "").strip()
-            taken = {str(x).strip().lower() for x in out.values()
-                     if isinstance(x, str)}
-            if v and v not in quoted and v.lower() not in taken:
-                quoted.append(v)
-        for field, v in zip(missing, quoted):
-            out[field] = v
+            if not v:
+                continue
+            # a quote followed by a colon is a key, not a value
+            if re.match(r"\s*:", text[m.end():m.end() + 3]):
+                continue
+            # a quote around the sentence itself is a repr of the request,
+            # not an argument
+            if m.start() <= 2 and len(v) >= 0.7 * len(text.strip()):
+                continue
+            quoted.append((v, m.start()))
+        if not quoted:
+            return
+        taken = {str(x).strip().lower() for x in out.values()
+                 if isinstance(x, str)}
+        for v, pos in quoted:
+            if v.lower() in taken:
+                continue
+            before = text[max(0, pos - 48):pos]
+            best = None
+            for f in t["fields"]:
+                if f in out:
+                    continue
+                for tok in re.split(r"[_ ]+", f.lower()):
+                    if len(tok) < 3:
+                        continue
+                    mm = list(re.finditer(r"\b%s\w*\b" % re.escape(tok),
+                                          before, re.I))
+                    if mm:
+                        dist = len(before) - mm[-1].start()
+                        if best is None or dist < best[0]:
+                            best = (dist, f)
+            if best is not None:
+                out[best[1]] = v
+                taken.add(v.lower())
+        rest_fields = [f for f, fty in t["fields"].items()
+                       if f not in out and "@" in fty
+                       and fty.split("@", 1)[0] == "value"]
+        rest_quotes = [v for v, _ in quoted if v.lower() not in taken]
+        for f, v in zip(rest_fields, rest_quotes):
+            out[f] = v
+            taken.add(v.lower())
     def _extract_structural(self, t, out, stripped):
         """Booleans, role values, shape readers and frequency; returns text."""
         for field, ftype in t["fields"].items():
@@ -236,6 +331,18 @@ class EngineMixin:
             stripped = re.sub(
                 r"\b(?:started\s+)?from\s+rest\b|\bat\s+rest\b",
                 " ", stripped, flags=re.I)
+        # "dropped from 100 m" states a zero initial speed: the object is
+        # released, not thrown.
+        if re.search(r"\b(?:dropped|falls?|fell|released)\b", stripped,
+                     re.I):
+            for field, ftype in t["fields"].items():
+                if field in out or "@" not in ftype:
+                    continue
+                base, anchor = ftype.split("@", 1)
+                toks = set(re.split(r"[_ ]+", anchor.lower()))
+                if base == "number" and "initial" in toks \
+                        and toks & {"velocity", "speed"}:
+                    out[field] = 0
         # role-named string fields take their value from the matching
         # preposition ("from Sydney to Melbourne", "in Boston, MA")
         role_assign = []
@@ -278,7 +385,7 @@ class EngineMixin:
             if re.search(r"\b(?:path|file|filename|directory|url|uri)\b", key):
                 m = re.search(
                     r"(?:[A-Za-z]:[\\/][^\s,;'\"]+"
-                    r"|(?:\.{0,2}/)?(?:[\w.-]+/)+[\w.-]+"
+                    r"|(?:~|\.{0,2})?/(?:[\w.-]+/)+[\w.-]+"
                     r"|[\w.-]+\.(?:csv|json|txt|tsv|xlsx?|xml|pdf))",
                     stripped)
                 # a shape reader outranks a generic role guess: a value that
@@ -345,6 +452,23 @@ class EngineMixin:
             desc_sets[f] = {
                 w for w in re.findall(r"[a-z]+", desc)
                 if len(w) >= 4 and w not in _ALIAS_STOP}
+
+        def _other_field_follows(field, pos):
+            """True when the number at pos is directly followed by another
+            missing argument's name ("10 years" is years, not the field
+            whose description merely mentions a year)."""
+            wm = re.match(r"\s*([A-Za-z][\w-]*)", stripped[pos:])
+            if not wm:
+                return False
+            w = wm.group(1).lower()
+            for g in missing_num:
+                if g == field or g in out:
+                    continue
+                for gt in re.split(r"[_ ]+", g.lower()):
+                    if len(gt) >= 3 and (w.startswith(gt[:5])
+                                         or gt.startswith(w[:5])):
+                        return True
+            return False
         # A number carrying a unit the description names is that field's:
         # "for 5 seconds" is the duration, "2 m/s^2" the acceleration. Only
         # when one missing field owns the dimension, so two time fields are
@@ -389,20 +513,29 @@ class EngineMixin:
                               for x in desc_sets.get(g, set()))]
                 if owners == [field]:
                     aliases.append(w)
-            aliases.sort(key=len, reverse=True)
+            # the field's own name outranks a word it merely shares with
+            # its description: "10 years" is years, not the compounding
+            # frequency whose description mentions a year
+            _own = {w for w in re.findall(r"[a-z]+", field.replace("_", " "))
+                    if len(w) >= 3}
+            aliases.sort(key=lambda w: (0 if w in _own else 1, -len(w)))
             for alias in aliases:
                 stem = alias[:5] if len(alias) >= 5 else alias
                 rx = re.escape(stem) + r"\w*"
+                num_end = None
                 m = re.search(
                     r"(?<![A-Za-z0-9^/])(%s)\s+%s\b"
                     % (RE_FIGURE_SCI, rx), stripped, re.I)
                 num = m.group(1) if m else None
+                if m is not None:
+                    num_end = m.end(1)
                 if m is None:
                     m = re.search(
                         r"\b%s\s+((?:of|is|to|at|from|in|for|equals?|=|:)\s*)?"
                         r"(%s)" % (rx, RE_FIGURE_SCI), stripped, re.I)
                     if m is not None:
                         num = m.group(2)
+                        num_end = m.end(2)
                         conn = (m.group(1) or "").strip().lower()
                         # A measure word ("temperature at 30", "5 seconds")
                         # may attach through any connector. An ordinary
@@ -418,6 +551,9 @@ class EngineMixin:
                     continue
                 v = number_value(num)
                 if v is None:
+                    continue
+                if num_end is not None and alias not in _own \
+                        and _other_field_follows(field, num_end):
                     continue
                 # the percent sign is part of the value: a rate field
                 # takes 7% as 0.07, a percentage field keeps 7
@@ -436,8 +572,44 @@ class EngineMixin:
             meta = (lenient_meta.get(field)
                     if isinstance(lenient_meta, dict) else None)
             desc = str((meta or {}).get("description") or "").lower()
-            words = sorted({w for w in re.findall(r"[a-z\u00b5\u03bc]+", desc)
-                            if _unit_factor(w)}, key=len, reverse=True)
+            # A figure carrying any unit of the field's own dimension is
+            # that field's: "3 minutes" for a length in seconds is 180.
+            tgt = _target_unit(meta)
+            if tgt:
+                owners = [g for g in missing_num
+                          if g != field and g not in out
+                          and _target_unit(
+                              lenient_meta.get(g)
+                              if isinstance(lenient_meta, dict) else None)
+                          and _target_unit(
+                              lenient_meta.get(g)
+                              if isinstance(lenient_meta, dict) else None)[0]
+                          == tgt[0]]
+                if not owners:
+                    for m in re.finditer(
+                            r"(%s)\s*([A-Za-z\u00b5\u03bc]{1,5})\b"
+                            % RE_FIGURE_SCI, stripped, re.I):
+                        uf = _unit_factor(m.group(2))
+                        if not uf or uf[0] != tgt[0]:
+                            continue
+                        v = number_value(m.group(1))
+                        if v is None:
+                            continue
+                        conv = v * uf[1] / tgt[1]
+                        out[field] = (int(round(conv))
+                                      if abs(conv - round(conv)) < 1e-9
+                                      else round(conv, 12))
+                        stripped = (stripped[:m.start()] + " "
+                                    + stripped[m.end():])
+                        break
+            if field in out:
+                continue
+            # a unit word inside a compound ("m/s^2") is not this field's
+            # single unit: the gravity constant must not read "100 m" as
+            # its value just because its description spells metres
+            words = sorted({w for w in re.findall(
+                r"(?<![\w/^])([a-z\u00b5\u03bc]+)(?![\w/^])", desc)
+                if _unit_factor(w)}, key=len, reverse=True)
             for w in words:
                 m = re.search(r"(%s)\s*%s\b" % (RE_FIGURE_SCI, re.escape(w)),
                               stripped, re.I)
@@ -449,6 +621,30 @@ class EngineMixin:
                 out[field] = int(v) if v == int(v) else v
                 stripped = stripped[:m.start()] + " " + stripped[m.end():]
                 break
+        # a relative period is a duration: "the next week" is seven days
+        rel = re.search(r"\bnext\s+(week|month|year)\b", text, re.I)
+        if rel:
+            days = {"week": 7, "month": 30, "year": 365}[
+                rel.group(1).lower()]
+            for field in missing_num:
+                if field in out:
+                    continue
+                tgt = _target_unit(
+                    lenient_meta.get(field)
+                    if isinstance(lenient_meta, dict) else None)
+                if not tgt or tgt[0] != "time":
+                    continue
+                owners = [g for g in missing_num if g not in out
+                          and _target_unit(
+                              lenient_meta.get(g)
+                              if isinstance(lenient_meta, dict) else None)
+                          and _target_unit(
+                              lenient_meta.get(g)
+                              if isinstance(lenient_meta, dict) else None)[0]
+                          == "time"]
+                if len(owners) != 1:
+                    continue
+                out[field] = round(days * 86400.0 / tgt[1], 12)
         # positional fill (call tools only): unfilled anchored NUMBER
         # fields take the unclaimed numbers in appearance order ("gcd of
         # 12 and 18" -> num1=12, num2=18) - the declaration order is the
@@ -486,20 +682,7 @@ class EngineMixin:
             # Ordered slots take the numbers in the order the sentence
             # states them: "from 1871 to 1945" is start=1871, end=1945,
             # not whichever field the schema declares first.
-            def _order_rank(f_):
-                toks = set(re.split(r"[_ ]+", f_.lower()))
-                first = toks & {"start", "begin", "min", "minimum", "lower",
-                                "low", "from", "source", "initial", "first",
-                                "oldest", "earliest"}
-                second = toks & {"end", "stop", "max", "maximum", "upper",
-                                 "high", "to", "target", "final", "last",
-                                 "newest", "latest"}
-                if first and not second:
-                    return 0
-                if second and not first:
-                    return 1
-                return 2
-            todo.sort(key=_order_rank)
+            todo.sort(key=_slot_order_rank)
             # a figure already stored in another field is spoken for
             used_vals = {str(v).strip().lower() for v in out.values()
                          if not isinstance(v, (dict, list, int, float))}
@@ -529,6 +712,20 @@ class EngineMixin:
                 tail = stripped[dm.end():]
                 # the percent sign and the hour suffix are part of the value
                 v, extra = percent_adjust(v, tail, meta)
+                # "2 pi" is two times pi, not the integer two
+                pim = re.match(r"\s*(?:\u03c0|\bpi\b)", tail[extra:], re.I)
+                if pim and isinstance(v, (int, float)):
+                    v = v * math.pi
+                    extra += pim.end()
+                    dpm = re.search(
+                        r"(\d+|one|two|three|four|five|six|seven|eight)"
+                        r"\s*decimal places?", desc)
+                    if dpm:
+                        wn = word_number(dpm.group(1))
+                        n = int(dpm.group(1)) if dpm.group(1).isdigit() \
+                            else (wn[0] if wn else None)
+                        if n is not None:
+                            v = round(v, int(n))
                 hm = re.match(r"\s*(am|pm)\b", tail[extra:], re.I)
                 hint = f_ + " " + desc
                 if hm and re.search(r"\b(?:hour|time|clock|open|closing"
@@ -576,6 +773,21 @@ class EngineMixin:
                         if len(owners) == 1:
                             f_, tgt = owners[0]
                             picked = (f_, v * uf[1] / tgt[1])
+                if picked is None and re.search(
+                        r"\btop\s*$", stripped[:wm.start()], re.I):
+                    # "top three plants" states how many results to keep
+                    owners = []
+                    for f_ in wtodo:
+                        meta = (lenient_meta.get(f_)
+                                if isinstance(lenient_meta, dict) else None)
+                        hint = (f_.replace("_", " ") + " "
+                                + str((meta or {}).get("description")
+                                      or "")).lower()
+                        if re.search(r"\b(?:top|count|number|results?"
+                                     r"|limit)\b", hint):
+                            owners.append(f_)
+                    if len(owners) == 1:
+                        picked = (owners[0], v)
                 if picked is None:
                     window = []
                     for wm2 in re.finditer(r"[A-Za-z][A-Za-z_-]*", tail):
@@ -609,6 +821,37 @@ class EngineMixin:
                 wtodo.remove(f_)
                 stripped = (stripped[:wm.start()] + " "
                             + stripped[wm.start() + used:])
+        # A clock hour written in prose is 12-hour: 11 PM is 23.
+        for field, v in list(out.items()):
+            if isinstance(v, bool) or not isinstance(v, (int, float)) \
+                    or not 1 <= v <= 12:
+                continue
+            meta = (lenient_meta.get(field)
+                    if isinstance(lenient_meta, dict) else None)
+            hint = field + " " + str((meta or {}).get("description") or "")
+            if not re.search(r"\b(?:hour|time|clock|open|closing|close)\b",
+                             hint, re.I):
+                continue
+            hm = re.search(r"\b%d\s*(am|pm)\b" % int(v), text, re.I)
+            if hm:
+                h = int(v) % 12
+                if hm.group(1).lower() == "pm":
+                    h += 12
+                out[field] = h
+        # A rate stated in percent is a fraction of one: 7% is 0.07.
+        for field, v in list(out.items()):
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                continue
+            meta = (lenient_meta.get(field)
+                    if isinstance(lenient_meta, dict) else None)
+            desc = str((meta or {}).get("description") or "").lower()
+            if not re.search(r"\b(?:rate|ratio|yield|growth|interest"
+                             r"|discount|probability|odds)\b", desc) \
+                    or re.search(r"\bpercent", desc):
+                continue
+            num = str(int(v)) if float(v).is_integer() else str(v)
+            if re.search(r"(?<![\d.])%s\s*%%" % re.escape(num), text):
+                out[field] = round(float(v) / 100.0, 12)
         for field, ftype in t["fields"].items():
             if "@" in ftype or field in ("item", "title"):
                 continue  # keyword fields resolved separately
@@ -746,12 +989,20 @@ class EngineMixin:
             dm = re.search(r"\bdefaults?\s+(?:is|to|of)?\s*['\"]([^'\"]+)['\"]",
                            dtext, re.I) or re.search(
                 r"\bdefaults?\s+(?:is|to|of)?\s*"
-                r"([A-Za-z0-9_.\-/\u00b3]+)", dtext, re.I)
+                r"([A-Za-z0-9_.\-/\u00b3\u00b2]+"
+                r"(?:\s+[A-Za-z0-9_.\-/\u00b3\u00b2]+){0,2})", dtext, re.I)
             raw = dm.group(1).rstrip(".") if dm else meta.get("default")
+            if raw is not None:
+                # "empty if not specified" states an absence; only the
+                # value before the condition is a default
+                raw = re.split(r"\s+(?:if|for|when)\b", str(raw),
+                               maxsplit=1)[0].rstrip(".")
             if raw is None or raw == "":
                 continue
             if str(raw).strip().lower() in (
-                    "empty", "none", "null", "n/a", "na", "not specified"):
+                    "empty", "none", "null", "n/a", "na", "not specified") \
+                    or str(raw).strip().lower().startswith(
+                        ("not ", "no ", "none ")):
                 # "Default is empty if not specified" states an absence,
                 # not a value to store.
                 continue
@@ -800,11 +1051,17 @@ class EngineMixin:
                                   "parameters": params}, text)
                 if ir:
                     invalid = set(ir.get("invalid") or [])
-                    for key, meta in (ir.get("arguments") or {}).items():
-                        if key in want and key not in invalid \
+                    for key in want:
+                        meta = (ir.get("arguments") or {}).get(key)
+                        if meta is not None and key not in invalid \
                                 and isinstance(meta, dict) \
                                 and "value" in meta:
                             out[key] = meta["value"]
+                        else:
+                            # A container argument is never a scalar: a
+                            # string guess in its slot is a type error, so
+                            # an unbound container stays omitted.
+                            out.pop(key, None)
         # learned nouns: an item this user CONFIRMED into an archive is a
         # nameable record of that tool from then on ("add bananas" ->
         # confirm -> "mark bananas as bought" resolves; the next add is
@@ -822,7 +1079,48 @@ class EngineMixin:
                 if re.search(r"\b%s\b" % re.escape(w), text.lower()):
                     out["_nouns"]["specific"].append(w)
         self._multi_slot_fill(t, text, out)
+        self._clean_string_values(text, out)
         self._canonicalize_fields(tool, t, out)
+
+    @staticmethod
+    def _clean_string_values(text, out):
+        """One surface for a named value: no possessive, no trailing clause.
+
+        "Germany's" is Germany, "Beyonce performing" is Beyonce, and a
+        sentence period after an ordinary word is not part of the name
+        while an abbreviation keeps its own ("Apple Inc.").
+        """
+        from core_py.extraction_parts.anchor import _ABBREV_TAILS
+        tail_words = {"performing", "featuring", "starring", "directed",
+                      "written", "produced", "located", "based", "released",
+                      "published", "offering", "serving", "including",
+                      "available"}
+        for k, v in list(out.items()):
+            if k.startswith("_") or not isinstance(v, str):
+                continue
+            v = v.strip()
+            v = re.sub(r"['\u2019]s?$", "", v) if re.search(
+                r"[A-Za-z]['\u2019]s?$", v) and len(v) > 2 else v
+            words = v.split()
+            # an explicitly quoted argument is whole: its inner prepositions
+            # are content, not the start of a trailing clause
+            quoted = bool(re.search(
+                r"['\"`]%s['\"`]" % re.escape(v), text))
+            for i, w in enumerate(words[1:], 1) if not quoted else ():
+                lw = w.lower().strip(".,;:")
+                if lw in tail_words or (lw in ("in", "at", "from")
+                                        and i >= 1 and len(words) > i + 1):
+                    v = " ".join(words[:i]).strip(" ,;")
+                    break
+            last = re.split(r"[^A-Za-z.]+", v)[-1].strip(".")
+            abbrev = last.lower() in _ABBREV_TAILS or bool(
+                re.search(r"(?:[A-Z]\.)+[A-Z]$", v))
+            if v.endswith(".") and not abbrev:
+                v = v[:-1]
+            elif not v.endswith(".") and abbrev \
+                    and re.search(r"\b%s\." % re.escape(v), text):
+                v += "."
+            out[k] = v
 
     def _multi_slot_fill(self, t, text, out):
         """Collect every value a multi-valued field can hold.

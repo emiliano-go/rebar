@@ -499,3 +499,41 @@ fn array_regions_and_paren_literals() {
         let ir = bind(&s, "between x = -1 and x = 2", &[], false);
         assert_eq!(arg(&ir, "limits")["value"], json!([-1.0, 2.0]), "{}", ir);
     }
+
+    #[test]
+    fn fraction_array_reads_percent_as_fraction() {
+        let s = spec(json!({"contributions": {
+            "type": "array", "items": {"type": "float"},
+            "description": "percentage contributions which must sum to 1"}}),
+            &[]);
+        let ir = bind(&s, "trait A contributing 40% and trait B 60%", &[], false);
+        assert_eq!(arg(&ir, "contributions")["value"], json!([0.4, 0.6]),
+                   "{}", ir);
+    }
+
+    #[test]
+    fn array_description_values_are_declared_items() {
+        // A property with no enum still declares its values in prose.
+        let s = spec(json!({"indexes": {
+            "type": "array", "items": {"type": "string"},
+            "description": "Supported indexes are 'S&P 500', 'Dow Jones', 'NASDAQ'."}}),
+            &[]);
+        let ir = bind(&s, "market performance of the S&P 500 and the Dow Jones over 5 days",
+                      &[], false);
+        assert_eq!(arg(&ir, "indexes")["value"],
+                   json!(["S&P 500", "Dow Jones"]), "{}", ir);
+    }
+
+    #[test]
+    fn string_items_drop_counts_and_prepositional_tails() {
+        assert_eq!(strip_item_prefix("three bottles of olive oil"), "olive oil");
+        assert_eq!(strip_item_prefix("a five pound bag of rice"), "rice");
+        assert_eq!(strip_item_prefix("12 pack of bottled water"), "bottled water");
+        assert_eq!(strip_item_prefix("A"), "A");
+        assert_eq!(strip_item_prefix("10"), "10");
+        assert_eq!(cut_item_tail("lettuce at the Whole Foods in Los Angeles", "items"),
+                   "lettuce");
+        assert_eq!(cut_item_tail("stops at Santa Barbara", "stops"),
+                   "stops at Santa Barbara");
+        assert_eq!(cut_item_tail("G for 4 measures", "progression"), "G");
+    }
