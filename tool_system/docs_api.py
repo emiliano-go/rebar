@@ -138,6 +138,8 @@ API_ROWS = [
      "Set or clear a schedule from an object or a phrase (\"every day at 9\")."),
     ("POST", "/v1/rebar/pipelines/run", "yes",
      "Run one saved pipeline now; `approved` satisfies confirm-gated steps."),
+    ("POST", "/v1/rebar/pipelines/pause", "yes",
+     "Pause or resume a saved pipeline's schedule without losing it."),
     ("GET", "/v1/rebar/proactive", "yes",
      "The proactive overview: mode, cards, scheduled pipelines, tasks and brief."),
     ("POST", "/v1/rebar/proactive/settings", "yes", "Set proactive mode and recording."),

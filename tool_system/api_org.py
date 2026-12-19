@@ -451,6 +451,22 @@ class OrgRoutes:
             return None, scope
         return ctl("org-" + org), None
 
+    def _org_write_ctl(self):
+        """(controller, refusal) for a write that names X-Rebar-Org.
+
+        Unlike a read, a write needs a role that may act for the organisation:
+        a viewer can see the shared workspace but not change it. The check
+        does not spend an organisation turn, because managing a pipeline is
+        not a model turn.
+        """
+        org = str(self.headers.get("X-Rebar-Org") or "").strip()
+        if not org:
+            return None, None
+        scope = ctl(self._auth_user()).org_scope(org)
+        if not scope.get("ok"):
+            return None, scope
+        return ctl("org-" + org), None
+
     def _admin_gate(self, tool, action):
         """(ok, note) for one management capability, from the harness policy.
 

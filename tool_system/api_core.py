@@ -217,6 +217,7 @@ ADMIN_ROUTES = {
     "/v1/rebar/pipelines/duplicate": ("admin", "pipeline_duplicate"),
     "/v1/rebar/pipelines/schedule": ("admin", "pipeline_schedule"),
     "/v1/rebar/pipelines/run": ("admin", "pipeline_run"),
+    "/v1/rebar/pipelines/pause": ("admin", "pipeline_update"),
     "/v1/rebar/proactive/settings": ("admin", "proactive_settings"),
     "/v1/rebar/proactive/approve": ("admin", "proactive_approve"),
     "/v1/rebar/proactive/schedule": ("admin", "proactive_schedule"),
@@ -390,20 +391,26 @@ def _proactive_payload(user=None, can_manage=True):
     }
 
 
-def _pipeline_payload(user=None, name=None):
+def _pipeline_payload(user=None, name=None, controller=None, scope=None):
     """Pipelines for the dashboard: summaries, or one with its preview."""
-    c = ctl(user)
+    c = controller or ctl(user)
+    scope = scope or {"kind": "personal", "user": user or ""}
     if name:
         pipe = proactive_pipeline.load_pipeline(c, name)
         return {"pipeline": pipe,
                 "preview": proactive_pipeline.preview_pipeline(pipe, ctl=c),
-                "history": proactive_pipeline.pipeline_history(c, name)}
+                "history": proactive_pipeline.pipeline_history(c, name),
+                "state": {"paused": bool(pipe.get("paused"))},
+                "timezone": proactive_pipeline.local_zone_name(),
+                "proactiveMode": proactive_mod._mode(c),
+                "scope": scope}
     items = []
     for pipe_name in proactive_pipeline.list_pipelines(c):
         try:
             pipe = proactive_pipeline.load_pipeline(c, pipe_name)
             nxt = None
-            if isinstance(pipe.get("schedule"), dict) and pipe["schedule"]:
+            if (isinstance(pipe.get("schedule"), dict) and pipe["schedule"]
+                    and not pipe.get("paused")):
                 try:
                     got = proactive_pipeline.next_run(
                         proactive_pipeline.normalize_schedule(pipe["schedule"]),
@@ -415,11 +422,53 @@ def _pipeline_payload(user=None, name=None):
                 "name": pipe_name, "version": pipe.get("version"),
                 "steps": len(pipe.get("steps") or []),
                 "schedule": pipe.get("schedule"),
-                "next_run": nxt})
+                "next_run": nxt,
+                "paused": bool(pipe.get("paused"))})
         except Exception as exc:
             items.append({"name": pipe_name, "error": str(exc)})
     return {"pipelines": items,
-            "templates": proactive_pipeline.templates()}
+            "templates": proactive_pipeline.templates(),
+            "timezone": proactive_pipeline.local_zone_name(),
+            "proactiveMode": proactive_mod._mode(c),
+            "scope": scope}
+
+
+def _sync_pipeline_schedule(controller, pipeline, paused=None):
+    """Register a saved pipeline's schedule with the proactive tick.
+
+    The pipeline file owns the schedule; the tick owns the state that decides
+    whether it fires. Saving one without the other left a schedule that looked
+    set and never ran, so every write that carries a schedule goes through
+    here. A state failure is reported beside the saved pipeline rather than
+    losing the save that already happened.
+    """
+    if not isinstance(pipeline, dict) or not pipeline.get("name"):
+        return {"registered": False, "error": "no pipeline to register"}
+    name = str(pipeline["name"])
+    schedule = pipeline.get("schedule")
+    if paused is None:
+        paused = bool(pipeline.get("paused"))
+    try:
+        with proactive_mod._store_lock(controller):
+            state = proactive_mod._load_state(controller)
+            key = next((k for k, entry in state.items()
+                        if isinstance(entry, dict)
+                        and entry.get("pipeline") == name),
+                       "pipeline:" + name)
+            if not schedule:
+                state.pop(key, None)
+                entry = None
+            else:
+                entry = dict(state.get(key) or {})
+                entry.update({"state": "paused" if paused else "scheduled",
+                              "pipeline": name, "schedule": schedule})
+                entry.setdefault("last_run", None)
+                state[key] = entry
+            proactive_mod._save_state(controller, state)
+    except Exception as exc:  # noqa: BLE001 - the save is already durable
+        return {"registered": False, "error": str(exc)}
+    return {"registered": entry is not None,
+            "state": (entry or {}).get("state")}
 
 
 # ---------------------------------------------------------------------------
