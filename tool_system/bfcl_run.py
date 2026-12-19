@@ -180,6 +180,7 @@ def build_spec(fn, idx, used_kws, ntoks, names_set=None):
     grading counts required untypable args honestly instead of hiding them
     behind a field that can never match."""
     name = sanitize(fn["name"])
+    desc = str(fn.get("description") or "")
     # contract v3: the full spec name is a strong keyword - registration
     # enforces name uniqueness, so it can never be claimed by a sibling and
     # guarantees the owner the route hit ("calculate convert_currency ..."
@@ -187,9 +188,13 @@ def build_spec(fn, idx, used_kws, ntoks, names_set=None):
     # anchors and values in decoder canonicals are other tools' plain
     # keywords; without a unique strong handle the route ties.
     kws = [name] + list(ntoks)
+    # Name tokens stay strong: the all-strong-keywords evidence gate is what
+    # keeps an unrelated question from calling the one function it was
+    # offered.  The call itself is reached through call_grounded(), which the
+    # adapted description now feeds.
     strong = [name] + list(ntoks)
-    for t in tokens(fn["name"], fn.get("description", "")):
-        if len(kws) >= 12:
+    for t in tokens(fn["name"], desc):
+        if len(kws) >= 24:
             break
         if t in kws or t in used_kws or len(t) < 3:
             continue
@@ -250,9 +255,13 @@ def build_spec(fn, idx, used_kws, ntoks, names_set=None):
             "verbs": {"create": CALL_VERBS},
             "archive": "bfcl_%d.json" % idx,
             "actions": ["create"], "fields": fields,
+            # a BFCL function is a call, and a request may state several
+            # argument sets for it ("factorial of 5, 10 and 15"): the create
+            # path may fan one request out into one call per set.
+            "multi_call": True,
             "id_prefix": "b%d" % idx,
             "nouns": {"specific": name_toks[:6], "generic": []},
-            "description": fn.get("description", ""),
+            "description": desc,
             "field_meta": field_meta,
             # the function's own schema: container properties (array,
             # object, tuple, any, nested) bind through the schema-guided

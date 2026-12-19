@@ -3,6 +3,78 @@ from core_py.handle_exec_parts.common import *  # noqa: F401,F403
 from core_py.handle_exec_parts.common import (_TURN_TLS, _date_words, _has_word, _noun_rx, _owned_lesson, _question_shape, _verb_hit, _verb_positions, _vocabulary, _without_date)  # noqa: F401
 
 
+def _mask_bound(text, values):
+    """The sentence with already-bound values blanked.
+
+    Re-reading the same sentence must find the NEXT argument set, not the
+    first one again: the values a round bound are removed from its span.
+    Numbers keep their unit ("0.01m") but a digit that is part of a longer
+    number ("5" in "5.6" or "50") is not the value that was bound.
+    """
+    out = text or ""
+    for v in values:
+        if isinstance(v, (list, tuple, dict)):
+            out = _mask_bound(out, (v.values() if isinstance(v, dict) else v))
+            continue
+        if v is None or isinstance(v, bool):
+            continue
+        if isinstance(v, (int, float)):
+            pat = r"(?<![\d.])%s(?!\d|\.\d)" % re.escape(str(v))
+        else:
+            s = str(v).strip()
+            if len(s) < 2:
+                continue
+            pat = r"(?<!\w)%s(?!\w)" % re.escape(s)
+        out = re.sub(pat, " ", out, flags=re.I)
+    return out
+
+
+def _distributable(got, first, t):
+    """Whether a later argument set is another call, not a re-read artifact.
+
+    A call repeats when a typed slot is stated again: a number ("5, 10 and
+    15"), or a value the schema closes with an enum.  A changed free-text
+    field is how a leftover word ("from", "liquid") becomes a phantom call,
+    so it is refused; an unchanged field is shared context and is kept.
+    """
+    meta = t.get("field_meta") or {}
+    for k, v in got.items():
+        if v == first.get(k):
+            continue
+        ftype = str((t.get("fields") or {}).get(k) or "")
+        if ftype.split("@", 1)[0] == "number":
+            continue
+        enum = [str(x).strip().lower()
+                for x in ((meta.get(k) or {}).get("enum") or [])]
+        if str(v).strip().lower() in enum:
+            continue
+        return False
+    return True
+
+
+def _stated(value, text):
+    """Whether a value is written in the sentence.
+
+    A second argument set is only real when its values are stated, not when
+    re-extraction filled them from a default or an enum.  A container is
+    stated when each of its leaves is.
+    """
+    if value is None or isinstance(value, bool):
+        return True
+    if isinstance(value, (int, float)):
+        return re.search(r"(?<![\d.])%s(?!\d|\.\d)" % re.escape(str(value)),
+                         text) is not None
+    if isinstance(value, str):
+        s = value.strip()
+        return not s or re.search(r"(?<!\w)%s(?!\w)" % re.escape(s),
+                                  text, re.I) is not None
+    if isinstance(value, (list, tuple)):
+        return all(_stated(v, text) for v in value)
+    if isinstance(value, dict):
+        return all(_stated(v, text) for v in value.values())
+    return False
+
+
 class CreateMixin:
     #: Markers that say the words before them were replaced, and markers
     #: that say the words after them are excluded. Both sit INSIDE a
@@ -486,6 +558,9 @@ class CreateMixin:
             self.pending = {"action": "create", "tool": tool, "changes": fields}
             return {"status": "pending_confirm", "tool": tool,
                     "action": "create", "changes": dict(fields)}
+        r = self._distribute_create(text, tool, t, fields, since)
+        if r is not None:
+            return r
         rec = self.do_create(tool, dict(fields))
         if getattr(self, "_last_create_duplicate", None) is not None:
             # The store already holds this exact record: say so instead of
@@ -791,6 +866,61 @@ class CreateMixin:
         names = ([str(first)] if first else []) + [str(p) for p in extra]
         fields[person_f] = " and ".join(names)
         fields.pop("_persons", None)
+    def _distribute_create(self, text, tool, t, fields, since):
+        """One request stating several argument sets for one call is
+        several calls.
+
+        "Find the factorial of 5, 10 and 15" and "6 ft/80 kg, also 5.6
+        ft/60 kg" are one function invoked N times, not one invocation with
+        a merged argument.  The scalar pass binds the first set; the rest
+        are read by extracting again from the sentence with the values
+        already used masked out.  A field a later set does not state is
+        inherited from the first (a shared unit, city or flag), which is
+        what "again, but with a different time" means.  Only specs that opt
+        in with ``multi_call`` take this path: a record store's "and" is a
+        list of records, and its own multi path already handles that.
+        """
+        if not t.get("multi_call") or getattr(self, "_multi_depth", 0):
+            return None
+        rows = [dict(fields)]
+        remaining = _mask_bound(
+            text, [v for k, v in fields.items()
+                   if not str(k).startswith("_")])
+        for _ in range(self._MULTI_CREATE_CAP - 1):
+            got = {k: v for k, v in self.extract(remaining, tool).items()
+                   if not str(k).startswith("_")
+                   and v not in (None, "", [], {})}
+            if not got:
+                break
+            if all(any(got[k] == r.get(k) for r in rows) for k in got):
+                break
+            if not all(_stated(v, remaining) for v in got.values()):
+                break
+            if not _distributable(got, rows[0], t):
+                break
+            if re.search(r"\b(?:from|between|until)\b", text, re.I) \
+                    and any(isinstance(v, (int, float))
+                            and not isinstance(v, bool)
+                            and v != rows[0].get(k)
+                            for k, v in got.items()):
+                break
+            rows.append(got)
+            remaining = _mask_bound(remaining, got.values())
+        if len(rows) < 2:
+            return None
+        calls = []
+        for row in rows:
+            one = dict(fields)
+            for k in t["fields"]:
+                if row.get(k) is not None:
+                    one[k] = row[k]
+                elif rows[0].get(k) is not None:
+                    one[k] = rows[0][k]
+            calls.append(one)
+        if len({json.dumps(c, sort_keys=True, default=str)
+                for c in calls}) < 2:
+            return None
+        return self._run_many([text] * len(calls), calls, tool, t, since)
     def _create_multi(self, text, tool, t, fields, since):
         """Handle a create that names a list, or return None for the old path."""
         if t.get("verbs"):

@@ -71,6 +71,7 @@ import sys as _sys
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -196,12 +197,16 @@ def calls_from_result(result, specs):
         if original is None:
             continue
         _spec, arg_map, _dropped = specs[original]
-        record = part.get("record") or {}
-        args = {}
-        for arg, field in arg_map.items():
-            if field in record and record[field] is not None:
-                args[arg] = record[field]
-        calls.append({original: args})
+        # A distributive call writes one record per argument set; each
+        # record is one call.  A plain part carries only ``record``.
+        records = part.get("records") or (
+            [part["record"]] if part.get("record") else [])
+        for record in records:
+            args = {}
+            for arg, field in arg_map.items():
+                if field in record and record[field] is not None:
+                    args[arg] = record[field]
+            calls.append({original: args})
     return calls
 
 
@@ -267,6 +272,40 @@ def _language(category):
             "JavaScript" if category == "javascript" else "Python")
 
 
+#: Boundaries between two requests in one turn.  Only strong ones: a
+#: sentence end followed by a continuation word, a semicolon, "and also",
+#: and a comma-and that introduces a new imperative or a new subject.
+_REQUEST_BREAK = re.compile(
+    r"(?<=[.!?])\s+(?=(?:also|and|then|next|now)\b)"
+    r"|;\s*"
+    r"|\band\s+also\b"
+    r"|,\s*and\s+(?:also\s+)?(?=(?:find|calculate|compute|get|determine|"
+    r"what|the|give|show|list|play|fetch|check)\b)",
+    re.I)
+
+
+def request_clauses(query, specs):
+    """Sub-requests of one turn that offers several functions.
+
+    A multi-function instance often asks two things in one sentence ("area
+    of a rectangle ... Also, area of a circle").  Routing reads one request
+    per turn, so the strong boundaries above split it into the requests the
+    turn actually contains.  A single-function instance is never split:
+    its "and" is an argument list, and the distributive planner owns that.
+    """
+    if len(specs) < 2:
+        return [query]
+    pieces = [p.strip(" ,") for p in _REQUEST_BREAK.split(query)
+              if p and p.strip(" ,")]
+    out = []
+    for piece in pieces:
+        if out and len(piece.split()) < 3:
+            out[-1] = out[-1] + " " + piece
+        else:
+            out.append(piece)
+    return out if len(out) > 1 else [query]
+
+
 # -- single-turn categories --------------------------------------------------
 def _is_irrelevance(category):
     return "irrelevance" in category
@@ -296,8 +335,13 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                 data=os.path.join(WORK, "instances", category, str(idx)),
                 registry={"tools": [v[0] for v in specs.values()]})
             query = user_text(inst)
-            result = ctl.handle(query)
-            raw_calls = calls_from_result(result, specs)
+            clauses = ([query] if _is_irrelevance(category)
+                       or _is_relevance(category)
+                       else request_clauses(query, specs))
+            result, raw_calls = None, []
+            for clause in clauses:
+                result = ctl.handle(clause)
+                raw_calls.extend(calls_from_result(result, specs))
             if raw_calls:
                 called += 1
             if _is_irrelevance(category):
