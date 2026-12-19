@@ -159,6 +159,47 @@ TOOLS = [
         "annotations": {"readOnlyHint": True, "destructiveHint": False,
                         "idempotentHint": True, "openWorldHint": False},
     },
+    {
+        "name": "rebar_pipeline",
+        "description": (
+            "Create and manage REBAR pipelines in one call. A pipeline is "
+            "an ordered list of tool steps that can run now or on a "
+            "schedule. operation=create accepts a plain-language request, a "
+            "template name with params, or explicit steps; operation=preview "
+            "validates and summarises without running or saving; list, show, "
+            "validate, duplicate, delete, schedule, run, history and "
+            "templates cover the rest. Invalid input returns the violations "
+            "and a suggested fix per violation."),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "operation": {
+                    "type": "string",
+                    "enum": ["list", "templates", "show", "validate",
+                             "preview", "create", "duplicate", "delete",
+                             "schedule", "run", "history"],
+                    "default": "list"},
+                "name": {"type": "string",
+                         "description": "pipeline to act on"},
+                "new_name": {"type": "string",
+                             "description": "target name for duplicate"},
+                "request": {"type": "string",
+                            "description": "plain-language pipeline request"},
+                "template": {"type": "string"},
+                "params": {"type": "object"},
+                "steps": {"type": "array", "items": {"type": "object"}},
+                "schedule": {"type": ["object", "string", "null"],
+                             "description": "schedule object or phrase"},
+                "dry_run": {"type": "boolean", "default": False},
+                "approved": {"type": ["boolean", "array"],
+                             "description": "approve confirm-gated steps"},
+                "results": {"type": "object"},
+                "user": {"type": "string", "default": "default"},
+            },
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": True,
+                        "idempotentHint": False, "openWorldHint": False},
+    },
 ]
 
 
@@ -260,12 +301,86 @@ def call_rebar_list_tools(args):
             "structuredContent": {"tools": out}}
 
 
+def call_rebar_pipeline(args):
+    import pipeline as pl
+    args = args or {}
+    op = str(args.get("operation") or "list")
+    ctl = controller(args.get("user", "default"))
+    schedule = args.get("schedule")
+    if isinstance(schedule, str):
+        schedule = pl.parse_schedule(schedule)
+        if schedule is None:
+            return {"isError": True,
+                    "content": [{"type": "text",
+                                 "text": "cannot read schedule %r" % (
+                                     args.get("schedule"),)}]}
+    try:
+        if op == "list":
+            out = {"pipelines": pl.list_pipelines(ctl)}
+        elif op == "templates":
+            out = {"templates": pl.templates()}
+        elif op == "show":
+            name = args.get("name")
+            out = {"pipeline": pl.load_pipeline(ctl, name),
+                   "history": pl.pipeline_history(ctl, name)}
+        elif op == "validate":
+            out = pl.preview_pipeline(pl.load_pipeline(ctl, args.get("name")),
+                                      ctl=ctl)
+        elif op == "preview":
+            if args.get("name") and not any(
+                    args.get(k) for k in ("request", "template", "steps")):
+                out = pl.preview_pipeline(
+                    pl.load_pipeline(ctl, args["name"]), ctl=ctl)
+            else:
+                out = pl.create_pipeline(
+                    ctl, request=args.get("request"),
+                    steps=args.get("steps"), template=args.get("template"),
+                    params=args.get("params"), name=args.get("name"),
+                    schedule=schedule, dry_run=True)
+        elif op == "create":
+            out = pl.create_pipeline(
+                ctl, request=args.get("request"), steps=args.get("steps"),
+                template=args.get("template"), params=args.get("params"),
+                name=args.get("name"), schedule=schedule,
+                dry_run=bool(args.get("dry_run")))
+        elif op == "duplicate":
+            out = pl.duplicate_pipeline(ctl, args.get("name"),
+                                        args.get("new_name"))
+        elif op == "delete":
+            out = {"deleted": pl.delete_pipeline(
+                ctl, args.get("name"), hard=bool(args.get("hard")))}
+        elif op == "schedule":
+            out = pl.set_pipeline_schedule(ctl, args.get("name"), schedule)
+        elif op == "run":
+            out = pl.run_pipeline(
+                ctl, pl.load_pipeline(ctl, args.get("name")),
+                results=args.get("results"), approved=args.get("approved"))
+        elif op == "history":
+            out = {"files": pl.pipeline_history(ctl, args.get("name")),
+                   "runs": [e for e in pl.load_journal(ctl)
+                            if e.get("pipeline") == args.get("name")][-50:]}
+        else:
+            raise ValueError("unknown pipeline operation %r" % op)
+    except (FileNotFoundError, ValueError) as exc:
+        return {"isError": True,
+                "content": [{"type": "text", "text": str(exc)}],
+                "structuredContent": {"ok": False, "error": str(exc)}}
+    failed = isinstance(out, dict) and out.get("ok") is False
+    payload = {"isError": bool(failed),
+               "content": [{"type": "text", "text": json.dumps(out,
+                                                              default=str)}]}
+    if isinstance(out, dict):
+        payload["structuredContent"] = out
+    return payload
+
+
 DISPATCH = {"rebar_handle": call_rebar_handle,
             "rebar_status": call_rebar_status,
             "rebar_reconcile": call_rebar_reconcile,
             "rebar_register_tool": call_rebar_register_tool,
             "rebar_unregister_tool": call_rebar_unregister_tool,
-            "rebar_list_tools": call_rebar_list_tools}
+            "rebar_list_tools": call_rebar_list_tools,
+            "rebar_pipeline": call_rebar_pipeline}
 
 
 def result(req_id, payload):
