@@ -42,13 +42,16 @@ def preview_pipeline(pipeline, specs=None, permitted=None, ctl=None):
         if ctl is not None:
             row["mutation"] = sg.is_mutation(ctl, step)
             tool = step.get("tool")
-            tspec = (getattr(ctl, "tools", None) or {}).get(tool) \
-                if isinstance(getattr(ctl, "tools", None), dict) else None
+            # a step naming a list/object as its tool is invalid, and using
+            # it as a dict key raised TypeError out of the HTTP route
+            tool = tool if isinstance(tool, str) else None
+            tools = getattr(ctl, "tools", None)
+            tspec = tools.get(tool) if isinstance(tools, dict) else None
             row["record_step"] = bool(
                 isinstance(tspec, dict)
                 and step.get("action") in (tspec.get("actions") or []))
             row["requires_harness"] = not row["record_step"] \
-                and not sg._host_routed(ctl, step.get("tool"))
+                and not sg._host_routed(ctl, tool)
         rows.append(row)
     destructive = [r["id"] for r in rows
                    if str(r.get("action")) in ("delete", "edit")]
