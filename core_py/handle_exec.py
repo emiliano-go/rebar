@@ -81,6 +81,45 @@ class HandleExecMixin:
         except Exception:
             return None
 
+    def _relevance_index(self):
+        """Cached catalogue index for the relevance score.
+
+        Rebuilt when the tool set changes (names are the registry's
+        identity); one index per ToolCtl, so a 369-tool stress catalogue is
+        tokenized once, not once per turn.
+        """
+        tools = self.tools
+        key = (len(tools), tuple(sorted(tools)))
+        if getattr(self, "_rel_index_key", None) != key:
+            from core_py.relevance import SpecIndex
+            self._rel_index = SpecIndex(tools)
+            self._rel_index_key = key
+        return self._rel_index
+
+    def _relevance_decision(self, text, t, tool):
+        """(accept, probability, features) from the calibrated score.
+
+        The threshold is an expected-utility operating point, not a count:
+        REBAR_RELEVANCE_TAU moves it for an experiment without changing the
+        score itself.
+        """
+        from core_py import relevance as _rel
+        try:
+            tau = float(os.environ.get("REBAR_RELEVANCE_TAU")
+                        or _rel.TAU)
+        except (TypeError, ValueError):
+            tau = _rel.TAU
+        try:
+            accept, prob, feat = _rel.decide(
+                text, t, self._relevance_index(), tau=tau)
+        except Exception:
+            # A decision layer that raises would take the whole turn down.
+            # Failing closed keeps the abstention the rules already
+            # produced; the score is an addition, never a requirement.
+            return False, 0.0, {}
+        self._prov_mark("relevance", "%.2f" % prob)
+        return accept, prob, feat
+
     # A bare "<field> <value>" after a record turn ("owner Ana", "due
     # friday") is a follow-up edit of the record just written, not a new
     # request: it names no tool and no verb, so ordinary routing can only
@@ -460,6 +499,23 @@ class HandleExecMixin:
             learned_action = self._semantic_action_fallback(text, tool)
             if learned_action is not None:
                 action = learned_action
+        # Calibrated relevance is the decision at the margin: when the verb
+        # and CRUD readings produced no usable action, the contract-evidence
+        # score can still ground a call - and only then. It never overrides a
+        # decision the rules already made, so the measured high-precision
+        # refusals keep their verdict and the score only fills the gap they
+        # leave. The action itself is chosen from the tool's own verb family
+        # and declared fields, not from the model-wide CRUD reading that
+        # just failed to apply.
+        if (action is None or action not in t["actions"]) and declared:
+            accept, _prob, _feat = self._relevance_decision(text, t, tool)
+            if accept:
+                from core_py.relevance import select_action
+                chosen = select_action(text, t) or (
+                    declared[0] if len(declared) == 1 else None)
+                if chosen in t["actions"]:
+                    self._prov_mark("action", "relevance")
+                    action = chosen
         if action is None:
             return {"status": "abstain", "reason": "no_action",
                     "tool": tool}

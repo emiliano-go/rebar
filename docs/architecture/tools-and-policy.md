@@ -110,3 +110,26 @@ ctl.unregister_tool("workouts")                     # definition removed; workou
 ```
 
 Refusal example, keyword collision: registering a second tool with keyword `training` returns `abstain/no_tool` with `errors` naming the clash and its owner, and leaves no archive file behind. Policy refusal example: without the admin grant, the same call returns `access_denied` before validation runs.
+
+## Multi-valued fields and canonical surfaces
+
+A call can name the same slot more than once ("from Boston to New York",
+"rated 4 and 5 stars"). Dropping all but the first silently loses an argument
+the caller supplied. A spec may therefore declare `multi_fields`: for those
+fields `extract` re-runs the same typed reader (anchor, unit, date/time,
+person) over the remainder of the text and keeps every distinct value in
+statement order, joined with `", "`. Only a declared field participates, and
+each extra value must come from that field's own reader - never "every number
+in the sentence" - so an unrelated figure cannot be pulled into a slot.
+
+`_canonicalize_fields` then gives each string value one canonical surface:
+the spelling this tool's archive already uses for the same entity (compared
+by a casefolded, punctuation-folded key) wins, so a later record says
+"New York" the way the first one did. Values are never rewritten beyond that
+alias: "the united states" and "united states" stay different strings,
+because a caller may have meant each. The normalization is lexical and
+archive-local; there is no gazetteer, so a synonym the archive has never seen
+("NYC" for "New York") is not resolved. Measured on SNIPS validate and the
+BFCL official protocol, both mechanisms are neutral (no rung moved): the
+remaining SNIPS slot misses are values the extractor never proposed, not
+extra values it dropped.
