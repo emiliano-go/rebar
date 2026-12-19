@@ -13,11 +13,11 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `bad_structure` | `tool_system/rebar_plan.py:172` | 3 | The text was understood as a plan and failed validation (no end line, an empty body, or too many steps), so it is refused rather than repaired into a different query. |
 | `bad_target` | `tools/batch_create.py:128` | 1 | A batch target was not a contact name or record object, so the request was refused rather than guessed. |
 | `comparison` | `core_py/shared_words.py:180` | 1 | The question asks for two figures at once, one thing against another. One sentence cannot carry two totals that have to stay apart, so it is refused rather than answered with a sum of both. |
-| `condition_unknown` | `tools/plan_layer.py:648` | 3 | A condition attached to the request could not be evaluated. |
+| `condition_unknown` | `tools/plan_layer.py:668` | 3 | A condition attached to the request could not be evaluated. |
 | `conflicting_sources` | `core_py/reason_context.py:655` | 3 | Two or more stored sources answer the same key with different values and none is stamped newer, so no value is chosen. |
-| `cross_user_denied` | `rebar_mcp_server/engine_tool_ctl.py:452` | 1 | A cross-user aggregation was refused in a restricted MCP session. |
+| `cross_user_denied` | `rebar_mcp_server/engine_tool_ctl.py:568` | 1 | A cross-user aggregation was refused in a restricted MCP session. |
 | `empty` | `tools/batch_create.py:140` | 1 | A list entry had no text after its marker, so it was skipped instead of stored as an empty note. |
-| `error` | `tools/plan_layer.py:304` | 1 | A code tool or check reported an execution error; the message names the failure and the result is not treated as success. |
+| `error` | `tools/plan_layer.py:324` | 1 | A code tool or check reported an execution error; the message names the failure and the result is not treated as success. |
 | `failed` | `tools/crud_memory.py:417` | 5 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |
 | `forbidden` | `tools/learning_words.py:554` | 1 | The caller's role or policy does not allow this organisation action; nothing was changed. |
 | `invalid_value` | `core_py/registry_api.py:266` | 1 | A settings value was outside the declared range, so nothing was saved and the range is named in the refusal. |
@@ -38,13 +38,13 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `not_a_string` | `tools/batch_create.py:124` | 1 | A list item was not a text value, so it was refused instead of being coerced into a record title. |
 | `nothing_pending` | `core_py/handle_gates.py:609` | 3 | Confirm arrived with no question outstanding. |
 | `off` | `tools/crud_memory.py:402` | 2 | The optional memory mirror is switched off in this deployment, so the answer carries no memory and nothing was written or forgotten. It is said explicitly because a count of zero over a store nobody consulted would read as an empty memory rather than as a missing one. |
-| `plan_active` | `tools/plan_layer.py:420` | 1 | A multi step plan is waiting, so this turn is answered as a step of it. |
+| `plan_active` | `tools/plan_layer.py:440` | 1 | A multi step plan is waiting, so this turn is answered as a step of it. |
 | `protected` | `rebar_mcp_server/org_sync.py:406` | 1 | The budget or sync record is protected by an active lease or immutable epoch, so the operation was refused. |
 | `read_only` | `tools/db_tool.py:732` | 1 | Databases are read-only here: a write verb against a connected database is refused before parsing, and the connection itself cannot write. |
 | `reconcile_failed` | `tools/goal_layer.py:178` | 1 | A goal-reconciliation plan could not be applied to the store, so the goal was refused before verification and nothing was reported as done. |
 | `secret_refused` | `core_py/handle_exec_parts/route.py:515` | 1 | The request looked like it wanted a secret printed, so it was refused. |
 | `separator` | `tools/item_list.py:211` | 1 | A list entry was only a visual separator such as ---, so it was skipped instead of stored as a note. |
-| `space_denied` | `rebar_mcp_server/engine_tool_ctl.py:492` | 1 | The caller's space, role or record ACL does not allow the requested read or write, so it was refused. |
+| `space_denied` | `rebar_mcp_server/engine_tool_ctl.py:614` | 1 | The caller's space, role or record ACL does not allow the requested read or write, so it was refused. |
 | `stale_epoch` | `rebar_mcp_server/org_sync.py:419` | 1 | The write carried an older tenant or sync epoch than the current one, so it was refused instead of regressing state. |
 | `teach_refused` | `tools/learn_cmd_basics.py:445` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
 | `tool_ambiguous` | `core_py/handle_exec_parts/route.py:464` | 2 | More than one tool claims the request and none wins. |
