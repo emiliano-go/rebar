@@ -89,6 +89,20 @@ for value in ("$1,300", "10-12 hours", "70-200mm zoom lens", "5 ounces",
     canon("value preserved: %s" % value, value, value)
 canon("a note after a value keeps the value",
       "$750\n\nRelated from your notes: boots = $25", "$750")
+# Markdown escaping belongs to the renderer, not to the value it renders.
+canon("an escaped identifier is the identifier",
+      "Jessica Poole (@jessica\\_poole\\_jewellery)",
+      "Jessica Poole (@jessica_poole_jewellery)")
+canon("an escaped asterisk is a literal one", "5 \\* 3 grid", "5 * 3 grid")
+canon("a backslash before a letter is content",
+      "C:\\Users\\eclipse", "C:\\Users\\eclipse")
+# An answer phrase ends on a content word, not on the glue of the next clause.
+canon("a dangling tail is not part of the value",
+      "70-200mm zoom lens at a", "70-200mm zoom lens")
+canon("a trailing preposition goes too", "the box on the shelf in",
+      "the box on the shelf")
+canon("a value that ends on a word is untouched",
+      "Kansas City Masterpiece BBQ", "Kansas City Masterpiece BBQ")
 
 # ---- idempotence and shape ----------------------------------------------
 messy = ("  - The answer is: \"my Spanish classes\"\n\n"
