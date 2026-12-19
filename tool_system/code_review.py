@@ -1585,15 +1585,6 @@ _JS_DANGER = [
      "document.write() injects markup"),
 ]
 
-_SH_DANGER = [
-    ("SEC002", "high", re.compile(r"(?m)^\s*(?:\w+\s*=\s*)?eval\s"),
-     "eval in a shell script"),
-    ("SEC002", "high", re.compile(r"\b(?:curl|wget)\b[^\n|]*\|\s*(?:ba)?sh\b"),
-     "piping a download into a shell"),
-    ("SEC002", "high", re.compile(r"\brm\s+-rf?\s+\$[A-Za-z_]"),
-     "rm -rf on an unquoted variable"),
-]
-
 _GENERIC_DANGER = [
     ("SEC012", "high", re.compile(r"\bverify\s*=\s*False\b"),
      "TLS certificate verification is disabled"),
@@ -1609,8 +1600,6 @@ def _other_language_findings(code, path):
     rules = []
     if ext in (".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx"):
         rules += _JS_DANGER
-    if ext in (".sh", ".bash", ".zsh"):
-        rules += _SH_DANGER
     rules += _GENERIC_DANGER
     out = []
     for rule, severity, pattern, what in rules:
@@ -1618,6 +1607,626 @@ def _other_language_findings(code, path):
             line, col = _line_col(code, m.start())
             out.append(_text_finding(rule, "security", severity, path, line,
                                      col, what))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# devops text: shell, Dockerfile, YAML, Terraform, Make, SQL
+# ---------------------------------------------------------------------------
+#
+# A DevOps file is read, never executed: every rule below is a lexical fact
+# (a flag, a key/value pair, an unquoted expansion) anchored to the line that
+# carries it, so each finding can be checked by opening the file. Danger is
+# `security`; hygiene (an unpinned image, a missing USER) is
+# `maintainability`, so a security-only review keeps its meaning.
+
+_SHELL_EXT = (".sh", ".bash", ".zsh", ".ksh")
+_CRED_NAME = re.compile(r"pass(?:word|wd)?|secret|token|api[_-]?key|"
+                        r"credential|private[_-]?key", re.I)
+# ports whose exposure to the whole internet is a known incident shape, not a
+# style preference: remote shells, databases, container and cluster APIs
+_WORLD_PORTS = {0, 22, 2375, 2376, 3306, 3389, 5432, 6379, 6443, 9200,
+                10250, 27017}
+
+
+def _devops_finding(out, rule, category, severity, path, code, at, message,
+                    suggestion="", confidence="medium"):
+    """One text finding at character offset ``at`` of ``code``."""
+    line, col = _line_col(code, at)
+    out.append(_text_finding(rule, category, severity, path, line, col,
+                             message, suggestion, confidence))
+
+
+def _unquoted_expansions(line):
+    """[(offset, token)] for parameter expansions outside quotes.
+
+    A state machine over one line: single quotes, double quotes, ANSI-C
+    quoting, backslash escapes and comments are tracked, so only a genuinely
+    unquoted ``$name`` is returned. ``$((...))`` is skipped because
+    arithmetic expansion does not word split.
+    """
+    out = []
+    i, n = 0, len(line)
+    state = ""
+    while i < n:
+        c = line[i]
+        if state == "'":
+            if c == "'":
+                state = ""
+            i += 1
+            continue
+        if state == '"':
+            if c == "\\":
+                i += 2
+                continue
+            if c == '"':
+                state = ""
+            i += 1
+            continue
+        if c == "\\":
+            i += 2
+            continue
+        if c == "'":
+            state = "'"
+            i += 1
+            continue
+        if c == '"':
+            state = '"'
+            i += 1
+            continue
+        if c == "#" and (i == 0 or line[i - 1].isspace()):
+            break
+        if c == "$" and line.startswith("$'", i):
+            j = i + 2
+            while j < n:
+                if line[j] == "\\":
+                    j += 2
+                    continue
+                if line[j] == "'":
+                    j += 1
+                    break
+                j += 1
+            i = j
+            continue
+        if c == "$":
+            if line.startswith("$((", i):
+                depth, j = 0, i + 1
+                while j < n:
+                    if line.startswith("((", j):
+                        depth, j = depth + 1, j + 2
+                    elif line.startswith("))", j):
+                        depth, j = depth - 1, j + 2
+                        if depth == 0:
+                            break
+                    else:
+                        j += 1
+                i = j
+                continue
+            if line.startswith("$(", i):
+                # command substitution: its output is word split exactly like
+                # a parameter expansion, so it is one token for the caller
+                depth, j = 0, i + 1
+                while j < n:
+                    if line[j] == "(":
+                        depth += 1
+                    elif line[j] == ")":
+                        depth -= 1
+                        if depth == 0:
+                            j += 1
+                            break
+                    j += 1
+                out.append((i, line[i:j]))
+                i = j
+                continue
+            m = re.match(r"\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|\$[0-9@*#?$!-]",
+                         line[i:])
+            if m:
+                out.append((i, m.group(0)))
+                i += len(m.group(0))
+                continue
+        i += 1
+    return out
+
+
+_ASSIGN_VALUE = re.compile(
+    r"(?:'[^']*'|\"[^\"]*\"|\$\((?:[^()]|\([^)]*\))*\)|\$\{[^}]*\}|\S+)")
+
+
+def _assignment_only(line):
+    """True when the line is nothing but variable assignments.
+
+    The right side of an assignment is not word split (X=$Y is safe), while
+    the same expansion in a command's arguments is (X=$Y cmd is not). Parsing
+    the assignment values instead of a single regex keeps ``X=$(cmd -d)``
+    recognised as safe and ``X=$Y cmd`` as not.
+    """
+    rest = re.sub(
+        r"^\s*(?:(?:local|export|readonly|declare|typeset)\s+)?", "", line)
+    while True:
+        m = re.match(r"[A-Za-z_][A-Za-z0-9_]*(?:\[[^]]*\])?=", rest)
+        if not m:
+            return not rest.strip()
+        rest = rest[m.end():]
+        v = _ASSIGN_VALUE.match(rest)
+        if not v:
+            return not rest.strip()
+        rest = rest[v.end():]
+
+
+def _shell_line_findings(code, path, line, base):
+    """Findings for one shell line, at offset ``base`` in the file."""
+    out = []
+    if not line.strip() or line.lstrip().startswith("#"):
+        return out
+    low = line.lower()
+    # a case pattern and a [[ test do not word split; a pure assignment's
+    # right side is not split either (X=$Y is safe, X=$Y cmd is not)
+    if re.match(r"\s*(?:case\b|\[\[)", low):
+        return out
+    if _assignment_only(line):
+        return out
+    exp = _unquoted_expansions(line)
+
+    # rm -rf on an unquoted expansion, or on the filesystem root: the classic
+    # "variable was empty" data loss
+    mrm = re.search(r"\brm\s+((?:-[A-Za-z-]+\s+)+)(.*)$", line)
+    if mrm:
+        flags, rest = mrm.group(1), mrm.group(2)
+        recursive = bool(re.search(r"-{1,2}[A-Za-z]*r",
+                                   flags) or "--recursive" in flags)
+        force = bool(re.search(r"-{1,2}[A-Za-z]*f",
+                               flags) or "--force" in flags)
+        if recursive and force and (_unquoted_expansions(rest)
+                                    or re.match(r"\s*/(?:\s|$|\*)", rest)):
+            _devops_finding(
+                out, "SEC002", "security", "high", path, code,
+                base + mrm.start(), "rm -rf on an unquoted expansion or /",
+                "quote the path, and refuse to delete when it is empty",
+                confidence="high")
+
+    # a download executed before anyone reads it
+    if re.search(r"\b(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?"
+                 r"(?:ba|z|k|da)?sh\b", low) or re.search(
+                     r"\b(?:curl|wget)\b[^\n|]*\|\s*"
+                     r"(?:python[0-9.]*|node|perl|ruby)\b", low):
+        _devops_finding(out, "SEC002", "security", "high", path, code, base,
+                        "piping a download into an interpreter",
+                        "download, verify and inspect before running",
+                        confidence="high")
+    if re.search(r"(?:^|[;&|]\s*|\bsudo\s+|\bxargs\s+)eval\s", low):
+        _devops_finding(out, "SEC002", "security", "high", path, code, base,
+                        "eval executes its argument as shell code",
+                        "use an array or a case dispatch instead",
+                        confidence="high")
+    if re.search(r"stricthostkeychecking\s*=\s*(?:no|off|false)", low) or \
+            re.search(r"userknownhostsfile\s*=\s*/dev/null", low):
+        _devops_finding(out, "SEC022", "security", "high", path, code, base,
+                        "SSH host key verification is disabled",
+                        "seed known_hosts instead of trusting every host",
+                        confidence="high")
+
+    # a container started with the host's power: the same facts the
+    # Dockerfile/YAML rules check, in the command people actually type
+    mdr = re.search(r"\bdocker\s+(?:container\s+)?run\b[^\n]*", low)
+    if mdr:
+        cmd = mdr.group(0)
+        at = base + mdr.start()
+        if re.search(r"(?:^|\s)--privileged(?:[=\s]|$)", cmd):
+            _devops_finding(
+                out, "SEC025", "security", "high", path, code, at,
+                "docker run --privileged: the container is host root",
+                "drop --privileged and add only the capability needed",
+                confidence="high")
+        if re.search(r"(?:^|\s)--(?:net|network)[=\s]host\b", cmd):
+            _devops_finding(
+                out, "SEC026", "security", "high", path, code, at,
+                "docker run shares the host network namespace",
+                "publish only the ports needed", confidence="high")
+        if re.search(r"(?:^|\s)--(?:pid|ipc)[=\s]host\b", cmd):
+            _devops_finding(
+                out, "SEC026", "security", "high", path, code, at,
+                "docker run shares a host namespace (pid/ipc)",
+                "run in the container's own namespace", confidence="high")
+        if re.search(r"(?:-v|--volume|--mount)[=\s][^\s]*docker\.sock",
+                     cmd):
+            _devops_finding(
+                out, "SEC026", "security", "high", path, code, at,
+                "the Docker socket is mounted into the container",
+                "this is host root: do not mount it", confidence="high")
+
+    # iteration over command output re-splits names on whitespace
+    if re.search(r"\bfor\s+\w+\s+in\s+(?:\$\(|`)", line):
+        _devops_finding(out, "BUG011", "correctness", "medium", path, code,
+                        base, "for loop over command output: names with "
+                        "spaces split into several items",
+                        "use a glob, or while IFS= read -r")
+
+    # read without -r eats backslashes
+    mr = re.search(r"(?:^|[;|&]\s*|\b(?:while|until)\s+)read\s+([^;|&\n]*)",
+                   line)
+    if mr and not re.search(r"(?:^|\s)-[A-Za-z]*r", mr.group(1)):
+        _devops_finding(out, "BUG012", "correctness", "low", path, code,
+                        base + mr.start(), "read without -r mangles "
+                        "backslashes", "use read -r")
+
+    # an unquoted operand in a [ ] test changes the test's arity
+    mt = re.search(r"(?<!\[)\[\s+([^\]]*?)\s+\]", line)
+    if mt:
+        for at, tok in _unquoted_expansions(mt.group(1)):
+            _devops_finding(out, "BUG010", "correctness", "medium", path,
+                            code, base + mt.start(1) + at,
+                            "unquoted %s in a [ ] test" % tok,
+                            'quote it ("%s")' % tok)
+    elif exp:
+        for at, tok in exp:
+            if tok in ("$@", "$*"):
+                _devops_finding(out, "BUG009", "correctness", "medium",
+                                path, code, base + at,
+                                "unquoted %s: every argument is re-split"
+                                % tok, 'use "%s"' % tok)
+            else:
+                _devops_finding(out, "BUG009", "correctness", "low", path,
+                                code, base + at,
+                                "unquoted %s is subject to word splitting "
+                                "and globbing" % tok,
+                                'quote it ("%s") unless splitting is '
+                                "intended" % tok)
+    return out
+
+
+def _shell_findings(code, path):
+    out = []
+    for m in re.finditer(r"(?m)^.*$", code):
+        out += _shell_line_findings(code, path, m.group(0), m.start())
+    # a temp path made without a trap survives every error exit
+    mt = re.search(r"\bmktemp\b", code)
+    if mt and not re.search(r"\btrap\b", code):
+        _devops_finding(out, "RES003", "resource", "medium", path, code,
+                        mt.start(), "mktemp without a trap: the temp path "
+                        "survives an error exit",
+                        "trap 'rm -rf \"$tmp\"' EXIT after creating it")
+    return out
+
+
+def _dockerfile_findings(code, path):
+    out = []
+    has_user = False
+    for m in re.finditer(r"(?m)^.*$", code):
+        line, at = m.group(0), m.start()
+        s = line.strip()
+        if not s or s.startswith("#"):
+            continue
+        w = re.match(r"([A-Za-z]+)\s*(.*)", s)
+        instr, rest = (w.group(1).lower(), w.group(2)) if w else ("", "")
+        low = rest.lower()
+        if instr == "from":
+            image = (rest.split() or [""])[0]
+            if image and image.lower() != "scratch":
+                name = image.rsplit("/", 1)[-1]
+                if "@" not in image and (":" not in name
+                                        or name.endswith(":latest")):
+                    _devops_finding(
+                        out, "OPS001", "maintainability", "low", path, code,
+                        at, "base image %s is not pinned" % image,
+                        "pin a version or a digest")
+        elif instr == "add":
+            if re.match(r"\S*(?:https?|ftp)://", rest):
+                _devops_finding(
+                    out, "SEC023", "security", "medium", path, code, at,
+                    "ADD fetches a remote URL into the image",
+                    "use COPY for local files; fetch and verify in RUN")
+        elif instr == "run":
+            if re.search(r"\b(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?"
+                         r"(?:ba|z)?sh\b", low):
+                _devops_finding(
+                    out, "SEC023", "security", "high", path, code, at,
+                    "RUN pipes a download into a shell",
+                    "download, verify and inspect before running",
+                    confidence="high")
+            if "apt-get install" in low and "rm -rf /var/lib/apt/lists" not in code:
+                _devops_finding(
+                    out, "OPS003", "maintainability", "low", path, code, at,
+                    "apt lists are left in the layer",
+                    "add `&& rm -rf /var/lib/apt/lists/*`")
+            if "apt-get install" in low and "--no-install-recommends" not in low:
+                _devops_finding(
+                    out, "OPS003", "maintainability", "low", path, code, at,
+                    "apt-get install pulls recommends",
+                    "pass --no-install-recommends")
+        elif instr in ("env", "arg"):
+            mm = re.match(r"([A-Za-z_]\w*)[= ](.*)", rest)
+            if mm and _CRED_NAME.search(mm.group(1)):
+                value = mm.group(2).strip().strip("'\"")
+                if value and not value.startswith("$"):
+                    # even a placeholder teaches the habit; a real-looking
+                    # value is the severe case
+                    severe = not _placeholder_value(value)
+                    _devops_finding(
+                        out, "SEC024", "security",
+                        "high" if severe else "medium", path, code, at,
+                        "credential %s is baked into the image"
+                        % mm.group(1),
+                        "pass it at run time, never in ENV/ARG",
+                        confidence="high")
+        elif instr == "user":
+            has_user = True
+            if re.match(r"(?:root|0)(?:\s|:|$)", rest.strip().lower()):
+                _devops_finding(
+                    out, "OPS002", "security", "medium", path, code, at,
+                    "USER root: the container keeps root",
+                    "create an unprivileged user and switch to it")
+    if not has_user:
+        _devops_finding(out, "OPS002", "security", "low", path, code, 0,
+                        "no USER instruction: the container runs as root",
+                        "create an unprivileged user and switch to it")
+    return out
+
+
+def _placeholder_value(value):
+    return bool(re.match(r"(?:x+|\*+|\.\.\.|changeme|example|placeholder|"
+                         r"your[-_].*|hunter2|<.*>|\$\{?[A-Za-z_])$",
+                         value.strip(), re.I))
+
+
+def _yaml_findings(code, path):
+    out = []
+    offset = 0
+    run_indent = None
+    cap_indent = None
+    hp_indent = None
+    for raw in code.splitlines(True):
+        at, offset = offset, offset + len(raw)
+        stripped = raw.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        indent = len(raw) - len(raw.lstrip())
+        # inside a `run: |` block every line is script text, not YAML
+        if run_indent is not None:
+            if indent > run_indent:
+                if re.search(r"\$\{\{[^}]*\b(?:github\.event|github\.head_ref|"
+                             r"github\.ref_name)\b", raw):
+                    _devops_finding(
+                        out, "SEC029", "security", "high", path, code, at,
+                        "untrusted event data is interpolated into a run: "
+                        "script", "pass it through env: and quote \"$VAR\"",
+                        confidence="high")
+                continue
+            run_indent = None
+        m = re.match(r"\s*([\w.-]+)\s*:\s*(.*)$", raw)
+        item = re.match(r"\s*-\s*(.*)$", raw)
+        if item:
+            val = item.group(1).strip().strip("'\"")
+            if cap_indent is not None and indent > cap_indent and \
+                    re.match(r"(?:ALL|SYS_ADMIN|\*)$", val):
+                _devops_finding(
+                    out, "SEC028", "security", "high", path, code, at,
+                    "container capability %s is added" % val,
+                    "drop all capabilities and add only what is needed",
+                    confidence="high")
+            if re.match(r"/var/run/docker\.sock(?::|$)", val):
+                _devops_finding(
+                    out, "SEC026", "security", "high", path, code, at,
+                    "the Docker socket is mounted into the container",
+                    "this is host root: do not mount it", confidence="high")
+            elif re.match(r"/(?::/|$)", val):
+                _devops_finding(
+                    out, "SEC026", "security", "high", path, code, at,
+                    "the host root filesystem is mounted",
+                    "mount the one directory the container needs",
+                    confidence="high")
+            # "- run: ..." is a mapping entry in a list, not a bare value
+            m = re.match(r"([\w.-]+)\s*:\s*(.*)$", val)
+            if not m:
+                continue
+            raw = " " * indent + m.group(0)
+        if not m:
+            continue
+        key, value = m.group(1).lower(), m.group(2).strip()
+        value = re.split(r"\s+#", value)[0].strip().strip("'\"")
+        low = value.lower()
+        if key == "run":
+            if re.match(r"[|>]", value):
+                run_indent = indent
+            elif re.search(r"\$\{\{[^}]*\b(?:github\.event|github\.head_ref|"
+                           r"github\.ref_name)\b", value):
+                _devops_finding(
+                    out, "SEC029", "security", "high", path, code, at,
+                    "untrusted event data is interpolated into a run: "
+                    "script", "pass it through env: and quote \"$VAR\"",
+                    confidence="high")
+        elif key in ("privileged",) and low == "true":
+            _devops_finding(out, "SEC025", "security", "high", path, code,
+                            at, "privileged container: host devices and all "
+                            "capabilities", "drop privileged", "high")
+        elif key in ("hostnetwork", "hostpid", "hostipc") and low == "true":
+            _devops_finding(out, "SEC026", "security", "high", path, code,
+                            at, "%s shares the host namespace" % key,
+                            "run in the pod's own namespace", "high")
+        elif key in ("pid", "ipc") and low == "host":
+            _devops_finding(out, "SEC026", "security", "high", path, code,
+                            at, "%s shares the host namespace" % key,
+                            "run in the pod's own namespace", "high")
+        elif key == "network_mode" and low == "host":
+            _devops_finding(out, "SEC026", "security", "high", path, code,
+                            at, "host networking is enabled",
+                            "publish only the ports needed", "high")
+        elif key == "allowprivilegeescalation" and low == "true":
+            _devops_finding(out, "SEC027", "security", "medium", path, code,
+                            at, "allowPrivilegeEscalation lets setuid "
+                            "binaries gain privileges",
+                            "set it to false", "high")
+        elif key == "runasuser" and low == "0":
+            _devops_finding(out, "SEC027", "security", "high", path, code,
+                            at, "the container runs as root (runAsUser 0)",
+                            "set a non-zero uid", "high")
+        elif key == "runasnonroot" and low == "false":
+            _devops_finding(out, "SEC027", "security", "medium", path, code,
+                            at, "runAsNonRoot is disabled",
+                            "set runAsNonRoot: true", "high")
+        elif key == "image":
+            if "${{" not in value and value:
+                name = value.rsplit("/", 1)[-1]
+                if "@" not in value and (":" not in name
+                                         or name.endswith(":latest")):
+                    _devops_finding(out, "OPS001", "maintainability", "low",
+                                    path, code, at,
+                                    "image %s is not pinned" % value,
+                                    "pin a version or a digest")
+        elif key == "permissions" and low in ("write-all",):
+            _devops_finding(out, "SEC030", "security", "medium", path, code,
+                            at, "the workflow grants write-all permissions",
+                            "grant the one scope the job needs")
+        elif key in ("add", "capabilities"):
+            cap_indent = indent
+            if re.search(r"\b(?:ALL|SYS_ADMIN|\*)\b", value):
+                _devops_finding(
+                    out, "SEC028", "security", "high", path, code, at,
+                    "container capability %s is added" % value,
+                    "drop all capabilities and add only what is needed",
+                    confidence="high")
+        elif key == "hostpath":
+            hp_indent = indent
+        elif key == "path" and hp_indent is not None and indent > hp_indent:
+            if low in ("/", "/var/run/docker.sock") or \
+                    low.startswith("/var/run/docker"):
+                _devops_finding(
+                    out, "SEC026", "security", "high", path, code, at,
+                    "hostPath mounts %s" % value,
+                    "mount the narrowest directory needed", "high")
+        elif key == "mountpath" and "docker.sock" in low:
+            _devops_finding(
+                out, "SEC026", "security", "high", path, code, at,
+                "the Docker socket is mounted into the container",
+                "this is host root: do not mount it", "high")
+        elif key == "uses" and re.search(r"@(?:main|master)$", value):
+            _devops_finding(
+                out, "SEC036", "security", "medium", path, code, at,
+                "action %s tracks a moving branch" % value,
+                "pin a released tag or a commit SHA", "high")
+    if "!!python/object" in code or "!!python/name" in code:
+        m = re.search(r"!!python/(?:object|name)", code)
+        _devops_finding(out, "SEC031", "security", "high", path, code,
+                        m.start(), "an unsafe YAML tag constructs arbitrary "
+                        "objects", "use safe_load and plain data", "high")
+    m = re.search(r"\b(?:seccomp|apparmor)\s*:\s*unconfined\b", code)
+    if m:
+        _devops_finding(
+            out, "SEC028", "security", "high", path, code, m.start(),
+            "%s is unconfined: the default profile is disabled"
+            % m.group(0).split(":")[0].strip(),
+            "keep the default profile and drop capabilities instead",
+            "high")
+    if "pull_request_target" in code and \
+            re.search(r"github\.event\.pull_request\.head", code):
+        m = re.search(r"pull_request_target", code)
+        _devops_finding(
+            out, "SEC032", "security", "high", path, code, m.start(),
+            "pull_request_target checks out untrusted PR code with the "
+            "base repo's secrets", "do not check out the head; use "
+            "pull_request", "high")
+    return out
+
+
+def _terraform_findings(code, path):
+    out = []
+    lines = code.splitlines()
+    starts = []
+    pos = 0
+    for line in lines:
+        starts.append(pos)
+        pos += len(line) + 1
+    for i, line in enumerate(lines):
+        m = re.search(r"\b(access_key|secret_key|password|token|api_key)\s*"
+                      r"=\s*\"([^\"\n]+)\"", line, re.I)
+        if m and not _placeholder_value(m.group(2)) and not \
+                m.group(2).startswith("${"):
+            _devops_finding(
+                out, "SEC034", "security", "high", path, code,
+                starts[i] + m.start(),
+                "hardcoded %s in Terraform" % m.group(1),
+                "use a variable from the environment or a secret manager",
+                "high")
+        m = re.search(r"\bacl\s*=\s*\"(public-read|public-read-write|"
+                      r"authenticated-read)\"", line)
+        if m:
+            _devops_finding(
+                out, "SEC033", "security", "high", path, code,
+                starts[i] + m.start(),
+                "storage ACL %s exposes objects" % m.group(1),
+                "keep the bucket private and grant per-object", "high")
+        m = re.search(r"\bpublicly_accessible\s*=\s*true", line)
+        if m:
+            _devops_finding(
+                out, "SEC033", "security", "high", path, code,
+                starts[i] + m.start(), "database is publicly accessible",
+                "keep it in a private subnet", "high")
+        m = re.search(r"\b(?:storage_)?encrypted\s*=\s*false", line)
+        if m:
+            _devops_finding(
+                out, "SEC033", "security", "medium", path, code,
+                starts[i] + m.start(), "storage encryption is disabled",
+                "enable encryption at rest")
+        m = re.search(r"cidr_blocks\s*=\s*\[\s*\"0\.0\.0\.0/0\"", line)
+        if m:
+            window = "\n".join(lines[max(0, i - 8):i + 9])
+            ports = [int(p) for p in re.findall(r"from_port\s*=\s*(\d+)",
+                                               window)]
+            port = ports[-1] if ports else 0
+            if port in _WORLD_PORTS:
+                _devops_finding(
+                    out, "SEC035", "security", "high", path, code,
+                    starts[i] + m.start(),
+                    "world-open ingress on port %d" % port,
+                    "restrict cidr_blocks to the networks that need it",
+                    "high")
+            else:
+                _devops_finding(
+                    out, "SEC035", "security", "medium", path, code,
+                    starts[i] + m.start(),
+                    "ingress is open to 0.0.0.0/0",
+                    "restrict cidr_blocks to the networks that need it")
+    return out
+
+
+def _makefile_findings(code, path):
+    """Make recipes are shell: run the shell rules on tab-indented lines."""
+    out = []
+    for m in re.finditer(r"(?m)^\t.*$", code):
+        out += _shell_line_findings(code, path, m.group(0)[1:], m.start() + 1)
+    return out
+
+
+def _sql_findings(code, path):
+    out = []
+    for m in re.finditer(r"(?i)\bidentified\s+by\s+'([^']*)'", code):
+        if m.group(1):
+            _devops_finding(
+                out, "SEC024", "security",
+                "medium" if _placeholder_value(m.group(1)) else "high",
+                path, code, m.start(),
+                "a database password is written in the SQL text",
+                "create the user through a secret manager", "high")
+    return out
+
+
+def _devops_findings(code, path):
+    """Rules for the file kinds a developer or operator edits by hand."""
+    base = os.path.basename(path or "")
+    ext = os.path.splitext(base)[1].lower()
+    out = []
+    if ext in _SHELL_EXT:
+        out += _shell_findings(code, path)
+    elif (base == "Dockerfile" or base.startswith("Dockerfile.")
+          or base.endswith(".dockerfile")):
+        out += _dockerfile_findings(code, path)
+    elif ext in (".yaml", ".yml"):
+        out += _yaml_findings(code, path)
+    elif ext in (".tf", ".hcl"):
+        out += _terraform_findings(code, path)
+    elif base in ("Makefile", "makefile", "GNUmakefile") or ext == ".mk":
+        out += _makefile_findings(code, path)
+    if ext == ".sql":
+        out += _sql_findings(code, path)
     return out
 
 
@@ -1753,6 +2362,7 @@ def analyze_source(code, path="", security_only=False):
         findings += _PyReview(code, path).review()
     findings += _secret_findings(code, path)
     findings += _other_language_findings(code, path)
+    findings += _devops_findings(code, path)
     if security_only:
         findings = [f for f in findings if f["category"] == "security"]
     lines = code.splitlines()
