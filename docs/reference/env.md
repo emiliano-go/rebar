@@ -164,6 +164,14 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_META_CACHE` | `8` | `organ/decoder.py` | How many checkpoint metadata entries the decoder's metadata cache keeps; default 8. |
 | `REBAR_METRICS_MAX_SERIES` | `2000` | `tool_system/rebar_ops.py` | Distinct label sets one metric may hold before new ones fold into an overflow series. |
 | `REBAR_MODEL_DIR` | `-` | `core_py/shared.py` | Directory holding the model checkpoints. |
+| `REBAR_MULTIHOP` | `-` | `organ/consumer/consumer_text.py` | undescribed |
+| `REBAR_MULTIHOP_COVERAGE_FLOOR` | `-` | `organ/consumer/multihop.py` | undescribed |
+| `REBAR_MULTIHOP_EXTRA_BUDGET` | `-` | `organ/consumer/multihop.py` | undescribed |
+| `REBAR_MULTIHOP_MAX_ASPECTS` | `-` | `organ/consumer/multihop.py` | undescribed |
+| `REBAR_MULTIHOP_MIN_HEADROOM` | `-` | `organ/consumer/multihop.py` | undescribed |
+| `REBAR_MULTIHOP_MODE` | `-` | `organ/consumer/multihop.py` | undescribed |
+| `REBAR_MULTIHOP_PER_ASPECT` | `-` | `organ/consumer/multihop.py` | undescribed |
+| `REBAR_MULTIHOP_TRACE` | `-` | `organ/consumer/multihop.py` | undescribed |
 | `REBAR_MULTI_TENANT` | `-` | `tool_system/memory_ownership.py` | 1 hides unowned legacy memory rows from every workspace, 0 gives them to the single workspace; unset infers multi-tenant from REBAR_API_KEYS or several workspaces under the data root. |
 | `REBAR_NAME` | `Rebar` | `tools/routines.py` | Display name the assistant introduces itself with in greetings; default Rebar. |
 | `REBAR_NARRATE` | `0` | `organ/decoder.py` | 1 records the last decoder decision trace (`trace`) on the turn result; unset or 0 omits it. |
@@ -280,4 +288,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-271 variables.
+279 variables.
