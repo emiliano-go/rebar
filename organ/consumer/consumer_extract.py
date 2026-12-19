@@ -194,6 +194,64 @@ def _conversational(ctx):
     return bool(_ROLE_HEAD_RE.search(str(head)))
 
 
+_NUM_IN_TEXT = re.compile(r"\d[\d,.]*")
+
+
+def _event_checked(q, ctx, result):
+    """Replace an answer the Rust event store proves outdated or missing.
+
+    The event organ keeps every dated claim and its supersession, so it can
+    see what a single retrieved span cannot: that the answer repeats a value
+    the person later changed, or that a count/sum question was answered
+    without a number. It is an override only under a high-confidence
+    verdict; an absent organ, an error or an `ok` verdict leaves the answer
+    untouched. The replacement carries the event's own provenance span, so a
+    corrected answer is still citable.
+    """
+    if not isinstance(result, tuple) or not result:
+        return result
+    status = result[0]
+    if status not in ("answer", "conflict"):
+        return result
+    rust = (ctx or {}).get("rust")
+    if rust is None or not hasattr(rust, "events"):
+        return result
+    value = str(result[1]) if len(result) > 1 else ""
+    if not value:
+        return result
+    try:
+        rep = rust.events("check", q, answer=value)
+    except Exception:
+        return result
+    if not isinstance(rep, dict):
+        return result
+    check = rep.get("check") or {}
+    better = check.get("better") or {}
+    if not isinstance(better, dict) or not better:
+        return result
+    kind = str(better.get("kind") or "")
+    new = str(better.get("value") or "").strip()
+    if not new or new.lower() == value.lower():
+        return result
+    conf = float(better.get("confidence") or 0.0)
+    if kind == "latest":
+        if conf < 0.7:
+            return result
+    elif kind in ("count", "sum", "diff", "avg"):
+        # Filling a hole is safer than overriding a stated number: only when
+        # the answer carries no number of its own.
+        if conf < 0.6 or _NUM_IN_TEXT.search(value):
+            return result
+    else:
+        return result
+    ref = (check.get("refs") or [{}])[0]
+    doc = ref.get("doc_id") if isinstance(ref, dict) else ""
+    if not doc and len(result) > 2 and isinstance(result[2], tuple) \
+            and len(result[2]) > 1:
+        doc = result[2][1]
+    return canonical_result((status, new, (new, doc or "")))
+
+
 def answer(q, L, ctx, depth=False):
     """The consumer's answer, specialised handler first, episodic path after.
 
@@ -207,7 +265,7 @@ def answer(q, L, ctx, depth=False):
     only taken when it actually produced one; the specialist's named
     abstention is kept otherwise, so a refusal still says why.
     """
-    return canonical_result(_answer(q, L, ctx, depth))
+    return _event_checked(q, ctx, canonical_result(_answer(q, L, ctx, depth)))
 
 
 def _answer(q, L, ctx, depth=False):

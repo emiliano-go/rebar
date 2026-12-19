@@ -227,6 +227,73 @@ def _evidence_span(items):
     return (" ".join(str(first.quote).split())[:200], first.source or "")
 
 
+# Event kinds the Rust organ reports -> profile families. The mapping is
+# about what a statement is (a stance, a thing owned, a thing done), not
+# about any question's vocabulary.
+_EVENT_FAMILY = {
+    "preference": "preference", "dislike": "dislike",
+    "attribute": "possession", "state": "possession",
+    "update": "preference", "money": "possession",
+    "duration": "possession", "count": "possession", "event": "activity",
+    "recurrence": "activity", "date": "mention",
+}
+
+
+def rust_items(ctx, limit=60):
+    """Profile items mined by the Rust event organ, or [].
+
+    The Rust organ reads every turn once into dated claims (attribute, value,
+    speaker, provenance) and returns the person's own claims newest first.
+    Here they become the same ProfileItem shape the in-process miner emits,
+    so selection and composition stay one code path. Fail-open: an organ that
+    is absent or errors contributes nothing and the Python profile stands.
+    """
+    # Rollout gate: the Rust profile is opt-in until a deployment has
+    # measured it on its own corpus. Off by default, so the Python profile
+    # is exactly what it was on a binary without the event organ.
+    if os.environ.get("REBAR_EVENT_PROFILE", "").lower() not in ("1", "true", "yes"):
+        return []
+    rust = (ctx or {}).get("rust")
+    if rust is None or not hasattr(rust, "events"):
+        return []
+    try:
+        rep = rust.events("claims", "", k=limit)
+    except Exception:
+        return []
+    if not isinstance(rep, dict):
+        return []
+    out = []
+    for n, e in enumerate(rep.get("events") or []):
+        if not isinstance(e, dict):
+            continue
+        # Only stance claims: an attribute event ("one thing that's still
+        # unclear to me is ...") is not a preference and would crowd the
+        # profile with noise the answer composer then has to ignore.
+        if str(e.get("kind") or "") not in ("preference", "update"):
+            continue
+        value = clean_value(str(e.get("value") or ""))
+        if not value or not content_tokens(value) or is_meta(value):
+            continue
+        family = _EVENT_FAMILY.get(str(e.get("kind") or ""), "mention")
+        quote = " ".join(str(e.get("text") or "").split())[:240]
+        attr = str(e.get("attribute") or "")
+        out.append(ProfileItem(
+            item_id="r%03d" % n, kind=family, topic=topic_key(value),
+            value=value,
+            polarity=(-1 if family == "dislike" else
+                     (int(e.get("polarity") or 1) if family != "mention" else 0)),
+            strength=0.65 if family in ("preference", "dislike") else 0.45,
+            context=context_of(quote), quote=quote,
+            entities=tuple(entities(quote)),
+            terms=tuple(dict.fromkeys(content_tokens(value)
+                                      + content_tokens(attr)
+                                      + content_tokens(quote))),
+            session=int(e.get("turn") or 0), turn=int(e.get("turn") or 0),
+            date=str(e.get("date") or ""),
+            source=str(e.get("section") or "")))
+    return out
+
+
 def answer_preference(q, ctx, L=None):
     """Answer a preference question from the mined profile, or None.
 
@@ -242,7 +309,17 @@ def answer_preference(q, ctx, L=None):
         return None
     user = _user_id(ctx)
     store = ProfileStore(user)
-    store.add(ProfileMiner().mine(turns, user=user), user=user)
+    mined = ProfileMiner().mine(turns, user=user)
+    # The Rust event organ reads the same archive as structured claims; its
+    # items join the in-process profile (same shape, same selection) instead
+    # of replacing it. Empty when the organ is absent, so nothing changes
+    # on a deployment without it.
+    extra = rust_items(ctx)
+    mined = mined + extra
+    # Additive: the in-process miner's items were never superseded before,
+    # and superseding the merged list silently drops the profile a
+    # deployment already had. The organ's items join it under their own ids.
+    store.add(mined, user=user)
     items = store.items(user)
     if not items:
         return None

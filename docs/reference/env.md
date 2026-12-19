@@ -96,6 +96,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_ENGRAM_ENABLE` | `-` | `organ/consumer/engram_sidecar.py` | 1 lets the document-retrieval engram sidecar influence a ranking; unset leaves document scoring to BM25 and the other channels. |
 | `REBAR_ENTERPRISE_BENCH_ROOT` | `/tmp/ent_bench` | `tool_system/enterprise_bench.py` | Directory enterprise_bench.py uses for its isolated seeded benchmark workspace (default /tmp/ent_bench). |
 | `REBAR_ENTRY` | `-` | `tool_system/codegate.py` | `app.main:app` style entry point named in the code gate's usage text for its level four run; no code in this repository reads it, so setting it changes nothing. |
+| `REBAR_EVENT_PROFILE` | `-` | `organ/consumer/consumer_preference.py` | `1` lets the Rust event organ's stance claims join the preference profile; unset keeps the in-process profile alone. Off by default: the extra items measured worse on LongMemEval preference questions. |
 | `REBAR_EXACT_ARITH` | `1` | `tools/calculator_cmd.py` | 1 (the default) checks every arithmetic answer with a second, exact rational evaluation and prints a terminating exact value instead of decimal noise; 0 keeps the decimal display only. |
 | `REBAR_EXPANSIONS_FILE` | `-` | `tool_system/docs_env.py` | Path to expansions.json (default tool_system/expansions.json). |
 | `REBAR_FACTS_CHAIN` | `1` | `tools/routines_answers.py` | 1 (the default) walks possessive relation chains over the facts store ("Solar's provider's provider"), capped at four hops; 0 answers the flat first match only. |
@@ -373,4 +374,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-364 variables.
+365 variables.
