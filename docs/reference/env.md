@@ -109,15 +109,15 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_FUSED_CORE` | `-` | `tool_system/fused_core_eval.py` | Comma list of fused-core modes `slots,grammar,select,verify,all`; unset or empty keeps the shipped deterministic path (all modes opt-in). |
 | `REBAR_FUSED_MARGIN` | `-` | `organ/fused_core_bundle.py` | Margin threshold for adapter value selection in fused-core `select`; default 0.0. |
 | `REBAR_FUSED_PROMPT` | `-` | `organ/fused_core_bundle.py` | Character cap for the fused slots prompt tail; default 240. |
-| `REBAR_FUSION` | `<default>` | `tool_system/longmemeval_run.py` | Deep fusion modes, a comma list of fields/memory/grammar/trace (or all/default/-name); unset uses the shipped default grammar,trace; off/none/0 disables. |
-| `REBAR_FUSION_ADAPTER` | `-` | `organ/fusion_adapter.py` | Deep-fusion adapter kind (`hash`, `zero`, `embed`, `learned`); default `hash`. |
+| `REBAR_FUSION` | `<default>` | `tool_system/longmemeval_run.py` | Deep fusion modes, a comma list of fields/memory/grammar/trace/hops (or all/default/-name); unset uses the shipped default grammar,trace; off/none/0 disables. |
+| `REBAR_FUSION_ADAPTER` | `-` | `organ/fusion_adapter.py` | Deep-fusion adapter kind (`hash`, `zero`, `embedding`, `learned`); default `hash`. |
 | `REBAR_FUSION_ADAPTER_CKPT` | `-` | `organ/fusion_adapter.py` | Path to the learned adapter checkpoint when REBAR_FUSION_ADAPTER=learned. |
 | `REBAR_FUSION_ANSWER` | `<off>` | `tool_system/longmemeval_run.py` | Server-side fused docs-answer modes: a comma list of verify/render/canon/shape/trace; unset uses the shipped default verify,render,trace, and 0/off disables the policy. |
-| `REBAR_FUSION_AT` | `-` | `organ/fused_decode.py` | Where injected fusion rows sit: `head` (default) after the leading EOT or `tail` at the end. |
+| `REBAR_FUSION_AT` | `-` | `organ/decoder.py` | Where injected fusion rows sit: `head` (default) after the leading EOT or `tail` at the end. |
 | `REBAR_FUSION_BUDGET` | `-` | `organ/fused_answer.py` | Character budget for the fused memory prefix; default 240. |
 | `REBAR_FUSION_CHAIN` | `-` | `core_py/fallback.py` | Deep fusion's product hop chain in the fallback decoder is opt-in: any value but empty/0/off/false/no enables it; unset keeps the one-shot fused decode and leaves the `hops` mode unchanged. |
 | `REBAR_FUSION_CHAIN_HOPS` | `-` | `core_py/fallback.py` | Hops the product chain may take when REBAR_FUSION_CHAIN is set; default 2, capped at 4. |
-| `REBAR_FUSION_GAIN` | `-` | `organ/fusion_adapter.py` | Scale of injected fusion rows; default 0.5 divided by the row norm. |
+| `REBAR_FUSION_GAIN` | `-` | `organ/fusion_adapter.py` | Scale of injected fusion rows; default 0.5, divided by sqrt(residual width) so a wider row is not louder. |
 | `REBAR_FUSION_HOPS` | `-` | `organ/fused_decode.py` | Maximum per-hop retrieval hops for the opt-in fused `hops` mode; default 2, capped at 4. |
 | `REBAR_FUSION_STRICT` | `-` | `organ/fused_decode.py` | 1 (default) narrows templates only with grounded fused values; 0 keeps the generic form too. |
 | `REBAR_FUSION_TRACE` | `-` | `core_py/fallback.py` | `1` writes one stderr line per candidate the `score` fusion mode asks the model to score. |
