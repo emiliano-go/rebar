@@ -26,6 +26,7 @@ import argparse
 import json
 import os
 import re
+import resource
 import shutil
 import signal
 import sys
@@ -358,6 +359,49 @@ def extract_pred(result):
     return ""
 
 
+_NUM_RE = re.compile(
+    r"(?<![\w.])(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\w.])")
+
+
+def numbers(text):
+    """Numeric tokens in a prediction, normalized for comparison."""
+    return [m.group(0).replace(",", "") for m in _NUM_RE.finditer(str(text))]
+
+
+def case_text(q):
+    """Every byte the case supplied: question, dates and haystack turns."""
+    parts = [str(q.get("question") or ""), str(q.get("question_date") or "")]
+    parts.extend(str(d) for d in (q.get("haystack_dates") or []))
+    for session in q.get("haystack_sessions") or []:
+        for turn in session or []:
+            parts.append(str(turn.get("content") or ""))
+    return "\n".join(parts)
+
+
+def invented_numbers(pred, q):
+    """Numbers in the prediction that the case's own material never states.
+
+    A diagnostic, not a grade: a correct arithmetic answer can be a number
+    the inputs imply but do not spell out, so the count is reported beside
+    the reasons rather than folded into EM.
+    """
+    known = set(numbers(case_text(q)))
+    return [n for n in numbers(pred) if n not in known]
+
+
+def fusion_record(result):
+    """The deep-fusion verdict the turn trace carries, or an empty record."""
+    if not isinstance(result, dict):
+        return {}
+    fused = result.get("fused_answer")
+    if isinstance(fused, dict):
+        return fused
+    for step in reversed(result.get("fallback_trace") or []):
+        if isinstance(step, dict) and step.get("step") == "fusion":
+            return step
+    return {}
+
+
 # ---- one isolated case -------------------------------------------------
 
 _CTL = None
@@ -654,6 +698,8 @@ def run_case(index, q, work, timeout=None):
         "session_dates": [], "question_date": question_date(q),
         "answer_session_ids": q.get("answer_session_ids") or [],
         "latency_s": 0.0, "error": None, "result": None,
+        "fusion": {}, "invented_numbers": [],
+        "rss_kb": 0, "child_rss_kb": 0,
     }
     started = time.time()
     saved_env = {name: os.environ.get(name)
@@ -703,6 +749,8 @@ def run_case(index, q, work, timeout=None):
             row["n_records"] = (len(result.get("records") or [])
                                 if isinstance(result, dict) else 0)
             row["pred"] = extract_pred(result)
+            row["fusion"] = fusion_record(result)
+            row["invented_numbers"] = invented_numbers(row["pred"], q)
             if row["abst"]:
                 row["ok"] = int(row["status"] == "abstain"
                                or is_refusal(row["pred"]))
@@ -730,6 +778,10 @@ def run_case(index, q, work, timeout=None):
             else:
                 os.environ[name] = value
         row["latency_s"] = round(time.time() - started, 3)
+        row["rss_kb"] = resource.getrusage(
+            resource.RUSAGE_SELF).ru_maxrss
+        row["child_rss_kb"] = resource.getrusage(
+            resource.RUSAGE_CHILDREN).ru_maxrss
     return row
 
 
@@ -783,6 +835,37 @@ def summarise(rows):
     total["overall_em"] = _avg([r["em"] for r in rows])
     total["overall_f1"] = _avg([r["f1"] for r in rows])
     total["overall_acc"] = _avg([r["correct"] for r in rows])
+    lat = sorted(r["latency_s"] for r in rows)
+    total["latency_s"] = {
+        "median": lat[len(lat) // 2] if lat else 0.0,
+        "p95": lat[min(len(lat) - 1, int(0.95 * len(lat)))] if lat else 0.0,
+        "total": sum(lat),
+    }
+    total["rss_kb"] = max((r.get("rss_kb", 0) for r in rows), default=0)
+    total["child_rss_kb"] = max((r.get("child_rss_kb", 0) for r in rows),
+                                default=0)
+    fused = [r for r in rows if r.get("fusion")]
+    injected = [r for r in fused if int(r["fusion"].get("rows") or 0) > 0]
+    total["fusion"] = {
+        "traced": len(fused),
+        "injected": len(injected),
+        "rows": sum(int(r["fusion"].get("rows") or 0) for r in fused),
+        "fields": sum(int(r["fusion"].get("fields") or 0) for r in fused),
+        "matched": sum(len(r["fusion"].get("matched") or []) for r in fused),
+        "missed": sum(len(r["fusion"].get("missed") or []) for r in fused),
+        "abstained": sum(1 for r in fused
+                         if r["fusion"].get("verdict") == "abstain"),
+        "rendered": sum(1 for r in fused
+                        if r["fusion"].get("verdict") == "render"),
+        "modes": sorted({str(r["fusion"].get("modes"))
+                         for r in fused if r["fusion"].get("modes")}),
+    }
+    total["invented_numbers"] = sum(
+        len(r.get("invented_numbers") or []) for r in rows)
+    total["rows_with_invented_numbers"] = sum(
+        1 for r in rows if r.get("invented_numbers"))
+    total["answered_on_abstain"] = sum(
+        1 for r in rows if r["abst"] and r["pred"] and not is_refusal(r["pred"]))
     return total
 
 
@@ -807,6 +890,19 @@ def print_summary(summary, stream=sys.stdout):
         out("  %-26s n=%-3d EM %.4f F1 %.4f abs %d/%d answered %-3d "
             "err %d", t, v["n"], v["em"], v["f1"], v["abstain_ok"][0],
             v["abstain_ok"][1], v["answered"], v["errors"])
+    lat = summary["latency_s"]
+    out("  latency median %.3fs p95 %.3fs total %.1fs  peak RSS %.1f MB "
+        "(children %.1f MB)", lat["median"], lat["p95"], lat["total"],
+        summary["rss_kb"] / 1024.0, summary["child_rss_kb"] / 1024.0)
+    fus = summary["fusion"]
+    out("  fusion traced %d injected %d rows %d fields %d matched %d "
+        "missed %d abstained %d rendered %d modes %s", fus["traced"],
+        fus["injected"], fus["rows"], fus["fields"], fus["matched"],
+        fus["missed"], fus["abstained"], fus["rendered"],
+        ",".join(fus["modes"]) or "-")
+    out("  invented numbers %d in %d rows  answered-on-abstain %d",
+        summary["invented_numbers"], summary["rows_with_invented_numbers"],
+        summary["answered_on_abstain"])
 
 
 def diagnose(rows, examples=5):
@@ -880,7 +976,25 @@ def main(argv=None):
                     help="scratch root (default: a fresh temp dir)")
     ap.add_argument("--timeout", type=float, default=600,
                     help="per-case wall clock limit in seconds")
+    ap.add_argument("--split", choices=("all", "heldout", "dev"),
+                    default="all", help="case split")
+    ap.add_argument("--variant", choices=("baseline",) + VARIANT_KINDS,
+                    default="baseline", help="counterfactual case variant")
+    ap.add_argument("--seed", type=int, default=0,
+                    help="variant seed offset")
+    ap.add_argument("--decoder", choices=("0", "1"), default=None,
+                    help="override REBAR_DECODER for this run")
+    ap.add_argument("--fusion", default=None,
+                    help="override REBAR_FUSION for this run")
+    ap.add_argument("--answer", default=None,
+                    help="override REBAR_FUSION_ANSWER for this run")
     args = ap.parse_args(argv)
+    if args.decoder is not None:
+        os.environ["REBAR_DECODER"] = args.decoder
+    if args.fusion is not None:
+        os.environ["REBAR_FUSION"] = args.fusion
+    if args.answer is not None:
+        os.environ["REBAR_FUSION_ANSWER"] = args.answer
     cases = load_cases()
     errors, warnings = validate_cases(cases)
     for w in warnings:
@@ -889,11 +1003,20 @@ def main(argv=None):
         for e in errors:
             print("DATA-ERROR %s" % e, file=sys.stderr)
         return 2
+    cases = split_cases(cases, args.split)
+    if args.variant != "baseline":
+        cases = [make_variant(q, args.variant, seed=args.seed + i)
+                 for i, q in enumerate(cases)]
     if args.limit:
         cases = cases[:args.limit]
     work = args.work or tempfile.mkdtemp(
         prefix="lme_serial_", dir=os.environ.get("TMPDIR"))
     os.makedirs(work, exist_ok=True)
+    print("RUN split=%s variant=%s n=%d decoder=%s fusion=%s answer=%s work=%s"
+          % (args.split, args.variant, len(cases),
+             os.environ.get("REBAR_DECODER"),
+             os.environ.get("REBAR_FUSION", "<default>"),
+             os.environ.get("REBAR_FUSION_ANSWER", "<off>"), work))
     rows = []
     for i, q in enumerate(cases):
         rows.append(run_case(i, q, work, timeout=args.timeout))
