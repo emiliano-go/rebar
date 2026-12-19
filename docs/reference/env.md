@@ -153,7 +153,10 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_LOCAL_AUTH` | `-` | `tool_system/api_post.py` | 1 enables the passwordless local login (POST /v1/rebar/auth/local) from the loopback hop; off by default. |
 | `REBAR_LOCAL_AUTH_TOKEN` | `-` | `tool_system/identity.py` | Bearer that allows the local login from a non-loopback source; the loopback hop needs none. |
 | `REBAR_LOCAL_USERS` | `-` | `tool_system/api_post.py` | Comma-separated workspace users a local login may enter as; unset means only REBAR_CHAT_USER. |
+| `REBAR_LOCOMO_DATA` | `/data/agent-work/tmp/datasets/locomo10.json` | `tool_system/locomo_run.py` | Path to the LoCoMo locomo10.json used by locomo_run.py; default is the downloaded copy under TMPDIR. |
+| `REBAR_LOCOMO_WORK` | `-` | `tool_system/locomo_run.py` | Scratch root for LoCoMo conversation workspaces; unset uses a TMPDIR subdirectory. |
 | `REBAR_LONG_CKPT` | `-` | `organ/decoder_meta.py` | Explicit long-context checkpoint path; overrides long_ckpt.json and the built-in 8k default. |
+| `REBAR_MAB_DATA` | `/data/agent-work/tmp/datasets/mab` | `tool_system/memoryagentbench_run.py` | Directory holding the MemoryAgentBench parquet splits read by memoryagentbench_run.py. |
 | `REBAR_MAX_BODY` | `str(8 * 1024 * 1024)` | `tool_system/api_core.py` | Largest request body accepted, in bytes. |
 | `REBAR_MAX_CLAUSES` | `2` | `organ/decoder_meta.py` | Maximum clauses in a tail-constrained canonical (single or ' and '-joined); default 2. |
 | `REBAR_MAX_INFLIGHT` | `64` | `tool_system/api_core.py` | Requests allowed to run at once before the next is refused. |
@@ -199,6 +202,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MEMORY_LEGACY_OWNER` | `-` | `tool_system/memory_ownership.py` | Workspace that owns memory rows written before ownership tags existed; it is an explicit claim, and unset lets REBAR_MULTI_TENANT decide. |
 | `REBAR_META_CACHE` | `8` | `organ/decoder_meta.py` | How many checkpoint metadata entries the decoder's metadata cache keeps; default 8. |
 | `REBAR_METRICS_MAX_SERIES` | `2000` | `tool_system/rebar_ops.py` | Distinct label sets one metric may hold before new ones fold into an overflow series. |
+| `REBAR_MMLU_DATA` | `/data/agent-work/tmp/datasets/mmlu/all/test-00000-of-00001.parquet` | `tool_system/mmlu_run.py` | Path to the MMLU test parquet or JSONL read by mmlu_run.py. |
 | `REBAR_MODEL_DIR` | `-` | `tool_system/mermaid_eval.py` | Directory holding the model checkpoints. |
 | `REBAR_MULTIHOP` | `-` | `organ/consumer/consumer_text.py` | `1` enables conservative multi-hop retrieval repair in ranked_spans; unset leaves the original retrieval line unchanged. |
 | `REBAR_MULTIHOP_COVERAGE_FLOOR` | `-` | `organ/consumer/multihop.py` | Coverage below which `auto` mode may attempt decomposition. |
@@ -368,4 +372,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-359 variables.
+363 variables.
