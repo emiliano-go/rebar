@@ -164,6 +164,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/ledger_test.py` | changed since it was recorded: LEDGER-OK: 10 gate(s), 0 failed | EvidenceLedger unit battery: extraction, state model and query ops. |
 | `tool_system/list_question_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): LIST-QUESTION-FAILED | Asking for the list you keep is not asking about a subject nobody has. |
 | `tool_system/list_table_test.py` | not recorded | A record set is a list: list answers render as markdown tables. |
+| `tool_system/lme_evidence_probe_test.py` | not recorded | Tests for the LongMemEval evidence probe (no pipeline, no archive). |
 | `tool_system/lme_judge_test.py` | not recorded | lme_judge gates: official prompt port, label contract, backends, report. |
 | `tool_system/lme_report_test.py` | not recorded | Gates for lme_report: determinism flips, comparison gate, buckets, ceilings. |
 | `tool_system/locale_scope_test.py` | not recorded | Per-session language scope: isolation, no leakage, shared retrieval. |
@@ -429,7 +430,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-414 files: 18 clean, 0 not clean, 0 skipped, 191 changed since recorded, 146 never recorded, 59 recorded by the sibling package.
+415 files: 18 clean, 0 not clean, 0 skipped, 191 changed since recorded, 147 never recorded, 59 recorded by the sibling package.
 
 4 of the 18 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
