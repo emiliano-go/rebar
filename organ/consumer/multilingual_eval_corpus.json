@@ -1,0 +1,1271 @@
+{
+  "name": "multilingual-organ-eval",
+  "note": "Evaluation corpus for multilingual organ retrieval. Docs and queries are authored data; `gold` is the target document, `also` an equally valid one (a translated twin or a same-topic document), `must` the answer terms checked in the hit text.",
+  "docs": [
+    {
+      "id": "en-solar-heater",
+      "lang": "en",
+      "text": "The solar water heater on the roof uses a flat collector and a 200 litre insulated tank. Water circulates by thermosiphon, so the pump is optional. In winter the electric backup element keeps the tank above 45 degrees. The installation manual recommends draining the collector before the first frost and checking the magnesium anode every two years. A dirty glass cover can cut efficiency by a third; clean it with warm water and a soft cloth. The controller displays the tank temperature and the collector temperature, and a small red light means the backup heater is running."
+    },
+    {
+      "id": "es-calentador-solar",
+      "lang": "es",
+      "text": "El calentador solar de agua instalado en el techo utiliza un colector plano y un tanque aislado de 200 litros. El agua circula por termosifón, así que la bomba es opcional. En invierno la resistencia eléctrica de respaldo mantiene el tanque por encima de 45 grados. El manual de instalación recomienda vaciar el colector antes de la primera helada y revisar el ánodo de magnesio cada dos años. Un vidrio sucio puede reducir la eficiencia en un tercio; conviene limpiarlo con agua tibia y un paño suave. El controlador muestra la temperatura del tanque y la del colector, y una lucecita roja indica que el calentador de respaldo está funcionando."
+    },
+    {
+      "id": "en-mountain-trip",
+      "lang": "en",
+      "text": "Three days in the Andes above 4,000 metres: the trail from the refuge to the glacier lake climbs steadily, and the last hour is loose scree. Altitude sickness is the real risk, so the guide asks everyone to walk slowly, drink water and descend at the first sign of a headache with nausea. Boots need ankle support and a waterproof layer; afternoon storms arrive fast. We carried two litres each, dried fruit and a headlamp. The weather station at the pass recorded minus five degrees at dawn and strong wind from the west."
+    },
+    {
+      "id": "es-viaje-montana",
+      "lang": "es",
+      "text": "Tres días en los Andes por encima de los 4.000 metros: el sendero desde el refugio hasta la laguna del glaciar sube sin pausa y la última hora es de piedra suelta. El mal de altura es el riesgo real, así que el guía pide caminar despacio, beber agua y bajar ante el primer dolor de cabeza con náuseas. Las botas necesitan soporte de tobillo y una capa impermeable; las tormentas de la tarde llegan rápido. Llevamos dos litros cada uno, fruta seca y una linterna frontal. La estación meteorológica del paso registró menos cinco grados al amanecer y viento fuerte del oeste."
+    },
+    {
+      "id": "en-invoice",
+      "lang": "en",
+      "text": "The invoice INV-2041 for the office chairs totals EUR 1,234.56 and is due on 15 January 2026. Payment by bank transfer to the account printed at the bottom; the reference must include the invoice number or the finance team cannot match it. A 2 per cent discount applies if paid within ten days. Late payments carry a monthly interest of 1.5 per cent. The vendor's address in Valencia changed last month, so use the new one. Questions about the amount go to billing@example.com, not to the sales representative who sent the quote."
+    },
+    {
+      "id": "es-factura",
+      "lang": "es",
+      "text": "La factura INV-2041 por las sillas de oficina suma 1.234,56 euros y vence el 15 de enero de 2026. El pago se hace por transferencia bancaria a la cuenta impresa al pie; la referencia debe incluir el número de factura o el equipo de finanzas no puede conciliarla. Hay un descuento del 2 por ciento si se paga en diez días. Los pagos atrasados llevan un interés mensual del 1,5 por ciento. La dirección del proveedor en Valencia cambió el mes pasado, así que conviene usar la nueva. Las dudas sobre el importe van a facturacion@example.com, no al vendedor que envió el presupuesto."
+    },
+    {
+      "id": "en-python-cache",
+      "lang": "en",
+      "text": "An LRU cache keeps the most recently used items and evicts the oldest when it is full. In Python, functools.lru_cache wraps a function and memoises its results:\n```python\nfrom functools import lru_cache\n\n@lru_cache(maxsize=128)\ndef fib(n):\n    return n if n < 2 else fib(n - 1) + fib(n - 2)\n```\nThe cache key is built from the positional and keyword arguments, so arguments must be hashable. Clear it with fib.cache_clear() and read the hit counters with fib.cache_info(). For a thread-safe cache with a time limit, prefer a small dict guarded by a lock or the cachetools package."
+    },
+    {
+      "id": "es-cache-python",
+      "lang": "es",
+      "text": "Una caché LRU conserva los elementos usados más recientemente y descarta el más antiguo cuando está llena. En Python, functools.lru_cache envuelve una función y memoriza sus resultados:\n```python\nfrom functools import lru_cache\n\n@lru_cache(maxsize=128)\ndef fib(n):\n    return n if n < 2 else fib(n - 1) + fib(n - 2)\n```\nLa clave de la caché se arma con los argumentos posicionales y con nombre, así que los argumentos deben ser hashables. Se limpia con fib.cache_clear() y los contadores se leen con fib.cache_info(). Para una caché segura entre hilos con límite de tiempo, conviene un diccionario pequeño protegido por un candado o el paquete cachetools."
+    },
+    {
+      "id": "fr-potager",
+      "lang": "fr",
+      "text": "Au potager, les tomates ont besoin de six heures de soleil et d'un arrosage régulier au pied, jamais sur les feuilles, pour éviter le mildiou. Le compost mûr s'incorpore au printemps, et la paille garde l'humidité en été. Les haricots grimpants fixent l'azote et profitent aux salades voisines. On taille les gourmands une fois par semaine et on tuteure les plants hauts. En septembre, récoltez les dernières tomates vertes et laissez-les mûrir dans un cageot avec une pomme."
+    },
+    {
+      "id": "de-wasserfilter",
+      "lang": "de",
+      "text": "Ein Wasserfilter mit Aktivkohle entfernt Chlor, Geschmack und viele organische Verbindungen, aber keine Nitrate oder Schwermetalle. Die Kartusche gehört alle zwei bis drei Monate gewechselt, sonst bilden sich Bakterien im feuchten Filterbett. Vor dem ersten Gebrauch spült man zwei Liter durch. Für hartes Wasser ist eine Enthärtungsanlage sinnvoller als ein Kohlefilter, und wer Blei im alten Leitungsnetz vermutet, sollte das Wasser im Labor prüfen lassen. Der Durchfluss sinkt deutlich, wenn die Kartusche verstopft ist."
+    },
+    {
+      "id": "pt-horta",
+      "lang": "pt",
+      "text": "Na horta, os tomates precisam de seis horas de sol e de rega regular junto ao pé, nunca sobre as folhas, para evitar o míldio. O composto maduro incorpora-se na primavera e a palha mantém a humidade no verão. Os feijões trepadeiras fixam azoto e beneficiam as alfaces vizinhas. Podam-se os ladrões uma vez por semana e amarram-se as plantas altas. Em setembro, colhem-se os últimos tomates verdes e deixa-se amadurecer numa caixa com uma maçã."
+    },
+    {
+      "id": "mixed-ticket",
+      "lang": "mixed",
+      "text": "Ticket #4821 (cliente Acme)\nUsuario: el servidor de informes no responde desde las 09:20, la web muestra el error 502 y el servicio de fondo parece caído.\nSupport: The report server stopped responding at 09:20 UTC. The proxy log shows repeated 502 responses and the backend health check is failing. The database is reachable, but the worker pool is exhausted after the nightly import.\nSolution / solución: restart the report service, then raise the worker limit to 16 in config/workers.toml. Después del reinicio, la web vuelve a cargar y el error 502 desaparece."
+    },
+    {
+      "id": "mixed-readme",
+      "lang": "mixed",
+      "text": "# proyecto sombra / shadow project\nEste documento explica la instalación installation en una máquina Linux. Primero se descarga el paquete package y se verifica la firma signature. Then unpack the archive into /opt/sombra and run the setup script.\nRequisitos requirements: Python 3.11 o superior, 2 GB de memoria memory y acceso a la red network.\nAfter installation, copy the default configuration configuration file and edit the database URL. Si el servicio no arranca, revise el registro log en /var/log/sombra/servicio.log."
+    },
+    {
+      "id": "unicode-names",
+      "lang": "mixed",
+      "text": "Directorio de contactos / contact directory:\n- Café Müller, Berlín, teléfono +49 30 555 0101\n- niño José, Bogotá, correo nino@example.com\n- São Paulo office, Avenida Paulista 1000\n- naïve co-founder: Zoë Ångström, Malmö\n- 東京 team: 山田さん\n- emoji channel: 🚀 launch, 🧪 test, 🐛 bug\nLos nombres con acentos se guardan en UTF-8; la búsqueda sin acentos también debe encontrarlos."
+    },
+    {
+      "id": "dates-currency",
+      "lang": "mixed",
+      "text": "Registro de pagos / payment log\n- 15 de enero de 2026: pago de 1.234,56 € a Construcciones Ibáñez por la obra del jardín.\n- 2026-02-03: payment of USD 980.50 to Northwind Traders for the pump replacement.\n- 7 marzo 2026: 250,00 € de mantenimiento mensual.\n- 12/04/2026: factura 88, 75 dólares de envío.\nEl total del trimestre es 2.543,31 €. Las cifras en español usan punto de miles y coma decimal; en inglés, coma de miles y punto decimal."
+    },
+    {
+      "id": "code-es",
+      "lang": "es",
+      "text": "# utilidades de texto / text utilities\n```python\ndef ordenar_palabras(texto: str) -> list[str]:\n    \"\"\"Devuelve las palabras de un texto ordenadas alfabéticamente.\"\"\"\n    palabras = re.findall(r\"\\w+\", texto.lower())\n    return sorted(palabras)\n\ndef contar_frecuencia(texto: str) -> dict[str, int]:\n    \"\"\"Cuenta cuántas veces aparece cada palabra.\"\"\"\n    from collections import Counter\n    return dict(Counter(re.findall(r\"\\w+\", texto.lower())))\n```\nLa función ordenar_palabras ignora mayúsculas; contar_frecuencia devuelve un diccionario con el recuento. Ambas usan la misma expresión regular."
+    },
+    {
+      "id": "en-bike-repair",
+      "lang": "en",
+      "text": "The workshop manual for the gravel bike: the chain is worn past 0.75 per cent, so replace it before it eats the cassette. Brake pads need 1.5 mm of lining; the rear pads are at 1.2 mm. Tyre pressure is 38 psi front and 42 psi rear for a 70 kg rider. Use a 6 mm hex key on the stem bolts and a torque wrench set to 5 Nm - overtightening cracks the carbon steerer. The bottom bracket bearing is a press-fit BB86 and the part number is BB86-24. Parts total USD 184.90, ordered on 3 March 2026 from the shop on Avenida Industrial. Torque values are also printed on the stem."
+    },
+    {
+      "id": "es-receta",
+      "lang": "es",
+      "text": "Receta de pan de centeno: 500 g de harina de centeno, 350 ml de agua tibia, 10 g de sal y 7 g de levadura seca. Mezclar y dejar reposar 30 minutos, luego amasar 8 minutos hasta que la masa se despegue del bol. Fermentar dos horas a temperatura ambiente, formar el pan y hornear 40 minutos a 220 °C con vapor los primeros 10 minutos. La miga queda densa; si se agrega 100 g de harina de trigo, sube más. Rinde una hogaza de 900 g. El horno debe precalentarse 20 minutos antes."
+    },
+    {
+      "id": "en-lab-results",
+      "lang": "en",
+      "text": "Electrochemical assay batch 17: the copper electrode was polished with 0.05 µm alumina, then cycled 20 times between -0.2 V and 0.8 V at 50 mV/s. Peak current reached 1.42 mA at 0.31 V, against 0.98 mA for the control. The electrolyte was 0.1 M potassium nitrate at pH 6.8 and 22 °C. Two samples drifted by more than 5 per cent and were discarded. Sodium chloride contamination above 0.5 mM flattens the peak, so glassware is rinsed with deionized water. Results were logged on 12 November 2026 and the raw traces are in the shared drive."
+    },
+    {
+      "id": "es-seguro",
+      "lang": "es",
+      "text": "Póliza de seguro del hogar número HG-77120: la prima anual es 420,50 € y vence el 30 de junio de 2027. Cubre incendio, robo con fuerza y daños por agua hasta 60.000 €, con una franquicia de 300 €. No cubre joyas fuera de la vivienda ni obras sin permiso. Para declarar un siniestro hay que llamar al 0800-555-0199 dentro de las 72 horas y enviar fotos del daño. El descuento por alarma certificada es del 8 por ciento. La dirección asegurada es Calle Falsa 742, Montevideo."
+    },
+    {
+      "id": "en-ticket-queue",
+      "lang": "en",
+      "text": "Incident 5521: after the deploy at 14:05 UTC the order workers stalled and the queue depth crossed 12,000 messages. The dashboard showed p99 latency of 8.4 s on the payments service and repeated 503 responses. We rolled back to build 4.18.2, drained the queue with four extra consumers, and the backlog cleared by 15:40. Root cause: a migration added a non-null column without a default, so consumers retried the same poison message. Action items: make the migration online, add a dead-letter threshold, and alert when queue depth grows for five minutes."
+    },
+    {
+      "id": "es-boletin-clima",
+      "lang": "es",
+      "text": "Boletín meteorológico del 18 de diciembre de 2026: cielo nublado con lluvias intermitentes en la costa, máxima de 24 °C y mínima de 15 °C. El viento sopla del sudeste a 30 km/h con ráfagas de 55 km/h. La humedad relativa es del 78 por ciento. Alerta amarilla por tormentas eléctricas entre las 18 y las 23 horas; no se recomienda navegar. Para mañana se espera mejora gradual y descenso de temperatura a 12 °C. El río alcanzó 3,20 metros, un nivel normal para la época."
+    }
+  ],
+  "queries": [
+    {
+      "q": "solar water heater tank insulation",
+      "lang": "en",
+      "gold": "en-solar-heater",
+      "tags": [
+        "same_en",
+        "topic_energy"
+      ],
+      "also": [
+        "es-calentador-solar"
+      ]
+    },
+    {
+      "q": "calentador solar de agua tanque aislado",
+      "lang": "es",
+      "gold": "en-solar-heater",
+      "tags": [
+        "cross_es_en",
+        "topic_energy"
+      ],
+      "also": [
+        "es-calentador-solar"
+      ]
+    },
+    {
+      "q": "panel solar para calentar agua en invierno",
+      "lang": "es",
+      "gold": "en-solar-heater",
+      "tags": [
+        "cross_es_en",
+        "topic_energy"
+      ],
+      "also": [
+        "es-calentador-solar"
+      ]
+    },
+    {
+      "q": "mantenimiento del calentador solar y ánodo de magnesio",
+      "lang": "es",
+      "gold": "es-calentador-solar",
+      "tags": [
+        "same_es",
+        "topic_energy"
+      ],
+      "also": [
+        "en-solar-heater"
+      ]
+    },
+    {
+      "q": "solar water heater insulated tank maintenance",
+      "lang": "en",
+      "gold": "es-calentador-solar",
+      "tags": [
+        "cross_en_es",
+        "topic_energy"
+      ],
+      "also": [
+        "en-solar-heater"
+      ]
+    },
+    {
+      "q": "magnesium anode inspection two years",
+      "lang": "en",
+      "gold": "es-calentador-solar",
+      "tags": [
+        "cross_en_es",
+        "topic_energy"
+      ],
+      "also": [
+        "en-solar-heater"
+      ]
+    },
+    {
+      "q": "altitude sickness hiking boots weather",
+      "lang": "en",
+      "gold": "en-mountain-trip",
+      "tags": [
+        "same_en",
+        "topic_travel"
+      ],
+      "also": [
+        "es-viaje-montana"
+      ]
+    },
+    {
+      "q": "mal de altura en la montaña y botas impermeables",
+      "lang": "es",
+      "gold": "en-mountain-trip",
+      "tags": [
+        "cross_es_en",
+        "topic_travel"
+      ],
+      "also": [
+        "es-viaje-montana"
+      ]
+    },
+    {
+      "q": "glacier lake trail from the refuge",
+      "lang": "en",
+      "gold": "en-mountain-trip",
+      "tags": [
+        "same_en",
+        "topic_travel"
+      ],
+      "also": [
+        "es-viaje-montana"
+      ]
+    },
+    {
+      "q": "mal de altura sendero laguna del glaciar",
+      "lang": "es",
+      "gold": "es-viaje-montana",
+      "tags": [
+        "same_es",
+        "topic_travel"
+      ],
+      "also": [
+        "en-mountain-trip"
+      ]
+    },
+    {
+      "q": "mountain trail altitude headache nausea",
+      "lang": "en",
+      "gold": "es-viaje-montana",
+      "tags": [
+        "cross_en_es",
+        "topic_travel"
+      ],
+      "also": [
+        "en-mountain-trip"
+      ]
+    },
+    {
+      "q": "weather station wind from the west at dawn",
+      "lang": "en",
+      "gold": "es-viaje-montana",
+      "tags": [
+        "cross_en_es",
+        "topic_travel"
+      ],
+      "also": [
+        "en-mountain-trip"
+      ]
+    },
+    {
+      "q": "invoice payment bank transfer due date",
+      "lang": "en",
+      "gold": "en-invoice",
+      "tags": [
+        "same_en",
+        "topic_billing"
+      ],
+      "also": [
+        "es-factura"
+      ]
+    },
+    {
+      "q": "factura pago por transferencia fecha de vencimiento",
+      "lang": "es",
+      "gold": "en-invoice",
+      "tags": [
+        "cross_es_en",
+        "topic_billing"
+      ],
+      "also": [
+        "es-factura"
+      ]
+    },
+    {
+      "q": "office chairs discount and late interest",
+      "lang": "en",
+      "gold": "en-invoice",
+      "tags": [
+        "same_en",
+        "topic_billing"
+      ],
+      "also": [
+        "es-factura"
+      ]
+    },
+    {
+      "q": "factura pago transferencia vencimiento",
+      "lang": "es",
+      "gold": "es-factura",
+      "tags": [
+        "same_es",
+        "topic_billing"
+      ],
+      "also": [
+        "en-invoice"
+      ]
+    },
+    {
+      "q": "invoice amount discount for late payment interest",
+      "lang": "en",
+      "gold": "es-factura",
+      "tags": [
+        "cross_en_es",
+        "topic_billing"
+      ],
+      "also": [
+        "en-invoice"
+      ]
+    },
+    {
+      "q": "vendor address in Valencia changed",
+      "lang": "en",
+      "gold": "es-factura",
+      "tags": [
+        "cross_en_es",
+        "topic_billing"
+      ],
+      "also": [
+        "en-invoice"
+      ]
+    },
+    {
+      "q": "python lru cache decorator",
+      "lang": "en",
+      "gold": "en-python-cache",
+      "tags": [
+        "same_en",
+        "topic_code"
+      ],
+      "also": [
+        "es-cache-python"
+      ]
+    },
+    {
+      "q": "caché lru en python",
+      "lang": "es",
+      "gold": "en-python-cache",
+      "tags": [
+        "cross_es_en",
+        "topic_code"
+      ],
+      "also": [
+        "es-cache-python"
+      ]
+    },
+    {
+      "q": "memoize function results with hashable arguments",
+      "lang": "en",
+      "gold": "en-python-cache",
+      "tags": [
+        "same_en",
+        "topic_code"
+      ],
+      "also": [
+        "es-cache-python"
+      ]
+    },
+    {
+      "q": "caché lru en python",
+      "lang": "es",
+      "gold": "es-cache-python",
+      "tags": [
+        "same_es",
+        "topic_code"
+      ],
+      "also": [
+        "en-python-cache"
+      ]
+    },
+    {
+      "q": "python lru cache hit counters",
+      "lang": "en",
+      "gold": "es-cache-python",
+      "tags": [
+        "cross_en_es",
+        "topic_code"
+      ],
+      "also": [
+        "en-python-cache"
+      ]
+    },
+    {
+      "q": "diccionario protegido por candado entre hilos",
+      "lang": "es",
+      "gold": "es-cache-python",
+      "tags": [
+        "same_es",
+        "topic_code"
+      ],
+      "also": [
+        "en-python-cache"
+      ]
+    },
+    {
+      "q": "potager tomates arrosage mildiou",
+      "lang": "fr",
+      "gold": "fr-potager",
+      "tags": [
+        "same_fr",
+        "topic_garden"
+      ],
+      "also": [
+        "pt-horta"
+      ]
+    },
+    {
+      "q": "vegetable garden tomatoes watering",
+      "lang": "en",
+      "gold": "fr-potager",
+      "tags": [
+        "cross_en_fr",
+        "topic_garden"
+      ],
+      "also": [
+        "pt-horta"
+      ]
+    },
+    {
+      "q": "huerto tomates riego",
+      "lang": "es",
+      "gold": "fr-potager",
+      "tags": [
+        "cross_es_fr",
+        "topic_garden"
+      ],
+      "also": [
+        "pt-horta"
+      ]
+    },
+    {
+      "q": "Wasserfilter Aktivkohle Kartusche wechseln",
+      "lang": "de",
+      "gold": "de-wasserfilter",
+      "tags": [
+        "same_de",
+        "topic_water"
+      ]
+    },
+    {
+      "q": "water filter activated carbon cartridge",
+      "lang": "en",
+      "gold": "de-wasserfilter",
+      "tags": [
+        "cross_en_de",
+        "topic_water"
+      ]
+    },
+    {
+      "q": "filtro de agua carbón activado",
+      "lang": "es",
+      "gold": "de-wasserfilter",
+      "tags": [
+        "cross_es_de",
+        "topic_water"
+      ]
+    },
+    {
+      "q": "horta tomates rega míldio",
+      "lang": "pt",
+      "gold": "pt-horta",
+      "tags": [
+        "same_pt",
+        "topic_garden"
+      ],
+      "also": [
+        "fr-potager"
+      ]
+    },
+    {
+      "q": "vegetable garden watering tomatoes",
+      "lang": "en",
+      "gold": "pt-horta",
+      "tags": [
+        "cross_en_pt",
+        "topic_garden"
+      ],
+      "also": [
+        "fr-potager"
+      ]
+    },
+    {
+      "q": "huerta riego tomates",
+      "lang": "es",
+      "gold": "pt-horta",
+      "tags": [
+        "cross_es_pt",
+        "topic_garden"
+      ],
+      "also": [
+        "fr-potager"
+      ]
+    },
+    {
+      "q": "servidor de informes error 502",
+      "lang": "es",
+      "gold": "mixed-ticket",
+      "tags": [
+        "mixed",
+        "topic_ops"
+      ]
+    },
+    {
+      "q": "report server 502 worker pool exhausted",
+      "lang": "en",
+      "gold": "mixed-ticket",
+      "tags": [
+        "mixed",
+        "topic_ops"
+      ]
+    },
+    {
+      "q": "reiniciar el servicio de informes",
+      "lang": "es",
+      "gold": "mixed-ticket",
+      "tags": [
+        "mixed",
+        "topic_ops"
+      ]
+    },
+    {
+      "q": "instalación del paquete en Linux",
+      "lang": "es",
+      "gold": "mixed-readme",
+      "tags": [
+        "mixed",
+        "topic_install"
+      ]
+    },
+    {
+      "q": "installation requirements network access",
+      "lang": "en",
+      "gold": "mixed-readme",
+      "tags": [
+        "mixed",
+        "topic_install"
+      ]
+    },
+    {
+      "q": "configuración de la base de datos",
+      "lang": "es",
+      "gold": "mixed-readme",
+      "tags": [
+        "mixed",
+        "topic_install"
+      ]
+    },
+    {
+      "q": "cafe muller berlin telefono",
+      "lang": "es",
+      "gold": "unicode-names",
+      "tags": [
+        "unicode"
+      ]
+    },
+    {
+      "q": "nino jose bogota correo",
+      "lang": "es",
+      "gold": "unicode-names",
+      "tags": [
+        "unicode"
+      ]
+    },
+    {
+      "q": "sao paulo avenida paulista",
+      "lang": "pt",
+      "gold": "unicode-names",
+      "tags": [
+        "unicode"
+      ]
+    },
+    {
+      "q": "naive zoe angstrom malmo",
+      "lang": "en",
+      "gold": "unicode-names",
+      "tags": [
+        "unicode"
+      ]
+    },
+    {
+      "q": "🚀 launch bug emoji",
+      "lang": "en",
+      "gold": "unicode-names",
+      "tags": [
+        "unicode"
+      ]
+    },
+    {
+      "q": "山田",
+      "lang": "ja",
+      "gold": "unicode-names",
+      "tags": [
+        "unicode"
+      ]
+    },
+    {
+      "q": "15 de enero de 2026 pago",
+      "lang": "es",
+      "gold": "dates-currency",
+      "tags": [
+        "dates_numbers"
+      ]
+    },
+    {
+      "q": "2026-01-15",
+      "lang": "en",
+      "gold": "dates-currency",
+      "tags": [
+        "dates_numbers"
+      ]
+    },
+    {
+      "q": "1.234,56 euros",
+      "lang": "es",
+      "gold": "dates-currency",
+      "tags": [
+        "dates_numbers"
+      ]
+    },
+    {
+      "q": "1234.56 EUR",
+      "lang": "en",
+      "gold": "dates-currency",
+      "tags": [
+        "dates_numbers"
+      ]
+    },
+    {
+      "q": "USD 980.50 Northwind",
+      "lang": "en",
+      "gold": "dates-currency",
+      "tags": [
+        "dates_numbers"
+      ]
+    },
+    {
+      "q": "total del trimestre",
+      "lang": "es",
+      "gold": "dates-currency",
+      "tags": [
+        "dates_numbers"
+      ]
+    },
+    {
+      "q": "función para ordenar palabras",
+      "lang": "es",
+      "gold": "code-es",
+      "tags": [
+        "code"
+      ]
+    },
+    {
+      "q": "contar frecuencia de palabras",
+      "lang": "es",
+      "gold": "code-es",
+      "tags": [
+        "code"
+      ]
+    },
+    {
+      "q": "sorted words function",
+      "lang": "en",
+      "gold": "code-es",
+      "tags": [
+        "code"
+      ]
+    },
+    {
+      "q": "chain wear and brake pad thickness",
+      "gold": "en-bike-repair",
+      "lang": "en",
+      "tags": [
+        "same_en",
+        "topic_bike"
+      ],
+      "must": [
+        "chain",
+        "brake pads"
+      ]
+    },
+    {
+      "q": "torque wrench for the carbon steerer",
+      "gold": "en-bike-repair",
+      "lang": "en",
+      "tags": [
+        "same_en",
+        "topic_bike"
+      ],
+      "must": [
+        "torque",
+        "carbon"
+      ]
+    },
+    {
+      "q": "tyre pressure for a rider",
+      "gold": "en-bike-repair",
+      "lang": "en",
+      "tags": [
+        "same_en",
+        "topic_bike"
+      ],
+      "must": [
+        "psi",
+        "pressure"
+      ]
+    },
+    {
+      "q": "desgaste de la cadena y pastillas de freno",
+      "gold": "en-bike-repair",
+      "lang": "es",
+      "tags": [
+        "cross_es_en",
+        "topic_bike"
+      ],
+      "must": [
+        "chain",
+        "brake pads"
+      ]
+    },
+    {
+      "q": "presión de las ruedas y llave dinamométrica",
+      "gold": "en-bike-repair",
+      "lang": "es",
+      "tags": [
+        "cross_es_en",
+        "topic_bike"
+      ],
+      "must": [
+        "tyre pressure",
+        "torque"
+      ]
+    },
+    {
+      "q": "USD 184.90 parts order",
+      "gold": "en-bike-repair",
+      "lang": "en",
+      "tags": [
+        "same_en",
+        "topic_bike",
+        "dates_numbers"
+      ],
+      "must": [
+        "USD 184.9",
+        "184.90"
+      ]
+    },
+    {
+      "q": "receta de pan de centeno",
+      "gold": "es-receta",
+      "lang": "es",
+      "tags": [
+        "same_es",
+        "topic_recipe"
+      ],
+      "must": [
+        "centeno",
+        "rye"
+      ]
+    },
+    {
+      "q": "hornear a 220 grados con vapor",
+      "gold": "es-receta",
+      "lang": "es",
+      "tags": [
+        "same_es",
+        "topic_recipe"
+      ],
+      "must": [
+        "hornear",
+        "220"
+      ]
+    },
+    {
+      "q": "rye bread recipe with dry yeast",
+      "gold": "es-receta",
+      "lang": "en",
+      "tags": [
+        "cross_en_es",
+        "topic_recipe"
+      ],
+      "must": [
+        "centeno",
+        "levadura"
+      ]
+    },
+    {
+      "q": "preheat the oven before baking",
+      "gold": "es-receta",
+      "lang": "en",
+      "tags": [
+        "cross_en_es",
+        "topic_recipe"
+      ],
+      "must": [
+        "precalent",
+        "horno"
+      ]
+    },
+    {
+      "q": "harina de trigo para que suba",
+      "gold": "es-receta",
+      "lang": "es",
+      "tags": [
+        "same_es",
+        "topic_recipe"
+      ],
+      "must": [
+        "trigo"
+      ]
+    },
+    {
+      "q": "copper electrode peak current",
+      "gold": "en-lab-results",
+      "lang": "en",
+      "tags": [
+        "same_en",
+        "topic_lab"
+      ],
+      "must": [
+        "copper",
+        "peak current"
+      ]
+    },
+    {
+      "q": "potassium nitrate electrolyte pH",
+      "gold": "en-lab-results",
+      "lang": "en",
+      "tags": [
+        "same_en",
+        "topic_lab"
+      ],
+      "must": [
+        "potassium nitrate",
+        "pH"
+      ]
+    },
+    {
+      "q": "electrodo de cobre corriente máxima",
+      "gold": "en-lab-results",
+      "lang": "es",
+      "tags": [
+        "cross_es_en",
+        "topic_lab"
+      ],
+      "must": [
+        "copper",
+        "peak current"
+      ]
+    },
+    {
+      "q": "nitrato de potasio y cloruro de sodio",
+      "gold": "en-lab-results",
+      "lang": "es",
+      "tags": [
+        "cross_es_en",
+        "topic_lab"
+      ],
+      "must": [
+        "potassium nitrate",
+        "sodium chloride"
+      ]
+    },
+    {
+      "q": "prima anual de la póliza de hogar",
+      "gold": "es-seguro",
+      "lang": "es",
+      "tags": [
+        "same_es",
+        "topic_insurance"
+      ],
+      "must": [
+        "prima",
+        "420,50"
+      ]
+    },
+    {
+      "q": "franquicia y teléfono para declarar un siniestro",
+      "gold": "es-seguro",
+      "lang": "es",
+      "tags": [
+        "same_es",
+        "topic_insurance"
+      ],
+      "must": [
+        "franquicia",
+        "0800"
+      ]
+    },
+    {
+      "q": "home insurance annual premium and deductible",
+      "gold": "es-seguro",
+      "lang": "en",
+      "tags": [
+        "cross_en_es",
+        "topic_insurance"
+      ],
+      "must": [
+        "prima",
+        "franquicia"
+      ]
+    },
+    {
+      "q": "phone number to report water damage",
+      "gold": "es-seguro",
+      "lang": "en",
+      "tags": [
+        "cross_en_es",
+        "topic_insurance"
+      ],
+      "must": [
+        "0800-555-0199",
+        "0800"
+      ]
+    },
+    {
+      "q": "420.50 EUR policy price",
+      "gold": "es-seguro",
+      "lang": "en",
+      "tags": [
+        "cross_en_es",
+        "topic_insurance",
+        "dates_numbers"
+      ],
+      "must": [
+        "420,50",
+        "420.50"
+      ]
+    },
+    {
+      "q": "queue depth after the deploy",
+      "gold": "en-ticket-queue",
+      "lang": "en",
+      "tags": [
+        "same_en",
+        "topic_incident"
+      ],
+      "must": [
+        "queue depth",
+        "deploy"
+      ]
+    },
+    {
+      "q": "poison message and migration",
+      "gold": "en-ticket-queue",
+      "lang": "en",
+      "tags": [
+        "same_en",
+        "topic_incident"
+      ],
+      "must": [
+        "poison message",
+        "migration"
+      ]
+    },
+    {
+      "q": "cola de mensajes bloqueada tras el despliegue",
+      "gold": "en-ticket-queue",
+      "lang": "es",
+      "tags": [
+        "cross_es_en",
+        "topic_incident"
+      ],
+      "must": [
+        "queue",
+        "deploy"
+      ]
+    },
+    {
+      "q": "latencia del servicio de pagos",
+      "gold": "en-ticket-queue",
+      "lang": "es",
+      "tags": [
+        "cross_es_en",
+        "topic_incident"
+      ],
+      "must": [
+        "latency",
+        "payments"
+      ]
+    },
+    {
+      "q": "alerta amarilla por tormentas eléctricas",
+      "gold": "es-boletin-clima",
+      "lang": "es",
+      "tags": [
+        "same_es",
+        "topic_weather"
+      ],
+      "must": [
+        "alerta amarilla",
+        "tormentas"
+      ]
+    },
+    {
+      "q": "viento del sudeste y ráfagas",
+      "gold": "es-boletin-clima",
+      "lang": "es",
+      "tags": [
+        "same_es",
+        "topic_weather"
+      ],
+      "must": [
+        "sudeste",
+        "ráfagas"
+      ]
+    },
+    {
+      "q": "weather forecast rain and strong wind",
+      "gold": "es-boletin-clima",
+      "lang": "en",
+      "tags": [
+        "cross_en_es",
+        "topic_weather"
+      ],
+      "must": [
+        "lluvias",
+        "viento"
+      ]
+    },
+    {
+      "q": "river level in metres",
+      "gold": "es-boletin-clima",
+      "lang": "en",
+      "tags": [
+        "cross_en_es",
+        "topic_weather"
+      ],
+      "must": [
+        "río",
+        "metros"
+      ]
+    },
+    {
+      "q": "15 de enero de 2026",
+      "gold": "dates-currency",
+      "lang": "es",
+      "tags": [
+        "dates_numbers"
+      ],
+      "must": [
+        "enero"
+      ]
+    },
+    {
+      "q": "2026-02-03",
+      "gold": "dates-currency",
+      "lang": "en",
+      "tags": [
+        "dates_numbers"
+      ],
+      "must": [
+        "2026-02-03",
+        "980.50"
+      ]
+    },
+    {
+      "q": "1,234.56 EUR",
+      "gold": "dates-currency",
+      "lang": "en",
+      "tags": [
+        "dates_numbers"
+      ],
+      "must": [
+        "1.234,56"
+      ]
+    },
+    {
+      "q": "USD 980,50",
+      "gold": "dates-currency",
+      "lang": "es",
+      "tags": [
+        "dates_numbers"
+      ],
+      "must": [
+        "USD 980.50"
+      ]
+    },
+    {
+      "q": "quarter total 2,543.31",
+      "gold": "dates-currency",
+      "lang": "en",
+      "tags": [
+        "dates_numbers"
+      ],
+      "must": [
+        "2.543,31"
+      ]
+    },
+    {
+      "q": "250,00 euros monthly maintenance",
+      "gold": "dates-currency",
+      "lang": "en",
+      "tags": [
+        "dates_numbers"
+      ],
+      "must": [
+        "250,00"
+      ]
+    },
+    {
+      "q": "Ibáñez construction works",
+      "gold": "dates-currency",
+      "lang": "en",
+      "tags": [
+        "unicode"
+      ],
+      "must": [
+        "Ibáñez",
+        "Ibanez"
+      ]
+    },
+    {
+      "q": "Zoë Angstrom Malmo",
+      "gold": "unicode-names",
+      "lang": "en",
+      "tags": [
+        "unicode"
+      ],
+      "must": [
+        "Ångström",
+        "Malmö"
+      ]
+    },
+    {
+      "q": "Muller Berlin phone",
+      "gold": "unicode-names",
+      "lang": "en",
+      "tags": [
+        "unicode"
+      ],
+      "must": [
+        "Müller",
+        "Berlín"
+      ]
+    },
+    {
+      "q": "Jose Bogota email",
+      "gold": "unicode-names",
+      "lang": "en",
+      "tags": [
+        "unicode"
+      ],
+      "must": [
+        "José",
+        "Bogotá"
+      ]
+    },
+    {
+      "q": "🚀 launch",
+      "gold": "unicode-names",
+      "lang": "en",
+      "tags": [
+        "unicode",
+        "emoji"
+      ],
+      "must": [
+        "🚀"
+      ]
+    },
+    {
+      "q": "🧪 test bug",
+      "gold": "unicode-names",
+      "lang": "en",
+      "tags": [
+        "unicode",
+        "emoji"
+      ],
+      "must": [
+        "🧪",
+        "🐛"
+      ]
+    },
+    {
+      "q": "sort words function python",
+      "gold": "code-es",
+      "lang": "en",
+      "tags": [
+        "code"
+      ],
+      "must": [
+        "ordenar_palabras",
+        "sorted"
+      ]
+    },
+    {
+      "q": "frequency counter dictionary",
+      "gold": "code-es",
+      "lang": "en",
+      "tags": [
+        "code"
+      ],
+      "must": [
+        "contar_frecuencia",
+        "Counter"
+      ]
+    },
+    {
+      "q": "riego de tomates en el huerto",
+      "gold": "fr-potager",
+      "lang": "es",
+      "tags": [
+        "cross_es_fr",
+        "topic_garden"
+      ],
+      "must": [
+        "tomates",
+        "arrosage"
+      ],
+      "also": [
+        "pt-horta"
+      ]
+    },
+    {
+      "q": "water the tomatoes regularly",
+      "gold": "pt-horta",
+      "lang": "en",
+      "tags": [
+        "cross_en_pt",
+        "topic_garden"
+      ],
+      "must": [
+        "tomates",
+        "rega"
+      ],
+      "also": [
+        "fr-potager"
+      ]
+    },
+    {
+      "q": "mildiou des tomates",
+      "gold": "fr-potager",
+      "lang": "fr",
+      "tags": [
+        "same_fr",
+        "topic_garden"
+      ],
+      "must": [
+        "mildiou"
+      ],
+      "also": [
+        "pt-horta"
+      ]
+    },
+    {
+      "q": "míldio das alfaces",
+      "gold": "pt-horta",
+      "lang": "pt",
+      "tags": [
+        "same_pt",
+        "topic_garden"
+      ],
+      "must": [
+        "míldio"
+      ],
+      "also": [
+        "fr-potager"
+      ]
+    }
+  ],
+  "version": 2
+}
