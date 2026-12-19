@@ -18,6 +18,7 @@ and a veto means the incumbent keeps serving, which is always the safe answer.
 
 Commands:
   python -m distill rows [--journal P] [--out P] [--limit N]
+                         [--user U | --allow-shared]
   python -m distill decide --moments M.json --incumbent I.json --candidate C.json
   python -m distill promote PATH
   python -m distill rollback
@@ -26,6 +27,7 @@ Commands:
 import json
 import math
 import os
+import shutil
 import sys
 import tempfile
 import time
@@ -104,7 +106,23 @@ def _secret_shaped(*texts):
     return False
 
 
-def rows(journal=None, limit=None):
+def journal_owners(journal=None):
+    """Owner id -> captured row count, using capture's own ownership rule.
+
+    A row written before capture carried a user belongs to ``default``, the
+    same way ``capture.read(user=...)`` treats it. Nothing here hashes: the
+    caller is local, and the question is which workspace a training export
+    would come from, not who a shared loop file may name.
+    """
+    import rebartools.capture as capture
+    counts = {}
+    for row in capture.read(journal or None):
+        owner = str(row.get("user") or "default")
+        counts[owner] = counts.get(owner, 0) + 1
+    return counts
+
+
+def rows(journal=None, limit=None, user=None, allow_shared=False):
     """Journal rows as decoder pairs: accepted repairs only, deduped.
 
     The target is the proposal the person accepted, which is why only accepted
@@ -115,29 +133,52 @@ def rows(journal=None, limit=None):
 
     A pair whose text or target carries credential-shaped material is dropped
     (see _secret_shaped): a secret must never become weights.
+
+    The export is one tenant's. With ``user`` set, only that workspace's rows
+    are read. Without it, a journal holding more than one owner is refused
+    (ValueError) instead of pooled; ``allow_shared=True`` is the explicit
+    consent that says pooling is intended, and the rows then carry the owner
+    they came from so a trainer can still group them.
     """
     import rebartools.capture as capture
-    tmp = os.path.join(tempfile.mkdtemp(prefix="rebar_distill_"), "rows.jsonl")
-    capture.export(tmp, journal or None, accepted_only=True)
+    owners = journal_owners(journal)
+    if user is None and len(owners) > 1 and not allow_shared:
+        raise ValueError(
+            "journal holds %d owners (%s): pass user= to export one "
+            "workspace, or allow_shared=True if pooling is intended"
+            % (len(owners), ", ".join("%s:%d" % (name, n)
+                                     for name, n in sorted(owners.items()))))
+    # One export per owner even when pooling: dedupe inside a tenant is
+    # right, dedupe across tenants would silently drop one person's pair
+    # because another typed it first. A pooled row keeps its owner.
+    wanted = ([user] if user is not None else
+              (sorted(owners) if allow_shared else [None]))
+    scratch = tempfile.mkdtemp(prefix="rebar_distill_")
     got = []
     dropped = 0
     try:
-        with open(tmp) as fh:
-            for line in fh:
-                line = line.strip()
-                if not line:
-                    continue
-                row = json.loads(line)
-                if _secret_shaped(row.get("text"), row.get("target")):
-                    dropped += 1
-                    continue
-                got.append(row)
+        for index, owner in enumerate(wanted):
+            tmp = os.path.join(scratch, "rows-%d.jsonl" % index)
+            capture.export(tmp, journal or None, accepted_only=True,
+                           user=owner)
+            if not os.path.exists(tmp):
+                continue
+            with open(tmp) as fh:
+                for line in fh:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    row = json.loads(line)
+                    if _secret_shaped(row.get("text"), row.get("target")):
+                        dropped += 1
+                        continue
+                    if user is None and allow_shared and len(owners) > 1:
+                        row = dict(row, user=str(owner or "default"))
+                    got.append(row)
     except OSError:
-        got = []
-    try:
-        os.unlink(tmp)
-    except OSError:
-        pass
+        got = got or []
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
     if dropped:
         sys.stderr.write("distill: dropped %d row(s) carrying "
                          "credential-shaped text\n" % dropped)
@@ -305,8 +346,14 @@ def main(argv=None):
             pos.append(argv[i])
         i += 1
     if cmd == "rows":
-        got = rows(journal=opt.get("journal") or None,
-                   limit=opt.get("limit") or None)
+        try:
+            got = rows(journal=opt.get("journal") or None,
+                       limit=opt.get("limit") or None,
+                       user=opt.get("user") or None,
+                       allow_shared=("allow-shared" in opt))
+        except ValueError as exc:
+            print(json.dumps({"error": str(exc)}, indent=2))
+            return 2
         out = opt.get("out") or ""
         if out:
             with open(out, "w") as fh:

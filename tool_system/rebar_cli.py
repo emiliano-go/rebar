@@ -22,7 +22,6 @@ import shutil
 import socket
 import sys
 import tarfile
-import tempfile
 import time
 import urllib.request
 
@@ -591,10 +590,12 @@ def cmd_user(args):
 def cmd_check(args):
     """Score the configured decoder at the moments your journal recorded.
 
-    Every replay runs in a throwaway copy of the workspace, so a check never
-    writes to the records it is judging. The candidate and the recorded
-    proposal are replayed the same way, which makes this a comparison between
-    two decisions of the same engine rather than between two pieces of prose.
+    The engine replays every moment in a throwaway copy of the workspace, so a
+    check never writes to the records it is judging. The candidate and the
+    recorded proposal are replayed the same way, which makes this a comparison
+    between two decisions of the same engine rather than between two pieces of
+    prose. The replay is handed no Python callable: the engine on the other
+    side of the MCP wire runs it, because a function cannot cross that wire.
     """
     # The journal is resolved BEFORE the env is cleared: its documented
     # default is REBAR_CAPTURE, and popping it first turned "no --journal"
@@ -612,29 +613,7 @@ def cmd_check(args):
                           "hint": "set REBAR_CAPTURE so turns are journalled"},
                          indent=2))
         return 0
-    # The data root, not c.root: the handle may not expose `root` over a
-    # transport, and this command already built the controller from it.
-    seed = root
-    run = tempfile.mkdtemp(prefix="rebar_check_")
-
-    def fresh():
-        if os.path.isdir(run):
-            shutil.rmtree(run)
-        os.makedirs(run)
-        for sub in ("users", "orgs"):
-            src = os.path.join(seed, sub)
-            if os.path.isdir(src):
-                shutil.copytree(src, os.path.join(run, sub))
-
-    def replay(text):
-        fresh()
-        try:
-            cc = _engine().ToolCtl(user=args.user, data=run)
-            return cc.decision_key(cc.handle(text))
-        except Exception as e:
-            return ("error", type(e).__name__)
-
-    rep = c.moment_score(moments, replay)
+    rep = c.moment_score(moments)
     rep["moments"] = len(moments)
     rep["decoder"] = os.environ.get("REBAR_INTENT_CKPT") or "default"
     if not os.environ.get("REBAR_DECODER"):

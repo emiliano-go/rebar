@@ -9,8 +9,13 @@ choices matter:
   failure. ``accepted`` rows are kept too, marked ``is_failure: false``, because
   they are the before/after evidence for a repair.
 * **Dedupe is on the normalised triple** ``(text, reason, verdict)`` plus the
-  proposal digest. The same bad turn retried ten times is one lesson with ten
-  provenance pointers, not ten lessons.
+  proposal digest *and the owner*. The same bad turn retried ten times is one
+  lesson with ten provenance pointers, not ten lessons - but two people
+  writing the same sentence are two tenants, and merging them would hand one
+  person's words to the other's candidate.
+* **A candidate is one tenant's.** Mining keeps owner groups apart from the
+  first step (dedupe) to the last (curated files and splits), and curation
+  refuses a mixed-owner group instead of guessing which owner it belongs to.
 * **Raw text stays in the raw file.** Curated rows carry a template and a
   salted owner hash unless ``REBAR_LOOP_CONSENT=dataset`` says the deployment
   has consented to keep text. The row that a proposal learns from is the
@@ -38,6 +43,7 @@ from loop_schema import (  # noqa: E402
     normalise_text,
     now_iso,
     owner_hash,
+    owner_key,
     read_jsonl_safe,
     redact,
     skeleton,
@@ -134,7 +140,8 @@ def mine(raw_rows):
     for row in raw_rows:
         proposal = row.get("proposal")
         key = (row["text_norm"], row["reason"], row["verdict"],
-               normalise_text(str(proposal)) if proposal is not None else "")
+               normalise_text(str(proposal)) if proposal is not None else "",
+               owner_key(row.get("owner")))
         if key not in groups:
             groups[key] = dict(row)
             groups[key]["duplicates"] = 0
@@ -162,8 +169,15 @@ def curate(raw_rows, backend=None, root=None, epoch=1, consent=False,
 
     ``split_rows`` is the frozen training set, if an epoch exists. A row that
     overlaps it is quarantined, never re-split: leakage is a property of the
-    data, not of the assignment.
+    data, not of the assignment. ``raw_rows`` must be one owner's: mixing
+    tenants here is the bug this stage exists to prevent, so it raises
+    instead of producing a candidate that learns from two people.
     """
+    owners = {owner_key(row.get("owner")) for row in raw_rows}
+    if len(owners) > 1:
+        raise ValueError(
+            "curate got rows from %d owners (%s): mine one owner at a time"
+            % (len(owners), ", ".join(sorted(str(owner) for owner in owners))))
     verified, rejected = verify_rows(raw_rows, backend)
     quarantine = [{"stage": "replay", **row} for row in rejected]
     if split_rows is not None:
@@ -211,7 +225,13 @@ def curate(raw_rows, backend=None, root=None, epoch=1, consent=False,
 
 def run(root, capture=None, splits=None, backend=None, epoch=1, consent=False,
         salt="", now=None):
-    """One mining pass: raw -> dedupe -> verify/leak/split -> curated files."""
+    """One mining pass per owner: raw -> dedupe -> verify/leak/split -> files.
+
+    Every owner gets its own raw, curated and quarantine file, and its own
+    frozen training rows. No file, split or candidate ever holds two owners'
+    rows; the report keeps a per-owner section so a reader can see who a
+    candidate came from without reading the rows.
+    """
     root = ensure_root(root)
     raw_rows = []
     problems = []
@@ -226,46 +246,75 @@ def run(root, capture=None, splits=None, backend=None, epoch=1, consent=False,
             row = row_from_event(event)
             if row is not None:
                 raw_rows.append(row)
-    mined = mine(raw_rows)
 
-    split_rows = None
-    if splits and os.path.exists(splits):
+    by_owner = {}
+    for row in raw_rows:
+        by_owner.setdefault(owner_key(row.get("owner")), []).append(row)
+
+    manifest_ready = bool(splits and os.path.exists(splits))
+    if manifest_ready:
         from loop_splits import load_manifest
         manifest = load_manifest(splits)
         epoch = manifest["epoch"]
-        split_rows = manifest_train_rows(root, epoch, exclude="heldout")
-    curated, quarantine, leak = curate(mined, backend, root, epoch, consent,
-                                       split_rows)
 
     day = utc_day(now)
-    raw_path = os.path.join(root, "failures", "raw-%s.jsonl" % day)
-    curated_path = os.path.join(root, "failures", "curated-%s.jsonl" % day)
-    for path in (raw_path, curated_path):
-        if os.path.exists(path):
-            os.unlink(path)
     from loop_schema import append_jsonl
-    append_jsonl(raw_path, mined)
-    append_jsonl(curated_path, curated)
-    quarantine_path = os.path.join(root, "quarantine", "mine-%s.jsonl" % day)
-    if os.path.exists(quarantine_path):
-        os.unlink(quarantine_path)
-    append_jsonl(quarantine_path, quarantine)
-
+    owners = {}
+    totals = {"mined": 0, "curated": 0, "quarantined": 0}
     by_verdict = {}
-    for row in mined:
-        by_verdict[row["verdict"]] = by_verdict.get(row["verdict"], 0) + 1
+    leaks = {}
+    paths = {"raw": [], "curated": [], "quarantine": []}
+    for owner in sorted(by_owner):
+        own_rows = by_owner[owner]
+        mined = mine(own_rows)
+        train_rows = None
+        if manifest_ready:
+            train_rows = manifest_train_rows(root, epoch, exclude="heldout",
+                                            owner=owner)
+        curated, quarantine, leak = curate(mined, backend, root, epoch,
+                                           consent, train_rows)
+        suffix = ("" if owner == "shared"
+                  else "-" + str(owner).split(":")[-1][:16])
+        raw_path = os.path.join(root, "failures",
+                                "raw-%s%s.jsonl" % (day, suffix))
+        curated_path = os.path.join(root, "failures",
+                                    "curated-%s%s.jsonl" % (day, suffix))
+        for path in (raw_path, curated_path):
+            if os.path.exists(path):
+                os.unlink(path)
+        append_jsonl(raw_path, mined)
+        append_jsonl(curated_path, curated)
+        quarantine_path = os.path.join(root, "quarantine",
+                                       "mine-%s%s.jsonl" % (day, suffix))
+        if os.path.exists(quarantine_path):
+            os.unlink(quarantine_path)
+        append_jsonl(quarantine_path, quarantine)
+        paths["raw"].append(raw_path)
+        paths["curated"].append(curated_path)
+        paths["quarantine"].append(quarantine_path)
+        counts = {"mined": len(mined), "curated": len(curated),
+                  "quarantined": len(quarantine)}
+        owners[owner] = dict(counts, leak=leak)
+        for key, value in counts.items():
+            totals[key] += value
+        if leak is not None:
+            leaks[owner] = leak
+        for row in mined:
+            by_verdict[row["verdict"]] = by_verdict.get(row["verdict"], 0) + 1
+
     report = {
         "schema": SCHEMA_VERSION,
         "at": now_iso(now),
         "raw_capture_rows": len(raw_rows),
-        "mined": len(mined),
+        "mined": totals["mined"],
         "by_verdict": by_verdict,
-        "curated": len(curated),
-        "quarantined": len(quarantine),
-        "leak": leak,
+        "curated": totals["curated"],
+        "quarantined": totals["quarantined"],
+        "owners": owners,
+        "leak": (next(iter(leaks.values())) if len(leaks) == 1
+                 else (leaks or None)),
         "problems": problems,
-        "paths": {"raw": raw_path, "curated": curated_path,
-                  "quarantine": quarantine_path},
+        "paths": paths,
     }
     write_json(os.path.join(root, "reports", "mine-%s.json" % day), report)
     return report

@@ -186,6 +186,64 @@ def main():
         check("the budget reached the night",
               partial.calls[0]["budget"] == 42, partial.calls)
 
+        # -- post-night stages: propose, promote, monitor ---------------
+        stage_root = os.path.join(root, "stages")
+        calls = []
+
+        def ok_stage(left):
+            calls.append(("ok", left))
+            return {"action": "ran"}
+
+        def bad_stage(left):
+            calls.append(("bad", left))
+            raise RuntimeError("boom")
+
+        rs = T.tick(stage_root, interval=0, budget=100, now=at(12),
+                    nightly_run=FakeNight(),
+                    stages={"propose": ok_stage, "promote": bad_stage,
+                            "monitor": ok_stage})
+        check("every stage runs after a passing night",
+              [kind for kind, _ in calls] == ["ok", "bad", "ok"], calls)
+        check("a stage error is recorded, not raised",
+              "boom" in (rs["stages"]["promote"].get("error") or ""),
+              rs["stages"])
+        last_row = json.loads(open(os.path.join(
+            stage_root, "reports", "ticks.jsonl")).read().splitlines()[-1])
+        check("stage results reach the journal row",
+              set((last_row.get("stages") or {})) ==
+              {"propose", "promote", "monitor"}, last_row)
+        state = T.load_state(stage_root)
+        check("the stage marker is cleared after the stages",
+              state.get("stage") is None and state.get("last_stages"),
+              state)
+
+        # A zero budget leaves no stage time: the night still runs, the
+        # stages say so instead of spending past the cap.
+        zero_calls = []
+        rz = T.tick(os.path.join(root, "zero"), interval=0, budget=0,
+                    now=at(12), nightly_run=FakeNight(),
+                    stages={"propose": lambda left: zero_calls.append(left)})
+        check("a spent budget skips the stages",
+              zero_calls == [] and rz["stages"]["propose"] == {"skipped": "budget"},
+              rz.get("stages"))
+
+        # A crash inside a stage is visible on the next tick, and the stage
+        # is retried because every stage is idempotent.
+        crash_stage_root = os.path.join(root, "stage-crash")
+        T.save_state(crash_stage_root, {"running": True, "pid": 999999,
+                                        "stage": "promote",
+                                        "last_start": at(12).isoformat()})
+        retried = []
+        rc2 = T.tick(crash_stage_root, interval=0, now=at(12, 1),
+                     nightly_run=FakeNight(),
+                     stages={"promote": lambda left: retried.append(left)})
+        check("a crashed stage is named and retried",
+              rc2.get("stage_crashed") == "promote" and retried,
+              (rc2, retried))
+        check("the state no longer claims the crashed stage",
+              T.load_state(crash_stage_root).get("stage") is None,
+              T.load_state(crash_stage_root))
+
         # -- a root inside a checkout is refused -----------------------
         checkout = os.path.join(root, "checkout")
         os.makedirs(checkout)

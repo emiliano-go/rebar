@@ -43,9 +43,9 @@ from loop_schema import (  # noqa: E402
     utc_day,
     write_json,
 )
-from loop_events import collect  # noqa: E402
+from loop_events import capture_cursor, collect  # noqa: E402
 from loop_mine import run as mine_run  # noqa: E402
-from loop_splits import freeze, load_manifest  # noqa: E402
+from loop_splits import freeze, load_manifest, manifest_owners  # noqa: E402
 from loop_verify import load_backend  # noqa: E402
 
 PHASES = ("observe", "mine", "freeze")
@@ -87,7 +87,23 @@ def run(root, budget_s=7200, now=None, capture=None, measured=None,
     if not budget_left():
         report["skipped"].extend(PHASES)
     else:
-        observed = collect(capture, measured, ledger, summaries, verify, salt)
+        # The capture cursor makes a retried night cheap and crash-safe: read
+        # only what the last saved cursor has not seen. The cursor is saved
+        # after the events are appended, so a crash between the two re-reads
+        # the same rows - and their content-derived ids make that a no-op.
+        offset_path = os.path.join(root, "state", "offsets.json")
+        offset_state = {}
+        if os.path.exists(offset_path):
+            try:
+                saved = read_json(offset_path)
+                offset_state = (saved.get("capture") or {}
+                                if isinstance(saved, dict) else {})
+            except Exception:          # a torn offset file starts over
+                offset_state = {}
+        cursor = (capture_cursor(capture, offset_state)
+                  if capture else None)
+        observed = collect(capture, measured, ledger, summaries, verify, salt,
+                           capture_offset=cursor)
         day = utc_day(now)
         events_path = os.path.join(root, "events", day + ".jsonl")
         # The event stream is append-only but a night may be retried (a
@@ -100,9 +116,12 @@ def run(root, budget_s=7200, now=None, capture=None, measured=None,
         fresh = [e for e in observed["events"] if e.get("id") not in known]
         if fresh:
             append_jsonl(events_path, fresh)
+        if observed.get("capture_cursor"):
+            write_json(offset_path, {"capture": observed["capture_cursor"]})
         report["phases"]["observe"] = {
             "events": len(fresh),
             "events_already_recorded": len(observed["events"]) - len(fresh),
+            "capture_offset": cursor,
             "sources": observed["sources"],
             "problems": len(observed["problems"]),
             "seconds": spent(),
@@ -130,9 +149,21 @@ def run(root, budget_s=7200, now=None, capture=None, measured=None,
             }
             load_manifest(manifest_path)
         else:
-            curated_path = os.path.join(root, "failures",
-                                        "curated-%s.jsonl" % utc_day(now))
-            rows, _ = read_jsonl_safe(curated_path)
+            # Mining writes one curated file per owner. Freezing reads them
+            # all: the manifest keeps the owner on every row, and every later
+            # stage filters by it, so one epoch can hold many tenants without
+            # ever mixing their rows in a candidate.
+            curated_dir = os.path.join(root, "failures")
+            prefix = "curated-%s" % utc_day(now)
+            curated_paths = sorted(
+                os.path.join(curated_dir, name)
+                for name in (os.listdir(curated_dir)
+                             if os.path.isdir(curated_dir) else [])
+                if name.startswith(prefix) and name.endswith(".jsonl"))
+            rows = []
+            for curated_path in curated_paths:
+                got, _ = read_jsonl_safe(curated_path)
+                rows.extend(got)
             if not rows:
                 report["phases"]["freeze"] = {
                     "status": "no curated rows", "seconds": spent()}
@@ -141,6 +172,8 @@ def run(root, budget_s=7200, now=None, capture=None, measured=None,
                 report["phases"]["freeze"] = {
                     "status": "frozen", "manifest": path,
                     "rows": manifest["rows"], "sha256": manifest["sha256"],
+                    "owners": manifest_owners(root, epoch),
+                    "sources": [os.path.basename(p) for p in curated_paths],
                     "seconds": spent(),
                 }
     elif "freeze" not in report["skipped"]:
