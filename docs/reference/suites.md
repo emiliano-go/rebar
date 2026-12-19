@@ -49,6 +49,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/chaos_fuzz_test.py` | not recorded | Deterministic chaos fuzz: random human data and workflows against REBAR. |
 | `tool_system/check_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 0 FAIL | The moment check: did a candidate win where you reacted. |
 | `tool_system/cited_material_test.py` | not recorded | Cited-material memory suite. |
+| `tool_system/claims_test.py` | not recorded | Claim extraction and claim-evidence gates. |
 | `tool_system/code_docs_test.py` | not recorded | Pinning suite: code-intent questions over the ingested docs archive. |
 | `tool_system/code_review_route_test.py` | not recorded | Code-review routing: a file/code review is not a meeting. |
 | `tool_system/code_route_test.py` | changed since it was recorded: 0 gate(s) failed | Code-intent routing: write/show code requests reach the code lane, |

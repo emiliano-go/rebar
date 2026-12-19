@@ -16,6 +16,15 @@ are kept per document, so a sequential ingest replaces one document's
 entries instead of duplicating them, and the whole sidecar travels with
 the consumer context as ``ctx["ledger"]``.
 
+Beside the entries the ledger keeps a CLAIM LOG: the same documents read by
+the general claim extractor (``claim_rules``) into claims carrying their
+sentence, character span, extractor, rule id and modality. The log is what
+``evidence`` renders back into the reader's evidence channel, so a fact the
+retrieval window missed can still reach the reader as the sentence it was
+said in. It is kept per document under the same replacement rule as the
+entries, and a document that the claim extractor cannot read leaves the
+entries (and the previous log) untouched rather than failing the ingest.
+
 Query operations are the computation the question needs, not a search:
 ``lookup`` (entries about a subject), ``filter_date`` (a time window),
 ``count``/``sum`` (aggregation), ``latest``/``earliest`` (current state and
@@ -32,10 +41,17 @@ import re
 
 try:
     from . import consumer_calendar as CAL
+    from .claims import Claim, resolve_stream, stems as claim_stems
     from .consumer_text import token_stem
 except ImportError:  # loaded flat (script/test path inserts the package dir)
     import consumer_calendar as CAL
+    from claims import Claim, resolve_stream, stems as claim_stems
     from consumer_text import token_stem
+
+try:
+    from . import claim_rules
+except ImportError:  # loaded flat
+    import claim_rules
 
 # The entry shape. Every field is present on every entry (empty string / 0
 # when the document did not say), so a consumer can read one field without
@@ -57,6 +73,12 @@ _MAX_VALUE = 120
 # archive payload (a scanned book, a data dump), not a conversation, and
 # parsing it sentence by sentence would cost more than it can ever answer.
 MAX_DOC_BYTES = 4 << 20
+
+# A claim log is a sidecar for readable text too. A document long enough to
+# produce this many claims keeps the first ones: the cap bounds the ingest
+# cost of one huge file without changing the entries, and the first claims are
+# the document's own order.
+MAX_CLAIMS_PER_DOC = 4000
 
 _ISO = re.compile(r"\b(\d{4})[-/](\d{1,2})[-/](\d{1,2})\b")
 _HEAD_DATE = re.compile(
@@ -132,6 +154,22 @@ def _clean(text, limit):
 def _stems(text):
     return {token_stem(w) for w in re.findall(r"[a-z0-9']+", str(text).lower())
             if len(w) > 1}
+
+
+# Question words and closed-class filler share no content with a statement:
+# counting them as overlap would make every sentence evidence for every
+# question and the ranking meaningless.
+_QSTOP = set("""
+the a an and or but if then of to in on at for with from by as is are was
+were be been am do does did have has had i my me we our you your it its this
+that these those what when where who which how why not no so just also about
+can could would should will may might there here much many any some
+""".split())
+_QSTOP_STEMS = {token_stem(w) for w in _QSTOP}
+
+
+def _claim_terms(text):
+    return {s for s in claim_stems(text) if s not in _QSTOP_STEMS}
 
 
 def entry_date(entry):
@@ -701,6 +739,38 @@ def extract_entries(text, doc_id=""):
     return out
 
 
+# ---------------------------------------------------------------- claims
+
+def extract_claims(text, doc_id=""):
+    """The general extractor's claims for one document, with doc provenance.
+
+    The claim offsets are relative to a turn, the ledger's to the whole
+    document: they are shifted here once, so an evidence render can point
+    back at the bytes it quotes. A document the extractor cannot read
+    contributes no claims - the entries above are already the fallback, and
+    a sidecar must never fail an ingest.
+    """
+    out = []
+    try:
+        for seg in segments(text, doc_id):
+            if len(out) >= MAX_CLAIMS_PER_DOC:
+                break
+            got = claim_rules.extract_claims(
+                seg["text"], session_id=seg["session_id"],
+                session_date=seg["date"] or "", turn=seg["turn_index"],
+                speaker=seg["speaker"])
+            for c in got:
+                if c.span_start is not None:
+                    c.span_start += seg["offset"]
+                if c.span_end is not None:
+                    c.span_end += seg["offset"]
+                c.attrs["doc_id"] = doc_id
+                out.append(c)
+    except Exception:
+        return out
+    return out[:MAX_CLAIMS_PER_DOC]
+
+
 # ------------------------------------------------------------------- index
 
 class LedgerIndex:
@@ -714,12 +784,17 @@ class LedgerIndex:
     later document than the statement it replaces.
     """
 
-    def __init__(self, entries=None):
+    def __init__(self, entries=None, claims=None):
         self._by_doc = {}
+        self._claims_by_doc = {}
         self.entries = []
+        self.claims = []
         for e in entries or []:
             self._by_doc.setdefault(e.get("evidence_span", {}).get(
                 "doc_id", ""), []).append(e)
+        for c in claims or []:
+            self._claims_by_doc.setdefault(
+                (c.attrs or {}).get("doc_id", ""), []).append(c)
         self.reindex()
 
     # -- construction --------------------------------------------------
@@ -729,11 +804,18 @@ class LedgerIndex:
         if isinstance(data, LedgerIndex):
             return data
         if isinstance(data, dict):
-            return cls(data.get("entries") or [])
+            claims = []
+            for row in data.get("claims") or []:
+                try:
+                    claims.append(Claim(**row))
+                except TypeError:
+                    continue  # a row from a newer schema is skipped, not fatal
+            return cls(data.get("entries") or [], claims)
         return cls()
 
     def to_dict(self):
-        return {"version": 1, "entries": self.entries}
+        return {"version": 2, "entries": self.entries,
+                "claims": [c.__dict__ for c in self.claims]}
 
     def add_document(self, doc_id, text):
         """Extract one document's entries, replacing its previous ones."""
@@ -755,8 +837,10 @@ class LedgerIndex:
                 # keeps whatever it had rather than being half-read.
                 continue
             self._by_doc[doc_id] = extract_entries(text, doc_id)
+            self._claims_by_doc[doc_id] = extract_claims(text, doc_id)
             out.extend(self._by_doc[doc_id])
         self.reindex()
+        self._resolve_aliases()
         return out
 
     def merge(self, other):
@@ -764,13 +848,37 @@ class LedgerIndex:
         other = LedgerIndex.from_dict(other)
         for doc_id, entries in other._by_doc.items():
             self._by_doc[doc_id] = entries
+        for doc_id, claims in other._claims_by_doc.items():
+            self._claims_by_doc[doc_id] = claims
         self.reindex()
+        self._resolve_aliases()
         return self
 
     def reindex(self):
         self.entries = [e for doc in sorted(self._by_doc)
                         for e in self._by_doc[doc]]
+        self.claims = [c for doc in sorted(self._claims_by_doc)
+                       for c in self._claims_by_doc[doc]]
         self._supersede()
+
+    # -- aliases -------------------------------------------------------
+    def _resolve_aliases(self):
+        """One conversation-level alias pass over the whole claim log.
+
+        Extraction runs per turn, so "my sister", "Anna" and "she" are three
+        surfaces without this pass. It is redone over the merged log after
+        every ingest (an alias can be introduced by a later document), and it
+        is idempotent: a resolved claim keeps its first surface in
+        ``attrs["entity_raw"]`` and is reset to it before each pass.
+        """
+        for c in self.claims:
+            raw = (c.attrs or {}).get("entity_raw")
+            if raw:
+                c.entity = raw
+        resolve_stream(self.claims)
+        for c in self.claims:
+            if c.attrs.get("alias_from"):
+                c.attrs.setdefault("entity_raw", c.attrs["alias_from"])
 
     def __len__(self):
         return len(self.entries)
@@ -841,6 +949,59 @@ class LedgerIndex:
             seen.add(cur["event_id"])
             out.append(cur)
         return list(reversed(out))
+
+    # -- evidence rendering --------------------------------------------
+    def evidence(self, query, limit=12):
+        """Claims matching the question, as evidence passages for the reader.
+
+        A memory question is answered from a few retrieved windows, and the
+        turn that states the answer is often not among them. The claim log
+        already holds every turn read once, so this returns the claims that
+        share content with the question - the sentence they were said in,
+        with the speaker, date and document that produced them - and the
+        consumer offers them to the reader as extra turns.
+
+        Matching is the general overlap rule: at least two of the question's
+        content stems (one when the question has only one) must occur in the
+        claim. A hypothetical is not evidence of anything that happened, so
+        it is skipped; a negated or assistant claim is kept, because a
+        question can ask what was refused or what the assistant said.
+        """
+        if not self.claims:
+            return []
+        want = _claim_terms(query)
+        if not want:
+            return []
+        need = min(2, len(want))
+        rows, seen = [], set()
+        for i, c in enumerate(self.claims):
+            if c.modality == "hypothetical":
+                continue
+            text = c.sentence or c.text or ""
+            if not text.strip() or claim_rules.is_question(text):
+                continue
+            key = (text.strip().lower(), c.time_start or c.session_date)
+            if key in seen:
+                continue
+            hay = _claim_terms(" ".join(
+                str(x) for x in (c.entity, c.predicate, c.value, c.unit, text)
+                if x))
+            shared = want & hay
+            if len(shared) < need:
+                continue
+            seen.add(key)
+            rows.append((len(shared), c.confidence, -i, c))
+        rows.sort(key=lambda r: (r[0], r[1], r[2]), reverse=True)
+        return [{"text": c.sentence or c.text,
+                 "doc_id": (c.attrs or {}).get("doc_id", ""),
+                 "session_id": c.session_id,
+                 "speaker": c.speaker,
+                 "date": c.time_start or c.session_date or "",
+                 "kind": c.kind,
+                 "rule_id": c.rule_id,
+                 "confidence": c.confidence,
+                 "score": score}
+                for score, _conf, _order, c in rows[:limit]]
 
     # -- query operations ----------------------------------------------
     def _matches(self, e, terms, subject=None, predicate=None, kind=None,

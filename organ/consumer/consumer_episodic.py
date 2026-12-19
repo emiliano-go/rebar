@@ -3060,6 +3060,48 @@ def ledger_answer(q, led, today=None):
     return None
 
 
+def _claim_turns(q, led, turns):
+    """The ledger's matching claims rendered as extra evidence turns.
+
+    Retrieval returns a few windows; the turn that states the answer may not
+    be one of them. The claim log in the ledger holds every turn read once,
+    so its matches are shaped exactly like retrieved turns (speaker, date,
+    file, text) and can be handed to the same reader. A claim whose sentence
+    is already inside a retrieved turn is dropped: the reader must not read
+    the same sentence twice and call it corroboration.
+
+    ``led`` is read through its own interface rather than rebuilt with
+    ``LedgerIndex.from_dict``: the consumer is importable both as a package
+    and flat, and a process can hold two copies of this module whose classes
+    are the same code but not the same object. An interface call works for
+    both; an isinstance rebuild would silently return an empty ledger.
+    """
+    try:
+        if isinstance(led, dict):
+            led = LED.LedgerIndex.from_dict(led)
+        rows = led.evidence(q)
+    except Exception:
+        return []
+    if not rows:
+        return []
+    seen = {(t.get("text") or "").strip().lower() for t in turns}
+    out = []
+    for i, row in enumerate(rows):
+        text = (row.get("text") or "").strip()
+        low = text.lower()
+        if not text or any(low in s or s in low for s in seen if s):
+            continue
+        seen.add(low)
+        out.append({"rank": 1000 + i,
+                    "file": row.get("doc_id") or "",
+                    "session": row.get("session_id") or "",
+                    "speaker": row.get("speaker") or "",
+                    "date": _date_key(row.get("date") or ""),
+                    "date_text": row.get("date") or "",
+                    "text": text})
+    return out
+
+
 def answer_episodic(q, L, ctx, k=None):
     """Answer a conversational-memory question from the dated archive.
 
@@ -3104,6 +3146,16 @@ def answer_episodic(q, L, ctx, k=None):
         la = ledger_answer(q, led)
         if la:
             return ("answer", la, ("", ""))
+        # The ledger's query arms did not settle it, but its claim log still
+        # holds the archive's own sentences: offer the matching ones to the
+        # same reader as extra evidence. Only an actual answer replaces the
+        # named abstention, so a question the claims cannot answer is
+        # reported exactly as it was before.
+        extra = _claim_turns(q, led, turns)
+        if extra:
+            again = _answer_from_turns(q, turns + extra, terms, ctx, whole)
+            if again[0] == "answer":
+                return again
     return r
 
 
