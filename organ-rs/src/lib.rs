@@ -15,6 +15,7 @@
 //! sections and are served by the structured sheet organ instead.
 
 pub mod memory_organs;
+pub mod ppr;
 pub mod codeindex;
 pub mod context;
 pub mod engram;
@@ -30,6 +31,7 @@ pub mod token;
 pub use token::{extract_dates, stem, tokenize, tokenize_case};
 
 mod archive_ingest;
+mod archive_ppr;
 mod archive_join;
 mod archive_misc;
 mod archive_search;
@@ -659,6 +661,8 @@ pub struct Archive {
     // Bumped whenever the vocabulary is rewritten (compaction), so a stem map
     // survives ordinary appends but not a renumbering.
     vocab_epoch: std::sync::atomic::AtomicU64,
+    /// Entity-passage PPR channel state (lazy per-shard graphs and knobs).
+    ppr: ppr::PprStore,
 }
 
 pub struct SheetStoredInfo {

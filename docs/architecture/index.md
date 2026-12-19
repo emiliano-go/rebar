@@ -38,7 +38,7 @@ The network has no trusted path. A proposal that fails any gate leaves the origi
 
 - [Layers](layers.md): the four kinds of context and what may not leak across them.
 - [Router](router.md): scoring weights, slip tiers, tie-breaking, and the single-call Rust route core.
-- [Organ retrieval](organ-retrieval.md): archive and shard format, tokenizer and stemmer, six channels, the trigram admission gate, RRF fusion, and scope semantics.
+- [Organ retrieval](organ-retrieval.md): archive and shard format, tokenizer and stemmer, the seven channels (including the optional entity-passage PPR), the trigram admission gate, RRF fusion, and scope semantics.
 - [The decoder](decoder.md): the ordered gates before and after decode, backend selection rules, hybrid repair, span selection, the pointer head, and the hardwired copy bias.
 - [The model](model.md): the network itself: grafts with learned gates, the persistent index, and what is actually published.
 - [Context package](context-package.md): the typed working set, its budget and conflict rules, and how the Python consumer relates to it.

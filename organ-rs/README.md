@@ -15,7 +15,7 @@ resident beside the indexes. This crate is the replacement shape:
   Evidence is fetched by byte range: `fetch` seeks and reads only
   `[start, end)`; `verify_ref` additionally rechecks the fingerprint
   and that the range is an indexed section.
-- **Layer 2 (retrieval):** six channels fused with reciprocal rank
+- **Layer 2 (retrieval):** seven channels fused with reciprocal rank
   fusion (`1 / (60 + rank)`), returned as sections with provenance
   (`SourceRef`) and the channels that fired:
   1. BM25 (K1=1.5, B=0.75) over unicode tokens, surface + light stems.
@@ -27,6 +27,15 @@ resident beside the indexes. This crate is the replacement shape:
   5. Date channel: `YYYY-MM-DD` / `YYYY/MM/DD` / `DD.MM.YYYY` normalized.
   6. Learned selector (optional): hashed two-tower token embeddings
      trained on question→evidence pairs (see below); absent until trained.
+  7. Entity-passage PPR (optional, `REBAR_PPR=1`): a deterministic
+     entity graph (folded/stemmed tokens, capitalised spans, link-target
+     segments, multilingual aliases) walked by personalized PageRank
+     (damping 0.85, tolerance
+    1e-6) with HippoRAG node specificity `1/degree` on the seeds. It is
+     the only channel that can bridge two sections sharing an entity but
+     no query term. Shard graphs persist in `index/ppr-<nn>.bin` and are
+     merged into one cross-shard view per query; entities are keyed by
+     `(owner, alias)` so tenants never share a node.
 
   BM25/exact/date index *segments* (tile ∩ heading-section runs),
   trigram indexes whole tiles, field/learned index sections.
@@ -79,11 +88,40 @@ $B compact archive/                                # merge runs + rewrite base s
 $B train-learned archive/ pairs.tsv --epochs 80     # query<TAB>pos_doc<TAB>pos_section<TAB>neg_doc<TAB>neg_section<TAB>grade
 $B sheet-info archive/ quarterly-sales
 $B context archive/ compare_supplier "supplier penalty" --budget 8192
+REBAR_PPR=1 $B ppr archive/ "Alice" --k 5          # PPR channel alone
+REBAR_PPR=1 $B ppr-info archive/                   # knobs, counters, shard state
+REBAR_PPR=1 $B ppr-rebuild archive/                # force sidecar rebuild
 ```
+
+The `serve` daemon exposes the same surface as JSON ops: `ppr_info`,
+`ppr_rebuild` and `ppr_search` (advertised in its `ping` reply), so the
+Python adapter (`organ/consumer/rust_organ.py`) can call them without a
+CLI round trip.
 
 Library use: `Archive::create/open`, `ingest_with`, `ingest_sheet`,
 `delete`, `search` / `search_query` / `search_routed`, `fetch`,
 `verify_ref`, `find_tables`, `load_sheet`, `train_learned`, `stats()`.
+
+### PPR channel knobs (`REBAR_PPR=1`)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `REBAR_PPR` | `0` | Enable the entity-passage PPR channel. |
+| `REBAR_PPR_W` | `100` | RRF weight (the lexical section channel uses 1000). |
+| `REBAR_PPR_DAMPING` | `0.85` | PageRank damping, clamped to `0..0.99`. |
+| `REBAR_PPR_ITERS` | `20` | Power-iteration cap (at most 100). |
+| `REBAR_PPR_TOL` | `1e-6` | L1 convergence tolerance. |
+| `REBAR_PPR_SEEDS` | `32` | Query entity seeds kept, most specific first. |
+| `REBAR_PPR_TOP` | `50` | Sections the channel contributes before RRF. |
+| `REBAR_PPR_MAX_ENTITIES` | `48` | Entity keys per section/query (at most 512). |
+| `REBAR_PPR_MAX_EDGES` | `2000000` | Edge budget per shard graph. |
+| `REBAR_PPR_MAX_GLOBAL_EDGES` | `8000000` | Edge budget of the merged query view. |
+| `REBAR_PPR_PERSIST` | `1` | Write per-shard sidecars. |
+
+`ppr_info` (CLI or daemon op) reports the gate, every knob, load/build/
+corrupt/query counters, the graph byte size and the process RSS
+(`rss_kb`) plus the last walk time (`last_query_us`), so CPU and memory are
+measured numbers rather than estimates.
 
 Archive layout:
 
@@ -99,6 +137,7 @@ archive/
   vocab.bin / vocab.log        # vocabulary snapshot + append-only new terms
   sheets/<id>.v<n>.sheet       # parsed workbooks for sheet documents
   learned.bin                  # learned selector weights (when trained)
+  index/ppr-<nn>.bin           # entity-passage graph per shard (versioned)
 ```
 
 Ingest appends a segment and a journal record instead of rewriting a
@@ -110,7 +149,7 @@ compacted automatically. Opening an archive replays the journal over the
 snapshot (a torn tail is cut at the last complete record); no corpus
 streaming on the fast path.
 
-## Verified behavior (cargo test, 54 tests)
+## Verified behavior (cargo test, 156 tests)
 
 - Unicode tokenization (accents NFC/NFD unified, Cyrillic, ids), CJK bigrams.
 - Search → fetch round-trip exact bytes; fetch bounds; tamper verification.
@@ -125,6 +164,10 @@ streaming on the fast path.
   evidence (automobile→car) first; persists across reopen.
 - Engram admission/selection, sparse masked attention ≡ dense restricted,
   KV sizing (32768×8×2×128×2 B = 128 MiB).
+- PPR channel: cross-shard two-hop bridge, owner/doc/date scope on seeds
+  and output, hub down-weighting, multilingual extraction, deterministic
+  byte-identical sidecars, stale/corrupt/old-version sidecar rebuild,
+  empty archive, tombstoned sections, and a bounded 20k-section walk.
 
 ## Limits
 
@@ -141,3 +184,7 @@ streaming on the fast path.
   one RRF channel; exact-byte fetch/verify remains the authority.
 - Deleted documents' files stay orphaned on disk (unfetchable);
   garbage collection of orphans is future work.
+- PPR is a ranking aid, not a recall guarantee: entity extraction is
+  heuristic (no NER model), the merged view is capped by
+  `REBAR_PPR_MAX_GLOBAL_EDGES`, and the channel is off until
+  `REBAR_PPR=1`. Load/rebuild counters are per process.
