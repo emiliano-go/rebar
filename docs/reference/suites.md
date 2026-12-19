@@ -328,6 +328,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/totem_wiring_test.py` | changed since it was recorded: TOTEMWIRE-DONE | End-to-end test: the facts layer wired to dsh-totem (isolated project). |
 | `tool_system/trace_schema_test.py` | not recorded | Trace-document regression tests: the user-facing reasoning trace. |
 | `tool_system/trace_test.py` | changed since it was recorded: TRACE-TEST PASS | Decision-trace regression tests. |
+| `tool_system/ui_aliases_api_test.py` | not recorded | The dashboard's alias panel against a real rebar-api process. |
 | `tool_system/undo_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): UNDO-TEST-DONE: 0 | Bounded undo: one step back over this session's own last mutation. |
 | `tool_system/unicode_span_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): UNICODE-SPAN-OK | Unicode/byte-offset safety through the Rust binder (rb_bind_arguments). |
 | `tool_system/uploaded_data_edge_test.py` | not recorded | Uploaded XML/CSV edge cases: the shapes real exports arrive in. |
@@ -378,6 +379,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_export_injection.py` | recorded by the sibling package's own runner | A CSV export is data, never a formula a spreadsheet will run. |
 | `rebar-mcp/tests/test_goal_layer.py` | recorded by the sibling package's own runner | Goal reconciliation suite: explicit state -> plan -> confirm -> verify. |
 | `rebar-mcp/tests/test_hooks_env.py` | recorded by the sibling package's own runner | REBAR_HOOKS is honoured by the server process, not only by the client. |
+| `rebar-mcp/tests/test_human_chat_surface.py` | recorded by the sibling package's own runner | Human-chat surface regression corpus. |
 | `rebar-mcp/tests/test_item_list.py` | recorded by the sibling package's own runner | Unit tests for the structured-list reader. |
 | `rebar-mcp/tests/test_jobs_budget.py` | recorded by the sibling package's own runner | Standing-job gates: the daily budget and digest delivery. |
 | `rebar-mcp/tests/test_mcp_fuzz.py` | recorded by the sibling package's own runner | MCP chaos suite: malformed JSON-RPC, hostile params and a server that must not die. |
@@ -414,7 +416,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-399 files: 19 clean, 2 not clean, 0 skipped, 188 changed since recorded, 136 never recorded, 54 recorded by the sibling package.
+401 files: 19 clean, 2 not clean, 0 skipped, 188 changed since recorded, 137 never recorded, 55 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
