@@ -605,6 +605,28 @@ def main():
     gate("M a member's own key does not open the directory",
          code == 403, (code, body))
 
+    # -- N shared learning -------------------------------------------
+    code, body = call(PORT, "GET", "/v1/rebar/orgs/acme-corp/learning",
+                      token=TOK_C)
+    gate("N a viewer may read the shared learning layer", code == 200
+         and body.get("ok") is True
+         and isinstance(body.get("entries"), list), (code, body))
+    code, body = call(PORT, "GET", "/v1/rebar/orgs/acme-corp/learning",
+                      token=TOK_E)
+    gate("N a non-member cannot read the shared learning layer",
+         code == 403, (code, body))
+    code, body = call(PORT, "POST", "/v1/rebar/orgs/acme-corp/learning",
+                      {"action": "migrate"}, token=TOK_C)
+    gate("N a viewer cannot backfill the layer", code == 403, (code, body))
+    code, body = call(PORT, "POST", "/v1/rebar/orgs/acme-corp/learning",
+                      {"action": "migrate"}, token=TOK_A)
+    gate("N the owner backfills the layer", code == 200
+         and body.get("ok") is True and body.get("migrated") == 0,
+         (code, body))
+    code, body = call(PORT, "POST", "/v1/rebar/orgs/acme-corp/learning",
+                      {"action": "drop-everything"}, token=TOK_A)
+    gate("N an unknown learning action is refused", code == 400, (code, body))
+
     # -- K lifecycle -------------------------------------------------
     code, body = call(PORT, "POST", "/v1/rebar/orgs/acme-corp",
                       {"delete": True}, token=TOK_B)
