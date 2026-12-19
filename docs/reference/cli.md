@@ -85,6 +85,12 @@ organisations, members, invites, settings
 
 `--help` displays command help.
 
+## `rebar pipeline`
+
+create, preview, run and version pipelines
+
+`--help` displays command help.
+
 ## `rebar records`
 
 counts per tool

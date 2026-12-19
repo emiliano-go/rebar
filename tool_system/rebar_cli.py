@@ -321,6 +321,135 @@ def cmd_metrics(args):
     return 0
 
 
+def _pipeline_ctl(args):
+    return _engine().ToolCtl(user=args.user, data=data_root())
+
+
+def _schedule_arg(raw):
+    """A schedule from JSON or a phrase ("every day at 9", "0 9 * * 1-5")."""
+    if raw is None:
+        return None
+    text = str(raw).strip()
+    if not text:
+        return None
+    if text.startswith("{"):
+        return json.loads(text)
+    import pipeline as pl
+    got = pl.parse_schedule(text)
+    if got is None:
+        raise SystemExit("cannot read schedule %r" % raw)
+    return got
+
+
+def _params_arg(pairs):
+    out = {}
+    for pair in pairs or []:
+        if "=" not in pair:
+            raise SystemExit("--param needs key=value, got %r" % pair)
+        key, raw = pair.split("=", 1)
+        try:
+            out[key] = json.loads(raw)
+        except ValueError:
+            out[key] = raw
+    return out
+
+
+def _steps_arg(raw_steps):
+    steps = []
+    for raw in raw_steps or []:
+        try:
+            got = json.loads(raw)
+        except ValueError:
+            if ":" in raw:
+                tool, action = raw.split(":", 1)
+                got = {"tool": tool.strip(), "action": action.strip()}
+            else:
+                raise SystemExit("--step needs JSON or tool:action, got %r"
+                                 % raw)
+        if isinstance(got, str):
+            got = {"tool": got}
+        if not isinstance(got, dict):
+            raise SystemExit("--step must be an object")
+        steps.append(got)
+    return steps
+
+
+def cmd_pipeline(args):
+    """Create, inspect, preview, run and version pipelines.
+
+    One word per operation, and every answer is the pipeline module's own
+    object: the CLI adds no rules, so what it accepts is what the API and the
+    MCP surface accept.
+    """
+    import pipeline as pl
+    ctl = _pipeline_ctl(args)
+    op = args.pipecmd
+    if op == "list":
+        out = []
+        for name in pl.list_pipelines(ctl):
+            try:
+                pipe = pl.load_pipeline(ctl, name)
+                out.append({"name": name, "version": pipe.get("version"),
+                            "steps": len(pipe.get("steps") or []),
+                            "schedule": pipe.get("schedule")})
+            except Exception as exc:
+                out.append({"name": name, "error": str(exc)})
+        value = {"pipelines": out}
+    elif op == "templates":
+        value = {"templates": pl.templates()}
+    elif op == "show":
+        pipe = pl.load_pipeline(ctl, args.name)
+        value = {"pipeline": pipe,
+                 "history": pl.pipeline_history(ctl, args.name)}
+    elif op == "validate":
+        pipe = pl.load_pipeline(ctl, args.name)
+        value = pl.preview_pipeline(pipe, ctl=ctl)
+    elif op == "preview":
+        if args.name:
+            pipe = pl.load_pipeline(ctl, args.name)
+            value = pl.preview_pipeline(pipe, ctl=ctl)
+        else:
+            value = pl.create_pipeline(
+                ctl, request=args.request,
+                steps=_steps_arg(args.step) or None,
+                template=args.template,
+                params=_params_arg(args.param),
+                name=args.name_opt, schedule=_schedule_arg(args.schedule),
+                dry_run=True)
+    elif op == "create":
+        value = pl.create_pipeline(
+            ctl, request=args.request,
+            steps=_steps_arg(args.step) or None,
+            template=args.template,
+            params=_params_arg(args.param),
+            name=args.name_opt, schedule=_schedule_arg(args.schedule),
+            dry_run=args.dry_run)
+    elif op == "duplicate":
+        value = pl.duplicate_pipeline(ctl, args.name, args.new_name)
+    elif op == "delete":
+        value = {"deleted": pl.delete_pipeline(ctl, args.name,
+                                              hard=args.hard)}
+    elif op == "schedule":
+        if args.clear:
+            value = pl.set_pipeline_schedule(ctl, args.name, None)
+        else:
+            value = pl.set_pipeline_schedule(
+                ctl, args.name, _schedule_arg(args.schedule))
+    elif op == "run":
+        pipe = pl.load_pipeline(ctl, args.name)
+        value = pl.run_pipeline(
+            ctl, pipe, approved=True if args.yes else None)
+    elif op == "history":
+        entries = [e for e in pl.load_journal(ctl)
+                   if e.get("pipeline") == args.name]
+        value = {"files": pl.pipeline_history(ctl, args.name),
+                 "runs": entries[-50:]}
+    else:                                   # pragma: no cover - parser covers
+        raise SystemExit("unknown pipeline command %r" % op)
+    print(json.dumps(value, indent=2, sort_keys=True, default=str))
+    return 0 if not (isinstance(value, dict) and value.get("ok") is False) else 1
+
+
 def _org_ctl(args):
     return _engine().ToolCtl(user=args.user, data=data_root())
 
@@ -648,6 +777,64 @@ def build_parser():
     r.add_argument("org")
     r.add_argument("name")
     r.set_defaults(fn=cmd_org)
+
+    p = sub.add_parser("pipeline",
+                       help="create, preview, run and version pipelines")
+    pp = p.add_subparsers(dest="pipecmd", required=True)
+    q = pp.add_parser("list", help="saved pipelines with step counts")
+    q.set_defaults(fn=cmd_pipeline)
+    q = pp.add_parser("templates", help="reusable pipeline recipes")
+    q.set_defaults(fn=cmd_pipeline)
+    q = pp.add_parser("show", help="one pipeline and its saved versions")
+    q.add_argument("name")
+    q.set_defaults(fn=cmd_pipeline)
+    q = pp.add_parser("validate", help="validate one saved pipeline")
+    q.add_argument("name")
+    q.set_defaults(fn=cmd_pipeline)
+    q = pp.add_parser("preview", help="validate and summarise without running")
+    q.add_argument("name", nargs="?")
+    q.add_argument("--request", default=None,
+                   help="a plain-language request to compose")
+    q.add_argument("--template", default=None)
+    q.add_argument("--param", action="append", default=[],
+                   help="template parameter as key=value (repeatable)")
+    q.add_argument("--step", action="append", default=[],
+                   help="a step as JSON or tool:action (repeatable)")
+    q.add_argument("--schedule", default=None)
+    q.add_argument("--name", dest="name_opt", default=None)
+    q.set_defaults(fn=cmd_pipeline)
+    q = pp.add_parser("create", help="create (and save) from a request, "
+                                    "template or steps")
+    q.add_argument("--request", default=None)
+    q.add_argument("--template", default=None)
+    q.add_argument("--param", action="append", default=[])
+    q.add_argument("--step", action="append", default=[])
+    q.add_argument("--schedule", default=None)
+    q.add_argument("--name", dest="name_opt", default=None)
+    q.add_argument("--dry-run", action="store_true")
+    q.set_defaults(fn=cmd_pipeline)
+    q = pp.add_parser("duplicate", help="copy a pipeline under a new name")
+    q.add_argument("name")
+    q.add_argument("new_name", nargs="?")
+    q.set_defaults(fn=cmd_pipeline)
+    q = pp.add_parser("delete", help="delete a pipeline (history is kept)")
+    q.add_argument("name")
+    q.add_argument("--hard", action="store_true",
+                   help="also drop the saved history")
+    q.set_defaults(fn=cmd_pipeline)
+    q = pp.add_parser("schedule", help="set or clear a pipeline's schedule")
+    q.add_argument("name")
+    q.add_argument("schedule", nargs="?")
+    q.add_argument("--clear", action="store_true")
+    q.set_defaults(fn=cmd_pipeline)
+    q = pp.add_parser("run", help="run one pipeline now")
+    q.add_argument("name")
+    q.add_argument("--yes", action="store_true",
+                   help="approve steps that require confirmation")
+    q.set_defaults(fn=cmd_pipeline)
+    q = pp.add_parser("history", help="saved versions and recorded runs")
+    q.add_argument("name")
+    q.set_defaults(fn=cmd_pipeline)
 
     p = sub.add_parser("user", help="your profile and onboarding")
     user = p.add_subparsers(dest="usercmd", required=True)
