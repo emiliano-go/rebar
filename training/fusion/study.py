@@ -47,7 +47,10 @@ DEFAULT_ARM = "/data/ornith-byte/reason_arm8w2048.pt"
 #: runs on the last two blocks to stay in the same range as the others.
 VARIANTS = {
     "prompt": dict(mode="prompt", m=16, enc_layers=2, lora_r=4),
-    "prompt_copy": dict(mode="prompt_copy", m=16, enc_layers=2, lora_r=4),
+    # parameter-budget-matched prompt control: the prompt path needs no
+    # encoder, so at the same LoRA rank it carries a tenth of the parameters
+    # of a memory arm. r=32 puts it in the same 0.5M band as the injectors.
+    "prompt_big": dict(mode="prompt", m=16, enc_layers=2, lora_r=32),
     "prefix": dict(mode="prefix", m=16, enc_layers=2, lora_r=4),
     "film": dict(mode="film", m=16, enc_layers=2, lora_r=4),
     "steer": dict(mode="steer", m=16, enc_layers=2, lora_r=4),
@@ -55,20 +58,25 @@ VARIANTS = {
                     delta_rank=8, delta_targets=("out", "w2")),
     "cross_copy": dict(mode="cross_copy", m=16, enc_layers=2, lora_r=4,
                        cross_layers=[6, 7]),
+    # the weight-space family: the context writes the model's own weights or
+    # biases for one request instead of adding activations
+    "wi_bias": dict(mode="wi_bias", m=16, enc_layers=2, lora_r=4,
+                    wi_rank=4, wi_gen_rank=8),
+    "wi_film": dict(mode="wi_film", m=16, enc_layers=2, lora_r=4,
+                    wi_rank=4, wi_gen_rank=8),
+    "wi_svmod": dict(mode="wi_svmod", m=16, enc_layers=2, lora_r=4,
+                     wi_rank=4, wi_gen_rank=8),
+    "wi_dynlora": dict(mode="wi_dynlora", m=16, enc_layers=2, lora_r=4,
+                       wi_rank=4, wi_gen_rank=8,
+                       wi_targets=("out", "w2")),
+    "wi_fastw": dict(mode="wi_fastw", m=16, enc_layers=2, lora_r=4,
+                     wi_rank=4, wi_gen_rank=8),
     # diagnostic, not a candidate: the shipped CrossFusion has BOTH the gate
     # and the output projection zero-initialised, so neither can move. This
     # arm opens the gate by hand to separate "init is dead" from "mechanism
     # cannot learn".
     "cross_warm": dict(mode="cross_copy", m=16, enc_layers=2, lora_r=4,
                        cross_layers=[6, 7], warm_gate=0.1),
-    # Capacity controls and warm-gate diagnostics for the other families.
-    "prompt_big": dict(mode="prompt", m=16, enc_layers=2, lora_r=32),
-    "prefix_m64": dict(mode="prefix", m=64, enc_layers=2, lora_r=4),
-    "film_warm": dict(mode="film", m=16, enc_layers=2, lora_r=4,
-                      warm_gate=0.1),
-    "lowrank_warm": dict(mode="lowrank", m=16, enc_layers=2, lora_r=4,
-                         delta_rank=8, delta_targets=("out", "w2"),
-                         warm_gate=0.1),
 }
 
 TRAIN_TASKS = ("fact_recall", "structured", "span", "mqar", "command_value",
@@ -121,13 +129,13 @@ def _mem_stats(mem):
 def _gate_stats(adapter):
     out = {}
     with torch.no_grad():
-        if adapter.film is not None:
+        if getattr(adapter, "film", None) is not None:
             out["film_gate"] = [round(float(torch.tanh(g)), 4)
                                 for g in adapter.film.gate]
-        if adapter.steer is not None:
+        if getattr(adapter, "steer", None) is not None:
             out["steer_gate"] = [round(float(torch.tanh(g)), 4)
                                  for g in adapter.steer.gate]
-        if adapter.deltas:
+        if getattr(adapter, "deltas", None):
             out["delta_scale"] = round(
                 float(adapter.deltas[0].scale.weight.norm()), 4)
         if adapter.cross:
@@ -135,15 +143,41 @@ def _gate_stats(adapter):
                                  for c in adapter.cross]
         if adapter.copy is not None:
             out["copy_gate"] = round(float(torch.tanh(adapter.copy.gate)), 4)
+        if getattr(adapter, "winject", None) is not None:
+            w = adapter.winject
+            out["wi_scale"] = round(float(w.scale), 4)
+            out["wi_gate"] = {n: round(float(g), 4)
+                              for n, g in w.gen.gates.items()}
+            out["wi_delta_norm"] = {
+                n: round(float(_wi_delta(lin).norm()), 5)
+                for n, lin in w.lins.items()}
     return out
 
 
+def _wi_delta(lin):
+    """The weight-space delta currently written into one wrapped linear."""
+    with torch.no_grad():
+        if lin.kind == "bias" and lin.b is not None:
+            return lin.b[0]
+        if lin.kind == "film" and lin.g is not None:
+            return lin.g[0]
+        if lin.kind == "svmod" and lin.s is not None:
+            return (lin.V * lin.s[0]) @ lin.U.T
+        if lin.kind == "dynlora" and lin.A is not None:
+            return lin.B[0] @ lin.A[0]
+        if lin.kind == "fastw" and lin.Wf is not None:
+            return lin.Wf[0]
+        return torch.zeros(1)
+
+
 def _grad_groups(adapter):
-    groups = {"lora": [], "encoder": [], "injector": []}
+    groups = {"lora": [], "encoder": [], "injector": [], "wi_gen": []}
     for name, p in adapter.named_parameters():
         if not p.requires_grad or p.grad is None:
             continue
-        if "lora" in name or name.endswith(".A") or name.endswith(".B"):
+        if name.startswith("winject.gen"):
+            groups["wi_gen"].append(p)
+        elif "lora" in name or name.endswith(".A") or name.endswith(".B"):
             groups["lora"].append(p)
         elif name.startswith("enc."):
             groups["encoder"].append(p)
@@ -223,12 +257,6 @@ def main():
                 c.gate.fill_(warm_gate)
             if adapter.copy is not None:
                 adapter.copy.gate.fill_(warm_gate)
-            if adapter.film is not None:
-                adapter.film.gate.fill_(warm_gate)
-            if adapter.steer is not None:
-                adapter.steer.gate.fill_(warm_gate)
-            for delta in adapter.deltas:
-                delta.scale.weight.normal_(0.0, warm_gate)
     params = trainable_params(adapter)
     n_params = count_params(adapter)
     out = a.out or os.path.join("/data/agent-work/tmp",
@@ -243,6 +271,7 @@ def main():
     t0 = time.time()
     cap = D.FACT_RANGE[1]
     for step in range(1, a.steps + 1):
+        adapter.set_warm(step)
         if a.curriculum:
             hi = min(cap, 2 + int((cap - 2) * step / max(1, a.steps)))
             D.FACT_RANGE = (1, max(1, hi))
@@ -256,7 +285,13 @@ def main():
         opt.zero_grad()
         loss.backward()
         grads = _grad_groups(adapter) if step % a.diag_every == 0 else {}
-        torch.nn.utils.clip_grad_norm_(params, 1.0)
+        if not torch.isfinite(loss):
+            metrics.setdefault("nonfinite", []).append(step)
+            opt.zero_grad()
+            continue
+        gn = torch.nn.utils.clip_grad_norm_(params, 1.0)
+        metrics.setdefault("grad_norm", []).append(
+            [step, round(float(gn), 4)]) if step % a.diag_every == 0 else None
         opt.step()
         if step % 50 == 0:
             print(step, "loss %.4f" % loss.item(),

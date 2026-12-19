@@ -22,6 +22,14 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from weight_inject import WeightInjector
+
+#: modes whose context pathway writes the model's weights instead of its
+#: activations.  The key is the experiment's mode name, the value is the
+#: injector kind in weight_inject.py (``wfilm`` avoids the residual FiLM).
+WI_MODES = {"wi_bias": "bias", "wi_film": "film", "wi_svmod": "svmod",
+            "wi_dynlora": "dynlora", "wi_fastw": "fastw"}
+
 
 # ---- low-rank adaptation ----------------------------------------------
 
@@ -276,7 +284,8 @@ class FusionAdapter(nn.Module):
     """Owns every trainable parameter of the experiment.
 
     mode: prompt | prompt_copy | prefix | gated | cross | cross_copy |
-          film | steer | lowrank
+          film | steer | lowrank | wi_bias | wi_film | wi_svmod |
+          wi_dynlora | wi_fastw
 
     prompt_copy is the fair prompt-side control for cross_copy: the same
     pointer head, but over the tokens already in the sequence instead of over
@@ -285,7 +294,9 @@ class FusionAdapter(nn.Module):
 
     def __init__(self, base, mode="cross", m=16, enc_layers=2, lora_r=0,
                  cross_layers=None, copy_head=False, inject_layers=None,
-                 delta_rank=8, delta_targets=("out", "w2")):
+                 delta_rank=8, delta_targets=("out", "w2"), wi_rank=4,
+                 wi_targets=("qkv", "out", "w1", "w2"), wi_warmup=0,
+                 wi_gen_rank=8):
         super().__init__()
         self.base = base
         self.mode = mode
@@ -302,6 +313,7 @@ class FusionAdapter(nn.Module):
         self.copy = None
         self.film = None
         self.steer = None
+        self.winject = None
         # plain list, not a ModuleList: the wrapped linears already live in
         # base.blocks, and registering them twice would duplicate their
         # state-dict entries.
@@ -348,9 +360,18 @@ class FusionAdapter(nn.Module):
                         else:
                             setattr(base.blocks[i], target, delta)
                         self.deltas.append(delta)
+        elif mode in WI_MODES:
+            self.winject = WeightInjector(
+                base, WI_MODES[mode], r=wi_rank, targets=tuple(wi_targets),
+                gate_warmup=wi_warmup, gen_rank=wi_gen_rank)
         if mode == "prompt_copy":
             self.copy = CopyHead(base.d, base.emb)
             self._wrap_copy(len(base.blocks) - 1)
+
+    def set_warm(self, step):
+        """Release the weight delta over the first ``wi_warmup`` steps."""
+        if self.winject is not None:
+            self.winject.set_warm(step)
 
     # -- block hooks -----------------------------------------------------
 
@@ -437,6 +458,9 @@ class FusionAdapter(nn.Module):
                 self.tok_states = tok_states
                 self.ctx_ids, self.ctx_mask = ctx_ids, ctx_mask
             self._memref.mem = self.mem
+            if self.winject is not None:
+                # one delta per request, written before the decoder runs
+                self.winject.set_context(self.mem)
         if self.mode == "prefix":
             B, T = ids.shape
             P = self.mem.shape[1]
@@ -449,7 +473,7 @@ class FusionAdapter(nn.Module):
             emb = self.gated(base.emb(ids), self.mem)
             logits, _ = base.forward(ids, emb_override=emb)
             return logits
-        # cross / cross_copy / film / steer / lowrank
+        # cross / cross_copy / film / steer / lowrank / weight injection
         logits, _ = base.forward(ids)
         return logits
 
