@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rebar.emiliano-go.com/schemas/language-pack-v1.json",
+  "title": "Rebar Language Pack v1",
+  "description": "One language (or the language-independent base) for the organ, claim rules, locale scope and answer templates. Unknown keys are reserved for forward-compatible data.",
+  "type": "object",
+  "required": ["schema", "name", "script", "analyzer"],
+  "properties": {
+    "schema": {"const": "rebar-language-pack/v1"},
+    "role": {"enum": ["base", "language"], "default": "language"},
+    "code": {
+      "type": "string",
+      "minLength": 2,
+      "description": "Primary language subtag, lowercase (en, es, nl). Required unless role is base."
+    },
+    "name": {"type": "string", "minLength": 1},
+    "aliases": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Alternate codes or full locale tags resolved to this pack."
+    },
+    "script": {
+      "type": "string",
+      "description": "Writing system name (latin, cyrillic, han, any)."
+    },
+    "analyzer": {
+      "enum": ["unicode", "latin", "space", "cjk"],
+      "description": "Tokenization family. Every shipped family keeps Unicode safety; space is an explicit whitespace split and cjk keeps the generic CJK/kana bigrams."
+    },
+    "default": {"type": "boolean", "default": false},
+    "function_words": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Closed-class words scored by language detection and used as the detected language's query stopwords."
+    },
+    "stopwords": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Additional closed-class words for the global stopword union. Keep function_words separate: detection and pruning read that list."
+    },
+    "stem": {"$ref": "#/$defs/morphology"},
+    "cognate": {"$ref": "#/$defs/morphology"},
+    "currency": {
+      "type": "object",
+      "description": "Canonical @c: tag to the folded words and symbols that name it.",
+      "propertyNames": {"pattern": "^@c:"},
+      "additionalProperties": {
+        "type": "array",
+        "items": {"type": "string"}
+      }
+    },
+    "numbers": {
+      "type": "object",
+      "properties": {
+        "decimal_separators": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 1}},
+        "thousands_separators": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 1}}
+      },
+      "additionalProperties": false
+    },
+    "months": {
+      "type": "object",
+      "description": "Month number 1..12 to folded month names and abbreviations.",
+      "propertyNames": {"pattern": "^(?:[1-9]|1[0-2])$"},
+      "additionalProperties": {
+        "type": "array",
+        "items": {"type": "string"}
+      }
+    },
+    "date": {
+      "type": "object",
+      "properties": {
+        "order": {
+          "type": "array",
+          "items": {"enum": ["dmy", "mdy", "ymd"]},
+          "description": "Most likely numeric date order first. Retrieval reads month-name dates order-independently; consumers may use this for numeric parsing."
+        }
+      },
+      "additionalProperties": false
+    },
+    "sentence": {
+      "type": "object",
+      "properties": {
+        "terminators": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 1}},
+        "start_ranges": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "Regex character-class fragments that may start a sentence, for example A-Z or an opening mark."
+        },
+        "abbreviations": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "Trailing forms whose period is not a sentence end."
+        }
+      },
+      "additionalProperties": false
+    },
+    "templates": {
+      "type": "object",
+      "description": "Answer strings with {placeholders}. Only used when locale.answer_templates is true.",
+      "additionalProperties": {"type": "string"}
+    },
+    "locale": {
+      "type": "object",
+      "properties": {
+        "supported": {"type": "boolean", "description": "Accepted as a per-session locale."},
+        "answer_templates": {"type": "boolean", "description": "Answer prose is quality-checked and may be selected."}
+      },
+      "additionalProperties": false
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"role": {"const": "base"}}, "required": ["role"]},
+      "then": {"properties": {"code": false}}
+    },
+    {
+      "if": {"not": {"properties": {"role": {"const": "base"}}, "required": ["role"]}},
+      "then": {"required": ["code"]}
+    }
+  ],
+  "$defs": {
+    "morphology": {
+      "type": "object",
+      "properties": {
+        "mode": {"enum": ["suffix", "none"], "default": "suffix"},
+        "min_len": {"type": "integer", "minimum": 1},
+        "ascii_alphabetic": {"type": "boolean"},
+        "normalizers": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [{"type": "string"}, {"type": "string"}],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "suffixes": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [{"type": "string"}, {"type": "string"}],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "shared_prefix": {
+          "type": "object",
+          "properties": {
+            "min_len": {"type": "integer", "minimum": 1},
+            "prefix_len": {"type": "integer", "minimum": 1}
+          },
+          "additionalProperties": false
+        },
+        "plural": {
+          "type": "object",
+          "properties": {
+            "min_len": {"type": "integer", "minimum": 1},
+            "keep_suffixes": {"type": "array", "items": {"type": "string"}}
+          },
+          "additionalProperties": false
+        },
+        "final_vowel": {
+          "type": "object",
+          "properties": {
+            "min_len": {"type": "integer", "minimum": 1},
+            "vowels": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 1}}
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "code": "en",
+  "detect": [["the invoice is due and the payment is late", "en"]],
+  "fold": [["Café", "Cafe"]],
+  "stem": [["informaciones", "informacion"]],
+  "cognate_pairs": [["information", "información"]],
+  "month_dates": [["15 January 2026", ["20260115"]]],
+  "numeric_keys": [["EUR 1,234.56", ["@n:1234.56", "@c:eur"]]],
+  "variants_include": [["euros", "@c:eur"]],
+  "sentences": [["Prof. Felix arrived. He left.", ["Prof. Felix arrived.", "He left."]]],
+  "pack": {
+    "analyzer": "latin",
+    "month": [1, "january"],
+    "locale_supported": true,
+    "answer_templates": true
+  }
+}
