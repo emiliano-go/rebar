@@ -47,6 +47,8 @@ import torch  # noqa: E402
 import train_intent as trainer  # noqa: E402
 from intent_build import TOOL_PREFIX  # noqa: E402
 from text_norm import normalise  # noqa: E402
+from code_ground import KINDS as CODE_KINDS  # noqa: E402
+from code_ground import ground_proposal, source_kind  # noqa: E402
 
 
 def rows_of(path, limit):
@@ -70,7 +72,8 @@ def served(text):
     return raw
 
 
-def score(model, rows, dev, max_new, batch, constrain=False):
+def score(model, rows, dev, max_new, batch, constrain=False, ground=False,
+          vocab=None):
     """(results, seconds) for one row family, decoded in batches."""
     from organ.decoder_decode import _decode_chunk
     texts = [(row.get("text") or "").strip() for row in rows]
@@ -85,14 +88,21 @@ def score(model, rows, dev, max_new, batch, constrain=False):
     results = []
     for row, got in zip(rows, outs):
         want = normalise(row.get("target"))
-        results.append({
+        item = {
             "text": row.get("text"),
             "kind": row.get("kind", "general"),
             "want": want,
             "got": got,
             "raw": bool(want) and want == normalise(got),
             "served": bool(want) and want == normalise(served(got)),
-        })
+        }
+        if ground and item["kind"] in CODE_KINDS:
+            src = row.get("text") or ""
+            fixed = ground_proposal(served(got), src, kind=source_kind(src),
+                                    vocab=vocab)
+            item["grounded"] = fixed
+            item["ground_ok"] = bool(want) and want == normalise(fixed)
+        results.append(item)
     return results, elapsed
 
 
@@ -102,9 +112,13 @@ def family(name, results, seconds):
     srv = sum(1 for r in results if r["served"])
     print("%-8s n=%3d  raw %3d/%3d = %5.1f%%  served %3d/%3d = %5.1f%%"
           "  %.1fs (%.0f ms/row)"
-          % (name, n, raw, n, 100.0 * raw / max(1, n),
-             srv, n, 100.0 * srv / max(1, n), seconds,
-             1000.0 * seconds / max(1, n)), flush=True)
+              % (name, n, raw, n, 100.0 * raw / max(1, n),
+                 srv, n, 100.0 * srv / max(1, n), seconds,
+                 1000.0 * seconds / max(1, n)), flush=True)
+    if results and "ground_ok" in results[0]:
+        gnd = sum(1 for r in results if r["ground_ok"])
+        print("%-8s grounded %3d/%3d = %5.1f%%"
+              % (name, gnd, n, 100.0 * gnd / max(1, n)), flush=True)
     kinds = {}
     for r in results:
         k = r["kind"] or "general"
@@ -133,6 +147,12 @@ def main():
     ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--constrain", action="store_true",
                     help="decode under the canonical grammar (the shipped path)")
+    ap.add_argument("--ground", action="store_true",
+                    help="score a copy-grounded variant of every code row: "
+                         "kind from the source, values copied from the source")
+    ap.add_argument("--vocab", default="",
+                    help="JSON list of repo identifiers used to repair a "
+                         "mis-copied path/name when --ground is on")
     ap.add_argument("--device", default="cuda:0")
     ap.add_argument("--window", type=int, default=0)
     ap.add_argument("--carry", type=int, default=0)
@@ -154,19 +174,23 @@ def main():
     print("window  %d, carry %d, batch %d, max-new %d"
           % (model.window, model.win_kv, a.batch, a.max_new), flush=True)
 
+    vocab = None
+    if a.vocab:
+        with open(a.vocab, encoding="utf-8") as fh:
+            vocab = set(json.load(fh))
     report = {"ckpt": a.ckpt, "weights_sha256": ck.get("weights_sha256"),
               "window": int(model.window), "max_new": a.max_new,
               "batch": a.batch, "constrain": bool(a.constrain)}
     code_rows = rows_of(a.code_val, a.code_limit)
     if code_rows:
         res, sec = score(model, code_rows, dev, a.max_new, a.batch,
-                         a.constrain)
+                         a.constrain, a.ground, vocab)
         report["code"] = family("code", res, sec)
         report["code_rows"] = res
     general_rows = rows_of(a.general_val, a.general_limit)
     if general_rows:
         res, sec = score(model, general_rows, dev, a.max_new, a.batch,
-                         a.constrain)
+                         a.constrain, a.ground)
         report["general"] = family("general", res, sec)
         report["general_rows"] = res
     if a.out:
