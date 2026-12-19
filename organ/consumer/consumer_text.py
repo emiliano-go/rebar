@@ -163,7 +163,16 @@ def stem5(w):
     w = _VERB_BASE.get(w.lower(), w.lower())
     for suf in ("ing", "ed", "es", "s"):
         if len(w) > len(suf) + 2 and w.endswith(suf):
-            w = w[:-len(suf)]
+            if suf == "es":
+                # "-es" is the plural of a sibilant or "-o" word
+                # ("boxes" -> "box", "goes" -> "go"); after any other
+                # consonant the plural is a bare "-s" ("lives" -> "live",
+                # "houses" -> "house"). Stripping "es" everywhere stemmed
+                # "lives" to "liv" while "live" stayed "live".
+                base = w[:-2]
+                w = base if base.endswith(("x", "z", "ch", "sh", "ss", "o")) else w[:-1]
+            else:
+                w = w[:-len(suf)]
             break
     return w[:5] if len(w) > 5 else w
 

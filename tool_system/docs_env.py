@@ -304,6 +304,9 @@ ENV_MEANING = {
     "REBAR_ORGAN_RS": "`1` wires the Rust organ into the Python consumer: "
                       "ingest and retrieval serve from the Rust daemon, "
                       "with abstention (never a Python index) on failure.",
+    "REBAR_OWNER": "Owner id for the bi-temporal validity claim log and owner-scoped memory reads; unset means the archive's local owner (empty id).",
+    "REBAR_OPERAND_VERIFY": "`1` makes the plan verifier check operand coverage from the memory ledger: an uncovered operand abstains and a conflicting one refuses to pick a value. Unset keeps the old verifier.",
+    "REBAR_VALIDITY": "`1` syncs the claim log into the Rust bi-temporal validity organ (as-of reads, supersession chains, conflicts) and lets the ledger answer from it. Unset keeps the in-memory ledger.",
     "REBAR_MULTIHOP": "`1` enables conservative multi-hop retrieval repair in "
                       "ranked_spans; unset leaves the original retrieval line "
                       "unchanged.",

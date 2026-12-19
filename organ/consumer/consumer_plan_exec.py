@@ -21,6 +21,7 @@ so the existing rule path stays the fallback for every question PEV cannot
 settle.
 """
 import datetime
+import os
 import re
 
 try:
@@ -42,11 +43,15 @@ except ImportError:  # loaded flat (script/test path inserts the package dir)
 # --------------------------------------------------------------- executor
 
 class _State:
-    def __init__(self, retrieve, qdate):
+    def __init__(self, retrieve, qdate, coverage=None):
         self.retrieve = retrieve
         self.qdate = qdate
         self.steps = {}
         self.ledger = []
+        # Operand coverage from the memory ledger, keyed by step id; the
+        # retry reads the as-of values when a lookup found nothing.
+        self.coverage = coverage or {}
+        self.retries = 0
 
     def add_evidence(self, by, turn, text=None):
         ev = {"id": "%s#%d" % (by, len(self.ledger)),
@@ -105,6 +110,19 @@ def _retrieve_turns(state, query, args):
     k = 12 if not want_all else 20
     spans = state.retrieve(query, k) or []
     turns = _turns(spans)
+    if not turns and not want_all and operand_verify_enabled():
+        # The operand verifier's retry is deliberately narrow: only a
+        # single-valued lookup that retrieved nothing, and only with the
+        # as-of value the validity organ already believes for that operand.
+        # A looser retry (relaxed stems, or enumerations) was measured to
+        # turn correct answers into wrong ones by adding unrelated turns, so
+        # it is not done: an uncovered operand abstains instead.
+        cov = state.coverage.get(args.get("_step")) or {}
+        values = [str(v) for v in cov.get("values") or [] if v]
+        if values:
+            more = state.retrieve(" ".join(values), k) or []
+            turns = _merge_turns(turns, _turns(more))
+            state.retries += 1
     complete = len(spans) < k
     while want_all and not complete and k < 40:
         k = min(40, k * 2)
@@ -541,7 +559,7 @@ _OP_FN = {"lookup": _op_lookup, "filter_date": _op_filter_date,
           "order": _op_order, "interval": _op_interval, "list": _op_list}
 
 
-def execute_plan(plan, retrieve, qdate=None, question=""):
+def execute_plan(plan, retrieve, qdate=None, question="", coverage=None):
     """Run a plan IR; return ``{"steps", "trace", "ledger", "answer"}``.
 
     ``retrieve(query, k) -> [(text, fname), ...]`` is the only outside
@@ -551,7 +569,7 @@ def execute_plan(plan, retrieve, qdate=None, question=""):
     errors = validate_plan(plan)
     if errors:
         raise ValueError("invalid plan: " + "; ".join(errors))
-    state = _State(retrieve, qdate or CAL.today())
+    state = _State(retrieve, qdate or CAL.today(), coverage)
     state.q = question
     values = {}
     for step in plan:
@@ -578,10 +596,11 @@ def _short(v):
     return v
 
 
-def execute_question(plan_doc, retrieve):
+def execute_question(plan_doc, retrieve, coverage=None):
     """execute_plan bound to a plan_question document (carries qdate/q)."""
     ex = execute_plan(plan_doc["plan"], retrieve, qdate=plan_doc.get("qdate"),
-                      question=plan_doc.get("question") or "")
+                      question=plan_doc.get("question") or "",
+                      coverage=coverage)
     return ex
 
 
@@ -688,6 +707,50 @@ def _consistent(step, ex):
     return True
 
 
+def operand_verify_enabled():
+    """REBAR_OPERAND_VERIFY gates the coverage check during rollout."""
+    return os.environ.get("REBAR_OPERAND_VERIFY", "").strip().lower() in (
+        "1", "true", "yes", "on")
+
+
+def operand_coverage(plan_doc, ctx):
+    """Per-lookup operand coverage from the memory ledger, as of qdate.
+
+    Only lookup steps that carry an operand text are checked; a step whose
+    operand the ledger has no evidence for is "uncovered" and the verifier
+    abstains instead of returning a plausible-looking wrong value.
+    """
+    led = (ctx or {}).get("ledger") if isinstance(ctx, dict) else None
+    if led is None or not hasattr(led, "covered_operands"):
+        return {}
+    pairs = []
+    for step in plan_doc.get("plan") or []:
+        if step.get("op") != "lookup":
+            continue
+        args = step.get("args") or {}
+        text = _operand_text(args) or step.get("query") or ""
+        if text:
+            pairs.append((step.get("id"), text))
+    if not pairs:
+        return {}
+    rust = (ctx or {}).get("rust")
+    cov = led.covered_operands([t for _, t in pairs],
+                               t=plan_doc.get("qdate"), rust=rust)
+    out = {}
+    for i, (sid, _) in enumerate(pairs):
+        out[sid] = {"covered": i in cov["covered"],
+                    "conflict": i in cov["conflict"],
+                    "values": cov["values"].get(i, [])}
+    return out
+
+
+def _operand_text(args):
+    for k in ("entity", "query", "text", "value", "subject"):
+        if args.get(k):
+            return str(args[k])
+    return ""
+
+
 def verify_plan(plan_doc, ex):
     """``{grounded, unit_ok, date_ok, consistent, ok, reasons}``.
 
@@ -717,9 +780,28 @@ def verify_plan(plan_doc, ex):
         unit_ok = False
         reasons.append("answer: %r is not the asked kind %r"
                        % (_short(final.get("value")), frame.get("answer_kind")))
+    operands_ok = True
+    if operand_verify_enabled():
+        # Coverage only rejects a step that did not settle: a lookup that
+        # found grounded evidence is not second-guessed by the memory
+        # ledger (the ledger can be incomplete, and rejecting a good answer
+        # was measured to lose cases). An unsettled operand with no memory
+        # coverage abstains, and an undetermined value refuses to pick.
+        for sid, cov in sorted((ex.get("coverage") or {}).items()):
+            got = ex["steps"].get(sid) or {}
+            if got.get("status") == "found":
+                continue
+            if not cov.get("covered"):
+                operands_ok = False
+                reasons.append("%s: operand uncovered" % sid)
+            elif cov.get("conflict"):
+                operands_ok = False
+                reasons.append("%s: operand conflict %r"
+                               % (sid, cov.get("values")))
     return {"grounded": grounded, "unit_ok": unit_ok, "date_ok": date_ok,
-            "consistent": consistent,
-            "ok": bool(grounded and unit_ok and date_ok and consistent),
+            "consistent": consistent, "operands_ok": operands_ok,
+            "ok": bool(grounded and unit_ok and date_ok and consistent
+                       and operands_ok),
             "reasons": reasons}
 
 
@@ -750,7 +832,9 @@ def plan_answer(q, L, ctx, qdate=None):
     if not plan_doc or len(plan_doc["plan"]) < 2:
         return None, plan_doc, None, None
     try:
-        ex = execute_question(plan_doc, _retrieve_for(ctx, L))
+        coverage = operand_coverage(plan_doc, ctx)
+        ex = execute_question(plan_doc, _retrieve_for(ctx, L), coverage)
+        ex["coverage"] = coverage
         verdict = verify_plan(plan_doc, ex)
     except Exception:
         return None, plan_doc, None, None

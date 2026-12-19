@@ -5,6 +5,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use rebar_organ::{json_str, Archive, IngestBlob, IngestItem, IngestOptions, Query, SourceRef};
+use rebar_organ::validity::{Claim as VClaim, NewClaim, ValidityStore};
 
 fn main() -> ExitCode {
     #[cfg(unix)]
@@ -48,7 +49,7 @@ fn usage() -> Box<dyn std::error::Error> {
     err("usage:\n  rebar-organ init <archive> [--shards N]\n  rebar-organ ingest <archive> <file>... [--id ID] [--collection C] [--owner O] [--tag T]...\n  rebar-organ delete <archive> <doc_id>\n  rebar-organ search <archive> <query...> [--k N] [--json] [--shards N] [--collection C] [--tag T] [--owner O] [--after DATE] [--before DATE]\n  rebar-organ fetch <archive> <doc_id>[@<version>] <start> <end>\n  rebar-organ compact <archive>\n  rebar-organ stats <archive>\n  rebar-organ salience <archive> [stats|decay|rebuild|flush]\n  rebar-organ consolidate <archive> [--json]\n  rebar-organ cards <archive> [--owner O] [--k N] [--json]\n  rebar-organ train-learned <archive> <pairs.tsv> [--epochs N] [--lr F]\n  rebar-organ sheet-info <archive> <doc_id>\n  rebar-organ context <archive> <intent> <query...> [--budget N] [--k N]
   rebar-organ rounds-info <archive>
   rebar-organ rounds-rebuild <archive>
-  rebar-organ rounds-search <archive> <query...> [--k N] [--neighbors N] [--budget B] [--pool N] [--no-expand] [--no-time] [--json] [scope opts]\n  rebar-organ find-definition <archive> <name>\n  rebar-organ py-stems <archive>\n  rebar-organ rerank <archive> <query...> --model PATH [--k N] [--repeat N] [--json]\n  rebar-organ reader-score --model PATH --query Q --doc-text D\n  rebar-organ serve <archive>")
+  rebar-organ rounds-search <archive> <query...> [--k N] [--neighbors N] [--budget B] [--pool N] [--no-expand] [--no-time] [--json] [scope opts]\n  rebar-organ find-definition <archive> <name>\n  rebar-organ py-stems <archive>\n  rebar-organ rerank <archive> <query...> --model PATH [--k N] [--repeat N] [--json]\n  rebar-organ reader-score --model PATH --query Q --doc-text D\n  rebar-organ serve <archive>\n  rebar-organ validity-stats <archive>\n  rebar-organ validity-compact <archive>")
 }
 
 #[derive(Default)]
@@ -493,6 +494,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             Ok(())
         }
         "serve" => serve(root),
+        "validity-stats" => {
+            let s = ValidityStore::open(&root.join("validity"))?;
+            println!("{}", s.stats());
+            Ok(())
+        }
+        "validity-compact" => {
+            let mut s = ValidityStore::open(&root.join("validity"))?;
+            println!("{}", s.compact()?);
+            Ok(())
+        }
         "context" => {
             let o = scan(&args, 2)?;
             if o.rest.len() < 2 {
@@ -837,6 +848,57 @@ fn req_strings(req: &Json, key: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
+fn req_str<'a>(req: &'a Json, key: &str) -> &'a str {
+    req.get(key).and_then(|v| v.as_str()).unwrap_or("")
+}
+
+fn req_str_opt<'a>(req: &'a Json, key: &str) -> Option<&'a str> {
+    req.get(key).and_then(|v| v.as_str()).filter(|s| !s.is_empty())
+}
+
+fn req_i64(req: &Json, key: &str) -> Option<i64> {
+    req.get(key).and_then(|v| v.as_num()).map(|n| n as i64)
+}
+
+fn req_claims(req: &Json) -> Vec<NewClaim> {
+    req.get("claims").and_then(|v| v.as_arr()).map(|arr| {
+        arr.iter().filter_map(|c| {
+            let subject = c.get("subject")?.as_str()?.to_string();
+            let relation = c.get("relation")?.as_str()?.to_string();
+            let value = c.get("value").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let valid_from = c.get("valid_from").and_then(|v| v.as_num()).unwrap_or(0.0) as i64;
+            Some(NewClaim {
+                subject,
+                relation,
+                value,
+                valid_from,
+                valid_to: c.get("valid_to").and_then(|v| v.as_num()).map(|n| n as i64),
+                observed_at: c.get("observed_at").and_then(|v| v.as_num())
+                    .map(|n| n as i64).unwrap_or(valid_from),
+                source: c.get("source").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                lang: c.get("lang").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+            })
+        }).collect()
+    }).unwrap_or_default()
+}
+
+fn claim_json(c: &VClaim<String, String>) -> String {
+    format!(
+        "{{\"owner\":{},\"subject\":{},\"relation\":{},\"value\":{},\
+          \"valid_from\":{},\"valid_to\":{},\"observed_at\":{},\
+          \"superseded_by\":{},\"revoked\":{},\"source\":{},\"lang\":{}}}",
+        json_str(&c.owner), json_str(&c.subject), json_str(&c.relation),
+        json_str(&c.value), c.valid_from,
+        c.valid_to.map(|t| t.to_string()).unwrap_or_else(|| "null".into()),
+        c.observed_at,
+        c.superseded_by.map(|i| i.to_string()).unwrap_or_else(|| "null".into()),
+        c.revoked, json_str(&c.source), json_str(&c.lang))
+}
+
+fn claims_json(claims: &[&VClaim<String, String>]) -> String {
+    claims.iter().map(|c| claim_json(c)).collect::<Vec<_>>().join(",")
+}
+
 /// `headers`: [[doc_id, "### file (kind)\n"], ...] -> map.
 fn req_headers(req: &Json) -> std::collections::HashMap<String, String> {
     let mut headers = std::collections::HashMap::new();
@@ -858,7 +920,7 @@ fn req_doc_scope(req: &Json) -> Option<std::collections::HashSet<String>> {
     if ids.is_empty() { None } else { Some(ids) }
 }
 
-fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
+fn handle_serve_request(arch: &mut Archive, validity: &mut ValidityStore, req: &Json) -> String {
     let err = |m: &dyn std::fmt::Display| format!("{{\"error\":{}}}", json_str(&m.to_string()));
     let op = req.get("op").and_then(|v| v.as_str()).unwrap_or("");
     let result: Result<String, Box<dyn std::error::Error>> = (|| {
@@ -867,7 +929,7 @@ fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
             // can fall back without sending one the binary does not know
             // (an unknown op would be an error reply, which the adapter
             // treats as daemon death). `context` is the only gated one today.
-            "ping" => Ok("{\"ok\":true,\"ops\":[\"context\",\"has_terms\",\"rounds\"]}".to_string()),
+            "ping" => Ok("{\"ok\":true,\"ops\":[\"context\",\"has_terms\",\"rounds\",\"sessions\",\"search_batch\",\"claim_ingest\",\"as_of\",\"chain\",\"conflicts\",\"claim_revoke\",\"certain\",\"validity_stats\",\"validity_compact\",\"salience_stats\",\"salience_decay\",\"salience_rebuild\",\"salience_flush\",\"consolidate\",\"consolidation_stats\",\"cards\",\"consolidation_flush\"]}".to_string()),
             "salience_stats" => Ok(arch.salience_stats()),
             "salience_decay" => {
                 let now = req.get("now").and_then(|v| v.as_usize())
@@ -926,6 +988,40 @@ fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
                         Ok(rounds_json(&res))
                     }
                 }
+            }
+            // Several searches in one daemon round trip: a plan question
+            // retrieves once per operand, and one request per operand pays
+            // the pipe + JSON cost N times for no extra information.
+            "search_batch" => {
+                let items: Vec<Json> = req.get("queries").and_then(|v| v.as_arr())
+                    .cloned().unwrap_or_default();
+                let mut out = Vec::with_capacity(items.len());
+                for item in &items {
+                    let query = item.get("query").and_then(|v| v.as_str()).unwrap_or("");
+                    let k = item.get("k").and_then(|v| v.as_usize()).unwrap_or(10);
+                    let mut q = Query::parse(query);
+                    if let Some(scope) = item.get("scope") {
+                        apply_scope(scope, &mut q);
+                    }
+                    let hits = match item.get("max_shards").and_then(|v| v.as_usize()) {
+                        Some(n) => arch.search_scoped(&q.text, k, &q.scope, n),
+                        None => arch.search_query(&q, k),
+                    };
+                    out.push(hits_json(arch, &hits)?);
+                }
+                Ok(format!("{{\"ok\":true,\"results\":[{}]}}", out.join(",")))
+            }
+            // Session-complete assembly: every section of the named documents
+            // (not a top-k window), so a multi-hop turn sees whole sessions.
+            "sessions" => {
+                let ids: std::collections::HashSet<String> =
+                    req_strings(req, "doc_ids").into_iter().collect();
+                let secs = arch.section_meta();
+                let arr: Vec<String> = secs.iter()
+                    .filter(|s| ids.is_empty() || ids.contains(&s.doc_id))
+                    .map(section_json)
+                    .collect();
+                Ok(format!("{{\"ok\":true,\"sections\":[{}]}}", arr.join(",")))
             }
             "context" => {
                 // Assemble the typed package in Rust: exact source bytes,
@@ -1151,6 +1247,73 @@ fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
                 let text = req.get("text").and_then(|v| v.as_str()).unwrap_or("");
                 Ok(format!("{{\"ok\":true,\"present\":{}}}", arch.has_terms(text)))
             }
+            // -- bi-temporal validity organ --------------------------------
+            // The claim log is the archive's memory sidecar: append-only,
+            // owner-scoped, replayed on daemon start. Every mutation is
+            // fsynced by the serve loop before the reply is read by the
+            // client, so an acknowledged claim survives a crash.
+            "claim_ingest" => {
+                let owner = req_str(req, "owner");
+                let rows = req_claims(req);
+                let results = validity.ingest(owner, &rows);
+                let items: Vec<String> = results.iter().map(|r| format!(
+                    "{{\"id\":{},\"status\":{},\"closed\":[{}],\"superseded_by\":{}}}",
+                    r.id, json_str(r.status),
+                    r.closed.iter().map(|i| i.to_string()).collect::<Vec<_>>().join(","),
+                    r.superseded_by.map(|i| i.to_string()).unwrap_or_else(|| "null".into()),
+                )).collect();
+                Ok(format!("{{\"ok\":true,\"results\":[{}]}}", items.join(",")))
+            }
+            "as_of" => {
+                let owner = req_str(req, "owner");
+                let t = req_i64(req, "t").unwrap_or(0);
+                let claims = match (req_str_opt(req, "subject"), req_str_opt(req, "relation")) {
+                    (Some(subject), Some(relation)) => validity.as_of(owner, subject, relation, t),
+                    _ => validity.as_of_owner(owner, t),
+                };
+                Ok(format!("{{\"ok\":true,\"claims\":[{}]}}", claims_json(&claims)))
+            }
+            "chain" => {
+                let owner = req_str(req, "owner");
+                let id = req.get("id").and_then(|v| v.as_usize()).unwrap_or(usize::MAX);
+                // Unknown id and another owner's id are the same answer:
+                // an id is not a capability and the reply must not say
+                // which of the two it was. It is an empty chain, not an
+                // error: a refusal is not a daemon failure.
+                let chain = validity.chain(owner, id).unwrap_or_default();
+                Ok(format!("{{\"ok\":true,\"chain\":[{}]}}", claims_json(&chain)))
+            }
+            "conflicts" => {
+                let owner = req_str(req, "owner");
+                let groups: Vec<String> = validity.conflicts(owner).iter().map(
+                    |(_, s, r, claims)| format!(
+                        "{{\"subject\":{},\"relation\":{},\"claims\":[{}]}}",
+                        json_str(s), json_str(r), claims_json(claims))).collect();
+                Ok(format!("{{\"ok\":true,\"conflicts\":[{}]}}", groups.join(",")))
+            }
+            "claim_revoke" => {
+                let owner = req_str(req, "owner");
+                let id = req.get("id").and_then(|v| v.as_usize()).unwrap_or(usize::MAX);
+                let t = req_i64(req, "t").unwrap_or(0);
+                Ok(format!("{{\"ok\":true,\"revoked\":{}}}", validity.revoke(owner, id, t)))
+            }
+            "certain" => {
+                // KU/conflict resolver input: one value per key is an answer,
+                // several live values are undetermined and never collapsed.
+                let owner = req_str(req, "owner");
+                let t = req_i64(req, "t").unwrap_or(0);
+                let (certain, undetermined) = validity.certain(owner, t);
+                let groups: Vec<String> = undetermined.iter().map(|(s, r, _, claims)| format!(
+                    "{{\"subject\":{},\"relation\":{},\"claims\":[{}]}}",
+                    json_str(s), json_str(r), claims_json(claims))).collect();
+                Ok(format!("{{\"ok\":true,\"certain\":[{}],\"undetermined\":[{}]}}",
+                           claims_json(&certain), groups.join(",")))
+            }
+            "validity_stats" => Ok(validity.stats().to_string()),
+            "validity_compact" => {
+                let n = validity.compact().map_err(|e| err(&e))?;
+                Ok(format!("{{\"ok\":true,\"claims\":{n}}}"))
+            }
             _ => Err(err(&format!("unknown op {op}")).into()),
         }
     })();
@@ -1168,6 +1331,7 @@ fn serve(root: &Path) -> Result<(), Box<dyn std::error::Error>> {
     if rebar_organ::consolidation::enabled() {
         arch.consolidate();
     }
+    let mut validity = ValidityStore::open(&root.join("validity"))?;
     let stdin = std::io::stdin();
     let mut reader = stdin.lock();
     let stdout = std::io::stdout();
@@ -1186,7 +1350,7 @@ fn serve(root: &Path) -> Result<(), Box<dyn std::error::Error>> {
                 // retrieval). Report it as a named error and stop serving:
                 // the archive may be half-mutated by the panic.
                 match std::panic::catch_unwind(std::panic::AssertUnwindSafe(
-                    || handle_serve_request(&mut arch, &req))) {
+                    || handle_serve_request(&mut arch, &mut validity, &req))) {
                     Ok(resp) => resp,
                     Err(payload) => {
                         let msg = format!("organ panic: {}", panic_text(payload));
@@ -1199,6 +1363,15 @@ fn serve(root: &Path) -> Result<(), Box<dyn std::error::Error>> {
             }
             Err(e) => format!("{{\"error\":{}}}", json_str(&e)),
         };
+        // Journal every mutation before the reply leaves: the client treats a
+        // reply as an acknowledgement, so a lost append would be a lost fact.
+        if let Err(e) = validity.flush() {
+            let msg = format!("validity journal write failed: {e}");
+            out.write_all(format!("{{\"error\":{}}}", json_str(&msg)).as_bytes())?;
+            out.write_all(b"\n")?;
+            out.flush()?;
+            break;
+        }
         out.write_all(resp.as_bytes())?;
         out.write_all(b"\n")?;
         out.flush()?;
@@ -1427,18 +1600,19 @@ mod tests {
             "# Session s1 2023-04-10\n\n## 00 User (2023-04-10)\n\nI adopted a dog named Rex in April.\n\n## 01 Assistant (2023-04-10)\n\nLovely choice.\n\n## 02 User (2023-04-10)\n\nBananas are yellow.\n\n## 03 Assistant (2023-04-10)\n\nIndeed.\n").unwrap();
         let mut arch = Archive::create(&base.join("archive")).unwrap();
         arch.ingest(&src.join("s1.md"), Some("s1")).unwrap();
+        let mut validity = ValidityStore::open(&base.join("validity")).unwrap();
 
-        let ping = parse_json(&handle_serve_request(&mut arch,
+        let ping = parse_json(&handle_serve_request(&mut arch, &mut validity,
             &parse_json(r#"{"op":"ping"}"#).unwrap())).unwrap();
         let ops = ping.get("ops").and_then(|v| v.as_arr()).unwrap();
         assert!(ops.iter().any(|o| o.as_str() == Some("rounds")), "{ping:?}");
 
-        let info = parse_json(&handle_serve_request(&mut arch,
+        let info = parse_json(&handle_serve_request(&mut arch, &mut validity,
             &parse_json(r#"{"op":"rounds","action":"info"}"#).unwrap())).unwrap();
         assert_eq!(info.get("rounds").and_then(|v| v.as_usize()), Some(2), "{info:?}");
         assert_eq!(info.get("docs").and_then(|v| v.as_usize()), Some(1));
 
-        let res = parse_json(&handle_serve_request(&mut arch,
+        let res = parse_json(&handle_serve_request(&mut arch, &mut validity,
             &parse_json(r#"{"op":"rounds","query":"what is my dog named","k":5,"neighbors":1,"budget":4096}"#).unwrap())).unwrap();
         let hits = res.get("hits").and_then(|v| v.as_arr()).unwrap();
         assert!(!hits.is_empty(), "{res:?}");
