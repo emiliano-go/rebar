@@ -48,6 +48,7 @@ The network has no trusted path. A proposal that fails any gate leaves the origi
 - [Container argument binding](container-binding.md): JSON Schema on the tool record, the Rust binder for arrays, objects, tuples and `any`, and the split that keeps scalars in Python.
 - [Reasoning under tools](reasoning.md): the checked plan policy (done criteria, bounded retry on a different call, honest stops), the reasoning suite that A/B-tests it, and the research it comes from.
 - [Consumer and resolution](consumer.md): the question dispatcher, its handlers, the stem-presence and join gates, aggregate guards, and cross-source resolution.
+- [Diagrams in explanations](diagrams.md): the Mermaid families, the usefulness gate, validation and repair, and the measured quality of diagrams for multi-step answers.
 - [The Rust boundary](rust-boundary.md): crates, FFI and daemon transports with the exact operation list, freshness rules, and failure behaviour.
 - [Training](training.md): capture verdicts, the distill promotion gate, trainer flags grouped by mechanism, and checkpoint discipline.
 - [Inference tiers](tiers.md): what each inference path costs, measured.

@@ -201,6 +201,12 @@
    },
    "reason": "not a migrated measurement: a count, identifier, config default or prose figure; listed so a new number fails instead of slipping in"
   },
+  "docs/architecture/diagrams.md": {
+   "counts": {
+    "240": 1
+   },
+   "reason": "not a migrated measurement: a count, identifier, config default or prose figure; listed so a new number fails instead of slipping in"
+  },
   "docs/architecture/harness-caps.md": {
    "counts": {
     "0": 4,
