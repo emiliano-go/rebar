@@ -20,6 +20,7 @@ strings so an answer can only come from the context, never from a prior.
 import json
 import os
 import random
+import re
 
 ALPHA = "abcdefghjkmnpqrstuvwxyz"
 DIGITS = "23456789"
@@ -151,6 +152,11 @@ MQAR_PAIRS = 4
 _MQAR_KEYS = ("abcde", "fghij")
 _MQAR_VALS = ("vwxyz", "pqrst")
 
+#: copy-episode shape; the study can shorten it to make exact copy learnable
+#: for the small arm instead of measuring pure noise at every variant.
+COPY_PAYLOAD = (8, 20)
+COPY_LEN = (3, 6)
+
 
 def gen_mqar(rng, split="train", n=None):
     """Byte-level associative recall, the capacity probe the architecture
@@ -180,10 +186,10 @@ def gen_copy(rng, split="train", n=None):
     binding probe (position -> bytes), not only a repeat.
     """
     alphabet = ALPHA + DIGITS
-    L = rng.randint(8, 20)
+    L = rng.randint(*COPY_PAYLOAD)
     text = "".join(rng.choice(alphabet) for _ in range(L))
-    start = rng.randrange(0, L - 3)
-    length = rng.randint(3, min(6, L - start))
+    start = rng.randrange(0, max(1, L - 3))
+    length = rng.randint(COPY_LEN[0], min(COPY_LEN[1], L - start))
     return {"copy": text}, "copy %d+%d?" % (start, length), text[start:start + length]
 
 
@@ -313,6 +319,42 @@ def render_context(ctx):
 
 def render_prompt(ctx, question):
     return render_context(ctx) + "\nq: " + question + "\na: "
+
+
+_WORD = re.compile(r"[A-Za-z0-9_]+")
+
+
+def locate_answer(ctx, question, answer):
+    """Byte offset of ``answer`` inside the rendered ``ctx``.
+
+    Used to supervise the pointer/copy head and to measure whether a
+    variant's pointer looks at the right binding.  The question names the
+    key, so among several occurrences of the answer the one whose nearest
+    preceding question token sits latest in the payload wins: in
+    ``c3 ... amount=7; c1 ... amount=9`` the ``amount`` that follows ``c3``
+    is the right one.  The copy task is special because its question carries
+    the offset directly.  Returns None when the answer cannot be located.
+    """
+    if not answer or not ctx:
+        return None
+    m = re.search(r"copy (\d+)\+(\d+)\?", question)
+    if m:
+        # the offset is into the copy payload, and render_context() prefixes it
+        pre = ctx.find("copy: ")
+        return (pre + len("copy: ") if pre >= 0 else 0) + int(m.group(1))
+    cands = []
+    for key in sorted(set(_WORD.findall(question)), key=len, reverse=True):
+        for pat in (key + "=", key + " -> ", key + " is ", key + " was "):
+            i = ctx.find(pat)
+            while i >= 0:
+                j = ctx.find(answer, i + len(pat))
+                if j >= 0:
+                    cands.append((i, j))
+                i = ctx.find(pat, i + 1)
+    if cands:
+        return max(cands)[1]
+    i = ctx.find(answer)
+    return i if i >= 0 else None
 
 
 def encode(text):
