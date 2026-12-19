@@ -712,6 +712,10 @@ def _render_b18(r, st):
         lines.append("Not run (unavailable): %s."
                      % ", ".join(_engine_label(e)
                                  for e in r["engines_na"]))
+    if r.get("skipped"):
+        lines.append("Static analysis read %d of %d files within its time "
+                     "budget." % (r.get("scanned", 0),
+                                  r.get("scanned", 0) + r["skipped"]))
     if r.get("total_findings", len(fs)) > len(fs):
         lines.append("(showing %d of %d)" % (len(fs),
                                               r["total_findings"]))

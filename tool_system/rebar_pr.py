@@ -279,6 +279,19 @@ def review_diff(repo, base):
                 code = fh.read()
         except OSError:
             code = ""
+        engine = getattr(rebar_code, "_static_findings", None)
+        if engine is None:
+            if "static" not in na:
+                na.append("static")
+        else:
+            st = engine(code, os.path.basename(path))
+            if st is None:
+                if "static" not in na:
+                    na.append("static")
+            else:
+                for f in st:
+                    if ranges is None or _in_ranges(f["line"], ranges):
+                        findings.append(f)
         s = rebar_code._structural_findings(code)
         if s is None:
             continue
