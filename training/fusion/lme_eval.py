@@ -99,6 +99,11 @@ def main():
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--out", default="")
     ap.add_argument("--types", default="")
+    ap.add_argument("--variant", default="",
+                    help="a training/fusion/study.py variant; its checkpoint "
+                         "(--init) is loaded into the matching adapter")
+    ap.add_argument("--chunk", type=int, default=8,
+                    help="rows per decode batch (shared 8 GB GPU)")
     a = ap.parse_args()
 
     base, _ = load_arm(a.arm)
@@ -106,8 +111,22 @@ def main():
     base = base.to(dev)
     for p in base.parameters():
         p.requires_grad_(False)
-    adapter = FusionAdapter(base, mode=a.mode, m=a.m, enc_layers=a.enc_layers,
-                            lora_r=a.lora_r).to(dev)
+    if a.variant:
+        from study import VARIANTS
+        cfg = dict(VARIANTS[a.variant])
+        warm = cfg.pop("warm_gate", 0.0)
+        adapter = FusionAdapter(base, **cfg).to(dev)
+        a.mode = cfg["mode"]
+        if warm:
+            with torch.no_grad():
+                for c in adapter.cross:
+                    c.gate.fill_(warm)
+                if adapter.copy is not None:
+                    adapter.copy.gate.fill_(warm)
+    else:
+        adapter = FusionAdapter(base, mode=a.mode, m=a.m,
+                                enc_layers=a.enc_layers,
+                                lora_r=a.lora_r).to(dev)
     if a.init:
         adapter.load_state_dict(torch.load(a.init, map_location=dev), strict=False)
     adapter.eval()
@@ -133,19 +152,26 @@ def main():
         groups.setdefault(len(r[0]), []).append(r)
     preds = []
     for L, g in groups.items():
-        ids = torch.tensor([x[0] for x in g], dtype=torch.long, device=dev)
-        if a.mode == "prompt":
-            cids = cmask = None
-        else:
-            cids = torch.zeros((len(g), max(len(D.encode(x[2])) for x in g)),
-                               dtype=torch.long, device=dev)
-            cmask = torch.zeros_like(cids, dtype=torch.bool)
-            for i, x in enumerate(g):
-                b = D.encode(x[2])
-                cids[i, :len(b)] = torch.tensor(b, device=dev)
-                cmask[i, :len(b)] = True
-        out = decode_batch(adapter, ids, cids, cmask, max_new=24)
-        preds += list(zip([x[1] for x in g], out))
+        for lo in range(0, len(g), a.chunk):
+            sub = g[lo:lo + a.chunk]
+            ids = torch.tensor([x[0] for x in sub], dtype=torch.long,
+                               device=dev)
+            if a.mode == "prompt":
+                cids = cmask = None
+            else:
+                cids = torch.zeros(
+                    (len(sub), max(len(D.encode(x[2])) for x in sub)),
+                    dtype=torch.long, device=dev)
+                cmask = torch.zeros_like(cids, dtype=torch.bool)
+                for i, x in enumerate(sub):
+                    b = D.encode(x[2])
+                    cids[i, :len(b)] = torch.tensor(b, device=dev)
+                    cmask[i, :len(b)] = True
+            out = decode_batch(adapter, ids, cids, cmask, max_new=24)
+            preds += list(zip([x[1] for x in sub], out))
+            del ids, cids, cmask, out
+            if dev.type == "cuda":
+                torch.cuda.empty_cache()
     ems, f1s = [], []
     for gold, p in preds:
         e, f = em_f1(p, gold)
