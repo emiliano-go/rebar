@@ -956,6 +956,15 @@ ENV_MEANING = {
                        "`REBAR_WORKFLOW_{CLARIFY,COMPOUND,FANOUT,GRAPH,BULK,"
                        "PAYLOAD,MEMORY,GUARD}=0/1`; when unset each follows "
                        "the master switch.",
+    "REBAR_FUSED_CORE": "Comma list of fused-core modes "
+                        "`slots,grammar,select,verify,all`; unset or empty "
+                        "keeps the shipped deterministic path (all modes opt-in).",
+    "REBAR_FUSED_PROMPT": "Character cap for the fused slots prompt tail; "
+                          "default 240.",
+    "REBAR_FUSED_ADAPTER": "Path to JSON weights for the fused-core "
+                           "LinearAdapter; unset uses the hand-set prior.",
+    "REBAR_FUSED_MARGIN": "Margin threshold for adapter value selection in "
+                          "fused-core `select`; default 0.0.",
     "REBAR_ORGAN_MODEL_FUSION": "Organ-model fusion modes, a comma list of "
                                "`route`, `score`, `veto`, `budget`, `spans` "
                                "and `consistency` (`all` turns every mode on, "
