@@ -948,6 +948,14 @@ ENV_MEANING = {
     "REBAR_MULTIHOP_TRACE": "`1` attaches numbers-only multi-hop diagnostics "
                             "(coverage, appended bytes, query counts) to "
                             "retrieval results.",
+    "REBAR_WORKFLOW": "`1` enables the general workflow layer: clarification "
+                     "carry-over, transactional compound clauses, cross-tool "
+                     "joins/fanout, natural-language bulk ops, note payload "
+                     "capture, last-action memory and external-action guards.",
+    "REBAR_WORKFLOW_": "Prefix for per-mechanism overrides "
+                       "`REBAR_WORKFLOW_{CLARIFY,COMPOUND,FANOUT,GRAPH,BULK,"
+                       "PAYLOAD,MEMORY,GUARD}=0/1`; when unset each follows "
+                       "the master switch.",
     "REBAR_ORGAN_MODEL_FUSION": "Organ-model fusion modes, a comma list of "
                                "`route`, `score`, `veto`, `budget`, `spans` "
                                "and `consistency` (`all` turns every mode on, "
