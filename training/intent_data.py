@@ -245,6 +245,50 @@ NO_INTENT = [
     "don't mark {a} as bought",
 ]
 
+# --- code-mode canonicals ------------------------------------------------
+# Code commands execute in the external rebar-code MCP server and are
+# recognised by core_py/code_commands.py, not by the record doorman, so they
+# live in their own list: CANONICALS stays the record-command corpus (its
+# generator verifies every entry through the doorman), while the constrained
+# decoder's grammar reads both lists (organ.decoder_ckpt.battery_templates).
+# Keeping them apart is what lets the decoder emit code commands without
+# teaching the record lane to answer them.
+CODE_PATHS = ["src/roles.py", "internal/ddl.go", "app/server.py",
+              "tests/test_policy.py", "scripts/generate_seo.py",
+              "pkg/reader.rs", "docs/architecture.md",
+              "core_py/handle_core.py", "tool_system/codegate.py",
+              "src/deep/nested/mod_name.py"]
+CODE_NAMES = ["audit_cmd", "reviews_app", "reader", "policy", "wire",
+              "ledger", "parser", "code_nav"]
+
+CODE_CANONICALS = [
+    ("review {path}", [
+        "review {path}",
+        "look over {path}",
+        "check {path}",
+        "go through {path}",
+        "audit {path}",
+        "inspect {path}"]),
+    ("outline {path}", [
+        "outline {path}",
+        "map out {path}",
+        "summarize the structure of {path}",
+        "give me the outline of {path}"]),
+    ("explain {path}", [
+        "explain {path}",
+        "walk me through {path}",
+        "describe {path}",
+        "what does {path} do"]),
+    ("generate {name} from {path}", [
+        "generate {name} from {path}",
+        "create {name} from {path}",
+        "make {name} from {path}"]),
+    ("scaffold {name} from {path}", [
+        "scaffold {name} from {path}",
+        "bootstrap {name} from {path}",
+        "set up {name} from {path}"]),
+]
+
 FILLERS = ["um", "uh", "like", "you know", "pls", "hey", "so",
            "when you get a chance", "thanks"]
 

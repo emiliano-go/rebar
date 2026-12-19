@@ -320,8 +320,17 @@ def battery_templates():
             return list(hit)
     with open(src_path) as fh:
         src = fh.read()
-    block = src.split("CANONICALS = [", 1)[1].split("\n]", 1)[0]
-    templates = re.findall(r'\("([^"]+)"', block)
+    # Both canonical lists feed the grammar: CANONICALS is the record lane's
+    # corpus and CODE_CANONICALS the code lane's commands. Parse each block by
+    # its own line-anchored assignment - a plain split on "CANONICALS = ["
+    # would match inside "CODE_CANONICALS = [" and read the wrong list.
+    templates = []
+    for name in ("CANONICALS", "CODE_CANONICALS"):
+        marker = re.search(r"(?m)^%s = \[" % name, src)
+        if marker is None:
+            continue
+        block = src[marker.end():].split("\n]", 1)[0]
+        templates.extend(re.findall(r'\("([^"]+)"', block))
     if not templates:
         raise RuntimeError("no canonical templates found in intent_data.py")
     result = templates + ["none"]
