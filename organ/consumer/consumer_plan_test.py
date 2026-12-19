@@ -117,6 +117,13 @@ gate("latest plan looks up then takes the latest",
      doc and [s["op"] for s in doc["plan"]] == ["lookup", "latest"])
 gate("a non-question has no plan",
      P.plan_question("Hello there", (2026, 12, 18)) is None)
+gate("a teaching statement is not planned",
+     P.plan_question("remember that my current cpu is several years old",
+                     (2026, 12, 18)) is None)
+gate("an interrogative without '?' is still a question",
+     P.is_question("how many concerts did I attend")
+     and P.plan_question("how many concerts did I attend", (2026, 12, 18))
+     is not None)
 
 # ------------------------------------------------------------------- executor
 doc, ex, v = run_plan("How many days between when I adopted the cat and "

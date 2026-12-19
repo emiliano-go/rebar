@@ -569,6 +569,9 @@ ENV_MEANING = {
                             "in catalogue ranking.",
     "REBAR_EXPANSIONS_FILE": "Path to expansions.json (default "
                              "tool_system/expansions.json).",
+    "REBAR_PLAN_TRACE": "Directory that receives one JSONL per process with "
+                        "each plan outcome (planned, ops, verifier reasons, "
+                        "budget); unset writes nothing.",
     "REBAR_MCP_PLAN": "0 disables multi-step plan decomposition in "
                       "harness-tool turns.",
     "REBAR_MCP_PARALLEL": "1 (the default) groups independent read-only "

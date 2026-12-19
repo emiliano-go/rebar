@@ -123,6 +123,22 @@ def _norm_q(q):
     return " ".join(str(q or "").split())
 
 
+# A statement is not a question.  Teaching turns ("remember that my current
+# cpu is several years old") reach the same consumer as questions, and a plan
+# over one retrieves a whole operand set to answer nothing.  The interrogative
+# words also cover questions written without a question mark.
+_QUESTION_START = re.compile(
+    r"^(?:what|which|who|whom|whose|when|where|why|how|did|do|does|have|has|"
+    r"had|was|were|is|are|am|can|could|would|should|will|shall|may|might|"
+    r"tell me|list|name|give me|show me|remind me|find|count|compare)\b", re.I)
+
+
+def is_question(q):
+    """Whether ``q`` asks something (ends with ``?`` or opens interrogatively)."""
+    q = _norm_q(q)
+    return q.endswith("?") or bool(_QUESTION_START.match(q))
+
+
 def _unit_of(q):
     m = _UNIT_RX.search(q)
     if not m:
@@ -400,7 +416,7 @@ def plan_question(q, qdate=None, ctx=None):
     the wall clock of the machine.
     """
     q = _norm_q(q)
-    if len(q) < 4:
+    if len(q) < 4 or not is_question(q):
         return None
     qdate = qdate or CAL.today()
     frame = _frame(q, qdate)
