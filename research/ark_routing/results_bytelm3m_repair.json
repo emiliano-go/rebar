@@ -1,0 +1,107 @@
+[
+ {
+  "task": "repair",
+  "variant": "hybrid",
+  "seed": 0,
+  "steps": 250,
+  "batch": 16,
+  "seq": 128,
+  "d": 128,
+  "layers": 8,
+  "heads": 4,
+  "kv_heads": 2,
+  "head_dim": 32,
+  "target_linear": 0.9,
+  "n_pairs": 16,
+  "params": 3081360,
+  "target_params": 3080000,
+  "mlp_hidden": 804,
+  "device": "cuda",
+  "final_train_lm": 1.968956205844879,
+  "eval_loss": 2.0926060751080513,
+  "perplexity": 8.106012344360352,
+  "accuracy": 0.45721435546875,
+  "retention": 0.0,
+  "kv_scalars": 65536,
+  "state_scalars": 8448,
+  "metadata_scalars": 0,
+  "total_scalars": 73984,
+  "latency_ms_median": 88.43733841786161,
+  "train_seconds": 90.32842445373535,
+  "peak_rss_kb": 2303496,
+  "deterministic_eval": true,
+  "f16": {
+   "fp16": {
+    "max_abs_diff": Infinity,
+    "nan_frac": 1.0,
+    "top1_agree": 0.0,
+    "mean_abs_logit": 4.135770797729492
+   },
+   "bf16": {
+    "max_abs_diff": 0.5388393402099609,
+    "nan_frac": 0.0,
+    "top1_agree": 0.95703125,
+    "mean_abs_logit": 4.135770797729492
+   }
+  }
+ },
+ {
+  "task": "repair",
+  "variant": "ark",
+  "seed": 0,
+  "steps": 250,
+  "batch": 16,
+  "seq": 128,
+  "d": 128,
+  "layers": 8,
+  "heads": 4,
+  "kv_heads": 2,
+  "head_dim": 32,
+  "target_linear": 0.9,
+  "n_pairs": 16,
+  "params": 3081360,
+  "target_params": 3080000,
+  "mlp_hidden": 804,
+  "device": "cuda",
+  "final_train_lm": 2.089593245983124,
+  "eval_loss": 2.2083409428596497,
+  "perplexity": 9.100605010986328,
+  "accuracy": 0.42919921875,
+  "retention": 0.22119140625,
+  "kv_scalars": 28992,
+  "state_scalars": 16896,
+  "metadata_scalars": 226,
+  "total_scalars": 45888,
+  "latency_ms_median": 83.89710396295413,
+  "train_seconds": 155.62439012527466,
+  "peak_rss_kb": 2387764,
+  "deterministic_eval": true,
+  "f16": {
+   "fp16": {
+    "max_abs_diff": Infinity,
+    "nan_frac": 1.0,
+    "top1_agree": 0.0,
+    "mean_abs_logit": 4.196873188018799
+   },
+   "bf16": {
+    "max_abs_diff": 0.7719907760620117,
+    "nan_frac": 0.0,
+    "top1_agree": 0.94921875,
+    "mean_abs_logit": 4.196873188018799
+   }
+  },
+  "retention_per_layer": [
+   0.26171875,
+   0.2578125,
+   0.23828125,
+   0.3359375,
+   0.15625,
+   0.26171875,
+   0.16796875,
+   0.08984375
+  ],
+  "retention_mean": 0.22119140625,
+  "retention_std": 0.0727899449331707,
+  "retention_entropy": 0.9716830144291632
+ }
+]

@@ -1,0 +1,26 @@
+{
+ "fp32": {
+  "max_abs_diff": 0.0,
+  "nan_frac": 0.0,
+  "top1_agree": 1.0,
+  "mean_abs_logit": 0.46328601241111755
+ },
+ "fp16": {
+  "max_abs_diff": Infinity,
+  "nan_frac": 1.0,
+  "top1_agree": 0.00146484375,
+  "mean_abs_logit": 0.46328601241111755
+ },
+ "bf16": {
+  "max_abs_diff": 0.747727632522583,
+  "nan_frac": 0.0,
+  "top1_agree": 0.92431640625,
+  "mean_abs_logit": 0.46328601241111755
+ },
+ "fp16_state_fp32": {
+  "max_abs_diff": Infinity,
+  "nan_frac": 1.0,
+  "top1_agree": 0.00146484375,
+  "mean_abs_logit": 0.46328601241111755
+ }
+}
