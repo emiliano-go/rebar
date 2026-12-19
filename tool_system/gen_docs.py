@@ -111,6 +111,7 @@ REASON_MEANING = {
     "protected": "The budget or sync record is protected by an active lease or immutable epoch, so the operation was refused.",
     "stale_epoch": "The write carried an older tenant or sync epoch than the current one, so it was refused instead of regressing state.",
     "space_denied": "The caller's space, role or record ACL does not allow the requested read or write, so it was refused.",
+    "error": "A code tool or check reported an execution error; the message names the failure and the result is not treated as success.",
 
 }
 
@@ -1005,6 +1006,9 @@ ENV_MEANING = {
     "REBAR_FASTAPI": "Path to a local FastAPI docs_src checkout for the "
                      "public codegen adaptation corpus; unset uses the "
                      "cached shallow clone or network.",
+    "REBAR_CODE_MAX_FILE_BYTES": "Largest file the MCP code session will read, "
+                                 "in bytes; default 8388608 (8 MiB), larger "
+                                 "files are refused with a clear error.",
     "REBAR_ORGAN_MODEL_FUSION": "Organ-model fusion modes, a comma list of "
                                "`route`, `score`, `veto`, `budget`, `spans` "
                                "and `consistency` (`all` turns every mode on, "
