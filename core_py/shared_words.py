@@ -552,7 +552,8 @@ PARENT = os.path.dirname(_MODEL_DIR) if _MODEL_DIR else os.path.dirname(HERE)  #
 
 
 _CORRECTION_SOFT = re.compile(
-    r"^\s*(?:actually|sorry|correction|wrong)\b\s*[,.:;]?\s*(?=\S)",
+    r"^\s*(?:actually|sorry|correction|wrong|no,?\s+wait|wait,?\s+no)"
+    r"\b\s*[,.:;]?\s*(?=\S)",
     re.IGNORECASE)
 
 
@@ -575,6 +576,22 @@ _TAIL_FIGURE = re.compile(
     r"([-+]?\d[\d.,/:]*)(\s*(?:dollars?|bucks|euros?|pounds?|yen|reais?"
     r"|pesos?))?\s*$", re.IGNORECASE)
 _FIGURE_TOKEN = re.compile(r"(?<![\w.])[-+]?\d[\d.,/:]*(?![\w])")
+
+
+# A correction marker with nothing behind it ("... to my note actually...")
+# is not a subject: the noun scan used to take the orphan marker as the name
+# of the record. Only a trailing marker is dropped, and only when something
+# precedes it.
+_CORRECTION_DANGLING = re.compile(
+    r"[,;]?\s*(?:actually|correction|no,?\s+wait|wait,?\s+no)\s*"
+    r"[.?!]*\s*$", re.IGNORECASE)
+
+
+# Inline code formatting is decoration, not part of a name: "add `milk` and
+# `eggs`" used to store an item literally starting with a backtick and to read
+# the worn word as a unit. Only a single-line span is unwrapped; a fenced
+# block stays a code block.
+_CODE_SPAN = re.compile(r"`([^`\n]{1,200})`")
 
 
 def _apply_tail_correction(text):
@@ -614,7 +631,11 @@ def corrected_statement(text):
     """
     if not text:
         return text
+    text = _CODE_SPAN.sub(r"\1", text)
     text = _apply_tail_correction(text)
+    stripped = _CORRECTION_DANGLING.sub("", text)
+    if stripped.strip():
+        text = stripped
     for rx in (_CORRECTION_SOFT, _CORRECTION_NO, _CORRECTION_NO_MINE):
         m = rx.match(text)
         if not m:
