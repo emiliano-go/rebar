@@ -688,6 +688,34 @@ use super::*;
         assert_eq!(hits[0].source.doc_id, "fix", "{hits:?}");
     }
     #[test]
+    fn multilingual_query_crosses_accent_cognate_number_and_date() {
+        let base = tmpdir("multilingual");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "en.md", "# Notes\nThe information about the activity was important. Paid USD 1,234.56 on 15 January 2026 for the solar heater.\n");
+        put(&src, "es.md", "# Notas\nLa información sobre la actividad fue importante. Pagado 1.234,56 € el 15 de enero de 2026 por el calentador solar.\n");
+        put(&src, "other.md", "# Other\na quiet unrelated note about gardening and rain\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        for n in ["en.md", "es.md", "other.md"] { arch.ingest(&src.join(n), None).unwrap(); }
+        // accent folding: the unaccented spelling meets both
+        let hits = arch.search("informacion", 5);
+        assert!(hits.iter().any(|h| h.source.doc_id == "es"), "{hits:?}");
+        // cognate key: English "information" meets Spanish "información"
+        let hits = arch.search("information", 5);
+        assert!(hits.iter().any(|h| h.source.doc_id == "es"), "{hits:?}");
+        // locale numbers + currency: "1,234.56 EUR" meets "1.234,56 €"
+        let hits = arch.search("1,234.56 EUR", 5);
+        assert!(hits.iter().any(|h| h.source.doc_id == "es"), "{hits:?}");
+        assert!(hits.iter().any(|h| h.source.doc_id == "en"), "{hits:?}");
+        // month-name date meets the ISO date, in both directions
+        let hits = arch.search("2026-01-15", 5);
+        assert!(hits.iter().any(|h| h.source.doc_id == "es"), "{hits:?}");
+        let hits = arch.search("15 de enero de 2026", 5);
+        assert!(hits.iter().any(|h| h.source.doc_id == "en"), "{hits:?}");
+        // an unrelated query still finds its own doc, not the multilingual pair
+        let hits = arch.search("gardening rain", 5);
+        assert_eq!(hits[0].source.doc_id, "other", "{hits:?}");
+    }
+    #[test]
     fn date_channel_disambiguates() {
         let base = tmpdir("dates");
         let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
@@ -1098,4 +1126,3 @@ same content every time here\n");
         assert!(!a.join_on_record_spans(&["quokk".into()], &headers, Some(&only_a)));
         assert!(a.join_on_record_spans(&["quokk".into()], &headers, Some(&only_b)));
     }
-
