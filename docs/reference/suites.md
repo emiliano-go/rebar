@@ -360,7 +360,11 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_multiuser_isolation.py` | recorded by the sibling package's own runner | Strict multi-user isolation: alice, bob and carol share one data root. |
 | `rebar-mcp/tests/test_multiuser_org_security.py` | recorded by the sibling package's own runner | Multi-user and organisation security: the MCP boundary and the org layer. |
 | `rebar-mcp/tests/test_notes_batch.py` | recorded by the sibling package's own runner | The structured-list create path, through the record adapter and engine. |
+| `rebar-mcp/tests/test_org_audit.py` | recorded by the sibling package's own runner | Organisation audit integrity: chain, anchor, verification and retention. |
+| `rebar-mcp/tests/test_org_budget.py` | recorded by the sibling package's own runner | Durable reserve/commit budgets: scopes, leases, crashes, overspend. |
 | `rebar-mcp/tests/test_org_learning_scope.py` | recorded by the sibling package's own runner | Shared learning/routine scoping: tenancy, provenance, roles, migration. |
+| `rebar-mcp/tests/test_org_secrets.py` | recorded by the sibling package's own runner | Organisation secrets at rest: sealed, migrated, and refused when unreadable. |
+| `rebar-mcp/tests/test_org_sync.py` | recorded by the sibling package's own runner | Offline outbox and monotonic ACL merge: revocation, epochs, conflicts. |
 | `rebar-mcp/tests/test_organ_python_perf.py` | recorded by the sibling package's own runner | Gates for the Python side of the Rust-organ boundary. |
 | `rebar-mcp/tests/test_orgs.py` | recorded by the sibling package's own runner | Organisation model: accounts, roles, invites, settings, audit, quota. |
 | `rebar-mcp/tests/test_orgs_edge.py` | recorded by the sibling package's own runner | Organisation edge cases: expiry, transfer, corruption, aliasing, races. |
@@ -377,7 +381,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-362 files: 20 clean, 2 not clean, 0 skipped, 186 changed since recorded, 114 never recorded, 40 recorded by the sibling package.
+366 files: 20 clean, 2 not clean, 0 skipped, 186 changed since recorded, 114 never recorded, 44 recorded by the sibling package.
 
 4 of the 20 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

@@ -107,6 +107,10 @@ REASON_MEANING = {
     "separator": "A list entry was only a visual separator such as ---, so it was skipped instead of stored as a note.",
     "not_a_string": "A list item was not a text value, so it was refused instead of being coerced into a record title.",
     "bad_target": "A batch target was not a contact name or record object, so the request was refused rather than guessed.",
+    "forbidden": "The caller's role or policy does not allow this organisation action; nothing was changed.",
+    "protected": "The budget or sync record is protected by an active lease or immutable epoch, so the operation was refused.",
+    "stale_epoch": "The write carried an older tenant or sync epoch than the current one, so it was refused instead of regressing state.",
+
 }
 
 # Which directories hold test files, and which runner records them. The third
