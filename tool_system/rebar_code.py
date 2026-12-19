@@ -15,11 +15,15 @@ to 'na' honestly):
                  the idiomatic pick) > path proximity. Measured A/B before
                  wiring: adopt only if it beats sorted(pool)[0] on the
                  leave-one-out bench.
-3. review         the review handler: 'review <file>' runs ruff + pyflakes +
-                 node --check + structural AST checks (long functions, deep
-                 nesting, duplicate function shapes, mutable defaults) and
-                 returns grounded findings with line numbers. Ranking of
-                 findings is deterministic severity; no comment is ever
+3. review         the review handler: 'review <file>' runs the stdlib-only
+                 static engine (code_review: security, correctness,
+                 resources, concurrency, dead code, style and test rules)
+                 plus ruff + pyflakes + node --check + structural AST checks
+                 (long functions, deep nesting, duplicate function shapes,
+                 mutable defaults) and returns grounded findings with line
+                 numbers. A .diff/.patch target is reviewed only on its
+                 added lines, and an inline snippet that parses is reviewed
+                 too. Ranking is deterministic severity; no comment is ever
                  generated - the engine's message is the whole message.
 4. verify_tests   L5 for the gate ladder: run the tree's own pytest suite
                  in a materialized copy. 'na' when pytest or the tests are
@@ -46,7 +50,7 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 from core_py.code_commands import (OUTLINE_RE, REVIEW_RE,  # noqa: E402
-                                   REVIEW_WHOLE)
+                                   REVIEW_WHOLE, CODE_PAYLOAD_RE)
 
 REVIEW_MAX_FINDINGS = 25
 TESTS_TIMEOUT = 120
@@ -199,17 +203,119 @@ def _structural_findings(code):
                                 "code": "mutable-default",
                                 "message": "%s has a mutable default argument"
                                            % node.name})
-            depth = 0
-            for sub in ast.walk(node):
-                if isinstance(sub, (ast.If, ast.For, ast.While,
-                                    ast.Try, ast.With)):
-                    depth += 1
-            if depth > 6:
+            depth = _nesting_depth(node)
+            if depth > 5:
                 out.append({"engine": "structure", "file": "",
                             "line": node.lineno, "code": "deep-nesting",
-                            "message": "%s has %d nested control blocks"
+                            "message": "%s nests control blocks %d deep"
                                        % (node.name, depth)})
     return out
+
+
+_CONTROL = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.Try, ast.TryStar,
+            ast.With, ast.AsyncWith, ast.Match)
+_NESTED_SCOPE = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda,
+                 ast.ClassDef)
+
+
+def _nesting_depth(node, depth=0):
+    """The deepest control-flow nesting under node, not the count of every
+    control node: eleven flat `if`s are not eleven levels of nesting."""
+    best = depth
+    for child in ast.iter_child_nodes(node):
+        if isinstance(child, _NESTED_SCOPE):
+            continue
+        d = depth + 1 if isinstance(child, _CONTROL) else depth
+        best = max(best, _nesting_depth(child, d))
+    return best
+
+
+# ---------- 3b. static analysis: the stdlib-only engine ----------
+
+#: Seconds a whole-tree static pass may spend before it stops and says how
+#: much it read. A review tool call must return, and one traversal per file
+#: costs real time on a large tree.
+STATIC_TREE_BUDGET = 5.0
+
+_SEVERITY_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
+
+
+def _static_engine():
+    """The code_review module, or None when this checkout lacks it."""
+    try:
+        import code_review
+        return code_review
+    except Exception:
+        return None
+
+
+def _static_findings(code, path, security_only=False):
+    """Findings from the stdlib-only engine. None = engine unavailable."""
+    engine = _static_engine()
+    if engine is None:
+        return None
+    return engine.analyze_source(code, path=path,
+                                 security_only=security_only)
+
+
+def _static_tree(paths, security_only=False, budget=STATIC_TREE_BUDGET):
+    """(findings, report) for a tree; report says how much was scanned."""
+    engine = _static_engine()
+    if engine is None:
+        return None, {"scanned": 0, "skipped": len(paths)}
+    rep = engine.analyze_tree_report(paths, security_only=security_only,
+                                    budget=budget)
+    return rep["findings"], rep
+
+
+def _finding_severity(f):
+    """A severity for every finding, including the linters' own codes."""
+    sev = f.get("severity")
+    if sev:
+        return sev
+    code = f.get("code") or ""
+    if code.startswith("S") or code in ("F821", "parse", "F811"):
+        return "high"
+    if code in ("F401", "F841"):
+        return "low"
+    return "medium"
+
+
+def _repo_root(start):
+    """Walk up to the repository root; None when there is none."""
+    d = os.path.abspath(start or ".")
+    while True:
+        if os.path.exists(os.path.join(d, ".git")):
+            return d
+        parent = os.path.dirname(d)
+        if parent == d:
+            return None
+        d = parent
+
+
+def _parses_python(text):
+    try:
+        ast.parse(text)
+        return True
+    except (SyntaxError, ValueError):
+        return False
+
+
+def _severity_counts(findings):
+    out = {}
+    for f in findings:
+        sev = _finding_severity(f)
+        out[sev] = out.get(sev, 0) + 1
+    return dict(sorted(out.items(),
+                       key=lambda kv: _SEVERITY_RANK.get(kv[0], 9)))
+
+
+def _counts_by(findings, key):
+    out = {}
+    for f in findings:
+        k = f.get(key) or "?"
+        out[k] = out.get(k, 0) + 1
+    return dict(sorted(out.items(), key=lambda kv: -kv[1]))
 
 
 def review(files, text):
@@ -230,39 +336,51 @@ def review(files, text):
     # rules replace the lint defaults - the ask was security, not style
     security = bool(re.search(r"\b(?:secur\w*|vulnerab\w*|unsafe|\bcve\b)",
                               text, re.I))
-    # whole-tree review: ruff over every python file of the loaded archive
+    # whole-tree review: every python file of the loaded archive, through
+    # the static engine always and ruff when it is installed
     if target.lower() in REVIEW_WHOLE:
         pys = sorted(f for f in (files or [])
                      if f.endswith(".py"))
         if not pys:
             return {"status": "abstain", "reason": "no_tool",
                     "detail": "no python files in the loaded archive"}
+        findings, na = [], []
+        static, report = _static_tree(pys, security)
+        if static is None:
+            na.append("static")
+        else:
+            for f in static:
+                f["file"] = os.path.basename(f.get("file") or "")
+            findings += static
         exe = shutil.which("ruff")
         if not exe:
+            na.append("ruff")
+        else:
+            _args = [exe, "check"] + pys[:400] + \
+                ["--output-format", "json", "--exit-zero"]
+            if security:
+                _args += ["--select", "S"]
+            rc, txt = _run(_args, timeout=120)
+            try:
+                rows = json.loads(txt)
+            except (ValueError, TypeError):
+                rows = []
+            for r in rows if isinstance(rows, list) else []:
+                loc = (r.get("location") or {})
+                findings.append({
+                    "engine": "ruff", "file": (r.get("filename") or "?")
+                        .replace("\\", "/").split("/")[-1],
+                    "line": loc.get("row", 0),
+                    "code": r.get("code") or r.get("rule") or "",
+                    "message": r.get("message", "")[:160]})
+        if static is None and exe is None:
             return {"status": "abstain", "reason": "no_tool",
-                    "detail": "ruff is not installed - tree review needs it"}
-        _args = [exe, "check"] + pys[:400] + \
-            ["--output-format", "json", "--exit-zero"]
-        if security:
-            _args += ["--select", "S"]
-        rc, txt = _run(_args, timeout=120)
-        try:
-            rows = json.loads(txt)
-        except (ValueError, TypeError):
-            rows = []
-        findings = []
-        for r in rows if isinstance(rows, list) else []:
-            loc = (r.get("location") or {})
-            findings.append({
-                "engine": "ruff", "file": (r.get("filename") or "?")
-                    .replace("\\", "/").split("/")[-1],
-                "line": loc.get("row", 0),
-                "code": r.get("code") or r.get("rule") or "",
-                "message": r.get("message", "")[:160]})
+                    "detail": "no review engine is available"}
         counts = {}
         for f in findings:
             counts[f["file"]] = counts.get(f["file"], 0) + 1
-        findings.sort(key=lambda x: (x["file"], x["line"]))
+        findings.sort(key=lambda x: (_SEVERITY_RANK.get(
+            _finding_severity(x), 9), x["file"], x["line"] or 0))
         return {"status": "done", "tool": "review", "action": "review",
                 "file": "whole archive", "lines": len(pys), "ext": "tree",
                 "mode": "security" if security else "lint",
@@ -270,7 +388,9 @@ def review(files, text):
                 "total_findings": len(findings),
                 "counts": dict(sorted(counts.items(),
                                       key=lambda kv: -kv[1])[:8]),
-                "engines_na": [], "clean": not findings}
+                "severity_counts": _severity_counts(findings),
+                "scanned": report["scanned"], "skipped": report["skipped"],
+                "engines_na": sorted(set(na)), "clean": not findings}
     # single target: archive suffix match (find_template), then disk path
     path = None
     if files:
@@ -281,6 +401,32 @@ def review(files, text):
         if os.path.isfile(cand):
             path = cand
     if path is None:
+        if not ("." in target or "/" in target):
+            # an inline snippet is reviewable when it parses as python;
+            # anything else falls through as before, so a phrase like
+            # "review the dentist appointment" is not mistaken for code
+            sm = CODE_PAYLOAD_RE.match(target)
+            snippet = (sm.group(1) if sm else target).strip()
+            if snippet and _parses_python(snippet):
+                findings, na = [], []
+                st = _static_findings(snippet, "", security)
+                if st is None:
+                    na.append("static")
+                else:
+                    findings += st
+                for f in (_structural_findings(snippet) or []):
+                    f["file"] = ""
+                    findings.append(f)
+                return {"status": "done", "tool": "review",
+                        "action": "review", "file": "inline snippet",
+                        "lines": len(snippet.splitlines()), "ext": ".py",
+                        "mode": "security" if security else "lint",
+                        "findings": findings[:REVIEW_MAX_FINDINGS],
+                        "total_findings": len(findings),
+                        "counts": _counts_by(findings, "engine"),
+                        "severity_counts": _severity_counts(findings),
+                        "engines_na": sorted(set(na)),
+                        "clean": not findings}
         return {"status": "abstain", "reason": "no_tool",
                 "detail": "cannot resolve '%s' - not in the loaded archive "
                           "and not a file on disk" % target}
@@ -291,7 +437,30 @@ def review(files, text):
         return {"status": "abstain", "reason": "no_tool",
                 "detail": "unreadable: %s" % e}
     ext = os.path.splitext(path)[1].lower()
+    if ext in (".diff", ".patch"):
+        engine = _static_engine()
+        if engine is None:
+            return {"status": "abstain", "reason": "no_tool",
+                    "detail": "the static engine is not available"}
+        root = _repo_root(os.path.dirname(os.path.abspath(path))) or \
+            os.path.dirname(os.path.abspath(path))
+        fs = engine.review_diff_text(code, root=root,
+                                     security_only=security)
+        return {"status": "done", "tool": "review", "action": "review",
+                "file": path.replace("\\", "/"),
+                "lines": len(code.splitlines()), "ext": "diff",
+                "mode": "security" if security else "lint",
+                "findings": fs[:REVIEW_MAX_FINDINGS],
+                "total_findings": len(fs),
+                "counts": _counts_by(fs, "engine"),
+                "severity_counts": _severity_counts(fs),
+                "engines_na": [], "clean": not fs}
     findings, na = [], []
+    st = _static_findings(code, os.path.basename(path), security)
+    if st is None:
+        na.append("static")
+    else:
+        findings += st
     if ext == ".py":
         if security:
             # bandit rules REPLACE the lint defaults: the ask was
@@ -347,9 +516,11 @@ def review(files, text):
             findings.append({"engine": chk["engine"],
                              "file": os.path.basename(path), "line": 0,
                              "code": "ok", "message": "parses clean"})
-    order = {"ruff": 0, "pyflakes": 1, "node": 2, "structure": 3}
-    findings.sort(key=lambda x: (order.get(x["engine"], 9),
-                                 x["line"] or 0))
+    order = {"static": 0, "ruff": 1, "ruff-security": 1, "pyflakes": 2,
+             "node": 3, "structure": 4}
+    findings.sort(key=lambda x: (_SEVERITY_RANK.get(
+        _finding_severity(x), 9), order.get(x["engine"], 9),
+        x["line"] or 0))
     counts = {}
     for f in findings:
         counts[f["engine"]] = counts.get(f["engine"], 0) + 1
@@ -369,6 +540,7 @@ def review(files, text):
             "mode": "security" if security else "lint",
             "findings": findings[:REVIEW_MAX_FINDINGS],
             "total_findings": len(findings), "counts": counts,
+            "severity_counts": _severity_counts(findings),
             "engines_na": sorted(set(na)),
             "clean": (len(findings) == 0 or
                       all(f["code"] == "ok" for f in findings))}
