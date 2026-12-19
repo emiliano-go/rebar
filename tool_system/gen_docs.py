@@ -926,6 +926,28 @@ ENV_MEANING = {
     "REBAR_ORGAN_RS": "`1` wires the Rust organ into the Python consumer: "
                       "ingest and retrieval serve from the Rust daemon, "
                       "with abstention (never a Python index) on failure.",
+    "REBAR_MULTIHOP": "`1` enables conservative multi-hop retrieval repair in "
+                      "ranked_spans; unset leaves the original retrieval line "
+                      "unchanged.",
+    "REBAR_MULTIHOP_MODE": "`repair` keeps the production context package and "
+                           "appends only uncovered-aspect evidence; `auto` may "
+                           "also decompose when budget headroom and coverage "
+                           "gates allow it.",
+    "REBAR_MULTIHOP_EXTRA_BUDGET": "Bytes multi-hop repair may append beyond "
+                                   "the production package; clamped to "
+                                   "0..6144 (6 KiB).",
+    "REBAR_MULTIHOP_PER_ASPECT": "Maximum bytes appended for one uncovered "
+                                 "question aspect during repair.",
+    "REBAR_MULTIHOP_MAX_ASPECTS": "Maximum number of question aspects repaired "
+                                  "in one retrieval call.",
+    "REBAR_MULTIHOP_MIN_HEADROOM": "Minimum unused document budget before "
+                                   "`auto` decomposition is allowed; below it "
+                                   "only `repair` runs.",
+    "REBAR_MULTIHOP_COVERAGE_FLOOR": "Coverage below which `auto` mode may "
+                                     "attempt decomposition.",
+    "REBAR_MULTIHOP_TRACE": "`1` attaches numbers-only multi-hop diagnostics "
+                            "(coverage, appended bytes, query counts) to "
+                            "retrieval results.",
     "REBAR_ORGAN_MODEL_FUSION": "Organ-model fusion modes, a comma list of "
                                "`route`, `score`, `veto`, `budget`, `spans` "
                                "and `consistency` (`all` turns every mode on, "
