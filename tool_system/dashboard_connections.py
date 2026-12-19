@@ -448,12 +448,22 @@ def _client_for(server):
         client.connect()
     else:
         client = _HttpMcp(server["url"], server.get("headers"), timeout=30)
+    # The check above ran without the lock held, so two callers can both
+    # build a client for one server. The second one to publish must close
+    # what it built (a child process, for stdio) instead of overwriting the
+    # first: the overwritten client would never be reachable, and so never
+    # closed.
     old = None
     with _LOCK:
-        if len(_CLIENTS) >= MAX_SERVERS and key not in _CLIENTS:
-            old_key = next(iter(_CLIENTS))
-            old = _CLIENTS.pop(old_key)
-        _CLIENTS[key] = client
+        current = _CLIENTS.get(key)
+        if current is not None:
+            old = client
+            client = current
+        else:
+            if len(_CLIENTS) >= MAX_SERVERS:
+                old_key = next(iter(_CLIENTS))
+                old = _CLIENTS.pop(old_key)
+            _CLIENTS[key] = client
     if old is not None:
         try:
             old.close()
@@ -645,8 +655,12 @@ def _refresh_one(data_dir, connection, refresh=True):
             "fetchedAt": previous.get("fetchedAt", 0),
         }
     with _LOCK:
-        _save_cache(data_dir, cache)
-        _REFRESHING.discard(key)
+        try:
+            _save_cache(data_dir, cache)
+        finally:
+            # A failed write (a full disk) must not leave the key behind:
+            # the connection would then never refresh again in this process.
+            _REFRESHING.discard(key)
     return cache.get(key) or {}
 
 

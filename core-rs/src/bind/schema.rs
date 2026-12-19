@@ -131,8 +131,10 @@ pub(super) fn format_ok(s: &str, fmt: &str) -> bool {
                 && valid_date(p(0..4), p(5..7), p(8..10))
         }
         "date-time" => {
+            // `get` rather than `&s[..10]`: a multibyte character can
+            // straddle byte 10, and a slice there panics inside a char.
             s.len() >= 19
-                && format_ok(&s[..10], "date")
+                && s.get(..10).is_some_and(|head| format_ok(head, "date"))
                 && (s.as_bytes()[10] == b'T' || s.as_bytes()[10] == b' ')
         }
         "time" => {
