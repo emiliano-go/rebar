@@ -165,6 +165,7 @@ class Handler(OrgRoutes, HttpRoutes, GetRoutes, TurnRoutes, DispatchRoutes, Post
         return self._json(401, {"error": {"message": message}},
                           {"WWW-Authenticate": 'Bearer realm="rebar"'})
     def _auth_user(self):
+        """The authenticated user, or the chat user for an anonymous turn."""
         return getattr(self, "_req_user", None) or CHAT_USER
     def _is_admin(self):
         """Whether the caller may change this install's server configuration."""
