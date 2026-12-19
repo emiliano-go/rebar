@@ -959,7 +959,13 @@ fn sig_of(toks: &[Tok], ids: &[usize], max: usize) -> String {
         }
         s.push_str(&t.text);
         if s.len() >= max {
-            s.truncate(max);
+            // `max` is a byte budget and token text is arbitrary Unicode:
+            // back up to a char boundary so truncate cannot split a char.
+            let mut cut = max;
+            while cut > 0 && !s.is_char_boundary(cut) {
+                cut -= 1;
+            }
+            s.truncate(cut);
             s.push_str("...");
             break;
         }
@@ -4334,6 +4340,17 @@ mod tests {
 
     fn name_of(p: &Parsed, names: &[String], sym: usize) -> String {
         names[p.symbols[sym].name as usize].clone()
+    }
+
+    #[test]
+    fn signature_truncation_stays_on_a_char_boundary() {
+        // Source files are arbitrary Unicode; the signature cap is a byte
+        // budget, so it must be moved back to a char boundary before
+        // truncating instead of panicking inside a character.
+        let toks = vec![Tok { text: "日".repeat(40), kind: Tk::Ident, line: 1, col: 1 }];
+        let sig = sig_of(&toks, &[0], 100);
+        assert!(sig.ends_with("..."));
+        assert!(sig.is_char_boundary(sig.len() - 3));
     }
 
     #[test]
