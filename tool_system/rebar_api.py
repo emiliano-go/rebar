@@ -799,6 +799,7 @@ class Handler(BaseHTTPRequestHandler):
         headers = dict(headers or {})
         for name, value in self._cors_headers().items():
             headers.setdefault(name, value)
+        self._private_cache(headers)
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
@@ -819,6 +820,20 @@ class Handler(BaseHTTPRequestHandler):
         if _CORS_ORIGIN_RE.match(origin):
             return {"Access-Control-Allow-Origin": origin, "Vary": "Origin"}
         return {}
+
+    @staticmethod
+    def _private_cache(headers):
+        """Forbid a shared cache from storing an answer about one caller.
+
+        The same URL answers different people with different bodies (a
+        bearer or a session cookie chooses the workspace), so a proxy that
+        stores one response would hand it to the next caller. `no-store` is
+        the directive that covers both credential kinds; a route that is
+        genuinely public can still override it with its own header.
+        """
+        headers.setdefault("Cache-Control", "no-store")
+        headers.setdefault("Pragma", "no-cache")
+        return headers
 
     @staticmethod
     def _error_envelope(code, obj):
@@ -853,6 +868,7 @@ class Handler(BaseHTTPRequestHandler):
         ctype = headers.pop("Content-Type", "application/json")
         for name, value in self._cors_headers().items():
             headers.setdefault(name, value)
+        self._private_cache(headers)
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
@@ -1775,6 +1791,21 @@ class Handler(BaseHTTPRequestHandler):
             return ctl("org-" + org)
         return ctl(self._auth_user())
 
+    def _engine_session_id(self, sid):
+        """The session key the engine's own turn state uses.
+
+        An organisation's workspace is one controller shared by every
+        member, so a bare session id would put two people's pending
+        confirmations, plan and last action in one slot: a member who
+        reused the id could confirm a write another member armed. The
+        acting person is part of the key, while the workspace (records,
+        memory, retrieval) stays shared. The session-context store is
+        already scoped by user, so it keeps the caller's plain id.
+        """
+        if not sid or not getattr(self, "_org", None):
+            return sid
+        return "%s\x1f%s" % (self._auth_user(), sid)
+
     def _org_read_ctl(self):
         """(controller, refusal) for a read that names X-Rebar-Org.
 
@@ -2314,7 +2345,8 @@ class Handler(BaseHTTPRequestHandler):
         # One controller for the whole turn: ctl(self._auth_user()) can evict an idle instance
         # from the cache, so holding `c` for the turn keeps it alive and pinned.
         c = self._turn_ctl()
-        r = c.handle(text, on_event=on_event, session_id=_sc_sid,
+        r = c.handle(text, on_event=on_event,
+                     session_id=self._engine_session_id(_sc_sid),
                      on_token=on_token, actor=self._auth_user(),
                      space=self._requested_space)
         routed, route_ms = (c.last_route_info()
@@ -2842,7 +2874,8 @@ class Handler(BaseHTTPRequestHandler):
                 c = self._turn_ctl()
                 try:
                     r = c.handle(text, files=files, on_event=on_event,
-                                 session_id=_sc_sid, on_token=on_token,
+                                 session_id=self._engine_session_id(_sc_sid),
+                                 on_token=on_token,
                                  actor=self._auth_user(),
                                  space=self._requested_space)
                 finally:
@@ -3685,7 +3718,7 @@ class Handler(BaseHTTPRequestHandler):
         if stream:
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
-            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Cache-Control", "no-store")
             self.send_header("Transfer-Encoding", "chunked")
             self.send_header("X-Request-Id", getattr(self, "_rid", ""))
             for name, value in self._cors_headers().items():
