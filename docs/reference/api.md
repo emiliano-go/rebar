@@ -4,12 +4,15 @@
 
 The whole network surface, which is small on purpose: a health check, counters, the model list, the records a workspace holds, the memory it keeps and can hand back, a receipt check, what turns have cost, one turn, the goal reconciler, the alias editor, Canvas and dashboard connections, the MCP profile, and the proactive surface. Everything else is 404.
 
-The server binds to `127.0.0.1` (see [operations](../setup/operations.md)). A "yes" in the Key column means the route requires a Bearer credential: `Authorization: Bearer $REBAR_API_KEY`, a token from `REBAR_API_KEYS`, or a trusted proxy identity. With no key configured, callers are refused unless `REBAR_ALLOW_ANONYMOUS=1`; only `/ui`, `/ui/aliases`, `/healthz` and `/health` are unauthenticated. Organisation and identity routes (`/v1/rebar/orgs...`, `/v1/rebar/me...`, `/v1/rebar/users`, `/v1/rebar/invites/accept`) are served by the same process and are not repeated in the table.
+The server binds to `127.0.0.1` by default; a server-mode deployment may set `REBAR_API_HOST` (see [operations](../setup/operations.md) and [server mode](../setup/server-mode.md)). A "yes" in the Key column means the route requires a Bearer credential: `Authorization: Bearer $REBAR_API_KEY`, a token from `REBAR_API_KEYS`, or a trusted proxy identity. With no key configured, callers are refused unless `REBAR_ALLOW_ANONYMOUS=1`; only `/ui`, `/ui/aliases`, `/healthz`, `/health` and `/.well-known/rebar` (public discovery) are unauthenticated. Organisation and identity routes (`/v1/rebar/orgs...`, `/v1/rebar/me...`, `/v1/rebar/users`, `/v1/rebar/invites/accept`) are served by the same process and are not repeated in the table.
 
 | Method | Path | Key | Returns |
 |---|---|---|---|
 | `GET` | `/healthz` | no | Liveness: ok, model, user, uptime, rss, inflight. |
 | `GET` | `/health` | no | Alias of /healthz. |
+| `GET` | `/.well-known/rebar` | no | Public discovery: mode, server identity and version, capabilities, public auth settings, join policy, dashboard URL, allowed browser origins and limits. Carries no user, organisation or secret. |
+| `GET` | `/v1/rebar/server` | no | Alias of /.well-known/rebar under the API prefix. |
+| `GET` | `/v1/rebar/server/config` | yes | Operator view: discovery plus data root, tenant root, identity file, organisation count, bind host, warnings and migration state; admin only. |
 | `GET` | `/metrics` | yes | Text counters with bounded path labels. |
 | `GET` | `/v1/models` | yes | The model list, one entry. |
 | `GET` | `/models` | yes | Alias of /v1/models. |
@@ -19,6 +22,9 @@ The server binds to `127.0.0.1` (see [operations](../setup/operations.md)). A "y
 | `POST` | `/v1/rebar/auth/local` | no | Dev fallback login from the loopback hop when REBAR_LOCAL_AUTH=1. |
 | `POST` | `/v1/rebar/auth/logout` | no | Revoke the presented session and clear the cookie; idempotent. |
 | `GET` | `/v1/rebar/auth/me` | yes | The authenticated caller, the admin bit and the auth method. |
+| `GET` | `/v1/rebar/enroll` | yes | What a logged-in person still has to do (profile, organisation, scope), with their organisations and this server's join policy. |
+| `POST` | `/v1/rebar/enroll` | yes | One enrollment action: join (invite code or open org), create_org, profile or complete. |
+| `POST` | `/v1/rebar/orgs/join` | yes | Join by invite code, optionally scoped to an org, from a client that has a code but no organisation id. |
 | `GET` | `/v1/rebar/auth/sessions` | yes | The caller's live sessions; ?user= needs an admin. |
 | `POST` | `/v1/rebar/auth/sessions/revoke` | yes | Revoke one session by id or every session of a user. |
 | `GET` | `/v1/rebar/service-keys` | yes | Admin: hashed service keys, never a secret. |

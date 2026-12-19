@@ -71,6 +71,7 @@ REBAR_DECODER=1 REBAR_INTENT_CKPT=models/rebar-intent-v3d.pt \
 | MCP server (stdio) | `.venv/bin/python tool_system/rebar_mcp.py` | [Integrating a harness](harness-integration.md) |
 | Embedded in your Python | `ToolCtl(user=..., data=...)` from `tool_system/` | [Integrating a harness](harness-integration.md) |
 | Production service | The systemd user unit in [Operations](operations.md) | [Operations](operations.md) |
+| Organisation server | `REBAR_SERVER_MODE=server python tool_system/rebar_api.py` | [Server mode](server-mode.md) |
 
 The default harness for the maintainer's own install is **dsh-rebar**, a DSH fork whose model selector registers rebar as an `openai-completions` provider and whose UI talks to the API directly. The worked example, including the desktop launcher and the provider registration values, is the first section of [Integrating a harness](harness-integration.md).
 
