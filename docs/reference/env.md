@@ -24,6 +24,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_AUDIT_ANCHOR_HOOK` | `-` | `rebar_mcp_server/org_audit.py` | module:function external WORM/anchor sink that receives each organisation audit checkpoint. |
 | `REBAR_AUDIT_ANCHOR_KEY` | `-` | `rebar_mcp_server/org_audit.py` | The 32-byte key MACing audit anchors; separate from the secrets key. |
 | `REBAR_AUDIT_ANCHOR_KEY_FILE` | `-` | `rebar_mcp_server/org_audit.py` | Anchor key file; default keys/audit-anchor.key under the data root. |
+| `REBAR_AUDIT_LOG` | `-` | `tool_system/eval_audit.py` | Scratch JSONL path used by the evaluation audit recorder; unset disables audit logging. |
 | `REBAR_AUDIT_RETENTION_DAYS` | `-` | `rebar_mcp_server/org_audit.py` | Default audit retention when an organisation has no audit_retention_days setting; pruning keeps an anchored retention base. |
 | `REBAR_AUTH_AUDIT_STDERR` | `-` | `tool_system/identity.py` | 1 also echoes each auth audit row to stderr. |
 | `REBAR_AUTH_DIR` | `-` | `tool_system/identity.py` | Directory holding sessions, hashed service keys, the SCIM directory and the auth audit; default <data root>/_auth. |
@@ -162,7 +163,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MCP_ALLOWED_REGISTRY` | `-` | `rebar_mcp_server/server_security.py` | Extra registry files (os.pathsep-separated) a strict MCP session may name as its own registry_file, beyond the registry the process started with. |
 | `REBAR_MCP_ALLOWED_ROOTS` | `-` | `rebar_mcp_server/server_security.py` | Extra data roots (os.pathsep-separated) a strict MCP session may open, beyond REBAR_DATA_ROOT, REBAR_TOOL_DATA, the configured data root, the server's own and the temp dir. |
 | `REBAR_MCP_ALLOWED_USERS` | `-` | `rebar_mcp_server/server_security.py` | Comma-separated workspaces a strict MCP server may open; empty or unset serves any plain user name under an allowed root. |
-| `REBAR_MCP_ALLOW_BROAD` | `-` | `tool_system/bfcl_run.py` | 1 permits the broad engine method and attribute surface in a strict MCP session; unset keeps only the proxy's narrow allowlist. |
+| `REBAR_MCP_ALLOW_BROAD` | `-` | `tool_system/bfcl_official.py` | 1 permits the broad engine method and attribute surface in a strict MCP session; unset keeps only the proxy's narrow allowlist. |
 | `REBAR_MCP_ALLOW_CROSS_USER` | `-` | `rebar_mcp_server/engine_tool_ctl.py` | 1 permits direct cross-user aggregation methods in a strict MCP session; unset refuses them for one session. |
 | `REBAR_MCP_ALLOW_RAW_WRITES` | `-` | `tool_system/rebartools/mcp_client.py` | 1 lets a strict MCP session call the raw write methods (do_create/do_edit/do_delete, _settings_save, _mark_write, _save); unset refuses them so writes go through handle and its confirmation gate. The rebar proxy opts in for its own background writes. |
 | `REBAR_MCP_APPROVED_DEFAULTS` | `-` | `tool_system/docs_env.py` | 1 permits schema defaults to bind as approved_default arguments. |
@@ -265,7 +266,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_REASON_SPLIT_MINCONF` | `-` | `tools/learn_cmd_reason.py` | Confidence floor for compound-tail reason intercepts (default 0.5). |
 | `REBAR_REASON_TEMP` | `0.7` | `tools/learn_cmd_reason.py` | Sampling temperature for _reason_vote (default 0.7). |
 | `REBAR_REGISTRY` | `-` | `tool_system/api_views.py` | Inline registry override, as JSON. |
-| `REBAR_REGISTRY_FILE` | `-` | `tool_system/bfcl_run.py` | Registry file loaded instead of the built in one. |
+| `REBAR_REGISTRY_FILE` | `-` | `tool_system/bfcl_official.py` | Registry file loaded instead of the built in one. |
 | `REBAR_RELEVANCE_TAU` | `-` | `core_py/relevance.py` | Operating point of the calibrated call-relevance score: a routed tool is called only when the probability that the request is about it reaches this value (default 0.9; 0.5 is the symmetric-cost point). Raising it preserves abstention on plausible irrelevance; lowering it buys calls. |
 | `REBAR_RENDER_TEST_DATA` | `-` | `tool_system/render_test.py` | Scratch data root the render battery uses, so a machine whose /tmp is a small tmpfs can point it somewhere with room. Unset follows TMPDIR. |
 | `REBAR_REQUEST_TIMEOUT` | `20` | `tool_system/api_core.py` | Seconds before a turn is abandoned. |
@@ -319,7 +320,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_SPEC_ROUTE_REGISTRY` | `-` | `organ/spec_route.py` | Tool registry JSON the zero-shot spec router reads; unset uses the registry in the rebar-mcp checkout. |
 | `REBAR_STATE` | `-` | `tools/learning_words.py` | Scheduler state file. |
 | `REBAR_STORAGE` | `-` | `core_py/sqlite_store.py` | Which storage the archives use. `sqlite` is the only accepted value: `json` is refused rather than silently serving a mirror the product no longer writes. |
-| `REBAR_SUITE_KEEP` | `-` | `tool_system/qa_bench_test.py` | 1 keeps a suite's temporary workspace for inspection instead of removing it on exit. |
+| `REBAR_SUITE_KEEP` | `-` | `tool_system/eval_audit_test.py` | 1 keeps a suite's temporary workspace for inspection instead of removing it on exit. |
 | `REBAR_SUITE_MIN_FREE_MB` | `-` | `tool_system/suite_runner_test.py` | Scratch space `run_suites.py` insists on before running a suite; below it a suite is reported as skipped rather than as failing, because a full machine writes its own errors. |
 | `REBAR_SYNTHESIS` | `-` | `organ/consumer/synthesis.py` | Typed answer-plan modes for the episodic path: a comma list of fallback/override/trace. Override may replace the turn reader's answer for a plan whose operands the verifier can replay (temporal day differences and orderings); fallback is tried only after the reader abstains. Unset is the measured override-only default and 0/off disables the plans. Fallback and trace stay opt-in: on a 60-case LongMemEval oracle sample, override-only scored EM .2586/F1 .384, fallback-only and off both .2414/.3754, and override+fallback .2586/.384 (no gain over override alone). |
 | `REBAR_TENANT_HANDLES` | `-` | `core_py/tenant_store.py` | Maximum tenant SQLite handles kept in the process-wide LRU cache; default 8 (in-use connections are pinned). |
@@ -367,4 +368,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-358 variables.
+359 variables.

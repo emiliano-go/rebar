@@ -40,6 +40,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/bench_cost_test.py` | changed since it was recorded: FAILS: 0 | What the benchmark costs, per family, is measured rather than asserted. |
 | `tool_system/bench_discard_test.py` | changed since it was recorded: FAILS: 8 | A model call that answered nothing is a category, not a blank. |
 | `tool_system/bench_metrics_test.py` | BENCH-METRICS-OK | Shared benchmark arithmetic: intervals, conditional rungs, provenance. |
+| `tool_system/bfcl_official_test.py` | not recorded | Official BFCL v3 adapter gates: calls map back, literals match the |
 | `tool_system/bfcl_run_test.py` | changed since it was recorded: BFCL-RUN-TEST-OK | BFCL adapter gates: schema types map honestly, unsupported args are counted. |
 | `tool_system/bigrepo_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): BIGREPO-TEST-DONE | Big-repo battery: two large Python codebases through the docs layer. |
 | `tool_system/business_docs_test.py` | not recorded | Business documents workload: the questions a real business asks of files. |
@@ -110,6 +111,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/episodic_consumer_test.py` | not recorded | Unit battery for the episodic consumer path (organ/consumer/consumer_episodic). |
 | `tool_system/episodic_memory_test.py` | changed since it was recorded (tool_system/totem_client.py): EPISODIC-DONE | Episodic memory: every mutation leaves one recallable event. |
 | `tool_system/episodic_temporal_test.py` | not recorded | Temporal mechanisms of the episodic path, with invariance checks. |
+| `tool_system/eval_audit_test.py` | not recorded | eval_audit gates: the audit must fail on the failures it claims to catch. |
 | `tool_system/eval_interval_test.py` | changed since it was recorded (organ/decoder.py, training/eval_window.py): AttributeError: module 'eval_window' has no attribute 'interval' | The reading gate's resolution: what a column of 110 rows can and cannot say. |
 | `tool_system/fact_dated_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): DONE | A fact the owner dates began when they said it did, not when they said it. |
 | `tool_system/fact_history_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): FACT-HISTORY-OK | A corrected fact keeps the value it replaced, and both reads agree. |
@@ -430,7 +432,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-415 files: 18 clean, 0 not clean, 0 skipped, 190 changed since recorded, 148 never recorded, 59 recorded by the sibling package.
+417 files: 18 clean, 0 not clean, 0 skipped, 190 changed since recorded, 150 never recorded, 59 recorded by the sibling package.
 
 4 of the 18 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
