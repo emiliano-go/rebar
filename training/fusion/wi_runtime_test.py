@@ -28,7 +28,8 @@ sys.path.insert(0, HERE)
 import adapter_test as AT  # noqa: E402  (the tiny stand-in stack)
 from adapter import FusionAdapter, trainable_params  # noqa: E402
 
-MODES = ("wi_bias", "wi_film", "wi_svmod", "wi_dynlora", "wi_fastw")
+MODES = ("wi_bias", "wi_film", "wi_svmod", "wi_dynlora", "wi_fastw",
+         "wi_fastkv")
 FAILS = []
 
 

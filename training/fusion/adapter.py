@@ -28,7 +28,8 @@ from weight_inject import WeightInjector
 #: activations.  The key is the experiment's mode name, the value is the
 #: injector kind in weight_inject.py (``wfilm`` avoids the residual FiLM).
 WI_MODES = {"wi_bias": "bias", "wi_film": "film", "wi_svmod": "svmod",
-            "wi_dynlora": "dynlora", "wi_fastw": "fastw"}
+            "wi_dynlora": "dynlora", "wi_fastw": "fastw",
+            "wi_fastkv": "fastkv"}
 
 
 # ---- low-rank adaptation ----------------------------------------------
@@ -105,19 +106,63 @@ class MemEncoder(nn.Module):
         return self.norm(mem), x
 
 
+class ReconDecoder(nn.Module):
+    """Read the payload back out of the resampled memory tokens.
+
+    This is the auxiliary objective of the compression family (Gist tokens,
+    AutoCompressor, ICAE): a summary that cannot reconstruct what it saw is a
+    lossy index, and the task loss alone never says which byte was dropped.
+    The query is a *position* embedding only, never the target byte, so the
+    decoder cannot copy its way to a low loss; the readout is the frozen byte
+    embedding, so the head adds no second alphabet.
+    """
+
+    def __init__(self, d, emb, max_pos=1024, heads=4):
+        super().__init__()
+        self.emb = emb
+        self.pos = nn.Embedding(max_pos, d)
+        self.cross = nn.MultiheadAttention(d, heads, batch_first=True)
+        self.norm1 = nn.LayerNorm(d)
+        self.ff = nn.Sequential(nn.Linear(d, 2 * d), nn.GELU(),
+                               nn.Linear(2 * d, d))
+        self.norm2 = nn.LayerNorm(d)
+
+    def forward(self, mem, ctx_ids, ctx_mask):
+        B, L = ctx_ids.shape
+        pos = torch.arange(L, device=ctx_ids.device)
+        pos = pos.clamp_max(self.pos.weight.shape[0] - 1)
+        q = self.pos(pos)[None].expand(B, -1, -1)
+        y, _ = self.cross(q, mem, mem)
+        y = self.norm1(q + y)
+        y = self.norm2(y + self.ff(y))
+        logits = F.linear(y, self.emb.weight)
+        ce = F.cross_entropy(logits.reshape(-1, logits.shape[-1]),
+                            ctx_ids.reshape(-1), reduction="none")
+        keep = ctx_mask.reshape(-1)
+        return ce[keep].mean()
+
+
 # ---- injectors ---------------------------------------------------------
 
 class CrossFusion(nn.Module):
     """Cross-attention from decoder hidden states to memory tokens."""
 
-    def __init__(self, d, heads=4):
+    def __init__(self, d, heads=4, rank=0, qk_norm=False):
         super().__init__()
-        self.h, self.hd = heads, d // heads
-        self.q = nn.Linear(d, d, bias=False)
-        self.k = nn.Linear(d, d, bias=False)
-        self.v = nn.Linear(d, d, bias=False)
-        self.o = nn.Linear(d, d, bias=False)
+        self.dim = rank or d
+        self.h = heads
+        self.hd = self.dim // heads
+        assert self.hd * heads == self.dim, (rank, heads)
+        self.q = nn.Linear(d, self.dim, bias=False)
+        self.k = nn.Linear(d, self.dim, bias=False)
+        self.v = nn.Linear(d, self.dim, bias=False)
+        self.o = nn.Linear(self.dim, d, bias=False)
         self.gate = nn.Parameter(torch.zeros(d))
+        # QK-norm (2010.04245): the cosine score keeps a tiny frozen arm's
+        # attention logits from being dominated by hidden-state norm, which is
+        # the failure the arm's own pointer head documents.
+        self.qk_norm = qk_norm
+        self.temp = nn.Parameter(torch.tensor(1.0)) if qk_norm else None
         nn.init.zeros_(self.o.weight)
 
     def forward(self, x, mem, mask=None):
@@ -126,6 +171,9 @@ class CrossFusion(nn.Module):
         q = self.q(x).view(B, T, self.h, self.hd).transpose(1, 2)
         k = self.k(mem).view(B, M, self.h, self.hd).transpose(1, 2)
         v = self.v(mem).view(B, M, self.h, self.hd).transpose(1, 2)
+        if self.qk_norm:
+            q = F.normalize(q, dim=-1) * self.temp
+            k = F.normalize(k, dim=-1)
         am = None
         if mask is not None:
             am = mask[:, None, None, :]
@@ -296,18 +344,27 @@ class FusionAdapter(nn.Module):
                  cross_layers=None, copy_head=False, inject_layers=None,
                  delta_rank=8, delta_targets=("out", "w2"), wi_rank=4,
                  wi_targets=("qkv", "out", "w1", "w2"), wi_warmup=0,
-                 wi_gen_rank=8):
+                 wi_gen_rank=8, cross_rank=0, qk_norm=False,
+                 recon_weight=0.0, distill_weight=0.0, distill_start=0,
+                 distill_temp=2.0):
         super().__init__()
         self.base = base
         self.mode = mode
+        self.distill_weight = float(distill_weight)
+        self.distill_start = int(distill_start)
+        self.distill_temp = float(distill_temp)
         self.m = m
         self.mem = None
+        self.aux_loss = None
+        self.recon_weight = float(recon_weight)
         self._memref = _MemRef()
         self.tok_states = None
         self.ctx_ids = None
         self.ctx_mask = None
         if mode not in ("prompt", "prompt_copy"):
             self.enc = MemEncoder(base.d, base.emb, m=m, layers=enc_layers)
+        self.recon = (ReconDecoder(base.d, base.emb)
+                      if self.recon_weight > 0 else None)
         self.cross = nn.ModuleList()
         self.gated = None
         self.copy = None
@@ -327,7 +384,8 @@ class FusionAdapter(nn.Module):
             idx = cross_layers or list(range(len(base.blocks)))
             self.cross_idx = list(idx)
             for _ in self.cross_idx:
-                self.cross.append(CrossFusion(base.d))
+                self.cross.append(CrossFusion(base.d, rank=cross_rank,
+                                              qk_norm=qk_norm))
             for i in self.cross_idx:
                 self._wrap_block(i)
             if copy_head or mode == "cross_copy":
@@ -372,6 +430,44 @@ class FusionAdapter(nn.Module):
         """Release the weight delta over the first ``wi_warmup`` steps."""
         if self.winject is not None:
             self.winject.set_warm(step)
+
+    def teacher_logits(self, ids, ctx_ids, ctx_mask):
+        """The prompt form's logits, aligned position-for-position with ids.
+
+        Row i is ``ctx_i + newline + ids_i``, so the logit at position
+        ``len(ctx_i) + j`` predicts ``ids_i[j]``. The memory pathway is
+        cleared for the call: the teacher is the plain-prompt baseline, not
+        the student plus its own context twice. The LoRA stays installed, so
+        the teacher has exactly the capacity the student has.
+        """
+        B, T = ids.shape
+        lens = (ctx_mask.sum(1) if ctx_mask is not None
+                else torch.full((B,), ctx_ids.shape[1], device=ids.device))
+        rows = []
+        for i in range(B):
+            li = int(lens[i])
+            rows.append(torch.cat([
+                ctx_ids[i, :li],
+                torch.full((1,), 10, dtype=ids.dtype, device=ids.device),
+                ids[i]]))
+        L = max(len(r) for r in rows)
+        tids = torch.zeros((B, L), dtype=ids.dtype, device=ids.device)
+        for i, r in enumerate(rows):
+            tids[i, :len(r)] = r
+        saved = (self.mem, self.tok_states, self.ctx_ids, self.ctx_mask)
+        self.mem = self.tok_states = self.ctx_ids = self.ctx_mask = None
+        if self.winject is not None:
+            self.winject.clear_context()
+        try:
+            tlog, _ = self.base.forward(tids)
+        finally:
+            self.mem, self.tok_states, self.ctx_ids, self.ctx_mask = saved
+        out = torch.zeros((B, T, tlog.shape[-1]), dtype=tlog.dtype,
+                          device=tlog.device)
+        for i in range(B):
+            li = int(lens[i])
+            out[i] = tlog[i, li:li + T]
+        return out
 
     # -- block hooks -----------------------------------------------------
 
@@ -427,6 +523,7 @@ class FusionAdapter(nn.Module):
 
     def forward(self, ids, ctx_ids=None, ctx_mask=None, labels=None):
         base = self.base
+        self.aux_loss = None
         if self.mode == "prompt_copy":
             self.tok_states = base.emb(ids)
             self.ctx_ids = ids
@@ -448,6 +545,8 @@ class FusionAdapter(nn.Module):
         self.tok_states = None
         if self.enc is not None:
             mem, tok_states = self.enc(ctx_ids, ctx_mask)
+            if self.recon is not None:
+                self.aux_loss = self.recon(mem, ctx_ids, ctx_mask)
             # cross-attention reads the encoder's token states, not the
             # resampled summary: a retrieval query needs the exact bytes at
             # their exact positions. The resampler is for the prefix/gated
