@@ -7,48 +7,46 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | Reason | Raised at | Sites | Meaning |
 |---|---|---|---|
 | `access_denied` | `core_py/handle_core.py:704` | 17 | Policy forbids this tool, this argument, or this caller. |
-| `action_not_allowed` | `core_py/handle_exec.py:523` | 6 | The tool exists but does not declare that action. |
-| `ambiguous` | `core_py/handle_exec.py:1926` | 4 | More than one record matches and none wins. |
+| `action_not_allowed` | `tool_system/tools10.py:288` | 5 | The tool exists but does not declare that action. |
+| `ambiguous` | `tool_system/tool_eval.py:72` | 3 | More than one record matches and none wins. |
 | `bad_expression` | `tools/calculator_cmd.py:526` | 1 | The sentence was arithmetic but the expression could not be read or evaluated: malformed syntax, a division by zero, an exponent past the calculator's bound, or a result too large to state. The refusal names which, and nothing was executed. |
 | `bad_structure` | `tool_system/rebar_plan.py:172` | 3 | The text was understood as a plan and failed validation (no end line, an empty body, or too many steps), so it is refused rather than repaired into a different query. |
 | `bad_target` | `tools/batch_create.py:128` | 1 | A batch target was not a contact name or record object, so the request was refused rather than guessed. |
 | `comparison` | `core_py/shared_words.py:180` | 1 | The question asks for two figures at once, one thing against another. One sentence cannot carry two totals that have to stay apart, so it is refused rather than answered with a sum of both. |
 | `condition_unknown` | `tools/plan_layer.py:497` | 3 | A condition attached to the request could not be evaluated. |
 | `conflicting_sources` | `core_py/reason_context.py:655` | 3 | Two or more stored sources answer the same key with different values and none is stamped newer, so no value is chosen. |
-| `cross_user_denied` | `rebar_mcp_server/engine.py:873` | 1 | A cross-user aggregation was refused in a restricted MCP session. |
+| `cross_user_denied` | `rebar_mcp_server/engine_tool_ctl.py:452` | 1 | A cross-user aggregation was refused in a restricted MCP session. |
 | `empty` | `tools/batch_create.py:140` | 1 | A list entry had no text after its marker, so it was skipped instead of stored as an empty note. |
-| `failed` | `tools/crud.py:974` | 5 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |
-| `forbidden` | `tools/learning.py:590` | 1 | The caller's role or policy does not allow this organisation action; nothing was changed. |
+| `failed` | `tools/crud_memory.py:393` | 5 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |
+| `forbidden` | `tools/learning_words.py:554` | 1 | The caller's role or policy does not allow this organisation action; nothing was changed. |
 | `invalid_value` | `core_py/registry_api.py:266` | 1 | A settings value was outside the declared range, so nothing was saved and the range is named in the refusal. |
-| `no_action` | `core_py/handle_exec.py:349` | 3 | A tool was named but no verb said what to do with it. |
 | `no_database` | `tools/db_cmd.py:45` | 4 | The turn asks about a database and none is connected, so there is nothing to ask: the refusal names the connect command rather than guessing at an empty store. |
 | `no_dimension` | `tools/db_tool.py:725` | 3 | No connected table declares both a dimension and a measure the question names. The refusal lists the declared dimensions rather than mapping to the nearest column. |
 | `no_field` | `core_py/shared_words.py:188` | 7 | A grouping was asked for on a field this tool does not declare. The refusal names the fields that would work, because guessing which one was meant would file a breakdown under the wrong heading. |
-| `no_history` | `core_py/handle_exec.py:1716` | 1 | The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report. |
 | `no_rate` | `tools/currency_cmd.py:165` | 2 | A currency conversion named a currency missing from the rate table, or did not say which currency the amount is in. The refusal names the known currencies rather than guessing a rate. |
-| `no_record` | `core_py/handle_core.py:632` | 16 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
+| `no_record` | `core_py/handle_core.py:632` | 15 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
 | `no_relevant_memory` | `core_py/reason_context.py:654` | 4 | The reasoning context held nothing that shares a subject with the question, so no answer was guessed from nearby rows. |
-| `no_rows` | `tools/chart_tool.py:1464` | 3 | The database answered the question's shape but no rows match its period or filter, so there is nothing to total. |
+| `no_rows` | `tools/chart_render.py:529` | 3 | The database answered the question's shape but no rows match its period or filter, so there is nothing to total. |
 | `no_stock` | `core_py/handle_gates.py:194` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
-| `no_subject` | `core_py/handle_exec.py:911` | 5 | A verb said what to do, but the thing to do it to was not stated. |
-| `no_tool` | `core_py/fallback.py:95` | 97 | No tool was named and no routine knew the word, so nothing was called. |
-| `no_value` | `core_py/handle_exec.py:560` | 5 | The field the verb needs was not given a value. |
-| `nonexistent` | `core_py/handle_exec.py:1646` | 18 | The record the action points at is not in the archive. |
+| `no_subject` | `tools/docs_mixin_ingest.py:654` | 2 | A verb said what to do, but the thing to do it to was not stated. |
+| `no_tool` | `core_py/fallback.py:95` | 94 | No tool was named and no routine knew the word, so nothing was called. |
+| `nonexistent` | `tools/learn_cmd_multihop.py:127` | 14 | The record the action points at is not in the archive. |
 | `not_a_string` | `tools/batch_create.py:124` | 1 | A list item was not a text value, so it was refused instead of being coerced into a record title. |
 | `nothing_pending` | `core_py/handle_gates.py:609` | 3 | Confirm arrived with no question outstanding. |
-| `off` | `tools/crud.py:959` | 2 | The optional memory mirror is switched off in this deployment, so the answer carries no memory and nothing was written or forgotten. It is said explicitly because a count of zero over a store nobody consulted would read as an empty memory rather than as a missing one. |
+| `off` | `tools/crud_memory.py:378` | 2 | The optional memory mirror is switched off in this deployment, so the answer carries no memory and nothing was written or forgotten. It is said explicitly because a count of zero over a store nobody consulted would read as an empty memory rather than as a missing one. |
 | `plan_active` | `tools/plan_layer.py:267` | 1 | A multi step plan is waiting, so this turn is answered as a step of it. |
 | `protected` | `rebar_mcp_server/org_sync.py:406` | 1 | The budget or sync record is protected by an active lease or immutable epoch, so the operation was refused. |
 | `read_only` | `tools/db_tool.py:732` | 1 | Databases are read-only here: a write verb against a connected database is refused before parsing, and the connection itself cannot write. |
 | `reconcile_failed` | `tools/goal_layer.py:178` | 1 | A goal-reconciliation plan could not be applied to the store, so the goal was refused before verification and nothing was reported as done. |
-| `secret_refused` | `core_py/handle_exec.py:532` | 1 | The request looked like it wanted a secret printed, so it was refused. |
 | `separator` | `tools/item_list.py:211` | 1 | A list entry was only a visual separator such as ---, so it was skipped instead of stored as a note. |
-| `space_denied` | `rebar_mcp_server/engine.py:913` | 1 | The caller's space, role or record ACL does not allow the requested read or write, so it was refused. |
+| `space_denied` | `rebar_mcp_server/engine_tool_ctl.py:492` | 1 | The caller's space, role or record ACL does not allow the requested read or write, so it was refused. |
 | `stale_epoch` | `rebar_mcp_server/org_sync.py:419` | 1 | The write carried an older tenant or sync epoch than the current one, so it was refused instead of regressing state. |
-| `teach_refused` | `tools/learn_cmd.py:460` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
-| `tool_ambiguous` | `core_py/handle_exec.py:299` | 2 | More than one tool claims the request and none wins. |
-| `unsupported` | `core_py/handle_core.py:105` | 19 | The request asks for something the tool set has no tool for. |
-| `unsupported_field` | `core_py/fallback.py:69` | 5 | A field was named that this tool does not declare. |
+| `teach_refused` | `tools/learn_cmd_basics.py:445` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
+| `tool_ambiguous` | `tool_system/tool_eval.py:179` | 1 | More than one tool claims the request and none wins. |
+| `unsupported` | `core_py/handle_core.py:105` | 18 | The request asks for something the tool set has no tool for. |
+| `unsupported_field` | `core_py/fallback.py:69` | 4 | A field was named that this tool does not declare. |
 | `verify_failed` | `tools/goal_layer.py:184` | 2 | The answer was re-read from the store and could not be reproduced, so it was refused rather than shipped with a citation for something it could not stand behind. |
 
-44 reasons.
+40 reasons.
+
+Entries here with no site in the code: `no_action`, `no_history`, `no_value`, `secret_refused`
