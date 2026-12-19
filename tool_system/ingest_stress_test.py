@@ -90,6 +90,10 @@ got, kind = ingest.read_file(
     write("utf16.txt", "\ufeffhéllo unicode\n".encode("utf-16")))
 gate("UTF-16 text is decoded, not read as NUL latin-1",
      b"h\xe9llo unicode" in got and b"\x00" not in got, got[:40])
+got, kind = ingest.read_file(
+    write("zero.md", "zero\u200bwidth\u200f text\n".encode("utf-8")))
+gate("invisible format characters are dropped, not archived as '?'",
+     got == b"zerowidth text\n", got)
 
 # ------------------------------------------------------------ 3. sniffing
 gate("PDF after a mailer preamble is a PDF",
