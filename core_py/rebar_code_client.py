@@ -598,6 +598,12 @@ _STRUCTURED_KEYS = (
     "renames", "files", "gate", "cegis", "warnings", "validated_ok",
     "validated_bad", "tokens_renamed", "total_lines", "new_name",
     "template", "strings", "skipped", "binaries", "dropped", "passes",
+    # The generated artifacts themselves. The server sends them (its output
+    # schema promises them), and dropping them made the external executor's
+    # answer unusable next to the local one's: a caller could see how many
+    # files were stamped but never what they contained, so it could neither
+    # use nor verify the result.
+    "output", "output_b64", "verify", "code",
 )
 
 

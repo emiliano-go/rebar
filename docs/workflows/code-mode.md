@@ -25,6 +25,48 @@ The server's stderr is kept with bounded memory: the last `REBAR_CODE_STDERR_LIN
 | `review <file>` / `review the app` | The review handler (below) over one file or the loaded archive. |
 | PR/maintainer turns (`what changed since HEAD~1` family) | Change summaries over the diff, through the same grounded-findings path. |
 
+## Spec-aware generation
+
+A `generate` request can carry the contract the copied file has to meet, after
+the command:
+
+```
+generate price from textfmt.py renaming money to price \
+    signature: price(cents, symbol="$") example: price(250, "\u20ac") == "\u20ac2.50"
+```
+
+`tool_system/code_spec.py` splits that tail off before the rename clause is
+parsed (a trailing `signature:` used to poison it), runs the template executor
+on the command part, then applies four deterministic, recorded post-passes to
+the generated file:
+
+| Pass | What it does | Why |
+|---|---|---|
+| import repair | `from ids import invoice_id` when `ids.py` defines `order_id` becomes `from ids import order_id as invoice_id` (inverse rename first, then a unique shared suffix; no candidate means no change and a recorded reason); an external import keeps its original name and gains the rename as an alias (`from collections import Counter as Tally`) | a renamed reference still compiles and dies at import time |
+| attribute guard | a renamed attribute is reverted when its object is not owned by the file: `self.items.get(k)` keeps `get` under `{get: fetch}`, while `self.get(k)` and `mod.get(k)` rename | a segment rename is blind to ownership and renames dict methods by accident |
+| signature merge | the requested `signature:` is adopted on the generated definition (new parameters appended with their annotation/default, function renamed when the spec names it) | the template's signature is not the requested one |
+| example-verified parameterization | with `example:` lines, the bounded candidates that replace a new parameter's default literal in the body (including a string prefix: `"$%d.%02d"` becomes `symbol + "%d.%02d"`) are run in a subprocess against the archive, and the first candidate that passes every example is kept | a default that the body hard-codes is a silent contract break |
+
+Every pass is reported in the reply (`repairs`, `spec`, `examples`,
+`candidates`); a failed example is reported, never hidden, and the file is
+still returned so the reader can see what ran. Without an archive or an
+interpreter the examples are `na` with the reason. With no spec tail the
+template path is unchanged.
+
+The measurement for this layer is `tool_system/codegen_eval.py`: a task
+corpus (function, class, script, multi-file scaffold, config, SQL, web and
+honesty tasks, each with executable checks), an `identity` control, the
+`legacy` and `template` generate paths and the `scaffold`/`mcp_scaffold`
+executors, with per-family pass/compile/check counts and latency. It grades
+by materializing the submission into the corpus and running it - never by
+matching words. `--corpus fastapi` adds adaptation tasks over fastapi's public
+`docs_src` (a cached shallow clone, or `REBAR_FASTAPI`), pairing files only when
+their differing top-level names share a trailing segment so the rename clause
+is a real one. `tool_system/codegen_eval_test.py` pins the harness itself
+(a known-good submission passes, the identity control fails, an expected
+abstain rejects an answer, a raising check is a failed check) and the
+`code_spec` passes.
+
 ## How review works
 
 `review <file>` runs ruff, pyflakes, and `node --check` where applicable, plus structural AST checks: long functions, deep nesting, duplicate function shapes, and mutable defaults. Findings return with line numbers, ranked by deterministic severity; no comment is ever generated, so the engine's message is the whole message. A shape fingerprint (`shape_fp`) decides when two files are structurally the same modulo identifiers, strings, and constants (Python via `ast`; JS/TS via token-kind sequences), which is the adaptation-threshold doctrine operationalized: near-duplicate shapes are found by structure, not by text similarity.
