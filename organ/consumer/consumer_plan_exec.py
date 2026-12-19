@@ -254,7 +254,8 @@ def _date_records(state, turns, query, args):
     except Exception:
         mentions = []
     recs = []
-    for (d, lo, hi, score, sent, turn) in mentions:
+    for m in mentions:
+        d, lo, hi, score, sent, turn = m[:6]
         ev = state.add_evidence(args["_step"], turn, sent, query=query,
                                 kind="date", entity=ev_phrase,
                                 attribute="date", value=_iso(d),

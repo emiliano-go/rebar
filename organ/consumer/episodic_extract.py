@@ -490,7 +490,12 @@ def _phrase_stems(phrase):
             if w not in _STOP}
 
 def _mentioned(turns, phrase, extra_terms=(), qdate=None, target=None):
-    """Dated mentions of a phrase: [(date, lo, hi, score, sent, turn)].
+    """Dated mentions of a phrase: [(date, lo, hi, score, sent, turn, prov)].
+
+    ``prov`` says how the date was learned: 2 when the sentence states its
+    own date, 1 when it was borrowed from the sentence beside it, 0 when only
+    the turn's session date bounds it. Callers that do not need it read the
+    first six fields.
 
     A mention is a sentence that names the phrase (its content stems) and a
     calendar expression in the same sentence, resolved against the turn's
@@ -527,20 +532,28 @@ def _mentioned(turns, phrase, extra_terms=(), qdate=None, target=None):
                 continue
             score = (2.0 * hit / len(pst) + 0.25 * len(extra & st)) * voice
             dated = CAL.mentions(sent, ref) if ref else []
+            # How the date was learned: 2 = the sentence dates itself,
+            # 1 = borrowed from the sentence beside it, 0 = only the turn's
+            # date bounds it. A sentence that states its own date is better
+            # evidence for when the event happened than one that merely
+            # falls in a dated session.
+            prov = 2
             if not dated and i + 1 < len(sents):
                 # the date often follows in the next sentence ("... St.
                 # Mary's Church. It was on February 5th.")
                 dated = CAL.mentions(sent + " " + sents[i + 1], ref) if ref else []
+                prov = 1
             if not dated and i > 0:
                 # ... or precedes it ("Back in February I did X. It was hard.")
                 dated = CAL.mentions(sents[i - 1] + " " + sent, ref) if ref else []
+                prov = 1
             if dated:
                 for m in dated:
                     out.append((m["date"], m["lo"], m["hi"], score + 0.5,
-                                sent, t))
+                                sent, t, prov))
             elif t.get("date"):
                 d = t["date"]
-                out.append((d, d, d, score, sent, t))
+                out.append((d, d, d, score, sent, t, 0))
     return out
 
 def _pick_date(mentions, first=True, mode=None):
@@ -554,6 +567,17 @@ def _pick_date(mentions, first=True, mode=None):
         return None
     if mode == "best":
         top = max(m[3] for m in mentions)
+        # A mention whose sentence states its own date outranks a comparable
+        # one that only inherits the session's date: a session says when the
+        # topic was discussed, not when the event happened ("since I started
+        # working with her on 2/15" beats "I've been working with Rachel" in a
+        # later session). The score band keeps a much better lexical match
+        # able to win over a weak dated one.
+        near = [m for m in mentions if m[3] >= top * 0.6]
+        stated = [m for m in near if len(m) > 6 and m[6] >= 2]
+        if stated:
+            stated.sort(key=lambda m: (-m[3], m[0]))
+            return stated[0][0]
         best = [m for m in mentions if m[3] >= top - 1e-9]
         return min(m[0] for m in best)
     top = max(m[3] for m in mentions)
@@ -713,16 +737,25 @@ def _stated_unit(sent):
     return m.group("unit").lower() if m else None
 
 def _since_start(mentions):
-    """Earliest start of an activity across every mention of it.
+    """Earliest start of an activity across the mentions that carry it.
 
     Not the best-scored mention: the sentence that states the start ("I've
     been doing X for two months") rarely matches the question as well as
     the sentence that names the later event, and the later event is the
-    wrong end of the span.
+    wrong end of the span. But a passing mention can state a duration about
+    something else entirely ("this guide has been a trusted resource for
+    over 70 years"), and subtracting that from the session date invents a
+    start decades before the activity began - so only mentions near the
+    best score are read, and a sentence that actually states a span is
+    preferred over one that merely bounds it by its own date.
     """
     if not mentions:
         return None
-    return min(_stated_start(m[4], m[0]) for m in mentions)
+    top = max(m[3] for m in mentions)
+    near = [m for m in mentions if m[3] >= top * 0.6]
+    starts = [(s, m) for m in near for s in (_stated_start(m[4], m[0]),) if s]
+    stated = [s for s, m in starts if s != m[0]]
+    return min(stated or [s for s, _m in starts], default=None)
 
 _UNIT_Q = re.compile(r"\bhow (?:many|much)\s+"
                      r"(days?|weeks?|months?|years?|hours?|minutes?)\b", re.I)
