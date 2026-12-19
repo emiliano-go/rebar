@@ -27,6 +27,11 @@ FEATURE_SUMMARIES = 8192
 # `cross-fusion` cargo feature, activation through rb_set_features.
 FEATURE_CROSS_FUSION = 16384
 
+# General per-session injection (decoder-rs/src/injection.rs): capability is
+# always reported; activation is this bit in the active mask, so a handle
+# that never opts in is the exact baseline.
+FEATURE_INJECTION = 32768
+
 THINK_MODES = {"off": 0, "naive": 1, "damped": 2, "damped_layer": 3}
 
 DEFAULT_WINDOW = 128

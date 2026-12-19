@@ -683,3 +683,259 @@ fn cross_fusion_is_negotiated_and_baseline_safe() {
     assert_eq!(rb_step(d.0, prompt.as_ptr(), prompt.len(), after.as_mut_ptr()), 0);
     assert_eq!(base, after, "clear did not restore the baseline");
 }
+
+/// General injection: negotiated by the feature bit, optional at the ABI,
+/// exactly the baseline at a zero gate or with the bit cleared, and fully
+/// reversible through the journal.
+#[test]
+fn injection_is_negotiated_and_baseline_safe() {
+    use crate::injection::{InjectKind, InjectTarget};
+    use crate::model::FEATURE_INJECTION;
+    assert_eq!(rb_inject_digest(ptr::null_mut()), 0);
+    assert_eq!(rb_inject_entries(ptr::null_mut()), 0);
+    assert_eq!(rb_inject_bytes(ptr::null_mut()), 0);
+    assert_eq!(rb_inject_rollback(ptr::null_mut(), 1), 0);
+    assert_eq!(rb_inject_encode(ptr::null_mut(), ptr::null_mut(), 0), 0);
+    let Some(d) = open() else { return };
+    let dim = rb_inject_dim(d.0) as usize;
+    assert_eq!(dim, rb_dim(d.0) as usize);
+    assert!(rb_inject_layers(d.0) > 0);
+    let (mut i, mut o) = (0u32, 0u32);
+    assert_eq!(rb_inject_dims(d.0, 0, &mut i, &mut o), 1);
+    assert_eq!((i as usize, o as usize), (dim, 3 * dim), "qkv shape");
+    assert_eq!(rb_inject_dims(d.0, 99, &mut i, &mut o), 0);
+    assert!(rb_features(d.0) & FEATURE_INJECTION != 0);
+    // The delta is live only while its bit is active; the default mask does
+    // not include a feature that changes the baseline, so the caller opts in.
+    rb_set_features(d.0, rb_features(d.0));
+
+    // A valid payload: an additive bias on qkv's 3d output.
+    let out = 3 * dim;
+    let bias: Vec<f32> = (0..out).map(|i| ((i % 7) as f32 - 3.0) * 0.01).collect();
+    // Bad arguments are refused before anything is stored.
+    assert_eq!(
+        rb_inject_set(d.0, 0, 0, 1, 1.0, ptr::null(), out, 1, 1, out),
+        1
+    );
+    assert_eq!(
+        rb_inject_set(d.0, 0, 99, 1, 1.0, bias.as_ptr(), out, 1, 1, out),
+        2,
+        "unknown target"
+    );
+    assert_eq!(
+        rb_inject_set(d.0, 99, 0, 1, 1.0, bias.as_ptr(), out, 1, 1, out),
+        2,
+        "layer outside the stack"
+    );
+    assert_eq!(
+        rb_inject_set(d.0, 0, 0, 1, 1.0, bias.as_ptr(), out - 1, 1, 1, out),
+        1,
+        "length does not match the declared shape"
+    );
+    assert_eq!(rb_inject_entries(d.0), 0, "a refused call stored nothing");
+
+    let prompt = [EOT as u16, b'h' as u16, b'i' as u16];
+    let step = |d: *mut Decoder| {
+        let mut row = vec![0f32; VOCAB];
+        rb_reset(d);
+        assert_eq!(rb_step(d, prompt.as_ptr(), prompt.len(), row.as_mut_ptr()), 0);
+        row
+    };
+    let base = step(d.0);
+
+    // Zero gate: stored, but not a byte of difference and no cache identity.
+    assert_eq!(
+        rb_inject_set(d.0, 0, 0, 1, 0.0, bias.as_ptr(), out, 1, 1, out),
+        0
+    );
+    assert_eq!(rb_inject_entries(d.0), 1);
+    assert_eq!(rb_inject_digest(d.0), 0);
+    assert_eq!(step(d.0), base, "a zero gate moved the logits");
+
+    // Nonzero gate, bit cleared: still the baseline (activation is the bit).
+    assert_eq!(
+        rb_inject_set(d.0, 0, 0, 1, 1.0, bias.as_ptr(), out, 1, 1, out),
+        0
+    );
+    let digest = rb_inject_digest(d.0);
+    assert_ne!(digest, 0);
+    rb_set_features(d.0, rb_features(d.0) & !FEATURE_INJECTION);
+    assert_eq!(step(d.0), base, "the cleared bit must disable the delta");
+
+    // Bit set: the delta moves the logits.
+    rb_set_features(d.0, rb_features(d.0));
+    let moved = step(d.0);
+    assert_ne!(base, moved, "a nonzero delta did nothing");
+
+    // The journal rolls the set back to the empty baseline.
+    assert_eq!(rb_inject_rollback(d.0, 1), 1);
+    assert_eq!(rb_inject_digest(d.0), 0);
+    assert_eq!(step(d.0), base, "rollback did not restore the baseline");
+    rb_inject_clear(d.0);
+    assert_eq!(rb_inject_entries(d.0), 0);
+    let _ = (InjectKind::Bias, InjectTarget::Qkv);
+}
+
+/// Two handles are two sessions: a delta on one cannot move the other, and a
+/// payload exported from one decodes into the other with the same identity.
+#[test]
+fn injection_is_per_handle_and_roundtrips() {
+    let (Some(d1), Some(d2)) = (open(), open()) else {
+        return;
+    };
+    for d in [d1.0, d2.0] {
+        rb_set_features(d, rb_features(d));
+    }
+    let dim = rb_inject_dim(d1.0) as usize;
+    let out = dim; // bias on `out`: out = d
+    let a: Vec<f32> = (0..out).map(|i| (i as f32) * 0.001).collect();
+    let b: Vec<f32> = (0..out).map(|i| -((i as f32) * 0.002)).collect();
+    assert_eq!(rb_inject_set(d1.0, 0, 1, 1, 1.0, a.as_ptr(), out, 1, 1, out), 0);
+    assert_eq!(rb_inject_set(d2.0, 0, 1, 1, 1.0, b.as_ptr(), out, 1, 1, out), 0);
+    let (g1, g2) = (rb_inject_digest(d1.0), rb_inject_digest(d2.0));
+    assert_ne!(g1, 0);
+    assert_ne!(g1, g2, "different payloads must not share an identity");
+
+    // Encode d1's set, wipe it, decode it back: identity and payload survive.
+    let need = rb_inject_encode(d1.0, ptr::null_mut(), 0);
+    assert!(need > 0);
+    let mut buf = vec![0u8; need];
+    assert_eq!(rb_inject_encode(d1.0, buf.as_mut_ptr(), need), need);
+    rb_inject_clear(d1.0);
+    assert_eq!(rb_inject_digest(d1.0), 0);
+    assert_eq!(rb_inject_decode(d1.0, buf.as_ptr(), need), 0);
+    assert_eq!(rb_inject_digest(d1.0), g1, "export/import changed identity");
+    assert_eq!(rb_inject_digest(d2.0), g2, "d2 was disturbed by d1");
+    // A corrupted body is refused and leaves the current set in place.
+    let mut bad = buf.clone();
+    let n = bad.len();
+    bad[n - 1] ^= 0x20;
+    assert_eq!(rb_inject_decode(d1.0, bad.as_ptr(), n), 1);
+    assert_eq!(rb_inject_digest(d1.0), g1);
+
+    // The same payload on two fresh handles has the same digest: identity is
+    // a function of the payload, not of the handle.
+    let (Some(d3), Some(d4)) = (open(), open()) else {
+        return;
+    };
+    for d in [d3.0, d4.0] {
+        rb_set_features(d, rb_features(d));
+    }
+    assert_eq!(rb_inject_set(d3.0, 0, 1, 1, 1.0, a.as_ptr(), out, 1, 1, out), 0);
+    assert_eq!(rb_inject_set(d4.0, 0, 1, 1, 1.0, a.as_ptr(), out, 1, 1, out), 0);
+    assert_eq!(rb_inject_digest(d3.0), rb_inject_digest(d4.0));
+}
+
+/// Materialization is a read-only copy of the master plus the delta: the
+/// size query works with a null buffer, the base is unchanged, and the
+/// written affine is base + gate * B A for a low-rank delta.
+#[test]
+fn injection_materializes_without_touching_the_base() {
+    use crate::injection::{InjectKind, InjectTarget};
+    let Some(d) = open() else { return };
+    let Some(base_handle) = open() else { return };
+    rb_set_features(d.0, rb_features(d.0));
+    let dim = rb_inject_dim(d.0) as usize;
+    let need = dim * dim + dim;
+    assert_eq!(
+        rb_inject_materialize(d.0, 0, InjectTarget::Out as u32, ptr::null_mut(), 0),
+        need,
+        "a null buffer is a size query"
+    );
+    assert_eq!(
+        rb_inject_materialize(d.0, 999, InjectTarget::Out as u32, ptr::null_mut(), 0),
+        0,
+        "a layer outside the stack has no material"
+    );
+    assert_eq!(
+        rb_inject_materialize(d.0, 0, 99, ptr::null_mut(), 0),
+        0,
+        "an unknown target has no material"
+    );
+
+    let mut base = vec![0f32; need];
+    assert_eq!(
+        rb_inject_materialize(base_handle.0, 0, InjectTarget::Out as u32, base.as_mut_ptr(), need),
+        need
+    );
+
+    // rank 2, A (2 x d), B (d x 2), gate 3.
+    let rank = 2usize;
+    let a: Vec<f32> = (0..rank * dim).map(|i| ((i % 5) as f32 - 2.0) * 0.01).collect();
+    let bmat: Vec<f32> = (0..dim * rank).map(|i| ((i % 7) as f32 - 3.0) * 0.02).collect();
+    let mut data = a.clone();
+    data.extend_from_slice(&bmat);
+    let gate = 3.0f32;
+    assert_eq!(
+        rb_inject_set(
+            d.0, 0, InjectTarget::Out as u32, InjectKind::LowRank as u32, gate,
+            data.as_ptr(), data.len(), dim, rank, dim
+        ),
+        0
+    );
+    let mut eff = vec![0f32; need];
+    assert_eq!(
+        rb_inject_materialize(d.0, 0, InjectTarget::Out as u32, eff.as_mut_ptr(), need),
+        need
+    );
+    for o in 0..dim {
+        for j in 0..dim {
+            let mut delta = 0.0f32;
+            for i in 0..rank {
+                delta += bmat[o * rank + i] * a[i * dim + j];
+            }
+            let got = eff[o * dim + j] - base[o * dim + j];
+            assert!((got - gate * delta).abs() < 1e-5, "w[{o},{j}]: {got} != {}", gate * delta);
+        }
+        assert_eq!(eff[dim * dim + o], 0.0, "low rank writes no bias");
+    }
+    // The same call twice writes the same bits: the order is fixed.
+    let mut eff2 = vec![0f32; need];
+    assert_eq!(
+        rb_inject_materialize(d.0, 0, InjectTarget::Out as u32, eff2.as_mut_ptr(), need),
+        need
+    );
+    assert_eq!(eff, eff2, "materialization must be deterministic");
+    // A short buffer writes nothing and still reports the size.
+    let before = eff.clone();
+    assert_eq!(
+        rb_inject_materialize(d.0, 0, InjectTarget::Out as u32, eff.as_mut_ptr(), need - 1),
+        need
+    );
+    assert_eq!(eff, before);
+    // The base handle never saw the delta.
+    let mut base_again = vec![0f32; need];
+    rb_inject_materialize(base_handle.0, 0, InjectTarget::Out as u32, base_again.as_mut_ptr(), need);
+    assert_eq!(base_again, base);
+}
+
+/// A snapshot carries KV computed under one injector; restoring it into a
+/// handle with another (or none) must be refused, while the same injector
+/// accepts it.
+#[test]
+fn snapshot_refuses_cross_injector() {
+    use crate::injection::InjectTarget;
+    let (Some(a), Some(b), Some(same)) = (open(), open(), open()) else {
+        return;
+    };
+    for h in [a.0, b.0, same.0] {
+        rb_set_features(h, rb_active_features(h) | crate::model::FEATURE_INJECTION);
+    }
+    let dim = rb_inject_dim(a.0) as usize;
+    let pa: Vec<f32> = (0..dim).map(|i| (i as f32) * 0.001).collect();
+    let pb: Vec<f32> = (0..dim).map(|i| -((i as f32) * 0.002)).collect();
+    assert_eq!(rb_inject_set(a.0, 0, InjectTarget::Out as u32, 1, 1.0, pa.as_ptr(), dim, 1, 1, dim), 0);
+    assert_eq!(rb_inject_set(b.0, 0, InjectTarget::Out as u32, 1, 1.0, pb.as_ptr(), dim, 1, 1, dim), 0);
+    assert_eq!(rb_inject_set(same.0, 0, InjectTarget::Out as u32, 1, 1.0, pa.as_ptr(), dim, 1, 1, dim), 0);
+
+    let prompt = [EOT as u16, b's' as u16];
+    let mut row = vec![0f32; VOCAB];
+    assert_eq!(rb_step(a.0, prompt.as_ptr(), prompt.len(), row.as_mut_ptr()), 0);
+
+    let mut snap: *mut core::ffi::c_void = core::ptr::null_mut();
+    assert_eq!(rb_snapshot(a.0, &mut snap), 0);
+    assert!(!snap.is_null());
+    assert_eq!(rb_restore(b.0, snap), 1, "another injector must be refused");
+    assert_eq!(rb_restore(same.0, snap), 0, "the same injector restores");
+    rb_snap_free(snap);
+}

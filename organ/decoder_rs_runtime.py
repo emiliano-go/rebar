@@ -5,9 +5,9 @@ import math
 import os
 import struct
 try:
-    from .decoder_rs_geometry import DEFAULT_BAND, DEFAULT_TILE, DEFAULT_WINDOW, FEATURE_COPY_GATE, FEATURE_CROSS_FUSION, FEATURE_INDEX, MaskDfa, PrefixStats, SampleOpts, VOCAB, _UNSET, _bind, _pick_masked, _think_args, check_abi, describe, fresh, geometry_of, weights_for  # noqa: F401
+    from .decoder_rs_geometry import DEFAULT_BAND, DEFAULT_TILE, DEFAULT_WINDOW, FEATURE_COPY_GATE, FEATURE_CROSS_FUSION, FEATURE_INDEX, FEATURE_INJECTION, MaskDfa, PrefixStats, SampleOpts, VOCAB, _UNSET, _bind, _pick_masked, _think_args, check_abi, describe, fresh, geometry_of, weights_for  # noqa: F401
 except ImportError:  # loaded flat (script/test path)
-    from decoder_rs_geometry import DEFAULT_BAND, DEFAULT_TILE, DEFAULT_WINDOW, FEATURE_COPY_GATE, FEATURE_CROSS_FUSION, FEATURE_INDEX, MaskDfa, PrefixStats, SampleOpts, VOCAB, _UNSET, _bind, _pick_masked, _think_args, check_abi, describe, fresh, geometry_of, weights_for  # noqa: F401
+    from decoder_rs_geometry import DEFAULT_BAND, DEFAULT_TILE, DEFAULT_WINDOW, FEATURE_COPY_GATE, FEATURE_CROSS_FUSION, FEATURE_INDEX, FEATURE_INJECTION, MaskDfa, PrefixStats, SampleOpts, VOCAB, _UNSET, _bind, _pick_masked, _think_args, check_abi, describe, fresh, geometry_of, weights_for  # noqa: F401
 
 class RustDecoder:
     """One model, one session of state.
@@ -121,6 +121,9 @@ class RustDecoder:
         self._set_features = _bind(
             self.lib, "rb_set_features",
             [ctypes.c_void_p, ctypes.c_uint32], ctypes.c_int)
+        self._active_features = _bind(
+            self.lib, "rb_active_features", [ctypes.c_void_p],
+            ctypes.c_uint32)
         # Deep fusion (decoder-rs/src/fusion.rs): organ-computed memory rows
         # injected into the input residual at absolute positions. Optional,
         # like every entry point the library grew later.
@@ -155,6 +158,37 @@ class RustDecoder:
         self._cross_digest = _bind(
             self.lib, "rb_cross_fusion_digest", [ctypes.c_void_p],
             ctypes.c_uint64)
+        # General injection (decoder-rs/src/injection.rs): per-session deltas
+        # on block modules behind FEATURE_INJECTION. Optional symbols, so an
+        # older library loads and simply reports can_inject False.
+        self._inject_set = _bind(
+            self.lib, "rb_inject_set",
+            [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_uint32,
+             ctypes.c_uint32, ctypes.c_float, ctypes.POINTER(ctypes.c_float),
+             ctypes.c_size_t, ctypes.c_size_t, ctypes.c_size_t,
+             ctypes.c_size_t], ctypes.c_int)
+        for name, argtypes, restype in (
+            ("_inject_clear", [ctypes.c_void_p], None),
+            ("_inject_digest", [ctypes.c_void_p], ctypes.c_uint64),
+            ("_inject_entries", [ctypes.c_void_p], ctypes.c_size_t),
+            ("_inject_bytes", [ctypes.c_void_p], ctypes.c_size_t),
+            ("_inject_journal", [ctypes.c_void_p], ctypes.c_size_t),
+            ("_inject_rollback", [ctypes.c_void_p, ctypes.c_size_t],
+             ctypes.c_size_t),
+            ("_inject_encode", [ctypes.c_void_p, ctypes.POINTER(ctypes.c_ubyte),
+                                ctypes.c_size_t], ctypes.c_size_t),
+            ("_inject_decode", [ctypes.c_void_p, ctypes.POINTER(ctypes.c_ubyte),
+                                ctypes.c_size_t], ctypes.c_int),
+            ("_inject_materialize", [ctypes.c_void_p, ctypes.c_size_t,
+                                     ctypes.c_uint32,
+                                     ctypes.POINTER(ctypes.c_float),
+                                     ctypes.c_size_t], ctypes.c_size_t),
+            ("_inject_dims", [ctypes.c_void_p, ctypes.c_uint32,
+                              ctypes.POINTER(ctypes.c_uint32),
+                              ctypes.POINTER(ctypes.c_uint32)], ctypes.c_int),
+            ("_inject_layers", [ctypes.c_void_p], ctypes.c_uint32),
+        ):
+            setattr(self, name, _bind(self.lib, "rb" + name, argtypes, restype))
         self._snaps = set()   # live snapshot pointers this decoder owns
         try:
             self.lib.rb_window.argtypes = [ctypes.c_void_p]
@@ -179,7 +213,9 @@ class RustDecoder:
         # What the caller has switched on. rb_features reports capability,
         # which set_features does not change; this mirrors the active mask so
         # set_copygate can flip one bit without knowing the others.
-        self.active_features = self.features
+        self.active_features = (int(self._active_features(self.h))
+                                if self._active_features is not None
+                                else self.features)
         self.window = int(self.lib.rb_window(self.h))
         # RB_WINDOW is an explicit experiment override, so a difference there
         # is intended. Without it, the dump's window and the sidecar's must
@@ -379,6 +415,177 @@ class RustDecoder:
     def clear_cross_fusion(self):
         if self._cross_clear is not None and getattr(self, "h", None):
             self._cross_clear(self.h)
+
+    # -----------------------------------------------------------------
+    # General per-session injection (rb_inject_*)
+    # -----------------------------------------------------------------
+
+    @property
+    def can_inject(self):
+        """Whether this library carries the general-injection entry points."""
+        return (self._inject_set is not None
+                and self._inject_digest is not None
+                and bool(self.features & FEATURE_INJECTION))
+
+    @property
+    def injection_enabled(self):
+        """Whether FEATURE_INJECTION is in the active mask right now."""
+        return bool(int(getattr(self, "active_features", 0))
+                    & FEATURE_INJECTION)
+
+    def enable_injection(self, enabled=True):
+        """Switch FEATURE_INJECTION on or off, leaving other bits alone."""
+        if self._set_features is None:
+            return False
+        active = int(getattr(self, "active_features", self.features))
+        mask = (active | FEATURE_INJECTION) if enabled \
+            else (active & ~FEATURE_INJECTION)
+        return self.set_features(mask)
+
+    @property
+    def injection_digest(self):
+        """Stable identity of the active injector, or 0 for the baseline."""
+        if self._inject_digest is None or not getattr(self, "h", None):
+            return 0
+        return int(self._inject_digest(self.h))
+
+    @property
+    def injection_layers(self):
+        """Block count the injector's checkpoint digest is keyed to."""
+        if self._inject_layers is None or not getattr(self, "h", None):
+            return 0
+        return int(self._inject_layers(self.h))
+
+    @property
+    def injection_entries(self):
+        if self._inject_entries is None or not getattr(self, "h", None):
+            return 0
+        return int(self._inject_entries(self.h))
+
+    @property
+    def injection_bytes(self):
+        if self._inject_bytes is None or not getattr(self, "h", None):
+            return 0
+        return int(self._inject_bytes(self.h))
+
+    @property
+    def injection_journal(self):
+        if self._inject_journal is None or not getattr(self, "h", None):
+            return 0
+        return int(self._inject_journal(self.h))
+
+    def injection_dims(self, target):
+        """(input width, output width) of a target module, or None."""
+        if self._inject_dims is None or not getattr(self, "h", None):
+            return None
+        i = ctypes.c_uint32()
+        o = ctypes.c_uint32()
+        if not self._inject_dims(self.h, int(target), ctypes.byref(i),
+                                 ctypes.byref(o)):
+            return None
+        return int(i.value), int(o.value)
+
+    def set_injection(self, layer, target, kind, data, gate=1.0,
+                      rows=None, rank=None, cols=None):
+        """Install one module delta; the payload length in floats, or 0.
+
+        `target` is 0 qkv / 1 out / 2 w1 / 3 w2 and `kind` 1 bias / 2 film /
+        3 low-rank / 4 steer, matching decoder-rs/src/injection.rs. `data`
+        is the flat payload and `(rows, rank, cols)` its declared shape;
+        omitted values take the shape the target implies (bias/steer:
+        1/1/out, film: 2/1/out, low-rank: out/rank/in). The delta only
+        changes decode while FEATURE_INJECTION is active
+        (`enable_injection`), and the loaded weights are never modified.
+        """
+        if not self.can_inject or not getattr(self, "h", None):
+            return 0
+        flat = [float(v) for v in (data or ())]
+        if not flat:
+            return 0
+        kind = int(kind)
+        dims = self.injection_dims(target)
+        if dims is not None:
+            in_dim, out_dim = dims
+            if kind in (1, 4):
+                rows = 1 if rows is None else rows
+                rank = 1 if rank is None else rank
+                cols = out_dim if cols is None else cols
+            elif kind == 2:
+                rows = 2 if rows is None else rows
+                rank = 1 if rank is None else rank
+                cols = out_dim if cols is None else cols
+            else:
+                rows = out_dim if rows is None else rows
+                rank = 1 if rank is None else rank
+                cols = in_dim if cols is None else cols
+        else:
+            rows = 1 if rows is None else rows
+            rank = 1 if rank is None else rank
+            if cols is None:
+                cols = len(flat) if rows == 1 else 0
+        arr = (ctypes.c_float * len(flat))(*flat)
+        rc = self._inject_set(
+            self.h, int(layer), int(target), kind, float(gate), arr,
+            len(flat), int(rows), int(rank), int(cols))
+        if rc != 0:
+            raise RuntimeError(
+                "rb_inject_set refused the delta (code %d)" % rc)
+        return len(flat)
+
+    def clear_injection(self):
+        """Drop every delta; the journal still holds the previous state."""
+        if self._inject_clear is not None and getattr(self, "h", None):
+            self._inject_clear(self.h)
+
+    def rollback_injection(self, steps=1):
+        """Undo `steps` mutations; returns how many were restored."""
+        if self._inject_rollback is None or not getattr(self, "h", None):
+            return 0
+        return int(self._inject_rollback(self.h, int(steps)))
+
+    def encode_injection(self):
+        """The current set as an RBIJ v1 payload (bytes), or b""."""
+        if self._inject_encode is None or not getattr(self, "h", None):
+            return b""
+        need = int(self._inject_encode(self.h, None, 0))
+        if need <= 0:
+            return b""
+        buf = (ctypes.c_ubyte * need)()
+        got = int(self._inject_encode(self.h, buf, need))
+        return bytes(buf[:got]) if got == need else b""
+
+    def decode_injection(self, payload):
+        """Replace the set from an RBIJ v1 payload; True on success."""
+        if self._inject_decode is None or not getattr(self, "h", None):
+            return False
+        raw = bytes(payload or b"")
+        if not raw:
+            return False
+        buf = (ctypes.c_ubyte * len(raw)).from_buffer_copy(raw)
+        return int(self._inject_decode(self.h, buf, len(raw))) == 0
+
+    def materialize_injection(self, layer, target):
+        """(weight rows, bias) with the delta folded in, or None.
+
+        The weight is `out_dim` rows of `in_dim` floats and the bias is
+        `out_dim` wide. None when the library has no materialization, the
+        target is unknown, or f16 mode dropped the f32 masters.
+        """
+        if (self._inject_materialize is None
+                or not getattr(self, "h", None)):
+            return None
+        dims = self.injection_dims(target)
+        if dims is None:
+            return None
+        width, rows = dims
+        need = width * rows + rows
+        buf = (ctypes.c_float * need)()
+        if int(self._inject_materialize(self.h, int(layer), int(target),
+                                       buf, need)) != need:
+            return None
+        w = [float(buf[i]) for i in range(width * rows)]
+        return ([w[r * width:(r + 1) * width] for r in range(rows)],
+                [float(buf[width * rows + i]) for i in range(rows)])
 
     def set_think(self, cfg=None):
         """Configure inference-time thinking; True when the library took it.
@@ -911,6 +1118,47 @@ class Stepper:
 
     def clear_cross_fusion(self):
         self.dec.clear_cross_fusion()
+
+    @property
+    def can_inject(self):
+        """Whether the library can run general per-session injection."""
+        return bool(getattr(self.dec, "can_inject", False))
+
+    def enable_injection(self, enabled=True):
+        return self.dec.enable_injection(enabled)
+
+    def set_injection(self, layer, target, kind, data, gate=1.0,
+                      rows=None, rank=None, cols=None):
+        """Install a module delta (see RustDecoder.set_injection)."""
+        return self.dec.set_injection(layer, target, kind, data, gate=gate,
+                                     rows=rows, rank=rank, cols=cols)
+
+    def clear_injection(self):
+        self.dec.clear_injection()
+
+    def rollback_injection(self, steps=1):
+        return self.dec.rollback_injection(steps)
+
+    def encode_injection(self):
+        return self.dec.encode_injection()
+
+    def decode_injection(self, payload):
+        return self.dec.decode_injection(payload)
+
+    def materialize_injection(self, layer, target):
+        return self.dec.materialize_injection(layer, target)
+
+    @property
+    def injection_digest(self):
+        return int(getattr(self.dec, "injection_digest", 0) or 0)
+
+    @property
+    def injection_enabled(self):
+        return bool(getattr(self.dec, "injection_enabled", False))
+
+    @property
+    def injection_layers(self):
+        return int(getattr(self.dec, "injection_layers", 0) or 0)
 
     @property
     def cross_fusion_digest(self):

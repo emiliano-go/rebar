@@ -40,6 +40,7 @@ FEATURE_COPY_GATE = 1024
 FEATURE_INDEX = 2048
 FEATURE_ENGRAM = 4096
 FEATURE_SUMMARIES = 8192
+FEATURE_INJECTION = 32768
 FEATURE_NAMES = (
     (FEATURE_POINTER, "pointer"),
     (FEATURE_THINK, "think"),
@@ -47,6 +48,7 @@ FEATURE_NAMES = (
     (FEATURE_INDEX, "index"),
     (FEATURE_ENGRAM, "engram"),
     (FEATURE_SUMMARIES, "summaries"),
+    (FEATURE_INJECTION, "injection"),
 )
 
 # A tiny arm: 16 wide, two heads of 8, two layers, one 16-byte tile. Small

@@ -13,6 +13,18 @@ pub extern "C" fn rb_features(d: *mut Decoder) -> u32 {
     unsafe { &*d }.features()
 }
 
+/// The features currently switched on, as opposed to [`rb_features`], which
+/// reports what the handle can run. They differ for every optional feature
+/// whose default is off (general injection, for one), so a caller that flips
+/// one bit must start from this mask, not from the capability mask.
+#[no_mangle]
+pub extern "C" fn rb_active_features(d: *mut Decoder) -> u32 {
+    if d.is_null() {
+        return 0;
+    }
+    unsafe { &*d }.active_feature_mask()
+}
+
 /// Configure inference-time thinking.
 ///
 /// `mode`: 0 off, 1 naive (`steps` passes), 2 damped, 3 damped_layer.
@@ -111,6 +123,8 @@ pub(crate) struct Geom {
     /// Active cross-fusion identity: a restore into a handle configured with
     /// a different injector would reinterpret the restored KV.
     cross_fusion: u64,
+    /// Active general-injection identity, for the same reason.
+    injection: u64,
 }
 
 impl Geom {
@@ -136,6 +150,7 @@ impl Geom {
             index_val,
             index_width,
             cross_fusion: d.cross_fusion_identity(),
+            injection: d.injection_identity(),
         }
     }
 }
