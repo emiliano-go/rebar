@@ -296,15 +296,18 @@ class PostRoutes:
             gone = c.forget_learning(frm)
             return self._json(200, {"forgotten": gone,
                                     "aliases": self._aliases_payload()})
-        with c._turn_scope():
-            c._mark_write()
-            rows = c._load("facts") or []
-            keep = [r for r in rows
-                    if not (str(r.get("title") or "").strip()
-                            and str(r["title"]).strip().lower() == frm.lower()
-                            and not re.match(r"^(.+?)'s\s+.+$",
-                                             str(r["title"]), re.I))]
-            deleted = len(rows) - len(keep)
+        # No turn scope here: over HTTP/MCP the controller is a proxy, and a
+        # context manager cannot cross the wire (it comes back as its repr).
+        # _save keeps its own write guard; the read-modify-write window is a
+        # concurrent-writer risk this single-operator dashboard accepts.
+        rows = c._load("facts") or []
+        keep = [r for r in rows
+                if not (str(r.get("title") or "").strip()
+                        and str(r["title"]).strip().lower() == frm.lower()
+                        and not re.match(r"^(.+?)'s\s+.+$",
+                                         str(r["title"]), re.I))]
+        deleted = len(rows) - len(keep)
+        if deleted:
             c._save("facts", keep)
         return self._json(200, {"deleted": deleted,
                                 "aliases": self._aliases_payload()})
