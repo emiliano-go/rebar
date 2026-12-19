@@ -88,6 +88,10 @@ def is_due(pipeline, last_run_iso, now=None):
     """True when the pipeline's schedule is due at `now`."""
     if not isinstance(pipeline, dict):
         return False
+    # A person can pause a saved pipeline without losing its schedule; the
+    # tick and every other due check then say no until it is resumed.
+    if pipeline.get("paused"):
+        return False
     sched = pipeline.get("schedule")
     if not sched or not isinstance(sched, dict):
         return False
