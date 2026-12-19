@@ -14,6 +14,7 @@ import json
 import os
 import shutil
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -23,8 +24,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)),
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 from core_py import sqlite_store  # noqa: E402
 
-ROOT = "/tmp/rebar_suites/memory_contract_test"
-shutil.rmtree(ROOT, ignore_errors=True)
+# TMPDIR, not /tmp: the suite runner points TMPDIR at the run's own scratch
+# and the tool server only serves configured roots, so a hardcoded /tmp path
+# was outside them and the suite failed on its own fixture, not on the code.
+ROOT = tempfile.mkdtemp(prefix="rebar_memory_contract_")
 DATA = os.path.join(ROOT, "users", "default")
 os.makedirs(DATA, exist_ok=True)
 SEED = json.load(open(tool_ctl.BUNDLED))

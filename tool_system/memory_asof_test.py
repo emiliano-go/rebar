@@ -30,15 +30,19 @@ def gate(name, cond, note=""):
 
 
 def item(mid, created, valid_from=None, valid_to=None):
+    # A row the REBAR writers would have produced: every mirrored memory
+    # carries its owner, and an unowned row is legacy that the ownership
+    # policy may hide. The stand-in store must speak the real rows' shape, or
+    # these gates measure the policy instead of the window arithmetic.
     return {"id": mid, "type": "observation",
             "title": "rebar fact: wifi (user:probe)",
             "statement": "the wifi here is called %s" % mid,
-            "tags": ["rebar", "memory:factual"],
+            "tags": ["rebar", "memory:factual", "user:probe"],
             "confidence": 0.9,
             "createdAt": created,
             "validFrom": valid_from,
             "validTo": valid_to,
-            "metadata": {"observation": "wifi"}}
+            "metadata": {"observation": "wifi", "rebar_user": "probe"}}
 
 class FakeStore:
     """The two searches _recall makes, over a fixed set of memories."""

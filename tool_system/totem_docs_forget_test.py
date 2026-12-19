@@ -148,13 +148,19 @@ gate("a whole-archive forget after a single one still finishes",
      whole.get("status") == "done", whole)
 gate("and it takes the remaining document's memory with it",
      (whole.get("memory") or {}).get("forgotten") == 1, whole.get("memory"))
+excluded = ctl._docs_excluded()
 gate("clearing everything clears the exclusions too",
-     not (ctl._docs_excluded() or set()), ctl._docs_excluded())
+     not excluded, excluded)
 
-real = ctl._totem
-ctl._totem = lambda: None
-off = ctl._docs_forget()
-ctl._totem = real
+# The mirror switch is an engine attribute, and the proxy's strict surface
+# does not carry it (nor could a monkeypatch cross the wire). Test support
+# composes the same engine in-process so the switch can be turned off for one
+# call: what is under test is the answer when there is no store, not the proxy.
+from rebar_mcp_server import testing as engine_testing  # noqa: E402
+
+local = engine_testing.engine_ctl(user="probe", data=DATA)
+with engine_testing.patched(local, "_totem", lambda: None):
+    off = local._docs_forget()
 gate("with the mirror off it says so rather than claiming nothing was there",
      (off.get("memory") or {}).get("reason") == "off", off.get("memory"))
 

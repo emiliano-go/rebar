@@ -75,6 +75,10 @@ cued = ctl.handle("remember that my door code is 9911")
 gate("the cue does not make a credential storable either",
      cued.get("reason") == "secret_refused", cued)
 
+shaped = ctl.handle("remember that my aws key is AKIAIOSFODNN7EXAMPLE")
+gate("a credential is refused by its shape, not only its name",
+     shaped.get("reason") == "secret_refused", shaped)
+
 postal = ctl.handle("my postal code is 11000")
 gate("a postal code is not a credential and is kept",
      postal.get("status") == "done"
@@ -90,7 +94,8 @@ gate("words that are neither a fact nor a question are not kept",
 
 asking = ctl.handle("what is my bike?")
 gate("a question is not read as a statement",
-     ctl._personal_statement("what is my bike?") is None, asking.get("status"))
+     asking.get("status") == "done" and asking.get("action") == "query",
+     asking)
 
 loud = ctl.handle("My Bike is Blue")
 gate("case does not change what is kept",
@@ -110,7 +115,13 @@ def _no_search(q, resort=False):
             "reply": "stub answer"}
 
 
-ctl2 = tool_ctl.ToolCtl(user="probe", data=DATA)
+# The web guard is an engine attribute and a lookup function, and neither can
+# cross the MCP wire (a function is not JSON, and the proxy's strict surface
+# carries no private switch). Test support composes the same engine in-process
+# so the stub below patches the object that actually answers the turn.
+from rebar_mcp_server import testing as engine_testing  # noqa: E402
+
+ctl2 = engine_testing.engine_ctl(user="probe", data=DATA)
 ctl2._auto_web = True
 ctl2._web_lookup = _no_search
 ctl2.handle("my bike is blue")
