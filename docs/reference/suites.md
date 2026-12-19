@@ -142,6 +142,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/identity_test.py` | not recorded | Identity, sessions, service keys, provisioning and the auth audit. |
 | `tool_system/if_test.py` | changed since it was recorded: IF-TEST-DONE | Conditional plans: 'if <condition>, (then) <action>' resolves at parse. |
 | `tool_system/ingest_folder_test.py` | changed since it was recorded (organ/consumer/consumer_extract.py, organ/consumer/ingest.py): 0 failure(s); archive left at /tmp/rebar-archive-test-20261216T160Z | Controlled ingest test against a FRESH organ archive (recovery path). |
+| `tool_system/ingest_stress_test.py` | INGEST-STRESS-OK | Ingest decoders under hostile and real-world-shaped uploads. |
 | `tool_system/injection_test.py` | changed since it was recorded: INJECTION-DONE | Adversarial prompt-injection / jailbreak suite (both parts). |
 | `tool_system/intent_correction_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): INTENT-CORRECTION-OK | A correction of intent is a lesson, and it is not a correction of data. |
 | `tool_system/issues_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): SKIP issues_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON) | - |
@@ -407,9 +408,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-392 files: 19 clean, 2 not clean, 0 skipped, 187 changed since recorded, 130 never recorded, 54 recorded by the sibling package.
+393 files: 20 clean, 2 not clean, 0 skipped, 187 changed since recorded, 130 never recorded, 54 recorded by the sibling package.
 
-4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+4 of the 20 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
 Reading the result column:
 
