@@ -54,6 +54,8 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/cited_material_test.py` | not recorded | Cited-material memory suite. |
 | `tool_system/claims_test.py` | not recorded | Claim extraction and claim-evidence gates. |
 | `tool_system/code_docs_test.py` | not recorded | Pinning suite: code-intent questions over the ingested docs archive. |
+| `tool_system/code_grounding_mcp_test.py` | not recorded | code_grounding_mcp_test: grounded code commands through the real MCP path. |
+| `tool_system/code_grounding_test.py` | not recorded | code_grounding_test: the deterministic code-grounding gate. |
 | `tool_system/code_index_test.py` | not recorded | Pinning suite: the code structure index and the turns it answers. |
 | `tool_system/code_intent_grammar_test.py` | not recorded | code_intent_grammar_test: the code lane, from command text to gated output. |
 | `tool_system/code_lang_test.py` | not recorded | code_lang suite: detection, parsing, symbols, runners and patching. |
@@ -425,7 +427,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-410 files: 18 clean, 0 not clean, 0 skipped, 191 changed since recorded, 143 never recorded, 58 recorded by the sibling package.
+412 files: 18 clean, 0 not clean, 0 skipped, 191 changed since recorded, 145 never recorded, 58 recorded by the sibling package.
 
 4 of the 18 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
