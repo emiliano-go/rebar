@@ -205,6 +205,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_REASON_TEMP` | `0.7` | `tools/learn_cmd.py` | Sampling temperature for _reason_vote (default 0.7). |
 | `REBAR_REGISTRY` | `-` | `tool_system/api_views.py` | Inline registry override, as JSON. |
 | `REBAR_REGISTRY_FILE` | `-` | `tool_system/bfcl_run.py` | Registry file loaded instead of the built in one. |
+| `REBAR_RELEVANCE_TAU` | `-` | `core_py/handle_exec.py` | Operating point of the calibrated call-relevance score: a routed tool is called only when the probability that the request is about it reaches this value (default 0.9; 0.5 is the symmetric-cost point). Raising it preserves abstention on plausible irrelevance; lowering it buys calls. |
 | `REBAR_RENDER_TEST_DATA` | `-` | `tool_system/render_test.py` | Scratch data root the render battery uses, so a machine whose /tmp is a small tmpfs can point it somewhere with room. Unset follows TMPDIR. |
 | `REBAR_REQUEST_TIMEOUT` | `20` | `tool_system/rebar_api.py` | Seconds before a turn is abandoned. |
 | `REBAR_RERANKER` | `1` | `tool_system/mcp_client.py` | 0 disables the learned catalogue reranker. |
@@ -280,4 +281,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-271 variables.
+272 variables.

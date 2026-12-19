@@ -1398,7 +1398,94 @@ class ExtractionMixin:
                     continue
                 if re.search(r"\b%s\b" % re.escape(w), text.lower()):
                     out["_nouns"]["specific"].append(w)
+        self._multi_slot_fill(t, text, out)
+        self._canonicalize_fields(tool, t, out)
         return out
+
+    def _multi_slot_fill(self, t, text, out):
+        """Collect every value a multi-valued field can hold.
+
+        A call may name the same slot twice ("from Boston to New York",
+        "rated 4 and 5 stars").  The record keeps all of them in one
+        field, joined in the order stated, because dropping one silently
+        loses an argument the caller supplied.  Only specs that declare
+        ``multi_fields`` participate, and each extra value is read with the
+        same typed reader as the first (anchor, unit, date/time, person) -
+        never "every number in the sentence".
+        """
+        multi = t.get("multi_fields") or ()
+        if not multi:
+            return
+        for field in multi:
+            ftype = (t.get("fields") or {}).get(field)
+            if not ftype:
+                continue
+            base = ftype.split("@", 1)[0]
+            anchor = ftype.split("@", 1)[1] if "@" in ftype else field
+            vals = []
+            if out.get(field) not in (None, ""):
+                vals.append(out[field])
+            if base in ("date", "time"):
+                fn = getattr(self, "ex_dates_all" if base == "date"
+                             else "ex_times_all", None)
+                if fn:
+                    vals.extend(fn(text))
+            elif base == "person":
+                vals.extend(self.ex_person_all(text))
+            else:
+                rest = text
+                meta = ((t.get("field_meta") or {}).get(field)
+                        if isinstance(t.get("field_meta"), dict) else None)
+                for _ in range(4):
+                    got = self._anchored(base, anchor, rest, meta=meta)
+                    if got is None:
+                        break
+                    vals.append(got[0])
+                    rest = rest[:got[1]] + " " + rest[got[2]:]
+            seen, keep = set(), []
+            for v in vals:
+                if v in (None, ""):
+                    continue
+                k = str(v).strip().lower()
+                if k in seen:
+                    continue
+                seen.add(k)
+                keep.append(v)
+            # A numeric slot stays a number: callers compare numbers
+            # numerically, and a joined "4, 5" is no longer one. Identity
+            # slots are the ones that benefit from keeping every value.
+            if len(keep) > 1 and base != "number":
+                out[field] = ", ".join(str(v) for v in keep[:6])
+
+    def _canonicalize_fields(self, tool, t, out):
+        """One canonical surface per extracted value.
+
+        Two values that differ only in case, spacing, quotes or a trailing
+        article are the same entity; the first spelling this tool's archive
+        already knows wins, so a record added later says "New York" the way
+        the first one did.  Purely lexical - no gazetteer, no dataset list.
+        """
+        from core_py.relevance import canonical_key, canonical_value
+        alias = {}
+        try:
+            for rec in self._load(tool):
+                for k, v in (rec or {}).items():
+                    if k.startswith("_") or not isinstance(v, str) or not v:
+                        continue
+                    alias.setdefault(canonical_key(v), v)
+        except Exception:
+            alias = {}
+        for k, v in list(out.items()):
+            if k.startswith("_") or not isinstance(v, str):
+                continue
+            # The archive spelling is the only rewrite: an extracted value
+            # is never edited beyond what the speaker said, because
+            # "the united states" and "united states" are different strings
+            # to a caller even when they name the same place.
+            known = alias.get(canonical_key(canonical_value(
+                v, (t.get("fields") or {}).get(k))))
+            if known:
+                out[k] = known
 
     def day_part(self, text):
         low = text.lower()
