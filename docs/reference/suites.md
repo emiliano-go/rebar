@@ -50,7 +50,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/chaos_chat_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): CHAOS-CHAT-DONE turns=174 fails=0 | Chaos chat: what people actually type, through the turn surface and render. |
 | `tool_system/chaos_fuzz_test.py` | not recorded | Deterministic chaos fuzz: random human data and workflows against REBAR. |
 | `tool_system/check_journal_test.py` | not recorded | `rebar check` resolves its journal before it clears the capture env. |
-| `tool_system/check_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 0 FAIL | The moment check: did a candidate win where you reacted. |
+| `tool_system/check_test.py` | changed since it was recorded: 0 FAIL | The moment check: did a candidate win where you reacted. |
 | `tool_system/cited_material_test.py` | not recorded | Cited-material memory suite. |
 | `tool_system/claims_test.py` | not recorded | Claim extraction and claim-evidence gates. |
 | `tool_system/code_docs_test.py` | not recorded | Pinning suite: code-intent questions over the ingested docs archive. |
@@ -398,6 +398,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_mcp_security.py` | recorded by the sibling package's own runner | Security regressions for the REBAR MCP surface. |
 | `rebar-mcp/tests/test_mcp_strict.py` | recorded by the sibling package's own runner | The MCP server as a shared stdio endpoint: sessions are capabilities. |
 | `rebar-mcp/tests/test_mcp_workflow.py` | recorded by the sibling package's own runner | The workflow layer over the MCP wire, in a strict session. |
+| `rebar-mcp/tests/test_moments_wire.py` | recorded by the sibling package's own runner | The moments gate over the wire: allowlisted, callable, and equal. |
 | `rebar-mcp/tests/test_multisource_seams.py` | recorded by the sibling package's own runner | In-process seams of the multisource scan, kept out of the MCP-wire suite. |
 | `rebar-mcp/tests/test_multitool_matrix.py` | recorded by the sibling package's own runner | Multi-tool matrix: sequences of 2-6 dependent operations, all record tools. |
 | `rebar-mcp/tests/test_multiuser_fuzz.py` | recorded by the sibling package's own runner | Randomised multi-user/multi-session isolation of one shared controller. |
@@ -427,7 +428,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-412 files: 18 clean, 0 not clean, 0 skipped, 191 changed since recorded, 145 never recorded, 58 recorded by the sibling package.
+413 files: 18 clean, 0 not clean, 0 skipped, 191 changed since recorded, 145 never recorded, 59 recorded by the sibling package.
 
 4 of the 18 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
