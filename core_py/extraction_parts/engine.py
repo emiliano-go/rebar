@@ -41,6 +41,9 @@ class EngineMixin:
                 continue
             v = m.group(1).strip().rstrip(".")
             v = re.sub(r"\s+", " ", v).replace("^", "**")
+            # the expression is the right-hand side: "function y = x^3"
+            # declares x**3, not the assignment text
+            v = re.sub(r"^[A-Za-z]\w*\s*(?:\([^)]*\))?\s*=\s*", "", v)
             if v:
                 out[field] = v
         for field, ftype in t["fields"].items():
@@ -89,11 +92,13 @@ class EngineMixin:
             meta = (lenient_meta.get(field)
                     if isinstance(lenient_meta, dict) else None)
             for cand in self._meta_candidates(meta):
-                if len(cand) < 2:
+                # one-letter declared values are symbols ("C" for C major),
+                # not articles; everything else needs at least a word
+                if len(cand) < 2 and not (len(cand) == 1 and cand.isupper()):
                     continue
-                stem = cand[:-1] if cand.endswith("s") else cand
-                if re.search(r"(?<!\w)%s(?:s|es)?(?!\w)" % re.escape(stem),
-                             stripped, re.I):
+                # the same stem match as a schema enum: "detail" finds
+                # "detailed", "opening hours" finds "opening_hours"
+                if self._enum_in_text(stripped, [cand]) is not None:
                     out[field] = cand
                     break
         # a field named *unit gets the measurement unit word from the
@@ -414,6 +419,9 @@ class EngineMixin:
                 v = number_value(num)
                 if v is None:
                     continue
+                # the percent sign is part of the value: a rate field
+                # takes 7% as 0.07, a percentage field keeps 7
+                v, _pct = percent_adjust(v, stripped[m.end():], meta)
                 out[field] = int(v) if v == int(v) else v
                 stripped = stripped[:m.start()] + " " + stripped[m.end():]
                 break
@@ -475,6 +483,23 @@ class EngineMixin:
             todo = [f_ for f_, fty in t["fields"].items()
                     if "@" in fty and fty.split("@", 1)[0] == "number"
                     and f_ not in out and not _declared_default(f_, fty)]
+            # Ordered slots take the numbers in the order the sentence
+            # states them: "from 1871 to 1945" is start=1871, end=1945,
+            # not whichever field the schema declares first.
+            def _order_rank(f_):
+                toks = set(re.split(r"[_ ]+", f_.lower()))
+                first = toks & {"start", "begin", "min", "minimum", "lower",
+                                "low", "from", "source", "initial", "first",
+                                "oldest", "earliest"}
+                second = toks & {"end", "stop", "max", "maximum", "upper",
+                                 "high", "to", "target", "final", "last",
+                                 "newest", "latest"}
+                if first and not second:
+                    return 0
+                if second and not first:
+                    return 1
+                return 2
+            todo.sort(key=_order_rank)
             # a figure already stored in another field is spoken for
             used_vals = {str(v).strip().lower() for v in out.values()
                          if not isinstance(v, (dict, list, int, float))}
@@ -517,10 +542,13 @@ class EngineMixin:
                 used_vals.add(str(v).strip().lower())
                 stripped = (stripped[:dm.start()] + " "
                             + stripped[dm.end() + extra:])
-            # A written-out number is much weaker evidence: it fills a field
-            # only when the description names the unit right after it
-            # ("5 seconds" for a duration), never a bare count in prose.
-            while todo:
+            # A written-out number is weaker evidence than a figure, but a
+            # nearby noun naming exactly one field is strong: "two nights",
+            # "three days", "ten events". It runs over every missing numeric
+            # field, including one with a declared default: an explicit
+            # count in the sentence outranks the API default.
+            wtodo = [f_ for f_ in missing_num if f_ not in out]
+            while wtodo:
                 wm = _WORD_NUM_START.search(stripped)
                 if wm is None:
                     break
@@ -530,41 +558,55 @@ class EngineMixin:
                     continue
                 v, used = wn
                 tail = stripped[wm.start() + used:]
+                picked = None
+                # a unit right after the number decides first
                 um = re.match(r"\s*([A-Za-z\u00b5\u03bc]{1,12})\b", tail)
                 noun = um.group(1).lower() if um else ""
-                # "two numbers, say 36 and 48" counts the arguments; it is
-                # not an argument. A written number directly before a
-                # plural of a declared field's own name is a count of the
-                # things that field measures, so it never fills one.
-                if noun.endswith("s") and any(
-                        f.lower().replace("_", "").startswith(
-                            noun.rstrip("s"))
-                        for f in t["fields"]):
-                    stripped = (stripped[:wm.start()] + " "
-                                + stripped[wm.start() + used:])
-                    continue
-                picked = None
-                for f_ in todo:
-                    meta = (lenient_meta.get(f_)
-                            if isinstance(lenient_meta, dict) else None)
-                    tgt = _target_unit(meta)
-                    uf = _unit_factor(noun) if noun else None
-                    if uf and tgt and uf[0] == tgt[0]:
-                        picked = (f_, v * uf[1] / tgt[1])
-                        break
-                    words = set(re.findall(
-                        r"[a-z]+", f_.replace("_", " ") + " " + str(
-                            (meta or {}).get("description") or "").lower()))
-                    if noun and any(w.startswith(noun[:4])
-                                    for w in words if len(w) >= 4):
-                        picked = (f_, v)
-                        break
+                if noun:
+                    uf = _unit_factor(noun)
+                    if uf:
+                        owners = []
+                        for f_ in wtodo:
+                            meta = (lenient_meta.get(f_)
+                                    if isinstance(lenient_meta, dict)
+                                    else None)
+                            tgt = _target_unit(meta)
+                            if tgt and tgt[0] == uf[0]:
+                                owners.append((f_, tgt))
+                        if len(owners) == 1:
+                            f_, tgt = owners[0]
+                            picked = (f_, v * uf[1] / tgt[1])
+                if picked is None:
+                    window = []
+                    for wm2 in re.finditer(r"[A-Za-z][A-Za-z_-]*", tail):
+                        window.append(wm2.group(0).lower())
+                        if len(window) >= 4:
+                            break
+                    for cand_noun in window:
+                        if cand_noun in _ALIAS_STOP:
+                            continue
+                        matches = []
+                        for f_ in wtodo:
+                            meta = (lenient_meta.get(f_)
+                                    if isinstance(lenient_meta, dict)
+                                    else None)
+                            words = set(re.findall(
+                                r"[a-z]+", f_.replace("_", " ") + " "
+                                + str((meta or {}).get("description")
+                                      or "").lower()))
+                            if any(w.startswith(cand_noun[:4])
+                                   or cand_noun.startswith(w[:4])
+                                   for w in words if len(w) >= 3):
+                                matches.append(f_)
+                        if len(matches) == 1:
+                            picked = (matches[0], v)
+                            break
                 if picked is None:
                     stripped = stripped[:wm.start()] + " " + stripped[wm.end():]
                     continue
                 f_, val = picked
                 out[f_] = int(val) if float(val).is_integer() else val
-                todo.remove(f_)
+                wtodo.remove(f_)
                 stripped = (stripped[:wm.start()] + " "
                             + stripped[wm.start() + used:])
         for field, ftype in t["fields"].items():
@@ -635,6 +677,15 @@ class EngineMixin:
     def _extract_finalize(self, t, text, tool, out, stripped):
         """Scalar fill, defaults, typed binding, containers, learned nouns."""
         lenient_meta = t.get("field_meta") or {}
+        # category slots ("food_type", "room_type", "crime_type") take the
+        # modifier phrase before their head noun when nothing anchored them
+        from core_py.extraction_bind import type_value as _type_value
+        for field in t["fields"]:
+            if field in out:
+                continue
+            v = _type_value(field, text)
+            if v:
+                out[field] = v
         for field, ftype in t["fields"].items():
             if ftype != "money" or out.get(field):
                 continue
