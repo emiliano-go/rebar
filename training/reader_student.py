@@ -35,7 +35,14 @@ import re
 import struct
 import sys
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+import reader_features as RF  # noqa: E402
+
 FEATURE_SPEC = "hash-ce-v1"
+FEATURE_SPEC_V2 = "hash-ce-v2"
 DIM = 32
 Q_BUCKETS = 16384
 D_BUCKETS = 16384
@@ -96,9 +103,10 @@ def encode(text, buckets, cap=TOKEN_CAP):
 def params(spec=None):
     spec = spec or {}
     dim = spec.get("dim", DIM)
+    feature_total = sum(spec.get("feature_buckets") or ())
     return (spec.get("q_buckets", Q_BUCKETS) * dim
             + spec.get("d_buckets", D_BUCKETS) * dim
-            + spec.get("i_buckets", I_BUCKETS) + 1)
+            + spec.get("i_buckets", I_BUCKETS) + feature_total + 1)
 
 
 def spec_dict():
@@ -106,6 +114,18 @@ def spec_dict():
             "dim": DIM, "q_buckets": Q_BUCKETS, "d_buckets": D_BUCKETS,
             "i_buckets": I_BUCKETS, "token_cap": TOKEN_CAP,
             "hash_prime": FNV_PRIME, "params": params()}
+
+
+def v2_spec(features=None):
+    """The version-2 spec: the v1 tables plus one weight per feature bucket."""
+    features = list(features or RF.FEATURE_NAMES)
+    buckets = [RF.FEATURE_BUCKETS[RF.FEATURE_NAMES.index(name)]
+               for name in features]
+    spec = spec_dict()
+    spec.update({"feature_spec": FEATURE_SPEC_V2, "version": 2,
+                 "features": features, "feature_buckets": buckets})
+    spec["params"] = params(spec)
+    return spec
 
 
 def torch_available():
@@ -116,8 +136,13 @@ def torch_available():
         return False
 
 
-def build_model(seed=7):
-    """The trainable student. Imported lazily so this module stays torch-free."""
+def build_model(seed=7, features=()):
+    """The trainable student. Imported lazily so this module stays torch-free.
+
+    `features` selects the version-2 structured features, in weight order. An
+    empty list is the version-1 hashed model, unchanged; the feature table is
+    then absent, not zero-width, so a v1 export is byte-identical.
+    """
     import torch
     from torch import nn
 
@@ -128,15 +153,26 @@ def build_model(seed=7):
             self.q_emb = nn.Embedding(Q_BUCKETS, DIM)
             self.d_emb = nn.Embedding(D_BUCKETS, DIM)
             self.i_w = nn.Embedding(I_BUCKETS, 1)
+            self.features = list(features)
+            self.feature_buckets = [
+                RF.FEATURE_BUCKETS[RF.FEATURE_NAMES.index(name)]
+                for name in self.features]
+            self.feature_total = sum(self.feature_buckets)
+            if self.features:
+                self.f_w = nn.Embedding(self.feature_total, 1)
             self.bias = nn.Parameter(torch.zeros(1))
             for emb in (self.q_emb, self.d_emb, self.i_w):
                 nn.init.normal_(emb.weight, std=0.02)
+            if self.features:
+                nn.init.zeros_(self.f_w.weight)
 
-        def forward(self, q_ids, d_ids, q_mask, d_mask, i_idx, i_mask):
+        def forward(self, q_ids, d_ids, q_mask, d_mask, i_idx, i_mask,
+                    f_ids=None):
             """Score a batch of pairs.
 
             q_ids/d_ids: [B, L] bucket ids; masks: [B, L] 0/1; i_idx: [B, Lq, Ld]
-            interaction buckets; i_mask: [B, Lq, Ld] 0/1 for valid pairs.
+            interaction buckets; i_mask: [B, Lq, Ld] 0/1 for valid pairs;
+            f_ids: [B, F] structured feature buckets (version 2 only).
             """
             q = self.q_emb(q_ids)
             d = self.d_emb(d_ids)
@@ -145,7 +181,10 @@ def build_model(seed=7):
             base = (q * d).sum(-1)
             inter = self.i_w(i_idx).squeeze(-1)
             inter = (inter * i_mask).sum((1, 2)) / i_mask.sum((1, 2)).clamp(min=1)
-            return base + inter + self.bias
+            score = base + inter + self.bias
+            if self.features and f_ids is not None:
+                score = score + self.f_w(f_ids).sum(dim=(-1, -2))
+            return score
 
     return HashCrossEncoder()
 
@@ -196,9 +235,20 @@ def collate(group_rows, device="cpu"):
         mixed = (hq[:, :, None] * np.uint64(FNV_PRIME)) ^ hd[:, None, :]
     i_idx = torch.from_numpy((mixed % np.uint64(I_BUCKETS)).astype(np.int64))
     i_mask = (q_mask.unsqueeze(2) * d_mask.unsqueeze(1))
-    return {"q_ids": q_ids.to(device), "d_ids": d_ids.to(device),
-            "q_mask": q_mask.to(device), "d_mask": d_mask.to(device),
-            "i_idx": i_idx.to(device), "i_mask": i_mask.to(device)}
+    out = {"q_ids": q_ids.to(device), "d_ids": d_ids.to(device),
+           "q_mask": q_mask.to(device), "d_mask": d_mask.to(device),
+           "i_idx": i_idx.to(device), "i_mask": i_mask.to(device)}
+    # Structured features, already in the model's feature order (the caller
+    # maps FEATURE_NAMES to the subset the artifact carries).
+    feats = [row.get("feature_buckets") for row in group_rows]
+    if any(seq for seq in feats):
+        width = max(len(seq or ()) for seq in feats)
+        f_ids = torch.zeros((b, width), dtype=torch.long)
+        for i, seq in enumerate(feats):
+            if seq:
+                f_ids[i, :len(seq)] = torch.tensor(seq, dtype=torch.long)
+        out["f_ids"] = f_ids.to(device)
+    return out
 
 
 def warm_start(model, tokens, embeddings, dim=DIM):
@@ -246,14 +296,22 @@ def warm_start(model, tokens, embeddings, dim=DIM):
 
 def train_student(rows, epochs=30, lr=1e-3, temperature=2.0, seed=7,
                   device="cuda", log=print, dropout=0.0, weight_decay=1e-5,
-                  use_interaction=True, eval_fn=None, model=None):
+                  use_interaction=True, eval_fn=None, model=None,
+                  loss="distill"):
     """Distil the teacher's per-candidate scores into the hashed student.
 
     `rows` are groups: {"question", "docs": [text...], "scores": [float...]}
-    where docs[0] is the positive and scores are the teacher logits. The loss
-    is a KL between the two softmaxes at `temperature` plus a pairwise margin
-    on the positive, so the student learns both the shape of the list and the
-    fact that the first document must outrank the rest.
+    where docs[0] is the positive and scores are the teacher logits. Optional
+    fields: "labels" (relevance for pairwise/ListNet), "feature_buckets"
+    (one structured-feature list per doc, in the model's feature order).
+
+    `loss` selects the objective:
+
+    * ``distill`` (default) the KL between the two softmaxes at
+      `temperature` plus a pairwise margin on the positive;
+    * ``listnet`` the same list distribution without the margin term;
+    * ``pairwise`` logistic loss on (positive - every true negative);
+    * ``both`` ListNet plus pairwise.
     """
     import torch
     import torch.nn.functional as F
@@ -270,12 +328,18 @@ def train_student(rows, epochs=30, lr=1e-3, temperature=2.0, seed=7,
         docs = [encode(text, D_BUCKETS) for text in row["docs"]]
         if not docs:
             continue
+        if row.get("feature_buckets"):
+            features = row["feature_buckets"]
+        else:
+            features = [None] * len(docs)
         prepared.append({
             "question_buckets": enc_q["buckets"],
             "question_hashes": enc_q["hashes"],
             "doc_buckets": [d["buckets"] for d in docs],
             "doc_hashes": [d["hashes"] for d in docs],
-            "targets": torch.tensor(row["scores"], dtype=torch.float),
+            "features": features,
+            "targets": torch.tensor(
+                row.get("labels") or row["scores"], dtype=torch.float),
         })
     losses = []
     best = (-1, -1.0, None)
@@ -297,10 +361,13 @@ def train_student(rows, epochs=30, lr=1e-3, temperature=2.0, seed=7,
                 texts = row["doc_buckets"] + [row["doc_buckets"][0]] * (width - n)
                 hashes = row["doc_hashes"] + [row["doc_hashes"][0]] * (width - n)
                 for j in range(width):
-                    flat.append({"question_buckets": row["question_buckets"],
-                                 "question_hashes": row["question_hashes"],
-                                 "doc_buckets": texts[j],
-                                 "doc_hashes": hashes[j]})
+                    item = {"question_buckets": row["question_buckets"],
+                            "question_hashes": row["question_hashes"],
+                            "doc_buckets": texts[j],
+                            "doc_hashes": hashes[j]}
+                    if row["features"] and row["features"][j % n] is not None:
+                        item["feature_buckets"] = row["features"][j % n]
+                    flat.append(item)
                 teacher[i, :n] = row["targets"][:n]
                 mask[i, :n] = 1
             tensors = collate(flat, device=device)
@@ -325,11 +392,23 @@ def train_student(rows, epochs=30, lr=1e-3, temperature=2.0, seed=7,
                 reduction="batchmean") * temperature * temperature
             margin = F.relu(1.0 - (logits[:, :1] - logits[:, 1:]))
             margin = (margin * mask[:, 1:]).sum() / mask[:, 1:].sum().clamp(min=1)
-            loss = kl + margin
+            pair_mask = mask[:, 1:] * (teacher[:, 1:] < teacher[:, :1]).float()
+            pairwise = (F.softplus(-(logits[:, :1] - logits[:, 1:]))
+                        * pair_mask).sum() / pair_mask.sum().clamp(min=1)
+            if loss == "distill":
+                objective = kl + margin
+            elif loss == "listnet":
+                objective = kl
+            elif loss == "pairwise":
+                objective = pairwise
+            elif loss == "both":
+                objective = kl + pairwise
+            else:
+                raise ValueError("unknown loss %r" % (loss,))
             opt.zero_grad()
-            loss.backward()
+            objective.backward()
             opt.step()
-            total += float(loss)
+            total += float(objective.detach())
             count += 1
         losses.append(total / max(1, count))
         if log and (epoch % 5 == 0 or epoch == epochs - 1):
@@ -352,12 +431,16 @@ def weights_to_numpy(model):
     """State dict as plain float32 arrays, in the export order."""
     import numpy as np
     state = model.state_dict()
-    return {
+    out = {
         "q_emb": state["q_emb.weight"].detach().cpu().numpy().astype(np.float32),
         "d_emb": state["d_emb.weight"].detach().cpu().numpy().astype(np.float32),
         "i_w": state["i_w.weight"].detach().cpu().numpy().reshape(-1).astype(np.float32),
         "bias": state["bias"].detach().cpu().numpy().reshape(-1).astype(np.float32),
     }
+    if getattr(model, "features", None) and "f_w.weight" in state:
+        out["f_w"] = state["f_w.weight"].detach().cpu().numpy().reshape(-1).astype(
+            np.float32)
+    return out
 
 
 def export_model(path, weights, spec=None):
@@ -372,15 +455,17 @@ def export_model(path, weights, spec=None):
     if spec:
         header.update(spec)
     header["params"] = params(header)
+    has_features = bool(header.get("features"))
     if header["params"] > PARAM_CAP:
         raise ValueError("student has %d parameters, cap is %d"
                          % (header["params"], PARAM_CAP))
     if sys.byteorder != "little":
         raise RuntimeError("the serving format is little-endian f32")
-    order = ["q_emb", "d_emb", "i_w", "bias"]
+    order = ["q_emb", "d_emb", "i_w"] + (["f_w"] if has_features else []) + ["bias"]
     expected = {"q_emb": header["q_buckets"] * header["dim"],
                 "d_emb": header["d_buckets"] * header["dim"],
-                "i_w": header["i_buckets"], "bias": 1}
+                "i_w": header["i_buckets"],
+                "f_w": sum(header.get("feature_buckets") or ()), "bias": 1}
     vals = []
     for name in order:
         flat = array.array("f", weights[name].reshape(-1).tolist())
@@ -407,10 +492,12 @@ def read_export(path):
             raise ValueError("bad reader model magic")
         header_len = struct.unpack("<I", handle.read(4))[0]
         header = json.loads(handle.read(header_len).decode("utf-8"))
-        order = ["q_emb", "d_emb", "i_w", "bias"]
+        has_features = bool(header.get("features"))
+        order = ["q_emb", "d_emb", "i_w"] + (["f_w"] if has_features else []) + ["bias"]
         expected = {"q_emb": header["q_buckets"] * header["dim"],
                     "d_emb": header["d_buckets"] * header["dim"],
-                    "i_w": header["i_buckets"], "bias": 1}
+                    "i_w": header["i_buckets"],
+                    "f_w": sum(header.get("feature_buckets") or ()), "bias": 1}
         out = {}
         for name in order:
             flat = array.array("f")
@@ -419,7 +506,8 @@ def read_export(path):
     return header, out
 
 
-def score_numpy(header, weights, question, doc):
+def score_numpy(header, weights, question, doc, question_date=None,
+                doc_date=None, speaker=None):
     """The exported score in pure Python, for parity and for tests.
 
     It is the reference the Rust `ReaderModel::score` must equal; a test that
@@ -441,4 +529,15 @@ def score_numpy(header, weights, question, doc):
             total += float(i_w[interaction_index(hq, hd, header["i_buckets"])])
             count += 1
     inter = total / count if count else 0.0
-    return base + inter + float(weights["bias"][0])
+    score = base + inter + float(weights["bias"][0])
+    if header.get("features"):
+        f_w = np.asarray(weights["f_w"], dtype=np.float32)
+        buckets = RF.feature_buckets(question, doc, question_date, doc_date,
+                                     speaker)
+        offset = 0
+        for name, width in zip(header["features"], header["feature_buckets"]):
+            slot = RF.FEATURE_NAMES.index(name) if name in RF.FEATURE_NAMES else None
+            if slot is not None and buckets[slot] < width:
+                score += float(f_w[offset + buckets[slot]])
+            offset += width
+    return score

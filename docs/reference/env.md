@@ -271,6 +271,13 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_REASON_SAMPLES` | `0` | `tools/learn_cmd_reason.py` | Self-consistency budget for the reasoning path (tools/learn_cmd.py _reason_vote): sample up to N traces adaptively (stop when the majority is decisive), filter by echo + trace-consistency verifiers, majority-vote the tail. 0/unset = argmax decode. |
 | `REBAR_REASON_SPLIT_MINCONF` | `-` | `tools/learn_cmd_reason.py` | Confidence floor for compound-tail reason intercepts (default 0.5). |
 | `REBAR_REASON_TEMP` | `0.7` | `tools/learn_cmd_reason.py` | Sampling temperature for _reason_vote (default 0.7). |
+| `REBAR_READER_MODEL` | `-` | `tool_system/reader_stage.py` | Path to a reader artifact (v1 hashed cross-encoder or v2 with structured features). Unset disables the learned rerank step; the verifier still runs if enabled. |
+| `REBAR_READER_RERANK` | `-` | `tool_system/reader_stage.py` | 1 enables the reader rerank of fused candidates inside the optional stage; needs REBAR_READER_MODEL and a rebar-organ binary. Off by default because the full-500 replay failed the zero-net-loss gate. |
+| `REBAR_READER_RERANK_MARGIN` | `0.05` | `tool_system/reader_stage.py` | Minimum reader-score gain over the current answer before the rerank replaces it. |
+| `REBAR_READER_STAGE` | `-` | `tool_system/reader_stage.py` | 1 enables the optional post-answer reader stage in the LongMemEval harness. Off by default; each step is separately gated. |
+| `REBAR_READER_VERIFIER` | `-` | `tool_system/reader_stage.py` | 1 enables the deterministic answer verifier inside the stage (groundedness/operand/type/unit/date/conflict/supersession). |
+| `REBAR_READER_VERIFIER_POLICY` | `conservative` | `tool_system/reader_verifier.py` | `conservative` acts only when grounding, operand and type fail together; `strict` acts on any hard failure. The full-500 replay rejects `strict` and finds `conservative` neutral. |
+| `REBAR_READER_VERIFIER_THRESHOLD` | `0` | `tool_system/reader_verifier.py` | Confidence floor for the verifier's answer decision; 0 disables the confidence gate, the calibrated outcome when no threshold reaches the target precision. |
 | `REBAR_REGISTRY` | `-` | `tool_system/api_views.py` | Inline registry override, as JSON. |
 | `REBAR_REGISTRY_FILE` | `-` | `tool_system/bfcl_run.py` | Registry file loaded instead of the built in one. |
 | `REBAR_RELEVANCE_TAU` | `-` | `core_py/relevance.py` | Operating point of the calibrated call-relevance score: a routed tool is called only when the probability that the request is about it reaches this value (default 0.9; 0.5 is the symmetric-cost point). Raising it preserves abstention on plausible irrelevance; lowering it buys calls. |
