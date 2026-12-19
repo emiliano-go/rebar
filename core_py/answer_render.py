@@ -47,6 +47,20 @@ _LABEL = re.compile(
 
 _QUOTE_PAIRS = {"\"": "\"", "'": "'", "\u201c": "\u201d", "\u2018": "\u2019"}
 
+# A markdown escape is the renderer's, not the answer's: "@jessica\_poole"
+# names the same account as "@jessica_poole".  Only punctuation is unescaped;
+# a backslash before a letter is content (a path, a LaTeX command).
+_MD_ESCAPE = re.compile(r"\\([\\`*_{}\[\]()#+\-.!|>~])")
+
+# An answer phrase ends on the thing it answers with, not on the glue that
+# introduced the next clause: "70-200mm lens at a" is a value with a
+# fragment of a sentence stuck to it.  Function words only, and only at the
+# tail, so "Kansas City Masterpiece BBQ" and "2 months" are untouched.
+_DANGLING_TAIL = re.compile(
+    r"(?:\s+(?:at|on|in|to|for|from|with|by|of|the|a|an|and|or|but|as|"
+    r"into|over|under|after|before|when|while|that|which|who|where|"
+    r"is|was|were|are|be))+$", re.I)
+
 # A structured answer (a list, a table, an indented field block) is content:
 # truncating it to its first paragraph would keep the title and drop every
 # row the reader asked for.
@@ -135,6 +149,12 @@ def canonical_answer(text):
         if s == before:
             break
     s = " ".join(s.split())
+    # The surface is a value, so the renderer's escaping and a dangling
+    # fragment of the sentence that carried it are presentation too.
+    s = _MD_ESCAPE.sub(r"\1", s)
+    trimmed = _DANGLING_TAIL.sub("", s)
+    if trimmed and re.search(r"[A-Za-z0-9]", trimmed):
+        s = trimmed
     return s
 
 

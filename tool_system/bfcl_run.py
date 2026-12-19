@@ -54,6 +54,18 @@ def _setup_work():
     os.makedirs(os.path.join(WORK, "data", "users", "bfcl"), exist_ok=True)
     shutil.copy(tool_ctl.BUNDLED, REG)
     os.environ["REBAR_REGISTRY_FILE"] = REG
+    # The tool server enforces its own bounds, and this bench lives inside
+    # them rather than asking the caller to know them: its workspace is the
+    # isolated WORK tree (not whatever TMPDIR is), and registering the BFCL
+    # functions as tools is exactly the deployment broad mode exists for.
+    # Both are the server's documented knobs and neither widens the run
+    # beyond this workdir.
+    roots = [p for p in (os.environ.get("REBAR_MCP_ALLOWED_ROOTS") or "")
+             .split(os.pathsep) if p]
+    if WORK not in roots:
+        roots.append(WORK)
+    os.environ["REBAR_MCP_ALLOWED_ROOTS"] = os.pathsep.join(roots)
+    os.environ.setdefault("REBAR_MCP_ALLOW_BROAD", "1")
 
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
@@ -426,8 +438,14 @@ def main():
         raise SystemExit("unknown BFCL_PROTOCOL: %s" % protocol)
 
     ctl = tool_ctl.ToolCtl(user="bfcl", data=os.path.join(WORK, "data"))
+    # The registry is server-side state now (ToolCtl is an MCP handle). The
+    # catalogue this run starts from is exactly the file _setup_work()
+    # copied to REG, so read that rather than a registry attribute crossing
+    # the wire: same content, no dependency on the attribute surface.
+    with open(REG, encoding="utf-8") as _fh:
+        _registry = json.load(_fh)
     used_kws = set()
-    for t in ctl.registry["tools"]:
+    for t in _registry["tools"]:
         used_kws.update(t["keywords"])
         used_kws.update(t.get("strong_keywords", []))
     spec_of, tool_of = {}, {}
