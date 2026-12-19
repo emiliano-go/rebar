@@ -263,7 +263,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/semantic_fallback_test.py` | changed since it was recorded (model/loader.py, organ/semantic_route.py): SEMANTIC-FALLBACK-OK | Gate tests for the opt-in learned semantic fallback in _handle_route. |
 | `tool_system/semantic_route_test.py` | changed since it was recorded (model/loader.py, organ/semantic_route.py): SEMANTIC-ROUTE-OK | Gate suite for the learned semantic router (organ/semantic_route.py). |
 | `tool_system/semantic_screen_test.py` | SEMANTIC-SCREEN-OK | Gate tests for keyword-path control-character and negation screens. |
-| `tool_system/serving_rework_test.py` | changed since it was recorded (model/copyfix2.py, organ/decoder.py): SERVING-REWORK-OK: 27 gate(s), 0 failed | Gates for the serving rework: zero-copy Rust rows, metadata, batching, caches. |
+| `tool_system/serving_rework_test.py` | changed since it was recorded (model/copyfix2.py, model/v6.py): SERVING-REWORK-OK: 27 gate(s), 0 failed | Gates for the serving rework: zero-copy Rust rows, metadata, batching, caches. |
 | `tool_system/session_claim_summary_test.py` | not recorded | Rolling claim summary suite: what the twenty-turn window evicts is not lost. |
 | `tool_system/session_stamp_test.py` | changed since it was recorded (tool_system/api_text.py): 0 fail(s) | The Session stamp: one thread per conversation, whatever opens it. |
 | `tool_system/showcase_code_test.py` | not recorded | Showcase code suite: review, code explanation, Python concepts, plan steps. |
@@ -322,11 +322,13 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/window_profile_test.py` | not recorded | One window, or two numbers? The profile layer's gates. |
 | `tool_system/xml_bounds_test.py` | not recorded | Hostile XML is refused end to end, and ordinary XML still answers. |
 | `tool_system/zip_cap_test.py` | not recorded | A zip container is decompressed under a cap, not all at once. |
+| `model/hidden_tap_test.py` | not recorded | The hidden-state tap: return_hidden adds the normed states, changes nothing. |
 | `model/ingest_test.py` | changed since it was recorded: INGEST-TEST FAIL (17/18) | Ingest tests. Three evidence classes, per the anti-circularity rule: |
 | `model/kvcache_test.py` | changed since it was recorded (core_py/rebar_window.py, model/v6.py): KV-CACHE-OK | The steppers must be exact where they are used and must refuse where they are not. |
 | `model/lang_test.py` | changed since it was recorded (organ/consumer/consumer_extract.py): LANG-TEST PASS | One install, one language: the pack is chosen at start and refuses quietly. |
 | `model/model_audit_test.py` | changed since it was recorded (model/copyfix2.py, model/loader.py): MODEL-AUDIT-OK | Regressions for the confirmed audit bugs, one gate per bug. |
 | `model/pool_dense_test.py` | POOL-OK: 5 gate(s), 0 failed | The conditional-capacity pool must not read the card to decide what to skip. |
+| `model/ptr_bf16_test.py` | not recorded | Pointer head under bf16 autocast: the copy-side scatter must not mismatch. |
 | `model/ptr_head_test.py` | changed since it was recorded (model/v6.py, training/train_intent.py): PTRHEAD-OK | Pointer-head invariants on a tiny random-init model (no checkpoint). |
 | `model/think_test.py` | changed since it was recorded (model/copyfix2.py, model/v6.py): think_test: all gates ok | Think modes: off is bit-identical, K=1 is the identity, anchors land home. |
 | `calc/business_test.py` | ASK-DONE 56/56 | A money question, read as an operation and settled by exact arithmetic. |
@@ -371,7 +373,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-356 files: 20 clean, 2 not clean, 0 skipped, 186 changed since recorded, 109 never recorded, 39 recorded by the sibling package.
+358 files: 20 clean, 2 not clean, 0 skipped, 186 changed since recorded, 111 never recorded, 39 recorded by the sibling package.
 
 4 of the 20 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
