@@ -3,8 +3,8 @@
 
 What must hold before any fused number is read:
 
-  * the mode switch ships the two byte-safe modes and an unknown word never
-    turns something on;
+  * the two byte-safe modes are a mandatory core: an off value or a removal
+    is a no-op, and an unknown word only fails to add an optional mode;
   * a fused context can only carry what the turn already holds: another
     owner's item and a credential are dropped, and the prefix is bounded;
   * the same fields, budget and clock produce the same prefix and the same
@@ -60,13 +60,18 @@ gate("default ships grammar and trace",
 gate("fields and memory are opt-in", not fd.on("fields")
      and not fd.on("memory"))
 for raw, want in ((None, set(fd.DEFAULT_MODES)), ("", set(fd.DEFAULT_MODES)),
-                  ("0", set()), ("off", set()), ("none", set()),
-                  ("grammar", {"grammar"}),
-                  ("fields,memory", {"fields", "memory"}),
-                  ("score;veto", set()), ("all", set(fd.MODES)),
+                  ("0", set(fd.DEFAULT_MODES)),
+                  ("off", set(fd.DEFAULT_MODES)),
+                  ("none", set(fd.DEFAULT_MODES)),
+                  ("grammar", set(fd.DEFAULT_MODES)),
+                  ("fields,memory", set(fd.DEFAULT_MODES)
+                   | {"fields", "memory"}),
+                  ("score;veto", set(fd.DEFAULT_MODES)),
+                  ("all", set(fd.MODES)),
                   ("default", set(fd.DEFAULT_MODES)),
                   ("all,-memory", set(fd.MODES) - {"memory"}),
-                  ("bogus", set())):
+                  ("-grammar,-trace", set(fd.DEFAULT_MODES)),
+                  ("bogus", set(fd.DEFAULT_MODES))):
     if raw is None:
         os.environ.pop(fc.ENV, None)
     else:
@@ -179,6 +184,9 @@ gate("non-strict keeps the generic template",
 os.environ[fd.STRICT_ENV] = "1"
 gate("an unmatched slot keeps its template",
      "add {item} to my list" in fd.value_templates(tmpls, doc_ctx))
+os.environ[fc.ENV] = "off"
+gate("off cannot disable the grammar",
+     "remember that my net7 is {v}" in fd.value_templates(tmpls, doc_ctx))
 gate("no context is the baseline templates",
      fd.value_templates(tmpls, None) == tmpls)
 clear_env()

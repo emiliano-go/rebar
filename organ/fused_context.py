@@ -40,8 +40,9 @@ break quietly:
 
 Env knobs (read at call time):
 
-    REBAR_FUSION         fusion modes (see fused_decode.modes); unset is the
-                         shipped default
+    REBAR_FUSION         extra fusion modes (see fused_decode.modes); the
+                         mandatory core (grammar, trace) is always on and
+                         this variable cannot disable it
     REBAR_FUSION_BUDGET  fused prefix characters (default 240)
 """
 from __future__ import annotations
@@ -75,7 +76,12 @@ _CTRL_RE = re.compile(r"[\x00-\x1f\x7f]+")
 
 
 def enabled():
-    """Whether any fusion mode is on (see ``fused_decode.modes``)."""
+    """Whether fusion is on: always true, the core is mandatory.
+
+    Kept as a function (rather than a constant) because callers read it at
+    call time and because the optional modes are still parsed live; the
+    mandatory core in ``fused_decode.modes`` can never be emptied.
+    """
     from . import fused_decode
     return bool(fused_decode.modes())
 

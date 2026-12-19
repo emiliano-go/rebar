@@ -309,14 +309,16 @@ def main(argv=None):
                     help="widen the gate by this many measured-noise spreads")
     ap.add_argument("--answer", default=None,
                     help="override REBAR_FUSION_ANSWER for this run "
-                         "(e.g. shape, render, verify)")
+                         "(adds optional modes; verify,render,trace always "
+                         "run)")
     ap.add_argument("--decoder", choices=("0", "1"), default=None,
                     help="override REBAR_DECODER for this run (the neural "
                          "intent decoder; needs a checkpoint and the Rust "
                          "library in the server's environment)")
     ap.add_argument("--fusion", default=None,
                     help="override REBAR_FUSION for this run (deep-fusion "
-                         "modes, e.g. fields,memory,grammar,trace,hops)")
+                         "modes, e.g. fields,memory,hops; grammar,trace "
+                         "always run)")
     args = ap.parse_args(argv)
     if args.answer is not None:
         os.environ["REBAR_FUSION_ANSWER"] = args.answer

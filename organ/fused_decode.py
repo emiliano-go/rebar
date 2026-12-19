@@ -20,11 +20,12 @@ text or as a post-hoc check. This module is the deeper crossing of
     trace    after the decode, the proposal is checked against the fused
              fields and the verdict is recorded for the turn trace.
 
-    REBAR_FUSION unset or empty -> the shipped default, ``DEFAULT_MODES``.
-    off, none, 0, false -> no modes at all.
+    REBAR_FUSION only selects *extra* modes. The proven core, ``DEFAULT_MODES``
+    (grammar and trace), is mandatory and always on: unset or empty is the
+    core, off/none/0/false is the core too, and ``-grammar`` cannot remove it.
     Otherwise a comma (or semicolon) list: ``all`` (or 1, on, true, yes) turns
-    every mode on, ``default`` adds the shipped set back, ``-name`` removes
-    one, and an unknown word turns nothing on.
+    every mode on, ``default`` names the core, an optional ``name`` adds one,
+    and an unknown word adds nothing.
 
 Every function degrades to the baseline: a missing Rust hook, an adapter that
 cannot produce rows or a context with nothing to fuse returns what the caller
@@ -48,10 +49,11 @@ HOPS_ENV = "REBAR_FUSION_HOPS"
 DEFAULT_HOPS = 2
 MAX_HOPS = 4
 
-#: The shipped set: the two modes that cannot lose bytes. ``grammar`` only
-#: ever adds template alternatives (``strict`` defaults off, so the baseline
+#: The mandatory core: the two modes that cannot lose bytes. ``grammar`` only
+#: ever adds template alternatives (``strict`` defaults on, so the baseline
 #: language stays a subset), and ``trace`` records the verdict without
-#: touching the decode. ``fields`` and ``memory`` stay opt-in: measured
+#: touching the decode. They are always in ``modes()`` whatever the env says;
+#: ``fields`` and ``memory`` stay opt-in: measured
 #: 19/12/2026 through the Rust decoder (fusion_bench.py), QA single-slot
 #: repair scored baseline 6/21, fields 5/21, memory 6/21, trace 6/21,
 #: grammar 12/21 and fields,memory,grammar,trace 11/21, while multi-slot
@@ -82,13 +84,18 @@ def begin():
 
 
 def modes():
-    """The fusion modes this process enables (parsed per call; env is live)."""
+    """The fusion modes this process enables (parsed per call; env is live).
+
+    ``DEFAULT_MODES`` is the mandatory core and is always included. The env
+    var can only add the optional modes: an off value or ``-name`` that names
+    a core mode is a no-op, so fusion cannot be disabled from the outside.
+    """
     raw = os.environ.get(ENV)
     if raw is None or not raw.strip():
         return frozenset(DEFAULT_MODES)
     low = raw.strip().lower()
     if low in ("0", "off", "none", "false"):
-        return frozenset()
+        return frozenset(DEFAULT_MODES)
     out = set()
     for part in raw.replace(";", ",").split(","):
         p = part.strip().lower()
@@ -102,7 +109,7 @@ def modes():
             out.add(p)
         elif p.startswith("-") and p[1:] in MODES:
             out.discard(p[1:])
-    return frozenset(out)
+    return frozenset(out | set(DEFAULT_MODES))
 
 
 def on(mode):
