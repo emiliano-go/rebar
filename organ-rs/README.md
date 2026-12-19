@@ -32,10 +32,13 @@ resident beside the indexes. This crate is the replacement shape:
   trigram indexes whole tiles, field/learned index sections.
 
 - **Sharding + routing:** documents are assigned to shards by id hash
-  (default 16, `--shards N` at init). Each shard's index persists in
-  `index/shard-<nn>.bin`, validated against the shard doc-set
-  fingerprint; a missing/stale sidecar rebuilds by streaming only that
-  shard. `search_routed(q, k, max_shards)` scores shards by trigram
+  (default 16, `--shards N` at init). Retrieval state persists as an
+  append-only segment log: each ingest writes an immutable run under
+  `index/shard-<nn>/`, the `manifest.journal` records it, and a periodic
+  checkpoint rewrites `manifest.tsv` plus a normalized journal atomically.
+  A shard snapshot (`base-<gen>.bin`) is written by compaction, not by
+  every ingest; older `index/shard-<nn>.bin` snapshots (format v8/v9) still
+  load. `search_routed(q, k, max_shards)` scores shards by trigram
   centroid + term presence and searches only the best shards.
 - **Structured sheet organ:** CSV/TSV and XLSX (zip + DEFLATE + XML-lite
   parser, shared strings, styles/number formats, formulas, named
@@ -72,6 +75,7 @@ $B search archive/ "請求書の合計" --json
 $B search archive/ "timetable" --shards 2           # routed search
 $B fetch archive/ contract@1 103 161               # exact stored bytes
 $B delete archive/contract
+$B compact archive/                                # merge runs + rewrite base snapshots
 $B train-learned archive/ pairs.tsv --epochs 80     # query<TAB>pos_doc<TAB>pos_section<TAB>neg_doc<TAB>neg_section<TAB>grade
 $B sheet-info archive/ quarterly-sales
 $B context archive/ compare_supplier "supplier penalty" --budget 8192
@@ -86,17 +90,25 @@ Archive layout:
 ```
 archive/
   manifest.tsv                 # 1<TAB>id<TAB>version<TAB>len<TAB>fp<TAB>collection<TAB>owner<TAB>tags<TAB>kind
-  archive.cfg                  # shards=N
+  manifest.journal             # append-only DOC/DEL/TOMB/SEG/BASE records (checksummed)
+  archive.cfg                  # shards=N, epoch=<archive identity>
   documents/<id>.v<n>.bin      # immutable source bytes per version
-  index/shard-<nn>.bin         # persisted per-shard indexes (validated, rebuildable)
+  index/shard-<nn>/seg-*.run   # immutable fragment runs (one per ingest batch)
+  index/shard-<nn>/base-*.bin  # compacted shard snapshot (format v10; v8/v9 still read)
+  index/shard-<nn>.bin         # legacy snapshot, still read, removed after a base lands
+  vocab.bin / vocab.log        # vocabulary snapshot + append-only new terms
   sheets/<id>.v<n>.sheet       # parsed workbooks for sheet documents
   learned.bin                  # learned selector weights (when trained)
 ```
 
-Bulk ingest of new ids appends into the doc's shard and rewrites only
-that shard's sidecar on flush; replacing a version or deleting rebuilds
-only the affected shard. Opening an archive loads sidecars (stat-only
-validation per document); no corpus streaming on the fast path.
+Ingest appends a segment and a journal record instead of rewriting a
+shard: replacing a version tombstones the old rows and appends the new
+one, deleting tombstones every version, and queries skip dead rows until
+compaction rebuilds the shard. `compact` merges runs and rewrites base
+snapshots; a shard with more than 30% dead rows or more than 8 runs is
+compacted automatically. Opening an archive replays the journal over the
+snapshot (a torn tail is cut at the last complete record); no corpus
+streaming on the fast path.
 
 ## Verified behavior (cargo test, 54 tests)
 
