@@ -104,12 +104,17 @@ def facts_line(bundle):
 
 FEATURES = ("exact_cur", "close_cur", "authority", "fresh", "query_hit",
             "in_source", "verified", "agreement", "length_ratio", "score",
-            "model_conf")
+            "model_conf", "field_match")
 
 DEFAULT_WEIGHTS = {
     "exact_cur": 1.5, "close_cur": 1.0, "authority": 0.9, "fresh": 0.8,
     "query_hit": 0.7, "in_source": 1.2, "verified": 0.6, "agreement": 1.1,
     "length_ratio": 0.2, "score": 0.3,
+    # The template slot's own field is known at decode time; the candidate's
+    # name is not a gold label. Left at zero like model_conf, so the hand-set
+    # prior does not silently get a feature the learned adapter is meant to
+    # earn its win with.
+    "field_match": 0.0,
     # The intent arm's confidence is saturated and flat across candidate
     # values (forced candidates scored .990/.990/.992 in the fusion probe),
     # so it cannot separate them. The feature stays in the interface for an
@@ -232,7 +237,7 @@ def fit_adapter(rows, epochs=400, lr=0.15, l2=0.01):
     return LinearAdapter(weights=weights, bias=bias, name="learned")
 
 def features(value, current="", slot=None, bundle=None, context="",
-             model_conf=None):
+             model_conf=None, field=""):
     """Named features for one candidate value.
 
     Every feature is a plain number so a linear adapter (or any other) can
@@ -248,6 +253,8 @@ def features(value, current="", slot=None, bundle=None, context="",
     same = [s for s in bundle.citable_values()
             if s.value.strip().lower() == low_value]
     ctx = str(context or "")
+    want = str(field or "").lower()
+    want = _LETTER_FIELD.get(want, want)
     out = {
         "exact_cur": 1.0 if current and low_value == low_cur else 0.0,
         "close_cur": 1.0 if current and _close(low_value, low_cur) else 0.0,
@@ -265,6 +272,8 @@ def features(value, current="", slot=None, bundle=None, context="",
                          if low_value and low_cur else 0.0),
         "score": float(slot.score) if slot else 0.0,
         "model_conf": float(model_conf) if model_conf is not None else 0.0,
+        "field_match": (1.0 if (want and slot is not None
+                                and slot.name.lower() == want) else 0.0),
     }
     return out
 
@@ -346,14 +355,20 @@ def _slot_family(name, segs, index):
     return "text"
 
 def candidates_for(template, bundle, index, segs=None, command=False,
-                   limit=None):
+                   limit=None, rivals=False):
     """Typed slots that may fill one template slot, best match first.
 
-    Matching is conservative on purpose: an exact name or a family agree-
-    ment, never a guess from position alone. ``command`` keeps only slots the
-    copy gate can accept in a command (the user's own words, or a computed
-    value that came with an ``ok`` check); the answer surface passes False and
-    may use Layer 1/2 evidence.
+    Matching is conservative on purpose: an exact name or a typed-family
+    agreement, never a guess from position alone. ``command`` keeps only
+    slots the copy gate can accept in a command (the user's own words, or a
+    computed value that came with an ``ok`` check); the answer surface passes
+    False and may use Layer 1/2 evidence.
+
+    ``rivals`` keeps the weaker same-family rows as well, so a learned scorer
+    sees hard negatives instead of a one-candidate list. It is off by default:
+    a text field is not a rival of another text field just because both are
+    text (the ``key``/``value`` pair), and that conflation is how "my gym is
+    thinkpad" became "my gym is gym".
     """
     if not isinstance(bundle, Bundle):
         return []
@@ -375,7 +390,10 @@ def candidates_for(template, bundle, index, segs=None, command=False,
             strength = 4.0
         elif expected and slot.name.lower() == expected:
             strength = 4.0
-        elif expected and family(slot.name) == family(expected):
+        elif expected and family(slot.name) == family(expected) \
+                and family(expected) != "text":
+            # A typed synonym ("cost" for an amount slot) is the same field.
+            # Two text names are not: `key` and `value` are different fields.
             strength = 3.0
         elif sfam == fam:
             strength = 2.0
@@ -387,12 +405,17 @@ def candidates_for(template, bundle, index, segs=None, command=False,
     if not out:
         return []
     out.sort(key=lambda row: (-row[0], -row[1], row[2].sort_key()))
-    # Only the strongest tier: when the template slot is named `v`, the
-    # record's `value` field is the candidate and its `key` field is not,
-    # even though both are text. Keeping the second tier is how "my gym is
-    # thinkpad" became "my gym is gym".
-    top = out[0][0]
-    out = [row for row in out if row[0] == top]
+    if rivals:
+        # Every row above the floor is a plausible rival, strongest first; the
+        # scorer decides. This is the headroom a saturated single-tier list
+        # never gives it.
+        pass
+    else:
+        # Exact matches first, then a typed synonym; a plain text row never
+        # rides along with a named field.
+        top = out[0][0]
+        cut = min(top, 3.0)
+        out = [row for row in out if row[0] >= cut]
     picked, seen = [], set()
     for _strength, _score, slot in out:
         key = canonical(slot.ftype, slot.value)
@@ -558,7 +581,8 @@ def select(bundle, proposal, templates, scorer=None, context=""):
             continue
         best, best_score = None, None
         for cand in cands:
-            f = features(cand.value, current, cand, bundle, context=context)
+            f = features(cand.value, current, cand, bundle, context=context,
+                         field=name)
             score = adapter_obj.score(f)
             if best_score is None or score > best_score:
                 best, best_score = cand, score
@@ -567,7 +591,8 @@ def select(bundle, proposal, templates, scorer=None, context=""):
         cur_slot = Slot(kind="value", name=best.name, value=current,
                         source="proposal", authority="user")
         cur_score = adapter_obj.score(
-            features(current, current, cur_slot, bundle, context=context))
+            features(current, current, cur_slot, bundle, context=context,
+                     field=name))
         if canonical(best.ftype, best.value) == \
                 canonical(best.ftype, current):
             continue
@@ -581,7 +606,7 @@ def select(bundle, proposal, templates, scorer=None, context=""):
             "slot": name, "was": current, "now": best.value,
             "source": best.source, "authority": best.authority,
             "features": features(best.value, current, best, bundle,
-                                 context=context),
+                                 context=context, field=name),
             "score": round(best_score, 4), "was_score": round(cur_score, 4)})
         values[slot_at - 1] = best.value
     if not decisions:
@@ -743,4 +768,3 @@ def answer(query, bundle, scorer=None):
                 "sources": [row[1].source for row in [top] + rivals]}
     return {"answer": top[1].value, "source_id": top[1].source,
             "sources": [s.source for s in top[2]]}
-
