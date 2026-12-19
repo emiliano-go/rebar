@@ -163,8 +163,16 @@ The daemon exposes the same three operations as `{"op":"rounds",
 "action":"info"|"rebuild"|"search", ...}` and advertises `rounds` in its
 ping capability list; the Python adapter (`organ/consumer/rust_organ.py`)
 has `rounds_info()` / `rounds_search()` with the CLI as fallback.
+Measured with `python3 tool_system/lme_rounds_eval.py` on all 500
+LongMemEval oracle cases (one archive per case, section search and round
+search paired on the same daemon, k = 10): session recall is 1.000 for
+both, turn recall rises from 0.521 (sections) to 0.957 (rounds), round
+precision is 1.000, 2.8 neighbour rounds (3.9 KB) are added per case and
+0.16 are refused by the byte budget. At k = 3 the same run gives turn
+recall 0.183 -> 0.655 with session recall 0.979 for both. Median query
+latency 1.3 -> 1.5 ms, sidecar build 67 ms, daemon peak RSS 6 MB.
 
-## Verified behavior (cargo test, 54 tests)
+## Verified behavior (cargo test)
 
 - Unicode tokenization (accents NFC/NFD unified, Cyrillic, ids), CJK bigrams.
 - Search → fetch round-trip exact bytes; fetch bounds; tamper verification.
@@ -179,6 +187,11 @@ has `rounds_info()` / `rounds_search()` with the CLI as fallback.
   evidence (automobile→car) first; persists across reopen.
 - Engram admission/selection, sparse masked attention ≡ dense restricted,
   KV sizing (32768×8×2×128×2 B = 128 MiB).
+- Round layer: grouping (user turns, numbered turn pairs, plain documents),
+  turn refs stay inside the round span, expansion respects owner/collection/
+  tag/doc/date scope, sidecar round-trip + incremental rebuild + version
+  migration, neighbour byte budget, time windows, deterministic
+  multilingual key/fact extraction.
 
 ## Limits
 
@@ -193,5 +206,13 @@ has `rounds_info()` / `rounds_search()` with the CLI as fallback.
   256 MiB (parsed in memory).
 - Learned selector false positives are possible on tiny corpora; it is
   one RRF channel; exact-byte fetch/verify remains the authority.
+- Round metadata is derived from heading structure: turn numbers come from
+  the `NN Role` heading chain, and a transcript without them falls back to
+  speaker runs (or turn pairs when no speaker is known). A time-window
+  expansion walks every round of the index per query - fine at LongMemEval
+  scale, but a large archive would want a date posting.
+- The round sidecar is a derived cache: it is rebuilt (per changed document)
+  when the archive epoch, the doc set or the rules version changes, so a
+  read-only archive answers but cannot persist the rebuild.
 - Deleted documents' files stay orphaned on disk (unfetchable);
   garbage collection of orphans is future work.

@@ -151,11 +151,20 @@ def run_case(q, binary, work, args):
     doc_ids = []
     if not sessions:
         return None
+    gold_raw = [norm_id(g) for g in (q.get("answer_session_ids") or [])]
+    pairs = [(norm_id(ids[si]) if si < len(ids) else ("s%03d" % si),
+              dates[si] if si < len(dates) else "unknown date", sess)
+             for si, sess in enumerate(sessions)]
+    # Counterfactuals of the same case, like qa_bench's --variant: masked
+    # removes the evidence sessions (does the answer still leak in from
+    # elsewhere?), shuffled reverses their order (is retrieval positional?).
+    if args.variant == "masked":
+        pairs = [p for p in pairs if p[0] not in set(gold_raw)]
+    elif args.variant == "shuffled":
+        pairs.reverse()
     subprocess.run([binary, "init", archive, "--shards", "1"], check=True,
                    capture_output=True, text=True)
-    for si, sess in enumerate(sessions):
-        sid = norm_id(ids[si]) if si < len(ids) else ("s%03d" % si)
-        dt = dates[si] if si < len(dates) else "unknown date"
+    for si, (sid, dt, sess) in enumerate(pairs):
         path = os.path.join(folder, "s%03d.md" % si)
         with open(path, "w", encoding="latin-1") as fh:
             fh.write(session_markdown(sid, dt, sess))
@@ -163,7 +172,7 @@ def run_case(q, binary, work, args):
                        capture_output=True, text=True)
         doc_ids.append(sid)
         n_turns[sid] = sum(1 for t in sess if str(t.get("content", "")).strip())
-    gold = [norm_id(g) for g in (q.get("answer_session_ids") or []) if norm_id(g) in doc_ids]
+    gold = [g for g in gold_raw if g in doc_ids]
     proc = start_daemon(binary, archive)
     try:
         # warm the round sidecar: the first call builds and persists it
@@ -228,9 +237,22 @@ def run_case(q, binary, work, args):
     def any_gold(found):
         return 1.0 if gold_set & set(found) else 0.0
 
+    # Masked-evidence leakage: with the gold sessions removed, does a
+    # retrieved session still contain the gold answer verbatim?
+    answer_leak = 0
+    if args.variant == "masked" and gold_raw:
+        def norm_text(x):
+            return " ".join(str(x).lower().split())
+        ga = norm_text(q.get("answer", ""))
+        if len(ga) >= 4:
+            texts = {sid: norm_text(" ".join(str(t.get("content", "")) for t in sess))
+                     for sid, _, sess in pairs}
+            answer_leak = int(any(ga in texts.get(h["round"]["doc_id"], "")
+                                  for h in (round_hits or [])))
     row = {
         "qid": q["question_id"], "type": q["question_type"], "abst": "_abs" in q["question_id"],
-        "n_sessions": len(sessions), "n_gold": len(gold_set),
+        "variant": args.variant, "answer_leak": answer_leak,
+        "n_sessions": len(pairs), "n_gold": len(gold_set),
         "n_turns": sum(n_turns.values()),
         "base_session_recall": recall(base_sessions),
         "round_session_recall": recall(round_sessions),
@@ -285,6 +307,10 @@ def summarize(rows, stream=sys.stdout):
     lose = sum(1 for r in rows if r["round_session_recall"] < r["base_session_recall"])
     tie = n - win - lose
     print("  paired session recall: rounds wins %d, loses %d, ties %d" % (win, lose, tie), file=stream)
+    if any(r.get("variant") == "masked" for r in rows):
+        leak = sum(r["answer_leak"] for r in rows) / len(rows) if rows else 0.0
+        print("  masked-evidence answer leak: %.3f (%d/%d cases)" % (
+            leak, sum(r["answer_leak"] for r in rows), len(rows)), file=stream)
     print("  by type:", file=stream)
     for t in sorted(set(r["type"] for r in rows)):
         rs = [r for r in rows if r["type"] == t]
@@ -309,6 +335,8 @@ def main(argv=None):
     ap.add_argument("--no-expand", action="store_true")
     ap.add_argument("--no-time", action="store_true")
     ap.add_argument("--repeat", type=int, default=3)
+    ap.add_argument("--variant", choices=["baseline", "masked", "shuffled"], default="baseline",
+                    help="counterfactual: masked removes evidence sessions, shuffled reverses them")
     ap.add_argument("--work", default=os.path.join(tempfile.gettempdir(), "lme_rounds_eval"))
     ap.add_argument("--json", default=None, help="write the per-case rows here")
     args = ap.parse_args(argv)
