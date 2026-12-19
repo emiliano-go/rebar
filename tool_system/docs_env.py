@@ -397,6 +397,8 @@ ENV_MEANING = {
     "REBAR_ORG": "Organisation identity component hashed into the prefix "
                  "cache namespace (Also used for legacy org binding); default "
                  "`local`.",
+    "REBAR_ORGAN": "Test-only guard (`0`) that keeps the locale-scope tests "
+                   "from binding a real organisation; not read by the engine.",
     "REBAR_USER": "User identity component hashed into the prefix cache "
                   "namespace; default `local`.",
     "REBAR_SCOPE": "Scope identity component hashed into the prefix cache "
