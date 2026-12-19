@@ -53,6 +53,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/cited_material_test.py` | not recorded | Cited-material memory suite. |
 | `tool_system/claims_test.py` | not recorded | Claim extraction and claim-evidence gates. |
 | `tool_system/code_docs_test.py` | not recorded | Pinning suite: code-intent questions over the ingested docs archive. |
+| `tool_system/code_lang_test.py` | not recorded | code_lang suite: detection, parsing, symbols, runners and patching. |
 | `tool_system/code_review_route_test.py` | not recorded | Code-review routing: a file/code review is not a meeting. |
 | `tool_system/code_route_test.py` | changed since it was recorded: 0 gate(s) failed | Code-intent routing: write/show code requests reach the code lane, |
 | `tool_system/codebase_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): CODEBASE-TEST-DONE | Codebase A/B: does the docs layer answer questions over real codebases, |
@@ -351,6 +352,8 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_all_tools.py` | recorded by the sibling package's own runner | Every record tool, rendered from structured args and run through the engine. |
 | `rebar-mcp/tests/test_calculator.py` | recorded by the sibling package's own runner | Calculator: arithmetic is computed, never retrieved and never executed. |
 | `rebar-mcp/tests/test_chart_tool.py` | recorded by the sibling package's own runner | Data-driven chart pipeline: structured data in, a true chart out. |
+| `rebar-mcp/tests/test_code_session.py` | recorded by the sibling package's own runner | The code-fixing session: patches, approvals, tests and rollback. |
+| `rebar-mcp/tests/test_code_tools_mcp.py` | recorded by the sibling package's own runner | The rebar_code tool over the real MCP wire. |
 | `rebar-mcp/tests/test_command_definition.py` | recorded by the sibling package's own runner | A builtin command question answers with the manual's own definition. |
 | `rebar-mcp/tests/test_contact_flow.py` | recorded by the sibling package's own runner | Contact and note flow over the real MCP wire. |
 | `rebar-mcp/tests/test_contract_parity.py` | recorded by the sibling package's own runner | Parity between vocabulary that is split across the two repositories. |
@@ -398,7 +401,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-383 files: 19 clean, 2 not clean, 0 skipped, 187 changed since recorded, 126 never recorded, 49 recorded by the sibling package.
+386 files: 19 clean, 2 not clean, 0 skipped, 187 changed since recorded, 127 never recorded, 51 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

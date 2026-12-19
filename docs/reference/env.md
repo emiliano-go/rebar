@@ -47,6 +47,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_CODE_CMD` | `-` | `core_py/rebar_code_client.py` | Full command line that starts the rebar-code MCP server, overriding REBAR_CODE_HOME and REBAR_CODE_SERVER. |
 | `REBAR_CODE_HOME` | `-` | `tool_system/codegen_eval.py` | Where the rebar-code checkout lives, for code mode's external MCP server; `$REBAR_CODE_HOME/codegen/serve` is the launcher. Unset, discovery prefers the sibling rebar-code checkout of the shared repository's main worktree (so a linked worktree finds it too), then this checkout's own parent sibling. |
 | `REBAR_CODE_LOCAL` | `1` | `core_py/rebar_code_client.py` | 0 refuses rebar's local compatibility copy of the code handlers when no external rebar-code server is configured or available; default 1 (fall back with an explicit note). |
+| `REBAR_CODE_MAX_FILE_BYTES` | `str(8 * 1024 * 1024)` | `rebar_mcp_server/code_session.py` | undescribed |
 | `REBAR_CODE_SERVER` | `-` | `core_py/rebar_code_client.py` | The rebar-code MCP server executable or script, when it is not `$REBAR_CODE_HOME/codegen/serve`. |
 | `REBAR_CODE_STDERR_LINES` | `200` | `core_py/rebar_code_client.py` | How many stderr lines from the rebar-code server are kept in memory for an error report (a ring buffer, oldest dropped first); default 200. |
 | `REBAR_CODE_STDERR_LOG` | `-` | `core_py/rebar_code_client.py` | Optional file that receives the rebar-code server's stderr as it arrives, so context beyond the in-memory ring survives; the file is capped and an error names it. |
@@ -336,4 +337,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-327 variables.
+328 variables.
