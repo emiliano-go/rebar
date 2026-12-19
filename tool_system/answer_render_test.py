@@ -68,6 +68,11 @@ canon("one matching quote pair", "\"the blue car\"", "the blue car")
 canon("an inner quote stays", "the \"blue\" car", "the \"blue\" car")
 canon("a trailing apostrophe is not a quote", "the students' books",
       "the students' books")
+canon("a fenced diagram is content, not a paragraph",
+      "**queue** - 3 steps:\n1. one\n\n```mermaid\nflowchart TD\n"
+      "    n1[\"one\"]\n```\n\n*From q.md.*",
+      "**queue** - 3 steps:\n1. one\n\n```mermaid\nflowchart TD\n"
+      "    n1[\"one\"]\n```\n\n*From q.md.*")
 
 # ---- values, units and identifiers are never rewritten --------------------
 for value in ("$1,300", "10-12 hours", "70-200mm zoom lens", "5 ounces",

@@ -327,6 +327,7 @@ from render_helpers import (
     _render_b24, _render_pr, _render_docs, _render_done, _render_parts,
     _code_source_note,
 )  # noqa: E402,F401
+from core_py import mermaid as _mermaid  # noqa: E402
 from ui_page import ALIASES_PAGE, UI_PAGE  # noqa: E402,F401
 import rebartools.rebar_access as rebar_access  # noqa: E402
 import canvas_integration  # noqa: E402
@@ -573,6 +574,26 @@ def _chat_shape_error(req):
 
 
 def render(r):
+    """handle() dict -> chat text, with a diagram when the answer is a process.
+
+    The diagram is an addition, never a replacement: a validated Mermaid fence
+    is appended only when the answer itself attests multi-step structure (and
+    the question or the text makes that structure unmistakable). A failure in
+    this layer returns the answer unchanged - a picture is an aid, not a
+    dependency.
+    """
+    out = _render_core(r)
+    if os.environ.get("REBAR_DIAGRAM_ASSIST", "1") == "0":
+        return out
+    try:
+        ask = (r or {}).get("ask") if isinstance(r, dict) else ""
+        got = _mermaid.assist(out, ask or "")
+        return _mermaid.attach(out, got)
+    except Exception:
+        return out
+
+
+def _render_core(r):
     """handle() dict -> chat text, natively markdown: subjects bold, values
     and code-ish tokens in backticks, record sets as bullet lists. The GUI
     renders markdown; a raw curl consumer sees standard md source, which is

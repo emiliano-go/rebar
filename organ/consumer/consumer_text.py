@@ -597,6 +597,12 @@ def qtype(q):
     # definition lookup, which would answer with a prose fragment instead
     if _search(ql, _L.DIAGRAM_NOUN):
         return "diagram"
+    # "how does X work" asks for the mechanism: an ordered explanation, not
+    # the section that defines X. It sits before the definition lookup because
+    # "explain how ..." is also a whatis phrase, and the process shape is the
+    # more specific one.
+    if _search(ql, getattr(_L, "PROCESS", ())):
+        return "process"
     # "where is X" is a definition lookup over personal notes, not a second
     # question type: the sentence that names X is the sentence that says where it
     # is. It used to fall through to "unknown question type", so the most natural

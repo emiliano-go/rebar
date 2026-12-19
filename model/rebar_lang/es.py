@@ -54,6 +54,15 @@ DIAGRAM_LATE = (r"\b(?:diagrama|linea\s+de\s+tiempo|visualiza|flujo)\b",
                 r"\b(?:grafico|grafica)\b")
 DRAW = r"\s*(?:dibuja|dibujame)\b"
 
+# A question about how something works: the answer shape is an explanation
+# with ordered structure, not a definition.
+PROCESS = (r"\bcomo\s+(?:funciona|funcionan|trabaja|trabajan|ocurre|pasa)\b",
+           r"\bexplica\s+como\b",
+           r"\bexplica\b.{0,60}\b(?:flujo|proceso|pasos?|secuencia|linea\s+de\s+tiempo)\b",
+           r"\bpaso\s+a\s+paso\b",
+           r"\bque\s+pasa\s+(?:cuando|durante|si)\b",
+           r"\bproceso\s+(?:de|para)\b")
+
 # The definition lookup, last: every specialised shape above owns its
 # interrogatives, so only unmatched questions land here. "Donde esta X" belongs
 # in this list because over a personal archive the sentence that names a thing
