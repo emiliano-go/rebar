@@ -26,7 +26,10 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import intent_decoder
-import rebartools.tool_ctl as tool_ctl
+# This suite shapes the engine (decoder stub, env flips, REPAIR_LIMIT), so it
+# opens the engine in this process: the MCP proxy keeps the engine in its
+# server child, where none of that setup is visible.
+import engine_inproc as tool_ctl
 
 ROOT = "/tmp/rebar_suites/songe_loop_test"
 shutil.rmtree(ROOT, ignore_errors=True)
