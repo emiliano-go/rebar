@@ -110,20 +110,16 @@ def _retrieve_turns(state, query, args):
     k = 12 if not want_all else 20
     spans = state.retrieve(query, k) or []
     turns = _turns(spans)
-    if not turns and operand_verify_enabled():
-        # The operand verifier's retry: a lookup that retrieved nothing gets
-        # one relaxed pass over the query's content stems, then one pass over
-        # the as-of values the validity organ already believes for the
-        # operand. The retry is counted on the state so the trace says the
-        # difference between "found first time" and "found on retry".
-        relaxed = " ".join(sorted(set(_qterms(query))))
-        if relaxed and relaxed != query:
-            more = state.retrieve(relaxed, k) or []
-            turns = _merge_turns(turns, _turns(more))
-            state.retries += 1
+    if not turns and not want_all and operand_verify_enabled():
+        # The operand verifier's retry is deliberately narrow: only a
+        # single-valued lookup that retrieved nothing, and only with the
+        # as-of value the validity organ already believes for that operand.
+        # A looser retry (relaxed stems, or enumerations) was measured to
+        # turn correct answers into wrong ones by adding unrelated turns, so
+        # it is not done: an uncovered operand abstains instead.
         cov = state.coverage.get(args.get("_step")) or {}
         values = [str(v) for v in cov.get("values") or [] if v]
-        if not turns and values:
+        if values:
             more = state.retrieve(" ".join(values), k) or []
             turns = _merge_turns(turns, _turns(more))
             state.retries += 1
@@ -786,7 +782,15 @@ def verify_plan(plan_doc, ex):
                        % (_short(final.get("value")), frame.get("answer_kind")))
     operands_ok = True
     if operand_verify_enabled():
+        # Coverage only rejects a step that did not settle: a lookup that
+        # found grounded evidence is not second-guessed by the memory
+        # ledger (the ledger can be incomplete, and rejecting a good answer
+        # was measured to lose cases). An unsettled operand with no memory
+        # coverage abstains, and an undetermined value refuses to pick.
         for sid, cov in sorted((ex.get("coverage") or {}).items()):
+            got = ex["steps"].get(sid) or {}
+            if got.get("status") == "found":
+                continue
             if not cov.get("covered"):
                 operands_ok = False
                 reasons.append("%s: operand uncovered" % sid)

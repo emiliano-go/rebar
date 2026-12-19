@@ -206,13 +206,18 @@ def verifier_block():
         ex["coverage"] = {"g1": {"covered": False, "conflict": False,
                                  "values": []}}
         os.environ["REBAR_OPERAND_VERIFY"] = "1"
+        settled = X.verify_plan(plan_doc, ex)
+        gate("a found step is not second-guessed by coverage",
+             settled["operands_ok"] is True, settled)
+        ex["steps"]["g1"]["status"] = "missing"
         bad = X.verify_plan(plan_doc, ex)
-        gate("an uncovered operand abstains", bad["ok"] is False
+        gate("an uncovered unsettled operand abstains", bad["ok"] is False
              and any("uncovered" in r for r in bad["reasons"]), bad)
         ex["coverage"] = {"g1": {"covered": True, "conflict": True,
                                  "values": ["Porto", "Lisbon"]}}
         conf = X.verify_plan(plan_doc, ex)
-        gate("a conflicting operand refuses to pick", conf["ok"] is False
+        gate("a conflicting unsettled operand refuses to pick",
+             conf["ok"] is False
              and any("conflict" in r for r in conf["reasons"]), conf)
     finally:
         os.environ.pop("REBAR_OPERAND_VERIFY", None)
