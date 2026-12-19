@@ -309,11 +309,17 @@ class GetRoutes:
         if path in ("/v1/rebar/pipelines", "/v1/rebar/pipelines/"):
             if not self._authorized():
                 return self._unauthorized()
+            c, refusal = self._org_read_ctl()
+            if refusal is not None:
+                return self._org_reply(refusal)
+            org = str(self.headers.get("X-Rebar-Org") or "").strip()
+            scope = ({"kind": "org", "org": org} if org
+                     else {"kind": "personal", "user": self._auth_user()})
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             name = (qs.get("name") or [None])[0]
             try:
                 return self._json(200, _pipeline_payload(
-                    self._auth_user(), name=name))
+                    self._auth_user(), name=name, controller=c, scope=scope))
             except FileNotFoundError:
                 return self._json(404, {"error": "pipeline not found"})
             except Exception as exc:
