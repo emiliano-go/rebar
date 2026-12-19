@@ -496,11 +496,17 @@ def _load_now():
         # hybrid's copy path never fired behind this loader (audit find).
         kw["pointer_head"] = 1
     _is_v7 = any(str(k).startswith("copy_gate.") for k in ck.get("model", {}))
+    # Heads are geometry too: d=256 with the default four heads is a different
+    # head_dim than the eight the arm trained with, and the q/k norms then
+    # refuse the load. Absent from the record means the shipped four.
+    _heads = int(arm_kw.get("heads", 4))
     if _is_v7:
         from v7 import Rebar7
-        m = Rebar7(d=int(arm_kw.get("d", 128)), layers=int(arm_kw.get("layers", 8)), **kw)
+        m = Rebar7(d=int(arm_kw.get("d", 128)), layers=int(arm_kw.get("layers", 8)),
+                   heads=_heads, **kw)
     else:
-        m = Rebar6(d=int(arm_kw.get("d", 128)), layers=int(arm_kw.get("layers", 8)), **kw)
+        m = Rebar6(d=int(arm_kw.get("d", 128)), layers=int(arm_kw.get("layers", 8)),
+                   heads=_heads, **kw)
     # Geometry lives on the model, not in the constructor: set_geometry
     # assigns carry/win_kv/copy/summary after build, so a loader that only
     # restored the pointer arm's two numbers silently served every other
@@ -644,7 +650,8 @@ def _load_now():
         # index-model ckpt: the session model trained with the skill ships
         # with it; a decode mutates it, so each request resets to the
         # trained state first.
-        pidx = PersistentIndex(table_bits=18, d=128, device="cpu")
+        pidx = PersistentIndex(table_bits=18, d=int(getattr(m, "d", 128)),
+                               device="cpu")
         _ix = _ix_state
         pidx.table = _ix["table"].clone()
         pidx.seen = _ix["seen"].clone()
