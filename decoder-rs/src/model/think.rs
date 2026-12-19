@@ -66,10 +66,14 @@ pub fn default_active_features(
     engram: bool,
     summaries: bool,
 ) -> u32 {
-    FEATURE_THINK
+    let mut f = FEATURE_THINK
         | if pointer { FEATURE_POINTER } else { 0 }
         | if copy_gate { FEATURE_COPY_GATE } else { 0 }
         | if index { FEATURE_INDEX } else { 0 }
         | if engram { FEATURE_ENGRAM } else { 0 }
-        | if summaries { FEATURE_SUMMARIES } else { 0 }
+        | if summaries { FEATURE_SUMMARIES } else { 0 };
+    if cfg!(feature = "cross-fusion") {
+        f |= FEATURE_CROSS_FUSION;
+    }
+    f
 }
