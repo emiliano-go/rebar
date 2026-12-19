@@ -394,20 +394,6 @@ ENV_MEANING = {
     "REBAR_LME_TRACE_OUT": "Path where the LME evidence probe's trace hook "
                            "writes per-turn context-package rows; set by the "
                            "probe, unset disables tracing.",
-    "REBAR_READER_STAGE": "`1` enables the optional reader rerank/verifier "
-                          "stage in the LME harness; unset disables it.",
-    "REBAR_READER_RERANK": "`1` enables the reader rerank step (needs "
-                           "REBAR_READER_MODEL).",
-    "REBAR_READER_MODEL": "Path to the reader model artifact; required by "
-                          "the reader rerank/verifier stage.",
-    "REBAR_READER_RERANK_MARGIN": "Minimum reader score gain required to "
-                                  "replace an answer; default 0.05.",
-    "REBAR_READER_VERIFIER": "`1` enables the deterministic reader answer "
-                             "verifier step.",
-    "REBAR_READER_VERIFIER_POLICY": "Reader verifier policy: `conservative` "
-                                    "(default) or `strict`.",
-    "REBAR_READER_VERIFIER_THRESHOLD": "Calibrated confidence threshold for "
-                                       "the reader verifier; default 0.0.",
     "REBAR_FUSION_CHAIN": "Deep fusion's product hop chain in the fallback "
                           "decoder is opt-in: any value but empty/0/off/"
                           "false/no enables it; unset keeps the one-shot "
