@@ -23,6 +23,10 @@ FEATURE_ENGRAM = 4096
 
 FEATURE_SUMMARIES = 8192
 
+# CrossFusion injector: capability when decoder-rs is built with the
+# `cross-fusion` cargo feature, activation through rb_set_features.
+FEATURE_CROSS_FUSION = 16384
+
 THINK_MODES = {"off": 0, "naive": 1, "damped": 2, "damped_layer": 3}
 
 DEFAULT_WINDOW = 128

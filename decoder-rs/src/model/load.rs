@@ -269,6 +269,8 @@ impl Decoder {
             summary,
             index,
             fusion: None,
+            #[cfg(feature = "cross-fusion")]
+            cross_fusion: None,
             scratch: Scratch::default(),
         };
         dec.reset();
