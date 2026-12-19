@@ -111,6 +111,28 @@ gate("an each/per question reads a unit price, not a total",
      ask("How much did I spend on each coffee mug?", MUGS) == "$12",
      ask("How much did I spend on each coffee mug?", MUGS))
 
+TRIPS = [
+    ("2023/04/02", [("User", "I just got back from a 3-day camping trip to Big Sur.")]),
+    ("2023/04/20", [("User", "Last month I did a 5-day camping trip in Yellowstone.")]),
+    # the same trip told again is one trip, not ten days
+    ("2023/05/02", [("User", "That 5-day camping trip in Yellowstone was amazing.")]),
+]
+gate("a duration total sums spans across sessions, restatements once",
+     ask("How many days did I spend camping in total?", TRIPS) == "8 days",
+     ask("How many days did I spend camping in total?", TRIPS))
+
+BREAKS = [
+    ("2023/02/01", [("User", "I took a week-long break from social media.")]),
+    ("2023/03/01", [("User", "I got back from a 10-day break from social media.")]),
+]
+gate("a week-long span is seven days in a day total",
+     ask("How many days did I take social media breaks in total?", BREAKS)
+     == "17 days",
+     ask("How many days did I take social media breaks in total?", BREAKS))
+gate("an elapsed 'ago' question is not summed into a total",
+     ask("How many months ago did I book the hotel?", TRIPS) is None,
+     ask("How many months ago did I book the hotel?", TRIPS))
+
 # ---------------------------------------------------------------- invariance
 
 def invariant(name, question, sessions, expected, transform):
@@ -143,6 +165,9 @@ invariant("an event count survives session order reversal",
 invariant("a current-state count survives a +55 day date shift",
           "How many tanks do I currently have?", TANKS, "3",
           lambda s: shift(s, 55))
+invariant("a duration total survives a +40 day date shift",
+          "How many days did I spend camping in total?", TRIPS, "8 days",
+          lambda s: shift(s, 40))
 
 
 def perturb(sessions):
