@@ -240,6 +240,72 @@ def resolve_imports(code, seg, root):
     return "\n".join(lines) + ("\n" if code.endswith("\n") else ""), repairs
 
 
+def guard_external_imports(tpl_src, code, seg, root):
+    """Keep an external import's original name, alias it to the rename.
+
+    `from collections import Counter` under {counter: tally} must become
+    `from collections import Counter as Tally`: the segment map renames a
+    binding this file does not define, and the plain rename turns a working
+    import into ImportError. The original name comes from the template's
+    own import statement (positional correspondence: a rename preserves the
+    statement order), never from guessing. Modules that live in the archive
+    are left to resolve_imports.
+    """
+    if not root or not seg:
+        return code, []
+    index = _Index(root)
+    try:
+        old_tree, new_tree = ast.parse(tpl_src), ast.parse(code)
+    except (SyntaxError, ValueError):
+        return code, []
+    old_imports = [n for n in old_tree.body
+                   if isinstance(n, (ast.Import, ast.ImportFrom))]
+    new_imports = [n for n in new_tree.body
+                   if isinstance(n, (ast.Import, ast.ImportFrom))]
+    if len(old_imports) != len(new_imports):
+        return code, []
+    lines = code.splitlines()
+    edits, repairs = [], []
+    for old, new in zip(old_imports, new_imports):
+        if isinstance(new, ast.ImportFrom) and new.module:
+            if index.resolve(new.module):
+                continue
+            names, changed = [], []
+            for oa, na in zip(old.names, new.names):
+                if oa.name != na.name and not oa.asname:
+                    names.append("%s as %s" % (oa.name, na.name))
+                    changed.append("%s as %s" % (oa.name, na.name))
+                else:
+                    names.append(na.name + (
+                        " as " + na.asname if na.asname else ""))
+            if changed:
+                edits.append((new.lineno - 1, new.end_lineno,
+                              "from %s import %s" % (new.module,
+                                                    ", ".join(names))))
+                repairs += [{"kind": "external_import",
+                             "module": new.module, "repaired": c}
+                            for c in changed]
+        elif isinstance(new, ast.Import):
+            names, changed = [], []
+            for oa, na in zip(old.names, new.names):
+                base = na.asname or na.name.split(".")[0]
+                if oa.name != na.name and not na.asname:
+                    names.append("%s as %s" % (oa.name, base))
+                    changed.append("%s as %s" % (oa.name, base))
+                else:
+                    names.append(na.name + (
+                        " as " + na.asname if na.asname else ""))
+            if changed:
+                edits.append((new.lineno - 1, new.end_lineno,
+                              "import " + ", ".join(names)))
+                repairs += [{"kind": "external_import", "module": "",
+                             "repaired": c} for c in changed]
+    for start, end, new_line in sorted(edits, reverse=True):
+        lines[start:end] = [new_line]
+    return ("\n".join(lines) + ("\n" if code.endswith("\n") else ""),
+            repairs)
+
+
 def _local_names(tree):
     """Top-level classes, functions and imported module aliases."""
     names = set()
@@ -514,6 +580,8 @@ def generate(files, text):
     root = archive_root(files)
     seg = skeleton.parse_renames(cmd)
     code = base["code"]
+    code, external_repairs = guard_external_imports(
+        base.get("tpl_src") or code, code, seg, root)
     code, import_repairs = resolve_imports(code, seg, root)
     code, attr_reverts = foreign_attr_guard(base.get("tpl_src") or code,
                                            code)
@@ -551,6 +619,7 @@ def generate(files, text):
         verified = None
     base["code"] = chosen
     base["repairs"] = {"imports": import_repairs,
+                       "external_imports": external_repairs,
                        "attributes": attr_reverts,
                        "signature": notes}
     base["examples"] = verified
