@@ -83,6 +83,14 @@ check("a 24h clock time", C.clock_times("around 22:50 we stopped"),
 check("month shift clamps the day", C.add_months((2023, 3, 31), -1),
       (2023, 2, 28))
 
+# a malformed stamped date is an unknown shift, never a crash: a real repo
+# ingest died on a document whose date read as the 30th of February
+check("invalid reference date shifts to nothing",
+      C.add_days((2026, 2, 30), 1), None)
+check("no reference date shifts to nothing", C.add_days(None, 1), None)
+check("an invalid reference yields no day mention",
+      C.mentions("I will do it tomorrow", (2026, 2, 30)), [])
+
 # a day count is calendar days: it does not lose an hour to DST
 check("days across the US DST change",
       C.day_diff((2023, 3, 10), (2023, 3, 14)), 4)

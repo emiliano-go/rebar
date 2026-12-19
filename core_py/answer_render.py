@@ -47,6 +47,22 @@ _LABEL = re.compile(
 
 _QUOTE_PAIRS = {"\"": "\"", "'": "'", "\u201c": "\u201d", "\u2018": "\u2019"}
 
+# A structured answer (a list, a table, an indented field block) is content:
+# truncating it to its first paragraph would keep the title and drop every
+# row the reader asked for.
+_STRUCT_LINE = re.compile(r"^(?:[-*+\u2022]\s|\d{1,2}[.)]\s|\||#{1,6}\s|>\s)")
+_INDENT_LINE = re.compile(r"^(?: {2,}|\t)\S")
+
+
+def _structured(text):
+    """True when the text is a multi-line structured answer, not prose."""
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+    if len(lines) < 3:
+        return False
+    marked = sum(1 for ln in lines
+                 if _STRUCT_LINE.match(ln) or _INDENT_LINE.match(ln))
+    return marked >= 2
+
 
 def split_annotation(text):
     """(answer, annotation) split at the first annotation line.
@@ -102,6 +118,10 @@ def canonical_answer(text):
         # A fenced block is content, not page furniture: a diagram answer is
         # several lines and must reach the reader exactly as written. Taking
         # its first paragraph would keep the caption and drop the picture.
+        return s
+    if _structured(s):
+        # same rule for a list or an indented field block: every line is
+        # part of the answer (a code explanation's body, a call list)
         return s
     s = _first_paragraph(s)
     # The wrappers nest in any order ("- The answer is: my X"), so peel them
