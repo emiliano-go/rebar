@@ -347,7 +347,8 @@ class FallbackMixin:
         prop, _fixes = self._fallback_hybrid_phase(
             text, r, trace, prop, _hook_changed, _allowed, _tmpls, _fused,
             _decode_once, _floor)
-        return self._fallback_replay_phase(text, r, trace, prop, _fixes)
+        return self._fallback_replay_phase(text, r, trace, prop, _fixes,
+                                           _tmpls)
     def _fallback_decoder_phase(self, text, r, trace):
         """Decoder proposal through display; a dict is a final response."""
         if os.environ.get("REBAR_DECODER") != "1":
@@ -690,7 +691,7 @@ class FallbackMixin:
             except Exception:
                 pass
         return prop, _fixes
-    def _fallback_replay_phase(self, text, r, trace, prop, _fixes):
+    def _fallback_replay_phase(self, text, r, trace, prop, _fixes, _tmpls):
         """Contract/copy gates, cross-tool guard and replay of the repair."""
         if hasattr(self, "_restore_user_names"):
             prop = self._restore_user_names(text, prop)
