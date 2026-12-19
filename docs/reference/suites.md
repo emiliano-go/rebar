@@ -203,6 +203,8 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/path_policy_test.py` | not recorded | A path-bearing capability needs a root, and the root is resolved safely. |
 | `tool_system/personal_statement_test.py` | changed since it was recorded: STATEMENT-OK | A thing stated plainly is kept, and a sentence never leaves for the web. |
 | `tool_system/phase2_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): phase2: 16 passed, 0 failed | Phase 2 gates: precompiled routing, the decode cache, warm start, rotation. |
+| `tool_system/pipeline_api_test.py` | not recorded | End-to-end pipeline creation over the real HTTP API. |
+| `tool_system/pipeline_create_test.py` | not recorded | Pipeline creation UX: templates, plain-language composition, preview, |
 | `tool_system/pipeline_pending_test.py` | not recorded | Acceptance suite for compound-turn pending confirmation semantics. |
 | `tool_system/pipeline_test.py` | changed since it was recorded: 0 fail(s) | Pipeline tests (roadmap Phase 5): recorder hook, build with data |
 | `tool_system/plan_and_test.py` | changed since it was recorded: PLAN-AND-DONE fails=0 | Acceptance battery for the 'A and B' multi-intent composition |
@@ -225,7 +227,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/reason_chain_test.py` | not recorded | reason_chain: generated fact graphs, both phrasings, held-out by seed. |
 | `tool_system/reason_context_rs_test.py` | not recorded | Equivalence gate for the Rust reason-context scoring kernel. |
 | `tool_system/reasoning_bench_test.py` | not recorded | Reasoning suite gate: the checked plan policy must beat the baseline. |
-| `tool_system/rebar_mcp_test.py` | changed since it was recorded (tool_system/totem_client.py): REBARMCP-DONE | rebar_mcp.py protocol test: the server the harness will connect to. |
+| `tool_system/rebar_mcp_test.py` | changed since it was recorded: REBARMCP-DONE | rebar_mcp.py protocol test: the server the harness will connect to. |
 | `tool_system/rebarcode_mcp_test.py` | changed since it was recorded (core_py/fallback.py, core_py/handle_gates.py): 0 gate(s) failed | rebar-code MCP contract: the external server is the executor. |
 | `tool_system/rebarcode_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): REBARCODE-DONE 33 pass, 0 fail | rebar_code suite: shape, review layer, L5, CEGIS, LOO A/B. |
 | `tool_system/rebardev_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): REBARDEV-DONE | rebar_dev round-3 suite: the measured-usage parts (tests, debug, |
@@ -364,7 +366,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-349 files: 19 clean, 2 not clean, 0 skipped, 186 changed since recorded, 107 never recorded, 35 recorded by the sibling package.
+351 files: 19 clean, 2 not clean, 0 skipped, 186 changed since recorded, 109 never recorded, 35 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
