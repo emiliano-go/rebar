@@ -965,6 +965,11 @@ ENV_MEANING = {
                            "LinearAdapter; unset uses the hand-set prior.",
     "REBAR_FUSED_MARGIN": "Margin threshold for adapter value selection in "
                           "fused-core `select`; default 0.0.",
+    "REBAR_TENANT_HANDLES": "Maximum tenant SQLite handles kept in the "
+                            "process-wide LRU cache; default 8 (in-use "
+                            "connections are pinned).",
+    "REBAR_TENANT_TTL": "Idle seconds before a tenant handle is closed and "
+                        "evicted from the LRU cache; default 300.",
     "REBAR_ORGAN_MODEL_FUSION": "Organ-model fusion modes, a comma list of "
                                "`route`, `score`, `veto`, `budget`, `spans` "
                                "and `consistency` (`all` turns every mode on, "

@@ -288,6 +288,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/summarize_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FAILS: 1 | Summarize-safety battery: the extractive summarize shapes (roster, |
 | `tool_system/surface_contract_test.py` | changed since it was recorded: 0 unexpected | The surfaces outside the record registry, declared and obeyed. |
 | `tool_system/temporal_skill_test.py` | not recorded | Temporal skill: every date shape pinned, verified, and mutation-tested. |
+| `tool_system/tenant_store_test.py` | not recorded | The organisation tenant store: ownership, bounded handles, resources. |
 | `tool_system/test_reason_context.py` | not recorded | Reasoning-context injection suite. |
 | `tool_system/test_registry_contract.py` | contract validation: 16 cases, 0 failed (recorded before digests were kept) | Negative validation suite for the tool contract. |
 | `tool_system/test_session_context.py` | not recorded | Session-context carry-over suite. |
@@ -362,6 +363,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_organ_python_perf.py` | recorded by the sibling package's own runner | Gates for the Python side of the Rust-organ boundary. |
 | `rebar-mcp/tests/test_orgs.py` | recorded by the sibling package's own runner | Organisation model: accounts, roles, invites, settings, audit, quota. |
 | `rebar-mcp/tests/test_orgs_edge.py` | recorded by the sibling package's own runner | Organisation edge cases: expiry, transfer, corruption, aliasing, races. |
+| `rebar-mcp/tests/test_orgs_tenant.py` | recorded by the sibling package's own runner | The organisation tenant store: one workspace per org, migration, rollback. |
 | `rebar-mcp/tests/test_pipeline_composition.py` | recorded by the sibling package's own runner | Pipeline composition across the record catalog. |
 | `rebar-mcp/tests/test_pipeline_fuzz.py` | recorded by the sibling package's own runner | Pipeline fuzz: natural-language plans as programs over the record tools. |
 | `rebar-mcp/tests/test_policy_wire.py` | recorded by the sibling package's own runner | A policy crosses the MCP boundary as data and is enforced server-side. |
@@ -374,7 +376,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-359 files: 20 clean, 2 not clean, 0 skipped, 186 changed since recorded, 112 never recorded, 39 recorded by the sibling package.
+361 files: 20 clean, 2 not clean, 0 skipped, 186 changed since recorded, 113 never recorded, 40 recorded by the sibling package.
 
 4 of the 20 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
