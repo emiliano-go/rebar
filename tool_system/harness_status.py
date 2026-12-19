@@ -41,7 +41,7 @@ def _session_usage(user=None):
 
 
 def _imprint_usage(user=None):
-    from core_py import memory_imprint, reason_context
+    from core_py import memory_imprint
     return memory_imprint.usage(user or "default")
 
 
@@ -97,12 +97,11 @@ def features():
     restart or a new turn sees a changed environment, this call does not
     cache it.
     """
-    from core_py import memory_imprint, reason_context
+    from core_py import memory_imprint
     from tool_system import mcp_plan
 
     rows = (
         (memory_imprint.ENV, True, memory_imprint.enabled),
-        (reason_context.ENV, False, reason_context.enabled),
         (mcp_plan.PARALLEL_ENV, True, mcp_plan.parallel_enabled),
         (mcp_plan.PARALLEL_WRITES_ENV, False,
          mcp_plan.parallel_writes_enabled),

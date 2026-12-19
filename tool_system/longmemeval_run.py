@@ -45,7 +45,6 @@ os.environ["REBAR_DECODER"] = os.environ.get("REBAR_LME_DECODER") or "0"
 
 from rebartools.tool_ctl import ToolCtl  # noqa: E402
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
-import reader_stage  # noqa: E402  (optional reader rerank + verifier stage)
 
 DATA = os.environ.get(
     "REBAR_LME_DATA", "/data/longmemeval/data/longmemeval_oracle.json")
@@ -764,14 +763,7 @@ def run_case(index, q, work, timeout=None):
                         turn.get("role", "user"))
             ctl = _ctl_for(row["question_date"], data_dir)
             result = ctl.handle(q["question"])
-            # Optional stage, off by default: the learned reader may rerank the
-            # fused candidates and the deterministic verifier may accept,
-            # retry or abstain. Everything it decided stays on the row.
-            reader_stage.apply_stage(result, q["question"],
-                                     row["question_date"])
             row["result"] = result
-            row["reader_stage"] = (result.get("reader_stage")
-                                   if isinstance(result, dict) else None)
             row["status"] = result.get("status") if isinstance(result, dict) else None
             row["reason"] = result.get("reason") if isinstance(result, dict) else None
             row["tool"] = result.get("tool") if isinstance(result, dict) else None
@@ -895,19 +887,6 @@ def summarise(rows):
         1 for r in rows if r.get("invented_numbers"))
     total["answered_on_abstain"] = sum(
         1 for r in rows if r["abst"] and r["pred"] and not is_refusal(r["pred"]))
-    staged = [r for r in rows if r.get("reader_stage")]
-    decisions = {}
-    for row in staged:
-        verdict = (row["reader_stage"].get("verify") or {}).get("decision")
-        if verdict:
-            decisions[verdict] = decisions.get(verdict, 0) + 1
-    total["reader_stage"] = {
-        "cases": len(staged),
-        "rerank_applied": sum(
-            1 for row in staged
-            if (row["reader_stage"].get("rerank") or {}).get("applied")),
-        "decisions": dict(sorted(decisions.items())),
-    }
     return total
 
 

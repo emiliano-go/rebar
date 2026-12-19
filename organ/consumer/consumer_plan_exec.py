@@ -69,7 +69,7 @@ def _env_float(name, default):
 class _State:
     """Per-execution state: the shared ledger, retrieval cache and budget."""
 
-    def __init__(self, retrieve, qdate, coverage=None, retrieve_many=None,
+    def __init__(self, retrieve, qdate, retrieve_many=None,
                  ledger=None, owner=None, max_lookups=None, budget_ms=None):
         self.retrieve = retrieve
         self.retrieve_many = retrieve_many
@@ -82,10 +82,6 @@ class _State:
         self.owner = owner
         self.ledger = (ledger if ledger is not None
                        else EvidenceLedger(owner=owner))
-        # Operand coverage from the memory ledger, keyed by step id; the
-        # retry reads the as-of values when a lookup found nothing.
-        self.coverage = coverage or {}
-        self.retries = 0
         self.q = ""
         self._cache = {}          # (query, k) -> spans
         self.retrievals = 0        # logical subquery retrievals
@@ -203,19 +199,6 @@ def _retrieve_turns(state, query, args):
         state.errors.append("%r: %r" % (query, exc))
         return [], False, "error"
     turns = _turns(spans)
-    if not turns and not want_all and operand_verify_enabled():
-        # The operand verifier's retry is deliberately narrow: only a
-        # single-valued lookup that retrieved nothing, and only with the
-        # as-of value the validity organ already believes for that operand.
-        # A looser retry (relaxed stems, or enumerations) was measured to
-        # turn correct answers into wrong ones by adding unrelated turns, so
-        # it is not done: an uncovered operand abstains instead.
-        cov = state.coverage.get(args.get("_step")) or {}
-        values = [str(v) for v in cov.get("values") or [] if v]
-        if values:
-            more = state.retrieve(" ".join(values), k) or []
-            turns = _merge_turns(turns, _turns(more))
-            state.retries += 1
     complete = len(spans) < k
     while want_all and not complete and k < kmax:
         k = min(kmax, k * 2)
@@ -771,7 +754,7 @@ def _prefetch(state, plan):
             state.retrieved += len(spans or [])
 
 
-def execute_plan(plan, retrieve, qdate=None, question="", coverage=None,
+def execute_plan(plan, retrieve, qdate=None, question="",
                  retrieve_many=None, ledger=None, owner=None, max_lookups=None,
                  budget_ms=None, scope=None):
     """Run a plan IR over ONE shared evidence ledger.
@@ -781,9 +764,7 @@ def execute_plan(plan, retrieve, qdate=None, question="", coverage=None,
     optional batch form the executor uses to share one organ search across
     the plan's independent subqueries.  ``ledger`` lets a caller pass an
     existing ledger (a nested execution, a resumed one) and get it extended;
-    ``owner`` isolates the rows of one person's execution; ``coverage`` is
-    the operand coverage (memory ledger, as of qdate) a lookup with no turn
-    retries against.  ``max_lookups``
+    ``owner`` isolates the rows of one person's execution.  ``max_lookups``
     and ``budget_ms`` cap the retrieval work (0 disables the latency cap);
     the measured latency is always reported.
 
@@ -798,7 +779,7 @@ def execute_plan(plan, retrieve, qdate=None, question="", coverage=None,
     if scope is not None and retrieve_many is None:
         raise ValueError("a scoped plan needs a batch-capable retrieval")
     state = _State(
-        retrieve, qdate or CAL.today(), coverage,
+        retrieve, qdate or CAL.today(),
         retrieve_many=retrieve_many, ledger=ledger, owner=owner,
         max_lookups=(max_lookups if max_lookups is not None
                      else _env_int("REBAR_CONSUMER_PLAN_MAX_LOOKUPS", 32)),
@@ -848,12 +829,12 @@ def _short(v):
     return v
 
 
-def execute_question(plan_doc, retrieve, coverage=None, retrieve_many=None,
+def execute_question(plan_doc, retrieve, retrieve_many=None,
                      ledger=None, owner=None, scope=None):
     """execute_plan bound to a plan_question document (carries qdate/q)."""
     ex = execute_plan(plan_doc["plan"], retrieve, qdate=plan_doc.get("qdate"),
                       question=plan_doc.get("question") or "",
-                      coverage=coverage, retrieve_many=retrieve_many,
+                      retrieve_many=retrieve_many,
                       ledger=ledger, owner=owner, scope=scope)
     return ex
 
@@ -963,50 +944,6 @@ def _consistent(step, ex):
     return True
 
 
-def operand_verify_enabled():
-    """REBAR_OPERAND_VERIFY gates the coverage check during rollout."""
-    return os.environ.get("REBAR_OPERAND_VERIFY", "").strip().lower() in (
-        "1", "true", "yes", "on")
-
-
-def operand_coverage(plan_doc, ctx):
-    """Per-lookup operand coverage from the memory ledger, as of qdate.
-
-    Only lookup steps that carry an operand text are checked; a step whose
-    operand the ledger has no evidence for is "uncovered" and the verifier
-    abstains instead of returning a plausible-looking wrong value.
-    """
-    led = (ctx or {}).get("ledger") if isinstance(ctx, dict) else None
-    if led is None or not hasattr(led, "covered_operands"):
-        return {}
-    pairs = []
-    for step in plan_doc.get("plan") or []:
-        if step.get("op") != "lookup":
-            continue
-        args = step.get("args") or {}
-        text = _operand_text(args) or step.get("query") or ""
-        if text:
-            pairs.append((step.get("id"), text))
-    if not pairs:
-        return {}
-    rust = (ctx or {}).get("rust")
-    cov = led.covered_operands([t for _, t in pairs],
-                               t=plan_doc.get("qdate"), rust=rust)
-    out = {}
-    for i, (sid, _) in enumerate(pairs):
-        out[sid] = {"covered": i in cov["covered"],
-                    "conflict": i in cov["conflict"],
-                    "values": cov["values"].get(i, [])}
-    return out
-
-
-def _operand_text(args):
-    for k in ("entity", "query", "text", "value", "subject"):
-        if args.get(k):
-            return str(args[k])
-    return ""
-
-
 def verify_plan(plan_doc, ex):
     """``{grounded, unit_ok, date_ok, consistent, ok, reasons}``.
 
@@ -1036,27 +973,11 @@ def verify_plan(plan_doc, ex):
         unit_ok = False
         reasons.append("answer: %r is not the asked kind %r"
                        % (_short(final.get("value")), frame.get("answer_kind")))
-    # Two coverage views answer two different questions and both reject:
-    # - operand coverage (the memory ledger, as of qdate) says whether the
-    #   operand the lookup asked for is known at all; only an unsettled step
-    #   is second-guessed, and only with the gate on.
-    # - plan completeness (the evidence ledger) says whether the retrieval
-    #   that ran was complete and every operand a step consumed was itself
-    #   complete; the answer is only as complete as its least complete
-    #   operand.
+    # Plan completeness (the evidence ledger) says whether the retrieval
+    # that ran was complete and every operand a step consumed was itself
+    # complete; the answer is only as complete as its least complete
+    # operand.
     operands_ok = True
-    if operand_verify_enabled():
-        for sid, cov in sorted((ex.get("coverage") or {}).items()):
-            got = ex["steps"].get(sid) or {}
-            if got.get("status") == "found":
-                continue
-            if not cov.get("covered"):
-                operands_ok = False
-                reasons.append("%s: operand uncovered" % sid)
-            elif cov.get("conflict"):
-                operands_ok = False
-                reasons.append("%s: operand conflict %r"
-                               % (sid, cov.get("values")))
     coverage = ex.get("ledger_coverage") or {}
     covered = True
     for step in plan:
@@ -1148,11 +1069,9 @@ def plan_answer(q, L, ctx, qdate=None):
         _trace({"q": q, "planned": False, "why": "no plan"})
         return None, plan_doc, None, None
     try:
-        coverage = operand_coverage(plan_doc, ctx)
         retrieve, retrieve_many = _retrieve_for(ctx, L)
-        ex = execute_question(plan_doc, retrieve, coverage=coverage,
+        ex = execute_question(plan_doc, retrieve,
                               retrieve_many=retrieve_many)
-        ex["coverage"] = coverage
         verdict = verify_plan(plan_doc, ex)
     except Exception as exc:
         _trace({"q": q, "planned": True, "error": repr(exc)})

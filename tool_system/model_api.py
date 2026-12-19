@@ -220,7 +220,6 @@ class ModelAPI:
             "windows": harness_caps.windows(root),
             "budget": (int(budget) if budget is not None
                        else harness_caps.document_window(root)),
-            "reason_context_chars": harness_caps.reason_budget(root),
             "retrieval_k": harness_caps.get("retrieval_k", root),
             "cache": harness_caps.cache_budgets(root),
         }

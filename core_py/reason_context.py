@@ -35,15 +35,6 @@ Design notes (why this shape, not a bigger prompt):
   citation added at render time is exactly the "cited but unused" gap ProvenAI
   measures (arXiv:2606.26449).
 
-Env knobs (all optional, read at call time so tests can flip them):
-
-    REBAR_REASON_CONTEXT=1          enable the reasoning lane (default off)
-    REBAR_REASON_CONTEXT_BUDGET    envelope characters (default 1200)
-    REBAR_REASON_CONTEXT_PROMPT    chars handed to the decoder prompt (400)
-    REBAR_REASON_CONTEXT_TRACE=1   attach the envelope summary to results
-    REBAR_REASON_CONTEXT_ANSWER=0  keep the envelope but never answer from it
-                                   (isolates the prompt/fused-context effect
-                                   from the answer shortcut)
 """
 from __future__ import annotations
 
@@ -54,12 +45,6 @@ import time
 from collections import Counter
 from dataclasses import dataclass, field, replace
 from datetime import datetime
-
-ENV = "REBAR_REASON_CONTEXT"
-BUDGET_ENV = "REBAR_REASON_CONTEXT_BUDGET"
-PROMPT_ENV = "REBAR_REASON_CONTEXT_PROMPT"
-TRACE_ENV = "REBAR_REASON_CONTEXT_TRACE"
-ANSWER_ENV = "REBAR_REASON_CONTEXT_ANSWER"
 
 DEFAULT_BUDGET = 1200
 DEFAULT_PROMPT_CHARS = 400
@@ -82,39 +67,6 @@ _ASK = frozenset("""
 what when where who which why how is are was were do does did my our i we you
 your the a an please tell give show me about
 """.split())
-
-
-def enabled():
-    """Whether the reasoning lane is on for this process."""
-    raw = (os.environ.get(ENV) or "0").strip().lower()
-    return raw in ("1", "on", "true", "yes")
-
-
-def budget():
-    """The envelope budget: an explicit env value, else the harness setting.
-
-    The harness cap module owns the default and keeps it at most half the
-    document context window, so a turn can never spend its whole document
-    allowance on the reasoning envelope alone.
-    """
-    raw = os.environ.get(BUDGET_ENV)
-    try:
-        from core_py import harness_caps
-        ceiling = max(120, harness_caps.document_window() // 2)
-    except Exception:
-        harness_caps = None
-        ceiling = None
-    if raw not in (None, ""):
-        try:
-            value = max(120, int(raw))
-        except (TypeError, ValueError):
-            return DEFAULT_BUDGET
-        # an explicit budget is still a budget: it cannot spend more than
-        # half the document window the harness is configured to carry
-        return min(value, ceiling) if ceiling else value
-    if harness_caps is not None:
-        return harness_caps.reason_budget()
-    return DEFAULT_BUDGET
 
 
 def _stem(word):
@@ -581,7 +533,7 @@ def select(query, items, user=None, limit=None, now=None,
            per_kind=DEFAULT_PER_KIND, min_score=0.22):
     """Rank and pack items into a bounded, provenance-preserving envelope."""
     started = time.perf_counter()
-    cap = budget() if limit is None else max(1, int(limit))
+    cap = DEFAULT_BUDGET if limit is None else max(1, int(limit))
     now = time.time() if now is None else float(now)
     dropped = Counter()
     candidates = 0
@@ -775,11 +727,10 @@ def facts_line(envelope, max_chars=None):
     """
     if not isinstance(envelope, ContextEnvelope) or not envelope.items:
         return ""
-    cap = int(os.environ.get(PROMPT_ENV) or DEFAULT_PROMPT_CHARS) \
-        if max_chars is None else int(max_chars)
+    cap = DEFAULT_PROMPT_CHARS if max_chars is None else int(max_chars)
     # the facts line is part of the same envelope, so it cannot be wider than
     # the envelope's own budget even when a caller passes a larger max_chars
-    cap = min(cap, budget())
+    cap = min(cap, DEFAULT_BUDGET)
     parts = []
     for index, item in enumerate(envelope.items, 1):
         parts.append("[S%d] %s" % (index, item.text))
@@ -1130,82 +1081,6 @@ def build_for(ctl, query, user="default", session_id=None, limit=None,
 # ---------------------------------------------------------------------------
 # engine integration
 # ---------------------------------------------------------------------------
-
-_ABSTAIN_REASONS = ("no_tool", "no_action", "no_subject", "no_value",
-                    "nonexistent", "no_record")
-
-
-def answer_enabled():
-    """Whether an abstention may be answered from the envelope.
-
-    On by default: the lane's answer path is part of what it shipped. The
-    switch exists so a measurement can keep the envelope (the facts line and
-    the typed fields the decoder fuses) while removing the answer shortcut,
-    which is the only way to tell the two effects apart.
-    """
-    raw = os.environ.get(ANSWER_ENV)
-    if raw is None or not str(raw).strip():
-        return True
-    return str(raw).strip().lower() not in ("0", "off", "false", "no")
-
-
-def answer_turn(ctl, text, result):
-    """Consult the envelope when the ordinary pipeline had no answer.
-
-    Only an abstention is touched: a deterministic answer is never second
-    guessed by a memory lookup. With the lane off, or nothing selected, the
-    result is returned unchanged - the no-context fallback is byte-identical.
-    """
-    if not enabled() or not answer_enabled():
-        return result
-    envelope = getattr(ctl, "_reason_ctx", None)
-    if not isinstance(envelope, ContextEnvelope) or envelope.is_empty():
-        return result
-    if not isinstance(result, dict) or result.get("status") != "abstain" \
-            or result.get("reason") not in _ABSTAIN_REASONS:
-        return result
-    found = answer(text, envelope)
-    if found.get("answer"):
-        cited = found.get("evidence") or [
-            {"source_id": found["source_id"], "text": found["answer"]}]
-        evidence = [{"source": "reason_context", "id": row["source_id"],
-                     "verified": "selected"} for row in cited]
-        out = {"status": "done", "tool": "context", "action": "query",
-               "records": [{"id": row["source_id"], "text": row["text"]}
-                           for row in cited],
-               "answer": found["answer"],
-               "rationale": ["[S%d] %s" % (i, item.source_id)
-                             for i, item in enumerate(envelope.items, 1)],
-               "source": "reason_context",
-               "context_sources": found.get("sources") or [],
-               "evidence": evidence,
-               "note": "from stored context, not from a new record"}
-        # The abstain path this replaces may have run the decoder (deep
-        # fusion, injected memory rows). Keeping its trace is what makes the
-        # turn auditable after the context answer: dropping it hides work
-        # that was already paid for, and a benchmark could no longer tell
-        # injection from no injection.
-        if isinstance(result, dict) and result.get("fallback_trace"):
-            out["fallback_trace"] = result["fallback_trace"]
-        if found.get("hops"):
-            out["context_hops"] = found["hops"]
-        if found.get("correction"):
-            out["correction"] = found["correction"]
-            out["note"] = "corrected: %s" % found["correction"].get(
-                "from", "an older entry")
-        out["reasoning_context"] = envelope.summary()
-        return out
-    if found.get("reason") == "conflicting_sources":
-        return {"status": "abstain", "reason": "conflicting_sources",
-                "detail": "stored sources disagree and none is newer",
-                "context_sources": found.get("sources") or [],
-                "reasoning_context": envelope.summary()}
-    if (os.environ.get(TRACE_ENV) or "").strip() == "1":
-        traced = dict(result)
-        traced["reasoning_context"] = envelope.summary()
-        return traced
-    return result
-
 
 def records_for_bench(ctl, tool):
     """Small helper for suites: the tool's rows, never the real data root."""

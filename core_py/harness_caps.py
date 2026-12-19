@@ -115,10 +115,6 @@ CAPS = [
     Cap("retrieval_k", 20, 1, 64, "sections", "REBAR_RETRIEVAL_K",
         "document context",
         "Sections retrieval may return before the document budget trims them."),
-    Cap("reason_context_budget", 1200, 120, 8192, "chars",
-        "REBAR_REASON_CONTEXT_BUDGET", "document context",
-        "Character budget of the reasoning-context envelope; also bounded to "
-        "half the document window."),
     # -- memory stores -----------------------------------------------------
     Cap("session_max_turns", 20, 1, 256, "turns", "REBAR_SESSION_MAX_TURNS",
         "memory stores",
@@ -499,13 +495,6 @@ def windows(data_root=None, memory_bytes=None):
     }
 
 
-def reason_budget(data_root=None, memory_bytes=None):
-    """The reasoning envelope budget, never more than half the document window."""
-    doc = document_window(data_root, memory_bytes)
-    return min(get("reason_context_budget", data_root, memory_bytes),
-               max(120, doc // 2))
-
-
 # ---------------------------------------------------------------------------
 # enforcement helpers
 # ---------------------------------------------------------------------------
@@ -563,7 +552,6 @@ def report(data_root=None, memory_bytes=None):
         "windows": windows(data_root, memory_bytes),
         "budgets": {
             "document_bytes": document_window(data_root, memory_bytes),
-            "reason_context_chars": reason_budget(data_root, memory_bytes),
             "retrieval_k": get("retrieval_k", data_root, memory_bytes),
             "cache": cache_budgets(data_root, memory_bytes),
         },
@@ -742,7 +730,6 @@ def main(argv=None):
         return 0
     if args.cmd == "budgets":
         print(json.dumps({"document_window": document_window(root),
-                          "reason_context": reason_budget(root),
                           "cache": cache_budgets(root)},
                          indent=1, sort_keys=True))
         return 0

@@ -5,7 +5,6 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use rebar_organ::{json_str, Archive, IngestBlob, IngestItem, IngestOptions, Query, SourceRef};
-use rebar_organ::validity::{Claim as VClaim, NewClaim, ValidityStore};
 
 fn main() -> ExitCode {
     #[cfg(unix)]
@@ -46,7 +45,7 @@ fn err(s: impl Into<String>) -> Box<dyn std::error::Error> {
 }
 
 fn usage() -> Box<dyn std::error::Error> {
-    err("usage:\n  rebar-organ init <archive> [--shards N]\n  rebar-organ ingest <archive> <file>... [--id ID] [--collection C] [--owner O] [--tag T]...\n  rebar-organ delete <archive> <doc_id>\n  rebar-organ search <archive> <query...> [--k N] [--json] [--shards N] [--collection C] [--tag T] [--owner O] [--after DATE] [--before DATE]\n  rebar-organ fetch <archive> <doc_id>[@<version>] <start> <end>\n  rebar-organ compact <archive>\n  rebar-organ stats <archive>\n  rebar-organ train-learned <archive> <pairs.tsv> [--epochs N] [--lr F]\n  rebar-organ sheet-info <archive> <doc_id>\n  rebar-organ context <archive> <intent> <query...> [--budget N] [--k N]\n  rebar-organ find-definition <archive> <name>\n  rebar-organ py-stems <archive>\n  rebar-organ rerank <archive> <query...> --model PATH [--k N] [--repeat N] [--json]\n  rebar-organ reader-score --model PATH --query Q --doc-text D\n  rebar-organ events <archive> <search|profile|aggregate|timeline> <query...> [--k N] [--as-of DATE]\n  rebar-organ serve <archive>\n  rebar-organ validity-stats <archive>\n  rebar-organ validity-compact <archive>")
+    err("usage:\n  rebar-organ init <archive> [--shards N]\n  rebar-organ ingest <archive> <file>... [--id ID] [--collection C] [--owner O] [--tag T]...\n  rebar-organ delete <archive> <doc_id>\n  rebar-organ search <archive> <query...> [--k N] [--json] [--shards N] [--collection C] [--tag T] [--owner O] [--after DATE] [--before DATE]\n  rebar-organ fetch <archive> <doc_id>[@<version>] <start> <end>\n  rebar-organ compact <archive>\n  rebar-organ stats <archive>\n  rebar-organ train-learned <archive> <pairs.tsv> [--epochs N] [--lr F]\n  rebar-organ sheet-info <archive> <doc_id>\n  rebar-organ context <archive> <intent> <query...> [--budget N] [--k N]\n  rebar-organ find-definition <archive> <name>\n  rebar-organ py-stems <archive>\n  rebar-organ rerank <archive> <query...> --model PATH [--k N] [--repeat N] [--json]\n  rebar-organ reader-score --model PATH --query Q --doc-text D\n  rebar-organ events <archive> <search|profile|aggregate|timeline> <query...> [--k N] [--as-of DATE]\n  rebar-organ serve <archive>")
 }
 
 #[derive(Default)]
@@ -70,11 +69,7 @@ struct Opts {
     repeat: Option<usize>,
     as_of: Option<String>,
     answer: Option<String>,
-    question_date: Option<String>,
-    doc_date: Option<String>,
-    speaker: Option<String>,
-    features: Option<Vec<String>>,
-    heuristic: bool,
+
     rest: Vec<String>,
 }
 
@@ -105,16 +100,6 @@ fn scan(args: &[String], from: usize) -> Result<Opts, Box<dyn std::error::Error>
             "--repeat" => { i += 1; o.repeat = Some(args.get(i).cloned().ok_or_else(|| err("--repeat needs a value"))?.parse().map_err(|_| err("bad --repeat value"))?); }
             "--as-of" => { i += 1; o.as_of = Some(args.get(i).cloned().ok_or_else(|| err("--as-of needs a value"))?); }
             "--answer" => { i += 1; o.answer = Some(args.get(i).cloned().ok_or_else(|| err("--answer needs a value"))?); }
-            "--question-date" => { i += 1; o.question_date = Some(args.get(i).cloned().ok_or_else(|| err("--question-date needs a value"))?); }
-            "--doc-date" => { i += 1; o.doc_date = Some(args.get(i).cloned().ok_or_else(|| err("--doc-date needs a value"))?); }
-            "--speaker" => { i += 1; o.speaker = Some(args.get(i).cloned().ok_or_else(|| err("--speaker needs a value"))?); }
-            "--features" => {
-                i += 1;
-                let raw = args.get(i).cloned().ok_or_else(|| err("--features needs a value"))?;
-                o.features = Some(raw.split(',').map(|s| s.trim().to_string())
-                                  .filter(|s| !s.is_empty()).collect());
-            }
-            "--heuristic" => o.heuristic = true,
             other => o.rest.push(other.to_string()),
         }
         i += 1;
@@ -138,15 +123,6 @@ fn is_sheet_path(p: &str) -> bool {
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.is_empty() {
-        return Err(usage());
-    }
-    // reader-rerank is one bounded batch on stdin: no archive, no positional.
-    if args[0] == "reader-rerank" {
-        let raw = read_stdin()?;
-        println!("{}", reader_rerank(&raw)?);
-        return Ok(());
-    }
     if args.len() < 2 {
         return Err(usage());
     }
@@ -257,46 +233,11 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         "reader-score" => {
             // No archive positional: the model and the two texts are options.
             let o = scan(&args, 1)?;
-            let query = o.query.clone().unwrap_or_default();
-            let doc = o.doc_text.clone().unwrap_or_default();
-            let input = reader_input(&o, &query, &doc);
-            let model = if o.heuristic {
-                None
-            } else {
-                match &o.model {
-                    Some(path) => Some(rebar_organ::reader::ReaderModel::load(Path::new(path))?),
-                    None => None,
-                }
-            };
-            let enabled = negotiated(model.as_ref(), o.features.as_deref());
-            let (score, mode, params) = match &model {
-                Some(m) => (m.score_input_with(input, enabled.as_deref()), "learned", m.params()),
-                None => (rebar_organ::reader_features::heuristic_score(&input),
-                         "heuristic", 0),
-            };
-            let buckets = rebar_organ::reader_features::feature_buckets(&input);
-            let bucket_list: Vec<String> = buckets.iter().map(|b| b.to_string()).collect();
-            println!(
-                "{{\"score\":{:.8},\"mode\":{},\"params\":{},\"features\":{},\"features_unknown\":{},\"buckets\":[{}]}}",
-                score, json_str(mode), params,
-                json_names(model.as_ref().map(|m| m.known_features()).unwrap_or_else(
-                    || rebar_organ::reader_features::FEATURE_NAMES.to_vec())),
-                json_names(model.as_ref().map(|m| m.unknown_features()).unwrap_or_default()),
-                bucket_list.join(","));
-            Ok(())
-        }
-        "reader-info" => {
-            // What an artifact carries, and what this binary can compute of it.
-            let o = scan(&args, 1)?;
-            let model_path = o.model.ok_or_else(|| err("reader-info needs --model PATH"))?;
+            let model_path = o.model.ok_or_else(|| err("reader-score needs --model PATH"))?;
             let model = rebar_organ::reader::ReaderModel::load(Path::new(&model_path))?;
-            println!(
-                "{{\"params\":{},\"dim\":{},\"q_buckets\":{},\"d_buckets\":{},\"i_buckets\":{},\"token_cap\":{},\"features\":{},\"feature_buckets\":{},\"features_unknown\":{}}}",
-                model.params(), model.dim, model.q_buckets, model.d_buckets,
-                model.i_buckets, model.token_cap,
-                json_names(model.features.iter().map(String::as_str).collect()),
-                json_usize(&model.feature_buckets),
-                json_names(model.unknown_features()));
+            let query = o.query.unwrap_or_default();
+            let doc = o.doc_text.unwrap_or_default();
+            println!("{{\"score\":{:.8},\"params\":{}}}", model.score(&query, &doc), model.params());
             Ok(())
         }
         "rerank" => {
@@ -304,14 +245,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             if o.rest.is_empty() {
                 return Err(err("rerank needs a query"));
             }
-            let model = if o.heuristic {
-                None
-            } else {
-                match &o.model {
-                    Some(path) => Some(rebar_organ::reader::ReaderModel::load(Path::new(path))?),
-                    None => None,
-                }
-            };
+            let model_path = o.model.ok_or_else(|| err("rerank needs --model PATH"))?;
+            let model = rebar_organ::reader::ReaderModel::load(Path::new(&model_path))?;
             let query = o.rest.join(" ");
             let k = o.k.unwrap_or(20);
             let repeat = o.repeat.unwrap_or(1).max(1);
@@ -321,8 +256,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let mut last = Vec::new();
             for _ in 0..repeat {
                 let t0 = std::time::Instant::now();
-                let (scored, search_seconds) = rerank_hits(
-                    &arch, model.as_ref(), &query, o.question_date.as_deref(), k)?;
+                let (scored, search_seconds) = rerank_hits(&arch, &model, &query, k)?;
                 last = scored;
                 search_times.push(search_seconds);
                 elapsed.push(t0.elapsed().as_secs_f64());
@@ -331,11 +265,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let search_median = median(search_times);
             if o.json {
                 let mut out = format!(
-                    "{{\"query\":{},\"k\":{},\"mode\":{},\"params\":{},\"seconds\":{:.6},\"search_seconds\":{:.6},\"hits\":[",
-                    json_str(&query), k,
-                    json_str(if model.is_some() { "learned" } else { "heuristic" }),
-                    model.as_ref().map(|m| m.params()).unwrap_or(0),
-                    median_seconds, search_median);
+                    "{{\"query\":{},\"k\":{},\"params\":{},\"seconds\":{:.6},\"search_seconds\":{:.6},\"hits\":[",
+                    json_str(&query), k, model.params(), median_seconds, search_median);
                 for (i, (search_rank, search_score, reader_score, h)) in last.iter().enumerate() {
                     if i > 0 { out.push(','); }
                     out.push_str(&format!(
@@ -482,16 +413,6 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             Ok(())
         }
         "serve" => serve(root),
-        "validity-stats" => {
-            let s = ValidityStore::open(&root.join("validity"))?;
-            println!("{}", s.stats());
-            Ok(())
-        }
-        "validity-compact" => {
-            let mut s = ValidityStore::open(&root.join("validity"))?;
-            println!("{}", s.compact()?);
-            Ok(())
-        }
         "context" => {
             let o = scan(&args, 2)?;
             if o.rest.len() < 2 {
@@ -570,9 +491,8 @@ fn excerpt_ref(s: &SourceRef) -> SourceRef {
 /// Search, fetch and rerank the top-k candidates; returns tuples sorted by
 /// the reader score: (search rank, search score, reader score, hit), plus
 /// the seconds spent in search alone so latency can be attributed.
-fn rerank_hits(arch: &Archive, model: Option<&rebar_organ::reader::ReaderModel>,
-               query: &str, question_date: Option<&str>, k: usize)
-    -> Result<(Vec<(usize, f64, f32, rebar_organ::Hit)>, f64), Box<dyn std::error::Error>> {
+fn rerank_hits(arch: &Archive, model: &rebar_organ::reader::ReaderModel,
+               query: &str, k: usize) -> Result<(Vec<(usize, f64, f32, rebar_organ::Hit)>, f64), Box<dyn std::error::Error>> {
     let t0 = std::time::Instant::now();
     let hits = arch.search(query, k);
     let search_seconds = t0.elapsed().as_secs_f64();
@@ -583,130 +503,11 @@ fn rerank_hits(arch: &Archive, model: Option<&rebar_organ::reader::ReaderModel>,
         .enumerate()
         .map(|(idx, (h, bytes))| {
             let text = String::from_utf8_lossy(bytes);
-            let input = rebar_organ::reader_features::ReaderInput {
-                question: query, doc: &text,
-                question_date, doc_date: None, speaker: None,
-            };
-            let score = match model {
-                Some(m) => m.score_input(input),
-                None => rebar_organ::reader_features::heuristic_score(&input),
-            };
-            (idx + 1, h.score, score, h)
+            (idx + 1, h.score, model.score(query, &text), h)
         })
         .collect();
     scored.sort_by(|a, b| b.2.partial_cmp(&a.2).unwrap_or(std::cmp::Ordering::Equal));
     Ok((scored, search_seconds))
-}
-
-/// The reader input for one CLI call: the two texts plus the metadata flags.
-fn reader_input<'a>(o: &'a Opts, query: &'a str, doc: &'a str)
-    -> rebar_organ::reader_features::ReaderInput<'a> {
-    rebar_organ::reader_features::ReaderInput {
-        question: query, doc,
-        question_date: o.question_date.as_deref(),
-        doc_date: o.doc_date.as_deref(),
-        speaker: o.speaker.as_deref(),
-    }
-}
-
-/// The negotiated feature subset, or None for "everything the artifact has".
-fn negotiated(model: Option<&rebar_organ::reader::ReaderModel>,
-              requested: Option<&[String]>) -> Option<Vec<String>> {
-    match (model, requested) {
-        (Some(m), Some(req)) => Some(m.negotiate(req)),
-        _ => None,
-    }
-}
-
-fn json_names(names: Vec<&str>) -> String {
-    let parts: Vec<String> = names.iter().map(|name| json_str(name)).collect();
-    format!("[{}]", parts.join(","))
-}
-
-fn json_usize(values: &[usize]) -> String {
-    let parts: Vec<String> = values.iter().map(|v| v.to_string()).collect();
-    format!("[{}]", parts.join(","))
-}
-
-fn read_stdin() -> Result<String, Box<dyn std::error::Error>> {
-    use std::io::Read;
-    let mut raw = String::new();
-    std::io::stdin().read_to_string(&mut raw)?;
-    Ok(raw)
-}
-
-/// The most candidates one reader-rerank request may carry. The per-pair cost
-/// is already bounded by the model's token cap; this bounds the batch.
-const MAX_READER_CANDIDATES: usize = 256;
-
-/// One stateless reader-rerank batch: JSON in, ranked JSON out.
-///
-/// No archive, no session, no file is opened except the model the request
-/// names, so two calls cannot share state and a malformed request cannot
-/// touch anything. The model is optional: without one the same request runs
-/// the deterministic heuristic, with `"mode":"heuristic"` in the reply.
-fn reader_rerank(raw: &str) -> Result<String, Box<dyn std::error::Error>> {
-    let req = parse_json(raw).map_err(|e| err(format!("reader-rerank: {e}")))?;
-    let query = req.get("query").and_then(Json::as_str).unwrap_or("");
-    let question_date = req.get("question_date").and_then(Json::as_str);
-    let model = match req.get("model").and_then(Json::as_str) {
-        Some(path) => Some(rebar_organ::reader::ReaderModel::load(Path::new(path))?),
-        None => None,
-    };
-    let requested: Option<Vec<String>> = req.get("features")
-        .and_then(Json::as_arr)
-        .map(|items| items.iter().filter_map(Json::as_str)
-             .map(str::to_string).collect());
-    let enabled = negotiated(model.as_ref(), requested.as_deref());
-    let top_k = req.get("top_k").and_then(Json::as_usize)
-        .unwrap_or(MAX_READER_CANDIDATES).clamp(1, MAX_READER_CANDIDATES);
-    let mut scored: Vec<(String, f32)> = Vec::new();
-    if let Some(items) = req.get("candidates").and_then(Json::as_arr) {
-        for (index, cand) in items.iter().take(MAX_READER_CANDIDATES).enumerate() {
-            let text = cand.get("text").and_then(Json::as_str).unwrap_or("");
-            let input = rebar_organ::reader_features::ReaderInput {
-                question: query, doc: text, question_date,
-                doc_date: cand.get("doc_date").and_then(Json::as_str),
-                speaker: cand.get("speaker").and_then(Json::as_str),
-            };
-            let score = match &model {
-                Some(m) => m.score_input_with(input, enabled.as_deref()),
-                None => rebar_organ::reader_features::heuristic_score(&input),
-            };
-            let id = cand.get("id").and_then(Json::as_str)
-                .map(str::to_string).unwrap_or_else(|| index.to_string());
-            scored.push((id, score));
-        }
-    }
-    // Descending score, then the request order: a total order, so equal
-    // scores cannot swap between two runs.
-    scored.sort_by(|a, b| b.1.partial_cmp(&a.1)
-                   .unwrap_or(std::cmp::Ordering::Equal)
-                   .then_with(|| a.0.cmp(&b.0)));
-    let ranked: Vec<String> = scored.iter().take(top_k).enumerate()
-        .map(|(rank, (id, score))| format!(
-            "{{\"id\":{},\"score\":{:.8},\"rank\":{}}}", json_str(id), score, rank + 1))
-        .collect();
-    let unknown: Vec<&str> = requested.as_deref().unwrap_or(&[])
-        .iter()
-        .filter(|name| model.as_ref().map(|m| {
-            !m.features.iter().any(|f| f == *name)
-        }).unwrap_or(true))
-        .map(String::as_str)
-        .collect();
-    let negotiated_names: Vec<String> = match &model {
-        Some(m) => m.negotiate(requested.as_deref().unwrap_or(&[])),
-        None => rebar_organ::reader_features::FEATURE_NAMES.iter()
-            .map(|name| name.to_string()).collect(),
-    };
-    Ok(format!(
-        "{{\"mode\":{},\"params\":{},\"features\":{},\"requested_unknown\":{},\"n\":{},\"candidates\":[{}]}}",
-        json_str(if model.is_some() { "learned" } else { "heuristic" }),
-        model.as_ref().map(|m| m.params()).unwrap_or(0),
-        json_names(negotiated_names.iter().map(String::as_str).collect()),
-        json_names(unknown),
-        scored.len(),
-        ranked.join(",")))
 }
 
 fn median(mut values: Vec<f64>) -> f64 {
@@ -971,57 +772,6 @@ fn req_strings(req: &Json, key: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn req_str<'a>(req: &'a Json, key: &str) -> &'a str {
-    req.get(key).and_then(|v| v.as_str()).unwrap_or("")
-}
-
-fn req_str_opt<'a>(req: &'a Json, key: &str) -> Option<&'a str> {
-    req.get(key).and_then(|v| v.as_str()).filter(|s| !s.is_empty())
-}
-
-fn req_i64(req: &Json, key: &str) -> Option<i64> {
-    req.get(key).and_then(|v| v.as_num()).map(|n| n as i64)
-}
-
-fn req_claims(req: &Json) -> Vec<NewClaim> {
-    req.get("claims").and_then(|v| v.as_arr()).map(|arr| {
-        arr.iter().filter_map(|c| {
-            let subject = c.get("subject")?.as_str()?.to_string();
-            let relation = c.get("relation")?.as_str()?.to_string();
-            let value = c.get("value").and_then(|v| v.as_str()).unwrap_or("").to_string();
-            let valid_from = c.get("valid_from").and_then(|v| v.as_num()).unwrap_or(0.0) as i64;
-            Some(NewClaim {
-                subject,
-                relation,
-                value,
-                valid_from,
-                valid_to: c.get("valid_to").and_then(|v| v.as_num()).map(|n| n as i64),
-                observed_at: c.get("observed_at").and_then(|v| v.as_num())
-                    .map(|n| n as i64).unwrap_or(valid_from),
-                source: c.get("source").and_then(|v| v.as_str()).unwrap_or("").to_string(),
-                lang: c.get("lang").and_then(|v| v.as_str()).unwrap_or("").to_string(),
-            })
-        }).collect()
-    }).unwrap_or_default()
-}
-
-fn claim_json(c: &VClaim<String, String>) -> String {
-    format!(
-        "{{\"owner\":{},\"subject\":{},\"relation\":{},\"value\":{},\
-          \"valid_from\":{},\"valid_to\":{},\"observed_at\":{},\
-          \"superseded_by\":{},\"revoked\":{},\"source\":{},\"lang\":{}}}",
-        json_str(&c.owner), json_str(&c.subject), json_str(&c.relation),
-        json_str(&c.value), c.valid_from,
-        c.valid_to.map(|t| t.to_string()).unwrap_or_else(|| "null".into()),
-        c.observed_at,
-        c.superseded_by.map(|i| i.to_string()).unwrap_or_else(|| "null".into()),
-        c.revoked, json_str(&c.source), json_str(&c.lang))
-}
-
-fn claims_json(claims: &[&VClaim<String, String>]) -> String {
-    claims.iter().map(|c| claim_json(c)).collect::<Vec<_>>().join(",")
-}
-
 /// `headers`: [[doc_id, "### file (kind)\n"], ...] -> map.
 fn req_headers(req: &Json) -> std::collections::HashMap<String, String> {
     let mut headers = std::collections::HashMap::new();
@@ -1043,7 +793,7 @@ fn req_doc_scope(req: &Json) -> Option<std::collections::HashSet<String>> {
     if ids.is_empty() { None } else { Some(ids) }
 }
 
-fn handle_serve_request(arch: &mut Archive, validity: &mut ValidityStore, req: &Json) -> String {
+fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
     let err = |m: &dyn std::fmt::Display| format!("{{\"error\":{}}}", json_str(&m.to_string()));
     let op = req.get("op").and_then(|v| v.as_str()).unwrap_or("");
     let result: Result<String, Box<dyn std::error::Error>> = (|| {
@@ -1052,7 +802,7 @@ fn handle_serve_request(arch: &mut Archive, validity: &mut ValidityStore, req: &
             // can fall back without sending one the binary does not know
             // (an unknown op would be an error reply, which the adapter
             // treats as daemon death). `context` is the only gated one today.
-            "ping" => Ok("{\"ok\":true,\"ops\":[\"context\",\"has_terms\",\"events\",\"sessions\",\"search_batch\",\"claim_ingest\",\"as_of\",\"chain\",\"conflicts\",\"claim_revoke\",\"certain\",\"validity_stats\",\"validity_compact\"]}".to_string()),
+            "ping" => Ok("{\"ok\":true,\"ops\":[\"context\",\"has_terms\",\"events\",\"sessions\",\"search_batch\"]}".to_string()),
             "search" => {
                 let query = req.get("query").and_then(|v| v.as_str()).unwrap_or("");
                 let k = req.get("k").and_then(|v| v.as_usize()).unwrap_or(10);
@@ -1350,73 +1100,6 @@ fn handle_serve_request(arch: &mut Archive, validity: &mut ValidityStore, req: &
                 let text = req.get("text").and_then(|v| v.as_str()).unwrap_or("");
                 Ok(format!("{{\"ok\":true,\"present\":{}}}", arch.has_terms(text)))
             }
-            // -- bi-temporal validity organ --------------------------------
-            // The claim log is the archive's memory sidecar: append-only,
-            // owner-scoped, replayed on daemon start. Every mutation is
-            // fsynced by the serve loop before the reply is read by the
-            // client, so an acknowledged claim survives a crash.
-            "claim_ingest" => {
-                let owner = req_str(req, "owner");
-                let rows = req_claims(req);
-                let results = validity.ingest(owner, &rows);
-                let items: Vec<String> = results.iter().map(|r| format!(
-                    "{{\"id\":{},\"status\":{},\"closed\":[{}],\"superseded_by\":{}}}",
-                    r.id, json_str(r.status),
-                    r.closed.iter().map(|i| i.to_string()).collect::<Vec<_>>().join(","),
-                    r.superseded_by.map(|i| i.to_string()).unwrap_or_else(|| "null".into()),
-                )).collect();
-                Ok(format!("{{\"ok\":true,\"results\":[{}]}}", items.join(",")))
-            }
-            "as_of" => {
-                let owner = req_str(req, "owner");
-                let t = req_i64(req, "t").unwrap_or(0);
-                let claims = match (req_str_opt(req, "subject"), req_str_opt(req, "relation")) {
-                    (Some(subject), Some(relation)) => validity.as_of(owner, subject, relation, t),
-                    _ => validity.as_of_owner(owner, t),
-                };
-                Ok(format!("{{\"ok\":true,\"claims\":[{}]}}", claims_json(&claims)))
-            }
-            "chain" => {
-                let owner = req_str(req, "owner");
-                let id = req.get("id").and_then(|v| v.as_usize()).unwrap_or(usize::MAX);
-                // Unknown id and another owner's id are the same answer:
-                // an id is not a capability and the reply must not say
-                // which of the two it was. It is an empty chain, not an
-                // error: a refusal is not a daemon failure.
-                let chain = validity.chain(owner, id).unwrap_or_default();
-                Ok(format!("{{\"ok\":true,\"chain\":[{}]}}", claims_json(&chain)))
-            }
-            "conflicts" => {
-                let owner = req_str(req, "owner");
-                let groups: Vec<String> = validity.conflicts(owner).iter().map(
-                    |(_, s, r, claims)| format!(
-                        "{{\"subject\":{},\"relation\":{},\"claims\":[{}]}}",
-                        json_str(s), json_str(r), claims_json(claims))).collect();
-                Ok(format!("{{\"ok\":true,\"conflicts\":[{}]}}", groups.join(",")))
-            }
-            "claim_revoke" => {
-                let owner = req_str(req, "owner");
-                let id = req.get("id").and_then(|v| v.as_usize()).unwrap_or(usize::MAX);
-                let t = req_i64(req, "t").unwrap_or(0);
-                Ok(format!("{{\"ok\":true,\"revoked\":{}}}", validity.revoke(owner, id, t)))
-            }
-            "certain" => {
-                // KU/conflict resolver input: one value per key is an answer,
-                // several live values are undetermined and never collapsed.
-                let owner = req_str(req, "owner");
-                let t = req_i64(req, "t").unwrap_or(0);
-                let (certain, undetermined) = validity.certain(owner, t);
-                let groups: Vec<String> = undetermined.iter().map(|(s, r, _, claims)| format!(
-                    "{{\"subject\":{},\"relation\":{},\"claims\":[{}]}}",
-                    json_str(s), json_str(r), claims_json(claims))).collect();
-                Ok(format!("{{\"ok\":true,\"certain\":[{}],\"undetermined\":[{}]}}",
-                           claims_json(&certain), groups.join(",")))
-            }
-            "validity_stats" => Ok(validity.stats().to_string()),
-            "validity_compact" => {
-                let n = validity.compact().map_err(|e| err(&e))?;
-                Ok(format!("{{\"ok\":true,\"claims\":{n}}}"))
-            }
             _ => Err(err(&format!("unknown op {op}")).into()),
         }
     })();
@@ -1429,7 +1112,6 @@ fn handle_serve_request(arch: &mut Archive, validity: &mut ValidityStore, req: &
 fn serve(root: &Path) -> Result<(), Box<dyn std::error::Error>> {
     use std::io::{BufRead, Write};
     let mut arch = Archive::create(root)?;
-    let mut validity = ValidityStore::open(&root.join("validity"))?;
     let stdin = std::io::stdin();
     let mut reader = stdin.lock();
     let stdout = std::io::stdout();
@@ -1448,7 +1130,7 @@ fn serve(root: &Path) -> Result<(), Box<dyn std::error::Error>> {
                 // retrieval). Report it as a named error and stop serving:
                 // the archive may be half-mutated by the panic.
                 match std::panic::catch_unwind(std::panic::AssertUnwindSafe(
-                    || handle_serve_request(&mut arch, &mut validity, &req))) {
+                    || handle_serve_request(&mut arch, &req))) {
                     Ok(resp) => resp,
                     Err(payload) => {
                         let msg = format!("organ panic: {}", panic_text(payload));
@@ -1461,15 +1143,6 @@ fn serve(root: &Path) -> Result<(), Box<dyn std::error::Error>> {
             }
             Err(e) => format!("{{\"error\":{}}}", json_str(&e)),
         };
-        // Journal every mutation before the reply leaves: the client treats a
-        // reply as an acknowledgement, so a lost append would be a lost fact.
-        if let Err(e) = validity.flush() {
-            let msg = format!("validity journal write failed: {e}");
-            out.write_all(format!("{{\"error\":{}}}", json_str(&msg)).as_bytes())?;
-            out.write_all(b"\n")?;
-            out.flush()?;
-            break;
-        }
         out.write_all(resp.as_bytes())?;
         out.write_all(b"\n")?;
         out.flush()?;
@@ -1674,9 +1347,9 @@ mod tests {
             q_emb: (0..32).map(|i| (i % 7) as f32 * 0.1).collect(),
             d_emb: (0..32).map(|i| (i % 5) as f32 * 0.2).collect(),
             i_w: (0..16).map(|i| (i % 3) as f32 * 0.05).collect(),
-            ..Default::default()
+            bias: 0.25,
         };
-        let (ranked, _search_seconds) = rerank_hits(&arch, Some(&model), "tide clock water level", None, 10).unwrap();
+        let (ranked, _search_seconds) = rerank_hits(&arch, &model, "tide clock water level", 10).unwrap();
         assert!(!ranked.is_empty());
         // sorted by reader score
         assert!(ranked.windows(2).all(|w| w[0].2 >= w[1].2), "{ranked:?}");
@@ -1689,26 +1362,4 @@ mod tests {
         let _ = std::fs::remove_dir_all(&base);
     }
 
-    #[test]
-    fn reader_rerank_is_stateless_and_negotiates_features() {
-        let raw = "{\"query\":\"when did I move?\",\"candidates\":[\
-                   {\"id\":\"a\",\"text\":\"I moved in March 2023.\"},\
-                   {\"id\":\"b\",\"text\":\"nothing happened\"}]}";
-        let reply = parse_json(&reader_rerank(raw).unwrap()).unwrap();
-        assert_eq!(reply.get("mode").and_then(Json::as_str), Some("heuristic"));
-        assert_eq!(reply.get("n").and_then(Json::as_usize), Some(2));
-        let ranked = reply.get("candidates").and_then(Json::as_arr).unwrap();
-        assert_eq!(ranked.len(), 2);
-        assert_eq!(ranked[0].get("id").and_then(Json::as_str), Some("a"));
-        // Same request, same bytes: no state survives between calls.
-        assert_eq!(reader_rerank(raw).unwrap(), reader_rerank(raw).unwrap());
-        // An unknown requested feature is reported, not silently dropped.
-        let asked = reader_rerank(
-            "{\"query\":\"q\",\"features\":[\"nope\"],\"candidates\":[]}").unwrap();
-        let asked = parse_json(&asked).unwrap();
-        assert_eq!(asked.get("requested_unknown").and_then(Json::as_arr)
-                   .map(|rows| rows.len()), Some(1));
-        // Malformed input is a named error, never a panic.
-        assert!(reader_rerank("not json").is_err());
-    }
 }

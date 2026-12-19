@@ -253,11 +253,8 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/qa_memory_test.py` | changed since it was recorded: QA-MEMORY-OK | Personal-memory reader: grounded spans, dated reasoning, abstention. |
 | `tool_system/qa_span_test.py` | QA-SPAN-OK | Minimal-span extractive answer mode: grounded spans or abstention. |
 | `tool_system/read_after_write_test.py` | not recorded | A turn sees every row written before it, from every write path. |
-| `tool_system/reader_stage_test.py` | not recorded | Tests for the optional reader stage's flags and safety behaviour. |
-| `tool_system/reader_verifier_test.py` | not recorded | Tests for the deterministic answer verifier. |
 | `tool_system/reason_bench_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): GATE PASS: improved gains +7 with no category regression | Reasoning bench: a fixed task set through the real pipeline, A/B measured. |
 | `tool_system/reason_chain_test.py` | not recorded | reason_chain: generated fact graphs, both phrasings, held-out by seed. |
-| `tool_system/reason_context_rs_test.py` | not recorded | Equivalence gate for the Rust reason-context scoring kernel. |
 | `tool_system/reasoning_bench_test.py` | not recorded | Reasoning suite gate: the checked plan policy must beat the baseline. |
 | `tool_system/rebar_mcp_test.py` | changed since it was recorded: REBARMCP-DONE | rebar_mcp.py protocol test: the server the harness will connect to. |
 | `tool_system/rebarcode_mcp_test.py` | changed since it was recorded (core_py/fallback.py, core_py/handle_gates.py): 0 gate(s) failed | rebar-code MCP contract: the external server is the executor. |
@@ -327,7 +324,6 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/synthesis_test.py` | not recorded | Gates for the typed answer plans in synthesis.py. |
 | `tool_system/temporal_skill_test.py` | not recorded | Temporal skill: every date shape pinned, verified, and mutation-tested. |
 | `tool_system/tenant_store_test.py` | not recorded | The organisation tenant store: ownership, bounded handles, resources. |
-| `tool_system/test_reason_context.py` | not recorded | Reasoning-context injection suite. |
 | `tool_system/test_registry_contract.py` | contract validation: 16 cases, 0 failed (recorded before digests were kept) | Negative validation suite for the tool contract. |
 | `tool_system/test_session_context.py` | not recorded | Session-context carry-over suite. |
 | `tool_system/throughput_test.py` | changed since it was recorded (core_py/rebar_window.py, organ/decoder.py): THROUGHPUT-OK | Prefill, decode, cold first byte and resident memory, per backend. |
@@ -349,7 +345,6 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/uploaded_data_edge_test.py` | not recorded | Uploaded XML/CSV edge cases: the shapes real exports arrive in. |
 | `tool_system/uploaded_json_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): UPLOADED-JSON-DONE: 0 | Uploaded JSON and Markdown tables are data, not just documents. |
 | `tool_system/uploaded_xml_test.py` | not recorded | Uploaded XML/CSV business flow: handle -> inbox -> read -> business answers. |
-| `tool_system/validity_organ_test.py` | not recorded | Bi-temporal validity organ + session-complete assembly gates. |
 | `tool_system/verify_answer_test.py` | not recorded | Adversarial regressions for the citation/grounding checker. |
 | `tool_system/verify_test.py` | changed since it was recorded: VERIFY-OK | A stated figure can be checked by someone who does not trust the answer. |
 | `tool_system/vocab_drift_test.py` | changed since it was recorded: FAILS: 0 | Drift gate for the generated vocab artifact (Stage 2). |
@@ -436,7 +431,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-421 files: 18 clean, 0 not clean, 0 skipped, 190 changed since recorded, 154 never recorded, 59 recorded by the sibling package.
+416 files: 18 clean, 0 not clean, 0 skipped, 190 changed since recorded, 149 never recorded, 59 recorded by the sibling package.
 
 4 of the 18 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

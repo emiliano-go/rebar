@@ -899,17 +899,6 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
     ledger = LedgerIndex.from_dict(base.get("ledger"))
     ledger.add_documents([(doc_id, blob.decode("latin-1", "ignore"))
                           for doc_id, blob in blobs])
-    # The bi-temporal validity organ is a durable sidecar of the same claims:
-    # pushed after the in-memory log is rebuilt, behind REBAR_VALIDITY, and
-    # never allowed to fail an ingest (the archive is the source of truth; a
-    # missing sidecar degrades to the in-memory ledger). The outcome is kept
-    # on the context so a caller can see whether the organ was used.
-    ledger.validity = organ
-    try:
-        synced = ledger.validity_sync()
-        ctx["validity"] = {"synced": synced}
-    except Exception as exc:  # noqa: BLE001 - sidecar must not break ingest
-        ctx["validity"] = {"synced": None, "error": str(exc)}
     ctx["ledger"] = ledger
     return vdoc, None, ctx
 
