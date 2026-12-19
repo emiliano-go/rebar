@@ -18,6 +18,7 @@ pub mod memory_organs;
 pub mod salience;
 pub mod consolidation;
 pub mod validity;
+pub mod ppr;
 pub mod codeindex;
 pub mod context;
 pub mod engram;
@@ -36,6 +37,7 @@ pub mod token;
 pub use token::{extract_dates, stem, tokenize, tokenize_case};
 
 mod archive_ingest;
+mod archive_ppr;
 mod archive_join;
 mod archive_misc;
 mod archive_search;
@@ -678,6 +680,8 @@ pub struct Archive {
     /// built from (an ingest changes the key and the index is rebuilt).
     pub(crate) events_cache:
         std::sync::Mutex<Option<(u64, std::sync::Arc<events::EventIndex>)>>,
+    /// Entity-passage PPR channel state (lazy per-shard graphs and knobs).
+    ppr: ppr::PprStore,
 }
 
 pub struct SheetStoredInfo {

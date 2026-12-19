@@ -253,6 +253,17 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_POLICY` | `-` | `tool_system/api_core.py` | `module:factory` naming an access policy to import and call. |
 | `REBAR_POLICY_FILE` | `-` | `tool_system/api_core.py` | Path to the access policy a multi-tenant deployment loads. Unset means no policy file, which is the single-user default. |
 | `REBAR_POLITE_STRIP` | `1` | `tools/learn_cmd_split.py` | 0 disables stripping recognised polite wrapper phrases from both ends of a request before routing/splitting; default 1 peels repeated greetings, apologies, time-pressure filler and thanks while leaving the middle untouched. |
+| `REBAR_PPR` | `-` | `organ/consumer/rust_organ.py` | `1` enables the entity-passage personalized-PageRank retrieval channel in the Rust organ. Off by default: it is one extra RRF channel, not a replacement for lexical search. |
+| `REBAR_PPR_DAMPING` | `-` | `tool_system/docs_env.py` | PageRank damping factor for the PPR channel; default 0.85, clamped to 0..0.99. |
+| `REBAR_PPR_ITERS` | `-` | `tool_system/docs_env.py` | Power-iteration cap for the PPR channel; default 20, at most 100. |
+| `REBAR_PPR_MAX_EDGES` | `-` | `tool_system/docs_env.py` | Edge budget of one shard's PPR graph; default 2,000,000. |
+| `REBAR_PPR_MAX_ENTITIES` | `-` | `tool_system/docs_env.py` | Entity keys extracted per section (and per query); default 48, at most 512. |
+| `REBAR_PPR_MAX_GLOBAL_EDGES` | `-` | `tool_system/docs_env.py` | Edge budget of the merged cross-shard PPR view built at query time; default 8,000,000. |
+| `REBAR_PPR_PERSIST` | `-` | `tool_system/docs_env.py` | `0` keeps PPR graphs in memory only; default `1` writes one `index/ppr-<nn>.bin` sidecar per shard. |
+| `REBAR_PPR_SEEDS` | `-` | `tool_system/docs_env.py` | Maximum entity seeds taken from one query; default 32, most specific (1/degree) first. |
+| `REBAR_PPR_TOL` | `-` | `tool_system/docs_env.py` | L1 convergence tolerance of the PPR power iteration; default 1e-6. |
+| `REBAR_PPR_TOP` | `-` | `tool_system/docs_env.py` | Sections the PPR channel contributes per query before RRF; default 50. |
+| `REBAR_PPR_W` | `-` | `tool_system/docs_env.py` | RRF weight of the PPR channel, default 1.0. The lexical section channel uses 1000, so a value meant to influence ranking must be comparable (100-1000). |
 | `REBAR_PR` | `-` | `core_py/handle_gates.py` | Not read from the environment. The scanner sees the module attribute `_REBAR_PR` in core_py/handle_gates.py, which caches the imported `rebar_pr` module; an empty value here says so rather than leaving the row undescribed. |
 | `REBAR_PREFERENCE` | `-` | `organ/consumer/consumer_preference.py` | Preference-advice branch kill switch: unset or any truthy value keeps it on; 0/off/false/no disables it and the consumer falls through to its other answer paths. |
 | `REBAR_PREFIX_CACHE_BYTES` | `67108864` | `organ/decoder.py` | In-memory byte cap for the prefix cache; default 67108864 (64 MiB). |
@@ -386,4 +397,8 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
+<<<<<<< HEAD
 377 variables.
+=======
+375 variables.
+>>>>>>> p1/ppr-prod2
