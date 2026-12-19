@@ -70,6 +70,10 @@ gate("a number answers a count",
      not FA.type_mismatch("How many films?", "five"))
 gate("money answers how much",
      not FA.type_mismatch("How much did I spend?", "$60"))
+gate("money answers how much even when the shape is read as a count",
+     not FA.type_mismatch("How much have I made selling eggs?", "$120"))
+gate("money still does not answer how many",
+     FA.type_mismatch("How many eggs did I sell?", "$120"))
 gate("a date answers when",
      not FA.type_mismatch("When did I move?", "2023-04-10"))
 gate("hours vs days is a unit disagreement",
@@ -114,6 +118,10 @@ gate("head-noun completion needs grounding when evidence is given",
      "Japanese short-grain rice"
      and FA.render("What type of rice is my favorite?", "Japanese short-grain",
                    evidence="I like basmati.") == "Japanese short-grain")
+gate("an answer that already ends in the asked head noun is not extended",
+     FA.render("What type of camera lens did I buy?", "70-200mm zoom lens",
+               evidence="I bought a 70-200mm zoom lens for the camera.") ==
+     "70-200mm zoom lens")
 gate("page furniture is removed",
      FA.render("What did I say?",
                "## 04 User (2023/04/10) yeah, the GPS") == "yeah, the GPS")
@@ -143,6 +151,13 @@ gate("the policy is deterministic", again.trace == d2.trace)
 d3 = FA.decide("What is my favorite color?", "answer", "blue")
 gate("a supported short answer is untouched", (d3.status, d3.value) ==
      ("answer", "blue"))
+os.environ[FA.ENV] = "verify"
+d4 = FA.decide("How many hours did I drive?", "answer", "0.62 days")
+gate("verify converts an exactly convertible unit instead of refusing",
+     (d4.status, d4.value) == ("answer", "15 hours"), (d4.status, d4.value))
+d5 = FA.decide("How many hours did I drive?", "answer", "2 months")
+gate("verify still refuses a unit it cannot convert",
+     d5.status == "abstain", (d5.status, d5.reason))
 clear_env()
 
 

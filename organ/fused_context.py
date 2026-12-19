@@ -574,7 +574,7 @@ def _bounded(fields, budget_chars, adapter="", max_fields=MAX_FIELDS):
     # hop just grounded instead of letting an early high-score hop crowd it
     # out of the budget.
     rest.sort(key=lambda f: (-int(f.hop), -float(f.score or 0.0),
-                             f.source_id, f.name))
+                             not bool(f.verified), f.source_id, f.name))
     cap = max(0, int(budget_chars))
     out, used = [], 0
     for f in state + rest:
