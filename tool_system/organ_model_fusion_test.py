@@ -85,8 +85,16 @@ gate("route without a named tool returns None",
 # -- spans: the selector may not spend one source word twice ----------------
 from organ.contract import check_slots  # noqa: E402
 from organ.hybrid import repair  # noqa: E402
+from organ import spanselect as _spanselect  # noqa: E402
 
 os.environ["REBAR_ORGAN_MODEL_FUSION"] = "spans"
+if not _spanselect.available():
+    # The kernel is a missing artifact, not broken code: report a skip the
+    # runner can count as one (the same rule fusion_holdout_test follows)
+    # instead of a RuntimeError from inside the first repair.
+    print("SKIP organ-model fusion spans: word span candidates require "
+          "core-rs (rb_candidates)")
+    sys.exit(0)
 new, fixes = repair("remember that my wifi", "remember that my wifi is net5", T)
 gate("spans never re-picks a word another slot kept",
      "wifi is wifi" not in new and all(

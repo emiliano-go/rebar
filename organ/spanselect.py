@@ -181,6 +181,16 @@ def _fastpath_lib():
     return None
 
 
+def available():
+    """Whether word-span candidates can run in this process.
+
+    ``word`` slots need the core-rs kernel (rb_candidates). A caller that
+    only wants the rules around selection can ask first instead of catching
+    a RuntimeError from the middle of its work.
+    """
+    return _fastpath_lib() is not None
+
+
 def candidates(source, slot):
     """Every distinct span of `source` inside the declared width and kind.
 

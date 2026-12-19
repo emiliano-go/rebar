@@ -336,18 +336,18 @@ ENV_MEANING = {
     "REBAR_FUSED_MARGIN": "Margin threshold for adapter value selection in "
                           "fused-core `select`; default 0.0.",
     "REBAR_FUSION": "Deep fusion modes, a comma list of fields/memory/grammar/"
-                    "trace (or all/default/-name); unset uses the shipped "
+                    "trace/hops (or all/default/-name); unset uses the shipped "
                     "default grammar,trace; off/none/0 disables.",
     "REBAR_FUSION_ADAPTER": "Deep-fusion adapter kind (`hash`, `zero`, "
-                            "`embed`, `learned`); default `hash`.",
+                            "`embedding`, `learned`); default `hash`.",
     "REBAR_FUSION_ADAPTER_CKPT": "Path to the learned adapter checkpoint "
                                  "when REBAR_FUSION_ADAPTER=learned.",
     "REBAR_FUSION_AT": "Where injected fusion rows sit: `head` (default) "
                        "after the leading EOT or `tail` at the end.",
     "REBAR_FUSION_BUDGET": "Character budget for the fused memory prefix; "
                            "default 240.",
-    "REBAR_FUSION_GAIN": "Scale of injected fusion rows; default 0.5 divided "
-                         "by the row norm.",
+    "REBAR_FUSION_GAIN": "Scale of injected fusion rows; default 0.5, divided "
+                         "by sqrt(residual width) so a wider row is not louder.",
     "REBAR_FUSION_STRICT": "1 (default) narrows templates only with grounded "
                            "fused values; 0 keeps the generic form too.",
     "REBAR_FUSION_HOPS": "Maximum per-hop retrieval hops for the opt-in "

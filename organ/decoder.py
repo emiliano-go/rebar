@@ -672,14 +672,46 @@ def _fused_key(fused):
     The fused context changes what a hop may propose while the text and the
     templates stay the same, so it has to be part of the answer cache key.
     Without it the second hop of a chain reads the first hop's cached bytes.
+    The configuration that also changes the bytes for the same context is
+    part of the key too: the embedding position, strict narrowing, and the
+    adapter (its name, gain and checkpoint identity). A context fingerprint
+    alone would serve a decode made with different rows or a different
+    prompt layout.
     """
     if fused is None:
         return ()
     try:
-        from . import fused_decode
-        return (fused.fingerprint(), tuple(sorted(fused_decode.modes())))
+        from . import fused_decode, fusion_adapter
+        adapter = fusion_adapter.get()
+        ckpt = getattr(adapter, "path", "") or ""
+        try:
+            stat = os.stat(ckpt) if ckpt else None
+            ckpt_id = (ckpt, stat.st_mtime_ns, stat.st_size) if stat else ckpt
+        except OSError:
+            ckpt_id = ckpt
+        return (fused.fingerprint(), tuple(sorted(fused_decode.modes())),
+                bool(fused_decode.strict()),
+                (os.environ.get("REBAR_FUSION_AT") or "head").strip().lower(),
+                adapter.name, fusion_adapter.gain(), ckpt_id)
     except Exception:
-        return ("", ())
+        # A key that cannot be built must never equal a real one: the empty
+        # pair was a value a real context could also produce.
+        return ("fusion-key-error",)
+
+
+def _fusion_begin():
+    """Clear the fused-decode trace at the start of one decode.
+
+    The trace is per decode (and per session); without a reset a turn that
+    fuses nothing would report the previous turn's verdict. Imported here
+    rather than at module scope so the flat-import path the suites use keeps
+    working.
+    """
+    try:
+        from . import fused_decode as _fd
+    except ImportError:  # loaded flat (script/test path)
+        import fused_decode as _fd
+    _fd.begin()
 
 
 def decode(text, max_new=200, constrain=None, templates=None, on_token=None,
@@ -705,6 +737,10 @@ def decode(text, max_new=200, constrain=None, templates=None, on_token=None,
     """
     global _LAST_CONF, _LAST_TRACE
     text = text.strip()
+    # One decode owns one fusion verdict: without this, a turn that fuses
+    # nothing would report the previous turn's trace (another session's,
+    # in a shared process).
+    _fusion_begin()
     if not accepts(text):
         return ""
     templates = _templates_once(templates)
@@ -804,6 +840,7 @@ def decode_prompt(prompt_ids, max_new=200, constrain=None, templates=None,
     final proposal is the answer. Without it the call is the one-shot
     decode it always was."""
     global _LAST_CONF, _LAST_TRACE
+    _fusion_begin()
     if _narrate_on():
         _LAST_TRACE = {"available": False,
                        "reason": "decode_prompt path not traced (v1)"}

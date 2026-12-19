@@ -50,6 +50,33 @@ impl FusionMemory {
         self.positions.is_empty()
     }
 
+    /// A stable identity of everything this memory changes: width, gain and
+    /// every position and row (rows by bit pattern, so equal floats and
+    /// `-0.0`/`0.0` are told apart exactly as the arithmetic tells them).
+    ///
+    /// Prefix pages and snapshots are keyed by geometry. KV bytes computed
+    /// under one memory must never be served to another (or to the
+    /// baseline), so a caller mixes this value into that tag. Zero is
+    /// reserved for "no memory" by the caller; a non-empty memory with a
+    /// nonzero gain never claims it because the caller maps a zero hash to 1.
+    pub fn identity(&self) -> u64 {
+        fn mix(h: &mut u64, v: u64) {
+            *h ^= v;
+            *h = h.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        mix(&mut h, self.dim as u64);
+        mix(&mut h, u64::from(self.gain.to_bits()));
+        mix(&mut h, self.positions.len() as u64);
+        for &p in &self.positions {
+            mix(&mut h, u64::from(p));
+        }
+        for &r in &self.rows {
+            mix(&mut h, u64::from(r.to_bits()));
+        }
+        h
+    }
+
     /// Add every row whose position falls inside `[t0, t0 + n)` to `x`.
     ///
     /// `x` is the call's input residual, `n * dim` floats. A row is added
@@ -109,5 +136,22 @@ mod tests {
         let mut x = vec![0.0f32; 3]; // positions 3..6
         mem.apply(3, 3, &mut x);
         assert_eq!(x, vec![0.0, 0.0, 0.0]);
+    }
+
+    #[test]
+    fn identity_distinguishes_what_changes_the_residual() {
+        let base = FusionMemory::new(vec![1, 2], vec![1.0, 2.0, 3.0, 4.0], 2, 1.0).unwrap();
+        let same = FusionMemory::new(vec![1, 2], vec![1.0, 2.0, 3.0, 4.0], 2, 1.0).unwrap();
+        assert_eq!(base.identity(), same.identity(), "deterministic");
+        let moved = FusionMemory::new(vec![2, 1], vec![1.0, 2.0, 3.0, 4.0], 2, 1.0).unwrap();
+        let scaled = FusionMemory::new(vec![1, 2], vec![1.0, 2.0, 3.0, 4.0], 2, 2.0).unwrap();
+        let other = FusionMemory::new(vec![1, 2], vec![1.0, 2.0, 3.0, 5.0], 2, 1.0).unwrap();
+        let wide = FusionMemory::new(vec![1], vec![1.0, 2.0], 2, 1.0).unwrap();
+        for (a, b) in [(base.identity(), moved.identity()),
+                       (base.identity(), scaled.identity()),
+                       (base.identity(), other.identity()),
+                       (base.identity(), wide.identity())] {
+            assert_ne!(a, b);
+        }
     }
 }

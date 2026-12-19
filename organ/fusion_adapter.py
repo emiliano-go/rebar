@@ -212,7 +212,12 @@ def rows_for(ctx, dim, name=None, decoder=None):
     A failure is never an exception: the fused path treats it as the signal
     to run the baseline decode, so an adapter bug cannot fail a turn.
     """
-    adapter = get(name)
+    want = (name or os.environ.get(ENV) or "hash").strip().lower()
+    adapter = _REGISTRY.get(want)
+    if adapter is None:
+        # A typo must not quietly run a different adapter: the measurement
+        # would be labelled with the name that was never used.
+        return None, "unknown adapter %r" % want
     try:
         rows = adapter.encode(ctx, dim, decoder=decoder)
     except Exception as exc:                        # noqa: BLE001 - degrade
