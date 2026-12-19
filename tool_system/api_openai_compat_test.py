@@ -235,7 +235,7 @@ if not srv.wait_ready():
 PORT = srv.port
 
 
-def main():
+def _a_models():
     # ------------------------------------------------------------ A. models
     code, body, headers = http(PORT, "GET", "/v1/models", headers=auth())
     models = json.loads(body) if code == 200 else {}
@@ -300,6 +300,10 @@ def main():
     echoed = json.loads(body).get("model") if code == 200 else None
     gate("B3 an unknown chat model value is echoed, as documented",
          code == 200 and echoed == "some-other-model", (code, echoed))
+    return answer, body, code, err, headers
+
+
+def _b_non_stream(code, body, headers, answer):
 
     tolerated = chat(
         "hello", temperature=0.2, top_p=0.9, max_tokens=5,
@@ -354,6 +358,10 @@ def main():
     gate("C3 every chunk is a chat.completion.chunk with one id",
          len(ids) == 1 and all(f.get("object") == "chat.completion.chunk"
                               for f in frames), ids)
+    return body, code, done, frames, headers, ids
+
+
+def _c_stream(body, frames, code, done, headers, err):
 
     code, body, _h = http(PORT, "POST", "/v1/chat/completions",
                           chat("hello", stream=True,
@@ -415,6 +423,10 @@ def main():
         gate("D7 %s %s is 404 with the envelope" % (method, path),
              code == 404 and err.get("type") == "not_found_error"
              and err.get("code") == "not_found", (code, err))
+    return body, code, err, headers
+
+
+def _d_errors(body, code, headers, err):
 
     code, body, headers = http(PORT, "PUT", "/v1/chat/completions",
                                chat(), auth())
@@ -475,6 +487,10 @@ def main():
     gate("E4 a loopback origin is echoed on the SSE answer too",
          code == 200 and headers.get("Access-Control-Allow-Origin") == origin,
          (code, headers))
+    return body, code, headers
+
+
+def _e_cors_options(code, headers, body):
 
     code, _body, headers = http(PORT, "GET", "/v1/models", headers=dict(
         auth(), **{"Origin": "https://evil.example"}))
@@ -528,6 +544,10 @@ def main():
         stream = i % 2 == 0
         results[i] = http(PORT, "POST", "/v1/chat/completions",
                           chat("hello", stream=stream), auth())
+    return one, results
+
+
+def _f_protocol_details(one, results, ids):
 
     threads = [threading.Thread(target=one, args=(i,)) for i in range(6)]
     for t in threads:
@@ -549,6 +569,15 @@ def main():
          len(results) == 6 and all(c == 200 for c, _b, _h in results.values())
          and len(ids) == 6 and None not in ids, (sorted(
              c for c, _b, _h in results.values()), ids))
+
+
+def main():
+    answer, body, code, err, headers = _a_models()
+    body, code, done, frames, headers, ids = _b_non_stream(code, body, headers, answer)
+    body, code, err, headers = _c_stream(body, frames, code, done, headers, err)
+    body, code, headers = _d_errors(body, code, headers, err)
+    one, results = _e_cors_options(code, headers, body)
+    _f_protocol_details(one, results, ids)
 
     # ------------------------------------------------- G. pending confirms
     if FASTPATH:

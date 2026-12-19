@@ -73,7 +73,7 @@ def example():
     return ask.load(os.path.join(HERE, "example.csv"))
 
 
-def main():
+def _example():
     table = example()
 
     got, why = asked(table, "what is the roi per client for november")
@@ -139,6 +139,10 @@ def main():
     gate("a zero denominator is undefined, not infinite",
          got is not None and got["lines"][0]["undefined"] is True
          and "undefined" in ask.text(got), got and got["lines"][0])
+    return got, table, why
+
+
+def _built(got, table, why):
 
     cents = built("date,client,gains,expenses",
                   ["2026-11-02,acme,0.10,0.00",
@@ -187,17 +191,10 @@ def main():
          got is None and "roi" in why.get("why", ""), why)
 
     broken = []
-    for name, spec in sorted(ask.METRICS.items()):
-        filled = spec["formula"].format(cost_base="expenses")
-        if not spec["says"] or not filled:
-            broken.append(name)
-            continue
-        if not spec["needs"]:
-            continue   # identity-only metrics: formula + says are the contract
-        for role in spec["needs"]:
-            column = "expenses" if role == "cost_base" else role
-            if column not in filled:
-                broken.append("%s misses %s" % (name, column))
+    return broken, got, why
+
+
+def _gate(broken, got, why, table):
     gate("every operation states its formula and its columns",
          broken == [], broken)
 
@@ -267,6 +264,10 @@ def main():
     gate("share is each group's slice of the window total",
          vals.get("acme") == Decimal("0.7500") and vals.get("bolt") == Decimal("0.2500"),
          vals)
+    return got, why
+
+
+def _parse_refusals_header_normalization_filter(got, why, table):
 
     grow = built("date,client,gains,expenses",
                  ["2026-10-15,acme,100.00,10.00",
@@ -334,6 +335,10 @@ def main():
     gate("purchase frequency is rows over active clients (6/3)",
          got is not None and got["lines"][0]["value"] == Decimal("2.0000"),
          got and got["lines"][0]["value"])
+    return _g, got
+
+
+def _parse_refusals_header_normalization_filter_2(got, _g):
 
     med = built("date,client,gains,expenses",
                 ["2026-11-02,acme,100.00,10.00",
@@ -394,6 +399,10 @@ def main():
     _g = {ln["group"]: ln["value"] for ln in got["lines"]} if got else {}
     gate("sell-through is units sold over units received (80/100)",
          got is not None and _g.get("widget") == Decimal("0.8000"), _g)
+    return cum, got
+
+
+def _parse_refusals_header_normalization_filter_3(got, cum):
 
     wr = built("date,client,status,score,gains,expenses",
                ["2026-11-02,acme,won,10,100.00,10.00",
@@ -430,8 +439,32 @@ def main():
          and abs(float(got["lines"][0]["value"]) - 1000 / (200 * 30.4375 / 30)) < 0.01,
          got and got["lines"][0]["value"])
 
+
+def _parse_refusals_header_normalization_filter_4():
+
     total = TOTAL[0]
     print("ASK-DONE %d/%d" % (total - len(FAILS), total))
+
+
+def main():
+    got, table, why = _example()
+    broken, got, why = _built(got, table, why)
+    for name, spec in sorted(ask.METRICS.items()):
+        filled = spec["formula"].format(cost_base="expenses")
+        if not spec["says"] or not filled:
+            broken.append(name)
+            continue
+        if not spec["needs"]:
+            continue   # identity-only metrics: formula + says are the contract
+        for role in spec["needs"]:
+            column = "expenses" if role == "cost_base" else role
+            if column not in filled:
+                broken.append("%s misses %s" % (name, column))
+    got, why = _gate(broken, got, why, table)
+    _g, got = _parse_refusals_header_normalization_filter(got, why, table)
+    cum, got = _parse_refusals_header_normalization_filter_2(got, _g)
+    _parse_refusals_header_normalization_filter_3(got, cum)
+    _parse_refusals_header_normalization_filter_4()
     return 1 if FAILS else 0
 
 

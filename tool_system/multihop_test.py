@@ -72,7 +72,7 @@ def sales_of(r):
     return recs[0].get("sales") if recs else None
 
 
-def main():
+def _inv():
     solar_inv = [inv(1, "Solaris LTD invoice A", 100),
                  inv(2, "Solaris LTD invoice B", 250),
                  inv(3, "OtherCorp invoice", 999)]
@@ -146,6 +146,10 @@ def main():
          "Warning: your records mismatch:" in str(r.get("answer") or "")
          and "Solaris LTD" in str(r.get("answer") or "")
          and "OtherCorp" in str(r.get("answer") or ""), r)
+    return ctl, r, root, solar_inv
+
+
+def _hand_edited_or_imported_stores_which_is_wh(solar_inv, ctl, r):
 
     # 7. cycle abstains
     _, ctl = fresh(solar_inv)
@@ -221,6 +225,10 @@ def main():
          and any(a.get("text") == "sales of SolarEast"
                  for a in r.get("actions") or [])
          and "Which did you mean" in str(r.get("answer") or ""), r)
+    return ctl, r
+
+
+def _9f_ambiguous_similarity_abstains_solareast(root, ctl, r):
 
     # 9g. spreadsheets: provider edge + sales sum from ingested CSVs,
     # untaught alias inferred from the sheet's own entity names
@@ -283,6 +291,10 @@ def main():
          and "export.csv" in str(r.get("answer") or "")
          and "70" in str(r.get("answer") or "")
          and "71" in str(r.get("answer") or ""), r)
+    return ctl, inbox, r, root
+
+
+def _a_different_amount_warns_and_keeps_the_inv(root, inbox, ctl, r):
 
     # 9h3. stale + unreadable source warnings ride along on a done
     # answer (old.csv 200 days older than new.csv; broken.json invalid)
@@ -345,6 +357,10 @@ def main():
     gate("sqlite provider+sales", r.get("status") == "done"
          and sales_of(r) == 70
          and any("ops.db" in s for s in r.get("rationale") or []), r)
+    return ctl, inbox, r, root
+
+
+def _9k_sqlite_source_providers_sales_tables_in(inbox, root, ctl, r):
 
     # 9l. pdf source (skipped cleanly where pdftotext is absent)
     if shutil.which("pdftotext"):
@@ -404,6 +420,10 @@ def main():
     gate("connected-db provider sales", r.get("status") == "done"
          and sales_of(r) == 70
          and any("ops#" in s for s in r.get("rationale") or []), r)
+    return ctl, r, root
+
+
+def _parity_the_resolver_s_sum_and_databaselaye(ctl, root, inbox, r, solar_inv):
     # parity: the resolver's sum and DatabaseLayer.ask's SUM over the
     # same connected table must agree (two engines, one number)
     _r2 = ask(ctl, "what are the sales of Helios Group")
@@ -455,9 +475,22 @@ def main():
     gate("ordinary turn unaffected", r.get("status") == "done"
          and r.get("tool") == "shopping", r)
 
+
+def _ordinary_turn_unaffected():
+
     print("multihop_test: %s"
           % ("FAIL " + ", ".join(FAILS) if FAILS else "all gates ok"),
           flush=True)
+
+
+def main():
+    ctl, r, root, solar_inv = _inv()
+    ctl, r = _hand_edited_or_imported_stores_which_is_wh(solar_inv, ctl, r)
+    ctl, inbox, r, root = _9f_ambiguous_similarity_abstains_solareast(root, ctl, r)
+    ctl, inbox, r, root = _a_different_amount_warns_and_keeps_the_inv(root, inbox, ctl, r)
+    ctl, r, root = _9k_sqlite_source_providers_sales_tables_in(inbox, root, ctl, r)
+    _parity_the_resolver_s_sum_and_databaselaye(ctl, root, inbox, r, solar_inv)
+    _ordinary_turn_unaffected()
     return 1 if FAILS else 0
 
 
