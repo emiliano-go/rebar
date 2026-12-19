@@ -395,11 +395,33 @@ def _grounded_claims(value, source_tokens, source_numbers):
     return used
 
 
-def check_slots(source, proposal, template):
-    """R4-R7: ground every slot and preserve numeric/time/date values."""
+def slot_report(source, proposal, template):
+    """R4-R7 as a structured report: one row per slot, first failure named.
+
+    ``check_slots`` has always answered with the first failure and nothing
+    about the slots that passed, which is enough to gate a proposal and not
+    enough to tell a fused bundle *which* value failed and why. This is the
+    same walk with the same early exit - the rows before the failure are the
+    ones that passed - so the boolean path and the reported path cannot
+    disagree. Returns::
+
+        {"ok": bool, "reason": str|None, "template": str,
+         "slots": [{"slot","value","ok","reason","claims"}],
+         "checks": [{"name","ok","reason"}]}
+    """
+    report = {"ok": False, "reason": None, "template": template,
+              "slots": [], "checks": []}
+
+    def fail(reason, slot=None, value=None, claims=None):
+        report["reason"] = reason
+        if slot is not None:
+            report["slots"].append({"slot": slot, "value": value, "ok": False,
+                                    "reason": reason, "claims": claims or []})
+        return report
+
     pair = align(proposal, [template])
     if pair is None:
-        return False, "proposal does not align to template", []
+        return fail("proposal does not align to template")
     _, values = pair
     # Use grammar's segmentation for slot names; fall back to positional names.
     try:
@@ -411,17 +433,22 @@ def check_slots(source, proposal, template):
     src_numbers = _numeric_tokens(source)
     # Numeric/time/date tokens in the source must survive somewhere in the
     # proposal. This catches 5pm -> 5:45pm and 25 -> 225 before replay.
+    prop_numbers = _numeric_tokens(proposal)
     for n in src_numbers:
-        if n not in _numeric_tokens(proposal):
-            return False, "source number/digit changed or dropped", []
+        ok = n in prop_numbers
+        report["checks"].append({"name": "numbers", "ok": ok,
+                                 "reason": None if ok else
+                                 "source number/digit changed or dropped"})
+        if not ok:
+            return fail("source number/digit changed or dropped")
     claims = []
     for slot, value in zip(slots, values):
         value = str(value).strip()
         if not value:
-            return False, "empty slot %s" % slot, []
+            return fail("empty slot %s" % slot, slot, value)
         used = _grounded_claims(value, src_tokens, src_numbers)
         if used is None:
-            return False, "ungrounded slot %s" % slot, []
+            return fail("ungrounded slot %s" % slot, slot, value)
         claims.extend(used)
         # Time/date-like slots must preserve token order as well as presence.
         if slot in {"t", "time", "d", "date"}:
@@ -429,7 +456,9 @@ def check_slots(source, proposal, template):
             it = iter(src_tokens)
             if not all(any(tok == x or grounding.close_within(tok, x)
                            for x in it) for tok in vt):
-                return False, "slot %s reordered or altered" % slot, []
+                return fail("slot %s reordered or altered" % slot, slot, value)
+        report["slots"].append({"slot": slot, "value": value, "ok": True,
+                                "reason": None, "claims": list(used)})
     # Joint budget (organ/fusion.py): each slot alone is grounded, but two
     # slots may be reading the same word. "my wifi" has one "wifi", so
     # "wifi is wifi" spends it twice - the fields disagree and neither the
@@ -441,10 +470,22 @@ def check_slots(source, proposal, template):
         for tok in claims:
             spent[tok] = spent.get(tok, 0) + 1
         for tok, n in spent.items():
-            if n > 1 and n > src_tokens.count(tok):
-                return False, ("slots share %r but the source says it once"
-                               % tok), []
-    return True, None, []
+            ok = not (n > 1 and n > src_tokens.count(tok))
+            report["checks"].append({"name": "budget:%s" % tok, "ok": ok,
+                                     "reason": None if ok else
+                                     "slots share %r but the source says it "
+                                     "once" % tok})
+            if not ok:
+                return fail("slots share %r but the source says it once"
+                            % tok)
+    report["ok"] = True
+    return report
+
+
+def check_slots(source, proposal, template):
+    """R4-R7: ground every slot and preserve numeric/time/date values."""
+    report = slot_report(source, proposal, template)
+    return report["ok"], report["reason"], []
 
 
 def verify_proposal(source, proposal, allowed):
