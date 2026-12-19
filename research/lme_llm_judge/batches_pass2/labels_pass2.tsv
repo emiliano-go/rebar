@@ -1,0 +1,30 @@
+f4f1d8a4_abs	no	empty response does not identify the question as unanswerable
+ccb36322	no	empty response; gold Spotify
+2698e78f_abs	no	empty response does not identify the question as unanswerable
+gpt4_f49edff3	no	empty response; gold is the three-event ordering
+gpt4_2d58bcd6	yes	The Hate U Give matches gold
+8a2466db	yes	Premiere Pro advanced settings and Lumetri Color Panel, the rubric's requested tailoring
+7e00a6cb	yes	exact match International Budget Hostel
+d596882b	yes	recommends By Chloe, the gold eatery
+gpt4_85da3956	yes	exact match 3 weeks ago
+1d4da289	no	gold biometric auth or OTP; response only "Two-factor authentication" (subset)
+54026fce	no	mostly generic remote-work meta-advice; does not utilize their previous initiatives
+6b7dfb22	yes	recalls Instagram flower paintings and online tutorials, the rubric's own sources
+c960da58	yes	exact match 20
+gpt4_ab202e7f	no	gold five kitchen items; response 9
+545bd2b5	yes	bare "2" means 2 hours in context
+488d3006	yes	GR-90 matches the gold GR-90 trail
+71017277	no	empty response; gold my aunt
+dfde3500	yes	exact match Wednesday
+b46e15ee	no	gold Walk for Hunger; response "lot of events"
+4fd1909e	no	gold Xfinity Center; response does not give the venue
+1b9b7252	yes	exact match Mindful.org
+27016adc	no	gold 10%; response $20,000
+45dc21b6	yes	exact match 3
+gpt4_15e38248	no	gold 4; response two
+e56a43b9	no	gold $5; response $6
+26bdc477	yes	exact match five
+d6233ab6	yes	recalls debate team + AP courses as high-school memories; rubric needs no full coverage
+0ddfec37_abs	no	answers 15 instead of identifying the question as unanswerable
+1c0ddc50	yes	history podcasts and book beyond their true crime/self-improvement diet
+2ce6a0f2	yes	exact match 4
