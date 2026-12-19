@@ -31,17 +31,13 @@ impl Archive {
             vocab: Vocab::default(), vocab_logged: 0,
             py_stem_index: std::sync::RwLock::new(None),
             vocab_epoch: std::sync::atomic::AtomicU64::new(0),
-            rounds: std::sync::RwLock::new(None),
             journal: (0..nshards).map(|_| segment::ShardLog::default()).collect(),
             pending: (0..nshards).map(|_| Vec::new()).collect(),
             pending_records: Vec::new(),
             tombstones: HashSet::new(),
             retired_files: Vec::new(),
             journal_dirty: 0,
-            salience: std::sync::Mutex::new(salience::Salience::default()),
-            consolidation: std::sync::Mutex::new(consolidation::Consolidation::default()),
             events_cache: std::sync::Mutex::new(None),
-            ppr: ppr::PprStore::new(ppr::PprConfig::from_env(), nshards),
         };
         arch.read_manifest()?;
         // Replay the append journal over the manifest snapshot. Records are
@@ -179,17 +175,6 @@ impl Archive {
         if compacted { arch.checkpoint()?; }
         arch.cleanup_orphans();
         arch.load_sheets()?;
-        // Salience is a rebuildable sidecar: load it after the shards so rows
-        // for documents that left the archive can be dropped on the spot.
-        {
-            let live: HashSet<String> = arch.latest.keys().cloned().collect();
-            let mut sal = salience::Salience::open(&arch.root, &live);
-            sal.maybe_save(salience::now_unix(), 0);
-            arch.salience = std::sync::Mutex::new(sal);
-            let mut con = consolidation::Consolidation::open(&arch.root, &live);
-            con.maybe_save(consolidation::now_unix(), 0);
-            arch.consolidation = std::sync::Mutex::new(con);
-        }
         Ok(arch)
     }
 
@@ -426,7 +411,6 @@ impl Archive {
     /// Full compaction of one shard: rebuild from live documents and replace
     /// its history with one base generation.
     pub(crate) fn compact_shard(&mut self, si: usize) -> Result<()> {
-        self.ppr.invalidate(si);
         self.rebuild_shard_live(si)?;
         self.pending[si].clear();
         self.persist_base_file(si)?;
@@ -486,10 +470,6 @@ impl Archive {
     }
 
     pub(crate) fn persist_shard(&mut self, si: usize) -> Result<()> {
-        // Any shard mutation (new versions, tombstones, merges) makes the
-        // cached PPR graph and its sidecar stale: drop the slot now, the
-        // sidecar is revalidated by fingerprint on the next PPR query.
-        self.ppr.invalidate(si);
         if self.defer_save {
             self.dirty_shards.insert(si);
             Ok(())
@@ -516,9 +496,6 @@ impl Archive {
         // The durability point: everything appended since the last flush is
         // on disk before the caller is told the ingest is done.
         segment::sync_journal(&self.root).map_err(msg)?;
-        if let Ok(mut sal) = self.salience.lock() {
-            sal.flush();
-        }
         Ok(())
     }
 

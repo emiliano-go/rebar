@@ -46,10 +46,7 @@ fn err(s: impl Into<String>) -> Box<dyn std::error::Error> {
 }
 
 fn usage() -> Box<dyn std::error::Error> {
-    err("usage:\n  rebar-organ init <archive> [--shards N]\n  rebar-organ ingest <archive> <file>... [--id ID] [--collection C] [--owner O] [--tag T]...\n  rebar-organ delete <archive> <doc_id>\n  rebar-organ search <archive> <query...> [--k N] [--json] [--shards N] [--collection C] [--tag T] [--owner O] [--after DATE] [--before DATE]\n  rebar-organ fetch <archive> <doc_id>[@<version>] <start> <end>\n  rebar-organ compact <archive>\n  rebar-organ stats <archive>\n  rebar-organ salience <archive> [stats|decay|rebuild|flush]\n  rebar-organ consolidate <archive> [--json]\n  rebar-organ cards <archive> [--owner O] [--k N] [--json]\n  rebar-organ train-learned <archive> <pairs.tsv> [--epochs N] [--lr F]\n  rebar-organ sheet-info <archive> <doc_id>\n  rebar-organ context <archive> <intent> <query...> [--budget N] [--k N]
-  rebar-organ rounds-info <archive>
-  rebar-organ rounds-rebuild <archive>
-  rebar-organ rounds-search <archive> <query...> [--k N] [--neighbors N] [--budget B] [--pool N] [--no-expand] [--no-time] [--json] [scope opts]\n  rebar-organ find-definition <archive> <name>\n  rebar-organ py-stems <archive>\n  rebar-organ rerank <archive> <query...> --model PATH [--k N] [--repeat N] [--json]\n  rebar-organ reader-score --model PATH --query Q --doc-text D\n  rebar-organ events <archive> <search|profile|aggregate|timeline> <query...> [--k N] [--as-of DATE]\n  rebar-organ serve <archive>\n  rebar-organ validity-stats <archive>\n  rebar-organ validity-compact <archive>")
+    err("usage:\n  rebar-organ init <archive> [--shards N]\n  rebar-organ ingest <archive> <file>... [--id ID] [--collection C] [--owner O] [--tag T]...\n  rebar-organ delete <archive> <doc_id>\n  rebar-organ search <archive> <query...> [--k N] [--json] [--shards N] [--collection C] [--tag T] [--owner O] [--after DATE] [--before DATE]\n  rebar-organ fetch <archive> <doc_id>[@<version>] <start> <end>\n  rebar-organ compact <archive>\n  rebar-organ stats <archive>\n  rebar-organ train-learned <archive> <pairs.tsv> [--epochs N] [--lr F]\n  rebar-organ sheet-info <archive> <doc_id>\n  rebar-organ context <archive> <intent> <query...> [--budget N] [--k N]\n  rebar-organ find-definition <archive> <name>\n  rebar-organ py-stems <archive>\n  rebar-organ rerank <archive> <query...> --model PATH [--k N] [--repeat N] [--json]\n  rebar-organ reader-score --model PATH --query Q --doc-text D\n  rebar-organ events <archive> <search|profile|aggregate|timeline> <query...> [--k N] [--as-of DATE]\n  rebar-organ serve <archive>\n  rebar-organ validity-stats <archive>\n  rebar-organ validity-compact <archive>")
 }
 
 #[derive(Default)]
@@ -71,12 +68,6 @@ struct Opts {
     query: Option<String>,
     doc_text: Option<String>,
     repeat: Option<usize>,
-    neighbors: Option<u32>,
-    pool: Option<usize>,
-    no_expand: bool,
-    no_time: bool,
-    rounds: bool,
-    dry_run: bool,
     as_of: Option<String>,
     answer: Option<String>,
     question_date: Option<String>,
@@ -108,16 +99,10 @@ fn scan(args: &[String], from: usize) -> Result<Opts, Box<dyn std::error::Error>
             "--epochs" => { i += 1; o.epochs = Some(args.get(i).cloned().ok_or_else(|| err("--epochs needs a value"))?.parse().map_err(|_| err("bad --epochs value"))?); }
             "--lr" => { i += 1; o.lr = Some(args.get(i).cloned().ok_or_else(|| err("--lr needs a value"))?.parse().map_err(|_| err("bad --lr value"))?); }
             "--json" => o.json = true,
-            "--dry-run" => o.dry_run = true,
             "--model" => { i += 1; o.model = Some(args.get(i).cloned().ok_or_else(|| err("--model needs a value"))?); }
             "--query" => { i += 1; o.query = Some(args.get(i).cloned().ok_or_else(|| err("--query needs a value"))?); }
             "--doc-text" => { i += 1; o.doc_text = Some(args.get(i).cloned().ok_or_else(|| err("--doc-text needs a value"))?); }
             "--repeat" => { i += 1; o.repeat = Some(args.get(i).cloned().ok_or_else(|| err("--repeat needs a value"))?.parse().map_err(|_| err("bad --repeat value"))?); }
-            "--neighbors" => { i += 1; o.neighbors = Some(args.get(i).cloned().ok_or_else(|| err("--neighbors needs a value"))?.parse().map_err(|_| err("bad --neighbors value"))?); }
-            "--pool" => { i += 1; o.pool = Some(args.get(i).cloned().ok_or_else(|| err("--pool needs a value"))?.parse().map_err(|_| err("bad --pool value"))?); }
-            "--no-expand" => o.no_expand = true,
-            "--no-time" => o.no_time = true,
-            "--rounds" => o.rounds = true,
             "--as-of" => { i += 1; o.as_of = Some(args.get(i).cloned().ok_or_else(|| err("--as-of needs a value"))?); }
             "--answer" => { i += 1; o.answer = Some(args.get(i).cloned().ok_or_else(|| err("--answer needs a value"))?); }
             "--question-date" => { i += 1; o.question_date = Some(args.get(i).cloned().ok_or_else(|| err("--question-date needs a value"))?); }
@@ -245,13 +230,6 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             if o.before.is_some() { query.scope.before = o.before.clone(); }
             let k = o.k.unwrap_or(10);
             let arch = Archive::open(root)?;
-            if o.rounds || rebar_organ::rounds::RoundCfg::from_env().enabled {
-                let cfg = round_cfg(&o, k);
-                let res = arch.search_rounds(&query.text, &query.scope, &cfg)?;
-                if o.json { println!("{}", rounds_json(&res)); }
-                else { print_round_hits(&res); }
-                return Ok(());
-            }
             let hits = match o.shards {
                 Some(n) => arch.search_scoped(&query.text, k, &query.scope, n),
                 None => arch.search_query(&query, k),
@@ -272,49 +250,6 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     let text = String::from_utf8_lossy(&bytes);
                     let preview: String = text.chars().take(160).collect();
                     println!("   {}", preview.replace('\n', " "));
-                }
-            }
-            Ok(())
-        }
-        // Entity-passage PPR channel ops. The gate is REBAR_PPR=1; `ppr-info`
-        // reports the effective knobs and per-shard graph state without
-        // touching the archive, `ppr-rebuild` forces the sidecars to be
-        // regenerated, and `ppr` runs that channel alone with provenance.
-        "ppr-info" => {
-            let arch = Archive::open(root)?;
-            println!("{}", arch.ppr_info());
-            Ok(())
-        }
-        "ppr-rebuild" => {
-            let arch = Archive::open(root)?;
-            arch.rebuild_ppr()?;
-            println!("{}", arch.ppr_info());
-            Ok(())
-        }
-        "ppr" => {
-            let o = scan(&args, 2)?;
-            if o.rest.is_empty() {
-                return Err(err("ppr needs a query"));
-            }
-            let mut query = Query::parse(&o.rest.join(" "));
-            for c in &o.collection { query.scope.collections.push(c.clone()); }
-            for t in &o.tags { query.scope.tags_any.push(t.clone()); }
-            for ow in &o.owner { query.scope.owners.push(ow.clone()); }
-            query.scope.doc_ids.extend(o.doc.iter().cloned());
-            if o.after.is_some() { query.scope.after = o.after.clone(); }
-            if o.before.is_some() { query.scope.before = o.before.clone(); }
-            let arch = Archive::open(root)?;
-            let hits = arch.ppr_search(&query.text, o.k.unwrap_or(10), &query.scope);
-            if o.json {
-                println!("{}", hits_json(&arch, &hits)?);
-            } else if hits.is_empty() {
-                println!("(no hits)");
-            } else {
-                for (idx, h) in hits.iter().enumerate() {
-                    let s = &h.source;
-                    println!("{}. {:.6} {}@v{} [{}:{}] {} [{}]",
-                        idx + 1, h.score, s.doc_id, s.version, s.start, s.end,
-                        s.section, h.channels.join(","));
                 }
             }
             Ok(())
@@ -458,69 +393,6 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 println!("doc {}@v{} len={} fp={:016x} collection={} owner={} tags={} kind={}",
                     d.id, d.version, d.len, d.fingerprint, d.collection, d.owner, d.tags.join(","), d.kind);
             }
-            Ok(())
-        }
-        "rounds-info" => {
-            let arch = Archive::open(root)?;
-            println!("{}", rounds_info_json(&arch.rounds_info()?));
-            Ok(())
-        }
-        "rounds-rebuild" => {
-            let arch = Archive::open(root)?;
-            println!("{}", rounds_info_json(&arch.rounds_rebuild()?));
-            Ok(())
-        }
-        "rounds-search" => {
-            let o = scan(&args, 2)?;
-            if o.rest.is_empty() {
-                return Err(err("rounds-search needs a query"));
-            }
-            let mut query = Query::parse(&o.rest.join(" "));
-            for c in &o.collection { query.scope.collections.push(c.clone()); }
-            for t in &o.tags { query.scope.tags_any.push(t.clone()); }
-            for ow in &o.owner { query.scope.owners.push(ow.clone()); }
-            query.scope.doc_ids.extend(o.doc.iter().cloned());
-            if o.after.is_some() { query.scope.after = o.after.clone(); }
-            if o.before.is_some() { query.scope.before = o.before.clone(); }
-            let arch = Archive::open(root)?;
-            let cfg = round_cfg(&o, o.k.unwrap_or(10));
-            let res = arch.search_rounds(&query.text, &query.scope, &cfg)?;
-            if o.json { println!("{}", rounds_json(&res)); }
-            else { print_round_hits(&res); }
-            Ok(())
-        }
-        "salience" => {
-            let arch = Archive::open(root)?;
-            match args.get(2).map(|s| s.as_str()).unwrap_or("stats") {
-                "stats" => println!("{}", arch.salience_stats()),
-                "decay" => {
-                    let (decayed, pruned) = arch.salience_decay(rebar_organ::salience::now_unix());
-                    println!("{{\"decayed\":{decayed},\"pruned\":{pruned}}}");
-                }
-                "rebuild" => println!("{{\"changed\":{}}}", arch.salience_rebuild()),
-                "flush" => println!("{{\"saved\":{}}}", arch.flush_salience()),
-                other => return Err(err(&format!("unknown salience action {other}"))),
-            }
-            Ok(())
-        }
-        "consolidate" => {
-            let o = scan(&args, 2)?;
-            let arch = Archive::open(root)?;
-            let rep = arch.consolidate_with(!o.dry_run);
-            if o.json {
-                println!("{}", rep.to_json());
-            } else {
-                println!("sections={} duplicates={} communities={} cards={} kept={} evicted={} bytes={} ms={}",
-                    rep.sections, rep.duplicates, rep.communities, rep.cards,
-                    rep.kept, rep.evicted, rep.bytes, rep.ms);
-            }
-            Ok(())
-        }
-        "cards" => {
-            let o = scan(&args, 2)?;
-            let arch = Archive::open(root)?;
-            let owner = o.owner.first().map(|s| s.as_str()).unwrap_or("");
-            println!("{}", arch.consolidation_cards(owner, o.k.unwrap_or(50)));
             Ok(())
         }
         "train-learned" => {
@@ -840,63 +712,6 @@ fn reader_rerank(raw: &str) -> Result<String, Box<dyn std::error::Error>> {
 fn median(mut values: Vec<f64>) -> f64 {
     values.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
     values.get(values.len() / 2).copied().unwrap_or(0.0)
-}
-
-/// Round config for a CLI call: environment defaults (off unless
-/// REBAR_ROUNDS=1), with explicit flags winning.
-fn round_cfg(o: &Opts, k: usize) -> rebar_organ::rounds::RoundCfg {
-    let mut cfg = rebar_organ::rounds::RoundCfg::from_env();
-    cfg.enabled = true; // the command itself asks for rounds
-    if o.no_expand { cfg.expand = false; }
-    if o.no_time { cfg.time = false; }
-    if let Some(n) = o.neighbors { cfg.neighbors = n; }
-    if let Some(p) = o.pool { cfg.pool = p.max(1); }
-    cfg.max_rounds = k.max(1);
-    cfg
-}
-
-fn rounds_info_json(i: &rebar_organ::rounds::RoundInfo) -> String {
-    format!("{{\"version\":{},\"rules_version\":{},\"docs\":{},\"rounds\":{},\"keys\":{},\"facts\":{},\"bytes\":{},\"loaded\":{},\"rebuilt\":{}}}",
-        i.version, i.rules_version, i.docs, i.rounds, i.keys, i.facts, i.bytes,
-        i.loaded, i.rebuilt)
-}
-
-/// JSON for a round search: every hit keeps its round provenance and the
-/// member turn refs, so a consumer can cite the round and the turns in it.
-fn rounds_json(res: &rebar_organ::rounds::RoundSearch) -> String {
-    let mut out = String::from("{\"hits\":[");
-    for (n, h) in res.hits.iter().enumerate() {
-        if n > 0 { out.push(','); }
-        let chans: Vec<String> = h.channels.iter().map(|c| json_str(c)).collect();
-        let turns: Vec<String> = h.turns.iter().map(|t| format!(
-            "{{\"doc_id\":{},\"version\":{},\"start\":{},\"end\":{},\"section\":{}}}",
-            json_str(&t.doc_id), t.version, t.start, t.end, json_str(&t.section))).collect();
-        out.push_str(&format!(
-            "{{\"round\":{},\"section\":{},\"source\":{{\"doc_id\":{},\"version\":{},\"start\":{},\"end\":{}}},\"score\":{:.6},\"channels\":[{}],\"neighbor\":{},\"turns\":[{}]}}",
-            h.round.to_json(), json_str(&h.source.section),
-            json_str(&h.source.doc_id), h.source.version, h.source.start, h.source.end,
-            h.score, chans.join(","), h.neighbor, turns.join(",")));
-    }
-    out.push_str(&format!("],\"base_rounds\":{},\"expanded_rounds\":{},\"neighbors_added\":{},\"neighbor_bytes\":{},\"dropped_by_budget\":{},\"matched_keys\":{},\"matched_facts\":{},\"window\":{}}}",
-        res.base_rounds, res.expanded_rounds, res.neighbors_added, res.neighbor_bytes,
-        res.dropped_by_budget, res.matched_keys, res.matched_facts,
-        match res.window { Some((lo, hi)) => format!("[{lo},{hi}]"), None => "null".to_string() }));
-    out
-}
-
-fn print_round_hits(res: &rebar_organ::rounds::RoundSearch) {
-    if res.hits.is_empty() {
-        println!("(no round hits)");
-    }
-    for (n, h) in res.hits.iter().enumerate() {
-        println!("{}. {:.6} {}@v{} round {} turns {}..{} dates {}..{} [{}:{}] {} [{}]",
-            n + 1, h.score, h.round.doc_id, h.round.version, h.round.round,
-            h.round.turn_start, h.round.turn_end, h.round.date_min, h.round.date_max,
-            h.round.start, h.round.end, h.source.section, h.channels.join(","));
-    }
-    println!("rounds: base={} expanded={} neighbours={} ({} bytes) dropped_by_budget={} keys={} facts={} window={:?}",
-        res.base_rounds, res.expanded_rounds, res.neighbors_added, res.neighbor_bytes,
-        res.dropped_by_budget, res.matched_keys, res.matched_facts, res.window);
 }
 
 /// One hit as the JSON object every search reply uses.  The excerpt bytes are
@@ -1237,30 +1052,7 @@ fn handle_serve_request(arch: &mut Archive, validity: &mut ValidityStore, req: &
             // can fall back without sending one the binary does not know
             // (an unknown op would be an error reply, which the adapter
             // treats as daemon death). `context` is the only gated one today.
-            "ping" => Ok("{\"ok\":true,\"ops\":[\"context\",\"has_terms\",\"rounds\",\"events\",\"sessions\",\"search_batch\",\"claim_ingest\",\"as_of\",\"chain\",\"conflicts\",\"claim_revoke\",\"certain\",\"validity_stats\",\"validity_compact\",\"salience_stats\",\"salience_decay\",\"salience_rebuild\",\"salience_flush\",\"consolidate\",\"consolidation_stats\",\"cards\",\"consolidation_flush\",\"ppr_info\",\"ppr_rebuild\",\"ppr_search\"]}".to_string()),
-            "salience_stats" => Ok(arch.salience_stats()),
-            "salience_decay" => {
-                let now = req.get("now").and_then(|v| v.as_usize())
-                    .map(|n| n as i64).unwrap_or_else(rebar_organ::salience::now_unix);
-                let (decayed, pruned) = arch.salience_decay(now);
-                Ok(format!("{{\"ok\":true,\"decayed\":{decayed},\"pruned\":{pruned}}}"))
-            }
-            "salience_rebuild" => Ok(format!(
-                "{{\"ok\":true,\"changed\":{}}}", arch.salience_rebuild())),
-            "salience_flush" => Ok(format!(
-                "{{\"ok\":true,\"saved\":{}}}", arch.flush_salience())),
-            "consolidate" => {
-                let persist = req.get("dry_run").and_then(|v| v.as_bool()) != Some(true);
-                Ok(arch.consolidate_with(persist).to_json())
-            }
-            "consolidation_stats" => Ok(arch.consolidation_stats()),
-            "cards" => {
-                let owner = req.get("owner").and_then(|v| v.as_str()).unwrap_or("");
-                let limit = req.get("limit").and_then(|v| v.as_usize()).unwrap_or(50);
-                Ok(arch.consolidation_cards(owner, limit))
-            }
-            "consolidation_flush" => Ok(format!(
-                "{{\"ok\":true,\"saved\":{}}}", arch.flush_consolidation())),
+            "ping" => Ok("{\"ok\":true,\"ops\":[\"context\",\"has_terms\",\"events\",\"sessions\",\"search_batch\",\"claim_ingest\",\"as_of\",\"chain\",\"conflicts\",\"claim_revoke\",\"certain\",\"validity_stats\",\"validity_compact\"]}".to_string()),
             "search" => {
                 let query = req.get("query").and_then(|v| v.as_str()).unwrap_or("");
                 let k = req.get("k").and_then(|v| v.as_usize()).unwrap_or(10);
@@ -1273,29 +1065,6 @@ fn handle_serve_request(arch: &mut Archive, validity: &mut ValidityStore, req: &
                     None => arch.search_query(&q, k),
                 };
                 hits_json(arch, &hits)
-            }
-            "rounds" => {
-                let action = req.get("action").and_then(|v| v.as_str()).unwrap_or("search");
-                match action {
-                    "info" => Ok(rounds_info_json(&arch.rounds_info()?)),
-                    "rebuild" => Ok(rounds_info_json(&arch.rounds_rebuild()?)),
-                    _ => {
-                        let query = req.get("query").and_then(|v| v.as_str()).unwrap_or("");
-                        let k = req.get("k").and_then(|v| v.as_usize()).unwrap_or(10).max(1);
-                        let mut q = Query::parse(query);
-                        if let Some(scope) = req.get("scope") { apply_scope(scope, &mut q); }
-                        let mut cfg = rebar_organ::rounds::RoundCfg::from_env();
-                        cfg.enabled = true;
-                        cfg.max_rounds = k;
-                        if let Some(v) = req.get("neighbors").and_then(|v| v.as_usize()) { cfg.neighbors = v as u32; }
-                        if let Some(v) = req.get("budget").and_then(|v| v.as_usize()) { cfg.neighbor_budget = v; }
-                        if let Some(v) = req.get("pool").and_then(|v| v.as_usize()) { cfg.pool = v.max(1); }
-                        if let Some(v) = req.get("expand").and_then(|v| v.as_bool()) { cfg.expand = v; }
-                        if let Some(v) = req.get("time").and_then(|v| v.as_bool()) { cfg.time = v; }
-                        let res = arch.search_rounds(&q.text, &q.scope, &cfg)?;
-                        Ok(rounds_json(&res))
-                    }
-                }
             }
             // One search over many subqueries: the archive's vocabulary and
             // per-shard postings walk are resolved once for the whole batch,
@@ -1648,24 +1417,6 @@ fn handle_serve_request(arch: &mut Archive, validity: &mut ValidityStore, req: &
                 let n = validity.compact().map_err(|e| err(&e))?;
                 Ok(format!("{{\"ok\":true,\"claims\":{n}}}"))
             }
-            // PPR channel ops (see the `ppr-*` CLI verbs). `ppr_info` is
-            // read-only; `ppr_rebuild` forces every shard's sidecar to be
-            // regenerated; `ppr_search` runs the channel alone.
-            "ppr_info" => Ok(arch.ppr_info()),
-            "ppr_rebuild" => {
-                arch.rebuild_ppr()?;
-                Ok(arch.ppr_info())
-            }
-            "ppr_search" => {
-                let query = req.get("query").and_then(|v| v.as_str()).unwrap_or("");
-                let k = req.get("k").and_then(|v| v.as_usize()).unwrap_or(10);
-                let mut q = Query::parse(query);
-                if let Some(scope) = req.get("scope") {
-                    apply_scope(scope, &mut q);
-                }
-                let hits = arch.ppr_search(&q.text, k, &q.scope);
-                hits_json(arch, &hits)
-            }
             _ => Err(err(&format!("unknown op {op}")).into()),
         }
     })();
@@ -1678,11 +1429,6 @@ fn handle_serve_request(arch: &mut Archive, validity: &mut ValidityStore, req: &
 fn serve(root: &Path) -> Result<(), Box<dyn std::error::Error>> {
     use std::io::{BufRead, Write};
     let mut arch = Archive::create(root)?;
-    // Sleep-time consolidation can be armed for a daemon: it runs once at
-    // startup, before the first query, and never inside one.
-    if rebar_organ::consolidation::enabled() {
-        arch.consolidate();
-    }
     let mut validity = ValidityStore::open(&root.join("validity"))?;
     let stdin = std::io::stdin();
     let mut reader = stdin.lock();
@@ -1911,34 +1657,6 @@ mod tests {
     }
 
     #[test]
-    fn ppr_daemon_ops_are_advertised_and_answer() {
-        let base = tmp_base("ppr_ops");
-        let src = base.join("src");
-        std::fs::create_dir_all(&src).unwrap();
-        std::fs::write(src.join("a.md"), "# A\nAlice works at Acme Corp.\n").unwrap();
-        let mut arch = Archive::create(&base.join("archive")).unwrap();
-        arch.ingest(&src.join("a.md"), None).unwrap();
-        let mut validity = ValidityStore::open(&base.join("validity")).unwrap();
-        let ping = handle_serve_request(&mut arch, &mut validity, &parse_json("{\"op\":\"ping\"}").unwrap());
-        let ping = parse_json(&ping).unwrap();
-        let ops = ping.get("ops").and_then(|v| v.as_arr()).unwrap();
-        for op in ["ppr_info", "ppr_rebuild", "ppr_search"] {
-            assert!(ops.iter().any(|o| o.as_str() == Some(op)), "{op} advertised: {ops:?}");
-        }
-        let info = handle_serve_request(&mut arch, &mut validity, &parse_json("{\"op\":\"ppr_info\"}").unwrap());
-        let info = parse_json(&info).unwrap();
-        assert!(matches!(info.get("enabled"), Some(Json::Bool(false))),
-            "gate is off by default: {info:?}");
-        assert!(info.get("global").is_some());
-        let rebuilt = handle_serve_request(&mut arch, &mut validity, &parse_json("{\"op\":\"ppr_rebuild\"}").unwrap());
-        assert!(parse_json(&rebuilt).unwrap().get("shards").is_some());
-        let hits = handle_serve_request(&mut arch, &mut validity,
-            &parse_json("{\"op\":\"ppr_search\",\"query\":\"Alice\",\"k\":5}").unwrap());
-        assert_eq!(hits, "[]", "disabled channel abstains instead of erroring");
-        let _ = std::fs::remove_dir_all(&base);
-    }
-
-    #[test]
     fn rerank_hits_orders_by_reader_score_and_keeps_search_rank() {
         let base = tmp_base("rerank_hits");
         let src = base.join("src");
@@ -1968,49 +1686,6 @@ mod tests {
         assert_eq!(search_ranks, (1..=ranked.len()).collect::<Vec<_>>());
         // the tide document is in the candidate list and scores
         assert!(ranked.iter().any(|r| r.3.source.doc_id == "tide"));
-        let _ = std::fs::remove_dir_all(&base);
-    }
-
-    #[test]
-    fn daemon_rounds_op_reports_provenance_and_info() {
-        let base = tmp_base("daemon_rounds");
-        let src = base.join("src");
-        std::fs::create_dir_all(&src).unwrap();
-        std::fs::write(src.join("s1.md"),
-            "# Session s1 2023-04-10\n\n## 00 User (2023-04-10)\n\nI adopted a dog named Rex in April.\n\n## 01 Assistant (2023-04-10)\n\nLovely choice.\n\n## 02 User (2023-04-10)\n\nBananas are yellow.\n\n## 03 Assistant (2023-04-10)\n\nIndeed.\n").unwrap();
-        let mut arch = Archive::create(&base.join("archive")).unwrap();
-        arch.ingest(&src.join("s1.md"), Some("s1")).unwrap();
-        let mut validity = ValidityStore::open(&base.join("validity")).unwrap();
-
-        let ping = parse_json(&handle_serve_request(&mut arch, &mut validity,
-            &parse_json(r#"{"op":"ping"}"#).unwrap())).unwrap();
-        let ops = ping.get("ops").and_then(|v| v.as_arr()).unwrap();
-        assert!(ops.iter().any(|o| o.as_str() == Some("rounds")), "{ping:?}");
-
-        let info = parse_json(&handle_serve_request(&mut arch, &mut validity,
-            &parse_json(r#"{"op":"rounds","action":"info"}"#).unwrap())).unwrap();
-        assert_eq!(info.get("rounds").and_then(|v| v.as_usize()), Some(2), "{info:?}");
-        assert_eq!(info.get("docs").and_then(|v| v.as_usize()), Some(1));
-
-        let res = parse_json(&handle_serve_request(&mut arch, &mut validity,
-            &parse_json(r#"{"op":"rounds","query":"what is my dog named","k":5,"neighbors":1,"budget":4096}"#).unwrap())).unwrap();
-        let hits = res.get("hits").and_then(|v| v.as_arr()).unwrap();
-        assert!(!hits.is_empty(), "{res:?}");
-        let h = &hits[0];
-        let round = h.get("round").unwrap();
-        assert_eq!(round.get("turn_start").and_then(|v| v.as_usize()), Some(0));
-        assert_eq!(round.get("turn_end").and_then(|v| v.as_usize()), Some(1));
-        assert!(round.get("date_min").and_then(|v| v.as_usize()).unwrap_or(0) >= 20230410);
-        let turns = h.get("turns").and_then(|v| v.as_arr()).unwrap();
-        assert!(turns.len() >= 2, "turn refs missing: {h:?}");
-        // every turn ref stays inside the round span
-        let start = round.get("start").and_then(|v| v.as_usize()).unwrap();
-        let end = round.get("end").and_then(|v| v.as_usize()).unwrap();
-        for t in turns {
-            let ts = t.get("start").and_then(|v| v.as_usize()).unwrap();
-            let te = t.get("end").and_then(|v| v.as_usize()).unwrap();
-            assert!(ts >= start && te <= end, "turn {ts}..{te} outside {start}..{end}");
-        }
         let _ = std::fs::remove_dir_all(&base);
     }
 

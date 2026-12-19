@@ -20,7 +20,7 @@ The tokenizer emits lowercased tokens plus case-preserved tokens, in one pass (`
 
 Index expansion per segment: each surface token, its stem, and each underscore part of 2+ characters, with term frequencies merged when a stem or part collides with a surface form. The stemmer is a light deterministic suffix stripper for ASCII alphabetic words of 4+ letters (`ies` to `y`, doubled-consonant trimming after suffix removal, and similar rules); because it runs identically at index and query time, a query for `painting` and a document containing `paint` share a stem. The same expansion runs on the query side.
 
-## The seven channels
+## The six channels
 
 Channels score **segments** (or tiles, or sections): BM25 keeps only the best segment per section before fusion, while the other channels add every hit's rank (field, date, and learned already score sections directly). Interning is global: one owned string per distinct term in `vocab.bin`, postings keyed by u32 term id.
 
@@ -32,20 +32,6 @@ Channels score **segments** (or tiles, or sections): BM25 keeps only the best se
 | Date | Dates are extracted at ingest behind a cheap separator gate (`-`, `/`, `.`), interned as `YYYYMMDD` ids, and also maintained as per-section min/max ranges used by scope filters. Top 20. |
 | Byte trigram | Quantized 256-dim trigram signature per 1024-byte tile, integer dot product. Cosine floor 0.15. Top 20 tiles, admitted through the gate below. |
 | Learned selector | Optional. Tokens embed by hashed buckets (512 buckets, 32 dims) summed into a query vector; per-section keys are precomputed at ingest and scored by dot product against a trained threshold. Top 20 above threshold. |
-| Entity-passage PPR | Optional (`REBAR_PPR=1`, off by default). Sections and entity keys form a bipartite graph; the query's entities seed a personalized PageRank (damping 0.85, L1 tolerance 1e-6) weighted by HippoRAG node specificity `1/degree`, and L1-normalised section mass becomes an RRF contribution. Per-shard CSR graphs persist in `index/ppr-<nn>.bin` (magic, version, live-document-set fingerprint, FNV checksum); a missing, stale, corrupt or older-version sidecar is rebuilt from that shard's documents. Top 50. |
-
-PPR is the only channel that can bridge two sections sharing an entity but
-no query term. Entities are the folded, stemmed spellings of content
-tokens, capitalised spans, link-target segments and their multilingual
-variants, so `München`/`Munchen`, `running`/`run` and `New York`/`new-york`
-meet in one node. Nodes are keyed by `(owner, alias)`: two tenants that both
-mention "Alice" get two nodes, so mass never crosses an owner boundary.
-Seeds are capped and taken most-specific-first, only from entities with an
-in-scope section, and the walk itself is masked to live, in-scope sections.
-The graph is derived state: it opens lazily, is capped by explicit entity,
-edge and iteration budgets, and a failed rebuild disables the channel rather
-than failing the query.
-
 **The trigram admission gate** is the subtle part: trigram hits are held back until fusion knows whether any lexical or learned channel fired. They are admitted only if a lexical (or learned) hit exists, or the best dot product clears a higher bar (0.35 of the maximum integer dot). At scale, exact-hash collisions make a trigram-only result set mostly noise; the gate makes the tolerance channel a tiebreaker and a rescue, never the sole witness.
 
 ## Shard routing and parallelism
@@ -56,7 +42,7 @@ Shard work runs on scoped threads when total tiles plus segments reach 3000, ser
 
 ## Fusion and scope semantics
 
-Channels fuse by reciprocal rank fusion, `1 / (60 + rank)` per channel, summed per section, with channel bits recorded on each hit (`bm25`, `trigram`, `exact`, `field`, `date`, `learned`, `ppr`). Ties break on `(doc_id, section_start)`, a total order, so parallel search cannot produce run-dependent ordering. Hits are `SourceRef`s (doc id, version, byte start/end, section header chain) plus score and channel list.
+Channels fuse by reciprocal rank fusion, `1 / (60 + rank)` per channel, summed per section, with channel bits recorded on each hit (`bm25`, `trigram`, `exact`, `field`, `date`, `learned`). Ties break on `(doc_id, section_start)`, a total order, so parallel search cannot produce run-dependent ordering. Hits are `SourceRef`s (doc id, version, byte start/end, section header chain) plus score and channel list.
 
 Scope matching is per section against its document metadata: doc-id list, collections, owners, any-of tags must match; `after:` requires the section's maximum date to be at or after the bound, `before:` requires its minimum date to be at or before the bound (a section with no dates fails a date bound). Out-of-scope sections contribute nothing, whatever their score.
 
