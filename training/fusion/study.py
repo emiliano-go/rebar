@@ -106,6 +106,24 @@ VARIANTS = {
                           cross_layers=None, cross_rank=32, qk_norm=True,
                           warm_gate=0.1, distill_weight=0.5,
                           distill_start=300, distill_temp=2.0),
+    # opt-in fixes: the shipped CrossFusion has a double zero-init (gate and
+    # output projection), so it cannot open at all.  cross_fix keeps the gate
+    # at zero but gives the output projection a small random init, so the
+    # adapter is still the base at step 0 and the gate has a gradient.
+    "cross_fix": dict(mode="cross_copy", m=16, enc_layers=2, lora_r=4,
+                      cross_layers=[6, 7], zero_o=False),
+    "cross_fix_all": dict(mode="cross_copy", m=16, enc_layers=2, lora_r=4,
+                          cross_layers=[0, 1, 2, 3, 4, 5, 6, 7],
+                          zero_o=False),
+    # representation capacity: 64 typed slots and a second resampler round.
+    "prefix64_types": dict(mode="prefix", m=64, enc_layers=2, lora_r=4,
+                           slot_types=4, extra_res=1),
+    # reconstruction pressure on the resampler (see test_recon below)
+    "prefix64_recon": dict(mode="prefix", m=64, enc_layers=2, lora_r=4,
+                           slot_types=4, extra_res=1, recon_layers=1),
+    "cross_fix_recon": dict(mode="cross_copy", m=16, enc_layers=2, lora_r=4,
+                            cross_layers=[6, 7], zero_o=False,
+                            recon_layers=1),
 }
 
 TRAIN_TASKS = ("fact_recall", "structured", "span", "mqar", "command_value",
@@ -132,7 +150,30 @@ def parse():
     ap.add_argument("--eval-every", type=int, default=300)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--curriculum", action="store_true")
+    ap.add_argument("--m", type=int, default=0, help="memory tokens (0=variant)")
+    ap.add_argument("--cross-layers", default="",
+                    help="comma-separated block indices for cross variants")
+    ap.add_argument("--warm-gate", type=float, default=0.0,
+                    help="open the cross/copy gates by hand at init")
+    ap.add_argument("--gate-lr-mult", type=float, default=1.0,
+                    help="learning-rate multiplier for gate parameters")
+    ap.add_argument("--gate-freeze", type=int, default=0,
+                    help="steps to hold the gates at their init value")
+    ap.add_argument("--aux-copy", type=float, default=0.0,
+                    help="weight of the pointer/copy auxiliary loss")
+    ap.add_argument("--recon", type=float, default=0.0,
+                    help="weight of the payload-reconstruction auxiliary loss")
+    ap.add_argument("--recon-layers", type=int, default=1)
+    ap.add_argument("--distill-h", type=float, default=0.0,
+                    help="weight of hidden-state distillation from the "
+                         "prompt path of the same adapter")
+    ap.add_argument("--distill-logit", type=float, default=0.0,
+                    help="weight of logit distillation from the prompt path")
     ap.add_argument("--fact-range", default="1,4")
+    ap.add_argument("--mqar-pairs", type=int, default=0,
+                    help="associative pairs per MQAR episode (0=default 4)")
+    ap.add_argument("--copy-easy", action="store_true",
+                    help="short payload/span for the copy task")
     ap.add_argument("--grad-ckpt", action="store_true")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--out", default="")
@@ -146,16 +187,19 @@ def _mem_stats(mem):
     """Collapse of the memory representation: pairwise cosine and rank."""
     if mem is None or mem.ndim != 3 or mem.shape[0] < 2:
         return {}
-    flat = mem.detach().reshape(mem.shape[0], -1).float()
+    # on the CPU: an SVD of a memory tensor is a diagnostic, and on a shared
+    # 8 GB GPU it is exactly the allocation that loses the training run.
+    flat = mem.detach().reshape(mem.shape[0], -1).float().cpu()
     flat = flat / flat.norm(dim=1, keepdim=True).clamp_min(1e-6)
     cos = flat @ flat.T
     off = cos[~torch.eye(len(cos), dtype=torch.bool, device=cos.device)]
-    sv = torch.linalg.svdvals(mem.detach().reshape(-1, mem.shape[-1]).float())
+    sv = torch.linalg.svdvals(
+        mem.detach().reshape(-1, mem.shape[-1]).float().cpu())
     p = sv ** 2
     p = p / p.sum().clamp_min(1e-12)
     eff_rank = float(torch.exp(-(p * (p + 1e-12).log()).sum()))
     return {"pair_cos": round(float(off.mean()), 4),
-            "mem_std": round(float(mem.detach().std()), 4),
+            "mem_std": round(float(mem.detach().std().cpu()), 4),
             "eff_rank": round(eff_rank, 2)}
 
 
@@ -226,6 +270,31 @@ def _grad_groups(adapter):
 
 # ---- safety probes ----------------------------------------------------
 
+def pointer_targets(ctxs, qs, ans, labels):
+    """Context index each answer token should copy from, or -1.
+
+    The copy head follows the pointer-generator convention: pointing at
+    context position j emits byte j+1.  So an answer that starts at context
+    offset s needs target s-1 for its first byte, s for the second, and so
+    on.  The EOT token has no source byte and stays -1.
+    """
+    B, T = labels.shape
+    pt = torch.full((B, T), -1, dtype=torch.long, device=labels.device)
+    for i, (c, q, a) in enumerate(zip(ctxs, qs, ans)):
+        s = D.locate_answer(c, q, a)
+        if s is None:
+            continue
+        n = len(D.encode(c))
+        idx = (labels[i] != -100).nonzero(as_tuple=False).flatten().tolist()
+        for j, t in enumerate(idx):
+            if j >= len(D.encode(a)):
+                break
+            src = s + j - 1
+            if 0 <= src < n:
+                pt[i, t] = src
+    return pt
+
+
 @torch.no_grad()
 def safety_probes(adapter, a, rng):
     """Serving invariants for a per-session context pathway."""
@@ -274,13 +343,22 @@ def _state_diff(before):
 def main():
     a = parse()
     cfg = dict(VARIANTS[a.variant])
-    warm_gate = cfg.pop("warm_gate", 0.0)
+    if a.m:
+        cfg["m"] = a.m
+    if a.cross_layers:
+        cfg["cross_layers"] = [int(v) for v in a.cross_layers.split(",")]
+    warm_gate = cfg.pop("warm_gate", 0.0) or a.warm_gate
     a.mode = cfg["mode"]
     a.fat = 0
     a.control = "none"
     if a.fact_range:
         lo, hi = (int(v) for v in a.fact_range.split(","))
         D.FACT_RANGE = (lo, hi)
+    if a.mqar_pairs:
+        D.MQAR_PAIRS = a.mqar_pairs
+    if a.copy_easy:
+        D.COPY_PAYLOAD = (5, 9)
+        D.COPY_LEN = (1, 3)
     torch.manual_seed(a.seed)
     rng = random.Random(a.seed)
     base, _ = load_arm(a.arm)
@@ -307,7 +385,19 @@ def main():
     print("variant %s mode %s trainable %d" % (a.variant, cfg["mode"], n_params),
           flush=True)
     tasks = a.tasks.split(",")
-    opt = torch.optim.AdamW(params, lr=a.lr, weight_decay=0.0)
+    # a gate that starts at zero sees a vanishingly small gradient (the
+    # measured cross gates stayed at 1e-3 after 800 steps), so it gets its
+    # own group: a higher rate, and an optional hold to let the branch learn
+    # something worth opening for.
+    def _is_gate(nm):
+        return "gate" in nm or nm.endswith("scale.weight")
+    gate_p = [p for nm, p in adapter.named_parameters()
+              if p.requires_grad and _is_gate(nm)]
+    gate_ids = {id(p) for p in gate_p}
+    rest = [p for p in params if id(p) not in gate_ids]
+    opt = torch.optim.AdamW(
+        [{"params": rest, "lr": a.lr},
+         {"params": gate_p, "lr": a.lr * a.gate_lr_mult}], weight_decay=0.0)
     t0 = time.time()
     cap = D.FACT_RANGE[1]
     for step in range(1, a.steps + 1):
@@ -315,16 +405,21 @@ def main():
         if a.curriculum:
             hi = min(cap, 2 + int((cap - 2) * step / max(1, a.steps)))
             D.FACT_RANGE = (1, max(1, hi))
-        ids, cids, cmask, labels = T.make_batch(rng, tasks, a.batch, a.mode)
+        ctxs, qs, ans = T.gen_episodes(rng, tasks, a.batch)
+        ids, cids, cmask, labels = T.tensorize(ctxs, qs, ans, a.mode)
         ids, cids, cmask, labels = (ids.to(dev), cids.to(dev), cmask.to(dev),
                                    labels.to(dev))
-        logits = adapter(ids, ctx_ids=cids if a.mode != "prompt" else None,
-                         ctx_mask=cmask)
+        kw = {} if a.mode == "prompt" else {"ctx_ids": cids, "ctx_mask": cmask}
+        want_hidden = bool(a.distill_h)
+        res = adapter(ids, return_hidden=want_hidden, **kw)
+        logits, hidden = res if want_hidden else (res, None)
         loss = F.cross_entropy(logits[:, :-1].reshape(-1, 260),
                               labels.reshape(-1), ignore_index=-100)
+        parts = {"ce": round(float(loss.detach()), 4)}
         recon_w = float(cfg.get("recon_weight", 0.0) or 0.0)
         if adapter.aux_loss is not None and recon_w:
             loss = loss + recon_w * adapter.aux_loss
+            parts["aux"] = round(float(adapter.aux_loss.detach()), 4)
         distill_w = float(cfg.get("distill_weight", 0.0) or 0.0)
         if (distill_w and a.mode != "prompt"
                 and step >= int(cfg.get("distill_start", 0) or 0)):
@@ -342,8 +437,62 @@ def main():
                 reduction="none").sum(-1)
             keep = labels != -100
             loss = loss + distill_w * (kl[keep].mean() * temp * temp)
+            parts["distill"] = round(float(kl[keep].mean() * temp * temp), 4)
+        if (a.aux_copy and adapter.copy is not None
+                and adapter.copy.last_p is not None):
+            # the pointer only has to say WHERE the answer byte is, which is a
+            # far denser signal than the byte CE and reaches the memory
+            # encoder through the copy keys.
+            pt = pointer_targets(ctxs, qs, ans, labels)
+            p = adapter.copy.last_p[:, :-1]
+            keep = pt.reshape(-1) >= 0
+            if keep.any():
+                ploss = F.cross_entropy(
+                    p.reshape(-1, p.shape[-1])[keep], pt.reshape(-1)[keep])
+                loss = loss + a.aux_copy * ploss
+                parts["ptr"] = round(float(ploss.detach()), 4)
+        if (a.recon and adapter.recon_logits is not None):
+            # autoencoding the payload through the m slots: a collapsed
+            # resampler cannot reconstruct, so this is the diversity pressure
+            # the diagnostics showed was missing.
+            rl = adapter.recon_logits
+            keep = adapter.recon_mask.reshape(-1)
+            rloss = F.cross_entropy(
+                rl.reshape(-1, rl.shape[-1])[keep],
+                adapter.recon_target.reshape(-1)[keep])
+            loss = loss + a.recon * rloss
+            parts["rec"] = round(float(rloss.detach()), 4)
+        if a.distill_h or a.distill_logit:
+            # the matched prompt path of the SAME adapter is the teacher: it
+            # has the context in the sequence, the student only through the
+            # injector, and the LoRA is shared.
+            pids, _, _, plabels = T.tensorize(ctxs, qs, ans, "prompt")
+            pids, plabels = pids.to(dev), plabels.to(dev)
+            with torch.no_grad():
+                t_logits, t_hidden = adapter.forward_prompt(
+                    pids, return_hidden=True)
+            keep = labels.reshape(-1) != -100
+            keep_p = plabels.reshape(-1) != -100
+            if a.distill_h:
+                s_sel = hidden[:, :-1].reshape(-1, hidden.shape[-1])[keep]
+                t_sel = t_hidden[:, :-1].reshape(-1, t_hidden.shape[-1])[keep_p]
+                hloss = F.mse_loss(s_sel, t_sel.detach())
+                loss = loss + a.distill_h * hloss
+                parts["dh"] = round(float(hloss.detach()), 4)
+            if a.distill_logit:
+                s_l = logits[:, :-1].reshape(-1, 260)[keep]
+                t_l = t_logits[:, :-1].reshape(-1, 260)[keep_p].detach()
+                kl = F.kl_div(F.log_softmax(s_l, -1),
+                              F.softmax(t_l, -1), reduction="batchmean")
+                loss = loss + a.distill_logit * kl
+                parts["dl"] = round(float(kl.detach()), 4)
+
         opt.zero_grad()
         loss.backward()
+        if a.gate_freeze and step <= a.gate_freeze:
+            for p in gate_p:
+                if p.grad is not None:
+                    p.grad.zero_()
         grads = _grad_groups(adapter) if step % a.diag_every == 0 else {}
         if not torch.isfinite(loss):
             metrics.setdefault("nonfinite", []).append(step)
@@ -354,7 +503,7 @@ def main():
             [step, round(float(gn), 4)]) if step % a.diag_every == 0 else None
         opt.step()
         if step % 50 == 0:
-            print(step, "loss %.4f" % loss.item(),
+            print(step, "loss %.4f" % loss.item(), json.dumps(parts),
                   "%.0fs" % (time.time() - t0), flush=True)
         if step % a.diag_every == 0:
             row = {"step": step, "loss": round(loss.item(), 4),
