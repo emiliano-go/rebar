@@ -1613,6 +1613,7 @@ fn handle_serve_request(arch: &mut Archive, validity: &mut ValidityStore, req: &
             "validity_compact" => {
                 let n = validity.compact().map_err(|e| err(&e))?;
                 Ok(format!("{{\"ok\":true,\"claims\":{n}}}"))
+            }
             // PPR channel ops (see the `ppr-*` CLI verbs). `ppr_info` is
             // read-only; `ppr_rebuild` forces every shard's sidecar to be
             // regenerated; `ppr_search` runs the channel alone.
