@@ -143,7 +143,13 @@ def _topo_order(steps):
         if sid in temp or sid not in by_id:
             return False
         temp.add(sid)
-        for dep in by_id[sid].get("depends_on") or []:
+        deps = by_id[sid].get("depends_on")
+        if deps is None:
+            deps = []
+        if not isinstance(deps, list) or any(
+                not isinstance(dep, str) for dep in deps):
+            return False          # malformed graph, not a crash
+        for dep in deps:
             if not visit(dep):
                 return False
         temp.discard(sid)
@@ -234,8 +240,22 @@ def validate_pipeline(pipeline, specs=None, permitted=None):
         violations.append("duplicate step ids")
     idset = set(ids)
     for s in steps:
-        for dep in s.get("depends_on") or []:
-            if dep not in idset:
+        raw_deps = s.get("depends_on")
+        if raw_deps is None:
+            deps = []
+        elif isinstance(raw_deps, list):
+            deps = raw_deps
+            for dep in deps:
+                if not isinstance(dep, str):
+                    violations.append("%s: dependency %r is not a step id"
+                                      % (s.get("id"), dep))
+        else:
+            # A persisted file is user-editable: depends_on: 5 used to raise
+            # TypeError out of both validation and the runner.
+            violations.append("%s: depends_on must be a list" % s.get("id"))
+            deps = []
+        for dep in deps:
+            if isinstance(dep, str) and dep not in idset:
                 violations.append("%s: unknown dependency %s" % (s.get("id"), dep))
         retries = s.get("retries", 0)
         if isinstance(retries, bool) or not isinstance(retries, int) \
@@ -244,19 +264,27 @@ def validate_pipeline(pipeline, specs=None, permitted=None):
                               % s.get("id"))
         cond = s.get("condition")
         if cond is not None:
-            deps = set(s.get("depends_on") or [])
+            dep_set = {d for d in deps if isinstance(d, str)}
             if not _condition_shape_ok(cond, idset):
                 violations.append("%s: malformed condition %r"
                                   % (s.get("id"), cond))
-            elif cond.get("step") not in deps:
+            elif cond.get("step") not in dep_set:
                 violations.append("%s: condition step %s is not a dependency"
                                   % (s.get("id"), cond.get("step")))
-        for ref in _template_refs(s.get("args") or {}):
+        raw_args = s.get("args")
+        if raw_args is None:
+            args = {}
+        elif isinstance(raw_args, dict):
+            args = raw_args
+        else:
+            violations.append("%s: args must be an object" % s.get("id"))
+            args = {}
+        for ref in _template_refs(args):
             sid = ref.split(".", 1)[0]
             if sid not in idset:
                 violations.append("%s: template references unknown step %s"
                                   % (s.get("id"), sid))
-            elif sid not in (s.get("depends_on") or []):
+            elif sid not in deps:
                 violations.append("%s: template references %s without a "
                                   "declared dependency" % (s.get("id"), sid))
         # A tool name is a string. A list/object here is invalid, and using
@@ -273,7 +301,6 @@ def validate_pipeline(pipeline, specs=None, permitted=None):
             # caller may hand the inner function object; accept both or the
             # required-arg and type checks silently do nothing.
             params = _inner_parameters(spec) or {}
-            args = s.get("args") or {}
             # Required fields describe a write: a query or a delete does not
             # have to carry every field the tool can create.
             if s.get("action") in (None, "create"):

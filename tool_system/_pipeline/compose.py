@@ -2,7 +2,7 @@
 import re
 from .build import _template_refs
 from .execute import pipeline_name
-from .schedule import _CLAUSE_SPLIT, _DATE, _EMAIL, _KV, _QUOTED, _STOP, _best_field_for_value, _field_category, _field_for_key, _match_action, _match_tool, _phrase_regex, _tool_entries, _tool_score, _typed_value, _unquote
+from .schedule import _CLAUSE_SPLIT, _DATE, _EMAIL, _KV, _QUOTED, _STOP, _best_field_for_value, _cron_fields, _field_category, _field_for_key, _match_action, _match_tool, _phrase_regex, _tool_entries, _tool_score, _typed_value, _unquote
 
 def _match_phrasing(clause, tool):
     """Args from the tool's declared phrasing, if one matches the clause."""
@@ -168,13 +168,16 @@ def parse_schedule(text):
     low = str(text or "").strip().lower()
     if not low:
         return None
-    if len(low.split()) == 5:
+    if len(low.split()) == 5 and _cron_fields(low) is not None:
+        # Five words are only a cron expression when every field parses:
+        # "create a note hello world" is a request, not a schedule.
         return {"cron": low}
     at = _time_of_day(low)
     m = re.search(r"every\s+(\d+)\s*hours?", low)
     if m:
         return {"every": "interval_hours", "hours": int(m.group(1))}
-    if "hour" in low:
+    # Whole words only: "your call" is not hourly and "birthday" is not daily.
+    if re.search(r"\b(?:hourly|hours?)\b", low):
         return {"every": "interval_hours", "hours": 1}
     days = ("monday", "tuesday", "wednesday", "thursday", "friday",
             "saturday", "sunday")
@@ -182,11 +185,11 @@ def parse_schedule(text):
         hh, mm = (int(x) for x in at.split(":"))
         return {"cron": "%d %d * * 1-5" % (mm, hh)}
     named = next((d for d in days if d in low), None)
-    if named and ("week" in low or "every" in low):
+    if named and (re.search(r"\b(?:weekly|weeks?)\b", low) or "every" in low):
         return {"every": "week", "weekday": named, "at": at}
-    if "week" in low:
+    if re.search(r"\b(?:weekly|weeks?)\b", low):
         return {"every": "week", "weekday": 0, "at": at}
-    if "day" in low or "daily" in low:
+    if re.search(r"\bdays?\b|\bdaily\b", low):
         return {"every": "day", "at": at}
     return None
 

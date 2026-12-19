@@ -64,7 +64,11 @@ def next_run(schedule, after):
     if every == "day":
         return _next_wall(after, zone, hh, mm)
     if every == "week":
-        wd = schedule.get("weekday", 0)
+        wd = schedule.get("weekday")
+        if wd is None:
+            # validate_schedule accepts an absent or null weekday, so a null
+            # one has to mean the default (Monday) rather than "never due".
+            wd = 0
         if isinstance(wd, str):
             names = ["monday", "tuesday", "wednesday", "thursday",
                      "friday", "saturday", "sunday"]
@@ -221,6 +225,8 @@ def from_template(name, params=None, pipeline_name_=None):
     if tpl is None:
         raise ValueError("unknown template %r (have: %s)"
                          % (name, ", ".join(sorted(PIPELINE_TEMPLATES))))
+    if params is not None and not isinstance(params, dict):
+        raise ValueError("template params must be an object")
     given = dict(params or {})
     for key, spec in (tpl.get("params") or {}).items():
         if key not in given and "default" in spec:
@@ -429,7 +435,13 @@ def normalize_pipeline(pipeline, chain=True):
             s.setdefault("id", "s%d" % (i + 1))
             s.setdefault("args", {})
             if chain and "depends_on" not in s and i > 0:
-                s["depends_on"] = ["s%d" % i]
+                # Chain onto the previous step's actual id. After a reorder
+                # or a caller-supplied id, "s<i>" may not exist, and a
+                # dangling dependency makes the whole pipeline invalid.
+                prev = steps[-1] if steps else None
+                prev_id = prev.get("id") if isinstance(prev, dict) else None
+                if prev_id:
+                    s["depends_on"] = [prev_id]
             steps.append(s)
         out["steps"] = steps
     return out
