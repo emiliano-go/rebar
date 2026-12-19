@@ -225,6 +225,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_OIDC_SCOPES` | `-` | `tool_system/identity.py` | Comma-separated OIDC scopes; default openid, email and profile. |
 | `REBAR_OIDC_USER_CLAIM` | `-` | `tool_system/identity.py` | Claim used as the workspace user name; default email. |
 | `REBAR_OIDC_USER_MAP` | `-` | `tool_system/identity.py` | JSON object mapping a claim value (an email) to a workspace user name, for names the default derivation cannot make. |
+| `REBAR_OPERAND_VERIFY` | `-` | `organ/consumer/consumer_plan_exec.py` | `1` makes the plan verifier check operand coverage from the memory ledger: an uncovered operand abstains and a conflicting one refuses to pick a value. Unset keeps the old verifier. |
 | `REBAR_ORG` | `local` | `organ/decoder_decode.py` | Organisation name for the shared vocabulary layer; unset means there is no organisation half. It is also an identity component hashed into the prefix cache namespace (and used for legacy org binding), default `local`. |
 | `REBAR_ORGAN` | `-` | `tool_system/locale_scope_test.py` | Test-only guard (`0`) that keeps the locale-scope tests from binding a real organisation; not read by the engine. |
 | `REBAR_ORGAN_BIN` | `-` | `tool_system/codesearch_eval.py` | Explicit path to the Rust `rebar-organ` binary for code navigation/index discovery; unset searches PATH and the local checkout. |
@@ -244,6 +245,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_ORG_SECRET_KEY` | `-` | `rebar_mcp_server/org_secrets.py` | The 32-byte key protecting organisation secrets at rest (hex:..., base64:... or raw); unset uses the KMS hook or the key file. |
 | `REBAR_ORG_SECRET_KEY_FILE` | `-` | `rebar_mcp_server/org_secrets.py` | Key file for organisation secrets; default keys/org-secrets.key under the data root, created 0600 in a 0700 directory. |
 | `REBAR_ORG_SECRET_KMS` | `-` | `rebar_mcp_server/org_secrets.py` | module:function KMS/HSM hook returning the 32-byte organisation-secrets key; used when REBAR_ORG_SECRET_KEY is unset. |
+| `REBAR_OWNER` | `-` | `organ/consumer/rust_organ.py` | Owner id for the bi-temporal validity claim log and owner-scoped memory reads; unset means the archive's local owner (empty id). |
 | `REBAR_OWNER_ARCHIVE` | `os.path.expanduser("~/.local/share/rebar/organ")` | `tool_system/fused_adapter_train.py` | Owner archive directory used by the fused-adapter training script; default ~/.local/share/rebar/organ. |
 | `REBAR_PAIRS` | `-` | `tool_system/pair_scorer.py` | 1 enables the disjoint facts stage; without a checkpoint it is inert. |
 | `REBAR_PAIRS_CKPT` | `/data/ornith-byte/rebar8_pairs.pt` | `tool_system/pair_scorer.py` | Checkpoint the disjoint facts stage loads. |
@@ -356,6 +358,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_TRUSTED_PROXIES` | `-` | `tool_system/identity.py` | Comma-separated CIDRs (default 127.0.0.0/8 and ::1/128) from which a proxy identity assertion may be read; from anywhere else those headers are data. |
 | `REBAR_TZ` | `-` | `tool_system/pipeline_create_test.py` | IANA timezone a schedule is interpreted in when the schedule names none; unset uses the server's local zone. |
 | `REBAR_USER` | `local` | `organ/decoder_decode.py` | User identity component hashed into the prefix cache namespace; default `local`. |
+| `REBAR_VALIDITY` | `-` | `organ/consumer/ledger.py` | `1` syncs the claim log into the Rust bi-temporal validity organ (as-of reads, supersession chains, conflicts) and lets the ledger answer from it. Unset keeps the in-memory ledger. |
 | `REBAR_VENV` | `-` | `tool_system/sweep.py` | Interpreter `tool_system/sweep.py` uses to run the suites. |
 | `REBAR_VERBOSE_LOG` | `-` | `tool_system/api_text.py` | Verbose request logging. |
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
@@ -373,4 +376,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-364 variables.
+367 variables.

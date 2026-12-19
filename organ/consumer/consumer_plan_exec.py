@@ -21,6 +21,7 @@ so the existing rule path stays the fallback for every question PEV cannot
 settle.
 """
 import datetime
+import os
 import re
 
 try:
@@ -105,6 +106,16 @@ def _retrieve_turns(state, query, args):
     k = 12 if not want_all else 20
     spans = state.retrieve(query, k) or []
     turns = _turns(spans)
+    if not turns and operand_verify_enabled():
+        # The operand verifier's retry: a lookup that retrieved nothing gets
+        # one relaxed pass over the query's content stems before the step is
+        # allowed to abstain. The retry is counted on the state so the trace
+        # says the difference between "found first time" and "found on retry".
+        relaxed = " ".join(sorted(set(_qterms(query))))
+        if relaxed and relaxed != query:
+            more = state.retrieve(relaxed, k) or []
+            turns = _merge_turns(turns, _turns(more))
+            state.retries = getattr(state, "retries", 0) + 1
     complete = len(spans) < k
     while want_all and not complete and k < 40:
         k = min(40, k * 2)
@@ -688,6 +699,50 @@ def _consistent(step, ex):
     return True
 
 
+def operand_verify_enabled():
+    """REBAR_OPERAND_VERIFY gates the coverage check during rollout."""
+    return os.environ.get("REBAR_OPERAND_VERIFY", "").strip().lower() in (
+        "1", "true", "yes", "on")
+
+
+def operand_coverage(plan_doc, ex, ctx):
+    """Per-lookup operand coverage from the memory ledger, as of qdate.
+
+    Only lookup steps that carry an operand text are checked; a step whose
+    operand the ledger has no evidence for is "uncovered" and the verifier
+    abstains instead of returning a plausible-looking wrong value.
+    """
+    led = (ctx or {}).get("ledger") if isinstance(ctx, dict) else None
+    if led is None or not hasattr(led, "covered_operands"):
+        return {}
+    pairs = []
+    for step in plan_doc.get("plan") or []:
+        if step.get("op") != "lookup":
+            continue
+        args = step.get("args") or {}
+        text = _operand_text(args) or step.get("query") or ""
+        if text:
+            pairs.append((step.get("id"), text))
+    if not pairs:
+        return {}
+    rust = (ctx or {}).get("rust")
+    cov = led.covered_operands([t for _, t in pairs],
+                               t=plan_doc.get("qdate"), rust=rust)
+    out = {}
+    for i, (sid, _) in enumerate(pairs):
+        out[sid] = {"covered": i in cov["covered"],
+                    "conflict": i in cov["conflict"],
+                    "values": cov["values"].get(i, [])}
+    return out
+
+
+def _operand_text(args):
+    for k in ("entity", "query", "text", "value", "subject"):
+        if args.get(k):
+            return str(args[k])
+    return ""
+
+
 def verify_plan(plan_doc, ex):
     """``{grounded, unit_ok, date_ok, consistent, ok, reasons}``.
 
@@ -717,9 +772,20 @@ def verify_plan(plan_doc, ex):
         unit_ok = False
         reasons.append("answer: %r is not the asked kind %r"
                        % (_short(final.get("value")), frame.get("answer_kind")))
+    operands_ok = True
+    if operand_verify_enabled():
+        for sid, cov in sorted((ex.get("coverage") or {}).items()):
+            if not cov.get("covered"):
+                operands_ok = False
+                reasons.append("%s: operand uncovered" % sid)
+            elif cov.get("conflict"):
+                operands_ok = False
+                reasons.append("%s: operand conflict %r"
+                               % (sid, cov.get("values")))
     return {"grounded": grounded, "unit_ok": unit_ok, "date_ok": date_ok,
-            "consistent": consistent,
-            "ok": bool(grounded and unit_ok and date_ok and consistent),
+            "consistent": consistent, "operands_ok": operands_ok,
+            "ok": bool(grounded and unit_ok and date_ok and consistent
+                       and operands_ok),
             "reasons": reasons}
 
 
@@ -751,6 +817,7 @@ def plan_answer(q, L, ctx, qdate=None):
         return None, plan_doc, None, None
     try:
         ex = execute_question(plan_doc, _retrieve_for(ctx, L))
+        ex["coverage"] = operand_coverage(plan_doc, ex, ctx)
         verdict = verify_plan(plan_doc, ex)
     except Exception:
         return None, plan_doc, None, None
