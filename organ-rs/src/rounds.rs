@@ -174,6 +174,8 @@ pub struct RoundInfo {
     pub bytes: u64,
     /// True when the answer came from the sidecar, false when it was rebuilt.
     pub loaded: bool,
+    /// Documents rebuilt in this call (changed fingerprint or new).
+    pub rebuilt: usize,
 }
 
 // ---------------------------------------------------------------- records
@@ -897,7 +899,7 @@ impl RoundIndex {
         let info = RoundInfo {
             version: ROUNDS_VERSION, rules_version: ROUNDS_RULES_VERSION,
             docs: docs.len(), rounds: rounds.len(), keys: key_postings.len(),
-            facts: facts.len(), bytes: 0, loaded: false,
+            facts: facts.len(), bytes: 0, loaded: false, rebuilt: 0,
         };
         RoundIndex { docs, order, rounds, key_postings, fact_index, facts, fp, epoch: String::new(), info }
     }
@@ -1031,6 +1033,7 @@ impl RoundIndex {
         let mut idx = RoundIndex::assemble(out, fp);
         idx.epoch = arch.epoch();
         idx.info.loaded = reusable && rebuilt == 0 && dropped == 0;
+        idx.info.rebuilt = rebuilt;
         // Persist when the sidecar was absent/stale or documents changed;
         // a read-only archive still answers, it just cannot cache.
         if !reusable || rebuilt > 0 || dropped > 0 {
@@ -1454,6 +1457,7 @@ mod tests {
         assert_eq!(idx3.info().docs, 2);
         assert_eq!(idx3.info().rounds, 3);
         assert!(!idx3.info().loaded);
+        assert_eq!(idx3.info().rebuilt, 1, "only the new document rebuilds: {:?}", idx3.info());
     }
 
     fn rounds_path(root: &Path) -> PathBuf { root.join(INDEX_DIR).join(ROUNDS_FILE) }

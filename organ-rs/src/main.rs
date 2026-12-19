@@ -546,8 +546,9 @@ fn round_cfg(o: &Opts, k: usize) -> rebar_organ::rounds::RoundCfg {
 }
 
 fn rounds_info_json(i: &rebar_organ::rounds::RoundInfo) -> String {
-    format!("{{\"version\":{},\"rules_version\":{},\"docs\":{},\"rounds\":{},\"keys\":{},\"facts\":{},\"bytes\":{},\"loaded\":{}}}",
-        i.version, i.rules_version, i.docs, i.rounds, i.keys, i.facts, i.bytes, i.loaded)
+    format!("{{\"version\":{},\"rules_version\":{},\"docs\":{},\"rounds\":{},\"keys\":{},\"facts\":{},\"bytes\":{},\"loaded\":{},\"rebuilt\":{}}}",
+        i.version, i.rules_version, i.docs, i.rounds, i.keys, i.facts, i.bytes,
+        i.loaded, i.rebuilt)
 }
 
 /// JSON for a round search: every hit keeps its round provenance and the
