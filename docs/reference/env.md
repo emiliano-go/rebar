@@ -107,7 +107,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_GRAMMAR_SEGMENTED` | `-` | `organ/decoder_meta.py` | 1 wraps the grammar in SegmentedFsm (free derivation then constrained tail); kept for the older full-grammar path; tail mode wins when both are set. |
 | `REBAR_GRAMMAR_TEMPLATES` | `-` | `organ/decoder_meta.py` | Grammar template file the constrained decoder uses. |
 | `REBAR_HOLDOUT_ROOT` | `/tmp/rebar_suites/fusion_holdout` | `tool_system/fusion_holdout.py` | Scratch data root the held-out fusion evaluation (fusion_holdout.py) writes each item's archives under; unset uses /tmp/rebar_suites/fusion_holdout. |
-| `REBAR_HOME` | `-` | `rebar_mcp_server/server_control.py` | Named in rebar-mcp's server docstring for standalone use: the rebar checkout supplying core_py. The spawned server gets this checkout on PYTHONPATH automatically. |
+| `REBAR_HOME` | `-` | `rebar_mcp_server/code_nav.py` | Named in rebar-mcp's server docstring for standalone use: the rebar checkout supplying core_py. The spawned server gets this checkout on PYTHONPATH automatically. |
 | `REBAR_HOOKS` | `-` | `tool_system/rebartools/tool_ctl.py` | 'module:factory' whose return value (one hook or a sequence) is installed on the serving ToolCtl. Unset = no hooks. A factory that fails to load refuses to boot. |
 | `REBAR_HYBRID` | `1` | `core_py/fallback.py` | 0 disables hybrid slot repair (organ/hybrid.py): decoder proposals with a gate-failing slot value are re-picked as verbatim spans of the person's words before the copy gate. Default on. Hook-rewritten proposals are never hybrid-repaired. |
 | `REBAR_IMPRINT` | `1` | `core_py/memory_imprint.py` | 1 (the default) keeps the memory-imprint pipeline on: recorded turns and ingested documents are distilled into durable owner-scoped memories (fact, preference, episode, procedure) with provenance, consolidation and decay, and the reasoning-context lane can retrieve them. 0 turns it off, so nothing is written automatically. |
@@ -206,6 +206,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_OIDC_USER_CLAIM` | `-` | `tool_system/identity.py` | Claim used as the workspace user name; default email. |
 | `REBAR_OIDC_USER_MAP` | `-` | `tool_system/identity.py` | JSON object mapping a claim value (an email) to a workspace user name, for names the default derivation cannot make. |
 | `REBAR_ORG` | `local` | `organ/decoder_decode.py` | Organisation name for the shared vocabulary layer; unset means there is no organisation half. |
+| `REBAR_ORGAN_BIN` | `-` | `tool_system/codesearch_eval.py` | undescribed |
 | `REBAR_ORGAN_CHUNK_CACHE_BYTES` | `-` | `core_py/harness_caps.py` | Byte budget of the Rust organ's chunk cache; default 8 MiB. |
 | `REBAR_ORGAN_CHUNK_CACHE_ENTRIES` | `-` | `core_py/harness_caps.py` | Chunks the Rust organ's chunk cache holds; default 64. |
 | `REBAR_ORGAN_CONTEXT_CACHE_ENTRIES` | `-` | `organ/consumer/rust_organ.py` | Number of context packages the organ adapter caches before eviction. |
@@ -337,4 +338,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-328 variables.
+329 variables.
