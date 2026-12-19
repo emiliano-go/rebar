@@ -67,11 +67,12 @@ class FakeBase(nn.Module):
         self.blocks = nn.ModuleList([FakeBlock(d) for _ in range(layers)])
         self.head = nn.Linear(d, V, bias=False)
 
-    def forward(self, ids, emb_override=None, **kw):
+    def forward(self, ids, emb_override=None, return_hidden=False, **kw):
         x = self.emb(ids) if emb_override is None else emb_override
         for blk in self.blocks:
             x = blk(x)[0]
-        return self.head(x), None
+        logits = self.head(x)
+        return (logits, None, x) if return_hidden else (logits, None)
 
 
 def fresh():
@@ -179,6 +180,75 @@ def test_qk_norm():
     gate("qk-norm cross: gradient flows", g > 0, g)
 
 
+def test_cross_fix():
+    """zero_o=False gives the shipped dead gate a gradient at step one."""
+    base = fresh()
+    ad = FusionAdapter(base, mode="cross_copy", m=8, enc_layers=1, lora_r=4,
+                       cross_layers=[1], zero_o=False)
+    ad.train()
+    ids = torch.randint(0, V, (3, 12))
+    cids = torch.randint(0, V, (3, 20))
+    cmask = torch.ones_like(cids, dtype=torch.bool)
+    out = ad(ids, ctx_ids=cids, ctx_mask=cmask)
+    out.pow(2).mean().backward()
+    g = ad.cross[0].gate.grad.abs().sum() + ad.cross[0].o.weight.grad.abs().sum()
+    gate("cross zero_o=False: gate gradient non-zero", bool(g > 0), g)
+    ad2 = FusionAdapter(fresh(), mode="cross", m=8, enc_layers=1, lora_r=4,
+                        cross_layers=[1])
+    ad2.train()
+    ad2(ids, ctx_ids=cids, ctx_mask=cmask).pow(2).mean().backward()
+    g2 = (ad2.cross[0].gate.grad.abs().sum()
+          + ad2.cross[0].o.weight.grad.abs().sum())
+    gate("cross zero_o=True: gate gradient is still zero", bool(g2 == 0), g2)
+
+
+def test_copy_pointer():
+    ad, base, ids, cids, cmask = run("cross_copy")
+    ad.train()
+    ad(ids, ctx_ids=cids, ctx_mask=cmask)
+    p = ad.copy.last_p
+    gate("copy head records a pointer",
+         p is not None and p.shape[:2] == ids.shape
+         and p.shape[2] == cids.shape[1], None if p is None else p.shape)
+    # the gate starts closed, so the byte path cannot reach the pointer's
+    # q/k yet; the auxiliary pointer loss supervises p directly, and this is
+    # that gradient.
+    (p.clamp_min(1e-9).log().mean()).backward()
+    gate("copy pointer reaches the memory encoder",
+         bool(ad.copy.k.weight.grad is not None
+              and ad.copy.k.weight.grad.abs().sum() > 0),
+         ad.copy.k.weight.grad)
+
+
+def test_typed_slots():
+    ad, base, ids, cids, cmask = run("prefix", slot_types=4, extra_res=1)
+    ad.train()
+    out = ad(ids, ctx_ids=cids, ctx_mask=cmask)
+    gate("typed slots + extra resampler round keep the shape",
+         out.shape == (3, 12, V), out.shape)
+    out.pow(2).mean().backward()
+    gate("typed slots reach the resampler",
+         bool(ad.enc.slot_type.weight.grad is not None
+              and ad.enc.extra[0].in_proj_weight.grad is not None))
+
+
+def test_mem_recon():
+    import torch.nn.functional as F
+    ad, base, ids, cids, cmask = run("prefix", recon_layers=1)
+    ad.train()
+    ad(ids, ctx_ids=cids, ctx_mask=cmask)
+    gate("reconstruction head runs while training",
+         ad.recon_logits is not None
+         and ad.recon_logits.shape[:2] == cids.shape,
+         None if ad.recon_logits is None else ad.recon_logits.shape)
+    keep = cmask.reshape(-1)
+    ce = F.cross_entropy(ad.recon_logits.reshape(-1, V)[keep],
+                        cids.reshape(-1)[keep])
+    ce.backward()
+    gate("reconstruction reaches the resampler",
+         bool(ad.enc.q.grad is not None and ad.enc.q.grad.abs().sum() > 0))
+
+
 def test_lora_idempotent():
     base = fresh()
     install_lora(base, 4)
@@ -229,6 +299,10 @@ def main():
     test_recon()
     test_qk_norm()
     test_distill()
+    test_cross_fix()
+    test_copy_pointer()
+    test_typed_slots()
+    test_mem_recon()
     test_lora_idempotent()
     if FAILS:
         print("ADAPTER-TEST-FAIL %d" % len(FAILS))
