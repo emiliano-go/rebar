@@ -4,6 +4,52 @@ from core_py.handle_exec_parts.common import (_TURN_TLS, _date_words, _has_word,
 
 
 class CreateMixin:
+    #: Markers that say the words before them were replaced, and markers
+    #: that say the words after them are excluded. Both sit INSIDE a
+    #: sentence ("add milk no wait bread", "add milk not bread"), where the
+    #: noun scan used to read every registered noun and the record was then
+    #: written with both joined: "milk bread" is neither what was asked for
+    #: nor an honest refusal.
+    _CORRECTION_MARK = re.compile(
+        r"\b(?:no,?\s+wait|wait,?\s+no|actually|correction|"
+        r"sorry,?\s+(?:i\s+)?meant?|i\s+mean|rather)\b", re.I)
+    _NEGATION_MARK = re.compile(r"\b(?:not|no|without|except)\b", re.I)
+
+    def _corrected_subject(self, text, specs):
+        """The one noun a correction or negation leaves, or None.
+
+        None means the sentence states no such marker (so the ordinary
+        multi-noun handling applies) or the marker is not about these
+        nouns. A replacement marker keeps what follows it; a negation
+        marker drops the noun it governs. Only consulted when several
+        specific nouns matched, because one noun needs no disambiguation.
+        """
+        low = (text or "").lower()
+        spans = []
+        for n in specs:
+            m = _noun_rx(n).search(low)
+            if m:
+                spans.append((m.start(), n))
+        if len(spans) < 2:
+            return None
+        spans.sort()
+        marks = [m for m in self._CORRECTION_MARK.finditer(low)
+                 if m.start() > spans[0][0]]
+        if marks:
+            cut = marks[-1].start()
+            after = [s for s in spans if s[0] > cut]
+            if after:
+                return after[0][1]
+        dropped = set()
+        for m in self._NEGATION_MARK.finditer(low):
+            after = [s for s in spans if s[0] >= m.end()]
+            if after and after[0][0] - m.end() <= 24:
+                dropped.add(after[0][1])
+        kept = [s for s in spans if s[1] not in dropped]
+        if dropped and kept:
+            return kept[0][1]
+        return None
+
     def _create_names(self, text, tool, t, fields, ident_text):
         name_f = "item" if "item" in t["fields"] else \
             ("title" if "title" in t["fields"] else None)
@@ -52,6 +98,10 @@ class CreateMixin:
                        if matched_noun else "")
             if surname:
                 fields[name_f] = "%s %s" % (matched_noun, surname)
+        if name_f and not fields.get(name_f) and nouns.get("specific"):
+            picked = self._corrected_subject(text, nouns["specific"])
+            if picked:
+                fields[name_f] = picked
         if name_f and not fields.get(name_f) and nouns.get("specific"):
             # A label confirmed in an earlier turn names this record even
             # when a wider noun also matched ("olive oil" is the thing,
