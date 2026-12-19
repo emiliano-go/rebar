@@ -190,6 +190,28 @@ impl Decoder {
         0
     }
 
+    /// A stable identity of the injected deep-fusion memory, or 0 when it
+    /// cannot change a computation.
+    ///
+    /// The memory changes the input residual, and therefore the KV, at the
+    /// positions it targets. Prefix pages and snapshots taken under one
+    /// memory must never be served to another (or to the baseline), so this
+    /// value joins their geometry tag. Zero is exactly the baseline, which
+    /// keeps every existing cache key unchanged.
+    pub fn fusion_identity(&self) -> u64 {
+        match &self.fusion {
+            Some(mem) if mem.gain != 0.0 && !mem.is_empty() => {
+                // 0 is reserved for the baseline; a hash collision with it
+                // would silently share a key with the unfused path.
+                match mem.identity() {
+                    0 => 1,
+                    id => id,
+                }
+            }
+            _ => 0,
+        }
+    }
+
     /// Whether the summarised carry is configured and switched on.
     pub fn summaries_active(&self) -> bool {
         self.active_features & FEATURE_SUMMARIES != 0 && self.cfg.summary_tiles > 0

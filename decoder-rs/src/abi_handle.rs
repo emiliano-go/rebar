@@ -111,6 +111,9 @@ pub(crate) struct Geom {
     /// Active cross-fusion identity: a restore into a handle configured with
     /// a different injector would reinterpret the restored KV.
     cross_fusion: u64,
+    /// Injected deep-fusion memory identity: the KV was computed from a
+    /// residual this memory changed, so it is only valid under the same one.
+    fusion: u64,
 }
 
 impl Geom {
@@ -136,6 +139,7 @@ impl Geom {
             index_val,
             index_width,
             cross_fusion: d.cross_fusion_identity(),
+            fusion: d.fusion_identity(),
         }
     }
 }
