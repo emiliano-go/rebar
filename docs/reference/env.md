@@ -101,13 +101,13 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_FUSED_CORE` | `-` | `tool_system/fused_core_eval.py` | Comma list of fused-core modes `slots,grammar,select,verify,all`; unset or empty keeps the shipped deterministic path (all modes opt-in). |
 | `REBAR_FUSED_MARGIN` | `-` | `organ/fused_core_bundle.py` | Margin threshold for adapter value selection in fused-core `select`; default 0.0. |
 | `REBAR_FUSED_PROMPT` | `-` | `organ/fused_core_bundle.py` | Character cap for the fused slots prompt tail; default 240. |
-| `REBAR_FUSION` | `-` | `tool_system/fusion_bench.py` | undescribed |
-| `REBAR_FUSION_ADAPTER` | `-` | `organ/fusion_adapter.py` | undescribed |
-| `REBAR_FUSION_ADAPTER_CKPT` | `-` | `organ/fusion_adapter.py` | undescribed |
-| `REBAR_FUSION_AT` | `-` | `organ/fused_decode.py` | undescribed |
-| `REBAR_FUSION_BUDGET` | `-` | `organ/fused_context.py` | undescribed |
-| `REBAR_FUSION_GAIN` | `-` | `organ/fusion_adapter.py` | undescribed |
-| `REBAR_FUSION_STRICT` | `-` | `organ/fused_decode.py` | undescribed |
+| `REBAR_FUSION` | `-` | `tool_system/fusion_bench.py` | Deep fusion modes, a comma list of fields/memory/grammar/trace (or all/default/-name); unset uses the shipped default grammar,trace; off/none/0 disables. |
+| `REBAR_FUSION_ADAPTER` | `-` | `organ/fusion_adapter.py` | Deep-fusion adapter kind (`hash`, `zero`, `embed`, `learned`); default `hash`. |
+| `REBAR_FUSION_ADAPTER_CKPT` | `-` | `organ/fusion_adapter.py` | Path to the learned adapter checkpoint when REBAR_FUSION_ADAPTER=learned. |
+| `REBAR_FUSION_AT` | `-` | `organ/fused_decode.py` | Where injected fusion rows sit: `head` (default) after the leading EOT or `tail` at the end. |
+| `REBAR_FUSION_BUDGET` | `-` | `organ/fused_context.py` | Character budget for the fused memory prefix; default 240. |
+| `REBAR_FUSION_GAIN` | `-` | `organ/fusion_adapter.py` | Scale of injected fusion rows; default 0.5 divided by the row norm. |
+| `REBAR_FUSION_STRICT` | `-` | `organ/fused_decode.py` | 1 (default) narrows templates only with grounded fused values; 0 keeps the generic form too. |
 | `REBAR_FUSION_TRACE` | `-` | `core_py/fallback.py` | `1` writes one stderr line per candidate the `score` fusion mode asks the model to score. |
 | `REBAR_GITHUB_ROOT` | `-` | `tool_system/codebase_test.py` | Root holding the sibling checkouts the codebase batteries probe. Unset is derived from this repo's own location. |
 | `REBAR_GPU_MEM_BYTES` | `-` | `organ/window_profiles.py` | GPU memory the window auto-choice may assume, in bytes, for hosts where this module cannot ask the driver (it is stdlib-only by design). |
