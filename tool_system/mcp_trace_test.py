@@ -74,6 +74,10 @@ def turn(text, tools=TOOLS):
 _orig_turn = mc.turn
 mc.turn = lambda *a, **k: dict(ANSWER)
 try:
+    gate("the default trace path honours the platform temp dir",
+         mtw.DEFAULT_PATH == os.path.join(tempfile.gettempdir(),
+                                         "rebar_mcp_trace.jsonl"),
+         mtw.DEFAULT_PATH)
     # 1. off unless REBAR_MCP_TRACE=1
     clear_trace()
     off_got, off_out = turn("what time is it now")
