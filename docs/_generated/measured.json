@@ -1,6 +1,6 @@
 {
  "interpreter": "/home/eclipse/Documents/GitHub/rebar/.venv/bin/python",
- "recorded": "18/12/26",
+ "recorded": "19/12/26",
  "suites": {
   "access_test": {
    "file": "tool_system/access_test.py",
@@ -2392,6 +2392,18 @@
    "recorded": "16/12/26",
    "result": "0 failure(s); archive left at /tmp/rebar-archive-test-20261216T160Z",
    "sha256": "0ba976ccd1cc05914502ba732240e7661dd8afa4e3b130989bc325407e5a5cd3",
+   "status": "pass"
+  },
+  "ingest_stress_test": {
+   "file": "tool_system/ingest_stress_test.py",
+   "imports": {
+    "organ/consumer/__init__.py": "b4d3bfa26e416b910577d919eb3c5ab06b7ba9547aaa88310bf403fc23b33341",
+    "tool_system/ingest_stress_test.py": "68782490a97ca2e5a51143ae96daca463be69d212b7793b3a921a2573c5cb09a"
+   },
+   "rc": 0,
+   "recorded": "19/12/26",
+   "result": "INGEST-STRESS-OK",
+   "sha256": "68782490a97ca2e5a51143ae96daca463be69d212b7793b3a921a2573c5cb09a",
    "status": "pass"
   },
   "ingest_test": {
