@@ -17,6 +17,7 @@
 pub mod memory_organs;
 pub mod salience;
 pub mod consolidation;
+pub mod validity;
 pub mod codeindex;
 pub mod context;
 pub mod engram;

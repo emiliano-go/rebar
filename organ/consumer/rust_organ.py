@@ -665,6 +665,154 @@ class RustOrgan:
         self._context_cache.put(key, resp)
         return resp
 
+    # -- batched search / session-complete assembly ----------------------
+    def _supports(self, op):
+        """Whether the running daemon advertised an optional operation.
+
+        None means no daemon is available. An empty capability set is an
+        older binary: callers must stay on the operations it always had.
+        """
+        if self._daemon() is None:
+            return False
+        return self._caps is not None and op in self._caps
+
+    def search_batch(self, queries):
+        """Several searches in one round trip.
+
+        ``queries`` items are ``{"query", "k", "doc_ids"}`` dicts or plain
+        query strings. Falls back to one ``search_hits`` per item when the
+        binary does not advertise ``search_batch``, so an older organ keeps
+        working (just slower). One malformed item falls back for the whole
+        batch: partial ordering would be a silent mismatch.
+        """
+        reqs = []
+        for item in queries:
+            if isinstance(item, dict):
+                q = item.get("query")
+                k = item.get("k", 10)
+                ids = item.get("doc_ids")
+            else:
+                q, k, ids = item, 10, None
+            obj = {"query": q, "k": int(k)}
+            if ids:
+                obj["scope"] = {"doc_ids": list(ids)}
+            reqs.append(obj)
+        if reqs and self._supports("search_batch"):
+            resp = self._call({"op": "search_batch", "queries": reqs})
+            out = (resp or {}).get("results")
+            if isinstance(out, list) and len(out) == len(reqs):
+                return out
+        return [self.search_hits(r["query"], k=r["k"],
+                                 doc_ids=(r.get("scope") or {}).get("doc_ids"))
+                for r in reqs]
+
+    def sessions_for(self, doc_ids):
+        """Every section row of the named documents (session-complete).
+
+        A multi-hop question needs whole sessions, not the top-k windows that
+        happened to match. Returns None when the binary has no ``sessions``
+        op, so a caller can tell "unsupported" from "no sections".
+        """
+        ids = list(dict.fromkeys(doc_ids or ()))
+        if not ids:
+            return []
+        if not self._supports("sessions"):
+            return None
+        resp = self._call({"op": "sessions", "doc_ids": ids})
+        if resp is None:
+            return None
+        wanted = set(ids)
+        return [s for s in resp.get("sections") or [] if s.get("doc_id") in wanted]
+
+    # -- bi-temporal validity claim log -----------------------------------
+    @staticmethod
+    def _owner(owner):
+        return owner if owner is not None else os.environ.get("REBAR_OWNER", "")
+
+    def claim_ingest(self, claims, owner=None):
+        """Assert claims into the archive's append-only validity log.
+
+        ``claims`` rows carry subject/relation/value and optional
+        valid_from/valid_to/observed_at/source/lang. Returns the per-row
+        outcome list, or None when the binary has no validity op (an older
+        organ must degrade to the in-memory ledger, never silently drop a
+        claim: the caller checks for None).
+        """
+        claims = list(claims or ())
+        if not claims:
+            return []
+        if not self._supports("claim_ingest"):
+            return None
+        resp = self._call({"op": "claim_ingest", "owner": self._owner(owner),
+                           "claims": claims}, raise_errors=True)
+        return (resp or {}).get("results")
+
+    def as_of(self, t, subject=None, relation=None, owner=None):
+        """Claims believed at instant ``t``; a whole owner scope without a key."""
+        if not self._supports("as_of"):
+            return None
+        req = {"op": "as_of", "owner": self._owner(owner), "t": int(t)}
+        if subject is not None:
+            req["subject"] = subject
+        if relation is not None:
+            req["relation"] = relation
+        resp = self._call(req)
+        return None if resp is None else resp.get("claims") or []
+
+    def chain(self, claim_id, owner=None):
+        """The supersession chain containing a claim, oldest first.
+
+        An unknown id, or one belonging to another owner, is an empty
+        chain: an id is not a capability and the reply does not say which
+        case it was.
+        """
+        if not self._supports("chain"):
+            return None
+        resp = self._call({"op": "chain", "owner": self._owner(owner),
+                           "id": int(claim_id)})
+        return None if resp is None else resp.get("chain") or []
+
+    def conflicts(self, owner=None):
+        """Open key groups whose values disagree: never a silent pick."""
+        if not self._supports("conflicts"):
+            return None
+        resp = self._call({"op": "conflicts", "owner": self._owner(owner)})
+        return None if resp is None else resp.get("conflicts") or []
+
+    def certain(self, t, owner=None):
+        """Certain answers at ``t``: {"certain": [...], "undetermined": [...]}.
+
+        A key with one live value is certain; a key with several is listed as
+        undetermined with every competing claim, so a caller can abstain or
+        ask instead of picking one.
+        """
+        if not self._supports("certain"):
+            return None
+        resp = self._call({"op": "certain", "owner": self._owner(owner),
+                           "t": int(t)})
+        if resp is None:
+            return None
+        return {"certain": resp.get("certain") or [],
+                "undetermined": resp.get("undetermined") or []}
+
+    def claim_revoke(self, claim_id, t, owner=None):
+        """Withdraw a claim from ``t`` on (kept for history)."""
+        if not self._supports("claim_revoke"):
+            return None
+        resp = self._call({"op": "claim_revoke", "owner": self._owner(owner),
+                           "id": int(claim_id), "t": int(t)}, raise_errors=True)
+        return None if resp is None else bool(resp.get("revoked"))
+
+    def validity_stats(self):
+        if not self._supports("validity_stats"):
+            return None
+        return self._call({"op": "validity_stats"})
+
+    def validity_compact(self):
+        if not self._supports("validity_compact"):
+            return None
+        return self._call({"op": "validity_compact"}, raise_errors=True)
+
     def ingest(self, *paths):
         resp = self._call({"op": "ingest", "paths": [str(p) for p in paths]})
         if resp is not None:
