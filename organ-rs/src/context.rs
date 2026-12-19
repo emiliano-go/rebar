@@ -201,7 +201,7 @@ fn excerpt_range(arch: &Archive, src: &SourceRef, cap: u64, stems: &[String],
         src.start + SCAN_CAP_PER_SECTION.min(*scan_left));
     // (line start, indices of focus stems on that line)
     let mut lines: Vec<(u64, Vec<u16>)> = Vec::new();
-    let lookup: std::collections::HashMap<&str, u16> = stems.iter().enumerate()
+    let lookup: crate::FastMap<&str, u16> = stems.iter().enumerate()
         .map(|(i, s)| (s.as_str(), i as u16)).collect();
     // First-byte filter: a word can only match a wanted stem that starts
     // with its first letter, so most words are skipped without lowercasing,
@@ -210,8 +210,23 @@ fn excerpt_range(arch: &Archive, src: &SourceRef, cap: u64, stems: &[String],
     for s in stems {
         if let Some(&b) = s.as_bytes().first() { first[b as usize] = true; }
     }
+    // Two-byte prefix filter: stemming only touches a word's tail, so a word
+    // whose first two letters match no stem cannot produce one. Empty means
+    // "no filter" (some stem is shorter than two bytes).
+    let mut prefixes: Vec<u16> = Vec::with_capacity(stems.len());
+    for s in stems {
+        let b = s.as_bytes();
+        if b.len() < 2 { prefixes.clear(); break; }
+        let p = ((b[0] as u16) << 8) | b[1] as u16;
+        if !prefixes.contains(&p) { prefixes.push(p); }
+    }
     let mut carry: Vec<u8> = Vec::new();
     let mut carry_at = src.start;
+    // Reused across every line of the scan: record_line used to allocate
+    // two Strings and a hits Vec per line, which dominated the profile.
+    let mut low = String::with_capacity(32);
+    let mut stem = String::with_capacity(8);
+    let mut hits: Vec<u16> = Vec::with_capacity(8);
     let mut at = src.start;
     while at < scan_end && lines.len() < MAX_MATCH_LINES {
         let end = scan_end.min(at + SCAN_CHUNK);
@@ -230,13 +245,15 @@ fn excerpt_range(arch: &Archive, src: &SourceRef, cap: u64, stems: &[String],
                     // it instead of carrying it forward, so the carry can
                     // never grow to the section's size.
                     if blob.len() - pos >= SCAN_CHUNK as usize {
-                        record_line(&blob[pos..], carry_at + pos as u64, &lookup, &first, &mut lines);
+                        record_line(&blob[pos..], carry_at + pos as u64, &lookup, &first, &prefixes,
+                                    &mut lines, &mut low, &mut stem, &mut hits);
                         pos = blob.len();
                     }
                     break;
                 }
             };
-            record_line(&blob[pos..nl], carry_at + pos as u64, &lookup, &first, &mut lines);
+            record_line(&blob[pos..nl], carry_at + pos as u64, &lookup, &first, &prefixes,
+                        &mut lines, &mut low, &mut stem, &mut hits);
             pos = nl;
         }
         carry = blob[pos..].to_vec();
@@ -244,7 +261,8 @@ fn excerpt_range(arch: &Archive, src: &SourceRef, cap: u64, stems: &[String],
         at = end;
     }
     if !carry.is_empty() && lines.len() < MAX_MATCH_LINES {
-        record_line(&carry, carry_at, &lookup, &first, &mut lines);
+        record_line(&carry, carry_at, &lookup, &first, &prefixes, &mut lines,
+                    &mut low, &mut stem, &mut hits);
     }
     *scan_left = scan_left.saturating_sub(at - src.start);
     if lines.is_empty() {
@@ -285,10 +303,11 @@ fn excerpt_range(arch: &Archive, src: &SourceRef, cap: u64, stems: &[String],
 /// the same alphanumeric runs, one reused lowercase buffer and `stem_into`.
 /// Non-ASCII lines keep the exact Unicode tokenizer path - archive text is
 /// latin-1, and dropping an accented word would change which line matched.
-fn record_line(line: &[u8], at: u64, lookup: &std::collections::HashMap<&str, u16>,
-               first: &[bool; 256],
-               out: &mut Vec<(u64, Vec<u16>)>) {
-    let mut hits: Vec<u16> = Vec::new();
+fn record_line(line: &[u8], at: u64, lookup: &crate::FastMap<&str, u16>,
+               first: &[bool; 256], prefixes: &[u16],
+               out: &mut Vec<(u64, Vec<u16>)>, low: &mut String, stem: &mut String,
+               hits: &mut Vec<u16>) {
+    hits.clear();
     if line.iter().any(|b| !b.is_ascii()) {
         let text = String::from_utf8_lossy(line);
         for t in crate::token::tokenize(&text) {
@@ -297,8 +316,6 @@ fn record_line(line: &[u8], at: u64, lookup: &std::collections::HashMap<&str, u1
             }
         }
     } else {
-        let mut low = String::with_capacity(32);
-        let mut stem = String::with_capacity(8);
         let mut i = 0usize;
         while i < line.len() {
             if line[i].is_ascii_alphanumeric() || line[i] == b'_' {
@@ -307,9 +324,24 @@ fn record_line(line: &[u8], at: u64, lookup: &std::collections::HashMap<&str, u1
                     && (line[i].is_ascii_alphanumeric() || line[i] == b'_') { i += 1; }
                 if i - s >= 2 {
                     if !first[line[s].to_ascii_lowercase() as usize] { continue; }
-                    low.clear();
-                    for &c in &line[s..i] { low.push(c.to_ascii_lowercase() as char); }
-                    let st = crate::token::stem_into(&low, &mut stem);
+                    if !prefixes.is_empty() {
+                        let p = ((line[s].to_ascii_lowercase() as u16) << 8)
+                            | line[s + 1].to_ascii_lowercase() as u16;
+                        if !prefixes.contains(&p) { continue; }
+                    }
+                    // Most words are already lowercase: stem the slice
+                    // directly instead of rebuilding it char by char.
+                    let raw = &line[s..i];
+                    let lower: &str = if raw.iter().any(|b| b.is_ascii_uppercase()) {
+                        low.clear();
+                        for &c in raw { low.push(c.to_ascii_lowercase() as char); }
+                        low
+                    } else {
+                        // SAFETY: the loop above admits only ASCII
+                        // alphanumerics and '_' into the word.
+                        unsafe { std::str::from_utf8_unchecked(raw) }
+                    };
+                    let st = crate::token::stem_into(lower, stem);
                     if let Some(&idx) = lookup.get(st) { hits.push(idx); }
                 }
             } else {
@@ -320,7 +352,7 @@ fn record_line(line: &[u8], at: u64, lookup: &std::collections::HashMap<&str, u1
     if hits.is_empty() { return; }
     hits.sort_unstable();
     hits.dedup();
-    out.push((at, hits));
+    out.push((at, hits.clone()));
 }
 
 /// The hits a context package is assembled from: search, then the speaker
