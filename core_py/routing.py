@@ -5,10 +5,10 @@ import re
 
 
 from core_py.shared import (CREATE_VERBS, DELETE_VERBS, EDIT_VERBS,
-                     QUERY_VERBS, WEEK, HOSTILE_RE)
+                     QUERY_VERBS, WEEK, HOSTILE_RE, ReadOnlyWrite)
 from core_py.shared import _noun_rx
 
-from core_py.shared_words import DATE_WORDS, cap_run
+from core_py.shared_words import COND_STOP, COND_TAIL_RE, DATE_WORDS, cap_run
 from core_py.shared import RE_ISO, _one_edit
 from core_py.shared_words import _kw_rx
 from core_py.route_rs import RouteRsMixin
@@ -746,3 +746,147 @@ class RoutingMixin(RouteRsMixin):
                 return title
         return ""
 
+    def _rec_date(self, rec):
+        """The record's date as ISO yyyy-mm-dd, or None."""
+        for v in rec.values():
+            s = str(v)
+            iso = RE_ISO.search(s)
+            if iso:
+                return iso.group(1)
+            m = re.match(r"^(\d{1,2})/(\d{1,2})/(\d{2}|\d{4})$", s)
+            if m:
+                dd, mm, yy = int(m.group(1)), int(m.group(2)), int(m.group(3))
+                yy += 2000 if yy < 100 else 0
+                return "%04d-%02d-%02d" % (yy, mm, dd)
+        return None
+
+    def _cond_verdict(self, cond, rec):
+        """(verdict, why) for a condition clause against a found record.
+        verdict True/False, or None when the comparison cannot be made."""
+        m = COND_TAIL_RE.search(cond)
+        tail = (m.group(1) if m else cond).strip().strip(".?!")
+        low = tail.lower()
+        subj = rec.get("title", rec.get("item", rec.get("id", "it")))
+        # 'is added', 'is on the list', 'is there': the condition asks whether
+        # the thing is on record, and the lookup already answered that.
+        # Comparing the completion verb as if it were a value would call a
+        # thing that IS there a mismatch.
+        if (re.match(r"^(?:added|created|logged|recorded|bought|ordered|"
+                     r"there|present|done|set|tracked|complete|completed)\b",
+                     low)
+                or re.match(r"^(?:on|in|at)\s+(?:my|the|your|our)\b", low)):
+            # a completion verb or a location phrase ('on my shopping list',
+            # 'in the fridge') asks whether the thing is there, and the
+            # lookup already answered that
+            return (True, "on record: %s" % subj)
+        d = self._rec_date(rec)
+        from datetime import datetime, timedelta
+        from core_py.shared_words import base_date
+        today = base_date()
+        if d is not None:
+            try:
+                dv = datetime.strptime(d, "%Y-%m-%d").date()
+            except ValueError:
+                dv = None
+            if dv is not None:
+                delta = (dv - today).days
+                if low in ("today",):
+                    return (delta == 0,
+                            "%s is %s (today)" % (subj, d))
+                if low in ("tomorrow",):
+                    return (delta == 1,
+                            "%s is %s (tomorrow is %s)"
+                            % (subj, d, (today + timedelta(days=1)
+                                         ).strftime("%Y-%m-%d")))
+                if low in ("next week", "next 7 days", "coming week",
+                           "this week", "the next week"):
+                    return (1 <= delta <= 7,
+                            "%s is %s (%d days from today)"
+                            % (subj, d, delta))
+                if low in ("next month", "this month"):
+                    return (0 <= delta <= 31,
+                            "%s is %s (%d days from today)"
+                            % (subj, d, delta))
+                for op, pat in (("before", r"^before\s+(.+)$"),
+                                ("after", r"^after\s+(.+)$"),
+                                ("on", r"^(?:on|in)\s+(.+)$")):
+                    mm2 = re.match(pat, low)
+                    if mm2:
+                        thr = self.ex_date(mm2.group(1)) \
+                            or self._rec_date({"d": mm2.group(1)})
+                        if not thr:
+                            return (None, "cannot read the date in '%s'"
+                                    % tail)
+                        dv2 = datetime.strptime(thr, "%Y-%m-%d").date()
+                        ok = (dv < dv2 if op == "before"
+                              else dv > dv2 if op == "after" else dv == dv2)
+                        return (ok, "%s is %s, %s is %s"
+                                % (subj, d, op, thr))
+                if low in ("past", "over", "recently", "last week",
+                           "earlier"):
+                    return (delta < 0, "%s is %s (%d days ago)"
+                            % (subj, d, -delta))
+        # equality: every content word of the tail occurs on the record
+        words = [w for w in re.findall(r"[a-z0-9]+", low)
+                 if w not in COND_STOP]
+        hay = " ".join(str(v) for v in rec.values()).lower()
+        if words and all(w in hay for w in words):
+            return (True, "on record: %s = %s"
+                    % (subj, rec.get("value", rec.get("item", ""))))
+        if words and all(w not in hay for w in words):
+            return (False, "on record %s does not match '%s'"
+                    % (subj, tail))
+        return (None, "cannot compare '%s' against %s" % (tail, subj))
+
+    def _cond_lookup(self, cond):
+        """Run a condition as a READ-ONLY lookup.
+
+        Returns (records, blocked): blocked is True when answering the
+        condition would have written something, which is refused rather than
+        evaluated. The lookup subject must not carry its own threshold, so
+        the predicate tail is stripped or the query filters on 'tomorrow' and
+        finds nothing."""
+        saved_plan, saved_pending = self.plan, self.pending
+        self._read_only = True
+        # a lookup runs outside the plan it belongs to: an active plan with
+        # pending steps would otherwise answer the condition with 'a plan is
+        # still in progress' instead of looking the thing up
+        self.plan, self.pending = None, None
+        r, wrote, empty = None, False, False
+        try:
+            cq = COND_TAIL_RE.sub(" ", cond)
+            cq = re.sub(r"\s*\b(?:before|after|on|in)\s+[^,]+$", " ", cq,
+                        flags=re.IGNORECASE)
+            cq = " ".join(cq.split()) or cond
+            for form in (cq, "when " + cq, "what " + cq):
+                try:
+                    rr = self._handle(form)
+                except ReadOnlyWrite:
+                    # the guard refused the write before it happened: this
+                    # form is write-shaped, so the condition stays blocked
+                    wrote = True
+                    continue
+                if rr.get("status") == "pending_confirm" \
+                        or rr.get("action") in ("create", "edit", "delete"):
+                    # a write is not an answer: note that answering this
+                    # would have written, drop the half-made proposal and
+                    # keep looking for a plain lookup
+                    wrote = True
+                    self.pending = None
+                    continue
+                if rr.get("status") == "done" and rr.get("action") == "query":
+                    if rr.get("records"):
+                        r = rr
+                        break
+                    # A lookup that ran and found nothing is a negative
+                    # answer, not an unknown one: 'if caviar is on my
+                    # shopping list' is false when there is no caviar. The
+                    # old code kept looking and reported "can't tell".
+                    empty = True
+        finally:
+            self._read_only = False
+            self.plan, self.pending = saved_plan, saved_pending
+        if r:
+            return r["records"], False
+        # [] means "the lookup answered: nothing"; None means "no answer"
+        return ([] if empty and not wrote else None), (r is None and wrote)
