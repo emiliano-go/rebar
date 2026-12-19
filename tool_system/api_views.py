@@ -1104,6 +1104,12 @@ def _workspace_settings_root(user):
     return os.path.join(os.path.abspath(root), "orgs", org)
 
 
+def _workspace_paths(root, user):
+    """The paths one workspace's tools may touch (see tenant_store)."""
+    from core_py import tenant_store
+    return tenant_store.workspace_paths(root, user)
+
+
 def _new_ctl(user):
     reg = None
     rp = os.environ.get("REBAR_REGISTRY")
@@ -1127,8 +1133,7 @@ def _new_ctl(user):
         # user's own workspace and nothing else. An operator who wants wider
         # access writes a policy with explicit path roots.
         root = _served_root() or _tc.DATA
-        pol = _ra.RulePolicy({user: {"paths": [
-            os.path.join(root, "users", user)]}})
+        pol = _ra.RulePolicy({user: {"paths": _workspace_paths(root, user)}})
     return _tc.ToolCtl(
         user=user, data=os.environ.get("REBAR_DATA_ROOT") or None,
         registry=reg, policy=pol, hooks=load_hooks(),

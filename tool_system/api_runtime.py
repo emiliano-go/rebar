@@ -82,22 +82,53 @@ def _make_leader():
     return LeaderLock(_data_root())
 
 
-def _discover_users():
-    """Workspace ids from the data root's users/ directory.
+def _workspace_dir(user):
+    """The directory a workspace's tick state lives in now.
 
-    The directory is the registry: ToolCtl provisions users/<uid>/ on first
-    use, so every workspace that has ever been touched has an entry here.
-    A missing or unreadable users/ is no users, not a crash - the tick also
+    A person is users/<uid>. An organisation is the tenant orgs/<org>/data
+    when it exists, and the legacy users/org-<org> tree during the dual-read
+    window or after a rollback.
+    """
+    from core_py import tenant_store
+    root = _data_root()
+    org = tenant_store.org_of_workspace(user)
+    if not org:
+        return os.path.join(root, "users", user)
+    tenant = tenant_store.tenant_data_dir(root, org)
+    if os.path.isdir(tenant):
+        return tenant
+    return tenant_store.legacy_workspace_dir(root, org)
+
+
+def _discover_users():
+    """Workspace ids from the data root's users/ and orgs/ directories.
+
+    The directories are the registry: ToolCtl provisions users/<uid>/ on
+    first use and an organisation's tenant under orgs/<org>/data, so every
+    workspace that has ever been touched has an entry in one of them. A
+    missing or unreadable directory is no users, not a crash - the tick also
     always includes CHAT_USER.
     """
-    users_dir = os.path.join(_data_root(), "users")
+    from core_py import tenant_store
+    root = _data_root()
+    users_dir = os.path.join(root, "users")
     try:
         names = os.listdir(users_dir)
     except OSError:
-        return []
-    return sorted(n for n in names
-                  if not n.startswith(".")
-                  and os.path.isdir(os.path.join(users_dir, n)))
+        names = []
+    found = {n for n in names
+             if not n.startswith(".")
+             and os.path.isdir(os.path.join(users_dir, n))}
+    orgs_dir = os.path.join(root, "orgs")
+    try:
+        org_names = os.listdir(orgs_dir)
+    except OSError:
+        org_names = []
+    for name in org_names:
+        if tenant_store.valid_org(name) and os.path.isdir(
+                os.path.join(orgs_dir, name, "data")):
+            found.add("org-" + name)
+    return sorted(found)
 
 
 def _tick_users():
@@ -166,7 +197,7 @@ def _lock_free(path):
 
 def _held_lock(user):
     """The first tick-path lock someone else holds for user, or None."""
-    base = os.path.join(_data_root(), "users", user)
+    base = _workspace_dir(user)
     for name in _TICK_LOCK_FILES:
         if not _lock_free(os.path.join(base, name)):
             return name
