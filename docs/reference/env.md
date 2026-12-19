@@ -139,6 +139,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_JOIN_POLICY` | `-` | `tool_system/server_mode.py` | Server-wide join restriction in server mode: `open`, `invite` (default) or `closed`; local mode keeps each organisation's own join_mode. |
 | `REBAR_JOURNAL_MAX` | `8 * 1024 * 1024` | `core_py/jsonl.py` | Journal cap in bytes; 0 disables rotation. |
 | `REBAR_LANG` | `en` | `model/rebar_lang/__init__.py` | Language of this install's question words; a code that is not shipped refuses at import instead of answering in English. |
+| `REBAR_LANGUAGE_PACKS` | `-` | `core_py/language_packs.py` | Platform path list of extra language-pack JSON files or directories, loaded after the built-in packs in data/languages. A malformed external pack is reported as a diagnostic and skipped; an unknown language keeps generic Unicode matching and no stopwords. |
 | `REBAR_LEARN` | `-` | `tool_system/bash_composite_test.py` | Learned noun store; 0 disables learning, which the tests do. |
 | `REBAR_LIST_TABLE_TEST_DATA` | `-` | `tool_system/list_table_test.py` | Scratch data root for the list-and-table suite, so it never touches a real archive. |
 | `REBAR_LIVE_WEB` | `-` | `tool_system/web_live_test.py` | Opt in to the live web lookup suite: it queries the configured search proxy and checks the answer contract, and without it the suite reports SKIP. A network result is not a gate, so it is never run by default. |
@@ -372,4 +373,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-363 variables.
+364 variables.
