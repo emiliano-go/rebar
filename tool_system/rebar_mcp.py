@@ -409,9 +409,16 @@ def call_rebar_pipeline(args):
         elif op == "schedule":
             out = pl.set_pipeline_schedule(ctl, args.get("name"), schedule)
         elif op == "run":
+            results = args.get("results")
+            if results is not None and not isinstance(results, dict):
+                raise ValueError("results must be an object of step id to text")
+            approved = args.get("approved")
+            if approved is not None and not isinstance(approved, (bool, list)):
+                raise ValueError(
+                    "approved must be a boolean or a list of step ids")
             out = pl.run_pipeline(
                 ctl, pl.load_pipeline(ctl, args.get("name")),
-                results=args.get("results"), approved=args.get("approved"))
+                results=results, approved=approved)
         elif op == "history":
             out = {"files": pl.pipeline_history(ctl, args.get("name")),
                    "runs": [e for e in pl.load_journal(ctl)

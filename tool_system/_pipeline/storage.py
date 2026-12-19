@@ -7,6 +7,8 @@ import json
 
 import os
 
+import re
+
 import tempfile
 
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -40,6 +42,21 @@ def _dump_pipeline(pipeline):
 def _history_dir(ctl):
     return os.path.join(pipelines_dir(ctl), HISTORY_DIR)
 
+_HISTORY_STAMP = re.compile(r"\.v[^.]*\.\d{8}T\d{12}\.yaml$")
+
+def _history_matches(filename, name):
+    """True when `filename` is a history entry of exactly `name`.
+
+    Pipeline names may contain dots, so a plain prefix test makes "a" own
+    "a.b"'s history: pruning "a" deleted "a.b"'s saved versions, and
+    listing "a" showed them. The version stamp is fixed at the end, so the
+    suffix must start exactly where the name ends.
+    """
+    if not filename.startswith(name + "."):
+        return False
+    stamp = _HISTORY_STAMP.search(filename)
+    return stamp is not None and stamp.start() == len(name)
+
 def _backup_pipeline(ctl, name, path):
     """Keep the previous version before an overwrite or a delete."""
     if not os.path.exists(path):
@@ -71,7 +88,7 @@ def _prune_history(ctl, name):
     d = _history_dir(ctl)
     try:
         mine = sorted(f for f in os.listdir(d)
-                      if f.startswith(name + ".") and f.endswith(".yaml"))
+                      if _history_matches(f, name))
     except OSError:
         return
     for old in mine[:-HISTORY_KEEP]:
@@ -121,7 +138,7 @@ def pipeline_history(ctl, name):
     name = pipeline_name(name, strict=True)
     try:
         return sorted(os.path.join(d, f) for f in os.listdir(d)
-                      if f.startswith(name + ".") and f.endswith(".yaml"))
+                      if _history_matches(f, name))
     except OSError:
         return []
 
@@ -251,8 +268,10 @@ def _parse_field(expr, lo, hi):
         if not part:
             continue
         step = 1
+        stepped = False
         if "/" in part:
             part, step_s = part.split("/", 1)
+            stepped = True
             try:
                 step = int(step_s)
             except (TypeError, ValueError):
@@ -267,6 +286,11 @@ def _parse_field(expr, lo, hi):
                 start, end = int(a), int(b)
             else:
                 start = end = int(part)
+                if stepped:
+                    # cron's "N/step" means N, N+step, ... through the
+                    # field's maximum; treating it as the single value N
+                    # made "5/15" in minutes fire only at minute 5.
+                    end = hi
         except (TypeError, ValueError):
             raise ValueError("bad cron field %r" % expr)
         # Clamp before building the range: "1-999999999" is malformed input,

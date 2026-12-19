@@ -133,7 +133,12 @@ def _tick_locked(ctl, specs, now, mode):
         # save, hit the same key: the ledger runs it once and resumes it.
         gate = run_ledger.RunGate(getattr(ctl, "data", ".") or ".",
                                   st["pipeline"])
-        key = run_ledger.slot_key(st["pipeline"], st.get("last_run") or "never")
+        # The version is part of the slot's identity: the job key already
+        # carries it, and without it an edited pipeline resumed the old
+        # run's stored step results (skipping every reused step id) or was
+        # reported "already ran" and its slot consumed without executing.
+        key = run_ledger.slot_key(st["pipeline"], pipe.get("version") or 0,
+                                  st.get("last_run") or "never")
         try:
             result = pl.run_pipeline(ctl, pipe, specs=specs, results=prior,
                                      gate=gate, key=key)
@@ -215,10 +220,13 @@ def _normalize_recipe(recipe):
     if isinstance(recipe, dict):
         kind = str(recipe.get("kind") or "brief").lower()
         if kind == "query":
+            raw_args = recipe.get("args")
+            if raw_args is not None and not isinstance(raw_args, dict):
+                raise ValueError("query recipe args must be an object")
             return {"kind": "steps", "steps": [{
                 "id": "s1", "tool": recipe.get("tool"),
                 "action": recipe.get("action") or "query",
-                "args": dict(recipe.get("args") or {}),
+                "args": dict(raw_args or {}),
                 "depends_on": [], "on_result": "stop"}]}
         if kind in ("ask", "reason", "prompt"):
             return {"kind": "ask",
