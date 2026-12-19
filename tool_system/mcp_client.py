@@ -235,7 +235,16 @@ def _fn(tool):
 # a shell - has to be named in `mcp_allow` before the model may reach it.
 READ_ONLY_WORDS = {"read", "list", "search", "find", "get", "show", "stat",
                    "info", "status", "describe", "lookup", "query", "fetch",
-                   "view", "output", "log"}
+                   "view", "output", "log",
+                   # Pure operations observed on real servers: they return a
+                   # computed or listed value and change nothing outside the
+                   # call (git_diff, convert_time, echo, counting helpers).
+                   # "diff" also names the verb of a comparison, never a write.
+                   "diff", "convert", "echo", "compare", "count",
+                   "calculate", "compute", "estimate",
+                   # The sequential-thinking server's one tool: a thought
+                   # buffer with no external effect, spelled as one token.
+                   "sequentialthinking"}
 
 #: Credentials and secret stores are never offered by the default read-only
 #: screen, even when the name starts with `get` or `read`.
@@ -297,8 +306,11 @@ def _word_set(text):
 #: arguments; but prose such as "commit log", "grants access", "touches the
 #: graph" or "set the total" must not hide a genuine reader from the default
 #: read profile. Nothing destructive is dropped: "delete", "remove", "drop"
-#: and the rest stay screened in every field.
-PROSE_WEAK_WORDS = {"grant", "commit", "touch", "set", "clear"}
+#: and the rest stay screened in every field. "start"/"stop" are here because
+#: parameter prose uses them constantly ("start_timestamp", "won't stop the
+#: whole operation"); a tool that truly starts or stops something says so in
+#: its name, which is never weakened.
+PROSE_WEAK_WORDS = {"grant", "commit", "touch", "set", "clear", "start", "stop"}
 
 
 def _meta_text(fn):
@@ -382,10 +394,13 @@ MUTATING_WORDS = {
 #: function that calls itself a reader but MUST be given a content, a cmd or a
 #: sql argument is a writer wearing a reader's name. Reader-shaped parameters
 #: are deliberately absent: a read needs a path, a url, a query or a limit.
+#: `message` and `target` are absent too: real readers require them
+#: (echo(message), git_diff(target=revision)) and neither is a payload - a
+#: writer that takes them also carries a verb of change in its name.
 MUTATING_ARGS = {
     "content", "body", "payload", "data", "text", "cmd", "command", "script",
-    "sql", "code", "dest", "destination", "message", "value", "values",
-    "patch", "diff", "base64", "source", "target",
+    "sql", "code", "dest", "destination", "value", "values",
+    "patch", "diff", "base64", "source",
 }
 
 #: The subset that is a write even when nothing says it is required.
@@ -590,6 +605,12 @@ def tool_risk(fn):
     # allowlist (or declares it harmless), which is the control the profile
     # documents.
     if _reads_only(fn):
+        return "read"
+    # A `readOnlyHint` is believed only here: every contradicting signal
+    # (destructive/mutating/sensitive words, write-shaped required arguments)
+    # has already returned above, so the hint can lift an otherwise unknown
+    # tool to read, never override evidence of change.
+    if isinstance(ann, dict) and ann.get("readOnlyHint") is True:
         return "read"
     return "write"
 

@@ -28,6 +28,14 @@ pub(super) fn split_words(s: &str) -> Vec<String> {
         }
         if c.is_ascii_alphanumeric() {
             cur.push(c.to_ascii_lowercase());
+        } else if c == '.'
+            && !cur.is_empty()
+            && chars.get(i + 1).is_some_and(|n| n.is_ascii_alphanumeric())
+        {
+            // A dot between alphanumerics belongs to the token: "cs.AI",
+            // "v1.2.3" and "example.com" are one identifier, not a prefix
+            // plus a second word that another argument can steal.
+            cur.push('.');
         } else if !cur.is_empty() {
             words.push(std::mem::take(&mut cur));
         }
@@ -110,6 +118,10 @@ pub(super) fn dice(a: &str, b: &str) -> f32 {
 }
 
 /// Word-boundary occurrences of `word` (already lowercase) in `lower`.
+///
+/// A dot between alphanumerics counts as part of the word, so "cs" no longer
+/// matches inside "cs.AI", "1" inside "v1.2" or "example" inside
+/// "example.com": a dotted identifier is matched whole or not at all.
 pub(super) fn find_word(lower: &str, word: &str) -> Vec<(usize, usize)> {
     let mut out = Vec::new();
     if word.is_empty() {
@@ -117,13 +129,22 @@ pub(super) fn find_word(lower: &str, word: &str) -> Vec<(usize, usize)> {
     }
     let bytes = lower.as_bytes();
     let wb = word.as_bytes();
+    let word_char = |i: usize| -> bool {
+        let b = bytes[i];
+        b.is_ascii_alphanumeric()
+            || b == b'_'
+            || (b == b'.'
+                && i > 0
+                && i + 1 < bytes.len()
+                && bytes[i - 1].is_ascii_alphanumeric()
+                && bytes[i + 1].is_ascii_alphanumeric())
+    };
     let mut i = 0usize;
     while i + wb.len() <= bytes.len() {
         if &bytes[i..i + wb.len()] == wb {
-            let before_ok = i == 0 || !(bytes[i - 1].is_ascii_alphanumeric() || bytes[i - 1] == b'_');
+            let before_ok = i == 0 || !word_char(i - 1);
             let j = i + wb.len();
-            let after_ok = j >= bytes.len()
-                || !(bytes[j].is_ascii_alphanumeric() || bytes[j] == b'_');
+            let after_ok = j >= bytes.len() || !word_char(j);
             if before_ok && after_ok {
                 out.push((i, j));
             }
@@ -402,7 +423,13 @@ pub(super) fn span_end(text: &str, from: usize) -> usize {
     let mut i = from;
     while i < bytes.len() {
         match bytes[i] {
-            b',' | b'.' | b';' | b'!' | b'?' => break,
+            // A dot ends a sentence, but not a dotted identifier: cs.AI,
+            // v1.2.3 and example.com stay in the span as one token.
+            b'.' if !(i > from
+                && i + 1 < bytes.len()
+                && bytes[i - 1].is_ascii_alphanumeric()
+                && bytes[i + 1].is_ascii_alphanumeric()) => break,
+            b',' | b';' | b'!' | b'?' => break,
             _ => i += 1,
         }
         if i - from >= 70 {
