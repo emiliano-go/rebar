@@ -350,53 +350,6 @@ class FallbackMixin:
         # code gate (core_py/handle_gates.py), not by the fallback.
         return None
 
-
-    def _v2_candidates(self, text, r):
-        """Routed tool (if any) + nearest dense siblings, for the v2 prompt."""
-        from organ import dense_route as _dr
-        names = tuple(sorted(self.tools))
-        if getattr(self, "_v2_idx_key", None) != names:
-            self._v2_idx = _dr.build_index(self.tools)
-            self._v2_idx_key = names
-        q = _dr.embed_text((text or "").lower())
-        ranked = sorted((( _dr.cosine(q, emb), name)
-                         for name, emb in self._v2_idx.items()),
-                        reverse=True)
-        cand = []
-        routed = r.get("tool") if isinstance(r, dict) else None
-        if routed in self.tools:
-            cand.append(self.tools[routed])
-        for _score, name in ranked:
-            if len(cand) >= 5:
-                break
-            if name not in {c["name"] for c in cand}:
-                cand.append(self.tools[name])
-        return cand
-
-    def _v2_facts(self):
-        from core_py.shared_words import base_date
-        base = base_date()
-        facts = "date: %s %s; locale: en-US" % (base.isoformat(),
-                                                base.strftime("%a"))
-        # The selected reasoning context rides the same facts line the
-        # decoder already reads, bounded and source-tagged. Empty when the
-        # lane is off or nothing was selected, so the prompt is unchanged.
-        try:
-            from organ import fused_core as _fc
-            bundle = getattr(self, "_fused_bundle", None)
-            if bundle is not None and _fc.on("slots"):
-                # Fused encoding: the same turn's values, evidence, memory
-                # and checks as typed slots instead of prose. It is shorter
-                # on purpose - the decoder's attention window is 128 bytes,
-                # so the compact line is the part it can actually read.
-                line = _fc.facts_line(bundle)
-            else:
-                from core_py import reason_context as _rc
-                line = _rc.facts_line(getattr(self, "_reason_ctx", None))
-        except Exception:
-            line = ""
-        return facts + ("; " + line if line else "")
-
     def _fused_hop_retriever(self):
         """A ``retrieve(query, spent)`` over this turn's owner-tagged items.
 
@@ -655,23 +608,6 @@ class FallbackMixin:
                     if _hop_retrieve is not None:
                         _kw["retrieve"] = _hop_retrieve
                         _kw["max_hops"] = _hop_max
-                if os.environ.get("REBAR_DECODER_V2") == "1" \
-                        and hasattr(intent_decoder, "decode_prompt"):
-                    from organ.render import build_prompt as _bp
-                    _prompt = _bp(text, self._v2_candidates(text, r),
-                                  facts=self._v2_facts())
-                    try:
-                        return intent_decoder.decode_prompt(_prompt, **_kw)
-                    except TypeError:
-                        _kw.pop("fused", None)
-                        _kw.pop("retrieve", None)
-                        _kw.pop("max_hops", None)
-                        try:
-                            return intent_decoder.decode_prompt(_prompt, **_kw)
-                        except TypeError:
-                            return intent_decoder.decode_prompt(
-                                _prompt,
-                                on_token=getattr(self, "_on_token", None))
                 try:
                     return intent_decoder.decode(text, **_kw)
                 except TypeError:

@@ -47,7 +47,7 @@ def build_prompt(query, specs=(), facts=None):
 
     facts is a system-facts line ("date: ...; locale: ...") or None;
     specs is the candidate subset the deployment routed to (empty
-    renders no tools block - the v1 prompt shape)."""
+    renders no tools block - the bare prompt shape)."""
     parts = [[EOT]]
     if facts:
         parts.append(list(facts.encode("utf-8")) + [10])

@@ -15,6 +15,7 @@ not about loop_nightly (which has its own suite).
 import datetime
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -263,6 +264,24 @@ def main():
         code = T.main(["--root", os.path.join(root, "cli"),
                        "--backend", "nonsense"])
         check("cli refuses an unreadable backend", code == 2, code)
+
+        # -- deployment templates only name flags the tick declares ---
+        # A unit or cron line that passes a renamed flag would fail at the
+        # operator's first timer firing, so the template is checked here
+        # instead of trusting the comment above it.
+        deploy = os.path.join(os.path.dirname(HERE), "deploy")
+        template_text = ""
+        for rel in ("systemd/rebar-loop-tick.service",
+                    "cron/rebar-loop.cron"):
+            with open(os.path.join(deploy, rel)) as fh:
+                template_text += fh.read()
+        with open(os.path.join(HERE, "loop_tick.py")) as fh:
+            source = fh.read()
+        declared = set(re.findall(
+            r'add_argument\("(--[a-z0-9-]+)"', source))
+        used = set(re.findall(r"(--[a-z0-9-]+)", template_text))
+        check("deployment templates only name declared flags",
+              used <= declared, sorted(used - declared))
     finally:
         shutil.rmtree(root, ignore_errors=True)
 
