@@ -616,6 +616,13 @@ ENV_MEANING = {
     "REBAR_POLICY": "`module:factory` naming an access policy to import and call.",
     "REBAR_RATE_BURST": "Burst allowance for the rate limiter.",
     "REBAR_RATE_PER_MIN": "Sustained requests per minute per key.",
+    "REBAR_READER_MODEL": "Path to the reader artifact the rerank step scores with.",
+    "REBAR_READER_RERANK": "1 enables the reader stage's rerank step (needs REBAR_READER_MODEL and the rebar-organ binary).",
+    "REBAR_READER_RERANK_MARGIN": "Minimum reader score gain before a fused candidate may replace the current answer; default 0.05.",
+    "REBAR_READER_STAGE": "1 enables the optional reader stage after the engine result: rerank the fused candidates, then verify the answer.",
+    "REBAR_READER_VERIFIER": "1 enables the reader stage's deterministic verifier step.",
+    "REBAR_READER_VERIFIER_POLICY": "Verifier policy: `conservative` (default) or `strict`.",
+    "REBAR_READER_VERIFIER_THRESHOLD": "Calibrated confidence threshold for the verifier; 0 (default) disables the confidence gate.",
     "REBAR_REGISTRY": "Inline registry override, as JSON.",
     "REBAR_REGISTRY_FILE": "Registry file loaded instead of the built in one.",
     "REBAR_REQUEST_TIMEOUT": "Seconds before a turn is abandoned.",
@@ -707,6 +714,7 @@ ENV_MEANING = {
     "REBAR_REASON_CONTEXT_BUDGET": "Character budget for the rendered reasoning-context envelope; default 1200.",
     "REBAR_REASON_CONTEXT_PROMPT": "Characters of the reasoning context handed to the decoder's facts line; default 400.",
     "REBAR_REASON_CONTEXT_TRACE": "1 attaches the envelope summary (sizes, dropped reasons, source ids) to results that consulted it.",
+    "REBAR_REASON_CONTEXT_ANSWER": "0 keeps the reasoning-context envelope but never answers an abstention from it; default 1. Use it to measure the prompt/fused-context effect apart from the answer shortcut.",
     "REBAR_REASON_POLICY": "Plan and reasoning policy for a turn: `checked` (the default) holds each "
                             "step against its own done criterion, re-checks the result before "
                             "counting it done and retries once on a different call; `baseline` counts "
@@ -932,6 +940,7 @@ ENV_MEANING = {
     "REBAR_ENTERPRISE_BENCH_ROOT": "Directory enterprise_bench.py uses for its isolated seeded benchmark workspace (default /tmp/ent_bench).",
     "REBAR_LME_DATA": "Path to the LongMemEval oracle JSON used by longmemeval_run.py/qa_bench.py.",
     "REBAR_LME_WORK": "Scratch root for LongMemEval case workspaces; unset uses a unique TMPDIR subdirectory.",
+    "REBAR_LME_DECODER": "1 opts the neural intent decoder into the LongMemEval harness (qa_bench.py --decoder 1); default 0 keeps the deterministic QA track. The runner pins REBAR_DECODER from this value at import.",
     "REBAR_LME_JUDGE_BACKEND": "LongMemEval judge backend: none, local (conservative approximation) or api (OpenAI-compatible); default none.",
     "REBAR_LME_JUDGE_MODEL": "Judge model id for the api backend; default is the official gpt-4o-2024-08-06.",
     "REBAR_LME_JUDGE_BASE_URL": "OpenAI-compatible API root for the judge; point it at a local server to use a local judge model (default https://api.openai.com/v1).",

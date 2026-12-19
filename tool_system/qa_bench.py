@@ -8,10 +8,10 @@ type plus the abstention split. A case that crashes or hangs becomes an
 error row instead of killing the run, and a re-run with ``--resume`` skips
 the cases already in ``rows.jsonl``.
 
-Honest scope: importing longmemeval_run sets REBAR_DECODER=0, so this
-measures the deterministic QA track (consumer + facts layer), not the
-neural decoder. Grading is normalized EM/F1, not the official LLM judge;
-``--sample`` gives a deterministic type-balanced slice for smoke runs.
+Honest scope: the deterministic QA track (consumer + facts layer) is the
+default; ``--decoder 1`` opts the neural intent decoder in. Grading is
+normalized EM/F1, not the official LLM judge; ``--sample`` gives a
+deterministic type-balanced slice for smoke runs.
 
 ``--judge`` adds the LongMemEval judge harness (``lme_judge.py``) beside the
 EM/F1 headline: the official per-type judge prompts with either an
@@ -310,9 +310,23 @@ def main(argv=None):
     ap.add_argument("--answer", default=None,
                     help="override REBAR_FUSION_ANSWER for this run "
                          "(e.g. shape, render, verify)")
+    ap.add_argument("--decoder", choices=("0", "1"), default=None,
+                    help="override REBAR_DECODER for this run (the neural "
+                         "intent decoder; needs a checkpoint and the Rust "
+                         "library in the server's environment)")
+    ap.add_argument("--fusion", default=None,
+                    help="override REBAR_FUSION for this run (deep-fusion "
+                         "modes, e.g. fields,memory,grammar,trace,hops)")
     args = ap.parse_args(argv)
     if args.answer is not None:
         os.environ["REBAR_FUSION_ANSWER"] = args.answer
+    # The runner pins REBAR_DECODER to 0 at import; REBAR_LME_DECODER is the
+    # opt-in every worker reads after that pin, so it must be set before the
+    # pool is spawned.
+    if args.decoder is not None:
+        os.environ["REBAR_LME_DECODER"] = args.decoder
+    if args.fusion is not None:
+        os.environ["REBAR_FUSION"] = args.fusion
     backend = J.make_backend(args.judge, model=args.judge_model,
                              base_url=args.judge_base_url)
     harness = J.JudgeHarness(backend) if backend else None

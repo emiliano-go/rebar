@@ -310,6 +310,23 @@ fn clause_after(s: &str, at: usize) -> &str {
     cut_clause(&s[at..])
 }
 
+/// Byte offset of an ASCII `needle` in `hay`, ignoring ASCII case.
+///
+/// The match runs on the original bytes, so the offset indexes the original
+/// string: a lowercase copy can change byte length (non-ASCII case folding)
+/// and an offset taken from it may land past the end or inside a char.
+fn find_ci(hay: &str, needle: &str) -> Option<usize> {
+    let h = hay.as_bytes();
+    let n = needle.as_bytes();
+    if n.is_empty() {
+        return Some(0);
+    }
+    if n.len() > h.len() {
+        return None;
+    }
+    (0..=h.len() - n.len()).find(|&i| h[i..i + n.len()].eq_ignore_ascii_case(n))
+}
+
 /// The clause ending at `at`, with a leading conjunction removed.
 fn clause_before(s: &str, at: usize) -> &str {
     let low = s[..at].to_lowercase();
@@ -319,21 +336,22 @@ fn clause_before(s: &str, at: usize) -> &str {
             start = start.max(p + m.len());
         }
     }
-    let mut out = s[start..at].trim();
+    let mut out = s[start.min(at)..at].trim();
     // "I live in Berlin and my favorite ice cream flavor is ..." -> the
     // attribute is the clause after the last subject-initial conjunction.
-    let low = out.to_lowercase();
+    // Every offset here is an offset of `out` itself (find_ci), never of a
+    // lowercase copy whose byte length can differ from it.
     for conj in [" and ", " but ", " so "] {
         let mut from = 0;
-        while let Some(p) = low[from..].find(conj) {
+        while let Some(p) = find_ci(&out[from..], conj) {
             let cand = from + p;
-            let rest = &low[cand + conj.len()..];
+            let rest = &out[cand + conj.len()..];
             let first = rest.split(|c: char| !c.is_alphanumeric() && c != '\'')
                 .next().unwrap_or("");
             if matches!(first, "i" | "my" | "your" | "his" | "her" | "our"
                 | "their" | "we" | "they" | "he" | "she" | "you" | "it"
                 | "this" | "that") {
-                out = out[cand + conj.len()..].trim();
+                out = rest.trim();
                 break;
             }
             from = cand + conj.len();
@@ -341,8 +359,11 @@ fn clause_before(s: &str, at: usize) -> &str {
     }
     for lead in ["and ", "but ", "so ", "also ", "then ", "now ", "currently ",
                  "however ", "actually "] {
-        if let Some(rest) = out.to_lowercase().strip_prefix(lead) {
-            let _ = rest;
+        // A case-insensitive prefix of an ASCII lead is a byte prefix of the
+        // same length, so the slice below is always on a char boundary.
+        if out.len() >= lead.len()
+            && out.as_bytes()[..lead.len()].eq_ignore_ascii_case(lead.as_bytes())
+        {
             return out[lead.len()..].trim();
         }
     }
@@ -2539,6 +2560,16 @@ I live in Berlin and my favorite ice cream flavor is mint chip.\n\n\
 Noted - you live in Berlin. Your commute is 30 minutes.\n\n\
 ## 02 User (2023/04/10 (Mon) 23:07)\n\n\
 I bought a bicycle for $450 last week.\n\n";
+
+    #[test]
+    fn clause_before_survives_case_folding_that_changes_byte_length() {
+        // 'İ' is two bytes but lowercases to three ("i" + combining dot), so
+        // an offset taken from a stale lowercase copy runs past the original
+        // string after the first cut. This exact shape panicked before the
+        // lowercase copy was rebuilt per cut.
+        let s = "İİİİİİİİİİ and my a but my b";
+        assert_eq!(clause_before(s, s.len()), "my b");
+    }
 
     #[test]
     fn extracts_attributes_preferences_and_money() {

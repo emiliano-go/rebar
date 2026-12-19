@@ -38,7 +38,10 @@ import traceback
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 os.environ["REBAR_TOTEM"] = "0"
-os.environ["REBAR_DECODER"] = "0"
+# The deterministic QA track is the default. A measurement that wants the
+# neural decoder opts in with REBAR_LME_DECODER=1 (qa_bench --decoder 1),
+# which the runner and every spawned worker read after this import pin.
+os.environ["REBAR_DECODER"] = os.environ.get("REBAR_LME_DECODER") or "0"
 
 from rebartools.tool_ctl import ToolCtl  # noqa: E402
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
@@ -391,16 +394,29 @@ def invented_numbers(pred, q):
 
 
 def fusion_record(result):
-    """The deep-fusion verdict the turn trace carries, or an empty record."""
+    """The fusion verdict the turn trace carries, or an empty record.
+
+    Two lanes can report on the same turn: the docs answer policy
+    (``fused_answer``) and the decoder's deep fusion (a ``fusion`` step in
+    ``fallback_trace``). They are different crossings, so the decoder's
+    record wins when it exists - it is the one that can carry injected memory
+    rows - and the answer policy stays beside it instead of being dropped.
+    """
     if not isinstance(result, dict):
         return {}
-    fused = result.get("fused_answer")
-    if isinstance(fused, dict):
-        return fused
+    policy = result.get("fused_answer")
+    policy = policy if isinstance(policy, dict) else {}
+    decoder = {}
     for step in reversed(result.get("fallback_trace") or []):
         if isinstance(step, dict) and step.get("step") == "fusion":
-            return step
-    return {}
+            decoder = step
+            break
+    if decoder:
+        out = dict(decoder)
+        if policy:
+            out["answer_policy"] = policy
+        return out
+    return policy
 
 
 # ---- one isolated case -------------------------------------------------

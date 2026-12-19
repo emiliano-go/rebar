@@ -41,6 +41,9 @@ Env knobs (all optional, read at call time so tests can flip them):
     REBAR_REASON_CONTEXT_BUDGET    envelope characters (default 1200)
     REBAR_REASON_CONTEXT_PROMPT    chars handed to the decoder prompt (400)
     REBAR_REASON_CONTEXT_TRACE=1   attach the envelope summary to results
+    REBAR_REASON_CONTEXT_ANSWER=0  keep the envelope but never answer from it
+                                   (isolates the prompt/fused-context effect
+                                   from the answer shortcut)
 """
 from __future__ import annotations
 
@@ -56,6 +59,7 @@ ENV = "REBAR_REASON_CONTEXT"
 BUDGET_ENV = "REBAR_REASON_CONTEXT_BUDGET"
 PROMPT_ENV = "REBAR_REASON_CONTEXT_PROMPT"
 TRACE_ENV = "REBAR_REASON_CONTEXT_TRACE"
+ANSWER_ENV = "REBAR_REASON_CONTEXT_ANSWER"
 
 DEFAULT_BUDGET = 1200
 DEFAULT_PROMPT_CHARS = 400
@@ -1131,6 +1135,20 @@ _ABSTAIN_REASONS = ("no_tool", "no_action", "no_subject", "no_value",
                     "nonexistent", "no_record")
 
 
+def answer_enabled():
+    """Whether an abstention may be answered from the envelope.
+
+    On by default: the lane's answer path is part of what it shipped. The
+    switch exists so a measurement can keep the envelope (the facts line and
+    the typed fields the decoder fuses) while removing the answer shortcut,
+    which is the only way to tell the two effects apart.
+    """
+    raw = os.environ.get(ANSWER_ENV)
+    if raw is None or not str(raw).strip():
+        return True
+    return str(raw).strip().lower() not in ("0", "off", "false", "no")
+
+
 def answer_turn(ctl, text, result):
     """Consult the envelope when the ordinary pipeline had no answer.
 
@@ -1138,7 +1156,7 @@ def answer_turn(ctl, text, result):
     guessed by a memory lookup. With the lane off, or nothing selected, the
     result is returned unchanged - the no-context fallback is byte-identical.
     """
-    if not enabled():
+    if not enabled() or not answer_enabled():
         return result
     envelope = getattr(ctl, "_reason_ctx", None)
     if not isinstance(envelope, ContextEnvelope) or envelope.is_empty():
