@@ -56,7 +56,7 @@ The network has no trusted path. A proposal that fails any gate leaves the origi
 ## Surfaces
 
 - **HTTP API** (`tool_system/rebar_api.py`): OpenAI-compatible `/v1/models` and `/v1/chat/completions` (streaming and not), plus `/v1/rebar/*` endpoints for records, memory (read, export, recall, import), learning, aliases, capabilities, cost, verify, reconcile, canvas, connections, MCP profile, and proactive state. A chat turn is one `handle()` call; pending confirms complete as the next user message.
-- **MCP server** (`tool_system/rebar_mcp.py`): JSON-RPC 2.0 over stdio (the protocol version is echoed from the client, defaulting to 2024-11-05) exposing `rebar_handle`, `rebar_status`, `rebar_reconcile`, `rebar_register_tool`, `rebar_unregister_tool`, and `rebar_list_tools`.
+- **MCP server** (`tool_system/rebar_mcp.py`): JSON-RPC 2.0 over stdio (the protocol version is echoed from the client, defaulting to 2024-11-05) exposing `rebar_handle`, `rebar_status`, `rebar_reconcile`, `rebar_register_tool`, `rebar_unregister_tool`, `rebar_list_tools`, and `rebar_pipeline`.
 - **Embedding**: `ToolCtl(user, data=, policy=, hooks=)` and its `handle()` return dicts are the Python surface suites and benches use.
 
 Wiring any of these into another harness (provider registration, MCP client config, in-process embedding, foreign tool catalogues) is [Integrating a harness](../setup/harness-integration.md).

@@ -129,6 +129,23 @@ try:
     check("M8 status", r.get("totem") is True and r.get("tools", 0) >= 15,
           json.dumps(r)[:100])
 
+    # M9 pipelines are created and managed from one MCP call
+    r = tool("rebar_pipeline", {"operation": "templates"})
+    check("M9 templates over MCP",
+          {t["name"] for t in r.get("templates") or []}
+          >= {"chain", "create_then_verify", "daily_query"}, r)
+    r = tool("rebar_pipeline", {
+        "operation": "create", "template": "daily_query",
+        "params": {"tool": "shopping", "at": "07:30"}, "name": "mcp-check"})
+    check("M10 create over MCP",
+          r.get("ok") is True and r["pipeline"]["name"] == "mcp-check"
+          and r["pipeline"]["schedule"]["at"] == "07:30", r)
+    r = tool("rebar_pipeline", {"operation": "preview", "request":
+                                "add milk to shopping"})
+    check("M11 preview over MCP", r.get("ok") and r.get("dry_run"), r)
+    r = tool("rebar_pipeline", {"operation": "delete", "name": "mcp-check"})
+    check("M12 delete over MCP", r.get("deleted") is True, r)
+
     p.stdin.close()
     p.terminate()
     tc.close()
