@@ -34,7 +34,7 @@ def gate(name, ok, detail=""):
                           detail if not ok else ""), flush=True)
 
 
-def main():
+def _step_1():
     import paraphrase_battery as PB
     from rebartools.tool_ctl import ToolCtl
     import intent_decoder as D
@@ -106,6 +106,10 @@ def main():
          scp("add milk and eggs to my shopping list and add iliac 3",
              "put milk eggs down on my shopping list")
          == "add milk and eggs to my shopping list and add iliac 3")
+    return D, ctl, scp
+
+
+def _get(scp, ctl, D):
 
     guard_saved = os.environ.get("REBAR_CLAUSE_GUARD")
     os.environ["REBAR_CLAUSE_GUARD"] = "1"
@@ -185,6 +189,9 @@ def main():
     else:
         os.environ["REBAR_CLAUSE_GUARD"] = guard_saved
 
+
+def _step_3(scp, ctl):
+
     os.environ["REBAR_SINGLE_TAIL"] = "0"
     gate("single prefix gate can disable",
          scp("add milk to my shopping list and what is on my shopping list",
@@ -249,6 +256,9 @@ def main():
         else:
             os.environ["REBAR_POLITE_STRIP"] = saved_strip
 
+
+def _gate(ctl):
+
     gate("copy gate accepts queue-for-later paraphrase",
          ctl._copy_ok("queue up hyperion for laer",
                       "add hyperion to my reading list"))
@@ -296,6 +306,9 @@ def main():
                         "i spent 215 dollars on coffee", _tmpls,
                         prefer={"groceries"})[0]
          == "i spent 215 dollars on groceries")
+
+
+def _real_available(D, ctl):
 
     # Wiring + confidence floor: a compound proposal trimmed to a single
     # must clear the 0.99 single floor, not only the 0.5 compound floor.
@@ -351,6 +364,10 @@ def main():
          teo("tool shopping | action create | item milk >> "
              "add milk to my shopping list",
              "add milk to my shopping list"))
+    return real_conf, real_decode
+
+
+def _tail_so_cross_check_passes_it_assert_docum(D, ctl):
 
     # _reason_vote with a mocked sampler
     real_sample = D.sample_decode
@@ -370,9 +387,10 @@ def main():
     gate("vote all filtered -> None (argmax fallback)",
          ctl._reason_vote("add milk to my shopping list") is None)
     calls = []
-    def counting(text, k=5, temp=0.7, max_new=320):
-        calls.append(k)
-        return [good] * k
+    return calls, good, real_sample
+
+
+def _reason_vote_with_a_mocked_sampler(D, counting, ctl, calls, real_sample, real_conf, real_decode):
     D.sample_decode = counting
     os.environ["REBAR_REASON_SAMPLES"] = "9999"
     ctl._reason_vote("add milk to my shopping list")
@@ -393,11 +411,10 @@ def main():
         "REBAR_REASON", "REBAR_DECODER", "REBAR_REASON_MINCONF",
         "REBAR_REASON_SAMPLES")}
     conf_holder = {"value": 0.999}
+    return conf_holder, orig_env, real_avail, real_conf, real_decode
 
-    def _staged_decode(text, **kw):
-        conf_holder["value"] = (
-            0.989 if "good morning" not in text else 0.993)
-        return "schedule a meeting with Noah on 12/12/26 at 6pm"
+
+def _on_the_1024_window_arm_for_book_timee_with(D, _staged_decode, conf_holder, ctl, real_avail, real_decode, real_conf, orig_env):
 
     D.available = lambda: True
     D.decode = _staged_decode
@@ -430,15 +447,8 @@ def main():
             else:
                 os.environ[k] = v
 
-    # sample_decode against the real arm (skipped without a checkpoint:
-    # suites run hermetically, D.available() is the honest signal)
-    if not D.available():
-        print("sample_decode real-arm section: skipped (no checkpoint)",
-              flush=True)
-        print("reason_harden_test: %s"
-              % ("FAIL " + ", ".join(FAILS) if FAILS else "all gates ok"),
-              flush=True)
-        return 1 if FAILS else 0
+
+def _suites_run_hermetically_d_available_is_the(D):
     outs = D.sample_decode("add milk to my shopping list", k=3, temp=0.7)
     gate("sample_decode returns k strings",
          len(outs) == 3 and all(isinstance(o, str) for o in outs),
@@ -451,6 +461,36 @@ def main():
     print("reason_harden_test: %s"
           % ("FAIL " + ", ".join(FAILS) if FAILS else "all gates ok"),
           flush=True)
+
+
+def main():
+    D, ctl, scp = _step_1()
+    _get(scp, ctl, D)
+    _step_3(scp, ctl)
+    _gate(ctl)
+    real_conf, real_decode = _real_available(D, ctl)
+    calls, good, real_sample = _tail_so_cross_check_passes_it_assert_docum(D, ctl)
+    def counting(text, k=5, temp=0.7, max_new=320):
+        calls.append(k)
+        return [good] * k
+    conf_holder, orig_env, real_avail, real_conf, real_decode = _reason_vote_with_a_mocked_sampler(D, counting, ctl, calls, real_sample, real_conf, real_decode)
+
+    def _staged_decode(text, **kw):
+        conf_holder["value"] = (
+            0.989 if "good morning" not in text else 0.993)
+        return "schedule a meeting with Noah on 12/12/26 at 6pm"
+    _on_the_1024_window_arm_for_book_timee_with(D, _staged_decode, conf_holder, ctl, real_avail, real_decode, real_conf, orig_env)
+
+    # sample_decode against the real arm (skipped without a checkpoint:
+    # suites run hermetically, D.available() is the honest signal)
+    if not D.available():
+        print("sample_decode real-arm section: skipped (no checkpoint)",
+              flush=True)
+        print("reason_harden_test: %s"
+              % ("FAIL " + ", ".join(FAILS) if FAILS else "all gates ok"),
+              flush=True)
+        return 1 if FAILS else 0
+    _suites_run_hermetically_d_available_is_the(D)
     return 1 if FAILS else 0
 
 
