@@ -11,6 +11,15 @@ from trace_render import _LiveTrace  # noqa: E402,F401
 from core_py.shared import _without_date
 
 
+def _turn_owner(ctl):
+    """The person this turn's context belongs to (org workspace otherwise)."""
+    try:
+        from core_py import reason_context as _rc
+        return _rc.owner_for(ctl)
+    except Exception:
+        return str(getattr(ctl, "user", "default"))
+
+
 class FallbackMixin:
     def _funnel(self, kind, n=1):
         """Adoption-funnel counters (plans/rebar-benchmarks.md step 1):
@@ -287,6 +296,34 @@ class FallbackMixin:
             line = ""
         return facts + ("; " + line if line else "")
 
+    def _fused_hop_retriever(self):
+        """A ``retrieve(query, spent)`` over this turn's owner-tagged items.
+
+        The items are the ones reason_context already selected for the turn,
+        so a hop can only read what the first hop could: ``select`` drops
+        another owner's item again, and ``from_envelope`` re-checks the owner.
+        Spent source ids are removed before selection, so a hop never re-packs
+        the document an earlier hop used. None means the turn holds nothing to
+        re-select, and the chain then runs its one-shot decode.
+        """
+        from core_py import reason_context as _rc
+        from organ import fused_context as _fc
+        envelope = getattr(self, "_reason_ctx", None)
+        items = tuple(getattr(envelope, "items", ()) or ())
+        if not items:
+            return None
+        user = _rc.owner_for(self)
+
+        def retrieve(query, spent=()):
+            spent = set(spent or ())
+            kept = [i for i in items if i.source_id not in spent]
+            if not kept:
+                return None
+            env = _rc.select(query, kept, user=user)
+            return _fc.from_envelope(env, user=user, query=query) or None
+
+        return retrieve
+
     def _intent_fallback(self, text, r):
         # decision events ride on the response as "fallback_trace"; the
         # API keeps the last one so "why" can show the full path: what
@@ -474,11 +511,46 @@ class FallbackMixin:
                 except Exception:
                     _fused_ctx = None
 
-            def _decode_once(_templates, _deep=None):
+            # Per-hop fused decoding (organ/fused_decode.py, mode "hops"):
+            # the decoder may retrieve again between its own steps. The seed
+            # is the bundle just built, the turn's fused context and the
+            # result; the retriever re-selects from the same owner-tagged
+            # envelope, so a hop can only read what this turn could read.
+            _hop_ctx, _hop_retrieve, _hop_max = None, None, None
+            try:
+                from organ import fused_decode as _fd
+                if _fd.on("hops"):
+                    from organ import fused_context as _fctx
+                    _parts = []
+                    if _fused:
+                        _parts.append(_fctx.from_bundle(
+                            _fused, user=_turn_owner(self), query=text))
+                    if _fused_ctx:
+                        _parts.append(_fused_ctx)
+                    _parts.append(_fctx.from_result(r, query=text))
+                    _hop_ctx = _fctx.merge(*_parts) if _parts else None
+                    if _hop_ctx:
+                        _hop_retrieve = self._fused_hop_retriever()
+                        _hop_max = _fd.hop_limit()
+                        trace.append({
+                            "step": "fused hops",
+                            "verdict": "per-hop retrieval enabled",
+                            "fields": len(_hop_ctx.fields),
+                            "max_hops": _hop_max,
+                            "retrieve": _hop_retrieve is not None})
+            except Exception as _why:
+                _hop_ctx, _hop_retrieve, _hop_max = None, None, None
+                trace.append({"step": "fused hops",
+                              "verdict": "error: %s" % _why})
+
+            def _decode_once(_templates, _hop=None):
                 _kw = {"templates": _templates,
                        "on_token": getattr(self, "_on_token", None)}
-                if _deep is not None:
-                    _kw["fused"] = _deep
+                if _hop is not None:
+                    _kw["fused"] = _hop
+                    if _hop_retrieve is not None:
+                        _kw["retrieve"] = _hop_retrieve
+                        _kw["max_hops"] = _hop_max
                 if os.environ.get("REBAR_DECODER_V2") == "1" \
                         and hasattr(intent_decoder, "decode_prompt"):
                     from organ.render import build_prompt as _bp
@@ -488,6 +560,8 @@ class FallbackMixin:
                         return intent_decoder.decode_prompt(_prompt, **_kw)
                     except TypeError:
                         _kw.pop("fused", None)
+                        _kw.pop("retrieve", None)
+                        _kw.pop("max_hops", None)
                         try:
                             return intent_decoder.decode_prompt(_prompt, **_kw)
                         except TypeError:
@@ -498,12 +572,16 @@ class FallbackMixin:
                     return intent_decoder.decode(text, **_kw)
                 except TypeError:
                     _kw.pop("fused", None)
+                    _kw.pop("retrieve", None)
+                    _kw.pop("max_hops", None)
                     try:
                         return intent_decoder.decode(text, **_kw)
                     except TypeError:
                         return intent_decoder.decode(text)
 
-            prop = _decode_once(_decode_tmpls, _fused_ctx)
+            prop = _decode_once(_decode_tmpls,
+                                _hop_ctx if _hop_ctx is not None
+                                else _fused_ctx)
             if prop:
                 self._turn_trace = getattr(intent_decoder, "last_trace",
                                            lambda: None)()
@@ -512,6 +590,8 @@ class FallbackMixin:
             # fields matched, how many memory rows were injected, or why the
             # fused arm ran the baseline instead.
             _ft = getattr(intent_decoder, "last_fusion_trace", lambda: None)()
+            if _ft:
+                trace.append(dict(_ft, step="fusion"))
             if _ft:
                 trace.append(dict(_ft, step="fusion"))
         except Exception as e:

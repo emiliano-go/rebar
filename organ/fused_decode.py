@@ -38,7 +38,13 @@ import re
 
 ENV = "REBAR_FUSION"
 
-MODES = ("fields", "memory", "grammar", "trace")
+MODES = ("fields", "memory", "grammar", "trace", "hops")
+
+#: Per-hop retrieval is opt-in and bounded: the chain may spend at most this
+#: many retrieval hops (the first context does not count as a retrieve).
+HOPS_ENV = "REBAR_FUSION_HOPS"
+DEFAULT_HOPS = 2
+MAX_HOPS = 4
 
 #: The shipped set: the two modes that cannot lose bytes. ``grammar`` only
 #: ever adds template alternatives (``strict`` defaults off, so the baseline
@@ -83,6 +89,16 @@ def on(mode):
 
 def enabled():
     return bool(modes())
+
+
+def hop_limit():
+    """The hop count this process allows: env, default 2, capped at 4."""
+    raw = os.environ.get(HOPS_ENV)
+    try:
+        value = int(raw) if raw not in (None, "") else DEFAULT_HOPS
+    except (TypeError, ValueError):
+        value = DEFAULT_HOPS
+    return max(1, min(MAX_HOPS, value))
 
 
 # ------------------------------------------------------------------ fields
@@ -259,22 +275,48 @@ def note_fallback(reason, ctx=None):
     return _LAST
 
 
+def note_chain(chain, proposals):
+    """Record the per-hop verdict: what each hop retrieved, kept and spent."""
+    global _LAST
+    if not on("trace"):
+        return None
+    _LAST = {
+        "fused": True,
+        "chain": True,
+        "hops": len(chain.hops),
+        "proposals": tuple(proposals),
+        "citations": chain.citations(),
+        "verdicts": chain.verdicts,
+        "bridge": chain.bridge(),
+        "fingerprint": chain.context().fingerprint(),
+        "modes": tuple(sorted(modes())),
+    }
+    return _LAST
+
+
 # -------------------------------------------------------------- hop chain
-def matched_value(proposal, ctx):
-    """The grounded fused value the proposal used, longest first, or None."""
+def matched_value(proposal, ctx, exclude=()):
+    """The grounded fused value the proposal used, newest hop first, or None.
+
+    A proposal can quote several fused values; the one that moves the chain
+    is the newest hop's, not the longest - a long early excerpt would
+    otherwise pin every hop to the first document. Ties go to score, then the
+    shorter value, then the source id, so the pick is total and deterministic.
+    ``exclude`` names values already spent as bridges.
+    """
     prop = _fold(proposal)
-    best = None
-    for f in ctx.fields:
-        if f.kind == "state" or not f.grounded():
-            continue
-        value = _fold(f.value)
-        if value and value in prop and (best is None
-                                        or len(value) > len(_fold(best.value))):
-            best = f
-    return best
+    blocked = {str(v).strip().lower() for v in exclude or ()}
+    hits = [f for f in ctx.fields
+            if f.kind != "state" and f.grounded() and f.value.strip()
+            and _fold(f.value) in prop
+            and f.value.strip().lower() not in blocked]
+    if not hits:
+        return None
+    return sorted(hits, key=lambda f: (-int(f.hop), -float(f.score or 0.0),
+                                      len(f.value), f.source_id))[0]
 
 
-def decode_chain(proposal_fn, ctx, retrieve, max_hops=2):
+def chain_decode(proposal_fn, ctx, retrieve, max_hops=None, verify=True):
     """Decode hop by hop, bridging each grounded value into the next query.
 
     ``proposal_fn(ctx) -> proposal`` is one constrained decode;
@@ -283,34 +325,80 @@ def decode_chain(proposal_fn, ctx, retrieve, max_hops=2):
     ``(proposals, final_ctx)``. A hop that grounds no value, retrieves
     nothing new or cannot run leaves the chain where it is, so the one-shot
     context is always the fallback.
+
+    The bridge is the grounded value the proposal used when it used one, and
+    otherwise the newest verified field of the context: a decode that proposes
+    nothing still advances the chain, and the rule stays deterministic. Each
+    retrieved hop is verified (grounding, date, unit) before it is merged, so a
+    bad hop can never become the next query.
     """
     from . import fused_context
+    limit = hop_limit() if max_hops is None else max_hops
+    limit = max(1, min(MAX_HOPS, int(limit)))
+    chain = fused_context.HopChain(
+        query=ctx.query, budget=ctx.budget).extend(ctx, verify=verify)
     proposals = []
-    spent = {f.source_id for f in ctx.fields if f.kind != "state"}
-    current = ctx
-    for hop in range(max(1, int(max_hops))):
+    seen, asked = set(), set()
+    prev = ctx.query
+    for _ in range(limit):
+        current = chain.context()
         proposal = proposal_fn(current)
         proposals.append(proposal)
-        value = matched_value(proposal, current)
-        if value is None:
+        field_ = matched_value(proposal, current, exclude=seen)
+        if field_ is None:
+            field_ = fused_context.best_bridge(current, exclude=seen)
+        if field_ is None:
             break
-        query = "%s %s" % (ctx.query, value.value)
+        seen.add(field_.value.strip().lower())
+        # against the last query asked, not the original question: the entity
+        # an earlier hop spent must not be chosen as the next bridge
+        query = "%s %s" % (ctx.query,
+                           fused_context.bridge_phrase(field_.value, prev))
+        if query.strip().lower() in asked:
+            break
+        asked.add(query.strip().lower())
+        prev = query
         try:
-            nxt = retrieve(query, frozenset(spent))
+            nxt = retrieve(query, frozenset(chain.sources()))
         except TypeError:
             nxt = retrieve(query)
+        except Exception:
+            # A retrieval failure is the deterministic fallback, never a
+            # failed turn: the chain stops where the evidence stops.
+            break
         if not nxt:
             break
-        fresh = tuple(
-            fused_context.replace(f, hop=hop + 1) for f in nxt.fields
-            if f.kind == "state" or f.source_id not in spent)
-        if not any(f.kind != "state" for f in fresh):
+        before = len(chain.hops)
+        chain = chain.extend(nxt, query=query, verify=verify)
+        if len(chain.hops) == before:
             break
-        spent.update(f.source_id for f in fresh)
-        current = fused_context.merge(
-            current, fused_context.replace(nxt, fields=fresh),
-            budget_chars=ctx.budget)
-    return proposals, current
+    else:
+        # The hop budget ended right after a successful chain, so the last
+        # retrieved evidence has not been decoded yet: one more step reads it.
+        proposals.append(proposal_fn(chain.context()))
+    note_chain(chain, proposals)
+    return proposals, chain.context()
+
+
+def decode_chain(proposal_fn, ctx, retrieve, max_hops=2, verify=True):
+    """``chain_decode`` under the name the first fusion round shipped."""
+    return chain_decode(proposal_fn, ctx, retrieve, max_hops=max_hops,
+                        verify=verify)
+
+
+def run_hops(proposal_fn, ctx, retrieve, max_hops=None, emit=None):
+    """Run one per-hop decode and return its final proposal.
+
+    The caller's ``emit`` sees the final proposal once, not every
+    intermediate one: the hops are the decode's own computation, and a
+    streaming consumer asked for the answer, not the chain's working notes.
+    """
+    proposals, _final = chain_decode(proposal_fn, ctx, retrieve,
+                                     max_hops=max_hops)
+    out = proposals[-1] if proposals else ""
+    if emit is not None and out:
+        emit(out)
+    return out
 
 
 def last_trace():

@@ -663,8 +663,24 @@ def _load_now():
     _M_ID = _load_key()
     return _M
 
+def _fused_key(fused):
+    """Cache identity of a fused context: its fingerprint and live modes.
+
+    The fused context changes what a hop may propose while the text and the
+    templates stay the same, so it has to be part of the answer cache key.
+    Without it the second hop of a chain reads the first hop's cached bytes.
+    """
+    if fused is None:
+        return ()
+    try:
+        from . import fused_decode
+        return (fused.fingerprint(), tuple(sorted(fused_decode.modes())))
+    except Exception:
+        return ("", ())
+
+
 def decode(text, max_new=200, constrain=None, templates=None, on_token=None,
-           fused=None):
+           fused=None, retrieve=None, max_hops=None):
     """text -> canonical command ('' when the model proposes nothing).
 
     Trace-trained checkpoints emit the model's derivation steps before
@@ -677,7 +693,13 @@ def decode(text, max_new=200, constrain=None, templates=None, on_token=None,
     under the canonical
     grammar (grammar.py): every byte is masked to template-legal
     continuations. Plain-target checkpoints only - a trace-trained model
-    would be blocked from emitting its trace prefix."""
+    would be blocked from emitting its trace prefix.
+
+    ``retrieve`` (with ``fused``) turns on the per-hop path
+    (organ/fused_decode.py, mode "hops"): each hop decodes over the context
+    grown so far, the grounded value bridges the next query, and spent
+    sources are excluded. No retrieve keeps the one-shot call byte-identical.
+    """
     global _LAST_CONF, _LAST_TRACE
     text = text.strip()
     if not accepts(text):
@@ -685,6 +707,21 @@ def decode(text, max_new=200, constrain=None, templates=None, on_token=None,
     templates = _templates_once(templates)
     if constrain is None:
         constrain = os.environ.get("REBAR_CONSTRAIN", "1") == "1"
+    if fused is not None and retrieve is not None:
+        from . import fused_decode as _fd
+        if _fd.on("hops"):
+            def _hop_decode(c):
+                # Grammar conditioning per hop: the context grown so far
+                # narrows the slots it already carries a grounded value for,
+                # so the next step reads new evidence instead of re-guessing
+                # a value the organ already computed.
+                tmpls = (_fd.value_templates(templates, c)
+                         if templates and _fd.on("grammar") else templates)
+                return decode(text, max_new=max_new, constrain=constrain,
+                              templates=tmpls, fused=c)
+            return _fd.run_hops(_hop_decode, fused, retrieve,
+                                max_hops=max_hops, emit=on_token)
+    fkey = _fused_key(fused)
     narrate = _narrate_on()
     if not narrate:
         _LAST_TRACE = None
@@ -694,13 +731,6 @@ def decode(text, max_new=200, constrain=None, templates=None, on_token=None,
     # Best-of-N / self-consistency collapses to a single sample (audit
     # find). Greedy decodes keep the cache.
     stochastic = temp > 0
-    fkey = ()
-    if fused is not None:
-        try:
-            from . import fused_decode
-            fkey = (fused.fingerprint(), tuple(sorted(fused_decode.modes())))
-        except Exception:
-            fkey = ("", ())
     key = (text, bool(constrain), int(max_new), _ckpt_id(), _think_key(),
            _templates_key(templates), temp, narrate, _grammar_key(),
            _trace_env(), _copygate_key(), fkey)
@@ -757,14 +787,19 @@ def decode(text, max_new=200, constrain=None, templates=None, on_token=None,
         return raw
 
 def decode_prompt(prompt_ids, max_new=200, constrain=None, templates=None,
-                  on_token=None, fused=None):
+                  on_token=None, fused=None, retrieve=None, max_hops=None):
     """Decode from a pre-built prompt (organ.render.build_prompt).
 
     Same contract as decode() (cache, lock, proposal tail parsing,
     confidence recording) over an explicit prompt: the schema-
     conditioned v2 path. The user-text ceiling does not apply (the
     prompt carries rendered specs); a hard 8192-byte prompt cap keeps
-    prompt+answer inside any window this organ was built with."""
+    prompt+answer inside any window this organ was built with.
+
+    ``retrieve`` (with ``fused``) runs the per-hop chain first (mode
+    "hops"): each hop is a decode over the context grown so far, and the
+    final proposal is the answer. Without it the call is the one-shot
+    decode it always was."""
     global _LAST_CONF, _LAST_TRACE
     if _narrate_on():
         _LAST_TRACE = {"available": False,
@@ -777,15 +812,20 @@ def decode_prompt(prompt_ids, max_new=200, constrain=None, templates=None,
     templates = _templates_once(templates)
     if constrain is None:
         constrain = os.environ.get("REBAR_CONSTRAIN", "1") == "1"
+    if fused is not None and retrieve is not None:
+        from . import fused_decode as _fd
+        if _fd.on("hops"):
+            def _hop_decode(c):
+                tmpls = (_fd.value_templates(templates, c)
+                         if templates and _fd.on("grammar") else templates)
+                return decode_prompt(prompt_ids, max_new=max_new,
+                                     constrain=constrain, templates=tmpls,
+                                     fused=c)
+            return _fd.run_hops(_hop_decode, fused, retrieve,
+                                max_hops=max_hops, emit=on_token)
+    fkey = _fused_key(fused)
     temp = _sample_temp()
     stochastic = temp > 0
-    fkey = ()
-    if fused is not None:
-        try:
-            from . import fused_decode
-            fkey = (fused.fingerprint(), tuple(sorted(fused_decode.modes())))
-        except Exception:
-            fkey = ("", ())
     key = (("prompt", tuple(prompt_ids)), bool(constrain), int(max_new),
            _ckpt_id(), _think_key(), _templates_key(templates), temp,
            _grammar_key(), _trace_env(), _copygate_key(), fkey)
