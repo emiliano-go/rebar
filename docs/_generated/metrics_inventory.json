@@ -423,6 +423,12 @@
    },
    "reason": "not a migrated measurement: a count, identifier, config default or prose figure; listed so a new number fails instead of slipping in"
   },
+  "docs/architecture/preference.md": {
+   "counts": {
+    "1": 1
+   },
+   "reason": "not a migrated measurement: a count, identifier, config default or prose figure; listed so a new number fails instead of slipping in"
+  },
   "docs/architecture/reason-context.md": {
    "counts": {
     "0": 26,

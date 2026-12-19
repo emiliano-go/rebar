@@ -254,6 +254,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_POLICY_FILE` | `-` | `tool_system/api_core.py` | Path to the access policy a multi-tenant deployment loads. Unset means no policy file, which is the single-user default. |
 | `REBAR_POLITE_STRIP` | `1` | `tools/learn_cmd_split.py` | 0 disables stripping recognised polite wrapper phrases from both ends of a request before routing/splitting; default 1 peels repeated greetings, apologies, time-pressure filler and thanks while leaving the middle untouched. |
 | `REBAR_PR` | `-` | `core_py/handle_gates.py` | Not read from the environment. The scanner sees the module attribute `_REBAR_PR` in core_py/handle_gates.py, which caches the imported `rebar_pr` module; an empty value here says so rather than leaving the row undescribed. |
+| `REBAR_PREFERENCE` | `-` | `organ/consumer/consumer_preference.py` | Preference-advice branch kill switch: unset or any truthy value keeps it on; 0/off/false/no disables it and the consumer falls through to its other answer paths. |
 | `REBAR_PREFIX_CACHE_BYTES` | `67108864` | `organ/decoder.py` | In-memory byte cap for the prefix cache; default 67108864 (64 MiB). |
 | `REBAR_PREFIX_CACHE_DIR` | `-` | `organ/decoder.py` | Directory for the decoder prefix-snapshot cache (memory + disk); unset leaves the cache off. |
 | `REBAR_PREFIX_CACHE_DISK_BYTES` | `1073741824` | `organ/decoder.py` | Disk byte cap for persisted prefix snapshots; default 1073741824 (1 GiB). |
@@ -378,4 +379,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-369 variables.
+370 variables.
