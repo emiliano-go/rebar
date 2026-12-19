@@ -662,6 +662,31 @@ def _host(url):
         return url
 
 
+# A source line is ``[title](url)``, and both halves come from the search
+# index, which echoes whatever a page's title and URL happen to be. A title
+# carrying "](" closes the label and opens a link of the attacker's choosing
+# ("Quark](https://evil.example) [x"), and a newline starts a new line of the
+# answer. Neither may survive into the citation, so the label keeps only
+# characters that cannot end it, and the URL is percent-encoded.
+_MD_LABEL_BAD = re.compile(r"[\\\[\]()<>`*_#|]")
+_MD_URL_SAFE = ":/?#[]@!$&'*+,;=%~"
+
+
+def _md_label(text, url=""):
+    """A source title that stays inside its own Markdown link label."""
+    s = re.sub(r"[\x00-\x1f\x7f]+", " ", str(text or ""))
+    s = _MD_LABEL_BAD.sub(" ", s)
+    s = re.sub(r"\s+", " ", s).strip(" .-")
+    if not s:
+        s = _host(url) or "source"
+    return s[:120]
+
+
+def _md_url(url):
+    """A link destination with the characters that would end it encoded."""
+    return urllib.parse.quote(url or "", safe=_MD_URL_SAFE)
+
+
 def _lead_sentence(snippet, title=""):
     """The first finished sentence of a snippet, with a repeated leading
     title stripped: one claim per source, no ellipsis soup."""
@@ -1285,7 +1310,7 @@ def _digest(query, hits):
     summary = _compose_answer(chosen)
     if not summary:
         return ("", "", [])
-    sources = "\n".join("%d. [%s](%s)" % (i, t or _host(u), u)
+    sources = "\n".join("%d. [%s](%s)" % (i, _md_label(t, u), _md_url(u))
                         for i, (t, _s, u) in enumerate(chosen, 1))
     return (summary, sources, chosen)
 
