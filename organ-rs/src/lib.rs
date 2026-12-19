@@ -19,6 +19,7 @@ pub mod engram;
 pub mod ffi;
 pub mod learned;
 pub mod sheet;
+pub mod segment;
 pub mod sparse;
 pub mod token;
 
@@ -67,7 +68,7 @@ const MULTI_JOIN_SECTION_BYTES: u64 = 1024 * 1024;
 const MULTI_JOIN_SCAN_BYTES: u64 = 16 * 1024 * 1024;
 const MANIFEST: &str = "manifest.tsv";
 const DOCS_DIR: &str = "documents";
-const INDEX_DIR: &str = "index";
+pub(crate) const INDEX_DIR: &str = "index";
 const SHEETS_DIR: &str = "sheets";
 const LEARNED_FILE: &str = "learned.bin";
 const CFG_FILE: &str = "archive.cfg";
@@ -77,6 +78,13 @@ const TRIGRAM_MIN: f32 = 0.15;
 const KIND_TEXT: u8 = 0;
 pub const KIND_SHEET: u8 = 1;
 const VOCAB_FILE: &str = "vocab.bin";
+/// Segment runs per shard before a merge (see segment.rs): un-compacted
+/// segments degrade query latency, so the count is bounded.
+const SEGMENT_MERGE_MIN: usize = 8;
+/// Tombstoned-doc share that makes a full shard rebuild worth it.
+const COMPACT_DEAD_RATIO: f64 = 0.30;
+/// Journal records appended before the manifest snapshot is rewritten.
+const JOURNAL_CHECKPOINT_RECORDS: usize = 512;
 
 #[derive(Debug)]
 pub enum Error {
@@ -147,6 +155,10 @@ impl std::hash::Hasher for FastHasher {
     #[inline] fn write_usize(&mut self, i: usize) { self.write_u64(i as u64); }
 }
 pub type FastMap<K, V> = HashMap<K, V, std::hash::BuildHasherDefault<FastHasher>>;
+/// Python-stem -> archive term ids, the join paths' lookup table.
+type StemIndex = FastMap<String, Vec<u32>>;
+/// The stem index plus the vocabulary generation it was built from.
+type StemCache = std::sync::RwLock<Option<((u64, usize), std::sync::Arc<StemIndex>)>>;
 pub type FastSet<T> = HashSet<T, std::hash::BuildHasherDefault<FastHasher>>;
 
 pub fn json_str(s: &str) -> String {
@@ -243,6 +255,22 @@ pub struct SourceRef {
     pub start: u64,
     pub end: u64,
     pub section: String,
+}
+
+/// One section with the metadata the archive persists for it: the turn
+/// number and speaker parsed from its heading at index time, and the date
+/// range its body mentions (YYYYMMDD, 0 when undated).
+#[derive(Clone, Debug, PartialEq)]
+pub struct SectionMeta {
+    pub doc_id: String,
+    pub version: u32,
+    pub start: u64,
+    pub end: u64,
+    pub section: String,
+    pub turn: u32,
+    pub speaker: String,
+    pub date_min: u64,
+    pub date_max: u64,
 }
 
 #[derive(Clone, Debug)]
@@ -373,6 +401,11 @@ struct Section {
     header: String,
     date_min: u64,
     date_max: u64,
+    /// Turn metadata read from the heading at index time: the turn number in
+    /// its document, the speaker, and (in date_min/date_max) the turn date.
+    /// turn 0 + empty speaker mean the heading is not a turn heading.
+    turn: u32,
+    speaker: String,
 }
 #[derive(Clone, Debug)]
 struct TileMeta { section: usize }
@@ -441,6 +474,11 @@ impl Vocab {
 
 struct Shard {
     docs: Vec<DocMeta>,
+    /// Per doc: true when this row is not the live version any more (a
+    /// replaced or deleted document). Tombstoned rows stay in the merged
+    /// index until a compaction rebuilds the shard, and every query path
+    /// that reads sections skips them through `live`.
+    dead: Vec<bool>,
     sections: Vec<Section>,
     tiles: Vec<TileMeta>,
     segs: Vec<SegMeta>,
@@ -464,7 +502,7 @@ struct Shard {
 }
 impl Default for Shard {
     fn default() -> Self {
-        Shard { docs: Vec::new(), sections: Vec::new(), tiles: Vec::new(), segs: Vec::new(),
+        Shard { docs: Vec::new(), dead: Vec::new(), sections: Vec::new(), tiles: Vec::new(), segs: Vec::new(),
             seg_len: Vec::new(), seg_norm: Vec::new(), tile_keys: Vec::new(), postings: FastMap::default(),
             case_postings: FastMap::default(), field_postings: FastMap::default(),
             date_postings: FastMap::default(), learned_keys: Vec::new(), avgdl: 1.0,
@@ -473,6 +511,11 @@ impl Default for Shard {
     }
 }
 impl Shard {
+    /// True when the doc row is still the live version.
+    fn live(&self, doc: usize) -> bool {
+        !self.dead.get(doc).copied().unwrap_or(false)
+    }
+    fn dead_count(&self) -> usize { self.dead.iter().filter(|d| **d).count() }
     fn compute_norms(&mut self) {
         self.seg_norm = self.seg_len.iter().map(|&dl| {
             (1.0 - 0.75 + 0.75 * dl as f32 / self.avgdl as f32).max(0.01)
@@ -525,20 +568,26 @@ impl Shard {
         s
     }
     fn apply_heading(&mut self, doc_idx: usize, abs: u64, header: &str, cur: &mut usize) {
+        let (turn, speaker, date) = parse_turn_heading(header);
         let c = &mut self.sections[*cur];
         if c.start == abs && c.header.is_empty() && c.end == 0 {
             c.header = header.to_string();
+            c.turn = turn;
+            c.speaker = speaker;
+            if date != 0 { c.date_min = date; c.date_max = date; }
             return;
         }
         c.end = abs;
         self.sections.push(Section { doc: doc_idx, start: abs, end: 0,
-            header: header.to_string(), date_min: 0, date_max: 0 });
+            header: header.to_string(), date_min: date, date_max: date,
+            turn, speaker });
         *cur = self.sections.len() - 1;
     }
     fn index_stream(&mut self, doc_idx: usize, reader: &mut dyn Read, vocab: &mut Vocab) -> std::result::Result<(), Error> {
         let doc_id = self.docs[doc_idx].id.clone();
         let sec_start = self.sections.len();
-        self.sections.push(Section { doc: doc_idx, start: 0, end: 0, header: String::new(), date_min: 0, date_max: 0 });
+        self.sections.push(Section { doc: doc_idx, start: 0, end: 0, header: String::new(),
+            date_min: 0, date_max: 0, turn: 0, speaker: String::new() });
         let mut cur_section = self.sections.len() - 1;
         let mut heading_stack: Vec<(usize, String)> = Vec::new();
         let mut at_line_start = true;
@@ -566,6 +615,17 @@ impl Shard {
             base += len;
         }
         self.sections[cur_section].end = base;
+        // Turn numbers: a heading may carry its own ("## 3 User (...)"), but
+        // the common shape has none, so number the turn sections of this doc
+        // in order and let an explicit number resynchronize the count.
+        let mut n = 0u32;
+        for si in sec_start..self.sections.len() {
+            if self.sections[si].speaker.is_empty() { continue; }
+            match self.sections[si].turn {
+                0 => { n += 1; self.sections[si].turn = n; }
+                t => n = t,
+            }
+        }
         // field postings: doc-id tokens (x3, all sections) + header tokens (x2)
         let id_toks = tokenize(&doc_id);
         for si in sec_start..self.sections.len() {
@@ -753,6 +813,57 @@ struct ShardSearchOut {
     learned_any: bool,
 }
 
+/// Scope resolved once per query: which docs a caller may cite, and the date
+/// bounds as integers. Resolving it per candidate section (as the old
+/// `scope_matches` did) repeated string comparisons for every ranked
+/// section, and a shard with no allowed doc was still fully scored.
+struct ScopeMask {
+    doc_ok: Vec<Vec<bool>>,
+    shards_any: Vec<bool>,
+    after: Option<u64>,
+    before: Option<u64>,
+}
+
+impl ScopeMask {
+    fn build(arch: &Archive, scope: &QueryScope) -> ScopeMask {
+        let mut doc_ok: Vec<Vec<bool>> = Vec::with_capacity(arch.shards.len());
+        let mut shards_any = Vec::with_capacity(arch.shards.len());
+        for sh in &arch.shards {
+            let row: Vec<bool> = sh.docs.iter().map(|doc| {
+                (scope.doc_ids.is_empty() || scope.doc_ids.iter().any(|d| d == &doc.id))
+                    && (scope.collections.is_empty() || scope.collections.iter().any(|c| c == &doc.collection))
+                    && (scope.owners.is_empty() || scope.owners.iter().any(|o| o == &doc.owner))
+                    && (scope.tags_any.is_empty()
+                        || scope.tags_any.iter().any(|t| doc.tags.iter().any(|x| x == t)))
+            }).collect();
+            shards_any.push(row.iter().any(|b| *b));
+            doc_ok.push(row);
+        }
+        ScopeMask {
+            doc_ok, shards_any,
+            after: scope.after.as_deref().map(|a| parse_date_int(a).unwrap_or(0)),
+            before: scope.before.as_deref().map(|b| parse_date_int(b).unwrap_or(u64::MAX)),
+        }
+    }
+
+    fn doc(&self, si: usize, doc: usize) -> bool {
+        self.doc_ok.get(si).and_then(|r| r.get(doc)).copied().unwrap_or(false)
+    }
+
+    /// Doc scope plus the section's date range (undated sections never match
+    /// a date bound, as before).
+    fn section(&self, si: usize, doc: usize, sec: &Section) -> bool {
+        if !self.doc(si, doc) { return false; }
+        if let Some(av) = self.after {
+            if sec.date_max == 0 || sec.date_max < av { return false; }
+        }
+        if let Some(bv) = self.before {
+            if sec.date_min == 0 || sec.date_min > bv { return false; }
+        }
+        true
+    }
+}
+
 /// Corpus-wide (selected-shard) statistics for the section-level lexical
 /// channel. A shard-local idf is not comparable across a multi-shard archive:
 /// a term that is rare in one shard and common in another gets two different
@@ -797,12 +908,26 @@ pub struct Archive {
     defer_save: bool,
     dirty_shards: HashSet<usize>,
     vocab: Vocab,
-    vocab_saved: std::sync::atomic::AtomicUsize,
+    /// Terms already durable in vocab.bin + vocab.log.
+    vocab_logged: usize,
+    /// Replayed append-journal state per shard (base snapshot + segment runs).
+    journal: Vec<segment::ShardLog>,
+    /// Fragments merged into memory but not yet written as a segment.
+    pending: Vec<Vec<segment::Fragment>>,
+    /// Records queued for the next journal append.
+    pending_records: Vec<segment::Record>,
+    /// Versions explicitly tombstoned (replayed; dead is otherwise derived
+    /// from `latest`).
+    tombstones: HashSet<(String, u32)>,
+    /// Files unreferenced after the next checkpoint, deleted once it lands.
+    retired_files: Vec<PathBuf>,
+    /// Journal records appended since the last checkpoint.
+    journal_dirty: usize,
     // Stem map for the join paths, keyed by the vocabulary generation it was
     // built from: an ingest that interns new terms changes the generation, so
     // the next join rebuilds instead of using a stale map (the old OnceLock
     // never invalidated and a long-lived daemon joined on pre-ingest terms).
-    py_stem_index: std::sync::RwLock<Option<((u64, usize), std::sync::Arc<FastMap<String, Vec<u32>>>)>>,
+    py_stem_index: StemCache,
     // Bumped whenever the vocabulary is rewritten (compaction), so a stem map
     // survives ordinary appends but not a renumbering.
     vocab_epoch: std::sync::atomic::AtomicU64,
@@ -828,6 +953,17 @@ fn sanitize_field(s: &str) -> String {
 }
 fn sanitize_tags(tags: &[String]) -> Vec<String> {
     tags.iter().map(|t| t.replace(',', " ").trim().to_string()).filter(|t| !t.is_empty()).collect()
+}
+
+/// `path` if free, else `path.<suffix><n>`: base and merged segment names are
+/// derived from generations, and a generation can repeat after a rebuild.
+fn unique_path(path: &Path, suffix: &str) -> PathBuf {
+    if !path.exists() { return path.to_path_buf(); }
+    for n in 1..1000u32 {
+        let cand = path.with_extension(format!("{suffix}{n}"));
+        if !cand.exists() { return cand; }
+    }
+    path.to_path_buf()
 }
 
 impl Archive {
@@ -858,17 +994,57 @@ impl Archive {
             latest: FastMap::default(),
             shards: (0..nshards).map(|_| Shard::default()).collect(),
             learned: None, sheets: Vec::new(), defer_save: false, dirty_shards: HashSet::new(),
-            vocab: Vocab::default(), vocab_saved: std::sync::atomic::AtomicUsize::new(0),
+            vocab: Vocab::default(), vocab_logged: 0,
             py_stem_index: std::sync::RwLock::new(None),
             vocab_epoch: std::sync::atomic::AtomicU64::new(0),
+            journal: (0..nshards).map(|_| segment::ShardLog::default()).collect(),
+            pending: (0..nshards).map(|_| Vec::new()).collect(),
+            pending_records: Vec::new(),
+            tombstones: HashSet::new(),
+            retired_files: Vec::new(),
+            journal_dirty: 0,
         };
         arch.read_manifest()?;
+        // Replay the append journal over the manifest snapshot. Records are
+        // absolute state (a doc row, a base generation), so replay is
+        // idempotent even when the snapshot already contains them.
+        let replay = segment::read_journal(&arch.root).map_err(msg)?;
+        for r in &replay.records {
+            match r {
+                segment::Record::Doc(m) => {
+                    arch.versions.insert((m.id.clone(), m.version), m.clone());
+                }
+                segment::Record::Del { id, version } => {
+                    arch.versions.remove(&(id.clone(), *version));
+                }
+                segment::Record::Tomb { id, version } => {
+                    arch.tombstones.insert((id.clone(), *version));
+                }
+                segment::Record::Seg { shard, .. } | segment::Record::Base { shard, .. } => {
+                    if let Some(sl) = arch.journal.get_mut(*shard as usize) { sl.apply(r); }
+                }
+            }
+        }
+        arch.rebuild_latest();
+        if replay.valid_len < replay.total_len {
+            // A crash mid-append left a torn record: cut it before a later
+            // append would hide behind it.
+            segment::truncate_journal(&arch.root, replay.valid_len).map_err(msg)?;
+        }
         let vocab_path = root.join(VOCAB_FILE);
-        let mut force_rebuild_all = false;
         if vocab_path.exists() {
             arch.vocab = Vocab::load(&vocab_path)?;
-            arch.vocab_saved.store(arch.vocab.len(), std::sync::atomic::Ordering::Relaxed);
-        } else {
+        }
+        let (logged, vvalid, vtotal) = segment::read_vocab_log(root).map_err(msg)?;
+        if vvalid < vtotal {
+            segment::truncate_vocab_log(root, vvalid).map_err(msg)?;
+        }
+        // Replaying log terms over a snapshot is idempotent: intern returns
+        // the existing id for a term the snapshot already holds.
+        for t in logged { arch.vocab.intern(&t); }
+        arch.vocab_logged = arch.vocab.len();
+        let mut force_rebuild_all = false;
+        if !vocab_path.exists() && arch.vocab.is_empty() {
             // stale v7 sidecars without their vocab cannot be trusted
             let idx_dir = root.join(INDEX_DIR);
             if idx_dir.exists() {
@@ -892,7 +1068,6 @@ impl Archive {
                 Err(e) => return Err(msg(format!("archive document {} missing/unreadable ({}): {e}", p.display(), meta.id))),
             }
         }
-        let _ = arch.manifest_fp();
         // group the latest docs by shard once instead of re-sorting the whole
         // latest set for every shard
         let mut expected: Vec<Vec<DocMeta>> = (0..nshards).map(|_| Vec::new()).collect();
@@ -901,42 +1076,69 @@ impl Archive {
             expected[si].push(meta);
         }
         let exp_fps: Vec<u64> = expected.iter().map(|docs| docset_fp(docs)).collect();
-        let root_ref = &arch.root;
-        let try_load = |si: usize| -> Option<Shard> {
-            if force_rebuild_all { return None; }
-            let (sh, _m, d) = load_shard(root_ref, si).ok()?;
-            if d == exp_fps[si] && docset_fp(&sh.docs) == exp_fps[si] { Some(sh) } else { None }
-        };
-        let workers = par_workers(4);
-        let mut loaded: Vec<Option<Shard>> = Vec::new();
-        loaded.resize_with(nshards, || None);
-        if workers > 1 && nshards > 1 {
-            // parallel sidecar parse; rebuilds (rare) stay serial below
-            std::thread::scope(|scope_h| {
-                let mut handles = Vec::new();
-                let chunk = nshards.div_ceil(workers);
-                let idx: Vec<usize> = (0..nshards).collect();
-                for grp in idx.chunks(chunk) {
-                    let grp = grp.to_vec();
-                    handles.push(scope_h.spawn(move || {
-                        grp.iter().map(|&si| (si, try_load(si))).collect::<Vec<_>>()
-                    }));
+        let mut rebuilt: Vec<usize> = Vec::new();
+        for si in 0..nshards {
+            let mut loaded = Shard::default();
+            let sl = arch.journal[si].clone();
+            if let Some(file) = &sl.base_file {
+                let path = segment::segment_dir(&arch.root, si).join(file);
+                if let Ok(b) = std::fs::read(&path) {
+                    if let Ok((sh, _, _)) = load_shard_bytes(&b) { loaded = sh; }
                 }
-                for h in handles {
-                    if let Ok(pairs) = h.join() {
-                        for (si, sh) in pairs { loaded[si] = sh; }
+            } else if !force_rebuild_all {
+                // pre-segment archive: shard-NN.bin is base generation 0
+                if let Ok((sh, _m, d)) = load_shard(&arch.root, si) {
+                    if d == exp_fps[si] && docset_fp(&sh.docs) == exp_fps[si] {
+                        loaded = sh;
+                    } else if !sh.docs.is_empty() {
+                        // A stale base is still history: segments may follow it.
+                        // Whether the live set is complete is checked below.
+                        loaded = sh;
                     }
                 }
-            });
-        } else {
-            for (si, slot) in loaded.iter_mut().enumerate() { *slot = try_load(si); }
+            }
+            arch.shards[si] = loaded;
+            let mut need_rebuild = force_rebuild_all;
+            for seg in sl.segments.iter() {
+                if seg.last_seq <= sl.base_gen { continue; }
+                let path = segment::segment_dir(&arch.root, si).join(&seg.file);
+                match segment::SegmentRun::read(&path) {
+                    Ok(run) if run.shard as usize == si => {
+                        for f in &run.frags { arch.apply_fragment(si, f); }
+                    }
+                    _ => { need_rebuild = true; }
+                }
+            }
+            arch.mark_dead(si);
+            if !need_rebuild && !arch.shard_matches(si, &expected[si]) { need_rebuild = true; }
+            if need_rebuild {
+                arch.rebuild_shard_live(si)?;
+                rebuilt.push(si);
+            }
+            // avgdl is derived from seg_len, which a base snapshot stores
+            // only implicitly: after replaying fragments it must be recomputed
+            // or BM25 ranks on the default 1.0 length prior.
+            arch.shards[si].compute_avgdl();
+            arch.shards[si].compute_norms();
         }
-        for si in 0..nshards {
-            match loaded[si].take() {
-                Some(mut sh) => { sh.compute_norms(); arch.shards[si] = sh; }
-                None => { arch.rebuild_shard(si)?; }
+        // Learned keys are not carried in fragments (they depend on the
+        // optional model), so a shard that replayed segments gets them
+        // recomputed once at open when the model is present.
+        if arch.learned.is_some() {
+            for si in 0..nshards {
+                if arch.journal[si].segments.iter().any(|g| g.last_seq > arch.journal[si].base_gen) {
+                    arch.compute_learned_keys(si)?;
+                }
             }
         }
+        // Base snapshots are written before one checkpoint: a crash before the
+        // checkpoint leaves the old journal replaying over the old base.
+        for &si in &rebuilt { arch.persist_base_file(si)?; }
+        if !rebuilt.is_empty() { arch.checkpoint()?; }
+        let mut compacted = false;
+        for si in 0..nshards { compacted |= arch.maybe_compact(si)?; }
+        if compacted { arch.checkpoint()?; }
+        arch.cleanup_orphans();
         arch.load_sheets()?;
         Ok(arch)
     }
@@ -1050,9 +1252,13 @@ impl Archive {
         self.latest_docs().into_iter().filter(|m| self.shard_of(&m.id) == si).collect()
     }
 
-    fn rebuild_shard(&mut self, si: usize) -> Result<()> {
+    /// Rebuild one shard in memory from its live documents (the manifest is
+    /// the truth): used on open when the persisted state is incomplete and by
+    /// compaction to drop tombstoned rows.
+    fn rebuild_shard_live(&mut self, si: usize) -> Result<()> {
         let expected = self.expected_shard_docs(si);
         let mut shard = Shard { docs: expected, ..Shard::default() };
+        shard.dead = vec![false; shard.docs.len()];
         for di in 0..shard.docs.len() {
             if shard.docs[di].kind != KIND_TEXT { continue; }
             let meta = shard.docs[di].clone();
@@ -1066,20 +1272,166 @@ impl Archive {
         shard.compute_centroid_sum();
         self.shards[si] = shard;
         if self.learned.is_some() { self.compute_learned_keys(si)?; }
-        self.persist_shard(si)
+        Ok(())
     }
 
-    fn save_shard(&self, si: usize) -> Result<()> {
-        if self.vocab.len() != self.vocab_saved.load(std::sync::atomic::Ordering::Relaxed) {
-            self.vocab.save(&self.root.join(VOCAB_FILE))?;
-            self.vocab_saved.store(self.vocab.len(), std::sync::atomic::Ordering::Relaxed);
-        }
-        std::fs::create_dir_all(self.root.join(INDEX_DIR))?;
-        let buf = serialize_shard(&self.shards[si], self.manifest_fp(), docset_fp(&self.shards[si].docs));
-        let tmp = self.shard_path(si).with_extension("tmp");
-        std::fs::write(&tmp, &buf)?;
-        std::fs::rename(&tmp, self.shard_path(si))?;
+    /// Append new vocabulary terms to the log instead of rewriting the whole
+    /// vocabulary snapshot per ingest.
+    fn save_vocab_delta(&mut self) -> Result<()> {
+        if self.vocab.len() == self.vocab_logged { return Ok(()); }
+        let terms: Vec<String> = self.vocab.terms[self.vocab_logged..].to_vec();
+        segment::append_vocab_log(&self.root, &terms).map_err(msg)?;
+        self.vocab_logged = self.vocab.len();
         Ok(())
+    }
+
+    /// Write the shard's pending fragments as one immutable segment run and
+    /// queue its journal record. The run is durable before the record is.
+    fn stage_segment(&mut self, si: usize) -> Result<()> {
+        if self.pending[si].is_empty() { return Ok(()); }
+        self.save_vocab_delta()?;
+        let first = self.journal[si].max_seq + 1;
+        let mut frags = std::mem::take(&mut self.pending[si]);
+        for (i, f) in frags.iter_mut().enumerate() { f.seq = first + i as u64; }
+        let last = first + frags.len() as u64 - 1;
+        let run = segment::SegmentRun { shard: si as u32, frags };
+        let path = unique_path(&segment::seg_path(&self.root, si, first), "run");
+        let (bytes, crc) = run.write_atomic(&path).map_err(msg)?;
+        let file = path.file_name().unwrap().to_string_lossy().into_owned();
+        self.pending_records.push(segment::Record::Seg {
+            shard: si as u32, first_seq: first, last_seq: last, file,
+            nfrag: run.frags.len() as u32, bytes, crc });
+        Ok(())
+    }
+
+    /// Append queued records to the journal and fold them into the in-memory
+    /// log state. One fsync for the whole batch.
+    fn commit_records(&mut self) -> Result<()> {
+        if self.pending_records.is_empty() { return Ok(()); }
+        let recs = std::mem::take(&mut self.pending_records);
+        segment::append_journal(&self.root, &recs).map_err(msg)?;
+        for r in &recs {
+            if let segment::Record::Seg { shard, .. } | segment::Record::Base { shard, .. } = r {
+                if let Some(sl) = self.journal.get_mut(*shard as usize) { sl.apply(r); }
+            }
+        }
+        self.journal_dirty += recs.len();
+        Ok(())
+    }
+
+    /// Write a full shard snapshot as a new base generation. The BASE record
+    /// reaches disk with the next checkpoint; a crash before it leaves the
+    /// orphan snapshot ignored and the old journal replaying.
+    fn persist_base_file(&mut self, si: usize) -> Result<()> {
+        let gen = self.journal[si].max_seq;
+        let mfp = self.manifest_fp();
+        let dfp = docset_fp(&self.shards[si].docs);
+        let buf = serialize_shard(&self.shards[si], mfp, dfp);
+        let path = unique_path(&segment::base_path(&self.root, si, gen), "base");
+        segment::write_atomic_durable(&path, &buf).map_err(msg)?;
+        let crc = fnv_hash(&buf);
+        if let Some(old) = self.journal[si].base_file.take() {
+            self.retired_files.push(segment::segment_dir(&self.root, si).join(old));
+        }
+        for seg in std::mem::take(&mut self.journal[si].segments) {
+            self.retired_files.push(segment::segment_dir(&self.root, si).join(seg.file));
+        }
+        self.journal[si].base_gen = gen;
+        self.journal[si].base_file = Some(path.file_name().unwrap().to_string_lossy().into_owned());
+        self.journal[si].base_crc = crc;
+        Ok(())
+    }
+
+    /// Rewrite the manifest snapshot and a normalized journal (current base +
+    /// pending runs), then drop files the normalized journal no longer names.
+    /// Called after every compaction/merge and when the journal grows.
+    fn checkpoint(&mut self) -> Result<()> {
+        for si in 0..self.nshards { self.stage_segment(si)?; }
+        self.commit_records()?;
+        self.write_manifest()?;
+        let mut recs: Vec<segment::Record> = Vec::new();
+        for (si, sl) in self.journal.iter().enumerate() {
+            if let Some(file) = &sl.base_file {
+                recs.push(segment::Record::Base { shard: si as u32, gen: sl.base_gen,
+                    file: file.clone(), crc: sl.base_crc });
+            }
+            for seg in &sl.segments {
+                recs.push(segment::Record::Seg { shard: si as u32,
+                    first_seq: seg.first_seq, last_seq: seg.last_seq,
+                    file: seg.file.clone(), nfrag: seg.nfrag, bytes: seg.bytes,
+                    crc: seg.crc });
+            }
+        }
+        segment::rewrite_journal(&self.root, &recs).map_err(msg)?;
+        self.journal_dirty = 0;
+        for p in std::mem::take(&mut self.retired_files) { let _ = std::fs::remove_file(p); }
+        for si in 0..self.nshards {
+            if self.journal[si].base_file.is_some() {
+                let _ = std::fs::remove_file(self.shard_path(si));
+            }
+        }
+        Ok(())
+    }
+
+    /// Full compaction of one shard: rebuild from live documents and replace
+    /// its history with one base generation.
+    fn compact_shard(&mut self, si: usize) -> Result<()> {
+        self.rebuild_shard_live(si)?;
+        self.pending[si].clear();
+        self.persist_base_file(si)?;
+        Ok(())
+    }
+
+    /// Merge the smallest runs of one shard so replay stays bounded without
+    /// reindexing anything (fragments are copied verbatim).
+    fn merge_segments(&mut self, si: usize) -> Result<()> {
+        self.stage_segment(si)?;
+        self.commit_records()?;
+        if self.journal[si].segments.len() <= SEGMENT_MERGE_MIN { return Ok(()); }
+        let mut segs = self.journal[si].segments.clone();
+        segs.sort_by_key(|s| s.nfrag);
+        let chosen: Vec<segment::SegRec> = segs.into_iter().take(SEGMENT_MERGE_MIN).collect();
+        let mut frags = Vec::new();
+        for seg in &chosen {
+            let run = segment::SegmentRun::read(
+                &segment::segment_dir(&self.root, si).join(&seg.file)).map_err(msg)?;
+            frags.extend(run.frags);
+        }
+        frags.sort_by_key(|f| f.seq);
+        let first = frags.first().map(|f| f.seq).unwrap_or(1);
+        let last = frags.last().map(|f| f.seq).unwrap_or(first);
+        let run = segment::SegmentRun { shard: si as u32, frags };
+        let path = unique_path(&segment::segment_dir(&self.root, si)
+            .join(format!("merge-{first:012}-{last:012}.run")), "merge");
+        let (bytes, crc) = run.write_atomic(&path).map_err(msg)?;
+        let file = path.file_name().unwrap().to_string_lossy().into_owned();
+        let sl = &mut self.journal[si];
+        sl.segments.retain(|s| !chosen.iter().any(|c| c.file == s.file));
+        sl.segments.push(segment::SegRec { first_seq: first, last_seq: last,
+            file, nfrag: run.frags.len() as u32, bytes, crc });
+        sl.segments.sort_by_key(|s| s.first_seq);
+        for seg in chosen {
+            self.retired_files.push(segment::segment_dir(&self.root, si).join(seg.file));
+        }
+        Ok(())
+    }
+
+    /// Compact or merge one shard when its policy says so. Returns true when
+    /// the journal changed and a checkpoint is due (the caller batches it).
+    fn maybe_compact(&mut self, si: usize) -> Result<bool> {
+        let sh = &self.shards[si];
+        let total = sh.docs.len();
+        let dead_ratio = if total == 0 { 0.0 } else { sh.dead_count() as f64 / total as f64 };
+        let many_segments = self.journal[si].segments.len() > SEGMENT_MERGE_MIN;
+        if dead_ratio >= COMPACT_DEAD_RATIO {
+            self.compact_shard(si)?;
+            Ok(true)
+        } else if many_segments {
+            self.merge_segments(si)?;
+            Ok(true)
+        } else {
+            Ok(false)
+        }
     }
 
     fn persist_shard(&mut self, si: usize) -> Result<()> {
@@ -1088,14 +1440,70 @@ impl Archive {
             Ok(())
         } else {
             self.dirty_shards.remove(&si);
-            self.save_shard(si)
+            self.stage_segment(si)?;
+            self.commit_records()?;
+            if self.maybe_compact(si)? { self.checkpoint()?; }
+            Ok(())
         }
     }
     pub fn set_defer_save(&mut self, v: bool) { self.defer_save = v; }
     pub fn flush(&mut self) -> Result<()> {
         let dirty: Vec<usize> = self.dirty_shards.drain().collect();
-        for si in dirty { self.save_shard(si)?; }
+        let mut merged = false;
+        for si in dirty {
+            self.stage_segment(si)?;
+            merged = true;
+        }
+        if merged { self.commit_records()?; }
+        let mut changed = false;
+        for si in 0..self.nshards { changed |= self.maybe_compact(si)?; }
+        if changed || self.journal_dirty > JOURNAL_CHECKPOINT_RECORDS { self.checkpoint()?; }
+        // The durability point: everything appended since the last flush is
+        // on disk before the caller is told the ingest is done.
+        segment::sync_journal(&self.root).map_err(msg)?;
         Ok(())
+    }
+
+    fn mark_dead(&mut self, si: usize) {
+        let latest = &self.latest;
+        let tombstones = &self.tombstones;
+        let sh = &mut self.shards[si];
+        sh.dead.clear();
+        for d in &sh.docs {
+            let live = latest.get(&d.id) == Some(&d.version)
+                && !tombstones.contains(&(d.id.clone(), d.version));
+            sh.dead.push(!live);
+        }
+    }
+
+    fn shard_matches(&self, si: usize, expected: &[DocMeta]) -> bool {
+        let sh = &self.shards[si];
+        let mut live: Vec<&DocMeta> = sh.docs.iter().enumerate()
+            .filter(|(i, _)| sh.live(*i)).map(|(_, d)| d).collect();
+        if live.len() != expected.len() { return false; }
+        let mut exp: Vec<&DocMeta> = expected.iter().collect();
+        exp.sort_by(|a, b| a.id.cmp(&b.id));
+        live.sort_by(|a, b| a.id.cmp(&b.id));
+        live.iter().zip(exp.iter()).all(|(a, b)|
+            a.id == b.id && a.version == b.version && a.fingerprint == b.fingerprint)
+    }
+
+    /// Remove segment/base files no journal record names (orphans from a crash
+    /// between a file write and its record, or files retired after a
+    /// checkpoint). Only runs after a successful open.
+    fn cleanup_orphans(&self) {
+        for si in 0..self.nshards {
+            let dir = segment::segment_dir(&self.root, si);
+            let Ok(rd) = std::fs::read_dir(&dir) else { continue };
+            let mut keep: HashSet<String> = HashSet::new();
+            let sl = &self.journal[si];
+            if let Some(f) = &sl.base_file { keep.insert(f.clone()); }
+            for seg in &sl.segments { keep.insert(seg.file.clone()); }
+            for e in rd.flatten() {
+                let name = e.file_name().to_string_lossy().into_owned();
+                if !keep.contains(&name) { let _ = std::fs::remove_file(e.path()); }
+            }
+        }
     }
 
     fn compute_learned_keys(&mut self, si: usize) -> Result<()> {
@@ -1178,7 +1586,6 @@ impl Archive {
             src.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "doc".into())
         });
         let id = slugify(&raw_id);
-        let existed = self.latest.contains_key(&id);
         // dedup: identical content + metadata to the latest version returns
         // it unchanged (repeated consumer ingest of the same paths must not
         // pile up versions)
@@ -1201,71 +1608,134 @@ impl Archive {
         meta.tags = sanitize_tags(&opts.tags);
         self.versions.insert((id.clone(), version), meta.clone());
         self.note_version(&id, version);
-        self.write_manifest()?;
+        self.pending_records.push(segment::Record::Doc(meta.clone()));
         let si = self.shard_of(&id);
-        if existed {
-            self.rebuild_shard(si)?;
-        } else {
-            let sec_start = self.shards[si].sections.len();
-            let tile_start = self.shards[si].tiles.len();
-            self.shards[si].docs.push(meta.clone());
-            let di = self.shards[si].docs.len() - 1;
-            let mut f = File::open(self.doc_path(&id, version))?;
-            self.shards[si].index_stream(di, &mut f, &mut self.vocab)?;
-            self.shards[si].compute_avgdl();
-            self.shards[si].compute_norms();
-            self.shards[si].add_tiles_to_centroid(tile_start);
-            if self.learned.is_some() {
-                self.compute_learned_keys_range(si, sec_start)?;
-            }
-            self.persist_shard(si)?;
+        // A replacement tombstones the older versions instead of reindexing
+        // the shard: the new version is appended like a new document and the
+        // old rows are skipped by every query until compaction drops them.
+        self.tombstone_others(si, &id, version);
+        let sec_start = self.shards[si].sections.len();
+        let tile_start = self.shards[si].tiles.len();
+        let mut frag_shard = Shard::default();
+        frag_shard.docs.push(meta.clone());
+        let mut lvocab = Vocab::default();
+        let mut f = File::open(self.doc_path(&id, version))?;
+        frag_shard.index_stream(0, &mut f, &mut lvocab)?;
+        let frag = self.fragment_of(meta.clone(), &frag_shard, &lvocab.terms);
+        self.apply_fragment(si, &frag);
+        self.pending[si].push(frag);
+        self.shards[si].compute_avgdl();
+        self.shards[si].compute_norms();
+        self.shards[si].add_tiles_to_centroid(tile_start);
+        if self.learned.is_some() {
+            self.compute_learned_keys_range(si, sec_start)?;
         }
+        self.persist_shard(si)?;
         Ok(meta)
     }
 
-    fn merge_fragment(&mut self, meta: DocMeta, frag: Shard, frag_terms: &[String],
-                      affected: &mut Vec<(usize, usize, usize)>) {
-        let si = self.shard_of(&meta.id);
-        if !affected.iter().any(|(s, _, _)| *s == si) {
-            affected.push((si, self.shards[si].tiles.len(), self.shards[si].sections.len()));
-        }
-        let sec_off = self.shards[si].sections.len() as u32;
-        let seg_off = self.shards[si].segs.len() as u32;
-        let doc_idx = self.shards[si].docs.len();
-        self.shards[si].docs.push(meta);
+    /// Mark every stored version of `id` except `keep` dead and record
+    /// tombstones. Rows stay in the merged shard until compaction.
+    fn tombstone_others(&mut self, si: usize, id: &str, keep: u32) {
         let sh = &mut self.shards[si];
-        for mut sec in frag.sections { sec.doc = doc_idx; sh.sections.push(sec); }
-        for t_ in &frag.tiles { sh.tiles.push(TileMeta { section: t_.section + sec_off as usize }); }
-        for s_ in &frag.segs { sh.segs.push(SegMeta { section: s_.section + sec_off as usize }); }
-        sh.seg_len.extend(&frag.seg_len);
-        sh.seg_norm.extend(&frag.seg_norm);
-        sh.tile_keys.extend(&frag.tile_keys);
-        for (lid, list) in frag.postings {
-            let gid = self.vocab.intern(&frag_terms[lid as usize]);
-            sh.postings.entry(gid).or_default().extend(list.into_iter().map(|e| {
+        for i in 0..sh.docs.len() {
+            if sh.docs[i].id == id && sh.docs[i].version != keep && !sh.dead[i] {
+                sh.dead[i] = true;
+                let v = sh.docs[i].version;
+                self.pending_records.push(segment::Record::Tomb { id: id.to_string(), version: v });
+            }
+        }
+    }
+
+    /// Convert a one-doc fragment shard (as built by `index_stream`) into a
+    /// serializable Fragment with archive-global term ids.
+    fn fragment_of(&mut self, meta: DocMeta, frag: &Shard, frag_terms: &[String])
+        -> segment::Fragment {
+        let mut f = segment::Fragment { docs: vec![meta], ..Default::default() };
+        for sec in &frag.sections {
+            f.sections.push(segment::FragSection { doc: sec.doc as u32,
+                start: sec.start, end: sec.end, date_min: sec.date_min,
+                date_max: sec.date_max, turn: sec.turn, speaker: sec.speaker.clone(),
+                header: sec.header.clone() });
+        }
+        for t in &frag.tiles { f.tiles.push(t.section as u32); }
+        for g in &frag.segs { f.segs.push(g.section as u32); }
+        f.seg_len = frag.seg_len.clone();
+        f.tile_keys = frag.tile_keys.clone();
+        for (lid, list) in &frag.postings {
+            f.postings.push((self.vocab.intern(&frag_terms[*lid as usize]), list.clone()));
+        }
+        for (lid, list) in &frag.case_postings {
+            f.case_postings.push((self.vocab.intern(&frag_terms[*lid as usize]), list.clone()));
+        }
+        for (lid, list) in &frag.date_postings {
+            f.date_postings.push((self.vocab.intern(&frag_terms[*lid as usize]), list.clone()));
+        }
+        for (lid, list) in &frag.field_postings {
+            f.field_postings.push((self.vocab.intern(&frag_terms[*lid as usize]), list.clone()));
+        }
+        f
+    }
+
+    /// Merge one fragment into the in-memory shard (docs, sections, segments,
+    /// postings), offsetting local ids by what the shard already holds.
+    fn apply_fragment(&mut self, si: usize, f: &segment::Fragment) {
+        let sh = &mut self.shards[si];
+        let doc_off = sh.docs.len();
+        let sec_off = sh.sections.len();
+        let seg_off = sh.segs.len() as u32;
+        for d in &f.docs { sh.docs.push(d.clone()); sh.dead.push(false); }
+        // Learned keys are not carried in fragments (they depend on the
+        // optional model). When a model is in use, keep the vector aligned
+        // with sections using zeros that open/training recompute; without one
+        // the vector stays empty instead of holding dead placeholders.
+        let learned_active = !sh.learned_keys.is_empty();
+        for s in &f.sections {
+            sh.sections.push(Section { doc: s.doc as usize + doc_off, start: s.start,
+                end: s.end, header: s.header.clone(), date_min: s.date_min,
+                date_max: s.date_max, turn: s.turn, speaker: s.speaker.clone() });
+            if learned_active { sh.learned_keys.push([0f32; learned::LDIM]); }
+        }
+        for t in &f.tiles { sh.tiles.push(TileMeta { section: *t as usize + sec_off }); }
+        for g in &f.segs { sh.segs.push(SegMeta { section: *g as usize + sec_off }); }
+        sh.seg_len.extend_from_slice(&f.seg_len);
+        sh.seg_norm.extend(std::iter::repeat_n(0.0f32, f.seg_len.len()));
+        sh.tile_keys.extend_from_slice(&f.tile_keys);
+        for (tid, list) in &f.postings {
+            sh.postings.entry(*tid).or_default().extend(list.iter().map(|&e| {
                 let (sid, tf) = unpack_entry(e);
                 pack_entry(sid + seg_off, tf)
             }));
         }
-        for (lid, list) in frag.case_postings {
-            let gid = self.vocab.intern(&frag_terms[lid as usize]);
-            sh.case_postings.entry(gid).or_default()
-                .extend(list.into_iter().map(|sid| sid + seg_off));
+        for (tid, list) in &f.case_postings {
+            sh.case_postings.entry(*tid).or_default()
+                .extend(list.iter().map(|&sid| sid + seg_off));
         }
-        for (lid, list) in frag.date_postings {
-            let gid = self.vocab.intern(&frag_terms[lid as usize]);
-            sh.date_postings.entry(gid).or_default()
-                .extend(list.into_iter().map(|sid| sid + seg_off));
+        for (tid, list) in &f.date_postings {
+            sh.date_postings.entry(*tid).or_default()
+                .extend(list.iter().map(|&sid| sid + seg_off));
         }
-        for (lid, list) in frag.field_postings {
-            let gid = self.vocab.intern(&frag_terms[lid as usize]);
-            sh.field_postings.entry(gid).or_default()
-                .extend(list.into_iter().map(|(sec, tf)| (sec + sec_off, tf)));
+        for (tid, list) in &f.field_postings {
+            sh.field_postings.entry(*tid).or_default()
+                .extend(list.iter().map(|&(sec, tf)| (sec + sec_off as u32, tf)));
         }
     }
 
+    /// Merge one prepared doc into a shard and remember it for the next
+    /// segment write.
+    fn absorb_fragment(&mut self, meta: DocMeta, frag: &Shard, fterms: &[String],
+                       affected: &mut Vec<(usize, usize, usize)>) {
+        let si = self.shard_of(&meta.id);
+        if !affected.iter().any(|(s, _, _)| *s == si) {
+            affected.push((si, self.shards[si].tiles.len(), self.shards[si].sections.len()));
+        }
+        let sf = self.fragment_of(meta.clone(), frag, fterms);
+        self.apply_fragment(si, &sf);
+        self.pending[si].push(sf);
+        self.pending_records.push(segment::Record::Doc(meta));
+    }
+
     fn finalize_affected(&mut self, affected: Vec<(usize, usize, usize)>) -> Result<()> {
-        self.write_manifest()?;
         for (si, tiles_before, sections_before) in affected {
             self.shards[si].compute_avgdl();
             self.shards[si].compute_norms();
@@ -1331,7 +1801,7 @@ impl Archive {
                             self.versions.insert((meta.id.clone(), meta.version), meta.clone());
                             self.note_version(&meta.id, meta.version);
                             results[preps[pi].idx] = Some(meta.clone());
-                            self.merge_fragment(meta, frag, &fterms, &mut affected);
+                            self.absorb_fragment(meta, &frag, &fterms, &mut affected);
                         }
                         Ok(Err(e)) => {
                             received += 1;
@@ -1363,7 +1833,7 @@ impl Archive {
                 self.versions.insert((meta.id.clone(), meta.version), meta.clone());
                 self.note_version(&meta.id, meta.version);
                 results[pr.idx] = Some(meta.clone());
-                self.merge_fragment(meta, frag, &lvocab.terms, &mut affected);
+                self.absorb_fragment(meta, &frag, &lvocab.terms, &mut affected);
             }
         }
         self.finalize_affected(affected)?;
@@ -1515,7 +1985,7 @@ impl Archive {
         for sh in &self.shards {
             for sec in &sh.sections {
                 let d = &sh.docs[sec.doc];
-                if d.kind != KIND_TEXT { continue; }
+                if d.kind != KIND_TEXT || !sh.live(sec.doc) { continue; }
                 out.push(SourceRef { doc_id: d.id.clone(), version: d.version,
                     start: sec.start, end: sec.end, section: sec.header.clone() });
             }
@@ -1530,7 +2000,26 @@ impl Archive {
         (self.vocab_epoch.load(std::sync::atomic::Ordering::Relaxed), self.vocab.len())
     }
 
-    fn py_stem_index(&self) -> std::sync::Arc<FastMap<String, Vec<u32>>> {
+    /// Sections with their persisted metadata (turn, speaker, date range),
+    /// sorted like `sections`. The consumer reads turns from here instead of
+    /// re-parsing markdown per query.
+    pub fn section_meta(&self) -> Vec<SectionMeta> {
+        let mut out = Vec::new();
+        for sh in &self.shards {
+            for sec in &sh.sections {
+                let d = &sh.docs[sec.doc];
+                if d.kind != KIND_TEXT || !sh.live(sec.doc) { continue; }
+                out.push(SectionMeta { doc_id: d.id.clone(), version: d.version,
+                    start: sec.start, end: sec.end, section: sec.header.clone(),
+                    turn: sec.turn, speaker: sec.speaker.clone(),
+                    date_min: sec.date_min, date_max: sec.date_max });
+            }
+        }
+        out.sort_by(|a, b| a.doc_id.cmp(&b.doc_id).then(a.start.cmp(&b.start)));
+        out
+    }
+
+    fn py_stem_index(&self) -> std::sync::Arc<StemIndex> {
         let gen = self.stem_gen();
         if let Ok(g) = self.py_stem_index.read() {
             if let Some((cached, m)) = g.as_ref() {
@@ -1619,6 +2108,7 @@ impl Archive {
             .map(|sh| {
                 let mut by: Vec<Vec<u32>> = vec![Vec::new(); sh.docs.len()];
                 for (seci, sec) in sh.sections.iter().enumerate() {
+                    if !sh.live(sec.doc) { continue; }
                     by[sec.doc].push(seci as u32);
                 }
                 by
@@ -1698,6 +2188,7 @@ impl Archive {
             let sh = &self.shards[si];
             let sec = &sh.sections[sec_idx];
             let d = &sh.docs[sec.doc];
+            if !sh.live(sec.doc) { continue; }
             if let Some(sc) = scope {
                 if !sc.contains(&d.id) { continue; }
             }
@@ -1747,7 +2238,7 @@ impl Archive {
             for (si, sh) in self.shards.iter().enumerate() {
                 for (sidx, sec) in sh.sections.iter().enumerate() {
                     let d = &sh.docs[sec.doc];
-                    if d.kind != KIND_TEXT { continue; }
+                    if d.kind != KIND_TEXT || !sh.live(sec.doc) { continue; }
                     if let Some(sc) = scope {
                         if !sc.contains(&d.id) { continue; }
                     }
@@ -1963,7 +2454,7 @@ impl Archive {
 
     /// Candidate sections for one stem: every section holding a term whose
     /// Python stem is the stem or a trailing-e variant of it.
-    fn stem_candidates(&self, stem: &str, index: &FastMap<String, Vec<u32>>,
+    fn stem_candidates(&self, stem: &str, index: &StemIndex,
                        scope: Option<&HashSet<String>>) -> HashSet<u64> {
         let mut secs: HashSet<u64> = HashSet::new();
         for variant in token::stem_variants(stem) {
@@ -1973,6 +2464,7 @@ impl Archive {
                         if let Some(post) = sh.postings.get(tid) {
                             for &ent in post {
                                 let sec = sh.segs[(ent & SID_MASK) as usize].section;
+                                if !sh.live(sh.sections[sec].doc) { continue; }
                                 // Scope selects evidence before it is verified:
                                 // a doc the caller may not cite is not a
                                 // candidate, however well it matches.
@@ -2011,7 +2503,7 @@ impl Archive {
             let mut cur: Option<(usize, File)> = None;
             for sec in &sh.sections {
                 let d = &sh.docs[sec.doc];
-                if d.kind != KIND_TEXT { continue; }
+                if d.kind != KIND_TEXT || !sh.live(sec.doc) { continue; }
                 if let Some(scope) = scope {
                     if !scope.contains(&d.id) { continue; }
                 }
@@ -2072,7 +2564,7 @@ impl Archive {
         meta.tags = sanitize_tags(&opts.tags);
         self.versions.insert((id.clone(), version), meta.clone());
         self.note_version(&id, version);
-        self.write_manifest()?;
+        self.pending_records.push(segment::Record::Doc(meta.clone()));
         // persist parsed workbook
         std::fs::create_dir_all(self.root.join(SHEETS_DIR))?;
         let spath = self.root.join(SHEETS_DIR).join(format!("{id}.v{version}.sheet"));
@@ -2080,7 +2572,13 @@ impl Archive {
         self.sheets.retain(|w| !(w.id == id));
         self.sheets.push(wb);
         let si = self.shard_of(&id);
-        self.rebuild_shard(si)?;
+        self.tombstone_others(si, &id, version);
+        // A sheet has no text sections; its fragment is the doc row, so the
+        // shard's doc table stays in step with the manifest without a rebuild.
+        let frag = segment::Fragment { docs: vec![meta.clone()], ..Default::default() };
+        self.apply_fragment(si, &frag);
+        self.pending[si].push(frag);
+        self.persist_shard(si)?;
         Ok(meta)
     }
 
@@ -2088,12 +2586,20 @@ impl Archive {
     /// Original files remain orphaned on disk but unfetchable (versions gone).
     pub fn delete(&mut self, doc_id: &str) -> Result<usize> {
         let id = if self.versions.keys().any(|(i, _)| i == doc_id) { doc_id.to_string() } else { slugify(doc_id) };
-        let before = self.versions.len();
+        let removed_versions: Vec<u32> = self.versions.keys()
+            .filter(|(i, _)| *i == id).map(|(_, v)| *v).collect();
+        if removed_versions.is_empty() {
+            return Err(msg(format!("no such document: {doc_id}")));
+        }
         self.versions.retain(|(i, _), _| *i != id);
         self.latest.remove(&id);
-        let removed = before - self.versions.len();
-        if removed == 0 { return Err(msg(format!("no such document: {doc_id}"))); }
-        self.write_manifest()?;
+        // Tombstone rather than rebuild: the rows are skipped by every query
+        // and a compaction drops them once enough have accumulated.
+        for v in &removed_versions {
+            self.pending_records.push(segment::Record::Del { id: id.clone(), version: *v });
+            self.pending_records.push(segment::Record::Tomb { id: id.clone(), version: *v });
+            self.tombstones.insert((id.clone(), *v));
+        }
         self.sheets.retain(|w| w.id != id);
         if let Ok(rd) = std::fs::read_dir(self.root.join(SHEETS_DIR)) {
             for e in rd.flatten() {
@@ -2104,8 +2610,11 @@ impl Archive {
             }
         }
         let si = self.shard_of(&id);
-        self.rebuild_shard(si)?;
-        Ok(removed)
+        for i in 0..self.shards[si].docs.len() {
+            if self.shards[si].docs[i].id == id { self.shards[si].dead[i] = true; }
+        }
+        self.persist_shard(si)?;
+        Ok(removed_versions.len())
     }
 
     fn check_ref(&self, r: &SourceRef) -> Result<&DocMeta> {
@@ -2228,22 +2737,6 @@ impl Archive {
         expand_terms(&tokenize(query))
     }
 
-    fn scope_matches(&self, scope: &QueryScope, doc: &DocMeta, sec: &Section) -> bool {
-        if !scope.doc_ids.is_empty() && !scope.doc_ids.iter().any(|d| d == &doc.id) { return false; }
-        if !scope.collections.is_empty() && !scope.collections.iter().any(|c| c == &doc.collection) { return false; }
-        if !scope.owners.is_empty() && !scope.owners.iter().any(|o| o == &doc.owner) { return false; }
-        if !scope.tags_any.is_empty() && !scope.tags_any.iter().any(|t| doc.tags.iter().any(|x| x == t)) { return false; }
-        if let Some(a) = &scope.after {
-            let av = parse_date_int(a).unwrap_or(0);
-            if sec.date_max == 0 || sec.date_max < av { return false; }
-        }
-        if let Some(b) = &scope.before {
-            let bv = parse_date_int(b).unwrap_or(u64::MAX);
-            if sec.date_min == 0 || sec.date_min > bv { return false; }
-        }
-        true
-    }
-
     fn router_select(&self, query: &str, max_shards: usize) -> Vec<usize> {
         if max_shards >= self.nshards { return (0..self.nshards).collect(); }
         let sparse = sparse_query(query.as_bytes());
@@ -2275,6 +2768,9 @@ impl Archive {
     }
 
     fn lex_stats(&self, shard_ids: &[usize], terms: &[u32]) -> LexStats {
+        // Tombstoned rows still count toward the length prior until a
+        // compaction drops them: they are a small fraction by policy and
+        // walking every section per query cost more than the idf shift.
         let n: f64 = shard_ids.iter().map(|&si| self.shards[si].sections.len() as f64).sum();
         let body_total: u64 = shard_ids.iter()
             .map(|&si| self.shards[si].sec_len.iter().map(|&l| l as u64).sum::<u64>()).sum();
@@ -2289,6 +2785,7 @@ impl Archive {
                     let mut last = u32::MAX;
                     for &ent in post.iter() {
                         let sec = sh.segs[(ent & SID_MASK) as usize].section as u32;
+                        if !sh.live(sh.sections[sec as usize].doc) { continue; }
                         if sec != last { total += 1; last = sec; }
                     }
                 }
@@ -2317,7 +2814,7 @@ impl Archive {
     fn shard_search(&self, si: usize, expanded: &[u32], expanded_alt: Option<&[u32]>, case_resolved: &[(u32, bool)],
                     dates: &[u32], sparse: &[(usize, u32)],
                     learned_q: &Option<[f32; learned::LDIM]>,
-                    scope: &QueryScope, use_scope: bool) -> ShardSearchOut {
+                    mask: Option<&ScopeMask>) -> ShardSearchOut {
         let sh = &self.shards[si];
         let mut out = ShardSearchOut { si, adds: Vec::new(), trigram: Vec::new(),
             lexical_any: false, learned_any: false };
@@ -2328,7 +2825,9 @@ impl Archive {
         const W_SECTION: f64 = 1000.0;
         macro_rules! matches {
             ($sec:expr) => {
-                !use_scope || self.scope_matches(scope, &sh.docs[sh.sections[$sec].doc], &sh.sections[$sec])
+                sh.live(sh.sections[$sec].doc)
+                    && mask.map(|m| m.section(si, sh.sections[$sec].doc, &sh.sections[$sec]))
+                        .unwrap_or(true)
             };
         }
         macro_rules! add {
@@ -2480,7 +2979,7 @@ impl Archive {
 
     pub fn search_scoped(&self, query: &str, k: usize, scope: &QueryScope, max_shards: usize) -> Vec<Hit> {
         if k == 0 || query.trim().is_empty() { return Vec::new(); }
-        let shard_ids = self.router_select(query, max_shards);
+        let mut shard_ids = self.router_select(query, max_shards);
         // one tokenization pass for the whole query
         let (lower_raw, case_raw) = token::tokenize_both(query);
         let expanded = expand_terms(&lower_raw);
@@ -2502,8 +3001,19 @@ impl Archive {
         let case_resolved: Vec<(u32, bool)> = case_unique.iter()
             .filter_map(|s| self.vocab.get(s).map(|id| (id, token_has_upper(s)))).collect();
         let date_ids: Vec<u32> = dates.iter().filter_map(|d| self.vocab.get(d)).collect();
-        let use_scope = !scope.doc_ids.is_empty() || !scope.collections.is_empty() || !scope.owners.is_empty()
-            || !scope.tags_any.is_empty() || scope.after.is_some() || scope.before.is_some();
+        // Resolve the scope once and drop shards with no allowed document
+        // before any channel runs: a doc-scoped query stops scoring 15 of 16
+        // shards, and per-section checks become one array read.
+        let mask = if !scope.doc_ids.is_empty() || !scope.collections.is_empty()
+            || !scope.owners.is_empty() || !scope.tags_any.is_empty()
+            || scope.after.is_some() || scope.before.is_some() {
+            let m = ScopeMask::build(self, scope);
+            shard_ids.retain(|&si| m.shards_any.get(si).copied().unwrap_or(false));
+            Some(m)
+        } else {
+            None
+        };
+        if shard_ids.is_empty() { return Vec::new(); }
         // Per-shard channel work, optionally parallel over shards with
         // scoped threads. Small archives stay serial: thread spawn
         // overhead would dominate the ~50us queries there.
@@ -2526,8 +3036,9 @@ impl Archive {
                     let dates = &date_ids;
                     let sparse = &sparse;
                     let learned_q = &learned_q;
+                    let mask_ref = mask.as_ref();
                     handles.push(scope_h.spawn(move || {
-                        g.iter().map(|&si| self.shard_search(si, expanded, expanded_alt, case_unique, dates, sparse, learned_q, scope, use_scope)).collect::<Vec<_>>()
+                        g.iter().map(|&si| self.shard_search(si, expanded, expanded_alt, case_unique, dates, sparse, learned_q, mask_ref)).collect::<Vec<_>>()
                     }));
                 }
                 for h in handles {
@@ -2540,7 +3051,7 @@ impl Archive {
             outs.sort_by_key(|o| o.si);
         } else {
             for &si in &shard_ids {
-                outs.push(self.shard_search(si, &expanded_ids, expanded_alt_ids.as_deref(), &case_resolved, &date_ids, &sparse, &learned_q, scope, use_scope));
+                outs.push(self.shard_search(si, &expanded_ids, expanded_alt_ids.as_deref(), &case_resolved, &date_ids, &sparse, &learned_q, mask.as_ref()));
             }
         }
         // fusion keys are packed (shard << 32 | section); channel bits:
@@ -2600,6 +3111,25 @@ impl Archive {
         }).collect()
     }
 
+    /// Compact every shard: rebuild the live documents into one base
+    /// generation and drop tombstoned rows. The archive answers the same
+    /// queries afterwards; this reclaims space and bounds replay.
+    pub fn compact(&mut self) -> Result<()> {
+        for si in 0..self.nshards {
+            self.compact_shard(si)?;
+        }
+        self.checkpoint()?;
+        // Fold the vocabulary log into its snapshot: ids keep their order, so
+        // nothing that references them changes. A crash between the snapshot
+        // and the truncation replays duplicate terms idempotently.
+        self.vocab.save(&self.root.join(VOCAB_FILE))?;
+        if self.root.join(segment::VOCAB_LOG).exists() {
+            segment::truncate_vocab_log(&self.root, 0).map_err(msg)?;
+        }
+        self.vocab_logged = self.vocab.len();
+        Ok(())
+    }
+
     pub fn train_learned(&mut self, pairs_path: &Path, epochs: usize, lr: f32) -> Result<learned::TrainReport> {
         let text = std::fs::read_to_string(pairs_path)?;
         let mut pairs: Vec<learned::Pair> = Vec::new();
@@ -2632,11 +3162,13 @@ impl Archive {
         if let Some(m) = &self.learned {
             m.save(&self.root.join(LEARNED_FILE)).map_err(msg)?;
         }
+        // Learned keys are part of the shard snapshot, not of a segment
+        // fragment, so training rewrites each shard's base generation.
         for si in 0..self.nshards {
             self.compute_learned_keys(si)?;
-            self.persist_shard(si)?;
+            self.persist_base_file(si)?;
         }
-        self.flush()?;
+        self.checkpoint()?;
         Ok(report)
     }
 
@@ -2644,7 +3176,7 @@ impl Archive {
         let id = if self.versions.keys().any(|(i, _)| i == doc_id) { doc_id.to_string() } else { slugify(doc_id) };
         for sh in &self.shards {
             for (di, d) in sh.docs.iter().enumerate() {
-                if d.id != id { continue; }
+                if d.id != id || !sh.live(di) { continue; }
                 for sec in &sh.sections {
                     if sec.doc != di { continue; }
                     if section == "*" || section.is_empty() || sec.header == section {
@@ -2730,7 +3262,7 @@ impl Archive {
         for sh in &self.shards {
             for sec in &sh.sections {
                 let doc = &sh.docs[sec.doc];
-                if doc.kind != KIND_TEXT { continue; }
+                if doc.kind != KIND_TEXT || !sh.live(sec.doc) { continue; }
                 let r = SourceRef { doc_id: doc.id.clone(), version: doc.version,
                     start: sec.start, end: sec.end, section: sec.header.clone() };
                 if let Ok(bytes) = self.fetch(&r) {
@@ -2745,7 +3277,8 @@ impl Archive {
 
     pub fn stats(&self) -> (usize, usize, usize, usize) {
         let docs = self.latest_docs().len();
-        let sections: usize = self.shards.iter().map(|s| s.sections.len()).sum();
+        let sections: usize = self.shards.iter()
+            .map(|s| s.sections.iter().filter(|sec| s.live(sec.doc)).count()).sum();
         let tiles: usize = self.shards.iter().map(|s| s.tiles.len()).sum();
         let key_bytes: usize = self.shards.iter().map(|s| s.tile_keys.len()).sum();
         (docs, sections, tiles, key_bytes)
@@ -3307,7 +3840,10 @@ fn trigram_rank_scores(sh: &Shard, sparse: &[(usize, u32)], top: usize) -> Vec<(
 // ---------------------------------------------------------------- shard persistence
 
 const SHARD_MAGIC: &[u8; 8] = b"ORGSHARD";
-const SHARD_VERSION: u32 = 9; // v9: multi-level heading detection
+const SHARD_VERSION: u32 = 10; // v10: turn/speaker metadata per section
+/// Oldest shard layout this reader accepts. v8 and v9 differ only in heading
+/// detection, not in the serialized layout, so both parse as v9.
+const SHARD_MIN_VERSION: u32 = 8;
 
 struct BinWriter { buf: Vec<u8> }
 impl BinWriter {
@@ -3348,9 +3884,15 @@ impl<'a> BinReader<'a> {
 }
 
 fn serialize_shard(sh: &Shard, manifest_fp: u64, docset_fp: u64) -> Vec<u8> {
+    serialize_shard_ver(sh, manifest_fp, docset_fp, SHARD_VERSION)
+}
+
+/// Serialize at a chosen layout version. Tests use it to produce a genuine
+/// v8/v9 snapshot and prove the current reader still opens it.
+fn serialize_shard_ver(sh: &Shard, manifest_fp: u64, docset_fp: u64, ver: u32) -> Vec<u8> {
     let mut w = BinWriter { buf: Vec::new() };
     w.bytes(SHARD_MAGIC);
-    w.u32v(SHARD_VERSION);
+    w.u32v(ver);
     w.u64v(manifest_fp);
     w.u64v(docset_fp);
     w.u64v(sh.docs.len() as u64);
@@ -3361,7 +3903,11 @@ fn serialize_shard(sh: &Shard, manifest_fp: u64, docset_fp: u64) -> Vec<u8> {
     w.u64v(sh.sections.len() as u64);
     for s in &sh.sections {
         w.u32v(s.doc as u32); w.u64v(s.start); w.u64v(s.end);
-        w.u64v(s.date_min); w.u64v(s.date_max); w.strv(&s.header);
+        w.u64v(s.date_min); w.u64v(s.date_max);
+        if ver >= 10 {
+            w.u32v(s.turn); w.strv(&s.speaker);
+        }
+        w.strv(&s.header);
     }
     w.u64v(sh.tiles.len() as u64);
     for t in &sh.tiles { w.u32v(t.section as u32); }
@@ -3424,6 +3970,12 @@ fn serialize_shard(sh: &Shard, manifest_fp: u64, docset_fp: u64) -> Vec<u8> {
 fn load_shard(root: &Path, si: usize) -> std::result::Result<(Shard, u64, u64), String> {
     let path = root.join(INDEX_DIR).join(format!("shard-{si:02}.bin"));
     let buf = std::fs::read(&path).map_err(|e| format!("{e}"))?;
+    load_shard_bytes(&buf)
+}
+
+/// Decode one shard snapshot. Accepts v8 and v9 (same layout, older heading
+/// detection) as well as the current v10, which adds turn/speaker metadata.
+fn load_shard_bytes(buf: &[u8]) -> std::result::Result<(Shard, u64, u64), String> {
     if buf.len() < 8 { return Err("shard file too small".into()); }
     let (body, trailer) = buf.split_at(buf.len() - 8);
     let stored = u64::from_le_bytes(trailer.try_into().unwrap());
@@ -3431,7 +3983,9 @@ fn load_shard(root: &Path, si: usize) -> std::result::Result<(Shard, u64, u64), 
     let mut r = BinReader { buf: body, pos: 0 };
     if r.take(8)? != SHARD_MAGIC { return Err("bad shard magic".into()); }
     let ver = r.u32v()?;
-    if ver != SHARD_VERSION { return Err(format!("shard version {ver}")); }
+    if !(SHARD_MIN_VERSION..=SHARD_VERSION).contains(&ver) {
+        return Err(format!("shard version {ver}"));
+    }
     let mfp = r.u64v()?;
     let dfp = r.u64v()?;
     let read_map = |r: &mut BinReader| -> std::result::Result<FastMap<u32, Vec<(u32, u32)>>, String> {
@@ -3473,8 +4027,14 @@ fn load_shard(root: &Path, si: usize) -> std::result::Result<(Shard, u64, u64), 
         let end = r.u64v()?;
         let date_min = r.u64v()?;
         let date_max = r.u64v()?;
-        let header = r.strv()?;
-        sections.push(Section { doc, start, end, header, date_min, date_max });
+        let (turn, speaker, header) = if ver >= 10 {
+            let turn = r.u32v()?;
+            let speaker = r.strv()?;
+            (turn, speaker, r.strv()?)
+        } else {
+            (0u32, String::new(), r.strv()?)
+        };
+        sections.push(Section { doc, start, end, header, date_min, date_max, turn, speaker });
     }
     let ntile = r.u64v()? as usize;
     let mut tiles = Vec::with_capacity(ntile);
@@ -3515,10 +4075,39 @@ fn load_shard(root: &Path, si: usize) -> std::result::Result<(Shard, u64, u64), 
     }
     let mut centroid_sum = [0f32; DIM];
     for slot in centroid_sum.iter_mut() { *slot = r.f32v()?; }
-    Ok((Shard { docs, sections, tiles, segs, seg_len, seg_norm: Vec::new(), tile_keys, postings,
+    Ok((Shard { docs, dead: Vec::new(), sections, tiles, segs, seg_len, seg_norm: Vec::new(), tile_keys, postings,
         case_postings, field_postings, date_postings, learned_keys, avgdl,
         sec_len: Vec::new(), sec_hlen: Vec::new(), avg_sec_len: 1.0, avg_hlen: 1.0,
         centroid_sum }, mfp, dfp))
+}
+
+/// Turn metadata of one heading chain: (turn number, speaker, date).
+///
+/// Mirrors the consumer's turn rule (`## [N] Speaker (date)` - a heading with
+/// a parenthesized suffix): the last component of the chain is read, an
+/// optional leading number is the turn, the next all-alphabetic word the
+/// speaker, and the first date inside the parentheses the turn date. A
+/// heading without parentheses or with a non-word speaker is not a turn.
+fn parse_turn_heading(chain: &str) -> (u32, String, u64) {
+    let last = chain.rsplit(" > ").next().unwrap_or(chain).trim();
+    let t = last.trim_start_matches('#').trim();
+    let Some(open) = t.find('(') else { return (0, String::new(), 0) };
+    let Some(close) = t.rfind(')') else { return (0, String::new(), 0) };
+    if close <= open { return (0, String::new(), 0); }
+    let before = t[..open].trim();
+    let inside = &t[open + 1..close];
+    let mut words = before.split_whitespace();
+    let first = words.next().unwrap_or("");
+    let (num, sp) = match first.parse::<u32>() {
+        Ok(n) => (n, words.next().unwrap_or("").to_string()),
+        Err(_) => (0, first.to_string()),
+    };
+    if sp.is_empty() || !sp.chars().all(|c| c.is_ascii_alphabetic()) {
+        return (0, String::new(), 0);
+    }
+    let date = extract_dates(inside).first()
+        .and_then(|d| d.parse::<u64>().ok()).unwrap_or(0);
+    (num, sp, date)
 }
 
 /// True when all wanted stems are attested in one join window of text: the
@@ -4616,4 +5205,217 @@ same content every time here\n");
         let arch2 = Archive::open(&arch.root).unwrap();
         assert_eq!(meta_tuples(&arch2.latest_docs()), meta_tuples(&brute_latest(&arch2)));
     }
+    // ------------------------------------------------ segment log / journal
+
+    fn hit_keys(hits: &[Hit]) -> Vec<(String, u64, u64, String)> {
+        hits.iter().map(|h| (h.source.doc_id.clone(), h.source.start,
+                            h.source.end, h.source.section.clone())).collect()
+    }
+
+    fn run_files(root: &Path, si: usize) -> Vec<String> {
+        let dir = segment::segment_dir(root, si);
+        let mut out: Vec<String> = std::fs::read_dir(dir).map(|rd| rd.flatten()
+            .map(|e| e.file_name().to_string_lossy().into_owned()).collect())
+            .unwrap_or_default();
+        out.sort();
+        out
+    }
+
+    #[test]
+    fn segment_replay_reproduces_the_live_index() {
+        let base = tmpdir("segreplay");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        let root = base.join("archive");
+        let mut a = Archive::create(&root).unwrap();
+        for i in 0..20 {
+            let text = format!("# Doc {i}\nalpha beta word{i} shared phrase here\n\n## Section {i}\nmore shared text {i}\n");
+            let p = put(&src, &format!("d{i:02}.md"), &text);
+            a.ingest(&p, None).unwrap();
+        }
+        let before_hits = hit_keys(&a.search("shared phrase", 10));
+        let before_stats = a.stats();
+        let before_sections: Vec<_> = a.section_meta();
+        // appended runs, not one rewritten shard snapshot per ingest
+        assert!(!run_files(&root, 0).is_empty());
+        assert!(run_files(&root, 0).iter().all(|f| f.ends_with(".run")), "{:?}", run_files(&root, 0));
+        let b = Archive::open(&root).unwrap();
+        assert_eq!(hit_keys(&b.search("shared phrase", 10)), before_hits);
+        assert_eq!(b.stats(), before_stats);
+        assert_eq!(b.section_meta(), before_sections);
+        assert_eq!(meta_tuples(&b.latest_docs()), meta_tuples(&brute_latest(&b)));
+        // and the replayed archive is byte-stable across another reopen
+        let c = Archive::open(&root).unwrap();
+        assert_eq!(hit_keys(&c.search("shared phrase", 10)), before_hits);
+    }
+
+    #[test]
+    fn replacement_and_delete_survive_reopen() {
+        let base = tmpdir("segreplace");
+        let root = base.join("archive");
+        let mut a = Archive::create(&root).unwrap();
+        let p1 = put(&base, "d.md", "# D\noldtoken value one\n");
+        a.ingest(&p1, Some("d")).unwrap();
+        let p2 = put(&base, "d2.md", "# D\nnewtoken value two\n");
+        a.ingest(&p2, Some("d")).unwrap();
+        // the replaced version is still stored, but retrieval serves v2 only:
+        // no hit may return the old section bytes (a trigram match on the live
+        // section is legitimate, the old text is not)
+        let stale = |arch: &Archive| -> bool {
+            arch.search("oldtoken", 10).iter().any(|h| {
+                arch.fetch(&h.source)
+                    .map(|b| String::from_utf8_lossy(&b).contains("oldtoken"))
+                    .unwrap_or(false)
+            })
+        };
+        assert_eq!(a.latest_of("d").map(|m| m.version), Some(2));
+        assert!(!stale(&a));
+        assert!(a.search("newtoken", 10).iter().any(|h| h.source.doc_id == "d"));
+        let b = Archive::open(&root).unwrap();
+        assert!(!stale(&b));
+        assert!(b.search("newtoken", 10).iter().any(|h| h.source.doc_id == "d"));
+        assert_eq!(b.section_meta().len(), b.sections().len());
+        // delete removes every version from retrieval and fetch
+        let mut c = b;
+        assert_eq!(c.delete("d").unwrap(), 2);
+        assert!(c.search("newtoken", 10).iter().all(|h| h.source.doc_id != "d"));
+        assert!(c.section_meta().is_empty());
+        let d = Archive::open(&root).unwrap();
+        assert!(d.search("newtoken", 10).iter().all(|h| h.source.doc_id != "d"));
+        assert!(d.sections().is_empty());
+        assert!(d.fetch(&SourceRef { doc_id: "d".into(), version: 2, start: 0, end: 1,
+            section: String::new() }).is_err());
+    }
+
+    #[test]
+    fn compaction_reclaims_tombstones_and_keeps_results() {
+        let base = tmpdir("segcompact");
+        let root = base.join("archive");
+        let mut a = Archive::create(&root).unwrap();
+        for i in 0..12 {
+            let p = put(&base, &format!("d{i}.md"), &format!("# D{i}\nkeep{i} shared word\n"));
+            a.ingest(&p, Some(&format!("d{i}"))).unwrap();
+            let p2 = put(&base, &format!("d{i}b.md"), &format!("# D{i}\nreplaced{i} shared word\n"));
+            a.ingest(&p2, Some(&format!("d{i}"))).unwrap();
+        }
+        let before = hit_keys(&a.search("shared word", 8));
+        a.compact().unwrap();
+        assert!(a.shards.iter().all(|sh| sh.dead_count() == 0));
+        assert!(!run_files(&root, 0).iter().any(|f| f.ends_with(".run")),
+                "{:?}", run_files(&root, 0));
+        assert!(run_files(&root, 0).iter().any(|f| f.starts_with("base-")));
+        let b = Archive::open(&root).unwrap();
+        assert_eq!(hit_keys(&b.search("shared word", 8)), before);
+        assert!(b.search("keep3", 10).iter().all(|h| h.source.doc_id != "d3"));
+        assert!(b.search("replaced3", 10).iter().any(|h| h.source.doc_id == "d3"));
+    }
+
+    #[test]
+    fn older_shard_layout_still_reads() {
+        // Genuine v8/v9 snapshots (same layout, no turn/speaker fields) are
+        // what archives written before this change hold. Write one of each
+        // and open it.
+        for ver in [8u32, 9] {
+            let base = tmpdir(&format!("legacyv{ver}"));
+            let root = base.join("archive");
+            let mut a = Archive::create(&root).unwrap();
+            for i in 0..3 {
+                let p = put(&base, &format!("d{i}.md"), &format!("# D{i}\nalpha unique{i} shared\n"));
+                a.ingest(&p, Some(&format!("d{i}"))).unwrap();
+            }
+            let expected = hit_keys(&a.search("alpha shared", 5));
+            // A legacy archive has its doc rows in manifest.tsv: checkpoint
+            // first, because the journal is what carries them in the new layout.
+            a.write_manifest().unwrap();
+            let mfp = a.manifest_fp();
+            for si in 0..a.shard_count() {
+                let sh = &a.shards[si];
+                let buf = serialize_shard_ver(sh, mfp, docset_fp(&sh.docs), ver);
+                std::fs::write(a.shard_path(si), buf).unwrap();
+                let _ = std::fs::remove_dir_all(segment::segment_dir(&root, si));
+            }
+            let _ = std::fs::remove_file(root.join(segment::JOURNAL_FILE));
+            // vocab.log stays: term ids are only meaningful with the vocabulary
+            let b = Archive::open(&root).unwrap();
+            assert_eq!(hit_keys(&b.search("alpha shared", 5)), expected, "v{ver}");
+            assert_eq!(b.stats().0, 3);
+            // v10 metadata is absent from an older file, not garbage
+            assert!(b.section_meta().iter().all(|m| m.turn == 0 && m.speaker.is_empty()));
+        }
+    }
+
+    #[test]
+    fn torn_journal_tail_is_recovered_on_open() {
+        let base = tmpdir("segtorn");
+        let root = base.join("archive");
+        let mut a = Archive::create(&root).unwrap();
+        a.ingest(&put(&base, "a.md", "# A\nalpha text\n"), None).unwrap();
+        drop(a);
+        let jpath = root.join(segment::JOURNAL_FILE);
+        let good = std::fs::metadata(&jpath).unwrap().len();
+        {
+            use std::io::Write as _;
+            let mut f = std::fs::OpenOptions::new().append(true).open(&jpath).unwrap();
+            f.write_all(b"DOC\ttorn\t1\t10\t000").unwrap();
+        }
+        let b = Archive::open(&root).unwrap();
+        assert_eq!(b.docs().len(), 1);
+        assert_eq!(std::fs::metadata(&jpath).unwrap().len(), good);
+        assert!(b.search("alpha", 5).iter().any(|h| h.source.doc_id == "a"));
+    }
+
+    #[test]
+    fn scoped_search_matches_the_manual_filter() {
+        let dir = tmpdir("scopemask");
+        let mut a = Archive::create_with_shards(&dir.join("archive"), 8).unwrap();
+        for i in 0..12 {
+            let opts = IngestOptions { collection: format!("c{}", i % 3),
+                owner: format!("o{}", i % 2), tags: vec!["t".into()] };
+            let p = put(&dir, &format!("d{i:02}.md"),
+                &format!("# D{i}\ncommon topic token{i} dated 2023/0{}/15\n", i % 9 + 1));
+            a.ingest_with(&p, Some(&format!("d{i:02}")), &opts).unwrap();
+        }
+        let coll = QueryScope { collections: vec!["c1".into()], ..Default::default() };
+        let hits = a.search_scoped("common topic", 20, &coll, a.shard_count());
+        assert!(!hits.is_empty());
+        assert!(hits.iter().all(|h| a.versions[&(h.source.doc_id.clone(), h.source.version)]
+            .collection == "c1"), "{hits:?}");
+        let owner = QueryScope { owners: vec!["o1".into()], ..Default::default() };
+        let hits = a.search_scoped("common topic", 20, &owner, a.shard_count());
+        assert!(hits.iter().all(|h| a.versions[&(h.source.doc_id.clone(), h.source.version)]
+            .owner == "o1"), "{hits:?}");
+        // one doc id selects one shard, and nothing else is scored
+        let one = QueryScope { doc_ids: vec!["d03".into()], ..Default::default() };
+        let hits = a.search_scoped("common topic", 20, &one, a.shard_count());
+        assert!(!hits.is_empty());
+        assert!(hits.iter().all(|h| h.source.doc_id == "d03"), "{hits:?}");
+        // a date window keeps only sections whose stored range overlaps it
+        let dated = QueryScope { after: Some("2023/05/01".into()),
+            before: Some("2023/05/31".into()), ..Default::default() };
+        let hits = a.search_scoped("common topic", 40, &dated, a.shard_count());
+        assert!(!hits.is_empty());
+        assert!(hits.iter().all(|h| {
+            let p = a.doc_path(&h.source.doc_id, h.source.version);
+            let b = std::fs::read_to_string(p).unwrap();
+            b.contains("2023/05/")
+        }), "{hits:?}");
+        // no doc in scope: no shard is scored at all
+        let none = QueryScope { doc_ids: vec!["absent".into()], ..Default::default() };
+        assert!(a.search_scoped("common topic", 20, &none, a.shard_count()).is_empty());
+    }
+
+    #[test]
+    fn join_respects_doc_scope_before_verification() {
+        let dir = tmpdir("joinscope");
+        let mut a = Archive::create(&dir.join("archive")).unwrap();
+        a.ingest(&put(&dir, "a.md", "harbor notes\n"), Some("a")).unwrap();
+        a.ingest(&put(&dir, "b.md", "quokka sighting\n"), Some("b")).unwrap();
+        let headers = HashMap::new();
+        let only_a: HashSet<String> = ["a".to_string()].into_iter().collect();
+        let only_b: HashSet<String> = ["b".to_string()].into_iter().collect();
+        assert!(a.join_on_record_spans(&["harbo".into()], &headers, Some(&only_a)));
+        assert!(!a.join_on_record_spans(&["harbo".into()], &headers, Some(&only_b)));
+        assert!(!a.join_on_record_spans(&["quokk".into()], &headers, Some(&only_a)));
+        assert!(a.join_on_record_spans(&["quokk".into()], &headers, Some(&only_b)));
+    }
+
 }
