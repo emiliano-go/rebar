@@ -170,7 +170,10 @@ both, turn recall rises from 0.521 (sections) to 0.957 (rounds), round
 precision is 1.000, 2.8 neighbour rounds (3.9 KB) are added per case and
 0.16 are refused by the byte budget. At k = 3 the same run gives turn
 recall 0.183 -> 0.655 with session recall 0.979 for both. Median query
-latency 1.3 -> 1.5 ms, sidecar build 67 ms, daemon peak RSS 6 MB.
+latency 1.3 -> 1.5 ms, sidecar build 67 ms, daemon peak RSS 6 MB. The
+neighbour budget behaves as a curve on a 100-case sample: at 512 bytes
+turn recall is 0.881 with 1.39 rounds refused per case, at 4 KiB 0.920
+with 0.83 refused, at 16 KiB 0.957 with 0.12 refused.
 
 ## Verified behavior (cargo test)
 
