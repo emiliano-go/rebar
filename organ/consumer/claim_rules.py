@@ -184,13 +184,27 @@ def quantities(sentence):
 
 # ---------------------------------------------------------------- pieces
 
+# A sentence starts at an upper-case letter, a digit, a quote/bracket, or the
+# opening marks Spanish and French prose put before the capital: "Hola.
+# ¿Qué tal?" is two sentences, and the ASCII-only lookahead used to keep it one.
+_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(*¿¡«])")
+# Titles and common abbreviations whose period is not a sentence end, in every
+# language the archive is read in. One list rather than a language switch: a
+# wrong split turns a name into the next sentence, a wrong merge only keeps two
+# sentences together, so the list stays conservative.
+_ABBREV_RE = re.compile(
+    r"\b(?:dr|dra|mr|mrs|ms|mme|mlle|m|prof|st|sta|sr|sra|srta|"
+    r"ing|lic|av|ave|avda|bd|nr|num|núm|pág|pag|ej|e\.g|i\.e|etc|vs|"
+    r"hr|fr|bzw|usw|ca|approx|aprox|ud|uds|dña)\.$", re.I)
+
+
 def sentences(text):
     out = []
     for line in str(text or "").split("\n"):
         line = line.strip(" -*\t")
         if not line:
             continue
-        for s in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(*])", line):
+        for s in _SPLIT_RE.split(line):
             s = s.strip()
             if len(s) >= 4:
                 out.append(s)
@@ -198,9 +212,7 @@ def sentences(text):
     # into "Dr" and the name into the next sentence.
     merged = []
     for s in out:
-        if merged and re.search(
-                r"\b(?:Dr|Mr|Mrs|Ms|Prof|St|Ave|vs|etc|e\.g|i\.e)\.$",
-                merged[-1], re.I):
+        if merged and _ABBREV_RE.search(merged[-1]):
             merged[-1] = merged[-1] + " " + s
         else:
             merged.append(s)
