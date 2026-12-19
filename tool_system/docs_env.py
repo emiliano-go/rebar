@@ -386,6 +386,19 @@ ENV_MEANING = {
                          "fused `hops` mode; default 2, capped at 4.",
     "REBAR_OWNER_ARCHIVE": "Owner archive directory used by the fused-adapter "
                            "training script; default ~/.local/share/rebar/organ.",
+    "REBAR_FUSION_CHAIN": "Deep fusion's product hop chain in the fallback "
+                          "decoder is opt-in: any value but empty/0/off/"
+                          "false/no enables it; unset keeps the one-shot "
+                          "fused decode and leaves the `hops` mode unchanged.",
+    "REBAR_FUSION_CHAIN_HOPS": "Hops the product chain may take when "
+                               "REBAR_FUSION_CHAIN is set; default 2, "
+                               "capped at 4.",
+    "REBAR_CROSS_FUSION_DUMP": "Tensor dump the decoder's CrossFusion Rust "
+                               "parity test reads; with "
+                               "REBAR_CROSS_FUSION_EXPECT unset the test is "
+                               "skipped.",
+    "REBAR_CROSS_FUSION_EXPECT": "Expected-output tensor dump for the "
+                                 "CrossFusion Rust parity test.",
     "REBAR_TENANT_HANDLES": "Maximum tenant SQLite handles kept in the "
                             "process-wide LRU cache; default 8 (in-use "
                             "connections are pinned).",

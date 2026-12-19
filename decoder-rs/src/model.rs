@@ -21,6 +21,8 @@ use crate::codec;
 use crate::copy::{CopyGate, CopyState};
 use crate::engram::{Engram, ResidualEngram};
 use crate::fusion::FusionMemory;
+#[cfg(feature = "cross-fusion")]
+use crate::cross_fusion::CrossFusion;
 use crate::weight::Weights;
 use std::sync::Arc;
 
@@ -65,6 +67,11 @@ pub const FEATURE_COPY_GATE: u32 = 1024;
 pub const FEATURE_INDEX: u32 = 2048;
 pub const FEATURE_ENGRAM: u32 = 4096;
 pub const FEATURE_SUMMARIES: u32 = 8192;
+/// CrossFusion injector compiled in and switched on (`src/cross_fusion.rs`).
+/// Capability is reported when the cargo feature is on; activation is this
+/// bit in the active mask, so a build that carries the code still defaults
+/// to the baseline path.
+pub const FEATURE_CROSS_FUSION: u32 = 16384;
 
 /// One `__geometry.<name>` entry, or the shipped default when the dump has
 /// none. A recorded zero is refused: a zero tile or band would divide by zero
@@ -541,6 +548,12 @@ pub struct Decoder {
     /// positions (deep fusion, `organ/fused_decode.py`). Transient
     /// configuration like the think recipe: a snapshot does not carry it.
     pub fusion: Option<FusionMemory>,
+    /// Cross-attention injector over organ memory tokens, when configured
+    /// (`src/cross_fusion.rs`). Transient configuration like the think
+    /// recipe: a snapshot does not carry it, and it is applied only while
+    /// [`FEATURE_CROSS_FUSION`] is active.
+    #[cfg(feature = "cross-fusion")]
+    pub cross_fusion: Option<CrossFusion>,
     scratch: Scratch,
 }
 
