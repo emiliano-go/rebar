@@ -1091,6 +1091,17 @@ def _organ_items(query=""):
     return out
 
 
+def owner_for(ctl):
+    """The person a turn's context belongs to.
+
+    An organisation's shared workspace names the organisation, not the
+    person asking: memory and session rows read under it would be handed to
+    every member. The turn's actor is the authenticated person, and only a
+    turn with no actor (a service turn) falls back to the workspace id.
+    """
+    return str(getattr(ctl, "actor", None) or getattr(ctl, "user", "default"))
+
+
 def collect(ctl, query, user="default", session_id=None):
     """Every candidate this turn can reason from, owner-tagged."""
     items = []
