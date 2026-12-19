@@ -1,0 +1,5 @@
+{
+  "name": "fixture",
+  "versions": [1, 2],
+  "nested": {"ok": true}
+}
