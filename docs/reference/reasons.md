@@ -42,7 +42,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `protected` | `rebar_mcp_server/org_sync.py:406` | 1 | The budget or sync record is protected by an active lease or immutable epoch, so the operation was refused. |
 | `read_only` | `tools/db_tool.py:732` | 1 | Databases are read-only here: a write verb against a connected database is refused before parsing, and the connection itself cannot write. |
 | `reconcile_failed` | `tools/goal_layer.py:178` | 1 | A goal-reconciliation plan could not be applied to the store, so the goal was refused before verification and nothing was reported as done. |
-| `secret_refused` | `core_py/handle_exec_parts/route.py:528` | 1 | The request looked like it wanted a secret printed, so it was refused. |
+| `secret_refused` | `core_py/handle_exec_parts/route.py:529` | 1 | The request looked like it wanted a secret printed, so it was refused. |
 | `separator` | `tools/item_list.py:211` | 1 | A list entry was only a visual separator such as ---, so it was skipped instead of stored as a note. |
 | `space_denied` | `rebar_mcp_server/engine_tool_ctl.py:614` | 1 | The caller's space, role or record ACL does not allow the requested read or write, so it was refused. |
 | `stale_epoch` | `rebar_mcp_server/org_sync.py:419` | 1 | The write carried an older tenant or sync epoch than the current one, so it was refused instead of regressing state. |
