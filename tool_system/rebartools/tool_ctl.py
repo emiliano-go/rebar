@@ -123,7 +123,8 @@ class ToolCtl:
 
     def __init__(self, user="default", data=None, registry=None,
                  policy=None, hooks=(), on_turn_start=None,
-                 on_turn_end=None, hooks_raise=True, settings_root=None):
+                 on_turn_end=None, hooks_raise=True, settings_root=None,
+                 actor=None):
         policy_spec, policy_env = _policy_wire(policy)
         hooks_env = bool(os.environ.get("REBAR_HOOKS"))
         if (hooks or on_turn_start or on_turn_end) and not hooks_env:
@@ -139,6 +140,9 @@ class ToolCtl:
             # where this workspace's settings live: None means beside its
             # records, a path is an organisation's directory (orgs/<id>)
             "settings_root": settings_root,
+            # the person behind the workspace when it is an organisation's
+            # shared one; the ACL asks about this uid, not the org id
+            "actor": actor,
         })
         object.__setattr__(self, "_sid", None)
         object.__setattr__(self, "_stoken", None)
