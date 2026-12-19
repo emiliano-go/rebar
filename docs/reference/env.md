@@ -40,7 +40,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_CAPTURE` | `-` | `tool_system/distill_pipeline.py` | Journal file that records decoder encounters; unset writes no journal, so the moment check has nothing to score. |
 | `REBAR_CHAT_USER` | `default` | `tool_system/rebar_cli.py` | Workspace a turn acts as when the request names none. |
 | `REBAR_CKPT` | `-` | `model/arms.py` | Checkpoint override for the legacy loop arm; the shipped intent arm and its 2k sibling are resolved from model/arms.py. |
-| `REBAR_CKPT_` | `-` | `organ/window_profiles.py` | Per-profile checkpoint override, e.g. REBAR_CKPT_2K for the 2k attention arm. |
+| `REBAR_CKPT_` | `-` | `organ/paths.py` | Per-profile checkpoint override, e.g. REBAR_CKPT_2K for the 2k attention arm. |
 | `REBAR_CKPT_2K` | `-` | `tool_system/harness_caps_test.py` | Checkpoint of the 2k attention arm, when it is not where the profile records it. |
 | `REBAR_CLAIM_MERGE` | `-` | `tool_system/session_context.py` | Token-Jaccard threshold for merging a restated claim into its near-duplicate in the rolling summary; default 0.5, 0/off keeps exact duplicates only. |
 | `REBAR_CLAIM_SUMMARY` | `-` | `tool_system/session_context.py` | 0 disables the rolling summary of evicted session turns; default keeps cited extractive claims so long sessions keep their earlier facts. |
