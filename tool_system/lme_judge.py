@@ -150,6 +150,142 @@ def parse_official_label(text):
     return "yes" in str(text or "").lower()
 
 
+# ---- preference proxy --------------------------------------------------
+#
+# The official preference judge is an LLM given the gold rubric. The
+# conservative local judge below compares the gold answer as a substring,
+# which for a preference case is the whole rubric - a contract no honest
+# answer can meet. So preference gets its own deterministic approximation:
+# split the rubric into criteria and keep their polarity, drop the rubric's
+# framing words, and require the answer to cover enough of a positive
+# criterion's content terms while not pushing an avoided one without a
+# steering cue. It is an approximation exactly like the rest of the local
+# judge, and it says so through the same approximation flag.
+
+_PREF_WORD = re.compile(r"[a-z0-9]+(?:'[a-z]+)?")
+
+# Framing words of a rubric sentence, not its content: "the user would
+# prefer responses that ..." says nothing about what is preferred.
+_PREF_BOILER = frozenset("""
+user users response responses prefer prefers preferred preferring would might
+may could should appreciate interested suggestion suggestions suggest please
+answer correct rubric model information personal personalized utilize utilizes
+utilizing mention mentions mentioned previous existing recent recently account
+specific specifically particular particularly especially generally generic
+vague related relation relevant take takes taking build builds building
+highlight highlights incorporate incorporates consider considers providing
+provide provides focus focuses focusing aspect aspects element elements
+feature features detail details thing things idea ideas way ways helpful
+useful based them they their there this that these those with from into
+about your you it its is are be been being was were will can not no
+""".split())
+
+_PREF_NEG_CUE = re.compile(
+    r"\b(?:skip|avoid|steer away|stay away|don'?t|do not|not|instead of|"
+    r"rather than|no need)\b", re.I)
+
+_PREF_QSTOP = frozenset(
+    "can you please give some any what how do does the a an for me my i about "
+    "more could would should".split())
+
+
+def _pref_stem(tok):
+    return str(tok)[:5]
+
+
+def _pref_terms(text):
+    return tuple(dict.fromkeys(
+        _pref_stem(w) for w in _PREF_WORD.findall(str(text or "").lower())
+        if len(w) > 1 and w not in _PREF_BOILER))
+
+
+def _pref_soft(a, b):
+    return a == b or (len(a) >= 4 and len(b) >= 4
+                     and (a.startswith(b) or b.startswith(a)))
+
+
+def _pref_overlap(xs, ys):
+    return {x for x in xs if any(_pref_soft(x, y) for y in ys)}
+
+
+def _pref_entities(text):
+    out = []
+    for m in re.finditer(r"(?<![\w'])[A-Z][\w&+.'-]*(?:\s+[A-Z][\w&+.'-]*)*",
+                         str(text or "")):
+        phrase = m.group(0).strip()
+        if len(phrase) > 1 and phrase.lower() not in {
+                "i", "the", "they", "their", "this", "that", "it"}:
+            out.append(phrase)
+    return tuple(dict.fromkeys(out))
+
+
+def split_preference_rubric(rubric):
+    """Rubric text -> [{text, polarity, terms, entities}]."""
+    out = []
+    for sent in re.split(r"(?<=[.!?])\s+", str(rubric or "")):
+        sent = sent.strip()
+        if len(sent.split()) < 3:
+            continue
+        low = sent.lower()
+        if re.search(r"\b(?:would|might|may|could) not (?:prefer|be interested|"
+                     r"interested|want|like|appreciate)", low) \
+                or re.search(r"\bnot (?:prefer|interested)", low) \
+                or "avoid" in low:
+            polar = -1
+        elif re.search(r"\b(?:would|might|may|could) (?:prefer|appreciate|"
+                       r"be interested|like)", low) or "preferred" in low:
+            polar = +1
+        else:
+            polar = 0
+        out.append({"text": sent, "polarity": polar,
+                    "terms": _pref_terms(sent),
+                    "entities": _pref_entities(sent)})
+    return out
+
+
+def _pref_covered(crit, a_stems, a_low, need_frac=0.34):
+    terms = set(crit["terms"])
+    if not terms:
+        return bool(crit["entities"]) and any(
+            e.lower() in a_low for e in crit["entities"])
+    hits = _pref_overlap(terms, a_stems)
+    if hits and len(hits) >= max(1, int(need_frac * len(terms) + 0.999)):
+        return True
+    return any(e.lower() in a_low for e in crit["entities"])
+
+
+def preference_proxy(question, rubric, answer):
+    """Score one preference answer; separate, named measurements.
+
+    Deliberately conservative about what it can claim: term overlap is not
+    satisfaction, so every report using it must label it an approximation.
+    """
+    crit = split_preference_rubric(rubric)
+    a_stems = {_pref_stem(w)
+               for w in _PREF_WORD.findall(str(answer or "").lower())}
+    a_low = str(answer or "").lower()
+    pos = [c for c in crit if c["polarity"] >= 0]
+    neg = [c for c in crit if c["polarity"] < 0]
+    pos_cov = [c for c in pos if _pref_covered(c, a_stems, a_low)]
+    violations = [c for c in neg
+                  if _pref_covered(c, a_stems, a_low)
+                  and not _PREF_NEG_CUE.search(a_low)]
+    q_stems = {_pref_stem(w)
+               for w in _PREF_WORD.findall(str(question or "").lower())
+               if w not in _PREF_QSTOP}
+    answered = (bool(q_stems) and bool(_pref_overlap(q_stems, a_stems))
+                and len(str(answer or "").split()) >= 20)
+    return {
+        "rubric_criteria": len(crit),
+        "positive": len(pos),
+        "covered_positive": len(pos_cov),
+        "coverage": (len(pos_cov) / len(pos)) if pos else 0.0,
+        "violations": len(violations),
+        "answers_question": answered,
+        "pass": bool(pos_cov) and not violations and answered,
+    }
+
+
 # ---- backends ----------------------------------------------------------
 
 class JudgeBackend:
@@ -218,6 +354,15 @@ class ConservativeLocalJudge(JudgeBackend):
         pred = ctx.get("pred", "")
         if ctx.get("abstention"):
             return "yes" if self.is_refusal(pred) else "no"
+        case = ctx.get("case") or {}
+        if case.get("question_type") == "single-session-preference":
+            # A rubric is not a gold string: the substring contract above
+            # would say no to every honest answer. Judge it on rubric
+            # coverage instead, still as a labelled approximation.
+            got = preference_proxy(case.get("question", ""),
+                                   case.get("answer") or ctx.get("gold", ""),
+                                   pred)
+            return "yes" if got["pass"] else "no"
         return "yes" if self.contains_gold(pred, ctx.get("gold", "")) else "no"
 
 
