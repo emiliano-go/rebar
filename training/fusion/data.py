@@ -17,6 +17,8 @@ Splits: ``train`` draws entities and templates from the training pools;
 never appear in training (multi-hop, conflict/update). Values are random
 strings so an answer can only come from the context, never from a prior.
 """
+import json
+import os
 import random
 
 ALPHA = "abcdefghjkmnpqrstuvwxyz"
@@ -167,6 +169,105 @@ def gen_mqar(rng, split="train", n=None):
     return {"facts": facts}, "what is %s?" % ks[i], vs[i]
 
 
+# ---- product-shaped suites --------------------------------------------
+
+def gen_copy(rng, split="train", n=None):
+    """Copy an exact byte span from the payload.
+
+    The payload is random letters/digits, so no language prior can supply the
+    answer: an EM here is a copy, and the answer CE is the copy CE. The
+    requested span is given by offset and length, which also makes it a
+    binding probe (position -> bytes), not only a repeat.
+    """
+    alphabet = ALPHA + DIGITS
+    L = rng.randint(8, 20)
+    text = "".join(rng.choice(alphabet) for _ in range(L))
+    start = rng.randrange(0, L - 3)
+    length = rng.randint(3, min(6, L - start))
+    return {"copy": text}, "copy %d+%d?" % (start, length), text[start:start + length]
+
+
+_ARGS = None
+
+
+def _args_items():
+    """The real command/value battery: tool, action and typed argument values.
+
+    Loaded from tool_system/args_battery.json so the QA suite asks about the
+    commands Rebar actually parses (expenses/meetings/notes with amounts,
+    dates, times, people, items) instead of invented ones.
+    """
+    global _ARGS
+    if _ARGS is None:
+        root = os.path.dirname(os.path.dirname(os.path.dirname(
+            os.path.abspath(__file__))))
+        with open(os.path.join(root, "tool_system", "args_battery.json")) as fh:
+            items = json.load(fh)["items"]
+        _ARGS = [i for i in items if i.get("gold", {}).get("check")]
+    return _ARGS
+
+
+def _fmt_value(v):
+    if isinstance(v, float) and v.is_integer():
+        return str(int(v))
+    return str(v)
+
+
+def _bucket(text, k=5):
+    return sum(text.encode("utf-8")) % k
+
+
+#: answer bucket reserved for held-out episodes: a train episode never asks
+#: for a value in it, so a held-out answer string was never a training answer.
+HELDOUT_BUCKET = 1
+
+
+def gen_command_value(rng, split="train", n=None):
+    """Bind a value to a command id, Rebar's own command/value vocabulary.
+
+    The payload lists n commands with ids, tools, actions and typed fields;
+    the question names one id and one field. A ``conflict`` episode repeats
+    an id with one field changed later in the payload, so the answer is the
+    later value (a counterfactual the context, not a prior, decides).
+    Held-out rows are those whose target value falls in a reserved hash
+    bucket, so a held-out answer was never a training answer.
+    """
+    items = _args_items()
+    want = None if split == "train" else HELDOUT_BUCKET
+    rows = target = field = alt = None
+    value = ""
+    for _ in range(400):
+        rows = rng.sample(items, rng.randint(3, 6))
+        target = rng.choice(rows)
+        field = rng.choice(sorted(target["gold"]["check"]))
+        value = _fmt_value(target["gold"]["check"][field])
+        alt = None
+        if rng.random() < 0.35:
+            alt = dict(target["gold"]["check"])
+            new = _value(rng) if isinstance(alt[field], str) else \
+                float(rng.randint(2, 90))
+            alt[field] = new
+            value = _fmt_value(new)
+        bucket = _bucket(field + "=" + value) % 5
+        if (want is None and bucket != HELDOUT_BUCKET) or bucket == want:
+            break
+    else:
+        raise RuntimeError("no %s episode for bucket %r after 400 draws"
+                           % (split, want))
+    cmds = []
+    for i, row in enumerate(rows):
+        check = row["gold"]["check"]
+        cmds.append({"id": "c%d" % (i + 1), "tool": row["gold"]["tool"],
+                     "action": row["gold"]["action"],
+                     "fields": {k: _fmt_value(v) for k, v in check.items()}})
+    tid = cmds[rows.index(target)]["id"]
+    if alt is not None:
+        cmds.append({"id": tid, "tool": target["gold"]["tool"],
+                     "action": target["gold"]["action"],
+                     "fields": {k: _fmt_value(v) for k, v in alt.items()}})
+    return ({"commands": cmds}, "%s %s?" % (tid, field), value)
+
+
 TASKS = {
     "mqar": gen_mqar,
     "fact_recall": gen_fact_recall,
@@ -174,6 +275,8 @@ TASKS = {
     "span": gen_span,
     "multihop": gen_multihop,
     "update": gen_update,
+    "copy": gen_copy,
+    "command_value": gen_command_value,
 }
 TRAIN_TASKS = ("fact_recall", "structured", "span")
 PROBE_TASKS = ("mqar",)
@@ -198,6 +301,13 @@ def render_context(ctx):
     if ctx.get("values"):
         parts.append("values: " + "; ".join(
             "%s=%s" % (k, v) for k, v in ctx["values"].items()))
+    if ctx.get("commands"):
+        parts.append("cmds: " + "; ".join(
+            "%s %s %s %s" % (c["id"], c["tool"], c["action"],
+                             " ".join("%s=%s" % kv for kv in c["fields"].items()))
+            for c in ctx["commands"]))
+    if ctx.get("copy"):
+        parts.append("copy: " + ctx["copy"])
     return " ".join(parts)
 
 
