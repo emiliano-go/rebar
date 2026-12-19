@@ -368,6 +368,10 @@ ENV_MEANING = {
                            "disables the policy.",
     "REBAR_PREF_DEBUG": "File path that receives one JSON line of preference "
                         "pipeline detail per turn; unset disables.",
+    "REBAR_PREFERENCE": "Preference-advice branch kill switch: unset or any "
+                        "truthy value keeps it on; 0/off/false/no disables it "
+                        "and the consumer falls through to its other answer "
+                        "paths.",
     "REBAR_LME_TRACE_OUT": "Path where the LME evidence probe's trace hook "
                            "writes per-turn context-package rows; set by the "
                            "probe, unset disables tracing.",

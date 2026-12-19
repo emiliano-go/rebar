@@ -26,7 +26,11 @@ from dataclasses import dataclass
 
 # ---- text helpers -------------------------------------------------------
 
-_WORD = re.compile(r"[a-z0-9]+(?:'[a-z]+)?")
+# Unicode letters, not just ASCII: a profile is the person's own words, and
+# a non-English turn (or a name with accents) must yield terms too.  The
+# pattern is the ordinary "word" shape of the ``re`` module: a run of
+# letters/digits, optionally followed by one apostrophe-joined suffix.
+_WORD = re.compile(r"[^\W_]+(?:'[^\W_]+)?", re.UNICODE)
 
 # Function words: they carry syntax, not the thing a person cares about.
 STOP = frozenset("""
@@ -40,6 +44,9 @@ over own same she should since so some such than that the their theirs them
 themselves then there these they this those through to too under until up
 very was we were what when where which while who whom why will with would
 you your yours yourself yourselves
+i'm i've i'd i'll i'm we're we've we'd we'll they're they've they'd they'll
+it's that's there's what's here's he's she's don't doesn't didn't can't
+won't wouldn't couldn't shouldn't isn't aren't wasn't weren't
 """.split())
 
 # Words that are about the act of talking rather than its subject.
@@ -71,9 +78,13 @@ def stem(tok):
     """
     t = str(tok or "").lower()
     for suf in _SUFFIXES:
-        if len(t) > len(suf) + 3 and t.endswith(suf):
+        if len(t) >= (4 if suf == "s" else 5) and t.endswith(suf):
             t = t[:-len(suf)]
             break
+    # "bake"/"baking", "use"/"using", "cake"/"cakes" only meet if the silent
+    # final e is folded after the suffix is removed.
+    if len(t) >= 3 and t.endswith("e"):
+        t = t[:-1]
     if len(t) > 3 and t[-1] == t[-2] and t[-1].isalpha():
         t = t[:-1]                      # running -> runn -> run
     return t[:5]
@@ -131,7 +142,9 @@ def sentence_split(text):
 # ---- entities ----------------------------------------------------------
 
 _COMMON_CAP = frozenset("""
-i i'm i've i'd i'll the a an this that these those my our your their its
+i i'm i've i'd i'll we're we've we'd we'll they're they've they'd they'll
+it's that's there's what's here's he's she's you're you've you'd you'll
+the a an this that these those my our your their its
 can could do does did how what when where which who why would should will
 is are was were be been if then there here thanks thank also but and so
 for in on at as of to with from by it we you they he she no yes okay ok
@@ -221,14 +234,58 @@ def clean_value(s):
     if m and m.start() > 0:
         s = s[:m.start()]
     s = _TRAIL.sub("", s)
+    # A family captures from its cue to the end of the clause, so the span
+    # often opens with the glue that joined it to the cue ("... of making a
+    # cake", "... for a colleague's party") and closes with a dangling
+    # preposition.  Neither is part of the thing the person named.
+    s = _LEAD_GLUE.sub("", s.strip())
     s = s.strip(" .,;:!?-\u2014")
     s = re.sub(r"\s+", " ", s)
     toks = s.split()[:24]
     while toks and toks[-1].lower() in {"that", "which", "and", "or", "the",
                                        "a", "an", "to", "of", "in", "for",
-                                       "with", "my", "your", "is", "are"}:
+                                       "with", "my", "your", "is", "are",
+                                       "during", "from", "by", "as", "at",
+                                       "on", "about"}:
         toks.pop()
     return " ".join(toks)
+
+
+_LEAD_GLUE = re.compile(
+    r"^(?:(?:of|for|to|that|then|and|but|so|as|in|on|at|with|about|from|by)"
+    r"\s+)+", re.I)
+
+
+_POSS_BAD = re.compile(
+    r"\b(?:is|are|was|were|be|been|being|have|has|had|will|would|can|could|"
+    r"should|do|does|did|go|goes|went|get|gets|got|make|makes|made|want|"
+    r"need|think|feel|look|like|love|hate|try|keep|manage|finish|use|using)\b",
+    re.I)
+
+# Heads that name the act of talking or a passing abstraction rather than a
+# thing: "my most productive times", "my mind", "my design" are not
+# possessions a recommendation can build on.
+_POSS_ABSTRACT = frozenset("""
+time times mind way thing stuff lot bit day days week weeks month year years
+idea ideas design team friend area task tasks project schedule work life
+people person part side place point sense matter reason chance moment while
+""".split())
+
+
+def possession_ok(value):
+    """A possessive worth keeping: a concrete thing, not a clause fragment."""
+    toks = str(value or "").split()
+    if not toks or len(toks) > 5:
+        return False
+    if _POSS_BAD.search(value):
+        return False
+    if toks[-1].lower() in _POSS_ABSTRACT:
+        return False
+    if all(t.lower().strip(".,") in _POSS_ABSTRACT for t in toks):
+        return False
+    if toks[-1].lower().endswith("ly"):
+        return False
+    return True
 
 
 def is_meta(s):
@@ -323,9 +380,17 @@ FAMILIES = [
         r"([^.;!?]{2,90})", re.I)),
     # things done, things owned, things wanted
     Family("activity", 0, 0.7, re.compile(
-        r"\bi (?:recently |just |also |already |finally |still )?"
+        r"\bi(?:'ve| have)? (?:recently |just |also |already |finally |still |even )?"
         r"(?:bought|got|made|visited|attended|tried|finished|replaced|"
-        r"started|downloaded|purchased|joined|completed|booked|upgraded)\b "
+        r"started|downloaded|purchased|joined|completed|booked|upgraded|"
+        r"harvested|planted|grew|cooked|baked|cleaned|painted|built|fixed|"
+        r"organized|watched|read|played|did)\b "
+        r"([^.;!?]{2,90})", re.I)),
+    # Consuming a thing ("I just finished Our Planet") is how viewing,
+    # reading and listening history shows up; the titles are the material a
+    # later recommendation should be similar to.
+    Family("activity", 0, 0.6, re.compile(
+        r"\b(?:just )?(?:finished|watched|read|started|completed|played)\b "
         r"([^.;!?]{2,90})", re.I)),
     # The subject is elided after a conjunction: "I figured out the slow
     # cooker and made a beef stew" - the second verb is still the person's
@@ -346,12 +411,128 @@ FAMILIES = [
         r"(?:for |on |toward |about )?([^.;!?]{2,90})", re.I)),
     Family("activity", 0, 0.6, re.compile(
         r"\bi've been ([^.;!?]{2,90})", re.I)),
+    # "I have a cat that sheds" is a circumstance of the person's life, not
+    # a stance: it is kept as a possession so an answer can take it into
+    # account (allergies, pet hair, space) even when the question never
+    # repeats it.
+    Family("possession", 0, 0.55, re.compile(
+        r"\bi (?:have|own|keep)\b (?:a |an |the |two |three |some )?"
+        r"([^.;!?]{2,70})", re.I)),
     Family("possession", 0, 0.7, re.compile(
         r"\bi (?:run|ride|play|use|work|study|cook|practice) "
         r"(?:in|with|on|at) ([^.;!?]{2,70})", re.I)),
     Family("possession", 0, 0.6, re.compile(
         r"\bi (?:also )?(?:grow|keep|own)\b ([^.;!?]{2,70})", re.I)),
+    # Interests are often stated as identity rather than as "I love":
+    # "I'm into X", "X is my go-to", "a big fan of X".
+    Family("preference", +1, 0.7, re.compile(
+        r"\b(?:i'?m|i am|i'?ve been) (?:really |so |totally |super )?"
+        r"into\b ([^.;!?]{2,90})", re.I)),
+    Family("preference", +1, 0.7, re.compile(
+        r"\b(?:big |huge |long-time )?fan of\b ([^.;!?]{2,90})", re.I)),
+    Family("preference", +1, 0.8, re.compile(
+        r"\b([^.;!?]{2,60}?)\s+is my (?:favou?rite|go-to)\b", re.I)),
+    Family("preference", +1, 0.6, re.compile(
+        r"\bi keep coming back to\b ([^.;!?]{2,90})", re.I)),
+    # The negative side stated without "hate": steering away, losing
+    # interest, or something actively affecting the person.
+    Family("dislike", -1, 0.75, re.compile(
+        r"\b(?:stay|steer) (?:away|clear) (?:from|of)\b ([^.;!?]{2,90})",
+        re.I)),
+    Family("dislike", -1, 0.6, re.compile(
+        r"\b(?:i'?m|i am) not (?:really )?into\b ([^.;!?]{2,90})", re.I)),
+    Family("dislike", -1, 0.7, re.compile(
+        r"\b([^.;!?]{2,70}?) (?:bothers|annoys|irritates|stresses) me\b",
+        re.I)),
+    Family("dislike", -1, 0.7, re.compile(
+        r"\b(?:cutting down|cut back) on\b ([^.;!?]{2,90})", re.I)),
+    Family("dislike", -1, 0.7, re.compile(
+        r"\btrying to (?:avoid|cut down|reduce|limit|stop)\b "
+        r"([^.;!?]{2,90})", re.I)),
+    Family("constraint", 0, 0.65, re.compile(
+        r"\b([^.;!?]{2,60}? (?:has been|is|keeps?) "
+        r"(?:affecting|messing with|disturbing) my [^.;!?]{2,40})", re.I)),
+    # Exploring something is an aim, not yet a stance: it is kept so a
+    # question about that topic can find it, without claiming the person
+    # already likes it.
+    Family("goal", 0, 0.5, re.compile(
+        r"\b(?:looking|shopping|hunting) for\b ([^.;!?]{2,90})", re.I)),
+    # Evaluations of a past attempt: "it was a hit", "the cake turned out
+    # great".  The object precedes the evaluation, so the value is group 1;
+    # a pronoun there is resolved against the previous item of the turn.
+    Family("preference", +1, 0.7, re.compile(
+        r"\b([^.;!?]{2,60}?) (?:was|is|turned out) "
+        r"(?:a hit|a success|great|amazing|fantastic|wonderful|excellent|"
+        r"incredible|perfect)\b", re.I)),
+    Family("dislike", -1, 0.6, re.compile(
+        r"\b([^.;!?]{2,60}?) (?:was|is|turned out) "
+        r"(?:a disaster|a failure|terrible|awful|disappointing|"
+        r"not worth it)\b", re.I)),
 ]
+
+# The same stance cues in other languages.  These are ordinary words ("me
+# gusta", "j'adore", "ich hasse"), not a benchmark's vocabulary: the goal is
+# that a person who states a preference in their own language still gets a
+# profile, with the same polarity and the same value contract as English.
+# Value spans stop at sentence punctuation of both the ASCII and the CJK
+# kind, so one family works for every script.
+_ML_VALUE = r"([^.;!?。！？]{1,80})"
+MULTILINGUAL_FAMILIES = [
+    # Spanish
+    Family("preference", +1, 0.7, re.compile(
+        r"\b(?:me encanta|me gustan?|amo|prefiero|disfruto|adoro)\b "
+        + _ML_VALUE, re.I)),
+    Family("dislike", -1, 0.7, re.compile(
+        r"\b(?:no me gusta|no soporto|odio|detesto|evito)\b " + _ML_VALUE,
+        re.I)),
+    # French
+    Family("preference", +1, 0.7, re.compile(
+        r"\b(?:j'adore|j'aime|je pr[ée]f[èe]re)\b " + _ML_VALUE, re.I)),
+    Family("dislike", -1, 0.7, re.compile(
+        r"\b(?:je d[ée]teste|je n'aime pas|j'[ée]vite)\b " + _ML_VALUE,
+        re.I)),
+    # German
+    Family("preference", +1, 0.7, re.compile(
+        r"\b(?:ich liebe|ich mag|ich bevorzuge)\b " + _ML_VALUE, re.I)),
+    Family("dislike", -1, 0.7, re.compile(
+        r"\b(?:ich hasse|ich mag nicht|ich vermeide)\b " + _ML_VALUE, re.I)),
+    # Portuguese
+    Family("preference", +1, 0.7, re.compile(
+        r"\b(?:eu amo|eu gosto|prefiro|adoro)\b " + _ML_VALUE, re.I)),
+    Family("dislike", -1, 0.7, re.compile(
+        r"\b(?:eu odeio|n[ãa]o gosto|evito)\b " + _ML_VALUE, re.I)),
+    # Italian
+    Family("preference", +1, 0.7, re.compile(
+        r"\b(?:mi piace|amo|preferisco|adoro)\b " + _ML_VALUE, re.I)),
+    Family("dislike", -1, 0.7, re.compile(
+        r"\b(?:non mi piace|odio|evito)\b " + _ML_VALUE, re.I)),
+    # Russian
+    Family("preference", +1, 0.7, re.compile(
+        r"\b(?:люблю|мне нравится|предпочитаю)\b " + _ML_VALUE, re.I)),
+    Family("dislike", -1, 0.7, re.compile(
+        r"\b(?:ненавижу|не люблю|избегаю)\b " + _ML_VALUE, re.I)),
+    # Dutch
+    Family("preference", +1, 0.7, re.compile(
+        r"\b(?:ik hou van|ik mag|ik geef de voorkeur aan)\b " + _ML_VALUE,
+        re.I)),
+    Family("dislike", -1, 0.7, re.compile(
+        r"\b(?:ik haat|ik vind .{0,30}? niet leuk|ik vermijd)\b "
+        + _ML_VALUE, re.I)),
+    # Chinese: the cue precedes the object, as in English.
+    Family("preference", +1, 0.7, re.compile(
+        r"(?:我喜欢|我很喜欢|我爱|我偏好)" + _ML_VALUE)),
+    Family("dislike", -1, 0.7, re.compile(
+        r"(?:我不喜欢|我讨厌|我避开)" + _ML_VALUE)),
+    # Japanese: the object precedes the cue, so the value is the span before.
+    Family("preference", +1, 0.7, re.compile(
+        r"([^。！？]{1,40}?)(?:が好き|が大好き|を好む)")),
+    Family("dislike", -1, 0.7, re.compile(
+        r"([^。！？]{1,40}?)(?:が嫌い|が苦手|を避ける)")),
+]
+# English first (more specific patterns win the dedupe), then the other
+# languages.  A turn can match several families; matches are deduped by
+# (kind, polarity, value) in the miner.
+FAMILIES = FAMILIES + MULTILINGUAL_FAMILIES
 
 _POSS = re.compile(
     r"\bmy ((?:new |old |current |recent )?[a-z0-9][\w .'&+-]{1,45}?)"
@@ -407,6 +588,13 @@ class ProfileItem:
     status: str = "active"          # active | superseded
     superseded_by: str = ""
     superseded_at: str = ""
+    # Slots kept beside the value so a planner can match a narrow follow-up
+    # ("which espresso machine?") to the broad thing it belongs to, and so a
+    # caller can tell where and when the item came from and how sure it is.
+    subtopic: str = ""
+    source_section: str = ""
+    valid_from: str = ""
+    confidence: float = 0.0
 
     def as_dict(self):
         return {k: (list(v) if isinstance(v, tuple) else v)
@@ -417,6 +605,19 @@ def topic_key(value):
     toks = [t for t in content_tokens(value)
             if t not in {"more", "some", "about", "new", "good", "great"}]
     return " ".join(toks[:2])
+
+
+def subtopic_key(value):
+    """The facet inside a topic: "light-roast espresso" -> "espresso".
+
+    ``topic`` is the broad slot an item belongs to (what a question is
+    about); ``subtopic`` is the specific thing said about it.  Both are
+    normalised the same way, so a later turn that narrows a topic can be
+    matched to the earlier one without a fuzzy whole-sentence compare.
+    """
+    toks = [t for t in content_tokens(value)
+            if t not in {"more", "some", "about", "new", "good", "great"}]
+    return " ".join(toks[2:4])
 
 
 def _strength(base, sentence):
@@ -511,17 +712,19 @@ class ProfileMiner:
         text = str(turn.content or "")
         items = []
         ents = entities(text)
+        prior = carry
         for sent in sentence_split(text):
             ctx = context_of(sent)
             asking = sent.rstrip().endswith("?")
             used = set()
+            first = len(items)
             for fam in FAMILIES:
                 for m in fam.pattern.finditer(sent):
                     value = re.sub(r"^to\s+", "", clean_value(m.group(1)))
                     if value.lower() in _PRONOUN_OBJECT:
-                        if not carry:
+                        if not prior:
                             continue
-                        value = carry
+                        value = prior
                     if not is_informative(value):
                         continue
                     if not value or not content_tokens(value):
@@ -541,6 +744,18 @@ class ProfileMiner:
                             content_tokens(value) + content_tokens(sent))),
                         session=turn.session, turn=turn.index,
                         date=turn.date, source=turn.source))
+                    if fam.polarity or fam.kind in ("activity", "goal"):
+                        prior = value
+            # One sentence can hold a positive cue inside a negative one
+            # ("no me gusta" contains "me gusta", "non mi piace" contains
+            # "mi piace").  When both polarities name the same object in the
+            # same sentence, the negative reading is the sentence's.
+            fresh = items[first:]
+            neg = {_norm_value(it) for it in fresh if it.polarity < 0}
+            if neg:
+                items[first:] = [
+                    it for it in fresh
+                    if not (it.polarity > 0 and _norm_value(it) in neg)]
             if not used and not asking:
                 body = clean_value(sent)
                 if (len(content_tokens(body)) >= 3 and is_informative(body)
@@ -555,6 +770,8 @@ class ProfileMiner:
             for m in _POSS.finditer(sent):
                 value = clean_value(m.group(1))
                 if len(value) < 3 or not content_tokens(value):
+                    continue
+                if not possession_ok(value):
                     continue
                 if value.split()[-1].lower() in _POSS_EMPTY:
                     continue
@@ -571,6 +788,12 @@ class ProfileMiner:
                     terms=tuple(dict.fromkeys(content_tokens(value))),
                     session=turn.session, turn=turn.index,
                     date=turn.date, source=turn.source))
+        for it in items:
+            it.subtopic = it.subtopic or subtopic_key(it.value)
+            it.source_section = it.source_section or (
+                turn.source or "session:%d" % turn.session)
+            it.valid_from = it.valid_from or turn.date
+            it.confidence = it.confidence or it.strength
         return items
 
     def mine(self, turns, user=""):
@@ -603,6 +826,10 @@ class ProfileMiner:
 
 # ---- per-user store ----------------------------------------------------
 
+# Hard ceiling per user, so a huge archive stays a bounded request cost.
+MAX_PROFILE_ITEMS = 2000
+
+
 class ProfileStore:
     """Profiles held per user, in memory, with deletion as a first-class act.
 
@@ -626,6 +853,14 @@ class ProfileStore:
             if it.item_id in known:
                 continue
             bucket.append(it)
+        # Bounded per user: a long archive must not turn one profile into an
+        # unbounded allocation. Superseded history goes first, then the
+        # oldest active items.
+        if len(bucket) > MAX_PROFILE_ITEMS:
+            order = sorted(bucket, key=lambda it: (
+                it.status == "active", it.date or "", it.session, it.turn))
+            drop = {id(x) for x in order[:len(bucket) - MAX_PROFILE_ITEMS]}
+            bucket[:] = [x for x in bucket if id(x) not in drop]
         return bucket
 
     def users(self):
@@ -717,6 +952,10 @@ _CLUSTER_OF = {}
 for _ci, _cluster in enumerate(CONCEPT_CLUSTERS):
     for _w in _cluster:
         _CLUSTER_OF.setdefault(_w, set()).add(_ci)
+        # The question is stemmed before expansion, so the neighbourhood has
+        # to be reachable from a stem too ("commute" -> "commu", "photography"
+        # -> "photo"); otherwise a cluster only fires for the exact word form.
+        _CLUSTER_OF.setdefault(stem(_w), set()).add(_ci)
 
 
 def expand(tokens):
@@ -755,6 +994,10 @@ def select(profile, question, k=8, neighbor_boost=True, use_concepts=True,
                                    else focus))
     q_exp = expand(q_stems | f_stems) if use_concepts else set(q_stems | f_stems)
     scored = []
+    q_low = str(question or "").lower()
+    chrono = {it.item_id: i for i, it in enumerate(sorted(
+        items, key=lambda it: (it.date or "", it.session, it.turn)))}
+    newest = max(1, len(items) - 1)
     for it in items:
         it_stems = stems(it.terms)
         direct = soft_overlap(q_stems, it_stems)
@@ -763,6 +1006,18 @@ def select(profile, question, k=8, neighbor_boost=True, use_concepts=True,
         score = (3.0 * len(direct) + 2.0 * len(focus_hit)
                  + 0.6 * max(0, len(expanded) - len(direct)))
         score += _KIND_W.get(it.kind, 0.4) * 0.4 + 0.4 * it.strength
+        # A proper name the question itself uses ("Sony A7R IV", "Kyoto") is
+        # stronger evidence of topic than any shared common word.
+        if it.entities and any(e.lower() in q_low for e in it.entities):
+            score += 3.0
+        # A long undifferentiated mention is a memory dump, not a fact: keep
+        # it available but let a typed item win the slot.
+        if it.kind == "mention" and len(it.value.split()) > 14:
+            score -= 1.0
+        # A tie between two otherwise equal items goes to the more recent
+        # statement: a profile is a history, and the person's latest word is
+        # the one that still holds.
+        score += 0.3 * (chrono.get(it.item_id, 0) / newest)
         if direct or expanded:
             scored.append((score, it))
     if not scored:
@@ -773,13 +1028,28 @@ def select(profile, question, k=8, neighbor_boost=True, use_concepts=True,
         scored = [(0.1 + i.strength, i) for i in recent]
     scored.sort(key=lambda x: (-x[0], x[1].turn))
     picked, seen = [], set()
+
+    def topic_count(key):
+        return sum(1 for it in picked if (it.topic or it.value) == key)
+
+    def room(it):
+        # Two items on one topic is context; four is the same thing said
+        # again. Stances and limits are exempt: two dislikes can be two
+        # different things to steer away from.
+        if it.kind in ("dislike", "constraint"):
+            return True
+        return topic_count(it.topic or it.value) < 2
+
     for _, it in scored[:2]:
+        if not room(it):
+            continue
         picked.append(it)
         seen.add(it.item_id)
     strongest = {}
     for it in sorted(items, key=lambda i: (-i.strength, i.turn)):
         strongest.setdefault(it.kind, it)
-    for kind in ("dislike", "constraint", "possession", "activity"):
+    for kind in ("dislike", "constraint", "preference", "possession",
+                 "activity"):
         # Reserve one slot per facet. A dislike or a limit is worth carrying
         # even when the question never names it - that is the difference
         # between personalized advice and a topical search - so when nothing
@@ -788,6 +1058,12 @@ def select(profile, question, k=8, neighbor_boost=True, use_concepts=True,
                      if it.kind == kind and it.item_id not in seen), None)
         if cand is None and kind in ("dislike", "constraint"):
             cand = strongest.get(kind)
+        # A reserved slot for a non-stance facet is still topic-bound: an
+        # unrelated possession ("tomatoes") must not ride into a video
+        # editing answer just because a slot was free.
+        if cand is not None and kind not in ("dislike", "constraint") \
+                and not soft_overlap(q_exp, stems(cand.terms)):
+            cand = None
         if cand is not None and len(content_tokens(cand.value)) < 2 \
                 and not cand.entities and cand.kind not in ("dislike",
                                                            "constraint"):
@@ -798,9 +1074,21 @@ def select(profile, question, k=8, neighbor_boost=True, use_concepts=True,
     for _, it in scored:
         if len(picked) >= k:
             break
-        if it.item_id not in seen:
+        if it.item_id not in seen and room(it):
             picked.append(it)
             seen.add(it.item_id)
+    if len(picked) < 2:
+        # A question the profile shares no word with still has to get some
+        # material, but this is a last resort, not a licence to pad the plan
+        # with unrelated items once anything on-topic was found.
+        rest = sorted((it for it in items if it.item_id not in seen),
+                      key=lambda i: (-i.strength, -i.turn))
+        for it in rest:
+            if len(picked) >= 2:
+                break
+            if room(it):
+                picked.append(it)
+                seen.add(it.item_id)
     picked = picked[:max(k, 6)]
     if neighbor_boost and picked:
         anchors = [(it.session, it.turn, stems(it.terms)) for it in picked[:3]]
@@ -848,4 +1136,32 @@ def select(profile, question, k=8, neighbor_boost=True, use_concepts=True,
             if it.item_id not in seen:
                 picked.append(it)
                 seen.add(it.item_id)
-    return picked
+    # Final hygiene: drop an item whose vocabulary is already covered by an
+    # earlier one (the same fact said twice at different lengths), and keep
+    # at most two raw mentions - a mention is a fallback, not a profile.
+    out, mentions = [], 0
+    for it in picked:
+        st = stems(it.terms)
+        dup = False
+        for j, prev in enumerate(out):
+            # Only the same kind can restate the same fact.  A like and a
+            # dislike mined from one sentence share that sentence's words
+            # but are opposite stances, and both must survive.
+            if prev.kind != it.kind and it.kind != "mention":
+                continue
+            ps = stems(prev.terms)
+            if st <= ps:
+                dup = True
+                break
+            if ps < st:
+                out[j] = it
+                dup = True
+                break
+        if dup:
+            continue
+        if it.kind == "mention":
+            if mentions >= 2:
+                continue
+            mentions += 1
+        out.append(it)
+    return out[:k + 2]

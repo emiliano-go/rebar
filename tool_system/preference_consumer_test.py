@@ -375,11 +375,131 @@ def test_judge_proxy():
          judge.approximation is True and judge.name == "local")
 
 
+def test_profile_slots_and_languages():
+    prof = PP.ProfileMiner().mine(turns([
+        "I love light-roast espresso.",
+        "My most productive times are between 10 am and 12 pm.",
+    ]))
+    gate("every item carries subtopic, source, valid_from and confidence",
+         all(i.subtopic and i.source_section and i.valid_from and i.confidence
+             for i in prof),
+         [(i.value, i.subtopic, i.source_section, i.valid_from, i.confidence)
+          for i in prof])
+    gate("an abstract 'my X' is not a possession",
+         not any(i.kind == "possession" and "productive times" in i.value
+                 for i in prof),
+         [(i.kind, i.value) for i in prof])
+    es = PP.ProfileMiner().mine(turns(["Me gusta el café con leche."]))
+    gate("a Spanish positive stance is mined",
+         any(i.kind == "preference" and i.polarity > 0 for i in es),
+         [(i.kind, i.polarity, i.value) for i in es])
+    esn = PP.ProfileMiner().mine(turns(["No me gusta el café con leche."]))
+    gate("a negated stance is a dislike, not also a like",
+         [i.polarity for i in esn if i.kind in ("preference", "dislike")]
+         == [-1],
+         [(i.kind, i.polarity, i.value) for i in esn])
+    ru = PP.ProfileMiner().mine(turns(["Я люблю кофе без сахара."]))
+    gate("a Russian stance is mined",
+         any(i.polarity > 0 for i in ru),
+         [(i.kind, i.polarity, i.value) for i in ru])
+
+
+def test_plan_without_positive():
+    prof = PP.ProfileMiner().mine(turns([
+        "I hate treadmills.",
+        "I only have an hour on weekdays.",
+    ]))
+    plan = PL.build_plan(PP.select(prof, "Any training suggestions?"),
+                         "Any training suggestions?")
+    gate("a profile with no positive stance plans a no-positive criterion",
+         any(c.kind == "no_positive" for c in plan.criteria),
+         [c.kind for c in plan.criteria])
+    gate("the no-positive criterion asks not to invent enthusiasm",
+         any("invent" in c.text.lower() for c in plan.criteria
+             if c.kind == "no_positive"),
+         [c.text for c in plan.criteria])
+
+
+def test_topic_match():
+    prof = PP.ProfileMiner().mine(turns([
+        "I stayed at a Tokyo hotel last year.",
+        "I love the temples in Kyoto.",
+    ]))
+    sel = PP.select(prof, "What should I see in Kyoto?")
+    gate("the place the question names ranks first",
+         bool(sel) and "kyoto" in sel[0].value.lower(),
+         [(i.kind, i.value) for i in sel])
+
+
+def test_flag_gate():
+    old = os.environ.get("REBAR_PREFERENCE")
+    os.environ["REBAR_PREFERENCE"] = "0"
+    try:
+        ctx = ctx_from_sessions([[
+            {"role": "user", "content": "I love green tea."},
+            {"role": "user", "content": "Can you recommend a tea shop?"}]])
+        gate("REBAR_PREFERENCE=0 turns the branch off",
+             CP.answer_preference("Can you recommend a tea shop?", ctx)
+             is None)
+    finally:
+        if old is None:
+            os.environ.pop("REBAR_PREFERENCE", None)
+        else:
+            os.environ["REBAR_PREFERENCE"] = old
+
+
+def test_judge_terms():
+    terms = set(J._pref_terms("The user would prefer responses of or the as"))
+    gate("rubric function words are not content terms",
+         not ({"the", "of", "or", "as", "to", "user", "would"} & terms), terms)
+    gate("the judge folds inflections",
+         J._pref_stem("baking") == J._pref_stem("bake"),
+         (J._pref_stem("baking"), J._pref_stem("bake")))
+
+
+def test_store_bound():
+    old = PP.MAX_PROFILE_ITEMS
+    PP.MAX_PROFILE_ITEMS = 3
+    try:
+        store = PP.ProfileStore("bounded")
+        store.add(PP.ProfileMiner().mine(turns([
+            "I love tea.", "I love coffee.", "I love cocoa.",
+            "I love juice.", "I love water."])))
+        gate("one user's profile is bounded", len(store.items()) <= 3,
+             len(store.items()))
+    finally:
+        PP.MAX_PROFILE_ITEMS = old
+
+
+def test_composer_grounding():
+    prof = PP.ProfileMiner().mine(turns([
+        "I've been shooting with a Sony A7R IV.",
+        "I really don't like heavy lenses.",
+    ]))
+    q = "Can you recommend accessories for my photography?"
+    plan = PL.build_plan(PP.select(prof, q), q)
+    ans = PL.compose(plan)
+    gate("the answer opens on the question's topic",
+         "photography" in ans.lower()[:90], ans)
+    gate("quoted material is in second person, not first",
+         "I've been" not in ans and "I really don't" not in ans, ans)
+    gate("the answer stays one paragraph", "\n" not in ans, ans)
+    ctx = ctx_from_sessions([[
+        {"role": "user", "content": "I've been shooting with a Sony A7R IV."},
+        {"role": "user", "content": "I hate heavy lenses."},
+        {"role": "user", "content": "Any accessory recommendations?"}]])
+    got = CP.answer_preference("Any accessory recommendations?", ctx)
+    gate("the composed answer carries an evidence span",
+         bool(got) and bool(got[2]) and bool(got[2][0]), got)
+
+
 def main():
     for fn in (test_value_hygiene, test_mining, test_supersession, test_privacy, test_selection,
                test_plan_and_compose, test_question_shape, test_turns_from_ctx,
                test_synthetic_end_to_end, test_consumer_branch,
-               test_judge_proxy):
+               test_judge_proxy, test_profile_slots_and_languages,
+               test_plan_without_positive, test_topic_match, test_flag_gate,
+               test_judge_terms, test_store_bound, test_composer_grounding):
         print(fn.__name__)
         fn()
     print("\n%d passed, %d failed" % (len(PASSES), len(FAILS)))
