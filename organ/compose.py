@@ -14,10 +14,6 @@ from array import array
 _EOT = 256
 _LIB = None
 _LIB_TRIED = False
-# Merge paragraphs are independent drafts; a small pool overlaps their
-# prefill and generation. The decoder serializes itself with its own lock,
-# so this is a cap on concurrency, not a promise of it.
-_MERGE_WORKERS = 4
 
 
 def _fastpath_lib():
@@ -88,10 +84,6 @@ def _unpack(lib, buf_ptr, offs_ptr, n_strings):
         lib.rb_free_u32(offs_ptr, n_strings + 1)
 
 
-def _default_generate(prompt_text):
-    return _default_generate_many([prompt_text])[0]
-
-
 def _default_generate_many(prompt_texts):
     """Draft every merge paragraph through one shared-prefix decode.
 
@@ -107,26 +99,6 @@ def _default_generate_many(prompt_texts):
         return decode_prompts(ids, max_new=220)
     except Exception:
         return [None] * len(prompt_texts)
-
-
-def _draft_merges(prompts, generate):
-    """Draft every merge prompt, preserving prompt order.
-
-    A failure in one draft yields an empty merge for that prompt only, the
-    same degradation the sequential loop had; the other drafts and the
-    assembly order are untouched."""
-    def one(prompt):
-        try:
-            return generate(prompt) or ""
-        except Exception:
-            return ""
-
-    if len(prompts) < 2:
-        return [one(p) for p in prompts]
-    from concurrent.futures import ThreadPoolExecutor
-    workers = min(_MERGE_WORKERS, len(prompts))
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        return list(pool.map(one, prompts))
 
 
 def compose_sections(sections, generate=None):

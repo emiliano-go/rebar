@@ -78,32 +78,9 @@ def _route_lib():
             lib.rb_free_u8.restype = None
             lib.rb_free_u8.argtypes = [ctypes.POINTER(ctypes.c_uint8),
                                        ctypes.c_size_t]
-            try:
-                lib.rb_slip_batch.restype = ctypes.c_int
-                lib.rb_slip_batch.argtypes = [
-                    ctypes.POINTER(ctypes.c_uint32),
-                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                    ctypes.POINTER(ctypes.c_uint32),
-                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                    ctypes.POINTER(ctypes.POINTER(ctypes.c_uint8)),
-                    ctypes.POINTER(ctypes.c_size_t)]
-            except Exception:
-                pass
-            try:
-                lib.rb_route_score.restype = ctypes.c_int
-                lib.rb_route_score.argtypes = [
-                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                    ctypes.POINTER(ctypes.c_float),
-                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                    ctypes.POINTER(ctypes.POINTER(ctypes.c_float)),
-                    ctypes.POINTER(ctypes.c_size_t)]
-                lib.rb_free_f32.restype = None
-                lib.rb_free_f32.argtypes = [ctypes.POINTER(ctypes.c_float),
-                                            ctypes.c_size_t]
-            except Exception:
-                lib.rb_route_score = None
+            lib.rb_free_f32.restype = None
+            lib.rb_free_f32.argtypes = [ctypes.POINTER(ctypes.c_float),
+                                        ctypes.c_size_t]
             _U32 = ctypes.POINTER(ctypes.c_uint32)
             _F32 = ctypes.POINTER(ctypes.c_float)
             _U8P = ctypes.POINTER(ctypes.c_uint8)
@@ -120,13 +97,6 @@ def _route_lib():
                     ctypes.POINTER(_SZ)]
             except Exception:
                 lib.rb_route_match_idx = None
-            try:
-                lib.rb_slip_strings.restype = ctypes.c_int
-                lib.rb_slip_strings.argtypes = [
-                    _U32, _U32, _SZ, _U32, _U32, _SZ,
-                    ctypes.POINTER(_U8P), ctypes.POINTER(_SZ)]
-            except Exception:
-                lib.rb_slip_strings = None
             try:
                 lib.rb_route_core.restype = ctypes.c_int
                 lib.rb_route_core.argtypes = (
@@ -374,121 +344,6 @@ class RouteRsMixin:
             finally:
                 lib.rb_free_u8(ptr, out_len.value)
             return {kw_strs[i] for i, h in enumerate(hits) if h}
-        except Exception:
-            return None
-
-    def _rust_slip(self, toks):
-        """Query strings within one Damerau slip of any text token, via
-        rb_slip_batch, or None when unavailable. Covers both slip scans
-        in route(): the _named specific-noun scan and the strong-keyword
-        fuzzy scan (73% of route time at 396 tools, profiled 11/12/26 -
-        356k _one_slip calls per 171 routes)."""
-        lib = _route_lib()
-        if lib is None or not toks:
-            return None
-        try:
-            import ctypes
-            from array import array
-            key = (len(self.tools),
-                   hash("\x00".join(self.tools.keys())),
-                   sum(len(t.get("keywords") or [])
-                       + len(t.get("strong_keywords") or [])
-                       for t in self.tools.values()))
-            cache = getattr(self, "_slip_kw_cache", None)
-            if cache is None or cache[0] != key:
-                qs, seen = [], set()
-                for t in self.tools.values():
-                    pool = [wn.lower()
-                            for wn in ((t.get("nouns") or {}).get("specific") or [])
-                            if " " not in wn and len(wn) >= 4]
-                    pool += [k for k in (t.get("strong_keywords") or [])
-                             if len(k) >= 4 and " " not in k]
-                    for q in pool:
-                        if q not in seen:
-                            seen.add(q)
-                            qs.append(q)
-                q_data, q_lens = array("I"), []
-                for q in qs:
-                    a = array("I")
-                    a.frombytes(q.encode("utf-32-le"))
-                    q_data.extend(a)
-                    q_lens.append(len(a))
-                cache = (key, qs,
-                         (ctypes.c_uint32 * len(q_data))(*q_data),
-                         (ctypes.c_uint32 * len(q_lens))(*q_lens))
-                self._slip_kw_cache = cache
-            _key, qs, q_data_arr, q_lens_arr = cache
-            t_data, t_lens = array("I"), []
-            for w in toks:
-                a = array("I")
-                a.frombytes(w.encode("utf-32-le"))
-                t_data.extend(a)
-                t_lens.append(len(a))
-            t_arr = (ctypes.c_uint32 * len(t_data))(*t_data)
-            tl_arr = (ctypes.c_uint32 * len(t_lens))(*t_lens)
-            ptr = ctypes.POINTER(ctypes.c_uint8)()
-            out_len = ctypes.c_size_t(0)
-            if getattr(lib, "rb_slip_strings", None) is not None:
-                rc = lib.rb_slip_strings(
-                    t_arr, tl_arr, len(t_lens), q_data_arr, q_lens_arr,
-                    len(qs), ctypes.byref(ptr), ctypes.byref(out_len))
-                if rc != 0:
-                    return None
-                try:
-                    raw = ctypes.string_at(ptr, out_len.value) \
-                        if out_len.value else b""
-                finally:
-                    lib.rb_free_u8(ptr, out_len.value)
-                return {p.decode("utf-8") for p in raw.split(b"\x00") if p}
-            rc = lib.rb_slip_batch(
-                t_arr, tl_arr, len(t_lens), q_data_arr, q_lens_arr, len(qs),
-                ctypes.byref(ptr), ctypes.byref(out_len))
-            if rc != 0:
-                return None
-            try:
-                buf = ctypes.cast(
-                    ptr, ctypes.POINTER(ctypes.c_uint8 * out_len.value))
-                hits = [buf.contents[i] for i in range(out_len.value)]
-            finally:
-                lib.rb_free_u8(ptr, out_len.value)
-            return {qs[i] for i, h in enumerate(hits) if h}
-        except Exception:
-            return None
-
-    def _rust_route_scores(self, low):
-        """Per-tool exact-stage scores from Rust (rb_route_score), as
-        (scores_by_name, punctuated_entries) or None. Punctuated
-        keywords are not in the Rust arrays; the caller adds those by
-        regex (few per tool)."""
-        lib = _route_lib()
-        if lib is None or getattr(lib, "rb_route_score", None) is None:
-            return None
-        try:
-            import ctypes
-            if getattr(self, "_route_kw_cache", None) is None:
-                self._rust_kw_matches(low)  # populates _route_kw_cache
-            cache = getattr(self, "_route_kw_cache", None)
-            if cache is None or len(cache) < 10:
-                return None
-            (_key, vocab, _ks, _kd, _kl, sd, sl, sw, st, snames, punct) = cache[:11]
-            text_ids = [vocab.get(w, 0)
-                        for w in re.findall(r"[a-z0-9]+", low)]
-            t_arr = (ctypes.c_uint32 * len(text_ids))(*text_ids)
-            ptr = ctypes.POINTER(ctypes.c_float)()
-            out_len = ctypes.c_size_t(0)
-            rc = lib.rb_route_score(
-                t_arr, len(text_ids), sd, len(sd), sl, len(sl), sw, st,
-                len(snames), ctypes.byref(ptr), ctypes.byref(out_len))
-            if rc != 0:
-                return None
-            try:
-                buf = ctypes.cast(
-                    ptr, ctypes.POINTER(ctypes.c_float * out_len.value))
-                scores = [buf.contents[i] for i in range(out_len.value)]
-            finally:
-                lib.rb_free_f32(ptr, out_len.value)
-            return ({snames[i]: scores[i] for i in range(len(snames))
-                     if scores[i] > 0}, punct)
         except Exception:
             return None
 

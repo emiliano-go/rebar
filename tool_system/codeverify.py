@@ -735,8 +735,6 @@ def _literal(repr_text):
         return False
 
 
-def _norm_repr(text):
-    return re.sub(r"0x[0-9a-fA-F]+", "0xADDR", text or "")
 
 
 def _emit_case(obs, index):

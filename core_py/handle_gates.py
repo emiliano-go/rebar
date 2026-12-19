@@ -33,12 +33,6 @@ _PICK_REQUEST_RE = re.compile(
     r"is|are|was|were|can|could|would|should|will|list|show|tell|find|"
     r"give|search|export)\b", re.I)
 
-# "explain this python code: <snippet>" -> the snippet itself, so the
-# external code_explain tool receives code rather than the whole phrase.
-_CODE_PAYLOAD_RE = re.compile(
-    r"^(?:this\s+|the\s+)?(?:[a-z+#]+\s+)?(?:code|snippet)\s*:\s*(.+)$",
-    re.I | re.S)
-
 # one step back, in the words a person uses for it: "undo", "undo that",
 # "revert", "roll back", "take that back". Anything longer is a sentence
 # with its own subject ("undo the milk edit") and is not this command.
@@ -49,9 +43,6 @@ _UNDO_RE = re.compile(
     r"\s*[.!?]*\s*$", re.I)
 
 
-def _code_payload(target):
-    m = _CODE_PAYLOAD_RE.match((target or "").strip())
-    return (m.group(1).strip() if m else (target or "").strip())
 
 class HandleGatesMixin:
     def _undo_command(self, text, low):
