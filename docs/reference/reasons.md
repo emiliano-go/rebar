@@ -7,7 +7,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | Reason | Raised at | Sites | Meaning |
 |---|---|---|---|
 | `access_denied` | `core_py/handle_core.py:721` | 17 | Policy forbids this tool, this argument, or this caller. |
-| `action_not_allowed` | `core_py/handle_exec_parts/route.py:519` | 6 | The tool exists but does not declare that action. |
+| `action_not_allowed` | `core_py/handle_exec_parts/route.py:528` | 6 | The tool exists but does not declare that action. |
 | `ambiguous` | `core_py/handle_exec_parts/query.py:470` | 4 | More than one record matches and none wins. |
 | `bad_expression` | `tools/calculator_cmd.py:540` | 1 | The sentence was arithmetic but the expression could not be read or evaluated: malformed syntax, a division by zero, an exponent past the calculator's bound, or a result too large to state. The refusal names which, and nothing was executed. |
 | `bad_structure` | `tool_system/rebar_plan.py:172` | 3 | The text was understood as a plan and failed validation (no end line, an empty body, or too many steps), so it is refused rather than repaired into a different query. |
@@ -43,12 +43,12 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `protected` | `rebar_mcp_server/org_sync.py:406` | 1 | The budget or sync record is protected by an active lease or immutable epoch, so the operation was refused. |
 | `read_only` | `tools/db_tool.py:732` | 1 | Databases are read-only here: a write verb against a connected database is refused before parsing, and the connection itself cannot write. |
 | `reconcile_failed` | `tools/goal_layer.py:178` | 1 | A goal-reconciliation plan could not be applied to the store, so the goal was refused before verification and nothing was reported as done. |
-| `secret_refused` | `core_py/handle_exec_parts/route.py:529` | 1 | The request looked like it wanted a secret printed, so it was refused. |
+| `secret_refused` | `core_py/handle_exec_parts/route.py:538` | 1 | The request looked like it wanted a secret printed, so it was refused. |
 | `separator` | `tools/item_list.py:211` | 1 | A list entry was only a visual separator such as ---, so it was skipped instead of stored as a note. |
 | `space_denied` | `rebar_mcp_server/engine_tool_ctl.py:617` | 1 | The caller's space, role or record ACL does not allow the requested read or write, so it was refused. |
 | `stale_epoch` | `rebar_mcp_server/org_sync.py:419` | 1 | The write carried an older tenant or sync epoch than the current one, so it was refused instead of regressing state. |
 | `teach_refused` | `tools/learn_cmd_basics.py:445` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
-| `tool_ambiguous` | `core_py/handle_exec_parts/route.py:477` | 2 | More than one tool claims the request and none wins. |
+| `tool_ambiguous` | `core_py/handle_exec_parts/route.py:486` | 2 | More than one tool claims the request and none wins. |
 | `unsupported` | `core_py/handle_core.py:105` | 19 | The request asks for something the tool set has no tool for. |
 | `unsupported_field` | `core_py/fallback.py:178` | 5 | A field was named that this tool does not declare. |
 | `verify_failed` | `tools/goal_layer.py:184` | 2 | The answer was re-read from the store and could not be reproduced, so it was refused rather than shipped with a citation for something it could not stand behind. |
