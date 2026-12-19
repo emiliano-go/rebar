@@ -460,6 +460,10 @@ def _prepare(a, ap, carry):
             return ("error", "--resume %s: not a training checkpoint" % a.resume)
     model, dev, opt, opt_sched, pidx, kw = _prepare_model(
         a, ap, carry, resume_state)
+    # origin/master b1184aa leaves `want_aux` local to _prepare_model; this is
+    # the same expression (intent_prep.py:149) recomputed where it is used.
+    want_aux = bool(float(getattr(a, "ptr_aux_weight", 0.0) or 0.0)) \
+        and int(getattr(model, "pointer_head", 0) or 0) > 0
     source, va_rows, va_long = _prepare_data(a, ap, dev, want_aux)
 
     def val_pass():
@@ -573,7 +577,8 @@ def _prepare(a, ap, carry):
     # tensor form, and keeping both alive would double the data the prestack
     # was meant to stop rebuilding. The record only needs the long pool's
     # length and whether it is non-empty, which a range carries.
-    return (model, dev, opt, len(long_rows), val_pass,
+    return (model, dev, opt,
+            int(source.long_ids.shape[0]) if source.long_ids is not None else 0, val_pass,
             report, checkpoint, (ce0, ex0), pidx, step_path, val_on,
             opt_sched, source)
 
