@@ -87,6 +87,51 @@ def main():
               code == 0 and report["phases"]["freeze"]["status"] ==
               "already frozen", report["phases"]["freeze"])
 
+        # A retried night (same day) must not append the same events again:
+        # ids are content-derived, so a duplicate is pure growth.
+        events_path = os.path.join(loop_root, "events", "1970-01-01.jsonl")
+        with open(events_path) as fh:
+            ids = [json.loads(line)["id"] for line in fh if line.strip()]
+        check("a retried night does not duplicate events",
+              len(ids) == len(set(ids)), ids)
+        check("the retry reports what was already recorded",
+              report["phases"]["observe"]["events_already_recorded"] > 0,
+              report["phases"]["observe"])
+
+        # A production verifier is a backend, exactly as loop_mine takes one;
+        # the driver used to have no way to pass it, so every real capture
+        # row was quarantined for lacking an expected target.
+        def accept_a_proposal(row):
+            if row.get("proposal"):
+                return {"accepted": True, "reason": "test_backend"}
+            return False
+        backend_root = os.path.join(root, "with-backend")
+        code, report = N.run(backend_root, 60, now=1000, capture=capture,
+                             backend=accept_a_proposal)
+        check("a backend verifier produces curated rows",
+              code == 0 and report["phases"]["mine"]["curated"] == 2,
+              report["phases"]["mine"])
+        check("a backend night freezes the split",
+              report["phases"]["freeze"]["status"] == "frozen",
+              report["phases"]["freeze"])
+
+        mods = os.path.join(root, "mods")
+        os.makedirs(mods)
+        with open(os.path.join(mods, "nightly_backend_mod.py"), "w") as fh:
+            fh.write("def accept(row):\n"
+                     "    return bool(row.get('proposal'))\n")
+        sys.path.insert(0, mods)
+        try:
+            code = N.main(["--root", os.path.join(root, "cli-backend"),
+                           "--budget-seconds", "60", "--capture", capture,
+                           "--backend", "nightly_backend_mod:accept"])
+            bad = N.main(["--root", os.path.join(root, "cli-bad-backend"),
+                          "--backend", "nonsense"])
+        finally:
+            sys.path.remove(mods)
+        check("cli --backend is passed through", code == 0, code)
+        check("an unreadable backend spec exits 2", bad == 2, bad)
+
         loop_root = os.path.join(root, "no-budget")
         code, report = N.run(loop_root, 0, now=1000, capture=capture)
         check("a zero budget exits 3", code == 3, (code, report))

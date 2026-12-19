@@ -182,6 +182,56 @@ rc11, out11 = run_cli("promote", "--path", os.path.join(ROOT, "missing.pt"))
 fails += check("D11 a missing path is refused and the pointer survives",
                rc11 != 0 and distill.pointer() == seeded, [rc11, out11])
 
+# D12: promoting the arm that already serves is a no-op, not a rewrite of
+# the rollback target. The old write set previous = ckpt, so a second promote
+# of the same arm made rollback land on the same arm and report success.
+set_pointer({"ckpt": a, "previous": b, "since": "seed"})
+again = distill.promote(a)
+after = distill.pointer()
+rb_after = distill.rollback()
+fails += check("D12 re-promoting the serving arm keeps the rollback target",
+               again["ok"] and again.get("unchanged") is True
+               and after == {"ckpt": a, "previous": b, "since": "seed"}
+               and rb_after["ok"] and rb_after["ckpt"] == b,
+               [again, after, rb_after])
+
+# D13: the first promotion records what was serving before the pointer
+# existed, so a promoted arm always has somewhere to roll back to.
+set_pointer({"ckpt": "", "previous": "", "since": ""})
+os.environ.pop("REBAR_INTENT_CKPT", None)
+was_serving = distill.serve()["ckpt"]
+first = distill.promote(a)
+rb_first = distill.rollback()
+fails += check("D13 the first promotion records the serving checkpoint",
+               first["ok"] and first["previous"] == was_serving
+               and rb_first["ok"] and rb_first["ckpt"] == was_serving,
+               [first, was_serving, rb_first])
+
+# D14: a pointer whose halves are equal cannot roll back, and says so
+# instead of reporting a move that never happened.
+set_pointer({"ckpt": a, "previous": a, "since": "seed"})
+rb_same = distill.rollback()
+fails += check("D14 a self-referential pointer refuses the rollback",
+               rb_same["ok"] is False and "serving" in rb_same["reason"]
+               and distill.pointer()["ckpt"] == a, [rb_same])
+
+# D15: a credential-shaped pair never becomes a training row. The journal is
+# raw user text, so the export is the last place a secret could become weights;
+# both the engine's word rule and its shape rule are applied, and the row is
+# dropped rather than redacted (a redacted target is not a repair).
+secret_jp = journal([
+    {"ts": 1.0, "text": "add sk-live-ABC123456789 to my shopping list",
+     "proposal": "add sk-live-ABC123456789 to my shopping list", "verdict": "accepted"},
+    {"ts": 2.0, "text": "use password hunter2 for the wifi",
+     "proposal": "use password hunter2 for the wifi", "verdict": "accepted"},
+    {"ts": 3.0, "text": "add bred", "proposal": "add bread",
+     "verdict": "accepted"},
+])
+secret_rows = distill.rows(journal=secret_jp)
+fails += check("D15 a credential-shaped pair is dropped, not exported",
+               [r["text"] for r in secret_rows] == ["add bred"],
+               secret_rows)
+
 print("")
 print("distill: %d FAIL" % fails if fails else "distill: all pass")
 sys.exit(1 if fails else 0)

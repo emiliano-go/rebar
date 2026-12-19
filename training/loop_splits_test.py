@@ -77,6 +77,22 @@ def main():
             raised = True
         check("an epoch is write-once", raised)
 
+        # -- crash residue ---------------------------------------------
+        # The manifest is written last, so a crash can leave the split rows
+        # without it. That folder is residue, not a frozen epoch: the retry
+        # must rebuild it instead of raising FileExistsError forever.
+        os.unlink(path)
+        path3, manifest3 = SP.freeze(data, 1, root)
+        check("an epoch folder without its manifest is rebuilt",
+              os.path.exists(path3) and manifest3["sha256"] == manifest["sha256"],
+              (path3, manifest3["sha256"], manifest["sha256"]))
+        try:
+            SP.freeze(data, 1, root)
+            raised2 = False
+        except FileExistsError:
+            raised2 = True
+        check("the rebuilt epoch is write-once again", raised2)
+
         # -- stability -------------------------------------------------
         root2 = os.path.join(root, "second")
         _, manifest2 = SP.freeze(data, 1, root2)
