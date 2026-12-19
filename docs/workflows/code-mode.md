@@ -25,6 +25,18 @@ The server's stderr is kept with bounded memory: the last `REBAR_CODE_STDERR_LIN
 | `review <file>` / `review the app` | The review handler (below) over one file or the loaded archive. |
 | PR/maintainer turns (`what changed since HEAD~1` family) | Change summaries over the diff, through the same grounded-findings path. |
 
+## Reading a messy command
+
+Recognition is copy, not generation. The strict grammar in `core_py/code_commands.py` is always tried first on the sentence as written; only when it does not match does the copy gate in `core_py/code_ground.py` repair the command part:
+
+- a lost space is split against the keywords the grammar owns (`ledgerfrom` -> `ledger from`, `frompkg/reader.rs` -> `from pkg/reader.rs`, `handlerto` -> `handler to`);
+- a dropped, doubled or transposed byte in a keyword or verb is repaired to the keyword it is one edit from (`frrom`, `tto`, `outlnie`, `scafold`);
+- a path or name is resolved against the loaded archive's own file vocabulary - every file path, its suffixes, stems and identifier pieces. Only an unambiguous nearest entry is used; a token too far from every entry, or equally near two, is kept as written rather than guessed.
+
+Two things are never repaired. Code after `code:`/`snippet:` is the user's payload and is copied verbatim. Rename values (`renaming <old> to <new>`) are literal substitution keys: a typo in one is ambiguous, so rewriting it would rename a different identifier. If the sentence carries no target at all, the turn does not become a code command; it falls through to the rest of the pipeline (or abstains with the reason), exactly as before.
+
+`bench/code/code_grounding_probe.py` measures the three modes (`strict`, `grounded`, `grounded+vocab`) on saved rows: exact, done, abstain and latency per row, with optional extra perturbations and an optional general-intent file to count false code routes. `tool_system/code_grounding_test.py` pins the parsers and `tool_system/code_grounding_mcp_test.py` pins the MCP calls they produce.
+
 ## Spec-aware generation
 
 A `generate` request can carry the contract the copied file has to meet, after

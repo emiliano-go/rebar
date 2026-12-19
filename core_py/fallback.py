@@ -6,6 +6,7 @@ import sys
 
 from core_py.shared import _ABSENT
 from core_py import code_commands
+from core_py import code_ground
 
 from trace_render import _LiveTrace  # noqa: E402,F401
 from core_py.shared import _without_date
@@ -283,12 +284,23 @@ class FallbackMixin:
                         "detail": "no document archive loaded - say "
                                   "'read the documents in <folder>' first"}
             _files = self.docs["files"]
+            _root = self._archive_root()
+            # The grammar is the same with or without a vocabulary; the
+            # archive's own file list only resolves a mis-copied path/name,
+            # so the second parse (now that _files is known) can only make
+            # an already-recognised command more faithful.
+            _vocab = code_ground.vocab_from_files(_files, root=_root)
+            _gen = code_commands.generate_command(text, vocab=_vocab) or _gen
+            _scaf = (code_commands.scaffold_command(text, vocab=_vocab)
+                     or _scaf)
+            _gen_text = (_gen or {}).get("command") or text
+            _scaf_text = (_scaf or {}).get("command") or text
             # The external scaffold resolves template names under its own
             # repository unless it is told the tree they really live in: the
             # loaded archive's source. A source that is not one directory
             # (several folders, a pasted text) has no single tree to name, so
             # the server keeps its default.
-            _template_root = self._archive_root()
+            _template_root = _root
             if _scaf:
                 # rebar-code: CEGIS repair - when the tree gate names a
                 # renamed token, drop the offending segment and re-verify
@@ -299,7 +311,7 @@ class FallbackMixin:
                         import rebar_code
                     except ImportError:
                         return None
-                    sk = rebar_code.scaffold_cegis(_files, text)
+                    sk = rebar_code.scaffold_cegis(_files, _scaf_text)
                     if (isinstance(sk, dict) and sk.get("status") == "done"
                             and isinstance(sk.get("gate"), dict)
                             and not sk["gate"].get("error")):
@@ -312,7 +324,7 @@ class FallbackMixin:
                                 sk.get("output") or {})
                         sk["gate"]["tests"] = tests
                     return sk
-                sk = self._code_mode("scaffold", text, files=_files,
+                sk = self._code_mode("scaffold", _scaf_text, files=_files,
                                      template_root=_template_root,
                                      local=_local_scaffold)
             else:
@@ -321,7 +333,7 @@ class FallbackMixin:
                         import skeleton
                     except ImportError:
                         return None
-                    return skeleton.generate(_files, text)
+                    return skeleton.generate(_files, _gen_text)
                 # code_generate in rebar-code discovers shapes in a tree and
                 # optionally fills their slots; it does not stamp one template
                 # file with a rename map. Sending this turn there would answer
@@ -329,7 +341,8 @@ class FallbackMixin:
                 # when a server is configured (and REBAR_CODE_LOCAL=0 can
                 # still refuse it).
                 sk = self._code_mode(
-                    "generate", text, files=_files, local=_local_generate,
+                    "generate", _gen_text, files=_files,
+                    local=_local_generate,
                     local_only=True)
             if sk is not None:
                 return sk
