@@ -111,7 +111,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_FUSION` | `<default>` | `tool_system/longmemeval_run.py` | Deep fusion modes, a comma list of fields/memory/grammar/trace (or all/default/-name); unset uses the shipped default grammar,trace; off/none/0 disables. |
 | `REBAR_FUSION_ADAPTER` | `-` | `organ/fusion_adapter.py` | Deep-fusion adapter kind (`hash`, `zero`, `embed`, `learned`); default `hash`. |
 | `REBAR_FUSION_ADAPTER_CKPT` | `-` | `organ/fusion_adapter.py` | Path to the learned adapter checkpoint when REBAR_FUSION_ADAPTER=learned. |
-| `REBAR_FUSION_ANSWER` | `<off>` | `tool_system/longmemeval_run.py` | Server-side fused docs-answer modes: a comma list of verify/render/trace; default empty (off). |
+| `REBAR_FUSION_ANSWER` | `<default>` | `tool_system/longmemeval_run.py` | Server-side fused docs-answer modes: a comma list of verify/render/canon/trace; unset uses the shipped default verify,render,trace, and 0/off disables the policy. |
 | `REBAR_FUSION_AT` | `-` | `organ/fused_decode.py` | Where injected fusion rows sit: `head` (default) after the leading EOT or `tail` at the end. |
 | `REBAR_FUSION_BUDGET` | `-` | `organ/fused_answer.py` | Character budget for the fused memory prefix; default 240. |
 | `REBAR_FUSION_CHAIN` | `-` | `core_py/fallback.py` | Deep fusion's product hop chain in the fallback decoder is opt-in: any value but empty/0/off/false/no enables it; unset keeps the one-shot fused decode and leaves the `hops` mode unchanged. |

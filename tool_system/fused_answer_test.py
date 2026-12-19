@@ -45,8 +45,10 @@ def clear_env():
 
 # -- the mode switch --------------------------------------------------------
 clear_env()
-gate("the product default is off", not FA.enabled() and not FA.modes())
-for raw, want in ((None, set()), ("", set()), ("0", set()), ("off", set()),
+gate("the product default is the gated set",
+     FA.modes() == set(FA.DEFAULT_MODES))
+for raw, want in ((None, set(FA.DEFAULT_MODES)), ("", set(FA.DEFAULT_MODES)),
+                  ("0", set()), ("off", set()),
                   ("verify", {"verify"}),
                   ("verify,render", {"verify", "render"}),
                   ("all", set(FA.MODES)), ("-verify", set()),
@@ -72,7 +74,12 @@ gate("a date answers when",
      not FA.type_mismatch("When did I move?", "2023-04-10"))
 gate("hours vs days is a unit disagreement",
      FA.unit_mismatch("How many hours did I drive?", "0.62 days") ==
-     ("hours", "days"))
+     ("hour", "day"))
+gate("an alias is the same unit",
+     FA.unit_mismatch("How many minutes did I wait?", "12 mins") == ())
+gate("the asked unit inside a compound answer agrees",
+     FA.unit_mismatch("How many hours did I drive?", "2 hours 30 minutes") ==
+     ())
 gate("a bare number has no unit to disagree",
      FA.unit_mismatch("How many hours did I drive?", "15") == ())
 gate("a zero is unsupported with no zero field",
@@ -84,14 +91,29 @@ gate("a zero field supports a zero answer",
 
 
 # -- rendering --------------------------------------------------------------
-gate("an asked unit is dropped from the value",
-     FA.render("How many months before my anniversary?", "2 months") == "2")
-gate("an unasked unit stays",
-     FA.render("How many months before my anniversary?", "2 weeks") ==
-     "2 weeks")
+gate("safe render keeps the unit",
+     FA.render("How many months before my anniversary?", "2 months") ==
+     "2 months")
+gate("canon drops an asked unit",
+     FA.canonicalize("How many months before my anniversary?",
+                     "2 months") == "2")
+gate("canon keeps an unasked unit",
+     FA.canonicalize("How many months before my anniversary?",
+                     "2 weeks") == "2 weeks")
+gate("canon converts an exactly convertible time unit",
+     FA.canonicalize("How many hours did I drive?", "0.62 days") ==
+     "15 hours")
+gate("canon does not convert a calendar unit",
+     FA.canonicalize("How many days is that?", "2 months") == "2 months")
 gate("an asked head noun completes the answer",
      FA.render("What type of rice is my favorite?",
                "Japanese short-grain") == "Japanese short-grain rice")
+gate("head-noun completion needs grounding when evidence is given",
+     FA.render("What type of rice is my favorite?", "Japanese short-grain",
+               evidence="I like Japanese short-grain rice.") ==
+     "Japanese short-grain rice"
+     and FA.render("What type of rice is my favorite?", "Japanese short-grain",
+                   evidence="I like basmati.") == "Japanese short-grain")
 gate("page furniture is removed",
      FA.render("What did I say?",
                "## 04 User (2023/04/10) yeah, the GPS") == "yeah, the GPS")
@@ -99,11 +121,13 @@ gate("page furniture is removed",
 
 # -- the policy -------------------------------------------------------------
 clear_env()
+gate("unset means the default is on", FA.enabled())
+os.environ[FA.ENV] = "0"
 d = FA.decide("How long was I in Korea for?", "answer", "North and South")
 gate("off is a no-op", (d.status, d.value) == ("answer", "North and South")
      and not d.trace)
 
-os.environ[FA.ENV] = "verify,render,trace"
+os.environ[FA.ENV] = "verify,render,canon,trace"
 d = FA.decide("How long was I in Korea for?", "answer", "North and South")
 gate("verify refuses the prose duration", d.status == "abstain"
      and "not a duration" in d.reason, d.reason)
@@ -146,6 +170,37 @@ gate("the same docs produce the same fingerprint",
      ctx.fingerprint() == FA.fields_for(
          "how many issues did I finish", docs=docs,
          span_text="I have five issues finished.").fingerprint())
+before = json.dumps(docs["ctx"], sort_keys=True)
+FA.fields_for("how many issues did I finish", docs=docs,
+              span_text="I have five issues finished.")
+gate("the policy does not mutate the archive context",
+     json.dumps(docs["ctx"], sort_keys=True) == before)
+
+# -- owner isolation --------------------------------------------------------
+led2 = LedgerIndex()
+led2.add_documents([("d1", "I have five issues of the magazine finished.")])
+for entry in led2.entries:
+    entry["owner"] = "someone-else"
+docs2 = {"ctx": {"ledger": led2.to_dict()}}
+ctx2 = FA.fields_for("how many issues did I finish", docs=docs2, user="me")
+gate("another owner's ledger row is dropped",
+     not any(f.source_id.startswith("ledger:") for f in ctx2.fields),
+     [f.source_id for f in ctx2.fields][:3])
+ctx3 = FA.fields_for("how many issues did I finish", docs=docs2, user="someone-else")
+gate("the owner's own ledger row is kept",
+     any(f.source_id.startswith("ledger:") for f in ctx3.fields),
+     [f.source_id for f in ctx3.fields][:3])
+
+# -- preference-safe --------------------------------------------------------
+os.environ[FA.ENV] = "verify,render,trace"
+dp = FA.decide("What do I prefer for breakfast?", "answer", "North and South")
+gate("a preference answer is never refused",
+     (dp.status, dp.value) == ("answer", "North and South"),
+     (dp.status, dp.value))
+gate("a preference question is recognized", FA.preference_intent(
+    "What's my favorite kind of rice?"))
+gate("a count question is not a preference",
+     not FA.preference_intent("How many films did I watch?"))
 clear_env()
 
 
