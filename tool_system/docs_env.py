@@ -360,6 +360,9 @@ ENV_MEANING = {
                            "disables the policy.",
     "REBAR_PREF_DEBUG": "File path that receives one JSON line of preference "
                         "pipeline detail per turn; unset disables.",
+    "REBAR_LME_TRACE_OUT": "Path where the LME evidence probe's trace hook "
+                           "writes per-turn context-package rows; set by the "
+                           "probe, unset disables tracing.",
     "REBAR_FUSION_CHAIN": "Deep fusion's product hop chain in the fallback "
                           "decoder is opt-in: any value but empty/0/off/"
                           "false/no enables it; unset keeps the one-shot "
