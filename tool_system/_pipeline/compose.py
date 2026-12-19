@@ -38,6 +38,12 @@ def _match_phrasing(clause, tool):
     return None
 
 def _extract_args(clause, tool, action):
+    """Fields from one clause, most explicit evidence first.
+
+    Key/value pairs win, then quoted values, emails and dates, then the
+    typed money/number and prepositional phrases; the verb fallback runs only
+    for a create that found nothing else.
+    """
     fields = tool.get("fields") or {}
     phrased = _match_phrasing(clause, tool)
     if phrased is not None:
@@ -202,6 +208,11 @@ _SCHEDULE_PHRASE = re.compile(
     r"|hourly)\b", re.I)
 
 def _extract_schedule(text):
+    """Split a schedule phrase out of a request.
+
+    @returns ``(schedule, remaining text, warning)``; the schedule is None
+    when no recurrence phrase was found.
+    """
     m = _SCHEDULE_PHRASE.search(text or "")
     if not m:
         return None, text, None

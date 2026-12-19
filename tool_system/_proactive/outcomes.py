@@ -17,6 +17,7 @@ from .detection import _append_notification, _apply_pipeline_outcome, _deliver_o
 from .runtime import _count_run, _daily_budget, _find_task, _mark_trigger_ran, _recipe_is_read_only, _run_context, _running_fresh, _running_lease_lost, _safe_run_task_recipe, _seed_trigger_last, _task_pipeline, _usage_today
 
 def _append_history(task, result, mode, trigger, now, stale=False):
+    """Append one attempt to the task's history, keeping only the newest five."""
     entry = {"at": now.isoformat(timespec="seconds"), "mode": mode,
              "status": str(result.get("status") or "failed"),
              "trigger": trigger}
@@ -110,10 +111,13 @@ def _apply_pending_jobs(ctl, engine, now):
             applied += 1
             continue
         else:
+            # An unknown or already-projected kind is marked applied so it
+            # cannot be replayed on every tick.
             engine.mark_applied(job.get("id"), now=now)
     return applied
 
 def _task_outbox(task_id, name, job, status, reason):
+    """The failure notification for one attempt; the dedupe key is per attempt."""
     return {"topic": "notification",
             "dedupe_key": "task:%s:fail:%s:%s" % (
                 task_id, (job or {}).get("id"), (job or {}).get("attempts")),
@@ -125,6 +129,12 @@ def _task_outbox(task_id, name, job, status, reason):
                         "item_id": "task:%s" % task_id}}
 
 def _tick_tasks(ctl, now, mode):
+    """Claim and run due tasks once, then project their outcomes.
+
+    Recipes run outside the store lock: claiming is short, a turn is not. At
+    most one attempt per task is started per tick, and the durable job row is
+    what prevents a second worker from running the same slot.
+    """
     settings = _settings(ctl)
     budget = _daily_budget(settings)
     quotas = _job_quotas(ctl)
@@ -292,6 +302,8 @@ def _tick_tasks(ctl, now, mode):
             claimed = (job, dict(task), before_fps, due_indexes, payload)
         if claimed is None:
             continue
+        # The store lock ends with the block above; the recipe below may take
+        # minutes and must not block other tasks or the server's UI reads.
         job, snapshot, before_fps, due_indexes, payload = claimed
         gate = None
         if job is not None:
@@ -355,6 +367,7 @@ def _tick_tasks(ctl, now, mode):
     return actions
 
 def _apply_task_result(task, result, mode, trigger="auto", now=None):
+    """Project one attempt onto the task and auto-pause after three failures."""
     now = now or datetime.datetime.now(datetime.timezone.utc)
     status = str(result.get("status") or "failed")
     task["last_run"] = now.isoformat(timespec="seconds")

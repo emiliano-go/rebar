@@ -106,6 +106,7 @@ def is_due(pipeline, last_run_iso, now=None):
         try:
             last = datetime.datetime.fromisoformat(last_run_iso)
         except (TypeError, ValueError):
+            # A corrupt timestamp must not make every schedule due at once.
             return False
         if last.tzinfo is None:
             last = last.replace(tzinfo=datetime.timezone.utc)
@@ -187,6 +188,11 @@ def templates():
             for name, t in sorted(PIPELINE_TEMPLATES.items())]
 
 def _render_template_value(value, params, where="value"):
+    """Substitute ``{name}`` parameters through a template value.
+
+    An exact placeholder keeps the parameter's type (a step list stays a list);
+    inside a longer string every value is stringified.
+    """
     if isinstance(value, str):
         exact = re.fullmatch(r"\{([A-Za-z_]\w*)\}", value)
         if exact:
@@ -244,6 +250,8 @@ def from_template(name, params=None, pipeline_name_=None):
             tpl["schedule"], given, "template %r" % name)
     return normalize_pipeline(out)
 
+# Checked in order, and the first verb hit wins: a specific verb such as
+# "remove" must decide the action before a generic one like "set" can.
 _ACTION_WORDS = (
     ("delete", ("delete", "remove", "drop", "discard", "forget")),
     ("edit", ("edit", "update", "change", "rename", "modify", "set")),
@@ -294,6 +302,7 @@ def _match_action(clause):
     return None, None
 
 def _tool_score(clause, tool):
+    """How strongly a clause names one tool: name over keyword over field."""
     low = clause.lower()
     words = set(re.findall(r"[a-z0-9_]+", low))
     score = 0
@@ -368,6 +377,7 @@ def _unquote(text):
     return text
 
 def _best_field_for_value(value, fields, used):
+    """The unused field a bare value most likely belongs to, by its shape."""
     free = [f for f in (fields or {}) if f not in used and f != "id"]
     if not free:
         return None
@@ -400,6 +410,7 @@ def _best_field_for_value(value, fields, used):
     return free[0]
 
 def _phrase_regex(pattern):
+    """Compile a phrase with ``{slot}`` placeholders into named regex groups."""
     parts = re.split(r"\{([A-Za-z_]\w*)\}", str(pattern))
     out = ""
     for i, part in enumerate(parts):
