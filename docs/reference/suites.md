@@ -295,7 +295,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/spec_route_gate_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): SPEC-ROUTE-GATE-OK | Description-aware routing for single-action tools with call authority. |
 | `tool_system/spec_route_test.py` | changed since it was recorded: SPEC-ROUTE-OK | Gates for organ/spec_route.py, the zero-shot spec-embedding tool router. |
 | `tool_system/sqlite_storage_test.py` | not recorded | Tests for the SQLite WAL storage backend (REBAR_STORAGE=sqlite). |
-| `tool_system/stage_gate_test.py` | GATE-OK: 0 gate(s) failed | What the stage gate must decide, and what it must refuse to decide. |
+| `tool_system/stage_gate_test.py` | changed since it was recorded: GATE-OK: 0 gate(s) failed | What the stage gate must decide, and what it must refuse to decide. |
 | `tool_system/stdlib_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): STDLIB-TEST-DONE 10 pass, 0 fail | Stdlib corpus test: given python source as the archive, can the |
 | `tool_system/stock_question_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): STOCK-QUESTION-OK | What the owner has is not what they need to buy and not what they spent. |
 | `tool_system/stock_statement_test.py` | not recorded | A question is not a statement of what somebody has. |
@@ -327,7 +327,8 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/uploaded_data_edge_test.py` | not recorded | Uploaded XML/CSV edge cases: the shapes real exports arrive in. |
 | `tool_system/uploaded_json_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): UPLOADED-JSON-DONE: 0 | Uploaded JSON and Markdown tables are data, not just documents. |
 | `tool_system/uploaded_xml_test.py` | not recorded | Uploaded XML/CSV business flow: handle -> inbox -> read -> business answers. |
-| `tool_system/verify_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): VERIFY-OK | A stated figure can be checked by someone who does not trust the answer. |
+| `tool_system/verify_answer_test.py` | not recorded | Adversarial regressions for the citation/grounding checker. |
+| `tool_system/verify_test.py` | changed since it was recorded: VERIFY-OK | A stated figure can be checked by someone who does not trust the answer. |
 | `tool_system/vocab_drift_test.py` | changed since it was recorded: FAILS: 0 | Drift gate for the generated vocab artifact (Stage 2). |
 | `tool_system/web_fetch_subject_test.py` | not recorded | Subject-selection regression tests for the web lookup condenser. |
 | `tool_system/web_human_answer_test.py` | not recorded | Human-answer regression tests for the web lookup condenser. |
@@ -407,9 +408,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-392 files: 19 clean, 2 not clean, 0 skipped, 187 changed since recorded, 130 never recorded, 54 recorded by the sibling package.
+393 files: 18 clean, 2 not clean, 0 skipped, 188 changed since recorded, 131 never recorded, 54 recorded by the sibling package.
 
-4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+4 of the 18 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
 Reading the result column:
 

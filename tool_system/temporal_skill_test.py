@@ -131,6 +131,8 @@ def main():
         detail = temporal.parse_with_status(text, base)
         check("%r -> %s" % (text, status),
               detail["status"] == status, detail)
+        check("%r accepted only when verified" % text,
+              detail["accepted"] == (status == "verified"), detail)
         if detail["status"] == "verified":
             check("%r verified names its check" % text,
                   detail["check"] not in ("", "none"), detail)

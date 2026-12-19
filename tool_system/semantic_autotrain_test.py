@@ -654,6 +654,23 @@ def main():
         except Exception as exc:
             gate("CLI status prints JSON with a status", False, repr(exc))
 
+    # The validation gate fails closed on bad metric payloads and no longer
+    # tolerates a 1.5-point top-1 drop.
+    from organ.semantic_head import _val_gate_reasons
+    vbase = {"all_top1": 0.90, "conditional_top1": 0.90,
+             "false_route_rate": 0.01, "abstention_rate_positives": 0.10}
+    vcfg = {"val_top1_tolerance": 0.02, "val_cond_top1_tolerance": 0.05,
+            "val_false_route_max": 0.05, "val_abstain_pos_max": 0.30}
+    gate("val gate rejects a 1.5-point top-1 drop",
+         bool(_val_gate_reasons(vbase, dict(vbase, all_top1=0.885), vcfg)))
+    gate("val gate fails closed on a missing metric",
+         bool(_val_gate_reasons(vbase, {"all_top1": 0.90}, vcfg)))
+    gate("val gate fails closed on a string metric",
+         bool(_val_gate_reasons(vbase, dict(vbase, conditional_top1="bad"),
+                                vcfg)))
+    gate("val gate fails closed on a missing config key",
+         bool(_val_gate_reasons(vbase, vbase, {"val_top1_tolerance": 0.01})))
+
     if FAILS:
         print("SEMANTIC-AUTOTRAIN-FAILED %d" % len(FAILS))
         return 1

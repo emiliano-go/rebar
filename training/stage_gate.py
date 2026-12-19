@@ -14,6 +14,7 @@ share an exit code.
 """
 import argparse
 import json
+import math
 import os
 import sys
 import time
@@ -32,14 +33,27 @@ def column(report, name):
     be asked later whether it cleared a threshold by one row, and the difference
     between clearing and missing is exactly one row at the sizes this ladder runs.
     """
+    if not isinstance(report, dict):
+        return None
     summary = report.get("summary")
     if not isinstance(summary, dict):
         return None
-    n = summary.get("%s_n" % name)
-    k = summary.get("%s_exact_n" % name)
-    if not isinstance(n, int) or not isinstance(k, int) or n <= 0:
+    n = _count(summary.get("%s_n" % name))
+    k = _count(summary.get("%s_exact_n" % name))
+    if n is None or k is None or n <= 0 or k < 0 or k > n:
         return None
     return k, n
+
+
+def _count(value):
+    """An integral count, or None. Booleans are not counts."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    if isinstance(value, float):
+        if not math.isfinite(value) or not value.is_integer():
+            return None
+        value = int(value)
+    return value
 
 
 def need_of(mine, theirs):
@@ -62,7 +76,8 @@ def default_tag(cand, path=None):
     about is a row a later reader has to guess at, which is the thing this log
     exists to avoid.
     """
-    named = (cand or {}).get("ckpt") or path or "unknown"
+    named = ((cand or {}).get("ckpt") if isinstance(cand, dict) else None) \
+        or path or "unknown"
     return "gate-" + os.path.basename(named).rsplit(".", 1)[0]
 
 
@@ -123,7 +138,14 @@ def rule(mine, theirs, short_pct=None, short_floor_pct=None):
     """
     lines, passed = [], True
     if mine is None or theirs is None:
-        return False, ["a report has no reading column with counts"]
+        return False, ["a report has no reading column with valid counts"]
+    if (not isinstance(mine, tuple) or len(mine) != 2
+            or not isinstance(theirs, tuple) or len(theirs) != 2
+            or any(_count(v) is None for v in mine + theirs)
+            or mine[1] <= 0 or theirs[1] <= 0
+            or mine[0] < 0 or mine[0] > mine[1]
+            or theirs[0] < 0 or theirs[0] > theirs[1]):
+        return False, ["a report has no reading column with valid counts"]
     k, n = mine
     ref_k, ref_n = theirs
     my_band = interval(k, n)
@@ -191,13 +213,29 @@ def main():
             None, None, 2,
             a.short_pct, a.short_floor_pct))
         return 2
+    tag = a.tag or default_tag(cand, a.report)
+    if not isinstance(cand, dict) or not isinstance(ref, dict):
+        print("stage gate: a report is not a JSON object")
+        print("VERDICT: UNKNOWN - the gate could not see its evidence")
+        write_record(a.runlog, ruling_record(
+            tag, a.column, cand if isinstance(cand, dict) else {},
+            ref if isinstance(ref, dict) else {}, None, None, None, 2,
+            a.short_pct, a.short_floor_pct))
+        return 2
     print("stage gate: %s" % (cand.get("ckpt") or a.report))
     print("       against: %s" % (ref.get("ckpt") or a.reference))
-    mine = column(cand, a.column)
-    theirs = column(ref, a.column)
-    passed, lines = rule(mine, theirs, a.short_pct, a.short_floor_pct)
-    need = need_of(mine, theirs)
-    tag = a.tag or default_tag(cand, a.report)
+    try:
+        mine = column(cand, a.column)
+        theirs = column(ref, a.column)
+        passed, lines = rule(mine, theirs, a.short_pct, a.short_floor_pct)
+        need = need_of(mine, theirs)
+    except Exception as error:  # a gate that crashed has not judged anything
+        print("stage gate: internal error (%s)" % error)
+        print("VERDICT: UNKNOWN - the gate could not see its evidence")
+        write_record(a.runlog, ruling_record(
+            tag, a.column, cand, ref, None, None, None, 2,
+            a.short_pct, a.short_floor_pct))
+        return 2
     if len(lines) == 1 and "no reading column" in lines[0]:
         for line in lines:
             print("  " + line)
