@@ -253,6 +253,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_PREFIX_CACHE_BYTES` | `67108864` | `organ/decoder.py` | In-memory byte cap for the prefix cache; default 67108864 (64 MiB). |
 | `REBAR_PREFIX_CACHE_DIR` | `-` | `organ/decoder.py` | Directory for the decoder prefix-snapshot cache (memory + disk); unset leaves the cache off. |
 | `REBAR_PREFIX_CACHE_DISK_BYTES` | `1073741824` | `organ/decoder.py` | Disk byte cap for persisted prefix snapshots; default 1073741824 (1 GiB). |
+| `REBAR_PREF_DEBUG` | `-` | `organ/consumer/consumer_preference.py` | File path that receives one JSON line of preference pipeline detail per turn; unset disables. |
 | `REBAR_PROCESS_EXPLAIN` | `1` | `organ/consumer/consumer_extract.py` | 0 turns off the consumer's process route (a walk-through plus diagram for 'how does X work'); unset leaves it on. |
 | `REBAR_PROVENANCE` | `-` | `tool_system/bfcl_run.py` | 1 tags a ToolCtl result with a `provenance` map naming the stage that decided the route, action, fields and gate, and attaches the provenance record to an answer; unset leaves results unchanged, and the tag never changes the answer. |
 | `REBAR_PROXY_TOKEN` | `-` | `tool_system/api_core.py` | Shared secret the dashboard proxy presents to assert a browser user's identity (X-Rebar-User). Unset means only Authorization headers identify a caller, and the assertion is read only from a peer in REBAR_TRUSTED_PROXIES. |
@@ -371,4 +372,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-362 variables.
+363 variables.
