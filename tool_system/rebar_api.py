@@ -156,7 +156,7 @@ _ORG_PATH_RE = re.compile(r"^/v1/rebar/orgs(?:/([^/]+))?(?:/([a-z_]+))?/?$")
 #: Sub-resources a member can read; the tool server decides who may see them.
 _ORG_SUBS = ("members", "invites", "settings", "audit", "audit_verify",
              "audit_prune", "activity", "quota", "secrets", "learning",
-             "budget", "sync")
+             "budget", "sync", "spaces")
 
 # Ops knobs. The cap and the limit exist so one client cannot take the worker
 # pool or the RSS with it; both are far above what a person types and both are
@@ -771,6 +771,7 @@ class Handler(BaseHTTPRequestHandler):
         self._org = None          # organisation scope of this turn, if any
         self._org_role = None
         self._requested_org = None  # named by the request, checked later
+        self._requested_space = None  # the space this turn writes into
         self._sse = False      # a chunked SSE body has started
         self._head = False     # HEAD: send headers, no body
         _INFLIGHT[0] += 1
@@ -1011,6 +1012,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._org_reply(c.org_budget(org))
         if sub == "sync":
             return self._org_reply(c.org_sync(org))
+        if sub == "spaces":
+            return self._org_reply(c.space_list(org=org))
         # audit_prune is a POST-only action: a GET must not fall through to
         # another resource (it used to answer the secrets list).
         return self._json(404, {"error": {"message": "not found"}})
@@ -1059,6 +1062,8 @@ class Handler(BaseHTTPRequestHandler):
                 body.get("settings"), dict) else body
             patch = {k: v for k, v in patch.items() if k != "org"}
             return self._org_reply(c.org_settings_set(org, patch))
+        if sub == "spaces":
+            return self._org_reply(self._space_action(c, org, body))
         if sub == "secrets":
             action = str(body.get("action") or "set")
             if action == "set":
@@ -1121,6 +1126,52 @@ class Handler(BaseHTTPRequestHandler):
                                               "configure, resolve or "
                                               "reconcile"}})
         return self._json(404, {"error": {"message": "not found"}})
+
+    def _space_action(self, c, org, body):
+        """Map one /orgs/<org>/spaces request onto the controller methods."""
+        action = str(body.get("action") or "list")
+        if action == "list":
+            return c.space_list(org=org)
+        if action == "get":
+            return c.space_get(body.get("space"))
+        if action == "create":
+            return c.space_create(body.get("kind"), body.get("name"),
+                                  parent=body.get("parent"), org=org)
+        if action == "member_add":
+            return c.space_member_add(body.get("space"), body.get("user"),
+                                      role=body.get("role") or "reader")
+        if action == "member_remove":
+            return c.space_member_remove(body.get("space"), body.get("user"))
+        if action == "delete":
+            return c.space_delete(body.get("space"))
+        if action == "set_space":
+            return c.set_space(body.get("space"))
+        if action == "relations":
+            return c.relation_list(body.get("object") or body.get("space"))
+        if action == "relation_add":
+            return c.relation_add(body.get("object"), body.get("relation"),
+                                  body.get("subject"))
+        if action == "relation_remove":
+            return c.relation_remove(body.get("object"), body.get("relation"),
+                                     body.get("subject"))
+        if action == "check":
+            return c.access_check(body.get("principal"), body.get("object"),
+                                  body.get("relation"))
+        if action == "record":
+            return c.record_acl(body.get("tool"), body.get("record"))
+        if action == "share":
+            return c.share_record(body.get("tool"), body.get("record"),
+                                  body.get("principal"),
+                                  role=body.get("role") or "reader")
+        if action == "unshare":
+            return c.unshare_record(body.get("tool"), body.get("record"),
+                                    body.get("principal"))
+        if action == "report":
+            return c.acl_report()
+        if action == "migrate":
+            return c.acl_migrate(write=bool(body.get("write")))
+        return {"ok": False, "code": "invalid_action",
+                "error": "unknown spaces action %r" % action}
 
     def _org_turn_begin(self, org):
         """Authorise, meter and remember one org-scoped turn.
@@ -1655,7 +1706,8 @@ class Handler(BaseHTTPRequestHandler):
         # from the cache, so holding `c` for the turn keeps it alive and pinned.
         c = self._turn_ctl()
         r = c.handle(text, on_event=on_event, session_id=_sc_sid,
-                     on_token=on_token)
+                     on_token=on_token, actor=self._auth_user(),
+                     space=self._requested_space)
         routed, route_ms = (c.last_route_info()
                             if hasattr(c, "last_route_info") else (None, 0))
         out = render(r)
@@ -2171,7 +2223,9 @@ class Handler(BaseHTTPRequestHandler):
                 c = self._turn_ctl()
                 try:
                     r = c.handle(text, files=files, on_event=on_event,
-                                 session_id=_sc_sid, on_token=on_token)
+                                 session_id=_sc_sid, on_token=on_token,
+                                 actor=self._auth_user(),
+                                 space=self._requested_space)
                 finally:
                     for staged in staged_files:
                         try:
@@ -2921,6 +2975,13 @@ class Handler(BaseHTTPRequestHandler):
             org = body_org or header_org
             if org:
                 self._requested_org = org
+            body_space = str(req.pop("space", "") or "").strip()
+            header_space = str(self.headers.get("X-Rebar-Space") or "").strip()
+            if body_space and header_space and body_space != header_space:
+                return self._json(400, {"error": {"message":
+                    "space in the body and X-Rebar-Space name different "
+                    "spaces"}})
+            self._requested_space = body_space or header_space or None
             shape = _chat_shape_error(req)
             if shape:
                 return self._json(400, {"error": {"message": shape}})
