@@ -221,6 +221,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/pipeline_api_test.py` | not recorded | End-to-end pipeline creation over the real HTTP API. |
 | `tool_system/pipeline_create_test.py` | not recorded | Pipeline creation UX: templates, plain-language composition, preview, |
 | `tool_system/pipeline_pending_test.py` | not recorded | Acceptance suite for compound-turn pending confirmation semantics. |
+| `tool_system/pipeline_stress_test.py` | not recorded | Pipeline stress gates: schedules, names, malformed plans, concurrency. |
 | `tool_system/pipeline_test.py` | changed since it was recorded: 0 fail(s) | Pipeline tests (roadmap Phase 5): recorder hook, build with data |
 | `tool_system/plan_and_test.py` | changed since it was recorded: PLAN-AND-DONE fails=0 | Acceptance battery for the 'A and B' multi-intent composition |
 | `tool_system/plan_hard_test.py` | changed since it was recorded: HARD-RESULT 27/27 | Plan model hardening battery: the edges compose/sustain/repair/replan |
@@ -232,6 +233,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/proactive_durable_e2e_test.py` | not recorded | End-to-end durable proactive execution with real worker processes. |
 | `tool_system/proactive_durable_test.py` | not recorded | Proactive tick on top of the durable job plane. |
 | `tool_system/proactive_jobs_test.py` | not recorded | Durable proactive job plane: idempotency, leases, fencing, recovery. |
+| `tool_system/proactive_stress_test.py` | not recorded | Proactive stress gates: recovery, approvals, duplicates, outbox, quiet. |
 | `tool_system/proactive_test.py` | changed since it was recorded: 0 fail(s) | Proactive system tests (roadmap Phase 6): detection ladder, |
 | `tool_system/proactive_ux_test.py` | not recorded | Proactive UX contract units: quiet hours, task views, cancel, ack. |
 | `tool_system/procedural_answer_test.py` | changed since it was recorded: PROCEDURAL-ANSWER-DONE fails=0 | - |
@@ -416,7 +418,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-401 files: 19 clean, 2 not clean, 0 skipped, 188 changed since recorded, 137 never recorded, 55 recorded by the sibling package.
+403 files: 19 clean, 2 not clean, 0 skipped, 188 changed since recorded, 139 never recorded, 55 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
