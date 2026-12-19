@@ -96,9 +96,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/doc_context_test.py` | not recorded | Document-context pipeline: formats, exact reach, budget, provenance, fallback. |
 | `tool_system/docplumb_test.py` | not recorded | Source-span plumbing: retrieved hits keep their exact provenance. |
 | `tool_system/docs_layer_test.py` | not recorded | Pinning suite: explain-own-code defect (16/12/2026). |
-| `tool_system/docs_save_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): DOCS-SAVE-FAIL: 1 | Received-file flow: harness uploads -> searchable inbox -> kind saves. |
+| `tool_system/docs_save_test.py` | changed since it was recorded: DOCS-SAVE-FAIL: 1 | Received-file flow: harness uploads -> searchable inbox -> kind saves. |
 | `tool_system/docs_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): DOCS-TEST-DONE | Docs model end-to-end: a folder of files becomes durable context. |
-| `tool_system/documentary_answer_test.py` | changed since it was recorded (tool_system/totem_client.py): DOCUMENTARY-ANSWER-DONE fails=0 | A document this install read can answer a question about itself. |
+| `tool_system/documentary_answer_test.py` | changed since it was recorded: DOCUMENTARY-ANSWER-DONE fails=0 | A document this install read can answer a question about itself. |
 | `tool_system/documentary_memory_test.py` | changed since it was recorded: PASS | Documentary memory: an ingested document keeps its sections and anchors. |
 | `tool_system/edge_cases_test.py` | not recorded | Edge cases in documents, web, citations and elaboration follow-ups. |
 | `tool_system/edge_fuzz_broad_test.py` | not recorded | Broad seeded edge and fuzz suite across the surfaces a person uses. |
@@ -178,7 +178,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/mcp_trace_test.py` | not recorded | mcp_trace gates: off by default, one bounded line when on, a failing |
 | `tool_system/mcp_unified_test.py` | changed since it was recorded: 0 case(s) failed | Regression gates for unified MCP routing, profiles, and entity binding. |
 | `tool_system/measured_record_test.py` | changed since it was recorded (run_suites.py, tool_system/gen_docs.py): MEASURED-RECORD-DONE fails=0 | The runner writes the table it measured, and the page cannot show it stale. |
-| `tool_system/memory_asof_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-ASOF-OK | What did the store believe on a given day, and does it say why not? |
+| `tool_system/memory_asof_test.py` | changed since it was recorded: MEMORY-ASOF-OK | What did the store believe on a given day, and does it say why not? |
 | `tool_system/memory_contract_test.py` | changed since it was recorded: 0 unexpected | The memory contract: four systems declared, corrections kept as data. |
 | `tool_system/memory_gate_test.py` | not recorded | MemoryGate gates: personal-history detection and docs-lane arbitration. |
 | `tool_system/memory_import_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-IMPORT-OK | An exported memory can be put back, and comes back the same. |
@@ -234,7 +234,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/proactive_jobs_test.py` | not recorded | Durable proactive job plane: idempotency, leases, fencing, recovery. |
 | `tool_system/proactive_test.py` | changed since it was recorded: 0 fail(s) | Proactive system tests (roadmap Phase 6): detection ladder, |
 | `tool_system/proactive_ux_test.py` | not recorded | Proactive UX contract units: quiet hours, task views, cancel, ack. |
-| `tool_system/procedural_answer_test.py` | changed since it was recorded (tool_system/totem_client.py): PROCEDURAL-ANSWER-DONE fails=0 | - |
+| `tool_system/procedural_answer_test.py` | changed since it was recorded: PROCEDURAL-ANSWER-DONE fails=0 | - |
 | `tool_system/procedural_memory_test.py` | changed since it was recorded: FAILS: 0 | Procedural memory: a named set of steps, related to the tools it uses. |
 | `tool_system/provenance_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): PROVENANCE-OK | Opt-in Provenance tags on ToolCtl results. |
 | `tool_system/qa_aggregate_test.py` | not recorded | Cross-session aggregation: each case names the general mechanism it pins. |
@@ -321,7 +321,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/tooling_audit_test.py` | changed since it was recorded: 52 checks, 0 failed | Regression tests for the tooling audit fixes. |
 | `tool_system/tooluse_regression_test.py` | not recorded | Tool-use accuracy regressions: number reading, slot binding, naming. |
 | `tool_system/totem_containment_test.py` | changed since it was recorded (tool_system/totem_client.py): FAILS: 0 | Starting the memory store does not write into the caller's world. |
-| `tool_system/totem_docs_forget_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FAILS: 0 | Forgetting the document archive forgets what the archive wrote into memory. |
+| `tool_system/totem_docs_forget_test.py` | changed since it was recorded: FAILS: 0 | Forgetting the document archive forgets what the archive wrote into memory. |
 | `tool_system/totem_procedure_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): PROCEDURE-TEST-DONE | End-to-end test: a settled labelling rule becomes procedural memory. |
 | `tool_system/totem_store_test.py` | changed since it was recorded (tool_system/totem_client.py): store checks: ok | Where REBAR's memory lives, and that it belongs to nobody else. |
 | `tool_system/totem_test.py` | changed since it was recorded (tool_system/totem_client.py): TOTEMTEST-DONE | Totem client round-trip test on an isolated project. |
