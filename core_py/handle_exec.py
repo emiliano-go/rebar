@@ -570,6 +570,16 @@ class HandleExecMixin:
                 if wm and wm.group(1).lower() not in CAP_STOP:
                     return {"status": "abstain", "reason": "no_value",
                             "tool": tool, "action": "create"}
+        # The name a label-shaped create states after its colon is assigned
+        # later by _create_names, but a required name field is checked here,
+        # so "add a task: call mom" was refused as unnamed before the label
+        # could be read. Read it first; _create_names then finds it set.
+        name_f = ("item" if "item" in t["fields"]
+                  else ("title" if "title" in t["fields"] else None))
+        if name_f and not fields.get(name_f) and not t.get("unique_topic"):
+            label = self._colon_label(text, t, name_f)
+            if label:
+                fields[name_f] = label
         for rf in REQ_FIELDS.get(tool, ()):
             if not fields.get(rf):
                 return {"status": "abstain", "reason": "no_value",
