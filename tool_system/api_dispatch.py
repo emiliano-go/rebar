@@ -96,6 +96,8 @@ class DispatchRoutes:
                         "/v1/rebar/pipelines/schedule/",
                         "/v1/rebar/pipelines/run",
                         "/v1/rebar/pipelines/run/",
+                        "/v1/rebar/pipelines/pause",
+                        "/v1/rebar/pipelines/pause/",
                         "/v1/rebar/proactive/settings",
                         "/v1/rebar/proactive/settings/",
                         "/v1/rebar/proactive/approve",
@@ -297,6 +299,12 @@ class DispatchRoutes:
         if path in ("/v1/rebar/pipelines", "/v1/rebar/pipelines/",
                     "/v1/rebar/pipelines/preview",
                     "/v1/rebar/pipelines/preview/"):
+            pipeline_c, refusal = self._org_write_ctl()
+            if refusal is not None:
+                if not self._discard_body():
+                    self.close_connection = True
+                return self._org_reply(refusal)
+            pipeline_c = pipeline_c or ctl(self._auth_user())
             body = self._read_body()
             if body is None:
                 return
@@ -310,7 +318,7 @@ class DispatchRoutes:
                                  % body.get("schedule")})
             try:
                 out = proactive_pipeline.create_pipeline(
-                    ctl(self._auth_user()),
+                    pipeline_c,
                     request=body.get("request"),
                     steps=body.get("steps"),
                     template=body.get("template"),
@@ -321,9 +329,18 @@ class DispatchRoutes:
                     dry_run=preview or bool(body.get("dry_run")))
             except ValueError as exc:
                 return self._json(400, {"error": str(exc)})
+            if out.get("ok") and out.get("path"):
+                out["proactive"] = _sync_pipeline_schedule(
+                    pipeline_c, out.get("pipeline"))
             return self._json(200 if out.get("ok") else 400, out)
         if path in ("/v1/rebar/pipelines/update",
                     "/v1/rebar/pipelines/update/"):
+            pipeline_c, refusal = self._org_write_ctl()
+            if refusal is not None:
+                if not self._discard_body():
+                    self.close_connection = True
+                return self._org_reply(refusal)
+            pipeline_c = pipeline_c or ctl(self._auth_user())
             body = self._read_body()
             if body is None:
                 return
@@ -334,15 +351,23 @@ class DispatchRoutes:
                     "error": "name and changes (or pipeline) are required"})
             try:
                 out = proactive_pipeline.update_pipeline(
-                    ctl(self._auth_user()), name, changes,
+                    pipeline_c, name, changes,
                     bump=body.get("bump", True) is not False)
             except FileNotFoundError:
                 return self._json(404, {"error": "pipeline not found"})
             except ValueError as exc:
                 return self._json(400, {"error": str(exc)})
+            out["proactive"] = _sync_pipeline_schedule(
+                pipeline_c, out.get("pipeline"))
             return self._json(200, out)
         if path in ("/v1/rebar/pipelines/delete",
                     "/v1/rebar/pipelines/delete/"):
+            pipeline_c, refusal = self._org_write_ctl()
+            if refusal is not None:
+                if not self._discard_body():
+                    self.close_connection = True
+                return self._org_reply(refusal)
+            pipeline_c = pipeline_c or ctl(self._auth_user())
             body = self._read_body()
             if body is None:
                 return
@@ -351,15 +376,22 @@ class DispatchRoutes:
                 return self._json(400, {"error": "name is required"})
             try:
                 gone = proactive_pipeline.delete_pipeline(
-                    ctl(self._auth_user()), name,
+                    pipeline_c, name,
                     hard=bool(body.get("hard")))
             except ValueError as exc:
                 return self._json(400, {"error": str(exc)})
             if not gone:
                 return self._json(404, {"error": "pipeline not found"})
+            _sync_pipeline_schedule(pipeline_c, {"name": name})
             return self._json(200, {"deleted": name})
         if path in ("/v1/rebar/pipelines/duplicate",
                     "/v1/rebar/pipelines/duplicate/"):
+            pipeline_c, refusal = self._org_write_ctl()
+            if refusal is not None:
+                if not self._discard_body():
+                    self.close_connection = True
+                return self._org_reply(refusal)
+            pipeline_c = pipeline_c or ctl(self._auth_user())
             body = self._read_body()
             if body is None:
                 return
@@ -368,14 +400,22 @@ class DispatchRoutes:
                 return self._json(400, {"error": "name is required"})
             try:
                 out = proactive_pipeline.duplicate_pipeline(
-                    ctl(self._auth_user()), name, body.get("new_name"))
+                    pipeline_c, name, body.get("new_name"))
             except FileNotFoundError:
                 return self._json(404, {"error": "pipeline not found"})
             except ValueError as exc:
                 return self._json(400, {"error": str(exc)})
+            out["proactive"] = _sync_pipeline_schedule(
+                pipeline_c, out.get("pipeline"))
             return self._json(200, out)
         if path in ("/v1/rebar/pipelines/schedule",
                     "/v1/rebar/pipelines/schedule/"):
+            pipeline_c, refusal = self._org_write_ctl()
+            if refusal is not None:
+                if not self._discard_body():
+                    self.close_connection = True
+                return self._org_reply(refusal)
+            pipeline_c = pipeline_c or ctl(self._auth_user())
             body = self._read_body()
             if body is None:
                 return
@@ -387,29 +427,64 @@ class DispatchRoutes:
                 return self._json(400, {"error": "name is required"})
             try:
                 out = proactive_pipeline.set_pipeline_schedule(
-                    ctl(self._auth_user()), name, schedule)
+                    pipeline_c, name, schedule)
             except FileNotFoundError:
                 return self._json(404, {"error": "pipeline not found"})
             except ValueError as exc:
                 return self._json(400, {"error": str(exc)})
+            out["proactive"] = _sync_pipeline_schedule(
+                pipeline_c, out.get("pipeline"))
             return self._json(200, out)
         if path in ("/v1/rebar/pipelines/run",
                     "/v1/rebar/pipelines/run/"):
+            pipeline_c, refusal = self._org_write_ctl()
+            if refusal is not None:
+                if not self._discard_body():
+                    self.close_connection = True
+                return self._org_reply(refusal)
+            pipeline_c = pipeline_c or ctl(self._auth_user())
             body = self._read_body()
             if body is None:
                 return
             name = str(body.get("name") or "").strip()
             if not name:
                 return self._json(400, {"error": "name is required"})
-            c = ctl(self._auth_user())
             try:
-                pipe = proactive_pipeline.load_pipeline(c, name)
+                pipe = proactive_pipeline.load_pipeline(pipeline_c, name)
             except FileNotFoundError:
                 return self._json(404, {"error": "pipeline not found"})
             out = proactive_pipeline.run_pipeline(
-                c, pipe, results=body.get("results"),
+                pipeline_c, pipe, results=body.get("results"),
                 approved=body.get("approved"))
             return self._json(200, out)
+        if path in ("/v1/rebar/pipelines/pause",
+                    "/v1/rebar/pipelines/pause/"):
+            pipeline_c, refusal = self._org_write_ctl()
+            if refusal is not None:
+                if not self._discard_body():
+                    self.close_connection = True
+                return self._org_reply(refusal)
+            pipeline_c = pipeline_c or ctl(self._auth_user())
+            body = self._read_body()
+            if body is None:
+                return
+            name = str(body.get("name") or "").strip()
+            if not name:
+                return self._json(400, {"error": "name is required"})
+            paused = body.get("paused", True) is not False
+            try:
+                out = proactive_pipeline.update_pipeline(
+                    pipeline_c, name, {"paused": paused}, bump=False)
+            except FileNotFoundError:
+                return self._json(404, {"error": "pipeline not found"})
+            except ValueError as exc:
+                return self._json(400, {"error": str(exc)})
+            out["proactive"] = _sync_pipeline_schedule(
+                pipeline_c, out.get("pipeline"), paused=paused)
+            return self._json(200, {
+                "paused": bool(out["pipeline"].get("paused")),
+                "pipeline": out["pipeline"],
+                "proactive": out["proactive"]})
         return _UNHANDLED
 
     def _dispatch_proactive(self, path):

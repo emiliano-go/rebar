@@ -39,12 +39,14 @@ def free_port():
     return port
 
 
-def http(port, method, path, body=None, timeout=60, auth=True):
+def http(port, method, path, body=None, timeout=60, auth=True, headers=None):
     data = None if body is None else json.dumps(body).encode()
     req = urllib.request.Request("http://127.0.0.1:%d%s" % (port, path),
                                  data=data, method=method)
     if auth:
         req.add_header("Authorization", "Bearer " + KEY)
+    for key, value in (headers or {}).items():
+        req.add_header(key, value)
     if data is not None:
         req.add_header("Content-Type", "application/json")
     try:
@@ -56,20 +58,20 @@ def http(port, method, path, body=None, timeout=60, auth=True):
         return 0, str(exc).encode()
 
 
-def call(port, method, path, body=None, auth=True):
-    code, raw = http(port, method, path, body, auth=auth)
+def call(port, method, path, body=None, auth=True, headers=None):
+    code, raw = http(port, method, path, body, auth=auth, headers=headers)
     try:
         return code, json.loads(raw)
     except Exception:
         return code, {"raw": raw.decode("utf-8", "replace")[:400]}
 
 
-def get(port, path):
-    return call(port, "GET", path)
+def get(port, path, headers=None):
+    return call(port, "GET", path, headers=headers)
 
 
-def post(port, path, body):
-    return call(port, "POST", path, body)
+def post(port, path, body, headers=None):
+    return call(port, "POST", path, body, headers=headers)
 
 
 class Server:
@@ -175,6 +177,54 @@ try:
     gate("a schedule phrase is accepted",
          code == 200 and stored.get("every") == "interval_hours"
          and stored.get("hours") == 6, (code, sched))
+    state_path = os.path.join(srv.root, "users", "default",
+                              "proactive_state.json")
+    with open(state_path) as fh:
+        state = json.load(fh)
+    gate("the saved schedule is registered with the proactive tick",
+         any(entry.get("pipeline") == "api-copy"
+             and entry.get("state") == "scheduled"
+             for entry in state.values() if isinstance(entry, dict)),
+         state)
+
+    code, paused = post(srv.port, "/v1/rebar/pipelines/pause",
+                        {"name": "api-copy", "paused": True})
+    row = next((p for p in get(srv.port, "/v1/rebar/pipelines")[1]["pipelines"]
+                if p.get("name") == "api-copy"), {})
+    gate("pausing keeps the schedule but stops it being due",
+         code == 200 and paused.get("paused") is True
+         and row.get("paused") is True and row.get("next_run") is None
+         and bool(row.get("schedule")), (code, paused, row))
+    with open(state_path) as fh:
+        state = json.load(fh)
+    gate("pausing marks the registered schedule paused",
+         any(entry.get("pipeline") == "api-copy"
+             and entry.get("state") == "paused"
+             for entry in state.values() if isinstance(entry, dict)),
+         state)
+    code, resumed = post(srv.port, "/v1/rebar/pipelines/pause",
+                         {"name": "api-copy", "paused": False})
+    gate("resuming makes the same schedule due again",
+         code == 200 and resumed.get("paused") is False, (code, resumed))
+
+    code, made_org = post(srv.port, "/v1/rebar/orgs", {"name": "Pipeline Org"})
+    org_id = (made_org.get("org") or {}).get("id")
+    org_headers = {"X-Rebar-Org": str(org_id or "")}
+    code, shared = post(srv.port, "/v1/rebar/pipelines", {
+        "steps": [{"id": "s1", "tool": "shopping", "action": "query",
+                   "args": {}}], "name": "shared-check"}, headers=org_headers)
+    shared_file = os.path.join(srv.root, "orgs", str(org_id), "data",
+                               "pipelines", "shared-check.yaml")
+    personal = [p.get("name") for p in
+                get(srv.port, "/v1/rebar/pipelines")[1]["pipelines"]]
+    scoped = get(srv.port, "/v1/rebar/pipelines", headers=org_headers)
+    gate("a pipeline write in the shared scope lands in the org workspace",
+         code == 200 and shared.get("pipeline", {}).get("name") == "shared-check"
+         and os.path.isfile(shared_file) and "shared-check" not in personal
+         and any(p.get("name") == "shared-check"
+                 for p in scoped[1].get("pipelines") or [])
+         and scoped[1].get("scope", {}).get("kind") == "org",
+         (code, shared, shared_file, personal, scoped))
 
     code, run = post(srv.port, "/v1/rebar/pipelines/run",
                      {"name": "api-check", "approved": True})
