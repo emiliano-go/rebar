@@ -278,13 +278,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_REQUEST_TIMEOUT` | `20` | `tool_system/api_core.py` | Seconds before a turn is abandoned. |
 | `REBAR_RERANKER` | `-` | `tool_system/train_reranker.py` | 0 disables the learned catalogue reranker. |
 | `REBAR_RERANKER_WEIGHTS` | `-` | `tool_system/docs_env.py` | Path to reranker weights JSON (default tool_system/reranker_weights.json). |
-| `REBAR_ROUNDS` | `-` | `organ-rs/src/rounds.rs` | `1` makes the ordinary `search` CLI use round granularity by default (same as `--rounds`) and enables the round layer's derived extras (key/fact expansion, time window, neighbour rounds). Off by default; `rounds-search` and the daemon `rounds` op always run with it on. |
-| `REBAR_ROUNDS_EXPAND` | `1` | `organ-rs/src/rounds.rs` | Key/fact expansion postings for the round layer; `0` keeps only plain round folding. |
-| `REBAR_ROUNDS_MAX` | `32` | `organ-rs/src/rounds.rs` | Cap on rounds in one round-search result (the CLI `--k`/daemon `k` overrides it). |
-| `REBAR_ROUNDS_NEIGHBORS` | `1` | `organ-rs/src/rounds.rs` | Adjacent rounds added on each side of a selected round. |
-| `REBAR_ROUNDS_NEIGHBOR_BUDGET` | `16384` | `organ-rs/src/rounds.rs` | Byte budget for neighbour rounds; a neighbour that does not fit is counted in `dropped_by_budget`. |
-| `REBAR_ROUNDS_POOL` | `64` | `organ-rs/src/rounds.rs` | Section hits read before folding them into rounds. |
-| `REBAR_ROUNDS_TIME` | `1` | `organ-rs/src/rounds.rs` | Resolve a time expression in the query to a date window via the interval/date rules and add rounds whose range overlaps it. |
 | `REBAR_RESOLVE` | `-` | `core_py/handle_core.py` | 1 enables context resolution (aliases/possessive chains) before split/route, expanding them from the user's own facts and record vocabulary; unresolved aliases stay untouched. |
 | `REBAR_RETRIEVAL_K` | `-` | `core_py/harness_caps.py` | Sections retrieval may return before the document context window trims them; default 20. |
 | `REBAR_ROUTE_DEBUG` | `-` | `core_py/route_rs.py` | 1 re-raises Rust route-core load failures instead of falling back silently. |
