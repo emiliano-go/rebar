@@ -999,6 +999,12 @@ ENV_MEANING = {
     "REBAR_ACL": "Space/record ACL mode: `enforce` (default) prefilters "
                  "reads and enforces per-record writes; `compat` keeps "
                  "legacy post-filtering; `off` disables the ACL layer.",
+    "REBAR_CODEGEN_EXAMPLE_TIMEOUT": "Seconds a generated-code `example:` "
+                                     "subprocess may run during literal "
+                                     "parameterization; default 30.",
+    "REBAR_FASTAPI": "Path to a local FastAPI docs_src checkout for the "
+                     "public codegen adaptation corpus; unset uses the "
+                     "cached shallow clone or network.",
     "REBAR_ORGAN_MODEL_FUSION": "Organ-model fusion modes, a comma list of "
                                "`route`, `score`, `veto`, `budget`, `spans` "
                                "and `consistency` (`all` turns every mode on, "
