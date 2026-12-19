@@ -13,6 +13,7 @@ claims in it, and consolidates them into an owner-scoped store:
 
     extract(text)          fact / preference / episode / procedure candidates
     imprint(...)           consolidate them: dedupe, merge, supersede, conflict
+    sleep(owner, apply)    maintain and propose without a new claim
     search(owner, query)   rank what is still believed against a question
     forget(owner, target)  the manual path: a person's memory is theirs to clear
 
@@ -31,6 +32,9 @@ Design notes (why this shape):
 * A correction supersedes but is not an overwrite: the old entry keeps its
   value and the window it was valid for, so "what did I believe then" and
   "why did it change" stay answerable.
+* A correction that extracts nothing is an event, not silence. If the wording
+  is a correction but no candidate came out, the store records that (bounded,
+  owner-scoped, credential-free) so a sleep pass can surface it for review.
 * Undated disagreement is a conflict, not a coin flip. Two values for one key
   with no way to order them are both kept and flagged, and retrieval refuses
   to answer rather than choosing.
@@ -218,7 +222,7 @@ def store_path(user="default", workspace=None):
 
 def _empty(owner):
     return {"version": STORE_VERSION, "owner": str(owner), "entries": [],
-            "seen": {}, "maintained_at": 0.0}
+            "seen": {}, "events": [], "maintained_at": 0.0}
 
 
 _CACHE = {"key": None, "data": None}
@@ -239,6 +243,7 @@ def _load(path):
             data.setdefault("version", STORE_VERSION)
             data.setdefault("entries", [])
             data.setdefault("seen", {})
+            data.setdefault("events", [])
             data.setdefault("maintained_at", 0.0)
             _CACHE["key"] = key
             _CACHE["data"] = data
@@ -380,9 +385,71 @@ def _norm(text):
 
 
 def _key_norm(key):
+    """One attribute, one key: case, plurality and a trailing qualifier folded.
+
+    "Wi-Fi network" and "wifi" ask about the same thing, so they must meet in
+    consolidation instead of living as two active entries. The fold is
+    deliberately narrow: a qualifier is dropped only when a head remains and
+    that head does not name an entity on its own ("home network" stays distinct
+    from "home").
+    """
     k = _norm(key)
     k = re.sub(r"^(?:my|our|the|a|an)\s+", "", k)
-    return k.strip(" .,:;!?\"'")
+    k = k.strip(" .,:;!?\"'")
+    k = re.sub(r"\bwi[\s-]?fi\b", "wifi", k)
+    words = [_stem(word) for word in k.split()]
+    while (len(words) > 1 and words[-1] in _KEY_QUALIFIERS
+           and words[0] not in _KEY_STANDALONE):
+        words.pop()
+    return " ".join(words)
+
+
+_KEY_QUALIFIERS = frozenset((
+    "network", "connection", "ssid", "config", "configuration", "setting"))
+# A head that already names something whole: "home network" is not "home".
+_KEY_STANDALONE = frozenset((
+    "home", "work", "office", "house", "car", "phone", "name", "address",
+    "email", "time", "timezone", "date", "birthday", "age"))
+
+
+MAX_EVENTS = 200
+
+
+def _record_event(data, owner, kind, reason, now, provenance=None,
+                  excerpt=None):
+    """Append one bounded, owner-scoped event: what was heard and not kept.
+
+    The store is shared by owners, so the event carries its owner and every
+    read filters on it. An excerpt is kept only when the text carried no
+    credential; the caller passes None in that case.
+    """
+    events = data.get("events")
+    if not isinstance(events, list):
+        events = data["events"] = []
+    body = " ".join(str(excerpt or "").split())[:120]
+    raw = "%s\x1f%s\x1f%s\x1f%s\x1f%s" % (owner, kind, reason, now, body)
+    event = {
+        "id": "evt_" + hashlib.sha256(
+            raw.encode("utf-8", "replace")).hexdigest()[:12],
+        "owner": str(owner), "type": kind, "reason": reason,
+        "ts": float(now),
+    }
+    if provenance:
+        event["provenance"] = dict(provenance)
+    if body:
+        event["excerpt"] = body
+    events.append(event)
+    if len(events) > MAX_EVENTS:
+        del events[:len(events) - MAX_EVENTS]
+    return event
+
+
+def events(owner="default", limit=50, workspace=None):
+    """Recent events recorded for one owner, oldest first, bounded."""
+    data = _load(store_path(owner, workspace))
+    rows = [dict(e) for e in data.get("events") or []
+            if str(e.get("owner")) == str(owner)]
+    return rows[-max(1, int(limit)):]
 
 
 # ---------------------------------------------------------------------------
@@ -674,6 +741,17 @@ def extract(text, documentary=False):
     return found, stats
 
 
+_CORRECTION_MARK = re.compile(
+    r"(?:^|\b)(?:actually|correction|instead)\b|"
+    r"\b(?:change|update|correct|set)\s+(?:my|our)\b|"
+    r"\bis\s+now\b|^(?:no|nope)[,:]", re.I)
+
+
+def _correction_like(text):
+    """Phrased as a correction, whatever the extractor made of it."""
+    return bool(_CORRECTION_MARK.search(str(text or "")))
+
+
 # ---------------------------------------------------------------------------
 # consolidation: merge, supersede, conflict, cap, decay
 # ---------------------------------------------------------------------------
@@ -787,6 +865,17 @@ def _consolidate(data, candidate, owner, source, provenance, ts, now):
             and e.get("kind") == candidate.kind
             and _key_norm(e.get("key")) == candidate.key
             and e.get("status") == "active"]
+    for entry in same:
+        # a stored key from before canonicalisation is migrated on first touch,
+        # and the old spelling stays as an alias for provenance
+        if entry.get("key") != candidate.key:
+            aliases = entry.get("key_aliases")
+            if not isinstance(aliases, list):
+                aliases = entry["key_aliases"] = []
+            if entry.get("key") not in aliases:
+                aliases.append(entry.get("key"))
+                del aliases[:-8]
+            entry["key"] = candidate.key
     exact = [e for e in same if _norm(e.get("value")) == _norm(candidate.value)]
     if exact:
         _merge(exact[0], candidate, provenance, ts)
@@ -886,6 +975,122 @@ def _maintain(data, owner, now):
     return {"forgotten": forgotten, "pruned": pruned}
 
 
+def _counts(data, owner, now):
+    mine = [e for e in data.get("entries") or []
+            if str(e.get("owner")) == str(owner)]
+    active = [e for e in mine if e.get("status") == "active"]
+    by_status = {}
+    for entry in mine:
+        status = entry.get("status", "?")
+        by_status[status] = by_status.get(status, 0) + 1
+    saliences = [_score(entry, now) for entry in active]
+    return {"entries": len(mine), "active": len(active),
+            "by_status": by_status,
+            "min_salience": round(min(saliences), 4) if saliences else None}
+
+
+def _proposals(data, owner, now, limit=50):
+    """Read-only review list: what a sleep pass would change, and what it can't.
+
+    Nothing here is applied. A supersede or a correction review is a human
+    decision; maintenance (decay, prune, cap) is the part ``sleep(apply=True)``
+    may perform on its own.
+    """
+    limit = max(1, int(limit))
+    mine = [e for e in data.get("entries") or []
+            if str(e.get("owner")) == str(owner)]
+    active = [e for e in mine if e.get("status") == "active"]
+    by_key = {}
+    for entry in active:
+        by_key.setdefault((entry.get("kind"), _key_norm(entry.get("key"))),
+                          []).append(entry)
+    proposals = []
+    for (kind, key), group in sorted(by_key.items(),
+                                    key=lambda kv: str(kv[0])):
+        if len(group) < 2:
+            continue
+        group.sort(key=lambda e: (-_ts_of(e), e.get("id") or ""))
+        winner = group[0]
+        for loser in group[1:]:
+            proposals.append({
+                "action": "supersede", "kind": kind, "key": key,
+                "keep_id": winner.get("id"), "drop_id": loser.get("id"),
+                "reason": "newer evidence for the same canonical key"})
+    for entry in active:
+        last = (entry.get("last_seen") if entry.get("last_seen") is not None
+                else entry.get("asserted_at"))
+        salience = _score(entry, now)
+        if (not entry.get("pinned")) and salience < FORGET_FLOOR \
+                and last is not None \
+                and now - float(last) > FORGET_AFTER_DAYS * 86400.0:
+            proposals.append({
+                "action": "tombstone", "key": entry.get("key"),
+                "drop_id": entry.get("id"),
+                "reason": "salience %.4f below floor %.2f"
+                          % (salience, FORGET_FLOOR)})
+    for entry in mine:
+        canonical = _key_norm(entry.get("key"))
+        if entry.get("status") == "active" and canonical != entry.get("key"):
+            proposals.append({
+                "action": "canonicalize_key", "id": entry.get("id"),
+                "from": entry.get("key"), "to": canonical,
+                "reason": "key is not canonical"})
+    for event in data.get("events") or []:
+        if str(event.get("owner")) == str(owner) \
+                and event.get("type") == "no_candidate":
+            proposals.append({
+                "action": "review_correction", "event_id": event.get("id"),
+                "reason": event.get("reason"), "ts": event.get("ts")})
+    total = len(proposals)
+    return {"proposals": proposals[:limit], "proposal_count": total,
+            "proposals_truncated": total > limit}
+
+
+def sleep(owner="default", apply=False, now=None, workspace=None, limit=50):
+    """One bounded sleep pass: maintain and propose without a new claim.
+
+    The pilot finding this answers: ``_maintain`` only ran inside a write, so
+    an idle agent never slept. ``apply=False`` is a dry run: it reads,
+    simulates maintenance on a copy and reports, but never saves. ``apply=True``
+    performs exactly the maintenance a write would (decay to tombstone, prune
+    past retention, capacity cap) and records the pass as an event. Proposals
+    are always reported and never auto-applied: a supersede is a review.
+    """
+    now = time.time() if now is None else float(now)
+    path = store_path(owner, workspace)
+    with _file_lock(path):
+        data = _load(path)
+        working = data if apply else copy.deepcopy(data)
+        before = _counts(working, owner, now)
+        due = (now - float(data.get("maintained_at") or 0.0)
+               >= MAINTAIN_SECONDS)
+        maintenance = _maintain(working, owner, now)
+        capped = _cap(working, owner, now)
+        planned = _proposals(working, owner, now, limit=limit)
+        after = _counts(working, owner, now)
+        if apply:
+            _record_event(working, owner, "maintenance", "sleep_pass", now)
+            _save(path, working)
+        report = {
+            "owner": str(owner), "store": path, "now": now,
+            "mode": "apply" if apply else "dry-run",
+            "maintenance_due": due,
+            "forgotten": maintenance.get("forgotten", 0),
+            "pruned": maintenance.get("pruned", 0),
+            "capped": capped,
+            "before": before, "after": after,
+            "proposal_count": planned["proposal_count"],
+            "proposals_truncated": planned["proposals_truncated"],
+            "proposals": planned["proposals"],
+            "events": [
+                {"id": e.get("id"), "type": e.get("type"),
+                 "reason": e.get("reason"), "ts": e.get("ts")}
+                for e in (working.get("events") or [])
+                if str(e.get("owner")) == str(owner)][-10:],
+        }
+    return report
+
+
 # ---------------------------------------------------------------------------
 # writing: one turn, one document, one explicit statement
 # ---------------------------------------------------------------------------
@@ -894,10 +1099,22 @@ def imprint(text, owner="default", source="conversation", provenance=None,
             ts=None, now=None, workspace=None, max_items=None):
     """Extract and consolidate one text. Returns what each candidate became."""
     stats = {"written": 0, "merged": 0, "superseded": 0, "conflicted": 0,
-             "secrets": 0, "skipped": 0, "forgotten": 0, "pruned": 0}
+             "secrets": 0, "skipped": 0, "forgotten": 0, "pruned": 0,
+             "no_candidate": 0}
     candidates, extraction = extract(text)
     stats["secrets"] = extraction.get("secrets", 0)
     if not candidates:
+        if _correction_like(text):
+            now = time.time() if now is None else float(now)
+            path = store_path(owner, workspace)
+            with _file_lock(path):
+                data = _load(path)
+                _record_event(
+                    data, owner, "no_candidate", "correction_without_candidate",
+                    now, provenance,
+                    excerpt=None if extraction.get("secrets") else text)
+                _save(path, data)
+            stats["no_candidate"] = 1
         return stats
     now = time.time() if now is None else float(now)
     cap = MAX_PER_TURN if max_items is None else max(1, int(max_items))
@@ -1216,6 +1433,8 @@ def stats(owner="default", now=None, workspace=None):
     now = time.time() if now is None else float(now)
     mine = [e for e in data.get("entries") or []
             if str(e.get("owner")) == str(owner)]
+    my_events = [e for e in data.get("events") or []
+                 if str(e.get("owner")) == str(owner)]
     by_kind = {}
     by_status = {}
     for entry in mine:
@@ -1233,7 +1452,10 @@ def stats(owner="default", now=None, workspace=None):
             "oldest": min(stamps) if stamps else None,
             "newest": max(stamps) if stamps else None,
             "maintained_at": data.get("maintained_at"),
-            "document_digests": len(data.get("seen") or {})}
+            "document_digests": len(data.get("seen") or {}),
+            "events": len(my_events),
+            "pending_corrections": sum(
+                1 for e in my_events if e.get("type") == "no_candidate")}
 
 
 def export(owner="default", workspace=None):
@@ -1257,7 +1479,8 @@ def main(argv):
     parser = argparse.ArgumentParser(
         description="Inspect, imprint and forget rebar's distilled memory.")
     parser.add_argument("command", choices=("inspect", "forget", "imprint",
-                                            "document", "stats", "export"))
+                                            "document", "stats", "export",
+                                            "sleep"))
     parser.add_argument("target", nargs="?", default=None,
                         help="forget: id or phrase ('*' for all); "
                              "document: path")
@@ -1268,6 +1491,8 @@ def main(argv):
     parser.add_argument("--limit", type=int, default=50)
     parser.add_argument("--text", default=None)
     parser.add_argument("--store", default=None)
+    parser.add_argument("--apply", action="store_true",
+                        help="sleep: perform maintenance instead of a dry run")
     args = parser.parse_args(argv[1:])
     if args.store:
         os.environ[STORE_ENV] = args.store
@@ -1292,6 +1517,9 @@ def main(argv):
         return 0
     if args.command == "export":
         _json(export(args.user))
+        return 0
+    if args.command == "sleep":
+        _json(sleep(args.user, apply=args.apply, limit=args.limit))
         return 0
     return 2
 

@@ -50,14 +50,24 @@ store.
 - **Consolidation.** The same key and value merge (hits, provenance); a newer
   value supersedes the old one, which keeps its value and validity window; two
   undated values stay active and flagged as a conflict, and retrieval refuses
-  to choose between them.
+  to choose between them. Keys are canonicalised before comparison (case,
+  plurality and a trailing qualifier such as `wifi network` vs `wifi`), while a
+  head that names an entity on its own keeps its qualifier (`home network` is
+  not `home`); a legacy key is migrated on first touch with the old spelling
+  kept as an alias.
 - **Salience.** Importance is a kind prior plus evidence; every read applies a
   half-life (<!--m:memory.imprint.episode_half_life_days-->30<!--/m--> days for an episode, <!--m:memory.imprint.fact_half_life_days-->180<!--/m--> for a fact). An entry that decays
   below the floor is tombstoned with the reason, then pruned after the
   retention window. An explicitly taught or corrected entry is pinned.
+  Maintenance does not wait for a write: `sleep(owner)` runs one bounded pass
+  on an idle store, and its default dry run reports the decay and proposals
+  without saving anything (`apply=True` performs the maintenance a write would).
 - **Privacy.** A sentence naming a password, key, token, card or social
   security number is dropped before extraction, and the value is never
   stored, hashed or echoed. Reads filter by owner; `forget` never crosses it.
+  A correction that yields no claim is recorded as a bounded owner-scoped
+  event instead of vanishing, with an excerpt only when it carried no
+  credential.
 - **Bounded.** At most <!--m:memory.imprint.new_claims_per_turn-->8<!--/m--> new claims per turn, <!--m:memory.imprint.claims_per_document-->40<!--/m--> per document and <!--m:memory.imprint.live_entries-->2,000<!--/m--> live
   entries per owner; a document is imprinted once per content digest, so a
   re-read is one lookup.
@@ -75,6 +85,8 @@ The manual path is the command line, and that is the whole surface on purpose:
 
     python core_py/memory_imprint.py inspect --user U --query wifi
     python core_py/memory_imprint.py forget  --user U wifi
+    python core_py/memory_imprint.py sleep   --user U          # dry run
+    python core_py/memory_imprint.py sleep   --user U --apply  # maintain
     python core_py/memory_imprint.py stats   --user U
 
 `tool_system/memory_imprint_test.py` pins the contract and
