@@ -70,7 +70,10 @@ REBAR is local first, but loopback is not an identity: a tunnel, another local p
 - With no key configured, guarded routes answer 401 unless `REBAR_ALLOW_ANONYMOUS=1` explicitly asks for single-user local mode.
 - With `REBAR_API_KEY` set (or tokens in `REBAR_API_KEYS`), a request needs `Authorization: Bearer <token>`.
 - `X-Rebar-UI: 1` with a loopback `Origin` is a **CORS** allowance, not authentication; it does not replace the Bearer key.
-- A trusted dashboard proxy may assert a user with `X-Rebar-User` plus `X-Rebar-Proxy-Token: $REBAR_PROXY_TOKEN`; without the shared secret both headers are ignored.
+- A trusted dashboard proxy may assert a user with `X-Rebar-User` plus `X-Rebar-Proxy-Token: $REBAR_PROXY_TOKEN`, but only from a peer in `REBAR_TRUSTED_PROXIES` (loopback by default); elsewhere both headers are ignored, and Cloudflare Access headers are never identity at the engine.
+- Sessions (`rebar_session` cookie or `rs1.` Bearer), hashed service keys (`rk_...`) and OIDC logins are the durable identities. `REBAR_SESSION_SECRET` should be set in a deployment; sessions and service keys are revocable at `/v1/rebar/auth/sessions/revoke` and `/v1/rebar/service-keys/revoke`.
+- `REBAR_ADMIN_USERS` names operators explicitly. Unset means no operator in a multi-user deployment; only a single-user local install keeps its chat user as the operator.
+- Auth events append to `REBAR_AUTH_DIR/auth_audit.jsonl` (default `<data_root>/_auth`, 0600). Back it up with the data root if an incident review matters.
 
 Only `/ui`, `/ui/aliases`, `/healthz` and `/health` are unauthenticated. If you need defense against another local page, run behind your own authenticating reverse proxy. Widening the bind is not a configuration option here: the server constructs its listener on `127.0.0.1` with no host setting.
 

@@ -58,7 +58,9 @@ Every route except `/healthz`, `/health`, `/ui` and `/ui/aliases` requires a Bea
 | One key | `Authorization: Bearer $REBAR_API_KEY` | `REBAR_CHAT_USER` (default `default`) |
 | Many keys | same header with a token from `REBAR_API_KEYS` | the user mapped to that token |
 | No key, explicit local mode | none | `REBAR_CHAT_USER` |
-| Dashboard proxy | `X-Rebar-User: <name>` + `X-Rebar-Proxy-Token: <REBAR_PROXY_TOKEN>` | the asserted user |
+| Session | `Cookie: rebar_session=...` or `Authorization: Bearer rs1....` | the user the signed session names |
+| Service key | `Authorization: Bearer rk_<id>_<secret>` | the user the hashed key is bound to |
+| Dashboard proxy | `X-Rebar-User: <name>` + `X-Rebar-Proxy-Token: <REBAR_PROXY_TOKEN>` from a peer in `REBAR_TRUSTED_PROXIES` | the asserted user |
 
 `REBAR_API_KEYS` accepts either a JSON object or comma-separated pairs:
 
@@ -82,6 +84,66 @@ REBAR_ALLOW_ANONYMOUS=1 .venv/bin/python tool_system/rebar_api.py   # opt in
 `REBAR_ALLOW_ANONYMOUS` is truthy for `1`, `true`, `yes`, `on`. Loopback alone is not treated as identity, because a tunnel, another local process, or a browser page also arrives from `127.0.0.1`. A wrong or non-ASCII Bearer value is `401 {"error": {"message": "invalid API key", "type": "authentication_error", "param": null, "code": "invalid_api_key"}}` with `WWW-Authenticate: Bearer realm="rebar"`; with no key configured at all the message is `no API key is configured: ...`.
 
 `X-Rebar-UI: 1` is **not** an authentication mechanism. It appears only in the CORS allowlist; a request with that header and a loopback `Origin` but no valid Bearer key is still 401.
+
+### Sessions, service keys, and OIDC
+
+A request is resolved in this order: a verified proxy assertion, an explicit
+Bearer (session, service key, then legacy key), the browser session cookie,
+and finally anonymous mode when it is enabled. A credential that is present
+but invalid refuses the request; it never falls through to a weaker one. An
+unproven `X-Rebar-User` is ignored for identity, but it also never becomes an
+anonymous caller.
+
+**Sessions** are HMAC-signed tokens with no secret in the payload, stored in
+`REBAR_AUTH_DIR` (default `<data root>/_auth`) and revocable:
+
+| Route | Purpose |
+|---|---|
+| `GET /v1/rebar/auth/oidc/login?next=/path` | Start an OIDC login (302 to the provider). |
+| `GET /v1/rebar/auth/oidc/callback` | Finish it; sets the session cookie. |
+| `POST /v1/rebar/auth/local` | Dev fallback login when `REBAR_LOCAL_AUTH=1`; loopback only. Body `{"user":"alice"}`. |
+| `POST /v1/rebar/auth/logout` | Revoke the presented session and clear the cookie. |
+| `GET /v1/rebar/auth/me` | The caller, admin bit, and auth method (no secrets). |
+| `GET /v1/rebar/auth/sessions` | The caller's live sessions (`?user=` needs an admin). |
+| `POST /v1/rebar/auth/sessions/revoke` | `{"session_id": "..."}` or `{"all": true}`. |
+| `GET/POST /v1/rebar/service-keys`, `POST /v1/rebar/service-keys/revoke` | Admin-only management of hashed service keys. The clear token is returned once. |
+
+OIDC is configured with `REBAR_OIDC_ISSUER`, `REBAR_OIDC_CLIENT_ID`, and
+optionally `REBAR_OIDC_CLIENT_SECRET`, `REBAR_OIDC_REDIRECT_URI`,
+`REBAR_OIDC_USER_CLAIM`, `REBAR_OIDC_USER_MAP` and
+`REBAR_OIDC_ALLOWED_DOMAINS`. The callback validates state, nonce and the
+provider's claims (userinfo, or a signature-verified id_token), then maps the
+subject to one workspace user and keeps that binding across email changes.
+`REBAR_SESSION_SECRET` (32+ characters) is the deployment key; unset, a 0600
+secret is generated in the auth directory, which is a dev fallback, not a
+production configuration. Set `REBAR_SESSION_COOKIE_SECURE=1` when the
+dashboard is served over https.
+
+**Service keys** are stored only as SHA-256 digests with a lookup prefix, so a
+stolen data directory cannot be replayed as a credential. Revoking one is
+immediate; the legacy `REBAR_API_KEY`/`REBAR_API_KEYS` values live in the
+environment and can only be changed by restarting, which is why new
+deployments should use service keys or sessions.
+
+**SCIM provisioning** is a separate trust domain: with `REBAR_SCIM_TOKEN` set,
+an IdP provisioning agent may call `/scim/v2/Users` and `/scim/v2/Groups` with
+that Bearer. It can manage the directory and, as `REBAR_SCIM_ACTOR`, group
+membership through the organisation model's own role checks; it cannot make
+turns. Deactivating a user revokes every session and service key they hold.
+Without the token the routes are 404.
+
+**Auth audit.** Every identity decision that changes something (login,
+revocation, proxy assertion, service-key use, SCIM change) appends one JSON
+line to `<auth dir>/auth_audit.jsonl` (0600), with secret-shaped fields
+redacted. `REBAR_AUTH_AUDIT_STDERR=1` also echoes them to stderr.
+
+**Proxy and Cloudflare compatibility.** The dashboard proxy path is unchanged
+for existing deployments: `REBAR_PROXY_TOKEN` plus `X-Rebar-User` still names
+the browser user. What changed is that the assertion is read only from a
+trusted hop (`REBAR_TRUSTED_PROXIES`, loopback by default, which matches the
+loopback bind). Cloudflare Access headers (`Cf-Access-Authenticated-User-Email`)
+are never identity at the engine: only the dashboard proxy in front of them may
+translate one, and a client that sends the header directly gets a 401.
 
 ## `GET /v1/models`
 
@@ -409,8 +471,12 @@ REBAR_ADMIN_USERS=alice \
 | User workspace | `<data_root>/users/<user>/` | Archives, journals, exports, learned aliases, turn log. A user never reads another's directory. |
 | Organisation | `<data_root>/orgs/<org>/` (served internally as user `org-<org>`) | Members share records, memory and retrieval in that scope. |
 | Chat user | `REBAR_CHAT_USER` (default `default`) | Identity for a single-key or anonymous deployment. |
-| Admin users | `REBAR_ADMIN_USERS` (comma list, default the chat user) | May use installation-wide and MCP-management routes. |
-| Proxy identity | `REBAR_PROXY_TOKEN` + `X-Rebar-User` / `X-Rebar-Proxy-Token` | For a trusted dashboard proxy; without the secret both headers are ignored. |
+| Admin users | `REBAR_ADMIN_USERS` (comma list) | May use installation-wide and MCP-management routes. A multi-user deployment grants nothing implicitly; a single-user local install keeps its chat user as the operator. |
+| Proxy identity | `REBAR_PROXY_TOKEN` + `X-Rebar-User` / `X-Rebar-Proxy-Token` | For a trusted dashboard proxy; without the secret, or from an untrusted peer, the headers are ignored. |
+| Auth state | `REBAR_AUTH_DIR` (default `<data root>/_auth`) | Sessions, hashed service keys, SCIM directory and auth audit, all 0600. |
+| Session | `rebar_session` cookie or `rs1.` Bearer | Signed, expiring, revocable; `REBAR_SESSION_TTL` (default 12 h). |
+| Service key | `rk_<id>_<secret>` Bearer | Hash-at-rest credential bound to one user; managed by an admin. |
+| SCIM | `/scim/v2/*` with `REBAR_SCIM_TOKEN` | Provisioning trust domain; groups act as `REBAR_SCIM_ACTOR`. |
 | Controller cache | `REBAR_CTL_CACHE` (default 16) | Bounded LRU of per-user controllers; in-use controllers are pinned. |
 
 Organisation scope is requested with `X-Rebar-Org` (reads and chat) or `org` in the chat body. It is a request, not a grant: membership and quota are checked, and a chat turn consumes the organisation's turn quota. The organisation surface is `/v1/rebar/orgs[/<org>[/<sub>]]` with sub-resources `members`, `invites`, `settings`, `audit`, `activity`, `quota` and `secrets`; identity helpers are `/v1/rebar/me`, `/v1/rebar/me/profile`, `/v1/rebar/me/onboarding`, `/v1/rebar/users` and `/v1/rebar/invites/accept`.

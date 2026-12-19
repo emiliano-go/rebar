@@ -42,6 +42,7 @@ sys.path.insert(0, HERE)
 import rebar_ops  # noqa: E402  (own module, after the path is set)
 import verify  # noqa: E402  (own module: repeats an answer's arithmetic)
 import session_context as _sc  # noqa: E402  (turn carry-over, referents, store)
+import identity  # noqa: E402  (principals, sessions, service keys, audit)
 
 MODEL_ID = os.environ.get("REBAR_API_MODEL", "rebar")
 PORT = int(os.environ.get("REBAR_API_PORT", "8791"))
@@ -79,18 +80,11 @@ def _export_name(raw):
 
 
 # Characters a workspace user name may contain: it becomes a directory name.
-_USER_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._@-]{0,63}$")
-
-
-def _valid_user(name):
-    """Whether a claimed user name is one this engine could have made."""
-    # `org-<id>` is the shared workspace of an organisation, not a person.
-    # Allowing it here would let an asserted identity (a proxy header or an
-    # API key) read and write an organisation's workspace without ever being
-    # a member of it, so the namespace stays reserved.
-    return (isinstance(name, str) and bool(_USER_NAME.match(name))
-            and name not in (".", "..")
-            and not name.startswith("org-"))
+# `org-<id>` is the shared workspace of an organisation, not a person, so the
+# namespace is reserved and an asserted identity can never read it without a
+# membership check. The rule lives in identity.py; the old name stays because
+# the suites and the key parser use it.
+_valid_user = identity.valid_user
 
 
 def _parse_api_keys(raw):
@@ -167,6 +161,10 @@ RATE_BURST = int(os.environ.get("REBAR_RATE_BURST", "60"))
 
 METRICS = rebar_ops.Metrics()
 RATE = rebar_ops.RateLimiter(RATE_PER_MIN, RATE_BURST)
+# Login is the one surface a caller reaches without a principal, so it gets its
+# own address-keyed bucket: one client cannot spend another's turn budget and
+# a password guess loop is bounded even before an account exists.
+_LOGIN_RATE = rebar_ops.RateLimiter(60, 10)
 IDEM = rebar_ops.Idempotency()
 STARTED = time.time()
 
@@ -768,6 +766,8 @@ class Handler(BaseHTTPRequestHandler):
         self._tool = None
         self._idem = ""
         self._req_user = None
+        self._principal = None   # who this request is, once authenticated
+        self._auth_error = None  # a store/config failure to report as itself
         self._org = None          # organisation scope of this turn, if any
         self._org_role = None
         self._requested_org = None  # named by the request, checked later
@@ -850,10 +850,11 @@ class Handler(BaseHTTPRequestHandler):
         obj = self._error_envelope(code, obj)
         body = json.dumps(obj).encode()
         headers = dict(headers or {})
+        ctype = headers.pop("Content-Type", "application/json")
         for name, value in self._cors_headers().items():
             headers.setdefault(name, value)
         self.send_response(code)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("X-Request-Id", getattr(self, "_rid", ""))
         for name, value in headers.items():
@@ -862,30 +863,114 @@ class Handler(BaseHTTPRequestHandler):
         if not getattr(self, "_head", False):
             self.wfile.write(body)
 
+    def _client_ip(self):
+        """The peer address; a unit-test handler may have none."""
+        addr = getattr(self, "client_address", None)
+        if isinstance(addr, tuple) and addr:
+            return str(addr[0])
+        return str(addr or "")
+
+    def _audit(self, event, outcome="ok", detail=None):
+        principal = getattr(self, "_principal", None) or {}
+        identity.audit(event, outcome=outcome,
+                       user=getattr(self, "_req_user", None),
+                       method=principal.get("method"),
+                       sid=principal.get("session_id"),
+                       ip=self._client_ip(), rid=getattr(self, "_rid", ""),
+                       detail=detail)
+
+    def _set_principal(self, user, method, session_id=None):
+        self._req_user = user
+        self._principal = identity.principal(
+            user, method, session_id=session_id,
+            admin=user in ADMIN_USERS, ip=self._client_ip())
+
     def _authorized(self):
+        """Decide who the caller is, in the order that can speak for a person.
+
+        The order is the security property: a verified proxy hop (the
+        dashboard in front of Cloudflare Access), then a session, then a
+        hashed service key, then the legacy environment keys, and only last
+        the explicit anonymous local mode. A credential that is present but
+        invalid is a refusal at its step - never a fall-through to a weaker
+        one, which is how a spoofed header used to become an anonymous turn.
+        """
+        if getattr(self, "_principal", None):
+            return True
+        self._principal = None
+        # 1. The dashboard proxy is the only caller that can speak for a
+        # browser user; it proves itself with a shared secret on a trusted
+        # hop and names the user it authenticated. Cloudflare Access is
+        # translated by that proxy, never read here.
+        proxy_refused = False
+        if self.headers.get("X-Rebar-User") is not None:
+            user = identity.proxy_assertion(
+                self.headers, self._client_ip(), PROXY_TOKEN)
+            if user:
+                self._set_principal(user, "proxy")
+                self._audit("proxy_assertion")
+                return True
+            # An unproven assertion is ignored for the identity decision, but
+            # it is remembered: falling through to anonymous would turn a
+            # spoofed header into a valid caller. Falling through to a real
+            # bearer or session is not a downgrade and stays allowed.
+            proxy_refused = True
+            self._audit("proxy_assertion_refused", outcome="denied",
+                        detail={"source": self._client_ip(),
+                                "configured": bool(PROXY_TOKEN)})
+        # 2. An explicit bearer: a session, a hashed service key, or a legacy
+        # key. The header wins over the cookie - a browser session is
+        # ambient, while the header is the caller's statement about who it is.
+        given = identity.bearer(self.headers)
+        if given.startswith("rs1."):
+            try:
+                record = identity.verify_session(given, ip=self._client_ip())
+            except identity.IdentityError as exc:
+                self._auth_error = exc
+                return False
+            if not record:
+                return False
+            self._set_principal(record["user"], "session", record["sid"])
+            self._principal["session_method"] = record.get("method")
+            return True
+        if identity.looks_like_service_key(given):
+            try:
+                record = identity.service_key_store().verify(given)
+            except identity.IdentityError as exc:
+                self._auth_error = exc
+                return False
+            if not record:
+                return False
+            self._set_principal(record["user"], "service_key")
+            self._audit("service_key_used",
+                        detail={"key": record.get("id")})
+            return True
+        # 3. The browser cookie, when no bearer was sent.
+        token = "" if given else identity.cookie_session_token(self.headers)
+        if token:
+            try:
+                record = identity.verify_session(token, ip=self._client_ip())
+            except identity.IdentityError as exc:
+                self._auth_error = exc
+                return False
+            if not record:
+                return False
+            self._set_principal(record["user"], "session", record["sid"])
+            self._principal["session_method"] = record.get("method")
+            return True
+        # 4. The legacy environment keys: one bearer bound to CHAT_USER, or a
+        # token map. Kept while deployments move to sessions and service
+        # keys; they cannot be revoked without a restart, which is why the
+        # transition is documented rather than silent.
         tokens = {}
         if API_KEY:
             tokens[API_KEY] = CHAT_USER
         if API_KEYS:
             tokens.update(API_KEYS)
-        # The dashboard proxy is the only caller that can speak for a browser
-        # user; it proves itself with a shared secret and names the user it
-        # authenticated (Cloudflare Access in front of it). Without the secret
-        # both headers are ignored, so a local client cannot claim a user.
-        asserted = self.headers.get("X-Rebar-User")
-        if PROXY_TOKEN and asserted is not None:
-            given = self.headers.get("X-Rebar-Proxy-Token") or ""
-            try:
-                trusted = hmac.compare_digest(given, PROXY_TOKEN)
-            except TypeError:
-                trusted = False
-            if trusted and _valid_user(asserted.strip()):
-                self._req_user = asserted.strip()
-                return True
         if not tokens:
-            if not ALLOW_ANONYMOUS:
+            if proxy_refused or not ALLOW_ANONYMOUS:
                 return False
-            self._req_user = CHAT_USER
+            self._set_principal(CHAT_USER, "anonymous")
             return True
         h = self.headers.get("Authorization", "")
         matched_user = None
@@ -899,16 +984,28 @@ class Handler(BaseHTTPRequestHandler):
             if matched:
                 matched_user = user
         if matched_user is not None:
-            self._req_user = matched_user
+            self._set_principal(matched_user, "api_key")
             return True
         return False
 
     def _unauthorized(self):
         """The 401 body, naming the missing configuration when there is one."""
+        failure = getattr(self, "_auth_error", None)
+        if failure is not None:
+            # A corrupt store or a half-configured secret is not "no key":
+            # answer with its own status and code so an operator can see it.
+            return self._json(failure.status, failure.payload())
         if not (API_KEY or API_KEYS) and not ALLOW_ANONYMOUS:
-            message = ("no API key is configured: set REBAR_API_KEY or "
-                       "REBAR_API_KEYS, or REBAR_ALLOW_ANONYMOUS=1 for a "
-                       "single-user local server")
+            if identity.oidc_configured():
+                message = ("not signed in: start at "
+                           "/v1/rebar/auth/oidc/login")
+            elif identity.local_auth_enabled():
+                message = ("not signed in: POST /v1/rebar/auth/local for a "
+                           "local session, or send a bearer key")
+            else:
+                message = ("no API key is configured: set REBAR_API_KEY or "
+                           "REBAR_API_KEYS, or REBAR_ALLOW_ANONYMOUS=1 for a "
+                           "single-user local server")
         else:
             message = "invalid API key"
         return self._json(401, {"error": {"message": message}},
@@ -919,14 +1016,482 @@ class Handler(BaseHTTPRequestHandler):
 
     def _is_admin(self):
         """Whether the caller may change this install's server configuration."""
-        return self._auth_user() in ADMIN_USERS
+        return bool(getattr(self, "_req_user", None)) \
+            and self._req_user in ADMIN_USERS
 
     def _require_admin(self):
         """Answer 403 and return False unless the caller is an operator."""
         if self._is_admin():
             return True
+        self._audit("admin_denied", outcome="denied",
+                    detail={"path": self._route()})
         self._json(403, {"error": {"message": "admin user required"}})
         return False
+
+    # -- identity surface ----------------------------------------------
+    # These routes decide who a caller is; the workspace routes below decide
+    # what that person may reach. Keeping them separate is what lets a login
+    # run without a workspace and a workspace turn run without re-login.
+    def _query(self):
+        return urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+
+    def _redirect(self, location, headers=None):
+        """A 302 with no body, for the browser half of an OIDC login."""
+        self.send_response(302)
+        self.send_header("Location", location)
+        self.send_header("Content-Length", "0")
+        self.send_header("Cache-Control", "no-store")
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
+        self.end_headers()
+
+    def _login_limited(self):
+        ok, retry = _LOGIN_RATE.take("login:" + self._client_ip())
+        if ok:
+            return None
+        identity.audit("login_rate_limited", outcome="denied",
+                       ip=self._client_ip(),
+                       rid=getattr(self, "_rid", ""))
+        return self._json(429, {"error": {
+            "message": "too many login attempts, retry in %ds" % retry}},
+            {"Retry-After": str(retry)})
+
+    @staticmethod
+    def _safe_next(target, fallback="/"):
+        """Only a local absolute path may be a post-login redirect."""
+        target = str(target or "")
+        if target.startswith("/") and not target.startswith("//"):
+            return target
+        return fallback
+
+    def _oidc_login_get(self):
+        limited = self._login_limited()
+        if limited is not None:
+            return limited
+        try:
+            url, state = identity.oidc_start(
+                self._safe_next((self._query().get("next") or [None])[0]))
+        except identity.IdentityError as exc:
+            return self._json(exc.status, exc.payload())
+        return self._redirect(url, {"Set-Cookie": identity.state_cookie(state)})
+
+    def _oidc_callback_get(self):
+        limited = self._login_limited()
+        if limited is not None:
+            return limited
+        query = {key: values[-1] for key, values in self._query().items()}
+        state = identity.cookies(self.headers.get("Cookie")).get(
+            identity.OIDC_STATE_COOKIE)
+        try:
+            user, _claims, next_path = identity.oidc_finish(
+                query, state, ip=self._client_ip())
+            token, payload = identity.session_store().issue(
+                user, method="oidc", ip=self._client_ip(),
+                user_agent=self.headers.get("User-Agent"))
+        except identity.IdentityError as exc:
+            return self._json(exc.status, exc.payload(), {
+                "Set-Cookie": identity.clear_state_cookie()})
+        next_path = self._safe_next(next_path)
+        return self._redirect(
+            next_path,
+            {"Set-Cookie": identity.session_cookie(token),
+             "X-Rebar-Session-Expires": str(payload["exp"])})
+
+    def _auth_local_login(self):
+        """Dev fallback: passwordless login on a machine that asked for it.
+
+        REBAR_LOCAL_AUTH=1 is the switch, loopback is the boundary, and
+        REBAR_LOCAL_USERS names who may be entered as. Nothing here exists
+        unless the operator turned it on; a deployment with OIDC never needs
+        it.
+        """
+        if not identity.local_auth_enabled():
+            return self._json(404, {"error": {"message": "not found"}})
+        limited = self._login_limited()
+        if limited is not None:
+            return limited
+        source = self._client_ip()
+        secret = identity.local_auth_token()
+        given = identity.bearer(self.headers)
+        ok_source = identity.trusted_proxy_source(source)
+        if not ok_source and secret:
+            try:
+                ok_source = hmac.compare_digest(given, secret)
+            except TypeError:
+                ok_source = False
+        if not ok_source:
+            identity.audit("local_login_refused", outcome="denied",
+                           ip=source, detail={"reason": "source"})
+            return self._json(403, {"error": {
+                "message": "local login is only allowed from the loopback "
+                           "hop"}})
+        body = self._read_body()
+        if body is None:
+            return
+        user = str(body.get("user") or CHAT_USER)
+        allowed = identity.local_auth_users()
+        if allowed and user not in allowed:
+            identity.audit("local_login_refused", outcome="denied", user=user,
+                           ip=source, detail={"reason": "not_allowed"})
+            return self._json(403, {"error": {
+                "message": "that user is not in REBAR_LOCAL_USERS"}})
+        if not allowed and user != CHAT_USER:
+            return self._json(403, {"error": {
+                "message": "name the users in REBAR_LOCAL_USERS to enter as "
+                           "anyone but the chat user"}})
+        if not _valid_user(user):
+            return self._json(400, {"error": {"message":
+                                              "invalid user name"}})
+        provisioned = identity.scim_directory().by_name(user)
+        if provisioned is not None and not provisioned.get("active", True):
+            identity.audit("local_login_refused", outcome="denied", user=user,
+                           ip=source, detail={"reason": "deprovisioned"})
+            return self._json(403, {"error": {
+                "message": "that user has been deprovisioned"}})
+        token, payload = identity.session_store().issue(
+            user, method="local", ip=source,
+            user_agent=self.headers.get("User-Agent"))
+        return self._json(200, {"ok": True, "user": user,
+                                "method": "local",
+                                "expires": payload["exp"]},
+                          {"Set-Cookie": identity.session_cookie(token),
+                           "Cache-Control": "no-store"})
+
+    def _auth_logout(self):
+        """Revoke the presented session if it is one; idempotent on purpose."""
+        token = identity.request_session_token(self.headers)
+        if token:
+            record = identity.verify_session(token, ip=self._client_ip(),
+                                             touch=False)
+            if record:
+                identity.session_store().revoke(record["sid"],
+                                                reason="logout")
+        return self._json(200, {"ok": True},
+                          {"Set-Cookie": identity.clear_session_cookie()})
+
+    def _auth_me_get(self):
+        principal = getattr(self, "_principal", None) or {}
+        return self._json(200, {
+            "user": self._auth_user(), "admin": self._is_admin(),
+            "auth": {"method": principal.get("method"),
+                     "session_method": principal.get("session_method"),
+                     "session": bool(principal.get("session_id"))}})
+
+    def _auth_sessions_get(self):
+        qs = self._query()
+        user = (qs.get("user") or [self._auth_user()])[-1]
+        if user != self._auth_user() and not self._is_admin():
+            return self._json(403, {"error": {
+                "message": "admin user required"}})
+        current = (getattr(self, "_principal", None) or {}).get("session_id")
+        rows = identity.session_store().list(user)
+        for row in rows:
+            row["current"] = row.get("id") == current
+        return self._json(200, {"user": user, "sessions": rows})
+
+    def _auth_sessions_revoke(self):
+        body = self._read_body()
+        if body is None:
+            return
+        user = str(body.get("user") or self._auth_user())
+        if user != self._auth_user() and not self._is_admin():
+            return self._json(403, {"error": {
+                "message": "admin user required"}})
+        store = identity.session_store()
+        if body.get("all"):
+            gone = store.revoke_user(user, reason="revoked_by_request",
+                                     actor=self._auth_user())
+            return self._json(200, {"ok": True, "user": user,
+                                    "revoked": len(gone)})
+        sid = str(body.get("session_id") or body.get("id") or "")
+        if not sid:
+            return self._json(400, {"error": {
+                "message": "session_id or all is required"}})
+        owner = [row for row in store.list(user) if row.get("id") == sid]
+        if not owner:
+            return self._json(404, {"error": {
+                "message": "no such session for that user"}})
+        store.revoke(sid, reason="revoked_by_request",
+                     actor=self._auth_user())
+        return self._json(200, {"ok": True, "session": sid})
+
+    def _service_keys_get(self):
+        if not self._require_admin():
+            return
+        qs = self._query()
+        user = (qs.get("user") or [None])[-1]
+        return self._json(200, {"keys": identity.service_key_store().list(
+            user)})
+
+    def _service_keys_post(self):
+        if not self._require_admin():
+            self._discard_body()
+            return
+        body = self._read_body()
+        if body is None:
+            return
+        store = identity.service_key_store()
+        if body.get("revoke") or body.get("action") == "revoke":
+            out = store.revoke(str(body.get("id") or ""),
+                               actor=self._auth_user())
+            if not out:
+                return self._json(404, {"error": {
+                    "message": "no such service key"}})
+            return self._json(200, {"ok": True, "key": out})
+        try:
+            token, record = store.create(
+                str(body.get("user") or self._auth_user()),
+                label=body.get("label"),
+                expires_days=body.get("expires_days"),
+                actor=self._auth_user())
+        except identity.IdentityError as exc:
+            return self._json(exc.status, exc.payload())
+        # The clear token is returned exactly once; it is never stored.
+        return self._json(201, {"ok": True, "token": token, "key": record},
+                          {"Cache-Control": "no-store"})
+
+    def _service_keys_revoke(self):
+        if not self._require_admin():
+            self._discard_body()
+            return
+        body = self._read_body()
+        if body is None:
+            return
+        out = identity.service_key_store().revoke(
+            str(body.get("id") or body.get("key") or ""),
+            actor=self._auth_user())
+        if not out:
+            return self._json(404, {"error": {
+                "message": "no such service key"}})
+        return self._json(200, {"ok": True, "key": out})
+
+    # -- SCIM provisioning hooks ---------------------------------------
+    # A trust domain separate from a person's session: an IdP's provisioning
+    # agent presents REBAR_SCIM_TOKEN and may manage the directory, but it
+    # never makes turns. Group changes act as REBAR_SCIM_ACTOR, so the
+    # organisation model's own role checks still decide what provisioning
+    # may do; the token never becomes a superuser.
+    def _scim_authorized(self):
+        """True/False when SCIM is configured, None when it is off."""
+        token = identity.scim_token()
+        if not token:
+            return None
+        given = identity.bearer(self.headers)
+        try:
+            return hmac.compare_digest(given, token)
+        except TypeError:
+            return False
+
+    @staticmethod
+    def _scim_error(status, message, scim_type=None):
+        body = {"schemas": ["urn:ietf:params:scim:api:messages:2.0:Error"],
+                "detail": str(message)[:200], "status": str(status)}
+        if scim_type:
+            body["scimType"] = str(scim_type)
+        return body
+
+    def _scim_reply(self, status, body):
+        return self._json(status, body,
+                          {"Content-Type": "application/scim+json"})
+
+    def _scim_route(self, method, path):
+        allowed = self._scim_authorized()
+        if allowed is None:
+            return self._json(404, {"error": {"message": "not found"}})
+        if not allowed:
+            identity.audit("scim_auth_refused", outcome="denied",
+                           ip=self._client_ip(),
+                           rid=getattr(self, "_rid", ""))
+            return self._scim_reply(401, self._scim_error(
+                401, "invalid SCIM bearer token"))
+        rest = path[len("/scim/v2/"):].strip("/") if path.startswith(
+            "/scim/v2/") else ""
+        parts = [part for part in rest.split("/") if part]
+        resource = parts[0] if parts else ""
+        ident = parts[1] if len(parts) > 1 else None
+        if resource == "ServiceProviderConfig" and method == "GET":
+            return self._scim_reply(200, {
+                "schemas": ["urn:ietf:params:scim:schemas:core:2.0:"
+                            "ServiceProviderConfig"],
+                "patch": {"supported": True},
+                "bulk": {"supported": False, "maxOperations": 0,
+                         "maxPayloadSize": 0},
+                "filter": {"supported": True, "maxResults": 100},
+                "changePassword": {"supported": False},
+                "sort": {"supported": False},
+                "etag": {"supported": False},
+                "authenticationSchemes": [{
+                    "type": "oauthbearertoken", "name": "Bearer",
+                    "description": "REBAR_SCIM_TOKEN"}]})
+        if resource == "Users":
+            return self._scim_users(method, ident)
+        if resource == "Groups":
+            return self._scim_groups(method, ident)
+        return self._scim_reply(404, self._scim_error(404, "not found"))
+
+    def _scim_users(self, method, ident):
+        directory = identity.scim_directory()
+        if method == "GET" and ident is None:
+            qs = self._query()
+            rows = directory.list((qs.get("filter") or [None])[-1])
+            total = len(rows)
+            try:
+                start = max(1, int((qs.get("startIndex") or ["1"])[-1]))
+                count = min(100, max(0, int((qs.get("count") or ["50"])[-1])))
+            except ValueError:
+                start, count = 1, 50
+            page = rows[start - 1:start - 1 + count]
+            return self._scim_reply(200, identity.scim_list_response(
+                [identity.scim_user_resource(row) for row in page],
+                total=total, start=start, count=len(page)))
+        if method == "POST" and ident is None:
+            body = self._read_body()
+            if body is None:
+                return
+            emails = body.get("emails") or []
+            email = (emails[0] or {}).get("value") if emails else None
+            name = body.get("name") or {}
+            display = body.get("displayName") or name.get("formatted") \
+                or " ".join(part for part in (name.get("givenName"),
+                                             name.get("familyName")) if part)
+            try:
+                row = directory.create(
+                    str(body.get("userName") or ""),
+                    external_id=body.get("externalId"),
+                    display=display, email=email)
+            except identity.IdentityError as exc:
+                return self._scim_reply(exc.status, self._scim_error(
+                    exc.status, exc.message, exc.code))
+            return self._scim_reply(201, identity.scim_user_resource(row))
+        if ident is None:
+            return self._scim_reply(405, self._scim_error(
+                405, "method not allowed"))
+        row = directory.get(ident)
+        if row is None:
+            return self._scim_reply(404, self._scim_error(
+                404, "no such user"))
+        if method == "GET":
+            return self._scim_reply(200, identity.scim_user_resource(row))
+        if method in ("PATCH", "PUT"):
+            body = self._read_body()
+            if body is None:
+                return
+            operations = body.get("Operations") or body.get("operations")
+            if method == "PUT":
+                operations = [{"op": "replace", "path": "", "value": body}]
+            try:
+                row = directory.patch(ident, operations or [])
+            except identity.IdentityError as exc:
+                return self._scim_reply(exc.status, self._scim_error(
+                    exc.status, exc.message, exc.code))
+            return self._scim_reply(200, identity.scim_user_resource(row))
+        if method == "DELETE":
+            row = directory.deactivate(ident)
+            return self._scim_reply(200, identity.scim_user_resource(row))
+        return self._scim_reply(405, self._scim_error(
+            405, "method not allowed"))
+
+    def _scim_actor_name(self):
+        return identity.scim_actor() or ""
+
+    def _scim_groups(self, method, ident):
+        actor = self._scim_actor_name()
+        if not _valid_user(actor):
+            return self._scim_reply(503, self._scim_error(
+                503, "group provisioning needs REBAR_SCIM_ACTOR, a workspace "
+                     "user with organisation rights"))
+        if method == "GET" and ident is None:
+            out = ctl(actor).org_list(all_orgs=self._is_platform_admin(actor))
+            orgs = out.get("orgs") if isinstance(out, dict) else []
+            resources = [self._scim_group_resource(actor, str(org.get("id")))
+                         for org in (orgs or [])[:100]]
+            return self._scim_reply(200, identity.scim_list_response(
+                resources, total=len(resources)))
+        if method == "POST" and ident is None:
+            body = self._read_body()
+            if body is None:
+                return
+            name = str(body.get("displayName") or "").strip()
+            if not name:
+                return self._scim_reply(400, self._scim_error(
+                    400, "displayName is required"))
+            slug = str(body.get("externalId") or "").strip() or None
+            out = ctl(actor).org_create(name, slug=slug)
+            if not (isinstance(out, dict) and out.get("ok")):
+                return self._scim_org_error(out)
+            org = (out.get("org") or {}).get("id") or out.get("id")
+            return self._scim_reply(201, self._scim_group_resource(
+                actor, str(org)))
+        if ident is None:
+            return self._scim_reply(405, self._scim_error(
+                405, "method not allowed"))
+        if method == "GET":
+            return self._scim_reply(200, self._scim_group_resource(
+                actor, ident))
+        if method == "PATCH":
+            body = self._read_body()
+            if body is None:
+                return
+            operations = body.get("Operations") or body.get("operations") \
+                or []
+            for op in operations:
+                if not isinstance(op, dict):
+                    continue
+                action = str(op.get("op") or "").lower()
+                path = str(op.get("path") or "")
+                value = op.get("value")
+                members = value if isinstance(value, list) else \
+                    (value.get("members") if isinstance(value, dict) else [])
+                if path.lower().startswith("members") and action in (
+                        "add", "replace"):
+                    for member in members or []:
+                        uid = str((member or {}).get("value") or "")
+                        role = str((member or {}).get("role") or "member")
+                        out = ctl(actor).org_member_add(ident, uid, role=role)
+                        if not (isinstance(out, dict) and out.get("ok")):
+                            return self._scim_org_error(out)
+                elif path.lower().startswith("members") and action == "remove":
+                    for member in members or []:
+                        uid = str((member or {}).get("value") or "")
+                        out = ctl(actor).org_member_remove(ident, uid)
+                        if not (isinstance(out, dict) and out.get("ok")):
+                            return self._scim_org_error(out)
+            return self._scim_reply(200, self._scim_group_resource(
+                actor, ident))
+        if method == "DELETE":
+            return self._scim_reply(403, self._scim_error(
+                403, "organisation deletion is not a provisioning "
+                     "operation; remove members instead"))
+        return self._scim_reply(405, self._scim_error(
+            405, "method not allowed"))
+
+    def _is_platform_admin(self, user):
+        return user in ADMIN_USERS
+
+    def _scim_group_resource(self, actor, org):
+        members = []
+        out = ctl(actor).org_members(org)
+        for row in ((out.get("members") if isinstance(out, dict) else [])
+                    or []):
+            members.append({"value": row.get("user"),
+                            "display": row.get("user"),
+                            "role": row.get("role"), "type": "User"})
+        info = ctl(actor).org_get(org)
+        doc = (info.get("org") if isinstance(info, dict) else {}) or {}
+        return {"schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"],
+                "id": org, "externalId": org,
+                "displayName": doc.get("name") or org,
+                "members": members,
+                "meta": {"resourceType": "Group",
+                         "location": "/scim/v2/Groups/" + str(org)}}
+
+    def _scim_org_error(self, out):
+        code = str((out or {}).get("code") or "error") \
+            if isinstance(out, dict) else "error"
+        status = self._ORG_STATUS.get(code, 400)
+        return self._scim_reply(status, self._scim_error(
+            status, (out or {}).get("error") if isinstance(out, dict)
+            else "organisation operation failed", code))
 
     # -- organisation surface ------------------------------------------
     # The tool server owns the model (membership, roles, invites, caps); this
@@ -972,9 +1537,16 @@ class Handler(BaseHTTPRequestHandler):
     def _me_payload(self):
         c = ctl(self._auth_user())
         orgs = c.org_list()
+        principal = getattr(self, "_principal", None) or {}
         return {"user": self._auth_user(), "admin": self._is_admin(),
                 "profile": c.profile(), "onboarding": c.onboarding(),
-                "orgs": orgs.get("orgs") if isinstance(orgs, dict) else []}
+                "orgs": orgs.get("orgs") if isinstance(orgs, dict) else [],
+                # Additive: the dashboard contract keeps every old key, while
+                # a client can tell a session from a service key or a legacy
+                # bearer without guessing from REBAR_* configuration.
+                "auth": {"method": principal.get("method"),
+                         "session_method": principal.get("session_method"),
+                         "session": bool(principal.get("session_id"))}}
 
     def _org_get(self, org, sub):
         c = ctl(self._auth_user())
@@ -1300,10 +1872,35 @@ class Handler(BaseHTTPRequestHandler):
         return self._json(405, {"error": {"message": "method not allowed"}},
                           {"Allow": "GET, HEAD, POST, OPTIONS"})
 
-    do_PUT = do_DELETE = do_PATCH = _method_not_allowed
+    def _scim_method(self, method):
+        """PATCH/PUT/DELETE exist only for the SCIM provisioning surface."""
+        path = urllib.parse.urlparse(self.path).path
+        if path.startswith("/scim/v2/"):
+            return self._scim_route(method, path)
+        return self._method_not_allowed()
+
+    def do_PATCH(self):
+        return self._scim_method("PATCH")
+
+    def do_PUT(self):
+        return self._scim_method("PUT")
+
+    def do_DELETE(self):
+        return self._scim_method("DELETE")
 
     def do_GET(self):
         path = urllib.parse.urlparse(self.path).path
+        # Login and provisioning run before the workspace gate: they are how a
+        # caller becomes someone, or how an IdP manages the directory, and
+        # neither is a turn in a person's workspace.
+        if path.startswith("/scim/v2/"):
+            return self._scim_route("GET", path)
+        if path in ("/v1/rebar/auth/oidc/login",
+                    "/v1/rebar/auth/oidc/login/"):
+            return self._oidc_login_get()
+        if path in ("/v1/rebar/auth/oidc/callback",
+                    "/v1/rebar/auth/oidc/callback/"):
+            return self._oidc_callback_get()
         if path.startswith("/v1/rebar/") or path in ("/metrics",
                                                     "/ui/download"):
             # The read routes are cheap per call but not free (a memory export
@@ -1578,6 +2175,18 @@ class Handler(BaseHTTPRequestHandler):
             if not self._authorized():
                 return self._unauthorized()
             return self._json(200, self._me_payload())
+        if path in ("/v1/rebar/auth/me", "/v1/rebar/auth/me/"):
+            if not self._authorized():
+                return self._unauthorized()
+            return self._auth_me_get()
+        if path in ("/v1/rebar/auth/sessions", "/v1/rebar/auth/sessions/"):
+            if not self._authorized():
+                return self._unauthorized()
+            return self._auth_sessions_get()
+        if path in ("/v1/rebar/service-keys", "/v1/rebar/service-keys/"):
+            if not self._authorized():
+                return self._unauthorized()
+            return self._service_keys_get()
         if path in ("/v1/rebar/me/profile", "/v1/rebar/me/profile/"):
             if not self._authorized():
                 return self._unauthorized()
@@ -1748,6 +2357,16 @@ class Handler(BaseHTTPRequestHandler):
         can be in flight at all. A refusal with a sentence and a 503 is the
         honest answer when the alternative is unbounded threads.
         """
+        # Login, logout and provisioning are not turns: they run before the
+        # workspace gate and the turn-slot budget, because a caller who is not
+        # yet anyone still has to be able to become someone.
+        path = urllib.parse.urlparse(self.path).path
+        if path.startswith("/scim/v2/"):
+            return self._scim_route("POST", path)
+        if path in ("/v1/rebar/auth/local", "/v1/rebar/auth/local/"):
+            return self._auth_local_login()
+        if path in ("/v1/rebar/auth/logout", "/v1/rebar/auth/logout/"):
+            return self._auth_logout()
         # Refuse an unauthenticated request before it can hold a turn slot:
         # a client that never sends a body would otherwise park one of the
         # bounded slots for the whole socket timeout, with no key at all.
@@ -2416,6 +3035,12 @@ class Handler(BaseHTTPRequestHandler):
                         "/v1/rebar/aliases/delete/",
                         "/v1/rebar/verify", "/v1/rebar/verify/",
                         "/v1/rebar/reconcile", "/v1/rebar/reconcile/",
+                        "/v1/rebar/auth/sessions/revoke",
+                        "/v1/rebar/auth/sessions/revoke/",
+                        "/v1/rebar/service-keys",
+                        "/v1/rebar/service-keys/",
+                        "/v1/rebar/service-keys/revoke",
+                        "/v1/rebar/service-keys/revoke/",
                         "/v1/rebar/canvas/connect",
                         "/v1/rebar/canvas/connect/",
                         "/v1/rebar/canvas/disconnect",
@@ -2505,6 +3130,14 @@ class Handler(BaseHTTPRequestHandler):
             if body is None:
                 return
             return self._org_post(org_route[0], org_route[1], body)
+        if path in ("/v1/rebar/auth/sessions/revoke",
+                    "/v1/rebar/auth/sessions/revoke/"):
+            return self._auth_sessions_revoke()
+        if path in ("/v1/rebar/service-keys/revoke",
+                    "/v1/rebar/service-keys/revoke/"):
+            return self._service_keys_revoke()
+        if path in ("/v1/rebar/service-keys", "/v1/rebar/service-keys/"):
+            return self._service_keys_post()
         if path in ("/v1/rebar/invites/accept",
                     "/v1/rebar/invites/accept/"):
             body = self._read_body()

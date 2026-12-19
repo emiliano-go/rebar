@@ -14,6 +14,17 @@ The server binds to `127.0.0.1` (see [operations](../setup/operations.md)). A "y
 | `GET` | `/v1/models` | yes | The model list, one entry. |
 | `GET` | `/models` | yes | Alias of /v1/models. |
 | `GET` | `/v1/models/` | yes | Prefix route for one model by id (`/v1/models/{id}`); 404 `model_not_found` for any other id. |
+| `GET` | `/v1/rebar/auth/oidc/login` | no | Start an OIDC login: 302 to the provider, or 404 when no issuer is configured. |
+| `GET` | `/v1/rebar/auth/oidc/callback` | no | Finish an OIDC login (state, nonce and PKCE checked) and set the session cookie. |
+| `POST` | `/v1/rebar/auth/local` | no | Dev fallback login from the loopback hop when REBAR_LOCAL_AUTH=1. |
+| `POST` | `/v1/rebar/auth/logout` | no | Revoke the presented session and clear the cookie; idempotent. |
+| `GET` | `/v1/rebar/auth/me` | yes | The authenticated caller, the admin bit and the auth method. |
+| `GET` | `/v1/rebar/auth/sessions` | yes | The caller's live sessions; ?user= needs an admin. |
+| `POST` | `/v1/rebar/auth/sessions/revoke` | yes | Revoke one session by id or every session of a user. |
+| `GET` | `/v1/rebar/service-keys` | yes | Admin: hashed service keys, never a secret. |
+| `POST` | `/v1/rebar/service-keys` | yes | Admin: create a service key; the clear token is returned once. |
+| `POST` | `/v1/rebar/service-keys/revoke` | yes | Admin: revoke one service key immediately. |
+| `GET` | `/scim/v2/` | no | SCIM 2.0 provisioning (Users, Groups, ServiceProviderConfig); needs REBAR_SCIM_TOKEN. |
 | `GET` | `/v1/rebar/records` | yes | Every record for a workspace. |
 | `GET` | `/v1/rebar/records/` | yes | Alias with the trailing slash. |
 | `GET` | `/v1/rebar/memory` | yes | What the model remembers: the four systems with counts, and each item's claim, class, tags, verification and evidence. |

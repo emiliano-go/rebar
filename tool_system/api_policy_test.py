@@ -137,7 +137,9 @@ try:
 finally:
     gated.stop()
 
-open_srv = Server("open")
+# One workspace user is the operator here, named explicitly: the admin
+# surface is no longer open just because CHAT_USER is the only user.
+open_srv = Server("open", REBAR_ADMIN_USERS="default")
 try:
     gate("open server starts", open_srv.ready())
     code, body, _ = http(open_srv.port, "POST",
