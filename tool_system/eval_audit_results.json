@@ -1,0 +1,352 @@
+{
+ "schema": "eval-audit/v1",
+ "date": "2026-12-19",
+ "rebar": {
+  "checkout": "/data/agent-work/wt-eval-audit2",
+  "branch": "audit/eval-parity",
+  "base_commit": "08a2cf8b"
+ },
+ "rebar_mcp": {
+  "checkout": "/home/eclipse/Documents/GitHub/rebar-mcp",
+  "commit": "6e8b414"
+ },
+ "lme": {
+  "dataset": "longmemeval_oracle.json",
+  "n": 500,
+  "answerable": 470,
+  "em": 0.23829787234042554,
+  "em_ci": [
+   0.202,
+   0.2788
+  ],
+  "f1": 0.32971948171797655,
+  "overall_acc": 0.246,
+  "abstain_ok": [
+   11,
+   30
+  ],
+  "abstain_ci": [
+   0.2187,
+   0.5449
+  ],
+  "per_type": {
+   "knowledge-update": {
+    "n": 78,
+    "em": 0.4027777777777778,
+    "answered": 66
+   },
+   "multi-session": {
+    "n": 133,
+    "em": 0.10743801652892562,
+    "answered": 95
+   },
+   "single-session-assistant": {
+    "n": 56,
+    "em": 0.25,
+    "answered": 44
+   },
+   "single-session-preference": {
+    "n": 30,
+    "em": 0.0,
+    "answered": 30
+   },
+   "single-session-user": {
+    "n": 70,
+    "em": 0.515625,
+    "answered": 56
+   },
+   "temporal-reasoning": {
+    "n": 133,
+    "em": 0.18110236220472442,
+    "answered": 94
+   }
+  },
+  "proxy_judge": {
+   "approximation": true,
+   "answerable_accuracy": 0.3170212765957447,
+   "answerable_ci": [
+    0.2766,
+    0.3604
+   ],
+   "abstention_accuracy": 0.0
+  },
+  "heldout": {
+   "n": 83,
+   "em": 0.1928,
+   "ci": [
+    0.1223,
+    0.2904
+   ]
+  },
+  "dev": {
+   "n": 387,
+   "em": 0.2481,
+   "ci": [
+    0.2076,
+    0.2934
+   ]
+  }
+ },
+ "generalization": {
+  "masked": {
+   "n_paired": 58,
+   "baseline_correct": 15,
+   "variant_correct": 0,
+   "leak_correct": 0,
+   "both_correct": 0,
+   "mcnemar": {
+    "b": 15,
+    "c": 0,
+    "n": 15,
+    "p": 6.1e-05
+   },
+   "variant_em": 0.0,
+   "baseline_em": 0.2586,
+   "leak_ci": [
+    0.0,
+    0.0621
+   ]
+  },
+  "masked_turns": {
+   "n_paired": 58,
+   "baseline_correct": 15,
+   "variant_correct": 7,
+   "leak_correct": 7,
+   "both_correct": 6,
+   "mcnemar": {
+    "b": 9,
+    "c": 1,
+    "n": 10,
+    "p": 0.021484
+   },
+   "variant_em": 0.1207,
+   "baseline_em": 0.2586,
+   "leak_ci": [
+    0.0597,
+    0.2288
+   ]
+  },
+  "shuffled": {
+   "n_paired": 58,
+   "baseline_correct": 15,
+   "variant_correct": 15,
+   "leak_correct": null,
+   "both_correct": 15,
+   "mcnemar": {
+    "b": 0,
+    "c": 0,
+    "n": 0,
+    "p": 1.0
+   },
+   "variant_em": 0.2586,
+   "baseline_em": 0.2586,
+   "leak_ci": [
+    0.1635,
+    0.3838
+   ]
+  },
+  "noise": {
+   "n_paired": 58,
+   "baseline_correct": 15,
+   "variant_correct": 15,
+   "leak_correct": null,
+   "both_correct": 15,
+   "mcnemar": {
+    "b": 0,
+    "c": 0,
+    "n": 0,
+    "p": 1.0
+   },
+   "variant_em": 0.2586,
+   "baseline_em": 0.2586,
+   "leak_ci": [
+    0.1635,
+    0.3838
+   ]
+  }
+ },
+ "determinism": {
+  "rows": 20,
+  "runs": 2,
+  "measured_field_flips": 0,
+  "internal_flips": {
+   "ingests": 20,
+   "fusion": 1,
+   "result": 1
+  },
+  "note": "one fusion candidate set differed; the answer did not"
+ },
+ "canary": {
+  "pass": true,
+  "events": 535,
+  "opens": 533,
+  "dataset_read": 0,
+  "decoy_read": 0,
+  "files_containing_canary": 0,
+  "canary_in_prediction": false,
+  "net_events": 0,
+  "exec_events": 2,
+  "row_status": "done"
+ },
+ "static": {
+  "rebar": {
+   "files": 261,
+   "high": 0,
+   "comment_only": 2
+  },
+  "rebar_mcp": {
+   "files": 83,
+   "high": 0
+  }
+ },
+ "split": {
+  "heldout": 85,
+  "dev": 415,
+  "deterministic": true,
+  "disjoint": true,
+  "complete": true,
+  "duplicates": 0
+ },
+ "scorer": {
+  "pass": true
+ },
+ "judge_prompts": {
+  "official_source_verified": true,
+  "types_matching": 6,
+  "abstention_matching": true,
+  "unknown_type_raises": true
+ },
+ "prior_probe": {
+  "n": 80,
+  "answerable": 77,
+  "answered": 0,
+  "correct": 0,
+  "ci": [
+   0.0,
+   0.0475
+  ],
+  "abstention_ok": [
+   3,
+   3
+  ]
+ },
+ "evidence_probe": {
+  "n": 80,
+  "session_recall": 0.8311688311688312,
+  "turn_recall": 0.7974025974025973,
+  "top1_in_evidence": 0.7922077922077922,
+  "gold_any": 0.18181818181818182,
+  "gold_norm": 0.4675324675324675,
+  "em": 0.2597402597402597
+ },
+ "corpus_scan": {
+  "phrases": 120,
+  "corpora": [
+   "/data/ornith-byte text files",
+   "rebar repo"
+  ],
+  "hits": 0
+ },
+ "bfcl": {
+  "official_ast_parity": {
+   "n": 400,
+   "rebar_pass": 196,
+   "official_pass": 200,
+   "agreement": 0.99,
+   "kappa": 0.98,
+   "rebar_pass_official_fail": 0,
+   "rebar_fail_official_pass": 4,
+   "null_optional_args": 42
+  },
+  "official_protocol": {
+   "route": [
+    386,
+    400
+   ],
+   "action": [
+    322,
+    400
+   ],
+   "args": [
+    196,
+    400
+   ],
+   "irrelevance": [
+    224,
+    240
+   ],
+   "ladder": {
+    "no_route": 5,
+    "right_route_no_action": 57,
+    "wrong_route": 9,
+    "right_route_wrong_action": 7,
+    "wrong_args": 126
+   }
+  },
+  "simple_accuracy": {
+   "value": 0.5,
+   "ci": [
+    0.4512,
+    0.5488
+   ]
+  },
+  "irrelevance_accuracy": {
+   "value": 0.9333,
+   "ci": [
+    0.8945,
+    0.9586
+   ]
+  },
+  "two_category_mean": 0.7167,
+  "non_live_overall_if_missing_zero": 0.1593,
+  "overall": "not computable: 2 of 9 non-live categories implemented"
+ },
+ "model_comparison": {
+  "requested": [
+   "9B",
+   "12B",
+   "~20B",
+   "35B"
+  ],
+  "measured": [],
+  "reason": "local model servers are not permitted without owner approval; hardware is 8 GB VRAM / 31 GB RAM; no approved API endpoint and web search was unavailable, so no published row is quoted",
+  "requirements": {
+   "9B": "~6 GB weights + KV; needs >=16 GB VRAM for long context or owner-approved CPU serving",
+   "12B": "~8 GB weights at Q4; >=24 GB VRAM",
+   "20B": "~12 GB weights at Q4; >=24-32 GB VRAM",
+   "35B": "~21 GB weights at Q4; >=48 GB VRAM or heavy CPU offload"
+  }
+ },
+ "requirements_lme_100": {
+  "answerable_flips": 358,
+  "abstention_flips": 19,
+  "by_type": {
+   "multi-session": 108,
+   "temporal-reasoning": 104,
+   "knowledge-update": 43,
+   "single-session-assistant": 42,
+   "single-session-user": 31,
+   "single-session-preference": 30
+  },
+  "blocking_gaps": [
+   "preference retrieval (session recall 7.7%)",
+   "multi-session aggregation",
+   "temporal arithmetic",
+   "abstention decision",
+   "official judge backend"
+  ]
+ },
+ "requirements_bfcl_70": {
+  "implemented_categories": [
+   "simple",
+   "irrelevance"
+  ],
+  "non_live_categories": 9,
+  "max_non_live_overall_with_two_categories": 0.2222,
+  "simple_needed": 0.7,
+  "simple_current": 0.5,
+  "args_given_action_needed": 0.87,
+  "args_given_action_current": 0.609,
+  "irrelevance_current": 0.9333
+ }
+}
