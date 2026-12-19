@@ -28,7 +28,9 @@ fn err(s: impl Into<String>) -> Box<dyn std::error::Error> {
 }
 
 fn usage() -> Box<dyn std::error::Error> {
-    err("usage:\n  rebar-organ init <archive> [--shards N]\n  rebar-organ ingest <archive> <file>... [--id ID] [--collection C] [--owner O] [--tag T]...\n  rebar-organ delete <archive> <doc_id>\n  rebar-organ search <archive> <query...> [--k N] [--json] [--shards N] [--collection C] [--tag T] [--owner O] [--after DATE] [--before DATE]\n  rebar-organ fetch <archive> <doc_id>[@<version>] <start> <end>\n  rebar-organ stats <archive>\n  rebar-organ train-learned <archive> <pairs.tsv> [--epochs N] [--lr F]\n  rebar-organ sheet-info <archive> <doc_id>\n  rebar-organ context <archive> <intent> <query...> [--budget N] [--k N]\n  rebar-organ find-definition <archive> <name>\n  rebar-organ py-stems <archive>\n  rebar-organ serve <archive>")
+    err("usage:\n  rebar-organ init <archive> [--shards N]\n  rebar-organ ingest <archive> <file>... [--id ID] [--collection C] [--owner O] [--tag T]...\n  rebar-organ delete <archive> <doc_id>\n  rebar-organ search <archive> <query...> [--k N] [--json] [--shards N] [--collection C] [--tag T] [--owner O] [--after DATE] [--before DATE]\n  rebar-organ fetch <archive> <doc_id>[@<version>] <start> <end>\n  rebar-organ stats <archive>\n  rebar-organ train-learned <archive> <pairs.tsv> [--epochs N] [--lr F]\n  rebar-organ sheet-info <archive> <doc_id>\n  rebar-organ context <archive> <intent> <query...> [--budget N] [--k N]\n  rebar-organ find-definition <archive> <name>\n  rebar-organ py-stems <archive>\n  rebar-organ rerank <archive> <query...> --model PATH [--k N] [--repeat N] [--json]
+  rebar-organ reader-score --model PATH --query Q --doc-text D
+  rebar-organ serve <archive>")
 }
 
 #[derive(Default)]
@@ -46,6 +48,10 @@ struct Opts {
     epochs: Option<usize>,
     lr: Option<f32>,
     json: bool,
+    model: Option<String>,
+    query: Option<String>,
+    doc_text: Option<String>,
+    repeat: Option<usize>,
     rest: Vec<String>,
 }
 
@@ -70,6 +76,10 @@ fn scan(args: &[String], from: usize) -> Result<Opts, Box<dyn std::error::Error>
             "--epochs" => { i += 1; o.epochs = Some(args.get(i).cloned().ok_or_else(|| err("--epochs needs a value"))?.parse().map_err(|_| err("bad --epochs value"))?); }
             "--lr" => { i += 1; o.lr = Some(args.get(i).cloned().ok_or_else(|| err("--lr needs a value"))?.parse().map_err(|_| err("bad --lr value"))?); }
             "--json" => o.json = true,
+            "--model" => { i += 1; o.model = Some(args.get(i).cloned().ok_or_else(|| err("--model needs a value"))?); }
+            "--query" => { i += 1; o.query = Some(args.get(i).cloned().ok_or_else(|| err("--query needs a value"))?); }
+            "--doc-text" => { i += 1; o.doc_text = Some(args.get(i).cloned().ok_or_else(|| err("--doc-text needs a value"))?); }
+            "--repeat" => { i += 1; o.repeat = Some(args.get(i).cloned().ok_or_else(|| err("--repeat needs a value"))?.parse().map_err(|_| err("bad --repeat value"))?); }
             other => o.rest.push(other.to_string()),
         }
         i += 1;
@@ -177,6 +187,65 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     let text = String::from_utf8_lossy(&bytes);
                     let preview: String = text.chars().take(160).collect();
                     println!("   {}", preview.replace('\n', " "));
+                }
+            }
+            Ok(())
+        }
+        "reader-score" => {
+            // No archive positional: the model and the two texts are options.
+            let o = scan(&args, 1)?;
+            let model_path = o.model.ok_or_else(|| err("reader-score needs --model PATH"))?;
+            let model = rebar_organ::reader::ReaderModel::load(Path::new(&model_path))?;
+            let query = o.query.unwrap_or_default();
+            let doc = o.doc_text.unwrap_or_default();
+            println!("{{\"score\":{:.8},\"params\":{}}}", model.score(&query, &doc), model.params());
+            Ok(())
+        }
+        "rerank" => {
+            let o = scan(&args, 2)?;
+            if o.rest.is_empty() {
+                return Err(err("rerank needs a query"));
+            }
+            let model_path = o.model.ok_or_else(|| err("rerank needs --model PATH"))?;
+            let model = rebar_organ::reader::ReaderModel::load(Path::new(&model_path))?;
+            let query = o.rest.join(" ");
+            let k = o.k.unwrap_or(20);
+            let repeat = o.repeat.unwrap_or(1).max(1);
+            let arch = Archive::open(root)?;
+            let mut elapsed = Vec::with_capacity(repeat);
+            let mut search_times = Vec::with_capacity(repeat);
+            let mut last = Vec::new();
+            for _ in 0..repeat {
+                let t0 = std::time::Instant::now();
+                let (scored, search_seconds) = rerank_hits(&arch, &model, &query, k)?;
+                last = scored;
+                search_times.push(search_seconds);
+                elapsed.push(t0.elapsed().as_secs_f64());
+            }
+            let median_seconds = median(elapsed);
+            let search_median = median(search_times);
+            if o.json {
+                let mut out = format!(
+                    "{{\"query\":{},\"k\":{},\"params\":{},\"seconds\":{:.6},\"search_seconds\":{:.6},\"hits\":[",
+                    json_str(&query), k, model.params(), median_seconds, search_median);
+                for (i, (search_rank, search_score, reader_score, h)) in last.iter().enumerate() {
+                    if i > 0 { out.push(','); }
+                    out.push_str(&format!(
+                        "{{\"doc_id\":{},\"section\":{},\"start\":{},\"end\":{},\"search_score\":{:.6},\"reader_score\":{:.6},\"search_rank\":{},\"rank\":{}}}",
+                        json_str(&h.source.doc_id), json_str(&h.source.section),
+                        h.source.start, h.source.end, search_score, reader_score,
+                        search_rank, i + 1));
+                }
+                out.push_str("]}");
+                println!("{out}");
+            } else {
+                println!("rerank {} hits in {:.4} ms (search {:.4} ms; median of {})",
+                         last.len(), median_seconds * 1000.0, search_median * 1000.0,
+                         repeat);
+                for (rank, (search_rank, search_score, reader_score, h)) in last.iter().enumerate() {
+                    println!("{}. reader {:.6} (search {:.6} #{}) {} [{}:{}] {}",
+                             rank + 1, reader_score, search_score, search_rank,
+                             h.source.doc_id, h.source.start, h.source.end, h.source.section);
                 }
             }
             Ok(())
@@ -339,6 +408,33 @@ fn excerpt_ref(s: &SourceRef) -> SourceRef {
         end: s.end.min(s.start.saturating_add(EXCERPT_FETCH_BYTES)),
         section: s.section.clone(),
     }
+}
+
+/// Search, fetch and rerank the top-k candidates; returns tuples sorted by
+/// the reader score: (search rank, search score, reader score, hit), plus
+/// the seconds spent in search alone so latency can be attributed.
+fn rerank_hits(arch: &Archive, model: &rebar_organ::reader::ReaderModel,
+               query: &str, k: usize) -> Result<(Vec<(usize, f64, f32, rebar_organ::Hit)>, f64), Box<dyn std::error::Error>> {
+    let t0 = std::time::Instant::now();
+    let hits = arch.search(query, k);
+    let search_seconds = t0.elapsed().as_secs_f64();
+    let refs: Vec<SourceRef> = hits.iter().map(|h| h.source.clone()).collect();
+    let texts = arch.fetch_many(&refs)?;
+    let mut scored: Vec<(usize, f64, f32, rebar_organ::Hit)> = hits.into_iter()
+        .zip(texts.iter())
+        .enumerate()
+        .map(|(idx, (h, bytes))| {
+            let text = String::from_utf8_lossy(bytes);
+            (idx + 1, h.score, model.score(query, &text), h)
+        })
+        .collect();
+    scored.sort_by(|a, b| b.2.partial_cmp(&a.2).unwrap_or(std::cmp::Ordering::Equal));
+    Ok((scored, search_seconds))
+}
+
+fn median(mut values: Vec<f64>) -> f64 {
+    values.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    values.get(values.len() / 2).copied().unwrap_or(0.0)
 }
 
 fn hits_json(arch: &Archive, hits: &[rebar_organ::Hit]) -> Result<String, Box<dyn std::error::Error>> {
@@ -1012,6 +1108,39 @@ mod tests {
             let truncated = matches!(v.get("truncated"), Some(Json::Bool(true)));
             assert_eq!(truncated, full.chars().count() > EXCERPT_CHARS);
         }
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn rerank_hits_orders_by_reader_score_and_keeps_search_rank() {
+        let base = tmp_base("rerank_hits");
+        let src = base.join("src");
+        std::fs::create_dir_all(&src).unwrap();
+        std::fs::write(src.join("tide.md"),
+            "# Tide\n\nthe tide clock shows the water level twice a day\n").unwrap();
+        std::fs::write(src.join("garden.md"),
+            "# Garden\n\nturn the compost heap every week in the dry season\n").unwrap();
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        for name in ["tide.md", "garden.md"] {
+            arch.ingest(&src.join(name), None).unwrap();
+        }
+        let model = rebar_organ::reader::ReaderModel {
+            dim: 4, q_buckets: 8, d_buckets: 8, i_buckets: 16, token_cap: 8,
+            q_emb: (0..32).map(|i| (i % 7) as f32 * 0.1).collect(),
+            d_emb: (0..32).map(|i| (i % 5) as f32 * 0.2).collect(),
+            i_w: (0..16).map(|i| (i % 3) as f32 * 0.05).collect(),
+            bias: 0.25,
+        };
+        let (ranked, _search_seconds) = rerank_hits(&arch, &model, "tide clock water level", 10).unwrap();
+        assert!(!ranked.is_empty());
+        // sorted by reader score
+        assert!(ranked.windows(2).all(|w| w[0].2 >= w[1].2), "{ranked:?}");
+        // the search rank is preserved, not recomputed after sorting
+        let mut search_ranks: Vec<usize> = ranked.iter().map(|r| r.0).collect();
+        search_ranks.sort();
+        assert_eq!(search_ranks, (1..=ranked.len()).collect::<Vec<_>>());
+        // the tide document is in the candidate list and scores
+        assert!(ranked.iter().any(|r| r.3.source.doc_id == "tide"));
         let _ = std::fs::remove_dir_all(&base);
     }
 }
