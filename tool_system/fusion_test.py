@@ -1,0 +1,359 @@
+#!/usr/bin/env python3
+"""Deep organ-core fusion: the typed context, the adapter and the decode hook.
+
+What must hold before any fused number is read:
+
+  * the mode switch ships the two byte-safe modes and an unknown word never
+    turns something on;
+  * a fused context can only carry what the turn already holds: another
+    owner's item and a credential are dropped, and the prefix is bounded;
+  * the same fields, budget and clock produce the same prefix and the same
+    fingerprint (deterministic across processes);
+  * a value slot admits only grounded values (C1): a document value that is
+    not verbatim in its evidence is not offered to the grammar, while the
+    untouched template stays when nothing grounded matches;
+  * the adapter seam is width-checked and a learned adapter without its
+    checkpoint produces no rows instead of invented ones;
+  * a hop chain bridges on the last grounded value and never re-packs a
+    spent source (C3), and the chain stops when a hop brings nothing new;
+  * with the Rust decoder present, memory rows at zero gain are the baseline
+    bit for bit, a nonzero row moves it, and clear restores it; a library or
+    stepper without the hook falls back to the baseline bytes;
+  * ranking never reads the model's confidence (C5).
+
+Run: python3 fusion_test.py
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(HERE))
+os.environ["REBAR_TOTEM"] = "0"
+
+from organ import fused_context as fc  # noqa: E402
+from organ import fused_decode as fd  # noqa: E402
+from organ import fusion_adapter as fa  # noqa: E402
+from organ.vocab import EOT, TOOL_PREFIX  # noqa: E402
+
+fails = 0
+
+
+def gate(name, cond, note=""):
+    global fails
+    print("%s %-58s %s" % ("PASS" if cond else "FAIL", name, str(note)[:110]))
+    if not cond:
+        fails += 1
+
+
+def clear_env():
+    for name in (fc.ENV, fc.BUDGET_ENV, fd.STRICT_ENV, "REBAR_FUSION_AT",
+                 fa.ENV, fa.GAIN_ENV, fa.CKPT_ENV):
+        os.environ.pop(name, None)
+
+
+# -- the mode switch --------------------------------------------------------
+clear_env()
+gate("default ships grammar and trace",
+     fd.modes() == frozenset(fd.DEFAULT_MODES)
+     and fd.on("grammar") and fd.on("trace"), sorted(fd.modes()))
+gate("fields and memory are opt-in", not fd.on("fields")
+     and not fd.on("memory"))
+for raw, want in ((None, set(fd.DEFAULT_MODES)), ("", set(fd.DEFAULT_MODES)),
+                  ("0", set()), ("off", set()), ("none", set()),
+                  ("grammar", {"grammar"}),
+                  ("fields,memory", {"fields", "memory"}),
+                  ("score;veto", set()), ("all", set(fd.MODES)),
+                  ("default", set(fd.DEFAULT_MODES)),
+                  ("all,-memory", set(fd.MODES) - {"memory"}),
+                  ("bogus", set())):
+    if raw is None:
+        os.environ.pop(fc.ENV, None)
+    else:
+        os.environ[fc.ENV] = raw
+    gate("switch %r" % (raw,), fd.modes() == frozenset(want), sorted(fd.modes()))
+clear_env()
+
+
+# -- the typed context: isolation, secrets, determinism, budget -------------
+from core_py.reason_context import ContextItem  # noqa: E402
+
+
+def item(kind, text, key=None, value=None, owner=None, source=None, **meta):
+    return ContextItem(source_id=source or ("%s:1" % kind), kind=kind,
+                       text=text, key=key, value=value, owner=owner,
+                       meta=meta)
+
+
+class Env:
+    def __init__(self, items, query="wifi"):
+        self.items = items
+        self.query = query
+
+
+items = [item("record", "wifi is net7", key="wifi", value="net7",
+              owner="alice", source="record:facts:1", score=3.0),
+         item("record", "password is hunter2", key="password",
+              value="hunter2", owner="alice", source="record:facts:2"),
+         item("record", "car is polo", key="car", value="polo",
+              owner="bob", source="record:facts:3"),
+         item("record", "wifi is net9", key="wifi", value="net9",
+              owner=None, source="record:legacy:4")]
+ctx = fc.from_envelope(Env(items), user="alice")
+names = [f.name for f in ctx.fields]
+gate("another owner's item is dropped", "car" not in names, names)
+gate("a credential is dropped", "password" not in names, names)
+gate("an ownerless legacy row is kept as public",
+     "wifi" in names, names)
+again = fc.from_envelope(Env(items), user="alice")
+gate("same fields, same fingerprint",
+     ctx.fingerprint() == again.fingerprint(), ctx.fingerprint())
+gate("fingerprint changes with a field",
+     fc.from_envelope(Env(items[:1]), user="alice").fingerprint()
+     != ctx.fingerprint())
+
+small = fc.from_envelope(Env(items), user="alice", budget_chars=12)
+gate("the prefix respects the budget",
+     len(small.prefix_text()) <= 12, repr(small.prefix_text()))
+gate("dropping is counted", small.dropped >= 1, small.dropped)
+
+pkg = {
+    "task": {"intent": "q3 total", "scope": "doc:ledger"},
+    "evidence": [{"source": {"doc_id": "ledger", "section": "Q3",
+                             "start": 1, "end": 9},
+                  "excerpt": "sales 4200", "score": 0.5}],
+    "computed": [{"name": "total", "value": "4200",
+                  "complete_population": True, "arithmetic_verified": True,
+                  "refs": [{"doc_id": "ledger", "section": "Q3"}]}],
+    "verification": {"complete_population": True,
+                     "source_versions_valid": True,
+                     "arithmetic_reconciled": True},
+}
+pctx = fc.from_package(pkg)
+gate("computed value is fused and verified",
+     any(f.name == "total" and f.verified for f in pctx.fields),
+     [f.summary() for f in pctx.fields])
+gate("verification travels with the package",
+     pctx.verification.get("arithmetic_reconciled") is True)
+gate("evidence keeps its source ref",
+     any(f.source_id.startswith("ledger:Q3") for f in pctx.fields),
+     pctx.sources())
+
+
+# -- C1: a value slot admits only grounded values ---------------------------
+doc_ctx = fc.FusedContext(query="wifi", fields=(
+    fc.FusedField(name="wifi", value="in the hall", kind="document",
+                  source_id="doc:1",
+                  evidence="the wifi router is in the hall"),
+    fc.FusedField(name="wifi", value="net7", kind="record",
+                  source_id="record:1")))
+gate("verbatim document value is grounded",
+     doc_ctx.fields[0].grounded())
+not_verbatim = fc.FusedContext(query="wifi", fields=(
+    fc.FusedField(name="wifi", value="basement", kind="document",
+                  source_id="doc:2", evidence="the wifi router is in the hall"),))
+gate("a document value not in its evidence is not grounded",
+     not not_verbatim.fields[0].grounded())
+gate("an ungrounded value is never offered to a slot",
+     not_verbatim.value_for("wifi") == ())
+gate("a record value is grounded by its provenance",
+     doc_ctx.value_for("wifi") == ("net7",), doc_ctx.value_for("wifi"))
+
+tmpls = ["remember that my {wifi} is {v}", "add {item} to my list"]
+clear_env()
+os.environ[fc.ENV] = "grammar"
+narrowed = fd.value_templates(tmpls, doc_ctx)
+gate("strict narrows a slot to the grounded value",
+     "remember that my net7 is {v}" in narrowed
+     and "remember that my {wifi} is {v}" not in narrowed, narrowed)
+os.environ[fd.STRICT_ENV] = "0"
+both = fd.value_templates(tmpls, doc_ctx)
+gate("non-strict keeps the generic template",
+     "remember that my {wifi} is {v}" in both
+     and "remember that my net7 is {v}" in both)
+os.environ[fd.STRICT_ENV] = "1"
+gate("an unmatched slot keeps its template",
+     "add {item} to my list" in fd.value_templates(tmpls, doc_ctx))
+gate("no context is the baseline templates",
+     fd.value_templates(tmpls, None) == tmpls)
+clear_env()
+
+
+# -- the adapter seam -------------------------------------------------------
+rows, name = fa.rows_for(doc_ctx, 8)
+gate("the hash adapter is the deterministic default",
+     name == "hash" and rows is not None and len(rows) == len(doc_ctx.fields))
+rows2, _ = fa.rows_for(doc_ctx, 8)
+gate("adapters are deterministic", rows == rows2)
+gate("row width is the requested width", all(len(r) == 8 for r in rows))
+os.environ[fa.ENV] = "zero"
+zrows, zname = fa.rows_for(doc_ctx, 8)
+gate("the zero adapter injects nothing",
+     zname == "zero" and all(v == 0.0 for r in zrows for v in r))
+os.environ[fa.ENV] = "learned"
+os.environ[fa.CKPT_ENV] = "/nonexistent/proj.npz"
+lrows, lname = fa.rows_for(doc_ctx, 8)
+gate("a learned adapter without its checkpoint falls back",
+     lrows is None and "learned" in lname, lname)
+clear_env()
+gate("an unknown adapter name resolves to the default",
+     fa.get("no-such-adapter").name == "hash")
+
+
+# -- the prefill layout -----------------------------------------------------
+prompt = [EOT] + list(b"hello") + list(TOOL_PREFIX)
+os.environ[fc.ENV] = "fields"
+head, hpos = fd.embed_prefix(prompt, doc_ctx)
+gate("head fields follow the leading EOT",
+     head[0] == EOT and hpos and hpos[0] == 2, hpos)
+os.environ["REBAR_FUSION_AT"] = "tail"
+tail, tpos = fd.embed_prefix(prompt, doc_ctx)
+gate("tail fields precede the tool prefix",
+     bytes(tail[-len(TOOL_PREFIX):]) == TOOL_PREFIX
+     and tpos and tpos[0] > len(prompt) - len(TOOL_PREFIX), tpos)
+os.environ[fc.ENV] = "off"
+unchanged, nopos = fd.embed_prefix(prompt, doc_ctx)
+gate("fields off leaves the prompt untouched",
+     unchanged == prompt and nopos == ())
+clear_env()
+
+
+# -- the hop chain (C3) ------------------------------------------------------
+def fld(name, value, src, kind="document", evidence=None):
+    return fc.FusedField(name=name, value=value, kind=kind, source_id=src,
+                         evidence=value if evidence is None else evidence)
+
+
+first = fc.FusedContext(query="where did Ana work", fields=(
+    fld("employer", "Acme", "doc:1", evidence="Ana worked at Acme"),
+    fc.state_field("window", "2048")))
+archive = {
+    "Ana": first,
+    "Acme": fc.FusedContext(query="", fields=(
+        fld("city", "Lisbon", "doc:2", evidence="Acme is in Lisbon"),)),
+    "Lisbon": fc.FusedContext(query="", fields=(
+        fld("country", "Portugal", "doc:3", evidence="Lisbon, Portugal"),)),
+}
+calls = []
+
+
+def retrieve(query, spent):
+    calls.append((query, tuple(spent)))
+    for key, found in archive.items():
+        srcs = {f.source_id for f in found.fields}
+        if key.lower() in query.lower() and not (srcs & set(spent)):
+            return found
+    return None
+
+
+chain = fc.fuse_hops("where did Ana work", retrieve, max_hops=3)
+gate("the first hop asks the original query",
+     calls and calls[0][0] == "where did Ana work", calls[:1])
+gate("a later hop bridges on the grounded value",
+     len(calls) > 1 and calls[1][0].endswith("Acme"), calls[:2])
+gate("a hop never re-packs a spent source",
+     set(calls[1][1]) == {"doc:1", "organ:state"}
+     and set(calls[2][1]) == {"doc:1", "organ:state", "doc:2"}, calls)
+gate("the chain carries one hop per retrieval",
+     len(chain.hops) == 3
+     and [f.hop for f in chain.context().fields if f.kind != "state"]
+     == [0, 1, 2], [f.hop for f in chain.context().fields])
+gate("the chain's values stay distinct per hop",
+     chain.context().value_for("city") == ("Lisbon",)
+     and chain.context().value_for("country") == ("Portugal",))
+gate("a hop with nothing new stops the chain",
+     fc.fuse_hops("where did Ana work", lambda q, s: None, max_hops=3).hops
+     == ())
+
+proposals, final = fd.decode_chain(
+    lambda c: "the answer is %s" % [f.value for f in c.fields
+                                   if f.kind != "state"][-1],
+    first, retrieve, max_hops=3)
+gate("decode_chain proposes once per hop",
+     proposals == ["the answer is Acme", "the answer is Lisbon",
+                   "the answer is Portugal"], proposals)
+gate("decode_chain returns the grown context",
+     final.value_for("country") == ("Portugal",))
+
+
+# -- C5: confidence is not a ranking signal ---------------------------------
+loud = fc.FusedContext(query="wifi", fields=(
+    fc.FusedField(name="wifi", value="net7", kind="record",
+                  source_id="record:1", score=1.0),
+    fc.FusedField(name="wifi", value="net9", kind="record",
+                  source_id="record:2", score=0.1)))
+quiet = fc.FusedContext(query="wifi", fields=(
+    fc.FusedField(name="wifi", value="net7", kind="record",
+                  source_id="record:1", score=1.0),
+    fc.FusedField(name="wifi", value="net9", kind="record",
+                  source_id="record:2", score=0.1)))
+gate("the model's confidence is not in the context",
+     loud.fingerprint() == quiet.fingerprint()
+     and not any("confidence" in f.summary() for f in loud.fields))
+
+
+# -- the Rust hook: optional, position-targeted, bit-identical at zero ------
+def rust_pair():
+    try:
+        from organ import decoder_rs
+        from organ.decoder import _ckpt
+        stepper = decoder_rs.load(_ckpt())
+    except Exception:
+        return None
+    return stepper
+
+
+st = rust_pair()
+if st is None:
+    print("SKIP the Rust fusion hook (no library/dump in this checkout)")
+else:
+    dim = st.dim
+    gate("the decoder reports its width", dim > 0, dim)
+    prompt = [EOT] + list(b"hi")
+    st.dec.reset()
+    base = list(st.chunk(prompt))
+    gate("zero gain is the baseline row",
+         st.dec.set_fusion([0], [[0.0] * dim], gain=0.0) == 1
+         and (st.dec.reset() or True)
+         and list(st.chunk(prompt)) == base)
+    st.dec.set_fusion([0], [[0.25] * dim], gain=1.0)
+    st.dec.reset()
+    moved = list(st.chunk(prompt))
+    gate("a nonzero row moves the logits", moved != base)
+    st.dec.clear_fusion()
+    st.dec.reset()
+    gate("clear restores the baseline", list(st.chunk(prompt)) == base)
+    gate("a row outside the call is inert",
+         st.dec.set_fusion([99], [[1.0] * dim], gain=1.0) == 1
+         and (st.dec.reset() or True)
+         and list(st.chunk(prompt)) == base)
+    st.dec.clear_fusion()
+
+
+# -- deterministic fallback: no hook is the baseline bytes ------------------
+class FakeStepper:
+    can_fuse = False
+    dim = 0
+
+    def __init__(self):
+        self.rows = []
+
+    def set_fusion(self, positions, rows, gain=1.0):
+        self.rows.append(rows)
+        return len(rows)
+
+    def clear_fusion(self):
+        pass
+
+
+os.environ[fc.ENV] = "memory"
+fake = FakeStepper()
+fused_rows, why = fd.rows_for(doc_ctx, fake, (1, 2))
+gate("no Rust hook means no rows, and a reason",
+     fused_rows is None and "hook" in why, why)
+gate("memory mode is still refused without the hook",
+     fd.rows_for(doc_ctx, fake, (1, 2))[0] is None)
+clear_env()
+
+print("FUSION-%s (%d failed)" % ("OK" if not fails else "FAILED", fails))
+sys.exit(1 if fails else 0)
