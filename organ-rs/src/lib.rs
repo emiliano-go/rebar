@@ -20,6 +20,7 @@ pub mod context;
 pub mod engram;
 pub mod ffi;
 pub mod lang;
+pub mod events;
 pub mod learned;
 pub mod reader;
 pub mod sheet;
@@ -659,6 +660,10 @@ pub struct Archive {
     // Bumped whenever the vocabulary is rewritten (compaction), so a stem map
     // survives ordinary appends but not a renumbering.
     vocab_epoch: std::sync::atomic::AtomicU64,
+    /// Structured event/timeline index, keyed by the archive identity it was
+    /// built from (an ingest changes the key and the index is rebuilt).
+    pub(crate) events_cache:
+        std::sync::Mutex<Option<(u64, std::sync::Arc<events::EventIndex>)>>,
 }
 
 pub struct SheetStoredInfo {

@@ -148,6 +148,46 @@ The two ingest figures differ because the later run includes the parallel finger
 
 Sheet documents (`kind=1`) bypass text sections entirely. At ingest the workbook is stored structured (`sheets/`), and `find_tables(query, k)` scores candidate tables (header inference in `sheet.rs:infer_table`: header row, column index, typed cells with A1 addressing) returning `TableHit`s with the table range. The consumer then reads cells through the sheet API rather than spans: sales sums over sheets resolve through the same multisource machinery as CSV files (see [Consumer and resolution](consumer.md)), with the sheet file cited per source in the rationale. Deleting a sheet document removes its structured sidecars with the manifest entry, in the same operation as text documents.
 
+## The event/timeline organ
+
+`organ-rs/src/events.rs` turns the archive's turn sections into typed
+events and answers structured memory questions from them. Extraction is
+closed-class: a speaker from the section header, a said date from the turn
+header, an event date from an absolute date or a relative expression
+resolved against the said date, an attribute from possessive/state shapes
+("my phone number is ...", "I live in ..."), a preference from stance
+markers, a quantity from a number plus unit, and entities from the value.
+Month names come from the language packs; nothing matches a benchmark, a
+question id or an answer.
+
+The index is keyed by the archive identity and persisted at
+`index/events.bin` (magic, schema version, identity, events, per-document
+scope). Open reads the sidecar only when the version and identity match;
+otherwise the index is rebuilt from the archive. Ingestion changes the
+identity, so the next read rebuilds. The write is temp-file + rename.
+
+Queries: `search` ranks events by stem overlap with the question;
+`profile` groups by attribute key and returns history, latest value,
+validity intervals and contested values; `aggregate` computes count, sum,
+difference, average or interval when the question asks for one;
+`timeline` is the chronological profile; `claims` is the person's own
+deduped claims newest first; `conflicts` filters to groups still contested;
+`check` judges a candidate answer. `as_of` (YYYYMMDD) bounds every read to
+what was known by that date.
+
+Validity is not re-implemented here: the profile feeds the shared
+`TemporalLedger` (`memory_organs.rs`) and reads its history and current
+view. A later value closes the older edge at its own start, an older fact
+inserted late is kept as history, and two values at one instant stay open
+and contested instead of a silent pick.
+
+Isolation is the scope every read takes: `doc_ids`, `collections`,
+`tags_any`, `owners`, `after`/`before`. An empty filter means all documents
+in this archive. A tenant is one archive root, an owner is the manifest
+owner, and a space maps to a collection. Budgets: events per document,
+events per archive, index terms per event, entities per event, and batched
+section reads.
+
 ## Training the learned channel
 
 `rebar-organ train-learned <archive> <pairs.tsv> [--epochs N] [--lr F]` trains the selector over (query, document) pairs: tokens embed through 512 hashed buckets into 32 dimensions, section keys are precomputed per shard at ingest or training time, and the decision threshold is stored in `learned.bin` alongside the weights. At query time the channel only fires above threshold, and its hits pass through the same trigram admission logic as lexical channels (a learned hit can admit held trigram hits). With no `learned.bin` in the archive the channel is absent, not zero-weighted: `search` results differ by the channel list on each hit, which makes A/B comparisons of the channel honest by construction.

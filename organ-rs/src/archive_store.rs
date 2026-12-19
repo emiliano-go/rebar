@@ -37,6 +37,7 @@ impl Archive {
             tombstones: HashSet::new(),
             retired_files: Vec::new(),
             journal_dirty: 0,
+            events_cache: std::sync::Mutex::new(None),
         };
         arch.read_manifest()?;
         // Replay the append journal over the manifest snapshot. Records are

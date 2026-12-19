@@ -304,6 +304,11 @@ ENV_MEANING = {
     "REBAR_ORGAN_RS": "`1` wires the Rust organ into the Python consumer: "
                       "ingest and retrieval serve from the Rust daemon, "
                       "with abstention (never a Python index) on failure.",
+    "REBAR_EVENT_PROFILE": "`1` lets the Rust event organ's stance claims "
+                           "join the preference profile; unset keeps the "
+                           "in-process profile alone. Off by default: the "
+                           "extra items measured worse on LongMemEval "
+                           "preference questions.",
     "REBAR_MULTIHOP": "`1` enables conservative multi-hop retrieval repair in "
                       "ranked_spans; unset leaves the original retrieval line "
                       "unchanged.",

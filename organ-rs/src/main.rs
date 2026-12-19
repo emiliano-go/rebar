@@ -45,7 +45,7 @@ fn err(s: impl Into<String>) -> Box<dyn std::error::Error> {
 }
 
 fn usage() -> Box<dyn std::error::Error> {
-    err("usage:\n  rebar-organ init <archive> [--shards N]\n  rebar-organ ingest <archive> <file>... [--id ID] [--collection C] [--owner O] [--tag T]...\n  rebar-organ delete <archive> <doc_id>\n  rebar-organ search <archive> <query...> [--k N] [--json] [--shards N] [--collection C] [--tag T] [--owner O] [--after DATE] [--before DATE]\n  rebar-organ fetch <archive> <doc_id>[@<version>] <start> <end>\n  rebar-organ compact <archive>\n  rebar-organ stats <archive>\n  rebar-organ train-learned <archive> <pairs.tsv> [--epochs N] [--lr F]\n  rebar-organ sheet-info <archive> <doc_id>\n  rebar-organ context <archive> <intent> <query...> [--budget N] [--k N]\n  rebar-organ find-definition <archive> <name>\n  rebar-organ py-stems <archive>\n  rebar-organ rerank <archive> <query...> --model PATH [--k N] [--repeat N] [--json]\n  rebar-organ reader-score --model PATH --query Q --doc-text D\n  rebar-organ serve <archive>")
+    err("usage:\n  rebar-organ init <archive> [--shards N]\n  rebar-organ ingest <archive> <file>... [--id ID] [--collection C] [--owner O] [--tag T]...\n  rebar-organ delete <archive> <doc_id>\n  rebar-organ search <archive> <query...> [--k N] [--json] [--shards N] [--collection C] [--tag T] [--owner O] [--after DATE] [--before DATE]\n  rebar-organ fetch <archive> <doc_id>[@<version>] <start> <end>\n  rebar-organ compact <archive>\n  rebar-organ stats <archive>\n  rebar-organ train-learned <archive> <pairs.tsv> [--epochs N] [--lr F]\n  rebar-organ sheet-info <archive> <doc_id>\n  rebar-organ context <archive> <intent> <query...> [--budget N] [--k N]\n  rebar-organ events <archive> <search|profile|aggregate|timeline> <query...> [--k N] [--as-of DATE]\n  rebar-organ find-definition <archive> <name>\n  rebar-organ py-stems <archive>\n  rebar-organ rerank <archive> <query...> --model PATH [--k N] [--repeat N] [--json]\n  rebar-organ reader-score --model PATH --query Q --doc-text D\n  rebar-organ serve <archive>")
 }
 
 #[derive(Default)]
@@ -67,6 +67,8 @@ struct Opts {
     query: Option<String>,
     doc_text: Option<String>,
     repeat: Option<usize>,
+    as_of: Option<String>,
+    answer: Option<String>,
     rest: Vec<String>,
 }
 
@@ -95,6 +97,8 @@ fn scan(args: &[String], from: usize) -> Result<Opts, Box<dyn std::error::Error>
             "--query" => { i += 1; o.query = Some(args.get(i).cloned().ok_or_else(|| err("--query needs a value"))?); }
             "--doc-text" => { i += 1; o.doc_text = Some(args.get(i).cloned().ok_or_else(|| err("--doc-text needs a value"))?); }
             "--repeat" => { i += 1; o.repeat = Some(args.get(i).cloned().ok_or_else(|| err("--repeat needs a value"))?.parse().map_err(|_| err("bad --repeat value"))?); }
+            "--as-of" => { i += 1; o.as_of = Some(args.get(i).cloned().ok_or_else(|| err("--as-of needs a value"))?); }
+            "--answer" => { i += 1; o.answer = Some(args.get(i).cloned().ok_or_else(|| err("--answer needs a value"))?); }
             other => o.rest.push(other.to_string()),
         }
         i += 1;
@@ -429,6 +433,33 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             println!("{}", pkg.to_json());
             Ok(())
         }
+        "events" => {
+            let o = scan(&args, 2)?;
+            if o.rest.len() < 2 {
+                return Err(err("events needs <op> <query...>"));
+            }
+            let op = o.rest[0].clone();
+            let text = o.rest[1..].join(" ");
+            let query = Query::parse(&text);
+            let mut scope = query.scope.clone();
+            scope.doc_ids.extend(o.doc.iter().cloned());
+            scope.collections = o.collection.clone();
+            scope.tags_any = o.tags.clone();
+            scope.owners = o.owner.clone();
+            scope.after = o.after.clone();
+            scope.before = o.before.clone();
+            let as_of = o.as_of.as_deref().map(as_of_date).unwrap_or(0);
+            let arch = Archive::open(root)?;
+            let reply = if op == "check" {
+                arch.check_answer(&query.text, o.answer.as_deref().unwrap_or(""),
+                                  &scope, as_of)?.to_json()
+            } else {
+                arch.events(&op, &query.text, o.k.unwrap_or(10),
+                            &scope, as_of)?.to_json()
+            };
+            println!("{}", reply);
+            Ok(())
+        }
         _ => Err(usage()),
     }
 }
@@ -682,11 +713,28 @@ fn apply_scope(scope: &Json, q: &mut Query) {
             .unwrap_or_default()
     };
     q.scope.doc_ids = strs("doc_ids");
-    q.scope.collections = strs("collections");
+    // A tenant is an archive root and an owner is the manifest owner; a
+    // "space" is the collection a document was ingested into.
+    let mut collections = strs("collections");
+    for s in strs("space") {
+        if !collections.contains(&s) {
+            collections.push(s);
+        }
+    }
+    q.scope.collections = collections;
     q.scope.tags_any = strs("tags_any");
     q.scope.owners = strs("owners");
     q.scope.after = scope.get("after").and_then(|v| v.as_str()).map(|s| s.to_string());
     q.scope.before = scope.get("before").and_then(|v| v.as_str()).map(|s| s.to_string());
+}
+
+/// A date argument (`2023/04/10`, `April 10 2023`, `20230410`) as YYYYMMDD.
+fn as_of_date(s: &str) -> u64 {
+    rebar_organ::extract_dates(s).first()
+        .and_then(|d| d.parse().ok())
+        .or_else(|| rebar_organ::lang::month_dates(s).first()
+            .and_then(|d| d.parse().ok()))
+        .unwrap_or(0)
 }
 
 fn req_strings(req: &Json, key: &str) -> Vec<String> {
@@ -725,7 +773,7 @@ fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
             // can fall back without sending one the binary does not know
             // (an unknown op would be an error reply, which the adapter
             // treats as daemon death). `context` is the only gated one today.
-            "ping" => Ok("{\"ok\":true,\"ops\":[\"context\",\"has_terms\"]}".to_string()),
+            "ping" => Ok("{\"ok\":true,\"ops\":[\"context\",\"has_terms\",\"events\"]}".to_string()),
             "search" => {
                 let query = req.get("query").and_then(|v| v.as_str()).unwrap_or("");
                 let k = req.get("k").and_then(|v| v.as_usize()).unwrap_or(10);
@@ -795,6 +843,26 @@ fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
                     pkg.add_older_versions(arch, query_text, cap)?;
                 }
                 Ok(pkg.to_json())
+            }
+            "events" => {
+                // Structured event/timeline memory: `mode` is
+                // search/profile/aggregate/timeline, `text` the question.
+                let mode = req.get("mode").and_then(|v| v.as_str()).unwrap_or("search");
+                let text = req.get("text").and_then(|v| v.as_str()).unwrap_or("");
+                let k = req.get("k").and_then(|v| v.as_usize()).unwrap_or(10);
+                let as_of = req.get("as_of").and_then(|v| v.as_usize()).unwrap_or(0) as u64;
+                let mut q = Query::parse(text);
+                if let Some(scope) = req.get("scope") {
+                    apply_scope(scope, &mut q);
+                }
+                if mode == "check" {
+                    let answer = req.get("answer").and_then(|v| v.as_str())
+                        .unwrap_or("");
+                    Ok(arch.check_answer(&q.text, answer, &q.scope, as_of)?
+                        .to_json())
+                } else {
+                    Ok(arch.events(mode, &q.text, k, &q.scope, as_of)?.to_json())
+                }
             }
             "ingest" => {
                 let paths: Vec<String> = req.get("paths").and_then(|v| v.as_arr())
