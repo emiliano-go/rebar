@@ -263,7 +263,9 @@ re_accessor!(re_paren_group, r"\(([^()]*)\)");
 re_accessor!(re_bracket_group, r"\[([^\[\]]*)\]");
 re_accessor!(
     re_range_frame,
-    r"(?i)(?:from|between)\s+[^0-9]{0,12}(-?\d+(?:\.\d+)?)\s*(?:to|and)\s+[^0-9]{0,12}(-?\d+(?:\.\d+)?)"
+    // The filler between the frame word and the figure must not eat a
+    // minus sign: "between x = -1 and x = 2" is [-1, 2], not [1, 2].
+    r"(?i)(?:from|between)\s+[^0-9-]{0,12}(-?\d+(?:\.\d+)?)\s*(?:to|and)\s+[^0-9-]{0,12}(-?\d+(?:\.\d+)?)"
 );
 
 pub(super) fn parse_time_str(t: &str) -> Option<String> {

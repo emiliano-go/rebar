@@ -21,7 +21,7 @@ from core_py.shared import (NUM_WORDS, WEEKDAY_NAMES, CREATE_VERBS,
                             DELETE_VERBS, EDIT_VERBS, QUERY_VERBS)
 from core_py.shared_words import DATE_WORDS
 from core_py.extraction_values import (_WORD_NUM_START, _cap_spans,
-                                       word_number)
+                                       _unit_factor, word_number)
 
 # ---------------------------------------------------------------------------
 # general lexicons
@@ -346,7 +346,7 @@ def _cap_run_at(text, pos):
     if p >= len(text) or not text[p].isupper():
         return ("", p, p)
     run = ""
-    for v, s, e in _cap_spans(text[p:]):
+    for v, s, e in _cap_spans(text[p:], source_spelling=True):
         if s == 0:
             run = v
             return (run, p, p + len(run))
@@ -416,6 +416,10 @@ def _party_spans(text):
         if re.match(r"\s*(?:am|pm|o'clock|stars?|points?|out of|/\s*\d"
                     r"|days?|hours?|weeks?|months?|years?|minutes?"
                     r"|dollars?|euros?|bucks?|thousand|million)", tail):
+            continue
+        # any measurement unit means the number is a quantity, not a party
+        _um = re.match(r"([A-Za-z]+)", tail.strip())
+        if _um and _unit_factor(_um.group(1)):
             continue
         people = re.match(r"\s*(people|persons?|guests?|adults?|kids?"
                           r"|children|diners|of us)", tail)
@@ -629,6 +633,16 @@ def _condition_spans(text):
         kind = "temperature" if w in ("cold", "hot", "warm", "cool",
                                       "freezing") else "condition"
         out.append((kind, w, m.start(1), m.end(1), 1.0))
+    # A relative clause after "that/which" is the condition a result must
+    # meet: "a restaurant that opens on Sundays".
+    for m in re.finditer(
+            r"\b(?:that|which)\s+((?:is|are|has|have|serves?|offers?|opens?"
+            r"|closes?|allows?|requires?|accepts?|includes?|provides?"
+            r"|supports?|works?)\b[^.;,]{1,60})", text, re.I):
+        v = m.group(1).strip()
+        if v:
+            out.append(("condition", v, m.start(1), m.end(1),
+                        2.0 + len(v.split())))
     return out
 
 
@@ -654,11 +668,88 @@ def _bool_spans(text):
                                  text, re.I)]
 
 
+_TOPIC_STOP = frozenset("""
+group people person data information details related behavior behaviour
+""".split())
+
+
+def _topic_spans(text):
+    """Subject and activity phrases: "about psychology", "who like jogging"."""
+    out = []
+    for m in re.finditer(
+            r"\b(?:about|related to|regarding|concerning"
+            r"|on the topic of|interested in)\s+", text, re.I):
+        tail = text[m.end():]
+        words = []
+        end = m.end()
+        for wm in re.finditer(r"[^\W_][\w'-]*", tail):
+            w = wm.group(0)
+            lw = w.lower()
+            if lw in {"the", "a", "an"} and not words:
+                continue
+            if words and (lw in _TOPIC_STOP or lw in {
+                    "and", "or", "with", "in", "from", "for", "to", "of",
+                    "related", "past", "next", "this", "that", "which"}):
+                break
+            words.append(w)
+            end = m.end() + wm.end()
+            if len(words) >= 3:
+                break
+        if words:
+            out.append(("topic", " ".join(words), m.end(), end,
+                        2.0 + len(words)))
+    for m in re.finditer(
+            r"\b(?:who|people who|someone who|anyone who)\s+"
+            r"(?:like|likes|love|loves|enjoy|enjoys|are into|is into)\s+"
+            r"([A-Za-z][\w-]*)", text, re.I):
+        out.append(("hobby", m.group(1), m.start(1), m.end(1), 3.0))
+    return out
+
+
+def type_value(field, text):
+    """The modifier phrase before a *_type field's head noun.
+
+    "Thai food" for food_type, "single room" for room_type, "theft crimes"
+    for crime_type: the head noun names the category and the words before
+    it are the category itself. General English heads, not one dataset.
+    """
+    base = re.sub(r"_(?:type|kind|category|genre)$", "", field.lower())
+    if not base or base == field.lower():
+        return None
+    head = base.split("_")[-1]
+    if len(head) < 3:
+        return None
+    heads = {head, head + "s", head + "es"}
+    for hm in re.finditer(r"\b(?:%s)\b" % "|".join(
+            re.escape(h) for h in sorted(heads, key=len, reverse=True)),
+            text, re.I):
+        words = [(m.group(0), m.start()) for m in re.finditer(
+            r"[^\W_][\w.'-]*", text[:hm.start()])]
+        mods = []
+        for w, _pos in reversed(words[-3:]):
+            lw = w.lower()
+            if lw in _NP_BREAK or lw in {
+                    "the", "a", "an", "my", "your", "our", "their", "this",
+                    "that", "these", "those", "of", "for", "in", "on", "at",
+                    "to", "from", "with", "and", "or", "about",
+                    "offering", "serving", "including", "featuring",
+                    "using", "based", "made"}:
+                break
+            mods.insert(0, w)
+            if len(mods) >= 2:
+                break
+        while mods and mods[0].lower() in _TITLE_LEAD:
+            mods.pop(0)
+        if mods:
+            return " ".join(mods)
+    return None
+
+
 _READERS = (_title_spans, _type_spans, _select_spans, _artist_spans,
             _service_spans, _playlist_spans, _party_spans, _rating_spans,
             _temporal_spans, _place_spans, _spatial_spans, _venue_spans,
             _sort_spans, _year_spans, _condition_spans, _money_spans,
-            _series_spans, _bool_spans)
+            _series_spans, _bool_spans, _topic_spans)
 
 
 # ---------------------------------------------------------------------------
@@ -758,6 +849,9 @@ def _field_tags(field, base, anchor, meta):
         tags.add("year")
     if ntok & set(_TAGS["series"]):
         tags.add("series")
+    if ntok & {"topic", "subject", "theme", "hobby", "activity",
+               "interest"}:
+        tags.add("topic")
     if ntok & set(_TAGS["bool"]) or base == "boolean":
         tags.add("bool")
     if base == "number" and not tags:
@@ -789,6 +883,7 @@ _ACCEPT = {
     "unit": ("unit",),
     "year": ("year", "number"),
     "series": ("series", "type"),
+    "topic": ("topic", "hobby"),
     "bool": ("bool",),
     "number": ("number", "party_num", "rating_num", "year"),
 }
@@ -799,7 +894,7 @@ def _accept_kinds(tags):
     for tag in ("owner", "select", "party", "rating_den", "rating",
                 "temporal", "place", "person", "title", "media",
                 "venue", "type", "cuisine", "facility", "service", "sort",
-                "spatial", "condition",
+                "spatial", "condition", "topic",
                 "temperature", "money", "unit", "year", "series", "bool",
                 "number"):
         if tag in tags:
