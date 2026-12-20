@@ -23,6 +23,11 @@ import json
 import os
 import re
 
+try:
+    from organ.consumer import plan_state as PS
+except ImportError:  # flat deployment: the organ package is not on the path
+    PS = None
+
 PLAN_SPLIT_RE = re.compile(
     r"\s*(?:\.\s+|,\s*then\s+|\bthen\b|\bafter that\b)\s*", re.I)
 PARALLEL_SPLIT_RE = re.compile(r"\s*(?:\.\s+|\band\b)\s*", re.I)
@@ -106,6 +111,12 @@ def _state(ctl):
 
 
 def _clear(ctl):
+    plan = getattr(ctl, "_mcp_plan", None)
+    if isinstance(plan, dict) and plan.get("state") is not None:
+        try:
+            plan["state"].end_task()
+        except Exception:
+            pass
     try:
         del ctl._mcp_plan
     except AttributeError:
@@ -362,6 +373,78 @@ def gather_results(plan, messages):
     return [by_id[call_id] for call_id in ids if call_id in by_id]
 
 
+# -- hierarchical plan state (advisory: the flat plan stays authoritative) --
+
+def _plan_state_on():
+    return (PS is not None
+            and os.environ.get("REBAR_MCP_PLAN_STATE", "1").strip() != "0")
+
+
+def _capabilities(offered):
+    """The offered MCP tools as a capability hierarchy.
+
+    The group is the first underscore-separated segment of the tool name
+    (the namespace most catalogues already encode); it is only used to
+    order the working set, never to hide a tool.
+    """
+    caps = []
+    for tool in offered or []:
+        fn = (tool or {}).get("function") or tool or {}
+        name = fn.get("name")
+        if not name:
+            continue
+        group = name.split("_")[0] if "_" in name else name
+        caps.append(PS.Capability(
+            name, group=group, provides=["result"], ops=[name],
+            description=fn.get("description") or ""))
+    return PS.CapabilityIndex(caps)
+
+
+def _plan_state_start(steps, offered):
+    """One PlanState for a decomposed request: a sequential chain of steps."""
+    ps = PS.PlanState(owner=None, capabilities=_capabilities(offered),
+                      root_goal=(steps[0]["text"] if steps else "plan"),
+                      max_depth=3, max_breadth=max(4, len(steps)),
+                      budget={"limit": MAX_TURNS, "unit": "turns"},
+                      checks={"result": lambda v, n: v is not None})
+    ids, prev = [], None
+    for step in steps:
+        fn = (step.get("call") or {}).get("function") or {}
+        nid = ps.add_node(step["text"], parent=ps.root,
+                          depends_on=[prev] if prev else [],
+                          postconditions=["result"],
+                          owner=fn.get("name") or None, check="result")
+        ids.append(nid)
+        prev = nid
+    return ps, ids
+
+
+def _plan_state_observe(plan, index, ok, text="", why=""):
+    """Record one step outcome in the plan state; returns the node status.
+
+    A step that checked out is a verified postcondition (and may write a
+    fact); one that did not is a verified failure, so it gets a typed
+    reflection with the repairs the retry path can actually take.  This is
+    advisory: the existing retry/stop logic still decides.
+    """
+    ps = plan.get("state")
+    ids = plan.get("state_nodes") or []
+    if ps is None or index >= len(ids):
+        return None
+    nid = ids[index]
+    ps.activate(nid)
+    if ok:
+        ps.observe(nid, "found", value=text, complete=True)
+        ps.credit(nid, "done")
+    else:
+        ps.observe(nid, "missing", value=text, complete=False, reason=why)
+        ps.reflect(nid, why or "step did not check out",
+                   ["re-bind with the same contract",
+                    "offer a wider tool set"])
+        ps.credit(nid)
+    return ps.node(nid).status
+
+
 def start_plan(ctl, clauses, offered):
     """Propose step 1 of a decomposed request; None falls through."""
     if len(clauses) < 2:
@@ -377,6 +460,10 @@ def start_plan(ctl, clauses, offered):
                       "attempts": 0, "expect": _expectation(clause)})
     ctl._mcp_plan = {"steps": steps, "results": [], "turns": 0,
                      "origin": clauses[0]}
+    if _plan_state_on():
+        ps, ids = _plan_state_start(steps, offered)
+        ctl._mcp_plan["state"], ctl._mcp_plan["state_nodes"] = ps, ids
+        ps.activate(ids[0])
     return {"content": "", "tool_calls": [call],
             "trace": "Plan of %d steps: step 1/ %d proposed%s."
                      % (len(steps), len(steps), note)}
@@ -466,7 +553,10 @@ def plan_advance(ctl, back, tools, messages, allow=None, harmless=None,
         if call_id not in assigned:
             continue
         result = assigned[call_id]
+        step_index = plan["steps"].index(step)
         if _result_failed(result):
+            _plan_state_observe(plan, step_index, False,
+                                why="the tool reported an error")
             if failed is None:
                 failed, failed_back = step, result
             continue
@@ -474,12 +564,15 @@ def plan_advance(ctl, back, tools, messages, allow=None, harmless=None,
         if pol == "checked":
             ok, why = _check_result(step, text)
             if not ok:
+                _plan_state_observe(plan, step_index, False, text=text,
+                                    why=why)
                 if failed is None:
                     failed, failed_back, failed_why = step, result, why
                 continue
             step["checked"] = True
         step["status"] = "done"
         step["result"] = text
+        _plan_state_observe(plan, step_index, True, text=text)
     plan["results"] = [step.get("result") for step in plan["steps"]
                        if step.get("status") == "done"
                        and step.get("result") is not None]

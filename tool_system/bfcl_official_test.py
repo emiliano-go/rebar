@@ -4,6 +4,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import bfcl_official as O  # noqa: E402
 import bfcl_run as B  # noqa: E402
 
@@ -164,6 +165,44 @@ gate("a respectively list stays one request",
      len(O.request_clauses(
          "Play songs from Taylor Swift and Maroon 5, with 20 and 15 minutes "
          "respectively.", _specs("spotify.play"))) == 1)
+
+
+# -- multi-turn plan state helpers -------------------------------------------
+gate("the plan state organ is importable here", O.PS is not None)
+gate("the multi-turn plan layer is off by default",
+     O._plan_on() is False)
+os.environ["REBAR_BFCL_PLAN_STATE"] = "1"
+gate("the multi-turn plan layer opts in by environment",
+     O._plan_on() is True)
+os.environ.pop("REBAR_BFCL_PLAN_STATE")
+quoted = O._plan_clauses(
+    "Move 'final.report.pdf' to temp, then create the directory.")
+gate("clauses split on sentence and then, not inside quotes",
+     len(quoted) == 2 and any("final.report.pdf" in c for c in quoted),
+     quoted)
+gate("filler clauses of one word are dropped",
+     O._plan_clauses("do it. ok. now move the file") == ["now move the file"]
+     or all(len(c.split()) >= 2 for c in O._plan_clauses("do it. ok. now move the file")),
+     O._plan_clauses("do it. ok. now move the file"))
+gate("call matching reports order and multiset separately",
+     O._calls_match(["f(x=1)", "g(y=2)"], ["f(x=1)", "g(y=2)"]) == (True, True)
+     and O._calls_match(["g(y=2)", "f(x=1)"], ["f(x=1)", "g(y=2)"]) == (False, True)
+     and O._calls_match([], ["f()"]) == (False, False))
+fs_specs = {
+    "filesystem_cd": ({"name": "filesystem_cd",
+                       "description": "Change the current directory."}, {}, []),
+    "filesystem_mkdir": ({"name": "filesystem_mkdir",
+                          "description": "Create a directory."}, {}, []),
+    "filesystem_mv": ({"name": "filesystem_mv",
+                       "description": "Move a file to a destination."}, {}, []),
+}
+idx = O._turn_capabilities(fs_specs, tuple(sorted(fs_specs)))
+best = idx.resolve(goal="create the directory")
+gate("capability matching is by description, not by tool name",
+     best and best[0][1].name == "filesystem_mkdir",
+     [(round(s, 2), c.name) for s, c in best])
+gate("a clause matching no tool resolves nothing",
+     idx.resolve(goal="send an email") == [])
 
 print("BFCL-OFFICIAL-TEST-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)
