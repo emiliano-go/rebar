@@ -1,0 +1,27 @@
+# Exact-logits parity: SHA-256 of the 256-token x 260-vocab f32 output.
+# tokens: xorshift32 mod 260 (see the harness command in README.md); chunk=64.
+# The baseline depends on the thread count (job splits follow the lane
+# count), so every variant is compared at the same RB_THREADS.
+## RB_THREADS=4
+pristine            71386efea619e9931706c1106531a9d2041cc22387e748c1da14fd07bbfce63a
+base                71386efea619e9931706c1106531a9d2041cc22387e748c1da14fd07bbfce63a
+fuse                71386efea619e9931706c1106531a9d2041cc22387e748c1da14fd07bbfce63a
+claim1              71386efea619e9931706c1106531a9d2041cc22387e748c1da14fd07bbfce63a
+claim8              71386efea619e9931706c1106531a9d2041cc22387e748c1da14fd07bbfce63a
+perworker           71386efea619e9931706c1106531a9d2041cc22387e748c1da14fd07bbfce63a
+barrier-std         71386efea619e9931706c1106531a9d2041cc22387e748c1da14fd07bbfce63a
+spin0               71386efea619e9931706c1106531a9d2041cc22387e748c1da14fd07bbfce63a
+spin-huge           71386efea619e9931706c1106531a9d2041cc22387e748c1da14fd07bbfce63a
+## RB_THREADS=8
+pristine            c47c011001aa73bdafd70f9650ba05bd9753b07cf992039d0068b480efcf6d9a
+base                c47c011001aa73bdafd70f9650ba05bd9753b07cf992039d0068b480efcf6d9a
+fuse                c47c011001aa73bdafd70f9650ba05bd9753b07cf992039d0068b480efcf6d9a
+claim1              c47c011001aa73bdafd70f9650ba05bd9753b07cf992039d0068b480efcf6d9a
+claim8              c47c011001aa73bdafd70f9650ba05bd9753b07cf992039d0068b480efcf6d9a
+perworker           c47c011001aa73bdafd70f9650ba05bd9753b07cf992039d0068b480efcf6d9a
+barrier-std         c47c011001aa73bdafd70f9650ba05bd9753b07cf992039d0068b480efcf6d9a
+spin0               c47c011001aa73bdafd70f9650ba05bd9753b07cf992039d0068b480efcf6d9a
+spin-huge           c47c011001aa73bdafd70f9650ba05bd9753b07cf992039d0068b480efcf6d9a
+## RB_THREADS=1
+pristine            4d1433bfc9585f0bc9d15c9aaa0800fb870335ab2e879b0cc1634f7b7add6025
+base                4d1433bfc9585f0bc9d15c9aaa0800fb870335ab2e879b0cc1634f7b7add6025
