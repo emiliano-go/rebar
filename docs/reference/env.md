@@ -327,16 +327,16 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_SPEC_ROUTE_REGISTRY` | `-` | `organ/spec_route.py` | Tool registry JSON the zero-shot spec router reads; unset uses the registry in the rebar-mcp checkout. |
 | `REBAR_STATE` | `-` | `tools/learning_words.py` | Scheduler state file. |
 | `REBAR_STATE_KEYS` | `1` | `organ/consumer/consumer_text.py` | `0` disables the state-key repair in ranked_spans (a state question's latest-valid mention is placed first and the replaced ones are dropped); unset keeps it on. |
-| `REBAR_STEP_CONTROLLER` | `-` | `tool_system/bfcl_run.py` | undescribed |
-| `REBAR_STEP_CONTROLLER_` | `-` | `organ/consumer/step_controller.py` | undescribed |
-| `REBAR_STEP_CONTROLLER_ABSTAIN` | `-` | `organ/consumer/step_controller.py` | undescribed |
-| `REBAR_STEP_CONTROLLER_ANSWER` | `-` | `organ/consumer/step_controller.py` | undescribed |
-| `REBAR_STEP_CONTROLLER_ARGS` | `-` | `organ/consumer/step_controller_test.py` | undescribed |
-| `REBAR_STEP_CONTROLLER_MODE` | `-` | `organ/consumer/step_controller.py` | undescribed |
-| `REBAR_STEP_CONTROLLER_REPAIR` | `-` | `organ/consumer/step_controller.py` | undescribed |
-| `REBAR_STEP_CONTROLLER_RETRY` | `-` | `tool_system/bfcl_run.py` | undescribed |
-| `REBAR_STEP_CONTROLLER_RETRY_ANSWER` | `-` | `organ/consumer/step_controller.py` | undescribed |
-| `REBAR_STEP_CONTROLLER_TRACE` | `-` | `organ/consumer/step_controller.py` | undescribed |
+| `REBAR_STEP_CONTROLLER` | `-` | `tool_system/bfcl_run.py` | 1 opts into the verified step controller (typed step ledger + verifier bus + bounded planner). |
+| `REBAR_STEP_CONTROLLER_` | `-` | `organ/consumer/step_controller.py` | Prefix for per-scope step-controller switches (ANSWER/ARGS/ABSTAIN/REPAIR/MODE/TRACE/RETRY). |
+| `REBAR_STEP_CONTROLLER_ABSTAIN` | `-` | `organ/consumer/step_controller.py` | 1 allows the step controller to abstain when verification fails. |
+| `REBAR_STEP_CONTROLLER_ANSWER` | `-` | `organ/consumer/step_controller.py` | Scope switch enabling the step controller on the answer path. |
+| `REBAR_STEP_CONTROLLER_ARGS` | `-` | `organ/consumer/step_controller_test.py` | Scope switch enabling the step controller on argument binding/tool calls. |
+| `REBAR_STEP_CONTROLLER_MODE` | `-` | `organ/consumer/step_controller.py` | Step-controller mode: on (default), read_only or off. |
+| `REBAR_STEP_CONTROLLER_REPAIR` | `-` | `organ/consumer/step_controller.py` | 1 allows one bounded repair attempt per semantic state (default 1). |
+| `REBAR_STEP_CONTROLLER_RETRY` | `-` | `tool_system/bfcl_run.py` | 1 allows retrying a failed BFCL call under a different call key (default 1). |
+| `REBAR_STEP_CONTROLLER_RETRY_ANSWER` | `-` | `organ/consumer/step_controller.py` | 1 allows retrying an LME answer in the step controller (default 0; measured null). |
+| `REBAR_STEP_CONTROLLER_TRACE` | `-` | `organ/consumer/step_controller.py` | Optional JSONL path for step-controller traces. |
 | `REBAR_STORAGE` | `-` | `core_py/sqlite_store.py` | Which storage the archives use. `sqlite` is the only accepted value: `json` is refused rather than silently serving a mirror the product no longer writes. |
 | `REBAR_SUITE_KEEP` | `-` | `tool_system/eval_audit_test.py` | 1 keeps a suite's temporary workspace for inspection instead of removing it on exit. |
 | `REBAR_SUITE_MIN_FREE_MB` | `-` | `tool_system/suite_runner_test.py` | Scratch space `run_suites.py` insists on before running a suite; below it a suite is reported as skipped rather than as failing, because a full machine writes its own errors. |
@@ -371,13 +371,13 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_USER` | `local` | `organ/decoder_decode.py` | User identity component hashed into the prefix cache namespace; default `local`. |
 | `REBAR_VENV` | `-` | `tool_system/sweep.py` | Interpreter `tool_system/sweep.py` uses to run the suites. |
 | `REBAR_VERBOSE_LOG` | `-` | `tool_system/api_text.py` | Verbose request logging. |
-| `REBAR_VERIFIER` | `0` | `organ/consumer/verifier.py` | undescribed |
-| `REBAR_VERIFIER_` | `-` | `organ/consumer/verifier.py` | undescribed |
-| `REBAR_VERIFIER_ABSTAIN` | `0` | `organ/consumer/verifier.py` | undescribed |
-| `REBAR_VERIFIER_ANSWER` | `-` | `organ/consumer/verifier.py` | undescribed |
-| `REBAR_VERIFIER_ARGS` | `-` | `organ/consumer/verifier.py` | undescribed |
-| `REBAR_VERIFIER_REPAIR` | `1` | `organ/consumer/verifier.py` | undescribed |
-| `REBAR_VERIFIER_TRACE` | `-` | `organ/consumer/verifier.py` | undescribed |
+| `REBAR_VERIFIER` | `0` | `organ/consumer/verifier.py` | 1 opts into the verifier bus / step controller (alias of REBAR_STEP_CONTROLLER). |
+| `REBAR_VERIFIER_` | `-` | `organ/consumer/verifier.py` | Prefix for per-scope verifier switches (ANSWER/ARGS/ABSTAIN/REPAIR/TRACE). |
+| `REBAR_VERIFIER_ABSTAIN` | `0` | `organ/consumer/verifier.py` | 1 allows the verifier to abstain on FAIL checks. |
+| `REBAR_VERIFIER_ANSWER` | `-` | `organ/consumer/verifier.py` | Scope switch enabling the verifier on the answer path. |
+| `REBAR_VERIFIER_ARGS` | `-` | `organ/consumer/verifier.py` | Scope switch enabling the verifier on argument binding/tool calls. |
+| `REBAR_VERIFIER_REPAIR` | `1` | `organ/consumer/verifier.py` | 1 allows the verifier to request a typed repair. |
+| `REBAR_VERIFIER_TRACE` | `-` | `organ/consumer/verifier.py` | Optional JSONL path for verifier traces. |
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_VERSION` | `-` | `tool_system/server_mode.py` | Version string reported by discovery; unset uses the installed distribution version. |
 | `REBAR_WINDOW` | `-` | `core_py/harness_caps.py` | Attention window of the byte network, in tokens: how far back the model looks (the legacy spelling calls it bytes). A construction-time property of the weights (the trained 2k arm is the default; a missing checkpoint or dump is refused, never replaced by the 128 shipped arm), and only a trained reach is selectable by default: raising it past the trained value is extrapolation and is labelled as such. Not the document context window, which is REBAR_DOC_CONTEXT_WINDOW. |
