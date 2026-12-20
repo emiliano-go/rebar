@@ -60,24 +60,48 @@ r = mp.start_plan(ctl, parts, TOOLS)
 gate("start_plan proposes step 1", bool(r and r.get("tool_calls")), r)
 gate("plan state recorded with pending step 2",
      ctl._mcp_plan["steps"][1]["status"] == "pending", ctl._mcp_plan["steps"])
+ps = ctl._mcp_plan.get("state")
+gate("a hierarchical plan state is attached to the flat plan",
+     ps is not None and len(ps.nodes) == 3 and ps.node(ps.root).children,
+     ps.summary() if ps is not None else None)
+gate("the first step is the active node",
+     ps.nodes[ps.order[1]].status == "active",
+     [(n, ps.nodes[n].status) for n in ps.order])
 ok_result = {"content": [{"type": "text", "text": "file body"}]}
 r2 = mp.plan_advance(ctl, ok_result, TOOLS, [], allow=ALLOW_ALL)
 gate("advance proposes step 2 after success", bool(r2.get("tool_calls")), r2)
+gate("a checked step is a verified fact in the plan state",
+     ps.nodes[ps.order[1]].status == "done" and ps.facts,
+     (ps.nodes[ps.order[1]].status, ps.pollution()))
 r3 = mp.plan_advance(ctl, ok_result, TOOLS, [], allow=ALLOW_ALL)
 gate("plan completes and clears state",
      "Plan complete" in r3.get("content", "") and not hasattr(ctl, "_mcp_plan"), r3)
+gate("clearing a plan ends its task-scoped memory",
+     ps.ended_tasks and not ps.abstractions, ps.pollution())
 gate("completion wording does not overclaim verification",
      "verified" not in r3.get("trace", ""), r3.get("trace"))
 
 # failure: identical re-bind must stop, not replay the same call
 ctl = fresh()
 mp.start_plan(ctl, ["read the file /etc/hostname", "add an event to the calendar with summary lunch"], TOOLS)
+ps = ctl._mcp_plan.get("state")
 err = {"isError": True, "content": [{"type": "text", "text": "Error: no such file"}]}
 r = mp.plan_advance(ctl, err, TOOLS, [], allow=ALLOW_ALL)
 gate("failed step with identical re-bind stops the plan",
      r.get("tool_calls") is None and "stopped" in r.get("content", ""), r)
 gate("plan state cleared after deterministic failure",
      not hasattr(ctl, "_mcp_plan"))
+gate("a failed step gets a credited failure and a typed reflection",
+     any(n.failure_kind and n.reflect for n in ps.nodes.values()),
+     [(n.id, n.failure_kind, len(n.reflect)) for n in ps.nodes.values()])
+
+# the plan-state layer can be switched off for an A/B
+os.environ["REBAR_MCP_PLAN_STATE"] = "0"
+ctl = fresh()
+mp.start_plan(ctl, parts, TOOLS)
+gate("REBAR_MCP_PLAN_STATE=0 leaves the flat plan alone",
+     ctl._mcp_plan.get("state") is None, ctl._mcp_plan.keys())
+os.environ.pop("REBAR_MCP_PLAN_STATE")
 
 # ambiguity abstention: two tools identical on every axis tie exactly
 tie_tools = [

@@ -34,6 +34,7 @@ try:
         _mentioned, _qterms, _sentences, _stated_count, _stem_seq, _turns)
     from .consumer_plan import _UNIT_RX, plan_question, validate_plan
     from .plan_ledger import EvidenceLedger, SCHEMA as LEDGER_SCHEMA
+    from . import plan_state as PS
     from .span_hit import SpanHit
 except ImportError:  # loaded flat (script/test path inserts the package dir)
     import consumer_calendar as CAL
@@ -43,6 +44,7 @@ except ImportError:  # loaded flat (script/test path inserts the package dir)
         _mentioned, _qterms, _sentences, _stated_count, _stem_seq, _turns)
     from consumer_plan import _UNIT_RX, plan_question, validate_plan
     from plan_ledger import EvidenceLedger, SCHEMA as LEDGER_SCHEMA
+    import plan_state as PS
     from span_hit import SpanHit
 
 
@@ -191,6 +193,9 @@ def _retrieve_turns(state, query, args):
                 or args.get("want") in ("list", "money", "number", "date"))
     k = 12 if not want_all else 20
     kmax = _env_int("REBAR_CONSUMER_PLAN_KMAX", _KMAX) or _KMAX
+    # A repair may ask for a wider first retrieval (the plan state charges it);
+    # without the hint a retry would start from the same k and repeat itself.
+    k = min(kmax, max(k, int(args.get("_k") or 0)))
     try:
         spans = _retrieve(state, query, k)
     except _Budget:
@@ -703,6 +708,201 @@ def _initial_k(args):
     return 20 if want_all else 12
 
 
+# ------------------------------------------------------- plan state organ
+
+#: Effect tags each plan op can establish.  They are the vocabulary the
+#: capability index and the postcondition checks share; an op not listed
+#: establishes nothing in particular and is verified by its own result.
+_CAP_EFFECTS = {
+    "lookup": ["records"], "filter_date": ["filtered"], "count": ["count"],
+    "sum": ["total"], "diff": ["difference"], "avg": ["average"],
+    "latest": ["latest"], "earliest": ["earliest"], "order": ["order"],
+    "interval": ["day_count"], "list": ["items"],
+}
+
+_PLAN_CAPS = None
+
+
+def _plan_capabilities():
+    """The plan IR as a capability index (one capability per op)."""
+    global _PLAN_CAPS
+    if _PLAN_CAPS is None:
+        caps = []
+        for op, effects in _CAP_EFFECTS.items():
+            requires = ["records"] if op in (
+                "count", "sum", "avg", "latest", "earliest", "list",
+                "filter_date", "diff", "interval", "order") else []
+            caps.append(PS.Capability(op, group="plan", provides=effects,
+                                      requires=requires, ops=[op]))
+        _PLAN_CAPS = PS.CapabilityIndex(caps)
+    return _PLAN_CAPS
+
+
+def _plan_state_on():
+    return os.environ.get("REBAR_PLAN_STATE", "1").strip() != "0"
+
+
+def _plan_step_check(res, node):
+    """A step is established only when its result is found, complete and
+    internally consistent - the same predicate the verifier trusts."""
+    if not isinstance(res, dict):
+        return False
+    if res.get("status") != "found" or not res.get("complete", True):
+        return False
+    return _consistent(res, None)
+
+
+def _build_plan_state(plan, question="", owner=None, max_lookups=None):
+    """One hierarchical plan state for a plan IR run.
+
+    The final step is the root and every other step hangs under the first
+    later step that consumes it, so the tree follows data flow.  The DAG's
+    full ``depends_on`` is kept on the nodes: the tree is the ownership
+    hierarchy, the dependency edges are the real ordering.
+    """
+    budget = ({"limit": int(max_lookups), "unit": "lookups"}
+              if max_lookups else None)
+    ps = PS.PlanState(owner=owner, capabilities=_plan_capabilities(),
+                      root_goal=question or "plan",
+                      max_depth=max(4, len(plan)),
+                      max_breadth=max(4, len(plan)), budget=budget,
+                      checks={"plan_step": _plan_step_check})
+    ids = {}
+    last = plan[-1]
+    ids[last["id"]] = ps.root
+    root = ps.node(ps.root)
+    root.goal = str(question or last.get("op") or "answer")
+    root.op = last.get("op")
+    root.owner = last.get("op")
+    root.postconditions = list(_CAP_EFFECTS.get(last.get("op"), []))
+    root.check = "plan_step"
+    for i in range(len(plan) - 2, -1, -1):
+        step = plan[i]
+        consumers = [s for s in plan[i + 1:] if step["id"] in _deps(s)]
+        parent = ids[consumers[0]["id"]] if consumers else ps.root
+        nid = ps.add_node(
+            step.get("op") or step["id"], op=step.get("op"),
+            args=step.get("args") or {}, parent=parent,
+            postconditions=list(_CAP_EFFECTS.get(step.get("op"), [])),
+            owner=step.get("op"), check="plan_step", scan_args=False)
+        ids[step["id"]] = nid
+    for step in plan:
+        ps.node(ids[step["id"]]).depends_on = [
+            ids[d] for d in _deps(step) if d in ids]
+    return ps, ids
+
+
+def _run_step(step, args, state):
+    """Run one op, turning a budget or organ failure into a named result."""
+    try:
+        return _OP_FN[step["op"]](args, state, step)
+    except _Budget:
+        return _res(step, "budget", None, "retrieval budget exhausted",
+                    complete=False)
+    except Exception as exc:      # a plan failure is a named abstention
+        state.errors.append("%s: %r" % (step["id"], exc))
+        return _res(step, "error", None, "step failed: %r" % (exc,),
+                    complete=False)
+
+
+# Function words a query can lose without losing its subject.  Dropping them
+# is a general relaxation (retrieval already stems and ignores most of
+# them); if none is present the last word is dropped instead.
+_RELAX_STOP = frozenset((
+    "the", "a", "an", "my", "i", "me", "we", "you", "it", "its", "this",
+    "that", "these", "those", "of", "in", "on", "at", "for", "to", "from",
+    "with", "by", "and", "or", "did", "do", "does", "was", "were", "is",
+    "are", "what", "when", "where", "which", "who", "how", "many", "much",
+    "about", "have", "has", "had"))
+
+
+def _relax_query(query):
+    """A strictly shorter query, or "" when nothing can be dropped."""
+    words = [w for w in re.split(r"\s+", str(query or "")) if w]
+    keep = [w for w in words if w.lower().strip("?.,!'\"") not in _RELAX_STOP]
+    if len(keep) >= 2 and len(keep) < len(words):
+        return " ".join(keep)
+    if len(words) > 1:
+        return " ".join(words[:-1])
+    return ""
+
+
+def _propose_repair(step, args, res, state):
+    """The next repair for a failed step, or None when no general one exists.
+
+    Three repairs, each justified by the failure kind rather than by a
+    benchmark: an organ error is retried once; an incomplete retrieval is
+    widened (there may be more evidence below the cut); a retrieval that
+    found no turn is relaxed (the query may name more than the archive
+    writes).
+    """
+    if step.get("op") != "lookup":
+        return None
+    if res.get("status") == "error":
+        return {"why": "retry after retrieval error", "args": dict(args)}
+    if res.get("status") == "budget":
+        return None
+    # No turn at all: the query may name more than the archive writes, so
+    # relax it before spending a wider retrieval on the same words.
+    if res.get("status") == "missing":
+        query = str(args.get("query") or "")
+        relaxed = _relax_query(query)
+        if relaxed and relaxed != query:
+            return {"why": "relax query %r -> %r" % (query, relaxed),
+                    "args": dict(args, query=relaxed)}
+    if not res.get("complete", True):
+        k = int(args.get("_k") or 0)
+        nxt = max(20, k * 2) if k else 20
+        if nxt > _KMAX:
+            return None
+        return {"why": "widen retrieval to k=%d" % nxt,
+                "args": dict(args, _k=nxt)}
+    return None
+
+
+def _better(new, old):
+    """Is a repair result an improvement over the failed one?"""
+    if new.get("status") == "found" and old.get("status") != "found":
+        return True
+    if new.get("status") == "found" and old.get("status") == "found":
+        return len(new.get("value") or []) > len(old.get("value") or [])
+    return False
+
+
+def _plan_state_repair(step, args, res, state, ps, nid, max_repairs=2):
+    """Reflect on a verified failure, replan, and keep the better result.
+
+    The failed node gets a typed reflection record, the run pays for the
+    retry, and the retry is a *different* attempt (wider k, relaxed query,
+    or a retry after an organ error) - never a replay.  A repaired node is
+    only done when the retry passes the same postcondition, so a failed
+    value can never leak into a dependent step.
+    """
+    tried = set()
+    repairs = 0
+    while repairs < max_repairs and ps.node(nid).status == "failed":
+        rep = _propose_repair(step, args, res, state)
+        if rep is None or rep["why"] in tried:
+            break
+        tried.add(rep["why"])
+        if ps.reflect(nid, rep["why"], [rep["why"]]) is None:
+            break
+        if not ps.spend(nid):
+            break
+        retry = _run_step(step, rep["args"], state)
+        repairs += 1
+        ps.observe(nid, retry.get("status"), value=retry,
+                   complete=retry.get("complete", True),
+                   evidence=retry.get("evidence"),
+                   reason="repair: " + rep["why"])
+        if ps.node(nid).status == "done":
+            ps.credit(nid, "done")
+            return retry
+        if _better(retry, res):
+            args, res = rep["args"], retry
+    return res
+
+
 def _prefetch(state, plan):
     """One batched retrieval for the first round of every independent lookup.
 
@@ -788,19 +988,24 @@ def execute_plan(plan, retrieve, qdate=None, question="",
                    else _env_float("REBAR_CONSUMER_PLAN_BUDGET_MS", 0)))
     state.q = question
     state.scope = scope
+    ps, ps_ids = (None, {})
+    if _plan_state_on():
+        ps, ps_ids = _build_plan_state(plan, question=question, owner=owner,
+                                       max_lookups=state.max_lookups)
     _prefetch(state, plan)
     values = {}
     for step in plan:
         args = _arg_values(step.get("args"), values)
-        try:
-            res = _OP_FN[step["op"]](args, state, step)
-        except _Budget:
-            res = _res(step, "budget", None, "retrieval budget exhausted",
-                       complete=False)
-        except Exception as exc:      # a plan failure is a named abstention
-            state.errors.append("%s: %r" % (step["id"], exc))
-            res = _res(step, "error", None, "step failed: %r" % (exc,),
-                       complete=False)
+        nid = ps_ids.get(step["id"]) if ps is not None else None
+        if ps is not None:
+            ps.activate(nid)
+        res = _run_step(step, args, state)
+        if ps is not None:
+            ps.observe(nid, res.get("status"), value=res,
+                       complete=res.get("complete", True),
+                       evidence=res.get("evidence"))
+            if ps.node(nid).status == "failed":
+                res = _plan_state_repair(step, args, res, state, ps, nid)
         _propagate(step, res, state)
         values[step["id"]] = res
         state.steps[step["id"]] = res
@@ -819,6 +1024,7 @@ def execute_plan(plan, retrieve, qdate=None, question="",
             "ledger_coverage": state.ledger.coverage(plan),
             "provenance": state.ledger.provenance(plan, plan[-1]["id"]),
             "budget": state.budget(), "owner": state.owner,
+            "plan_state": ps.summary() if ps is not None else None,
             "answer": plan[-1]["id"]}
 
 
@@ -1080,6 +1286,7 @@ def plan_answer(q, L, ctx, qdate=None):
     _trace({"q": q, "planned": True, "ops": [st["op"] for st in plan_doc["plan"]],
             "ok": bool(verdict.get("ok")), "reasons": verdict.get("reasons"),
             "budget": ex.get("budget"),
+            "plan_state": ex.get("plan_state"),
             "steps": {k: v.get("status") for k, v in ex["steps"].items()}})
     if not verdict["ok"]:
         return None, plan_doc, ex, verdict
