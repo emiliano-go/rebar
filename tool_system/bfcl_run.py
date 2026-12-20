@@ -356,9 +356,6 @@ def _container_hit(v, got):
 #: "HashMap", "ArrayList"), a JavaScript type ("Bigint", "Boolean") or not at
 #: all.  The family decides how a value is read and rendered; the original
 #: spelling stays in the schema handed to the binder.
-_TYPE_FAMILY = {}
-
-
 def _type_family(ty):
     """The field family of one declared type name (case-insensitive alias).
 
