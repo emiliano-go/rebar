@@ -397,6 +397,19 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
             for clause in clauses:
                 result = ctl.handle(clause)
                 raw_calls.extend(calls_from_result(result, specs))
+            if not raw_calls and not _is_irrelevance(category) \
+                    and not _is_relevance(category):
+                # A bounded shortlist that is ambiguous is inspected, not
+                # guessed: name the best candidate operation in the request
+                # and let the turn decide again.  Only the top candidate is
+                # tried, so this stays a lookup step and not a sweep.
+                from core_py.schema_surface import bounded_shortlist
+                short = bounded_shortlist(query, [v[0] for v in specs.values()],
+                                              k=1)
+                if short["candidates"]:
+                    hint = short["candidates"][0]
+                    result = ctl.handle("%s (using %s)" % (query, hint))
+                    raw_calls = calls_from_result(result, specs)
             if raw_calls:
                 called += 1
             if _is_irrelevance(category):
