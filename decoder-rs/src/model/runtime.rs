@@ -163,6 +163,12 @@ struct Inner {
     next: AtomicUsize,
     done: AtomicUsize,
     generation: AtomicUsize,
+    /// Workers that have finished draining the current generation. The next
+    /// dispatch reuses the job list only after every worker has acked, so a
+    /// worker preempted inside the old drain can never touch a partly written
+    /// job list from the next one.
+    ack: AtomicUsize,
+    nworkers: AtomicUsize,
     panicked: AtomicBool,
     shutdown: AtomicBool,
     spin: u32,
@@ -235,6 +241,7 @@ fn worker(inner: Arc<Inner>) {
         seen = gen;
         spins = 0;
         drain(&inner);
+        inner.ack.fetch_add(1, Ordering::Release);
     }
 }
 
@@ -259,6 +266,8 @@ impl WorkerPool {
             next: AtomicUsize::new(0),
             done: AtomicUsize::new(0),
             generation: AtomicUsize::new(0),
+            ack: AtomicUsize::new(0),
+            nworkers: AtomicUsize::new(0),
             panicked: AtomicBool::new(false),
             shutdown: AtomicBool::new(false),
             spin: env_usize("RB_POOL_SPIN").unwrap_or(DEFAULT_SPIN as usize) as u32,
@@ -278,6 +287,7 @@ impl WorkerPool {
         if workers == 0 {
             return None;
         }
+        inner.nworkers.store(workers, Ordering::Release);
         Some(WorkerPool {
             inner,
             handles,
@@ -302,6 +312,7 @@ impl WorkerPool {
         inner.njobs.store(n, Ordering::Relaxed);
         inner.next.store(0, Ordering::Relaxed);
         inner.done.store(0, Ordering::Relaxed);
+        inner.ack.store(0, Ordering::Relaxed);
         inner.panicked.store(false, Ordering::Relaxed);
         inner.generation.fetch_add(1, Ordering::Release);
         {
@@ -312,6 +323,10 @@ impl WorkerPool {
         // and the join below then usually completes with no waiting at all.
         drain(inner);
         while inner.done.load(Ordering::Acquire) < n {
+            std::hint::spin_loop();
+        }
+        let nw = inner.nworkers.load(Ordering::Acquire);
+        while inner.ack.load(Ordering::Acquire) < nw {
             std::hint::spin_loop();
         }
         assert!(
