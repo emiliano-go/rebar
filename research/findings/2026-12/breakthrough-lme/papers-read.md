@@ -77,6 +77,14 @@ listing showed them, otherwise the month encoded in the arXiv id.
 | 2611.20927 | LEDGER: Auditable Agent Memory Under Change | 16 Nov 2026 | S | Rules decide which value is current and what to delete; LME 74.8 matches full replay with 1% of context. |
 | 2605.26252 | Is Agent Memory a Database? Governed Evolving Memory | 25 May 2026 | S | Formalizes memory correctness as a property of the state trajectory, not records. |
 | 2602.06052 | A Survey of Agent Memory in the Second Half | 14 Jan 2026 | S | Three-axis survey: substrate, cognitive mechanism, subject; memory operations become a trainable policy. |
+| 2612.24033 | Predicting Reward Hacking in RLVR Requires Accounting for Gradient Geometry | 15 Dec 2026 | S | With systematic verifier errors, confusion-matrix statistics are insufficient; gradient geometry improves prediction. |
+| 2612.10167 | What Do Imperfect Verifiers Teach Models? Persistent Susceptibility to Reward Hacking | 7 Dec 2026 | S | Models matched in accuracy can collapse in 0% vs 100% of runs under the same biased verifier; susceptibility is hidden from static accuracy. |
+| 2611.13218 | Wrong the Same Way: Cross-Prompt Sharing Both Suppresses and Amplifies Reward Hacking in RLVR | 9 Nov 2026 | S | Two patches removing equally many errors can differ by up to 38 points of true accuracy depending on how errors are shared across prompts. |
+| 2610.23255 | Sample, Mix, or Verify? Allocating Test-Time Compute under Imperfect Verifiers (SPLIT) | 16 Oct 2026 | S | Exact submit-correct formula; within 0.02-0.8 points of hindsight-best allocation; every fixed rule loses >= 2.5 points somewhere; more judges can lower precision. |
+| 2609.04875 | Forgetting Without Restarting: Execution-State Unlearning for Stateful LLM Agents | 4 Sep 2026 | S | Memory deletion leaves leakage unchanged; instruction forgetting Leak@probes = 1.00; source redaction still acts on a revoked preference in 80% of episodes; selective replay = full reset at up to 9x fewer tokens. |
+| 2612.21492 | Uproot: Black-Box Discovery of Re-Derivation Routes for Fact Forgetting in LLM Agent Memory | 14 Dec 2026 | S | Deletion as a minimum hitting set over derivation routes; greedy rank deletion destroys a protected record on ~1 in 4 requests; native deletion leaves data in graph storage. |
+| 2611.06806 | Measuring Risk, Not Harm: Detecting Psychological Harm Risk Factors in LLM Conversations | 4 Nov 2026 | S | Classifier-judge cascade: macro F1 0.79 with 97.1% fewer LLM-judge calls than direct judging. |
+| 2610.07118 | AMBER: Training Long-Horizon Web Agents through Append-Only Memory | 5 Oct 2026 | S | Append-only memory beats overwrite memory by 4.09 points on WebArena Lite and +4.8 on tasks solved in five runs, because overwrite deletes facts and corrective feedback. |
 
-Total: 68 papers, 5 read in full, 63 at abstract level, plus the system reports
+Total: 76 papers, 5 read in full, 71 at abstract level, plus the system reports
 in finding 12.
