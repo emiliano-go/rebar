@@ -51,11 +51,12 @@ THRESHOLD = 0.60
 #: veto would touch was 25+ tokens while every justified veto was <= 10.
 MAX_ANSWER_TOKENS = 16
 
-#: Fixed feature weights.  The table is the whole "model": nine hand-set
+#: Fixed feature weights.  The table is the whole "model": eleven hand-set
 #: numbers, each the fraction of the threshold one fully present feature can
 #: account for.  They never change at runtime.
 WEIGHTS = {
     "subject_absent": 0.60,
+    "agg_no_number": 0.50,
     "year_for_count": 0.20,
     "num_unsupported": 0.10,
     "conj_missing": 0.10,
@@ -70,6 +71,7 @@ WEIGHTS = {
 #: Reason codes, one per feature (first match by contribution wins).
 REASONS = {
     "subject_absent": "the question's own subject is not in the archive",
+    "agg_no_number": "a count is asked and the evidence holds no number",
     "year_for_count": "a calendar year is not a count of something",
     "num_unsupported": "the answer states a number the evidence never states",
     "conj_missing": "the answer covers none of the things the question joined",
@@ -122,7 +124,9 @@ though thought through time times today together told too took total try
 tried trip turn two under unit until up upon us use used using very want
 wanted was way week weeks well went were what when where whether which
 while who why will with within without word work would year years yet you
-your united states
+your united states january february march april may june july august
+september october november december monday tuesday wednesday thursday friday
+saturday sunday
 """.split())
 
 _HEDGE = re.compile(
@@ -140,6 +144,20 @@ _NUM = re.compile(
     r"(?<![\w.])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\w.])")
 #: A comparison/aggregation marker: the question joins two or more things.
 _JOIN = re.compile(r"\b(?:and|or|both|total|combined|altogether)\b", re.I)
+#: A question that asks for a quantity combined over several facts.
+_AGGREGATE = re.compile(
+    r"\b(?:how (?:many|much|long|often|old)|total|in total|altogether|sum|"
+    r"combined|average)\b", re.I)
+#: Question syntax of a quantity question: it names the request, not the fact.
+AGG_WORDS = frozenset("""
+how many much long often old total altogether sum combined average first
+second last next did do does have has had was were is are am will would can
+could should my i me we you your in on at for from to of the a an and or but
+when what which who where why before after during between this that these
+those there it its as by with about over under more most less least than then
+if so just also any some all each every other another own same such no not
+only very too up down out off again once twice time times
+""".split())
 #: A teaching/confirmation turn writes a fact; its acknowledgement is not an
 #: answer to a question and must never be vetoed (the write already happened
 #: and the person is owed its confirmation).
@@ -375,6 +393,11 @@ def subject_terms(question):
     return out[:8]
 
 
+def asked_aggregate(question):
+    """True when the question asks for a quantity over one or more facts."""
+    return bool(_AGGREGATE.search(str(question or "")))
+
+
 # ---------------------------------------------------------------- answer veto
 def answer_features(question, answer, evidence_texts, archive_has=None):
     """The fixed feature vector for one produced answer.
@@ -390,6 +413,7 @@ def answer_features(question, answer, evidence_texts, archive_has=None):
 
     subjects = subject_terms(question)
     missing = []
+    subject_absent = 0.0
     if archive_has is not None and subjects:
         # None means "the archive cannot say", never "absent": an unknown
         # term is kept out of both sides of the fraction.
@@ -404,15 +428,28 @@ def answer_features(question, answer, evidence_texts, archive_has=None):
         known = [w for w, got in presence.items() if got is not None]
         missing = [w for w in known if presence[w] is False]
         subject_missing = len(missing) / len(known) if known else 0.0
+        # The archive is authoritative: one term it lacks is enough.
+        subject_absent = 1.0 if missing else 0.0
     elif ev:
+        # Without the archive's attestation the cited evidence is all the turn
+        # holds, and retrieval is partial: one unretrieved term is not proof
+        # the archive lacks it.  The fraction keeps a fully missing subject at
+        # the archive weight while a single miss stays below the threshold.
         missing = [w for w in subjects if not matches(stem(w), ev)]
         subject_missing = (len(missing) / len(subjects)) if subjects else 0.0
+        subject_absent = subject_missing
     else:
         subject_missing = 0.0
-    subject_absent = 1.0 if missing else 0.0
 
     conj = _conjunct_terms(question)
     conj_missing = _missing_fraction(conj, ev) if ev else 0.0
+
+    aggregate = 1.0 if asked_aggregate(question) else 0.0
+    agg_no_number = 0.0
+    if aggregate and not numbers(evidence):
+        # A count is asked and the evidence the turn holds never states a
+        # number: any numeric answer would be invented, not read.
+        agg_no_number = 1.0
 
     answer_nums = numbers(answer)
     evidence_nums = set(numbers(evidence))
@@ -452,6 +489,7 @@ def answer_features(question, answer, evidence_texts, archive_has=None):
     return {
         "subject_absent": subject_absent,
         "subject_missing": round(subject_missing, 4),
+        "agg_no_number": agg_no_number,
         "year_for_count": year_for_count,
         "num_unsupported": round(num_unsupported, 4),
         "conj_missing": round(conj_missing, 4),
