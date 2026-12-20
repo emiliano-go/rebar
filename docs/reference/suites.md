@@ -333,6 +333,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/test_session_context.py` | not recorded | Session-context carry-over suite. |
 | `tool_system/throughput_test.py` | changed since it was recorded (core_py/rebar_window.py, organ/decoder.py): THROUGHPUT-OK | Prefill, decode, cold first byte and resident memory, per backend. |
 | `tool_system/tile_retrieval_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 0 fail(s) | TileIndex retrieval channel (A2): BM25+trigram RRF fusion in |
+| `tool_system/tool_call_organs_test.py` | not recorded | Gates for the tool-call organs: provenance gate, effects, schema surface, |
 | `tool_system/tool_layer_regression_test.py` | not recorded | Regressions the 2026-12-18 benchmark rerun found in the tool layer. |
 | `tool_system/tooling_audit_test.py` | changed since it was recorded: 52 checks, 0 failed | Regression tests for the tooling audit fixes. |
 | `tool_system/tooluse_regression_test.py` | not recorded | Tool-use accuracy regressions: number reading, slot binding, naming. |
@@ -436,7 +437,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-421 files: 18 clean, 0 not clean, 0 skipped, 190 changed since recorded, 154 never recorded, 59 recorded by the sibling package.
+422 files: 18 clean, 0 not clean, 0 skipped, 190 changed since recorded, 155 never recorded, 59 recorded by the sibling package.
 
 4 of the 18 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
