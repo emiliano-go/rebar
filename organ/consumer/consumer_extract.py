@@ -376,9 +376,21 @@ def answer(q, L, ctx, depth=False):
     only taken when it actually produced one; the specialist's named
     abstention is kept otherwise, so a refusal still says why.
     """
-    res = _abstain_checked(
-        q, ctx,
-        _event_checked(q, ctx, canonical_result(_answer(q, L, ctx, depth))))
+    base = canonical_result(_answer(q, L, ctx, depth))
+    # Multi-view generation (opt-in, REBAR_MULTIVIEW=1): the same evidence
+    # package is read by several independent views, their values are pooled
+    # and verified, and one is selected under a demand-typed gate.  It is a
+    # supply stage before abstention/control/realization, never a replacement
+    # for them; off or failing returns the base answer unchanged.
+    try:
+        try:
+            from . import multiview as _mv
+        except ImportError:  # flat import path (the server imports this module
+            import multiview as _mv  # as a top-level module)
+        base = _mv.maybe_answer(q, L, ctx, base, depth=depth)
+    except Exception:
+        pass
+    res = _abstain_checked(q, ctx, _event_checked(q, ctx, base))
     return _controlled(q, L, ctx, _realized(q, res))
 
 
