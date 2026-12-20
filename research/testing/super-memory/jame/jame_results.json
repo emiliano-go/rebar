@@ -1,0 +1,850 @@
+{
+ "bootstrap": 2000,
+ "contamination": {
+  "benchmark_reproduction": {
+   "D": 60,
+   "N": 400,
+   "P": 241,
+   "certifies_plus_8_points": false,
+   "interval": [
+    0.5324,
+    0.7088
+   ],
+   "width": 0.1765
+  },
+  "delta_3_certified": 0,
+  "delta_4_certified": 0,
+  "fraction": 0.15,
+  "max_certifiable_delta": 0.1765,
+  "min_certifiable_delta": 0.15,
+  "overall": {
+   "interval": [
+    0.4896,
+    0.6667
+   ],
+   "n": 113,
+   "passes": 64
+  },
+  "pairs_tested": 30,
+  "per_type": {
+   "knowledge-update": [
+    0.3571,
+    0.5714
+   ],
+   "multi-session": [
+    0.0625,
+    0.25
+   ],
+   "single-session-assistant": [
+    0.7059,
+    0.8824
+   ],
+   "single-session-preference": [
+    0.7647,
+    0.9412
+   ],
+   "single-session-user": [
+    0.6429,
+    0.8571
+   ],
+   "temporal-reasoning": [
+    0.3529,
+    0.5294
+   ]
+  }
+ },
+ "contamination_fraction": 0.15,
+ "inputs_sha256": {
+  "consistency_pass1_pass2.json": "5fb4a3a2ebfcf4825adf3362a90e3b689674ece17e154a94a862792526ad0e43",
+  "qa_bench_main_full_local.json": "1808cba9df11575e8a26672f76200f06c8c27cd2ab60428a144f5f150c5b9dcf",
+  "results_pass1.json": "c709d28e57525fba466fb1850b88f36df8f8e8c0ee8c24d0705e3aa7796d9487"
+ },
+ "overall": {
+  "I": 0.4237,
+  "I_aspects": {
+   "source": {
+    "coverage": 0.1858,
+    "mean": 1.0,
+    "n": 21
+   },
+   "time": {
+    "coverage": 0.5664,
+    "mean": 1.0,
+    "n": 64
+   },
+   "value": {
+    "coverage": 0.7699,
+    "mean": 0.4237,
+    "n": 87
+   }
+  },
+  "I_coverage": 0.7699,
+  "I_n": 87,
+  "abstention": {
+   "judge_yes": 0,
+   "n": 7,
+   "protocol_ok": 3
+  },
+  "gap1": 0.1855,
+  "gap1_ci": [
+   0.0584,
+   0.3118
+  ],
+  "gap1_sign": "positive",
+  "gap1_sign_stability": 0.9985,
+  "gate": [
+   {
+    "answered": 87,
+    "coverage": 1.0,
+    "precision": 0.6092,
+    "tau": 0.0
+   },
+   {
+    "answered": 47,
+    "coverage": 0.5402,
+    "precision": 0.7021,
+    "tau": 0.2
+   },
+   {
+    "answered": 41,
+    "coverage": 0.4713,
+    "precision": 0.7073,
+    "tau": 0.3
+   },
+   {
+    "answered": 36,
+    "coverage": 0.4138,
+    "precision": 0.6667,
+    "tau": 0.4
+   },
+   {
+    "answered": 34,
+    "coverage": 0.3908,
+    "precision": 0.6765,
+    "tau": 0.5
+   },
+   {
+    "answered": 31,
+    "coverage": 0.3563,
+    "precision": 0.6774,
+    "tau": 0.6
+   },
+   {
+    "answered": 30,
+    "coverage": 0.3448,
+    "precision": 0.7,
+    "tau": 0.7
+   },
+   {
+    "answered": 28,
+    "coverage": 0.3218,
+    "precision": 0.6786,
+    "tau": 0.8
+   }
+  ],
+  "judge": {
+   "E": 0.5664,
+   "E_judge_only": 0.5221,
+   "E_region": [
+    0.3793,
+    0.7491
+   ],
+   "E_wilson": [
+    0.4743,
+    0.6541
+   ],
+   "calibration_agreement": 1.0,
+   "calibration_flips": 0,
+   "calibration_kappa": 1.0,
+   "calibration_n": 30,
+   "judge_error_upper": 0.095,
+   "yes": 64
+  },
+  "low_I_high_E": [
+   {
+    "I": 0.0,
+    "qid": "gpt4_74aed68e",
+    "type": "temporal-reasoning"
+   },
+   {
+    "I": 0.0,
+    "qid": "gpt4_85da3956",
+    "type": "temporal-reasoning"
+   },
+   {
+    "I": 0.2059,
+    "qid": "6b7dfb22",
+    "type": "single-session-preference"
+   },
+   {
+    "I": 0.1071,
+    "qid": "95228167",
+    "type": "single-session-preference"
+   },
+   {
+    "I": 0.0,
+    "qid": "af082822",
+    "type": "temporal-reasoning"
+   },
+   {
+    "I": 0.0,
+    "qid": "ac031881",
+    "type": "single-session-assistant"
+   },
+   {
+    "I": 0.0455,
+    "qid": "195a1a1b",
+    "type": "single-session-preference"
+   },
+   {
+    "I": 0.0,
+    "qid": "gpt4_af6db32f",
+    "type": "temporal-reasoning"
+   },
+   {
+    "I": 0.1026,
+    "qid": "1a1907b4",
+    "type": "single-session-preference"
+   },
+   {
+    "I": 0.0,
+    "qid": "gpt4_21adecb5",
+    "type": "temporal-reasoning"
+   },
+   {
+    "I": 0.0,
+    "qid": "gpt4_a2d1d1f6",
+    "type": "temporal-reasoning"
+   },
+   {
+    "I": 0.0,
+    "qid": "gpt4_78cf46a3",
+    "type": "temporal-reasoning"
+   },
+   {
+    "I": 0.0,
+    "qid": "dad224aa",
+    "type": "knowledge-update"
+   },
+   {
+    "I": 0.0,
+    "qid": "26bdc477",
+    "type": "knowledge-update"
+   },
+   {
+    "I": 0.0,
+    "qid": "2ce6a0f2",
+    "type": "multi-session"
+   },
+   {
+    "I": 0.122,
+    "qid": "b6025781",
+    "type": "single-session-preference"
+   },
+   {
+    "I": 0.0,
+    "qid": "3a704032",
+    "type": "multi-session"
+   },
+   {
+    "I": 0.0,
+    "qid": "gpt4_fa19884c",
+    "type": "temporal-reasoning"
+   },
+   {
+    "I": 0.0,
+    "qid": "gpt4_2d58bcd6",
+    "type": "temporal-reasoning"
+   },
+   {
+    "I": 0.1176,
+    "qid": "06878be2",
+    "type": "single-session-preference"
+   },
+   {
+    "I": 0.0,
+    "qid": "4adc0475",
+    "type": "multi-session"
+   }
+  ],
+  "low_I_high_E_review": {
+   "counts": {
+    "probe-literal": 8,
+    "state-incomplete": 2
+   },
+   "n_inspected": 10,
+   "rows": [
+    {
+     "category": "probe-literal",
+     "note": "state has the two dates; gold is their difference",
+     "qid": "gpt4_74aed68e"
+    },
+    {
+     "category": "probe-literal",
+     "note": "state has the festival; gold is a relative time",
+     "qid": "gpt4_85da3956"
+    },
+    {
+     "category": "probe-literal",
+     "note": "preference rubric paraphrased from the session",
+     "qid": "6b7dfb22"
+    },
+    {
+     "category": "probe-literal",
+     "note": "preference rubric paraphrased from the session",
+     "qid": "95228167"
+    },
+    {
+     "category": "probe-literal",
+     "note": "state says 'Yesterday I attended'; gold is '2' weeks",
+     "qid": "af082822"
+    },
+    {
+     "category": "state-incomplete",
+     "note": "records-room evidence, designation not in saved state",
+     "qid": "ac031881"
+    },
+    {
+     "category": "probe-literal",
+     "note": "preference rubric paraphrased from the session",
+     "qid": "195a1a1b"
+    },
+    {
+     "category": "probe-literal",
+     "note": "state has dates; gold is a relative time",
+     "qid": "gpt4_af6db32f"
+    },
+    {
+     "category": "probe-literal",
+     "note": "preference rubric paraphrased from the session",
+     "qid": "1a1907b4"
+    },
+    {
+     "category": "state-incomplete",
+     "note": "saved state has no degree/thesis dates",
+     "qid": "gpt4_21adecb5"
+    }
+   ]
+  },
+  "n_abstention": 7,
+  "n_answerable": 113,
+  "n_judged": 120,
+  "state_checks": {
+   "future_session": 0,
+   "source_mismatch": 0,
+   "source_observable": 21,
+   "time_observable": 64
+  },
+  "tiers": {
+   "T0": 30,
+   "T1": 17,
+   "T2": 17,
+   "T3": 49
+  }
+ },
+ "per_type": {
+  "knowledge-update": {
+   "C": [
+    0.3571,
+    0.5714
+   ],
+   "C_width": 0.2143,
+   "E": 0.4706,
+   "E_region": [
+    0.1667,
+    0.7854
+   ],
+   "E_wilson": [
+    0.2617,
+    0.6904
+   ],
+   "I": 0.5732,
+   "I_aspects": {
+    "source": {
+     "mean": 1.0,
+     "n": 11
+    },
+    "time": {
+     "mean": 1.0,
+     "n": 11
+    },
+    "value": {
+     "mean": 0.5732,
+     "n": 15
+    }
+   },
+   "I_coverage": 0.8824,
+   "gap1": -0.1732,
+   "gap1_E": 0.4,
+   "gap1_I": 0.5732,
+   "gap1_ci": [
+    -0.4667,
+    0.1518
+   ],
+   "gap1_n": 15,
+   "gap1_sign": "negative",
+   "gap1_sign_stability": 0.8485,
+   "gap2_interval": [
+    0.0018,
+    0.2161
+   ],
+   "gap2_mid": 0.109,
+   "n": 20,
+   "n_I": 15,
+   "n_answerable": 17,
+   "tiers": {
+    "T0": 7,
+    "T2": 1,
+    "T3": 9
+   }
+  },
+  "multi-session": {
+   "C": [
+    0.0625,
+    0.25
+   ],
+   "C_width": 0.1875,
+   "E": 0.2105,
+   "E_region": [
+    0.0,
+    0.5283
+   ],
+   "E_wilson": [
+    0.0851,
+    0.4333
+   ],
+   "I": 0.1243,
+   "I_aspects": {
+    "source": {
+     "mean": 1.0,
+     "n": 8
+    },
+    "time": {
+     "mean": 1.0,
+     "n": 8
+    },
+    "value": {
+     "mean": 0.1243,
+     "n": 13
+    }
+   },
+   "I_coverage": 0.6842,
+   "gap1": 0.1065,
+   "gap1_E": 0.2308,
+   "gap1_I": 0.1243,
+   "gap1_ci": [
+    -0.2012,
+    0.4142
+   ],
+   "gap1_n": 13,
+   "gap1_sign": "positive",
+   "gap1_sign_stability": 0.7255,
+   "gap2_interval": [
+    -0.1257,
+    0.0618
+   ],
+   "gap2_mid": -0.032,
+   "n": 20,
+   "n_I": 13,
+   "n_answerable": 19,
+   "tiers": {
+    "T0": 3,
+    "T1": 1,
+    "T3": 15
+   }
+  },
+  "single-session-assistant": {
+   "C": [
+    0.7059,
+    0.8824
+   ],
+   "C_width": 0.1765,
+   "E": 0.75,
+   "E_region": [
+    0.4363,
+    0.9831
+   ],
+   "E_wilson": [
+    0.5313,
+    0.8881
+   ],
+   "I": 0.8175,
+   "I_aspects": {
+    "source": {
+     "mean": null,
+     "n": 0
+    },
+    "time": {
+     "mean": 1.0,
+     "n": 8
+    },
+    "value": {
+     "mean": 0.8175,
+     "n": 9
+    }
+   },
+   "I_coverage": 0.45,
+   "gap1": -0.0397,
+   "gap1_E": 0.7778,
+   "gap1_I": 0.8175,
+   "gap1_ci": [
+    -0.4087,
+    0.3333
+   ],
+   "gap1_n": 9,
+   "gap1_sign": "negative",
+   "gap1_sign_stability": 0.564,
+   "gap2_interval": [
+    -0.0649,
+    0.1116
+   ],
+   "gap2_mid": 0.0233,
+   "n": 20,
+   "n_I": 9,
+   "n_answerable": 20,
+   "tiers": {
+    "T0": 8,
+    "T1": 6,
+    "T2": 1,
+    "T3": 5
+   }
+  },
+  "single-session-preference": {
+   "C": [
+    0.7647,
+    0.9412
+   ],
+   "C_width": 0.1765,
+   "E": 0.8,
+   "E_region": [
+    0.489,
+    1.0
+   ],
+   "E_wilson": [
+    0.584,
+    0.9193
+   ],
+   "I": 0.242,
+   "I_aspects": {
+    "source": {
+     "mean": null,
+     "n": 0
+    },
+    "time": {
+     "mean": 1.0,
+     "n": 20
+    },
+    "value": {
+     "mean": 0.242,
+     "n": 20
+    }
+   },
+   "I_coverage": 1.0,
+   "gap1": 0.558,
+   "gap1_E": 0.8,
+   "gap1_I": 0.242,
+   "gap1_ci": [
+    0.387,
+    0.7083
+   ],
+   "gap1_n": 20,
+   "gap1_sign": "positive",
+   "gap1_sign_stability": 1.0,
+   "gap2_interval": [
+    -0.6991,
+    -0.5227
+   ],
+   "gap2_mid": -0.6109,
+   "n": 20,
+   "n_I": 20,
+   "n_answerable": 20,
+   "tiers": {
+    "T1": 2,
+    "T2": 14,
+    "T3": 4
+   }
+  },
+  "single-session-user": {
+   "C": [
+    0.6429,
+    0.8571
+   ],
+   "C_width": 0.2143,
+   "E": 0.7059,
+   "E_region": [
+    0.3737,
+    0.9622
+   ],
+   "E_wilson": [
+    0.4687,
+    0.8672
+   ],
+   "I": 0.875,
+   "I_aspects": {
+    "source": {
+     "mean": null,
+     "n": 0
+    },
+    "time": {
+     "mean": 1.0,
+     "n": 15
+    },
+    "value": {
+     "mean": 0.875,
+     "n": 16
+    }
+   },
+   "I_coverage": 0.9412,
+   "gap1": -0.125,
+   "gap1_E": 0.75,
+   "gap1_I": 0.875,
+   "gap1_ci": [
+    -0.3125,
+    0.0625
+   ],
+   "gap1_n": 16,
+   "gap1_sign": "negative",
+   "gap1_sign_stability": 0.887,
+   "gap2_interval": [
+    0.0179,
+    0.2321
+   ],
+   "gap2_mid": 0.125,
+   "n": 20,
+   "n_I": 16,
+   "n_answerable": 17,
+   "tiers": {
+    "T0": 9,
+    "T1": 3,
+    "T3": 5
+   }
+  },
+  "temporal-reasoning": {
+   "C": [
+    0.3529,
+    0.5294
+   ],
+   "C_width": 0.1765,
+   "E": 0.45,
+   "E_region": [
+    0.1632,
+    0.7529
+   ],
+   "E_wilson": [
+    0.2582,
+    0.6579
+   ],
+   "I": 0.0321,
+   "I_aspects": {
+    "source": {
+     "mean": 1.0,
+     "n": 2
+    },
+    "time": {
+     "mean": 1.0,
+     "n": 2
+    },
+    "value": {
+     "mean": 0.0321,
+     "n": 14
+    }
+   },
+   "I_coverage": 0.7,
+   "gap1": 0.6107,
+   "gap1_E": 0.6429,
+   "gap1_I": 0.0321,
+   "gap1_ci": [
+    0.3107,
+    0.8571
+   ],
+   "gap1_n": 14,
+   "gap1_sign": "positive",
+   "gap1_sign_stability": 1.0,
+   "gap2_interval": [
+    -0.4973,
+    -0.3208
+   ],
+   "gap2_mid": -0.409,
+   "n": 20,
+   "n_I": 14,
+   "n_answerable": 20,
+   "tiers": {
+    "T0": 3,
+    "T1": 5,
+    "T2": 1,
+    "T3": 11
+   }
+  }
+ },
+ "predictions": {
+  "P1_gap_sign_stable": {
+   "ci_excludes_zero": 2,
+   "majority_sign": 6,
+   "per_type": {
+    "knowledge-update": {
+     "ci_excludes_zero": false,
+     "sign": "negative",
+     "stability": 0.8485
+    },
+    "multi-session": {
+     "ci_excludes_zero": false,
+     "sign": "positive",
+     "stability": 0.7255
+    },
+    "single-session-assistant": {
+     "ci_excludes_zero": false,
+     "sign": "negative",
+     "stability": 0.564
+    },
+    "single-session-preference": {
+     "ci_excludes_zero": true,
+     "sign": "positive",
+     "stability": 1.0
+    },
+    "single-session-user": {
+     "ci_excludes_zero": false,
+     "sign": "negative",
+     "stability": 0.887
+    },
+    "temporal-reasoning": {
+     "ci_excludes_zero": true,
+     "sign": "positive",
+     "stability": 1.0
+    }
+   },
+   "stability_ge_0.95": 2,
+   "types": 6,
+   "verdict": "partial"
+  },
+  "P2_ranking_flip": {
+   "certified_pairs": 0,
+   "inversions_EM_vs_canonical": 2,
+   "inversions_EM_vs_certified": 8,
+   "pairs": 30,
+   "verdict": "supported (directional)"
+  },
+  "P3_no_3_4pt_at_15pct": {
+   "delta_3_certified": 0,
+   "delta_4_certified": 0,
+   "pairs": 30,
+   "verdict": "supported"
+  },
+  "P4_lowI_highE_compensation": {
+   "counts": {
+    "probe-literal": 8,
+    "state-incomplete": 2
+   },
+   "note": "8/10 are probe-literal, 2/10 state-incomplete, 0/10 wrong-evidence; E>I is real but mostly a probe specification effect",
+   "verdict": "not supported as stated"
+  },
+  "P5_answer_gate": {
+   "best_tau": 0.3,
+   "coverage": 0.4713,
+   "coverage_of_all_answerable": 0.3629,
+   "precision": 0.7073,
+   "verdict": "supported"
+  }
+ },
+ "rankings": {
+  "EM_120": [
+   "single-session-user",
+   "knowledge-update",
+   "single-session-assistant",
+   "multi-session",
+   "temporal-reasoning",
+   "single-session-preference"
+  ],
+  "EM_500": [
+   "single-session-user",
+   "knowledge-update",
+   "single-session-assistant",
+   "temporal-reasoning",
+   "multi-session",
+   "single-session-preference"
+  ],
+  "E_canonical": [
+   "single-session-user",
+   "single-session-assistant",
+   "knowledge-update",
+   "temporal-reasoning",
+   "multi-session",
+   "single-session-preference"
+  ],
+  "E_certified_lower": [
+   "single-session-preference",
+   "single-session-assistant",
+   "single-session-user",
+   "knowledge-update",
+   "temporal-reasoning",
+   "multi-session"
+  ],
+  "E_point": [
+   "single-session-preference",
+   "single-session-assistant",
+   "single-session-user",
+   "knowledge-update",
+   "temporal-reasoning",
+   "multi-session"
+  ],
+  "canonical_certified_pairs": 4,
+  "canonical_pairs": 30,
+  "certified_pairs": 0,
+  "inversions_EM120_vs_EM500": 1,
+  "inversions_EM120_vs_canonical": 2,
+  "inversions_EM120_vs_certified": 8,
+  "inversions_Epoint_vs_certified": 0,
+  "pairs": 30,
+  "undetermined_pairs": 30,
+  "values": {
+   "EM_120": {
+    "knowledge-update": 0.4118,
+    "multi-session": 0.1579,
+    "single-session-assistant": 0.4,
+    "single-session-preference": 0.0,
+    "single-session-user": 0.5294,
+    "temporal-reasoning": 0.15
+   },
+   "EM_500": {
+    "knowledge-update": 0.4028,
+    "multi-session": 0.1074,
+    "single-session-assistant": 0.25,
+    "single-session-preference": 0.0,
+    "single-session-user": 0.5156,
+    "temporal-reasoning": 0.1811
+   },
+   "E_canonical": {
+    "knowledge-update": 0.4118,
+    "multi-session": 0.2105,
+    "single-session-assistant": 0.7,
+    "single-session-preference": 0.1,
+    "single-session-user": 0.7059,
+    "temporal-reasoning": 0.4
+   },
+   "E_certified_lower": {
+    "knowledge-update": 0.1667,
+    "multi-session": 0.0,
+    "single-session-assistant": 0.4363,
+    "single-session-preference": 0.489,
+    "single-session-user": 0.3737,
+    "temporal-reasoning": 0.1632
+   },
+   "E_point": {
+    "knowledge-update": 0.4706,
+    "multi-session": 0.2105,
+    "single-session-assistant": 0.75,
+    "single-session-preference": 0.8,
+    "single-session-user": 0.7059,
+    "temporal-reasoning": 0.45
+   }
+  }
+ },
+ "residual": [
+  "I reads only the state text saved in the row (usually the top retrieved source): it is a lower bound on the full assembled state, so E > I can be unrecorded state as well as reader compensation; unobservable rows are coverage, not 0.",
+  "Preference gold is a rubric, not a literal fact, so its I is a paraphrase-coverage lower bound and its E-I gap is the least trustworthy per-type number.",
+  "Judge error is self-consistency (30 repeats), not truth: e is a flip-rate bound, not sensitivity/specificity, and there is no inter-judge agreement measurement.",
+  "Contamination is a declared sensitivity parameter, not a measurement of this benchmark's exposure.",
+  "No model was run; E reuses the independent judge labels."
+ ],
+ "schema": "jame/v1",
+ "seed": 0
+}
