@@ -609,4 +609,16 @@ fn array_regions_and_paren_literals() {
         let s = spec(json!({"base_branch": {"type": "string"}}), &["base_branch"]);
         let ir = bind(&s, "create the workspace on the master branch", &[], false);
         assert_eq!(arg(&ir, "base_branch")["value"], json!("master"), "{}", ir);
+
+    }
+
+    #[test]
+    fn span_end_never_splits_a_multibyte_char() {
+        // 68 ASCII bytes then a three-byte '’': the 70-byte span cap lands
+        // inside the character unless the boundary backoff trims it.
+        let text = format!("{}’ tail", "a".repeat(68));
+        let end = super::span::span_end(&text, 0);
+        assert!(text.is_char_boundary(end), "end {end} splits the char");
+        assert!(end <= 70);
+        assert_eq!(end, 68);
     }
