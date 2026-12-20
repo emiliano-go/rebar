@@ -204,5 +204,29 @@ gate("capability matching is by description, not by tool name",
 gate("a clause matching no tool resolves nothing",
      idx.resolve(goal="send an email") == [])
 
+# -- continuation sets -------------------------------------------------------
+gate("a continuation marker splits the later argument set",
+     O.continuation_tails("Use 5 Tesla and 2 m2, then repeat with 10 seconds")
+     == ["repeat with 10 seconds"],
+     O.continuation_tails("Use 5 Tesla and 2 m2, then repeat with 10 seconds"))
+gate("a request that opens with the marker has nothing to continue",
+     O.continuation_tails("also find the area of a circle") == [])
+gate("the head is not returned as a tail",
+     all("5 Tesla" not in tail for tail in
+         O.continuation_tails("Use 5 Tesla, another with 10 seconds")))
+spec = {"parameters": {"required": ["b_field", "d_time"]}}
+call = {"em_force": {"d_time": 10}}
+O.inherit_required(call, {"em_force": {"b_field": 5, "d_time": 4}}, spec)
+gate("an unstated required argument is inherited",
+     call == {"em_force": {"d_time": 10, "b_field": 5}}, call)
+opt = {"parameters": {"required": ["b_field"]}}
+call = {"em_force": {"b_field": 7}}
+O.inherit_required(call, {"em_force": {"b_field": 5, "unit": "tesla"}}, opt)
+gate("an optional argument is not invented",
+     call == {"em_force": {"b_field": 7}}, call)
+gate("a tail of another function inherits nothing",
+     O.inherit_required({"other": {"x": 1}}, {"em_force": {"b_field": 5}},
+                        spec) == {"other": {"x": 1}})
+
 print("BFCL-OFFICIAL-TEST-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)

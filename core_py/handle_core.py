@@ -150,6 +150,38 @@ class HandleCoreMixin:
             return d
         return None
 
+    def _one_callable_whole(self, text, clauses):
+        """Whether the clauses are one call-shaped tool's argument sets.
+
+        A multi-call tool writes several argument sets with the same
+        conjunction a compound request uses ("loan term of 15, 20 and 30
+        years").  Keeping the sentence whole when every clause routes to
+        the same such tool lets the create path's distribution pair the
+        values; a clause that routes elsewhere is a real second request
+        and still splits.
+        """
+        try:
+            whole = self.route(text)
+        except Exception:
+            return False
+        if whole is None or isinstance(whole, dict):
+            return False
+        t = (getattr(self, "tools", None) or {}).get(whole)
+        if not t or not t.get("multi_call"):
+            return False
+        seen = 0
+        for clause in clauses:
+            try:
+                routed = self.route(clause)
+            except Exception:
+                routed = None
+            if routed is None:
+                continue
+            if isinstance(routed, dict) or routed != whole:
+                return False
+            seen += 1
+        return seen >= 1
+
     def _handle_parts(self, clauses, files=None, on_event=None):
         """Several requests in one turn, each answered and checked on its own.
 
@@ -389,6 +421,13 @@ class HandleCoreMixin:
             clauses = ([text] if getattr(self, "pending", None)
                        or _one_conditional(text)
                        else self._split_commands(text))
+            if len(clauses) > 1 and self._one_callable_whole(text, clauses):
+                # A call-shaped tool that states several argument sets for
+                # one call ("factorial of 5, 10 and 15") writes them with
+                # the same conjunction a compound request uses.  Splitting
+                # hands each half a partial set, so the sentence stays whole
+                # and the create path's distribution owns the list.
+                clauses = [text]
             if len(clauses) > 1:
                 _parts_r = self._handle_parts(clauses, files=files,
                                               on_event=on_event)

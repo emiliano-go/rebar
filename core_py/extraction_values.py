@@ -67,6 +67,8 @@ def in_brackets(text, span):
 # magnitude words and grouped thousands. The lookbehind keeps a unit
 # exponent ("m/s^2") or a fraction ("1/2") from being read as a value of
 # its own - the number a slot wants starts a word, not a unit's tail.
+# RE_FIGURE_SCI already refuses a comma that separates list items
+# ("5,10 and 15" is three numbers, "12,50 meters" is one).
 _NUMBER_RX = re.compile(r"(?<![A-Za-z0-9^/._])" + RE_FIGURE_SCI, re.I)
 
 

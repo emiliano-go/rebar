@@ -300,8 +300,12 @@ NUM_WORDS = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4,
 # ("234,56" of "1.234,56") and may not stop before more digits or a
 # separator that is followed by digits, so an ambiguous spelling is refused
 # by the caller instead of being silently half-read.
-RE_FIGURE = (r"(?<![\d.,])(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?"
-             r"|\d+(?:[.,]\d+)?)(?![\d]|[.,]\d)")
+# A comma between digits is a decimal mark only when it is not a list
+# separator: "5,10 and 15" states three figures, while "12,50" states one.
+_LIST_COMMA = r"(?!\d{1,2}\s*(?:,|and|or)\b)"
+_FIGURE_NUM = r"\d+(?:\.\d+|,%s\d+)?" % _LIST_COMMA
+RE_FIGURE = (r"(?<![\d.,])(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|%s)"
+             r"(?!\d|\.\d|,%s\d)" % (_FIGURE_NUM, _LIST_COMMA))
 
 
 def figure_value(s):
@@ -327,7 +331,7 @@ def figure_value(s):
 MAGNITUDE_WORDS = {"thousand": 10 ** 3, "million": 10 ** 6,
                    "billion": 10 ** 9, "trillion": 10 ** 12}
 RE_FIGURE_SCI = (
-    r"[+\-\u2212]?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?)"
+    r"[+\-\u2212]?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|%s)" % _FIGURE_NUM +
     r"(?:\s*(?:[eE]|x|\u00d7|\*)\s*10\s*\^?\s*[+\-\u2212]?\d+"
     r"|\s*[eE][+\-\u2212]?\d+)?"
     r"(?:\s*(?:thousand|million|billion|trillion)\b)?")
