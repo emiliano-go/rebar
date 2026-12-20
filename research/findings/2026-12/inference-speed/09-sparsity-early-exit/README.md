@@ -1,0 +1,14 @@
+# Skipping compute only becomes latency when the serving loop is routing-aware
+
+**Claim.** Layer skipping, early exit and FFN narrowing reduce FLOPs, but published systems show the latency gain can invert if tokens diverge into separate paths inside a batched loop. At batch 1 the routing overhead can offset the saved work; at larger batches the union of required layers shrinks the benefit. For Rebar the cleanest version is prefill-only FFN narrowing, with decode skipping left alone until a confidence signal is calibrated.
+
+**Cross-paper evidence.**
+- vSkipper (2609.37062) is the decisive negative result: FlexiDepth skips 8 of Llama-3-8B's 32 layers on average, "yet its standard generation loop decodes 14.6-21.0% more slowly than the base model." After making skipping pluggable into SGLang while preserving continuous batching, paged KV and captured graphs, it "reduces mean end-to-end latency by 36.8% on GSM8K and 13.6% on BBH" and raises saturated throughput 11.3%/7.4%. At batch 1 "routing overhead offsets the saved work"; at batch 8 "the batch still traverses the union of its tokens' required layers."
+- SlimPrefill (2612.10178): "substantial FFN capacity (37.5% to 50% on the evaluated models) can be removed during prefill, even in early Transformer layers," while decode keeps the full FFN; the allocation of retained channels materially affects quality.
+- FlexEE (2609.17008): early exit with self-speculative exit decisions delivers "up to 1.27x/3.16x and 1.25x/2.83x end-to-end speedups on Llama2-7B and Llama3-8B under 0%/50% weight offloading", i.e. the gain grows when weights are expensive to move.
+- CoPE (2612.14972): correcting propagated and coupled pruning errors "reduc[es] perplexity by up to 46%" at the same sparsity, showing the quality cost is method-dependent.
+- VALSE (2610.07606): proves skip-layer models are a strict subset of the full-layer function space, with an explicit separating example, which is the formal reason skipping is an approximation rather than a free lunch.
+
+**Rebar applicability.** Moderate. Eight layers means one skipped layer is 12.5% of weight bytes, but Rebar's decode is at 86-87% of the L3 ceiling, so a 12.5% byte cut could be a real 10% speedup if the branch is free. vSkipper says the branch is not free at batch 1. Prefill is the better target: FFN narrowing during prefill only, with full FFN in decode, is a training-free-ish change that shares parameters. Rebar's think modes already trade depth for quality at decode, so there is an existing knob for the quality side.
+
+**Risk.** (1) Accuracy loss is input-dependent and needs a battery gate. (2) Divergent paths fragment batches. (3) At 8 layers the residual stream has little redundancy; a 3M model may be less prunable than a 7B one. (4) The measured gain may be within noise, as the vSkipper baseline shows.

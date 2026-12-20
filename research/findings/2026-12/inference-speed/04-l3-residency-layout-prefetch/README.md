@@ -1,0 +1,15 @@
+# Keep the 12.4 MB working set in L3: layout, prefetch and cache pollution are the levers
+
+**Claim.** The weights fit in the 32 MiB L3, and the measured L3 read bandwidth is 1.35-1.56x the DRAM read bandwidth on this machine. Decode already runs at ~87% of that L3 ceiling, so further gains come from keeping the working set resident and streaming it in the order the kernels consume it: weight layout, software prefetch, huge pages, and not letting a long KV cache evict the weights.
+
+**Cross-paper evidence.**
+- LinScaleLLM (2611.37426) treats the memory hierarchy as the design object: with per-core L2 and shared L3, "reduced arithmetic work increases weight-consumption rates, making L2 latency a primary scaling bottleneck." Its D12/K1 prefetch achieves a 3.2-3.4% L2 demand-miss rate up to 16 cores, and it reports "12.20x SIMD speedup on a single core and 71.23x overall speedup on 64 cores" for prefill.
+- NUMA-Torch (2611.07105) shows the same effect at socket scale: fixing placement shifts kernels "toward the higher-bandwidth L3 and L2 cache tiers, increasing overall throughput (GFLOPS)."
+- PIM-SHERPA (2603.09216) reports that prefetching the next layer's swizzled weights into small cacheable buffers yields "approximately 47.8-49.7% memory capacity savings while maintaining comparable performance to the theoretical maximum."
+- PolyQ (2607.14618): compiler layout regularization "reduces activation reorder traffic by up to 70.8%" and prefill/decode scale nearly proportionally with the bit budget.
+- User-Schedulable Approximations (2611.17526): fusing decoders into the register tiles of a matrix product gives "a median speedup of 1.13x" and reaches "at least 95% of the speed of GGML's format-specific kernels in 91.0% of the cases."
+- RegLUT (2612.08817): sizing the lookup tile to L1 gives "1.15-1.28x" on the Jetson Orin, i.e. table working-set size, not instruction count, sets the kernel's speed.
+
+**Rebar applicability.** Direct. Host A's measured read bandwidth: 6 MB buffer 41.7 GB/s at one thread and 63.3 GB/s at 8 threads; 64 MB buffer 26.8 and 46.9 GB/s. The f32 weights are 12.4 MB (fits), f16 6.2 MB (fits comfortably). But one request at the 2048 window carries ~16.8 MB of KV, so weights plus one long request exceed L3 and the weights start competing with the KV stream. Concrete actions: (1) allocate weights with huge pages and touch them once at load; (2) prefetch the next layer's weight block while the current layer computes; (3) keep KV paged and stream it rather than pinning it; (4) prefer f16 weights to halve the resident set. These are layout/runtime changes, not model changes.
+
+**Risk.** (1) The L3 is shared with every other process, so gains are noisy-neighbor dependent. (2) Software prefetch can waste bandwidth when the stream is already sequential and the hardware prefetcher is doing its job; LinScaleLLM only wins with a carefully tuned lookahead/degree pair. (3) Layout changes can break bit-identical outputs, which Rebar's parity gates require.

@@ -1,0 +1,17 @@
+# Speculative decoding on CPU is a systems bet, and prompt lookup is a measured loss for Rebar
+
+**Claim.** Speculation pays only when the draft is much cheaper than the target, acceptance is high, and the verifier batches enough tokens to amortize weight reads and kernel packing. On CPU, the systems work (KV isolation, graph reuse, rollback) has produced more gain than the drafting algorithm. For Rebar's 3M model, prompt-lookup drafting measures 0.43-0.52x, i.e. a slowdown, and a learned draft would have to clear >80% acceptance at length >=16 to be worth revisiting.
+
+**Cross-paper evidence.**
+- SubTernary (2610.28671), 3B target / 1B draft: llama.cpp dual-context speculation is 2.95x over autoregressive; unified graph caching adds 1.23x and transactional KV isolation 1.09x, reaching 3.99x with O(1) rollback latency. Systems overhead, not the ternary kernel, drives the result.
+- Cassandra (2605.26558): training-free self-speculation via pruning and mantissa truncation reaches "up to 2.41x speedup over the BF16 baseline" and "1.81x more tokens under the same memory budget compared to Eagle-3."
+- Lever (2605.16786), smartphone flash-backed target: 2.93x over baseline offload and 1.50x over conventional speculation, because the draft stays in DRAM while the target verifies several tokens per invocation.
+- Nightjar (2512.22420) documents the load dependence: speculation helps low-load memory-bound serving and hurts high-load compute-bound serving, giving "up to 14.76% higher throughput" and "20.18% lower latency" only after adaptively disabling it when unprofitable.
+- SpecStream (2609.33184): coordinating KV across CPU/GPU gives "1.44x to 2.82x" output throughput over offloading baselines.
+- Prompt-based speculation for GEC (2612.01605): 12.24x at batch size 1 when output reuses the input, but "a draft-model baseline is slower than autoregressive decoding in 53 of 60 configurations." Prompt lookup is workload-shaped.
+- AdaptiveSD (2607.03876) and ELIAS (2612.13901, 1.48x) both treat speculation length as a runtime control problem rather than a fixed constant.
+- RegLUT (2612.08817) is the counterexample from the kernel side: with small draft and target models "speculation is itself slower than plain decoding" at 0.41-0.62x.
+
+**Rebar applicability.** Rebar already has the verification substrate: `step_all` plus snapshot/rollback, measured parity-identical. The draft is the problem. `specbench` (prompt-lookup) measured on host A in this scan: k=8 0.52x, k=32 0.45x, k=64 0.43x, with 45 accepted of 83 iterations at k=8 (~2.8 tokens per iteration, 54% per-token acceptance) and byte-identical streams. In principle Rebar is a good speculation target because a verify pass over K tokens reads the weights once, converting a bandwidth-bound decode into a batched compute; in practice the verify chunks are 4-9 tokens and pay full GEMM packing per chunk. A cheap draft (early exit from 2 of 8 layers, or a separate 1-layer model) with high acceptance is the only version that could flip the sign.
+
+**Risk.** (1) At low acceptance, speculation burns CPU and increases latency variance. (2) A draft that shares the target's weights is not cheap enough; one that does not needs training. (3) Rollback and KV isolation are already solved here, so the remaining risk is algorithmic, not infrastructural. (4) Batch size changes the economics: speculation competes with simply batching more requests.
