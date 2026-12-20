@@ -1,0 +1,1878 @@
+https://arxiv.org/html/2612.17776
+ 
+
+ Premix: Towards Optimal Caching for Hybrid LLM Serving 
+
+ Skip to main content 
+
+ Report GitHub Issue
+
+ × 
+
+ Title: 
+
+ Content selection saved. Describe the issue below:
+
+ Description: 
+
+ Submit without GitHub 
+ Submit in GitHub 
+
+ Why HTML? 
+
+ Report Issue 
+
+ Back to Abstract 
+
+ Download PDF 
+
+ Contents 
+
+ Reading mode 
+
+ Colour theme 
+
+ Abstract 
+
+ 1 Introduction 
+
+ 2 Background and Motivation 
+
+ 2.1 Background 
+
+ Hybrid LLMs. 
+
+ Prefix caching in serving systems. 
+
+ 2.2 Motivation 
+
+ Agentic workloads. 
+
+ Existing systems waste reuse. 
+
+ Caches depend on one another. 
+
+ 2.3 Analysis 
+
+ KV caching is simple. 
+
+ Hybrid caching is hard. 
+
+ 3 RadixGraph 
+
+ 3.1 Definition 
+
+ 3.2 Algorithms 
+
+ Planning. 
+
+ Pricing. 
+
+ Eviction. 
+
+ 3.3 Gaps between Theory and Practice 
+
+ Object level. 
+
+ Request level. 
+
+ Cluster level. 
+
+ 4 Design 
+
+ 4.1 Overview 
+
+ 4.2 Hierarchical Caching 
+
+ Tiered planning and pricing. 
+
+ Price-driven eviction. 
+
+ Checkpoint placement. 
+
+ Proactive tier maintenance. 
+
+ 4.3 Coordinated Scheduling 
+
+ Scheduling hints. 
+
+ Cache-aware batching. 
+
+ 4.4 Cache-Aware Routing 
+
+ Rank affinity. 
+
+ Cache migration. 
+
+ 5 Implementation 
+
+ Integration with vLLM. 
+
+ Simulator. 
+
+ 6 Evaluation 
+
+ 6.1 Evaluation Setup 
+
+ Testbeds and models. 
+
+ Workloads. 
+
+ Baselines. 
+
+ 6.2 End-to-End Performance 
+
+ Comparison with existing systems. 
+
+ Optimality analysis. 
+
+ 6.3 Ablation Study 
+
+ Performance breakdown. 
+
+ Hierarchical caching. 
+
+ Coordinated scheduling. 
+
+ Cache-aware routing. 
+
+ 6.4 Sensitivity and Overhead 
+
+ 7 Distilling RadixGraph 
+
+ Proactive state offloading. 
+
+ Sparse state checkpoints. 
+
+ Grouped Landlord. 
+
+ Evaluation. 
+
+ 8 Related Work 
+
+ Prefix caching for LLM serving. 
+
+ Prefix caching for hybrid LLMs. 
+
+ Cost-aware caching. 
+
+ Scheduling and routing with caches. 
+
+ 9 Conclusion 
+
+ References 
+
+ A Proofs 
+
+ Proposition  . 
+
+ Prefill. 
+
+ Lemma  . 
+
+ Theorem  . 
+
+ Proposition  (a). 
+
+ Proposition  (b). 
+
+ A.1 Complexity 
+
+ Proposition  . 
+
+ Proposition  . 
+
+ Proposition  , farthest next use. 
+
+ Theorem  . 
+
+ B Online Eviction 
+
+ Model. 
+
+ Cost. 
+
+ Algorithm. 
+
+ Protection. 
+
+ Agentic workloads. 
+
+ Conditions. 
+
+ Lemma  . 
+
+ Proposition  . 
+
+ Proposition  . 
+
+ Theorem  . 
+
+ C Offline Optimum on RadixGraph 
+
+ Problem. 
+
+ Variables. 
+
+ Constraints. 
+
+ Objective. 
+
+ Solution. 
+
+ Variants. 
+
+ D Interface of RadixGraph 
+
+ E Cache-Aware Batching 
+
+ F Simulator Alignment 
+
+ License: CC BY 4.0
+
+arXiv:2612.17776v1 [cs.DC] 10 Dec 2026
+
+ Premix : Towards Optimal Caching for Hybrid LLM Serving
+
+ Yi Pan , Yibo Wu , Kan Zhu , Ziming Mao , Shu Liu , Hanfei Yu 
+
+ Affiliation:  Yiyu Liu , William X. Zheng , Ziyun Chen , Xingyang Li , Hongtao Zhang ,
+
+ Affiliation:  Yichuan Wang , Yibo Peng , Kunjun Li , Baris Kasikci , Ion Stoica 
+
+ Affiliation:  UC Berkeley
+
+ University of Washington
+
+ Harvard University
+
+ MIT
+
+ Perplexity AI
+
+ Abstract
+
+ Prefix caching is essential for serving agentic workloads, yet it remains inefficient for hybrid LLMs, which combine standard attention with linear or sliding-window attention. Reusing a prefix requires the caches of all layers, but existing serving systems evict the key-value (KV) cache and the recurrent state separately, so much of their memory holds data that no request can reuse. Managing the two jointly is fundamentally harder than managing a single KV cache, because the value of each cached object depends on which other objects are cached.
+
+ We present Premix , a serving system that jointly manages all caches of a hybrid LLM on RadixGraph to serve agentic workloads efficiently. RadixGraph models the dependencies among different caches and the cost of recovering each of them, which enables provably near-optimal cache eviction. Premix further extends RadixGraph to tiered memory, request scheduling, and data-parallel replicas. On three hybrid LLMs and realistic agentic workloads, Premix achieves 2.8–7.1 higher throughput, 1.9–2.0 lower mean time-to-first-token (TTFT), and 2.2–3.5 lower P99 TTFT on average than state-of-the-art LLM serving systems. In terms of cache miss penalty, it closes 59–99% of the gap between vLLM and an offline optimal cache.
+
+ 1 Introduction
+
+ Recent large language models (LLMs) have increasingly adopted hybrid attention architectures that combine standard attention with linear or sliding-window attention for efficient long-context training and inference.
+For instance, recent models in the Qwen, Kimi, GLM, and Muse Spark families  [ 39 , 18 , 57 , 31 ] replace many standard attention layers with linear attention, such as Gated DeltaNet (GDN) and Kimi Delta Attention (KDA)  [ 50 , 17 ] , or with sliding-window attention  [ 5 ] . These layers keep a fixed-size recurrent state or a bounded window of keys and values instead of a key-value (KV) cache that grows with the context, making long-context inference more efficient  [ 10 , 50 ] . Meanwhile, LLMs are increasingly deployed for agentic workloads, in which an agent reuses its context across many rounds of model calls and tool executions  [ 62 , 2 , 40 ] . Prefix caching has therefore become essential for reducing prefill cost and time-to-first-token (TTFT)  [ 59 , 19 , 12 , 37 , 48 ] , and in real coding-agent sessions it already serves about 96% of the prompt tokens from the cache  [ 62 ] . Long contexts stay idle during tool calls and branch at edits and forks  [ 62 , 40 ] , so the caches of many contexts compete for the same memory.
+
+ Figure 1: Caches that each kind of layer needs to resume a request at position . The tokens after are computed through all layers. 
+
+ For hybrid LLMs, a request can reuse a prefix up to a position only if the caches of all layers are present at . Full attention only appends to its KV cache, so it can reuse the KV cache of any cached prefix up to an arbitrary , whereas linear attention overwrites its recurrent state and sliding-window attention keeps only the last window, so they need the state or the window that ends exactly at   [ 33 , 58 ] (Figure  1 ). To make such reuse efficient, recent work decides where to save recurrent states and which prefixes to evict together with their states  [ 33 , 42 ] , or reduces the memory of recurrent states by compression and recomputation  [ 56 , 23 , 22 ] . Serving frameworks such as vLLM and SGLang integrate these techniques on top of a unified memory pool, in which the KV cache and the recurrent states share memory but are still evicted separately  [ 19 , 59 , 58 , 46 ] .
+
+ However, our experience of serving hybrid LLMs for agentic workloads shows that prefix caching remains inefficient. On our production trace, SGLang spends 2.2 as much time recomputing and reloading prefixes as an offline optimal cache. We find that existing systems overlook two kinds of dependency among the caches. First, reusing a prefix requires both its KV cache and the recurrent state at the resume position, which we call the reuse dependency . Because existing systems evict the two separately  [ 19 , 59 ] , each cache keeps data that the other has already made unusable (Figure  2 (a)). Second, the value of keeping a cache depends on which other caches are kept, which we call the value dependency . A request resumes only from the latest position at which the caches of all layers are present, so a state at an earlier position is unused while a later state is cached and becomes valuable only once the later one is evicted. Because existing systems value each object on its own, they keep many states from which no request will resume. The caches must therefore be managed and priced jointly.
+
+ Figure 2: Caches of one agent context of six KV blocks, with recurrent states after blocks 2, 4, and 6. (a) Separate eviction evicts the state after block 4 and the last two KV blocks, so only the first two blocks stay usable and the next request recomputes four blocks. (b) RadixGraph tracks the requires (solid) and derives (dashed) relations and demotes the last two blocks with their state, so every restore point stays usable. 
+
+ To solve both problems, we propose RadixGraph, which models the caches of a hybrid LLM as a graph with two kinds of edges (Figure  2 (b)). First, requires edges capture the reuse dependency. Each object links to the objects without which it cannot be used, so a request finds the latest position from which it can resume by following these edges. Second, derives edges capture the value dependency. Each records how long it takes to recompute an object from earlier ones, so the value of an object becomes the recomputation time that a request would lose without it, and a change in the cache updates only the values of nearby objects along the derives edges. Our eviction algorithm then weighs these values against the memory that each object occupies and how recently it was used, and its competitive ratio is provably within of that of the best deterministic online algorithm.
+
+ However, deploying this algorithm in a real serving system reveals gaps between theory and practice at three levels. At the object level, the theory assumes a single tier of memory, whereas a serving system backs GPU memory with host memory, where an evicted object can be demoted at a migration cost instead of being recomputed. At the request level, the theory serves one request at a time, whereas a serving system schedules a queue of requests in batches, which requires co-design between the scheduler and the cache policy. At the cluster level, the theory manages a single cache, whereas a serving system runs many data-parallel replicas, where routing must balance the cache hits of each request against the load of each replica.
+
+ We build Premix , which extends RadixGraph to these three levels. First, hierarchical caching values an object in GPU memory by its migration cost and an object in host memory by its recomputation time, so that a single policy decides both demotion and eviction across the tiers. Second, coordinated scheduling lets the cache protect the objects of queued requests and lets the scheduler preempt long recomputations at chunk boundaries to prioritize cache hits. Third, cache-aware routing routes each request by its cache hits on RadixGraph and the load of each replica, and performs load-aware migration of contexts across replicas.
+
+ We implement Premix on vLLM  [ 19 ] and evaluate it with three hybrid LLMs, Qwen3.8-27B, GLM-5.3-Flash, and Muse Spark Open, on NVIDIA B200 GPUs, using two public agentic traces and a production trace. Compared with state-of-the-art systems, Premix achieves 2.8–7.1 higher throughput, 1.9–2.0 lower mean TTFT, and 2.2–3.5 lower P99 TTFT on average. In terms of cache miss penalty, it closes 59–99% of the gap between vLLM and an offline optimal cache.
+
+ In summary, this paper makes the following contributions:
+
+ • 
+
+ We analyze production agentic traces on hybrid LLMs and show that evicting the KV cache and the recurrent state separately wastes much of the cache.
+
+ • 
+
+ We propose RadixGraph, which models the caches of a hybrid LLM as a graph, and prove that our eviction algorithm on RadixGraph is near-optimal.
+
+ • 
+
+ We build Premix , extending RadixGraph with hierarchical caching, coordinated scheduling, and cache-aware routing to close the gaps between theory and practice.
+
+ • 
+
+ We implement Premix on vLLM and evaluate it with three hybrid LLMs and three agentic traces, where it achieves 2.8–7.1 higher throughput, 1.9–2.0 lower mean TTFT, and 2.2–3.5 lower P99 TTFT on average than state-of-the-art systems.
+
+ 2 Background and Motivation
+
+ 2.1 Background
+
+ Hybrid LLMs.
+
+ Standard attention dominates the cost of long-context inference, since its prefill computation grows quadratically with the context length and its KV cache grows linearly. Hybrid LLMs therefore keep a few standard attention layers and replace the rest with linear attention, which replaces the softmax with a recurrence over a fixed-size state  [ 10 , 50 , 17 ] , or sliding-window attention, which attends only to the last tokens  [ 5 ] . For instance, Qwen3.8-27B and GLM-5.3-Flash use three linear attention layers per standard attention layer  [ 38 , 57 ] , and Muse Spark Open uses 46 sliding-window and 16 standard attention layers  [ 31 ] . Each kind of layer reuses its cache under a different rule (Figure  1 ). The KV cache of standard attention serves any prefix of the cached tokens. The recurrent state serves only requests that resume exactly at its position, so engines save checkpoints of the state at selected positions. Sliding-window attention needs only the KV cache of the last tokens before the resume position. A missing cache can only be recomputed by running the whole model from an earlier position, so the caches of one prefix are useful only together.
+
+ Prefix caching in serving systems.
+
+ Prefix caching keeps the caches of processed prompts and reuses them for later requests that share a prefix  [ 59 , 19 ] . The engine indexes the cached prefixes with a radix tree over fixed-size token blocks, reuses the caches of the longest usable prefix of each request, and computes only the remaining tokens. It also copies computed blocks to host memory and loads them back on a later hit  [ 48 , 12 , 37 , 47 ] .
+
+ For hybrid LLMs, vLLM and SGLang allocate the KV cache and recurrent states from a unified memory pool and match each request against both  [ 58 , 19 , 59 ] , but they evict the two separately. They save checkpoints at the end of each prefill chunk and each prompt, and they evict the cached blocks of each kind in least-recently-used (LRU) order without considering which objects depend on each other. A request can thus reuse its prefix only up to the deepest position at which the caches of all layers are present.
+
+ (a) Context length 
+
+ (b) New tokens 
+
+ (c) Reuse interval 
+
+ (d) Calls per session 
+
+ Figure 3: Characteristics of the production trace (Prod) and two public agentic traces. (a) Context length per call. (b) New tokens per call, which no earlier call has processed. (c) Time between two uses of the same prefix. (d) Number of model calls per session. 
+
+ (a) P99 TTFT breakdown 
+
+ (b) Recomputation by cause 
+
+ (c) Memory composition 
+
+ Figure 4: Prefix caching in SGLang on the production trace, with Qwen3.8-27B in (a) and GLM-5.3-Flash in (b) and (c). 
+
+ Figure 5: How a request is served from the caches of a hybrid LLM. Each panel shows the cached blocks and checkpoints of a context and, below them, which tokens of the next request are reused, recomputed, loaded, or new. 
+
+ 2.2 Motivation
+
+ Agentic workloads.
+
+ We first share observations from a production trace of our computer-use agent, with 189K model calls from 8.9K sessions. The trace records only metadata, and no prompt, output, or user content was collected or analyzed. TraceLab  [ 62 ] and AgentX  [ 40 ] show the same patterns (Figure  3 ).
+
+ • 
+
+ P1: Reuse dominates. The median call carries 59K tokens of context but only 1K new tokens (Figure  3 (a)(b)), and 96.4% of the prompt tokens are reusable.
+
+ • 
+
+ P2: Long idle gaps. The median reuse interval is 14 s, but 16.8% of the reuses occur after more than one minute (Figure  3 (c)), so many idle contexts occupy GPU and host memory.
+
+ • 
+
+ P3: Diverse resume points. A session issues 10 calls at the median and 57 at the 90th percentile (Figure  3 (d)), and edits and retries resume inside contexts. Keeping only the latest state of each context would recompute 53% of the prefill tokens, yet one state of Qwen3.8-27B is as large as the KV cache of 2,350 tokens.
+
+ Existing systems waste reuse.
+
+ We then replay the trace with vLLM and SGLang on the three setups of § 6.1 , at request rates from low load to saturation with a P99 TTFT SLO of 10 s, and find that they suffer from frequent cache misses and recompute a large share of the reusable prefixes. Since almost every prompt token is reusable (P1), each miss turns into recomputation. At the first rate that violates the SLO, recomputation accounts for 79% of the prefill tokens of SGLang on Qwen3.8-27B, and vLLM shows the same trend. Together with the time that later requests wait for it, recomputation accounts for 66–88% of the P99 TTFT around this rate (Figure  4 (a)). This waste stems from cache decisions, not memory capacity. With the same memory, the offline optimum avoids at least 54% of this recomputation and loading time and cuts the P99 TTFT by 2.5 .
+
+ Caches depend on one another.
+
+ We further find that this waste arises because the caches depend on one another, so a better policy for each kind of cache cannot avoid it. Even a per-kind offline optimum, which manages the KV cache and the recurrent states optimally under the best split of the memory, has a 28–123% higher P99 TTFT than the joint offline optimum when memory is the bottleneck. First, the caches have a reuse dependency. A KV hit cannot be reused without a recurrent state at its end, and vice versa (Figure  5 (b)–(d), (g)). When serving GLM-5.3-Flash, SGLang recomputes 52% of the reusable tokens, and missing states cause 62% of this recomputation (Figure  4 (b)). Second, the caches have a value dependency. A request resumes only from the latest position at which all caches are present, so an earlier checkpoint is unused while a later one is cached, unless a request resumes inside the context (Figure  5 (e), (f)). Yet states take 46% of the GPU memory of SGLang, although 95% of them are never used again (Figure  4 (c)).
+
+ 2.3 Analysis
+
+ To understand why managing the caches jointly is hard, we formalize prefix caching for LLMs as a dependency-aware caching problem  [ 9 ] .
+
+ Definition 1 (Cache model).
+
+ Cache objects form a dependency graph , in which a requires edge in means that is usable only if is cached. A cache state is a subset . Let give the time to compute an object from a cache state . A request whose prompt ends at the object has the recompute cost . 
+
+ A policy serves a sequence of requests with a cache of capacity . Serving costs and adds the objects that its prefill computes, after which the policy evicts objects to fit in , so as to minimize the total recompute cost.
+
+ KV caching is simple.
+
+ For a KV cache, each block requires only its parent, so is the radix tree of prompts, and is a distance on the tree, where ends the longest prefix of in . Differences along the tree, , turn it into vertex weights, so each block is valued independently by its recompute cost and its next use. LRU exploits this by refreshing every block on the path of a request and evicting the least recently used leaf, so a block never leaves the cache before its descendants.
+
+ Proposition 1.
+
+ With unit block sizes and recompute costs, (a) the KV caching problem can be solved in polynomial time offline, and (b) LRU achieves the best competitive ratio of any deterministic online policy. 
+
+ Hybrid caching is hard.
+
+ In hybrid LLMs, the recompute cost of an object depends not only on the KV blocks before it but also on the earlier state from which prefill resumes. The two dependencies of § 2.2 change the structure of the problem. By the reuse dependency, a state or a window and the KV blocks before it are useful only together, so they are complementary , and the time they save is supermodular over them, that is, worth more together than apart. By the value dependency, states on the same path replace each other, since restores from only one of them, so they are substitutable , and the time they save is submodular , that is, worth less together. No edge weights on capture these interactions, so is no longer a distance, and no object can be valued on its own, which makes the problem extremely hard even in offline settings.
+
+ Theorem 1.
+
+ Offline hybrid caching is strongly NP-hard, even with unit recomputation costs (Appendix  A ). 
+
+ 3 RadixGraph
+
+ 3.1 Definition
+
+ We formalize the hybrid caching problem of § 2.3 by RadixGraph, which extends the dependency graph .
+
+ Definition 2 (RadixGraph).
+
+ The RadixGraph of is the graph , which adds a set of derives edges. Let be the restore point of , containing and every object that reaches along requires edges. For objects , a derives edge is in and has the weight if and only if . 
+
+ Figure  6 (a) shows the RadixGraph of an agent context with linear attention, in which a subagent forks after block . A prompt of blocks ends at the state , which requires , and each KV block requires its parent. Prefill resumes only from a state, so every earlier state derives with the weight , and computes from scratch. The restore point holds and , and we write it , or on the prompt of .
+
+ Figure 6: RadixGraph and the overview of Premix . Panel (a) omits the derives edges into KV blocks and from to . 
+
+ 3.2 Algorithms
+
+ We now design the algorithms of Premix on RadixGraph, which rest on two properties of derives edges.
+
+ Lemma 1.
+
+ (a) The derives edges form a DAG, in which every edge points to a later position on a prompt. (b) If and with before , then and . 
+
+ Both follow from prefill, which resumes at one position and computes the blocks after it in order, so a later restore point leaves less to recompute. Since a restore point is usable only as a whole, we transform the cache model of § 2.3 so that restore points become its objects.
+
+ Theorem 2.
+
+ Let with , , and . For a request with , (a) keeps the cost of , , and (b) for the latest vertex of on the prompt of . 
+
+ The map thus turns hybrid caching into a problem with the same costs that behaves like KV caching. has no requires edges, since the complementarity stays inside each restore point, and by (b), is a distance along derives edges, so the substitutability reduces to taking the latest usable restore point, as a KV cache takes its longest cached prefix. Taking differences, Lemma  1 (b) splits the time that saves for , , into the weights between consecutive vertices and of , so each usable restore point is valued on its own. The algorithms below work on .
+
+ Planning.
+
+ By Theorem  2 (b), a request restores from the latest usable restore point on its prompt. Planning finds in one pass that walks the KV blocks of and stops at the first missing one, since every later restore point needs it. The last position before this block whose state is cached is . Prefill then recomputes the blocks after and adds the objects it computes to the cache as restore points for later requests.
+
+ Pricing.
+
+ Restore points share objects in , so pricing charges the value of to the objects that it adds to , which form the segment of . The segments on a path are disjoint. The price of an object in the segment of is , which is intuitively its value in a cache, and an object in no usable restore point has price zero.
+
+ Proposition 2.
+
+ Fix and a request . (a) For , the loss is supermodular in . (b) Let and be the latest vertices of and . Evicting an object increases by if , and leaves it unchanged otherwise. 
+
+ Figure 7: Restore points and the loss of evicting an object. A request restores at the end of a context with two restore points, and , each of which groups a state with the KV blocks before it. 
+
+ By Proposition  2 (b), the price is exactly what a request that restores from loses without the object. In Figure  7 , evicting costs its price , whereas costs nothing while is usable. A price changes only when an adjacent restore point becomes usable or unusable, which reprices only the objects in the segments around it.
+
+ Eviction.
+
+ The prices drive a Landlord policy  [ 54 ] over the contexts in the cache. Each context is credited with the price of its last segment, the time to recompute it from the previous usable restore point, and loses this segment when the credit runs out, so every eviction costs exactly its price. Each context also protects the few restore points that its next rewinds may need. We prove that it is near-optimal under practical agentic workloads (Appendix  B ).
+
+ Theorem 3.
+
+ The competitive ratio of the eviction algorithm on RadixGraph is within of that of the best deterministic online algorithm. 
+
+ 3.3 Gaps between Theory and Practice
+
+ Theorem  3 holds for an idealized system, from which a serving system departs at three levels.
+
+ Object level.
+
+ The theory assumes a single tier of memory, in which an evicted object is lost. A serving system backs GPU memory with a finite host memory, so an evicted object can be demoted and later loaded at a migration cost instead of being recomputed. Tiering thus changes the cost of a miss rather than only its occurrence, so an object in GPU memory is worth its load time and one in host memory its recomputation time. Since every demotion displaces an object in host memory, the system must decide jointly which objects to keep, demote, and drop. § 4.2 closes this gap with hierarchical caching.
+
+ Request level.
+
+ The theory serves one request at a time without knowing the next. A serving system batches and orders a queue of requests, so part of the future is known and the order of service is a decision. A cache that ignores the queue may evict objects that queued requests need, and a request that recomputes an evicted context delays the requests behind it, even fully cached ones. § 4.3 closes this gap by coordinating scheduling with caching.
+
+ Cluster level.
+
+ The theory manages a single cache. A deployment runs many data-parallel replicas, so the replica that serves a request determines what it can reuse. Existing routers balance prefix affinity against load  [ 41 , 44 , 26 ] , but they estimate reuse from the matched prefix, whereas a hybrid LLM reuses a prefix only up to its latest usable restore point. § 4.4 closes this gap with cache-aware routing.
+
+ 4 Design
+
+ 4.1 Overview
+
+ Premix is a serving system for hybrid LLMs that manages their caches and requests on RadixGraph. The key idea of Premix is to extend RadixGraph at the three levels of § 3.3 , to tiered memory at the object level, to the scheduler at the request level, and across data-parallel replicas, or ranks, at the cluster level.
+
+ Figure  6 (b) presents the architecture of Premix , in which the RadixGraphs of all data-parallel ranks form a hierarchy over the GPU memory of each rank and the host memory that the ranks share. Within each rank, RadixGraph decides which objects to keep in GPU memory, demote to host memory, or discard, and it stages the objects of queued requests before they run (§ 4.2 ). On top of it, the scheduler forms batches from the plans of queued requests and coordinates with RadixGraph in both directions (§ 4.3 ). Across ranks, the router dispatches each request to the rank with the highest affinity for it (§ 4.4 ).
+
+ 4.2 Hierarchical Caching
+
+ Hierarchical caching closes the gap at the object level by extending the eviction policy of RadixGraph to tiered memory. Every object is priced in the tier where it resides, so that the same prices decide which objects stay in GPU memory, which move to the shared host memory, and which are dropped.
+
+ Algorithm 1 Planning and Pricing in Tiered Memory 
+
+ 1: 
+
+ function Plan ( )
+
+ 2: 
+
+    ; 
+
+ 3: 
+
+    for each position on the prompt of do 
+
+ 4: 
+
+     if is not cached then break 
+
+ 5: 
+
+     prefix sum 
+
+ 6: 
+
+     if is usable then 
+
+ 7: 
+
+ 8: 
+
+       if .cost then 
+
+ 9: 
+
+     end if 
+
+ 10: 
+
+    end for 
+
+ 11: 
+
+    return .pos
+
+ 12: 
+
+ end function 
+
+ 13: 
+
+ function Price ( )
+
+ 14: 
+
+ 15: 
+
+    if then return useless 
+
+ 16: 
+
+    if .tier GPU then return demote 
+
+ 17: 
+
+    ; 
+
+ 18: 
+
+    return drop 
+
+ 19: 
+
+ end function 
+
+ 20: 
+
+ function Update ( ) written or lost 
+
+ 21: 
+
+ 22: 
+
+    for all after up to the next usable restore point do 
+
+ 23: 
+
+     .price Price ( )
+
+ 24: 
+
+    end for 
+
+ 25: 
+
+ end function 
+
+ Tiered planning and pricing.
+
+ With host memory, a request restores from the restore point in with the lowest cost
+
+ (1) 
+
+ where is zero for an object in GPU memory and the time to load it otherwise. Plan in Algorithm  1 finds it in one pass along the path of . Its only constants are the measured bandwidth between host and GPU memory and the prefill time. Price charges an object in host memory its price of § 3.2 , and an object in GPU memory its load time, since demotion keeps every restore point usable. Update reprices only the objects in the segments around a changed restore point.
+
+ Price-driven eviction.
+
+ Premix runs the Landlord policy of § 3.2 in each tier on individual objects rather than whole contexts, with the prices that RadixGraph maintains as credits (Algorithm  2 ). When an object is used or written, its credit resets to its price. When a tier runs short of memory, Premix lowers the credits of all candidates in proportion to their sizes until some credit reaches zero, and it evicts that object, demoting it from GPU memory to host memory or discarding it from host memory. An object thus remains in a tier only while its recovery time per byte exceeds the memory pressure accumulated since its last use. With equal prices per byte, this policy reduces to LRU, and replacing it with the LRU policy and host offloading of vLLM lowers the throughput by 27–47% (§ 6.3 ). In GPU memory, demotion keeps every restore point usable, so an object costs only its own load time, and a checkpoint can leave GPU memory while its KV blocks stay, or the other way around (Figure  8 (a)). In host memory, an object is dropped only after every object that requires it, so the state of the last segment of a context leaves first, and its KV blocks then fall to price zero and follow it, as in § 3.2 . The state of an earlier restore point stays in a tier while its price justifies its size, so later rewinds can still use it. Prices themselves change with the cache. The price of an object rises when the object is demoted or loses the restore point that it falls back to, and it drops to zero when no usable restore point contains the object, which is then dropped first (Figure  8 (b)).
+
+ Algorithm 2 Eviction in a Tier 
+
+ 1: 
+
+ function Touch ( ) used or written 
+
+ 2: 
+
+ 3: 
+
+ end function 
+
+ 4: 
+
+ function EnsureSpace ( ) free bytes in tier 
+
+ 5: 
+
+   drop the objects in whose price is zero
+
+ 6: 
+
+    while the free memory of is less than do 
+
+ 7: 
+
+     unpinned objects in 
+
+ 8: 
+
+     if is host memory then 
+
+ 9: 
+
+ 10: 
+
+     if then known future 
+
+ 11: 
+
+       object in with the latest next use
+
+ 12: 
+
+     else 
+
+ 13: 
+
+ 14: 
+
+       for all do 
+
+ 15: 
+
+ 16: 
+
+       end for 
+
+ 17: 
+
+       object in with zero credit Landlord 
+
+ 18: 
+
+     end if 
+
+ 19: 
+
+     if is GPU memory then 
+
+ 20: 
+
+       EnsureSpace (host, ); demote 
+
+ 21: 
+
+     else 
+
+ 22: 
+
+       loses 
+
+ 23: 
+
+      drop ; Update ( )
+
+ 24: 
+
+     end if 
+
+ 25: 
+
+    end while 
+
+ 26: 
+
+ end function 
+
+ Figure 8: Eviction in Premix . (a) A checkpoint is demoted to host memory while its KV blocks stay in GPU memory. (b) The price of in (a) changes as it is demoted and as the restore points around it are lost. 
+
+ Checkpoint placement.
+
+ Premix treats checkpoint placement as proposing restore points rather than committing memory to them, since price-driven eviction later retains only the checkpoints whose saved recomputation justifies their size. Writing a checkpoint only copies a state that the prefill already holds, but the engine can write only a few checkpoints per chunk. Premix assigns these slots to the positions at which requests are known or likely to resume. A request that resumes at a position without a checkpoint restores from the nearest restore point before it, so a misplaced checkpoint costs at most this recomputation.
+
+ Proactive tier maintenance.
+
+ Beyond eviction on demand, Premix maintains both tiers proactively. It reclaims first the objects that no longer serve any request, since Update sets the price of every object outside all usable restore points to zero. It also stages the objects that queued requests will soon need, loading them from host memory in the service order of the queue while earlier batches run.
+
+ 4.3 Coordinated Scheduling
+
+ Coordinated scheduling closes the gap at the request level by letting RadixGraph exchange hints with the scheduler of each rank. The queue tells RadixGraph which objects will be used soon, and RadixGraph tells the scheduler how much each queued request will cost.
+
+ Scheduling hints.
+
+ The scheduler passes the plans of queued requests to the cache as hints, which adjust both the eviction order and the prefetching order to the near future of the workload. Every object in the plan of a queued request carries a reference, and referenced objects are excluded from the Landlord candidates until no unreferenced candidate remains. Among referenced objects, Premix evicts the one whose next use in the service order is the latest, following Belady’s rule  [ 4 ] .
+
+ Figure 9: Cache-aware routing of a request whose prefix resides on a congested rank. 
+
+ Cache-aware batching.
+
+ Conversely, the scheduler forms every batch from the plans in the queue, so that the state of the cache determines which requests run first (Algorithm  3 in Appendix  E ). At each chunk boundary, it lets a request whose plan recomputes an evicted context yield to queued requests whose plans are full hits. The paused prefill retains its recurrent state at the chunk boundary, so it later resumes without recomputation (Figure  6 (b)). A request yields only while doing so keeps the largest predicted TTFT of any queued request within its value under FCFS. Algorithm  3 is therefore starvation-free.
+
+ 4.4 Cache-Aware Routing
+
+ Cache-aware routing closes the gap at the cluster level by extending RadixGraph across ranks. Each rank runs its own engine with its own GPU memory, while the ranks of a node share host memory and are connected by NVLink. The router sees where and at what cost each prefix can be reused on every rank, and balances this reuse against the load of each rank.
+
+ Rank affinity.
+
+ Premix plans each request against the hierarchical RadixGraph from the viewpoint of every rank, pricing each object by its location relative to that rank. An object in the GPU memory of the rank costs nothing, an object in the shared host memory costs its transfer over PCIe, an object in the GPU memory of another rank costs its transfer over NVLink, and a missing object costs its recomputation. The affinity of a rank for a request is the time that its plan saves over computing the request from scratch, minus the backlog of that rank, and the router dispatches the request to the rank with the highest affinity (Figure  9 ). Successive requests of a session are routed independently, so a session stays on the rank that holds its prefix while that rank keeps up, and every rank can restore the objects that any rank has demoted to the shared host memory.
+
+ Cache migration.
+
+ When the prefix of a request resides in the GPU memory of another rank but a different rank has the highest affinity, typically because the owning rank is congested, Premix migrates the objects of the selected restore point instead of recomputing or reloading them. Migration moves only the objects of that restore point rather than the whole context, and Premix issues the transfers in the service order of the destination rank, so that they overlap with the batches that run before the request. Since the plan prices migration with the measured NVLink bandwidth, Premix migrates only when the transfer is cheaper than loading from host memory or recomputing.
+
+ Figure 10: P99 and mean TTFT of SGLang, vLLM, Marconi, and Premix under different throughputs. 
+
+ 5 Implementation
+
+ We implement RadixGraph as a standalone library in about 4.3K lines of Rust with a Python binding. A model declares only its object kinds and requires edges, and an engine calls the library through a small interface (Appendix  D ). Porting Premix to another serving system therefore needs only a thin adapter between this interface and the memory of the engine. We developed Premix with Claude Code  [ 2 ] , an AI coding agent, under strict human review and CI/CD.
+
+ Integration with vLLM.
+
+ We integrate Premix into vLLM 0.34  [ 19 ] with about 3.0K lines of Python. vLLM keeps the physical allocation of memory, and its block pool asks the library which objects to demote or drop whenever it runs out of free pages. The library also selects the restore point of each request, orders the waiting queue, and issues the transfers between GPU and host memory, which vLLM executes through its offloading connector.
+
+ Simulator.
+
+ We extend the ServingStudio simulator  [ 61 ] to model the memory layouts and schedulers that SGLang and vLLM use for hybrid LLMs. The simulator runs the same RadixGraph library as vLLM, and we use it to compute the offline optimum and the per-kind optimum (Appendix  C ). We calibrate it with latencies measured on each setup, and its predictions agree with real runs of SGLang (Appendix  F ).
+
+ 6 Evaluation
+
+ 6.1 Evaluation Setup
+
+ Testbeds and models.
+
+ We evaluate three hybrid LLMs on NVIDIA B200 GPUs, covering three combinations of caches to test whether RadixGraph applies to each of them. Qwen3.8-27B  [ 38 ] is a dense model with 48 Gated DeltaNet layers and 16 full-attention layers, which we serve with tensor parallelism on 2 GPUs (Setup A, ). GLM-5.3-Flash  [ 57 ] is a mixture-of-experts (MoE) model with 18B of 320B parameters active, whose 34 KDA layers keep recurrent states and whose 11 sparse-attention layers keep a latent KV cache; we serve it with data parallelism with expert parallelism on 4 GPUs (Setup B, ). Muse Spark Open  [ 31 ] is an MoE model with 42B of 816B parameters active, with 46 sliding-window layers ( ), 16 full-attention layers, and no recurrent state; we serve it with data and tensor parallelism ranks with expert parallelism on 8 GPUs (Setup C, , , ). We allocate 190 GB of host memory in proportion for each GPU with 1.5 TB in total for 8 GPUs. We consider a prefill-decode disaggregation scenario and measure time-to-first-token (TTFT) on the prefill node.
+
+ Workloads.
+
+ We replay the three traces of § 2.2 on every setup. The traces record lengths but not text, so we synthesize tokens that preserve the prefix relations of each trace. To vary the load, we scale the intervals between session arrivals and keep the intervals within each session unchanged.
+
+ Baselines.
+
+ We compare Premix with (1) SGLang v0.5.23 with prefix caching, HiCache, and the unified memory support 1 1 
+ 1 
+
+ We found its performance unstable across workloads during evaluation, so for each workload, we report the best performance across configurations.   [ 59 , 48 , 46 ] , (2) vLLM v0.34.0 with automatic prefix caching, its hybrid-model support, and CPU offloading  [ 19 ] , and (3) Marconi  [ 33 ] on vLLM, for which we use the best configuration with FLOP-aware eviction. All systems use the same hardware, parallelism, precision, block sizes, partition of GPU memory, and host memory. We keep these versions fixed throughout the evaluation.
+
+ 6.2 End-to-End Performance
+
+ Comparison with existing systems.
+
+ Figure  10 shows the P99 and mean TTFT of all systems as the throughput, counted in prompt tokens of completed requests per second, grows from low load until every system saturates. Under a 10-second P99 TTFT target, Premix sustains up to 25.6 , 4.1 , and 4.7 higher throughput than SGLang, vLLM, and Marconi, respectively. Below these loads, it lowers mean TTFT by up to 5.2 , 4.1 , and 4.1 , and P99 TTFT by up to 7.5 , 3.8 , and 4.3 . On average, it sustains 7.1 , 2.8 , and 3.3 higher throughput, and it lowers the mean TTFT by 1.9 , 1.9 , and 2.0 and the P99 TTFT by 3.5 , 2.2 , and 2.3 . Marconi performs slightly worse than vLLM, because its FLOP-aware eviction favors long sequences over recently used ones, which lowers its usable hit rate by 1.4–8.3 percentage points near the SLO. On Setup A, every system keeps most contexts cached at low request rates, and Premix performs on par with the baselines. On Setups B and C, Premix is ahead from the lowest load, because it sends each request to the replica where RadixGraph finds the latest usable restore point of its prefix. As the load grows, the working set of live contexts exceeds the cache, and the baselines start to recompute long prefixes, which delays the requests behind them. Premix keeps the objects that save the most time per byte and schedules requests around the cache, so its TTFT grows more slowly. On Setup A, which serves all requests with a single replica, Premix still sustains 1.3–2.0 the throughput of vLLM.
+
+ (a) Gap closed 
+
+ (b) Lookahead 
+
+ Figure 11: Comparison with the offline optimum. (a) Share of the gap between vLLM and the offline optimum that Premix closes. (b) Share of the gap between Premix and the offline optimum that Premix closes on Setup A with Prod when it sees the next requests. 
+
+ Optimality analysis.
+
+ We compute the offline optimum on RadixGraph in the simulator, which makes the cache decisions that minimize the total time of recomputation and loading under exactly the same request arrivals, knowing every future request in advance (Appendix  C ). For a baseline, we report the share of its gap to the optimum that Premix closes, , where is the cache miss penalty, that is, the total time of recomputation and loading. Figure  11 (a) shows that Premix closes 59–99% of the gap between vLLM and the offline optimum across setups and traces. To understand the remaining gap, Figure  11 (b) lets Premix see the next requests on Setup A with Prod. As grows, Premix closes 80% of its gap to the optimum with and 95% with . The remaining gap therefore comes mostly from requests that have not yet arrived.
+
+ 6.3 Ablation Study
+
+ We first remove each extension of Premix as a whole, and then the components within each extension one at a time.
+
+ Figure 12: Performance breakdown. P99 and mean TTFT of vLLM, Premix without each extension, and Premix as the request rate grows. 
+
+ Performance breakdown.
+
+ Figure  12 removes one extension of Premix at a time and compares the end-to-end performance with that of vLLM and Premix . Without hierarchical caching, Premix sustains 0.53–0.73 of its throughput. Without coordinated scheduling, it sustains 0.64–0.98 , and without cache-aware routing, 0.32–0.74 . Near the SLO, recomputation and the time that requests wait for the recomputation of others account for 68–79% of the P99 TTFT under vLLM and 33–36% under Premix . For a model without recurrent states, Premix uses the same algorithms with only a different declaration of its object kinds and requires edges, and removing hierarchical caching still lowers its throughput by 46%.
+
+ (a) Caching 
+
+ (b) Scheduling 
+
+ (c) Routing 
+
+ (a) GPU memory     (b) Host memory 
+
+ Figure 13: Ablation study. Each bar is the throughput of Premix without one component, normalized to Premix . 
+
+ Figure 14: Throughput, normalized to vLLM with the default resources, as the memory varies. 
+
+ Hierarchical caching.
+
+ Figure  14 (a) shows the throughput of Premix without each component of hierarchical caching. Without exact prices, the throughput drops by 22%. With constant prices, the policy values the state or window at the end of a long context like a KV block of the same size, although it saves far more recomputation. Writing checkpoints only at chunk ends lowers the throughput by 4%, because requests that resume at a fork or at the end of a prompt then recompute from an earlier checkpoint. Without staging, the throughput drops by 6% with half of the GPU memory, where queued requests find more of their objects in host memory. Without reclaim, and with host memory keeping copies of the objects in GPU memory as in vLLM, the throughput drops by 29%, because the copies occupy 64% of host memory.
+
+ Coordinated scheduling.
+
+ Figure  14 (b) shows the same for coordinated scheduling. Scheduling hints barely change the throughput under the SLO, but they decide how fast Premix degrades beyond it. With half of the GPU memory and a load 13% above the SLO, removing them raises the mean TTFT by 4.9 and the P99 TTFT by 3.1 , because the cache then evicts the objects of queued requests. With FCFS, the throughput drops by 41%, since long recomputations delay the full hits behind them.
+
+ Cache-aware routing.
+
+ Figure  14 (c) compares the routing of Premix with routing every session to the rank that holds its prefix and with round-robin routing. Prefix-affinity routing overloads the ranks of long sessions and lowers the throughput by 20%. Round-robin routing sends most requests away from the rank that holds their prefix. Migration then moves their contexts, which keeps the usable hit rate within one percentage point but triples the migration traffic, and the throughput still drops by 34%. Premix routes by service time plus waiting time, which keeps a usable hit rate of 95% while balancing the load across ranks. Without migration, the throughput drops by 36%, and without the shared host pool by 48%. With the balancer of vLLM instead, Premix recomputes 5.9 as many tokens.
+
+ 6.4 Sensitivity and Overhead
+
+ Figure  14 varies one resource at a time and keeps the others at their defaults. The gain of Premix over vLLM grows with the GPU memory, from 1.22 at half of it to 1.50 at 1.15 of it. Host memory matters more. vLLM gains nothing from half the host memory over none, since a write-through host tier smaller than GPU memory holds only copies of GPU content, whereas Premix with half the host memory already sustains more than vLLM with all of it. With twice the host memory, Premix sustains 1.53 the throughput of vLLM.
+
+ Figure 15: Scheduling time per step of Premix as the number of live requests grows. 
+
+ Figure  15 shows the time that Premix spends in each scheduling step, including planning, eviction, and ordering. Its median stays below 0.42 ms and its P99 below 1.4 ms with up to 953 live requests.
+
+ 7 Distilling RadixGraph
+
+ Figure 16: P99 and mean TTFT of vLLM, the distilled rules, and Premix on Setup A as the request rate grows. 
+
+ Adopting RadixGraph requires replacing the cache manager of a serving system. We therefore distill the decisions of Premix into three rules that need neither the graph nor its prices, and we measure how much of the gain they keep. Each rule follows from the prices on RadixGraph.
+
+ Proactive state offloading.
+
+ Recurrent states can be offloaded aggressively to lower-tier memory or storage, without keeping a copy in higher-tier memory. A recurrent state has a fixed size regardless of the context length, so fetching it back takes a short and bounded time, whereas the KV cache that it requires grows with the context. Under the prices of RadixGraph, a state in GPU memory is thus worth only its small load time, and offloading states first leaves GPU memory to the KV cache.
+
+ Sparse state checkpoints.
+
+ The retention of checkpoints in higher-tier memory can follow sparsity. A request resumes from the latest checkpoint of its context, so an earlier checkpoint serves only rewinds and forks, and it saves only the recomputation from the checkpoint before it. Higher-tier memory therefore keeps a checkpoint at position only if , where is the previous checkpoint and is the latest position of the context, unless a fork branches after , and it leaves the other checkpoints to lower-tier memory. The distances of the retained checkpoints from then grow geometrically, so a context keeps checkpoints in higher-tier memory.
+
+ Grouped Landlord.
+
+ Eviction can run Landlord on groups instead of individual objects. Each group is the tail of a context, which consists of its latest checkpoint and the KV cache back to the previous checkpoint, and it is credited with its recomputation time. Evicting a whole group never leaves KV blocks without their state or a state without its KV cache, so every eviction costs exactly its credit. Before any group, both tiers drop the objects that no request can use.
+
+ Evaluation.
+
+ We implement the rules in vLLM and compare them with vLLM and Premix on Setup A (Figure  16 ). The rules keep much of the gain of Premix over vLLM. They sustain 1.12–1.22 the throughput of vLLM, and near the SLO of Premix , they keep 70–83% of its reduction in mean TTFT. However, the rules still fall short of Premix , which sustains 1.32–2.04 the throughput of vLLM due to lack of adaptability to the real-time workload.
+
+ 8 Related Work
+
+ Prefix caching for LLM serving.
+
+ vLLM  [ 19 ] and SGLang  [ 59 ] reuse the KV cache of shared prefixes with paged blocks and radix trees. Other systems share it across prompts  [ 14 , 52 ] , extend it to host memory and storage  [ 12 , 55 , 37 , 48 , 47 ] , compress it  [ 25 ] , reuse chunks that are not prefixes  [ 51 ] , or prefetch it for agent workflows  [ 34 ] , and LRU is competitive with more complex eviction policies on production traces  [ 24 ] . These systems manage only the KV cache of full attention.
+
+ Prefix caching for hybrid LLMs.
+
+ Hybrid LLMs combine full attention with linear attention  [ 15 , 10 , 50 , 17 , 20 , 32 ] or sliding windows  [ 5 , 13 ] . Prior work selects where to save recurrent states  [ 33 , 42 ] , compresses or recomputes them  [ 56 , 23 ] , reuses caches regardless of their positions  [ 22 ] , or allocates all caches from one pool  [ 58 , 46 ] , but keeps each kind of cache under its own policy. Premix represents all caches in one graph and evicts by recovery costs computed on it.
+
+ Cost-aware caching.
+
+ Belady’s algorithm  [ 4 , 29 ] is optimal offline for objects of equal size and cost, and LRU achieves the best deterministic competitive ratio for paging  [ 43 ] . GreedyDual-Size  [ 7 ] , Landlord  [ 53 , 54 ] , and others  [ 16 , 3 ] handle different sizes and costs, for which offline caching is NP-hard  [ 8 , 11 ] . Practical policies  [ 30 , 49 , 28 , 35 ] improve hit rates, and tree and dependency caching  [ 6 , 9 ] cache the dependencies of an object with it. All of them value each object on its own.
+
+ Scheduling and routing with caches.
+
+ Serving systems disaggregate prefill and decoding  [ 60 , 36 , 37 ] , chunk prefills  [ 1 ] , migrate requests  [ 45 ] , schedule the calls of applications and agents  [ 21 , 27 ] , and route requests for prefix reuse  [ 44 , 41 , 26 ] , but they estimate reuse from the matched prefix alone, whereas Premix computes the service time of each request on RadixGraph.
+
+ 9 Conclusion
+
+ Hybrid LLMs keep several kinds of caches for the same prefix, and agentic workloads reuse these caches in ways that make their dependencies matter. We showed that existing serving systems ha, which manage each kind of cache separately, waste many reuse opportunities, and that most of the waste comes from interactions between caches. We presented Premix , which represents all caches of a model and their dependencies with RadixGraph and computes eviction, tier placement, prefetching, scheduling, and routing on it. On three hybrid LLMs and three agentic traces, Premix achieves 2.8–7.1 higher throughput, 1.9–2.0 lower mean TTFT, and 2.2–3.5 lower P99 TTFT on average than state-of-the-art systems, and closes 59–99% of the gap in cache miss penalty between vLLM and an offline optimal cache.
+
+ References
+
+ [1] 
+ A. Agrawal, N. Kedia, A. Panwar, J. Mohan, N. Kwatra, B. S. Gulavani, A. Tumanov, and R. Ramjee (2024) 
+
+ Taming throughput-latency tradeoff in LLM inference with Sarathi-Serve .
+
+ In USENIX Symposium on Operating Systems Design and Implementation (OSDI) ,
+
+ Cited by: §8 .
+
+ [2] 
+ Anthropic (2025) 
+
+ Claude Code .
+
+ External Links: Link 
+
+ Cited by: §1 ,
+ §5 .
+
+ [3] 
+ N. Bansal, N. Buchbinder, and J. Naor (2012) 
+
+ Randomized competitive algorithms for generalized caching .
+
+ SIAM Journal on Computing 41 ( 2 ), pp. 391–414 .
+
+ Cited by: §8 .
+
+ [4] 
+ L. A. Belady (1966) 
+
+ A study of replacement algorithms for a virtual-storage computer .
+
+ IBM Systems Journal 5 ( 2 ), pp. 78–101 .
+
+ External Links: Document 
+
+ Cited by: §A.1 ,
+ Appendix C ,
+ §4.3 ,
+ §8 .
+
+ [5] 
+ I. Beltagy, M. E. Peters, and A. Cohan (2020) 
+
+ Longformer: the long-document transformer .
+
+ arXiv preprint arXiv:2004.05150 .
+
+ Cited by: §1 ,
+ §2.1 ,
+ §8 .
+
+ [6] 
+ M. Bienkowski, J. Marcinkowski, M. Pacut, S. Schmid, and A. Spyra (2017) 
+
+ Online tree caching .
+
+ In ACM Symposium on Parallelism in Algorithms and Architectures (SPAA) ,
+
+ pp. 329–338 .
+
+ External Links: Document 
+
+ Cited by: §8 .
+
+ [7] 
+ P. Cao and S. Irani (1997) 
+
+ Cost-aware WWW proxy caching algorithms .
+
+ In USENIX Symposium on Internet Technologies and Systems (USITS) ,
+
+ Cited by: §8 .
+
+ [8] 
+ M. Chrobak, G. J. Woeginger, K. Makino, and H. Xu (2012) 
+
+ Caching is hard—even in the fault model .
+
+ Algorithmica 63 ( 4 ), pp. 781–794 .
+
+ Cited by: §8 .
+
+ [9] 
+ J. Dallot, A. J. Fesharaki, M. Pacut, and S. Schmid (2024) 
+
+ Dependency-aware online caching .
+
+ In IEEE Conference on Computer Communications (INFOCOM) ,
+
+ Cited by: §2.3 ,
+ §8 .
+
+ [10] 
+ T. Dao and A. Gu (2024) 
+
+ Transformers are SSMs: generalized models and efficient algorithms through structured state space duality .
+
+ In Proceedings of the 41st International Conference on Machine Learning (ICML) ,
+
+ PMLR , Vol. 235 , pp. 10041–10071 .
+
+ Cited by: §1 ,
+ §2.1 ,
+ §8 .
+
+ [11] 
+ L. Folwarczný and J. Sgall (2017) 
+
+ General caching is hard: even with small pages .
+
+ Algorithmica 79 ( 2 ), pp. 319–339 .
+
+ External Links: Document 
+
+ Cited by: §A.1 ,
+ §8 .
+
+ [12] 
+ B. Gao, Z. He, P. Sharma, Q. Kang, D. Jevdjic, J. Deng, X. Yang, Z. Yu, and P. Zuo (2024) 
+
+ Cost-efficient large language model serving for multi-turn conversations with CachedAttention .
+
+ In 2024 USENIX Annual Technical Conference (USENIX ATC) ,
+
+ pp. 111–126 .
+
+ Cited by: §1 ,
+ §2.1 ,
+ §8 .
+
+ [13] 
+ Gemma Team (2024) 
+
+ Gemma 2: improving open language models at a practical size .
+
+ arXiv preprint arXiv:2408.00118 .
+
+ Cited by: §8 .
+
+ [14] 
+ I. Gim, G. Chen, S. Lee, N. Sarda, A. Khandelwal, and L. Zhong (2024) 
+
+ Prompt cache: modular attention reuse for low-latency inference .
+
+ In Proceedings of Machine Learning and Systems (MLSys) ,
+
+ Cited by: §8 .
+
+ [15] 
+ A. Gu and T. Dao (2024) 
+
+ Mamba: linear-time sequence modeling with selective state spaces .
+
+ In Conference on Language Modeling (COLM) ,
+
+ Cited by: §8 .
+
+ [16] 
+ S. Irani (1997) 
+
+ Page replacement with multi-size pages and applications to web caching .
+
+ In ACM Symposium on Theory of Computing (STOC) ,
+
+ pp. 701–710 .
+
+ Cited by: §8 .
+
+ [17] 
+ Kimi Team (2025) 
+
+ Kimi linear: an expressive, efficient attention architecture .
+
+ arXiv preprint arXiv:2510.26692 .
+
+ Cited by: §1 ,
+ §2.1 ,
+ §8 .
+
+ [18] 
+ Kimi Team (2026) 
+
+ Kimi K3: open frontier intelligence .
+
+ arXiv preprint arXiv:2607.24653 .
+
+ Cited by: §1 .
+
+ [19] 
+ W. Kwon, Z. Li, S. Zhuang, Y. Sheng, L. Zheng, C. H. Yu, J. E. Gonzalez, H. Zhang, and I. Stoica (2023) 
+
+ Efficient memory management for large language model serving with PagedAttention .
+
+ In Proceedings of the 29th Symposium on Operating Systems Principles (SOSP) ,
+
+ pp. 611–626 .
+
+ External Links: Document 
+
+ Cited by: §1 ,
+ §1 ,
+ §1 ,
+ §1 ,
+ §2.1 ,
+ §2.1 ,
+ §5 ,
+ §6.1 ,
+ §8 .
+
+ [20] 
+ O. Lieber, B. Lenz, H. Bata, et al. (2024) 
+
+ Jamba: a hybrid Transformer-Mamba language model .
+
+ arXiv preprint arXiv:2403.19887 .
+
+ Cited by: §8 .
+
+ [21] 
+ C. Lin, Z. Han, C. Zhang, Y. Yang, F. Yang, C. Chen, and L. Qiu (2024) 
+
+ Parrot: efficient serving of LLM-based applications with semantic variable .
+
+ In USENIX Symposium on Operating Systems Design and Implementation (OSDI) ,
+
+ Cited by: §8 .
+
+ [22] 
+ Y. Liu, J. Wu, Y. Liu, J. Hu, M. Li, X. Chen, and W. Chen (2026) 
+
+ HYPIC: accelerating hybrid-attention LLM serving with position-independent caching .
+
+ arXiv preprint arXiv:2607.01299 .
+
+ Cited by: §1 ,
+ §8 .
+
+ [23] 
+ Y. Liu, R. Qi, X. Wu, P. Liu, and J. Chen (2026) 
+
+ Tail-Replay: escaping the curse of linear attention in prefix caching for hybrid LLMs .
+
+ arXiv preprint arXiv:2608.30310 .
+
+ Cited by: §1 ,
+ §8 .
+
+ [24] 
+ Y. Liu, M. Yu, and J. Yang (2026) 
+
+ When fancy eviction fails: rethinking cache replacement for LLM prefix reuse .
+
+ arXiv preprint arXiv:2609.28870 .
+
+ Cited by: §8 .
+
+ [25] 
+ Y. Liu, H. Li, Y. Cheng, S. Ray, Y. Huang, Q. Zhang, K. Du, J. Yao, S. Lu, G. Ananthanarayanan, M. Maire, H. Hoffmann, A. Holtzman, and J. Jiang (2024) 
+
+ CacheGen: KV cache compression and streaming for fast large language model serving .
+
+ In Proceedings of the ACM SIGCOMM Conference ,
+
+ Cited by: §8 .
+
+ [26] 
+ llm-d Project (2025) 
+
+ llm-d .
+
+ External Links: Link 
+
+ Cited by: §3.3 ,
+ §8 .
+
+ [27] 
+ M. Luo, X. Shi, C. Cai, T. Zhang, J. Wong, Y. Wang, C. Wang, Y. Huang, Z. Chen, J. E. Gonzalez, and I. Stoica (2026) 
+
+ Agentix: an efficient serving engine for LLM agents as general programs .
+
+ In USENIX Symposium on Networked Systems Design and Implementation (NSDI) ,
+
+ Cited by: §8 .
+
+ [28] 
+ T. Lykouris and S. Vassilvitskii (2018) 
+
+ Competitive caching with machine learned advice .
+
+ In Proceedings of the International Conference on Machine Learning (ICML) ,
+
+ Cited by: §8 .
+
+ [29] 
+ R. L. Mattson, J. Gecsei, D. R. Slutz, and I. L. Traiger (1970) 
+
+ Evaluation techniques for storage hierarchies .
+
+ IBM Systems Journal 9 ( 2 ), pp. 78–117 .
+
+ Cited by: §A.1 ,
+ §8 .
+
+ [30] 
+ N. Megiddo and D. S. Modha (2003) 
+
+ ARC: a self-tuning, low overhead replacement cache .
+
+ In USENIX Conference on File and Storage Technologies (FAST) ,
+
+ Cited by: §8 .
+
+ [31] 
+ Meta (2026) 
+
+ Muse Spark Open .
+
+ External Links: Link 
+
+ Cited by: §1 ,
+ §2.1 ,
+ §6.1 .
+
+ [32] 
+ MiniMax (2025) 
+
+ MiniMax-01: scaling foundation models with lightning attention .
+
+ arXiv preprint arXiv:2501.08313 .
+
+ Cited by: §8 .
+
+ [33] 
+ R. Pan, Z. Wang, Z. Jia, C. Karakus, L. Zancato, T. Dao, Y. Wang, and R. Netravali (2025) 
+
+ Marconi: prefix caching for the era of hybrid LLMs .
+
+ In Proceedings of Machine Learning and Systems (MLSys) ,
+
+ Vol. 7 .
+
+ Cited by: §1 ,
+ §6.1 ,
+ §8 .
+
+ [34] 
+ Z. Pan, A. D. Patel, Y. Shen, Z. Hu, Y. Guan, W. Li, L. Qin, Y. Wang, and Y. Ding (2025) 
+
+ KVFlow: efficient prefix caching for accelerating LLM-based multi-agent workflows .
+
+ In Advances in Neural Information Processing Systems (NeurIPS) ,
+
+ Vol. 38 , pp. 126246–126265 .
+
+ External Links: Document 
+
+ Cited by: §8 .
+
+ [35] 
+ N. K. Panigrahy, P. Nain, G. Neglia, and D. Towsley (2022) 
+
+ A new upper bound on cache hit probability for non-anticipative caching policies .
+
+ ACM Transactions on Modeling and Performance Evaluation of Computing Systems 7 ( 2–4 ), pp. 1–24 .
+
+ External Links: Document 
+
+ Cited by: §8 .
+
+ [36] 
+ P. Patel, E. Choukse, C. Zhang, A. Shah, Í. Goiri, S. Maleki, and R. Bianchini (2024) 
+
+ Splitwise: efficient generative LLM inference using phase splitting .
+
+ In 2024 ACM/IEEE 51st Annual International Symposium on Computer Architecture (ISCA) ,
+
+ pp. 118–132 .
+
+ External Links: Document 
+
+ Cited by: §8 .
+
+ [37] 
+ R. Qin, Z. Li, W. He, J. Cui, F. Ren, M. Zhang, Y. Wu, W. Zheng, and X. Xu (2025) 
+
+ Mooncake: trading more storage for less computation — a KVCache-centric architecture for serving LLM chatbot .
+
+ In 23rd USENIX Conference on File and Storage Technologies (FAST) ,
+
+ pp. 155–170 .
+
+ Cited by: §1 ,
+ §2.1 ,
+ §8 ,
+ §8 .
+
+ [38] 
+ Qwen Team (2026) 
+
+ Qwen3.8-27B .
+
+ External Links: Link 
+
+ Cited by: §2.1 ,
+ §6.1 .
+
+ [39] 
+ Qwen Team (2026) 
+
+ Qwen3.8-Flash-Next: a new architecture, towards ultimate cost-efficiency .
+
+ External Links: Link 
+
+ Cited by: §1 .
+
+ [40] 
+ SemiAnalysis (2026) 
+
+ CC traces: weka, with subagents, v7 only .
+
+ Note: Hugging Face dataset 
+
+ External Links: Link 
+
+ Cited by: §1 ,
+ §2.2 .
+
+ [41] 
+ SGLang Team (2025) 
+
+ SGLang Router .
+
+ External Links: Link 
+
+ Cited by: §3.3 ,
+ §8 .
+
+ [42] 
+ M. Shirokikh and S. Nikolenko (2026) 
+
+ Sparse prefix caching for hybrid and recurrent LLM serving .
+
+ arXiv preprint arXiv:2605.05219 .
+
+ Cited by: §1 ,
+ §8 .
+
+ [43] 
+ D. D. Sleator and R. E. Tarjan (1985) 
+
+ Amortized efficiency of list update and paging rules .
+
+ Communications of the ACM 28 ( 2 ), pp. 202–208 .
+
+ External Links: Document 
+
+ Cited by: Appendix A ,
+ Appendix B ,
+ §8 .
+
+ [44] 
+ V. Srivatsa, Z. He, R. Abhyankar, D. Li, and Y. Zhang (2025) 
+
+ Preble: efficient distributed prompt scheduling for LLM serving .
+
+ In International Conference on Learning Representations (ICLR) ,
+
+ Cited by: §3.3 ,
+ §8 .
+
+ [45] 
+ B. Sun, Z. Huang, H. Zhao, W. Xiao, X. Zhang, Y. Li, and W. Lin (2024) 
+
+ Llumnix: dynamic scheduling for large language model serving .
+
+ In USENIX Symposium on Operating Systems Design and Implementation (OSDI) ,
+
+ Cited by: §8 .
+
+ [46] 
+ C. Wan, C. Li, Y. Zhuang, S. Song, S. Wang, and L. Zheng (2026) 
+
+ Unified memory in SGLang: one arena for every token lifetime .
+
+ Note: LMSYS Org Blog 
+
+ External Links: Link 
+
+ Cited by: §1 ,
+ §6.1 ,
+ §8 .
+
+ [47] 
+ Z. Xie, Z. Xu, M. Zhao, Y. An, V. S. Mailthody, S. Mahlke, M. Garland, and C. Kozyrakis (2026) 
+
+ Strata: hierarchical context caching for long context language model serving .
+
+ In 20th USENIX Symposium on Operating Systems Design and Implementation (OSDI) ,
+
+ pp. 1–16 .
+
+ Cited by: §2.1 ,
+ §8 .
+
+ [48] 
+ Z. Xie (2025) 
+
+ SGLang HiCache: fast hierarchical KV caching with your favorite storage backends .
+
+ Note: LMSYS Org Blog 
+
+ External Links: Link 
+
+ Cited by: §1 ,
+ §2.1 ,
+ §6.1 ,
+ §8 .
+
+ [49] 
+ J. Yang, Y. Zhang, Z. Qiu, Y. Yue, and K. V. Rashmi (2023) 
+
+ FIFO queues are all you need for cache eviction .
+
+ In Proceedings of the ACM Symposium on Operating Systems Principles (SOSP) ,
+
+ Cited by: §8 .
+
+ [50] 
+ S. Yang, J. Kautz, and A. Hatamizadeh (2025) 
+
+ Gated delta networks: improving Mamba2 with delta rule .
+
+ In International Conference on Learning Representations (ICLR) ,
+
+ Cited by: §1 ,
+ §2.1 ,
+ §8 .
+
+ [51] 
+ J. Yao, H. Li, Y. Liu, S. Ray, Y. Cheng, Q. Zhang, K. Du, S. Lu, and J. Jiang (2025) 
+
+ CacheBlend: fast large language model serving for RAG with cached knowledge fusion .
+
+ In Proceedings of the European Conference on Computer Systems (EuroSys) ,
+
+ Cited by: §8 .
+
+ [52] 
+ L. Ye, Z. Tao, Y. Huang, and Y. Li (2024) 
+
+ ChunkAttention: efficient self-attention with prefix-aware KV cache and two-phase partition .
+
+ In Proceedings of the Annual Meeting of the Association for Computational Linguistics (ACL) ,
+
+ Cited by: §8 .
+
+ [53] 
+ N. E. Young (1994) 
+
+ The k-server dual and loose competitiveness for paging .
+
+ Algorithmica 11 ( 6 ), pp. 525–541 .
+
+ External Links: Document 
+
+ Cited by: Appendix A ,
+ §8 .
+
+ [54] 
+ N. E. Young (2002) 
+
+ On-line file caching .
+
+ Algorithmica 33 ( 3 ), pp. 371–383 .
+
+ External Links: Document 
+
+ Cited by: Appendix B ,
+ §3.2 ,
+ §8 .
+
+ [55] 
+ L. Yu, J. Lin, and J. Li (2025) 
+
+ Stateful large language model serving with Pensieve .
+
+ In Proceedings of the European Conference on Computer Systems (EuroSys) ,
+
+ Cited by: §8 .
+
+ [56] 
+ Y. Yu, P. Sun, J. Tan, T. Zhang, Y. Xie, X. Cai, and Y. Liu (2026) 
+
+ DASC: decay-aware state compression for hybrid linear-attention serving .
+
+ arXiv preprint arXiv:2608.30386 .
+
+ Cited by: §1 ,
+ §8 .
+
+ [57] 
+ Z.ai (2026) 
+
+ GLM-5.3-Flash .
+
+ External Links: Link 
+
+ Cited by: §1 ,
+ §2.1 ,
+ §6.1 .
+
+ [58] 
+ C. Zhang, K. Du, S. Liu, W. Kwon, X. Mo, Y. Wang, X. Liu, K. You, Z. Li, M. Long, J. Zhai, J. Gonzalez, and I. Stoica (2025) 
+
+ Jenga: effective memory management for serving LLM with heterogeneity .
+
+ In ACM Symposium on Operating Systems Principles (SOSP) ,
+
+ pp. 446–461 .
+
+ External Links: Document 
+
+ Cited by: §1 ,
+ §2.1 ,
+ §8 .
+
+ [59] 
+ L. Zheng, L. Yin, Z. Xie, C. Sun, J. Huang, C. H. Yu, S. Cao, C. Kozyrakis, I. Stoica, J. E. Gonzalez, C. Barrett, and Y. Sheng (2024) 
+
+ SGLang: efficient execution of structured language model programs .
+
+ In Advances in Neural Information Processing Systems (NeurIPS) ,
+
+ Vol. 37 , pp. 62557–62583 .
+
+ External Links: Document 
+
+ Cited by: §1 ,
+ §1 ,
+ §1 ,
+ §2.1 ,
+ §2.1 ,
+ §6.1 ,
+ §8 .
+
+ [60] 
+ Y. Zhong, S. Liu, J. Chen, J. Hu, Y. Zhu, X. Liu, X. Jin, and H. Zhang (2024) 
+
+ DistServe: disaggregating prefill and decoding for goodput-optimized large language model serving .
+
+ In 18th USENIX Symposium on Operating Systems Design and Implementation (OSDI) ,
+
+ pp. 193–210 .
+
+ Cited by: §8 .
+
+ [61] 
+ K. Zhu, M. Gu, S. Sriram, M. Jacob, K. Kamahori, V. Li, Y. Pan, D. Xie, S. Wang, A. Krishnamurthy, and B. Kasikci (2026) 
+
+ Introducing ServingStudio: an integrated workbench for simulating, analyzing, and optimizing LLM serving systems .
+
+ Note: SyFI Lab Blog, University of Washington https://github.com/SyFI-ServingStudio/ServingStudio 
+
+ External Links: Link 
+
+ Cited by: §5 .
+
+ [62] 
+ K. Zhu, M. Jacob, C. Ma, Y. Pan, S. Wang, A. Krishnamurthy, and B. Kasikci (2026) 
+
+ TraceLab: characterizing coding agent workloads for LLM serving .
+
+ arXiv preprint arXiv:2606.30560 .
+
+ Cited by: §1 ,
+ §2.2 .
+
+ Appendix A Proofs
+
+ We use the notation of § 2.3 and § 3 .
+
+ Proposition  1 .
+
+ Part (a) follows from Proposition  3 in Appendix  A.1 , whose rule runs in polynomial time. For (b), we show that LRU is -competitive for a cache of blocks against an offline optimum with blocks, and that no deterministic online policy achieves a lower ratio. Every block has size and cost one, and every prompt fits in a cache of blocks. Expand each request into the blocks of its path, from the leaf to the root, so that every block is referenced after its descendants on the path. A block is then never less recently used than any of its cached descendants, so LRU on the expanded sequence evicts only leaves and is exactly the LRU of § 2.3 . Because its cache stays closed under prefixes, the blocks that a request recomputes are exactly its missing blocks, and its cost equals its number of faults on the expanded sequence. The same holds for the offline optimum, which we may assume closed under prefixes, since a cached block whose ancestor is missing cannot be used before the ancestor is recomputed. LRU is conservative, that is, it faults at most times on any part of the sequence that references at most distinct blocks, and every conservative algorithm is -competitive against an optimum with blocks  [ 53 ] . For the lower bound, prompts of a single block turn the problem into paging, for which no deterministic online algorithm achieves a ratio below   [ 43 ] .
+
+ Prefill.
+
+ Lemma  1 rests on how prefill computes a prompt, which we make precise as follows. Every object lies at a position on its prompt, the number of blocks up to its end, and requires only objects on its prompt at positions at most , with no cycle of requires edges. Prefill resumes at one position and computes the blocks after it in order. To resume at a position of a prompt, it needs exactly the restore point of one object at position on this prompt, such as the state , and to resume at it needs nothing. Computing the blocks after up to position takes the time , which is additive, , and positive for . Hence if , and otherwise for the latest position of the prompt of at which prefill can resume from . In particular, does not grow as grows, and .
+
+ Lemma  1 .
+
+ We first show that implies , lies on the prompt of with , and . If , then either , so and , or , so and reach each other along requires edges, which form no cycle. In both cases . Hence , and for the latest position at which prefill can resume from . If or , prefill can resume at from as well, so and . Hence , so and reach each other along requires edges, and since there is no cycle. Positions thus strictly increase along derives edges, which gives (a). For (b), let be before . Both lie on the prompt of , so lies on the prompt of . Prefill can resume from or from only at positions at most , and neither set contains or . By additivity, for both sets . Hence , and . The same argument with in place of gives , so (b) also holds for the empty prompt .
+
+ Theorem  2 .
+
+ Since , for the latest position of the prompt of at which prefill can resume from . If , this is . Otherwise, , and prefill can resume from at but from only before , so with . Conversely, for every with , and , because does not grow with its set. Since exactly when , this gives (a). For (b), the proof of Lemma  1 shows that every vertex of is , so the vertices lie at distinct positions on the prompt of . For before , Lemma  1 (b) gives , so the minimum lies at the latest vertex.
+
+ Proposition  2 (a).
+
+ Write . We take , since the empty prompt never becomes unusable. For , let be the latest vertex of . By Lemma  1 (b), decreases along the prompt of , so the loss is . Take and a vertex . Adding to changes the loss only if , and then also , because and . In this case, Lemma  1 (b) gives the marginal losses and . The vertex is not later than , so by Lemma  1 (b) again the second marginal loss is at least the first. If , the marginal loss for is zero, which is at most that for . Hence the loss is supermodular.
+
+ Proposition  2 (b).
+
+ As in Theorem  2 , , so . Evicting makes unusable exactly the restore points that contain . If , then is still the latest vertex, , and does not change. Otherwise, is before , and the cost grows to by Lemma  1 (b).
+
+ A.1 Complexity
+
+ The following results complete § 2.3 , where is the time that a cache state saves. Proposition  3 is the offline part of Proposition  1 , and Theorem  4 implies Theorem  1 .
+
+ Proposition 3.
+
+ With standard attention and unit sizes and costs, evicting the cached leaf of the prefix tree with the farthest next use minimizes the total recomputation. 
+
+ Proposition 4.
+
+ For hybrid LLMs, is neither submodular nor supermodular, and evicting the object with the farthest next use is not optimal, even with unit sizes and costs. 
+
+ Theorem 4 (Hardness).
+
+ If recurrent states are saved only at prompt ends, possibly also at branch points or at chunk boundaries every blocks, where is the state size in blocks, computing the offline optimum is strongly NP-hard for every fixed , even with unit recomputation costs. 
+
+ Proposition  3 .
+
+ Every block has size and cost one, the cache holds blocks, and a request whose prompt follows a root path of the prefix tree recomputes every block of that path after the first missing one. Compare this cost with paging, where a request for a set of pages pays one for each missing page. For a cache that is closed under prefixes, the cached blocks of a path form a prefix of it, so the two costs coincide. For any other cache, our cost is at least the paging cost. Hence the optimum of our problem is at least the paging optimum, which Belady’s rule of evicting the page with the farthest next use attains  [ 4 , 29 ] . It remains to show that this rule can always evict a leaf, so that it keeps the cache closed under prefixes and its paging cost equals our cost. Let be a cached block with the farthest next use, and let be a cached descendant of . Every request that uses also uses , so the next use of is no earlier than that of , and also has the farthest next use. Following descendants from reaches a cached leaf with the farthest next use.
+
+ Proposition  4 .
+
+ Take a prompt of blocks, boundaries , and one request with this prompt. Let . Then , while . The marginal value of grows from to , so is not submodular. Also , while . The marginal value of shrinks from to , so is not supermodular.
+
+ Proposition  4 , farthest next use.
+
+ Let a KV block and a state both occupy one unit, the capacity be , and the recomputation cost be one per block. Blocks and are children of the root, and is a child of . The prompts are and , and the requests arrive in the order . Each request leaves the KV blocks and the states at the boundaries that it computes, and farthest next use evicts, among the states and the KV leaves without a state, the object whose block appears latest in a future prompt. After the first , the objects of are next used at the third request and those of at the fourth, so farthest next use evicts , , and the KV block of . The second then finds no usable state, and the total recomputation is blocks. Keeping the KV blocks of and together with instead, and letting the second miss, recomputes blocks. The result holds for every tie-breaking rule, and also when the next use is defined by the resume point that a request would choose on the current cache.
+
+ Theorem  4 .
+
+ We reduce from general caching in the bit model with the optional policy, which is strongly NP-hard even when every page has a size in   [ 11 ] . Its instance consists of pages with sizes , a capacity , and a request sequence. A request for a cached page is free, and a request for any other page costs and may then load the page. Without loss of generality, a page enters the cache only when it is requested  [ 11 ] . For the policy with states at prompt ends, with or without chunk boundaries, let . We build a shared trunk of blocks below the root, and below it, for each page , a private branch of blocks that ends at a node . A request for becomes a prompt that ends at , and the capacity is . Every prompt has at most blocks, so no chunk boundary of at least blocks lies inside a prompt, and states exist only at the nodes . A request for therefore either resumes at , which needs and the KV blocks of its whole path, or recomputes all blocks. Call held if and the KV blocks of its branch are cached. The objects of distinct held pages are disjoint and occupy units each, so the held pages satisfy , that is, , and hence . A page becomes held only when it is requested, since only its own requests create its objects. Conversely, any caching schedule can be realized by holding the same pages, together with the trunk whenever some page is held. The two problems therefore have the same feasible schedules, and every hit saves blocks in place of , so the optimal recomputation equals times the optimal fault cost. For the policy with states at prompt ends and branch points, we drop the trunk, give each page a private path of blocks with , and set . No node has two children, so branch points add no states, and the same argument applies with units per held page. All numbers are polynomial in the size of the instance, so the hardness is strong.
+
+ Appendix B Online Eviction
+
+ This appendix defines the model, the eviction algorithm, and the workloads of Theorem  3 , and then proves the theorem.
+
+ Model.
+
+ We use the single-tier model of § 3 for linear attention with unit costs. A KV block occupies one block of memory, a recurrent state occupies blocks, and computing a block costs one, so the restore point occupies blocks and . Requests act on contexts, which share no blocks. A request on a context of length starts it with blocks if , continues it at its end with new blocks, or rewinds it to a position and then appends new blocks. With for a continuation, the context keeps its first blocks and ends at after the request. An algorithm serves the request from a usable restore point with , or from scratch with , and pays . Its prefill computes the blocks and states after up to , and the algorithm may keep any of them. As in paging, every algorithm keeps after the request, and always holds. The online algorithm holds blocks and does not know future requests. The offline optimum holds blocks and knows them, and denotes its cost. An online algorithm is -competitive if, for some constant , its cost is at most on every sequence of requests, and its competitive ratio is the least such .
+
+ Cost.
+
+ The cost of an algorithm counts the blocks that its prefills compute, new blocks included, that is, the prompt blocks that it cannot reuse from its cache. On a given workload, a ratio of costs is therefore a ratio of miss ratios, one minus the hit ratio, and not a ratio of hit ratios.
+
+ Algorithm.
+
+ The eviction algorithm sets aside blocks for protected states and runs Landlord  [ 54 ] over the contexts in the other blocks. A request resumes from its latest usable restore point, as in Planning in § 3.2 . The item of a context of length in Landlord holds its KV blocks and its state , and has size . After a request on a context, the algorithm keeps no state of the context other than and its protected states, and resets the credit of the context to . The protected states stay outside Landlord, so the last segment of a context in Landlord is the whole context, and its price is . To make room for a context of size , the algorithm repeatedly lowers the credit of every other context that it holds by , with the largest that keeps every credit nonnegative, and evicts a context with zero credit together with its protected states, until blocks are free.
+
+ Protection.
+
+ Let , and let be the target of the previous rewind of context , or zero if there is none. The window of a position of a context of length is . A set of positions covers context if it meets the window of every with and . Each context that the algorithm holds protects the states at the positions of a cover . After every request on , the algorithm replaces by the greedy cover. It serves the windows from the end down and, for the latest window that no position taken so far meets, takes its earliest position whose state the algorithm holds or the prefill computes. The greedy cover depends only on the request and the states that the algorithm holds, so the algorithm computes it before the prefill, drops the states that leave , and keeps the new ones as the prefill computes them. The algorithm uses only through , and a cover for some ratio is also a cover for every larger ratio.
+
+ Agentic workloads.
+
+ Contexts start, continue, and interleave in any order, and we restrict only shallow rewinds. A rewind of a context of length to is deep if , that is, if it discards at least a fraction of the context. A workload is agentic if every rewind that is not deep lands at or above the target of the previous rewind of the same context. Continuations, deep rewinds, and repeated retries from the same turn or a later one are thus all allowed.
+
+ Conditions.
+
+ Let . By Lemma  2 below, the greedy cover of a context of length has at most positions, so the protected states fit in blocks if at all times, where runs over the contexts that the algorithm holds. A context of length at most needs no protected state, since every rewind of it is deep, and a context of moderate length, between and , needs at most two. Theorem  3 holds on agentic workloads when the online algorithm has a few more states of memory than the offline optimum for each long context, that is, when the protected states fit in blocks and . Since grows only logarithmically with the length of a context, so does this extra memory. For example, if the algorithm never holds more than contexts longer than , and none longer than , then suffices, and the condition becomes .
+
+ Lemma 2.
+
+ Let be a set of positions of a context of length that contains a cover. The greedy cover from has at most positions, where is the size of the greedy cover from all positions. 
+
+ Proposition 5.
+
+ On agentic workloads, if and the protected states always fit in blocks, the cost of the eviction algorithm satisfies . 
+
+ Proposition 6.
+
+ Let and . On agentic workloads, every deterministic online algorithm has a competitive ratio of at least . 
+
+ Lemma  2 .
+
+ Let , which increases with . The positions whose windows a cover must meet form an interval of integers that ends at , or is empty. Let , and let be the greedy cover from . The position is the earliest one of in the window of , and it meets the window of every with , since . The greedy thus takes exactly when . By the choice of , has no position in , but it meets the window when , so . Let , and let be the greedy cover from all positions, so that . By induction, , since . No position of lies below , so none lies below , and the greedy from stops after at most positions. To bound , let . Then and , so . The greedy takes only if , that is, , so .
+
+ Proposition  5 .
+
+ Write , , , and , so that and . The algorithm never exceeds blocks, since Landlord keeps its contexts within blocks and every context fits, .
+
+ We first show that whenever the algorithm holds a context of length and a request continues it or rewinds it to , the algorithm resumes at some . A continuation has . A deep rewind has . Any other rewind has , since the workload is agentic. It thus suffices that covers whenever the algorithm holds . The algorithm then holds the state at some in the window of , together with all KV blocks before it, and resumes at its latest usable restore point . Every request on rebuilds , and no other request changes or , so it suffices that the positions available to the greedy contain a cover. After a continuation from to of a context that the algorithm holds, each to serve also needed a position for length , since , and its window has only grown, so the old cover still meets it. Each with is available itself, since the algorithm holds and the prefill computes the states after . After a rewind to , every to serve satisfies , and the prefill computes every state after , so each is available. After a request on a context that the algorithm does not hold, , so every position is available.
+
+ Let be the length of context , its credit if the algorithm holds it and zero otherwise, and the latest position of at which the offline optimum holds , or zero. Let
+
+ starts at zero and stays nonnegative, since and . We show that every event satisfies . Summing over all events then gives . We account for the room that the algorithm makes for a request after the request itself, which changes neither the costs nor the final state, since making room touches only other contexts.
+
+ When the offline optimum drops objects, some can only fall, so does not grow, at no cost.
+
+ Consider a request on context . Let , , and be the values for before it, , or for a new context, and let be its target, its end, the resume point of the algorithm, and that of the offline optimum. The algorithm pays and the optimum . Afterwards, , so the terms of in change from to . Since ,
+
+ where the last step uses and for . If the algorithm does not hold , then and the bound is nonnegative. Otherwise, by the first part of the proof, and since and , the bound is again nonnegative.
+
+ When the algorithm makes room for context of size , the other contexts that it holds occupy at least blocks. The offline optimum holds of , so it holds at most blocks of other contexts, and at least of them on each context with . Lowering every other credit by therefore changes by at most
+
+ at no cost. Evicting a context with zero credit, or dropping a state, leaves unchanged.
+
+ Proposition  6 .
+
+ Take contexts of one block each, each started once and then continued without new blocks. Such a request costs zero if the algorithm holds the restore point of its context, which occupies blocks, and one otherwise, and holding part of a context saves nothing. An algorithm with blocks thus holds at most contexts, and one with blocks at most . These workloads are therefore paging with a cache of pages for the online algorithm and pages for the offline optimum, in which the requested page enters the cache. No deterministic online algorithm for this paging problem has a competitive ratio below   [ 43 ] . These workloads have no rewinds, and their contexts need no protected state, so they satisfy every condition above.
+
+ Theorem  3 .
+
+ Write , , and , so that and . The condition gives . By Proposition  5 , the eviction algorithm has a competitive ratio of at most . By Proposition  6 , every deterministic online algorithm has a ratio of at least . Since , , and , the quotient of the two satisfies
+
+ Both ratios count prefilled blocks, as defined under Cost. Both are close to , the size of the cache over its slack beyond the offline optimum. The eviction algorithm loses the blocks of protected states from this slack, and the lower bound gains up to blocks of slack because it counts memory in whole contexts of blocks. When , these two changes alter the slack by at most a factor of , which bounds the quotient of the two ratios. For any , the same argument gives when .
+
+ Appendix C Offline Optimum on RadixGraph
+
+ This appendix formulates the offline optimum that we use as a reference in § 2.2 and § 6 .
+
+ Problem.
+
+ The input is a replayed trace on one setup: the requests in the order and at the times at which they run, the objects that each request creates, and their dependency graph . The decisions are, for every object, the tier in which it stays during each interval between two consecutive events that involve it, and, for every request, the restore point from which it restores. Requests run in the replayed order, so the optimum measures the benefit of cache decisions alone.
+
+ Variables.
+
+ For every object , interval of , and tier , the binary variable indicates that stays in tier during interval ; is dropped if it stays in neither tier. For every request and every , that is, or , the binary variable indicates that restores from , where .
+
+ Constraints.
+
+ Every request restores from exactly one restore point, . A request can restore from only if every object in is cached in some tier when the request runs, which gives for every and the interval of that contains the request. An object can be cached during an interval only if it was cached during the previous interval or was produced at the event that starts the interval, either by the computation of a request that passed its position or by a load from host memory, which encodes the derives edges. Finally, at every event time, the objects cached in tier fit its capacity: , where the sum runs over the intervals that contain the event.
+
+ Objective.
+
+ The objective is the total time of recomputation and loading, , where is given by Equation ( 1 ) for with the tiers chosen by .
+
+ Solution.
+
+ For small traces, we solve the integer program exactly. For full traces, we relax the capacity constraints with Lagrange multipliers, which decomposes the problem into independent problems per prefix and yields a lower bound, and we round the relaxed solution to a feasible one, which yields an upper bound. We report each result as an interval over the two bounds, which differ by less than 2 points except at the most saturated cells. To round, we rank every pair of an object and one of its intervals by the recomputation that it saves per byte and per unit of time, guided by the average of the solutions of the Lagrangian subproblems over every 40 iterations. We then assign each pair to GPU memory if it fits over its whole interval, otherwise to host memory if it fits there, and otherwise drop it. An independent evaluator replays these decisions and finds no capacity violation. Re-solving disjoint windows of 250 requests exactly does not improve the rounded solution.
+
+ Variants.
+
+ The lookahead policy of Figure  11 (b) runs Premix but evicts by Belady’s rule  [ 4 ] over the queue and the next admissions, that is, it evicts the object whose next use by these requests is the latest. The per-kind optimum used in § 2.2 gives each kind of cache a separate capacity. For each kind, it solves the problem above with only the objects of that kind, assuming that the objects of every other kind are always available. It then evaluates the combined decisions with the full rules of the model, and it searches over the split of capacity for the one with the lowest cost.
+
+ Appendix D Interface of RadixGraph
+
+ Table  1 lists the interface of the RadixGraph library. vLLM calls these functions where it would otherwise match prefixes, allocate memory, or form a batch.
+
+ Table 1: Interface of the RadixGraph library. 
+
+ Function 
+
+ Effect 
+
+ declare_model(spec) 
+
+ Declare the object kinds and requires edges 
+
+ plan(req) 
+
+ Return the plan of a request (Algorithm  1 ) 
+
+ schedule(queue, budget) 
+
+ Return the next batch (Algorithm  3 ) 
+
+ commit(req, plan) 
+
+ Pin the objects of the plan and add pending objects for its outputs 
+
+ complete(req) 
+
+ Make the pending objects usable and unpin the plan 
+
+ ensure_space(tier, bytes) 
+
+ Return demotions and drops (Algorithm  2 ) 
+
+ prefetch(queue) 
+
+ Return the objects to load, in service order 
+
+ route_summary() 
+
+ Summarize the cached prefixes of a rank for the router 
+
+ check_invariants() 
+
+ Validate the graph (testing only) 
+
+ Appendix E Cache-Aware Batching
+
+ Algorithm  3 forms each batch as described in § 4.3 .
+
+ Algorithm 3 Cache-Aware Batching 
+
+ 1: 
+
+ function FormBatch ( ) queue , token budget 
+
+ 2: 
+
+    ; under FCFS
+
+ 3: 
+
+ 4: 
+
+    for all in FCFS order do 
+
+ 5: 
+
+     if is not ready then 
+
+ 6: 
+
+       continue objects in flight 
+
+ 7: 
+
+     end if 
+
+ 8: 
+
+     if is deferred 
+
+ 9: 
+
+     if recomputes and and then 
+
+ 10: 
+
+       continue yield at the chunk boundary 
+
+ 11: 
+
+     end if 
+
+ 12: 
+
+ 13: 
+
+     ; 
+
+ 14: 
+
+     if then break 
+
+ 15: 
+
+    end for 
+
+ 16: 
+
+    return 
+
+ 17: 
+
+ end function 
+
+ Appendix F Simulator Alignment
+
+ We align the simulator with real runs of SGLang under its default policy, at request rates from low load to saturation. Table  2 lists the errors below saturation.
+
+ Table 2: Alignment between the simulator and SGLang below saturation. 
+
+ Metric 
+ Setup 
+ Error 
+
+ Step latency, 90th percentile 
+ A 
+ 2.5–7.8% 
+
+ P99 TTFT within 10% 
+ A 
+ 12 of 12 cells 
+
+ Effective hit rate 
+ A 
+ 0.04 pp 
+
+ Per-rank TTFT and hit checks passed 
+ B 
+ 147 of 160 
+
+ Per-rank P50 and P99 TTFT within 10% 
+ C 
+ 63 of 64 
+
+ Effective hit rate 
+ C 
+ 0.57 pp 
+
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+
+ L
+ A 
+ T
+ E 
+
+ xml 
+
+ .
+
+ Instructions for reporting errors
+
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+
+ Click the "Report Issue" ( ) button, located in the page header.
+
+ Tip: You can select the relevant text first, to include it in your report.
+
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 
+

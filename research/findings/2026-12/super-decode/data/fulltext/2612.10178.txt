@@ -1,0 +1,1386 @@
+https://arxiv.org/html/2612.10178
+ 
+
+ Prefill Does Not Need the Full FFN 
+
+ Skip to main content 
+
+ Report GitHub Issue
+
+ × 
+
+ Title: 
+
+ Content selection saved. Describe the issue below:
+
+ Description: 
+
+ Submit without GitHub 
+ Submit in GitHub 
+
+ Why HTML? 
+
+ Report Issue 
+
+ Back to Abstract 
+
+ Download PDF 
+
+ Contents 
+
+ Reading mode 
+
+ Colour theme 
+
+ Abstract 
+
+ 1 Introduction 
+
+ 2 Method 
+
+ 2.1 SlimPrefill 
+
+ 2.2 Prefill Width Allocation 
+
+ Channel selection. 
+
+ Uniform Width Reduction. 
+
+ Layer-adaptive Width Reduction. 
+
+ 2.3 Training 
+
+ 2.4 Inference 
+
+ 2.5 Prefill Computation Analysis 
+
+ 3 Experiment 
+
+ 3.1 Experimental Setup 
+
+ Models. 
+
+ Compared configurations. 
+
+ Training. 
+
+ Evaluation. 
+
+ Implementation and hardware. 
+
+ 3.2 Reducing FFN Width in Prefill versus Decode 
+
+ 3.3 Q1: To What Extent Can FFN Width Be Reduced During Prefill? 
+
+ 3.4 Q2: How Is the Retained FFN Capacity Distributed Across Layers? 
+
+ Learned widths. 
+
+ Comparison of allocations. 
+
+ Across models. 
+
+ 3.5 General Capability Evaluation 
+
+ 3.6 Discussion of Allocations 
+
+ 4 Related Work 
+
+ Efficient prefill. 
+
+ Dynamic and elastic FFN computation. 
+
+ 5 Conclusion 
+
+ Training corpus. 
+
+ Model scale. 
+
+ Architectural scope. 
+
+ References 
+
+ A Comparison with Original POP 
+
+ B Effect of the Full-Width Window 
+
+ C Prompt-Length Statistics for General-Capability Evaluation 
+
+ License: arXiv.org perpetual non-exclusive license
+
+arXiv:2612.10178v1 [cs.CL] 07 Dec 2026
+
+ Prefill Does Not Need the Full FFN
+
+ Zhiyuan Wang
+
+ Xuan Luo
+
+ Sirui Zeng
+
+ Xifeng Yan
+
+ Affiliation:  University of California, Santa Barbara
+
+ Affiliation:  zwang796@ucsb.edu , xuan_luo@cs.ucsb.edu 
+
+ Affiliation:  sirui_zeng@ucsb.edu , xyan@cs.ucsb.edu 
+
+ Abstract
+
+ Recent studies have shown that computation during prefill can be reduced, with several approaches focusing on skipping entire Transformer layers. In this work, we investigate prefill computation at a finer granularity by reducing feed-forward network (FFN) capacity. We ask two questions: (Q1) To what extent can FFN capacity be reduced during prefill while preserving model quality? (Q2) How is the retained FFN capacity distributed across layers? To answer these questions, we introduce SlimPrefill , which activates only a fixed subset of intermediate FFN channels during prefill while keeping the full FFN in decode, with both phases sharing the same parameters. Our experiments show that substantial FFN capacity (37.5% to 50% on the evaluated models) can be removed during prefill, even in early Transformer layers. Comparing different allocations of the same retained capacity, we find that the allocation substantially affects model quality.
+
+ https://github.com/zywang624/SlimPrefill 
+
+ 1 Introduction
+
+ Large language model inference consists of two functionally distinct phases. Prefill primarily constructs contextual representations for future tokens, whereas decode additionally performs autoregressive next-token prediction. Despite these different roles, standard Transformers  ( Vaswani et al., 2017 ) use the same network architecture and computation in both phases.
+
+ Recent work has shown that this symmetry is not necessary. POP  ( He et al., 2026 ) demonstrates that deeper Transformer layers can be skipped during prefill but remain important for decoding, while YOCO  ( Sun et al., 2024 ) and CED  ( DeepSeek-AI, 2026 ) redesign the architecture to avoid substantial late-layer computation during prefill. These results suggest that computation essential for decode may be unnecessary for prefill. However, they characterize this computational redundancy primarily at the granularity of entire layers.
+
+ In this work, we investigate this issue within each Transformer layer. Specifically, we ask: (Q1) To what extent can FFN capacity be reduced during prefill while preserving model quality? (Q2) How is the retained FFN capacity distributed across layers? To answer these questions, we develop SlimPrefill , which activates only a fixed subset of intermediate FFN channels during prefill while keeping the full FFN in decode. The reduced FFN used during prefill is nested within the full FFN, following the nested structure of MatFormer  ( Devvrit et al., 2024 ) , so both phases share the same parameters. We compare different allocations of the retained width under matched average budgets, ranging from the same width at every layer to widths learned for each layer. All allocations are determined during training and fixed at inference time, requiring no input-dependent routing or dynamic execution decisions.
+
+ Our first finding is that a substantial fraction of FFN capacity can be removed during prefill while preserving model quality. We next study how the retained FFN capacity is distributed across layers. Figure  1 shows the learned allocations on the evaluated models. Earlier layers generally retain more capacity, yet their learned widths remain below the full FFN. This reveals that removable prefill computation exists within individual Transformer layers, including early layers, in addition to the layer-level redundancy exploited by prior work.
+
+ Figure 1: 
+Learned layer-adaptive FFN allocations during prefill on the evaluated models, with a retained FFN width of (i.e., a reduction). Uniform allocation and POP-FT, which completely skips the FFNs of approximately the last 37.5% of layers, are included as reference profiles. Despite model-specific variations, the learned allocations consistently exhibit non-uniform, graded profiles across the evaluated models.
+
+ Our main contributions are summarized as follows:
+
+ • 
+
+ We develop SlimPrefill, a shared-parameter mechanism that reduces FFN computation in prefill by executing a fixed subset of FFN channels while retaining the full FFN for decode.
+
+ • 
+
+ We show that prefill does not require the full FFN. A substantial fraction of FFN capacity can be removed during prefill while preserving model quality.
+
+ • 
+
+ We compare different prefill FFN capacity allocation strategies and find that, at the same retained capacity, the allocation substantially affects model quality. On the evaluated models, Layer-adaptive Width Reduction gives the strongest overall retention, and Staged Width Reduction performs close to it with more even per-layer computation.
+
+ 2 Method
+
+ In this section, we first describe how SlimPrefill builds on a nested FFN structure. We then introduce the allocations of prefill width across layers, followed by the training and inference procedures and an analysis of prefill computation.
+
+ 2.1 SlimPrefill
+
+ We consider a decoder-only Transformer with layers, hidden dimension , and FFN intermediate width . For a hidden state , the FFN at layer is
+
+ (1) 
+
+ where denotes the activation function. Gated variants such as SwiGLU  ( Shazeer, 2020 ) introduce an additional projection with the same intermediate dimension; all width reductions below are applied to the corresponding channels consistently.
+
+ SlimPrefill assigns each layer a prefill width ratio . We refer to the FFN that executes only a subset of intermediate channels as the reduced FFN , and to the FFN that executes all channels as the full FFN .
+
+ The channels of the reduced FFN are selected during training (Sec.  2.2 ). After training, the selected channels are moved to the front by permuting the intermediate channels of each layer, which leaves the full FFN function unchanged. After this permutation, the reduced FFN at layer computes
+
+ (2) 
+
+ The reduced FFN is nested within the full FFN and introduces no additional parameters (Figure  2 ).
+
+ For a prompt of length , the first prompt positions use the reduced FFN, while the final prompt positions and all generated tokens use the full FFN. We refer to the final prompt positions as the full-width window.
+
+ Figure 2: 
+Overview of SlimPrefill at inference. SlimPrefill executes a fixed subset of intermediate channels, computing only the corresponding activations and weight slices during prefill while sharing parameters with the full FFN in decode.
+
+ 2.2 Prefill Width Allocation
+
+ We next introduce the allocations that determine the width of the reduced FFN at each layer. We define the average prefill width and compare allocations at matched . In all allocations of the prefill width, we set the last layer to zero prefill width, i.e., . For prompt positions that use the reduced FFN, the FFN output of the last layer is not used to compute any key or value states, since no layer follows it, and is not used for prediction, since only the last prompt position predicts the next token and it uses the full FFN in our design (Sec.  2.1 ). This FFN computation can therefore be skipped.
+
+ Channel selection.
+
+ All allocations select the channels of the reduced FFN with the same learned mask. For each layer , we introduce learnable channel logits , initialized to a common constant, and define a binary mask
+
+ (3) 
+
+ where denotes the element-wise indicator function, so that indicates the intermediate channels used during prefill. The mask is optimized using a straight-through estimator (STE)  ( Bengio et al., 2013 ) , and the width of each layer is . Let denote the next-token cross-entropy loss. The training objective is
+
+ (4) 
+
+ where is a budget penalty and controls its strength. Given the target average width , the allocations differ only in .
+
+ Uniform Width Reduction.
+
+ Uniform allocation assigns the same reduced width to every layer other than the last. It treats all layers as having equal capacity requirements and isolates the effect of the total retained capacity, independent of how it is distributed across depth. Every layer other than the last is constrained to the width :
+
+ (5) 
+
+ Layer-adaptive Width Reduction.
+
+ Layer-adaptive allocation allows the retained capacity to be distributed non-uniformly across layers. Only the average width is constrained, so the width of each layer is learned jointly with the FFN parameters rather than specified in advance:
+
+ (6) 
+
+ The learned widths indicate how the model distributes a fixed prefill budget across depth. As a special case, we also consider Staged Width Reduction , which approximates the learned widths with two levels (details in Sec.  3.1 ).
+
+ 2.3 Training
+
+ We start from an instruction-tuned checkpoint and fine-tune the FFN parameters so that the same model can use the reduced FFN during prefill while retaining the full FFN for the final prompt positions and decode. We use generic long-context text for fine-tuning, avoiding dependence on a particular instruction-data mixture while exposing the model to the long-context regime studied in our experiments.
+
+ There is no predefined prompt boundary in the data. To improve data efficiency and expose the model to different prompt lengths, we sample positions in each sequence as prompt boundaries, so that each sequence is treated as sequences with different prompt lengths. For each boundary, the segment , consisting of the final prompt positions and simulated generated tokens, is processed with the full FFN. A position attends to the reduced-FFN key and value states of positions before , and to the full-FFN key and value states of positions with .
+
+ Positions before the final prompt positions attend only to earlier positions that also use the reduced FFN, so their hidden states do not depend on where the prompt ends. We therefore run one causal forward pass over each training sequence with the reduced FFN at every position. The resulting key and value states are shared by the segments, which are otherwise independent of one another. As a result, each position in receives the same computation as at inference for a prompt of length .
+
+ We apply the next-token cross-entropy to the positions of each segment, starting from the last prompt position, which predicts the first generated token:
+
+ (7) 
+
+ The channel masks of Sec.  2.2 are optimized jointly with the FFN parameters using the objective in Eq.  4 , while the remaining model parameters are frozen.
+
+ 2.4 Inference
+
+ At inference time, the prompt boundary is known. For a prompt of length , the first prompt positions use the reduced FFN, while the final prompt positions and all generated positions use the full FFN. Each layer uses its width determined by the allocation (Sec.  2.2 ). After the channel permutation, all allocations are implemented with contiguous prefix slices and standard dense GEMMs.
+
+ 2.5 Prefill Computation Analysis
+
+ The cost of the reduced FFN scales linearly with . For a prompt of length , the prefill FFN cost of layer in multiply-accumulate operations is
+
+ Full FFN: 
+
+ (8) 
+
+ SlimPrefill: 
+
+ (9) 
+
+ where is a constant determined by the FFN architecture ( for the FFN in Eq.  1 and for gated variants), the final prompt positions use the full FFN, and the remaining positions use the reduced FFN. Summing over layers, the fraction of prefill FFN computation removed is
+
+ (10) 
+
+ which approaches as grows relative to . For a prompt of K tokens, the window size used in our experiments is less than of the prompt length, so is close to .
+
+ The fraction of total prefill computation removed also depends on the cost of attention. For each layer, the prefill costs of the attention projections and the attention computation under three common types of attention are
+
+ Attention projections: 
+
+ (11) 
+
+ Attention computation: 
+
+ (12) 
+
+ where and are the total query and key-value dimensions, and are the number and dimension of attention heads, and accounts for the query, key, value, and output projections. For top- sparse attention  ( Liu et al., 2025a ) , each query attends to selected keys, and accounts for scoring all preceding keys to select them, where is the cost of key selection relative to standard attention. We set , estimated from the configuration of the key-selection module in DeepSeek-V3.2. For linear attention  ( Katharopoulos et al., 2020 ; Yang et al., 2025b ) , each head maintains a state. Excluding the embeddings and the output head, the fraction of total prefill computation removed and the corresponding theoretical speedup are
+
+ (13) 
+
+ Under standard attention, grows quadratically with while the FFN cost grows linearly, so the total saving decreases for longer prompts. Under top- sparse attention, only the key-selection cost grows quadratically, so the saving decreases much more slowly. Under linear attention, all costs grow linearly with , so the saving stays constant. SlimPrefill reduces the FFN cost and is therefore orthogonal to these efficient attention mechanisms. Table  1 reports the results for the Qwen3-4B configuration. Llama-3.2-3B shows similar results, with theoretical speedups at a K prompt of and under top- sparse attention and and under linear attention at and , respectively.
+
+ Table 1: 
+Analytical computation savings and theoretical speedups of SlimPrefill for the Qwen3-4B configuration under different attention implementations, with . Each entry is reported as computation savings (speedup). Qwen3-4B uses a gated FFN ( ). Top- sparse attention uses and , including the cost of key selection.
+
+ Prompt 
+ FFN Savings (Speedup) 
+ Total Prefill Savings (Speedup) 
+
+ Standard 
+ Top- 
+ Linear 
+
+ 8K 
+ 37.2% (1.59 ) 
+ 20.7% (1.26 ) 
+ 22.3% (1.29 ) 
+ 27.3% (1.37 ) 
+
+ 32K 
+ 37.4% (1.60 ) 
+ 11.9% (1.13 ) 
+ 19.3% (1.24 ) 
+ 27.4% (1.38 ) 
+
+ 128K 
+ 37.5% (1.60 ) 
+ 4.4% (1.05 ) 
+ 12.4% (1.14 ) 
+ 27.5% (1.38 ) 
+
+ 8K 
+ 49.6% (1.98 ) 
+ 27.6% (1.38 ) 
+ 29.8% (1.42 ) 
+ 36.3% (1.57 ) 
+
+ 32K 
+ 49.9% (2.00 ) 
+ 15.9% (1.19 ) 
+ 25.8% (1.35 ) 
+ 36.6% (1.58 ) 
+
+ 128K 
+ 50.0% (2.00 ) 
+ 5.9% (1.06 ) 
+ 16.6% (1.20 ) 
+ 36.6% (1.58 ) 
+
+ 3 Experiment
+
+ 3.1 Experimental Setup
+
+ Models.
+
+ We use instruction-tuned variants throughout downstream evaluation. We consider Qwen3-0.6B and Qwen3-4B  ( Yang et al., 2025a ) , as well as Llama-3.2-1B-Instruct and Llama-3.2-3B-Instruct  ( Grattafiori et al., 2024 ) , covering two model families and multiple model scales.
+
+ Compared configurations.
+
+ We mainly compare five configurations. (i)  Vanilla is the official checkpoint adapted on our training data, controlling for the effect of continued training. (ii)  Uniform , (iii)  Layer-adaptive , and (iv)  Staged Width Reduction are the SlimPrefill allocations of Sec.  2.2 . Staged Width Reduction is derived from the widths learned by Layer-adaptive Width Reduction at the same budget, keeping the layers with the largest learned widths at full width and assigning a common reduced width to the remaining layers other than the last so that the average width matches the budget. Staged Width Reduction is then trained from the original checkpoint with the same procedure, with the penalty constraining each layer to its assigned width. (v)  POP-FT adopts the allocation of POP  ( He et al., 2026 ) , keeping the earlier layers at full width and skipping the FFNs of the remaining layers during prefill. Unlike the original POP, attention is retained in all layers and the model is fine-tuned with the same procedure (Sec.  2.3 ), with the allocation fixed in advance. On the evaluated tasks, POP-FT achieves scores higher than or comparable to the original POP (Appendix  A ). Unless otherwise stated, all configurations other than Vanilla use a full-width window of (Appendix  B ), set the prefill width of the last layer to zero (Sec.  2.2 ), and use the full FFN during decode. The configurations in Section  3.2 that reduce the FFN width during decode keep a nonzero width in the last layer.
+
+ Training.
+
+ We fine-tune all configurations, including Vanilla, from the same original checkpoint on PG19  ( Rae et al., 2019 ) , comprising approximately B tokens from documents. The documents are concatenated into a single stream, and training sequences are K-token spans sampled from this stream. All configurations use the same data, data order, and random seed. We fine-tune for steps using AdamW  ( Loshchilov and Hutter, 2017 ) with learning rate , zero weight decay, global batch size , and warmup steps followed by cosine decay to zero. Only the FFN parameters are updated; all other model parameters are frozen. For SlimPrefill, each sequence uses prompt boundaries with simulated generated tokens (Sec.  2.3 ). We initialize channel logits to and set the budget-penalty coefficient to for all allocations.
+
+ Evaluation.
+
+ We mainly evaluate long-context capability, where reducing prefill computation is particularly valuable as the computational cost grows with prompt length and preserving performance remains challenging. We use RULER  ( Hsieh et al., 2024 ) to evaluate retrieval, aggregation, and reasoning over long contexts, and LongBench  ( Bai et al., 2024 ) to evaluate performance on a broader set of real-world long-context tasks such as question answering and summarization. For RULER, we evaluate context lengths of 8K, 16K, and 32K and report the average score across tasks at each length. For LongBench, we evaluate all English tasks, report their average score, and follow the official model-specific context limits and middle-truncation protocol.
+
+ We additionally evaluate general capabilities to examine whether reduced-width prefill affects standard downstream performance. Specifically, MMLU  ( Hendrycks et al., 2020 ) evaluates broad knowledge and reasoning, GSM8K  ( Cobbe et al., 2021 ) mathematical reasoning, ARC-Challenge  ( Clark et al., 2018 ) science question answering, and HellaSwag  ( Zellers et al., 2019 ) commonsense reasoning. We use 5-shot, 5-shot, 25-shot, and 10-shot prompting, respectively. For ARC-Challenge and HellaSwag, we report the normalized accuracy (acc_norm), and for GSM8K, we report exact match with flexible-extract answer extraction. Following the official evaluation protocols, we apply the corresponding chat template for each model. We evaluate Qwen3 in non-thinking mode. Every prompt in these benchmarks exceeds the full-width window of (Appendix  C ).
+
+ Implementation and hardware.
+
+ Our implementation is based on PyTorch  ( Paszke et al., 2019 ) and Hugging Face Transformers  ( Wolf et al., 2020 ) . Training is conducted with bfloat16 precision on NVIDIA A100 and GH200 GPUs. Training one configuration takes approximately 2–7 hours on eight NVIDIA A100 40 GB GPUs, depending on model size.
+
+ 3.2 Reducing FFN Width in Prefill versus Decode
+
+ We first compare how sensitive prefill and decode are to FFN width, using Layer-adaptive Width Reduction with a target average width of on Qwen3-4B. In Table  2 , reduced-width prefill corresponds to the setting of our main experiments, where all prompt tokens except the last use the reduced FFN, and the last prompt tokens and all generated tokens use the full FFN. Reduced-width decode is the opposite: all prompt tokens except the last use the full FFN, and the remaining tokens use the reduced FFN. When both phases are reduced, all tokens use the reduced FFN.
+
+ Table 2: 
+FFN width reduction applied to different phases on Qwen3-4B with Layer-adaptive Width Reduction at a target average width of and . Prefill denotes all prompt tokens except the last , and decode denotes the last prompt tokens and all generated tokens. Values report the average performance retention relative to Vanilla across RULER 8K, 16K, 32K, and LongBench.
+
+ Full-width decode 
+ Reduced-width decode 
+
+ Full-width prefill 
+ 100.0% (Vanilla) 
+ 75.5% 
+
+ Reduced-width prefill 
+ 98.4% 
+ 72.4% 
+
+ As shown in Table  2 , reduced-width prefill retains of Vanilla performance, whereas reduced-width decode retains only . Reducing both phases retains . Prefill is therefore less sensitive to FFN width than decode. Prompt tokens outside the full-width window do not need the full FFN, while reducing the FFN width for generated tokens causes a large drop in performance. This asymmetry motivates restricting width reduction to prefill in SlimPrefill.
+
+ Table 3: 
+Layer-adaptive Width Reduction across average prefill FFN widths with . Decode always uses the full FFN, and corresponds to Vanilla. Rel. reports the average performance retention relative to the corresponding Vanilla model across RULER 8K, 16K, 32K, and LongBench.
+
+ Model 
+ Prefill Width 
+ RULER 8K 
+ RULER 16K 
+ RULER 32K 
+ LongBench 
+ Rel. 
+
+ Qwen3-0.6B 
+ 100% 
+ 70.24 
+ 64.75 
+ 57.15 
+ 32.12 
+ 100.0% 
+
+ 62.5% 
+ 69.76 
+ 65.95 
+ 60.01 
+ 30.92 
+ 100.6% 
+
+ 50% 
+ 68.33 
+ 66.61 
+ 61.18 
+ 29.02 
+ 99.4% 
+
+ Qwen3-4B 
+ 100% 
+ 92.18 
+ 90.65 
+ 86.74 
+ 48.35 
+ 100.0% 
+
+ 62.5% 
+ 92.19 
+ 89.83 
+ 84.38 
+ 48.00 
+ 98.9% 
+
+ 50% 
+ 92.45 
+ 89.43 
+ 83.02 
+ 47.79 
+ 98.4% 
+
+ Llama-3.2-1B 
+ 100% 
+ 70.43 
+ 61.39 
+ 59.49 
+ 32.79 
+ 100.0% 
+
+ 62.5% 
+ 71.20 
+ 62.92 
+ 61.52 
+ 32.82 
+ 101.8% 
+
+ 50% 
+ 67.87 
+ 57.81 
+ 58.13 
+ 31.95 
+ 96.4% 
+
+ Llama-3.2-3B 
+ 100% 
+ 83.54 
+ 80.87 
+ 74.06 
+ 44.83 
+ 100.0% 
+
+ 62.5% 
+ 83.93 
+ 81.46 
+ 75.06 
+ 44.91 
+ 100.7% 
+
+ 50% 
+ 83.47 
+ 81.85 
+ 75.73 
+ 46.04 
+ 101.5% 
+
+ 3.3 Q1: To What Extent Can FFN Width Be Reduced During Prefill?
+
+ We characterize how model quality changes as the prefill FFN width is reduced while decode stays at full width, using Layer-adaptive Width Reduction with . Table  3 reports average prefill widths of and on all four models. At , the models retain between and of Vanilla performance. At , they retain between and . Retention above has also been reported in prior work that reduces computation or removes model components  ( He et al., 2026 ; Shi et al., 2026 ; Jiang et al., 2024 ; Liu et al., 2025b ; Sharma et al., 2024 ) . We interpret these values as performance at the Vanilla level rather than an improvement. Prefill therefore does not need the full FFN.
+
+ 3.4 Q2: How Is the Retained FFN Capacity Distributed Across Layers?
+
+ We next examine how the retained capacity is distributed across layers by fixing the average prefill FFN width and comparing different allocations.
+
+ Learned widths.
+
+ Figure  1 and Figure  3 show the widths learned by Layer-adaptive Width Reduction on the evaluated models at an average width of and , respectively. Earlier layers generally retain more FFN width than deeper layers, but their learned widths remain below the full FFN. The reduction in prefill is therefore not limited to deep layers, and even the earliest layers leave room for FFN width reduction.
+
+ Comparison of allocations.
+
+ Table  4 compares allocations on Qwen3-0.6B at a target average width of . Staged Width Reduction keeps layers 0–7 at full width, which are the layers whose learned widths in Layer-adaptive Width Reduction round to at least . The remaining layers are assigned a common reduced width. Since full-width layers can be placed in many ways, we vary this allocation along two directions. To examine whether the position of the full-width layers matters, we keep the same number of layers at full width but move them to the end, keeping the last 8 layers at full width. To examine the number of full-width layers, we keep only the first 2 layers at full width, which allows a larger width for the remaining layers. Conversely, we keep the first half of the layers at full width, which reduces the remaining layers to zero width and corresponds to POP-FT. Uniform, Layer-adaptive, and Staged Width Reduction retain , , and of Vanilla performance, respectively. Moving the full-width layers to the end reduces retention to , and keeping fewer or more full-width layers reduces it to and , respectively.
+
+ At the same average width, different allocations thus lead to substantially different retention, ranging from to . We next compare Uniform, Layer-adaptive, and Staged Width Reduction across models, together with POP-FT, which follows the allocation studied in prior work  ( He et al., 2026 ) .
+
+ Table 4: 
+Different allocations of prefill FFN width on Qwen3-0.6B at a target average width of with . Bars show the prefill width of each layer, with full-width layers highlighted. Other layers gives the width of the layers that are neither full-width nor the last layer. Rel. reports the average performance retention relative to Vanilla across RULER 8K, 16K, 32K, and LongBench.
+
+ Allocation 
+ Per-layer width 
+ Full-width layers 
+ Other layers 
+ Rel. 
+
+ Uniform 
+
+ – 
+ uniform (52.3%) 
+ 96.9% 
+
+ Layer-adaptive 
+
+ – 
+ learned per layer 
+ 99.4% 
+
+ Staged 
+
+ 0–7 
+ uniform (31.9%) 
+ 97.6% 
+
+ First 2 layers full 
+
+ 0–1 
+ uniform (48.4%) 
+ 90.4% 
+
+ Last 8 layers full 
+
+ 19–26 
+ uniform (32.1%) 
+ 87.0% 
+
+ First half full (POP-FT) 
+
+ 0–13 
+ skipped 
+ 83.5% 
+
+ Across models.
+
+ (a) Qwen3-0.6B 
+
+ (b) Qwen3-4B 
+
+ (c) Llama-3.2-1B 
+
+ (d) Llama-3.2-3B 
+
+ Figure 3: 
+Per-layer prefill widths of Uniform, Layer-adaptive, and Staged Width Reduction and POP-FT at a target average width of .
+
+ Figure  3 shows the per-layer widths of the four allocations on each model at a average width. Uniform Width Reduction assigns the same width to all layers except the last, and Layer-adaptive Width Reduction assigns widths that generally decrease with depth. Staged Width Reduction keeps the layers with large learned widths at full width and assigns a common reduced width to the rest, and POP-FT keeps the first half of the layers at full width and skips the FFNs of the rest.
+
+ Table  5 reports the corresponding results. Uniform Width Reduction retains between and of Vanilla performance. The retention of POP-FT varies across models. It retains on Llama-3.2-3B, comparable to the other allocations, and between and on the remaining models. Layer-adaptive Width Reduction achieves the highest retention on three of the four models, ranging from to across models. Staged Width Reduction closely follows Layer-adaptive Width Reduction, retaining between and . We discuss the differences among these allocations in Section  3.6 .
+
+ Table 5: 
+Different allocations at a target average prefill width of . Decode always uses the full FFN. Rel. reports the average performance retention relative to the corresponding Vanilla model across RULER 8K, 16K, 32K, and LongBench.
+
+ Model 
+ Allocation 
+ RULER 8K 
+ RULER 16K 
+ RULER 32K 
+ LongBench 
+ Rel. 
+
+ Qwen3-0.6B 
+ Uniform 
+ 68.94 
+ 65.61 
+ 57.32 
+ 28.23 
+ 96.9% 
+
+ POP-FT 
+ 56.84 
+ 54.28 
+ 46.62 
+ 28.18 
+ 83.5% 
+
+ Layer-adaptive 
+ 68.33 
+ 66.61 
+ 61.18 
+ 29.02 
+ 99.4% 
+
+ Staged 
+ 69.28 
+ 64.93 
+ 58.39 
+ 28.73 
+ 97.6% 
+
+ Qwen3-4B 
+ Uniform 
+ 91.69 
+ 87.58 
+ 79.78 
+ 45.49 
+ 95.5% 
+
+ POP-FT 
+ 87.03 
+ 84.26 
+ 77.34 
+ 46.84 
+ 93.4% 
+
+ Layer-adaptive 
+ 92.45 
+ 89.43 
+ 83.02 
+ 47.79 
+ 98.4% 
+
+ Staged 
+ 91.30 
+ 88.81 
+ 82.20 
+ 46.71 
+ 97.1% 
+
+ Llama-3.2-1B 
+ Uniform 
+ 69.01 
+ 60.24 
+ 58.55 
+ 29.99 
+ 96.5% 
+
+ POP-FT 
+ 54.96 
+ 45.54 
+ 40.99 
+ 30.66 
+ 78.7% 
+
+ Layer-adaptive 
+ 67.87 
+ 57.81 
+ 58.13 
+ 31.95 
+ 96.4% 
+
+ Staged 
+ 67.32 
+ 60.38 
+ 60.13 
+ 32.22 
+ 98.3% 
+
+ Llama-3.2-3B 
+ Uniform 
+ 82.83 
+ 80.63 
+ 72.42 
+ 42.58 
+ 97.9% 
+
+ POP-FT 
+ 81.96 
+ 79.76 
+ 71.92 
+ 44.63 
+ 98.3% 
+
+ Layer-adaptive 
+ 83.47 
+ 81.85 
+ 75.73 
+ 46.04 
+ 101.5% 
+
+ Staged 
+ 83.29 
+ 80.66 
+ 74.08 
+ 43.16 
+ 98.9% 
+
+ 3.5 General Capability Evaluation
+
+ We additionally evaluate whether reduced-width prefill affects general capabilities outside long-context evaluation. Table  6 reports results on MMLU, GSM8K, ARC-Challenge, and HellaSwag for different allocations at a average prefill width. Uniform Width Reduction retains between and of Vanilla performance, Staged Width Reduction between and , and POP-FT between and . POP-FT retains high general-task performance, but its long-context retention is less consistent across models and drops to on Llama-3.2-1B (Section  3.4 ). Layer-adaptive Width Reduction retains between and , so it preserves general-task performance in addition to long-context performance.
+
+ Table 6: 
+General-task results of different allocations at a target average prefill width of . Decode always uses the full FFN. Rel. reports the average performance retention relative to the corresponding Vanilla model across MMLU, GSM8K, ARC-C, and HellaSwag.
+
+ Model 
+ Allocation 
+ MMLU 
+ GSM8K 
+ ARC-C 
+ HellaSwag 
+ Rel. 
+
+ Qwen3-0.6B 
+ Uniform 
+ 37.27 
+ 32.07 
+ 33.79 
+ 44.64 
+ 92.1% 
+
+ POP-FT 
+ 44.30 
+ 35.33 
+ 33.28 
+ 44.72 
+ 98.1% 
+
+ Layer-adaptive 
+ 43.16 
+ 34.42 
+ 35.67 
+ 45.05 
+ 98.7% 
+
+ Staged 
+ 40.84 
+ 30.93 
+ 35.07 
+ 45.21 
+ 94.6% 
+
+ Qwen3-4B 
+ Uniform 
+ 60.72 
+ 73.01 
+ 52.82 
+ 63.75 
+ 94.8% 
+
+ POP-FT 
+ 67.99 
+ 79.00 
+ 54.52 
+ 62.91 
+ 99.8% 
+
+ Layer-adaptive 
+ 64.26 
+ 77.56 
+ 54.52 
+ 63.27 
+ 98.1% 
+
+ Staged 
+ 66.29 
+ 80.29 
+ 54.44 
+ 62.63 
+ 99.4% 
+
+ Llama-3.2-1B 
+ Uniform 
+ 42.15 
+ 32.60 
+ 39.33 
+ 59.67 
+ 95.4% 
+
+ POP-FT 
+ 43.60 
+ 33.81 
+ 40.44 
+ 60.26 
+ 98.0% 
+
+ Layer-adaptive 
+ 43.82 
+ 35.10 
+ 40.61 
+ 60.30 
+ 99.2% 
+
+ Staged 
+ 44.15 
+ 34.50 
+ 39.16 
+ 60.50 
+ 98.1% 
+
+ Llama-3.2-3B 
+ Uniform 
+ 57.68 
+ 65.88 
+ 51.11 
+ 70.98 
+ 95.7% 
+
+ POP-FT 
+ 60.22 
+ 70.74 
+ 52.47 
+ 71.76 
+ 99.4% 
+
+ Layer-adaptive 
+ 60.12 
+ 69.75 
+ 52.30 
+ 71.20 
+ 98.7% 
+
+ Staged 
+ 60.95 
+ 69.67 
+ 52.82 
+ 71.55 
+ 99.4% 
+
+ 3.6 Discussion of Allocations
+
+ We now compare the allocations in terms of both their performance retention and how evenly they distribute computation across layers. Uniform Width Reduction is a straightforward allocation. All reduced layers share a single FFN shape, so the per-layer computation is even, and it retains most of Vanilla performance on both long-context evaluation and general tasks. POP-FT retains high performance on general tasks, but its long-context retention is less consistent across models and drops to on Llama-3.2-1B. Layer-adaptive Width Reduction gives the strongest overall retention, with at least on long-context evaluation and at least on general tasks across the evaluated models. Its widths, however, differ from layer to layer and become very small in the deepest layers. The resulting small matrix multiplications make poor use of GPU compute, and the varying widths can also complicate kernel tuning and load balancing across layers. Staged Width Reduction uses only the full width and one common reduced width, so it requires only two FFN shapes and keeps the per-layer computation more even. At the cost of slightly lower retention, it performs close to Layer-adaptive Width Reduction on both long-context evaluation and general tasks.
+
+ 4 Related Work
+
+ Efficient prefill.
+
+ Recent work has explored several different ways to reduce computation during prefill. FTP  ( Xu et al., 2025 ) skips FFN computation for selected prompt tokens, while FastForward  ( Gautam et al., 2026 ) predicts which FFN neurons should be activated for a given input. WIDE  ( Hu et al., 2026 ) similarly varies FFN width at the token level and across both prefill and decode, allowing different tokens to use different amounts of intermediate capacity. Unlike FastForward and WIDE, which make input- or token-dependent FFN decisions, our active FFN widths are fixed across inputs at inference time and vary only across network depth. At a coarser granularity, POP  ( He et al., 2026 ) prunes later Transformer layers during prefill, while YOCO  ( Sun et al., 2024 ) redesigns the architecture so that later computation can reuse a shared KV representation and be avoided for most prompt positions. Our work studies a complementary, input-independent setting at a finer structural granularity: we reduce FFN width within active Transformer layers and examine how much capacity can be reduced during prefill and how the retained capacity is distributed across layers.
+
+ Dynamic and elastic FFN computation.
+
+ A separate line of work studies models that execute with different amounts of FFN capacity or exploit redundancy within the FFN. MatFormer  ( Devvrit et al., 2024 ) introduces nested FFN subnetworks that support multiple operating widths within a shared set of parameters, while WIDE  ( Hu et al., 2026 ) dynamically selects FFN width at the token level. ReLUfication  ( Mirzadeh et al., 2024 ) and MoC  ( Wu et al., 2025 ) also select FFN channels for each token, through ReLU activation sparsity and top- gating, respectively. Since these selections vary across tokens, the channels used across prompt tokens may together still cover most of the FFN, whereas SlimPrefill removes the same subset of channels for all prompt positions, and token-level selection could be applied within the retained subset. Building on the nested structure of MatFormer, we use shared-parameter FFN subsets to realize reduced-width prefill while retaining the full FFN for decode. Our focus is on how much FFN capacity can be reduced during prefill while largely preserving model quality.
+
+ 5 Conclusion
+
+ Our study shows that prefill does not require the full FFN. A substantial fraction of FFN capacity can be removed during prefill while largely preserving model quality, whereas reducing the FFN width during decode causes a large drop in our experiments. The learned widths are generally larger in earlier layers than in deeper layers, yet even the earliest layers operate below the full FFN width. At the same average width, how the retained capacity is allocated across layers substantially affects retention. On the evaluated models, Layer-adaptive Width Reduction gives the strongest overall retention, and Staged Width Reduction performs close to it with more even per-layer computation. More broadly, SlimPrefill provides a concrete mechanism for studying fine-grained computational redundancy during prefill and motivates extending this perspective to other architectural components, such as mixture-of-experts (MoE) layers.
+
+ Limitation
+
+ Training corpus.
+
+ Our adaptation experiments use a single long-context corpus, PG19  ( Rae et al., 2019 ) , with the same data, data order, number of steps, and hyperparameters across all configurations. This controlled setting supports relative comparisons between architectural configurations, but we do not study how the results vary with the choice of adaptation corpus. Since PG19 primarily contains narrative prose, extending the analysis to more diverse domains, such as code and other structured content, is an important direction for future work.
+
+ Model scale.
+
+ Although we evaluate multiple model sizes and families, our experiments cover models up to 4B parameters. Extending the study to substantially larger models would provide a broader view of how the tolerable extent of prefill FFN reduction and depth-wise allocation patterns evolve with scale.
+
+ Architectural scope.
+
+ We focus on FFN width as a controllable factor for studying removable computation during prefill. Extending this analysis to other components may reveal additional opportunities for fine-grained prefill reduction.
+
+ Acknowledgments
+
+ We would like to thank Meta for the donated A100 GPUs used in our experiments. We also gratefully acknowledge the generous support of the NVIDIA Academic Grant Program and NCSA DeltaAI through allocation CIS260864 from the Advanced Cyberinfrastructure Coordination Ecosystem: Services & Support (ACCESS) program, which is supported by U.S. National Science Foundation.
+
+ AI Use Statement
+
+ Generative AI tools were used to assist with writing and editing, literature discovery, discussion of experimental design, and drafting portions of the manuscript. All technical claims, experimental decisions, results, citations, and final text were reviewed and verified by the authors, who take full responsibility for the content of the paper.
+
+ References
+
+ Bai et al. (2024) 
+ Y. Bai, X. Lv, J. Zhang, H. Lyu, J. Tang, Z. Huang, Z. Du, X. Liu, A. Zeng, L. Hou, et al. 
+
+ Longbench: a bilingual, multitask benchmark for long context understanding .
+
+ In Proceedings of the 62nd annual meeting of the association for computational linguistics (volume 1: Long papers) ,
+
+ pp. 3119–3137 .
+
+ Cited by: §3.1 .
+
+ Bengio et al. (2013) 
+ Y. Bengio, N. Léonard, and A. Courville 
+
+ Estimating or propagating gradients through stochastic neurons for conditional computation .
+
+ arXiv preprint arXiv:1308.3432 .
+
+ Cited by: §2.2 .
+
+ Clark et al. (2018) 
+ P. Clark, I. Cowhey, O. Etzioni, T. Khot, A. Sabharwal, C. Schoenick, and O. Tafjord 
+
+ Think you have solved question answering? try arc, the ai2 reasoning challenge .
+
+ arXiv preprint arXiv:1803.05457 .
+
+ Cited by: §3.1 .
+
+ Cobbe et al. (2021) 
+ K. Cobbe, V. Kosaraju, M. Bavarian, M. Chen, H. Jun, L. Kaiser, M. Plappert, J. Tworek, J. Hilton, R. Nakano, et al. 
+
+ Training verifiers to solve math word problems .
+
+ arXiv preprint arXiv:2110.14168 .
+
+ Cited by: §3.1 .
+
+ DeepSeek-AI (2026) 
+ DeepSeek-AI 
+
+ DeepSeek-v4.1-flash: pushing the limits of KV cache compression .
+
+ External Links: 2609.19969 ,
+ Link 
+
+ Cited by: §1 .
+
+ Devvrit et al. (2024) 
+ Devvrit, S. Kudugunta, A. Kusupati, T. Dettmers, K. Chen, I. Dhillon, Y. Tsvetkov, H. Hajishirzi, S. Kakade, A. Farhadi, and P. Jain 
+
+ MatFormer: nested transformer for elastic inference .
+
+ External Links: 2310.07707 ,
+ Link 
+
+ Cited by: §1 ,
+ §4 .
+
+ Gautam et al. (2026) 
+ A. Gautam, M. Gagrani, J. Park, M. Lee, C. Lott, and N. Reddy 
+
+ Fast forward: accelerating llm prefill with predictive ffn sparsity .
+
+ arXiv preprint arXiv:2602.00397 .
+
+ Cited by: §4 .
+
+ Grattafiori et al. (2024) 
+ A. Grattafiori, A. Dubey, A. Jauhri, A. Pandey, A. Kadian, A. Al-Dahle, A. Letman, A. Mathur, A. Schelten, A. Vaughan, et al. 
+
+ The llama 3 herd of models .
+
+ arXiv preprint arXiv:2407.21783 .
+
+ Cited by: §3.1 .
+
+ He et al. (2026) 
+ J. He, Z. Fu, J. Wang, and Q. Li 
+
+ POP: prefill-only pruning for efficient large model inference .
+
+ In Findings of the Association for Computational Linguistics: ACL 2026 ,
+
+ pp. 5864–5877 .
+
+ Cited by: Appendix A ,
+ §1 ,
+ §3.1 ,
+ §3.3 ,
+ §3.4 ,
+ §4 .
+
+ Hendrycks et al. (2020) 
+ D. Hendrycks, C. Burns, S. Basart, A. Zou, M. Mazeika, D. Song, and J. Steinhardt 
+
+ Measuring massive multitask language understanding .
+
+ arXiv preprint arXiv:2009.03300 .
+
+ Cited by: §3.1 .
+
+ Hsieh et al. (2024) 
+ C. Hsieh, S. Sun, S. Kriman, S. Acharya, D. Rekesh, F. Jia, Y. Zhang, and B. Ginsburg 
+
+ RULER: what’s the real context size of your long-context language models? .
+
+ arXiv preprint arXiv:2404.06654 .
+
+ Cited by: §3.1 .
+
+ Hu et al. (2026) 
+ H. Hu, H. Wu, P. Yin, C. Han, Y. Ma, and X. Shen 
+
+ WIDE: boosting adaptive llm inference via token-level dynamic width pruning .
+
+ arXiv preprint arXiv:2607.28418 .
+
+ Cited by: §4 ,
+ §4 .
+
+ Jiang et al. (2024) 
+ H. Jiang, Q. Wu, X. Luo, D. Li, C. Lin, Y. Yang, and L. Qiu 
+
+ LongLLMLingua: accelerating and enhancing LLMs in long context scenarios via prompt compression .
+
+ In Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) ,
+
+ pp. 1658–1677 .
+
+ Cited by: §3.3 .
+
+ Katharopoulos et al. (2020) 
+ A. Katharopoulos, A. Vyas, N. Pappas, and F. Fleuret 
+
+ Transformers are rnns: fast autoregressive transformers with linear attention .
+
+ In International conference on machine learning ,
+
+ pp. 5156–5165 .
+
+ Cited by: §2.5 .
+
+ Liu et al. (2025a) 
+ A. Liu, A. Mei, B. Lin, B. Xue, B. Wang, B. Xu, B. Wu, B. Zhang, C. Lin, C. Dong, et al. 
+
+ Deepseek-v3.2: pushing the frontier of open large language models .
+
+ arXiv preprint arXiv:2512.02556 .
+
+ Cited by: §2.5 .
+
+ Liu et al. (2025b) 
+ X. Liu, Z. Tang, P. Dong, Z. Li, Y. Liu, B. Li, X. Hu, and X. Chu 
+
+ ChunkKV: semantic-preserving KV cache compression for efficient long-context LLM inference .
+
+ In Advances in Neural Information Processing Systems ,
+
+ Cited by: §3.3 .
+
+ Loshchilov and Hutter (2017) 
+ I. Loshchilov and F. Hutter 
+
+ Decoupled weight decay regularization .
+
+ arXiv preprint arXiv:1711.05101 .
+
+ Cited by: §3.1 .
+
+ Mirzadeh et al. (2024) 
+ I. Mirzadeh, K. Alizadeh, S. Mehta, C. C. Del Mundo, O. Tuzel, G. Samei, M. Rastegari, and M. Farajtabar 
+
+ ReLU strikes back: exploiting activation sparsity in large language models .
+
+ In International Conference on Learning Representations ,
+
+ Cited by: §4 .
+
+ Paszke et al. (2019) 
+ A. Paszke, S. Gross, F. Massa, A. Lerer, J. Bradbury, G. Chanan, T. Killeen, Z. Lin, N. Gimelshein, L. Antiga, A. Desmaison, A. Köpf, E. Yang, Z. DeVito, M. Raison, A. Tejani, S. Chilamkurthy, B. Steiner, L. Fang, J. Bai, and S. Chintala 
+
+ PyTorch: an imperative style, high-performance deep learning library .
+
+ External Links: 1912.01703 ,
+ Link 
+
+ Cited by: §3.1 .
+
+ Rae et al. (2019) 
+ J. W. Rae, A. Potapenko, S. M. Jayakumar, and T. P. Lillicrap 
+
+ Compressive transformers for long-range sequence modelling .
+
+ arXiv preprint arXiv:1911.05507 .
+
+ Cited by: §3.1 ,
+ Training corpus. .
+
+ Sharma et al. (2024) 
+ P. Sharma, J. T. Ash, and D. Misra 
+
+ The truth is in there: improving reasoning in language models with layer-selective rank reduction .
+
+ In International Conference on Learning Representations ,
+
+ Cited by: §3.3 .
+
+ Shazeer (2020) 
+ N. Shazeer 
+
+ Glu variants improve transformer .
+
+ arXiv preprint arXiv:2002.05202 .
+
+ Cited by: §2.1 .
+
+ Shi et al. (2026) 
+ Z. Shi, Y. Ming, X. Nguyen, Y. Liang, and S. Joty 
+
+ Discovering the gems in early layers: accelerating long-context LLMs with 1000x input token reduction .
+
+ In Findings of the Association for Computational Linguistics: ACL 2026 ,
+
+ pp. 13839–13857 .
+
+ Cited by: §3.3 .
+
+ Sun et al. (2024) 
+ Y. Sun, L. Dong, Y. Zhu, S. Huang, W. Wang, S. Ma, Q. Zhang, J. Wang, and F. Wei 
+
+ You only cache once: decoder-decoder architectures for language models .
+
+ Advances in Neural Information Processing Systems 37 , pp. 7339–7361 .
+
+ Cited by: §1 ,
+ §4 .
+
+ Vaswani et al. (2017) 
+ A. Vaswani, N. Shazeer, N. Parmar, J. Uszkoreit, L. Jones, A. N. Gomez, Ł. Kaiser, and I. Polosukhin 
+
+ Attention is all you need .
+
+ Vol. 30 .
+
+ Cited by: §1 .
+
+ Wolf et al. (2020) 
+ T. Wolf, L. Debut, V. Sanh, J. Chaumond, C. Delangue, A. Moi, P. Cistac, T. Rault, R. Louf, M. Funtowicz, J. Davison, S. Shleifer, P. von Platen, C. Ma, Y. Jernite, J. Plu, C. Xu, T. L. Scao, S. Gugger, M. Drame, Q. Lhoest, and A. M. Rush 
+
+ HuggingFace’s transformers: state-of-the-art natural language processing .
+
+ External Links: 1910.03771 ,
+ Link 
+
+ Cited by: §3.1 .
+
+ Wu et al. (2025) 
+ T. Wu, Y. He, B. Wang, and K. Yuan 
+
+ Mixture-of-channels: exploiting sparse FFNs for efficient LLMs pre-training and inference .
+
+ arXiv preprint arXiv:2511.09323 .
+
+ Cited by: §4 .
+
+ Xu et al. (2025) 
+ G. Xu, J. Ding, H. Ding, Z. Xu, and K. Zhang 
+
+ FTP: efficient prefilling for long-context llm inference via ffn token pruning .
+
+ Cited by: §4 .
+
+ Yang et al. (2025a) 
+ A. Yang, A. Li, B. Yang, B. Zhang, B. Hui, B. Zheng, B. Yu, C. Gao, C. Huang, C. Lv, et al. 
+
+ Qwen3 technical report .
+
+ arXiv preprint arXiv:2505.09388 .
+
+ Cited by: §3.1 .
+
+ Yang et al. (2025b) 
+ S. Yang, J. Kautz, and A. Hatamizadeh 
+
+ Gated delta networks: improving mamba2 with delta rule .
+
+ In International Conference on Learning Representations ,
+
+ Vol. 2025 , pp. 29687–29707 .
+
+ Cited by: §2.5 .
+
+ Zellers et al. (2019) 
+ R. Zellers, A. Holtzman, Y. Bisk, A. Farhadi, and Y. Choi 
+
+ Hellaswag: can a machine really finish your sentence? .
+
+ In Proceedings of the 57th annual meeting of the association for computational linguistics ,
+
+ pp. 4791–4800 .
+
+ Cited by: §3.1 .
+
+ Appendix A Comparison with Original POP
+
+ POP-FT adopts the allocation of POP  ( He et al., 2026 ) but differs from it in several respects, summarized in Table  7 . Table  8 compares the two at a target average prefill width of , where both skip the later half of the layers during prefill. The original POP skips these layers entirely, whereas POP-FT skips only their FFNs. With attention retained in all layers and additional fine-tuning, POP-FT achieves scores higher than or comparable to the original POP across the evaluated models and tasks.
+
+ Table 7: 
+Differences between the original POP and POP-FT.
+
+ Configuration 
+ Original POP 
+ POP-FT 
+
+ Skipped computation 
+ Entire layer 
+ FFN only 
+
+ Attention in skipped layers 
+ Skipped 
+ Retained 
+
+ Full-width window 
+
+ Additional training 
+ No 
+ Yes 
+
+ Table 8: 
+Results of the original POP and POP-FT at a target average prefill width of . Both skip the later half of the layers.
+
+ Model 
+ Method 
+ Long-context Evaluation 
+ General Capability 
+
+ RULER 8K 
+ RULER 16K 
+ RULER 32K 
+ LongBench 
+ MMLU 
+ GSM8K 
+ ARC-C 
+ HellaSwag 
+
+ Qwen3-4B 
+ Original POP 
+ 20.41 
+ 15.45 
+ 12.17 
+ 28.49 
+ 33.49 
+ 69.75 
+ 48.81 
+ 66.18 
+
+ POP-FT 
+ 87.03 
+ 84.26 
+ 77.34 
+ 46.84 
+ 67.99 
+ 79.00 
+ 54.52 
+ 62.91 
+
+ Llama-3.2-3B 
+ Original POP 
+ 47.03 
+ 40.61 
+ 30.59 
+ 22.05 
+ 42.86 
+ 42.61 
+ 47.53 
+ 68.55 
+
+ POP-FT 
+ 81.96 
+ 79.76 
+ 71.92 
+ 44.63 
+ 60.22 
+ 70.74 
+ 52.47 
+ 71.76 
+
+ Appendix B Effect of the Full-Width Window
+
+ Table  9 reports results on Qwen3-0.6B with different full-width window sizes . For Uniform Width Reduction at a average width, retention drops substantially with smaller windows, and a window of is needed to stay close to Vanilla. For Layer-adaptive Width Reduction, the window has little effect at . At , a window of also brings retention close to Vanilla. We therefore use in our main experiments, for which the fraction of prefill FFN computation removed is close to for long-context prompts (Eq.  10 ).
+
+ Table 9: 
+Results on Qwen3-0.6B under different full-width windows . Rel. reports the average performance retention relative to Vanilla across RULER 8K, 16K, 32K, and LongBench.
+
+ Allocation 
+ Width 
+ Rel. 
+
+ Uniform 
+
+ 85.2% 
+ 93.3% 
+ 99.6% 
+ 99.4% 
+
+ Layer-adaptive 
+
+ 99.8% 
+ 100.2% 
+ 100.6% 
+ 101.4% 
+
+ Layer-adaptive 
+
+ 93.0% 
+ 97.6% 
+ 99.4% 
+ 99.6% 
+
+ Appendix C Prompt-Length Statistics for General-Capability Evaluation
+
+ Reduced-width prefill is applied only to prompt positions preceding the full-width window of size . We therefore examine the lengths of the formatted prompts used in our general-capability evaluation to verify that these benchmarks exercise the reduced-width prefill. Table  10 reports prompt-length statistics under the Qwen and Llama tokenizers after applying the corresponding few-shot examples and prompt formatting. For both tokenizer families, all prompts in all four benchmarks exceed 64 tokens, so the reduced-width prefill is exercised by every example.
+
+ Table 10: 
+Prompt-length statistics for the general-capability benchmarks.
+Lengths are measured after applying the corresponding few-shot examples and model-specific prompt formatting.
+The final column reports the fraction of examples whose prompt length exceeds the full-width window of .
+
+ Tokenizer 
+ Task 
+ Shots 
+ # Examples 
+ Mean 
+ Median 
+ Min / Max 
+
+ Qwen 
+ MMLU 
+ 5 
+ 14,042 
+ 758.2 
+ 586 
+ 302 / 3,158 
+ 100.00% 
+
+ ARC-Challenge 
+ 25 
+ 1,172 
+ 1,186.4 
+ 1,180 
+ 979 / 1,471 
+ 100.00% 
+
+ GSM8K 
+ 5 
+ 1,319 
+ 1,066.3 
+ 1,060 
+ 674 / 1,707 
+ 100.00% 
+
+ HellaSwag 
+ 10 
+ 10,042 
+ 926.3 
+ 928 
+ 598 / 1,259 
+ 100.00% 
+
+ Llama 
+ MMLU 
+ 5 
+ 14,042 
+ 764.4 
+ 583 
+ 320 / 3,162 
+ 100.00% 
+
+ ARC-Challenge 
+ 25 
+ 1,172 
+ 1,205.4 
+ 1,200 
+ 1,000 / 1,490 
+ 100.00% 
+
+ GSM8K 
+ 5 
+ 1,319 
+ 969.2 
+ 964 
+ 648 / 1,518 
+ 100.00% 
+
+ HellaSwag 
+ 10 
+ 10,042 
+ 947.6 
+ 949 
+ 620 / 1,280 
+ 100.00% 
+
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+
+ L
+ A 
+ T
+ E 
+
+ xml 
+
+ .
+
+ Instructions for reporting errors
+
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+
+ Click the "Report Issue" ( ) button, located in the page header.
+
+ Tip: You can select the relevant text first, to include it in your report.
+
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 
+

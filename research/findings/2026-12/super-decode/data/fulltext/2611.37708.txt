@@ -1,0 +1,3060 @@
+https://arxiv.org/html/2611.37708
+ 
+
+ 1Introduction 
+
+ Skip to main content 
+
+ Report GitHub Issue
+
+ × 
+
+ Title: 
+
+ Content selection saved. Describe the issue below:
+
+ Description: 
+
+ Submit without GitHub 
+ Submit in GitHub 
+
+ Why HTML? 
+
+ Report Issue 
+
+ Back to Abstract 
+
+ Download PDF 
+
+ Contents 
+
+ Reading mode 
+
+ Colour theme 
+
+ Abstract 
+
+ 1 Introduction 
+
+ 2 Background 
+
+ 3 The ServeCast Model 
+
+ 3.1 Workload and Request Lengths 
+
+ 3.2 Model State and Evolution 
+
+ Request information and progress. 
+
+ Submissions and scheduling. 
+
+ Eviction and reconstruction. 
+
+ Execution and completion. 
+
+ 3.3 Iteration Duration 
+
+ Scheduled tokens and dense layers. 
+
+ Vocabulary projection. 
+
+ Attention. 
+
+ Residual correction and total duration. 
+
+ 4 Evaluation 
+
+ 4.1 Experimental Setup 
+
+ Prompt/output length estimation. 
+
+ Timing estimation. 
+
+ Numerical prediction and measurement. 
+
+ 4.2 RQ1: Prediction Accuracy 
+
+ 4.3 RQ2: Cross-Model Transfer 
+
+ 4.4 RQ3: Profiling and Prediction Cost 
+
+ 4.5 Ablation 
+
+ Prompt/output length distribution. 
+
+ Residual correction. 
+
+ Clock dependence. 
+
+ 4.6 Limitations 
+
+ 5 Related Work 
+
+ Serving simulators. 
+
+ Analytical serving models. 
+
+ Execution-time models and transfer across models. 
+
+ 6 Conclusion 
+
+ References 
+
+ A Formal Model 
+
+ Shared clock. 
+
+ A.1 Model State 
+
+ Complete state. 
+
+ A.2 Submission and Eligibility 
+
+ A.3 Scheduling, Admission, and Eviction 
+
+ Resident memory check. 
+
+ Eviction order. 
+
+ Admission. 
+
+ Selected work. 
+
+ A.4 Execution and Completion 
+
+ Work outcomes. 
+
+ Occupancy after completion. 
+
+ Transition specification. 
+
+ A.5 Performance Rewards 
+
+ Completion rewards. 
+
+ Reward rates and numerical evaluation. 
+
+ B Architecture Counts and Timing-Parameter Estimation 
+
+ B.1 Architectural Counts and Fitting Parameterization 
+
+ B.2 Probe Design and Profiling 
+
+ B.3 Fitting Objective and Optimization 
+
+ B.4 Coefficient Estimates and Fit Diagnostics 
+
+ Training-error reporting. 
+
+ Clock-transfer probes. 
+
+ Measurement boundary. 
+
+ C Trace-Based Workload Construction 
+
+ C.1 Joint Prompt and Generation Law 
+
+ C.2 Prompt Approximation and Conditional Generation 
+
+ Prompt classes. 
+
+ Generation phases. 
+
+ Prompt-dependent weights. 
+
+ C.3 Likelihood Fitting and Structure Selection 
+
+ Held-out score. 
+
+ Admissibility and final fit. 
+
+ Workload sampling. 
+
+ D Experimental Traces and Cache Capacities 
+
+ E Supplementary Results 
+
+ E.1 Paired Prediction Time 
+
+ E.2 Transfer Accuracy by Metric 
+
+ E.3 Accuracy by Load 
+
+ License: arXiv.org perpetual non-exclusive license
+
+arXiv:2611.37708v1 [cs.PF] 27 Nov 2026
+
+ marginparsep has been altered.
+ topmargin has been altered.
+ marginparwidth has been altered.
+ marginparpush has been altered.
+
+ The page layout violates the ICML style. 
+
+ Please do not change the page layout, or include packages like geometry,
+savetrees, or fullpage, which change it for you.
+
+ We’re not able to reliably undo arbitrary changes to the style. Please remove
+the offending package(s), or layout-changing commands and try again.
+
+ ServeCast: Predicting LLM Serving Throughput and Latency Across Models from Microbenchmarks 
+
+ Emilio Incerto   1  
+ Lishan Yang   2  
+ Yu Sun   2  
+ Mirco Tribastone   1  
+
+ † † footnotetext: 1 IMT School for Advanced Studies Lucca, Italy
+ 2 George Mason University, USA.
+Correspondence to: Emilio Incerto <emilio.incerto@imtlucca.it>.
+
+ Preprint. 
+ Abstract
+
+ Deciding how to deploy an LLM means predicting its throughput and latency under varying load. Benchmarking every candidate model on every GPU is expensive, and prediction is complicated by continuous batching and by request contexts that evolve. We introduce ServeCast, a performance model that follows requests with variable prompt and output lengths through admission, prefill, and decode under limited GPU memory. Its explicit parameters describe the LLM architecture and the clock and memory bandwidth of the GPU, and three timing coefficients are calibrated with microbenchmarks. To predict how a different LLM is served on the same GPU, ServeCast may transfer the performance model. The transfer updates the explicit parameters and keeps the timing coefficients fitted on a different LLM, so no re-profiling is needed. Our extensive numerical evaluation spans three GPUs, six LLMs, and three trace-derived workloads, comparing ServeCast with Vidur, a widely used simulator. When both are calibrated on the target, the aggregate mean absolute percentage error (MAPE) of ServeCast is 6.4% for mean request throughput, 11.9% for time to first token (TTFT), and 7.5% for time per output token (TPOT), against 8.9%, 25.0%, and 8.6% for Vidur, respectively. Under cross-model transfer, throughput and TPOT errors are comparable to those of Vidur, which requires calibration for each model/GPU pair, while ServeCast’s aggregate TTFT predictions are still more accurate.
+
+ 1 Introduction
+
+ An LLM inference provider must select model and GPU configurations that meet the service level objectives it targets. Performance modeling is central to planning resources and to weighing trade-offs. In batching, for instance, processing work from several requests together on the GPU can improve throughput Agrawal et al. (2024b) ; yet, admitting more requests raises their aggregate memory demand and can raise latency Recasens et al. (2026) .
+
+ Challenges. First, every change in models, GPUs, or serving settings enlarges the set of candidate configurations to analyze  Agrawal et al. (2024a) ; measurements require representative workloads run at several intensities.
+Second, the performance optimizations of LLM serving make inference dynamics complex. Under continuous batching, for example, batch composition sets iteration duration, and the progress and completion of requests set the next batches  Yu et al. (2022) . Prompt and output lengths shape both the work and the memory a request needs. When memory runs short, requests can be suspended, and recomputation is then required  Kwon et al. (2023) ; vLLM Project () . A prediction of serving performance must therefore couple workload characteristics with scheduling under memory constraints and with GPU execution time.
+
+ Limitations of the state of the art. The approaches available today trade fidelity against cost. Vidur simulates scheduling and the progression of requests with operator timing estimates from profiling  Agrawal et al. (2024a) . These estimates are specific to one model/GPU configuration, so every new pair needs a profiling run of its own. Analytical and operator-level models, LIFE and LLMCompass among them, avoid this cost  Patwari et al. (2025) ; Zhang et al. (2024) . Their latency estimates hold for a fixed inference configuration, however, and leave out the evolving batches and the memory contention of a serving system. SLIM and the queueing model of Ramani and Tantawi capture serving load  Recasens et al. (2026) ; Ramani & Tantawi (2026) . Because both describe requests by their mean lengths, they may overlook the length variability behind memory pressure, which in turn affects prediction accuracy.
+
+ Key insights and contributions. 
+ServeCast, the performance model presented here, predicts the throughput and latency of LLM serving from explicit architecture inputs together with calibrated timing coefficients. It supports cross-model transfer: To predict the performance of another LLM on the same GPU, ServeCast reuses the timing coefficients and updates the architecture inputs, so the target LLM needs no new profiling.
+
+ ServeCast is built from two ingredients .
+
+ The first is a request-level description of LLM serving dynamics, which captures how requests and their prompts progress through the execution stages. Prompt and output lengths follow a probability distribution that represents their variation and their correlation. With these choices, the model can represent batches that mix requests of different lengths at different execution stages, and it can determine how those requests require affects admission, suspension, and reconstruction.
+
+ The second ingredient estimates the iteration duration of a batch composition. The underlying model accounts for GPU compute and memory traffic with relations for the dense layers, the vocabulary projection, and the attention mechanism. Its explicit quantities come from both the LLM and the GPU architectures— for instance, the numbers of layers and query heads, the GPU clock frequency, and the memory bandwidth. GPU microbenchmarks calibrate three timing coefficients, one for a compute efficiency term, similar in spirit to earlier execution-time models such as LIFE  Patwari et al. (2025) and GenZ  Bambhaniya et al. (2025) , and two for residual terms.
+
+ The separation of architectural inputs from fitted timing coefficients makes cross-model transfer between LLMs on the same GPU possible for predicting performance metrics such as the request throughput, the time to first token (TTFT), and the time per output token (TPOT).
+
+ We evaluate ServeCast through three research questions.
+
+ • 
+
+ RQ1: Prediction accuracy. How accurate are the throughput, TTFT, and TPOT predictions of ServeCast when it is calibrated on the target model–GPU pair?
+
+ • 
+
+ RQ2: Cross-model transfer. With timing coefficients calibrated on a different LLM on the same GPU and no timing profiling of the target, how accurately does ServeCast predict the target LLM’s performance?
+
+ • 
+
+ RQ3: Profiling and prediction time. How much GPU time does profiling for ServeCast consume, and how long does ServeCast need to produce its predictions?
+
+ We compare ServeCast with measured vLLM performance on three GPUs, six LLMs, and three trace-derived workloads, with target-profiled Vidur as the baseline. Under target-specific calibration, ServeCast has lower aggregate errors than Vidur on all three metrics, with a TTFT MAPE of 11.9% against 25.0% for Vidur. When timing coefficients are reused across LLMs on the same GPU, the target model needs no timing profiling, and the aggregate TTFT error stays below Vidur’s while the throughput and TPOT errors remain comparable. The mean prediction time per configuration is 13.1 seconds for ServeCast and 25.9 seconds for Vidur.
+
+ ServeCast is open source. Its code is available at https://github.com/servecast/servecast , and its documentation at https://servecast.github.io/servecast/ .
+
+ 2 Background
+
+ Figure 1: Brief overview of ServeCast, with (a) the request lifecycle and (b) the workflow. 
+
+ LLM inference. 
+A decoder-only LLM generates text token by token through attention and feed-forward transformer blocks, then projects onto the token vocabulary  Kwon et al. (2023) . Each request has two phases. Prefill handles the prompt and emits the first output token, and decode then produces the remaining tokens, one in each step. Tokens already processed keep their attention keys and values in the key–value (KV) cache for reuse, so the cache footprint grows as generation advances  Agrawal et al. (2024a) ; Kwon et al. (2023) .
+
+ One GPU iteration of a serving system executes work from several requests. With continuous batching , the batch can gain or lose requests between iterations  Yu et al. (2022) , and chunked prefill allows one iteration to mix prompt chunks with one token per decode request  Agrawal et al. (2024b) . TTFT therefore covers both the wait and the prompt processing, and TPOT measures how fast later tokens are generated. The GPU’s arithmetic throughput and memory bandwidth bound the iteration duration. Long prefills expose parallel computation, while small decode batches are held back by the reads of model weights and cached contexts  Agrawal et al. (2024b) ; Kwon et al. (2023) . GPU memory also caps the KV cache, and with it how many requests can stay resident. When contexts no longer fit, the scheduler delays admission or preempts requests, whose cached context is discarded and recomputed later  Kwon et al. (2023) .
+
+ Performance-modeling concepts. ServeCast is specified as a queuing system , a fundamental performance model that rests on the theory of Markov chains  Bolch et al. (2006) . Its two main components are the server , which sets how requests are scheduled and executed, and the workload , which sets how external requests interact with the system.
+
+ A closed workload has a fixed population of clients. Each client sends requests (i.e., prompts) to the server, waits for the response (i.e., the full output), and lets a think time pass before the next request  Lazowska et al. (1984) . At most requests circulate in the system, so a larger at a fixed think time means a higher system load. Requests then compete increasingly for batch slots and KV-cache space, which reproduces the contention regimes seen in LLM serving.
+
+ Each request enters the model through its service demand, which here corresponds to its prompt and output lengths, the quantities that act directly on the prefill and decode stages. Classic queuing models assume exponential distributions, whereas we adopt the more expressive phase-type distributions  Bolch et al. (2006) . Such a distribution expresses a random event, for instance the number of output tokens in a response, through explicit steps (i.e., the stages) visited according to a given probability distribution until a final state is reached. This well-known approach brings non-exponential distributions into a Markovian queuing framework, and ServeCast will also apply it to the non-exponential durations of batch iterations.
+
+ 3 The ServeCast Model
+
+ The setting is a single GPU on which vLLM runs with chunked prefill enabled  vLLM Project () . The serving configuration bounds the tokens and requests an iteration may select, as well as the available KV-cache capacity. The model includes eviction and recovery by recomputation  Kwon et al. (2023) .
+
+ Figure  1 gives an overview of ServeCast, with the modeled serving behavior on its left and the profiling and use of the model on its right. Figure  1 a draws the request lifecycle through the states the model tracks. A request leaves its thinking client and queues until its context fits in the KV cache of capacity . It then executes in GPU iterations that combine prefill and decode work, until it completes and goes back to its client or, if memory runs out, is evicted and returns to the queue. Figure  1 b depicts the workflow that rests on this lifecycle. Offline, synthetic iterations of a source LLM, whether prefill, decode, or mixed, are profiled on the GPU (step 1), and the three timing coefficients are fitted to the measured durations (step 2). In the online step 3, the queueing model executes the lifecycle for a target LLM. Each iteration is timed by reusing the three coefficients fitted offline, combined with counts taken from the architecture of the target LLM and with GPU characteristics, so a new target requires no profiling of its own. With a trace-fitted workload as input, the model predicts the throughput, TTFT, and TPOT. The target may be the source LLM itself (RQ1) or a different LLM on the same GPU (RQ2). Sections  3.1 – 3.3 detail each part, and the Appendix holds the formal model.
+
+ 3.1 Workload and Request Lengths
+
+ As Section  2 anticipated, the workload is closed, with a population of clients. Think times are assumed exponential with mean . We use a state component in the model, denoted by , which counts the thinking clients; so is the number of clients wait for service. Further state components, discussed later, record the lifecycle stage of each request.
+
+ Prompt lengths are described by finitely many representative classes. Output length is modeled with a discrete phase-type distribution, since a request produces one output token per iteration. At every token the request either advances to the next generation phase or stays in its current one, and generation stops on leaving the last phase. Prompt/output correlations are carried by the entry probabilities. Here gives the probability that a request belongs to prompt class and, after its first output token, starts in generation phase . The entry denotes a response that ends with that first token. For the other phases , the matrix collects the probabilities of passing between generation phases. Its entry is the probability of a move to phase after one more token, and is the probability that generation finishes at that token. The phases form a few parallel chains, called branches, and each request follows a single one of them, which makes the output length a mixture over branches (Figure  2 ). Every prompt class uses the same branches, and the classes are distinguished only by their entry probabilities.
+
+ Retaining accuracy generally requires both detailed phase-type representations and the prompt/output dependence. The ablation tests of Section  4.5 show that prediction quality can suffer when the dependence is dropped or when both lengths are set to their means  Recasens et al. (2026) ; Ramani & Tantawi (2026) .
+
+ 3.2 Model State and Evolution
+
+ The state of ServeCast tracks requests along the lifecycle of Figure  1 a. Besides , it keeps waiting requests in the ordered queue and lists in the prefill work scheduled for the coming iteration. It also holds the unfinished prefill , and it groups the resident decode requests into the counts defined below. Each of the entries stores its allocated tokens and cached progress, and carries an unfinished prefill request across iterations, together with its cached progress.
+
+ Figure 2: Prompt classes , , of the prompt/output model enter the shared generation branches with weights along the dashed arrows, and each solid transition emits one token. 
+
+ Request information and progress.
+
+ A request is described by a record holding its prompt class , its generation phase (Section  3.1 ), and the number of tokens generated so far, with at submission. Its context length determines the cache storage it needs. For an unfinished prefill, also records how many context tokens, , have been processed and cached already.
+
+ The decode requests are grouped into the counts . Their admission-age index is zero at admission and grows by one at each iteration until it reaches , so the last group pools older admissions. Eviction picks its victims by this index. Summing the groups gives the decode request count and the cached decode context , in tokens,
+
+ (1) 
+
+ Submissions and scheduling.
+
+ Each submission lowers by one and produces a request record , with prompt length and generation phase sampled jointly with probability . The request then waits in to be admitted.
+
+ Every iteration must respect the scheduler’s token budget and the KV-cache capacity . The latter, in token slots, depends on the memory given to the cache and on the storage each token of the LLM takes at its cache precision. As in the scheduling policy documented for vLLM  vLLM Project () , the model sets aside one token of for each resident decode request and assigns the remaining tokens to unfinished prefill first. The request in , if it survives eviction, moves into with its cached progress, its admission age, and its allocated prefill tokens.
+
+ The engine hands out KV-cache space in blocks of token slots, so the final block of a request may leave slots unused  Kwon et al. (2023) . For each resident decode request and each unfinished prefill request, ServeCast assumes unused slots. Admission and eviction rely on the estimated occupancy, the sum of the cached context (where if is empty), the allowances above, and the growth the scheduled work requires.
+
+ When the coming decode tokens and the continuing prefill fit within , the model scans from its head, subject to the remaining capacity and to the cap on the number of prefill and decode requests per iteration (vLLM’s max_num_seqs ). Admission compares the full context of the candidate with the remaining capacity. An admitted candidate enters with no cached progress and with its allocated prefill tokens. A failed check stops admission without giving the candidate any cache space, and the next admission attempt considers it again before the requests queued after it. Since prefill tokens are allocated in sequence, at most one request is left unfinished, held in .
+
+ Eviction and reconstruction.
+
+ When the coming decode tokens and the continuing prefill exceed , the iteration admits no new request, and the model evicts requests until what remains fits. The first victim is the request in , if any, which sequential prefill allocation makes the most recently admitted one, and is then cleared. If that is not enough, the model picks a decode request uniformly within the smallest occupied admission-age index , whose count it decrements. In this way the age groups approximate reverse admission order, in line with the preference of vLLM for preempting requests that arrived later  Kwon et al. (2023) .
+
+ Whichever request is evicted gives back its estimated KV-cache occupancy and has its record placed at the head of . Once readmitted, it enters with and has to reconstruct all of its context tokens.
+
+ Execution and completion.
+
+ Completing an iteration changes , , the decode counts , and . An entry of is written , where is the request record, the cached tokens, the allocated prefill tokens, and the admission-age index.
+
+ Once processed, an entry leaves with its cached progress raised to . When , keeps with that progress and age . Otherwise prefill is complete, and any matching entry in is cleared. After an initial prefill ( ), the first output token ends the response when , so grows by one, and otherwise the request joins . A completed reconstruction ( ) instead increments and emits one more output token, with the generation phase unchanged.
+
+ A scheduled decode request is removed from its count . With probability it moves to , and with probability it completes and is incremented. The whole batch is updated jointly. After that, the admission-age indices of and of the resulting decode counts advance from to .
+
+ 3.3 Iteration Duration
+
+ Section  3.2 gives the work an iteration selects and the state updates applied at its end, when every request selected for the batch advances. In its general formulation, the model represents the elapsed time by a shared Erlang clock, which through its stages can produce durations more concentrated than exponential ones  Bolch et al. (2006) ; Tijms (2003) . The clock has mean , computed from the prefill entries selected in , from the decode request count and the cached context given by Equation  1 , and from the LLM and GPU parameters.
+
+ Specifically, the execution time has three explicit components, the dense layers, the vocabulary projection, and attention, to which overheads are added as in previous works  Zhong et al. (2024) ; Imai et al. (2024) . A roofline-style estimate  Williams et al. (2009) of each component takes the larger of its modeled arithmetic time and its modeled memory-transfer time, as an approximation of their overlap  NVIDIA () .
+
+ Let the GPU have memory bandwidth , in bytes/s, and theoretical peak computation rate , in floating-point operations/s, at the configured operating clock and arithmetic precision. The rate is scaled in proportion to the operating core frequency . As in efficiency-based execution-time models  Patwari et al. (2025) , the effective computation rate of ServeCast is , with a dimensionless efficiency factor fitted to profiling measurements.
+
+ Scheduled tokens and dense layers.
+
+ The prefill entries selected in supply tokens. Adding one token per decode request gives token positions for the linear layers of the decoder. The dense-layer estimate works with an effective token count , which rounds up to the next configured CUDA-graph batch size, with beyond the largest such size.
+
+ Let be the number of parameters in the attention projections and the feed-forward transformations, and let be the bytes they occupy. The dense-layer estimate charges for reading these weights and for arithmetic operations, where a multiply-add counts as two. It adds to the term
+
+ (2) 
+
+ Vocabulary projection.
+
+ In the final projection, a hidden representation of width is mapped to scores over vocabulary tokens. To time it, ServeCast gives every selected request one row, for rows and arithmetic operations. This approximation also counts unfinished prefill chunks, even though they emit no token. If is the number of bytes taken by the projection weights, the component contributes
+
+ (3) 
+
+ Attention.
+
+ Attention time is estimated from prefill arithmetic and from reads of cached decode context. In prefill entry , the new tokens each attend to the cached tokens and to the chunk tokens up to their own position. With the average context length approximated by , the aggregate prefill work is , and the estimated operation count over layers is .
+
+ Over all layers, one context token takes bytes, with the element size and the aggregate width of the KV heads. In the bandwidth model, a single read of the cached decode context then costs seconds.
+
+ Grouped-query attention lets query heads share key/value heads  Ainslie et al. (2023) , which gives query heads per KV head. If these query heads are processed separately, their shared context may have to be read repeatedly. ServeCast approximates reduced reuse under mixed prefill/decode execution with an effective multiplier on the KV-read cost,
+
+ In pure decode, assumes a single effective read of the cached context. In pure prefill , and the decode-read term disappears. Attention therefore contributes to the term
+
+ (4) 
+
+ Residual correction and total duration.
+
+ The main arithmetic and memory costs are approximated by the three execution-time components. The remaining discrepancies are handled by a residual correction, affine in the number of decode requests, with coefficients and . Both coefficients are in clock-normalized units, and the correction is assumed to scale with the inverse of the operating GPU core frequency . In Section  4.5 we test what each correction term contributes and whether prediction accuracy is preserved under the clock adjustment without a refit. The mean iteration duration is therefore
+
+ (5) 
+
+ Execution-time profiling is needed only for the compute efficiency and for the residual coefficients and , which are fitted as Section  4.1 describes.
+
+ 4 Evaluation
+
+ We answer RQ1–RQ3 from Section  1 by checking the TTFT, TPOT, and mean request throughput predicted by ServeCast against measured vLLM performance, our ground truth.
+The baseline is Vidur  Agrawal et al. (2024a) , a state-of-the-art simulator in wide use, which predicts serving throughput and latency for a chosen model, GPU, and workload.
+
+ 4.1 Experimental Setup
+
+ Table  1 gives the models, GPUs, and traces, together with the serving settings. We run vLLM 0.25.1 with FlashAttention-2, which runs on all three GPUs. All model, GPU, and trace combinations are evaluated, with the sequence-limit exception noted in Table  1 .
+
+ On each model–GPU combination, ServeCast is evaluated under a closed workload whose think times are exponential with mean  s. The client population takes six distinct levels, which span roughly 0.3–1.6 times our estimate of how many requests fit in the KV cache. Joint prompt/output lengths are fitted, as the next paragraph explains, to BurstGPT  Wang et al. (2025) , to the Azure conversational trace published alongside Splitwise  Patel et al. (2024) , and to ServeGen  Xiang et al. (2026) ; Yang et al. (2026a) . This yields 324 configurations in total, each given by a model, a GPU, a trace, and a client population .
+
+ Table 1: Evaluated models, GPUs, and traces, with the serving settings. 
+
+ Factor 
+
+ Levels or setting 
+
+ Models 
+
+ Llama-3.2-3B, Llama-3-8B; Qwen2.5-3B, Qwen2.5-7B; DeepSeek-Coder-1.3B, DeepSeek-LLM-7B 
+
+ GPUs 
+
+ A100 SXM4 40GB; H100 SXM5 80GB; RTX 3090 Ti 24GB 
+
+ Traces 
+
+ BurstGPT; Azure conversational; ServeGen 
+
+ Serving 
+
+ bfloat16; context limit 4096; token budget 2048; sequence limit 512 (256 for A100/Llama-3-8B/BurstGPT); KV block 16 tokens 
+
+ Prompt/output length estimation.
+
+ The representative prompt lengths and the probabilities of Section  3.1 , for entry and for transitions, are estimated from all prompt/output pairs of each trace. Lloyd’s algorithm  Lloyd (1982) condenses the observed prompt lengths into the fewest representative values that remain within 10% of the observed distribution, in Wasserstein distance normalized by the mean prompt length. The discrete generation mixtures are fitted by expectation maximization, which gives and (Appendix C). Cross-validating on held-out pairs of prompt and output lengths selects the model structure, with and with fewer phases preferred at comparable predictive fit  Hastie et al. (2009) .
+Table  2 summarizes the resulting workload structures, and Appendix C details them.
+
+ Table 2: Structure of the fitted workloads. 
+
+ BurstGPT 
+ Azure 
+ ServeGen 
+
+ Prompt classes 
+ 12 
+ 6 
+ 12 
+
+ Branches 
+ 4 
+ 2 
+ 2 
+
+ Phases per branch 
+ 1, 3, 5, 1 
+ 3, 8 
+ 1, 5 
+
+ Total phases 
+ 10 
+ 11 
+ 6 
+
+ Timing estimation.
+
+ The coefficients in Equation  5 are fitted, per model–GPU pair, to execution times measured on synthetic prefill, decode, or mixed batches. The probes vary the prefill chunk size, the number of decode requests, and the cached-context length. After warm-up, measurements are repeated with the GPU core clock fixed, and the coefficients come from weighted nonlinear least squares on relative errors in duration. Section  4.4 reports, per GPU, the median and range of training MAPE over its six model-specific fits along with the profiling and simulation costs. Appendix B gives the details.
+
+ Numerical prediction and measurement.
+
+ Serving measurements and both simulators use the same transient-removal and precision routines. After the initial transient is discarded, nonoverlapping batch means  Glynn & Iglehart (1990) give 95% confidence intervals, and each run goes on until the half-width of every interval is at most 5% of the mean for TPOT and inverse throughput and at most 10% for TTFT.
+Measurements are taken on the GPUs listed in Table  1 , and one Apple M1 Pro laptop computes all ServeCast and Vidur predictions.
+
+ 4.2 RQ1: Prediction Accuracy
+
+ ServeCast and Vidur are both profiled on each target model–GPU pair, with workloads and KV capacity matched to the measurements. For every configuration and metric (request throughput, TTFT, TPOT) we take the absolute percentage error, and Table  3 averages these errors by GPU, by model, and by workload.
+
+ Table 3: ServeCast and Vidur MAPE (%), each profiled on the model–GPU pair it predicts. Shading and bold mark the best values. 
+
+ ServeCast 
+ Vidur 
+
+ Thr. 
+ TTFT 
+ TPOT 
+ Thr. 
+ TTFT 
+ TPOT 
+
+ All 
+ 6.4 
+ 11.9 
+ 7.5 
+ 8.9 
+ 25.0 
+ 8.6 
+
+ GPU 
+
+ A100 
+ 4.0 
+ 9.3 
+ 4.9 
+ 10.7 
+ 27.4 
+ 9.8 
+
+ H100 SXM 
+ 5.9 
+ 12.3 
+ 7.9 
+ 7.5 
+ 26.0 
+ 8.3 
+
+ RTX 3090 Ti 
+ 9.2 
+ 14.0 
+ 9.5 
+ 8.6 
+ 21.6 
+ 7.7 
+
+ Model 
+
+ Llama-3.2-3B 
+ 8.1 
+ 10.3 
+ 9.4 
+ 8.5 
+ 26.6 
+ 8.1 
+
+ Llama-3-8B 
+ 6.0 
+ 11.4 
+ 7.4 
+ 7.5 
+ 22.9 
+ 6.7 
+
+ Qwen2.5-3B 
+ 7.4 
+ 10.3 
+ 7.9 
+ 17.4 
+ 32.5 
+ 15.9 
+
+ Qwen2.5-7B 
+ 5.8 
+ 11.4 
+ 6.6 
+ 10.4 
+ 24.3 
+ 9.1 
+
+ DS-Coder-1.3B 
+ 7.4 
+ 13.4 
+ 9.0 
+ 5.0 
+ 23.5 
+ 6.8 
+
+ DS-LLM-7B 
+ 3.6 
+ 14.5 
+ 4.5 
+ 4.8 
+ 20.3 
+ 5.1 
+
+ Workload 
+
+ BurstGPT 
+ 4.2 
+ 8.6 
+ 5.2 
+ 10.2 
+ 19.1 
+ 9.5 
+
+ Azure conv. 
+ 3.8 
+ 6.8 
+ 4.7 
+ 8.9 
+ 18.5 
+ 8.7 
+
+ ServeGen 
+ 11.1 
+ 20.3 
+ 12.5 
+ 7.7 
+ 37.5 
+ 7.6 
+
+ Answer to RQ1 
+ Profiled on the target, ServeCast has a MAPE of 6.4%, 11.9%, and 7.5% for throughput, TTFT, and TPOT, respectively, against 8.9%, 25.0%, and 8.6% for Vidur. On every GPU and model, ServeCast has the lower TTFT error. Vidur has lower errors for throughput and TPOT on ServeGen, and also on the RTX 3090 Ti by smaller margins. 
+
+ Figure  3 uses Llama-3-8B with BurstGPT on the H100 SXM to show how the client population shapes system behavior and prediction accuracy. A larger lifts the measured KV-cache occupancy (the share of KV-cache capacity held by running requests) from 24% to 99%, as throughput nears a plateau and TTFT climbs steeply. This behavior is representative of every model–GPU–workload combination, across which the median KV-cache occupancy goes from 25.1% (range 14.9–31.2%) at the smallest to 98.9% (93.7–99.7%) at the largest. In this example ServeCast has the lower MAPE on all three metrics, although Vidur’s TTFT prediction is more accurate at the largest .
+
+ At all six populations, both predictors overestimate throughput and underestimate TTFT and TPOT, in line with the error directions that prevail across the evaluation. Over all tested configurations, ServeCast overestimates throughput in 82% of cases and underestimates TTFT and TPOT in 62% and 88%, respectively, while the corresponding shares for Vidur are 77%, 87%, and 81%.
+
+ Figure 3: Example with Llama-3-8B, the H100 SXM, and BurstGPT, representative of the predominant directions of prediction error. The purple curve (right axis) is the mean usage of allocated KV capacity during the measurement windows, as sampled by the scheduler. 
+
+ 4.3 RQ2: Cross-Model Transfer
+
+ Cross-model transfer freezes the timing parameters fitted on one GPU–model pair (Section  4.1 ) and updates all other architectural parameters in Equations ( 2 )–( 4 ), with no profiling on the target model. Vidur is not designed to carry profiles over from one model to another, so the reference remains target-profiled Vidur, as in RQ1. Table  4 shows TTFT, whose aggregate error is the largest of the three metrics, and the appendix holds the matrices for throughput and TPOT.
+
+ Table 4: ServeCast TTFT MAPE (%) when transferred between models on the same GPU. Values are averaged first over each trace’s six client populations and then across the three traces. Rows give the source model that was profiled and fitted, grouped by GPU, and each column is the target model. The light blue diagonal is the target-profiled reference of RQ1. In each GPU group, the last two rows set ServeCast, averaged over the five other source models, against target-profiled Vidur, and green (ServeCast) or amber (Vidur) shows which error is lower. In the final column, source rows average over the five off-diagonal targets and comparison rows over all six targets. 
+
+ Predicted for 
+
+ GPU 
+ Profiled on 
+ Llama-3.2-3B 
+ Llama-3-8B 
+ Qwen2.5-3B 
+ Qwen2.5-7B 
+ DS-Coder-1.3B 
+ DS-LLM-7B 
+
+ Mean over 
+
+ models 
+
+ A100 
+
+ Llama-3.2-3B 
+ 6.9 
+ 11.8 
+ 8.5 
+ 12.4 
+ 13.9 
+ 11.6 
+ 11.6 
+
+ Llama-3-8B 
+ 6.4 
+ 9.9 
+ 7.3 
+ 10.4 
+ 9.4 
+ 11.4 
+ 9.0 
+
+ Qwen2.5-3B 
+ 8.4 
+ 15.9 
+ 7.5 
+ 18.2 
+ 11.8 
+ 13.2 
+ 13.5 
+
+ Qwen2.5-7B 
+ 7.9 
+ 10.3 
+ 9.1 
+ 10.5 
+ 13.1 
+ 10.3 
+ 10.1 
+
+ DS-Coder-1.3B 
+ 16.5 
+ 31.3 
+ 14.8 
+ 34.7 
+ 10.3 
+ 20.9 
+ 23.6 
+
+ DS-LLM-7B 
+ 5.2 
+ 12.7 
+ 6.5 
+ 13.9 
+ 12.9 
+ 10.9 
+ 10.2 
+
+ ServeCast, transferred 
+ 8.9 
+ 16.4 
+ 9.2 
+ 17.9 
+ 12.2 
+ 13.5 
+ 13.0 
+
+ Vidur, profiled 
+ 28.5 
+ 27.4 
+ 33.9 
+ 27.6 
+ 25.2 
+ 22.0 
+ 27.4 
+
+ H100 SXM 
+
+ Llama-3.2-3B 
+ 13.6 
+ 9.9 
+ 17.3 
+ 10.5 
+ 18.7 
+ 13.6 
+ 14.0 
+
+ Llama-3-8B 
+ 13.3 
+ 10.1 
+ 16.4 
+ 9.5 
+ 13.6 
+ 14.6 
+ 13.5 
+
+ Qwen2.5-3B 
+ 9.4 
+ 11.7 
+ 10.6 
+ 14.7 
+ 13.7 
+ 12.3 
+ 12.4 
+
+ Qwen2.5-7B 
+ 15.6 
+ 11.0 
+ 19.3 
+ 11.1 
+ 17.3 
+ 14.9 
+ 15.6 
+
+ DS-Coder-1.3B 
+ 11.7 
+ 26.6 
+ 11.8 
+ 32.0 
+ 15.0 
+ 16.4 
+ 19.7 
+
+ DS-LLM-7B 
+ 12.0 
+ 10.4 
+ 14.8 
+ 9.4 
+ 10.6 
+ 13.7 
+ 11.4 
+
+ ServeCast, transferred 
+ 12.4 
+ 13.9 
+ 15.9 
+ 15.2 
+ 14.8 
+ 14.4 
+ 14.4 
+
+ Vidur, profiled 
+ 26.3 
+ 23.0 
+ 35.3 
+ 26.4 
+ 24.8 
+ 20.3 
+ 26.0 
+
+ RTX 3090 Ti 
+
+ Llama-3.2-3B 
+ 10.3 
+ 18.2 
+ 13.2 
+ 22.5 
+ 18.7 
+ 21.8 
+ 18.9 
+
+ Llama-3-8B 
+ 10.7 
+ 14.3 
+ 11.5 
+ 16.6 
+ 16.5 
+ 19.2 
+ 14.9 
+
+ Qwen2.5-3B 
+ 11.6 
+ 19.6 
+ 12.9 
+ 22.7 
+ 16.9 
+ 18.8 
+ 17.9 
+
+ Qwen2.5-7B 
+ 15.0 
+ 10.8 
+ 16.2 
+ 12.7 
+ 23.0 
+ 17.6 
+ 16.5 
+
+ DS-Coder-1.3B 
+ 14.2 
+ 22.1 
+ 15.7 
+ 27.5 
+ 14.9 
+ 21.5 
+ 20.2 
+
+ DS-LLM-7B 
+ 10.9 
+ 16.7 
+ 12.6 
+ 21.9 
+ 13.0 
+ 18.9 
+ 15.0 
+
+ ServeCast, transferred 
+ 12.5 
+ 17.5 
+ 13.9 
+ 22.2 
+ 17.6 
+ 19.8 
+ 17.2 
+
+ Vidur, profiled 
+ 25.1 
+ 18.2 
+ 28.4 
+ 18.8 
+ 20.4 
+ 18.6 
+ 21.6 
+
+ Answer to RQ2 
+ With cross-model transfer, the MAPE of ServeCast is 7.7% for throughput, 14.9% for TTFT, and 8.7% for TPOT, against 8.9%, 25.0%, and 8.6% for target-profiled Vidur. 
+
+ Transfer, as expected, usually costs some accuracy. The TTFT error of transferred ServeCast exceeds that of target-profiled ServeCast on every GPU (Table  3 ). Where another model’s coefficients beat the target’s own, the improvement is at most 4.4 points (DS-Coder-1.3B on the H100 SXM predicted from DS-LLM-7B, 10.6% versus 15.0%). That lies inside the 10% half-width of the TTFT estimates, so we attribute it to noise. The hardest GPU is the RTX 3090 Ti, whose errors are the highest with transfer and without it. Of the source models, DS-Coder-1.3B transfers worst, and its mean error is the highest on every GPU, but it is no harder to predict from the other models than the rest are.
+
+ Table 5: Cost of profiling and prediction on each GPU. Training MAPE is the median and range of the iteration-duration error over the six model-specific fits of ServeCast, and profiling is the median GPU-minutes per model. Simulation averages the wall-clock time per configuration over the 108 configurations of the GPU, with both simulators on one machine, and the speedup divides the mean time of Vidur by that of ServeCast. Shading marks the lower simulation time. S is ServeCast and V is Vidur. 
+
+ Training 
+ MAPE (%) 
+
+ Profiling 
+ (GPU-min) 
+
+ Simulation (s) 
+
+ GPU 
+ Median 
+ Range 
+ S 
+ V 
+ S 
+ V 
+ Speedup 
+
+ A100 
+ 9.4 
+ 8.0–11.4 
+ 3.1 
+ 18.1 
+ 12.0 
+ 29.0 
+ 2.4 
+
+ H100 SXM 
+ 5.0 
+ 4.7–9.0 
+ 2.0 
+ 13.3 
+ 11.1 
+ 27.5 
+ 2.5 
+
+ RTX 3090 Ti 
+ 10.7 
+ 8.6–13.0 
+ 4.6 
+ 13.1 
+ 16.1 
+ 21.2 
+ 1.3 
+
+ 4.4 RQ3: Profiling and Prediction Cost
+
+ For each GPU, Table  5 lists the median time to profile a model and the mean time to simulate a configuration. The measured profiling costs of ServeCast are lower. The two methods, however, profile with different settings, each fixed for the whole evaluation, so under matched conditions these costs establish no profiling speedup.
+
+ Answer to RQ3 
+ On average, ServeCast takes 13.1 s of simulation time and Vidur 25.9 s, a 2.0 speedup, and ServeCast is faster on every GPU. 
+
+ 4.5 Ablation
+
+ Three components of ServeCast are ablated, namely the distribution of prompt/output lengths, the residual correction of the timing model in Equation  5 , and how that model depends on the core clock .
+
+ Prompt/output length distribution.
+
+ The request-length model of Section  3.1 is simplified in two ways. Independent lengths substitutes for and leaves untouched, so prompt and output lengths keep their fitted distributions but are no longer dependent. Fixed mean lengths gives each request lengths equal to the fitted means of and , rounded, which removes length variability too.
+
+ Table 6: Ablation of prompt/output lengths. MAPE (%) over the six client populations of each model–GPU–workload combination, sorted by the TTFT error of the original model. 
+
+ Length model 
+ Thr. 
+ TTFT 
+ TPOT 
+
+ A100 / Llama-3.2-3B / Azure 
+
+ Original joint distribution 
+ 2.9 
+ 0.9 
+ 3.6 
+
+ Independent lengths 
+ 5.2 
+ 15.3 
+ 3.8 
+
+ Fixed mean lengths 
+ 10.1 
+ 25.9 
+ 7.5 
+
+ A100 / Qwen2.5-7B / Azure 
+
+ Original joint distribution 
+ 0.5 
+ 10.7 
+ 1.4 
+
+ Independent lengths 
+ 1.7 
+ 16.2 
+ 3.5 
+
+ Fixed mean lengths 
+ 6.9 
+ 93.9 
+ 8.6 
+
+ RTX 3090 Ti / DS-Coder-1.3B / ServeGen 
+
+ Original joint distribution 
+ 20.7 
+ 28.7 
+ 20.6 
+
+ Independent lengths 
+ 21.3 
+ 29.2 
+ 19.8 
+
+ Fixed mean lengths 
+ 48.7 
+ 56.7 
+ 37.1 
+
+ This ablation covers the model–GPU–trace combinations of RQ1 that have the minimum, upper-median, and maximum TTFT MAPE, and Table  6 sets the two simplifications against the original joint distribution.
+With lengths fixed at their means, all three errors grow substantially in every selected combination, and TTFT MAPE reaches 93.9%. On the two Azure combinations, removing the dependence also raises every error. On ServeGen its effect is small, which agrees with the nearly independent fitted distribution in those runs.
+
+ Residual correction.
+
+ The constant and the per-decode-request contributions of Equation  5 are tested next. Constant only keeps and sets , while no correction sets . In each variant, the remaining timing coefficients are refitted with the same procedure (Section  4.1 ).
+
+ Table 7: Ablation of the residual correction, with MAPE (%) averaged over model–GPU–workload combinations. Parentheses hold the share of evaluations in which the absolute percentage error exceeds that of the full model. 
+
+ Residual correction 
+ Thr. 
+ TTFT 
+ TPOT 
+
+ A100 
+
+ Full 
+ 4.0 
+ 9.3 
+ 4.9 
+
+ Constant only 
+ 4.7 (64.8) 
+ 9.2 (50.5) 
+ 5.6 (73.3) 
+
+ No correction 
+ 18.2 (89.5) 
+ 16.0 (70.5) 
+ 16.0 (86.7) 
+
+ H100 SXM 
+
+ Full 
+ 5.9 
+ 12.3 
+ 7.9 
+
+ Constant only 
+ 7.3 (78.5) 
+ 12.8 (61.7) 
+ 9.3 (85.0) 
+
+ No correction 
+ 31.9 (90.7) 
+ 19.5 (68.2) 
+ 28.9 (94.4) 
+
+ RTX 3090 Ti 
+
+ Full 
+ 9.2 
+ 14.0 
+ 9.5 
+
+ Constant only 
+ 11.2 (74.5) 
+ 15.2 (67.9) 
+ 10.8 (66.0) 
+
+ No correction 
+ 24.0 (84.0) 
+ 21.1 (80.2) 
+ 19.0 (81.1) 
+
+ All GPUs 
+
+ Full 
+ 6.4 
+ 11.9 
+ 7.5 
+
+ Constant only 
+ 7.7 (72.6) 
+ 12.4 (60.1) 
+ 8.6 (74.8) 
+
+ No correction 
+ 24.7 (88.1) 
+ 18.9 (73.0) 
+ 21.3 (87.4) 
+
+ Table  7 covers all 54 model–GPU–trace combinations of RQ1. Without the correction, all three MAPEs rise substantially on every GPU, and throughput MAPE reaches 31.9% on the H100. Most of the accuracy comes back with the constant term alone. Adding the per-decode-request term then lowers what error remains on every GPU and every metric, except for TTFT on the A100, where the two variants are 0.1 points apart.
+
+ Clock dependence.
+
+ To save energy, serving systems reduce GPU frequencies  Stojkovic et al. (2025) ; Lee et al. (2026) . We therefore ask if ServeCast, through the explicit clock dependence in Eq. ( 5 ), can predict performance at another core clock with no refit of its timing coefficients. In the full model, the arithmetic rate grows in proportion to , while the residual correction varies inversely with the clock frequency . Two variants are compared with it. The first updates only and holds the residual at its value for the profiling clock, and the second changes neither. As a reference, a model is profiled and refitted at every target clock. With the 1200 MHz parameters retained, we evaluate Llama-3-8B with Azure on the A100 at core clocks locked to 900 and 750 MHz and an unchanged memory clock.
+
+ Table 8: Clock-dependence ablation for Llama-3-8B and Azure on the A100, with MAPE (%) over the client populations at each core clock. The three clock-adjustment variants keep the coefficients fitted at 1200 MHz, and the reference is refitted at every target clock. 
+
+ Clock treatment 
+ Thr. 
+ TTFT 
+ TPOT 
+
+ 900 MHz 
+
+ Adjust and residual 
+ 2.3 
+ 10.3 
+ 2.2 
+
+ Adjust only 
+ 1.8 
+ 9.6 
+ 3.7 
+
+ No clock adjustment 
+ 19.5 
+ 14.7 
+ 17.9 
+
+ Refit at target clock 
+ 1.8 
+ 9.3 
+ 2.2 
+
+ 750 MHz 
+
+ Adjust and residual 
+ 1.6 
+ 8.5 
+ 3.0 
+
+ Adjust only 
+ 6.0 
+ 8.5 
+ 7.1 
+
+ No clock adjustment 
+ 38.4 
+ 29.0 
+ 29.4 
+
+ Refit at target clock 
+ 2.0 
+ 7.2 
+ 2.9 
+
+ Table  8 averages the errors over the two clocks. With both terms updated, TPOT MAPE is 2.6%, compared with 5.4% when only is updated, 23.6% without adaptation, and 2.5% with a refit at that clock. With both terms updated, the throughput and TTFT errors stay no more than 1.5 points from the refitted reference.
+
+ 4.6 Limitations
+
+ We acknowledge several limitations of this work.
+Chief among them is the scope of the evaluation. The models we evaluate have at most 8B parameters, and each is served on one GPU with no tensor parallelism. Production deployments often run much larger models over several GPUs. Cross-model transfer should pay off most there, because profiling and measuring such models demands multi-GPU machines and much more time and money. The same cost confined our evaluation to the single-GPU scale reported here, and extending ServeCast to tensor-parallel serving is our first direction for future work. The timing coefficients are another limitation, since they are fitted and not measured and they differ from model to model (Appendix B.4). Transfer bears the cost of this difference, most visibly when the source is DS-Coder-1.3B (Table  4 ).
+
+ 5 Related Work
+
+ Serving simulators.
+
+ For its serving simulation, Vidur trains runtime predictors on operator profiles of each model on each GPU Agrawal et al. (2024a) . Its timings thus belong to the profiled model, and another model needs a new profile. In our evaluation, Vidur’s TTFT error is roughly twice ServeCast’s. KernelSight-LM adds to Vidur a roofline kernel model, learns its efficiency for each family with boosted trees or small neural networks, and transfers the model to an unseen GPU generation Yao et al. (2026) . By contrast, ServeCast fits three coefficients attached to counted architecture quantities and transfers them between models on the same GPU. The KernelSight-LM paper also reports that its TTFT error climbs from 15–22% to 74% once the offered load passes capacity, a regime it regards as rare. In a what-if analysis it is unknown beforehand whether a configuration saturates, so our evaluation covers client populations reaching 1.6 times the KV-cache capacity. For the two largest populations, the MAPE of ServeCast stays comparable to that at lighter loads (Appendix E.3), at 5.6%, 11.7%, and 7.4% for throughput, TTFT, and TPOT, respectively, so ServeCast is suited to this kind of analysis. Frontier extends simulation with detailed scheduling, memory, and distributed execution, and it shows that average-case proxies distort the predictions Feng et al. (2026) , as does our length ablation. Beyond a single GPU, APEX, Charon, and LLMServingSim explore parallel execution, large-scale training and inference, and the design of accelerators Lin et al. (2027) ; Yang et al. (2026b) ; Cho et al. (2024) . ServeCast models one GPU for now, and carrying its counted-work cost rule over to multi-GPU deployments remains future work.
+
+ Analytical serving models.
+
+ In SLIM and the model of Ramani and Tantawi, every request carries the mean input and output lengths Recasens et al. (2026) ; Ramani & Tantawi (2026) , while Ray et al. fit a throughput curve for each combination of input and output lengths Ray et al. (2025) . All three thus describe a workload through fixed lengths. This choice appears costly in our length ablation, where fixed mean lengths push the TTFT MAPE of ServeCast up to 93.9%. ServeCast instead fits the prompt and output lengths with a joint distribution, and makes admission, batching, eviction, and recomputation depend on the progress of each request.
+
+ Execution-time models and transfer across models.
+
+ In LIFE and GenZ, every operator is priced by a roofline scaled with measured or assumed efficiencies Patwari et al. (2025) ; Bambhaniya et al. (2025) . NeuSight forecasts unseen GPUs by using performance laws to bound learned tile-level predictions, and LLM-Viewer and LLMCompass locate the bottlenecks of inference and guide the design of accelerators Lee et al. (2025) ; Yuan et al. (2024) ; Zhang et al. (2024) . These tools each price a given configuration, while serving performance depends on how the batch changes as requests are admitted, evicted, and completed. Offline, SOLA fits polynomials of per-iteration latency, and online it rescales them with measured latency for scheduling a running system Hong et al. (2025) . ServeCast predicts how the batch changes and prices every iteration by the roofline form given above plus a fitted residual that our ablation finds necessary. The search over serving configurations in AIConfigurator and the deployment estimator of Cho et al. draws on a calibrated kernel-level database or on more than 100K interpolated operator measurements per GPU Xu et al. (2026) ; Cho et al. (2026) . For each GPU, ServeCast needs just its three fitted coefficients.
+
+ 6 Conclusion
+
+ To predict LLM serving performance, ServeCast couples the progression of requests and memory constraints with an iteration-time model that keeps architectural inputs apart from fitted timing coefficients. This separation allows transfer between LLMs on the same GPU with no timing profiling of the target model. With ServeCast and Vidur both calibrated on the target model–GPU pair, ServeCast has the lower aggregate prediction errors, and its margin is largest for TTFT. Cross-model transfer raises the error on average, yet keeps aggregate TTFT error below that of target-calibrated Vidur, with comparable throughput and TPOT errors. Reusable calibration and lower average simulation times together make ServeCast a practical tool for capacity planning and for what-if analysis over candidate LLMs.
+
+ This work covers closed workloads on one GPU shared by prefill and decode work, and evaluates mean request throughput, TTFT, and TPOT. The queueing formulation is a basis for widening this scope. Future work could add open arrivals whose interarrival times are phase-type and take the state and latency analysis further to predict tail distributions for assessing SLOs. Queueing networks could also replace the single GPU to represent GPU clusters with separate servers for prefill and decode.
+
+ References
+
+ Agrawal et al. (2024a) 
+
+Agrawal, A., Kedia, N., Mohan, J., Panwar, A., Kwatra, N., Gulavani, B. S.,
+Ramjee, R., and Tumanov, A.
+
+ Vidur: A large-scale simulation framework for LLM inference.
+
+ In Proceedings of Machine Learning and Systems , volume 6,
+2024a.
+
+ URL
+ https://proceedings.mlsys.org/paper_files/paper/2024/hash/b74a8de47d2b3c928360e0a011f48351-Abstract-Conference.html .
+
+ Agrawal et al. (2024b) 
+
+Agrawal, A., Kedia, N., Panwar, A., Mohan, J., Kwatra, N., Gulavani, B.,
+Tumanov, A., and Ramjee, R.
+
+ Taming throughput-latency tradeoff in LLM inference with
+Sarathi-Serve.
+
+ In 18th USENIX Symposium on Operating Systems Design and
+Implementation (OSDI 24) , pp. 117–134. USENIX Association,
+2024b.
+
+ URL
+ https://www.usenix.org/conference/osdi24/presentation/agrawal .
+
+ Ainslie et al. (2023) 
+
+Ainslie, J., Lee-Thorp, J., de Jong, M., Zemlyanskiy, Y., Lebron, F., and
+Sanghai, S.
+
+ GQA: Training generalized multi-query transformer models from
+multi-head checkpoints.
+
+ In Proceedings of the 2023 Conference on Empirical Methods in
+Natural Language Processing , pp. 4895–4901. Association for Computational
+Linguistics, 2023.
+
+ doi: 10.18653/v1/2023.emnlp-main.298 .
+
+ URL https://aclanthology.org/2023.emnlp-main.298/ .
+
+ Bambhaniya et al. (2025) 
+
+Bambhaniya, A., Raj, R., Jeong, G., Kundu, S., Srinivasan, S., Subramanian, S.,
+Elavazhagan, M., Kumar, M., and Krishna, T.
+
+ Demystifying AI platform design for distributed inference of
+next-generation LLM models, 2025.
+
+ URL https://arxiv.org/abs/2406.01698v3 .
+
+ Version 3.
+
+ Bolch et al. (2006) 
+
+Bolch, G., Greiner, S., de Meer, H., and Trivedi, K. S.
+
+ Queueing Networks and Markov Chains: Modeling and Performance
+Evaluation with Computer Science Applications .
+
+ John Wiley & Sons, 2 edition, 2006.
+
+ doi: 10.1002/0471791571 .
+
+ URL https://doi.org/10.1002/0471791571 .
+
+ Cho et al. (2024) 
+
+Cho, J., Kim, M., Choi, H., Heo, G., and Park, J.
+
+ LLMServingSim: A HW/SW co-simulation infrastructure for LLM
+inference serving at scale.
+
+ In IEEE International Symposium on Workload Characterization
+(IISWC) , pp. 15–29, 2024.
+
+ doi: 10.1109/IISWC63097.2024.00012 .
+
+ URL https://doi.org/10.1109/IISWC63097.2024.00012 .
+
+ Preprint version consulted: arXiv:2408.05499v1.
+
+ Cho et al. (2026) 
+
+Cho, S. M., Lee, J., Tang, C., Lee, Y., Jeong, G., Agape, A., Batura, S.,
+Boivin, V., Chen, S., Chen, R., Chen, S., Cui, Y., Davis, B., Deng, Z. S.,
+Egebo, N., El-Haraty, E., Estienne, S., Fang, L., Fromm, J., Ganapathy, R.,
+Goswami, V., Guo, L., Hu, Y., Hua, C., Huang, J., Ibrahim, A., Jagannath, N.,
+Jia, H., Kim, C., Li, S., Liu, B., Liu, J., Mathews, A., Meng, X.,
+Mihailescu, V. T., Nagpal, A., Naumov, M., Ostrowski, M., Ouyang, J., Park,
+J., Pumma, S., Qi, Y., Qi, Z., Reizenstein, J., Saha, R., Santhanam, N., Shu,
+Z., Silva, R., Sizov, G., Swenson, J. M., Taylor, B., Thi, C., Victoria, A.,
+Wang, Y., Wang, P., Wang, W., Wang, X., Wasti, B., Xu, W., Yang, Q., Yang,
+J., Yuen, H., Zhang, Z., Zhang, J., Zhen, J., and Zhou, Y.
+
+ Optimizing deployment configurations for LLM inference.
+
+ In Proceedings of Machine Learning and Systems , volume 8,
+2026.
+
+ URL
+ https://proceedings.mlsys.org/paper_files/paper/2026/hash/97dc07f1253ab33ee514f395a82fa7cc-Abstract-Conference.html .
+
+ Feng et al. (2026) 
+
+Feng, Y., Tan, X., Deng, Y., Jiang, Y., Zhu, Y., and Xu, H.
+
+ Frontier: Towards comprehensive and accurate LLM inference
+simulation, 2026.
+
+ URL https://arxiv.org/abs/2605.21312v2 .
+
+ Version 2.
+
+ Glynn & Iglehart (1990) 
+
+Glynn, P. W. and Iglehart, D. L.
+
+ Simulation output analysis using standardized time series.
+
+ Mathematics of Operations Research , 15(1):1–16, 1990.
+
+ doi: 10.1287/moor.15.1.1 .
+
+ Hastie et al. (2009) 
+
+Hastie, T., Tibshirani, R., and Friedman, J.
+
+ The Elements of Statistical Learning: Data Mining, Inference,
+and Prediction .
+
+ Springer, New York, second edition, 2009.
+
+ doi: 10.1007/978-0-387-84858-7 .
+
+ Hong et al. (2025) 
+
+Hong, K., Li, X., Chen, L., Mao, Q., Dai, G., Ning, X., Yan, S., Liang, Y., and
+Wang, Y.
+
+ SOLA: Optimizing SLO attainment for large language model serving
+with state-aware scheduling.
+
+ In Proceedings of Machine Learning and Systems , volume 7,
+2025.
+
+ URL
+ https://proceedings.mlsys.org/paper_files/paper/2025/hash/bc82dbfbfa43232be85b8d9838f49c3e-Abstract-Conference.html .
+
+ Imai et al. (2024) 
+
+Imai, S., Nakazawa, R., Amaral, M., Choochotkaew, S., and Chiba, T.
+
+ Predicting LLM inference latency: A roofline-driven ML method.
+
+ In Machine Learning for Systems Workshop at NeurIPS , 2024.
+
+ URL
+ https://mlforsystems.org/assets/papers/neurips2024/paper28.pdf .
+
+ Kwon et al. (2023) 
+
+Kwon, W., Li, Z., Zhuang, S., Sheng, Y., Zheng, L., Yu, C. H., Gonzalez, J. E.,
+Zhang, H., and Stoica, I.
+
+ Efficient memory management for large language model serving with
+PagedAttention.
+
+ In Proceedings of the ACM SIGOPS 29th Symposium on Operating
+Systems Principles , pp. 611–626. Association for Computing Machinery,
+2023.
+
+ doi: 10.1145/3600006.3613165 .
+
+ URL https://doi.org/10.1145/3600006.3613165 .
+
+ Preprint version consulted: arXiv:2309.06180v1.
+
+ Lazowska et al. (1984) 
+
+Lazowska, E. D., Zahorjan, J., Graham, G. S., and Sevcik, K. C.
+
+ Quantitative System Performance: Computer System Analysis Using
+Queueing Network Models .
+
+ Prentice-Hall, 1984.
+
+ URL https://lazowska.cs.washington.edu/qsp/ .
+
+ Lee et al. (2026) 
+
+Lee, H., Choi, S., Lim, S., and Kwon, Y.
+
+ BEAM: Joint resource–power optimization for energy-efficient LLM
+inference under SLO contraints.
+
+ In Proceedings of Machine Learning and Systems , volume 8,
+2026.
+
+ URL
+ https://proceedings.mlsys.org/paper_files/paper/2026/hash/eb3c42ddfa16d8421fdba13528107cc1-Abstract-Conference.html .
+
+ Lee et al. (2025) 
+
+Lee, S., Phanishayee, A., and Mahajan, D.
+
+ Forecasting GPU performance for deep learning training and
+inference.
+
+ In Proceedings of the 30th ACM International Conference on
+Architectural Support for Programming Languages and Operating Systems, Volume
+1 (ASPLOS) , pp. 493–508. ACM, 2025.
+
+ doi: 10.1145/3669940.3707265 .
+
+ Lin et al. (2027) 
+
+Lin, Y.-C., Pineda, R., and Nina Paravecino, F.
+
+ APEX: An extensible and dynamism-aware simulator for automated
+parallel execution in LLM serving.
+
+ Journal of Parallel and Distributed Computing , 219:105350, 2027.
+
+ doi: 10.1016/j.jpdc.2026.105350 .
+
+ URL https://doi.org/10.1016/j.jpdc.2026.105350 .
+
+ Published online in 2026; assigned to the January 2027 issue.
+Preprint version consulted: arXiv:2411.17651v2.
+
+ Lloyd (1982) 
+
+Lloyd, S. P.
+
+ Least squares quantization in PCM.
+
+ IEEE Transactions on Information Theory , 28(2):129–137, 1982.
+
+ doi: 10.1109/TIT.1982.1056489 .
+
+ (19) 
+
+NVIDIA.
+
+ GPU performance background user’s guide.
+
+ URL
+ https://docs.nvidia.com/deeplearning/performance/dl-performance-gpu-background/index.html .
+
+ Section 4: Understanding Performance. Accessed October 15, 2026.
+
+ Patel et al. (2024) 
+
+Patel, P., Choukse, E., Zhang, C., Shah, A., Goiri, Í., Maleki, S., and
+Bianchini, R.
+
+ Splitwise: Efficient generative LLM inference using phase
+splitting.
+
+ In 2024 ACM/IEEE 51st Annual International Symposium on
+Computer Architecture (ISCA) , pp. 118–132. IEEE, 2024.
+
+ doi: 10.1109/ISCA59077.2024.00019 .
+
+ URL https://doi.org/10.1109/ISCA59077.2024.00019 .
+
+ Preprint version consulted: arXiv:2311.18677v2.
+
+ Patwari et al. (2025) 
+
+Patwari, R., Sirasao, A., and Das, D.
+
+ Forecasting LLM inference performance via hardware-agnostic
+analytical modeling, 2025.
+
+ URL https://arxiv.org/abs/2508.00904v1 .
+
+ arXiv preprint, version 1.
+
+ Ramani & Tantawi (2026) 
+
+Ramani, V. and Tantawi, A. N.
+
+ An approximate queueing model of LLM inference serving for
+SLO-driven autoscaling, 2026.
+
+ URL https://arxiv.org/abs/2609.20957v1 .
+
+ arXiv preprint, version 1.
+
+ Ray et al. (2025) 
+
+Ray, K., Gonzalez, N. M., Wassermann, B., Tzoref-Brill, R., and Lorenz, D. H.
+
+ Statistical modeling and uncertainty estimation of LLM inference
+systems, 2025.
+
+ URL https://arxiv.org/abs/2505.09319v1 .
+
+ arXiv preprint, version 1.
+
+ Recasens et al. (2026) 
+
+Recasens, P. G., Agullo, F., Zhu, Y., Wang, C., Torres, J., and Berral, J. L.
+
+ SLIM: Saturation-aware lightweight performance modeling for LLM
+serving, 2026.
+
+ URL https://arxiv.org/abs/2607.29575v1 .
+
+ Version 1.
+
+ Schroeder et al. (2006) 
+
+Schroeder, B., Wierman, A., and Harchol-Balter, M.
+
+ Open versus closed: A cautionary tale.
+
+ In 3rd USENIX Symposium on Networked Systems Design and
+Implementation (NSDI 06) , pp. 239–252, 2006.
+
+ URL
+ https://www.usenix.org/legacy/event/nsdi06/tech/full_papers/schroeder/schroeder_html/ .
+
+ Stojkovic et al. (2025) 
+
+Stojkovic, J., Zhang, C., Goiri, Í., Torrellas, J., and Choukse, E.
+
+ DynamoLLM: Designing LLM inference clusters for performance and
+energy efficiency.
+
+ In Proceedings of the IEEE International Symposium on
+High-Performance Computer Architecture (HPCA) , 2025.
+
+ doi: 10.1109/HPCA61900.2025.00102 .
+
+ Thümmler et al. (2006) 
+
+Thümmler, A., Buchholz, P., and Telek, M.
+
+ A novel approach for phase-type fitting with the EM algorithm.
+
+ IEEE Transactions on Dependable and Secure Computing ,
+3(3):245–258, 2006.
+
+ doi: 10.1109/TDSC.2006.27 .
+
+ Tijms (2003) 
+
+Tijms, H. C.
+
+ A First Course in Stochastic Models .
+
+ John Wiley & Sons, 2003.
+
+ doi: 10.1002/047001363X .
+
+ URL https://doi.org/10.1002/047001363X .
+
+ (29) 
+
+vLLM Project.
+
+ Optimization and tuning: Preemption and chunked prefill.
+
+ URL
+ https://docs.vllm.ai/en/v0.9.0/configuration/optimization.html .
+
+ vLLM v0.9.0 documentation, V1 engine. Accessed October 17, 2026.
+
+ Wang et al. (2025) 
+
+Wang, Y., Chen, Y., Li, Z., Kang, X., Fang, Y., Zhou, Y., Zheng, Y., Tang, Z.,
+He, X., Guo, R., Wang, X., Wang, Q., Zhou, A. C., and Chu, X.
+
+ BurstGPT: A real-world workload dataset to optimize LLM serving
+systems.
+
+ In Proceedings of the 31st ACM SIGKDD Conference on Knowledge
+Discovery and Data Mining V.2 , pp. 5831–5841. Association for Computing
+Machinery, 2025.
+
+ doi: 10.1145/3711896.3737413 .
+
+ URL https://doi.org/10.1145/3711896.3737413 .
+
+ Williams et al. (2009) 
+
+Williams, S., Waterman, A., and Patterson, D.
+
+ Roofline: An insightful visual performance model for multicore
+architectures.
+
+ Communications of the ACM , 52(4):65–76,
+2009.
+
+ doi: 10.1145/1498765.1498785 .
+
+ URL https://doi.org/10.1145/1498765.1498785 .
+
+ Xiang et al. (2026) 
+
+Xiang, Y., Li, X., Qian, K., Zhang, Y., Yu, W., Zhai, E., Jin, X., and Zhou, J.
+
+ ServeGen: Workload characterization and generation of large
+language model serving in production.
+
+ In 23rd USENIX Symposium on Networked Systems Design and
+Implementation (NSDI 26) , pp. 1845–1859. USENIX Association, 2026.
+
+ URL
+ https://www.usenix.org/conference/nsdi26/presentation/xiang-servegen .
+
+ Xu et al. (2026) 
+
+Xu, T., Liu, Y., Lu, X., Zhao, Y., Zhou, X., Feng, A., Chen, Y., Shen, Y.,
+Zhou, Q., Chen, X., Sherstyuk, I., Li, H., Thakkar, R., Hamm, B., Li, Y.,
+Huang, X., Wu, W., Shanbhag, A., Kim, H., Chen, C., and Lai, J.
+
+ AIConfigurator: Lightning-fast configuration optimization for
+multi-framework LLM serving, 2026.
+
+ URL https://arxiv.org/abs/2601.06288v1 .
+
+ Version 1.
+
+ Yang et al. (2026a) 
+
+Yang, L., Li, X., Qian, K., Xu, E., Han, M., Zhu, H., He, T., Yin, Z., Zhai,
+E., Yu, W., Zhou, J., and Xue, G.
+
+ Batched in back: Characterizing and optimizing offline LLM
+inference in production with ACDC.
+
+ In Proceedings of the ACM SIGOPS 32nd Symposium on Operating
+Systems Principles . Association for Computing Machinery, 2026a.
+
+ doi: 10.1145/3830418.3843877 .
+
+ URL https://doi.org/10.1145/3830418.3843877 .
+
+ Yang et al. (2026b) 
+
+Yang, M., Zhang, Z., Wu, M., Yan, J., Sun, H., and Chang, L.-W.
+
+ Charon: A unified and fine-grained simulator for large-scale LLM
+training and inference.
+
+ In Proceedings of Machine Learning and Systems , volume 8,
+2026b.
+
+ URL
+ https://proceedings.mlsys.org/paper_files/paper/2026/hash/dbc8ce0fdfcd55172d73fb05dbae07fc-Abstract-Conference.html .
+
+ Yao et al. (2026) 
+
+Yao, X., Kim, T., Pei, H., Liu, X., Ulrich, K., Lausen, L., Khetan, A., Song,
+X., Karypis, G., and Herbordt, M.
+
+ KernelSight-LM: A kernel-level LLM inference simulator, 2026.
+
+ URL https://arxiv.org/abs/2606.28565v2 .
+
+ Version 2.
+
+ Yu et al. (2022) 
+
+Yu, G.-I., Jeong, J. S., Kim, G.-W., Kim, S., and Chun, B.-G.
+
+ Orca: A distributed serving system for transformer-based generative
+models.
+
+ In 16th USENIX Symposium on Operating Systems Design and
+Implementation (OSDI 22) , pp. 521–538. USENIX Association, 2022.
+
+ URL https://www.usenix.org/conference/osdi22/presentation/yu .
+
+ Yuan et al. (2024) 
+
+Yuan, Z., Shang, Y., Zhou, Y., Dong, Z., Zhou, Z., Xue, C., Wu, B., Li, Z., Gu,
+Q., Lee, Y. J., Yan, Y., Chen, B., Sun, G., and Keutzer, K.
+
+ LLM inference unveiled: Survey and roofline model insights, 2024.
+
+ URL https://arxiv.org/abs/2402.16363 .
+
+ Zhang et al. (2024) 
+
+Zhang, H., Ning, A., Prabhakar, R. B., and Wentzlaff, D.
+
+ LLMCompass: Enabling efficient hardware design for large language
+model inference.
+
+ In 2024 ACM/IEEE 51st Annual International Symposium on
+Computer Architecture (ISCA) , pp. 1080–1096, 2024.
+
+ doi: 10.1109/ISCA59077.2024.00082 .
+
+ Zhong et al. (2024) 
+
+Zhong, Y., Liu, S., Chen, J., Hu, J., Zhu, Y., Liu, X., Jin, X., and Zhang, H.
+
+ DistServe: Disaggregating prefill and decoding for
+goodput-optimized large language model serving.
+
+ In 18th USENIX Symposium on Operating Systems Design and
+Implementation (OSDI 24) , pp. 193–210. USENIX Association, 2024.
+
+ URL
+ https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin .
+
+ AI Usage Disclosure
+
+ We used an AI coding assistant (Claude Code with Anthropic Claude models) to write and test parts of the measurement harness and the analysis code, and to edit the manuscript text for clarity and length. The authors designed the model and the experiments, checked every result and citation, and take full responsibility for the content.
+
+ Section  A gives the formal model and Section  B the timing calibration. Section  C covers trace-based workload fitting, Section  D the experimental traces and cache capacities, and Section  E supplementary results. Unless the main paper is named, numbering is that of this appendix.
+
+ Appendix A Formal Model
+
+ Below we formalize the request lifecycle and the iteration timing of Sections 3.1–3.3 of the main paper.
+
+ Shared clock.
+
+ The iteration-cost equation in Section 3.3 of the main paper gives the selected batch a mean duration , and the batch keeps its composition while it executes. Execution runs through every stage of the shared Erlang clock, for an integer . Submissions may arrive in any stage, the last included. The iteration is complete once the clock exits the last stage. Each stage has rate , where the selected batch fixes .
+
+ A.1 Model State
+
+ The client population, the request records , and the generation law follow Sections 3.1–3.2 of the main paper. Submissions wait in two ordered staging lists until they become eligible for scheduling (Section  A.2 ). An eligible request sits in the waiting queue or in the blocked-candidate slot , which holds a candidate the admission memory check has refused, and when the slot is empty. Together the four components form the logical waiting queue of the main paper.
+
+ Resident progress is kept as an unfinished prefill or in the decode counts. If an iteration ends before initial prefill or reconstruction is done, keeps the cached progress and the admission-age index , and once no prefill is left unfinished. Decode residents use the main paper’s counts , where , , and . The totals and for the decode population and the cached context are those of the main paper. The count vector is , with unit vectors .
+
+ The list names the prefill tokens that move forward in the current iteration. Each entry holds the request, its cached token count, its allocated token count (the token grant), and its admission-age index, with and . A continuing is in only if its allocated token count is positive.
+
+ The state also includes the clock stage , and an idle system has and an empty .
+
+ Complete state.
+
+ Gathering the components gives the state
+
+ (6) 
+
+ Once the architecture, hardware, and configuration inputs are fixed, the selected batch yields . During execution, submissions alter only and the waiting lists.
+
+ A.2 Submission and Eligibility
+
+ Because the serving engine can prepare the next batch while the current one runs, a new submission becomes eligible only after a delay, which the staging lists approximate.
+
+ Under the main paper’s assumption of exponential think times, submissions occur at total rate . The rate in Table  9 is this total times the request-type probability .
+
+ A request submitted in iteration goes into . As long as resident work exists, meaning decode requests or an unfinished prefill, it passes to after iteration and becomes eligible after iteration , so iteration is the earliest that can select it. It still has to pass the admission checks before joining a batch.
+
+ With no resident work to continue, the delay is skipped. A submission in an idle system enters at once, and an iteration completion that leaves no resident work releases both staging lists.
+
+ Let denote ordered concatenation and a one-request list. After the iteration’s work updates and the advance of the admission-age indices (Section  A.4 ), the lists change as
+
+ (7) 
+
+ Neither list changes at an intermediate clock transition. At the scheduling boundary, where the scheduler picks the next batch, the release has already emptied .
+
+ A.3 Scheduling, Admission, and Eviction
+
+ The token budget caps the tokens processed in one iteration. At every scheduling boundary ServeCast first sets aside one token per decode request and gives the tokens left over to a continuing . If the cache cannot hold this progress, eviction frees room for the surviving residents to advance. Unfinished prefill is evicted first, then, as needed, decode requests from the youngest occupied admission-age group. When no eviction is required, whatever cache space and token budget remain may go to admitting waiting requests. No model time passes during these scheduling operations. Token allocation needs , and every evaluated sequence limit satisfies .
+
+ Resident memory check.
+
+ Cache memory comes in blocks of token slots, so the last block of a request may hold unused slots. ServeCast approximates this unused space by a mean slack of token slots per resident. We write for the usable cache capacity in token slots and for the decode residents’ total cached context in tokens. The indicator is one when an unfinished prefill exists and zero otherwise, and that prefill has cached progress and required context length . The current occupancy estimate is
+
+ (8) 
+
+ The grant of the continuing prefill cannot exceed its remaining work or the token budget that decode leaves, so
+
+ (9) 
+
+ If is absent, its occupancy term and vanish. The remaining processing budget is then , with
+
+ (10) 
+
+ The remaining cache space deducts the current occupancy and tokens of planned resident growth,
+
+ (11) 
+
+ Eviction order.
+
+ If , current occupancy and planned growth together exceed the usable cache capacity, and the scheduler evicts until the remaining residents pass the check. Each step evicts the unfinished prefill if there is one, and otherwise draws a request uniformly from the youngest occupied admission-age group, . Since every request of that group is equally likely, a cell is chosen with probability proportional to its request count. Each eviction releases the victim’s slack, context, and planned growth, after which grants and remaining capacity are recomputed.
+
+ Admission-age groups approximate admission order, and requests in one group are exchangeable. The configuration uses groups, one for current admissions, for past iterations kept apart, and one pooling the older ones. Every evaluated prediction takes , hence .
+
+ An evicted request rejoins the queue in front of any blocked candidate (Table  9 ). It keeps its record, and on readmission all tokens must be reconstructed. An iteration with an eviction admits no new request, though surviving residents can still progress.
+
+ Admission.
+
+ In an iteration without eviction, a request held in the blocked-candidate slot comes before the waiting queue . Admission reserves memory for the full required context of a candidate even if the remaining token budget allows only a partial grant. With the required admission length of candidate and , the scheduler examines candidate only when and the configured sequence limit allows it. The admission memory check for that candidate reads
+
+ (12) 
+
+ Its token grant equals . A refusal by the memory check leaves a blocked candidate behind, and a partial grant terminates admission. With , the scheduler examines no waiting candidate and creates no new blocked candidate. In particular, when the unfinished prefill gets zero tokens and, provided it passes the resident memory check, stays resident without progress.
+
+ Selected work.
+
+ A surviving adds to only if , and a prefill without a token grant remains resident but has no timing row. New admissions follow Table  9 . Granting tokens in sequence leaves at most one prefill unfinished. The main paper’s iteration-cost rule then computes from the decode counts and the selected prefill work.
+
+ A.4 Execution and Completion
+
+ Execution begins in clock stage . In stage , the jump rate of a joint work outcome is . The clock progression, the simultaneous work updates, the admission-age updates, the staging release, and the reset are given in Table  9 .
+
+ Work outcomes.
+
+ Every ordinary-decode request emits one token, then completes or enters its next phase. Take an occupied cell with count and let count its requests sent to destination , where destination zero means completion and are the generation phases. Independently for each cell,
+
+ (13) 
+
+ The resulting joint probability is . Conditional on the counts, request identities within a cell are assigned to destinations uniformly without replacement. The solver equivalently draws destinations per phase total and then assigns identities uniformly without replacement, which keeps every request’s context. Prefill and reconstruction updates follow deterministically from the selected work.
+
+ Initial prefill emits the first token on completion. A completing reconstruction emits one more token and keeps generation phase and the first token’s timestamp (Table  9 ). Waiting after an eviction and the reconstruction itself therefore fall within the first-to-final-token span. An interrupted prefill or reconstruction emits nothing. In every reported prediction, reconstruction keeps the generation phase. Subjecting the emitted token to an ordinary phase transition would give a different completion model.
+
+ Occupancy after completion.
+
+ The memory checks reserve resident growth together with each entrant’s full required context and slack. A prefill or reconstruction that completes emits one token in excess of this reservation, and requests that complete free their contexts.
+
+ Let be the number of new admissions in , not counting the continuing , and let indicate whether survives eviction. The number of completed prefills or reconstructions, the continuing prefill included, is . After an iteration completes, the resident occupancy thus obeys
+
+ (14) 
+
+ The inequality bounds the token-plus-mean-slack approximation with eviction enabled and gives no exact bound on block allocation. A completing unfinished prefill still contributes when the iteration admits no new request.
+
+ Transition specification.
+
+ The updates are listed in Table  9 . Boundary operations consume no model time. At iteration completion the work outcomes are applied together, and state components not listed keep their values.
+
+ Table 9: Timing and state updates. All work updates take place at once, before the admission-age updates and the staging-list release. 
+
+ Event 
+
+ State update 
+
+ Rate or condition 
+
+ Submission 
+
+ ; create waiting record under the eligibility rule. 
+
+ Rate , . 
+
+ Admission 
+
+ Remove candidate from or the front of ; append to . 
+
+ Boundary; resident grants set, no eviction, and memory checks pass, . 
+
+ Memory refusal 
+
+ If , set , ; an already blocked candidate stays in . Stop admission. 
+
+ Boundary; first failed memory check. 
+
+ Eviction 
+
+ , or with . In either case, , ; omit if empty. 
+
+ Boundary; . Selection and recomputation follow Section  A.3 . 
+
+ Clock progression 
+
+ , for . 
+
+ Rate . 
+
+ Iteration completion 
+
+ Apply all work updates below jointly, then perform staging-list release. 
+
+ At ; joint-outcome rate . 
+
+ Prefill progress 
+
+ For , set if . Retain an unscheduled zero-grant unfinished prefill unchanged; otherwise clear when all prefills finish. 
+
+ Iteration completion; at most one unfinished prefill. 
+
+ Prefill completion 
+
+ When : if , ; otherwise . 
+
+ Iteration completion; emits one token. Reconstruction preserves . 
+
+ Ordinary decode 
+
+ Each scheduled request in contributes to , or and to on completion. 
+
+ Iteration completion; probabilities and , respectively. 
+
+ Staging-list release 
+
+ Age all surviving resident indices by , merging counts. Apply Equation  7 , appending newly eligible requests to . Set , . 
+
+ After all work updates; then select the next batch, or wait for a submission if idle. 
+
+ A.5 Performance Rewards
+
+ Throughput, TTFT, and request-weighted TPOT are defined through request timestamps and completion rewards  Bolch et al. (2006) .
+
+ For each request we record the submission, first-token, and completion times , and at completion we set and . The timestamps cover queueing and eligibility delays, reconstruction, and waits after eviction, and they do not alter the request lifecycle. The final output count equals , with the progress just before completion, tokens emitted by reconstruction included. An indicator is written .
+
+ Completion rewards.
+
+ At an iteration-completion jump, holds every completing request, simultaneous completions included. The completion, multi-token completion, TTFT, and request-weighted TPOT rewards are
+
+ (15) 
+
+ Submissions and intermediate clock-stage transitions earn zero reward. For a reward , with , let denote the value accumulated up to time . From the long-run reward rates we obtain
+
+ (16) 
+
+ The expressions assume that the corresponding stable ergodic limits exist and that the denominators are positive. For a workload with no multi-token response, TPOT is undefined.
+
+ Reward rates and numerical evaluation.
+
+ If the Erlang clock is finite, the expected reward rate is a function of the full execution state, and for latency rewards also of the request timestamps, collected in . Outside the last clock stage the instantaneous expected reward rate vanishes, and at it equals . The conditional expectation averages over uniform assignments of destination counts to the requests of each cell, with timestamps held fixed. Counts alone fix the completion rewards, whereas latency rewards depend also on which request gets which destination. Averaged over time in the stationary regime, the expected reward rate equals .
+
+ In the deterministic-duration limit the same rewards accrue at iteration boundaries spaced by the modeled durations , so the long-run reward-per-time definitions apply directly.
+
+ TPOT is the per-request average of the ratio . Dividing the total decode span by the total count of inter-token intervals gives a token-weighted mean instead.
+
+ Appendix B Architecture Counts and Timing-Parameter Estimation
+
+ The iteration-cost components, the attention work, and the graph padding are defined in Section 3.3 of the main paper. Here we add further architectural counts and the parameterization of the fit.
+
+ B.1 Architectural Counts and Fitting Parameterization
+
+ We write for the hidden, aggregate KV-head, and feed-forward widths, for the layer count, and for the vocabulary size. For the supported decoder architectures, the linear-layer parameter count is
+
+ (17) 
+
+ Separate element sizes for weights and cache give the byte counts , , and .
+
+ Timing takes the post-eviction decode counts and contexts and the prefill entries with positive grants. Every prefill/decode composition is subject to the main paper’s graph-padding approximation, which alters only dense-layer arithmetic and neither consumes scheduler tokens nor advances requests. The KV-read multiplier of mixed iterations estimates the effective read cost. Cache behavior and kernel dispatch also influence the physical traffic.
+
+ The GPU specification supplies the bandwidth . At the operating core clock , the peak throughput is , which rescales the dense peak specified for the configured precision at the reference clock   NVIDIA () . Both stay fixed within one serving configuration.
+
+ All times are in seconds. Three coefficients are fitted, the compute efficiency , the constant residual coefficient , and the per-decode-request residual coefficient . As the clock frequency is given in cycles/s, is expressed in cycles and in cycles per decode request. Both are effective residual coefficients, whose time contributions at the profiling frequency are and . For an operating clock other than , the model keeps and substitutes in the main paper’s residual , which assumes invariant clock-normalized residual costs.
+
+ B.2 Probe Design and Profiling
+
+ The 18 model–GPU pairs share one grid of candidate probe compositions, restricted for each pair to its configured KV-cache capacity. Pure-decode batches pair the request counts with the initial context lengths . Pure-prefill chunks hold tokens. Mixed batches pair decode counts of at most 128 and initial contexts of tokens with feasible prefill chunks from that same list, and also with a chunk that fills the rest of the iteration token budget. No grid point violates the context or sequence limit. A decode or mixed composition is kept only if its planned cache occupancy stays within 90.0% of the configured KV pool. Contexts are limited to 4096 tokens and iterations to a budget of 2048 tokens, and the sequence limit is 512. Different model–GPU pairs can therefore end up with different numbers of feasible compositions.
+
+ Every probe task measures a single batch composition and keeps 32 iterations for a pure-decode composition, eight for a pure-prefill one, and four for a mixed one. Decode measurement begins once all requests are in decode and two further iterations have been thrown away. Prefill and mixed measurements come after a warm-up repetition that is excluded.
+
+ B.3 Fitting Objective and Optimization
+
+ The main paper’s iteration-duration equation is fitted to measured durations by minimizing a weighted sum of squared relative errors. A fitting cell collects the observations of one probe task that share prefill-token count, decode count, and cached-context decile. Per cell, the measured durations and work counts are averaged and the timing equation is evaluated at the mean counts. Every task starts with the same total weight, split equally over its cells. The weights are then rescaled inside each class so that the totals for decode, prefill, and mixed observations are 0.4749, 0.0110, and 0.5141, and finally normalized across all cells.
+
+ The optimizer starts from , , and and is constrained by , , and . No additional efficiency is fitted for the memory terms, which use the specified bandwidth. The fit runs bounded trust-region reflective least squares with two-point finite differences, a linear loss, a limit of 4000 function evaluations, and tolerances of on the function, the step, and the gradient.
+
+ Each of the 18 baseline fits uses observations from a single clock, and clock scaling is assessed separately below.
+
+ B.4 Coefficient Estimates and Fit Diagnostics
+
+ For every model–GPU pair, Table  10 lists the three fitted coefficients. Its residual columns give and as times at the profiling clock .
+
+ Table 10: Timing coefficients fitted for all 18 model–GPU pairs. The residuals are given at the profiling clock , which is 1200.0 MHz on the A100, 1375.0 MHz on the H100 SXM, and 1500.0 MHz on the RTX 3090 Ti. Every entry is a point estimate rounded to one decimal. 
+
+ GPU 
+ Model 
+
+ Compute efficiency 
+
+ (%) 
+
+ Constant residual 
+
+ (ms) 
+
+ Residual per decode request 
+
+ ( s) 
+
+ A100 
+ Llama-3.2-3B 
+ 65.8 
+ 3.5 
+ 6.5 
+
+ Llama-3-8B 
+ 68.5 
+ 4.7 
+ 19.1 
+
+ Qwen2.5-3B 
+ 60.5 
+ 4.0 
+ 0.0 
+
+ Qwen2.5-7B 
+ 68.1 
+ 4.3 
+ 3.5 
+
+ DS-Coder-1.3B 
+ 51.2 
+ 2.7 
+ 3.6 
+
+ DS-LLM-7B 
+ 65.1 
+ 3.9 
+ 17.0 
+
+ H100 SXM 
+ Llama-3.2-3B 
+ 63.8 
+ 2.4 
+ 4.0 
+
+ Llama-3-8B 
+ 73.6 
+ 3.1 
+ 5.6 
+
+ Qwen2.5-3B 
+ 59.7 
+ 3.0 
+ 0.7 
+
+ Qwen2.5-7B 
+ 74.1 
+ 3.1 
+ 0.8 
+
+ DS-Coder-1.3B 
+ 48.9 
+ 2.0 
+ 6.5 
+
+ DS-LLM-7B 
+ 72.9 
+ 2.8 
+ 20.5 
+
+ RTX 3090 Ti 
+ Llama-3.2-3B 
+ 68.8 
+ 3.9 
+ 13.6 
+
+ Llama-3-8B 
+ 73.5 
+ 6.3 
+ 28.4 
+
+ Qwen2.5-3B 
+ 67.9 
+ 4.4 
+ 12.6 
+
+ Qwen2.5-7B 
+ 78.7 
+ 5.6 
+ 0.0 
+
+ DS-Coder-1.3B 
+ 65.0 
+ 2.7 
+ 54.2 
+
+ DS-LLM-7B 
+ 69.7 
+ 5.0 
+ 165.5 
+
+ Training-error reporting.
+
+ The training MAPE averages the absolute percentage errors of the durations over the fitting cells, with the task and class weights of the fit. Table 5 of the main paper gives its median and range across the six models on each GPU. The 18 fits all converged.
+
+ Clock-transfer probes.
+
+ For the clock ablation in Section 4.5 of the main paper, one A100 is probed at 1200, 900, and 750 MHz. The probes at the lower clocks supply the refitted references, and the transferred predictions retain the parameters fitted at 1200 MHz. When each probe is refitted on its own, at 900 and 750 MHz comes out at 0.92 and 0.98 times its 1200 MHz value, against the 0.75 and 0.63 that a constant fixed in seconds would produce. Each probe measures a reference composition, 16 decode requests with 512-token contexts, at its start, at its end, and twice in between. These four mean iteration durations may differ by at most 2%. At 750 MHz the spread is 2.6%, entirely due to the first measurement, and the remaining three agree to within 0.2%. Dropping every measurement that precedes the second reference measurement brings the ratio to 0.94.
+
+ Measurement boundary.
+
+ The timing expression contains vocabulary projection, whereas the profiled interval leaves out both vocabulary projection and sampling. Because of this mismatch the fitted residual cannot be read as a physical overhead measured independently.
+
+ Appendix C Trace-Based Workload Construction
+
+ The serving results use a joint length law, which we fit to the observed prompt/output pairs.
+
+ C.1 Joint Prompt and Generation Law
+
+ The fitted workload law consists of prompt lengths with finite support, the transient generation matrix , and the joint entry probabilities . Let and . Without eviction, the length law is
+
+ (18) 
+
+ All entries of are nonnegative, and together they sum to one. The matrix is nonnegative and substochastic (no row sums to more than one), and absorption can be reached from every reachable phase. Absorption of the fitted finite chains is therefore almost sure. Empirical averages over the observed pairs are written , and is the probability of among those pairs.
+
+ C.2 Prompt Approximation and Conditional Generation
+
+ Prompt classes.
+
+ Lloyd clustering in one dimension  Lloyd (1982) , started from equally spaced quantiles, yields centroids with probabilities . Before rounding, the centroids are rescaled about the empirical mean so that their variance equals the empirical prompt variance. The scale factor comes from their -weighted variance and is set to one if that variance vanishes.
+
+ Each representative is rounded to a positive integer length that is no exact multiple of the KV block size, and a choice that makes two classes share a representative is rejected. Probabilities are then recomputed by minimizing under , , and , with the further constraint when there are at least three classes. Should the numerical residual of the constraints be above tolerance, bounded least squares approximates the normalization and the first moment, and the weights are normalized afterwards. All three fitted laws match the prompt moments exactly.
+
+ Differences between distributions are measured by the first Wasserstein distance , the area between their two cumulative distribution functions. The number of classes is the least value in at which the Wasserstein distance from the class law to the observed prompt lengths stays within . A single class is set at the mean prompt length, rounded to avoid exact multiples of the KV block size. Every observed prompt is assigned to the class whose representative is nearest, and both fitting and scoring use that assignment.
+
+ Generation phases.
+
+ In this length distribution, counts the output tokens after the first. Given , the output is drawn from a mixture of branches. Each branch chains geometric phases with a common success probability and has mean length , which gives
+
+ (19) 
+
+ The discrete expectation-maximization updates given below mirror hyper-Erlang fitting in continuous time  Thümmler et al. (2006) . The matrix is built from the geometric self-loops and the phase-to-phase transitions and has phases. Entry probability is nonzero only in the first phase of each branch. All prompt classes share the branch means and the phase counts.
+
+ Prompt-dependent weights.
+
+ Adjacent prompt classes may share one output mixture. A Lloyd clustering of the class representatives, with each prompt class weighted by its fitted probability , partitions the classes into groups of adjacent classes. The classes of a group have common branch weights and a common single-token probability , which is the share of the group’s requests observed with . A class of group then has
+
+ (20) 
+
+ where denotes the first phase of branch . With a single group, prompt and output lengths are independent, and with one group per class every class has an output mixture of its own.
+
+ C.3 Likelihood Fitting and Structure Selection
+
+ With the phase counts held fixed, expectation maximization estimates and from the observed counts per (group, ). The responsibilities are the posterior branch probabilities. Each update sets to the mean of weighted by responsibility and to the fraction of group ’s responsibility that falls on branch . Output lengths up to four KV blocks are counted exactly. Longer ones fall into bins one block wide, and each bin is represented by its mean length.
+
+ Phase counts are chosen on the ladder by a search in which every step raises the training likelihood. From , each step advances the one branch whose next rung gives the largest likelihood gain, considering only moves under which respects a configured cap on the total phase count. The search ends when no move raises the likelihood.
+
+ Held-out score.
+
+ The search runs over a grid of group counts with and branch counts . At each grid point the pairs are split into halves by five seeded random splits, and each half is fitted and scored on the other, for ten fits in total. With the fitted conditional distribution of output length, and the class shares and the empirical distributions of the held-out half, and the mean over that half, the score is
+
+ (21) 
+
+ The Wasserstein distance takes the entire fitted tail into account, and all candidates are scored on the same prompt classes.
+
+ Admissibility and final fit.
+
+ Admissibility is assessed after a candidate is fitted on all pairs. A candidate is admissible only if expectation maximization converged, completion can be reached from every reachable phase, and its duration-weighted mean KV footprint lies within 1% of the observed value . Among the admissible candidates, the one-standard-error rule  Hastie et al. (2009) keeps those whose mean score exceeds the minimum by at most one standard error. Of these it picks the one with the fewest phases (the median over the ten fits), with ties broken by group count and then by branch count.
+
+ Without an admissible candidate, the footprint tolerance is loosened to 2.5%, and if none is admissible even then, one common factor rescales all branch means to restore the footprint exactly. The final law comes from refitting the chosen structure on all pairs with at most 12 phases. The fit draws only on the observed length pairs, never on serving measurements.
+
+ Workload sampling.
+
+ ServeCast draws the prompt and the entry phase jointly and generates the output through phase transitions. Vidur, like the hardware clients, replays the prompt/output pairs of the trace slice. Reconstruction can change the output lengths of ServeCast, as Section  A.4 describes.
+
+ Appendix D Experimental Traces and Cache Capacities
+
+ Each campaign is defined by its model, GPU, and trace, and a configuration adds the client population . In each campaign, the six values of are rounded from , our workload-based estimate of how many requests fit in the KV cache, with
+
+ For example, A100/Llama-3-8B/BurstGPT gets .
+
+ Joint prompt/output lengths come from the traces, and submission times from the closed clients  Wang et al. (2025) ; Patel et al. (2024) ; Xiang et al. (2026) ; Yang et al. (2026a) ; Schroeder et al. (2006) . We keep requests with positive lengths and a prompt plus output of at most 4096 tokens. Longer requests are removed whole, without truncation.
+
+ Sampling BurstGPT at a fixed stride gives a slice of 50,000 successful requests. The 17,754 requests of the Azure slice come from the conversation trace in the Azure LLM Inference Dataset 2023, which accompanied Splitwise  Patel et al. (2024) . The ServeGen slice holds 44,990 text requests drawn from offline trace D.
+
+ Table  11 lists the allocated KV-cache capacity of each model–GPU pair. ServeCast holds back one 16-token block and works with .
+
+ Table 11: Allocated KV-cache tokens per model and GPU. The usable capacity in ServeCast is 16 tokens lower. 
+
+ Model 
+ A100 
+ H100 SXM 
+ RTX 3090 Ti 
+
+ Llama-3.2-3B 
+ 159440 
+ 159440 
+ 129984 
+
+ Llama-3-8B 
+ 159440 
+ 159440 
+ 43904 
+
+ Qwen2.5-3B 
+ 159440 
+ 159440 
+ 159440 
+
+ Qwen2.5-7B 
+ 159440 
+ 159440 
+ 114112 
+
+ DS-Coder-1.3B 
+ 159440 
+ 159440 
+ 93856 
+
+ DS-LLM-7B 
+ 45920 
+ 45920 
+ 16032 
+
+ Appendix E Supplementary Results
+
+ E.1 Paired Prediction Time
+
+ Table  12 breaks down the grouped prediction times of Table 5 in the main paper. For ServeCast the wall time covers checkpoint setup, the simulated execution, and the statistical calculations. For Vidur it covers initializing the simulator and the timing predictor, executing, and extracting metrics. Neither includes the interpreter launch or the earlier preparation of inputs. Vidur works from its cached timing predictor, and the RTX Azure timings leave out the one-time cost of training it. With a single execution per method and campaign, these timings do not capture how repeated runs vary.
+
+ Table 12: Wall time of prediction per configuration, in seconds, as the arithmetic mean over the six client populations of a model–GPU–trace campaign. The ratio divides the mean of Vidur by that of ServeCast over identical configurations. 
+
+ GPU 
+ Model 
+ Trace 
+ ServeCast 
+ Vidur 
+ Ratio 
+
+ A100 
+ Llama-3.2-3B 
+ BurstGPT 
+ 4.0 
+ 16.3 
+ 4.1 
+
+ A100 
+ Llama-3.2-3B 
+ Azure 
+ 2.2 
+ 5.9 
+ 2.7 
+
+ A100 
+ Llama-3.2-3B 
+ ServeGen 
+ 13.4 
+ 42.5 
+ 3.2 
+
+ A100 
+ Llama-3-8B 
+ BurstGPT 
+ 13.2 
+ 76.6 
+ 5.8 
+
+ A100 
+ Llama-3-8B 
+ Azure 
+ 3.6 
+ 3.3 
+ 0.9 
+
+ A100 
+ Llama-3-8B 
+ ServeGen 
+ 11.7 
+ 41.9 
+ 3.6 
+
+ A100 
+ Qwen2.5-3B 
+ BurstGPT 
+ 3.8 
+ 11.8 
+ 3.1 
+
+ A100 
+ Qwen2.5-3B 
+ Azure 
+ 2.6 
+ 3.1 
+ 1.2 
+
+ A100 
+ Qwen2.5-3B 
+ ServeGen 
+ 14.0 
+ 45.9 
+ 3.3 
+
+ A100 
+ Qwen2.5-7B 
+ BurstGPT 
+ 12.5 
+ 75.7 
+ 6.1 
+
+ A100 
+ Qwen2.5-7B 
+ Azure 
+ 3.6 
+ 2.9 
+ 0.8 
+
+ A100 
+ Qwen2.5-7B 
+ ServeGen 
+ 13.0 
+ 52.7 
+ 4.1 
+
+ A100 
+ DS-Coder-1.3B 
+ BurstGPT 
+ 4.1 
+ 16.2 
+ 3.9 
+
+ A100 
+ DS-Coder-1.3B 
+ Azure 
+ 1.5 
+ 5.9 
+ 4.0 
+
+ A100 
+ DS-Coder-1.3B 
+ ServeGen 
+ 12.6 
+ 50.6 
+ 4.0 
+
+ A100 
+ DS-LLM-7B 
+ BurstGPT 
+ 9.9 
+ 13.2 
+ 1.3 
+
+ A100 
+ DS-LLM-7B 
+ Azure 
+ 2.1 
+ 4.5 
+ 2.2 
+
+ A100 
+ DS-LLM-7B 
+ ServeGen 
+ 88.9 
+ 53.1 
+ 0.6 
+
+ H100 SXM 
+ Llama-3.2-3B 
+ BurstGPT 
+ 5.3 
+ 18.4 
+ 3.5 
+
+ H100 SXM 
+ Llama-3.2-3B 
+ Azure 
+ 3.6 
+ 16.6 
+ 4.6 
+
+ H100 SXM 
+ Llama-3.2-3B 
+ ServeGen 
+ 13.5 
+ 48.1 
+ 3.6 
+
+ H100 SXM 
+ Llama-3-8B 
+ BurstGPT 
+ 4.2 
+ 12.8 
+ 3.0 
+
+ H100 SXM 
+ Llama-3-8B 
+ Azure 
+ 2.4 
+ 10.6 
+ 4.5 
+
+ H100 SXM 
+ Llama-3-8B 
+ ServeGen 
+ 13.8 
+ 41.2 
+ 3.0 
+
+ H100 SXM 
+ Qwen2.5-3B 
+ BurstGPT 
+ 6.1 
+ 18.8 
+ 3.1 
+
+ H100 SXM 
+ Qwen2.5-3B 
+ Azure 
+ 2.9 
+ 5.4 
+ 1.9 
+
+ H100 SXM 
+ Qwen2.5-3B 
+ ServeGen 
+ 16.3 
+ 65.9 
+ 4.0 
+
+ H100 SXM 
+ Qwen2.5-7B 
+ BurstGPT 
+ 3.4 
+ 12.0 
+ 3.5 
+
+ H100 SXM 
+ Qwen2.5-7B 
+ Azure 
+ 2.9 
+ 7.8 
+ 2.7 
+
+ H100 SXM 
+ Qwen2.5-7B 
+ ServeGen 
+ 15.4 
+ 70.5 
+ 4.6 
+
+ H100 SXM 
+ DS-Coder-1.3B 
+ BurstGPT 
+ 11.9 
+ 16.6 
+ 1.4 
+
+ H100 SXM 
+ DS-Coder-1.3B 
+ Azure 
+ 2.7 
+ 10.4 
+ 3.9 
+
+ H100 SXM 
+ DS-Coder-1.3B 
+ ServeGen 
+ 13.8 
+ 73.4 
+ 5.3 
+
+ H100 SXM 
+ DS-LLM-7B 
+ BurstGPT 
+ 9.2 
+ 14.6 
+ 1.6 
+
+ H100 SXM 
+ DS-LLM-7B 
+ Azure 
+ 3.4 
+ 7.3 
+ 2.2 
+
+ H100 SXM 
+ DS-LLM-7B 
+ ServeGen 
+ 68.5 
+ 43.7 
+ 0.6 
+
+ RTX 3090 Ti 
+ Llama-3.2-3B 
+ BurstGPT 
+ 4.5 
+ 15.2 
+ 3.4 
+
+ RTX 3090 Ti 
+ Llama-3.2-3B 
+ Azure 
+ 3.9 
+ 4.5 
+ 1.2 
+
+ RTX 3090 Ti 
+ Llama-3.2-3B 
+ ServeGen 
+ 10.7 
+ 30.8 
+ 2.9 
+
+ RTX 3090 Ti 
+ Llama-3-8B 
+ BurstGPT 
+ 4.3 
+ 8.5 
+ 2.0 
+
+ RTX 3090 Ti 
+ Llama-3-8B 
+ Azure 
+ 1.9 
+ 2.1 
+ 1.1 
+
+ RTX 3090 Ti 
+ Llama-3-8B 
+ ServeGen 
+ 89.0 
+ 46.9 
+ 0.5 
+
+ RTX 3090 Ti 
+ Qwen2.5-3B 
+ BurstGPT 
+ 3.8 
+ 16.7 
+ 4.4 
+
+ RTX 3090 Ti 
+ Qwen2.5-3B 
+ Azure 
+ 4.3 
+ 2.8 
+ 0.6 
+
+ RTX 3090 Ti 
+ Qwen2.5-3B 
+ ServeGen 
+ 12.1 
+ 54.6 
+ 4.5 
+
+ RTX 3090 Ti 
+ Qwen2.5-7B 
+ BurstGPT 
+ 5.3 
+ 13.9 
+ 2.6 
+
+ RTX 3090 Ti 
+ Qwen2.5-7B 
+ Azure 
+ 2.6 
+ 2.3 
+ 0.9 
+
+ RTX 3090 Ti 
+ Qwen2.5-7B 
+ ServeGen 
+ 9.3 
+ 41.5 
+ 4.5 
+
+ RTX 3090 Ti 
+ DS-Coder-1.3B 
+ BurstGPT 
+ 7.5 
+ 15.9 
+ 2.1 
+
+ RTX 3090 Ti 
+ DS-Coder-1.3B 
+ Azure 
+ 2.1 
+ 3.6 
+ 1.7 
+
+ RTX 3090 Ti 
+ DS-Coder-1.3B 
+ ServeGen 
+ 19.9 
+ 31.7 
+ 1.6 
+
+ RTX 3090 Ti 
+ DS-LLM-7B 
+ BurstGPT 
+ 9.3 
+ 12.5 
+ 1.3 
+
+ RTX 3090 Ti 
+ DS-LLM-7B 
+ Azure 
+ 2.0 
+ 3.9 
+ 2.0 
+
+ RTX 3090 Ti 
+ DS-LLM-7B 
+ ServeGen 
+ 97.2 
+ 74.9 
+ 0.8 
+
+ E.2 Transfer Accuracy by Metric
+
+ Table 4 of the main paper gives the TTFT matrix, and Tables  13 and  14 give the errors in throughput and in request-weighted TPOT for those same transfers.
+
+ Table 13: ServeCast throughput MAPE (%) when transferred between models on the same GPU. Values are averaged first over each trace’s six client populations and then with equal weight across the three traces. Rows give the source model that was profiled and fitted, grouped by GPU, and each column is the target model. The light blue diagonal is the target-profiled reference of RQ1. In each GPU group, the last two rows set ServeCast, averaged over the five other source models, against target-profiled Vidur, and green (ServeCast) or amber (Vidur) shows which error is lower before rounding. In the final column, source rows average over the five off-diagonal targets and comparison rows over all six targets. 
+
+ Predicted for 
+
+ GPU 
+ Profiled on 
+ Llama-3.2-3B 
+ Llama-3-8B 
+ Qwen2.5-3B 
+ Qwen2.5-7B 
+ DS-Coder-1.3B 
+ DS-LLM-7B 
+
+ Mean over 
+
+ models 
+
+ A100 
+
+ Llama-3.2-3B 
+ 4.9 
+ 7.7 
+ 7.6 
+ 5.9 
+ 4.4 
+ 3.3 
+ 5.8 
+
+ Llama-3-8B 
+ 3.3 
+ 4.1 
+ 4.8 
+ 4.1 
+ 7.3 
+ 3.2 
+ 4.5 
+
+ Qwen2.5-3B 
+ 3.8 
+ 8.4 
+ 5.2 
+ 8.4 
+ 4.4 
+ 3.0 
+ 5.6 
+
+ Qwen2.5-7B 
+ 4.5 
+ 7.7 
+ 7.1 
+ 4.5 
+ 4.8 
+ 2.4 
+ 5.3 
+
+ DS-Coder-1.3B 
+ 7.5 
+ 13.8 
+ 7.3 
+ 14.5 
+ 2.9 
+ 5.7 
+ 9.8 
+
+ DS-LLM-7B 
+ 2.3 
+ 6.3 
+ 3.6 
+ 5.6 
+ 4.4 
+ 2.3 
+ 4.4 
+
+ ServeCast, transferred 
+ 4.3 
+ 8.8 
+ 6.0 
+ 7.7 
+ 5.1 
+ 3.5 
+ 5.9 
+
+ Vidur, profiled 
+ 10.5 
+ 13.5 
+ 17.7 
+ 15.0 
+ 3.7 
+ 3.9 
+ 10.7 
+
+ H100 SXM 
+
+ Llama-3.2-3B 
+ 7.9 
+ 7.7 
+ 11.1 
+ 5.5 
+ 5.3 
+ 8.4 
+ 7.6 
+
+ Llama-3-8B 
+ 4.4 
+ 6.6 
+ 6.4 
+ 4.4 
+ 4.4 
+ 5.3 
+ 5.0 
+
+ Qwen2.5-3B 
+ 4.5 
+ 5.1 
+ 5.7 
+ 6.1 
+ 4.1 
+ 4.2 
+ 4.8 
+
+ Qwen2.5-7B 
+ 7.1 
+ 9.3 
+ 9.3 
+ 6.5 
+ 5.5 
+ 6.5 
+ 7.6 
+
+ DS-Coder-1.3B 
+ 6.3 
+ 10.3 
+ 7.4 
+ 11.9 
+ 4.5 
+ 7.6 
+ 8.7 
+
+ DS-LLM-7B 
+ 3.7 
+ 2.3 
+ 4.4 
+ 2.9 
+ 7.1 
+ 4.5 
+ 4.1 
+
+ ServeCast, transferred 
+ 5.2 
+ 6.9 
+ 7.7 
+ 6.2 
+ 5.3 
+ 6.4 
+ 6.3 
+
+ Vidur, profiled 
+ 5.1 
+ 5.3 
+ 14.2 
+ 8.2 
+ 7.1 
+ 5.0 
+ 7.5 
+
+ RTX 3090 Ti 
+
+ Llama-3.2-3B 
+ 11.4 
+ 11.6 
+ 12.7 
+ 9.1 
+ 18.9 
+ 11.0 
+ 12.7 
+
+ Llama-3-8B 
+ 7.1 
+ 7.3 
+ 7.7 
+ 5.6 
+ 8.8 
+ 4.6 
+ 6.8 
+
+ Qwen2.5-3B 
+ 9.6 
+ 10.1 
+ 11.1 
+ 9.5 
+ 16.6 
+ 8.8 
+ 10.9 
+
+ Qwen2.5-7B 
+ 17.3 
+ 13.8 
+ 20.4 
+ 6.5 
+ 19.3 
+ 8.5 
+ 15.9 
+
+ DS-Coder-1.3B 
+ 6.8 
+ 11.3 
+ 7.3 
+ 12.1 
+ 14.7 
+ 14.8 
+ 10.5 
+
+ DS-LLM-7B 
+ 9.6 
+ 5.0 
+ 11.9 
+ 13.6 
+ 8.3 
+ 4.0 
+ 9.7 
+
+ ServeCast, transferred 
+ 10.1 
+ 10.4 
+ 12.0 
+ 10.0 
+ 14.4 
+ 9.6 
+ 11.1 
+
+ Vidur, profiled 
+ 10.0 
+ 3.7 
+ 20.3 
+ 8.1 
+ 4.1 
+ 5.4 
+ 8.6 
+
+ Table 14: ServeCast request-weighted TPOT MAPE (%) when transferred between models on the same GPU. Values are averaged first over each trace’s six client populations and then with equal weight across the three traces. Rows give the source model that was profiled and fitted, grouped by GPU, and each column is the target model. The light blue diagonal is the target-profiled reference of RQ1. In each GPU group, the last two rows set ServeCast, averaged over the five other source models, against target-profiled Vidur, and green (ServeCast) or amber (Vidur) shows which error is lower before rounding. In the final column, source rows average over the five off-diagonal targets and comparison rows over all six targets. 
+
+ Predicted for 
+
+ GPU 
+ Profiled on 
+ Llama-3.2-3B 
+ Llama-3-8B 
+ Qwen2.5-3B 
+ Qwen2.5-7B 
+ DS-Coder-1.3B 
+ DS-LLM-7B 
+
+ Mean over 
+
+ models 
+
+ A100 
+
+ Llama-3.2-3B 
+ 6.1 
+ 7.9 
+ 8.3 
+ 7.1 
+ 5.1 
+ 3.8 
+ 6.4 
+
+ Llama-3-8B 
+ 4.1 
+ 5.5 
+ 6.0 
+ 5.3 
+ 8.2 
+ 2.3 
+ 5.2 
+
+ Qwen2.5-3B 
+ 5.4 
+ 9.0 
+ 6.1 
+ 10.3 
+ 5.3 
+ 2.4 
+ 6.5 
+
+ Qwen2.5-7B 
+ 5.1 
+ 7.7 
+ 7.5 
+ 6.2 
+ 5.7 
+ 2.5 
+ 5.7 
+
+ DS-Coder-1.3B 
+ 8.9 
+ 15.2 
+ 8.8 
+ 17.5 
+ 4.0 
+ 5.2 
+ 11.1 
+
+ DS-LLM-7B 
+ 3.4 
+ 7.0 
+ 4.4 
+ 7.0 
+ 4.4 
+ 1.9 
+ 5.2 
+
+ ServeCast, transferred 
+ 5.4 
+ 9.4 
+ 7.0 
+ 9.4 
+ 5.7 
+ 3.2 
+ 6.7 
+
+ Vidur, profiled 
+ 9.8 
+ 11.3 
+ 16.2 
+ 12.3 
+ 5.2 
+ 3.8 
+ 9.8 
+
+ H100 SXM 
+
+ Llama-3.2-3B 
+ 10.4 
+ 9.2 
+ 13.8 
+ 6.3 
+ 8.8 
+ 11.6 
+ 9.9 
+
+ Llama-3-8B 
+ 6.3 
+ 8.2 
+ 8.3 
+ 5.2 
+ 6.3 
+ 7.0 
+ 6.6 
+
+ Qwen2.5-3B 
+ 5.9 
+ 6.3 
+ 7.5 
+ 8.1 
+ 5.8 
+ 5.9 
+ 6.4 
+
+ Qwen2.5-7B 
+ 9.4 
+ 10.8 
+ 11.8 
+ 7.3 
+ 7.6 
+ 8.3 
+ 9.6 
+
+ DS-Coder-1.3B 
+ 7.5 
+ 12.3 
+ 9.0 
+ 15.5 
+ 7.5 
+ 10.2 
+ 10.9 
+
+ DS-LLM-7B 
+ 3.6 
+ 4.3 
+ 5.6 
+ 2.8 
+ 9.0 
+ 6.5 
+ 5.0 
+
+ ServeCast, transferred 
+ 6.5 
+ 8.6 
+ 9.7 
+ 7.6 
+ 7.5 
+ 8.6 
+ 8.1 
+
+ Vidur, profiled 
+ 5.4 
+ 4.8 
+ 15.0 
+ 8.0 
+ 10.2 
+ 6.6 
+ 8.3 
+
+ RTX 3090 Ti 
+
+ Llama-3.2-3B 
+ 11.7 
+ 11.4 
+ 12.3 
+ 9.0 
+ 18.7 
+ 12.3 
+ 12.7 
+
+ Llama-3-8B 
+ 8.4 
+ 8.3 
+ 8.9 
+ 5.4 
+ 9.9 
+ 5.0 
+ 7.5 
+
+ Qwen2.5-3B 
+ 10.0 
+ 10.2 
+ 10.2 
+ 10.1 
+ 16.3 
+ 10.5 
+ 11.4 
+
+ Qwen2.5-7B 
+ 16.7 
+ 14.2 
+ 18.4 
+ 6.3 
+ 18.5 
+ 9.8 
+ 15.5 
+
+ DS-Coder-1.3B 
+ 6.4 
+ 11.2 
+ 6.2 
+ 12.9 
+ 15.5 
+ 14.1 
+ 10.2 
+
+ DS-LLM-7B 
+ 9.0 
+ 5.2 
+ 13.3 
+ 15.3 
+ 8.5 
+ 5.1 
+ 10.3 
+
+ ServeCast, transferred 
+ 10.1 
+ 10.4 
+ 11.8 
+ 10.5 
+ 14.4 
+ 10.3 
+ 11.3 
+
+ Vidur, profiled 
+ 9.0 
+ 4.0 
+ 16.5 
+ 6.9 
+ 4.9 
+ 4.8 
+ 7.7 
+
+ E.3 Accuracy by Load
+
+ In Table  15 , the RQ1 errors are grouped by load. Each campaign’s six client populations are split into three bands of two, ordered from lightest to heaviest, and the populations of the high band exceed the estimated KV-cache residency . In the high band, ServeCast’s errors remain on a par with those of the lighter bands, and its error there is below Vidur’s on all three metrics.
+
+ Table 15: RQ1 MAPE (%) per load band, pooled across all model–GPU–trace combinations, with the lower error shaded. 
+
+ ServeCast 
+ Vidur 
+
+ Load band 
+ Thr. 
+ TTFT 
+ TPOT 
+ Thr. 
+ TTFT 
+ TPOT 
+
+ Low ( , ) 
+ 6.0 
+ 11.4 
+ 7.1 
+ 6.4 
+ 27.6 
+ 6.6 
+
+ Mid ( , ) 
+ 7.6 
+ 12.6 
+ 8.0 
+ 10.0 
+ 32.2 
+ 9.5 
+
+ High ( , ) 
+ 5.6 
+ 11.7 
+ 7.4 
+ 10.6 
+ 14.9 
+ 9.9 
+
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+
+ L
+ A 
+ T
+ E 
+
+ xml 
+
+ .
+
+ Instructions for reporting errors
+
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+
+ Click the "Report Issue" ( ) button, located in the page header.
+
+ Tip: You can select the relevant text first, to include it in your report.
+
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 
+

@@ -1,0 +1,1175 @@
+https://arxiv.org/html/2612.14893
+ 
+
+ Two Birds, One Pass: Unified Prefill and Decode Routing for PD-Disaggregated LLM Serving 
+
+ Skip to main content 
+
+ Report GitHub Issue
+
+ × 
+
+ Title: 
+
+ Content selection saved. Describe the issue below:
+
+ Description: 
+
+ Submit without GitHub 
+ Submit in GitHub 
+
+ Why HTML? 
+
+ Report Issue 
+
+ Back to Abstract 
+
+ Download PDF 
+
+ Contents 
+
+ Reading mode 
+
+ Colour theme 
+
+ Abstract 
+
+ I Introduction 
+
+ II Related Work 
+
+ III System Model and Problem Formulation 
+
+ IV Methodology 
+
+ IV-A Semantic-Aware Prefill Router 
+
+ IV-A 1 Semantic Vector Extraction 
+
+ IV-A 2 Semantic- and Load-Aware Prefill Routing 
+
+ IV-A 3 Feedback Loop and State Update 
+
+ IV-B Length-Aware Decode Router 
+
+ IV-B 1 Output Length Prediction 
+
+ IV-B 2 Inter-Decoder Placement 
+
+ IV-B 3 Intra-Decoder Scheduling 
+
+ V Experiments 
+
+ V-A Experimental Setup 
+
+ V-B Prefill Routing: Reuse, Balance, and Scalability 
+
+ V-C Length Prediction: Accuracy 
+
+ V-D End-to-End Serving Performance 
+
+ V-E Ablation and Sensitivity Study 
+
+ V-F Overhead Analysis 
+
+ VI Conclusion 
+
+ References 
+
+ License: arXiv.org perpetual non-exclusive license
+
+arXiv:2612.14893v1 [cs.DC] 09 Dec 2026
+
+ Two Birds, One Pass: Unified Prefill and Decode Routing for PD-Disaggregated LLM Serving
+
+ Tiancheng Zhang
+
+ Yunfeng Zhao
+
+ Cheng Zhang
+
+ Xiaofei Wang
+ † † thanks: Corresponding author: Yunfeng Zhao. † † thanks: Tiancheng˜Zhang,˜Yunfeng˜Zhao, and ˜Xiaofei˜Wang are with the College of Intelligence and Computing, Tianjin University, Tianjin 300072, China. E-mail: {tianchengzhang, yfzhao97, xiaofeiwang}@tju.edu.cn † † thanks: Cheng Zhang is with the Faculty of Digital Economics and Managements, Tianjin University of Finance and Economics, Tianjin 300222, China. E-mail: zhangcheng@tjufe.edu.cn 
+
+ Abstract
+
+ Distributed large language model (LLM) serving increasingly adopts prefill–decode (PD) disaggregation, where prefill and decode phases are
+provisioned on separate instances. However, efficient routing remains challenging: prefill routing must balance KV-cache reuse and load distribution,
+while decode routing must handle unpredictable generation demands under limited memory capacity. We present Prism , a unified routing framework for PD-disaggregated LLM serving that derives two complementary routing signals from a single lightweight prefill-only forward pass. The pass extracts semantic representations for prefill routing and predicts output lengths for decode scheduling. Prism introduces a semantic-aware prefill router that maintains compact instance representations to jointly optimize cache affinity and load balance. It further develops a length-aware decode router that leverages
+predicted generation demands for memory-aware request placement across heterogeneous decoder instances, mitigating decode congestion. We evaluate Prism with two LLMs, two workloads, and three routing baselines. Compared with prefix-aware baselines, Prism significantly reduces routing overhead while maintaining effective KV-cache reuse. Under high-load serving scenarios, Prism reduces E2E P99 latency by up to compared with existing routing approaches.
+
+ Index Terms: 
+LLM Serving, Request Routing, Load Balancing, Inference Scheduling
+
+ I Introduction 
+
+ Large language models (LLMs) have evolved from interactive chat assistants into a computational backbone for a growing range of applications  [ 1 ] . This pressure is already evident in production: a global cloud platform
+processed billions of requests over four months using tens of thousands of
+GPUs across dozens of regions  [ 2 ] . LLM-powered agents further amplify this demand by repeatedly invoking LLMs and external tools over long interaction horizons. Consequently, modern LLM serving systems increasingly scale out across distributed accelerator clusters  [ 3 , 4 ] .
+
+ A prominent architecture for distributed LLM serving is prefill–decode (PD) disaggregation  [ 5 , 6 ] , which separates the compute-bound prefill phase from the memory-bound decode phase and executes them on dedicated instance pools. At scale, both pools contain multiple prefill instances (prefillers) and decode instances
+(decoders), respectively, with distinct cache states, memory availability, and runtime loads. Each request must be steered to a prefiller and then to a decoder, forming a two-stage, stateful traffic-steering problem over dynamically changing cluster resources, beyond the scope of intra-instance optimizations  [ 7 , 8 ] . The two stages impose distinct routing objectives: prefill routing must exploit reusable KV caches without creating load hotspots, whereas decode routing must account for unknown generation demand, dynamic workload, and memory pressure throughout generation.
+
+ Fig. 1: Workload skew in PD-disaggregated serving. (a) Prefix popularity in ToolBench  [ 9 ] and NarrativeQA (LongBench  [ 10 ] ). (b) Output length distributions of three LLMs from one-day production traffic  [ 11 ] , truncated at 800 tokens. (c)–(d) Prefill and decode load imbalance on our 8 A100
+Llama-3.1-8B testbed under a 40 req/s Poisson replay of ToolBench, using SGLang cache-aware routing and round-robin dispatch, respectively. 
+
+ Prefill: cache affinity versus load balance. 
+Prefix reuse reduces redundant prefill computation and improves time to first token (TTFT), but cache affinity can concentrate traffic on a few prefillers. This tension is exacerbated by skewed prefix popularity: as shown in Fig.  1 (a), the top 20% of prefixes account for 61% of requests. Consequently, the busiest prefiller sustains roughly the load of the least-loaded one for extended periods (Fig.  1 (c)). Existing routers address this trade-off only coarsely. The vLLM production stack  [ 12 ] provides no explicit load control, while SGLang  [ 13 ] uses
+a fixed threshold to switch between cache affinity and load
+balancing. Preble  [ 14 ] estimates recomputation and generation costs, but targets monolithic replicas rather than independent routing across PD-disaggregated pools. Moreover, these systems rely on explicit prefix indexes whose state and lookup overhead grow with prefix diversity, potentially bottlenecking the gateway under massive request volumes.
+
+ Decode: avoiding congestion under unknown output lengths. 
+Unlike prefill, decoding is an iterative, memory-bound process where each request remains on a decoder throughout generation and continuously expands its KV cache. However, the final output length is unknown at placement time and varies widely across requests and models (Fig.  1 (b)). This uncertainty makes inter-decoder placement challenging: assigning requests without considering their future generation demand can overload individual decoders, causing queue buildup and costly preemption or swapping that increase time per output token (TPOT). Stateless policies such as round-robin (RR) balance request counts but not future generation demand, resulting in highly skewed KV cache utilization across decoders (Fig.  1 (d)). Existing length-aware methods such as   [ 15 ] , PO-IT  [ 16 ] , and Ranking  [ 17 ] mainly optimize
+intra-decoder request ordering to mitigate head-of-line (HOL) blocking, rather than inter-decoder placement. Moreover, aggressively prioritizing short requests within a decoder can starve long requests and waste computation when preemption triggers recomputation.
+
+ To address these two routing challenges, we design Prism , a unified routing framework for PD-disaggregated LLM serving. Prism places a lightweight LLM at the cluster ingress and performs a single prefill-only forward pass, whose final-layer hidden states provide both routing signals. Specifically, Prism aggregates the token states into a semantic representation and employs a semantic-aware prefill router that uses semantic proximity to preserve cache locality while preventing load concentration with compact routing state, leaving actual prefix matching and KV reuse to the underlying serving engine. From the final-token state of the same pass, a lightweight prediction head estimates the output length, enabling a length-aware decode router to match generation demand with decoder memory availability and runtime workload. Within each decoder, Prism further applies an Aged Shortest-Remaining-Length First (A-SRLF) to mitigate HOL blocking and starvation while limiting preemption-induced recomputation. Reusing the same forward pass avoids separate auxiliary-model invocations and amortizes the ingress inference overhead across both routing decisions. Across two models and two workloads, Prism reduces E2E P99 latency by up to 73.5%, 94.7%, and 95.7% compared with SGLang, vLLM, and Preble-PD, respectively.
+
+ Our main contributions are as follows:
+
+ • 
+
+ We present Prism, a unified routing framework for
+PD-disaggregated LLM serving. Prism extracts semantic and output-length signals from a single lightweight prefill-only forward pass, enabling coordinated prefill and decode routing with amortized inference overhead.
+
+ • 
+
+ At the prefill stage, a semantic-aware prefill router jointly balances cache locality and worker load through compact semantic routing state, avoiding the scalability limitations of prefix-dependent routing structures.
+
+ • 
+
+ For decode, the length-aware decode router uses predicted output length and decoder runtime states for inter-decoder placement, together with A-SRLF for intra-decoder scheduling, reducing queue buildup and costly preemption.
+
+ II Related Work 
+
+ LLM Serving and PD Disaggregation. 
+Modern LLM serving systems optimize batching, memory management, and parallel execution. Orca  [ 8 ] introduces iteration-level continuous batching, while vLLM  [ 7 ] improves KV cache utilization through PagedAttention. Other systems exploit model parallelism and runtime adaptation
+to handle large-scale workloads  [ 18 , 19 , 20 , 21 , 22 ] . Recently, PD disaggregation has emerged as a promising architecture. DistServe  [ 5 ] 
+separates prefill and decode resources to improve SLO attainment, while Mooncake  [ 23 ] further explores disaggregated KV cache
+management. Subsequent works study resource allocation, elasticity, and KV transfer under disaggregated execution  [ 24 , 25 , 26 ] , and the architecture has been adopted by production serving platforms  [ 27 , 28 ] .
+
+ Cache-Aware Routing. To exploit shared prompt prefixes across instances, existing systems maintain prefix-level routing structures and direct requests to workers with matching cached states. Representative systems include SGLang  [ 13 ] ,
+the vLLM production stack  [ 12 ] , and Preble  [ 14 ] . However, this prefix-index paradigm faces two challenges at scale. First, routing state and
+lookup overhead grow with prefix diversity and may become a bottleneck under large request volumes. Second, cache affinity can conflict with load balancing. SGLang switches
+between cache-aware and load-balancing policies using a fixed request-count
+threshold, vLLM lacks explicit load control, and Preble targets monolithic
+replicas rather than independent routing across PD-disaggregated pools. In
+contrast, our approach replaces explicit prefix indexes with a constant-size
+semantic representation for each prefiller.
+
+ Length-Aware Scheduling. 
+Because output length is unknown at arrival, several efforts explore predicting it to guide scheduling.   [ 15 ] groups requests into length buckets, PO-IT  [ 16 ] uses an auxiliary LLM for length estimation, and Ranking  [ 17 ] learns only the relative request order; others refine
+predictions online or model length as a distribution  [ 29 , 30 , 31 , 32 ] . These efforts, however, optimize intra-decoder ordering and typically incur separate prediction overhead. More recently, MAPS  [ 33 ] predicts output length for memory-aware scheduling in disaggregated serving, but requires device-side participation. In contrast, Prism derives both output length estimates and semantic routing signals from a single lightweight prefill-only forward pass at the cluster ingress, amortizing the inference overhead across prefill and decode routing.
+
+ III System Model and Problem Formulation 
+
+ Serving Architecture. We consider scheduling in a PD-disaggregated LLM serving cluster, where the
+compute-bound prefill and memory-bound decode phases run on separate,
+independently scaled instance pools. Each request therefore requires two
+cluster-level scheduling decisions: selecting a prefiller for prompt processing
+and selecting a decoder for subsequent token generation. The two stages have
+distinct bottlenecks: prefill routing is governed by prefix-cache reuse and
+prefiller workload, which affect TTFT, whereas decode routing is governed by
+decoder memory availability and queued generation workload, which determine
+TPOT. We model the two stages separately and then formulate a joint end-to-end (E2E) latency minimization objective.
+
+ Let denote the incoming request stream. Each request
+ contains a prompt with tokens and generates
+ output tokens. The prefill and decode pools,
+ and
+ , are provisioned independently. Each prefiller
+maintains a local KV cache of previously processed prompts, while each decoder
+maintains an active decoding set, a waiting queue, and a KV cache capacity
+ . We consider heterogeneous decoder capacities due to elastic
+scaling and resource co-location
+  [ 20 , 34 , 3 ] . Therefore, the available
+capacity for a new request is . The scheduler selects a prefiller assignment and a decoder assignment
+ for each request.
+
+ Prefill-Side Routing Model. 
+For request and prefiller , let
+ denote the fraction of prompt KV cache that can be reused
+at . The remaining tokens require new prefill
+computation. A larger reduces redundant computation, but greedily
+routing requests to the highest-reuse prefiller may concentrate traffic on a
+small subset of workers and increase queueing delay.
+
+ The routing process itself also contributes to latency. Let
+ denote the per-request routing overhead, including
+state lookup and decision computation. The TTFT of request is decomposed
+as
+
+ (1) 
+
+ where the terms represent routing overhead, waiting time at the selected
+prefiller, prefill computation, KV cache transfer, and decoder scheduling plus
+first-token generation time, respectively. Therefore, TTFT is jointly affected
+by cache reuse, prefiller contention, and routing overhead.
+
+ Decode-Side Routing Model. 
+After prefill, each request and its KV cache are assigned to a decoder. Unlike prefill, decoding is iterative and occupies decoder resources throughout generation, making decoder-side latency depend on both KV cache availability and runtime execution contention. Let denote the available KV cache capacity of decoder , and let denote the KV cache capacity
+required by request . If , the request cannot be directly
+admitted and may wait, trigger KV cache preemption, or incur swapping overhead,
+all of which increase generation latency.
+
+ Besides memory pressure, decoder contention is also determined by the remaining
+generation workload. Since requests have highly variable output lengths, the
+number of queued requests does not accurately reflect the amount of future
+decoder computation: a single long-generation request may occupy a decoder
+longer than many short requests. Let denote the active and
+waiting requests on decoder . Its remaining generation workload is
+
+ (2) 
+
+ where denotes the remaining output tokens of request
+ . A larger indicates more pending work and longer waits for newly assigned requests. Therefore, decoder routing must
+jointly consider memory feasibility and generation workload.
+
+ End-to-End Optimization Objective. 
+Following prior works  [ 7 , 5 ] ,
+we define the E2E latency of request as
+
+ (3) 
+
+ Given the request stream , the scheduler determines the prefill
+and decode assignments to minimize the E2E latency:
+
+ (4) 
+
+ The capacity constraint requires the selected decoder to have sufficient
+available KV cache capacity for immediate admission. In practice, when no
+decoder satisfies this constraint, the request may wait or trigger preemption or swapping. This formulation corresponds to a capacitated parallel-machine scheduling
+problem with heterogeneous and time-varying machine capacities, which is
+NP-hard in general  [ 35 ] . Moreover, LLM serving introduces
+additional online challenges: the output length is unknown when a request
+arrives, routing decisions must be made within strict gateway latency budgets,
+and decoder states evolve continuously during generation. Therefore, solving
+Eq. ( 4 ) exactly is impractical in online serving.
+Instead, Prism exploits the PD-disaggregated architecture and decomposes the
+problem into two lightweight routing policies. SPR approximates the prefill-side
+objective by balancing cache reuse and prefiller contention, while LDR
+approximates the decode-side objective by matching predicted generation demand
+with decoder memory availability and queued workload.
+
+ IV Methodology 
+
+ Fig. 2: Overview of Prism for PD-disaggregated LLM serving. Prism uses one lightweight prefill only pass to derive semantic and length signals, which guide prefill and decode routing, respectively. 
+
+ Overview. 
+We present Prism, a unified routing framework for PD-disaggregated LLM serving. As shown in Fig.  2 , real-world LLM requests exhibit
+diverse semantics and generation lengths, creating distinct challenges for prefill and decode stages. Prism follows a one-pass, two-birds design: a single prefill-only forward pass of a lightweight LLM (Vicuna-160M  [ 36 ] ) derives two complementary scheduling signals. The resulting semantic representation enables the semantic-aware prefill router (SPR) to exploit semantic affinity while
+balancing prefiller load, whereas the predicted output length enables the
+ length-aware decode router (LDR) to select decoders with sufficient KV cache
+capacity and balanced decoding workload. Together, these two online routing
+decisions address the distinct bottlenecks of prefill and decode stages and
+jointly optimize the E2E latency objective in Eq. ( 4 ).
+
+ IV-A Semantic-Aware Prefill Router 
+
+ The goal of SPR is to route each
+incoming request to a prefiller where its prefix cache is likely to be reused,
+while avoiding persistent load imbalance across workers. Unlike prefix-tree-based routers that maintain request-level prefix states, SPR represents each prefiller using a compact fixed-dimensional semantic state in a continuous embedding space. As shown in Fig.  3 , for each request, SPR ❶ extracts the final-layer hidden states from the shared
+lightweight LLM prefill pass, ❷ projects them into a semantic vector , ❸ evaluates candidate prefillers by jointly considering semantic affinity and load pressure, ❹ dispatches the request to the prefiller with the lowest routing score, and ❺ updates the selected prefiller’s semantic centroid and load state through feedback.
+
+ Fig. 3: Overview of Semantic-Aware Prefill Router (SPR). 
+
+ IV-A 1 Semantic Vector Extraction
+
+ For request with prompt token sequence , the lightweight LLM
+produces the final-layer hidden states
+ , where is the prompt length and 
+is the hidden dimension. SPR aggregates token-level representations through
+mean pooling:
+
+ (5) 
+
+ Mean pooling captures the overall prompt semantics by incorporating
+information from all prompt tokens. To reduce routing overhead and improve
+the robustness of semantic distance estimation, SPR further projects 
+into a low-dimensional semantic space using PCA. Given the offline-fitted projection matrix and mean vector , the semantic vector is computed as
+
+ (6) 
+
+ Only the low-dimensional semantic vector is retained for routing, and the
+original hidden states are neither stored nor processed by SPR. The PCA parameters remain fixed during serving, and all requests and prefiller centroids are represented in the same projected semantic space.
+Therefore, workload drift does not invalidate the routing metric, as SPR
+relies only on relative distances between request vectors and online-updated
+centroids within this shared space. If substantial distribution shifts occur,
+the PCA projection can be refitted offline with negligible overhead; after
+such an update, prefiller centroids are reinitialized in the new semantic
+space through the same warm-up procedure.
+
+ IV-A 2 Semantic- and Load-Aware Prefill Routing
+
+ For each healthy prefiller , SPR maintains a compact routing state
+consisting of a semantic centroid (SC) and a recent
+token-level load metric , which records the prompt-token volume recently
+dispatched to . Given the semantic vector of an incoming request,
+SPR jointly considers semantic affinity and load pressure for prefiller
+selection.
+
+ The semantic affinity between request and prefiller is measured by
+the distance between the request vector and the prefiller centroid:
+
+ (7) 
+
+ A smaller indicates that has recently served semantically related
+requests, increasing the likelihood that requests with reusable prefix
+patterns are colocated at the same prefiller. Note that semantic similarity
+itself does not guarantee prefix-cache reuse; the actual prefix matching and KV
+reuse are still performed by the underlying serving engine. SPR only uses
+semantic proximity as a routing signal to improve the probability of cache
+locality.
+
+ To avoid repeatedly routing requests to overloaded prefillers, SPR introduces
+a normalized load penalty:
+
+ (8) 
+
+ where
+
+ (9) 
+
+ is the average load among healthy prefillers , and 
+controls the tradeoff between cache affinity and load balance.
+
+ Final score combines semantic affinity and load pressure:
+
+ (10) 
+
+ and is dispatched to the prefiller with minimum score:
+
+ (11) 
+
+ When a prefiller has not served any request, its semantic centroid is undefined. SPR therefore initializes unassigned prefillers through a warm-up phase by directing the first requests to them and constructing their centroids from the corresponding semantic vectors.
+
+ IV-A 3 Feedback Loop and State Update
+
+ After dispatching to , SPR updates the
+routing state using information available at the gateway. The SC of the selected prefiller is updated by an exponential moving average (EMA):
+
+ (12) 
+
+ where controls the adaptation rate. Compared with cumulative averaging, EMA enables each centroid to track recent semantic patterns instead of being dominated by stale history.
+
+ The load state is maintained using a sliding window over recently dispatched prompt-token volumes. This design avoids requiring backend-specific execution telemetry while providing a lightweight approximation of current prefill pressure. The resulting routing state consists of for each prefiller, together with at most window records. Therefore, SPR requires only routing state, independent of the total number of processed requests, unlike prefix-index structures whose states grow with observed prefix diversity.
+
+ IV-B Length-Aware Decode Router 
+
+ LDR places each request on a decoder that can accommodate its predicted KV cache demand while maintaining balanced utilization across decoders. As shown in Fig.  4 , for each request, LDR
+❶ extracts the last-token hidden state from the shared
+lightweight LLM prefill pass, ❷ predicts the output length through a length prediction head (LPH), and ❸ converts the prediction into the estimated KV cache footprint . It then ❹ filters out decoders with insufficient free KV capacity and ❺ selects the decoder with the smallest workload, before ❻ dispatching the request. Within each decoder, ❼ requests are scheduled by Aged Shortest-Remaining-Length First (A-SRLF), while ❽ a state collector continuously updates decoder capacity and
+workload information.
+
+ Fig. 4: Architecture of the Length-Aware Decode Router (LDR). 
+
+ IV-B 1 Output Length Prediction
+
+ LDR predicts each request’s output length before decode dispatching to
+enable length-aware decode routing. The estimation is derived from the shared lightweight LLM prefill pass introduced in § IV-A , allowing LDR to obtain the required routing signals without additional model invocation. Unlike SPR, which exploits mean-pooled representations for prompt semantics, length prediction leverages the hidden state of the last prompt
+token:
+
+ (13) 
+
+ The last-token representation is aligned with autoregressive generation, as decoding starts from this state and therefore
+captures information correlated with future token generation. We attach a
+lightweight LPH to map to the expected output length. Since output lengths typically exhibit a heavy-tailed distribution, LPH is trained to regress in logarithmic space:
+
+ (14) 
+
+ where LPH is implemented as a two-layer MLP trained with target
+ and denotes the observed output length.
+
+ We train LPH using 15K prompts collected from ToolBench G1 (10K) and
+ShareGPT (5K). Specifically, responses are generated
+using two representative teacher models, Llama-3.1-8B and Qwen3-14B, under
+diverse decoding configurations with temperatures
+ . For each prompt, the maximum observed output length
+across models and configurations is used as the supervision target, providing
+a conservative estimation of its potential KV cache demand.
+
+ This design follows the asymmetric impact of prediction errors in decode
+scheduling. Underestimating output length may cause insufficient KV cache
+capacity, queue buildup, or request preemption, whereas overestimation mainly
+reduces packing efficiency and can be mitigated by paged KV cache management
+and dynamic memory allocation. The LPH introduces negligible overhead as it
+only adds a lightweight MLP on top of the shared hidden representation.
+
+ Algorithm 1 Length-Aware Decode Routing and Scheduling 
+
+ 1: 
+
+ Request with prompt length and predicted output length
+ ; decoder states
+ ;
+aging factor ; protection threshold 
+
+ 2: 
+
+ Inter-decoder placement 
+
+ 3: 
+
+ 4: 
+
+ 5: 
+
+ if then 
+
+ 6: 
+
+ 7: 
+
+ else 
+
+ 8: 
+
+ 9: 
+
+ end if 
+
+ 10: 
+
+ Dispatch to decoder 
+
+ 11: 
+
+ 12: 
+
+ Update and 
+
+ 13: 
+
+ Intra-decoder scheduling 
+
+ 14: 
+
+ for all do 
+
+ 15: 
+
+ 16: 
+
+ 17: 
+
+ end for 
+
+ 18: 
+
+ Protect active if
+
+ 19: 
+
+ Retain protected requests; schedule others by increasing 
+
+ IV-B 2 Inter-Decoder Placement
+
+ Since decoding is memory-bound, LDR performs admission based on the
+estimated KV cache demand of each request. The routing procedure is summarized in Algorithm  1 1 1 
+ 1 
+
+ For simplicity, Algorithm  1 omits the time index. . A request requires KV cache space for both prompt tokens and generated tokens. Therefore, its required capacity is estimated as
+
+ (15) 
+
+ where capacity is measured in KV cache tokens, consistent with modern token-based KV cache management.
+
+ Each decoder maintains its available KV capacity
+ . For workload estimation, LDR uses the predicted remaining
+generation demand:
+
+ (16) 
+
+ where denotes the predicted remaining output
+tokens of . For a new request, LDR first identifies feasible decoders This capacity-aware filtering prevents requests from exceeding decoder memory and avoids costly preemption. Among feasible decoders, LDR selects the one with the smallest workload , which balances decode workload by avoiding already congested decoders. If no decoder is immediately feasible, LDR selects the decoder with the largest available capacity.
+
+ The required routing state is lightweight and updated online. A state collector
+periodically reports decoder capacity and workload, enabling LDR to maintain an
+up-to-date view of cluster conditions.
+
+ IV-B 3 Intra-Decoder Scheduling
+
+ While inter-decoder scheduling balances load across decode
+instances, queueing within an instance still affects tail latency: a long
+request can block many short ones behind it, causing HOL blocking  [ 29 ] . Some works  [ 17 ] adopt SJF-like scheduling to mitigate this, but SJF faces two problems: (i) long requests may starve, and, more importantly, (ii) a running long request may be preempted, wasting its already-computed KV cache.
+
+ To address both, we extend SJF into A-SRLF. Each queued request is ranked by
+
+ (17) 
+
+ where is the number of tokens already generated, the waiting
+time, and is the aging rate measured in tokens per second; the request with the smallest rank is served first. Thus fresh short jobs are served first, while aging ensures that a waiting request outranks any newer arrival after at most
+ time, a tunable starvation
+bound  [ 37 ] .
+
+ Preemption is likewise driven by the prediction. When memory must be reclaimed,
+the victim is the running request with the largest predicted remaining length
+ , chosen only among requests that have completed less than a
+fraction of their prediction; near-complete requests are
+non-evictable, as recomputing them wastes the most work. Each request is
+preempted at most times to guarantee eventual service. Together these rules
+bound waiting time, per-request recomputation, and post-eviction delay.
+
+ V Experiments 
+
+ V-A Experimental Setup 
+
+ We evaluate Prism on a single server equipped with NVIDIA A100-SXM4-80GB GPUs.
+Prism is built on SGLang (v0.5.15.post1), with the Prism gateway implemented in Rust on top of sgl-model-gateway (v0.3.2). Cross-GPU KV cache transfer is enabled through RDMA using the Mooncake transfer engine (v0.3.11.post1), and Redis (v7.0.15) maintains runtime routing states. Runtime worker states are collected every 500 ms. We deploy a PD-disaggregated architecture with four GPUs serving as prefillers and four as decoders. To evaluate heterogeneous resource scenarios, we configure decoder instances with a 4:2:2:1 KV cache capacity ratio. Requests are generated following a Poisson arrival process, where the request rate is varied to evaluate system performance under different workload intensities. For Prism, SPR uses for the load penalty, a
+sliding-window size of requests, a semantic vector dimension of 32, and an EMA smoothing factor for centroid updates. LDR uses an aging factor , a protection fraction , and a maximum of preemptions.
+
+ TABLE I: Workload characteristics. Lengths are reported as
+(minimum, maximum) numbers of tokens. 
+
+ workload 
+ Request 
+ Prompt Length 
+ Output Length 
+
+ ToolBench 
+ 302,394 
+ (335, 1,674) 
+ (10, 680) 
+
+ APPS 
+ 1,000 
+ (49, 1,271) 
+ (9, 1,294) 
+
+ Models and Baselines. 
+We evaluate Prism on two LLMs, Llama-3.1-8B and Qwen3-14B. For prefill
+routing, we compare against vLLM Production Stack
+(v0.1.11)  [ 12 ] , sgl-model-gateway
+(v0.3.2)  [ 13 ] , and Preble-PD. Preble-PD is our adaptation
+of Preble to PD-disaggregated serving, implemented using the same deployment and configuration as the vLLM baseline. For output-length prediction, we compare against MAPS  [ 33 ] , PO-IT  [ 16 ] , and   [ 15 ] . For E2E evaluation,
+we compare Prism with Preble-PD, vLLM (v0.25.1), and SGLang (v0.5.15.post1), using their corresponding routing implementations. All
+systems are evaluated under the same PD-disaggregated deployment, hardware,
+and workload settings.
+
+ Workloads. Unlike general chat workloads such as ShareGPT  [ 38 ] , which typically contain limited shared contexts, we evaluate two workloads with recurring prefixes and diverse generation patterns: tool-use agents and code generation. For tool use, we adopt the G1 split of ToolBench  [ 9 ] , where each request combines retrieved tool documentation in the system prompt with a user instruction. Requests invoking the same tool therefore share prefixes while retaining diverse query
+semantics. For code generation, we use APPS  [ 39 ] and,
+following prior work  [ 14 , 40 ] , prepend shared code demonstrations to each problem. The common prefix enables reuse, whereas the problem descriptions produce diverse semantics and output lengths. Table  I summarizes the workload characteristics.
+
+ Metrics. 
+Prefix cache hit rate measures token-level KV reuse: , where and denote the cached and total prompt tokens of request , respectively, as reported by the serving engine. Load skew captures persistent imbalance across prefill workers and is defined as , where is the cumulative prompt-token volume dispatched to prefiller during the evaluation period. We report TTFT, TPOT, and E2E latency (median
+and P99). We further report goodput  [ 5 ] , defined as the number of completed requests per second satisfying both latency SLOs, with
+TTFT  ms and TPOT  ms.
+
+ V-B Prefill Routing: Reuse, Balance, and Scalability 
+
+ We evaluate SPR on the ToolBench, which exhibits realistic and skewed prefix reuse patterns from shared tool descriptions. We evaluate prefill routing from three perspectives: cache reuse,
+load balance, and routing overhead.
+
+ Cache reuse and load balance. 
+SPR aims to preserve cache locality while avoiding the load concentration
+caused by cache affinity. Under a fixed request rate of 20 req/s, we scale the
+trace from 5K to 300K requests. SPR maintains cache hit rates comparable to the
+prefix-based baselines while achieving consistently better load balance. As shown in
+Fig.  5 (a), SPR remains within 0.21 percentage points of
+SGLang and 1.31 percentage points of vLLM across all scales. It also matches
+Preble-PD at 5K and 10K requests and outperforms it at larger scales,
+demonstrating that semantic proximity can effectively preserve cache locality
+without explicit prefix-level routing state. Meanwhile, Fig.  5 (b) shows that SPR consistently achieves the lowest load skew, ranging from 1.024 to 1.239 and remaining close to the
+ideal value of 1.0. Compared with SGLang, vLLM, and Preble-PD, SPR reduces load
+skew by up to 24.2%, 50.5%, and 19.6%, respectively. vLLM exhibits the
+highest skew because its prefix-aware routing lacks explicit load control,
+whereas SGLang and Preble-PD incorporate load considerations but still produce
+greater imbalance than SPR. By jointly considering semantic affinity and
+token-level load, SPR prevents persistent hotspots without sacrificing cache
+hit rate.
+
+ Fig. 5: Prefill routing performance on ToolBench as the request count scales from 5K to 300K. 
+
+ Semantic locality and routing overhead. 
+A key question behind SPR is whether semantic similarity can serve as an effective routing signal for prefix reuse. Fig.  6 (a) shows the relationship between semantic distance and shared-prefix length on ToolBench. Requests with smaller semantic distances tend to share longer prefixes, indicating that semantic proximity provides a useful proxy for prefix locality, although the final KV cache matching is still performed by the serving engine.
+
+ Beyond improving cache locality, SPR also reduces routing overhead by
+maintaining a compact fixed-size semantic state instead of prefix-dependent
+routing metadata. As shown in Fig.  6 (b), its routing state
+remains only 4.5 KB as the workload scales from 5K to 300K requests, whereas
+SGLang, vLLM, and Preble-PD increase to 18.3 MB, 14.6 MB, and 17.6 MB,
+respectively. SPR also maintains nearly constant routing latency around
+22  s, while SGLang increases to 569.9  s and Preble-PD incurs
+substantial overhead as the workload grows.
+
+ Fig. 6: Semantic locality and routing overhead on ToolBench. 
+
+ Fig. 7: Scalability analysis as the scales from to 128 workers. 
+
+ Scalability Analysis. 
+To evaluate routing scalability beyond our physical testbed, we use a trace-driven simulator that replays the ToolBench workload and scales the number of prefillers from 4 to 128, with 4,000 requests assigned to each prefiller. We measure routing-state size and per-request decision cost, and compare SPR with SGLang and Preble-PD. We omit vLLM because its hash-based routing cost cannot be accurately modeled without reproducing the underlying hash table implementation. Fig.  7 shows that prefix-aware approaches incur rapidly increasing overhead as the cluster scales. At , SGLang and Preble-PD require approximately 1.5 GB and 622 MB of routing state, respectively, while SPR maintains one SC per worker and a fixed load window, requiring only 20 KB. Similarly, SPR performs fixed-dimensional distance evaluations and reduces routing cost by up to . These results demonstrate that decoupling routing state from prefix diversity enables scalable prefill routing.
+
+ TABLE II: Output length prediction quality 
+
+ Workload 
+ Method 
+ MAE ↓ 
+ Acc-50 ↑ 
+ Acc-100 ↑ 
+
+ ToolBench 
+ LPH 
+ 105 
+ 65.7% 
+ 74.5% 
+
+ MAPS 
+ 217 
+ 52.6% 
+ 61.7% 
+
+ PO-IT 
+ 321 
+ 42.6% 
+ 55.6% 
+
+ 182 
+ 63.4% 
+ 69.2% 
+
+ APPS 
+ LPH 
+ 62 
+ 58.6% 
+ 82.3% 
+
+ MAPS 
+ 90 
+ 48.3% 
+ 76.2% 
+
+ PO-IT 
+ 104 
+ 46.9% 
+ 64.1% 
+
+ 99 
+ 32.0% 
+ 64.8% 
+
+ Fig. 8: Scheduling performance on Llama-3.1-8B and Qwen3-14B under different workloads. 
+
+ V-C Length Prediction: Accuracy 
+
+ Accurate output length estimation is essential for LDR, as decoder placement must anticipate each request’s future generation demand before execution begins. We compare LPH with representative output-length predictors in
+Table  II . We use MAE, Acc-50, and Acc-100 to characterize prediction error and practical scheduling reliability. MAE measures the average deviation between predicted and actual output lengths, while Acc-50 and Acc-100 denote the percentage of
+requests whose prediction errors are within 50 and 100 tokens, respectively.
+
+ LPH consistently achieves the best prediction performance across both workloads. On ToolBench, LPH reduces MAE to 105 tokens, compared with 182, 217, and 321 tokens for , MAPS, and PO-IT, respectively. It also achieves the highest Acc-100 of 74.5%, improving
+over and PO-IT by 5.3 and 18.9 percentage points. Similar improvements are
+observed on APPS, where LPH achieves the lowest MAE and highest accuracy among
+all baselines. These results demonstrate that LPH provides reliable
+output-length estimation for downstream scheduling.
+
+ V-D End-to-End Serving Performance 
+
+ E2E Latency. 
+To expose system behavior near saturation rather than only under light load, we sweep the Poisson arrival rate until one or more systems approach overload for each model–workload pair. As shown in Fig.  8 , Prism remains
+competitive at low rates and degrades much more gracefully as the load increases. At the highest ToolBench rates, Prism reduces E2E P99 latency over SGLang, vLLM, and Preble-PD by 70.5%, 94.3%, and 86.7%, respectively, on Llama-3.1-8B, and by 73.5%, 94.7%, and 95.7% on Qwen3-14B. Across the four high-rate endpoints, the corresponding E2E mean reductions reach 39.8%, 83.4%, and 85.6%, respectively. Similar benefits appear on APPS, where Prism reduces high-load E2E P99 latency by up to 17.3% over SGLang, 64.3% over
+vLLM, and 51.9% over Preble-PD. Although Preble-PD can be competitive at low rates, its latency rises sharply near saturation, particularly on Qwen3-14B
+ToolBench. These results show that coordinated prefill and decode scheduling allows Prism to sustain stable latency under increasing load.
+
+ TTFT and TPOT. 
+We next decompose the E2E gains into TTFT and TPOT. Prism substantially reduces TTFT under high load by preserving cache affinity
+while mitigating prefiller load skew. On Qwen3-14B ToolBench at 90 req/s, Prism lowers TTFT P99 by 88.0%, 97.4%, and 98.0% relative to SGLang, vLLM, and Preble-PD, respectively. Meanwhile, Prism maintains stable TPOT by matching predicted generation demand with decoder memory and workload states. On the same workload, its TPOT P99 is within 1.2% of SGLang while remaining 85.4% and
+87.9% lower than vLLM and Preble-PD. On Qwen3-14B APPS at 25 req/s, Prism reduces TTFT P99 by 81.7%, 93.2%, and 91.0% over the three baselines. Although its TPOT P99 is 16.4% higher than SGLang, it remains
+86.5% and 58.6% lower than vLLM and Preble-PD, yielding a lower overall E2E latency. These results indicate that Prism alleviates prefill load skew while preventing severe decode degradation under overload.
+
+ Goodput. 
+At low arrival rates, all systems achieve similar goodput because the offered load remains within their serving capacity. The differences become pronounced near saturation, where queue buildup and latency violations cause baseline
+goodput to collapse. On Llama-3.1-8B ToolBench at 140 req/s, Prism achieves 1.62 , 5.18 , and 1.84 the goodput of SGLang, vLLM, and Preble-PD, respectively. On Qwen3-14B APPS at 25 req/s, these improvements
+reach 1.52 , 21.2 , and 1.80 . Prism therefore not only
+reduces request latency but also sustains substantially higher SLO-compliant
+serving capacity under overload.
+
+ V-E Ablation and Sensitivity Study 
+
+ Fig. 9: Ablation study of Prism components on Llama-3.1-8B. 
+
+ Ablation Study. We conduct controlled ablations to quantify the contribution of each Prism component. Each variant replaces only one component while keeping the remaining modules unchanged. Specifically, we remove the load penalty from SPR (SPR w/o Load), replace the length-aware inter-decoder router with RR dispatch (LDR w/ RR), replace the intra-decoder scheduler with SJF and FCFS (A-SRLF w/ SJF and A-SRLF w/ FCFS), and replace predicted lengths with ground-truth lengths (LPH w/ Oracle) to estimate the upper bound of perfect length prediction. As shown in Fig.  9 , removing any individual component leads to
+higher E2E P99 latency, demonstrating that each design contributes to the
+overall performance. Removing the load penalty from SPR significantly increases latency under high request rates, as semantic-only routing tends to concentrate requests on cache-similar prefillers and creates load hotspots. LDR w/ RR causes the largest degradation, especially on ToolBench, where E2E P99 increases from 5.7 s to nearly 18 s at 140 req/s. This confirms that decoder placement must consider future generation demand rather than only distributing requests evenly.
+
+ The intra-decoder scheduling ablations further show the benefit of A-SRLF. Compared with SJF and FCFS, A-SRLF achieves lower tail latency by balancing short-request preference with ageing and progress protection, avoiding both
+HOL blocking and starvation. Finally, replacing LPH with oracle lengths provides only limited improvement, with the performance gap remaining small across workloads. This indicates that LPH already provides sufficiently accurate length estimates for effective routing.
+
+ Fig. 10: Sensitivity analysis on ToolBench with Qwen3-14B. 
+
+ Parameter Sensitivity. 
+We investigate the impact of two key parameters in Prism, including the load penalty in SPR and the aging factor in LDR. As shown in Fig.  10 (a), increasing encourages load-aware routing and effectively reduces prefill skew. When increases from 0 to 1, the prefill skew decreases from 2.13 to 1.02, reducing TTFT P99 from 7.81 s to 2.97 s. Meanwhile, aggressively increasing the load weight may sacrifice prefix reuse, introducing an inherent trade-off between cache affinity and workload distribution. Fig.  10 (b) shows that increasing strengthens the aging effect and improves the priority of long-waiting requests. With , Prism achieves the lowest E2E P99 latency of 8.62 s, while the mean E2E latency slightly increases due to the reduced preference for short requests. These results demonstrate that Prism provides effective control over routing and scheduling trade-offs by tuning and .
+
+ Fig. 11: Runtime overhead analysis on ToolBench with Llama-3.1-8B. 
+
+ V-F Overhead Analysis 
+
+ Prism uses a single prefill-only forward pass to derive semantic and output-length signals. We evaluate its runtime overhead on ToolBench using
+Llama-3.1-8B, measuring the additional latency of the shared lightweight LLM
+forward pass and subsequent routing operations under different request rates. Fig.  11 (a) shows that the total overhead remains nearly stable at around 7 ms as the request rate increases from 120 to 140 req/s. Compared with the average E2E latency, the introduced overhead accounts for approximately 0.3%. Fig.  11 (b) further breaks down this cost: the shared 160M-model forward pass contributes 6.7 ms, while SPR, LPH, and LDR incur only 0.151 ms, 0.061 ms, and 0.086 ms, respectively. These results demonstrate that Prism provides coordinated prefill-decode routing with negligible runtime overhead.
+
+ VI Conclusion 
+
+ We presented Prism , a unified routing framework for
+PD-disaggregated LLM serving. Prism derives semantic and output-length signals
+from a single lightweight prefill-only ingress pass. Its semantic-aware prefill
+router balances cache affinity and load with compact, request-independent
+routing state, while its length-aware decode router enables demand-aware
+placement and aging-aware intra-decoder scheduling to mitigate decode
+congestion. Experiments across two LLMs, two workloads, and three routing
+baselines show that Prism maintains effective KV-cache reuse with substantially
+lower routing overhead and reduces E2E P99 latency by up to 95.7% compared with
+existing prefix-aware approaches. These results demonstrate Prism’s
+practicality for scalable cluster-level LLM serving.
+
+ References
+
+ [1] 
+ B. Li, Y. Jiang, V. Gadepally, and D. Tiwari (2024) 
+
+ LLM inference serving: survey of recent advances and opportunities .
+
+ arXiv preprint arXiv:2407.12391 .
+
+ Cited by: §I .
+
+ [2] 
+ Y. Xiang, X. Li, K. Qian, Y. Zhang, W. Yu, E. Zhai, X. Jin, and J. Zhou (2026) 
+
+ ServeGen: workload characterization and generation of large language model serving in production .
+
+ In NSDI ,
+
+ pp. 1845–1859 .
+
+ Cited by: §I .
+
+ [3] 
+ Q. Liu, Z. Hong, P. Li, F. Chen, and S. Guo (2025) 
+
+ Mell: memory-efficient large language model serving via multi-GPU KV cache management .
+
+ In INFOCOM ,
+
+ pp. 1–10 .
+
+ Cited by: §I ,
+ §III .
+
+ [4] 
+ B. Gao, Z. He, Y. Yao, Z. L. Lou, Z. Zhou, and W. Wong (2025) 
+
+ Online context caching for distributed large language models serving .
+
+ In IEEE INFOCOM ,
+
+ pp. 1–10 .
+
+ Cited by: §I .
+
+ [5] 
+ Y. Zhong, S. Liu, J. Chen, J. Hu, Y. Zhu, X. Liu, X. Jin, and H. Zhang (2024) 
+
+ DistServe: disaggregating prefill and decoding for goodput-optimized large language model serving .
+
+ In OSDI ,
+
+ pp. 193–210 .
+
+ Cited by: §I ,
+ §II ,
+ §III ,
+ §V-A .
+
+ [6] 
+ P. Patel, E. Choukse, C. Zhang, Í. Goiri, A. Shah, S. Maleki, and R. Bianchini (2024) 
+
+ Splitwise: efficient generative LLM inference using phase splitting .
+
+ In ISCA ,
+
+ Cited by: §I .
+
+ [7] 
+ W. Kwon, Z. Li, S. Zhuang, Y. Sheng, L. Zheng, C. H. Yu, J. E. Gonzalez, H. Zhang, and I. Stoica (2023) 
+
+ Efficient memory management for large language model serving with PagedAttention .
+
+ In SOSP ,
+
+ pp. 611–626 .
+
+ Cited by: §I ,
+ §II ,
+ §III .
+
+ [8] 
+ G. Yu, J. S. Jeong, G. Kim, S. Kim, and B. Chun (2022) 
+
+ Orca: a distributed serving system for transformer-based generative models .
+
+ In OSDI ,
+
+ pp. 521–538 .
+
+ Cited by: §I ,
+ §II .
+
+ [9] 
+ Y. Qin, S. Liang, Y. Ye, K. Zhu, L. Yan, Y. Lu, Y. Lin, X. Cong, X. Tang, B. Qian, S. Zhao, L. Hong, R. Tian, R. Xie, J. Zhou, M. Gerstein, D. Li, Z. Liu, and M. Sun (2024) 
+
+ ToolLLM: facilitating large language models to master 16000+ real-world APIs .
+
+ In ICLR ,
+
+ Cited by: Fig. 1 ,
+ §V-A .
+
+ [10] 
+ Y. Bai, X. Lv, J. Zhang, H. Lyu, J. Tang, Z. Huang, Z. Du, X. Liu, A. Zeng, L. Hou, Y. Dong, J. Tang, and J. Li (2024) 
+
+ LongBench: a bilingual, multitask benchmark for long-context understanding .
+
+ In ACL ,
+
+ pp. 3119–3137 .
+
+ Cited by: Fig. 1 .
+
+ [11] 
+ T. Zhang, S. Huang, M. Wang, Y. Zhao, X. Wang, and W. Wang (2026) 
+
+ FineServe: a fine-grained dataset and characterization of global LLM serving workloads .
+
+ arXiv preprint arXiv:2607.19349 .
+
+ Cited by: Fig. 1 .
+
+ [12] 
+ vLLM Project (2025) 
+
+ vLLM production stack .
+
+ Note: https://github.com/vllm-project/production-stack 
+
+ Cited by: §I ,
+ §II ,
+ §V-A .
+
+ [13] 
+ L. Zheng, L. Yin, Z. Xie, C. Sun, J. Huang, C. H. Yu, S. Cao, C. Kozyrakis, I. Stoica, J. E. Gonzalez, C. W. Barrett, and Y. Sheng (2024) 
+
+ SGLang: efficient execution of structured language model programs .
+
+ In NeurIPS ,
+
+ Cited by: §I ,
+ §II ,
+ §V-A .
+
+ [14] 
+ V. Srivatsa, Z. He, R. Abhyankar, D. Li, and Y. Zhang (2025) 
+
+ Preble: efficient distributed prompt scheduling for LLM serving .
+
+ In ICLR ,
+
+ Cited by: §I ,
+ §II ,
+ §V-A .
+
+ [15] 
+ Y. Jin, C. Wu, D. Brooks, and G. Wei (2023) 
+
+ : Increasing GPU utilization during generative inference for higher throughput .
+
+ In NeurIPS ,
+
+ pp. 18015–18027 .
+
+ Cited by: §I ,
+ §II ,
+ §V-A .
+
+ [16] 
+ Z. Zheng, X. Ren, F. Xue, Y. Luo, X. Jiang, and Y. You (2023) 
+
+ Response length perception and sequence scheduling: an LLM-empowered LLM inference pipeline .
+
+ In NeurIPS ,
+
+ pp. 65517–65530 .
+
+ Cited by: §I ,
+ §II ,
+ §V-A .
+
+ [17] 
+ Y. Fu, S. Zhu, R. Su, A. Qiao, I. Stoica, and H. Zhang (2024) 
+
+ Efficient LLM scheduling by learning to rank .
+
+ arXiv preprint arXiv:2408.15792 .
+
+ Cited by: §I ,
+ §II ,
+ §IV-B3 .
+
+ [18] 
+ C. Holmes, M. Tanaka, M. Wyatt, A. A. Awan, J. Rasley, S. Rajbhandari, R. Y. Aminabadi, H. Qin, A. Bakhtiari, L. Kurilenko, and Y. He (2024) 
+
+ DeepSpeed-FastGen: high-throughput text generation for LLMs via MII and DeepSpeed-Inference .
+
+ arXiv preprint arXiv:2401.08671 .
+
+ Cited by: §II .
+
+ [19] 
+ Z. Li, L. Zheng, Y. Sheng, B. Chen, C. H. Yu, Y. Wang, J. E. Gonzalez, and I. Stoica (2023) 
+
+ AlpaServe: statistical multiplexing with model parallelism for deep learning serving .
+
+ In OSDI ,
+
+ pp. 663–679 .
+
+ Cited by: §II .
+
+ [20] 
+ X. Miao, C. Shi, J. Duan, X. Xi, D. Lin, B. Cui, and Z. Jia (2024) 
+
+ SpotServe: serving generative large language models on preemptible instances .
+
+ In ASPLOS ,
+
+ pp. 1112–1127 .
+
+ Cited by: §II ,
+ §III .
+
+ [21] 
+ B. Wu, Y. Zhong, Z. Zhang, G. Huang, X. Liu, and X. Jin (2023) 
+
+ Fast distributed inference serving for large language models .
+
+ arXiv preprint arXiv:2305.05920 .
+
+ Cited by: §II .
+
+ [22] 
+ B. Sun, Z. Huang, H. Zhao, W. Xiao, X. Zhang, Y. Li, and W. Lin (2024) 
+
+ Llumnix: dynamic scheduling for large language model serving .
+
+ In OSDI ,
+
+ pp. 173–191 .
+
+ Cited by: §II .
+
+ [23] 
+ R. Qin, Z. Li, W. He, J. Cui, F. Ren, M. Zhang, Y. Wu, W. Zheng, and X. Xu (2025) 
+
+ Mooncake: trading more storage for less computation—a KVCache-centric architecture for serving LLM chatbot .
+
+ In FAST ,
+
+ pp. 155–170 .
+
+ Cited by: §II .
+
+ [24] 
+ C. Hu, H. Huang, L. Xu, X. Chen, J. Xu, S. Chen, H. Feng, C. Wang, S. Wang, Y. Bao, N. Sun, and Y. Shan (2024) 
+
+ Inference without interference: disaggregate LLM inference for mixed downstream workloads .
+
+ arXiv preprint arXiv:2401.11181 .
+
+ Cited by: §II .
+
+ [25] 
+ Y. Wu, T. Liu, Y. Zeng, S. Wu, J. Xiong, X. Dong, H. Yang, K. Zhang, and J. Li (2025) 
+
+ Arrow: adaptive scheduling mechanisms for disaggregated LLM inference architecture .
+
+ arXiv preprint arXiv:2505.11916 .
+
+ Cited by: §II .
+
+ [26] 
+ B. Wu, Z. Zhang, Y. Zhong, G. Huang, Y. Zhu, X. Liu, and X. Jin (2025) 
+
+ TokenLake: a unified segment-level prefix cache pool for fine-grained elastic long-context LLM serving .
+
+ arXiv preprint arXiv:2508.17219 .
+
+ Cited by: §II .
+
+ [27] 
+ NVIDIA (2025) 
+
+ NVIDIA Dynamo: a datacenter-scale distributed inference serving framework .
+
+ Note: https://github.com/ai-dynamo/dynamo 
+
+ Cited by: §II .
+
+ [28] 
+ llm-d Authors (2025) 
+
+ llm-d: kubernetes-native distributed inference .
+
+ Note: https://github.com/llm-d/llm-d 
+
+ Cited by: §II .
+
+ [29] 
+ R. Shahout, E. Malach, C. Liu, W. Jiang, M. Yu, and M. Mitzenmacher (2025) 
+
+ Don’t stop me now: embedding-based scheduling for LLMs .
+
+ In ICLR ,
+
+ Cited by: §II ,
+ §IV-B3 .
+
+ [30] 
+ S. Choi, J. Goo, E. Jeon, M. Yang, and M. Jang (2025) 
+
+ ELIS: efficient LLM iterative scheduling system with response length predictor .
+
+ arXiv preprint arXiv:2505.09142 .
+
+ Cited by: §II .
+
+ [31] 
+ H. Zheng, Y. Zhang, F. Fu, X. Zhou, H. Luo, H. Zhu, Y. Zhu, H. Wang, X. Yan, and J. Jiang (2026) 
+
+ Scheduling LLM inference with uncertainty-aware output length predictions .
+
+ arXiv preprint arXiv:2604.00499 .
+
+ Cited by: §II .
+
+ [32] 
+ J. Wang, Y. Qian, K. Xue, C. Qian, P. Zhao, and Z. Zhou (2026) 
+
+ Robust length prediction: a perspective from heavy-tailed prompt-conditioned distributions .
+
+ arXiv preprint arXiv:2604.07931 .
+
+ Cited by: §II .
+
+ [33] 
+ T. Zhang, Y. Chen, Y. Zhao, S. Huang, C. Zhang, and X. Wang (2026) 
+
+ MAPS: memory-aware predictive scheduling framework for large language model serving .
+
+ In ICML ,
+
+ Cited by: §II ,
+ §V-A .
+
+ [34] 
+ B. Wan, J. Zhao, C. Jiang, C. Guo, and C. Wu (2026) 
+
+ BROS: efficient LLM serving on hybrid real-time and best-effort requests .
+
+ In INFOCOM ,
+
+ pp. 1–10 .
+
+ Cited by: §III .
+
+ [35] 
+ M. L. Pinedo (2016) 
+
+ Scheduling: theory, algorithms, and systems .
+
+ Springer .
+
+ Cited by: §III .
+
+ [36] 
+ W. Chiang, Z. Li, Z. Lin, Y. Sheng, Z. Wu, H. Zhang, L. Zheng, S. Zhuang, Y. Zhuang, J. E. Gonzalez, I. Stoica, and E. P. Xing (2023) 
+
+ Vicuna: an open-source chatbot impressing GPT-4 with 90% ChatGPT quality .
+
+ Cited by: §IV .
+
+ [37] 
+ Z. Scully, M. Harchol-Balter, and A. Scheller-Wolf (2018) 
+
+ SOAP: one clean analysis of all age-based scheduling policies .
+
+ Proc. ACM Meas. Anal. Comput. Syst. 2 ( 1 ), pp. 16:1–16:30 .
+
+ Cited by: §IV-B3 .
+
+ [38] 
+ RyokoAI (2023) 
+
+ ShareGPT datasets: RyokoAI/ShareGPT52K .
+
+ Note: https://huggingface.co/datasets/RyokoAI/ShareGPT52K Accessed: 2026-05-16 
+
+ Cited by: §V-A .
+
+ [39] 
+ D. Hendrycks, S. Basart, S. Kadavath, M. Mazeika, A. Arora, E. Guo, C. Burns, S. Puranik, H. He, D. Song, and J. Steinhardt (2021) 
+
+ Measuring coding challenge competence with APPS .
+
+ In NeurIPS Datasets and Benchmarks ,
+
+ Cited by: §V-A .
+
+ [40] 
+ J. Juravsky, B. C. A. Brown, R. Ehrlich, D. Y. Fu, C. Ré, and A. Mirhoseini (2024) 
+
+ Hydragen: high-throughput LLM inference with shared prefixes .
+
+ arXiv preprint arXiv:2402.05099 .
+
+ Cited by: §V-A .
+
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+
+ L
+ A 
+ T
+ E 
+
+ xml 
+
+ .
+
+ Instructions for reporting errors
+
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+
+ Click the "Report Issue" ( ) button, located in the page header.
+
+ Tip: You can select the relevant text first, to include it in your report.
+
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 
+

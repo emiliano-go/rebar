@@ -1,0 +1,924 @@
+https://arxiv.org/html/2611.36480
+ 
+
+ Ternix: Learning and Deploying Ternary Language Models with Shared Scaling 
+
+ Skip to main content 
+
+ Report GitHub Issue
+
+ × 
+
+ Title: 
+
+ Content selection saved. Describe the issue below:
+
+ Description: 
+
+ Submit without GitHub 
+ Submit in GitHub 
+
+ Why HTML? 
+
+ Report Issue 
+
+ Back to Abstract 
+
+ Download PDF 
+
+ Contents 
+
+ Reading mode 
+
+ Colour theme 
+
+ Abstract 
+
+ I Introduction 
+
+ II Related Work 
+
+ III Method 
+
+ III-A Shared-Scaling Model and Training 
+
+ III-A 1 Model structure 
+
+ III-A 2 Shared scaling 
+
+ III-A 3 Joint online distillation 
+
+ III-B CPU Deployment 
+
+ III-B 1 Compact weight storage and input preprocessing 
+
+ III-B 2 Table-lookup computation for prefill and decoding 
+
+ III-B 3 Dependency-aware parallel scheduling 
+
+ IV Experiments and Results 
+
+ IV-A Model Distillation and Multidimensional General Capability Benchmarks 
+
+ IV-B Shared-Scaling Ablation 
+
+ IV-C Comparison with Distillation Baselines 
+
+ IV-D Comparison with CPU Inference Baselines 
+
+ IV-E CPU Deployment Ablation 
+
+ V Discussion 
+
+ VI Conclusion 
+
+ References 
+
+ License: arXiv.org perpetual non-exclusive license
+
+arXiv:2611.36480v1 [cs.LG] 26 Nov 2026
+
+ Ternix: Learning and Deploying Ternary Language Models with Shared Scaling Thanks:  *Corresponding authors: Qi Sun and Cheng Zhuo. Thanks:  This work has been submitted to the IEEE for possible publication.
+Copyright may be transferred without notice, after which this version may no longer be accessible. 
+
+ Guoxiang Xu 1,2 , Guozhen Ji 1,2 , Qi Sun 1,2,* , and Cheng Zhuo 2,* 
+
+ Affiliation:  1 ChipFlux   2 Zhejiang University
+
+ Affiliation:  
+
+ Abstract
+
+ Demand for running large language models (LLMs) on edge devices has continued to grow recently. CPU-centric deployment extends on-device intelligence to hardware without dedicated GPUs, as CPUs are the most ubiquitous processors across these systems. We present Ternix-9B, which jointly learns ternary connections and shared group and source scales across all text parameters through online distillation from Qwen3.5-9B. To improve CPU inference efficiency, we combine compact weight encoding, table-lookup computation, and parallel scheduling. Evaluations across seven full benchmarks and nine x86 and ARM CPUs show that Ternix-9B achieves a 50.16% mean score (76.9% of the BF16 teacher) with a 2.53 GB CPU execution weight file, while decoding at 32.19 tokens/s on an Intel Core Ultra 5 laptop and 51.85 tokens/s on Apple M6.
+
+ Index Terms: 
+
+Large language models, knowledge distillation, ternary language models, CPU inference, edge computing.
+
+ I Introduction 
+
+ In recent years, improvements in CPU computing power have made it possible to deploy large language models (LLMs) on CPU platforms  [ 1 ] . Meanwhile, advances in LLMs have driven growing demand for everyday applications such as intelligent assistants and writing assistance  [ 2 , 3 ] . Since these applications often involve personal information, enabling models to perform inference locally on edge devices without uploading data to the cloud is particularly important for data protection and personal privacy. Moreover, local inference does not depend on network connectivity and offers additional advantages such as low latency and reduced variability. CPUs are widely available in edge settings, including personal computers, mobile devices, and embedded systems. Deploying LLMs on CPUs and improving CPU inference efficiency are therefore important ways to enable on-device intelligence  [ 4 ] .
+
+ Hardware–software co-design is essential for LLM inference on CPUs  [ 5 , 6 ] . In model design, the BitNet family  [ 7 , 8 ] uses binary or ternary linear-layer weights, while Bitnet.cpp  [ 9 ] combines compact encoding with specialized CPU kernels to reduce model storage and inference costs. On the hardware side, T-SAR  [ 10 ] improves execution efficiency through SIMD hardware modifications tailored to ternary computation. For deployment, T-MAC  [ 4 ] accelerates low-bit matrix operations on existing CPUs through table lookup. Sandwich  [ 11 ] separately optimizes execution plans and core allocation for prefill and decoding, and switches between these plans at runtime to improve CPU inference efficiency.
+
+ Although ternary representations substantially reduce model storage requirements, preserving model capabilities while achieving efficient CPU inference remains challenging. Specifically, directly restricting weights to three values can discard magnitude information and cause substantial capability degradation  [ 12 ] , while introducing additional scaling factors increases storage and computational overhead. Efficient CPU inference also requires compact, computation-friendly weight encoding  [ 9 ] , data layouts and execution paths tailored to different instruction set architectures (ISAs)  [ 4 ] , and careful scheduling of task dependencies and multithreaded pipelines. To address these challenges, we present Ternix (Fig.  1 ). We first combine group scaling with source scaling shared across outputs to improve the expressiveness of ternary models with very few additional parameters. We then integrate this representation with compact encoding, direct table-lookup computation, and multithreaded pipelined execution to reduce storage costs and improve CPU inference efficiency. Experimental results demonstrate that Ternix is competitive in both model capability and on-device CPU inference speed.
+
+ Fig. 1: Overview of Ternix. Online distillation jointly learns ternary connections and shared scales; the plotted Ternix benchmark scores use GPU A8 evaluation. The learned representation is packed into cache panels for phase-specific lookup computation on existing x86 and ARM CPUs. 
+
+ Our main contributions are as follows:
+
+ 1. 
+
+ We propose a shared-scaling ternary model architecture covering all text parameters. We combine group scaling with source scaling shared across outputs to enhance the model’s ability to represent weight magnitudes using few additional parameters, and jointly learn ternary connections and scaling parameters through online teacher distillation.
+
+ 2. 
+
+ We design a CPU inference method for x86 and ARM that combines compact ternary encoding, SIMD table-lookup computation, and multithreaded pipelined execution. We optimize data access and task scheduling separately for prefill and decoding to improve CPU inference efficiency.
+
+ 3. 
+
+ We train and deploy Ternix-9B, evaluate its model capabilities on seven full benchmarks, and conduct measurements on multiple x86 and ARM CPUs. Decoding throughput reaches 32.19 and 51.85 tokens/s on the Intel Core Ultra 5 325 (laptop) and Apple M6, respectively, demonstrating the feasibility and practical performance of on-device deployment.
+
+ II Related Work 
+
+ In model training, knowledge distillation uses a teacher model to guide student learning and help preserve capabilities in compact models. TAID  [ 13 ] initially sets learning targets close to the student’s current outputs and gradually shifts them toward the teacher’s outputs, making learning easier for the student. BitDistill  [ 14 ] converts existing floating-point models into ternary models through continual pre-training and distillation while seeking to preserve their original capabilities.
+
+ For CPU execution, Bitnet.cpp  [ 9 ] accelerates ternary models through compact encoding and table-lookup computation, while llama.cpp  [ 15 ] supports inference for various low-bit models. Ternix combines model training with CPU execution: it jointly learns ternary connections and shared scales, and optimizes weight encoding, table-lookup computation, and multithreaded pipelines to balance model capability, weight-file size, and inference efficiency.
+
+ Fig. 2: Shared scaling within a tensor. Source scales are reused across output rows; each group coefficient includes ternary RMS normalization. Solid, dashed, and absent links denote , , and . 
+
+ III Method 
+
+ Ternix couples a shared-scale model representation with CPU kernels that reuse the same scale structure. Fig.  1 summarizes the path from joint learning to packed execution.
+
+ III-A Shared-Scaling Model and Training 
+
+ III-A 1 Model structure
+
+ Ternix-9B retains the text architecture and tokenizer of Qwen3.5-9B: 32 blocks comprising 24 Gated DeltaNet blocks and eight full-attention blocks, with hidden width 4096 and MLP width 12,288. All 427 learned text tensors, including embeddings, the output head, normalization, convolutions, and gates, use ternary connections and shared scales. To handle different tensor shapes uniformly, we reshape each tensor into a matrix, treating vectors as a single row, and divide each row into groups of 64 connections along the input dimension. Rows shorter than 64 connections form a single group.
+
+ III-A 2 Shared scaling
+
+ We jointly learn group scaling and source scaling: group scaling controls the overall magnitude of each weight group, while source scaling adjusts the relative magnitudes of input positions within a group and is shared across all output rows.
+
+ Consider a weight matrix with output rows, input groups per row, and connections per group. Indices and identify an output row and an input group, while and index positions within a group. Let denote a ternary connection, and let and denote the group magnitude and source scale, respectively. Their values after encoding and decoding are denoted by and .
+
+ We normalize the ternary connections by their root mean square (RMS) to control group magnitude separately from the fraction of nonzero connections. Let denote the RMS with a lower bound, the normalized group coefficient, and the represented weight:
+
+ (1) 
+
+ As illustrated in Fig.  2 , inputs are first multiplied by source scales, summed through ternary connections, and then multiplied by group coefficients. A matrix uses group magnitudes and source scales, with source scales shared across all output rows.
+
+ To keep group magnitudes positive, we introduce learnable parameters and set .
+
+ Source scales control relative magnitudes within a group, so we fix their RMS to one and let the group magnitude control the overall scale. Specifically, let be a learnable vector and a fixed Helmert basis. Their product gives a zero-mean log-scale vector , whose th entry is . We define
+
+ (2) 
+
+ Let denote any group magnitude or source scale, its INT8 code, and a shared INT16 exponent. Both scale families use the same encoding and decoding:
+
+ (3) 
+
+ Exponents are shared per output row for group magnitudes and per input group for source scales, initialized with 25% magnitude headroom, and then held fixed. Training updates FP32 continuous parameters and uses decoded values in forward computation from the first update.
+
+ III-A 3 Joint online distillation
+
+ We initialize the student from the official BF16 weights of Qwen3.5-9B and set source scales to one. Within each group, we divide the original weights by 1.4 times their RMS and clip the result to to initialize the continuous connection parameters . Connections take when , when , and zero otherwise. Initial group magnitudes minimize the squared error between the ternary representation and the original weights.
+
+ During online distillation, the frozen teacher and the student read the same text and predict the next token. The teacher assigns a probability to each candidate token, and the student learns this distribution. We compute the loss only at positions whose next token is contained in the same text block.
+
+ Let and denote the teacher’s and student’s probability distributions at the th prediction, and let be the number of predictions included in training. We measure their difference using the KL divergence and average it to obtain the training loss :
+
+ (4) 
+
+ Training uses a straight-through estimator to approximate gradients through ternarization, while AdamW jointly updates the continuous connection parameters and both scale families. Gradient computation includes the effect of group normalization. After each update, ternary connections and INT8 scale codes are regenerated for the next forward pass. Training uses BF16 dense computation with FP32 optimizer states.
+
+ III-B CPU Deployment 
+
+ III-B 1 Compact weight storage and input preprocessing
+
+ We compactly encode the weights of 201 large linear layers, including the language model output layer (LM head). Every three ternary connections use five bits, organized into weight tiles for contiguous reads and SIMD table lookup. Including the remaining connection in each group, storage averages approximately 1.67 bits per connection. x86 and ARM use layouts adapted to AVX2 and NEON instructions, respectively (Fig.  3 ).
+
+ Fig. 3: Packed projection execution on x86 and ARM. Input tables are built once per triplet and shared across output rows. Decode stacks denote output rows; each component accumulates 21 triplets and the tail per row. Prefill depth denotes tokens in both stacks; each result layer forms a 64-input group partial sum. Small gates use derived BF16 weights. 
+
+ Inputs are first multiplied by source scales, then divided into groups of 64, scaled according to each group’s maximum absolute value, and rounded to INT8. These prepared inputs are reused across all output rows of the same linear layer. We compute each group’s integer partial sum, multiply it by the input scale and group coefficient, accumulate in group order using FP32, and convert the final result to BF16.
+
+ III-B 2 Table-lookup computation for prefill and decoding
+
+ For each triplet of INT8 inputs of a token, we precompute the 27 signed sums corresponding to ternary connection patterns and store them in a lookup table (LUT). All output rows share this table; each row uses its own weight codes to look up and accumulate results. This amortizes table construction across output rows and replaces per-connection multiplication with table lookup and addition.
+
+ Let denote the number of tokens processed together. Decoding ( ) uses AVX2 or NEON byte table-lookup instructions. Results that exceed a single byte’s range are stored in separate components and exactly restored after computation. In prefill ( ), the same weight code selects a contiguous INT16 vector with one lookup result per token, and vector additions accumulate these results separately for each token.
+
+ III-B 3 Dependency-aware parallel scheduling
+
+ A persistent worker pool partitions tasks by output rows and processes independent branches in parallel. Downstream operations start as soon as their required inputs are ready (Fig.  4 ).
+
+ Full attention interleaves tasks for the combined query and gate projection and the key and value projections. Normalization and positional encoding run when the corresponding tasks finish; attention begins after the projection stage completes. In DeltaNet, the main thread computes the small gates while workers compute the query, key, value, and output-gating projections. Completed heads proceed through convolution, state updates, and gated normalization.
+
+ In the MLP, matching results from the gate projection (Gate) and up projection (Up) trigger SiLU activation of the Gate results and elementwise multiplication with the Up results. The resulting features feed the MLP output projection (Down), which maps intermediate features back to the model’s hidden dimension.
+
+ Fig. 4: Dependency-aware execution within attention, DeltaNet, and MLP sub-layers. Logical task streams share a worker pool; downstream work starts when its required inputs are ready. Timelines are schematic, and layers and autoregressive steps remain sequential. 
+
+ Starting from the first input group, the MLP output projection (Down) accumulates ready groups in their original order while upstream tasks continue preparing the remaining inputs. Model layers and autoregressive steps remain sequential, while prefill and decoding use separate CPU core allocations.
+
+ Embeddings, normalization, convolution, and small gates use specialized kernels with coefficients derived from ternary connections and shared scales. Specifically, embeddings reconstruct only the requested token vectors, while normalization and convolution operate on reconstructed coefficients. To avoid table-lookup overhead for small matrices, we reconstruct the 48 small gate matrices as BF16 weights in advance for direct use during inference; these weights occupy 12 MiB in total.
+
+ IV Experiments and Results 
+
+ IV-A Model Distillation and Multidimensional General Capability Benchmarks 
+
+ We use Qwen3.5-9B as the teacher to distill Ternix-9B on a mixture of English knowledge (25%), Chinese knowledge (20%), code (25%), mathematics (15%), and dialogue (15%). Training runs for 40,000 steps with a batch size of eight and a sequence length of 2048. Peak learning rates for continuous connection parameters and scales are and , respectively, with 100-step warmup and cosine decay to 10% of the peaks.
+
+ We evaluate the final model on seven benchmarks: GSM8K  [ 16 ] for mathematical reasoning, HumanEval+ and MBPP+  [ 17 ] for code generation, HellaSwag  [ 18 ] for commonsense reasoning, MMLU  [ 19 ] and MMLU-Pro  [ 20 ] for general knowledge and reasoning, and MMLU-ProX (ZH)  [ 21 ] for capabilities in Chinese. We compare with LFM3-1.7B  [ 22 ] , MiniCPM5-2B  [ 23 ] , Llama-3.2-3B  [ 24 ] , and Qwen3.5-9B Q4_K_M  [ 25 ] . The BF16 teacher serves as a reference.
+
+ GSM8K, MBPP+, and MMLU tasks use four, three, and five prompt examples, respectively; other tasks use none. Generation is greedy, capped at 256 tokens. Code tasks report pass@1, while other tasks report accuracy. MMLU uses answer-token scores, and HellaSwag uses byte-length-normalized likelihood scores. Large linear layers in both GPU and CPU implementations use source-scaled INT8 inputs in groups of 64 values. Weight-file sizes are in decimal GB; Ternix-9B uses its 2.53 GB CPU execution file for both evaluation paths.
+
+ Fig. 5: Model evaluation. (a) Full benchmarks, estimated projection energy, and weight-file size (bubble area); Ternix uses source-scaled INT8 inputs on GPU. (b) Shared-scaling ablation with reconstructed BF16 weights. (c) Training curves with BF16 subset monitoring. 
+
+ TABLE I: Full benchmark results (%). File denotes model weights. Best scores in the upper block are bold. 
+
+ Model 
+ Precision 
+ File (GB) 
+ GSM8K 
+ HumanEval+ 
+ MBPP+ 
+ MMLU-ProX (ZH) 
+ HellaSwag 
+ MMLU 
+ MMLU-Pro 
+ Mean 
+
+ LFM3-1.7B  [ 22 ] 
+ Q4_K_M 
+ 1.10 
+ 32.45 
+ 32.93 
+ 34.13 
+ 19.85 
+ 52.78 
+ 50.43 
+ 27.47 
+ 35.72 
+
+ MiniCPM5-2B  [ 23 ] 
+ Q4_K_M 
+ 1.56 
+ 58.91 
+ 47.56 
+ 55.29 
+ 29.11 
+ 58.60 
+ 58.12 
+ 33.30 
+ 48.70 
+
+ LFM3-1.7B  [ 22 ] 
+ Q8_0 
+ 1.85 
+ 37.91 
+ 34.15 
+ 37.30 
+ 19.85 
+ 53.96 
+ 50.82 
+ 28.05 
+ 37.43 
+
+ Llama-3.2-3B  [ 24 ] 
+ Q4_K_M 
+ 2.02 
+ 60.20 
+ 35.98 
+ 53.44 
+ 23.69 
+ 70.80 
+ 59.13 
+ 29.70 
+ 47.56 
+
+ Ternix-9B (ours, GPU) 
+ Ternary 
+ 2.53 
+ 69.67 
+ 40.24 
+ 50.79 
+ 30.71 
+ 68.76 
+ 58.36 
+ 32.59 
+ 50.16 
+
+ Ternix-9B (ours, CPU) 
+ Ternary 
+ 2.53 
+ 69.75 
+ 38.41 
+ 50.79 
+ 30.74 
+ 68.88 
+ 58.36 
+ 32.60 
+ 49.93 
+
+ LFM3-1.7B  [ 22 ] 
+ BF16 
+ 3.47 
+ 36.47 
+ 33.54 
+ 36.77 
+ 19.97 
+ 53.94 
+ 50.95 
+ 28.10 
+ 37.11 
+
+ MiniCPM5-2B  [ 23 ] 
+ F16 
+ 5.04 
+ 53.60 
+ 51.22 
+ 56.08 
+ 29.89 
+ 59.24 
+ 59.14 
+ 33.81 
+ 49.00 
+
+ Qwen3.5-9B  [ 25 ] 
+ Q4_K_M 
+ 6.17 
+ 88.55 
+ 50.61 
+ 61.90 
+ 49.26 
+ 78.06 
+ 70.40 
+ 53.92 
+ 64.67 
+
+ Qwen3.5-9B  [ 25 ] (teacher) 
+ BF16 
+ 19.31 
+ 87.87 
+ 54.88 
+ 62.17 
+ 49.74 
+ 78.34 
+ 69.79 
+ 53.99 
+ 65.25 
+
+ To account for differences in execution order and floating-point rounding between CPU deployment and the GPU implementation, we separately test the CPU deployment computation path using native CPU evaluation and numerically validated GPU emulation. The CPU version largely preserves overall model capability.
+
+ Table  I summarizes the evaluation results. The Mean column is the equally weighted average of the seven task scores. Among the compared models under 4 GB, Ternix has the highest mean score. Its GPU mean reaches 76.9% of the teacher’s.
+
+ Fig.  5 (a) compares model capability and theoretical energy consumption, estimated from projection operation counts and the unit energy costs of FP16/INT8 arithmetic  [ 26 ] . Fig.  5 (c) shows the training curves.
+
+ TABLE II: Distillation comparison at 5,000 steps (%, mean sample standard deviation over three seeds). 
+
+ Method 
+ GSM8K 
+ HumanEval+ 
+ MBPP+ 
+ MMLU-ProX (ZH) 
+ HellaSwag 
+ MMLU 
+ MMLU-Pro 
+
+ TAID  [ 13 ] 
+
+ BitDistill  [ 14 ] 
+
+ Ternix-9B (ours) 
+
+ IV-B Shared-Scaling Ablation 
+
+ We compare three variants: A uses only ternary connections, B adds group scaling, and C further adds source scaling shared across output rows. All three use the same data, teacher, and training settings for 5,000 steps and are evaluated using reconstructed BF16 weights. B and C start from identical reconstructed weights.
+
+ Fig.  5 (b) shows that B and C outperform A overall. Compared with B, C achieves lower held-out KL and higher scores on six of the seven benchmarks, indicating that shared source scaling further improves ternary model capability.
+
+ IV-C Comparison with Distillation Baselines 
+
+ We compare Ternix, TAID  [ 13 ] , and BitDistill  [ 14 ] on Qwen3.5-9B using identical data, 5,000 training steps, and three shared random seeds. Table  II reports means and sample standard deviations; Ternix achieves the highest mean score on all seven benchmarks.
+
+ IV-D Comparison with CPU Inference Baselines 
+
+ We measure Ternix-9B inference throughput on nine x86 and ARM CPUs (Table  IV ). Prefill processes 1,024 input tokens and generates the first output token. Decode throughput is measured over the next 511 tokens.
+
+ TABLE III: Final CPU deployment. D/P denotes decode/prefill threads; throughput is in token/s. 
+
+ CPU 
+ D/P 
+ Decode 
+ Prefill 
+
+ Apple M6 
+ 8/8 
+ 51.85 
+ 94.82 
+
+ EPYC 9354 (1 socket) 
+ 16/16 
+ 41.17 
+ 149.85 
+
+ Core Ultra 9 285K 
+ 16/24 
+ 38.55 
+ 238.66 
+
+ Apple M4 (laptop) 
+ 6/6 
+ 35.91 
+ 58.19 
+
+ Ultra 7 270K Plus 
+ 16/16 
+ 34.09 
+ 201.27 
+
+ Ultra 5 325 (laptop) 
+ 6/8 
+ 32.19 
+ 93.92 
+
+ Xeon Gold 6348 (1 socket) 
+ 16/16 
+ 31.16 
+ 137.86 
+
+ Core i9-14900HX (laptop) 
+ 8/8 
+ 27.63 
+ 116.11 
+
+ Core i3-7100 
+ 2/2 
+ 6.84 
+ 25.29 
+
+ TABLE IV: CPU runtimes on Ultra 5 325 (laptop). File and peak RAM in GB. Throughput (tok/s) and net power (W) are decode/prefill pairs from four runs. llama.cpp models use Q4_K_M. 
+
+ Model 
+ Runtime 
+ File 
+ RAM 
+ Throughput 
+ Net power 
+
+ Ternix-9B 
+ Ternix.cpp (ours) 
+ 2.53 
+ 2.85 
+ 32.19/93.92 
+ 31.76/31.04 
+
+ BitNet 2B-4T 
+ Bitnet.cpp  [ 9 ] 
+ 1.19 
+ 1.42 
+ 17.84/82.72 
+ 28.45/32.20 
+
+ MiniCPM5-2B 
+ llama.cpp  [ 15 ] 
+ 1.56 
+ 2.60 
+ 27.77/100.08 
+ 24.83/27.71 
+
+ Llama-3.2-3B 
+ llama.cpp  [ 15 ] 
+ 2.02 
+ 4.43 
+ 23.93/82.53 
+ 25.64/29.30 
+
+ Qwen3.5-9B 
+ llama.cpp  [ 15 ] 
+ 6.17 
+ 11.61 
+ 9.76/37.85 
+ 26.03/30.23 
+
+ We compare Ternix.cpp with Bitnet.cpp  [ 9 ] and llama.cpp  [ 15 ] on Ultra 5 325 (laptop), using six decode and eight prefill threads. Table  IV reports model file size, peak memory, throughput, and net power. Net power is the CPU package power measured via Windows EMI minus mean idle power.
+
+ Ternix.cpp ranks first in decode throughput and second in prefill throughput. The results show efficient CPU deployment across platforms and leading performance against established CPU runtimes.
+
+ Fig. 6: CPU runtime ablation. Full runtime values are from Table  IV . 
+
+ IV-E CPU Deployment Ablation 
+
+ On Ultra 5 325 (laptop) and Apple M6, we remove one optimization at a time from the full runtime (Fig.  6 and Table  V ).
+
+ To ablate compact encoding, we replace each 5-bit triplet with three 2-bit weight codes. The runtime computes the corresponding lookup indices arithmetically while retaining the original weight tiling, lookup computation, and scheduling.
+
+ To ablate table lookup, we unpack the 5-bit weight triplets arithmetically and use SIMD integer multiply-accumulate in both prefill and decode. The weight format and scheduling are retained.
+
+ To ablate dependency-aware scheduling, we wait for all tasks in one stage to finish before starting the next. Tasks within each stage run in parallel with the same operators and thread configuration.
+
+ Removing table lookup causes the largest throughput drop in both phases on both CPUs. Compact encoding mainly improves decoding, and dependency-aware scheduling yields a larger gain on Apple M6.
+
+ TABLE V: CPU runtime ablation (token/s). Each ablated variant is averaged over two runs. 
+
+ Ultra 5 325 (laptop) 
+ Apple M6 
+
+ Runtime 
+ Decode 
+ Prefill 
+ Decode 
+ Prefill 
+
+ Full runtime 
+ 32.19 
+ 93.92 
+ 51.85 
+ 94.82 
+
+ w/o compact encoding 
+ 18.92 
+ 87.50 
+ 28.65 
+ 88.62 
+
+ w/o table lookup 
+ 8.88 
+ 32.57 
+ 20.54 
+ 37.75 
+
+ w/o scheduling 
+ 31.64 
+ 91.51 
+ 45.53 
+ 87.45 
+
+ V Discussion 
+
+ The current capabilities of Ternix-9B come from online teacher distillation, with room for further improvement. Future work could introduce reinforcement learning methods such as Group Relative Policy Optimization (GRPO)  [ 27 ] , using task feedback to further improve its general capabilities.
+
+ The small CPU weight file and on-device CPU deployment capability of Ternix-9B support local applications of specialized models. Through post-training for specific domains and tasks, Ternix could be adapted to chip design assistance  [ 28 ] and on-device system agents  [ 29 , 3 ] . Local inference avoids uploading raw data to the cloud, making it suitable for tasks involving sensitive information.
+
+ Current general-purpose processors offer limited direct support for ternary computation. Future work could develop dedicated chips for ternary connections and shared scaling, while exploiting the sparsity of zero connections to skip unnecessary computation and further improve inference speed and energy efficiency.
+
+ VI Conclusion 
+
+ In summary, Ternix improves the expressiveness of ternary models through shared scaling and increases CPU inference efficiency by combining compact encoding, table-lookup computation, and parallel scheduling. Results from seven full benchmarks and deployment across multiple platforms show that Ternix-9B achieves competitive general capabilities with a small CPU weight file and runs efficiently on existing x86 and ARM CPUs, providing a viable solution for efficient LLM deployment on edge devices without GPUs or NPUs.
+
+ References
+
+ [1] 
+ H. Shen, H. Chang, B. Dong, Y. Luo, and H. Meng (2023) 
+
+ Efficient LLM inference on CPUs .
+
+ arXiv preprint arXiv:2311.00502 .
+
+ External Links: Link 
+
+ Cited by: §I .
+
+ [2] 
+ Z. Liu, C. Zhao, F. Iandola, C. Lai, Y. Tian, I. Fedorov, Y. Xiong, E. Chang, Y. Shi, R. Krishnamoorthi, L. Lai, and V. Chandra (2024) 
+
+ MobileLLM: optimizing sub-billion parameter language models for on-device use cases .
+
+ arXiv preprint arXiv:2402.14905 .
+
+ External Links: Link 
+
+ Cited by: §I .
+
+ [3] 
+ Apple (2024) 
+
+ Apple intelligence foundation language models .
+
+ arXiv preprint arXiv:2407.21075 .
+
+ External Links: Link 
+
+ Cited by: §I ,
+ §V .
+
+ [4] 
+ J. Wei, S. Cao, T. Cao, L. Ma, L. Wang, Y. Zhang, and M. Yang (2025) 
+
+ T-MAC: CPU renaissance via table lookup for low-bit LLM deployment on edge .
+
+ In Proceedings of the Twentieth European Conference on Computer Systems (EuroSys) ,
+
+ External Links: Document 
+
+ Cited by: §I ,
+ §I ,
+ §I .
+
+ [5] 
+ L. Chen, Y. Wu, C. Wen, S. Wang, L. Zhang, B. Yu, Q. Sun, and C. Zhuo (2024) 
+
+ An agile framework for efficient LLM accelerator development and model inference .
+
+ In IEEE/ACM International Conference on Computer-Aided Design (ICCAD) ,
+
+ External Links: Document 
+
+ Cited by: §I .
+
+ [6] 
+ H. Oh, S. Jang, H. Chen, K. Nam, S. Yun, R. Masukawa, and M. Imani (2026) 
+
+ PolyQ: codesigning end-to-end quantization framework for scalable edge CPU LLM inference .
+
+ arXiv preprint arXiv:2607.14618 .
+
+ External Links: Link 
+
+ Cited by: §I .
+
+ [7] 
+ H. Wang, S. Ma, L. Dong, S. Huang, H. Wang, L. Ma, F. Yang, R. Wang, Y. Wu, and F. Wei (2023) 
+
+ BitNet: scaling 1-bit transformers for large language models .
+
+ arXiv preprint arXiv:2310.11453 .
+
+ External Links: Link 
+
+ Cited by: §I .
+
+ [8] 
+ S. Ma, H. Wang, L. Ma, L. Wang, W. Wang, S. Huang, L. Dong, R. Wang, J. Xue, and F. Wei (2024) 
+
+ The era of 1-bit LLMs: all large language models are in 1.58 bits .
+
+ arXiv preprint arXiv:2402.17764 .
+
+ External Links: Link 
+
+ Cited by: §I .
+
+ [9] 
+ J. Wang, H. Zhou, T. Song, S. Cao, Y. Xia, T. Cao, J. Wei, S. Ma, H. Wang, and F. Wei (2025) 
+
+ Bitnet.cpp: efficient edge inference for ternary LLMs .
+
+ In Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) ,
+
+ External Links: Link 
+
+ Cited by: §I ,
+ §I ,
+ §II ,
+ §IV-D ,
+ TABLE IV .
+
+ [10] 
+ H. Oh, K. Nam, R. Bhattacharjya, H. Chen, T. Das, S. Yun, S. Jang, A. Ding, N. Dutt, and M. Imani (2025) 
+
+ T-SAR: a full-stack co-design for CPU-only ternary LLM inference via in-place SIMD ALU reorganization .
+
+ arXiv preprint arXiv:2511.13676 .
+
+ External Links: Link 
+
+ Cited by: §I .
+
+ [11] 
+ J. Zhao, J. Li, and C. Wu (2026) 
+
+ Sandwich: joint configuration search and hot-switching for efficient CPU LLM serving .
+
+ In Proceedings of the 63rd ACM/IEEE Design Automation Conference (DAC) ,
+
+ External Links: Document 
+
+ Cited by: §I .
+
+ [12] 
+ S. Wang, C. Li, Y. Kang, J. Fan, and A. Yao (2026) 
+
+ CAT-Q: cost-efficient and accurate ternary quantization for LLMs .
+
+ In Proceedings of the 43rd International Conference on Machine Learning ,
+
+ Proceedings of Machine Learning Research , Vol. 306 , pp. 127761–127779 .
+
+ External Links: Link 
+
+ Cited by: §I .
+
+ [13] 
+ M. Shing, K. Misaki, H. Bao, S. Yokoi, and T. Akiba (2025) 
+
+ TAID: temporally adaptive interpolated distillation for efficient knowledge transfer in language models .
+
+ In International Conference on Learning Representations ,
+
+ External Links: Link 
+
+ Cited by: §II ,
+ §IV-C ,
+ TABLE II .
+
+ [14] 
+ X. Wu, S. Huang, W. Wang, T. Song, L. Dong, Y. Xia, and F. Wei (2025) 
+
+ BitNet distillation .
+
+ arXiv preprint arXiv:2510.13998 .
+
+ External Links: Link 
+
+ Cited by: §II ,
+ §IV-C ,
+ TABLE II .
+
+ [15] 
+ llama.cpp contributors 
+
+ llama.cpp: LLM inference in C/C++ .
+
+ Note: https://github.com/ggml-org/llama.cpp Accessed: Nov. 16, 2026 
+
+ Cited by: §II ,
+ §IV-D ,
+ TABLE IV ,
+ TABLE IV ,
+ TABLE IV .
+
+ [16] 
+ K. Cobbe, V. Kosaraju, M. Bavarian, et al. (2021) 
+
+ Training verifiers to solve math word problems .
+
+ arXiv preprint arXiv:2110.14168 .
+
+ Cited by: §IV-A .
+
+ [17] 
+ J. Liu, C. S. Xia, Y. Wang, and L. Zhang (2023) 
+
+ Is your code generated by ChatGPT really correct? rigorous evaluation of large language models for code generation .
+
+ In Advances in Neural Information Processing Systems ,
+
+ Cited by: §IV-A .
+
+ [18] 
+ R. Zellers, A. Holtzman, Y. Bisk, A. Farhadi, and Y. Choi (2019) 
+
+ HellaSwag: can a machine really finish your sentence? .
+
+ In Proceedings of the 57th Annual Meeting of the Association for Computational Linguistics ,
+
+ pp. 4791–4800 .
+
+ External Links: Document 
+
+ Cited by: §IV-A .
+
+ [19] 
+ D. Hendrycks, C. Burns, S. Basart, et al. (2021) 
+
+ Measuring massive multitask language understanding .
+
+ In International Conference on Learning Representations ,
+
+ Cited by: §IV-A .
+
+ [20] 
+ Y. Wang, X. Ma, G. Zhang, et al. (2024) 
+
+ MMLU-Pro: a more robust and challenging multi-task language understanding benchmark .
+
+ arXiv preprint arXiv:2406.01574 .
+
+ Cited by: §IV-A .
+
+ [21] 
+ W. Xuan, R. Yang, H. Qi, et al. (2025) 
+
+ MMLU-ProX: a multilingual benchmark for advanced large language model evaluation .
+
+ In Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing ,
+
+ pp. 1513–1532 .
+
+ External Links: Document 
+
+ Cited by: §IV-A .
+
+ [22] 
+ Liquid AI (2026) 
+
+ LFM3-1.7B Model Card .
+
+ Note: https://huggingface.co/LiquidAI/LFM3-1.7B 
+
+ Cited by: §IV-A ,
+ TABLE I ,
+ TABLE I ,
+ TABLE I .
+
+ [23] 
+ OpenBMB (2026) 
+
+ MiniCPM5-2B Model Card .
+
+ Note: https://huggingface.co/openbmb/MiniCPM5-2B 
+
+ Cited by: §IV-A ,
+ TABLE I ,
+ TABLE I .
+
+ [24] 
+ Meta (2024) 
+
+ Llama 3.2 Model Card .
+
+ Note: https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct 
+
+ Cited by: §IV-A ,
+ TABLE I .
+
+ [25] 
+ Qwen Team (2026) 
+
+ Qwen3.5-9B Model Card .
+
+ Note: https://huggingface.co/Qwen/Qwen3.5-9B 
+
+ Cited by: §IV-A ,
+ TABLE I ,
+ TABLE I .
+
+ [26] 
+ Y. Zhang, Z. Zhang, and L. Lew (2022) 
+
+ PokeBNN: a binary pursuit of lightweight accuracy .
+
+ In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition ,
+
+ pp. 12475–12485 .
+
+ Cited by: §IV-A .
+
+ [27] 
+ Z. Shao, P. Wang, Q. Zhu, R. Xu, J. Song, X. Bi, H. Zhang, M. Zhang, Y. K. Li, Y. Wu, and D. Guo (2024) 
+
+ DeepSeekMath: pushing the limits of mathematical reasoning in open language models .
+
+ arXiv preprint arXiv:2402.03300 .
+
+ External Links: Link 
+
+ Cited by: §V .
+
+ [28] 
+ M. Liu, T. Ene, R. Kirby, et al. (2023) 
+
+ ChipNeMo: domain-adapted LLMs for chip design .
+
+ arXiv preprint arXiv:2311.00176 .
+
+ External Links: Link 
+
+ Cited by: §V .
+
+ [29] 
+ W. Chen and Z. Li (2024) 
+
+ Octopus v2: on-device language model for super agent .
+
+ arXiv preprint arXiv:2404.01744 .
+
+ External Links: Link 
+
+ Cited by: §V .
+
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+
+ L
+ A 
+ T
+ E 
+
+ xml 
+
+ .
+
+ Instructions for reporting errors
+
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+
+ Click the "Report Issue" ( ) button, located in the page header.
+
+ Tip: You can select the relevant text first, to include it in your report.
+
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 
+

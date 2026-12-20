@@ -1,0 +1,2310 @@
+https://arxiv.org/html/2612.21485
+ 
+
+ AVXMIKE: Accelerating MIKEwith AVX-512 on x86 Processors 
+
+ Skip to main content 
+
+ Report GitHub Issue
+
+ × 
+
+ Title: 
+
+ Content selection saved. Describe the issue below:
+
+ Description: 
+
+ Submit without GitHub 
+ Submit in GitHub 
+
+ Why HTML? 
+
+ Report Issue 
+
+ Back to Abstract 
+
+ Download PDF 
+
+ Contents 
+
+ Reading mode 
+
+ Colour theme 
+
+ Abstract 
+
+ I Introduction 
+
+ II Preliminaries 
+
+ II-A Mathematical Background of MIKE 
+
+ II-B MIKE Protocol 
+
+ II-C The AVX-512 Instruction Set and SIMD Organization 
+
+ III Finite-Field Arithmetic 
+
+ III-A Prime-Field Arithmetic 
+
+ III-B Extension-Field Arithmetic 
+
+ III-C Operand Bounds and Montgomery Bias 
+
+ III-D Field Benchmarks 
+
+ IV Vectorized Elliptic-Curve Isogeny Chains 
+
+ IV-A Vectorized EC Arithmetic and Chain Execution 
+
+ IV-B Dynamic Programming for EC Isogeny Chains 
+
+ IV-C Reorganizing Multiplications in Curve Normalization 
+
+ V Vectorized Four-Dimensional Theta Isogeny Chains 
+
+ V-A Chain Structure and Required Coefficients 
+
+ V-B Projective Inversion and Coefficient Preparation 
+
+ V-C Optimizing the HIIP Construction 
+
+ V-D Dynamic Programming 
+
+ VI Performance Evaluation and Comparison 
+
+ VII Conclusion 
+
+ References 
+
+ License: arXiv.org perpetual non-exclusive license
+
+arXiv:2612.21485v1 [cs.CR] 14 Dec 2026
+
+ AVXMIKE: Accelerating MIKE
+ with AVX-512 on x86 Processors
+
+ Yunqi Wen
+
+ Zhi Hu
+
+ Xuzhe Liu
+ † † thanks: Y. Wen, Z. Hu, and X. Liu are with the School of Mathematics
+and Statistics, Central South University, Changsha, China. Email:
+huzhi_math@csu.edu.cn. † † thanks: (Corresponding author: Zhi Hu.) 
+
+ Abstract
+
+ Module Isogeny Key Exchange (MIKE) is an emerging post-quantum non-interactive key
+exchange proposal based on a Hermitian module action on supersingular elliptic curves. It combines compact public keys and efficient key
+agreement with a concise reference implementation, making it a promising
+candidate for practical use. AVX-512 has accelerated related cryptographic
+software on x86 by exploiting parallelism in multiprecision arithmetic.
+To exploit this parallelism in MIKE, we present AVXMIKE, a low-latency
+implementation designed for constant-time execution. It covers all six
+FastMIKE and RigorousMIKE parameter sets. We tailor field arithmetic to
+x86 processors using AVX-512 integer fused multiply-add instructions
+and apply a Montgomery bias to remove a conditional subtraction in
+extension-field multiplication. We simplify
+projective inversion in theta coordinates and reorganize multiplications
+in elliptic-curve and theta arithmetic to expose independent operations. Moreover,
+we use measured SIMD costs to select strategies for the elliptic-curve
+and four-dimensional theta isogeny chains by dynamic programming.
+Compared with the original C implementation using optimized 64-bit field
+assembly on the same processor, AVXMIKE accelerates complete Keygen and
+Exchange by – and – on the Intel Core
+i7-11800H, and by – and – on the AMD
+Ryzen 7 9700X, respectively.
+
+ Index Terms: 
+
+Isogeny-based cryptography, MIKE, AVX-512, finite-field arithmetic, dynamic programming.
+
+ I Introduction 
+
+ A sufficiently powerful quantum computer could break widely deployed
+public-key schemes based on integer factorization and discrete logarithms.
+The transition to post-quantum cryptography changes the arithmetic
+performed on general-purpose processors  [ 1 ] .
+Depending on the scheme, software may need to handle wider integers
+or polynomials with more coefficients. On x86, single-instruction
+multiple-data (SIMD) extensions have widened from 128 bits with SSE2
+to 256 bits with AVX2 and 512 bits with AVX-512. The integer fused
+multiply-add (IFMA) instructions in AVX-512 operate on eight pairs of
+52-bit integers at a time, making it possible to process independent
+limb products in parallel  [ 2 ] .
+
+ Isogeny-based cryptography draws on maps between elliptic curves or
+between higher-dimensional abelian varieties  [ 3 , Sec. 1] 
+and can achieve compact representations for public keys and signatures.
+CSIDH, for example, encodes a public key as a single elliptic-curve
+coefficient, and SQIsign uses compact public keys and
+signatures  [ 4 , 5 ] . MIKE (Module Isogeny
+Key Exchange) is an emerging proposal for non-interactive key exchange based on a Hermitian module action. Each party computes a shared secret using
+its own secret key and the other party’s public key. MIKE combines
+efficient key agreement with a concise reference implementation and
+compact public keys (80 bytes for Level-I FastMIKE)  [ 6 ] .
+
+ The six FastMIKE and RigorousMIKE parameter sets use primes of 318 to
+764 bits. In our measurements of the reference implementation
+(Section  VI ), key generation (Keygen) spends most
+of its time evaluating an elliptic-curve isogeny chain over a quadratic
+extension field. Shared secret computation (Exchange) is dominated by a
+four-dimensional isogeny chain evaluated in theta coordinates over the
+prime field. Both chains repeatedly perform field multiplications and
+squarings. The implementation challenge is to find independent operations
+within each call and arrange them for parallel execution with AVX-512IFMA.
+
+ Previous work has used AVX-512 to accelerate the CSIDH group action
+and to vectorize field and curve arithmetic in
+SIKE  [ 7 , 8 ] . Vectorized implementations of SQIsign
+also exploit parallelism in field arithmetic and two-dimensional theta
+isogenies  [ 9 , 10 , 11 ] . Our earlier
+work on SQIsign 3.0 verification uses measured SIMD costs to select
+isogeny-chain strategies  [ 12 ] .
+
+ We present AVXMIKE, an AVX-512 implementation designed for constant-time
+execution. It covers complete Keygen and Exchange for all six FastMIKE
+and RigorousMIKE parameter sets. Our contributions are as follows.
+
+ • 
+
+ We develop prime- and extension-field arithmetic for x86
+processors, adapting product accumulation and carry extraction to
+the target microarchitecture. Operand bounds allow us to defer
+conditional reductions, and a Montgomery bias removes a conditional
+subtraction in extension-field multiplication.
+
+ • 
+
+ We use relations among theta null coordinates to reduce the
+cost of projective inversion during coefficient preparation. We
+also reorder multiplications in elliptic-curve and theta arithmetic
+to shorten dependency chains and expose independent products for SIMD.
+
+ • 
+
+ We select strategies for the elliptic-curve and four-dimensional
+theta isogeny chains by dynamic programming using measured SIMD costs.
+The cost models account for batched evaluation of saved points and
+for reuse of doubling coefficients in the four-dimensional chain.
+
+ Across the tested Intel and AMD processors, AVXMIKE achieves speedups
+of up to for complete Keygen and for complete
+Exchange relative to the original C implementation with optimized
+64-bit field assembly on the same processor.
+
+ Organization. 
+Section  II introduces MIKE and the relevant SIMD
+instructions. Section  III presents the finite-field
+arithmetic, and Sections  IV and  V 
+describe the elliptic-curve and four-dimensional theta isogeny chains.
+Section  VI reports the performance results.
+
+ II Preliminaries 
+
+ We recall MIKE’s module action and theta coordinates, summarize its
+key exchange protocol, and introduce the AVX-512 instructions and SIMD notation.
+
+ II-A Mathematical Background of MIKE 
+
+ MIKE uses primes , where is positive and odd and .
+Write , and for the
+prime field, its quadratic extension and an algebraic closure.
+The -power Frobenius conjugates field elements, curve
+coefficients and point coordinates. For a commutative algebraic group ,
+write for its identity, for multiplication by an integer ,
+and . An isogeny is a surjective group morphism with finite kernel.
+
+ The module action extends isogeny computations from curves to products.
+Let and , with
+conjugation inherited from . An abelian variety is a connected
+projective algebraic group. An -orientation on such a variety is an
+embedding , where
+ .
+For a full-rank -lattice , that is, a finitely generated
+ -submodule of finite index, MIKE defines  [ 6 , Section 2.1] 
+
+ (1) 
+
+ The quotient has dimension and inherits the diagonal
+ -orientation. MIKE uses positive definite Hermitian forms on to
+equip the relevant quotients with principal polarizations
+ [ 6 , Section 2.4] .
+
+ For the base supersingular curve , write
+ , where 
+acts as Frobenius and . For a nonzero left -ideal
+ , the map gives the rank-two
+lattice   [ 6 , Example 2.2] .
+
+ For a maximal supersingular curve , its Weil
+restriction to becomes over
+ . Scholten’s construction quotients this product by
+ to obtain the principally polarized
+surface with the descent and -orientation specified by MIKE
+ [ 13 , 6 ] .
+
+ For secret isogenies and
+ , let be the endomorphisms of 
+annihilating , and define analogously.
+Set and .
+MIKE identifies with , and similarly for Bob,
+respecting the induced orientations and polarizations
+ [ 6 , Corollary 3.1] . Both parties obtain isomorphic fourfolds
+
+ (2) 
+
+ where is tensor product over and the isomorphisms respect
+the orientations and polarizations  [ 6 , Sections 3 and 4.3] .
+
+ These principally polarized fourfolds are of Weil type
+ [ 14 ] . Each such fourfold admits an embedding
+ whose image acts
+on the tangent space at with eigenvalues , each of multiplicity
+two  [ 6 , Definition 4.1] .
+
+ A compatible level-two theta structure  [ 15 ] on
+ gives
+coordinates 
+for points modulo sign. Vectors differing by a common nonzero scalar
+represent the same point. In arithmetic formulas, the same notation denotes
+a chosen nonzero coordinate representative. The theta null point
+ supplies
+arithmetic constants. In MIKE’s adapted structure, the symmetry
+gives six coordinate equalities, allowing us to store the theta null point
+using ten coordinates. Arbitrary points still require sixteen
+coordinates  [ 6 , Lemma H.5] .
+
+ TABLE I: 512-bit instruction measurements from uops.info  [ 16 ] . 
+
+ Intel Tiger Lake 
+ AMD Zen 5 
+
+ Instruction 
+ Role 
+ Latency 
+ CPI 
+ Ports 
+ Latency 
+ CPI 
+ Pipes 
+
+ VPMADD52LUQ , VPMADD52HUQ 
+ Accumulate low/high products 
+ 4 
+ 1.00 
+ p0 
+ 3 
+ 0.50 
+ FP0/1 
+
+ VPSRLQ (immediate) 
+ Extract carries 
+ 1 
+ 1.00 
+ p0 
+ 1 
+ 0.50 
+ FP2/3 
+
+ VPMULTISHIFTQB 
+ Extract carries 
+ 3 
+ 1.00 
+ p5 
+ 2 
+ 0.50 
+ FP0/1 
+
+ VPANDD 
+ Mask bits 
+ 1 
+ 0.50 
+ p0/5 
+ 1 
+ 0.25 
+ FP0/1/2/3 
+
+ VPADDQ 
+ Add limbs 
+ 1 
+ 0.50 
+ p0/5 
+ 1 
+ 0.25 
+ FP0/1/2/3 
+
+ VPSUBQ 
+ Subtract limbs 
+ 1 
+ 0.50 
+ p0/5 
+ 1–2 
+ 0.25 
+ FP0/1/2/3 
+
+ VPSLLQ (immediate) 
+ Align carries 
+ 1 
+ 1.00 
+ p0 
+ 1 
+ 0.50 
+ FP2/3 
+
+ VPXORD 
+ Bitwise XOR 
+ 1 
+ 0.50 
+ p0/5 
+ 1 
+ 0.25 
+ FP0/1/2/3 
+
+ VPERMQ (immediate control) 
+ Permute lanes 
+ 3 
+ 1.00 
+ p5 
+ 4 
+ 0.50 
+ FP1/2 
+
+ VPERMQ (vector control) 
+ Permute lanes 
+ 3 
+ 1.00 
+ p5 
+ 4–5 
+ 0.50 
+ FP1/2 
+
+ VPERMI2Q , VPERMT2Q 
+ Permute across two vectors 
+ 3 
+ 1.00 
+ p5 
+ 4 
+ 0.50 
+ FP1/2 
+
+ VPBLENDMQ 
+ Select lanes 
+ 1 (1) 
+ 0.50 
+ p0/5 
+ 1 (2) 
+ 0.25 
+ FP0/1/2/3 
+
+ II-B MIKE Protocol 
+
+ Figure  1 summarizes MIKE’s Keygen and Exchange
+ [ 6 , Sections 4.1–4.4, Algorithms 1–3] and their relation to
+the module action in ( 2 ).
+
+ Keygen. Fix a chain exponent and
+MIKE’s Montgomery model , with its
+ -isomorphism .
+The fixed basis of satisfies
+ and
+
+ Alice samples
+ with and computes
+ and .
+Via , this defines , evaluated through elliptic-curve
+ - and -isogeny steps. Alice publishes the largest Montgomery
+coefficient among the models of and under MIKE’s
+canonical ordering  [ 17 ] , described in
+Section  IV-C . Her secret key is ; Bob obtains
+ and analogously.
+
+ Fig. 1: MIKE key generation and key agreement. Reproduced from
+ [ 6 , Fig. 4] (CC BY 4.0). 
+
+ The figure’s maps and
+ arise from the module actions; the implementation
+evaluates , or its counterpart
+ from , using  [ 6 , Theorem 4.1] .
+
+ Exchange. Alice validates Bob’s public curve, constructs
+a basis of and uses it with to obtain torsion points
+ on whose multiples generate
+ . Three gluing steps combine the elliptic factors,
+followed by generic four-dimensional theta-isogeny steps to .
+Preparation uses ; the theta chain uses .
+Under MIKE’s nonvanishing assumptions, the symmetry reduces the
+generic chain to two tracked points  [ 6 , Theorem E.1] .
+
+ The theta chain produces the final fourfold through its theta
+null point, the image of its identity in level-two theta
+coordinates. Take a representative 
+so that .
+MIKE computes ten quadratic invariants from
+these entries  [ 6 , Definition 4.2] , with
+ .
+
+ The vectors and represent the same theta null point for
+ . Since the invariants are quadratic,
+ for .
+When , dividing by therefore cancels this
+common scale. Different adapted theta structures on isomorphic fourfolds
+can still permute the nine normalized values ,
+ , while fixing the position of 
+ [ 6 , Theorem 4.2] . MIKE removes this ordering dependence by
+computing the Newton sums
+
+ Each sum is unchanged by a permutation of its nine terms. Alice and Bob
+thus obtain the same values from their isomorphic final fourfolds, even
+when their coordinate representatives differ. The first sum is the
+constant , so only is retained
+ [ 6 , Algorithm 3] . The reference C byte API uses
+ in the sums, encodes the resulting four field elements
+ , and hashes their encoding with SHA3-256
+to obtain the shared key  [ 17 ] .
+
+ II-C The AVX-512 Instruction Set and SIMD Organization 
+
+ In 64-bit mode, AVX-512 provides thirty-two 512-bit ZMM registers,
+each with eight 64-bit lanes. The IFMA instructions
+ VPMADD52LUQ / VPMADD52HUQ multiply unsigned 52-bit inputs
+and accumulate the low or high 52 product bits into 64-bit lanes
+ [ 2 ] . AVX-512VBMI’s VPMULTISHIFTQB selects eight-bit
+windows at specified offsets within each lane; selected field-arithmetic routines
+combine it with masks for carry extraction  [ 2 ] .
+
+ The implementation also uses AVX-512VL for narrower vectors.
+Table  I reports measurements for 512-bit
+register forms on Tiger Lake and Zen 5.
+It gives latency ranges across vector operands, accumulator latency
+for IFMA, and mask-to-destination latency in parentheses for
+ VPBLENDMQ . CPI gives reciprocal throughput measured with
+distinct source registers. Slashes separate alternative ports or pipes.
+
+ SIMD organization. Following AVXSIKE  [ 8 ] ,
+we describe a curve or theta computation by a -way
+schedule. Here counts independent curve- or theta-level groups, 
+the operations per group, the exposed 
+product, square or coordinate slots per extension-field operation, and 
+the 64-bit lanes per prime-field slot. A fully occupied ZMM register has . These factors describe parallelism within one Keygen
+or Exchange.
+
+ For field arithmetic we leave implicit in the layouts of
+Fig.  2 . Theta computations over 
+use . For example, exposes eight
+coordinate products of one point.
+
+ III Finite-Field Arithmetic 
+
+ MIKE uses in EC computations and in the
+four-dimensional theta chain. All field operations described in this
+section have constant-time implementations. We write for the
+costs of a prime-field multiplication, squaring, addition or subtraction,
+and zero test, respectively.
+
+ III-A Prime-Field Arithmetic 
+
+ Let denote the limb width and the number of
+limbs. Set and the Montgomery radix .
+For Montgomery reduction (REDC)  [ 18 ] , we use
+the sparse prime representation
+
+ (3) 
+
+ where is an integer.
+A stored integer represents when .
+
+ Table  II gives the radix and limb count.
+Two radix- limbs can be added without exceeding IFMA’s
+52-bit input width. Radix- sums need carry propagation,
+but for p758_41 this radix raises from about 
+to , meeting the bounds of Section  III-C .
+
+ TABLE II: Prime-field representation parameters. 
+
+ Parameter 
+
+ p308_633 
+ 318 
+ 51 
+ 7 
+ 2532 
+ 889336419306 
+
+ p374_117 
+ 381 
+ 51 
+ 8 
+ 15335424 
+ 146836488 
+
+ p474_593 
+ 484 
+ 51 
+ 10 
+ 19431424 
+ 115884446 
+
+ p566_77 
+ 573 
+ 51 
+ 12 
+ 2464 
+ 913879794515 
+
+ p628_317 
+ 637 
+ 51 
+ 13 
+ 20774912 
+ 108390341 
+
+ p758_41 
+ 764 
+ 52 
+ 15 
+ 44023414784 
+ 102300 
+
+ Write a normalized stored integer as with
+ . Figure  2 shows the 8-way
+ layout in ZMM registers. The 4-way and 2-way interfaces
+use YMM and XMM, respectively. Addition and subtraction use lane-wise
+carry or borrow propagation and masked modular corrections.
+
+ Multiplication and squaring. 
+For , Montgomery reduction evaluates
+ , where
+ and .
+The sparse form ( 3 ) gives
+ .
+The lowest digits of therefore agree with those of .
+
+ Successive IFMAs on the same accumulator depend on one another, so we
+interleave the low and high accumulators of adjacent product columns
+within the register budget. At peak issue rate, the latency and CPI in
+Table  I require independent
+accumulators on Tiger Lake and on Zen 5.
+
+ Numerical experiments guided the choice of integer product schedules.
+On Tiger Lake, the paths accumulate direct product columns
+with sparse reduction terms before propagating carries. For
+ , one level of Karatsuba multiplication
+ [ 19 ] replaces four half-size products with three
+and recombines them before reduction. On Zen 5, 8-way 
+multiplication uses direct columns for all six parameters, trading more
+limb products for avoiding recombination. Squaring on both processors
+computes each off-diagonal product once and doubles it. The Zen 5
+squaring schedule groups four adjacent columns.
+
+ Table  I also explains the choice of carry
+extraction instructions. On Tiger Lake, VPMULTISHIFTQB and a
+mask leave p0 available for IFMA, while the one-cycle
+ VPSRLQ is preferable when carry latency is critical. On Zen 5,
+ VPSRLQ can run alongside IFMA on separate pipes
+ [ 20 , Section 2.11] , so 8-way multiplication and squaring
+use right shifts for carry extraction.
+
+ Internal 8-way multiplication and squaring map normalized
+ inputs to normalized outputs. Canonical interfaces accept
+ inputs and finish with a masked subtraction of . These bounds
+follow from Section  III-C .
+
+ Inversion and square roots. 
+Batched inversion uses SIMD products and one scalar, fixed-iteration
+binary GCD inversion  [ 21 ] . Zero inputs are replaced
+by one and restored to zero in the output. Since ,
+square-root extraction computes and verifies it by squaring.
+
+ III-B Extension-Field Arithmetic 
+
+ Write and
+ , with .
+In Fig.  2 , denotes limb of
+the th prime-field value, and denotes limb of
+component , with the same notation for .
+The segmented row uses and pads limb indices at least 
+with zeros. We use this layout for EC doubling in the five larger
+parameter sets and the compact layout for p308_633 , where
+it gave lower complete-Keygen latency.
+
+ Fig. 2: SIMD limb layouts for field arithmetic. 
+
+ Multiplication. 
+For multiplication, we form three integer products
+of the stored Montgomery components
+
+ We combine their coefficients as and 
+before two sparse Montgomery reductions. The 
+layout uses lane permutations to form direct and cross products.
+At the limb level, both layouts use one level of integer Karatsuba
+for the radix- parameters and direct products for
+ p758_41 . Its 4-way multiplication interleaves four product
+columns. For multiplication, permuting the compact
+inputs exposes , , and in one
+register half and the four products of a second multiplication in the
+other. Coefficients are combined before reduction.
+
+ Squaring. 
+One schedule forms the two integer products
+
+ propagating carries in the factors before multiplying. The added
+multiple of preserves the real part modulo . We take 
+for compact 2-way squaring and for 4-way squaring on the radix- 
+parameters. Intel’s 8-way path takes , except for
+ p308_633 and p758_41 , where it uses symmetric
+limb squaring. The 4-way p758_41 path also uses symmetry.
+
+ Zen 5’s 8-way square accumulates , and 
+directly from the normalized components for all six parameters.
+Separate low and high accumulators expose up to six independent IFMA
+chains per column. This avoids preparing derived factors at the cost
+of potentially more IFMA instructions. The real difference and twice
+the cross product are reduced separately.
+
+ Linear arithmetic acts componentwise. Inversion and square-root
+reconstruction use the norm , and a candidate square
+root is checked by squaring.
+
+ III-C Operand Bounds and Montgomery Bias 
+
+ We postpone modular corrections using delayed
+reduction  [ 22 ] . For a positive integer , define the
+representative range .
+The radix- limb bounds are imposed separately.
+Carry propagation enforces these limb bounds, while conditional
+subtraction tightens the integer range. Standard packed linear interfaces
+use canonical components, while formula-internal steps use their stated
+wider ranges. IFMA inputs fit 52 bits and accumulations fit 64-bit lanes.
+
+ Montgomery bias. 
+For , the reduction of Section  III-A satisfies
+
+ (4) 
+
+ Let be the stored real and imaginary
+components of the operands in Section  III-B ,
+and put . When , the bias
+
+ (5) 
+
+ satisfies
+
+ By ( 4 ), both reduced components lie in and are
+ready for any subsequent operation that accepts that range.
+As a multiple of , the bias preserves the real component
+modulo .
+For 2-way and 4-way multiplication we take ,
+which gives . The 8-way layout uses and .
+
+ For comparison, using the bias gives
+ .
+A conditional subtraction of then brings the result into .
+Figure  3 shows the addition of to the
+product coefficients for p474_593 and the conditional subtraction
+of in the 64-bit reference  [ 17 ] .
+
+ Fig. 3: Montgomery bias and conditional reduction. 
+
+ Before the integer products in 8-way multiplication, carry propagation normalizes
+ and . At radix- , the subsequent sums of
+corresponding half-array limbs are at most and fit
+IFMA inputs. After REDC, each output limb lies in .
+
+ Squaring. 
+For , both integer products of the two-product square
+in Section  III-B are nonnegative. The real
+product is below by and
+ . The imaginary product is below .
+For , (Table  II ) gives
+ outputs with normalized limbs by ( 4 ).
+The same output bounds hold for the 8-way Zen 5 square by setting 
+in the 8-way multiplication bounds. A final masked subtraction gives
+canonical components when required.
+
+ Remark 1 . 
+
+ During EC doubling ( 7 ) in the segmented
+layout, sums and differences of point components enter squaring
+in , with added to each difference component. Squaring
+ uses , within the prime-field multiplier’s
+ input range. With , the parameter check for all
+six sets gives
+
+ (6) 
+
+ By ( 4 ), for
+ . After the last doubling in the sequence, carry
+propagation and conditional subtractions of and restore
+the point components to .
+
+ In theta doubling ( 11 ), adding to
+Hadamard output coordinates and propagating carries takes
+normalized inputs to normalized outputs. The following
+squares and products, including products with coefficients,
+return normalized by ( 4 ) and ( 6 ).
+
+ III-D Field Benchmarks 
+
+ Table  III reports field timings for Level-III
+FastMIKE using the serialized counter of Section  VI .
+We take the median of run medians with prepacked Montgomery operands,
+timing only the arithmetic and checking every output lane separately.
+We divide the cycle count by the number of field operations per call
+and compute speedup against the original C implementation’s 64-bit
+Broadwell assembly on the same processor. Vector timings end before
+canonical correction, and scalar timings include it.
+
+ TABLE III: Finite-field arithmetic for Level-III FastMIKE. 
+
+ Core i7-11800H 
+ Ryzen 7 9700X 
+
+ Operation 
+ Instance 
+ Vectorization 
+ #Inst. 
+ Cyc./inst. 
+ Speedup 
+ Cyc./inst. 
+ Speedup 
+
+ multiplication 
+ fp_mul (asm.) 
+ -way 
+ 1 
+ 135.15 
+
+ 89.54 
+
+ fp_mul_8x1w 
+ -way 
+ 8 
+ 28.92 
+
+ 17.23 
+
+ squaring 
+ fp_sqr (asm.) 
+ -way 
+ 1 
+ 97.31 
+
+ 69.02 
+
+ fp_sqr_8x1w 
+ -way 
+ 8 
+ 20.70 
+
+ 10.85 
+
+ multiplication 
+ fp2_mul (asm.) 
+ -way 
+ 1 
+ 435.05 
+
+ 326.53 
+
+ fp2_mul_8x1x1w 
+ -way 
+ 8 
+ 83.26 
+
+ 51.92 
+
+ fp2_mul_4x2x1w 
+ -way 
+ 4 
+ 104.20 
+
+ 67.58 
+
+ fp2_mul_2x4x1w 
+ -way 
+ 2 
+ 153.20 
+
+ 127.35 
+
+ fp2_mul_2x2x2w 
+ -way 
+ 2 
+ 173.48 
+
+ 129.00 
+
+ squaring 
+ fp2_sqr (asm.) 
+ -way 
+ 1 
+ 269.37 
+
+ 200.02 
+
+ fp2_sqr_8x1x1w 
+ -way 
+ 8 
+ 61.51 
+
+ 32.66 
+
+ fp2_sqr_4x2x1w 
+ -way 
+ 4 
+ 70.97 
+
+ 45.49 
+
+ fp2_sqr_2x2x2w 
+ (compact) 
+
+ -way 
+ 2 
+ 133.77 
+
+ 96.67 
+
+ fp2_sqr_2x2x2w 
+ (segmented) 
+
+ -way 
+ 2 
+ 105.64 
+
+ 89.26 
+
+ IV Vectorized Elliptic-Curve Isogeny Chains 
+
+ MIKE obtains its public curve through an EC isogeny chain followed by
+curve normalization. During the chain, a doubling exposes independent
+coordinate operations, and an isogeny can be evaluated at several saved
+points together. The cost of these groups determines the cuts in our
+adaptation of the strategy of  [ 12 , Section 4] .
+In the final normalization, we reorder the products that share an inversion.
+
+ IV-A Vectorized EC Arithmetic and Chain Execution 
+
+ The chain alternates kernel doubling blocks with isogeny construction and
+saved-point evaluation.
+
+ Montgomery -only arithmetic. 
+We use the Montgomery model
+ , with , and represent the
+ -coordinate of a point by . The curve constants
+ supply the usual doubling formulas
+ [ 23 ] . Writing
+ , and , one doubling gives
+
+ (7) 
+
+ Within each doubling, we evaluate the two squares and together
+in a 2-way layout.
+Write for successive doublings of on .
+Point coordinates and curve constants retain the layouts of
+Section  III-B throughout each doubling block.
+Blocks return normalized 
+coordinates under the bounds of Section  III-C .
+
+ Isogeny construction and batched evaluation. 
+The operation takes an order-four kernel point
+and returns the codomain together with three evaluation coefficients,
+collected as . We store in the ordered list
+of kernel multiples whose images are needed by later steps.
+The operation evaluates the
+isogeny on the saved points in that list.
+
+ For saved points, , evaluation uses four-point
+blocks and decomposes the remainder into two- and one-point blocks.
+Each point has two coordinates. The four-, two- and
+one-point groups therefore process eight, four and two coordinates in
+parallel, respectively.
+For example, seven saved points use batches of four, two and one point
+with the same construction coefficients. The evaluation cost 
+in Section  IV-B includes broadcasting the coefficients and
+rearranging the coordinates for these batches.
+
+ Final curve normalization. 
+Keygen supplies a point such that generates the kernel.
+With from Section  II-B , write ;
+the input has order . The routine performs explicit
+degree-four isogeny constructions and uses the final order-four image to recover
+the normalized curve  [ 17 ] . In the order of
+Table  II ,
+
+ Write for this final normalization. It selects the
+canonical Montgomery coefficient as in Section  IV-C ,
+returning failure if a candidate denominator is zero.
+
+ We follow the left-first traversal of  [ 12 , Section 4.1] .
+A subtree with leaves and cut saves its active point and doubles
+it times before entering the left subtree with leaves. The image
+of the saved point starts the right subtree with leaves. The rightmost
+leaf performs the final curve normalization with no saved points to evaluate.
+
+ IV-B Dynamic Programming for EC Isogeny Chains 
+
+ We model the chain as an ordered strategy tree and select cuts by dynamic
+programming using measured costs, following  [ 12 , Section 4.2] 
+and the framework of De Feo, Jao and Plût  [ 24 ] .
+The state records the number of leaves and the number of saved points,
+with at most saved points. We measure for consecutive
+doublings and for evaluating saved points with the 4/2/1-point
+grouping of Section  IV-A , including the layout costs.
+Set .
+
+ Let be the fixed cost of constructing a degree-four isogeny.
+Subtracting from the cost of a subtree with leaves gives
+the reduced cost . A cut adds one saved point in the left
+subtree and leaves the right subtree at depth , giving
+
+ (8) 
+
+ A leaf allows , and a non-leaf requires .
+Infeasible states have cost . With denoting the
+fixed cost of the final curve normalization, the full chain costs
+ . The rightmost leaf has no saved points,
+so replacing its construction cost with leaves the optimal
+cuts unchanged.
+
+ We fill the table in decreasing order of and increasing order of ,
+using time and storage. Keygen reads the stored
+minimizer . The reference-style strategy uses
+ with the same arithmetic.
+
+ IV-C Reorganizing Multiplications in Curve Normalization 
+
+ Curve normalization is used at the end of Keygen and in the public-curve
+check for Scholten’s gluing in Exchange  [ 17 ] .
+All operations here are over , with multiplication and
+inversion costs and . Let represent an exact order-four
+point with on the curve being normalized.
+Keygen supplies the point obtained at the end of its isogeny chain.
+Exchange doubles an order-eight point used for gluing. MIKE sets
+ and forms  [ 17 ] 
+
+ where . For , it computes
+
+ The routine rejects if any and otherwise computes .
+Both calls select the maximum among
+ and their Frobenius conjugates. MIKE’s encoded
+ordering compares the imaginary part first, then the real part, with
+components in .
+
+ The reference uses simultaneous inversion, at a cost of 
+ [ 23 , Section 10.3.1] [ 17 ] . The left path
+in Fig.  4 shows the three dependent
+products needed to obtain after computing .
+On the right, the three numerator products share a call with
+the total denominator . They are available when the inversion
+returns , so the next call returns . The extra product raises the
+cost to and reduces the longest multiplication chain after
+inversion from three to one. The same zero-denominator test applies
+because .
+In the multiplication diagrams, a box labeled groups up to 
+independent field products.
+
+ Fig. 4: Multiplication schedule for curve normalization. 
+
+ V Vectorized Four-Dimensional Theta Isogeny Chains 
+
+ In the four-dimensional chain, we pack the coordinates of one point
+for doubling and evaluation. The products used to prepare doubling
+coefficients and construct the codomain have different dependencies.
+We group independent products in each of these calculations, then choose
+cuts that account for their measured costs and for coefficient reuse.
+We use MIKE’s isogenies and theta structures  [ 6 , Appendices E and F] .
+Throughout this section has odd characteristic.
+
+ V-A Chain Structure and Required Coefficients 
+
+ Consider an isogeny step and a point
+ with theta coordinates as in
+Section  II-A . The dual theta coordinates are
+ , where 
+is the unnormalized Hadamard matrix  [ 25 , 6 ] given by
+
+ Following MIKE, denotes entry-wise multiplication. Powers and
+inverses are also entry-wise.
+
+ MIKE’s extra automorphism , whose square is , fixes the identity
+and permutes its theta coordinates. As a result, both the theta null point
+and the dual theta null point admit ten-entry representations  [ 6 , Lemma H.5] .
+For a compressed vector , the expansion map
+ has , where
+
+ (9) 
+
+ Compression selects positions
+ . Thus performs
+expansion, Hadamard transformation and compression. Writing for
+the identity matrix, these maps satisfy
+
+ Write , with 
+the compressed dual theta null vector. General points retain sixteen
+entries in either theta coordinate system.
+When all entries of are nonzero, store the inverse dual theta null point
+in a ten-entry coefficient vector satisfying
+
+ (10) 
+
+ Then represents MIKE’s
+ , which can be computed by products
+up to a common nonzero scale.
+
+ Write and .
+Doubling in dual coordinates uses two ten-entry coefficient vectors
+ depending only on , reused across successive doublings.
+With their preparation from Section  V-B ,
+MIKE’s formula  [ 6 , Appendix E.1] is
+
+ (11) 
+
+ Evaluating at requires the inverse dual theta null point 
+of the codomain . With , applying to 
+gives a representative of the image’s dual coordinates
+ , where
+
+ (12) 
+
+ For input in dual coordinates, use .
+To obtain the coordinates of the image,
+apply to the output  [ 6 , Appendix E.1] .
+These conversions are inverse projectively because .
+Before conversions, general-point doubling and evaluation
+cost and , respectively.
+
+ For each entry-wise multiplication or squaring, we process the 16
+coordinates of one point in two 8-way calls. Each doubling
+depends on the preceding one, and we pass the result to the next doubling
+in the same packed layout.
+
+ The initial gluing steps. 
+For the public curve , the explicit chain starts at
+ . The first three steps have the product structure
+
+ (13) 
+
+ in MIKE’s coordinate ordering  [ 6 , Appendices F.2–F.5] .
+Here is Scholten’s gluing  [ 26 ] ;
+ are surface isogenies with codomains .
+The last map couples these surfaces into the Weil-type fourfold
+ . Every object in ( 13 ) has dimension four;
+the first two maps use two-dimensional components  [ 27 ] .
+The generic chain then tracks two points lying above the kernel, as in
+Section  II-B . The dual theta null point
+ has fixed zero coordinates.
+We therefore prepare separate coefficients for doubling and point evaluation,
+as described in Section  V-B .
+
+ V-B Projective Inversion and Coefficient Preparation 
+
+ Projective inversion prepares doubling coefficients from and also
+occurs in gluing  [ 6 , Appendix F.5, Algorithm 7] .
+For , define the polynomial map by
+
+ (14) 
+
+ When all entries are nonzero,
+ , so this polynomial map represents
+entry-wise inversion up to a common nonzero factor.
+With , MIKE prepares the coefficients as  [ 17 ] 
+
+ (15) 
+
+ The first inversion recovers the dual theta null point, and the second
+supplies the coefficient of the intermediate squares
+in ( 11 ). The two product chains in
+Fig.  5 (a) show the reference computation
+for ten coordinates. Each output combines the products before and after
+its omitted coordinate. The count includes two multiplications by one.
+
+ In Fig.  5 (b), the two outputs for each pair
+ share , the product of the eight inputs
+outside that pair. Each output multiplies by the other entry in
+its pair. Reusing these products gives the full inversion in .
+
+ Inversion using theta null relations. 
+Let represent the compressed theta null point
+ or , with entries .
+Substituting into MIKE’s relations for the theta null point
+ [ 6 , Lemma H.5] gives , where the polynomial maps
+ are
+
+ (16) 
+
+ Suppose that satisfies the first two null relations. Then
+
+ (17) 
+
+ With ( 17 ), one product supplies all three
+equal pairs. Figure  5 (c) shows how this
+lets us compute the vector in three dependency
+levels. In the last row, six outputs share , and the remaining
+four use or . All ten products are ready together and fit into
+one 8-way and one 2-way call. For example, the lane computes
+ . Its reference counterpart is .
+The same factorization yields
+
+ (18) 
+
+ This identity holds with zero coordinates as well; projective equivalence
+of and requires .
+
+ Fig. 5: Ten-coordinate projective inversion. (a) Reference C.
+(b) General inputs. (c) Using theta null relations. 
+
+ Coefficient preparation. 
+The formula requires both and
+ to satisfy ( 17 ).
+We verify this for each input.
+Let for and all .
+For , , and ,
+we have . Thus satisfies
+( 17 ) and satisfies all five relations ( 16 ).
+Moreover, because all are nonzero.
+For , define
+
+ Direct expansion gives
+
+ (19) 
+
+ Since all , satisfies ( 17 ).
+Replacing by
+ , , gives
+ .
+When , homogeneity gives
+
+ (20) 
+
+ When the cancelled factors are nonzero, the two replacements give
+ , a common nonzero multiple of ,
+while is unchanged. The two inversions cost and
+two zero tests, compared with for the general formula above and in
+the reference. Each preparation uses . The Hadamard transform
+costs on sixteen coordinates and with in the reference.
+
+ Remark 2 . 
+
+ For inputs satisfying ( 17 ), set 
+and when , and set and
+ otherwise. Then
+
+ (21) 
+
+ The nonzero factor preserves all coordinate zero events.
+In ( 15 ), the substitutions leave 
+unchanged and rescale by a common nonzero factor.
+Adopting MIKE’s Heuristic E.1 for the generic-chain input distribution
+ [ 6 , Appendix E.2] , the substitutions therefore leave the
+probability of a zero coefficient unchanged.
+
+ Gluing coefficients. 
+The third gluing map requires
+two specialized inversions.
+
+ 1. 
+
+ Doubling coefficients ( ). 
+The ten-entry inverse dual theta null vector of 
+has fixed zeros at positions . We invert the other seven entries
+and keep those three positions zero.
+
+ 2. 
+
+ Point evaluation ( ). 
+The fixed zeros prevent use of the generic null coefficients for
+evaluating . MIKE uses the order-four image
+ of its first adapted order-eight point
+ . Let
+
+represent its dual theta coordinates. Since
+ for , , we invert
+
+ Repeating entry of at and 
+gives up to a common nonzero factor.
+
+ For a point , write
+ in MIKE’s
+compatible theta structure. By MIKE’s evaluation formula
+ [ 6 , Appendices F.5–F.6, Algorithms 7 and 10] , the image
+ is represented by
+ .
+
+ The reference computes ( 14 ) from prefix and suffix
+products. We split after the first four entries so that the products
+within the two groups can be formed together. In
+Fig.  6 , pair products give the group totals
+ and for the first four and remaining entries, respectively.
+They also give the product of all entries in the group of 
+except itself. The last row multiplies each such product by the
+opposite group total.
+
+ The difference between the two cases is in the second group. With three
+entries, its pair products can go straight to the last row. With four
+entries, the products omitting one entry require a further multiplication.
+In Fig.  6 (b), the two groups on the middle
+row both take their inputs from the first row and from . Both schedules
+have three dependency levels and cost and , compared with and
+ in the reference, respectively. The identities hold for any zero
+pattern.
+
+ Fig. 6: Multiplication schedules for the two gluing inversions. 
+
+ V-C Optimizing the HIIP Construction 
+
+ For the step , the ten-entry coefficient
+vector 
+represents the inverse dual theta null point of , as in
+( 10 ). MIKE constructs from points
+lying above the kernel by solving a hypercube inverse interpolation problem (HIIP)
+ [ 28 , Problem 3.1] . Let
+ be a symplectic basis of adapted
+to , with .
+Index coordinates by four-bit integers and set for .
+We use for bitwise exclusive OR, so
+ is with bit flipped.
+For , denote the transformed coordinates of the -torsion point
+ by
+
+ (22) 
+
+ The compatible theta structures give
+ , where
+ represents in dual coordinates.
+For each , is the common factor relating the chosen
+projective representatives and is independent of .
+The image coordinates satisfy 
+ [ 6 , Appendix E.1] . Under Heuristic E.1’s nonvanishing
+conditions, let have entries
+ . It satisfies
+
+ These HIIP edge relations connect ten vertices after repeated null entries
+are identified; the edges suffice  [ 6 , Theorem E.1] .
+We use the same interpolation relations and change the order in which
+their products are formed.
+
+ Set , and
+ , with
+ .
+When is stored in dual coordinates, apply before ( 22 ) as in
+Section  V-A . Then 
+and the compressed output satisfies
+
+ Let and denote bitwise AND and complement on four-bit indices.
+The masks and clear the bits of
+weights and , respectively. For , define the auxiliary
+scalars by
+
+ The symmetries of give the same scalar for both indices
+in each pair. Then
+
+ (23) 
+
+ The identities below allow zero entries in this
+parameterization, subject to , which generic
+MIKE inputs satisfy by ( 16 ).
+
+ The reference computation  [ 6 , Algorithm 4] obtains
+ by multiplying successively by the entries of
+ . It obtains from
+ using in the same way.
+It forms alongside the initial chain products.
+The output products are grouped by dependency level, with independent
+products on each row:
+
+ The two chains cost and the outputs . Under Heuristic E.1’s
+nonvanishing conditions, represents .
+
+ Common-factor elimination. 
+Using fourteen intermediates , compute the ten outputs
+in seven stages, with independent products on each row:
+
+ (24) 
+
+ Substituting ( 23 ) and using
+ gives
+
+ (25) 
+
+ For , and differ by a nonzero factor.
+On nonvanishing MIKE inputs, both represent . Returning the reference
+zero output when preserves exactly the same zero-output event,
+and hence its probability, on the stated domain.
+
+ Remark 3 . 
+
+ With the theta null point representatives and image coordinates above, define
+
+ Heuristic E.1 assumes under MIKE’s input
+distribution  [ 6 , Appendix E.2] . Since
+ and , we have
+
+ (26) 
+
+ Multiplication depth. 
+In ( 24 ), some outputs wait for products accumulated
+over six successive levels. We form more products directly from and
+ at the first level. In Fig.  7 , the paths from
+ and meet at , which then supplies
+ and . At the fourth level, the ten output products
+form two independent groups. The schedule uses and reduces the
+multiplication depth from seven to four.
+Expanding the products in the figure gives for 
+over any commutative ring. The same zero-output rule applies at .
+
+ Fig. 7: Multiplication schedule for the HIIP construction. 
+
+ Remark 4 . 
+
+ Our tests show that the schedule reduces latency for
+ p308_633 , p374_117 and p474_593 ; the other
+three parameters retain . For larger limb counts, extra products and
+packing costs can offset the benefit of shorter dependencies.
+
+ V-D Dynamic Programming 
+
+ We adapt the dynamic programming strategy in  [ 12 , Section 5.3] 
+to the generic MIKE steps after gluing. Let denote the minimum cost of a subtree of steps
+with saved point pairs and doubling coefficients already available in
+the SIMD layout. The index specifies the input coordinate system.
+It is for theta coordinates before the first generic step and 
+for dual theta coordinates thereafter.
+
+ Let be the cost of consecutive doublings of each
+tracked point. We fit
+
+ where is the cost per doubling of both points,
+ covers loading, final normalization and stores once per
+sequence, and is a fitted depth-dependent residual.
+The cost covers computing and packing doubling coefficients.
+The leaf cost covers codomain construction and evaluation
+of saved points, including the Hadamard transforms required by the
+entry coordinates. Preparation and later-step costs use medians by depth.
+For the first step, we use its measured construction cost and calibrate
+evaluation by the median ratio of in-chain to isolated measurements.
+
+ A cut saves the active pair and doubles each point times.
+The left subtree stays on the same fourfold, reuses the doubling
+coefficients, and evaluates the saved pair. Its images start the right
+subtree on a new fourfold in dual theta coordinates. The right subtree
+needs new doubling coefficients only if . Thus
+
+ (27) 
+
+ Here is if and otherwise. Feasible states have
+ and , where is the maximum number of
+saved pairs. A non-leaf additionally requires . Other states cost
+ . Gluing supplies the root’s coefficients for .
+Packing the input points and preparing the coefficients returned by the
+chain incur fixed costs outside the recurrence.
+
+ Algorithm 1 ThetaDP 
+
+ 1: 
+
+ Require:  Generic length , depth bound ,
+and cost functions 
+
+ 2: 
+
+ Ensure:  Costs with coefficients already prepared, and cuts
+ , for 
+
+ 3: 
+
+ Initialize and 
+
+ 4: 
+
+   for , and 
+
+ 5: 
+
+ for to do 
+
+ 6: 
+
+    for do 
+
+ 7: 
+
+ 8: 
+
+    end for 
+
+ 9: 
+
+ end for 
+
+ 10: 
+
+ for do 
+
+ 11: 
+
+    for to do 
+
+ 12: 
+
+     for to do 
+
+ 13: 
+
+ 14: 
+
+ 15: 
+
+        for do 
+
+ 16: 
+
+ 17: 
+
+         if then 
+
+ 18: 
+
+           ; 
+
+ 19: 
+
+         end if 
+
+ 20: 
+
+        end for 
+
+ 21: 
+
+     end for 
+
+ 22: 
+
+    end for 
+
+ 23: 
+
+ end for 
+
+ 24: 
+
+ return 
+
+ Algorithm 2 Execution of the four-dimensional theta chain 
+
+ 1: 
+
+ Require:  Gluing codomain , its packed
+point pair and doubling coefficients , length ,
+depth bound and cuts 
+
+ 2: 
+
+ Ensure:  Final fourfold and 
+
+ 3: 
+
+ Allocate entries for each of and 
+
+ 4: 
+
+ 5: 
+
+ 6: 
+
+ while do 
+
+ 7: 
+
+    if and then 
+
+ 8: 
+
+ 9: 
+
+    end if 
+
+ 10: 
+
+    while do 
+
+ 11: 
+
+ 12: 
+
+ 13: 
+
+ 14: 
+
+    end while 
+
+ 15: 
+
+ 16: 
+
+    for do 
+
+ 17: 
+
+ 18: 
+
+ 19: 
+
+    end for 
+
+ 20: 
+
+ 21: 
+
+ end while 
+
+ 22: 
+
+ return 
+
+ TABLE IV: Complete Keygen and Exchange on x86 processors. 
+
+ Ref. C 
+ (64-bit asm.) 
+
+ AVX-512 ref.-style 
+ AVX-512 DP 
+
+ Parameter 
+ API 
+ Cycles 
+ Cycles 
+ Speedup 
+ Cycles 
+ Speedup 
+ Reduction (%) 
+
+ Intel Core i7-11800H 
+
+ p308_633 
+ Keygen 
+ 2,096,221 
+ 1,018,358 
+
+ 964,424 
+
+ Exchange 
+ 15,637,792 
+ 6,725,282 
+
+ 6,581,990 
+
+ p374_117 
+ Keygen 
+ 4,728,937 
+ 2,144,814 
+
+ 2,053,002 
+
+ Exchange 
+ 33,649,715 
+ 13,045,988 
+
+ 12,880,226 
+
+ p474_593 
+ Keygen 
+ 7,048,770 
+ 2,647,286 
+
+ 2,559,366 
+
+ Exchange 
+ 46,796,852 
+ 17,307,058 
+
+ 17,107,548 
+
+ p566_77 
+ Keygen 
+ 15,353,847 
+ 6,040,752 
+
+ 5,865,572 
+
+ Exchange 
+ 98,703,110 
+ 38,048,134 
+
+ 37,129,742 
+
+ p628_317 
+ Keygen 
+ 14,562,729 
+ 5,665,876 
+
+ 5,501,632 
+
+ Exchange 
+ 92,875,967 
+ 35,009,922 
+
+ 34,235,914 
+
+ p758_41 
+ Keygen 
+ 38,999,892 
+ 13,798,512 
+
+ 13,305,582 
+
+ Exchange 
+ 235,357,899 
+ 74,346,014 
+
+ 73,578,492 
+
+ AMD Ryzen 7 9700X 
+
+ p308_633 
+ Keygen 
+ 1,573,314 
+ 772,787 
+
+ 734,863 
+
+ Exchange 
+ 12,373,902 
+ 4,307,661 
+
+ 4,234,701 
+
+ p374_117 
+ Keygen 
+ 3,627,442 
+ 1,737,417 
+
+ 1,625,697 
+
+ Exchange 
+ 26,432,173 
+ 8,139,714 
+
+ 8,089,402 
+
+ p474_593 
+ Keygen 
+ 5,300,592 
+ 2,010,238 
+
+ 1,929,526 
+
+ Exchange 
+ 36,591,350 
+ 10,453,990 
+
+ 10,335,202 
+
+ p566_77 
+ Keygen 
+ 11,527,632 
+ 4,568,189 
+
+ 4,435,740 
+
+ Exchange 
+ 77,669,748 
+ 23,523,254 
+
+ 22,810,260 
+
+ p628_317 
+ Keygen 
+ 10,938,832 
+ 4,238,083 
+
+ 4,109,491 
+
+ Exchange 
+ 72,245,239 
+ 21,592,645 
+
+ 21,232,595 
+
+ p758_41 
+ Keygen 
+ 28,365,898 
+ 10,499,932 
+
+ 9,977,090 
+
+ Exchange 
+ 179,935,482 
+ 45,648,526 
+
+ 45,281,617 
+
+ Algorithm  1 computes the cuts in time
+and space. Algorithm  2 uses the cuts
+to execute the generic chain. The entries and hold a packed
+point pair and its remaining chain length. The reference strategy takes
+ .
+
+ Prepare computes by ( 15 ),
+using the inversion and its fallback in
+Section  V-B . Gluing prepares the initial 
+using the inversion in Fig.  6 (a).
+ Double applies ( 11 ) times
+to each point, reusing throughout the descent.
+
+ Codomain uses the transformed point coordinates
+in ( 22 ) and the or HIIP construction
+of Section  V-C . Evaluate 
+applies ( 12 ) to each saved point and
+returns its image in dual theta coordinates. Both apply to the input
+points first when . For doubling and evaluation, the sixteen
+coordinates of each point stay packed in two groups of eight.
+
+ VI Performance Evaluation and Comparison 
+
+ We measure complete Keygen and Exchange for all six parameter sets using the
+arithmetic of Section  III-D . We compare with the
+reference C implementation, which uses an optimized 64-bit BMI2/ADX
+backend  [ 17 ] .
+
+ Benchmark methodology. 
+Experiments use an Intel Core i7-11800H (Ubuntu 24.04, Clang 18.1.3)
+and an AMD Ryzen 7 9700X (Ubuntu 26.04.1 LTS, Clang 21.1.8).
+Both systems run with boost and simultaneous multithreading (SMT) disabled.
+Release builds enable AVX-512IFMA/VBMI, BMI2 and ADX.
+Both processors use the same stored EC and theta cuts, and each speedup
+uses the reference C measured on that processor.
+The two AVX-512 builds use the same arithmetic with either fixed cuts
+(ref.-style) or dynamic programming (DP) for both chains.
+We measure elapsed cycles using serialized reads of the timestamp counter.
+We time the complete byte interfaces mike_keypair and
+ mike_exchange for Keygen and Exchange, respectively. We report
+median cycle counts for complete operations and mean cycle counts for the
+individual stages of the reference implementation. Speedup is the baseline
+cycle count divided by the optimized cycle count. The DP cycle reduction
+for each complete operation is
+ .
+
+ Correctness testing. 
+Differential tests cover field, curve, and theta arithmetic as well as
+complete Keygen and Exchange for all six parameter sets. Matching inputs give identical public keys and
+shared secrets, and both parties obtain the same shared secret.
+
+ Reference cycle profile. 
+Across the six parameter sets on the Intel Core i7-11800H, the EC isogeny
+chain accounts for – of reference Keygen cycles, and kernel
+computation accounts for – . In reference Exchange, the
+generic four-dimensional theta chain accounts for – of
+cycles, and kernel preparation and gluing account for – .
+We target the EC and theta chains in Sections  IV 
+and  V , respectively.
+
+ Complete Keygen and Exchange. 
+Table  IV compares complete Keygen and
+Exchange cycle counts on both processors for all six parameter sets.
+Each comparison uses a reference C baseline measured on the same processor.
+Keygen and Exchange achieve
+ – and – speedups on Intel, and
+ – and – on AMD, respectively.
+Both operations attain their largest speedup at p758_41 on each processor.
+
+ Exchange achieves a larger speedup on the Ryzen 7 9700X for all six
+parameter sets. Its Zen 5 core has two full-width 512-bit floating-point
+FMA pipelines  [ 29 , slide 9] . The Core i7-11800H
+combines two 256-bit execution paths for 512-bit floating-point
+FMA  [ 30 , Sec. 12.9] . For the integer
+arithmetic used by MIKE, Table  I shows that Zen 5 can
+issue two independent 512-bit IFMA instructions per cycle, compared with
+one on Tiger Lake, and can execute immediate shifts on separate pipes.
+These execution resources can help overlap product accumulation and carry
+extraction in the four-dimensional theta chain. Keygen speedups are
+similar across the two processors.
+
+ VII Conclusion 
+
+ We presented AVXMIKE, a low-latency AVX-512 constant-time implementation of MIKE. It covers all six FastMIKE and RigorousMIKE
+parameter sets on x86 processors. To reduce the cost of a single protocol
+call, we use a Montgomery bias to eliminate a conditional
+subtraction in extension-field multiplication, simplify projective
+inversion in theta coordinates, and reorder multiplications to shorten
+dependency chains and expose more SIMD parallelism. We also use dynamic
+programming with measured SIMD costs to select strategies for the
+elliptic-curve and four-dimensional theta isogeny chains. Across the
+two x86 processors evaluated, AVXMIKE accelerates complete Keygen and
+Exchange by up to and , respectively, over the
+reference implementation with optimized 64-bit field assembly. These
+results provide a basis for evaluating MIKE in practical applications. We believe that
+the proposed approaches to modular reduction, multiplication scheduling,
+and chain strategy selection for isogeny evaluation would also help accelerate other
+isogeny-based post-quantum schemes.
+
+ Acknowledgments
+
+ This work was supported by the National Natural Science Foundation of China under Grant No. 12441107 and No. 61972420. The authors used OpenAI Codex (GPT-6.1 Sol) to review the wording and grammar of the initial manuscript and to assist with code review, bug fixes, and testing of the accompanying AVXMIKE implementation. The authors manually reviewed all AI-assisted changes and take responsibility for the final manuscript and source code.
+
+ References
+
+ [1] 
+ D. Moody, R. Perlner, A. Regenscheid, A. Robinson, and D. Cooper (2026) 
+
+ Transition to post-quantum cryptography standards .
+
+ NIST Interagency Report 
+
+ Technical Report 8547 , National Institute of Standards and Technology .
+
+ Note: doi: 10.6028/NIST.IR.8547 
+
+ External Links: Document 
+
+ Cited by: §I .
+
+ [2] 
+ (2023) 
+
+ Intel 64 and IA-32 architectures software developer’s manual, volume 2: instruction set reference, a–z .
+
+ Intel Corporation .
+
+ Note: Order No. 325383-079US 
+
+ External Links: Link 
+
+ Cited by: §I ,
+ §II-C .
+
+ [3] 
+ A. Basso, G. Borin, W. Castryck, M. C. Santos, R. Invernizzi, A. Leroux, L. Maino, F. Vercauteren, and B. Wesolowski (2026) 
+
+ PRISM with a pinch of salt: simple, efficient, and strongly unforgeable signatures from isogenies .
+
+ Journal of Cryptology 39 .
+
+ Note: Art. no. 30, doi: 10.1007/s00145-026-09585-6 
+
+ External Links: Document 
+
+ Cited by: §I .
+
+ [4] 
+ W. Castryck, T. Lange, C. Martindale, L. Panny, and J. Renes (2018) 
+
+ CSIDH: an efficient post-quantum commutative group action .
+
+ In Advances in Cryptology – ASIACRYPT 2018, Part III , T. Peyrin and S. Galbraith (Eds.) ,
+
+ Lecture Notes in Computer Science , Vol. 11274 , Cham, Switzerland , pp. 395–427 .
+
+ Note: doi: 10.1007/978-3-030-03332-3_15 
+
+ External Links: Document 
+
+ Cited by: §I .
+
+ [5] 
+ L. D. Feo, D. Kohel, A. Leroux, C. Petit, and B. Wesolowski (2020) 
+
+ SQISign: compact post-quantum signatures from quaternions and isogenies .
+
+ In Advances in Cryptology – ASIACRYPT 2020, Part I , S. Moriai and H. Wang (Eds.) ,
+
+ Lecture Notes in Computer Science , Vol. 12491 , Cham, Switzerland , pp. 64–93 .
+
+ Note: doi: 10.1007/978-3-030-64837-4_3 
+
+ External Links: Document 
+
+ Cited by: §I .
+
+ [6] 
+ A. Basso, P. Dartois, M. Duparc, J. K. Eriksen, S. Kunzweiler, M. Meyer, G. Pope, K. Reijnders, D. Robert, R. Rueger, and S. Schaeffler (2026) 
+
+ MIKE: a fast and compact post-quantum NIKE .
+
+ Note: Cryptology ePrint Archive, Paper 2026/2377 
+
+ External Links: Link 
+
+ Cited by: §I ,
+ Fig. 1 ,
+ §II-A ,
+ §II-A ,
+ §II-A ,
+ §II-A ,
+ §II-A ,
+ §II-A ,
+ §II-A ,
+ §II-A ,
+ §II-B ,
+ §II-B ,
+ §II-B ,
+ §II-B ,
+ §II-B ,
+ §II-B ,
+ §V-A ,
+ §V-A ,
+ §V-A ,
+ §V-A ,
+ §V-A ,
+ §V-B ,
+ §V-B ,
+ §V-B ,
+ §V-C ,
+ §V-C ,
+ §V-C ,
+ §V ,
+ Remark 2 ,
+ Remark 3 .
+
+ [7] 
+ H. Cheng, G. Fotiadis, J. Großschädl, P. Y. A. Ryan, and P. B. Rønne (2021) 
+
+ Batching CSIDH group actions using AVX-512 .
+
+ IACR Transactions on Cryptographic Hardware and Embedded Systems 2021 ( 4 ), pp. 618–649 .
+
+ Note: doi: 10.46586/tches.v2021.i4.618-649 
+
+ External Links: Document 
+
+ Cited by: §I .
+
+ [8] 
+ H. Cheng, G. Fotiadis, J. Großschädl, and P. Y. A. Ryan (2022) 
+
+ Highly vectorized SIKE for AVX-512 .
+
+ IACR Transactions on Cryptographic Hardware and Embedded Systems 2022 ( 2 ), pp. 41–68 .
+
+ Note: doi: 10.46586/tches.v2022.i2.41-68 
+
+ External Links: Document 
+
+ Cited by: §I ,
+ §II-C .
+
+ [9] 
+ L. De Feo, L. Jian, T. Wang, and B. Yang (2026) 
+
+ SQISign on ARM .
+
+ Note: Cryptology ePrint Archive, Paper 2026/394 
+
+ External Links: Link 
+
+ Cited by: §I .
+
+ [10] 
+ W. Wang, C. Wang, Y. Wu, Q. Xue, J. Zheng, and Y. Zhao (2026) 
+
+ Exposing SIMD parallelism in SQIsign: an AVX-512 implementation .
+
+ Note: Cryptology ePrint Archive, Paper 2026/1713 
+
+ External Links: Link 
+
+ Cited by: §I .
+
+ [11] 
+ M. A. Aardal, D. F. Aranha, P. Longa, and G. Pope (2026) 
+
+ Vectorized (2,2)-isogenies in the theta model using AVX-512 and applications to SQIsign .
+
+ Note: Cryptology ePrint Archive, Paper 2026/2773 
+
+ External Links: Link 
+
+ Cited by: §I .
+
+ [12] 
+ Y. Wen, X. Liu, Z. Hu, S. Wang, and C. Zhao (2026) 
+
+ AVX-512 acceleration of SQIsign 3.0 verification .
+
+ Note: Cryptology ePrint Archive, Paper 2026/2505 
+
+ External Links: Link 
+
+ Cited by: §I ,
+ §IV-A ,
+ §IV-B ,
+ §IV ,
+ §V-D .
+
+ [13] 
+ M. Corte-Real Santos and K. Reijnders (2026) 
+
+ Return of the Kummer: a toolbox for genus-2 cryptography .
+
+ IACR Communications in Cryptology 2 ( 4 ).
+
+ Note: doi: 10.62056/a0zogyl7s 
+
+ External Links: Document 
+
+ Cited by: §II-A .
+
+ [14] 
+ B. van Geemen (1996) 
+
+ Theta functions and cycles on some abelian fourfolds .
+
+ Mathematische Zeitschrift 221 ( 1 ), pp. 617–631 .
+
+ Note: doi: 10.1007/BF02622136 
+
+ External Links: Document 
+
+ Cited by: §II-A .
+
+ [15] 
+ D. Mumford (1966) 
+
+ On the equations defining abelian varieties. I .
+
+ Inventiones Mathematicae 1 ( 4 ), pp. 287–354 .
+
+ Note: doi: 10.1007/BF01389737 
+
+ External Links: Document 
+
+ Cited by: §II-A .
+
+ [16] 
+ A. Abel and J. Reineke 
+
+ uops.info instruction measurement table .
+
+ Note: Accessed: Nov. 19, 2026 
+
+ External Links: Link 
+
+ Cited by: TABLE I .
+
+ [17] 
+ The MIKE team (2026) 
+
+ MIKE: reference C implementation .
+
+ Note: Software, commit 6057473e 
+
+ External Links: Link 
+
+ Cited by: §II-B ,
+ §II-B ,
+ §III-C ,
+ §IV-A ,
+ §IV-C ,
+ §IV-C ,
+ §V-B ,
+ §VI .
+
+ [18] 
+ P. L. Montgomery (1985) 
+
+ Modular multiplication without trial division .
+
+ Mathematics of Computation 44 ( 170 ), pp. 519–521 .
+
+ Note: doi: 10.1090/S0025-5718-1985-0777282-X 
+
+ External Links: Document 
+
+ Cited by: §III-A .
+
+ [19] 
+ R. P. Brent and P. Zimmermann (2010) 
+
+ Modern computer arithmetic .
+
+ Cambridge Monographs on Applied and Computational Mathematics , Vol. 18 , Cambridge University Press , Cambridge, U.K. .
+
+ Note: doi: 10.1017/CBO9780511921698 
+
+ External Links: Document 
+
+ Cited by: §III-A .
+
+ [20] 
+ (2024) 
+
+ Software optimization guide for the AMD Zen5 microarchitecture .
+
+ Advanced Micro Devices .
+
+ Note: Doc. No. 58455, Rev. 1.00 
+
+ External Links: Link 
+
+ Cited by: §III-A .
+
+ [21] 
+ T. Pornin (2020) 
+
+ Optimized binary GCD for modular inversion .
+
+ Note: Cryptology ePrint Archive, Paper 2020/972 
+
+ External Links: Link 
+
+ Cited by: §III-A .
+
+ [22] 
+ M. Scott (2017) 
+
+ Slothful reduction .
+
+ Note: Cryptology ePrint Archive, Paper 2017/437 
+
+ External Links: Link 
+
+ Cited by: §III-C .
+
+ [23] 
+ P. L. Montgomery (1987) 
+
+ Speeding the Pollard and elliptic curve methods of factorization .
+
+ Mathematics of Computation 48 ( 177 ), pp. 243–264 .
+
+ Note: doi: 10.1090/S0025-5718-1987-0866113-7 
+
+ External Links: Document 
+
+ Cited by: §IV-A ,
+ §IV-C .
+
+ [24] 
+ L. De Feo, D. Jao, and J. Plût (2014) 
+
+ Towards quantum-resistant cryptosystems from supersingular elliptic curve isogenies .
+
+ Journal of Mathematical Cryptology 8 ( 3 ), pp. 209–247 .
+
+ Note: doi: 10.1515/jmc-2012-0015 
+
+ External Links: Document 
+
+ Cited by: §IV-B .
+
+ [25] 
+ P. Dartois (2025) 
+
+ Fast computation of higher dimensional isogenies for cryptographic applications .
+
+ Ph.D. Thesis , Université de Bordeaux , Talence, France .
+
+ External Links: Link 
+
+ Cited by: §V-A .
+
+ [26] 
+ M. Duparc (2026) 
+
+ Superglue: fast formulae for (2,2)-gluing isogenies .
+
+ In Advances in Cryptology – ASIACRYPT 2025, Part IV , G. Hanaoka and B. Yang (Eds.) ,
+
+ Lecture Notes in Computer Science , Vol. 16248 , Singapore , pp. 372–401 .
+
+ Note: doi: 10.1007/978-981-95-5113-2_12 
+
+ External Links: Document 
+
+ Cited by: §V-A .
+
+ [27] 
+ P. Dartois, L. Maino, G. Pope, and D. Robert (2025) 
+
+ An algorithmic approach to (2,2)-isogenies in the theta model and applications to isogeny-based cryptography .
+
+ In Advances in Cryptology – ASIACRYPT 2024, Part III , K. Chung and Y. Sasaki (Eds.) ,
+
+ Lecture Notes in Computer Science , Vol. 15486 , Singapore , pp. 304–338 .
+
+ Note: doi: 10.1007/978-981-96-0891-1_10 
+
+ External Links: Document 
+
+ Cited by: §V-A .
+
+ [28] 
+ P. Dartois and M. Duparc (2026) 
+
+ Chasing rabbits through hypercubes: better algorithms for higher dimensional 2-isogeny computations .
+
+ Note: Cryptology ePrint Archive, Paper 2026/114 
+
+ External Links: Link 
+
+ Cited by: §V-C .
+
+ [29] 
+ B. Cohen, M. Subramony, and M. Clark (2024) 
+
+ Next generation Zen 5 core .
+
+ Note: Presented at Hot Chips 36 
+
+ External Links: Link 
+
+ Cited by: §VI .
+
+ [30] 
+ A. Fog (2026) 
+
+ The microarchitecture of Intel, AMD, and VIA CPUs: an optimization guide for assembly programmers and compiler makers .
+
+ Note: Software Optimization Resources, Manual 3 
+
+ External Links: Link 
+
+ Cited by: §VI .
+
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+
+ L
+ A 
+ T
+ E 
+
+ xml 
+
+ .
+
+ Instructions for reporting errors
+
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+
+ Click the "Report Issue" ( ) button, located in the page header.
+
+ Tip: You can select the relevant text first, to include it in your report.
+
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 
+

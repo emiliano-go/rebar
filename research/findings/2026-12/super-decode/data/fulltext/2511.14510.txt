@@ -1,0 +1,1512 @@
+https://arxiv.org/html/2511.14510
+ 
+
+ LiteCache: A Query Similarity-Driven, GPU-Centric KVCache Subsystem for Efficient LLM Inference 
+
+ Skip to main content 
+
+ Report GitHub Issue
+
+ × 
+
+ Title: 
+
+ Content selection saved. Describe the issue below:
+
+ Description: 
+
+ Submit without GitHub 
+ Submit in GitHub 
+
+ Why HTML? 
+
+ Report Issue 
+
+ Back to Abstract 
+
+ Download PDF 
+
+ Contents 
+
+ Reading mode 
+
+ Colour theme 
+
+ Abstract 
+
+ 1 Introduction 
+
+ 2 Background and Motivation 
+
+ 2.1 LLM Decoding Inefficiency 
+
+ 2.2 KVCache Subsystems 
+
+ 2.3 Problems and Motivations 
+
+ 2.3.1 High on-GPU Cache Management Overhead 
+
+ 2.3.2 Difficulties of CPU-GPU Cooperation 
+
+ 3 Overview 
+
+ 3.1 Key Observations 
+
+ 3.2 Design Rationale 
+
+ 3.3 Overall System Architecture 
+
+ 4 Cache Algorithm Design 
+
+ 4.1 Query Similarity-based Approximate Cache 
+
+ 4.2 GQA-Aware Similarity Aggregation 
+
+ 4.3 Similarity Threshold Tuning 
+
+ 4.4 Outlier Handling 
+
+ 5 CPU-GPU Cooperation 
+
+ 5.1 Cache-Miss Acceleration 
+
+ 5.2 GPU-Centric Synchronization 
+
+ 6 Put It All Together 
+
+ 6.1 LiteCache System Workflow 
+
+ 6.2 Implementation Details 
+
+ 7 Evaluation 
+
+ 7.1 Experimental Setup 
+
+ 7.2 Decoding Throughput Comparison 
+
+ 7.3 Breakdown Analysis 
+
+ 7.4 On-GPU Cache Statistics 
+
+ 7.5 Other Inference Metrics 
+
+ 7.6 Ablation Study 
+
+ 8 Related Work 
+
+ 9 Conclusion 
+
+ References 
+
+ License: CC BY-NC-ND 4.0
+
+arXiv:2511.14510v2 [cs.LG] 27 Mar 2026
+
+ LiteCache: A Query Similarity-Driven, GPU-Centric KVCache Subsystem for Efficient LLM Inference
+
+ Jiawei Yi
+
+ Affiliation:  University of Science and Technology of China
+
+ Ping Gong
+
+ Affiliation:  University of Science and Technology of China
+
+ Youhui Bai
+
+ Affiliation:  University of Science and Technology of China
+
+ Zewen Jin
+
+ Affiliation:  University of Science and Technology of China
+
+ Shengnan Wang
+
+ Affiliation:  Independent Researcher
+
+ Jiaqi Ruan
+
+ Affiliation:  University of Science and Technology of China
+
+ Jia He
+
+ Affiliation:  University of Science and Technology of China
+
+ Jiaan Zhu
+
+ Affiliation:  University of Science and Technology of China
+
+ Pnegcheng Wang
+
+ Affiliation:  Huawei Technologies Co., Ltd
+
+ Haibo Wang
+
+ Affiliation:  Huawei Technologies Co., Ltd
+
+ Weiguang Wang
+
+ Affiliation:  Huawei Technologies Co., Ltd
+
+ Xia Zhu
+
+ Affiliation:  Huawei Technologies Co., Ltd
+
+ Cheng Li
+
+ Affiliation:  University of Science and Technology of China
+
+ Abstract
+
+ During LLM inference, KVCache memory usage grows linearly with sequence length and batch size and often exceeds GPU capacity. Recent proposals offload KV states to host memory and reduce transfers using top- attention. But their CPU-centric management of the on-GPU cache and CPU-GPU data movement incurs high overhead and fragments the bulk GPU execution that CUDA Graph relies on.
+
+ To close this gap, we observe that adjacent queries within the same attention head exhibit strong directional similarity and retrieve highly overlapping top- KV states. This insight enables a simple head granularity cache algorithm, QSAC, in which each head reuses its previously cached KV states whenever the current query is sufficiently similar to the prior one. QSAC further simplifies cache management primitives and cuts CPU involvement almost entirely. We develop LiteCache, a KVCache subsystem that incorporates QSAC. LiteCache introduces a GPU-centric synchronization controller and speculative sparse prefetching, enabling fully overlapped data movement and computation. These mechanisms produce a stable and predictable execution pattern that remains compatible with the bulk execution mode required by CUDA Graphs.
+
+ Evaluation on two widely-used LLMs indicates that LiteCache achieves comparable accuracy to baselines, while sharply minimizing CPU overhead, fully utilizing PCIe bandwidth, thus improving decoding throughput by 10.7-224.2% on both H100 and A40 GPUs and easily supporting sequence lengths beyond 1M. We opensource LiteCache at  [ 41 ] .
+
+ 1 Introduction
+
+ In recent years, generative large language models (LLMs)  [ 46 ] have been widely adopted in real-world applications, such as natural language processing  [ 34 ] , code generation  [ 22 ] , and multimodal tasks  [ 53 ] . Modern LLMs adopt the Transformer architecture and maintain a key–value cache (KVCache) during autoregressive decoding to store past attention states.
+
+ However, KVCache memory footprint scales linearly with sequence length and batch size, often exceeding the GPU HBM capacity. For example, a 512K token input to Qwen2.5–14B produces a KVCache of 93.75 GB, more than 3 the model’s parameter size. As models and context windows continue to grow, the tension between limited GPU memory and expanding KVCache demands increasingly constrains the scalability of LLM inference.
+
+ To overcome this limitation, recent KVCache subsystems offload KV data to host memory and dynamically fetch only the portions needed for each decoding step  [ 39 , 25 , 54 , 7 , 49 ] . To further reduce KV data transferred over PCI-e, they incorporate top- attention, which exploits the sparsity of attention to select only the most relevant KV states for each query. Building on this mechanism, advanced subsystems such as RetroInfer  [ 7 ] and PQCache  [ 54 ] further maintain a on-GPU cache managed by general purpose replacement algorithms (e.g., LRU  [ 32 ] and LFU  [ 38 ] ). This two-tier design alleviates GPU memory pressure and reduces data movement compared to naive offloading. However, these subsystems still fall far short of the performance achieved by a full attention baseline, due to the following two problems.
+
+ First, CPU-side cache management has become a major scalability barrier. Each decoding step triggers CPU-driven lookup, data transfer planning, metadata updates, and on-GPU cache replacement. These operations grow costly with longer contexts, larger batches, and larger cache sizes, leading to substantial CPU overhead and GPU stalls. Empirically, we observe that cache-related CPU time can reach 68% of GPU compute time on an H100  [ 30 ] (Table  1 ), causing GPU to idle while waiting for cache metadata and KV blocks to arrive.
+
+ Second, CPU–GPU coordination prevents the use of CUDA Graphs  [ 12 ] , a key optimization for modern inference. High-end GPUs such as NVIDIA H100 offer massive compute throughput, yet kernel launch overhead now dominates execution, reaching up to 60% of end-to-end latency in our measurements. CUDA Graphs can greatly reduce this overhead by capturing a stable GPU execution pattern; however, existing KVCache subsystems introduce dynamic, fine-grained CPU–GPU synchronizations and memory transfers that fragment the GPU pipeline and break graph capture. As a result, state-of-the-art KVCache systems cannot benefit from CUDA Graphs, widening the performance gap between full attention and offloading-based approaches. Bridging this gap requires rethinking KVCache subsystem design from the ground up: reducing cache management to a lightweight, predictable, GPU-centric primitive while retaining the flexibility to serve top- sparse attention efficiently.
+
+ To bridge this gap, we present LiteCache, a KVCache subsystem that uses lightweight, predictable, GPU centric primitives while retaining the flexibility to serve top- sparse attention efficiently. At the core of LiteCache is the QSAC algorithm, motivated by our key observation that adjacent queries within the same attention head exhibit strong directional similarity and retrieve highly overlapping top k KV states. This stable intra-head locality allows cache decisions at the granularity of heads rather than blocks. QSAC eliminates list based metadata, stores only the previous query per head, and performs lookup with a single GPU kernel that checks similarity. When similarity is high, the head reuses its cached KV states with no block level metadata updates or merge operations, greatly simplifying cache management and reducing CPU involvement.
+
+ Building on this lightweight algorithm, LiteCache introduces a set of system level mechanisms that address the CPU–GPU coordination challenges of existing KVCache subsystems. LiteCache leverages the direction of each query to predict which top- KV states are likely to be needed and issues speculative sparse prefetching from CPU memory. These transfers proceed concurrently with GPU execution, allowing data movement and computation to overlap. To maintain a GPU driven pipeline and avoid frequent CPU intervention, LiteCache adds a GPU side synchronization controller that polls the completion state of data transfers entirely on the GPU. This removes the fine grained CPU orchestrations that fragment execution and break CUDA Graph replay. Together, these mechanisms allow LiteCache to execute sparse attention and KVCache offloading with a smooth, static, and bulk GPU execution pattern, enabling high throughput decoding on modern accelerators.
+
+ We implemented LiteCache atop FlashInfer  [ 52 ] and Transformers  [ 48 ] , and open sourced the system at  [ 41 ] . We conduct an extensive evaluation using two major LLM families (Llama3-8B  [ 33 ] and Qwen2.5-14B  [ 36 ] ) across two GPU platforms (NVIDIA A40 and H100), covering a range of sequence lengths from 4K to 1M.
+Compared to state-of-the-art KVCache subsystems, LiteCache delivers substantial performance gains, improving decoding throughput by 67.0–224.2% on H100 and 10.7–60.5% on A40, while achieving accuracy comparable to full attention on both LongBench  [ 3 ] and RULER  [ 20 ] .
+This shows that combining similarity-aware caching, GPU-centric execution, and model-driven design can overcome long-standing KV-cache bottlenecks and enable scalable long-context inference on modern accelerators.
+
+ 2 Background and Motivation
+
+ 2.1 LLM Decoding Inefficiency
+
+ Modern large language models (LLMs) are built upon the Transformer architecture, whose attention mechanism enables the model to capture contextual relationships across input tokens  [ 46 , 33 , 27 , 36 ] . Among the many variants of attention, multi-head attention (MHA)  [ 46 ] is the most widely adopted. MHA employs parallel attention heads that jointly process the input. Given input hidden states , where is the sequence length and is the hidden dimension, each head uses its own projection matrices to obtain the Query, Key, and Value representations with . The attention for head is then computed as . In the end, the outputs of all heads are concatenated and projected through to form the final attention output. Furthermore, recent LLMs adopt grouped query attention (GQA)  [ 33 , 27 , 36 ] , which reduces memory and computation by allowing multiple query heads to share a single pair of KV projections.
+
+ Popular transformer-based models, such as GPT  [ 5 ] and
+Llama  [ 45 ] , employ a decoder-only structure. Each inference request is logically divided into two stages: the prefill 
+stage and the decoding stage. The prefill phase processes the full prompt in parallel to generate the first token, while storing intermediate results of computed keys and values, referred to as the KVCache .
+The decoding stage then uses KVCache to autoregressively generate new tokens, processing only one token at a time due to the constraints of autoregressive generation.
+
+ LLM inference faces significant decoding bottlenecks stemming from the KVCache. First, the process is memory constrained  [ 37 ] because the storage required for the KVCache grows linearly with both batch size and input sequence length. As a result, its memory footprint can easily exceed the high bandwidth memory (HBM) capacity of even high-end GPUs such as H100. For instance, in Qwen2.5-14B-Instruct-1M  [ 36 ] , a 512K token input produces a KVCache of 93.75 GB, which is 3.3 larger than the model’s 28 GB parameters. Second, during each decoding step, the model must retrieve the full set of previously stored Key and Value vectors (denoted by KV states), leading to substantial data movement overheads that also scale with sequence length and batch size. These bottlenecks are further exacerbated by emerging applications that naturally involve long contexts, such as multi-round dialogue  [ 15 ] , document summarization  [ 23 ] , and code understanding  [ 4 ] . Meanwhile, modern inference systems increasingly favor large batch sizes to maximize throughput  [ 24 ] , compounding the memory and bandwidth pressure imposed by the KVCache.
+
+ 2.2 KVCache Subsystems
+
+ KVCache subsystems is a critical component of modern LLM inference and have attracted growing research attention  [ 24 ] . To mitigate GPU memory pressure, various systems offload KVCache from GPU HBM to the much larger host memory, thereby supporting longer contexts and larger batches than GPU capacity alone would allow  [ 25 , 39 ] . In parallel, another line of work aims to reduce the bandwidth cost of loading KVCache during decoding. Top- attention exploits the intrinsic sparsity of attention  [ 19 , 37 ] by retrieving only the most relevant KV states, achieving near lossless model quality while significantly lowering data transfer volume. Advanced algorithms such as Quest  [ 44 ] , HATA  [ 18 ] , and Loki  [ 40 ] focus on efficiently identifying the critical KV states. To this end, they generate compact retrieval metadata derived from the KCache, such as token block descriptors  [ 44 ] , hash codes  [ 18 ] , and critical channels  [ 40 ] , to facilitate top- KV selection.
+
+ More recent KVCache subsystems integrate both offloading and top- attention, and additionally use spare GPU memory as a cache for frequently accessed KV data. Representative systems such as RetroInfer  [ 7 ] and PQCache  [ 54 ] adopt a unified two tier architecture  [ 39 , 25 , 54 , 7 , 49 ] . As illustrated in Figure  1 , the full KVCache resides in CPU-side KVCache Store , while GPU maintains a Cache Buffer that holds the hottest KV blocks. KV data is managed at block granularity, which typically corresponds to tens to hundreds of tokens.
+
+ Figure 1 : Overview of RetroInfer  [ 7 ] ’s KVCache subsystem design. Note that PQCache  [ 54 ] follows a similar cache handling workflow but performs cache lookup on GPU. 
+
+ For managing on-GPU cached data, these systems employ standard cache replacement policies, including LRU  [ 32 ] , ARC  [ 26 ] , and LFU  [ 38 ] . In detail, each KV block is associated with a list structure used for replacement decisions (insertion, promotion and eviction), and an index structure (hash map) that locates blocks in CPU or GPU memory.
+
+ Cache-driven inference workflow. 
+For every query, the GPU first computes the top- KV indices required for the current attention operation based on the retrieval metadata produced by the top- attention algorithm.
+These indices are then passed to the CPU, which performs a block-level CPU lookup in the index structure to determine their locations (①).
+The lookup generates an access plan that specifies the location of each required block. Blocks found in the GPU cache buffer are marked as hits (e.g., blocks 1 and 6), while those residing in host memory are marked as misses (e.g., blocks 2 and 5).
+For misses, the CPU gathers the corresponding KV blocks from the full KVCache store and transfers them to the GPU over PCIe (②).
+The GPU places the incoming data into a temporary buffer , which is merged with cache-hit data and consumed by the attention computation.
+Meanwhile, the CPU-side workflow updates the list structure using the hit and miss information recorded in the access plan (③).
+At step-④, the updated list structure then produces a buffer update plan that instructs the GPU to merge the KV data in the temporary buffer into the cache buffer (e.g., blocks 2 and 5) and evict out-of-dated data (e.g., blocks 3 and 4).
+
+ 2.3 Problems and Motivations
+
+ The performance of KVCache subsystems plays a vital role in determining the overall efficiency of LLM inference, particularly decoding throughput and latency. To this end, we evaluate the per-step decoding latency of representative KVCache subsystems, including PQCache  [ 54 ] and RetroInfer  [ 7 ] , compared against a strong full attention baseline (denoted FullAttn) where the entire KVCache is stored in GPU HBM and top- attention is disabled. We additionally evaluate a variant enhanced with CUDA Graphs (denoted FullAttn+CuGraph), an important optimization that reduces kernel launch overhead on high end GPUs  [ 12 ] . Note that current KVCache subsystems do not yet integrate CUDA Graphs, and incorporation is nontrivial; we discuss these challenges in Section  2.3.2 . All experiments benchmark Llama3-8B  [ 33 ] on NVIDIA H100 and A40 GPUs across varying sequence lengths.
+
+ Figure 2 : Per-step decoding latency comparison between on-GPU caching systems and full-attention baselines with varied sequence lengths. 
+
+ Table 1 : Ratios of non-overlapped cache-related overhead over GPU kernel time within a single layer across different sequence lengths. 
+
+ 4k 
+ 8k 
+ 16k 
+ 32k 
+ 64k 
+ 128k 
+
+ H100 
+ 45% 
+ 51% 
+ 51% 
+ 59% 
+ 68% 
+ 63% 
+
+ A40 
+ 31% 
+ 32% 
+ 33% 
+ 32% 
+ 41% 
+ 47% 
+
+ Figure 3 : Cache-related timecost breakdown results of FIFO and LRU algorithms with different on-GPU cache sizes. H100 and RetroInfer are used. 
+
+ Surprisingly, Figure  2 shows that both RetroInfer and PQCache underperform the two full attention variants across all evaluated settings, with their sparsity fixed at 10% of total KV states. For example, RetroInfer runs 14–79% and 15–143% slower than FullAttn and FullAttn+CuGraph, respectively. PQCache performs significantly worse, lagging behind by 168–797% and 176–1001% relative to the two baselines. While enabling CUDA Graphs provides little benefit on the lower end A40 GPU, where kernel launching’s overhead is moderate, the impact becomes substantial on the high end H100 GPU. For instance, FullAttn+CuGraph achieves a 1.01–1.75 speedup over its non-graph counterpart. Consequently, the performance gap between existing KVCache subsystems and FullAttn+CuGraph widens significantly on modern high performance GPUs. These inefficiencies lead us to conduct a deeper investigation, through which we identify two root causes and motivate a new KVCache subsystem design. Since PQCache consistently underperforms RetroInfer, we focus our subsequent analysis on RetroInfer.
+
+ 2.3.1 High on-GPU Cache Management Overhead
+
+ One key design philosophy behind modern KVCache subsystems is to improve the efficiency of the on-GPU cache so as to increase cache hit ratios and reduce the amount of data transferred over PCIe. However, these benefits come at the cost of substantial CPU-side cache management overhead. As illustrated in Figure  1 , each decoding step triggers four major CPU assisted cache operations, namely, lookup , transfer , update , and merge , which collectively replenish the on-GPU cache. Among these, update operations can overlap with data transfer and GPU attention computation, whereas the remaining operations lie directly on the critical path of every inference request.
+
+ To quantify this overhead, we compare the non-overlapped cache management cost against GPU computation time (Table  1 ). On A40, the ratio of cache-related time to GPU kernel execution ranges from 31% to 47% and increases with sequence length. This problem becomes far more pronounced on the H100, e.g., at a 128K sequence length, cache related overhead accounts for up to 63% of the corresponding GPU compute time. This reflects the substantial periods during which the GPU remains idle, waiting for cache metadata and KV data to arrive from the CPU.
+
+ We further break down this overhead using RetroInfer’s LRU-based policy on H100, with the cache size set to 30% of the full KVCache. Figure  3 (a) shows that update ’s timeshares are 17-66%, while lookup contributes only a small fraction (11-20%), with both increasing modestly as sequence length grows. The high update cost stems from RetroInfer’s list based metadata structure. With a block size of 8 tokens, a 30% cache size for 128K sequence requires each attention head to maintain a list of 4.8K entries. Promotions and evictions therefore require traversing long lists, resulting in substantial CPU overhead. In contrast, transfer and merge costs rise sharply with sequence length. Although LRU maintains a cache hit ratio above 92%, longer contexts inevitably introduce more cache misses, causing transfer and merge to constitute a large fraction of total overhead at 128K.
+
+ A natural question is whether simpler cache algorithms can alleviate this overhead. Unfortunately, replacing LRU with FIFO offers no improvement. Figure  3  (a) depicts that FIFO resembles LRU across all settings and even performs slightly worse beyond 64K tokens. This is due to FIFO’s lower cache hit ratio (about 90%, roughly 2% lower than LRU), which increases miss induced transfer and merge overhead. Another potential optimization is increasing the block size to reduce metadata. However, enlarging RetroInfer’s block size from 8 to 128 produces no throughput gains. Although the overhead of lookup and update shrinks by under 10%, the reduced cache hit ratio increases transfer and merge costs enough to negate any benefit.
+
+ We also evaluate a more memory-constrained scenario by reducing the on-GPU cache size from 30% to 10%. Figure  3  (b) shows that cache related overhead nearly doubles. The distribution across the four steps remains similar, but all steps except the negligible lookup grow more pronounced. LRU’s hit ratio drops to around 70%, while FIFO falls below 60%, leading to substantially more cache misses and correspondingly higher transfer and merge costs.
+
+ Hint 1: The on-GPU cache management for LLM KVCache subsystems requires lightweight designs that jointly consider cache granularity, hit ratio, miss penalty, and the unique access patterns of LLM decoding, rather than relying on generic cache algorithms.
+
+ 2.3.2 Difficulties of CPU-GPU Cooperation
+
+ LLM inference relies on close CPU–GPU cooperation, where the GPU performs nearly all computation, but the CPU remains responsible for launching every kernel and orchestrating data movement. As GPU compute capacity scales rapidly, this division of labor has become increasingly imbalanced. For example, while H100 delivers a 6.6 increase in FLOPS over A40, CPUs typically paired with them improve by only 1.29 . This widening gap makes CPU overhead a dominant limiter in modern inference pipelines. The cost of launching kernels is particularly severe. In our H100 experiments, kernel launch overhead alone accounts for up to 60% of end to end decoding latency.
+
+ To mitigate this gap, NVIDIA introduced CUDA Graphs  [ 12 ] , which capture a fixed topology of GPU operations including kernels, data movements, and their data dependencies into a directed acyclic graph that can be precompiled into a reusable executable. During inference, this enables the entire forward pass of an LLM to be launched through a single cudaGraphLaunch invocation, rather than dozens or hundreds of fine-grained kernel launches. Figure  2 shows that enabling CUDA Graphs yields substantial performance improvement on high-end GPUs such as H100.
+
+ However, CUDA Graphs impose strict constraints and require a static operation topology, stable tensor shapes and memory addresses, and the absence of any CPU side synchronization or dynamic control flow. As shown in Figure  1 , each decoding step requires the CPU to inspect the cache state, determine which KV blocks must be fetched from host memory, wait for their arrival through asynchronous copies, and then inform the GPU the completion of data movement and which buffer slots to use. This procedure introduces many cudaMemcpyAsync calls, copy events, and CPU-side synchronizations into the GPU pipeline, creating fragmentation and preventing the entire iteration from being captured as a stable CUDA Graph.
+
+ Hint 2: High-end GPUs favor large, static, and self-contained GPU execution pipelines. An efficient KVCache subsystem must therefore avoid CPU-driven, fine-grained cache orchestration that produces fragmented operations and synchronization points incompatible with CUDA Graphs.
+
+ 3 Overview
+
+ Figure 4 : The cosine similarity distribution among query vectors. Evaluated on the decoding phase of a random sampled sequence. "L02 H07" means layer2 and head7. Adjacent queries (near the diagonal) exhibit high cosine similarity. 
+
+ Figure 5 : Correlation of the cosine similarity of adjacent query pairs and the overlap ratio of their top- KV data. Evaluated on sequences randomly sampled from RULER-128K, measured at head granularity. Top- ratio=10%. 
+
+ 3.1 Key Observations
+
+ Rather than relying on temporal locality of accessed top- KV states as conventional cache algorithms do, our goal is to design a new cache algorithm that simplifies the decision of which top- KV states are hot and how they should be replenished in the on-GPU cache. Our design is motivated by two LLM-specific observations, which together reveal an important property: adjacent queries from the same attention head tend to retrieve highly similar top- KV states .
+
+ First, note that the recent proposed advanced LLMs, such as Qwen  [ 36 ] , Llama  [ 45 ] , etc., adopt the rotary position embedding (RoPE) technique  [ 42 ] , under which the queries with adjacent positions will be rotated at similar angles. Consequently, we observe that the adjacent query vectors from the same attention head exhibit high cosine similarity, defined for any two query vectors and as
+
+ A higher cosine similarity indicates closer alignment in vector direction.
+Using Qwen2.5 and Llama3, we compute cosine similarities for all query pairs within the same inference request and the same head.
+As shown in Figure  4 , query pairs located near the diagonal, corresponding to queries generated in adjacent decoding steps, consistently show high cosine similarity.
+
+ Second, this similarity is strongly reflected in the KV states they retrieve. In Figure  5 , we correlate cosine similarity of adjacent queries with the overlap ratio of their retrieved top- KV states. Both Qwen2.5 and Llama3 exhibit a clear positive correlation, where higher cosine similarity leads to greater overlap in the retrieved KV states. Especially, when cosine similarity exceeds 0.9, the two queries share the vast majority of the top- KV states. We observe the same phenomenon in other widely used models, including DeepSeek  [ 11 ] , GLM  [ 17 ] , and GPT  [ 31 ] , and provide additional evidence in the Appendix.A.
+
+ In fact, this phenomenon is in line with the top- selection mechanism. Note that given a target query , top- attention needs to compare the qkscores between the query and all the keys.
+For an arbitrary , the qkscore is measured by
+
+ (1) 
+
+ Though the qkscore is related to both the vector direction and the vector length of , the relative ordering of qkscores between q and all keys is independent of since is shared. As a result, two queries with similar vector directions correspond to similar ordering of qkscores and the retrieved KV states should overlap to a large extent.
+
+ Figure 6 : System architecture of LiteCache. 
+
+ 3.2 Design Rationale
+
+ The above strong intra-head similarity of adjacent queries motivates us to design a head-wise KVCache mechanism, which is called query similarity-based approximate cache (or short, QSAC). It reuses KVCache entries across decoding steps whenever query directions remain similar, dramatically reducing cache management overhead.
+
+ QSAC eliminates the list based metadata structures used in prior work. Instead, each head retains only the query vector from the previous decoding step as its metadata, resulting in a single lightweight entry per head. Cache lookup becomes a cosine similarity check, implemented as a single efficient GPU kernel. Cache update simply replaces the previous step’s stored query with the current decoding-step one upon cache miss, implemented as another GPU kernel. Because each head either keeps its entire top- KV data in GPU memory or relies entirely on CPU memory, the system no longer requires merge operations. In the end, our new design reduces cache management to two simple GPU-side operations with no CPU involvement, enabling a much more efficient and predictable cache pipeline. Furtheremore, this GPU-centric design makes QSAC more friendly with CUDA Graphs’ execution mode. The detailed design of QSAC refers to Section  4 .
+
+ To realize the benefits of the QSAC, we must address two key technical challenges.
+
+ Challenge 1: Balancing accuracy and performance under similarity based reuse. 
+QSAC relies on a similarity threshold to decide when a query can safely reuse the cached head level KV data from the previous step. A low threshold allows aggressive reuse but risks degrading inference accuracy. A high threshold increases accuracy but leads to frequent cache misses, reducing performance. Determining an appropriate threshold that achieves both accuracy and efficiency is therefore nontrivial. Additionally, not all queries exhibit strong similarity even when their retrieved KV data remain important. These corner cases must be handled carefully to prevent accuracy loss without compromising cache efficiency.
+
+ Challenge 2: Managing CPU-GPU coordination under increased data movement. 
+Although QSAC eliminates CPU-side metadata management and shifts most cache logic to the GPU, it does not remove all CPU-GPU interactions. Cache misses still require fetching top- KV data from CPU memory, and the GPU must be correctly notified when these transfers complete. Moreover, by trading cache hit ratio for significantly lower cache management overhead, QSAC may cause more KV data to be transferred from CPU to GPU. These factors collectively make it difficult to maintain a clean and static execution pipeline suitable for CUDA Graphs.
+
+ 3.3 Overall System Architecture
+
+ To address the above challenges, building on our QSAC algorithm, we introduce our new KVCache subsystem LiteCache that enables more efficient LLM inference, illustrated in Figure  6 . The system preserves the familiar two-tier architecture, where the CPU-side KVCache store continues to manage KV data at token or block granularity as determined by the specific top- algorithm. The kernel launch thread and GPU execution units remain the same as the existing systems such as RetroInfer. Beyond this, our system-wise innovations lie in the following added components that enable lightweight on GPU cache management:
+
+ On-GPU Cache maintains two cache buffers on GPU. The first is the Replaceable Cache , which stores the top- KV data at head granularity and is sized to hold the top- portion of the full KVCache. The second is the Resident Cache , which keeps KV blocks that exhibit low similarity yet remain important (Section  4.4 ), using the same granularity as the CPU-side KVCache store. In addition, the module employs a Top- Retriever , allowing LiteCache to perform efficient KV selection with existing top- attention algorithms.
+
+ Data Synchronization Controller. To be compatible with CUDA Graph, we move synchronization logic from CPU to GPU. The controller performs GPU side synchronization and stalls only GPU execution when needed, while a dedicated CPU thread continuously issues kernel launches. This design avoids fine grained CPU coordination and preserves the static, bulk execution pattern required by CUDA Graph.
+
+ Data Transfer Engine. This component executes the CPU-to-GPU KV data transfer. It employs several dedicated CPU Data Transfer Threads to move required top- KV data to the Cache Buffer in GPU HBM via zero-copy operation.
+
+ 4 Cache Algorithm Design
+
+ Here, we present QSAC algorithm that exploits strong intra-head query similarity to eliminate costly cache operations.
+
+ Algorithm 1 QSAC 
+
+ 1: 
+
+ The threshold for each attention head .
+
+ 2: 
+
+ Initial: at step , each head caches .
+
+ 3: 
+
+ for do 
+
+ 4: 
+
+   Given the states of time step .
+
+ 5: 
+
+   Compute query similarity , for each head . cache lookup 
+
+ 6: 
+
+    if then cache hit 
+
+ 7: 
+
+    Loading KV from the GPU cache.
+
+ 8: 
+
+    else cache miss 
+
+ 9: 
+
+    Compute k indices by
+
+ 10: 
+
+ 11: 
+
+    Obtain the k KV data by
+
+ 12: 
+
+ 13: 
+
+ 14: 
+
+    Transfer KV data by .
+
+ 15: 
+
+    Update query cache by . cache update 
+
+ 16: 
+
+    end if 
+
+ 17: 
+
+   Compute the attention output by
+
+ 18: 
+
+ 19: 
+
+ end for 
+
+ 4.1 Query Similarity-based Approximate Cache
+
+ The main idea is to reuse the KVCache for the adjacent steps
+when the queries exhibit high cosine similarity. To this end, we need to manage the KVCache in a head-wise manner.
+Algorithm  1 shows the workflow of our design.
+
+ Compared with the existing KVCache subsystems, except the KV data cached on GPU, we further cache a query vector as metadata for each head .
+In QSAC, the lookup becomes a simple cosine similarity computing between the current query and the cached query (Line 4).
+If the similarity exceeds the threshold , it indicates a cache hit (Line 5).
+In this case, is considered a close neighbor of , and the top- KV data can be directly reused and loaded from Replaceable Cache (Line 6).
+Otherwise, is far different from , which means cache miss (Line 7).
+In this situation, we retrieve the top- KV states for and update both the cache buffer for KV (Line 10-13) and query metadata (Line 15).
+Note that, QSAC does not include the buffer merge step, because the required KV states per head are obtained totally from the GPU if cache hit, and from the CPU if cache miss, rather than using a CPU-GPU KVCache mixture as in the existing systems.
+
+ It is worth noting that we update the query only on cache misses.
+This ensures alignment between the query and the cached KV data.
+Updating the query at every step without refreshing the KV data would gradually introduce mismatches between the cached KV and the query representations, ultimately degrading inference accuracy.
+
+ 4.2 GQA-Aware Similarity Aggregation
+
+ To align with the widely-used GQA, data loading and caching must operate at KV-head granularity. However, cosine similarity computation occurs per query head. As a result, an effective intra-GQA similarity aggregation method is required to bridge the gap between KV heads and query heads.
+
+ In order to apply our method to GQA scenarios, we need first define the importance of each query head. Though   [ 50 ] only gave the method to compute the importance score of KV heads, we show that such a method can also be utilized to compute the importance score of query heads, with a slight modification. The detailed process is given in Appendix.B. Now we can give our intra-GQA aggregation method based on the query head importance. To ensure accuracy, we adopt a conservative aggregation manner that follows the two rules:
+
+ • 
+
+ The query head with larger importance score should account for a higher proportion during the aggregation.
+
+ • 
+
+ The aggregation result should be mainly determined by the query heads with low cosine similarities, especially when they have large importance scores.
+
+ Considering a query group including query heads, denoted by , whose importance scores are . Assume that at one step, the cosine similarities are , respectively, and then
+the aggregated similarity is expressed by
+
+ (2) 
+
+ Such an aggregation satisfies the above two rules, and in addition, when all the query heads have the same cosine similarities, the aggregation result maintains the same value, which is reasonable.
+
+ 4.3 Similarity Threshold Tuning
+
+ The thresholds are important hyper-parameters that affect both accuracy and performance of the proposed approximate caching method. A lower value of implies high-frequency reuse of the cached data and low-frequency cache update, contributing to a high inference efficiency. However, in this situation, the query may miss actually important KV states, which leads to accuracy degradation. On the contrary, a higher value of may achieve a high accuracy but a low efficiency. Therefore, how to configure the reuse thresholds to balance performance and accuracy emerges as the pivotal challenge.
+
+ Duo-Attention  [ 50 ] observed the unequal contributions of KV heads to model accuracy. It also proposed a methodology to profile and quantify this contribution, which produces head importance scores in the range from to , and heads with larger importance scores exhibit higher sensitivity to KV data. Inspired by this, we aim to leverage head importance to address the above-mentioned challenges.
+
+ Adaptive threshold configuration. We assign a larger threshold to the attention head with larger importance score to protect its effective information. First, we select an upper bound threshold for all heads. Then, for an attention head with importance score , its reuse threshold is computed by
+
+ (3) 
+
+ (4) 
+
+ (5) 
+
+ Here, Equation ( 3 ) converts similarity threshold upper bound into an angle threshold upper bound . In Equation ( 4 ), the coefficient , which determines the actual angle threshold for head according to its importance. Equation ( 5 ) yields the final similarity threshold. In practice, one can set to 2 or 3 in which case most attention heads have a high reuse rate while the truly important heads can be timely updated, ensuring both effectiveness and efficiency.
+
+ 4.4 Outlier Handling
+
+ The proposed cache policy may encounter some hard-to-reuse heads that involve low hit rates. For such heads, the KVCache in HBM needs to be frequently updated, which will affect the overall efficiency.
+To tackle this issue, we propose resident caching , which retains the full KVCache of the hard-to-reuse heads in GPU HBM. Before detailing this technique, we need to first quantify the reuse difficulty of the KV heads:
+
+ Quantifying reuse difficulty. 
+We define the reuse difficulty of a KV head, denoted by , as ,
+where is the similarity threshold of this KV head and is its offline profiled average cosine similarity, which is evaluated on adjacent query pairs generated by tens of random sequences. is an error tolerance margin.
+
+ Resident caching. We select heads with highest which should be most hard-to-reuse and retain their full KVCache in GPU HBM. This is feasible because the memory size of our cache data buffer equals the top- KV data size (e.g., only 10% of the total KVCache), leaving substantial free capacity in GPU HBM. In practice, we will set a moderate number of heads with resident caching, according to the specific remaining HBM capacity.
+
+ 5 CPU-GPU Cooperation
+
+ 5.1 Cache-Miss Acceleration
+
+ In last section, we introduce the cache algorithm QSAC embedded in our system LiteCache, which greatly reduces the cache related overhead. In this section we equip LiteCache with the recently proposed systematic optimization speculative sparse prefetching proposed in InfiniGen  [ 25 ] to further improve the efficiency.
+
+ Speculative sparse prefetching provides a next-layer query predict trough which the next-layer PCIe transfer and current-layer inference computation can be overlapped to some extent. This technology can be well combined with our QSAC cache mechanism. Note that InfiniGen does not involve on gpu cache and it requires to transfer the top- KVCache of all heads. Such a large amount of transfer is far beyond the inference computation, so that the overlapped transfer time is limited. While in the QSAC cache mechanism, we only prefetch the hard-to-reuse heads to accelerate our cache miss cases. In addition, some hard-to-reuse heads have been addressed by resident caching in Section  4.4 , so only a few unaddressed heads requires prefetching. The prefetching data is greatly reduced and the transfer time can be well overlapped.
+
+ Speculative sparse prefetching and QSAC utilize the query similarity in adjacent layers and adjacent steps, respectively. The two characteristic are orthogonal and can be well combined. Equipped with the two techniques, LiteCache maximizes the capabilities of GPU chips.
+
+ 5.2 GPU-Centric Synchronization
+
+ Figure 7 : CPU-centric and GPU-centric synchronization. 
+
+ To correctly maintain CPU–GPU coordination, existing systems rely on a CPU-centric synchronization strategy.
+As illustrated in Figure  7  (a), they insert a barrier whenever synchronization is required, which stalls both the CPU and GPU.
+The CPU is prevented from launching subsequent kernels, creating GPU bubbles.
+Moreover, because the barrier is executed on the CPU and only becomes visible to the GPU at runtime, it cannot be statically captured by CUDA Graph.
+
+ To address this problem, we design a GPU-centric synchronization mechanism. As shown in Figure  7  (b),
+which blocks the GPU execution instead of the CPU, thus ensures that CPU threads can continuously launch GPU kernels.
+We decouple kernel launching from data transmission and synchronization tasks by assigning them to a separate CPU thread.
+The data synchronization is confirmed via flag variables in CPU-GPU shared memory.
+Specifically, when a transfer is requested, the GPU writes data indices to host memory through Unified Virtual Addressing (UVA)  [ 29 ] and sets the corresponding Flag1 in shared memory to trigger the transfer engine.
+Upon completion of the transfer, the transfer engine updates these Flag2 to notify the GPU.
+The GPU polls this flag via a Polling Kernel and proceeds subsequent kernels only after confirming that the data transfer has finished.
+
+ This design prevents CPU-side kernel launches from being stalled by transfer synchronization, and the polling kernel runs entirely on the GPU, allowing it to be statically captured by CUDA Graph.
+As a result, LiteCache can fully leverages the advantage of CUDA Graph for inference.
+
+ 6 Put It All Together
+
+ We incorporate the above coherent design into a KVCache subsystem LiteCache, to enable efficient LLM inference. This section presents its workflow and implementation.
+
+ 6.1 LiteCache System Workflow
+
+ The workflow of LiteCache can be divided into three phases.
+
+ Initialization phase. During initialization, the KVCache heads are partitioned into HBM-resident and offloaded groups following the strategy described in Section  4 .
+This partitioning is guided by offline-profiled statistics, including head importance, average cosine similarity, and the number of prefetchable heads.
+
+ Prefill phase. LiteCache introduces two operations in the prefill phase.
+First, following the top- attention algorithm it adopts, LiteCache encodes the KCache into top- retrieval metadata as presented in Section  2.2 , which incurs minimal overhead compared to other computations in this phase  [ 18 ] .
+Second, it offloads partial or full KV heads to host memory according to the initialization partitioning results. This offloading is asynchronously executed alongside GPU computation tasks, with its latency fully hidden by computation.
+
+ Figure 8 : Inference workflow of LiteCache during the decoding phase. For clarity, only processes relevant to cache accessing and host data prefetching for layer are depicted. 
+
+ Decoding phase. 
+During decoding, LiteCache dynamically retrieves and loads the top- KV data for each step.
+Figure  8 illustrates this workflow. For layer , LiteCache begins to retrieve and load its top- KV data at the beginning of layer .
+It computes an approximate query vector using the method in InfiniGen  [ 25 ] , and uses it for cache lookup to identify hit heads.
+For missed heads, LiteCache retrieves new top- KV data and launches the prefetch operation.
+Then, it continues to execute the remaining computation of layer (attention, FFN).
+Note that the prefetching mechanism splits the cache update into two phases, namely query labels update and KV data update .
+Query labels for missed heads are immediately updated upon the finish of cache lookup, while their KV is gradually updated during prefetching.
+After the qkv projection of layer , LiteCache retrieves top- KV data from Append-only buffer using layer ’s actual query vector.
+Finally, after prefetching completes, layer ’s attention computation is performed using data from the Cache Data Buffer, which consists of Append-only Cache and Replaceable Cache, as shown in Figure  6 .
+
+ 6.2 Implementation Details
+
+ LiteCache is implemented based on FlashInfer  [ 52 ] and Transformers  [ 48 ] , with 3,417 lines of CUDA/C++ code and 1,555 lines of Python code.
+Beyond the aforementioned efficient system design and optimizations, LiteCache has also integrated the following additional optimizations to further improve the inference performance:
+
+ Zero-copy transfer engine. 
+LiteCache employs a zero-copy engine for CPU–GPU KV transfer that eliminates redundant CPU-side gathering, maximizes PCIe bandwidth, and reduces transfer latency.
+The engine is built on GDRCopy  [ 28 ] , which exposes GPU memory through the PCIe BAR  [ 1 ] region and enables direct CPU access via load–store instructions.
+We use a thread pool to transfer KV data at the granularity of a single K/V vector, whose 128 FP16 elements align with the 64-byte PCIe transfer unit.
+To further boost zero-copy transfers, the engine exploits AVX SIMD instructions  [ 21 ] and CPU cache prefetching  [ 2 ] to improve throughput and mitigate random-access stalls.
+Overall, this design substantially accelerates KV data movement across the CPU–GPU boundary.
+
+ Kernel fusion for cache lookup and query label update. 
+As described in Section  6.1 , in LiteCache’s workflow, query label update immediately follows the cache lookup.
+Both operations require to access the incoming query vector and the historical query labels.
+To avoid redundant HBM accesses and reduce CPU-side kernel-launch overhead, we fuse these two operations into a single GPU kernel.
+
+ Hybrid attention kernel. 
+LiteCache’s top- attention computation requires accessing data from both Append-only Cache and Replaceable Cache .
+To accommodate this hybrid data layout, we implement an attention kernel based on FlashAttention2  [ 10 ] , which directly reads data from both buffers, without the need for a separate data gathering operation.
+This design effectively reduces HBM traffic and lowers memory-access overhead.
+
+ Figure 9 : End-to-end decoding throughput across varying batch sizes and sequence lengths. 
+
+ 7 Evaluation
+
+ 7.1 Experimental Setup
+
+ Platform and models. 
+We conduct evaluations on two machines.
+One machine is equipped with an AMD EPYC 9654 96-core CPU and an NVIDIA A40 GPU (48 GB) connected via PCIe 4.0 16, while the other is with an Intel(R) Xeon(R) Platinum 8457C 90-core CPU and an NVIDIA H100 GPU (80 GB) connected via PCIe 5.0 16.
+The main results of two open-source LLMs are shown: Llama3-8B-Instruct-1048K  [ 33 ] (32 layers, 32 Q heads and 8 KV heads per layer) and Qwen2.5-14B-Instruct-1M  [ 36 ] (48 layers, 40 Q heads and 8 KV heads per layer).
+
+ Benchmarks. We evaluate LiteCache on two widely used benchmarks. The first is RULER   [ 20 ] , which consists of 13 subtasks covering retrieval, multi-hop tracking, aggregation, and question answering, with configurable context lengths. The second is LongBench   [ 3 ] , a comprehensive benchmark that includes diverse real-world tasks such as summarization, question answering, and code comprehension, spanning a wide range of input text lengths.
+
+ Baselines and configurations. 
+We compare LiteCache with SOTA KVCache offloading systems, RetroInfer  [ 7 ] and InfiniGen  [ 25 ] . RetroInfer adopts an LRU GPU cache to reduce data transfer, while InfiniGen hides transfer overhead via prefetching.
+We also include the full-attention implementation without offloading to highlight LiteCache ’s advantages.
+We further consider PQCache  [ 54 ] . However, it exhibits higher latency in our experiments, mainly due to heavy cache-management overhead and a low cache-hit ratio (Section  2 ).
+Given its stronger performance, RetroInfer serves as the primary on-GPU caching baseline in our evaluation.
+For all offloading baselines, we fix sparsity at 10% of the total KV states, following InfiniGen, a common setting  [ 44 , 40 , 16 ] .
+Unlike PQCache and RetroInfer, LiteCache can work with various top-k attention algorithms  [ 18 , 44 , 40 ] . We use HATA [15] (hash bits = 256) for evaluation due to its strong accuracy, but other top-k attention algorithms lead to similar conclusions under the same sparisity, as they only affect the lightweight top-k retrieval step.
+For LiteCache-specific hyperparameters, we fix , in , and set to (Llama3-8B) and (Qwen2.5-14B). These values are selected from a small validation sweep and used in all experiments. Details are provided in Appendix.C.
+
+ Sink and recent tokens. Suggested by Duo-Attention  [ 50 ] , even for KV heads with zero importance, sink and recent tokens remains necessary for preserving model accuracy.
+Following this, we persistently keep 4 sink tokens and 64 recent tokens in cache, which is a configuration commonly adopted in such scenarios  [ 7 , 51 ] .
+
+ CUDA Graph support. 
+Considering the performance benefits of CUDA Graph, we enable it for LiteCache and full-attention.
+Other baselines, such as RetroInfer and InfiniGen, do not support CUDA Graph by design due to their dynamic and CPU-centric execution patterns, and thus are evaluated without CUDA Graph support.
+
+ 7.2 Decoding Throughput Comparison
+
+ We first present the decoding throughput of different methods on both NVIDIA H100 and A40 GPUs in Figure  9 . Some results of baselines are missing due to GPU out-of-memory (OOM) errors
+of their open-source implementations.
+
+ Overall, LiteCache consistently outperforms other offloading-based baselines on both H100 and A40.
+On H100, it delivers a speedup of 2.08-3.24 on Llama3 and 1.67-2.27 on Qwen2.5 compared to the leading baseline.
+On A40, the speedup can be up to 1.61 and 1.47 on Llama3 and Qwen2.5, respectively.
+The throughput of LiteCache scales significantly with increasing batch size, consistently outperforming other methods on both models. For short sequences, FullAttn is the top performer because attention is not the primary bottleneck, and other systems incur top- retrieval overhead.
+However, as the sequence length grows, LiteCache maintains higher throughput.
+InfiniGen shows the lowest throughput due to significant data-transfer overheads that cannot be fully hidden, while RetroInfer is increasingly slowed by heavy cache-related overheads.
+
+ Figure 10 : Per-layer decoding latency breakdown, evaluated with batch size=1 and sequence length=128K. 
+
+ 7.3 Breakdown Analysis
+
+ We further breakdown the per-layer decoding latency of LiteCache, InfiniGen, and RetroInfer to better understand the sources of throughput differences.
+Note that a key efficiency advantage of LiteCache is its compatibility with CUDA Graphs, which substantially reduces kernel launch overhead in the decoding step on high-end GPUs.
+However, RetroInfer and InfiniGen cannot be integrated with CUDA Graphs due to their dynamic, CPU-centric execution patterns.
+To keep the breakdown focused on the intrinsic differences in KV-offloading design, we do not include kernel launch overhead in this section. We will present an ablation study of the advantage of CUDA Graph on LiteCache in section  7.6 .
+
+ As shown in Figure  10 , LiteCache achieves a 2.0–4.9 speedup on A40 and 2.2–16.1 on H100 compared to RetroInfer and InfiniGen, demonstrating its efficiency.
+Cache management overhead in LiteCache is minimal due to its lightweight caching strategy, whereas RetroInfer spends 28.5-60.2% of decoding time on cache management, and InfiniGen has no cache management by design.
+The data-transfer overhead is low for both RetroInfer and LiteCache. RetroInfer benefits from a high cache-hit ratio, while LiteCache uses speculative sparse prefetching to overlap the transfer of small miss-induced KV states with computation.
+InfiniGen also uses speculative prefetching, but the large CPU-to-GPU data volume hinders full overlap.
+
+ Table 2 : GPU cache memory usage (GB) vs. total tokens 
+
+ Methods 
+ Llama3-8B, #tokens 
+ Qwen2.5-14B, #tokens 
+
+ 32K 
+ 64K 
+ 128K 
+ 256K 
+ 512K 
+ 16K 
+ 32K 
+ 64K 
+ 128K 
+ 256K 
+
+ RetroInfer 
+ 1.20 
+ 2.40 
+ 4.80 
+ 9.56 
+ 19.12 
+ 0.90 
+ 1.79 
+ 3.59 
+ 7.20 
+ 14.34 
+
+ LiteCache 
+ 0.53 
+ 1.09 
+ 2.62 
+ 8.19 
+ 14.09 
+ 0.37 
+ 0.74 
+ 1.49 
+ 3.44 
+ 8.03 
+
+ Table 3 : Cache hit ratio (%) 
+
+ Methods 
+ Llama3-8B, SeqLen=8K 
+ Qwen2.5-14B, SeqLen=8K 
+
+ 4 
+ 8 
+ 16 
+ 32 
+ 64 
+ 2 
+ 4 
+ 8 
+ 16 
+ 32 
+
+ RetroInfer 
+ 90.4 
+ 90.1 
+ 90.1 
+ 90.0 
+ 90.1 
+ 92.7 
+ 91.3 
+ 91.4 
+ 91.3 
+ 91.4 
+
+ LiteCache 
+ 79.5 
+ 74.7 
+ 76.7 
+ 85.0 
+ 80.0 
+ 80.6 
+ 80.7 
+ 80.7 
+ 81.5 
+ 80.8 
+
+ Methods 
+ Llama3-8B, BSZ=1 
+ Qwen2.5-14B, BSZ=1 
+
+ 32K 
+ 64K 
+ 128K 
+ 256K 
+ 512K 
+ 16K 
+ 32K 
+ 64K 
+ 128K 
+ 256K 
+
+ RetroInfer 
+ 91.2 
+ 91.4 
+ 91.4 
+ - 
+ - 
+ 93.1 
+ 93.1 
+ 93.4 
+ 93.1 
+ - 
+
+ LiteCache 
+ 83.5 
+ 82.6 
+ 84.0 
+ 90.1 
+ 88.6 
+ 75.8 
+ 73.9 
+ 65.2 
+ 72.5 
+ 68.3 
+
+ 7.4 On-GPU Cache Statistics
+
+ To better understand the effect of on-GPU caching, we compare LiteCache and RetroInfer on the A40 platform.
+Both systems maintain an on-GPU cache to reduce PCIe data transfers.
+Table  2 shows GPU cache memory usage, while Table  3 reports the cache hit ratios corresponding to the A40-based experiments in Figure  9 .
+LiteCache uses substantially less GPU memory for cache, consuming on average only 47.6% of the memory required by RetroInfer.
+Although RetroInfer attains a higher cache hit ratio, this causes the heavy LRU-based cache-related overhead, which limits its end-to-end throughput.
+In contrast, by employing a QSAC caching algorithm together with speculative sparse prefetching, LiteCache achieves an average cache hit ratio of 79.22% while keeping cache-related overhead lightweight, thereby enabling higher throughput with a much smaller on-GPU cache footprint.
+
+ Table 4 : Inference accuracy results. 
+
+ Methods 
+ LongBench 
+ RULER 
+
+ 16K 
+ 32K 
+ 64K 
+ 128K 
+
+ Qwen2.5-14B 
+ 53.34 
+ 94.35 
+ 94.48 
+ 92.29 
+ 88.85 
+
+ RetroInfer 
+ 54.71 
+ 94.73 
+ 94.41 
+ 92.37 
+ 89.49 
+
+ InfiniGen 
+ 52.74 
+ 92.78 
+ 92.19 
+ 89.74 
+ 85.26 
+
+ HATA Algo 
+ 53.19 
+ 94.06 
+ 94.13 
+ 92.24 
+ 88.47 
+
+ LiteCache + HATA 
+ 53.15 
+ 94.36 
+ 94.22 
+ 92.35 
+ 88.94 
+
+ Llama3-8B 
+ 41.06 
+ 86.07 
+ 80.80 
+ 76.26 
+ 72.96 
+
+ RetroInfer 
+ 41.11 
+ 86.36 
+ 80.64 
+ 76.26 
+ 72.73 
+
+ InfiniGen 
+ 40.22 
+ 79.70 
+ 76.76 
+ 72.96 
+ 69.37 
+
+ HATA Algo 
+ 41.58 
+ 86.56 
+ 80.94 
+ 76.28 
+ 73.87 
+
+ LiteCache + HATA 
+ 41.15 
+ 85.65 
+ 80.70 
+ 75.94 
+ 73.44 
+
+ 7.5 Other Inference Metrics
+
+ Accuracy. 
+Table  4 reports the average inference accuracy of different methods on LongBench and RULER.
+Since LiteCache adopts HATA as its underlying top- attention algorithm, we additionally include the original HATA top- algorithm as a baseline to isolate the impact of QSAC and the speculative sparse prefetching strategy on accuracy.
+Across both benchmarks, LiteCache closely matches the original full-attention models, with a maximum average drop of only 0.42, and it consistently matches or slightly outperforms the HATA algorithm.
+On RULER, accuracy remains stable as the sequence length increases, indicating robustness on long-context tasks.
+For both Qwen2.5-14B and Llama3-8B, LiteCache attains accuracy comparable to the best baselines while avoiding the degradation exhibited by InfiniGen.
+Overall, LiteCache achieves efficient KVCache offloading without compromising inference quality.
+
+ Figure 11 : End-to-end prefill throughput across varying batch sizes and sequence lengths on H100. 
+
+ Prefill performance. 
+Figure  11 reports the end-to-end prefill throughput on H100.
+Across both models, with various batch sizes and sequence lengths, LiteCache closely matches FullAttn, whereas InfiniGen and RetroInfer are consistently slower. This conclusion holds for A40 and more batch size / sequence length configurations, which we omit for brevity.
+In prefill, LiteCache adds lightweight metadata construction and asynchronous KVCache offloading, whose costs are negligible or largely hidden by computation, so its throughput remains close to FullAttn.
+By contrast, RetroInfer spends substantial time on on-the-fly cache construction, and InfiniGen
+fails to overlap offloading data transfers with computation in the prefill phase,
+resulting in lower prefill throughput.
+
+ Figure 12 : Ablation study of LiteCache’s optimizations. (a) Latency ablation. Evaluated on Qwen2.5-15B. (b) Accuracy ablation. Evaluated on LongBench (lcc, multi-news) and RULER-128K (nmk2, fwe, qa1, vt).
+
+ 7.6 Ablation Study
+
+ Figure  12 presents an ablation study of the optimizations applied in LiteCache, which include: G (CUDA G raph), T (adaptive T hreshold configuration in Section  4.3 ), A (intra-GQA A ggregation in Section  4.2 ), and R ( R esident caching in Section  4.4 ). In addition, Baseline is a simple implementation without these optimizations, which only adopts speculative sparse prefetching and QSAC with a fixed reuse threshold for all the KV heads.
+
+ First, in Figure  12  (a), we report decoding-step latency on an H100 GPU with Qwen2.5-14B under batch sizes of 16 and 64 and sequence lengths of 8K, 16 8K, and 64 8K to show the impact of these optimizations at different data scales.
+Under both configurations, the Baseline incurs high latency. Enabling G reduces it by 41.1% at 16 8K but only 3.5% at 64 8K, since kernel-launch overhead dominates at small scales but becomes relatively minor at large scales.
+Second, T reduces latency by 31.2% and 43.1% under the two configurations, followed by A with reductions of 28.3% and 29.8%. These gains come from both optimizations improving QSAC ’s cache hit rate, thereby reducing PCIe transfer overhead.
+Finally, R reduces latency by 3.4% at 16 8K and 25.2% at 64 8K, with a stronger effect at larger scales as transfer and computation latency grow. At 16 8K, computation can still hide the PCIe transfer cost of cache-missed KV data via prefetching, but as data volume increases, transfer latency starts to dominate and prefetching can no longer fully mask it. In this regime, handling miss-induced, non-prefetchable outliers via R becomes crucial for maintaining the throughput stability of LiteCache.
+
+ Next, in Figure  12  (b), we demonstrate the impact of all optimizations except G on inference accuracy across two models. We use the original HATA algorithm as the baseline and evaluate the change in LiteCache’s inference accuracy after enabling each optimization (denoted as Accuracy, where positive/negative values indicate improvements/degradations). Although LiteCache exhibits accuracy loss on some downstream task benchmarks, most of these are negligible ( 1). Furthermore, as described in Section  7.5 , the average inference accuracy of LiteCache remains on par with both HATA and FullAttn. Given the significant performance improvements achieved by LiteCache, this trade-off is acceptable.
+
+ 8 Related Work
+
+ KVCache offloading. InfLLM  [ 49 ] , MagicPiG  [ 8 ] and ShadowKV  [ 43 ] focus on improving top- attention algorithms rather than addressing system-level challenges.
+PQCache  [ 54 ] and RetroInfer  [ 7 ] mitigate PCIe transfer volumes through GPU caching, yet they fail to account for the cache management overhead incurred by the CPU. Prefetching approaches, including FlexGen  [ 39 ] and InfiniGen  [ 25 ] , help alleviate PCIe data transfer latency but face limitations in handling large-scale tasks or entail performance trade-offs. Overall, these methods tend to overlook CPU-side burdens and complexity of implementation. Unlike these, Mooncake  [ 35 ] , LMCache  [ 9 ] and CachedAttention  [ 14 ] optimize only the prefill stage by leveraging distributed or hybrid memory, and are therefore orthogonal to our work.
+
+ Kernel launch optimization techniques have been extensively studied to improve GPU execution efficiency by reducing CPU-side scheduling and launch overhead  [ 10 , 13 , 12 , 55 ] .
+Kernel fusion  [ 10 , 13 ] reduces kernel launch overhead by merging multiple fine-grained GPU operations into a single kernel, allowing intermediate data to be reused in registers or shared memory and reducing redundant global memory accesses.
+CUDA Graph  [ 12 ] further mitigates CPU-side scheduling overhead by replaying static GPU execution graphs, amortizing kernel launch costs across iterations.
+Prior work has shown the effectiveness of CUDA Graph for LLM inference during the decoding phase, where involves many short-lived kernels with low compute intensity  [ 6 , 47 ] .
+As GPU architectures evolve from A100 to H100 and B200, GPU compute and memory throughput scale far faster than CPU-side scheduling.
+This widening gap further motivates the use of CUDA Graph execution to mitigate CPU-induced bottlenecks.
+
+ 9 Conclusion
+
+ LiteCache is an efficient KVCache subsystem for improving LLM inference under GPU HBM constraints.
+Leveraging query similarities, it eliminates cache-related bottlenecks and enables a fully overlapped computation–transfer pipeline. LiteCache improves inference throughput by 67.0–224.2% on H100 and 10.7–60.5% on A40 compared to strong baselines, while preserving inference accuracy with popular LLMs.
+
+ References
+
+ [1] 
+ AMD (2023) 
+
+ PCIe base address registers .
+
+ Note: https://docs.amd.com/r/en-US/pg055-axi-bridge-pcie/PCIe-Base-Address-Registers accessed, Dec. 2025 
+
+ Cited by: §6.2 .
+
+ [2] 
+ ArmDeveloper (2025) 
+
+ Cache prefetching .
+
+ Note: https://learn.arm.com/learning-paths/cross-platform/memory-latency/latency-and-cache-prefetching/ accessed, Dec. 2025 
+
+ Cited by: §6.2 .
+
+ [3] 
+ Y. Bai, X. Lv, J. Zhang, H. Lyu, J. Tang, Z. Huang, Z. Du, X. Liu, A. Zeng, L. Hou, Y. Dong, J. Tang, and J. Li (2024) 
+
+ LongBench: a bilingual, multitask benchmark for long context understanding .
+
+ In Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) , L. Ku, A. Martins, and V. Srikumar (Eds.) ,
+
+ Bangkok, Thailand , pp. 3119–3137 .
+
+ External Links: Link ,
+ Document 
+
+ Cited by: §1 ,
+ §7.1 .
+
+ [4] 
+ R. Bairi, A. Sonwane, A. Kanade, V. D. C, A. Iyer, S. Parthasarathy, S. Rajamani, B. Ashok, and S. Shet (2024) 
+
+ Codeplan: repository-level coding using llms and planning .
+
+ Proceedings of the ACM on Software Engineering 1 ( FSE ), pp. 675–698 .
+
+ Cited by: §2.1 .
+
+ [5] 
+ T. B. Brown, B. Mann, N. Ryder, M. Subbiah, J. Kaplan, P. Dhariwal, A. Neelakantan, P. Shyam, G. Sastry, A. Askell, S. Agarwal, A. Herbert-Voss, G. Krueger, T. Henighan, R. Child, A. Ramesh, D. M. Ziegler, J. Wu, C. Winter, C. Hesse, M. Chen, E. Sigler, M. Litwin, S. Gray, B. Chess, J. Clark, C. Berner, S. McCandlish, A. Radford, I. Sutskever, and D. Amodei (2020) 
+
+ Language models are few-shot learners .
+
+ External Links: 2005.14165 ,
+ Link 
+
+ Cited by: §2.1 .
+
+ [6] 
+ R. G. Casasola (2025) 
+
+ DeepSeek-v3 + sglang: inference optimization .
+
+ Note: https://verda.com/blog/deepseek-v3-sglang-inference-optimization accessed, Dec. 2025 
+
+ Cited by: §8 .
+
+ [7] 
+ Y. Chen, J. Zhang, B. Lu, Q. Zhang, C. Zhang, J. Luo, D. Liu, H. Jiang, Q. Chen, J. Liu, et al. (2025) 
+
+ RetroInfer: a vector-storage approach for scalable long-context llm inference .
+
+ arXiv preprint arXiv:2505.02922 .
+
+ Cited by: §1 ,
+ Figure 1 ,
+ Figure 1 ,
+ §2.2 ,
+ §2.3 ,
+ §7.1 ,
+ §7.1 ,
+ §8 .
+
+ [8] 
+ Z. Chen, R. Sadhukhan, Z. Ye, Y. Zhou, J. Zhang, N. Nolte, Y. Tian, M. Douze, L. Bottou, Z. Jia, and B. Chen (2025) 
+
+ MagicPIG: LSH sampling for efficient LLM generation .
+
+ In The Thirteenth International Conference on Learning Representations ,
+
+ External Links: Link 
+
+ Cited by: §8 .
+
+ [9] 
+ Y. Cheng, Y. Liu, J. Yao, Y. An, X. Chen, S. Feng, Y. Huang, S. Shen, K. Du, and J. Jiang (2025) 
+
+ Lmcache: an efficient kv cache layer for enterprise-scale llm inference .
+
+ arXiv preprint arXiv:2510.09665 .
+
+ Cited by: §8 .
+
+ [10] 
+ T. Dao (2024) 
+
+ FlashAttention-2: faster attention with better parallelism and work partitioning .
+
+ In The Twelfth International Conference on Learning Representations ,
+
+ External Links: Link 
+
+ Cited by: §6.2 ,
+ §8 .
+
+ [11] 
+ DeepSeek-AI, A. Liu, B. Feng, B. Wang, et al. (2024) 
+
+ DeepSeek-v2: a strong, economical, and efficient mixture-of-experts language model .
+
+ External Links: 2405.04434 ,
+ Link 
+
+ Cited by: §3.1 .
+
+ [12] 
+ C. Developer (2025) 
+
+ CUDA graph .
+
+ Note: https://docs.nvidia.com/cuda/cuda-programming-guide/04-special-topics/cuda-graphs.html accessed, Dec. 2025 
+
+ Cited by: §1 ,
+ §2.3.2 ,
+ §2.3 ,
+ §8 .
+
+ [13] 
+ J. Filipovič, M. Madzin, J. Fousek, and L. Matyska (2015) 
+
+ Optimizing cuda code by kernel fusion: application on blas .
+
+ The Journal of Supercomputing 71 ( 10 ), pp. 3934–3957 .
+
+ Cited by: §8 .
+
+ [14] 
+ B. Gao, Z. He, P. Sharma, Q. Kang, D. Jevdjic, J. Deng, X. Yang, Z. Yu, and P. Zuo (2024) 
+
+ Cost-efficient large language model serving for multi-turn conversations with cachedattention .
+
+ In 2024 USENIX Annual Technical Conference (USENIX ATC 24) ,
+
+ pp. 111–126 .
+
+ Cited by: §8 .
+
+ [15] 
+ B. Gao, Z. He, P. Sharma, Q. Kang, D. Jevdjic, J. Deng, X. Yang, Z. Yu, and P. Zuo (2024) 
+
+ Cost-efficient large language model serving for multi-turn conversations with cachedattention .
+
+ In 2024 USENIX Annual Technical Conference (USENIX ATC 24) ,
+
+ pp. 111–126 .
+
+ Cited by: §2.1 .
+
+ [16] 
+ Y. Gao, Z. Zeng, D. Du, S. Cao, P. Zhou, J. Qi, J. Lai, H. K. So, T. Cao, F. Yang, and M. Yang (2025) 
+
+ SeerAttention: learning intrinsic sparse attention in your llms .
+
+ External Links: 2410.13276 ,
+ Link 
+
+ Cited by: §7.1 .
+
+ [17] 
+ T. GLM, A. Zeng, B. Xu, B. Wang, C. Zhang, et al. (2024) 
+
+ ChatGLM: a family of large language models from glm-130b to glm-4 all tools .
+
+ External Links: 2406.12793 ,
+ Link 
+
+ Cited by: §3.1 .
+
+ [18] 
+ P. Gong, J. Yi, S. Wang, J. Zhang, Z. Jin, O. Zhou, R. Liu, G. Xu, Y. Bai, B. Ye, K. Yuan, T. Yang, G. Zhang, R. Chen, F. Wu, and C. Li (2025) 
+
+ HATA: trainable and hardware-efficient hash-aware top- attention for scalable large model inference .
+
+ In Findings of the Association for Computational Linguistics: ACL 2025 , W. Che, J. Nabende, E. Shutova, and M. T. Pilehvar (Eds.) ,
+
+ Vienna, Austria , pp. 24856–24871 .
+
+ External Links: Link ,
+ ISBN 979-8-89176-256-5 
+
+ Cited by: §2.2 ,
+ §6.1 ,
+ §7.1 .
+
+ [19] 
+ A. Gupta, G. Dar, S. Goodman, D. Ciprut, and J. Berant (2021) 
+
+ Memory-efficient transformers via top-k attention .
+
+ In Proceedings of the Second Workshop on Simple and Efficient Natural Language Processing , N. S. Moosavi, I. Gurevych, A. Fan, T. Wolf, Y. Hou, A. Marasović, and S. Ravi (Eds.) ,
+
+ Virtual , pp. 39–52 .
+
+ External Links: Link ,
+ Document 
+
+ Cited by: §2.2 .
+
+ [20] 
+ C. Hsieh, S. Sun, S. Kriman, S. Acharya, D. Rekesh, F. Jia, and B. Ginsburg (2024) 
+
+ RULER: what’s the real context size of your long-context language models? .
+
+ In First Conference on Language Modeling ,
+
+ External Links: Link 
+
+ Cited by: §1 ,
+ §7.1 .
+
+ [21] 
+ Intel (2017) 
+
+ AVX-512 instructions .
+
+ Note: https://www.intel.com/content/www/us/en/developer/articles/technical/intel-avx-512-instructions.html accessed, Dec. 2025 
+
+ Cited by: §6.2 .
+
+ [22] 
+ J. Jiang, F. Wang, J. Shen, S. Kim, and S. Kim (2024) 
+
+ A survey on large language models for code generation .
+
+ arXiv preprint arXiv:2406.00515 .
+
+ Cited by: §1 .
+
+ [23] 
+ H. Y. Koh, J. Ju, M. Liu, and S. Pan (2022) 
+
+ An empirical survey on long document summarization: datasets, models, and metrics .
+
+ ACM computing surveys 55 ( 8 ), pp. 1–35 .
+
+ Cited by: §2.1 .
+
+ [24] 
+ W. Kwon, Z. Li, S. Zhuang, Y. Sheng, L. Zheng, C. H. Yu, J. E. Gonzalez, H. Zhang, and I. Stoica (2023) 
+
+ Efficient memory management for large language model serving with pagedattention .
+
+ External Links: 2309.06180 ,
+ Link 
+
+ Cited by: §2.1 ,
+ §2.2 .
+
+ [25] 
+ W. Lee, J. Lee, J. Seo, and J. Sim (2024) 
+
+ InfiniGen: efficient generative inference of large language models with dynamic kv cache management .
+
+ In 18th USENIX Symposium on Operating Systems Design and Implementation (OSDI 24) ,
+
+ pp. 155–172 .
+
+ Cited by: §1 ,
+ §2.2 ,
+ §2.2 ,
+ §5.1 ,
+ §6.1 ,
+ §7.1 ,
+ §8 .
+
+ [26] 
+ N. Megiddo and D. S. Modha (2003) 
+
+ ARC: a self-tuning, low overhead replacement cache .
+
+ In 2nd USENIX Conference on File and Storage Technologies (FAST 03) ,
+
+ Cited by: §2.2 .
+
+ [27] 
+ MetaAI (2024) 
+
+ Introducing llama 3.1: our most capable models to date .
+
+ Note: https://ai.meta.com/blog/meta-llama-3-1/ accessed, Nov. 2025 
+
+ Cited by: §2.1 .
+
+ [28] 
+ NVIDIA (2021) 
+
+ Magnum io gdrcopy: enable faster memory transfers between cpu and gpu with gdrcopy .
+
+ Note: https://developer.nvidia.com/gdrcopy accessed, Dec. 2025 
+
+ Cited by: §6.2 .
+
+ [29] 
+ NVIDIA (2025) 
+
+ CUDA c++ programming guide .
+
+ Note: https://docs.nvidia.com/cuda/cuda-c-programming-guide/#unified-virtual-address-space accessed, Dec. 2025 
+
+ Cited by: §5.2 .
+
+ [30] 
+ NVIDIA (2025) 
+
+ NVIDIA h100 gpu whitepaper .
+
+ Note: https://resources.nvidia.com/en-us-hopper-architecture/nvidia-h100-tensor-c accessed, Dec. 2025 
+
+ Cited by: §1 .
+
+ [31] 
+ OpenAI, S. Agarwal, L. Ahmad, J. Ai, S. Altman, et al. (2025) 
+
+ Gpt-oss-120b and gpt-oss-20b model card .
+
+ External Links: 2508.10925 ,
+ Link 
+
+ Cited by: §3.1 .
+
+ [32] 
+ E. J. O’neil, P. E. O’neil, and G. Weikum (1993) 
+
+ The lru-k page replacement algorithm for database disk buffering .
+
+ Acm Sigmod Record 22 ( 2 ), pp. 297–306 .
+
+ Cited by: §1 ,
+ §2.2 .
+
+ [33] 
+ L. Pekelis, M. Feil, F. Moret, M. Huang, and T. Peng (2024) 
+
+ Llama 3 gradient: a series of long context models .
+
+ External Links: Link ,
+ Document 
+
+ Cited by: §1 ,
+ §2.1 ,
+ §2.3 ,
+ §7.1 .
+
+ [34] 
+ L. Qin, Q. Chen, X. Feng, Y. Wu, Y. Zhang, Y. Li, M. Li, W. Che, and P. S. Yu (2024) 
+
+ Large language models meet nlp: a survey .
+
+ arXiv preprint arXiv:2405.12819 .
+
+ Cited by: §1 .
+
+ [35] 
+ R. Qin, Z. Li, W. He, J. Cui, F. Ren, M. Zhang, Y. Wu, W. Zheng, and X. Xu (2025) 
+
+ Mooncake: trading more storage for less computation—a kvcache-centric architecture for serving llm chatbot .
+
+ In 23rd USENIX Conference on File and Storage Technologies (FAST 25) ,
+
+ pp. 155–170 .
+
+ Cited by: §8 .
+
+ [36] 
+ QwenTeam (2025) 
+
+ Qwen2.5-1m: deploy your own qwen with context length up to 1m tokens .
+
+ Note: https://qwenlm.github.io/blog/qwen2.5-1m/ accessed, Nov. 2025 
+
+ Cited by: §1 ,
+ §2.1 ,
+ §2.1 ,
+ §3.1 ,
+ §7.1 .
+
+ [37] 
+ L. Ribar, I. Chelombiev, L. Hudlass-Galley, C. Blake, C. Luschi, and D. Orr (2024) 
+
+ SparQ attention: bandwidth-efficient llm inference .
+
+ In Proceedings of the 41st International Conference on Machine Learning ,
+
+ ICML’24 .
+
+ Cited by: §2.1 ,
+ §2.2 .
+
+ [38] 
+ J. T. Robinson and M. V. Devarakonda (1990) 
+
+ Data cache management using frequency-based replacement .
+
+ In Proceedings of the 1990 ACM SIGMETRICS conference on Measurement and modeling of computer systems ,
+
+ pp. 134–142 .
+
+ Cited by: §1 ,
+ §2.2 .
+
+ [39] 
+ Y. Sheng, L. Zheng, B. Yuan, Z. Li, M. Ryabinin, B. Chen, P. Liang, C. Ré, I. Stoica, and C. Zhang (2023) 
+
+ Flexgen: high-throughput generative inference of large language models with a single gpu .
+
+ In International Conference on Machine Learning ,
+
+ pp. 31094–31116 .
+
+ Cited by: §1 ,
+ §2.2 ,
+ §2.2 ,
+ §8 .
+
+ [40] 
+ P. Singhania, S. Singh, S. He, S. Feizi, and A. Bhatele (2024) 
+
+ Loki: low-rank keys for efficient sparse attention .
+
+ Advances in Neural Information Processing Systems 37 , pp. 16692–16723 .
+
+ Cited by: §2.2 ,
+ §7.1 .
+
+ [41] 
+ (2025) 
+
+ Source code of litecache .
+
+ Note: https://anonymous.4open.science/r/LiteCache-888D accessed, Dec. 2025 
+
+ Cited by: §1 ,
+ Abstract .
+
+ [42] 
+ J. Su, M. Ahmed, Y. Lu, S. Pan, W. Bo, and Y. Liu (2024) 
+
+ Roformer: enhanced transformer with rotary position embedding .
+
+ Neurocomputing 568 , pp. 127063 .
+
+ Cited by: §3.1 .
+
+ [43] 
+ H. Sun, L. Chang, W. Bao, S. Zheng, N. Zheng, X. Liu, H. Dong, Y. Chi, and B. Chen (2024) 
+
+ ShadowKV: kv cache in shadows for high-throughput long-context llm inference .
+
+ arXiv preprint arXiv:2410.21465 .
+
+ Cited by: §8 .
+
+ [44] 
+ J. Tang, Y. Zhao, K. Zhu, G. Xiao, B. Kasikci, and S. Han (2024) 
+
+ QUEST: query-aware sparsity for efficient long-context llm inference .
+
+ In Proceedings of the 41st International Conference on Machine Learning ,
+
+ ICML’24 .
+
+ Cited by: §2.2 ,
+ §7.1 .
+
+ [45] 
+ H. Touvron, L. Martin, K. Stone, P. Albert, A. Almahairi, Y. Babaei, N. Bashlykov, S. Batra, P. Bhargava, S. Bhosale, et al. (2023) 
+
+ Llama 2: open foundation and fine-tuned chat models .
+
+ arXiv preprint arXiv:2307.09288 .
+
+ Cited by: §2.1 ,
+ §3.1 .
+
+ [46] 
+ A. Vaswani, N. Shazeer, N. Parmar, J. Uszkoreit, L. Jones, A. N. Gomez, Ł. Kaiser, and I. Polosukhin (2017) 
+
+ Attention is all you need .
+
+ Advances in neural information processing systems 30 .
+
+ Cited by: §1 ,
+ §2.1 .
+
+ [47] 
+ vLLM (2025) 
+
+ CUDA graphs .
+
+ Note: https://docs.vllm.ai/en/stable/design/cuda_graphs/ accessed, Dec. 2025 
+
+ Cited by: §8 .
+
+ [48] 
+ T. Wolf, L. Debut, V. Sanh, J. Chaumond, C. Delangue, A. Moi, P. Cistac, T. Rault, R. Louf, M. Funtowicz, J. Davison, S. Shleifer, P. von Platen, C. Ma, Y. Jernite, J. Plu, C. Xu, T. L. Scao, S. Gugger, M. Drame, Q. Lhoest, and A. M. Rush (2020) 
+
+ Transformers: state-of-the-art natural language processing .
+
+ In Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing: System Demonstrations ,
+
+ Online , pp. 38–45 .
+
+ External Links: Link 
+
+ Cited by: §1 ,
+ §6.2 .
+
+ [49] 
+ C. Xiao, P. Zhang, X. Han, G. Xiao, Y. Lin, Z. Zhang, Z. Liu, and M. Sun (2024) 
+
+ Infllm: training-free long-context extrapolation for llms with an efficient context memory .
+
+ Advances in Neural Information Processing Systems 37 , pp. 119638–119661 .
+
+ Cited by: §1 ,
+ §2.2 ,
+ §8 .
+
+ [50] 
+ G. Xiao, J. Tang, J. Zuo, junxian guo, S. Yang, H. Tang, Y. Fu, and S. Han (2025) 
+
+ DuoAttention: efficient long-context LLM inference with retrieval and streaming heads .
+
+ In The Thirteenth International Conference on Learning Representations ,
+
+ External Links: Link 
+
+ Cited by: §4.2 ,
+ §4.3 ,
+ §7.1 .
+
+ [51] 
+ G. Xiao, Y. Tian, B. Chen, S. Han, and M. Lewis (2024) 
+
+ Efficient streaming language models with attention sinks .
+
+ In The Twelfth International Conference on Learning Representations ,
+
+ External Links: Link 
+
+ Cited by: §7.1 .
+
+ [52] 
+ Z. Ye, L. Chen, R. Lai, W. Lin, Y. Zhang, S. Wang, T. Chen, B. Kasikci, V. Grover, A. Krishnamurthy, and L. Ceze (2025) 
+
+ FlashInfer: efficient and customizable attention engine for llm inference serving .
+
+ arXiv preprint arXiv:2501.01005 .
+
+ External Links: Link 
+
+ Cited by: §1 ,
+ §6.2 .
+
+ [53] 
+ S. Yin, C. Fu, S. Zhao, K. Li, X. Sun, T. Xu, and E. Chen (2024) 
+
+ A survey on multimodal large language models .
+
+ National Science Review 11 ( 12 ), pp. nwae403 .
+
+ Cited by: §1 .
+
+ [54] 
+ H. Zhang, X. Ji, Y. Chen, F. Fu, X. Miao, X. Nie, W. Chen, and B. Cui (2025) 
+
+ Pqcache: product quantization-based kvcache for long context llm inference .
+
+ Proceedings of the ACM on Management of Data 3 ( 3 ), pp. 1–30 .
+
+ Cited by: §1 ,
+ Figure 1 ,
+ Figure 1 ,
+ §2.2 ,
+ §2.3 ,
+ §7.1 ,
+ §8 .
+
+ [55] 
+ S. Zheng, S. Chen, P. Song, R. Chen, X. Li, S. Yan, D. Lin, J. Leng, and Y. Liang (2023) 
+
+ Chimera: an analytical optimizing framework for effective compute-intensive operators fusion .
+
+ In 2023 IEEE International Symposium on High-Performance Computer Architecture (HPCA) ,
+
+ pp. 1113–1126 .
+
+ Cited by: §8 .
+
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+
+ L
+ A 
+ T
+ E 
+
+ xml 
+
+ .
+
+ Instructions for reporting errors
+
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+
+ Click the "Report Issue" ( ) button, located in the page header.
+
+ Tip: You can select the relevant text first, to include it in your report.
+
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 
+
