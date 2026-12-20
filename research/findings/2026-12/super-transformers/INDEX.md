@@ -1,8 +1,9 @@
 # Super-transformers: architecture and training levers for Rebar's 3.08M byte-level decoder
 
 Scan date: 2026-12-20. Corpus: 983 unique arXiv records harvested across 28 topic queries
-(2025-12 to 2026-12 prioritized plus foundational), 39 papers read deeply, 12 checked at
-abstract level. Ranked by promise x confidence for Rebar (3.08M params, byte-level,
+(2025-12 to 2026-12 prioritized plus foundational), 38 papers read in full text, 1 at
+abstract level ([papers-read.md](papers-read.md)). Cross-paper synthesis:
+[synthesis.md](synthesis.md). Ranked by promise x confidence for Rebar (3.08M params, byte-level,
 d128/8L/4H/hd32/ffn512/4 experts top-2, carry-window 128+band, ~5.6k B/s decode,
 ~20k B/s prefill, LME EM .2617/F1 .3497, BFCL ~28%).
 
@@ -36,8 +37,8 @@ Local evidence in this directory comes from probes on the shipped arm
 | 4 | [FFN-Profile](methods/04-ffn-profile.md) | Allocate FFN width non-uniformly by depth from measured intrinsic dimensionality (middle-heavy) at fixed total params | PPL -1-3% at equal params, or -10% params at equal PPL | 58-LLM middle-heavy profile; Rebar's per-layer FFN sensitivity | medium |
 | 5 | [RoPE-Budget](methods/05-rope-budget.md) | Measure per-layer positional demand, then allocate rotary pairs (or NoPE layers) under a fixed budget | PPL -0.5-1.5% at zero params; better length extrapolation | Layer-wise RoPE allocation; NoPE overfits absolute positions; hd32 has only 16 pairs | medium |
 | 6 | [ConvByte-Stem](methods/06-convbyte-stem.md) | Depthwise causal conv (k=3-5) before attention to supply local n-gram features cheaply | PPL -1-3%, speed -1-3% | MultiHeadPalette uses causal conv k=4 as its position mechanism; PheromoneLM conv backbone; measured locality | medium |
-| 7 | [CopySpec](methods/07-copyspec.md) | Draft 2-4 bytes from the existing copy/engram candidates and verify them in one forward | decode 1.2-1.8x if draft acceptance >= 0.6 | LoopMax drafts from the target's own recurrence; prior prompt-lookup speculation on CPU was negative (0.43-0.52x), but it paid for a drafter | low-medium |
-| 8 | [SinkGate-Precision](methods/08-sinkgate-precision.md) | Post-SDPA output gate plus sink/embedding-priority mixed precision | stability + small PPL; int8 KL cut | Sink spectral analysis; SinkRound; measured emb-dominated quant error | medium-low |
+| 7 | [SinkGate-Precision](methods/08-sinkgate-precision.md) | Post-SDPA output gate plus sink/embedding-priority mixed precision | stability + small PPL; int8 KL cut | Sink spectral analysis; SinkRound; measured emb-dominated quant error | medium-low |
+| 8 | [CopySpec](methods/07-copyspec.md) | Draft from the existing copy/engram candidates, verify in one forward | **measured negative**: 0.47 accepted bytes per verify (upper bound) | local `probe_copy.py`; super-decode speculation findings | high (negative) |
 
 ## Cross-cutting conclusions
 
