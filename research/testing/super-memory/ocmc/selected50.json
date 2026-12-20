@@ -1,0 +1,452 @@
+[
+ {
+  "index": 0,
+  "qid": "gpt4_2655b836",
+  "type": "temporal-reasoning",
+  "question": "What was the first issue I had with my new car after its first service?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0000/docs",
+  "n_sessions": 3,
+  "question_date": "2023-04-10"
+ },
+ {
+  "index": 1,
+  "qid": "gpt4_2487a7cb",
+  "type": "temporal-reasoning",
+  "question": "Which event did I attend first, the 'Effective Time Management' workshop or the 'Data Analysis using Python' webinar?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0001/docs",
+  "n_sessions": 2,
+  "question_date": "2023-05-28"
+ },
+ {
+  "index": 2,
+  "qid": "gpt4_76048e76",
+  "type": "temporal-reasoning",
+  "question": "Which vehicle did I take care of first in February, the bike or the car?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0002/docs",
+  "n_sessions": 2,
+  "question_date": "2023-03-10"
+ },
+ {
+  "index": 3,
+  "qid": "gpt4_2312f94c",
+  "type": "temporal-reasoning",
+  "question": "Which device did I got first, the Samsung Galaxy S22 or the Dell XPS 13?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0003/docs",
+  "n_sessions": 2,
+  "question_date": "2023-03-15"
+ },
+ {
+  "index": 4,
+  "qid": "0bb5a684",
+  "type": "temporal-reasoning",
+  "question": "How many days before the team meeting I was preparing for did I attend the workshop on 'Effective Communication in the Workplace'?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0004/docs",
+  "n_sessions": 2,
+  "question_date": "2023-01-13"
+ },
+ {
+  "index": 5,
+  "qid": "08f4fc43",
+  "type": "temporal-reasoning",
+  "question": "How many days had passed between the Sunday mass at St. Mary's Church and the Ash Wednesday service at the cathedral?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0005/docs",
+  "n_sessions": 2,
+  "question_date": "2023-02-20"
+ },
+ {
+  "index": 6,
+  "qid": "2c63a862",
+  "type": "temporal-reasoning",
+  "question": "How many days did it take for me to find a house I loved after starting to work with Rachel?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0006/docs",
+  "n_sessions": 2,
+  "question_date": "2022-03-02"
+ },
+ {
+  "index": 7,
+  "qid": "gpt4_385a5000",
+  "type": "temporal-reasoning",
+  "question": "Which seeds were started first, the tomatoes or the marigolds?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0007/docs",
+  "n_sessions": 2,
+  "question_date": "2023-03-10"
+ },
+ {
+  "index": 8,
+  "qid": "2a1811e2",
+  "type": "temporal-reasoning",
+  "question": "How many days had passed between the Hindu festival of Holi and the Sunday mass at St. Mary's Church?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0008/docs",
+  "n_sessions": 2,
+  "question_date": "2023-03-26"
+ },
+ {
+  "index": 9,
+  "qid": "bbf86515",
+  "type": "temporal-reasoning",
+  "question": "How many days before the 'Rack Fest' did I participate in the 'Turbocharged Tuesdays' event?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0009/docs",
+  "n_sessions": 2,
+  "question_date": "2023-06-28"
+ },
+ {
+  "index": 11,
+  "qid": "gpt4_0b2f1d21",
+  "type": "temporal-reasoning",
+  "question": "Which event happened first, the purchase of the coffee maker or the malfunction of the stand mixer?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0011/docs",
+  "n_sessions": 2,
+  "question_date": "2023-05-22"
+ },
+ {
+  "index": 12,
+  "qid": "f0853d11",
+  "type": "temporal-reasoning",
+  "question": "How many days had passed between the 'Walk for Hunger' event and the 'Coastal Cleanup' event?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0012/docs",
+  "n_sessions": 2,
+  "question_date": "2023-03-14"
+ },
+ {
+  "index": 13,
+  "qid": "gpt4_6ed717ea",
+  "type": "temporal-reasoning",
+  "question": "Which item did I purchase first, the dog bed for Max or the training pads for Luna?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0013/docs",
+  "n_sessions": 2,
+  "question_date": "2023-05-20"
+ },
+ {
+  "index": 14,
+  "qid": "gpt4_70e84552",
+  "type": "temporal-reasoning",
+  "question": "Which task did I complete first, fixing the fence or trimming the goats' hooves?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0014/docs",
+  "n_sessions": 2,
+  "question_date": "2023-05-22"
+ },
+ {
+  "index": 60,
+  "qid": "0a995998",
+  "type": "multi-session",
+  "question": "How many items of clothing do I need to pick up or return from a store?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0060/docs",
+  "n_sessions": 3,
+  "question_date": "2023-02-15"
+ },
+ {
+  "index": 61,
+  "qid": "6d550036",
+  "type": "multi-session",
+  "question": "How many projects have I led or am currently leading?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0061/docs",
+  "n_sessions": 4,
+  "question_date": "2023-05-30"
+ },
+ {
+  "index": 62,
+  "qid": "gpt4_59c863d7",
+  "type": "multi-session",
+  "question": "How many model kits have I worked on or bought?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0062/docs",
+  "n_sessions": 4,
+  "question_date": "2023-05-30"
+ },
+ {
+  "index": 63,
+  "qid": "b5ef892d",
+  "type": "multi-session",
+  "question": "How many days did I spend on camping trips in the United States this year?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0063/docs",
+  "n_sessions": 3,
+  "question_date": "2023-04-29"
+ },
+ {
+  "index": 64,
+  "qid": "e831120c",
+  "type": "multi-session",
+  "question": "How many weeks did it take me to watch all the Marvel Cinematic Universe movies and the main Star Wars films?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0064/docs",
+  "n_sessions": 2,
+  "question_date": "2023-05-30"
+ },
+ {
+  "index": 65,
+  "qid": "3a704032",
+  "type": "multi-session",
+  "question": "How many plants did I acquire in the last month?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0065/docs",
+  "n_sessions": 3,
+  "question_date": "2023-05-28"
+ },
+ {
+  "index": 66,
+  "qid": "gpt4_d84a3211",
+  "type": "multi-session",
+  "question": "How much total money have I spent on bike-related expenses since the start of the year?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0066/docs",
+  "n_sessions": 4,
+  "question_date": "2023-05-05"
+ },
+ {
+  "index": 67,
+  "qid": "aae3761f",
+  "type": "multi-session",
+  "question": "How many hours in total did I spend driving to my three road trip destinations combined?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0067/docs",
+  "n_sessions": 3,
+  "question_date": "2023-05-30"
+ },
+ {
+  "index": 69,
+  "qid": "dd2973ad",
+  "type": "multi-session",
+  "question": "What time did I go to bed on the day before I had a doctor's appointment?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0069/docs",
+  "n_sessions": 2,
+  "question_date": "2023-05-27"
+ },
+ {
+  "index": 70,
+  "qid": "c4a1ceb8",
+  "type": "multi-session",
+  "question": "How many different types of citrus fruits have I used in my cocktail recipes?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0070/docs",
+  "n_sessions": 4,
+  "question_date": "2023-05-28"
+ },
+ {
+  "index": 72,
+  "qid": "6cb6f249",
+  "type": "multi-session",
+  "question": "How many days did I take social media breaks in total?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0072/docs",
+  "n_sessions": 2,
+  "question_date": "2023-03-14"
+ },
+ {
+  "index": 73,
+  "qid": "46a3abf7",
+  "type": "multi-session",
+  "question": "How many tanks do I currently have, including the one I set up for my friend's kid?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0073/docs",
+  "n_sessions": 3,
+  "question_date": "2023-05-24"
+ },
+ {
+  "index": 74,
+  "qid": "36b9f61e",
+  "type": "multi-session",
+  "question": "What is the total amount I spent on luxury items in the past few months?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0074/docs",
+  "n_sessions": 3,
+  "question_date": "2023-05-30"
+ },
+ {
+  "index": 75,
+  "qid": "28dc39ac",
+  "type": "multi-session",
+  "question": "How many hours have I spent playing games in total?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0075/docs",
+  "n_sessions": 5,
+  "question_date": "2023-05-30"
+ },
+ {
+  "index": 122,
+  "qid": "6a1eabeb",
+  "type": "knowledge-update",
+  "question": "What was my personal best time in the charity 5K run?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0122/docs",
+  "n_sessions": 2,
+  "question_date": "2023-06-01"
+ },
+ {
+  "index": 123,
+  "qid": "6aeb4375",
+  "type": "knowledge-update",
+  "question": "How many Korean restaurants have I tried in my city?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0123/docs",
+  "n_sessions": 2,
+  "question_date": "2023-10-08"
+ },
+ {
+  "index": 124,
+  "qid": "830ce83f",
+  "type": "knowledge-update",
+  "question": "Where did Rachel move to after her recent relocation?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0124/docs",
+  "n_sessions": 2,
+  "question_date": "2023-06-24"
+ },
+ {
+  "index": 125,
+  "qid": "852ce960",
+  "type": "knowledge-update",
+  "question": "What was the amount I was pre-approved for when I got my mortgage from Wells Fargo?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0125/docs",
+  "n_sessions": 2,
+  "question_date": "2023-12-09"
+ },
+ {
+  "index": 126,
+  "qid": "945e3d21",
+  "type": "knowledge-update",
+  "question": "How often do I attend yoga classes to help with my anxiety?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0126/docs",
+  "n_sessions": 2,
+  "question_date": "2023-12-25"
+ },
+ {
+  "index": 127,
+  "qid": "d7c942c3",
+  "type": "knowledge-update",
+  "question": "Is my mom using the same grocery list method as me?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0127/docs",
+  "n_sessions": 2,
+  "question_date": "2023-05-08"
+ },
+ {
+  "index": 128,
+  "qid": "71315a70",
+  "type": "knowledge-update",
+  "question": "How many hours have I spent on my abstract ocean sculpture?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0128/docs",
+  "n_sessions": 2,
+  "question_date": "2023-06-18"
+ },
+ {
+  "index": 130,
+  "qid": "ce6d2d27",
+  "type": "knowledge-update",
+  "question": "What day of the week do I take a cocktail-making class?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0130/docs",
+  "n_sessions": 2,
+  "question_date": "2023-07-12"
+ },
+ {
+  "index": 131,
+  "qid": "9ea5eabc",
+  "type": "knowledge-update",
+  "question": "Where did I go on my most recent family trip?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0131/docs",
+  "n_sessions": 2,
+  "question_date": "2023-06-09"
+ },
+ {
+  "index": 133,
+  "qid": "a1eacc2a",
+  "type": "knowledge-update",
+  "question": "How many short stories have I written since I started writing regularly?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0133/docs",
+  "n_sessions": 2,
+  "question_date": "2023-06-14"
+ },
+ {
+  "index": 200,
+  "qid": "8a2466db",
+  "type": "single-session-preference",
+  "question": "Can you recommend some resources where I can learn more about video editing?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0200/docs",
+  "n_sessions": 1,
+  "question_date": "2023-05-24"
+ },
+ {
+  "index": 201,
+  "qid": "06878be2",
+  "type": "single-session-preference",
+  "question": "Can you suggest some accessories that would complement my current photography setup?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0201/docs",
+  "n_sessions": 1,
+  "question_date": "2023-05-30"
+ },
+ {
+  "index": 202,
+  "qid": "75832dbd",
+  "type": "single-session-preference",
+  "question": "Can you recommend some recent publications or conferences that I might find interesting?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0202/docs",
+  "n_sessions": 1,
+  "question_date": "2023-05-22"
+ },
+ {
+  "index": 204,
+  "qid": "35a27287",
+  "type": "single-session-preference",
+  "question": "Can you recommend some interesting cultural events happening around me this weekend?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0204/docs",
+  "n_sessions": 1,
+  "question_date": "2023-05-24"
+ },
+ {
+  "index": 206,
+  "qid": "195a1a1b",
+  "type": "single-session-preference",
+  "question": "Can you suggest some activities that I can do in the evening?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0206/docs",
+  "n_sessions": 1,
+  "question_date": "2023-05-24"
+ },
+ {
+  "index": 207,
+  "qid": "afdc33df",
+  "type": "single-session-preference",
+  "question": "My kitchen's becoming a bit of a mess again. Any tips for keeping it clean?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0207/docs",
+  "n_sessions": 1,
+  "question_date": "2023-05-28"
+ },
+ {
+  "index": 230,
+  "qid": "7161e7e2",
+  "type": "single-session-assistant",
+  "question": "I'm checking our previous chat about the shift rotation sheet for GM social media agents. Can you remind me what was the rotation for Admon on a Sunday?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0230/docs",
+  "n_sessions": 1,
+  "question_date": "2023-05-26"
+ },
+ {
+  "index": 231,
+  "qid": "c4f10528",
+  "type": "single-session-assistant",
+  "question": "I'm planning to visit Bandung again and I was wondering if you could remind me of the name of that restaurant in Cihampelas Walk that serves a great Nasi Goreng?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0231/docs",
+  "n_sessions": 1,
+  "question_date": "2023-05-25"
+ },
+ {
+  "index": 232,
+  "qid": "89527b6b",
+  "type": "single-session-assistant",
+  "question": "I'm going back to our previous conversation about the children's book on dinosaurs. Can you remind me what color was the scaly body of the Plesiosaur in the image?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0232/docs",
+  "n_sessions": 1,
+  "question_date": "2023-05-24"
+ },
+ {
+  "index": 294,
+  "qid": "58ef2f1c",
+  "type": "single-session-user",
+  "question": "When did I volunteer at the local animal shelter's fundraising dinner?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0294/docs",
+  "n_sessions": 1,
+  "question_date": "2023-04-02"
+ },
+ {
+  "index": 300,
+  "qid": "726462e0",
+  "type": "single-session-user",
+  "question": "What was the discount I got on my first purchase from the new clothing brand?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0300/docs",
+  "n_sessions": 1,
+  "question_date": "2023-05-30"
+ },
+ {
+  "index": 310,
+  "qid": "21436231",
+  "type": "single-session-user",
+  "question": "How many largemouth bass did I catch on my fishing trip to Lake Michigan?",
+  "docs": "/data/agent-work/tmp/lme_qa_llm_judge_full/qa_0310/docs",
+  "n_sessions": 1,
+  "question_date": "2023-05-23"
+ }
+]
