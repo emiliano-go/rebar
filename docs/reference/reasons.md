@@ -6,7 +6,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 
 | Reason | Raised at | Sites | Meaning |
 |---|---|---|---|
-| `access_denied` | `core_py/handle_core.py:685` | 17 | Policy forbids this tool, this argument, or this caller. |
+| `access_denied` | `core_py/handle_core.py:724` | 17 | Policy forbids this tool, this argument, or this caller. |
 | `action_not_allowed` | `core_py/handle_exec_parts/route.py:556` | 6 | The tool exists but does not declare that action. |
 | `all_required_bound` | `core_py/call_gate.py:149` | 1 | Every required argument was bound but the turn still had no complete executable call, so it was withheld rather than guessed. |
 | `ambiguous` | `core_py/handle_exec_parts/query.py:470` | 4 | More than one record matches and none wins. |
@@ -34,7 +34,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_field` | `core_py/shared_words.py:188` | 7 | A grouping was asked for on a field this tool does not declare. The refusal names the fields that would work, because guessing which one was meant would file a breakdown under the wrong heading. |
 | `no_history` | `core_py/handle_exec_parts/query.py:260` | 1 | The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report. |
 | `no_rate` | `tools/currency_cmd.py:165` | 2 | A currency conversion named a currency missing from the rate table, or did not say which currency the amount is in. The refusal names the known currencies rather than guessing a rate. |
-| `no_record` | `core_py/handle_core.py:613` | 18 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
+| `no_record` | `core_py/handle_core.py:652` | 18 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
 | `no_relevant_memory` | `core_py/reason_context.py:610` | 4 | The reasoning context held nothing that shares a subject with the question, so no answer was guessed from nearby rows. |
 | `no_rows` | `tools/chart_render.py:604` | 3 | The database answered the question's shape but no rows match its period or filter, so there is nothing to total. |
 | `no_shared_evidence` | `core_py/schema_surface.py:191` | 1 | No registered tool or cited evidence can supply the missing argument, so the call is declined. |
