@@ -1,0 +1,13 @@
+[package]
+name = "wccp"
+version = "0.1.0"
+edition = "2021"
+description = "Witness-carrying call plans: multiset, dependency and provenance certification for tool-calling turns"
+
+[[bin]]
+name = "wccp-bench"
+path = "src/main.rs"
+
+[profile.release]
+debug = false
+lto = true

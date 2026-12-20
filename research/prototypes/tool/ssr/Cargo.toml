@@ -1,0 +1,12 @@
+[package]
+name = "ssr"
+version = "0.1.0"
+edition = "2021"
+description = "Speculative state replay with transactional batch commit for multi-turn tool use"
+
+[[bin]]
+name = "ssr-bench"
+path = "src/main.rs"
+
+[profile.release]
+lto = true
