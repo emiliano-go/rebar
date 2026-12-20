@@ -1,0 +1,67 @@
+{
+ "summary": {
+  "n": 1,
+  "n_answerable_evidence": 1,
+  "session_recall": 0.0,
+  "turn_recall": 0.0,
+  "gold_any": 0.0,
+  "gold_top": 0.0,
+  "gold_pkg": 0.0,
+  "gold_norm": 0.0,
+  "gold_top_norm": 0.0,
+  "gold_pkg_norm": 0.0,
+  "top1_in_evidence": 0.0,
+  "em": 0.0,
+  "f1": 0.0,
+  "dropped_by_budget": 0,
+  "conflicts": 0,
+  "fusion_matched": 0,
+  "fusion_missed": 0,
+  "fusion_traced": 0,
+  "per_type": {
+   "temporal-reasoning": {
+    "n": 1,
+    "session_recall": 0.0,
+    "turn_recall": 0.0,
+    "gold_any": 0.0,
+    "gold_top": 0.0,
+    "gold_pkg": 0.0,
+    "gold_norm": 0.0,
+    "gold_top_norm": 0.0,
+    "gold_pkg_norm": 0.0,
+    "top1_in_evidence": 0.0,
+    "em": 0.0,
+    "f1": 0.0
+   }
+  }
+ },
+ "rows": [
+  {
+   "qid": "gpt4_2655b836",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 3,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 0.0,
+   "turn_recall": 0.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 0,
+   "n_spans": 140,
+   "n_pkg": 140,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "error",
+   "reason": null,
+   "pred": "",
+   "fusion": {}
+  }
+ ]
+}

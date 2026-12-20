@@ -1,0 +1,928 @@
+{
+ "summary": {
+  "n": 10,
+  "n_answerable": 10,
+  "em": 0.3,
+  "f1": 0.47857142857142854,
+  "em_alt": 0.5,
+  "f1_alt": 0.6452380952380953,
+  "answered": 10,
+  "no_answer": 0,
+  "no_answer_reasons": {},
+  "contains_gold": 0.3,
+  "abstain_ok": [
+   0,
+   0
+  ],
+  "avg_taught": 3.8,
+  "errors": 0,
+  "ingest_ok": [
+   10,
+   10
+  ],
+  "per_type": {
+   "temporal-reasoning": {
+    "n": 10,
+    "n_answerable": 10,
+    "em": 0.3,
+    "f1": 0.47857142857142854,
+    "em_alt": 0.5,
+    "f1_alt": 0.6452380952380953,
+    "answered": 10,
+    "no_answer": 0,
+    "no_answer_reasons": {},
+    "contains_gold": 0.3,
+    "abstain_ok": [
+     0,
+     0
+    ],
+    "avg_taught": 3.8,
+    "errors": 0,
+    "ingest_ok": [
+     10,
+     10
+    ]
+   }
+  },
+  "overall_em": 0.3,
+  "overall_f1": 0.47857142857142854,
+  "overall_acc": 0.3,
+  "headline_variant": "baseline",
+  "generalization": {},
+  "work": "/data/agent-work/tmp/lme_mg_smoke",
+  "elapsed_s": 5.3,
+  "requested": 10,
+  "split": "all",
+  "seed": 0,
+  "variants": [
+   "baseline"
+  ]
+ },
+ "diagnostics": {
+  "temporal-reasoning": {
+   "n": 10,
+   "correct": 3,
+   "statuses": {
+    "done": 10
+   },
+   "abstain_reasons": {},
+   "tools": {
+    "docs": 10
+   }
+  },
+  "n_failed": 7,
+  "examples": [
+   {
+    "qid": "bbf86515",
+    "type": "temporal-reasoning",
+    "abst": false,
+    "status": "done",
+    "reason": null,
+    "tool": "docs",
+    "gold": "4 days.",
+    "pred": "3 days",
+    "em": 0,
+    "f1": 0.5,
+    "error": null
+   },
+   {
+    "qid": "08f4fc43",
+    "type": "temporal-reasoning",
+    "abst": false,
+    "status": "done",
+    "reason": null,
+    "tool": "docs",
+    "gold": "30 days. 31 days (including the last day) is also acceptable.",
+    "pred": "30 days",
+    "em": 0,
+    "f1": 0.33333333333333337,
+    "error": null
+   },
+   {
+    "qid": "2a1811e2",
+    "type": "temporal-reasoning",
+    "abst": false,
+    "status": "done",
+    "reason": null,
+    "tool": "docs",
+    "gold": "21 days. 22 days (including the last day) is also acceptable.",
+    "pred": "21 days",
+    "em": 0,
+    "f1": 0.33333333333333337,
+    "error": null
+   },
+   {
+    "qid": "gpt4_2655b836",
+    "type": "temporal-reasoning",
+    "abst": false,
+    "status": "done",
+    "reason": null,
+    "tool": "docs",
+    "gold": "GPS system not functioning correctly",
+    "pred": "yeah, the GPS",
+    "em": 0,
+    "f1": 0.28571428571428575,
+    "error": null
+   },
+   {
+    "qid": "0bb5a684",
+    "type": "temporal-reasoning",
+    "abst": false,
+    "status": "done",
+    "reason": null,
+    "tool": "docs",
+    "gold": "7 days. 8 days (including the last day) is also acceptable.",
+    "pred": "0 days",
+    "em": 0,
+    "f1": 0.16666666666666669,
+    "error": null
+   }
+  ]
+ },
+ "rows": [
+  {
+   "index": 0,
+   "qid": "gpt4_2655b836",
+   "base_qid": "gpt4_2655b836",
+   "variant": "baseline",
+   "seed": 0,
+   "type": "temporal-reasoning",
+   "abst": false,
+   "gold": "GPS system not functioning correctly",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "yeah, the GPS",
+   "em": 0,
+   "f1": 0.28571428571428575,
+   "em_alt": 0,
+   "f1_alt": 0.28571428571428575,
+   "ok": 0,
+   "correct": 0,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 3,
+     "bytes": 44138,
+     "source": "/data/agent-work/tmp/lme_mg_smoke/qa_0000/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 32,
+      "merged": 5,
+      "superseded": 0,
+      "conflicted": 0,
+      "secrets": 6,
+      "documents": 3,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 7,
+   "n_sessions": 3,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-04-10",
+    "2023-04-10",
+    "2023-04-10"
+   ],
+   "question_date": "2023-04-10",
+   "answer_session_ids": [
+    "answer_4be1b6b4_2",
+    "answer_4be1b6b4_3",
+    "answer_4be1b6b4_1"
+   ],
+   "latency_s": 1.035,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "yeah, the GPS",
+    "source": "memory > Session answer_4be1b6b4_3 - 2023/04/10 (Mon) 14:47 > 04 User (2023/04/10 (Mon) 14:47)",
+    "ask": "What was the first issue I had with my new car after its first service?"
+   }
+  },
+  {
+   "index": 1,
+   "qid": "gpt4_2487a7cb",
+   "base_qid": "gpt4_2487a7cb",
+   "variant": "baseline",
+   "seed": 0,
+   "type": "temporal-reasoning",
+   "abst": false,
+   "gold": "'Data Analysis using Python' webinar",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "Data Analysis using Python webinar",
+   "em": 1,
+   "f1": 1.0,
+   "em_alt": 1,
+   "f1_alt": 1.0,
+   "ok": 0,
+   "correct": 1,
+   "contains_gold": 1,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 2,
+     "bytes": 35651,
+     "source": "/data/agent-work/tmp/lme_mg_smoke/qa_0001/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 11,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 1,
+      "secrets": 0,
+      "documents": 2,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 1,
+   "n_sessions": 2,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-05-28",
+    "2023-05-28"
+   ],
+   "question_date": "2023-05-28",
+   "answer_session_ids": [
+    "answer_1c6b85ea_1",
+    "answer_1c6b85ea_2"
+   ],
+   "latency_s": 0.951,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "Data Analysis using Python webinar",
+    "source": "",
+    "ask": "Which event did I attend first, the 'Effective Time Management' workshop or the 'Data Analysis using Python' webinar?"
+   }
+  },
+  {
+   "index": 2,
+   "qid": "gpt4_76048e76",
+   "base_qid": "gpt4_76048e76",
+   "variant": "baseline",
+   "seed": 0,
+   "type": "temporal-reasoning",
+   "abst": false,
+   "gold": "bike",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "bike",
+   "em": 1,
+   "f1": 1.0,
+   "em_alt": 1,
+   "f1_alt": 1.0,
+   "ok": 0,
+   "correct": 1,
+   "contains_gold": 1,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 2,
+     "bytes": 26928,
+     "source": "/data/agent-work/tmp/lme_mg_smoke/qa_0002/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 21,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 3,
+      "secrets": 3,
+      "documents": 2,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 7,
+   "n_sessions": 2,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-03-10",
+    "2023-03-10"
+   ],
+   "question_date": "2023-03-10",
+   "answer_session_ids": [
+    "answer_b535969f_2",
+    "answer_b535969f_1"
+   ],
+   "latency_s": 1.029,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "bike",
+    "source": "",
+    "ask": "Which vehicle did I take care of first in February, the bike or the car?"
+   }
+  },
+  {
+   "index": 3,
+   "qid": "gpt4_2312f94c",
+   "base_qid": "gpt4_2312f94c",
+   "variant": "baseline",
+   "seed": 0,
+   "type": "temporal-reasoning",
+   "abst": false,
+   "gold": "Samsung Galaxy S22",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "Samsung Galaxy S22",
+   "em": 1,
+   "f1": 1.0,
+   "em_alt": 1,
+   "f1_alt": 1.0,
+   "ok": 0,
+   "correct": 1,
+   "contains_gold": 1,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 2,
+     "bytes": 27664,
+     "source": "/data/agent-work/tmp/lme_mg_smoke/qa_0003/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 16,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 3,
+      "secrets": 2,
+      "documents": 2,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 4,
+   "n_sessions": 2,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-03-15",
+    "2023-03-15"
+   ],
+   "question_date": "2023-03-15",
+   "answer_session_ids": [
+    "answer_5328c3c2_1",
+    "answer_5328c3c2_2"
+   ],
+   "latency_s": 0.867,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "Samsung Galaxy S22",
+    "source": [
+     "s001.md"
+    ],
+    "ask": "Which device did I got first, the Samsung Galaxy S22 or the Dell XPS 13?"
+   }
+  },
+  {
+   "index": 4,
+   "qid": "0bb5a684",
+   "base_qid": "0bb5a684",
+   "variant": "baseline",
+   "seed": 0,
+   "type": "temporal-reasoning",
+   "abst": false,
+   "gold": "7 days. 8 days (including the last day) is also acceptable.",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "0 days",
+   "em": 0,
+   "f1": 0.16666666666666669,
+   "em_alt": 0,
+   "f1_alt": 0.5,
+   "ok": 0,
+   "correct": 0,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 2,
+     "bytes": 36904,
+     "source": "/data/agent-work/tmp/lme_mg_smoke/qa_0004/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 17,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 4,
+      "secrets": 0,
+      "documents": 2,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 6,
+   "n_sessions": 2,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-01-13",
+    "2023-01-13"
+   ],
+   "question_date": "2023-01-13",
+   "answer_session_ids": [
+    "answer_e936197f_1",
+    "answer_e936197f_2"
+   ],
+   "latency_s": 0.88,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "0 days",
+    "source": "",
+    "ask": "How many days before the team meeting I was preparing for did I attend the workshop on 'Effective Communication in the Workplace'?"
+   }
+  },
+  {
+   "index": 5,
+   "qid": "08f4fc43",
+   "base_qid": "08f4fc43",
+   "variant": "baseline",
+   "seed": 0,
+   "type": "temporal-reasoning",
+   "abst": false,
+   "gold": "30 days. 31 days (including the last day) is also acceptable.",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "30 days",
+   "em": 0,
+   "f1": 0.33333333333333337,
+   "em_alt": 1,
+   "f1_alt": 1.0,
+   "ok": 0,
+   "correct": 0,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 2,
+     "bytes": 34276,
+     "source": "/data/agent-work/tmp/lme_mg_smoke/qa_0005/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 15,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 0,
+      "secrets": 1,
+      "documents": 2,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 2,
+   "n_sessions": 2,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-02-20",
+    "2023-02-20"
+   ],
+   "question_date": "2023-02-20",
+   "answer_session_ids": [
+    "answer_6ea1541e_2",
+    "answer_6ea1541e_1"
+   ],
+   "latency_s": 0.709,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "30 days",
+    "source": "",
+    "ask": "How many days had passed between the Sunday mass at St. Mary's Church and the Ash Wednesday service at the cathedral?"
+   }
+  },
+  {
+   "index": 6,
+   "qid": "2c63a862",
+   "base_qid": "2c63a862",
+   "variant": "baseline",
+   "seed": 0,
+   "type": "temporal-reasoning",
+   "abst": false,
+   "gold": "14 days. 15 days (including the last day) is also acceptable.",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "1 day",
+   "em": 0,
+   "f1": 0.16666666666666669,
+   "em_alt": 0,
+   "f1_alt": 0.16666666666666669,
+   "ok": 0,
+   "correct": 0,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 2,
+     "bytes": 28118,
+     "source": "/data/agent-work/tmp/lme_mg_smoke/qa_0006/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 14,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 0,
+      "secrets": 0,
+      "documents": 2,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 2,
+   "n_sessions": 2,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2022-03-02",
+    "2022-03-02"
+   ],
+   "question_date": "2022-03-02",
+   "answer_session_ids": [
+    "answer_d39b7977_1",
+    "answer_d39b7977_2"
+   ],
+   "latency_s": 0.661,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "1 day",
+    "source": "",
+    "ask": "How many days did it take for me to find a house I loved after starting to work with Rachel?"
+   }
+  },
+  {
+   "index": 7,
+   "qid": "gpt4_385a5000",
+   "base_qid": "gpt4_385a5000",
+   "variant": "baseline",
+   "seed": 0,
+   "type": "temporal-reasoning",
+   "abst": false,
+   "gold": "Tomatoes",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "marigolds",
+   "em": 0,
+   "f1": 0.0,
+   "em_alt": 0,
+   "f1_alt": 0.0,
+   "ok": 0,
+   "correct": 0,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 2,
+     "bytes": 21666,
+     "source": "/data/agent-work/tmp/lme_mg_smoke/qa_0007/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 17,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 0,
+      "secrets": 0,
+      "documents": 2,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 3,
+   "n_sessions": 2,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-03-10",
+    "2023-03-10"
+   ],
+   "question_date": "2023-03-10",
+   "answer_session_ids": [
+    "answer_7a4a93f1_2",
+    "answer_7a4a93f1_1"
+   ],
+   "latency_s": 0.775,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "marigolds",
+    "source": "",
+    "ask": "Which seeds were started first, the tomatoes or the marigolds?"
+   }
+  },
+  {
+   "index": 8,
+   "qid": "2a1811e2",
+   "base_qid": "2a1811e2",
+   "variant": "baseline",
+   "seed": 0,
+   "type": "temporal-reasoning",
+   "abst": false,
+   "gold": "21 days. 22 days (including the last day) is also acceptable.",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "21 days",
+   "em": 0,
+   "f1": 0.33333333333333337,
+   "em_alt": 1,
+   "f1_alt": 1.0,
+   "ok": 0,
+   "correct": 0,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 2,
+     "bytes": 28127,
+     "source": "/data/agent-work/tmp/lme_mg_smoke/qa_0008/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 21,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 1,
+      "secrets": 0,
+      "documents": 2,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 3,
+   "n_sessions": 2,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-03-26",
+    "2023-03-26"
+   ],
+   "question_date": "2023-03-26",
+   "answer_session_ids": [
+    "answer_1cc3cd0c_2",
+    "answer_1cc3cd0c_1"
+   ],
+   "latency_s": 0.84,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "21 days",
+    "source": "",
+    "ask": "How many days had passed between the Hindu festival of Holi and the Sunday mass at St. Mary's Church?"
+   }
+  },
+  {
+   "index": 9,
+   "qid": "bbf86515",
+   "base_qid": "bbf86515",
+   "variant": "baseline",
+   "seed": 0,
+   "type": "temporal-reasoning",
+   "abst": false,
+   "gold": "4 days.",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "3 days",
+   "em": 0,
+   "f1": 0.5,
+   "em_alt": 0,
+   "f1_alt": 0.5,
+   "ok": 0,
+   "correct": 0,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 2,
+     "bytes": 29995,
+     "source": "/data/agent-work/tmp/lme_mg_smoke/qa_0009/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 18,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 6,
+      "secrets": 1,
+      "documents": 2,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 3,
+   "n_sessions": 2,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-06-28",
+    "2023-06-28"
+   ],
+   "question_date": "2023-06-28",
+   "answer_session_ids": [
+    "answer_b3763b6b_1",
+    "answer_b3763b6b_2"
+   ],
+   "latency_s": 0.858,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "3 days",
+    "source": "memory",
+    "ask": "How many days before the 'Rack Fest' did I participate in the 'Turbocharged Tuesdays' event?"
+   }
+  }
+ ]
+}

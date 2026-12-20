@@ -1,0 +1,439 @@
+{
+ "summary": {
+  "n": 1,
+  "n_answerable": 1,
+  "em": 0.0,
+  "f1": 0.28571428571428575,
+  "em_alt": 0.0,
+  "f1_alt": 0.28571428571428575,
+  "answered": 1,
+  "no_answer": 0,
+  "no_answer_reasons": {},
+  "contains_gold": 0.0,
+  "abstain_ok": [
+   0,
+   0
+  ],
+  "avg_taught": 7.0,
+  "errors": 0,
+  "ingest_ok": [
+   1,
+   1
+  ],
+  "per_type": {
+   "temporal-reasoning": {
+    "n": 1,
+    "n_answerable": 1,
+    "em": 0.0,
+    "f1": 0.28571428571428575,
+    "em_alt": 0.0,
+    "f1_alt": 0.28571428571428575,
+    "answered": 1,
+    "no_answer": 0,
+    "no_answer_reasons": {},
+    "contains_gold": 0.0,
+    "abstain_ok": [
+     0,
+     0
+    ],
+    "avg_taught": 7.0,
+    "errors": 0,
+    "ingest_ok": [
+     1,
+     1
+    ]
+   }
+  },
+  "overall_em": 0.0,
+  "overall_f1": 0.28571428571428575,
+  "overall_acc": 0.0,
+  "latency_s": {
+   "median": 9.67,
+   "p95": 9.67,
+   "total": 9.67
+  },
+  "rss_kb": 61384,
+  "child_rss_kb": 61384,
+  "fusion": {
+   "traced": 1,
+   "injected": 0,
+   "rows": 0,
+   "fields": 12,
+   "matched": 0,
+   "missed": 12,
+   "abstained": 0,
+   "rendered": 0,
+   "modes": [
+    "['render', 'trace', 'verify']"
+   ]
+  },
+  "invented_numbers": 0,
+  "rows_with_invented_numbers": 0,
+  "answered_on_abstain": 0,
+  "headline_variant": "baseline",
+  "generalization": {},
+  "work": "/data/agent-work/tmp/lme_smoke",
+  "elapsed_s": 9.7,
+  "requested": 1,
+  "split": "all",
+  "seed": 0,
+  "repeat": 1,
+  "variants": [
+   "baseline"
+  ],
+  "run_meta": {
+   "schema": "lme-report/v1",
+   "harness": "qa_bench",
+   "dataset_sha256": "cd8beca15b60b31f4fe823f7b637b38a040d8d4f066e163e3f8b7f915dfd953b",
+   "split": "all",
+   "seed": 0,
+   "variants": [
+    "baseline"
+   ],
+   "requested": 1,
+   "repeat": 1
+  },
+  "clusters": {
+   "schema": "lme-report/v1",
+   "n_rows": 1,
+   "buckets": {
+    "partial_overlap": {
+     "n": 1,
+     "answerable": 1,
+     "abstention": 0,
+     "types": {
+      "temporal-reasoning": 1
+     },
+     "statuses": {
+      "done": 1
+     },
+     "reasons": {},
+     "tools": {
+      "docs": 1
+     },
+     "examples": [
+      {
+       "qid": "gpt4_2655b836",
+       "type": "temporal-reasoning",
+       "status": "done",
+       "reason": null,
+       "tool": "docs",
+       "gold": "GPS system not functioning correctly",
+       "pred": "yeah, the GPS",
+       "f1": 0.28571428571428575,
+       "judge": null,
+       "invented_numbers": []
+      }
+     ]
+    }
+   },
+   "other": {},
+   "n_failed": 1,
+   "share_of_failures": {
+    "partial_overlap": 1.0
+   }
+  },
+  "headroom": {
+   "schema": "lme-report/v1",
+   "n": 1,
+   "n_answerable": 1,
+   "em": 0.0,
+   "judge_acc": 0.0,
+   "judge_yes_em_no": 0,
+   "judge_no_em_yes": 0,
+   "judge_errors": 0,
+   "contains_gold_em_no": 0,
+   "declared_alt_em_no": 0,
+   "evidence_present_abstained": 0,
+   "answered_wrong": 1,
+   "achievable": {
+    "grader_union": 0,
+    "evidence_union": 0,
+    "any_union": 0,
+    "note": "oracle upper bounds on this run, not expectations"
+   },
+   "per_type": {
+    "temporal-reasoning": {
+     "n": 1,
+     "em_correct": 0,
+     "judge_yes": 0,
+     "contains_gold": 0,
+     "evidence_present_abstained": 0
+    }
+   }
+  }
+ },
+ "diagnostics": {
+  "temporal-reasoning": {
+   "n": 1,
+   "correct": 0,
+   "statuses": {
+    "done": 1
+   },
+   "abstain_reasons": {},
+   "tools": {
+    "docs": 1
+   }
+  },
+  "n_failed": 1,
+  "examples": [
+   {
+    "qid": "gpt4_2655b836",
+    "type": "temporal-reasoning",
+    "abst": false,
+    "status": "done",
+    "reason": null,
+    "tool": "docs",
+    "gold": "GPS system not functioning correctly",
+    "pred": "yeah, the GPS",
+    "em": 0,
+    "f1": 0.28571428571428575,
+    "error": null
+   }
+  ]
+ },
+ "rows": [
+  {
+   "index": 0,
+   "qid": "gpt4_2655b836",
+   "base_qid": "gpt4_2655b836",
+   "variant": "baseline",
+   "seed": 0,
+   "repeat": 0,
+   "type": "temporal-reasoning",
+   "abst": false,
+   "question": "What was the first issue I had with my new car after its first service?",
+   "gold": "GPS system not functioning correctly",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "yeah, the GPS",
+   "em": 0,
+   "f1": 0.28571428571428575,
+   "em_alt": 0,
+   "f1_alt": 0.28571428571428575,
+   "ok": 0,
+   "correct": 0,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 3,
+     "bytes": 44138,
+     "source": "/data/agent-work/tmp/lme_smoke/qa_0000/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 32,
+      "merged": 5,
+      "superseded": 0,
+      "conflicted": 0,
+      "secrets": 6,
+      "documents": 3,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 7,
+   "n_sessions": 3,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-04-10",
+    "2023-04-10",
+    "2023-04-10"
+   ],
+   "question_date": "2023-04-10",
+   "answer_session_ids": [
+    "answer_4be1b6b4_2",
+    "answer_4be1b6b4_3",
+    "answer_4be1b6b4_1"
+   ],
+   "latency_s": 9.67,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "yeah, the GPS",
+    "source": "memory > Session answer_4be1b6b4_3 - 2023/04/10 (Mon) 14:47 > 04 User (2023/04/10 (Mon) 14:47)",
+    "fused_answer": {
+     "modes": [
+      "render",
+      "trace",
+      "verify"
+     ],
+     "fields": 12,
+     "verified": 0,
+     "matched": [],
+     "missed": [
+      "ledger:e1faec4665c1ccd98",
+      "ledger:ebfd9ea2ed21ec020",
+      "ledger:e16906d3403f6ed6c",
+      "ledger:e38d96879fa477a18",
+      "ledger:ef526d79962d627e3",
+      "ledger:ec8560544c06f2e86",
+      "ledger:e273d1344afa625ec",
+      "ledger:e907cbaea51ba8c82",
+      "claim:Session answer_4be1b6b4_2",
+      "claim:Session answer_4be1b6b4_2",
+      "claim:Session answer_4be1b6b4_1",
+      "claim:Session answer_4be1b6b4_2"
+     ],
+     "fingerprint": "b54ba4699ddd1bb1",
+     "expected": "other",
+     "answer_type": "text",
+     "units": {
+      "asked": [],
+      "answer": []
+     },
+     "candidates": [
+      {
+       "source": "ledger:e1faec4665c1ccd98",
+       "value": "2023-03-15",
+       "score": 0.385,
+       "verified": false
+      },
+      {
+       "source": "ledger:ebfd9ea2ed21ec020",
+       "value": "2023-03-15",
+       "score": 0.154,
+       "verified": false
+      },
+      {
+       "source": "ledger:e16906d3403f6ed6c",
+       "value": "2023-03-22",
+       "score": 0.385,
+       "verified": false
+      },
+      {
+       "source": "ledger:e38d96879fa477a18",
+       "value": "2023-05-15",
+       "score": 0.077,
+       "verified": false
+      },
+      {
+       "source": "ledger:ef526d79962d627e3",
+       "value": "able to resolve the issue with your GPS system",
+       "score": 0.308,
+       "verified": false
+      },
+      {
+       "source": "ledger:ec8560544c06f2e86",
+       "value": "2023-03-15",
+       "score": 0.077,
+       "verified": false
+      }
+     ],
+     "verdict": "answer",
+     "reason": "",
+     "before": "yeah, the GPS",
+     "after": "yeah, the GPS"
+    },
+    "source_text": "## 04 User (2023/04/10 (Mon) 14:47)\n\nI'll definitely ask those questions when I visit the detailer. And yeah, the GPS issue was a bit frustrating, but at least it was resolved quickly. By the way, do you know if there are any specific car wax products that are better suited for cars with advanced paint finishes, like my silver Honda Civic?\n\n",
+    "evidence": [
+     {
+      "doc_id": "s001",
+      "version": 1,
+      "start": 6233,
+      "end": 6576,
+      "section": "Session answer_4be1b6b4_3 - 2023/04/10 (Mon) 14:47 > 04 User (2023/04/10 (Mon) 14:47)",
+      "text": "## 04 User (2023/04/10 (Mon) 14:47)\n\nI'll definitely ask those questions when I visit the detailer. And yeah, the GPS issue was a bit frustrating, but at least it was resolved quickly. By the way, do you know if there are any specific car wax products that are better suited for cars with advanced paint finishes, like my silver Honda Civic?\n\n"
+     }
+    ],
+    "ask": "What was the first issue I had with my new car after its first service?"
+   },
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e1faec4665c1ccd98",
+     "ledger:ebfd9ea2ed21ec020",
+     "ledger:e16906d3403f6ed6c",
+     "ledger:e38d96879fa477a18",
+     "ledger:ef526d79962d627e3",
+     "ledger:ec8560544c06f2e86",
+     "ledger:e273d1344afa625ec",
+     "ledger:e907cbaea51ba8c82",
+     "claim:Session answer_4be1b6b4_2",
+     "claim:Session answer_4be1b6b4_2",
+     "claim:Session answer_4be1b6b4_1",
+     "claim:Session answer_4be1b6b4_2"
+    ],
+    "fingerprint": "b54ba4699ddd1bb1",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:e1faec4665c1ccd98",
+      "value": "2023-03-15",
+      "score": 0.385,
+      "verified": false
+     },
+     {
+      "source": "ledger:ebfd9ea2ed21ec020",
+      "value": "2023-03-15",
+      "score": 0.154,
+      "verified": false
+     },
+     {
+      "source": "ledger:e16906d3403f6ed6c",
+      "value": "2023-03-22",
+      "score": 0.385,
+      "verified": false
+     },
+     {
+      "source": "ledger:e38d96879fa477a18",
+      "value": "2023-05-15",
+      "score": 0.077,
+      "verified": false
+     },
+     {
+      "source": "ledger:ef526d79962d627e3",
+      "value": "able to resolve the issue with your GPS system",
+      "score": 0.308,
+      "verified": false
+     },
+     {
+      "source": "ledger:ec8560544c06f2e86",
+      "value": "2023-03-15",
+      "score": 0.077,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "yeah, the GPS",
+    "after": "yeah, the GPS"
+   },
+   "invented_numbers": [],
+   "rss_kb": 61384,
+   "child_rss_kb": 61384
+  }
+ ]
+}

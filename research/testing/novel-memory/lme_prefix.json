@@ -1,0 +1,28 @@
+{
+ "mode": "prefix",
+ "n": 60,
+ "em": 0.0,
+ "f1": 0.0,
+ "examples": [
+  {
+   "gold": "GPS system not functioning correctly",
+   "pred": "amber_23"
+  },
+  {
+   "gold": "The information provided is not enough. From the information provided, You haven't started working at Google yet.",
+   "pred": "copper_23"
+  },
+  {
+   "gold": "'Data Analysis using Python' webinar",
+   "pred": "copper_92"
+  },
+  {
+   "gold": "30 days. 31 days (including the last day) is also acceptable.",
+   "pred": "copper_92"
+  },
+  {
+   "gold": "bike",
+   "pred": "amber_26"
+  }
+ ]
+}
