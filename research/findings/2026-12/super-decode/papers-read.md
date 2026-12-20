@@ -2015,3 +2015,19 @@ Full-text digests: `data/digests/<id>.md`; per-paper notes: `data/deep-notes.md`
 | 2402.00518 | 2024-02-01 | A | EE-Tuning: An Economical yet Scalable Solution for Tuning Early-Exit Large Language Models |
 | 2310.09987 | 2023-10-16 | A | Network Disruption via Continuous Batch Removal: The Case of Sicilian Mafia |
 | 2305.19404 | 2023-05-30 | A | Incremental Learning for Heterogeneous Structure Segmentation in Brain Tumor MRI |
+
+## Second-pass cross-references (findings read, not new arXiv reading)
+
+These are sibling research artifacts read for cross-domain synthesis on 2026-12-20. Counts are as reported by each directory's INDEX/README; they were not re-verified paper by paper.
+
+| Source | What was read | Reported scale |
+|---|---|---|
+| `super-decode` (this dir) | findings 01-07, INDEX | 1,917 scanned, 36 full text |
+| `super-memory` | INDEX, README candidate sections (TCEA, ASC, PCR, CAG, AAP, OCM, VSR) | 591 papers, 38 deep, 10 conclusions, 7 candidates |
+| `inference-speed` | INDEX and all 14 finding summaries | 1,352 unique, 73 screened, 68 abstract, 14 full text |
+| `memory-organs` | INDEX | 13 findings |
+| `small-models-heads` | INDEX | 26 deep reads, 14 findings |
+| `cross-domain` | INDEX | 14 findings |
+| `tool-calling` | INDEX | 1,671 candidates, 54 papers, 13 findings |
+| `novel-storage-systems` | INDEX | 288 triaged, 29 full + 3 abstract, 5 systems |
+| `super-transformers` | INDEX (appeared in the main checkout during this pass) | 983 records, 39 deep, 12 abstract, 12 methods |
