@@ -108,8 +108,15 @@ def anchor(arg):
     transliterated and folded, never truncated to a guess: the field name
     itself stays the original argument, only the anchor the extractor reads
     has to be a lowercase ASCII word.
+
+    camelCase is split into its words first: ``useShortName`` is the fields
+    ``use short name``, so the sentence "prefer using short names" can be
+    read by the same word matching as a snake_case argument.
     """
-    text = unicodedata.normalize("NFKD", str(arg))
+    raw = str(arg)
+    raw = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", raw)
+    raw = re.sub(r"(?<=[A-Z])(?=[A-Z][a-z])", "_", raw)
+    text = unicodedata.normalize("NFKD", raw)
     text = text.encode("ascii", "ignore").decode("ascii").lower()
     text = re.sub(r"[^a-z0-9]+", "_", text).strip("_")
     if not text or not text[0].isalpha():
@@ -304,6 +311,46 @@ def _container_hit(v, got):
     return False
 
 
+#: Declared parameter type names, folded to the family the field grammar
+#: understands.  BFCL instances come from many languages' tool surfaces, so a
+#: type may be spelled as a JSON type ("integer"), a Java type ("int",
+#: "HashMap", "ArrayList"), a JavaScript type ("Bigint", "Boolean") or not at
+#: all.  The family decides how a value is read and rendered; the original
+#: spelling stays in the schema handed to the binder.
+_TYPE_FAMILY = {}
+
+
+def _type_family(ty):
+    """The field family of one declared type name (case-insensitive alias).
+
+    Unknown names keep the old behaviour (``other`` -> dropped), so a type
+    nobody has taught the grammar is still counted honestly instead of being
+    guessed into a scalar.
+    """
+    key = str(ty or "").strip().lower()
+    if key in _TYPE_FAMILY:
+        return _TYPE_FAMILY[key]
+    if key.startswith(("arraylist", "array<", "list", "set", "queue", "stack",
+                      "array", "tuple", "collection", "sequence")):
+        fam = "container"
+    elif key.startswith(("hashmap", "hashtable", "map", "dict", "object",
+                         "record", "json")):
+        fam = "container"
+    elif key in ("int", "integer", "long", "short", "byte", "float", "double",
+                 "number", "bigint", "uint", "usize", "isize", "i32", "i64",
+                 "u32", "u64", "f32", "f64", "decimal"):
+        fam = "number"
+    elif key in ("bool", "boolean"):
+        fam = "boolean"
+    elif key in ("str", "string", "char", "character", "text", "any",
+                 "void", "none", "null", "unknown", "jsonstring"):
+        fam = "string"
+    else:
+        fam = "other"
+    _TYPE_FAMILY[key] = fam
+    return fam
+
+
 def build_spec(fn, idx, used_kws, ntoks, names_set=None):
     """One BFCL function -> one contract-compliant tool spec (derivation v2).
 
@@ -355,28 +402,29 @@ def build_spec(fn, idx, used_kws, ntoks, names_set=None):
             if fm:
                 field_meta[arg] = fm
         ty = (meta or {}).get("type", "string")
-        if ty in ("integer", "number", "float"):
+        family = _type_family(ty)
+        if family == "number":
             # contract v2: anchored number - "number@base" reads the
             # number named by 'base'; several numbers per call allowed.
             # Anchors lowercase: registration requires a lowercase word,
             # _anchored matches case-insensitively.
             fields[arg] = "number@" + anchor(arg)
             arg_map[arg] = arg
-        elif ty == "boolean":
+        elif family == "boolean":
             fields[arg] = "boolean@" + anchor(arg)
             arg_map[arg] = arg
         elif arg in ("title", "item"):
             # reserved model field names: keyword semantics (validated)
             fields[arg] = "keyword"
             arg_map[arg] = arg
-        elif ty == "string":
+        elif family == "string":
             # contract v3: every string arg is an anchored value field
             # ("value@city" parses "city Paris" via _anchored's string
             # branch). The old one-keyword + one-value grammar dropped the
             # 3rd+ string arg (the measured args 5.0% ceiling).
             fields[arg] = "value@" + anchor(arg)
             arg_map[arg] = arg
-        elif ty in ("array", "object", "dict", "tuple", "any"):
+        elif family == "container":
             # structured args are not scalar fields: the spec carries the
             # original JSON Schema and the schema-guided binder fills them.
             # The field entry is the store's declaration (do_create copies

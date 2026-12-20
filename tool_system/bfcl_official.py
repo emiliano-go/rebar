@@ -225,35 +225,109 @@ def calls_from_result(result, specs):
     return calls
 
 
-def _js_literal(value):
+def _js_element(value):
+    """One element inside a JS array/object literal (quoted where safe)."""
     if isinstance(value, bool):
         return "true" if value else "false"
-    if isinstance(value, str):
-        return json.dumps(value)
     if value is None:
         return "null"
+    if isinstance(value, str):
+        return json.dumps(value)
     if isinstance(value, (list, tuple)):
-        return "[%s]" % ", ".join(_js_literal(v) for v in value)
+        return "[%s]" % ", ".join(_js_element(v) for v in value)
     if isinstance(value, dict):
         return "{%s}" % ", ".join(
-            "%s: %s" % (json.dumps(k), _js_literal(v))
+            "%s: %s" % (json.dumps(k), _js_element(v))
             for k, v in value.items())
     return repr(value)
 
 
-def _java_literal(value):
+def _js_literal(value, declared="any"):
+    """A bound value as the text js_type_converter reads.
+
+    Top-level ``String``/``any`` is raw text (the converter returns it
+    unchanged unless it is quoted); containers use the literal syntax the
+    converter parses.  Numbers and booleans are spelled as JS.
+    """
+    tl = str(declared or "any").lower()
     if isinstance(value, bool):
         return "true" if value else "false"
-    if isinstance(value, str):
-        return value
     if value is None:
         return "null"
+    if isinstance(value, str):
+        # the String converter strips one pair of quotes; the any converter
+        # keeps the text verbatim, so only String is quoted
+        return json.dumps(value) if tl in ("string", "str") else value
+    if isinstance(value, (int, float)):
+        if tl == "bigint":
+            return "%dn" % int(value)
+        return json.dumps(value)
     if isinstance(value, (list, tuple)):
-        return "new Object[]{%s}" % ", ".join(
-            _java_literal(v) for v in value)
+        return "[%s]" % ", ".join(_js_element(v) for v in value)
     if isinstance(value, dict):
-        return "new HashMap<>() {{ %s }}" % " ".join(
-            'put("%s", %s);' % (k, _java_literal(v))
+        return "{%s}" % ", ".join(
+            "%s: %s" % (json.dumps(k), _js_element(v))
+            for k, v in value.items())
+    return repr(value)
+
+
+def _java_scalar(value, declared):
+    tl = str(declared or "any").lower()
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if value is None:
+        return "null"
+    if tl == "char":
+        return "'%s'" % str(value)[:1]
+    if tl == "long":
+        try:
+            return "%dL" % int(value)
+        except (TypeError, ValueError):
+            return str(value)
+    if tl == "float":
+        try:
+            return "%sf" % repr(float(value)).rstrip("f")
+        except (TypeError, ValueError):
+            return str(value)
+    if tl in ("double", "integer", "int", "short", "byte"):
+        return str(value)
+    return str(value)
+
+
+def _java_element(value, nested):
+    """One element of a Java collection, in the converter's own syntax."""
+    if isinstance(value, str):
+        # ArrayList/Map element readers strip the surrounding double quotes
+        return json.dumps(value)
+    return _java_scalar(value, nested)
+
+
+def _java_literal(value, declared="any"):
+    """A bound value as the text java_type_converter reads.
+
+    The converter is the authority: ``ArrayList``/``Array``/``HashMap`` each
+    parse a specific literal syntax, ``String``/``any`` are taken verbatim,
+    and numeric types need their suffix (long ``L``, float ``f``).
+    """
+    tl = str(declared or "any").lower()
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if value is None:
+        return "null"
+    if isinstance(value, str):
+        return value
+    if isinstance(value, (int, float)):
+        return _java_scalar(value, declared)
+    if isinstance(value, (list, tuple)):
+        items = list(value)
+        if tl.startswith("arraylist") or tl.startswith("list"):
+            return "new ArrayList<Object>(Arrays.asList(%s))" % ", ".join(
+                _java_element(v, None) for v in items)
+        return "new Object[]{%s}" % ", ".join(
+            _java_element(v, None) for v in items)
+    if isinstance(value, dict):
+        return "new HashMap<String, Object>() {{ %s }}" % " ".join(
+            'put("%s", %s);' % (k, _java_element(v, None))
             for k, v in value.items())
     return repr(value)
 
@@ -263,13 +337,15 @@ def render_value(value, declared_type, language):
 
     Python keeps the typed value: the checker compares it against the
     possible answer's typed values.  Java/JavaScript checkers expect the raw
-    text a model would emit and convert it themselves.
+    text a model would emit and convert it themselves, so the declared
+    parameter type decides the literal spelling (long ``L``, float ``f``,
+    ArrayList ``Arrays.asList``, ...).
     """
     if language == "Python":
         return value
     if language == "JavaScript":
-        return _js_literal(value)
-    return _java_literal(value)
+        return _js_literal(value, declared_type)
+    return _java_literal(value, declared_type)
 
 
 def render_call(original_name, args, spec, language):
@@ -385,6 +461,22 @@ def _is_relevance(category):
     return "relevance" in category and "irrelevance" not in category
 
 
+def _missing_required(calls, specs):
+    """How many schema-required arguments the calls leave unbound.
+
+    The tool's own JSON Schema is the contract: a required property that is
+    absent means the API call cannot run, whatever the text said.  Used only
+    to decide whether a retry is more complete, never to judge correctness.
+    """
+    missing = 0
+    for call in calls:
+        for name, args in call.items():
+            spec = (specs.get(name) or (None,))[0] or {}
+            required = ((spec.get("parameters") or {}).get("required") or [])
+            missing += sum(1 for arg in required if arg not in args)
+    return missing
+
+
 def run_single_turn(category, instances, possible, data_dir, limit=0):
     """Official AST / relevance / irrelevance pass for one category."""
     import bfcl_run as _bf
@@ -427,6 +519,28 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                     hint = short["candidates"][0]
                     result = ctl.handle("%s (using %s)" % (query, hint))
                     raw_calls = calls_from_result(result, specs)
+            elif raw_calls and not _is_irrelevance(category) \
+                    and not _is_relevance(category):
+                # A call that leaves a required argument unbound is not a
+                # finished call: the schema says the API cannot run it.  One
+                # bounded retry names the best shortlisted operation and is
+                # kept only when it binds strictly more of the required
+                # arguments - a completeness check against the tool's own
+                # contract, never against the expected answer.
+                missing = _missing_required(raw_calls, specs)
+                if missing:
+                    from core_py.schema_surface import bounded_shortlist
+                    short = bounded_shortlist(
+                        query, [v[0] for v in specs.values()], k=1)
+                    tried = {name for call in raw_calls for name in call}
+                    if short["candidates"] \
+                            and short["candidates"][0] not in tried:
+                        hint = short["candidates"][0]
+                        retry = ctl.handle("%s (using %s)" % (query, hint))
+                        retried = calls_from_result(retry, specs)
+                        if retried \
+                                and _missing_required(retried, specs) < missing:
+                            result, raw_calls = retry, retried
             veto = None
             if raw_calls and ABSTAIN is not None and ABSTAIN.tools_enabled():
                 decision = ABSTAIN.decide_tools(

@@ -43,6 +43,12 @@ class EngineMixin:
         return out
     def _extract_anchored(self, t, text, out, stripped):
         """Anchored/meta/date/year/unit readers; returns the stripped text."""
+        # Quoted spans are explicit arguments by convention: an id, a path, a
+        # code expression or a name is quoted precisely so the reader can tell
+        # it apart from the prose around it ("company 'ABC Ltd.'"). They are
+        # assigned FIRST, before any heuristic reader can consume the span or
+        # take the slot: a guess must never outrank an explicit quote.
+        self._quoted_fill(t, out, stripped)
         # a category slot reads its head noun's modifier before a generic
         # name copy can take the wrong phrase ("Thai food", "theft crimes")
         from core_py.extraction_bind import type_value as _type_value
@@ -246,12 +252,6 @@ class EngineMixin:
                 um = _UNIT_RE.search(stripped)
             if um:
                 out[field] = um.group(1).lower()
-        # Quoted spans are explicit arguments by convention: an id, a path, a
-        # code expression or a name is quoted precisely so the reader can tell
-        # it apart from the prose around it ("company 'ABC Ltd.'"). They are
-        # assigned here, before the heuristic name copy, so a guess can never
-        # take the slot an explicit quote was written for.
-        self._quoted_fill(t, out, stripped)
         return stripped
     @staticmethod
     def _quoted_fill(t, out, text):
@@ -282,14 +282,13 @@ class EngineMixin:
             return
         taken = {str(x).strip().lower() for x in out.values()
                  if isinstance(x, str)}
+        explicit = {v.lower() for v, _ in quoted}
         for v, pos in quoted:
             if v.lower() in taken:
                 continue
             before = text[max(0, pos - 48):pos]
             best = None
             for f in t["fields"]:
-                if f in out:
-                    continue
                 for tok in re.split(r"[_ ]+", f.lower()):
                     if len(tok) < 3:
                         continue
@@ -300,8 +299,12 @@ class EngineMixin:
                         if best is None or dist < best[0]:
                             best = (dist, f)
             if best is not None:
-                out[best[1]] = v
-                taken.add(v.lower())
+                # A quote is explicit: it wins over a heuristic span that
+                # already took the slot, unless that span was itself quoted.
+                old = out.get(best[1])
+                if old is None or str(old).strip().lower() not in explicit:
+                    out[best[1]] = v
+                    taken.add(v.lower())
         rest_fields = [f for f, fty in t["fields"].items()
                        if f not in out and "@" in fty
                        and fty.split("@", 1)[0] == "value"]
