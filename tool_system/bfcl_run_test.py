@@ -95,5 +95,88 @@ ok, unt, _miss = B._grade_call(
 gate("official grading compares a dict gold leaf by leaf",
      ok and unt == 0, (ok, unt))
 
+# -- the verified step controller's bounded recovery loop ----------------
+class FakeCtl:
+    """A tool handle that records queries and returns scripted observations."""
+
+    def __init__(self, script):
+        self.script = script
+        self.queries = []
+
+    def handle(self, q):
+        self.queries.append(q)
+        for prefix, r in self.script:
+            if q == prefix:      # exact: an empty key must not shadow a retry
+                return dict(r)
+        return {"status": "abstain", "reason": "no_action"}
+
+
+def _ctl_env(**kw):
+    saved = {k: os.environ.get(k) for k in kw}
+    for k, v in kw.items():
+        if v is None:
+            os.environ.pop(k, None)
+        else:
+            os.environ[k] = str(v)
+    return saved
+
+
+def _ctl_restore(saved):
+    for k, v in saved.items():
+        if v is None:
+            os.environ.pop(k, None)
+        else:
+            os.environ[k] = v
+
+
+OK = {"status": "done", "tool": "probe_tool", "action": "create",
+      "record": {"weight": 1.0}}
+NO = {"status": "abstain", "reason": "no_action"}
+SPEC = {"name": "probe_tool", "parameters": {"properties": {"weight": {
+    "type": "float"}}}}
+KEYS = ("REBAR_STEP_CONTROLLER", "REBAR_STEP_CONTROLLER_MODE",
+        "REBAR_STEP_CONTROLLER_RETRY")
+
+saved = _ctl_env(**{k: None for k in KEYS})
+try:
+    c = FakeCtl([("", NO)])
+    B.control_handle(c, "do it", SPEC)
+    gate("controller off makes exactly one call", len(c.queries) == 1,
+         c.queries)
+
+    _ctl_env(REBAR_STEP_CONTROLLER="1")
+    c = FakeCtl([("do it", OK)])
+    gate("a successful first call is not retried",
+         B.control_handle(c, "do it", SPEC) == OK and len(c.queries) == 1,
+         c.queries)
+
+    c = FakeCtl([("", NO), ("do it (use probe_tool)", OK)])
+    r = B.control_handle(c, "do it", SPEC)
+    gate("a hinted retry recovers a no-action observation",
+         r.get("status") == "done" and len(c.queries) == 2, c.queries)
+
+    c = FakeCtl([("", NO)])
+    r = B.control_handle(c, "do it", SPEC)
+    gate("the planner caps retries at three calls and returns the first",
+         len(c.queries) == 3 and r == NO, c.queries)
+
+    c = FakeCtl([("", NO), ("do it (use probe_tool)", OK)])
+    B.control_handle(c, "do it", SPEC)
+    keys = [q for q in c.queries]
+    gate("retries use different call keys", len(set(keys)) == len(keys), keys)
+
+    _ctl_env(REBAR_STEP_CONTROLLER_MODE="readonly")
+    c = FakeCtl([("", NO)])
+    B.control_handle(c, "do it", SPEC)
+    gate("read-only never retries", len(c.queries) == 1, c.queries)
+
+    _ctl_env(REBAR_STEP_CONTROLLER_MODE="on",
+             REBAR_STEP_CONTROLLER_RETRY="0")
+    c = FakeCtl([("", NO)])
+    B.control_handle(c, "do it", SPEC)
+    gate("retry ablation keeps one call", len(c.queries) == 1, c.queries)
+finally:
+    _ctl_restore(saved)
+
 print("BFCL-RUN-TEST-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)
