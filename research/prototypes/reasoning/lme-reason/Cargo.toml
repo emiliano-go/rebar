@@ -1,0 +1,12 @@
+[package]
+name = "lme-reason"
+version = "0.1.0"
+edition = "2021"
+description = "Novel reasoning methods applied to saved LongMemEval rows: determinant judge gate, obligation-typed check allocation, typed demand-ledger closure"
+
+[dependencies]
+cascade-alloc = { path = "../cascade-alloc" }
+demand-ledger = { path = "../demand-ledger" }
+
+[profile.release]
+opt-level = 2
