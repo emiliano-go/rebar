@@ -455,6 +455,10 @@ def _answer(q, L, ctx, depth=False):
     covers every branch - prose, episodic, preference, plan - instead of
     only the one that happens to return a span.
     """
+    # The selection stage reads the turns of THIS call only: a stale stash
+    # from an earlier call in the same context is not evidence for this one.
+    if isinstance(ctx, dict):
+        ctx.pop("_answer_turns", None)
     result = _answer_impl(q, L, ctx, depth)
     try:
         from . import coverage_first as _cf
@@ -465,7 +469,64 @@ def _answer(q, L, ctx, depth=False):
         pkg = ctx.get("_context_package")
         result = (result[0], result[1],
                   _cf.pack_from_package(result[2], pkg, ctx))
-    return result
+    return _select(q, ctx, result)
+
+
+def _select(q, ctx, result):
+    """Collect answer candidates and, when on, choose among them.
+
+    A diagnostic by default: ``REBAR_ANSWER_ARB=shadow`` records what the
+    ledger, the whole-archive aggregate and a typed plan would have said
+    beside the answer the routing produced, and changes nothing.
+    ``REBAR_ANSWER_ARB=on`` additionally applies answer_select.choose.
+    """
+    try:
+        from . import answer_select as _as
+    except ImportError:
+        import answer_select as _as
+    if not _as.enabled() or not isinstance(ctx, dict):
+        return result
+    if not isinstance(result, tuple) or len(result) < 2:
+        return result
+    # Only a turn that actually read retrieved evidence is a question: the
+    # "remember that ..." calls of ingestion also run through this path, and
+    # they have no turns, no candidates and no reason to pay for the stage.
+    turns = ctx.pop("_answer_turns", None) or []
+    if not turns or not _as.is_question(q):
+        return result
+    primary = result[1] if result[0] in ("answer", "conflict") else None
+    span = result[2] if len(result) > 2 else None
+    cands = _as.collect(q, ctx, turns, primary=primary,
+                        primary_detail={"date": _span_date(ctx, span)})
+    chosen = _as.choose(q, cands) if _as.mode() == "on" else None
+    _as.record(q, cands, chosen)
+    if chosen is None:
+        return result
+    return (result[0], chosen.value, span)
+
+
+def _span_date(ctx, span):
+    """The ISO date of the first session a span cites, or None."""
+    files = []
+    if isinstance(span, tuple) and len(span) >= 2 and span[1]:
+        files.append(str(span[1]))
+    elif isinstance(span, list):
+        for item in span:
+            if isinstance(item, tuple) and len(item) >= 2 and item[1]:
+                files.append(str(item[1]))
+    filemap = (ctx or {}).get("rust_filemap") or {}
+    dates = (ctx or {}).get("rust_doc_dates") or {}
+    rev = {}
+    for did, name in filemap.items():
+        rev.setdefault(str(name), did)
+    for name in files:
+        did = rev.get(name)
+        if did is None:
+            continue
+        m = re.search(r"(\d{4})/(\d{2})/(\d{2})", str(dates.get(did) or ""))
+        if m:
+            return "-".join(m.groups())
+    return None
 
 
 def _answer_impl(q, L, ctx, depth=False):

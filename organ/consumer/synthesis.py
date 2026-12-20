@@ -590,7 +590,7 @@ def _order(plan, rows):
 TRUST = {"diff_days": "override", "order": "fallback"}
 
 ENV = "REBAR_SYNTHESIS"
-MODES = ("fallback", "override", "trace")
+MODES = ("fallback", "override", "trace", "shadow")
 #: Override is the measured default. On a 60-case LongMemEval oracle sample
 #: (19/12/2026) override-only scored EM .2586/F1 .384, fallback-only and off
 #: both .2414/.3754, and override+fallback .2586/.384 - fallback added nothing,
@@ -605,6 +605,8 @@ def modes():
     ``1``/``on``/``all`` enables every mode, a comma list enables some and a
     ``-name`` removes one. An unknown word is ignored rather than fatal, so
     a typo in a deployment variable cannot take the answer path down.
+    ``shadow`` is diagnostic only: it lets a caller run a plan for its value
+    without changing the answer, and no production stage passes it.
     """
     raw = os.environ.get(ENV, "").strip()
     if raw == "":
@@ -633,7 +635,7 @@ def attempt(question, ctx, turns=None, today=None, stage="override"):
     owns the final answer triple. Trace mode is honoured by the caller
     reading :meth:`Outcome.trace`, so this function stays a pure decision.
     """
-    if stage not in modes():
+    if stage != "shadow" and stage not in modes():
         return None
     plan = plan_for(question)
     if not plan:
