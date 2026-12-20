@@ -1,0 +1,106 @@
+{
+  "note": "Real Rebar decoder measurements on this host, 2026-12-20. The host was heavily oversubscribed (loadavg 118 on 16 CPUs), so absolute times are inflated; ratios within one process are the usable part. Deterministic numbers (geometry, allocation census) are unaffected by load.",
+  "host": {
+    "cpu": "AMD Ryzen 7 5800X 8-Core",
+    "cpus": 16,
+    "l2_bytes_per_core": 524288,
+    "l3_bytes": 33554432,
+    "loadavg_1m": 118.88,
+    "date": "2026-12-20"
+  },
+  "decoder_dump": {
+    "path": "/home/eclipse/Documents/GitHub/rebar/models/rebar-intent-v3d.pt.rs.bin",
+    "floats": 3079960,
+    "tensors": 135,
+    "layers": 8,
+    "d_model": 128,
+    "heads": 4,
+    "head_dim": 32,
+    "ffn": 512,
+    "vocab": 260,
+    "window": 128,
+    "band": 64,
+    "tile": 64,
+    "win_kv": 128,
+    "ring_cap_slots": 264,
+    "ring_cap_formula": "window + band + 8 + band = 264 (decoder-rs/src/model/load.rs), summary_tiles=0",
+    "kv_read_bytes_per_row_step": 1048576,
+    "kv_read_formula": "layers*heads*window*2*head_dim*4 = 8*4*128*2*32*4",
+    "kv_ring_bytes_per_row": 2162688,
+    "kv_ring_formula": "2*layers*ring_cap*heads*head_dim*4 = 2*8*264*4*32*4",
+    "weights_bytes_f32": 12319840
+  },
+  "mem_census": {
+    "command": "mem_census <dump> 256 16",
+    "exit": 0,
+    "after_load_live_mb": 14.695,
+    "after_load_peak_mb": 14.717,
+    "after_decode_live_mb": 14.819,
+    "decode_phase_alloc_bytes": 0,
+    "load_allocs": 1173,
+    "load_bytes_mb": 18.136,
+    "prefill_allocs": 29645,
+    "prefill_bytes_mb": 97.635
+  },
+  "scaling": {
+    "command": "RB_THREADS=1 scaling <dump> <sessions> 16 64",
+    "exit": 0,
+    "runs": [
+      {"sessions": 1, "p50_ms": 1.111, "p95_ms": 23.814, "aggregate_tok_s": 15, "rss_mb": 19.7},
+      {"sessions": 2, "p50_ms": 2.580, "p95_ms": 10.336, "aggregate_tok_s": 55, "rss_mb": 35.7},
+      {"sessions": 4, "p50_ms": 4.066, "p95_ms": 18.439, "aggregate_tok_s": 84, "rss_mb": 67.9}
+    ],
+    "reading": "per-session p50 grows linearly (1.11 -> 2.58 -> 4.07 ms) while aggregate only 15 -> 55 -> 84 tok/s and RSS grows ~16 MB per session (weights 14 MB + 2.16 MB ring): independent decoders re-read the weights each, so the aggregate is bandwidth-shared. This is the no-packing baseline the joint band sweep replaces."
+  },
+  "prefixbench": {
+    "command": "prefixbench <dump> 2",
+    "exit": 0,
+    "page_bytes": 4096,
+    "prefill_1024_tokens_ms": 4899.29,
+    "restore_1024_tokens_ms": 13.020,
+    "speedup_1024": 376,
+    "prefill_2048_tokens_ms": 29592.13,
+    "restore_2048_tokens_ms": 4.634,
+    "speedup_2048": 6386,
+    "pages_1024_tokens": 582,
+    "kv_bytes_per_token_prefix": 2328,
+    "kv_bytes_per_token_formula": "582 pages * 4096 B / 1024 tokens",
+    "cache_entries": 2,
+    "cache_in_memory_mib": 4.5,
+    "forced_run_per_byte_ms": 7354.856,
+    "forced_run_batched_ms": 1854.338,
+    "forced_run_speedup": 3.97,
+    "forced_states": 50,
+    "head_run": 4
+  },
+  "rowblock": {
+    "command": "cargo run --release --bin rowblock (research/prototypes/super-decode/rust-dispatch)",
+    "exit": 0,
+    "rows": 128,
+    "per_row_ms": 1213.793,
+    "block2_ms": 492.699,
+    "block4_ms": 545.261,
+    "block8_ms": 270.413,
+    "block16_ms": 406.820,
+    "block8_avx2_ms": 327.578,
+    "speedup_block8_vs_per_row": 4.49,
+    "block16_vs_block8": 0.665,
+    "parity_max_abs_diff": 0.0,
+    "avx2_parity_max_abs_diff": 4.768e-6
+  },
+  "loadbench": {
+    "command": "loadbench <dump> 3",
+    "exit": 0,
+    "median_load_ms": 76.2
+  },
+  "bench": {
+    "command": "bench <dump> 512 64",
+    "exit": 0,
+    "window": 128,
+    "prefill_ms": 3497.9,
+    "prefill_tok_s": 146,
+    "decode_ms_per_byte": 715.848,
+    "resident_mb": 20.4,
+    "reading": "decode absolute is not comparable to the documented 22.9 ms/128-row serving figure (different threads, batch and host load); only the in-run prefill/decode ratio is retained."
+  }
+}

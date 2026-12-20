@@ -1,0 +1,59 @@
+multi-session    C=1   policy               total ms   ms/req     cut  >=5% windows
+multi-session    C=1   static               618611.9  1909.30    0.0%      0%  worst    0.0%  regressed 0
+multi-session    C=1   pack                 618611.9  1909.30    0.0%      0%  worst    0.0%  regressed 0
+multi-session    C=1   spec-gate            618745.0  1909.71   -0.0%      0%  worst   -0.1%  regressed 0
+multi-session    C=1   kv-shrink            618611.9  1909.30    0.0%      0%  worst    0.0%  regressed 0
+multi-session    C=1   kv+overlap           618231.7  1908.12    0.1%      0%  worst    0.1%  regressed 0
+multi-session    C=1   pack+spec-gate       618745.0  1909.71   -0.0%      0%  worst   -0.1%  regressed 0
+multi-session    C=1   baes                 612242.2  1889.64    1.0%      0%  worst    0.9%  regressed 0
+
+multi-session    C=8   policy               total ms   ms/req     cut  >=5% windows
+multi-session    C=8   static               935654.3  2887.82    0.0%      0%  worst    0.0%  regressed 0
+multi-session    C=8   pack                 935654.3  2887.82    0.0%      0%  worst    0.0%  regressed 0
+multi-session    C=8   spec-gate            935579.2  2887.59    0.0%      0%  worst   -0.0%  regressed 0
+multi-session    C=8   kv-shrink            741946.2  2289.96   20.7%     98%  worst    0.0%  regressed 0
+multi-session    C=8   kv+overlap           679898.8  2098.45   27.3%     98%  worst    0.1%  regressed 0
+multi-session    C=8   pack+spec-gate       935579.2  2887.59    0.0%      0%  worst   -0.0%  regressed 0
+multi-session    C=8   baes                 673092.8  2077.45   28.1%     98%  worst    1.1%  regressed 0
+
+single-session   C=1   policy               total ms   ms/req     cut  >=5% windows
+single-session   C=1   static               120253.6   683.26    0.0%      0%  worst    0.0%  regressed 0
+single-session   C=1   pack                 120253.6   683.26    0.0%      0%  worst    0.0%  regressed 0
+single-session   C=1   spec-gate            120253.6   683.26    0.0%      0%  worst    0.0%  regressed 0
+single-session   C=1   kv-shrink            120253.6   683.26    0.0%      0%  worst    0.0%  regressed 0
+single-session   C=1   kv+overlap           120180.0   682.84    0.1%      0%  worst    0.1%  regressed 0
+single-session   C=1   pack+spec-gate       120253.6   683.26    0.0%      0%  worst    0.0%  regressed 0
+single-session   C=1   baes                 118990.1   676.08    1.1%      0%  worst    1.0%  regressed 0
+
+single-session   C=8   policy               total ms   ms/req     cut  >=5% windows
+single-session   C=8   static               129062.5   733.31    0.0%      0%  worst    0.0%  regressed 0
+single-session   C=8   pack                 129062.5   733.31    0.0%      0%  worst    0.0%  regressed 0
+single-session   C=8   spec-gate            128639.8   730.91    0.3%      0%  worst    0.2%  regressed 0
+single-session   C=8   kv-shrink            120253.6   683.26    6.8%     36%  worst    0.0%  regressed 0
+single-session   C=8   kv+overlap           120180.0   682.84    6.9%     36%  worst    0.1%  regressed 0
+single-session   C=8   pack+spec-gate       128639.8   730.91    0.3%      0%  worst    0.2%  regressed 0
+single-session   C=8   baes                 118571.5   673.70    8.1%     45%  worst    1.4%  regressed 0
+
+reserve  16 rows: static  736322.1 ms  baes  673092.8 ms  cut   8.6%
+reserve  64 rows: static  819542.2 ms  baes  673092.8 ms  cut  17.9%
+reserve 128 rows: static  935654.3 ms  baes  673092.8 ms  cut  28.1%
+predictions
+  P1_pack_plus_gate_beats_either             FAIL
+  P2_verify_substitute_after_packing         PASS
+  P3_prefetch_only_above_5pct_L2_miss        PASS
+  P4_over_reserved_KV_collapses              PASS
+  P5_depth_frontier                          NOT TESTED
+grid: 9/12 cells with multi-session cut >=5% and no single-session regression
+  pool  128 MB A= 16  multi   27.6%  single   35.6%
+  pool  128 MB A= 64  multi   27.5%  single   35.6%
+  pool  128 MB A=256  multi   27.4%  single   35.7%
+  pool  256 MB A= 16  multi   32.5%  single   44.9%
+  pool  256 MB A= 64  multi   32.5%  single   44.8%
+  pool  256 MB A=256  multi   32.3%  single   44.8%
+  pool  512 MB A= 16  multi   28.1%  single    7.9%
+  pool  512 MB A= 64  multi   28.1%  single    8.1%
+  pool  512 MB A=256  multi   27.8%  single    8.9%
+  pool 1024 MB A= 16  multi    3.4%  single    1.1%
+  pool 1024 MB A= 64  multi    3.4%  single    1.4%
+  pool 1024 MB A=256  multi    3.4%  single    2.4%
+wrote results.json
