@@ -620,6 +620,8 @@ def rank_package(query, rust, pkg, doc_ids=None, doc_dates=None,
         if sel is None or not res.get("conflict"):
             return pkg
         ev = list(pkg.get("evidence") or [])
+        _before_docs = sorted({str(e.get("doc_id")) for e in ev
+                               if e.get("doc_id") is not None})
         # For a current-state read, the older statements in the chain are
         # no longer true; leaving them in the package lets the answer stage
         # quote the replaced value.  Drop exactly the chain rows that the
@@ -663,6 +665,16 @@ def rank_package(query, rust, pkg, doc_ids=None, doc_dates=None,
             "conflict": bool(res.get("conflict")),
         }
         out["verification"] = ver
+        try:
+            from . import coverage_trace as _ct
+        except ImportError:
+            import coverage_trace as _ct
+        _ct.trace("state_key", q=query, docs_before=_before_docs,
+                  docs_after=sorted({str(e.get("doc_id")) for e in kept
+                                     if e.get("doc_id") is not None}),
+                  dropped=len(ev) - len(kept), selected=sel.get("id"),
+                  intent=it or "current", chain=len(res.get("chain") or []),
+                  conflict=bool(res.get("conflict")))
         return out
     except Exception:
         return pkg

@@ -326,6 +326,16 @@ ENV_MEANING = {
                         "(a state question's latest-valid mention is placed "
                         "first and the replaced ones are dropped); unset keeps "
                         "it on.",
+    "REBAR_COVERAGE_FIRST": "Coverage-first evidence modes in the consumer: "
+                            "`order` interleaves retrieved turns by session, "
+                            "`evidence` keeps one span per retrieved session "
+                            "in the answer's evidence, `merge` unions this "
+                            "turn's context packages, `all` runs every part. "
+                            "Unset or `off` reproduces the old line exactly.",
+    "REBAR_COVERAGE_TRACE": "Path of a JSONL file where the consumer appends "
+                            "one line per answer stage (retrieval package, "
+                            "state-key repair, route, episodic/preference "
+                            "outcome). Diagnostic only; unset writes nothing.",
     "REBAR_MULTIHOP": "`1` enables conservative multi-hop retrieval repair in "
                       "ranked_spans; unset leaves the original retrieval line "
                       "unchanged.",
