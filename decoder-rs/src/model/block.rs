@@ -47,9 +47,14 @@ impl Decoder {
                 self.exec.as_ref(),
                 use_gemm,
             );
-            for i in 0..n {
+            let o_addr = oall.as_ptr() as usize;
+            let x_addr = x.as_mut_ptr() as usize;
+            par_rows(self.exec.as_ref(), n, |i| {
+                // SAFETY: job i adds row i of oall into row i of x.
+                let oall = unsafe { std::slice::from_raw_parts(o_addr as *const f32, n * d) };
+                let x = unsafe { std::slice::from_raw_parts_mut(x_addr as *mut f32, n * d) };
                 axpy(1.0, &oall[i * d..i * d + d], &mut x[i * d..i * d + d]);
-            }
+            });
 
             if dbg && li == 0 {
                 trace.push(("l0.out".to_string(), x[..d].to_vec()));
@@ -144,15 +149,15 @@ impl Decoder {
             lo.saturating_sub(self.st.k0).min(self.st.n)
         };
         let blk = &self.blocks[li];
-        for i in 0..n {
-            rmsnorm_row(
-                &x[i * d..i * d + d],
-                &blk.n1,
-                &mut xn[i * d..i * d + d],
-                d,
-                RMS_EPS,
-            );
-        }
+        let xn_addr = xn.as_mut_ptr() as usize;
+        let x_addr = x.as_ptr() as usize;
+        par_rows(self.exec.as_ref(), n, |i| {
+            // SAFETY: job i writes row i of xn and reads row i of x; the rows
+            // are disjoint and both buffers outlive the dispatch.
+            let xn = unsafe { std::slice::from_raw_parts_mut(xn_addr as *mut f32, n * d) };
+            let x = unsafe { std::slice::from_raw_parts(x_addr as *const f32, n * d) };
+            rmsnorm_row(&x[i * d..i * d + d], &blk.n1, &mut xn[i * d..i * d + d], d, RMS_EPS);
+        });
         if dbg && li == 0 {
             trace.push(("l0.xn".to_string(), xn[..d].to_vec()));
         }
@@ -169,48 +174,65 @@ impl Decoder {
         );
         let half_h = hd / 2;
         if li == 0 || !self.rope_shared {
-            for i in 0..n {
+            let sin_addr = sin_t.as_mut_ptr() as usize;
+            let cos_addr = cos_t.as_mut_ptr() as usize;
+            let rope_inv = &blk.rope_inv;
+            par_rows(self.exec.as_ref(), n, |i| {
                 let pos = (t0 + i) as f64;
+                // SAFETY: job i writes only row i of each table.
+                let sin_t = unsafe { std::slice::from_raw_parts_mut(sin_addr as *mut f32, n * half_h) };
+                let cos_t = unsafe { std::slice::from_raw_parts_mut(cos_addr as *mut f32, n * half_h) };
                 for j in 0..half_h {
-                    let f = pos * (blk.rope_inv[j] as f64);
+                    let f = pos * (rope_inv[j] as f64);
                     let (s, c) = f.sin_cos();
                     sin_t[i * half_h + j] = s as f32;
                     cos_t[i * half_h + j] = c as f32;
                 }
-            }
+            });
         }
-        for i in 0..n {
-            for hh in 0..h {
-                let base = i * 3 * d + hh * hd;
-                let qd = (i * h + hh) * hd;
-                rmsnorm_row(
-                    &qkv[base..base + hd],
-                    &blk.q_norm,
-                    &mut q[qd..qd + hd],
-                    hd,
-                    RMS_EPS,
-                );
-                rope_with(
-                    &mut q[qd..qd + hd],
-                    &sin_t[i * half_h..(i + 1) * half_h],
-                    &cos_t[i * half_h..(i + 1) * half_h],
-                    hd,
-                );
-                rmsnorm_row(
-                    &qkv[base + d..base + d + hd],
-                    &blk.k_norm,
-                    &mut kk[qd..qd + hd],
-                    hd,
-                    RMS_EPS,
-                );
-                rope_with(
-                    &mut kk[qd..qd + hd],
-                    &sin_t[i * half_h..(i + 1) * half_h],
-                    &cos_t[i * half_h..(i + 1) * half_h],
-                    hd,
-                );
-                vv[qd..qd + hd].copy_from_slice(&qkv[base + 2 * d..base + 2 * d + hd]);
-            }
+        {
+            let qkv_addr = qkv.as_ptr() as usize;
+            let q_addr = q.as_mut_ptr() as usize;
+            let kk_addr = kk.as_mut_ptr() as usize;
+            let vv_addr = vv.as_mut_ptr() as usize;
+            let sin_addr = sin_t.as_ptr() as usize;
+            let cos_addr = cos_t.as_ptr() as usize;
+            par_rows(self.exec.as_ref(), n, |i| {
+                // SAFETY: job i owns row i of q/kk/vv and reads row i of the
+                // qkv projection and of the rope tables; all outlive the
+                // dispatch.
+                let qkv = unsafe { std::slice::from_raw_parts(qkv_addr as *const f32, n * 3 * d) };
+                let q = unsafe { std::slice::from_raw_parts_mut(q_addr as *mut f32, n * h * hd) };
+                let kk = unsafe { std::slice::from_raw_parts_mut(kk_addr as *mut f32, n * h * hd) };
+                let vv = unsafe { std::slice::from_raw_parts_mut(vv_addr as *mut f32, n * h * hd) };
+                let sin_t = unsafe { std::slice::from_raw_parts(sin_addr as *const f32, n * half_h) };
+                let cos_t = unsafe { std::slice::from_raw_parts(cos_addr as *const f32, n * half_h) };
+                for hh in 0..h {
+                    let base = i * 3 * d + hh * hd;
+                    let qd = (i * h + hh) * hd;
+                    rmsnorm_row(&qkv[base..base + hd], &blk.q_norm, &mut q[qd..qd + hd], hd, RMS_EPS);
+                    rope_with(
+                        &mut q[qd..qd + hd],
+                        &sin_t[i * half_h..(i + 1) * half_h],
+                        &cos_t[i * half_h..(i + 1) * half_h],
+                        hd,
+                    );
+                    rmsnorm_row(
+                        &qkv[base + d..base + d + hd],
+                        &blk.k_norm,
+                        &mut kk[qd..qd + hd],
+                        hd,
+                        RMS_EPS,
+                    );
+                    rope_with(
+                        &mut kk[qd..qd + hd],
+                        &sin_t[i * half_h..(i + 1) * half_h],
+                        &cos_t[i * half_h..(i + 1) * half_h],
+                        hd,
+                    );
+                    vv[qd..qd + hd].copy_from_slice(&qkv[base + 2 * d..base + 2 * d + hd]);
+                }
+            });
         }
         if dbg && li == 0 {
             trace.push(("l0.q0".to_string(), q[..hd].to_vec()));
@@ -260,7 +282,7 @@ impl Decoder {
                     self.st.ring0,
                 );
                 let items = n * h_;
-                let nw = (pool.workers() * 2).min(items).max(1);
+                let nw = (pool.lanes() * 2).min(items).max(1);
                 // One accumulator per worker, carved from a step-owned
                 // buffer: no job allocates its own.
                 let acc_ptr = sized(&mut s.attn_acc, nw * hd).as_mut_ptr() as usize;
@@ -372,7 +394,12 @@ impl Decoder {
         // only ever used to bisect a parity difference
         if self.skip & 2 == 0 {
             let xm_all = sized(&mut s.xm_all, n * d);
-            for i in 0..n {
+            let xm_addr = xm_all.as_mut_ptr() as usize;
+            let x_addr = x.as_ptr() as usize;
+            par_rows(self.exec.as_ref(), n, |i| {
+                // SAFETY: job i writes row i of xm_all from row i of x.
+                let xm_all = unsafe { std::slice::from_raw_parts_mut(xm_addr as *mut f32, n * d) };
+                let x = unsafe { std::slice::from_raw_parts(x_addr as *const f32, n * d) };
                 rmsnorm_row(
                     &x[i * d..i * d + d],
                     &blk.n2,
@@ -380,7 +407,7 @@ impl Decoder {
                     d,
                     RMS_EPS,
                 );
-            }
+            });
             let h1_all = sized(&mut s.h1_all, n * ff);
             let h3_all = sized(&mut s.h3_all, n * ff);
             // w1 and w3 read the same input and are independent: one dispatch
@@ -425,7 +452,17 @@ impl Decoder {
                     use_gemm,
                 );
             }
-            silu_mul(h1_all, &h3_all, use_exp);
+            {
+                let h1_addr = h1_all.as_mut_ptr() as usize;
+                let h3_addr = h3_all.as_ptr() as usize;
+                par_rows(self.exec.as_ref(), n, |i| {
+                    // SAFETY: job i writes only row i of h1 and reads row i
+                    // of h3; the gated product is per row.
+                    let h1_all = unsafe { std::slice::from_raw_parts_mut(h1_addr as *mut f32, n * ff) };
+                    let h3_all = unsafe { std::slice::from_raw_parts(h3_addr as *const f32, n * ff) };
+                    silu_mul(&mut h1_all[i * ff..(i + 1) * ff], &h3_all[i * ff..(i + 1) * ff], use_exp);
+                });
+            }
             let o_all = sized(&mut s.o_all, n * d);
             matmat_rows(
                 &h1_all,
@@ -438,9 +475,14 @@ impl Decoder {
                 self.exec.as_ref(),
                 use_gemm,
             );
-            for i in 0..n {
+            let o_addr = o_all.as_ptr() as usize;
+            let x_addr = x.as_mut_ptr() as usize;
+            par_rows(self.exec.as_ref(), n, |i| {
+                // SAFETY: job i adds row i of o_all into row i of x.
+                let o_all = unsafe { std::slice::from_raw_parts(o_addr as *const f32, n * d) };
+                let x = unsafe { std::slice::from_raw_parts_mut(x_addr as *mut f32, n * d) };
                 axpy(1.0, &o_all[i * d..i * d + d], &mut x[i * d..i * d + d]);
-            }
+            });
         }
 
         if dbg && li == 0 {
@@ -521,12 +563,23 @@ impl Decoder {
                     let (xg_buf, h_buf, a_buf, o_buf) =
                         (&mut s.xg, &mut s.h_all, &mut s.a_all, &mut s.o_grp);
                     let xg_all = sized(xg_buf, off * d);
-                    for e in 0..e_n {
-                        for (r, &(tok, _)) in groups[e].iter().enumerate() {
-                            let o = (offs[e] + r) * d;
-                            xg_all[o..o + d].copy_from_slice(&x[tok * d..(tok + 1) * d]);
-                        }
-                    }
+                    // Rows of the packed space are expert-major, so a row's
+                    // source is the expert whose offset bracket holds it.
+                    let xg_addr = xg_all.as_mut_ptr() as usize;
+                    let x_addr = x.as_ptr() as usize;
+                    let offs_addr = offs.as_ptr() as usize;
+                    let grp = &groups;
+                    par_rows(self.exec.as_ref(), off, |row| {
+                        // SAFETY: job `row` writes only row `row` of xg_all and
+                        // reads row `tok` of x, which it does not write.
+                        let offs = unsafe { std::slice::from_raw_parts(offs_addr as *const usize, e_n) };
+                        let e = offs.partition_point(|&o| o <= row) - 1;
+                        let tok = grp[e][row - offs[e]].0;
+                        let xg_all = unsafe { std::slice::from_raw_parts_mut(xg_addr as *mut f32, off * d) };
+                        let x = unsafe { std::slice::from_raw_parts(x_addr as *const f32, n * d) };
+                        xg_all[row * d..(row + 1) * d]
+                            .copy_from_slice(&x[tok * d..(tok + 1) * d]);
+                    });
                     let h_all = sized(h_buf, off * 2 * half);
                     // The batched path needs f32 weights and the gemm kernel;
                     // the f16 or hand-kernel path keeps its per-expert calls.
@@ -582,16 +635,22 @@ impl Decoder {
                         }
                     }
                     let a_all = sized(a_buf, off * half);
-                    for e in 0..e_n {
-                        for r in 0..groups[e].len() {
-                            let hb = (offs[e] + r) * 2 * half;
-                            let ab = (offs[e] + r) * half;
-                            let (first, second) = h_all[hb..hb + 2 * half].split_at(half);
-                            let act = &mut a_all[ab..ab + half];
-                            act.copy_from_slice(first);
-                            silu_mul(act, second, use_exp);
-                        }
-                    }
+                    let h_addr = h_all.as_ptr() as usize;
+                    let a_addr = a_all.as_mut_ptr() as usize;
+                    par_rows(self.exec.as_ref(), off, |row| {
+                        // SAFETY: job `row` reads row `row` of h_all and writes
+                        // row `row` of a_all; the rows are disjoint.
+                        let h_all =
+                            unsafe { std::slice::from_raw_parts(h_addr as *const f32, off * 2 * half) };
+                        let a_all =
+                            unsafe { std::slice::from_raw_parts_mut(a_addr as *mut f32, off * half) };
+                        let hb = row * 2 * half;
+                        let ab = row * half;
+                        let (first, second) = h_all[hb..hb + 2 * half].split_at(half);
+                        let act = &mut a_all[ab..ab + half];
+                        act.copy_from_slice(first);
+                        silu_mul(act, second, use_exp);
+                    });
                     let o_all = sized(o_buf, off * d);
                     if batchable {
                         let mut b = GemmBatch::new(self.exec.as_ref().unwrap());

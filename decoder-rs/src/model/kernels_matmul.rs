@@ -82,7 +82,7 @@ pub(crate) fn matmat_rows(
                 let xt_ptr = buf.as_ptr() as usize;
                 let w_ptr = w.as_ptr() as usize;
                 let out_ptr = out.as_mut_ptr() as usize;
-                let nw = pool.workers();
+                let nw = pool.lanes();
                 let span = out_n.div_ceil(nw);
                 pool.run_jobs((0..nw).filter_map(move |j| {
                     let o = j * span;
@@ -168,7 +168,7 @@ impl<'a> GemmBatch<'a> {
             // the balance across matrices, and small gemm calls pay packing
             // per call. Never fewer than 8 rows.
             let span = out_n
-                .div_ceil(self.pool.workers())
+                .div_ceil(self.pool.lanes())
                 .max(8)
                 .min(out_n);
             let mut o = 0usize;
