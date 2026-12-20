@@ -163,12 +163,12 @@ struct Inner {
     next: AtomicUsize,
     done: AtomicUsize,
     generation: AtomicUsize,
-    /// Workers that have finished draining the current generation. The next
-    /// dispatch reuses the job list only after every worker has acked, so a
-    /// worker preempted inside the old drain can never touch a partly written
-    /// job list from the next one.
-    ack: AtomicUsize,
-    nworkers: AtomicUsize,
+    /// Set while the dispatcher owns the job list. A worker that has not
+    /// entered its drain yet backs off instead of reading a half-written
+    /// list; workers already in drain are counted by `active` and joined
+    /// before the dispatcher touches the list.
+    closing: AtomicBool,
+    active: AtomicUsize,
     panicked: AtomicBool,
     shutdown: AtomicBool,
     spin: u32,
@@ -238,10 +238,20 @@ fn worker(inner: Arc<Inner>) {
             }
             continue;
         }
+        // Claim this generation before touching the shared job list. A
+        // closing dispatcher may already be rewriting it; in that case back
+        // off and reload the generation instead of draining a torn list.
+        inner.active.fetch_add(1, Ordering::SeqCst);
+        if inner.closing.load(Ordering::SeqCst)
+            || inner.generation.load(Ordering::Acquire) != gen
+        {
+            inner.active.fetch_sub(1, Ordering::SeqCst);
+            continue;
+        }
         seen = gen;
         spins = 0;
         drain(&inner);
-        inner.ack.fetch_add(1, Ordering::Release);
+        inner.active.fetch_sub(1, Ordering::SeqCst);
     }
 }
 
@@ -260,14 +270,17 @@ impl WorkerPool {
         if n <= 1 {
             return None;
         }
+        // `RB_THREADS` is the total number of threads doing the work: the
+        // caller helps too, so spawn one fewer worker than the cap.
+        let n = n - 1;
         let inner = Arc::new(Inner {
             jobs: std::cell::UnsafeCell::new(Vec::new()),
             njobs: AtomicUsize::new(0),
             next: AtomicUsize::new(0),
             done: AtomicUsize::new(0),
             generation: AtomicUsize::new(0),
-            ack: AtomicUsize::new(0),
-            nworkers: AtomicUsize::new(0),
+            closing: AtomicBool::new(false),
+            active: AtomicUsize::new(0),
             panicked: AtomicBool::new(false),
             shutdown: AtomicBool::new(false),
             spin: env_usize("RB_POOL_SPIN").unwrap_or(DEFAULT_SPIN as usize) as u32,
@@ -287,7 +300,6 @@ impl WorkerPool {
         if workers == 0 {
             return None;
         }
-        inner.nworkers.store(workers, Ordering::Release);
         Some(WorkerPool {
             inner,
             handles,
@@ -300,6 +312,14 @@ impl WorkerPool {
     /// beyond the one reused buffer.
     pub(super) fn run_jobs<I: IntoIterator<Item = Job>>(&self, jobs: I) {
         let inner = &self.inner;
+        // Close the previous generation before reusing its job list. Only
+        // workers actually inside drain need to be joined; a worker that has
+        // not entered yet sees `closing` and backs off, and a sleeper is
+        // woken by the generation publish after the rewrite.
+        inner.closing.store(true, Ordering::SeqCst);
+        while inner.active.load(Ordering::SeqCst) != 0 {
+            std::hint::spin_loop();
+        }
         {
             let v = unsafe { &mut *inner.jobs.get() };
             v.clear();
@@ -307,14 +327,15 @@ impl WorkerPool {
         }
         let n = unsafe { (&*inner.jobs.get()).len() };
         if n == 0 {
+            inner.closing.store(false, Ordering::SeqCst);
             return;
         }
         inner.njobs.store(n, Ordering::Relaxed);
         inner.next.store(0, Ordering::Relaxed);
         inner.done.store(0, Ordering::Relaxed);
-        inner.ack.store(0, Ordering::Relaxed);
         inner.panicked.store(false, Ordering::Relaxed);
-        inner.generation.fetch_add(1, Ordering::Release);
+        inner.generation.fetch_add(1, Ordering::SeqCst);
+        inner.closing.store(false, Ordering::SeqCst);
         {
             let _guard = inner.sleep.lock().unwrap();
             inner.wake.notify_all();
@@ -323,10 +344,6 @@ impl WorkerPool {
         // and the join below then usually completes with no waiting at all.
         drain(inner);
         while inner.done.load(Ordering::Acquire) < n {
-            std::hint::spin_loop();
-        }
-        let nw = inner.nworkers.load(Ordering::Acquire);
-        while inner.ack.load(Ordering::Acquire) < nw {
             std::hint::spin_loop();
         }
         assert!(
