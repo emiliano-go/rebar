@@ -1,0 +1,8 @@
+window 128, page 4096 bytes, runs 3
+  prefix   prefill ms   restore ms      disk ms    speedup    raw      pages
+    1024     26951.45       13.536       14.380      1991x  0.642        582
+    2048     19156.65        3.572        6.914      5363x  0.597       1163
+cache: 1163 pages, 4.5 MiB in memory, 4.6 MiB on disk, 2 entries
+
+constrained decode 64 bytes: per-byte 4103.776 ms, batched 459.699 ms, 8.93x (forced states 50, head run 4)
+peak RSS 36.6 MiB (current 36.7 MiB)
