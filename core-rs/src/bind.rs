@@ -132,7 +132,7 @@ fn bind_value(
         }
         return None;
     }
-    let typ = eff.get("type").and_then(|v| v.as_str()).unwrap_or("");
+    let typ = type_name(&eff);
     let is_object = typ == "object" || typ == "dict"
         || eff.get("properties").is_some();
     if is_object {

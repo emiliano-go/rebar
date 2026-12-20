@@ -117,6 +117,45 @@ def anchor(arg):
     return text
 
 
+#: JSON Schema type names as different ecosystems spell them.  A BFCL
+#: Java/JavaScript function doc declares ``String``, ``Boolean``,
+#: ``Integer`` or ``ArrayList``, and a schema written by hand may say
+#: ``str`` or ``long``: the type a value has is the same whatever the
+#: spelling's case or dialect, so one table decides it for every arg.
+_TYPE_FAMILY = {
+    "string": "string", "str": "string", "char": "string",
+    "character": "string", "text": "string",
+    "boolean": "boolean", "bool": "boolean",
+    "integer": "number", "int": "number", "long": "number",
+    "short": "number", "byte": "number", "number": "number",
+    "float": "number", "double": "number", "decimal": "number",
+    "array": "array", "arraylist": "array", "list": "array",
+    "tuple": "array", "set": "array", "collection": "array",
+    "object": "object", "dict": "object", "map": "object",
+    "hashmap": "object", "jsonobject": "object", "any": "object",
+}
+
+
+def type_family(meta):
+    """The binding family of a property schema: string/number/boolean/
+    array/object.  Case and ecosystem spelling are folded; an undeclared
+    type is a string, and an unknown one is a free string value."""
+    ty = (meta or {}).get("type") if isinstance(meta, dict) else None
+    if isinstance(ty, list):
+        ty = next((t for t in ty if str(t).lower() != "null"), None)
+    return _TYPE_FAMILY.get(str(ty or "").strip().lower(), "string")
+
+
+#: Record keys the store owns.  A function argument with one of these names
+#: is still the caller's argument, so it is stored under a prefixed field and
+#: mapped back at render time; otherwise `source` would always read the
+#: principal ("user:emiliano") instead of the value the person stated.
+_RESERVED_FIELDS = frozenset({
+    "id", "owner", "tenant", "space", "acl", "valid_from", "valid_to",
+    "superseded_by", "source",
+})
+
+
 def tokens(name, desc):
     toks = []
     for t in re.split(r"[^a-z0-9]+", name.lower()):
@@ -349,41 +388,42 @@ def build_spec(fn, idx, used_kws, ntoks, names_set=None):
     fields, arg_map, dropped, field_meta = {}, {}, [], {}
     props = (fn.get("parameters") or {}).get("properties") or {}
     for arg, meta in props.items():
+        field = "arg_" + arg if arg in _RESERVED_FIELDS else arg
         if isinstance(meta, dict):
             fm = {k: meta[k] for k in ("description", "enum", "default")
                   if k in meta}
             if fm:
-                field_meta[arg] = fm
-        ty = (meta or {}).get("type", "string")
-        if ty in ("integer", "number", "float"):
+                field_meta[field] = fm
+        ty = type_family(meta)
+        if ty == "number":
             # contract v2: anchored number - "number@base" reads the
             # number named by 'base'; several numbers per call allowed.
             # Anchors lowercase: registration requires a lowercase word,
             # _anchored matches case-insensitively.
-            fields[arg] = "number@" + anchor(arg)
-            arg_map[arg] = arg
+            fields[field] = "number@" + anchor(arg)
+            arg_map[arg] = field
         elif ty == "boolean":
-            fields[arg] = "boolean@" + anchor(arg)
-            arg_map[arg] = arg
+            fields[field] = "boolean@" + anchor(arg)
+            arg_map[arg] = field
         elif arg in ("title", "item"):
             # reserved model field names: keyword semantics (validated)
-            fields[arg] = "keyword"
-            arg_map[arg] = arg
+            fields[field] = "keyword"
+            arg_map[arg] = field
         elif ty == "string":
             # contract v3: every string arg is an anchored value field
             # ("value@city" parses "city Paris" via _anchored's string
             # branch). The old one-keyword + one-value grammar dropped the
             # 3rd+ string arg (the measured args 5.0% ceiling).
-            fields[arg] = "value@" + anchor(arg)
-            arg_map[arg] = arg
-        elif ty in ("array", "object", "dict", "tuple", "any"):
+            fields[field] = "value@" + anchor(arg)
+            arg_map[arg] = field
+        elif ty == "array" or ty == "object":
             # structured args are not scalar fields: the spec carries the
             # original JSON Schema and the schema-guided binder fills them.
             # The field entry is the store's declaration (do_create copies
             # only declared fields); the scalar pass's guess is kept only
             # when the binder has nothing better.
-            fields[arg] = "value@" + anchor(arg)
-            arg_map[arg] = arg
+            fields[field] = "value@" + anchor(arg)
+            arg_map[arg] = field
         else:
             dropped.append(arg)
     if not fields:
