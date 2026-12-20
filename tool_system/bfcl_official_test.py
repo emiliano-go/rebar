@@ -137,5 +137,33 @@ if saved is None:
 else:
     os.environ["BFCL_OFFICIAL_CATEGORIES"] = saved
 
+# -- clause splitting by function evidence -----------------------------------
+def _specs(*names):
+    return {n: ({"name": n.replace(".", "_")}, {}, []) for n in names}
+
+
+pm = _specs("flight_book", "hotel_book")
+gate("a conjunction naming another function splits",
+     len(O.request_clauses(
+         "Book a flight from Seattle to Boston with American Airlines and "
+         "book a hotel in Boston for 4 nights.", pm)) == 2,
+     O.request_clauses(
+         "Book a flight from Seattle to Boston with American Airlines and "
+         "book a hotel in Boston for 4 nights.", pm))
+geom = _specs("rectangle.calculate_area", "circle.calculate_area")
+gate("an argument list does not split",
+     len(O.request_clauses(
+         "Find the area of a rectangle with length 7 and breadth 3.", geom))
+     == 1,
+     O.request_clauses(
+         "Find the area of a rectangle with length 7 and breadth 3.", geom))
+gate("a single-function instance is never split",
+     len(O.request_clauses("add 5 and 10", {"math.add": ({"name": "math_add"},
+                                                       {}, [])})) == 1)
+gate("a respectively list stays one request",
+     len(O.request_clauses(
+         "Play songs from Taylor Swift and Maroon 5, with 20 and 15 minutes "
+         "respectively.", _specs("spotify.play"))) == 1)
+
 print("BFCL-OFFICIAL-TEST-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)

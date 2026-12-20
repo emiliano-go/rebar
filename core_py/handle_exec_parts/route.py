@@ -586,13 +586,53 @@ class RouteMixin:
             label = self._colon_label(text, t, name_f)
             if label:
                 fields[name_f] = label
-        for rf in REQ_FIELDS.get(tool, ()):
-            if not fields.get(rf):
+        # The footprint is the spec's declaration of what this call may
+        # touch: a value outside it is a smuggled field, not an argument.
+        from core_py.effects import (effect_line, footprint_violation,
+                                    refusal_safe)
+        bad, why = footprint_violation(t, fields)
+        if bad:
+            return {"status": "abstain", "reason": "footprint_violation",
+                    "tool": tool, "action": "create", "fields": bad,
+                    "note": why}
+        # A destructive call the request never asked for is refused, not
+        # executed: reaching a delete tool through a vague sentence is how a
+        # read-shaped request destroys a record.
+        if not refusal_safe(t, text, "create"):
+            return {"status": "abstain", "reason": "destructive_unconfirmed",
+                    "tool": tool, "action": "create",
+                    "note": "%s is destructive and the request did not ask "
+                            "for that; nothing was changed" % tool}
+        missing = [rf for rf in REQ_FIELDS.get(tool, ())
+                   if not fields.get(rf)]
+        if missing:
+            # The pre-call gate makes the next move explicit instead of
+            # refusing blindly: retrieve a value that exists elsewhere, ask
+            # one targeted question, or decline with a named reason.
+            from core_py.call_gate import decide
+            gate = decide(t, fields, text=text)
+            if gate["outcome"] == "retrieve":
                 return {"status": "abstain", "reason": "no_value",
-                        "tool": tool, "action": "create",
-                        "note": "a %s needs %s - state it explicitly"
-                                % (tool, " and ".join(
-                                    REQ_FIELDS[tool]))}
+                        "tool": tool, "action": "create", "gate": "retrieve",
+                        "missing": missing,
+                        "suppliers": gate.get("suppliers") or [],
+                        "note": "a %s needs %s; %s can supply it - call that "
+                                "first" % (tool, " and ".join(missing),
+                                           ", ".join(gate.get("suppliers")
+                                                     or ["another tool"]))}
+            if gate["outcome"] == "decline":
+                return {"status": "abstain", "reason": "no_tool_fits",
+                        "tool": tool, "action": "create", "gate": "decline",
+                        "missing": missing,
+                        "note": "%s cannot be served with the current tools"
+                                % tool}
+            return {"status": "abstain", "reason": "no_value",
+                    "tool": tool, "action": "create", "gate": "ask",
+                    "missing": missing,
+                    "note": "%s %s" % (gate.get("question")
+                                      or "a %s needs %s" % (
+                                          tool, " and ".join(missing)),
+                                      effect_line(t, "create"))}
         return None
     def _person_surname(self, tool, text, noun, fields):
         """The surname after a person's first name, when the sentence has one.
