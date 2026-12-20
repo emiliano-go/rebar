@@ -1,0 +1,101 @@
+{
+ "arms": {
+  "baseline_all16": {
+   "coverage": [
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16
+   ],
+   "loss_first": 1.827788233757019,
+   "loss_last10": 0.8102941155433655,
+   "recover_delta": 0.0,
+   "train_s": 117.42752528190613,
+   "val_ce_arm_rope": 0.8383841083042426,
+   "val_ce_full_rope": 0.8383841083042426,
+   "val_ce_initial_full_rope": 1.665393460595197
+  },
+  "nope_all": {
+   "coverage": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "loss_first": 8.481947898864746,
+   "loss_last10": 2.281208848953247,
+   "recover_delta": 0.1338961700926844,
+   "train_s": 49.21318817138672,
+   "val_ce_arm_rope": 2.1292071215543267,
+   "val_ce_full_rope": 1.9953109514616423,
+   "val_ce_initial_full_rope": 1.665393460595197
+  },
+  "profile_greedy_B64": {
+   "coverage": [
+    16,
+    0,
+    16,
+    16,
+    16,
+    0,
+    0,
+    0
+   ],
+   "loss_first": 2.815606117248535,
+   "loss_last10": 0.8934227049350738,
+   "recover_delta": 0.02972049718478975,
+   "train_s": 53.55242466926575,
+   "val_ce_arm_rope": 0.9990578830726476,
+   "val_ce_full_rope": 0.9693373858878579,
+   "val_ce_initial_full_rope": 1.665393460595197
+  },
+  "uniform_B64": {
+   "coverage": [
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8
+   ],
+   "loss_first": 1.8177642822265625,
+   "loss_last10": 0.8014971613883972,
+   "recover_delta": -0.0001246211040450973,
+   "train_s": 88.1445164680481,
+   "val_ce_arm_rope": 0.8460746646495252,
+   "val_ce_full_rope": 0.8461992857535703,
+   "val_ce_initial_full_rope": 1.665393460595197
+  }
+ },
+ "meta": {
+  "batch": 4,
+  "ckpt": "/home/eclipse/Documents/GitHub/rebar/models/rebar-intent-v3d.pt",
+  "demand": [
+   0.18230199666876912,
+   0.020891036196360346,
+   0.23966130999230728,
+   0.08844219238759932,
+   0.04540958869487155,
+   0.03930841169627075,
+   0.004212893301379195,
+   0.016816949136251536
+  ],
+  "generated_at": "2026-12-20T23:48:41.419883+00:00",
+  "lr": 0.001,
+  "seq": 128,
+  "steps": 120,
+  "threads": 1,
+  "train_rows_used": 2000,
+  "val_rows": 60
+ }
+}
