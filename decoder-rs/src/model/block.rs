@@ -383,28 +383,48 @@ impl Decoder {
             }
             let h1_all = sized(&mut s.h1_all, n * ff);
             let h3_all = sized(&mut s.h3_all, n * ff);
-            matmat_rows(
-                &xm_all,
-                n,
-                &blk.w1,
-                blk.w1_h.as_deref(),
-                ff,
-                d,
-                h1_all,
-                self.exec.as_ref(),
-                use_gemm,
-            );
-            matmat_rows(
-                &xm_all,
-                n,
-                &blk.w3,
-                blk.w3_h.as_deref(),
-                ff,
-                d,
-                h3_all,
-                self.exec.as_ref(),
-                use_gemm,
-            );
+            // w1 and w3 read the same input and are independent: one dispatch
+            // for the pair when both are f32 and the gemm kernel is in use.
+            let pair_batched = self.mlp_batch
+                && use_gemm
+                && blk.w1_h.is_none()
+                && blk.w3_h.is_none()
+                && self.exec.is_some();
+            if n == 1 && self.exec.is_some() {
+                // Decode: both projections over the same row, one dispatch.
+                let mut b = MatvecBatch::new(self.exec.as_ref().unwrap());
+                b.matvec(&xm_all[..], &blk.w1, blk.w1_h.as_deref(), ff, d, h1_all);
+                b.matvec(&xm_all[..], &blk.w3, blk.w3_h.as_deref(), ff, d, h3_all);
+                b.finish();
+            } else if pair_batched {
+                let mut b = GemmBatch::new(self.exec.as_ref().unwrap());
+                b.gemm(&xm_all[..], n, &blk.w1, ff, d, h1_all);
+                b.gemm(&xm_all[..], n, &blk.w3, ff, d, h3_all);
+                b.finish();
+            } else {
+                matmat_rows(
+                    &xm_all,
+                    n,
+                    &blk.w1,
+                    blk.w1_h.as_deref(),
+                    ff,
+                    d,
+                    h1_all,
+                    self.exec.as_ref(),
+                    use_gemm,
+                );
+                matmat_rows(
+                    &xm_all,
+                    n,
+                    &blk.w3,
+                    blk.w3_h.as_deref(),
+                    ff,
+                    d,
+                    h3_all,
+                    self.exec.as_ref(),
+                    use_gemm,
+                );
+            }
             silu_mul(h1_all, &h3_all, use_exp);
             let o_all = sized(&mut s.o_all, n * d);
             matmat_rows(
@@ -509,7 +529,8 @@ impl Decoder {
                     let h_all = sized(h_buf, off * 2 * half);
                     // The batched path needs f32 weights and the gemm kernel;
                     // the f16 or hand-kernel path keeps its per-expert calls.
-                    let batchable = use_gemm
+                    let batchable = self.moe_batch
+                        && use_gemm
                         && pool.w1t_h.is_none()
                         && pool.w2t_h.is_none()
                         && self.exec.is_some();
@@ -644,53 +665,149 @@ impl Decoder {
                     for &e in sel {
                         wof[e] += probs[e] / tot;
                     }
-                    let hh = sized(&mut s.h_all, 2 * half);
-                    let act = sized(&mut s.a_all, half);
-                    let oe = sized(&mut s.o_grp, d);
-                    // The experts read the same input: accumulate their outputs
-                    // here and touch x once, at the end, the way the reference
-                    // adds `g_moe * pool(x)` to a fresh tensor.
+                    // Both selected experts are independent: one dispatch
+                    // for their w1 rows, one for their w2 rows. The last loop
+                    // accumulates in ascending expert order, exactly as the
+                    // sequential version did.
+                    let nsel = (0..e_n).filter(|&e| wof[e] != 0.0).count();
+                    let hh_all = sized(&mut s.h_all, nsel * 2 * half);
+                    let act_all = sized(&mut s.a_all, nsel * half);
+                    let oe_all = sized(&mut s.o_grp, nsel * d);
                     let out_i = sized(&mut s.out_i, d);
                     out_i.iter_mut().for_each(|v| *v = 0.0);
+                    let xrow = &x[i * d..i * d + d];
+                    if let Some(pool_th) = self.exec.as_ref() {
+                        let mut b = MatvecBatch::new(pool_th);
+                        let mut slot = 0usize;
+                        for e in 0..e_n {
+                            if wof[e] == 0.0 {
+                                continue;
+                            }
+                            let w1t: &[f32] = if pool.w1t.is_empty() {
+                                &[]
+                            } else {
+                                &pool.w1t[e * d * 2 * half..(e + 1) * d * 2 * half]
+                            };
+                            let w1t_h = pool
+                                .w1t_h
+                                .as_deref()
+                                .map(|h| &h[e * d * 2 * half..(e + 1) * d * 2 * half]);
+                            b.matvec(
+                                xrow,
+                                w1t,
+                                w1t_h,
+                                2 * half,
+                                d,
+                                &mut hh_all[slot * 2 * half..(slot + 1) * 2 * half],
+                            );
+                            slot += 1;
+                        }
+                        b.finish();
+                    } else {
+                        let mut slot = 0usize;
+                        for e in 0..e_n {
+                            if wof[e] == 0.0 {
+                                continue;
+                            }
+                            let w1t: &[f32] = if pool.w1t.is_empty() {
+                                &[]
+                            } else {
+                                &pool.w1t[e * d * 2 * half..(e + 1) * d * 2 * half]
+                            };
+                            let w1t_h = pool
+                                .w1t_h
+                                .as_deref()
+                                .map(|h| &h[e * d * 2 * half..(e + 1) * d * 2 * half]);
+                            matvec(
+                                xrow,
+                                w1t,
+                                w1t_h,
+                                2 * half,
+                                d,
+                                &mut hh_all[slot * 2 * half..(slot + 1) * 2 * half],
+                            );
+                            slot += 1;
+                        }
+                    }
+                    // Same shape the grouped path uses: silu over the first
+                    // half, gated by the second, eight lanes at a time.
+                    let mut slot = 0usize;
                     for e in 0..e_n {
                         if wof[e] == 0.0 {
                             continue;
                         }
-                        // dot formulation over the load-time transposes
-                        // (w1t is (2h, d) row-major): each output is a
-                        // contiguous dot AVX2 kernel, no hh re-reads.
-                        let w1t: &[f32] = if pool.w1t.is_empty() {
-                            &[]
-                        } else {
-                            &pool.w1t[e * d * 2 * half..(e + 1) * d * 2 * half]
-                        };
-                        let w1t_h = pool
-                            .w1t_h
-                            .as_deref()
-                            .map(|h| &h[e * d * 2 * half..(e + 1) * d * 2 * half]);
-                        matvec(&x[i * d..i * d + d], w1t, w1t_h, 2 * half, d, hh);
-                        // Same shape the grouped path uses: silu over the
-                        // first half, gated by the second, eight lanes at a
-                        // time. The scalar form called libm exp twice per
-                        // element and measured 3-4% of a decode byte.
-                        act.copy_from_slice(&hh[..half]);
-                        silu_mul(act, &hh[half..2 * half], use_exp);
+                        let hb = slot * 2 * half;
+                        let ab = slot * half;
+                        let (first, second) = hh_all[hb..hb + 2 * half].split_at(half);
+                        let act = &mut act_all[ab..ab + half];
+                        act.copy_from_slice(first);
+                        silu_mul(act, second, use_exp);
                         if dbg && li == 0 {
-                            trace.push((format!("l0.hh{e}"), hh.to_vec()));
+                            trace.push((format!("l0.hh{e}"), first.to_vec()));
                             trace.push((format!("l0.act{e}"), act.to_vec()));
                         }
-                        let w2t: &[f32] = if pool.w2t.is_empty() {
-                            &[]
-                        } else {
-                            &pool.w2t[e * half * d..(e + 1) * half * d]
-                        };
-                        let w2t_h = pool
-                            .w2t_h
-                            .as_deref()
-                            .map(|h| &h[e * half * d..(e + 1) * half * d]);
-                        matvec(act, w2t, w2t_h, d, half, oe);
-                        let w = wof[e];
-                        axpy(w, &oe, out_i);
+                        slot += 1;
+                    }
+                    if let Some(pool_th) = self.exec.as_ref() {
+                        let mut b = MatvecBatch::new(pool_th);
+                        let mut slot = 0usize;
+                        for e in 0..e_n {
+                            if wof[e] == 0.0 {
+                                continue;
+                            }
+                            let w2t: &[f32] = if pool.w2t.is_empty() {
+                                &[]
+                            } else {
+                                &pool.w2t[e * half * d..(e + 1) * half * d]
+                            };
+                            let w2t_h = pool
+                                .w2t_h
+                                .as_deref()
+                                .map(|h| &h[e * half * d..(e + 1) * half * d]);
+                            b.matvec(
+                                &act_all[slot * half..(slot + 1) * half],
+                                w2t,
+                                w2t_h,
+                                d,
+                                half,
+                                &mut oe_all[slot * d..(slot + 1) * d],
+                            );
+                            slot += 1;
+                        }
+                        b.finish();
+                    } else {
+                        let mut slot = 0usize;
+                        for e in 0..e_n {
+                            if wof[e] == 0.0 {
+                                continue;
+                            }
+                            let w2t: &[f32] = if pool.w2t.is_empty() {
+                                &[]
+                            } else {
+                                &pool.w2t[e * half * d..(e + 1) * half * d]
+                            };
+                            let w2t_h = pool
+                                .w2t_h
+                                .as_deref()
+                                .map(|h| &h[e * half * d..(e + 1) * half * d]);
+                            matvec(
+                                &act_all[slot * half..(slot + 1) * half],
+                                w2t,
+                                w2t_h,
+                                d,
+                                half,
+                                &mut oe_all[slot * d..(slot + 1) * d],
+                            );
+                            slot += 1;
+                        }
+                    }
+                    let mut slot = 0usize;
+                    for e in 0..e_n {
+                        if wof[e] == 0.0 {
+                            continue;
+                        }
+                        axpy(wof[e], &oe_all[slot * d..(slot + 1) * d], out_i);
+                        slot += 1;
                     }
                     let g = self.g_moe;
                     axpy(g, out_i, &mut x[i * d..i * d + d]);
