@@ -782,6 +782,7 @@ ENV_MEANING = {
     "REBAR_VERIFIER_ARGS": "Scope switch enabling the verifier on argument binding/tool calls.",
     "REBAR_VERIFIER_REPAIR": "1 allows the verifier to request a typed repair.",
     "REBAR_VERIFIER_TRACE": "Optional JSONL path for verifier traces.",
+    "REBAR_ANSWER_REALIZE": "1 enables the gold-blind semantic answer realizer for asked shape/units (default 1; 0 disables).",
     "REBAR_ABSTAIN_ORGAN": "1 opts into the frozen deterministic abstention veto organ on consumer answers (can only withhold, never rewrite).",
     "REBAR_ABSTAIN_ORGAN_DEBUG": "Directory for JSONL debug dumps from the frozen abstention organ.",
     "REBAR_ABSTAIN_ORGAN_TOOLS": "1 opts into the frozen abstention tool-call gate (measured harmful for simple BFCL; leave off).",
