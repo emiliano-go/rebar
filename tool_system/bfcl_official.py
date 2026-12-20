@@ -332,6 +332,29 @@ def _name_evidence(text, specs):
     return best
 
 
+#: Where a trailing modifier starts: the preposition that opens the context a
+#: coordinated list shares ("area and perimeter OF A CIRCLE WITH RADIUS 5").
+_CONTEXT_START = re.compile(
+    r"\b(?:of|with|for|in|on|at|from|to|between|using|by|over|under|within)\b",
+    re.I)
+
+
+def _shared_tail(part, min_words=2):
+    """The trailing context a coordinated item carries for the whole list.
+
+    "area and perimeter of a circle with radius 5" is "area of a circle
+    with radius 5" and "perimeter of a circle with radius 5": the modifier
+    after the conjunction belongs to both items.  The tail starts at the
+    first preposition with enough words after it to be a phrase, so a bare
+    "and 5" shares nothing.
+    """
+    part = part or ""
+    for m in _CONTEXT_START.finditer(part):
+        if len(part[m.start():].split()) >= min_words + 1:
+            return part[m.start():]
+    return ""
+
+
 def _weak_split(piece, specs):
     """Split a piece at a conjunction only when the sides name different tools."""
     parts = [p.strip(" ,") for p in _WEAK_BREAK.split(piece) if p.strip(" ,")]
@@ -343,7 +366,8 @@ def _weak_split(piece, specs):
         _sl, left = _name_evidence(current, specs)
         s_new, new = _name_evidence(part, specs)
         if left and new and new != left and s_new > 0 and _sl > 0:
-            groups.append(current)
+            tail = _shared_tail(part)
+            groups.append((current + " " + tail).strip() if tail else current)
             current = part
         else:
             current = current + " and " + part
@@ -374,6 +398,118 @@ def request_clauses(query, specs):
             else:
                 out.append(part)
     return out if len(out) > 1 else [query]
+
+
+#: Words that introduce another argument set for the request before them.
+#: A marker only splits when something precedes it: a request that opens with
+#: "also" has no earlier set to continue.
+_CONTINUATION = re.compile(
+    r"\b(?:another|do\s+the\s+same|repeat|repeating|instead|also\s+for)\b",
+    re.I)
+
+
+def continuation_tails(query):
+    """The later argument sets a request states, as their own sub-requests.
+
+    "6 ft/80 kg, also for 5.6 ft/60 kg" is one request stated twice: the
+    tail after the marker is a second set, and whatever it does not restate
+    is inherited from the set before it.  Splitting it off keeps the first
+    set's values from being re-bound into the second (the merged record
+    nobody asked for).  Each tail runs to the next marker.
+    """
+    text = query or ""
+    cuts = []
+    for m in _CONTINUATION.finditer(text):
+        if m.start() == 0:
+            continue
+        cut = m.start()
+        back = text[:cut].rstrip()
+        if back.endswith(","):
+            cut = len(back) - 1
+        cuts.append(cut)
+    if not cuts:
+        return []
+    bounds = cuts + [len(text)]
+    return [text[a:b].strip(" ,;")
+            for a, b in zip(bounds, bounds[1:]) if text[a:b].strip(" ,;")]
+
+
+def inherit_required(call, previous, spec):
+    """Fill a call's unstated required arguments from the set before it.
+
+    A continuation states what changed ("a change in time of 10 seconds")
+    and leaves the rest to the sentence it continues.  Only required
+    arguments are inherited: an optional one that the earlier call happened
+    to carry is not implied again, and adding it would invent an argument.
+    """
+    if not call or not previous:
+        return call
+    (name, args), = call.items()
+    prev = previous.get(name)
+    if prev is None:
+        return call
+    required = ((spec.get("parameters") or {}).get("required") or [])
+    for arg in required:
+        if arg not in args or args[arg] in (None, "", [], {}):
+            if prev.get(arg) not in (None, "", [], {}):
+                args[arg] = prev[arg]
+    return call
+
+
+def _dedupe_calls(calls):
+    """Drop exact repeats; keep distinct calls even under one function name.
+
+    A parallel request is the same function several times, so identity is
+    the whole call, never the name.  Exact repeats come from a clause being
+    handled twice (the marker tail re-reads words the head already bound).
+    """
+    seen, out = set(), []
+    for call in calls:
+        sig = json.dumps(call, sort_keys=True, default=str)
+        if sig in seen:
+            continue
+        seen.add(sig)
+        out.append(call)
+    return out
+
+
+def planned_calls(ctl, query, specs):
+    """Every call one request states, in order, with continuation sets.
+
+    Each clause of the request is handled once; a clause that states a
+    further argument set after a continuation marker is handled again for
+    that tail, and the tail inherits the required arguments it did not
+    restate.  The result is the request's call sequence, not one call.
+    """
+    calls = []
+    for clause in request_clauses(query, specs):
+        part = calls_from_result(ctl.handle(clause), specs)
+        for call in part:
+            inherit_required(call, calls[-1] if calls else None,
+                             _call_spec(call, specs))
+        calls.extend(part)
+        previous = part[-1] if part else (calls[-1] if calls else None)
+        for tail in continuation_tails(clause):
+            tail_calls = calls_from_result(ctl.handle(tail), specs)
+            if not tail_calls:
+                tail_calls = calls_from_result(
+                    ctl.handle("also " + tail), specs)
+            for call in tail_calls:
+                inherit_required(call, previous,
+                                 _call_spec(call, specs))
+            calls.extend(tail_calls)
+            if tail_calls:
+                previous = tail_calls[-1]
+    return _dedupe_calls(calls)
+
+
+def _call_spec(call, specs):
+    """The offered spec one decoded call names (empty spec when unknown)."""
+    if not call:
+        return {}
+    name = list(call.keys())[0]
+    entry = specs.get(name)
+    return entry[0] if entry else {}
 
 
 # -- single-turn categories --------------------------------------------------
@@ -407,13 +543,13 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                 data=os.path.join(WORK, "instances", category, str(idx)),
                 registry={"tools": [v[0] for v in specs.values()]})
             query = user_text(inst)
-            clauses = ([query] if _is_irrelevance(category)
-                       or _is_relevance(category)
-                       else request_clauses(query, specs))
             result, raw_calls = None, []
-            for clause in clauses:
-                result = ctl.handle(clause)
-                raw_calls.extend(calls_from_result(result, specs))
+            if _is_irrelevance(category) or _is_relevance(category):
+                result = ctl.handle(query)
+                raw_calls = calls_from_result(result, specs)
+            else:
+                raw_calls = planned_calls(ctl, query, specs)
+                result = {"status": "planned" if raw_calls else "empty"}
             if not raw_calls and not _is_irrelevance(category) \
                     and not _is_relevance(category):
                 # A bounded shortlist that is ambiguous is inspected, not
