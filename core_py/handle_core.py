@@ -556,7 +556,9 @@ class HandleCoreMixin:
                         and hasattr(self, "_personal_memory_question")
                         and self._personal_memory_question(text)
                         and (self.docs is not None
-                             or os.path.exists(self._docs_manifest_path()))):
+                             or os.path.exists(self._docs_manifest_path())
+                             or getattr(self, "_docs_failure_pending",
+                                        lambda: False)())):
                     da = self._docs_answer(text, memory_only=True)
                     if da is not None:
                         return da

@@ -8,6 +8,23 @@ class RouteMixin:
         stack = getattr(self, "_prov_stack", None)
         if stack:
             stack[-1][key] = value
+    def _docs_failure_pending(self):
+        """Whether a recorded archive failure should speak for this turn.
+
+        Only while no archive is loaded: one that is loaded answers, and a
+        stale record must never overrule it. The record is read through the
+        docs layer that wrote it (the tool package), so an engine without
+        that layer simply has no pending failure.
+        """
+        if getattr(self, "docs", None) is not None:
+            return False
+        state = getattr(self, "_docs_failure_state", None)
+        if callable(state):
+            try:
+                return state() is not None
+            except Exception:
+                return False
+        return bool(getattr(self, "_docs_failure", None))
     def _semantic_fallback(self, text):
         """Learned router, consulted only where keyword routing abstained.
 
@@ -156,12 +173,18 @@ class RouteMixin:
                 and memory_gate.names_store(text, t):
             return None
         if not (self.docs is not None
-                or os.path.exists(self._docs_manifest_path())):
+                or os.path.exists(self._docs_manifest_path())
+                or self._docs_failure_pending()):
             return None
         try:
             got = self._docs_answer(text)
         except Exception:
             return None
+        if isinstance(got, dict) and got.get("reason") == "archive_unavailable":
+            # The archive was expected and could not be read: that failure is
+            # the answer, not something to paper over with the record store's
+            # refusal it happened to follow.
+            return got
         if not memory_gate.acceptable_answer(got):
             return None
         got = dict(got)
@@ -476,6 +499,11 @@ class RouteMixin:
                 da = self._memory_gate(text, outcome="no_tool")
                 if da is not None:
                     return da
+                if self._docs_failure_pending():
+                    answer = getattr(self, "_docs_failure_answer", None)
+                    failed = answer("query") if callable(answer) else None
+                    if failed is not None:
+                        return failed
                 r = {"status": "abstain", "reason": "no_tool"}
                 if self._docs_note:
                     r["detail"] = "documents say: %s" % self._docs_note
