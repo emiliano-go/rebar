@@ -9,7 +9,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `access_denied` | `core_py/handle_core.py:724` | 17 | Policy forbids this tool, this argument, or this caller. |
 | `action_not_allowed` | `core_py/handle_exec_parts/route.py:556` | 6 | The tool exists but does not declare that action. |
 | `all_required_bound` | `core_py/call_gate.py:149` | 1 | Every required argument was bound but the turn still had no complete executable call, so it was withheld rather than guessed. |
-| `ambiguous` | `core_py/handle_exec_parts/query.py:470` | 4 | More than one record matches and none wins. |
+| `ambiguous` | `core_py/handle_exec_parts/query.py:481` | 4 | More than one record matches and none wins. |
 | `archive_unavailable` | `tools/docs_mixin_ingest.py:133` | 3 | The document archive could not be read or written: the Rust organ binary is missing or broken, the archive on disk is corrupt, or storage failed. The detail names the failing layer, the error carries its kind, and the trace keeps the archive step; nothing is answered as if the archive were simply empty. |
 | `bad_expression` | `tools/calculator_cmd.py:540` | 1 | The sentence was arithmetic but the expression could not be read or evaluated: malformed syntax, a division by zero, an exponent past the calculator's bound, or a result too large to state. The refusal names which, and nothing was executed. |
 | `bad_structure` | `tool_system/rebar_plan.py:172` | 3 | The text was understood as a plan and failed validation (no end line, an empty body, or too many steps), so it is refused rather than repaired into a different query. |
@@ -32,7 +32,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_database` | `tools/db_cmd.py:45` | 4 | The turn asks about a database and none is connected, so there is nothing to ask: the refusal names the connect command rather than guessing at an empty store. |
 | `no_dimension` | `tools/db_tool.py:725` | 3 | No connected table declares both a dimension and a measure the question names. The refusal lists the declared dimensions rather than mapping to the nearest column. |
 | `no_field` | `core_py/shared_words.py:188` | 7 | A grouping was asked for on a field this tool does not declare. The refusal names the fields that would work, because guessing which one was meant would file a breakdown under the wrong heading. |
-| `no_history` | `core_py/handle_exec_parts/query.py:260` | 1 | The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report. |
+| `no_history` | `core_py/handle_exec_parts/query.py:271` | 1 | The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report. |
 | `no_rate` | `tools/currency_cmd.py:165` | 2 | A currency conversion named a currency missing from the rate table, or did not say which currency the amount is in. The refusal names the known currencies rather than guessing a rate. |
 | `no_record` | `core_py/handle_core.py:652` | 18 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
 | `no_relevant_memory` | `core_py/reason_context.py:610` | 4 | The reasoning context held nothing that shares a subject with the question, so no answer was guessed from nearby rows. |
