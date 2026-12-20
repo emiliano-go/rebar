@@ -1,0 +1,19 @@
+date: 2026-12-20T20:24:27-03:00
+host: equinox
+cpu: Model name: AMD Ryzen 7 5800X 8-Core Processor
+cores: 16
+loadavg: 75.92 76.31 75.13 70/2203 543968
+rustc: rustc 1.100.0 (0ef1bc386 2026-11-09) (Arch Linux rust 1:1.100.0-1)
+cargo: cargo 1.100.0 (3acc79c0c 2026-11-05) (Arch Linux rust 1:1.100.0-1)
+dump: 6c7d55d825d47562e9e2a5bbd653a99ed86b9ebdcf7d3ee6ee6eec3ccc036c6a  /home/eclipse/Documents/GitHub/rebar/models/rebar-intent-v3d.pt.rs.bin
+branch: test/superdecode-qual
+base: e544978286879efba2c95cd9f75bdffd4a19f47e
+prompts:
+343ca3169580ed24eacbbdf1f5ada8d956555733c27a72da1316b3a1b96de9ab  research/testing/super-decode/qualified-speculation/prompts/01-tool-call.txt
+70f5bf1ba20d577635355feefb3d3a38a775bbe641938935259bba2d8ba3cbda  research/testing/super-decode/qualified-speculation/prompts/02-tool-json.txt
+4ed5b90b1b8305feb6ffe0ccccf10d41c29f748dc3c0d6fe2cdc40717c6c0bca  research/testing/super-decode/qualified-speculation/prompts/03-code.txt
+429e4f031fbacede68d689bc4fb1155ea9567bd8aeba20ab9cedb676afe79d42  research/testing/super-decode/qualified-speculation/prompts/04-readme.txt
+22b7aad96181ea1afe3960fdec5c3c4b22aae9c962e744bdbb43a7b9ad00b995  research/testing/super-decode/qualified-speculation/prompts/05-docs.txt
+1af4390fd390f5598ecf61a87683b5135a023d775845b555f2672b45436ac7cf  research/testing/super-decode/qualified-speculation/prompts/06-repeat.txt
+b16f1dc311923a37071ed2c79477332af9c6d33b19bd2a4e562180c38dcfbd3b  research/testing/super-decode/qualified-speculation/prompts/07-tool-template.txt
+c008a68e71dbef70b735ccfe3a71001fe884a36d37cd9c285b283b43093fd4db  research/testing/super-decode/qualified-speculation/prompts/08-agent-turn.txt
