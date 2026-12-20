@@ -1,0 +1,2707 @@
+{
+ "summary": {
+  "n": 40,
+  "n_answerable_evidence": 38,
+  "session_recall": 0.8421052631578947,
+  "turn_recall": 0.8052631578947369,
+  "gold_any": 0.10526315789473684,
+  "gold_top": 0.05263157894736842,
+  "gold_pkg": 0.10526315789473684,
+  "gold_norm": 0.39473684210526316,
+  "gold_top_norm": 0.21052631578947367,
+  "gold_pkg_norm": 0.39473684210526316,
+  "top1_in_evidence": 0.7894736842105263,
+  "em": 0.21052631578947367,
+  "f1": 0.3436718325118729,
+  "dropped_by_budget": 1,
+  "conflicts": 0,
+  "fusion_matched": 2,
+  "fusion_missed": 113,
+  "fusion_traced": 36,
+  "per_type": {
+   "knowledge-update": {
+    "n": 6,
+    "session_recall": 1.0,
+    "turn_recall": 1.0,
+    "gold_any": 0.3333333333333333,
+    "gold_top": 0.16666666666666666,
+    "gold_pkg": 0.3333333333333333,
+    "gold_norm": 0.6666666666666666,
+    "gold_top_norm": 0.5,
+    "gold_pkg_norm": 0.6666666666666666,
+    "top1_in_evidence": 1.0,
+    "em": 0.5,
+    "f1": 0.5
+   },
+   "multi-session": {
+    "n": 6,
+    "session_recall": 1.0,
+    "turn_recall": 0.9333333333333332,
+    "gold_any": 0.0,
+    "gold_top": 0.0,
+    "gold_pkg": 0.0,
+    "gold_norm": 0.0,
+    "gold_top_norm": 0.0,
+    "gold_pkg_norm": 0.0,
+    "top1_in_evidence": 1.0,
+    "em": 0.0,
+    "f1": 0.06666666666666667
+   },
+   "single-session-assistant": {
+    "n": 7,
+    "session_recall": 1.0,
+    "turn_recall": 1.0,
+    "gold_any": 0.0,
+    "gold_top": 0.0,
+    "gold_pkg": 0.0,
+    "gold_norm": 0.2857142857142857,
+    "gold_top_norm": 0.0,
+    "gold_pkg_norm": 0.2857142857142857,
+    "top1_in_evidence": 1.0,
+    "em": 0.14285714285714285,
+    "f1": 0.41960257787325456
+   },
+   "single-session-preference": {
+    "n": 7,
+    "session_recall": 0.14285714285714285,
+    "turn_recall": 0.14285714285714285,
+    "gold_any": 0.0,
+    "gold_top": 0.0,
+    "gold_pkg": 0.0,
+    "gold_norm": 0.0,
+    "gold_top_norm": 0.0,
+    "gold_pkg_norm": 0.0,
+    "top1_in_evidence": 0.14285714285714285,
+    "em": 0.0,
+    "f1": 0.18958192787147046
+   },
+   "single-session-user": {
+    "n": 6,
+    "session_recall": 1.0,
+    "turn_recall": 0.8333333333333334,
+    "gold_any": 0.3333333333333333,
+    "gold_top": 0.16666666666666666,
+    "gold_pkg": 0.3333333333333333,
+    "gold_norm": 1.0,
+    "gold_top_norm": 0.8333333333333334,
+    "gold_pkg_norm": 1.0,
+    "top1_in_evidence": 1.0,
+    "em": 0.5,
+    "f1": 0.5222222222222223
+   },
+   "temporal-reasoning": {
+    "n": 6,
+    "session_recall": 1.0,
+    "turn_recall": 1.0,
+    "gold_any": 0.0,
+    "gold_top": 0.0,
+    "gold_pkg": 0.0,
+    "gold_norm": 0.5,
+    "gold_top_norm": 0.0,
+    "gold_pkg_norm": 0.5,
+    "top1_in_evidence": 0.6666666666666666,
+    "em": 0.16666666666666666,
+    "f1": 0.376984126984127
+   }
+  }
+ },
+ "rows": [
+  {
+   "qid": "945e3d21",
+   "type": "knowledge-update",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 60,
+   "n_pkg": 60,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 1,
+   "f1": 1.0,
+   "status": "done",
+   "reason": null,
+   "pred": "three times a week",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "7429980c46065aa6",
+    "expected": "freq",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": " on days when I attend yoga classes, which is th",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "three times a week",
+    "after": "three times a week"
+   }
+  },
+  {
+   "qid": "e831120c",
+   "type": "multi-session",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 20,
+   "n_pkg": 20,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.4,
+   "status": "done",
+   "reason": null,
+   "pred": "two weeks",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:ec85804a2351742b5",
+     "ledger:e79a6f3ef5f0775df",
+     "ledger:e775e888dde54903c",
+     "ledger:eacd8a2f6517f3ed1",
+     "ledger:ec26388b72e34e25f",
+     "ledger:e102fae7f20c37f39",
+     "ledger:ea7aafa962e6d8305",
+     "ledger:ee3e9ef6db9242789",
+     "claim:Session answer_86c505e7_1",
+     "claim:Session answer_86c505e7_2",
+     "claim:Session answer_86c505e7_2",
+     "claim:Session answer_86c505e7_1"
+    ],
+    "fingerprint": "c34b2947b970cba9",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "week"
+     ],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:ec85804a2351742b5",
+      "value": "all 22 marvel cinematic universe movies",
+      "score": 0.364,
+      "verified": false
+     },
+     {
+      "source": "ledger:e79a6f3ef5f0775df",
+      "value": "2023-06-04",
+      "score": 0.091,
+      "verified": false
+     },
+     {
+      "source": "ledger:e775e888dde54903c",
+      "value": "template to get you started",
+      "score": 0.045,
+      "verified": false
+     },
+     {
+      "source": "ledger:eacd8a2f6517f3ed1",
+      "value": "2023-02-15",
+      "score": 0.045,
+      "verified": false
+     },
+     {
+      "source": "ledger:ec26388b72e34e25f",
+      "value": "2023-02-15",
+      "score": 0.045,
+      "verified": false
+     },
+     {
+      "source": "ledger:e102fae7f20c37f39",
+      "value": "2023-01-15",
+      "score": 0.091,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "two weeks",
+    "after": "two weeks"
+   }
+  },
+  {
+   "qid": "352ab8bd",
+   "type": "single-session-assistant",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 13,
+   "n_pkg": 13,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "200mm",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 1,
+    "matched": [],
+    "missed": [
+     "ledger:ee19aca183d3f4428",
+     "ledger:e6f21abdcc3435ccc",
+     "ledger:ec7e09ee772e8967d",
+     "ledger:e8801f01541bdbaa1",
+     "ledger:eeb24d80dd7acf8dc",
+     "ledger:e0fed9ef6cb69e5ba",
+     "ledger:e2d45ca0aefefd7da",
+     "ledger:edf1e9b81420dab89",
+     "claim:Session answer_sharegpt_NoDZzot_7",
+     "claim:Session answer_sharegpt_NoDZzot_7",
+     "claim:Session answer_sharegpt_NoDZzot_7",
+     "claim:Session answer_sharegpt_NoDZzot_7"
+    ],
+    "fingerprint": "7fc59824c911a4dd",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:ee19aca183d3f4428",
+      "value": "2023-05-15",
+      "score": 0.071,
+      "verified": false
+     },
+     {
+      "source": "ledger:e6f21abdcc3435ccc",
+      "value": "2023-05-15",
+      "score": 0.107,
+      "verified": false
+     },
+     {
+      "source": "ledger:ec7e09ee772e8967d",
+      "value": "2023-05-15",
+      "score": 0.036,
+      "verified": false
+     },
+     {
+      "source": "ledger:e8801f01541bdbaa1",
+      "value": "2023-05-15",
+      "score": 0.071,
+      "verified": false
+     },
+     {
+      "source": "ledger:eeb24d80dd7acf8dc",
+      "value": "2023-05-15",
+      "score": 0.107,
+      "verified": false
+     },
+     {
+      "source": "ledger:e0fed9ef6cb69e5ba",
+      "value": "2023-05-15",
+      "score": 0.107,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "200mm",
+    "after": "200mm"
+   }
+  },
+  {
+   "qid": "d6233ab6",
+   "type": "single-session-preference",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 2,
+   "session_recall": 0.0,
+   "turn_recall": 0.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 0,
+   "n_spans": 0,
+   "n_pkg": 0,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.3027027027027027,
+   "status": "done",
+   "reason": null,
+   "pred": "For your high school reunion, starting from Now and Master's, here's what I'd do: Lean into more courses or certifications that can help you build your skills in data science, specifica; you've been reading books on machine learning and artificial intelligence; keep in mind you still remember the happy high school experiences such as being part of the debate team and taking advanced placement c; and keep in mind you're still weighing the pros and cons of pursuing a Master's degree. I'd skip generic picks that ignore Now and Master's. Next step: pick one option for high school reunion that fits Python and try it this week.",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [
+     "span:cited"
+    ],
+    "missed": [],
+    "fingerprint": "36f7fc2934df46b3",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "ember the happy high school experiences such as ",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "For your high school reunion, starting from Now and Master's, here's what I'd do: Lean into more courses or certifications that can help you build your skills i",
+    "after": "For your high school reunion, starting from Now and Master's, here's what I'd do: Lean into more courses or certifications that can help you build your skills i"
+   }
+  },
+  {
+   "qid": "c19f7a0b",
+   "type": "single-session-user",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 12,
+   "n_pkg": 12,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 1,
+   "f1": 1.0,
+   "status": "done",
+   "reason": null,
+   "pred": "6:30 pm",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "0eab89978499440f",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "I usually get home from work around 6:30 pm on w",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "6:30 pm",
+    "after": "6:30 pm"
+   }
+  },
+  {
+   "qid": "gpt4_74aed68e",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 324,
+   "n_pkg": 324,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.33333333333333337,
+   "status": "done",
+   "reason": null,
+   "pred": "29 days",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e66f7bf35107c45c2",
+     "ledger:eeb0d3f6fc91af678",
+     "ledger:e2f43ebf3357daaba",
+     "ledger:e006be3e973074fbd",
+     "ledger:ec86ca0e467e54706",
+     "ledger:e2b63df599c9439c9",
+     "ledger:e9455ace563d2ba72",
+     "ledger:edb2b42eac4026f97",
+     "claim:Session answer_aed8cf17_2",
+     "claim:Session answer_aed8cf17_1",
+     "claim:Session answer_aed8cf17_1",
+     "claim:Session answer_aed8cf17_2"
+    ],
+    "fingerprint": "dfc3a6b5618cef4f",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "day",
+      "day",
+      "day"
+     ],
+     "answer": [
+      "day"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:e66f7bf35107c45c2",
+      "value": "2023-02-14",
+      "score": 0.182,
+      "verified": false
+     },
+     {
+      "source": "ledger:eeb0d3f6fc91af678",
+      "value": "some tips on suspension upgrades to further impr",
+      "score": 0.045,
+      "verified": false
+     },
+     {
+      "source": "ledger:e2f43ebf3357daaba",
+      "value": "properly set up for the track",
+      "score": 0.045,
+      "verified": false
+     },
+     {
+      "source": "ledger:e006be3e973074fbd",
+      "value": "a relatively inexpensive upgrade that can make a",
+      "score": 0.045,
+      "verified": false
+     },
+     {
+      "source": "ledger:ec86ca0e467e54706",
+      "value": "at the optimal pressure and temperature for the ",
+      "score": 0.091,
+      "verified": false
+     },
+     {
+      "source": "ledger:e2b63df599c9439c9",
+      "value": "2023-01-01",
+      "score": 0.045,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "29 days",
+    "after": "29 days"
+   }
+  },
+  {
+   "qid": "f685340e",
+   "type": "knowledge-update",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 108,
+   "n_pkg": 108,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "4",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "fb9d08e9c22f2ab5",
+    "expected": "freq",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "r is an amazing player, and many consider him th",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "4",
+    "after": "4"
+   }
+  },
+  {
+   "qid": "1f2b8d4f",
+   "type": "multi-session",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 80,
+   "n_pkg": 80,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "$50",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "bf9787ecf5d1fe61",
+    "expected": "other",
+    "answer_type": "money",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "I've actually found that similar boots can be fo",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "$50",
+    "after": "$50"
+   }
+  },
+  {
+   "qid": "ceb54acb",
+   "type": "single-session-assistant",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 3,
+   "n_pkg": 3,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.2857142857142857,
+   "status": "done",
+   "reason": null,
+   "pred": "Sexual impulsivity",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "df68d60d6827d1d3",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "3. Sexual impulsivity - This term emphasizes the",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "Sexual impulsivity",
+    "after": "Sexual impulsivity"
+   }
+  },
+  {
+   "qid": "09d032c9",
+   "type": "single-session-preference",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 0.0,
+   "turn_recall": 0.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 0,
+   "n_spans": 0,
+   "n_pkg": 0,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.23076923076923078,
+   "status": "done",
+   "reason": null,
+   "pred": "For your phone, starting from what you already have, here's what I'd do: Build on new portable power bank; build on tech accessories; and aim for some advice on the best way to organize your tech accessories, like your new portable power ba. I'd skip generic picks that ignore what you already have. Next step: pick one option for phone that fits new portable power bank and try it this week.",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "67d4a3a37a2ac69b",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": " some advice on the best way to organize my tech",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "For your phone, starting from what you already have, here's what I'd do: Build on new portable power bank; build on tech accessories; and aim for some advice on",
+    "after": "For your phone, starting from what you already have, here's what I'd do: Build on new portable power bank; build on tech accessories; and aim for some advice on"
+   }
+  },
+  {
+   "qid": "5d3d2817",
+   "type": "single-session-user",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 0.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 27,
+   "n_pkg": 27,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.13333333333333333,
+   "status": "done",
+   "reason": null,
+   "pred": "In my previous role at the startup, I was responsible for managing a team of interns, and I had to manually assign tasks and track their progress.",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "2e9394869b8f249d",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": " analyst. In my previous role at the startup, I ",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "In my previous role at the startup, I was responsible for managing a team of interns, and I had to manually assign tasks and track their progress.",
+    "after": "In my previous role at the startup, I was responsible for managing a team of interns, and I had to manually assign tasks and track their progress."
+   }
+  },
+  {
+   "qid": "gpt4_85da3956",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 21,
+   "n_pkg": 21,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 1,
+   "f1": 1.0,
+   "status": "done",
+   "reason": null,
+   "pred": "3 weeks ago",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 5,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e9b5ff095b32d4dd2",
+     "claim:Session answer_581ab834_1",
+     "claim:Session answer_581ab834_1",
+     "claim:Session answer_581ab834_1",
+     "claim:Session answer_581ab834_1"
+    ],
+    "fingerprint": "5d66c2dfa5e24ea4",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "week"
+     ],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:e9b5ff095b32d4dd2",
+      "value": "t know you went to universal studios hollywood t",
+      "score": 0.357,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_581ab834_1",
+      "value": "By the way, I just got back from an amazing day ",
+      "score": 5.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_581ab834_1",
+      "value": "However, I'm a large language model, I don't hav",
+      "score": 5.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_581ab834_1",
+      "value": "As for the Nighttime Lights at Hogwarts Castle s",
+      "score": 4.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_581ab834_1",
+      "value": "amazing time at Universal Studios Hollywood!",
+      "score": 3.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "3 weeks ago",
+    "after": "3 weeks ago"
+   }
+  },
+  {
+   "qid": "2698e78f_abs",
+   "type": "knowledge-update",
+   "abst": true,
+   "n_sessions": 2,
+   "n_evidence_sessions": 0,
+   "n_evidence_turns": 0,
+   "session_recall": 0.0,
+   "turn_recall": 0.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 0,
+   "n_spans": 269,
+   "n_pkg": 269,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "abstain",
+   "reason": "fused_answer",
+   "pred": "",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "b8807392c8b3b1ab",
+    "expected": "freq",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "f boundaries, I see Dr.",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "abstain",
+    "reason": "the answer is not a freq: 'way, speaking of boundaries'",
+    "before": "way, speaking of boundaries",
+    "after": "way, speaking of boundaries"
+   }
+  },
+  {
+   "qid": "gpt4_d12ceb0e",
+   "type": "multi-session",
+   "abst": false,
+   "n_sessions": 3,
+   "n_evidence_sessions": 3,
+   "n_evidence_turns": 3,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 301,
+   "n_pkg": 301,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "abstain",
+   "reason": "no_tool",
+   "pred": "",
+   "fusion": {}
+  },
+  {
+   "qid": "1d4da289",
+   "type": "single-session-assistant",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 20,
+   "n_pkg": 20,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.3157894736842105,
+   "status": "done",
+   "reason": null,
+   "pred": "Two-factor authentication",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 0,
+    "verified": 0,
+    "matched": [],
+    "missed": [],
+    "fingerprint": "b1754ded172dfcaf",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [],
+    "verdict": "answer",
+    "reason": "",
+    "before": "Two-factor authentication",
+    "after": "Two-factor authentication"
+   }
+  },
+  {
+   "qid": "6b7dfb22",
+   "type": "single-session-preference",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 0.0,
+   "turn_recall": 0.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 0,
+   "n_spans": 61,
+   "n_pkg": 61,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.18055555555555555,
+   "status": "done",
+   "reason": null,
+   "pred": "For inspiration built around your paintings, starting from Instagram, here's what I'd do: You've been looking at a lot of flower paintings on Instagram; build on paintings online; you've been thinking about selling your paintings online; you've been looking at some online tutorials; and work within incorporate more texture into your paintings. I'd skip generic picks that ignore Instagram. Next step: pick one option for inspiration that fits Instagram and try it this week.",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "74cc4c94c3c1d9cc",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "I have been getting inspiration from social medi",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "For inspiration built around your paintings, starting from Instagram, here's what I'd do: You've been looking at a lot of flower paintings on Instagram; build o",
+    "after": "For inspiration built around your paintings, starting from Instagram, here's what I'd do: You've been looking at a lot of flower paintings on Instagram; build o"
+   }
+  },
+  {
+   "qid": "4fd1909e",
+   "type": "single-session-user",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 26,
+   "n_pkg": 26,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "amazing Imagine Dragons concert recently",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "c6781bfc7d88e3c3",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "t to an amazing Imagine Dragons concert recently",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "amazing Imagine Dragons concert recently",
+    "after": "amazing Imagine Dragons concert recently"
+   }
+  },
+  {
+   "qid": "gpt4_5dcc0aab",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 5,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 0,
+   "n_spans": 240,
+   "n_pkg": 240,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "spare pair of running",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e4623706ec5a30d7f",
+     "ledger:e75871ee4568103f8",
+     "ledger:ec7648db476d9234c",
+     "ledger:e4cb019f8d8e9f09f",
+     "ledger:e814096bc47dd9736",
+     "ledger:e3d8dd6e84c1217f4",
+     "ledger:ef364708cb2cfb55f",
+     "ledger:e3b1800eb474110b3",
+     "claim:Session answer_099c1b6c_1",
+     "claim:Session answer_099c1b6c_5",
+     "claim:Session answer_099c1b6c_3",
+     "claim:Session answer_099c1b6c_3"
+    ],
+    "fingerprint": "1407864a0d1a8d33",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [
+      "month"
+     ],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:e4623706ec5a30d7f",
+      "value": "on both pairs to see which one feels more comfor",
+      "score": 0.222,
+      "verified": false
+     },
+     {
+      "source": "ledger:e75871ee4568103f8",
+      "value": "likely made of rubber, which can deteriorate ove",
+      "score": 0.222,
+      "verified": false
+     },
+     {
+      "source": "ledger:ec7648db476d9234c",
+      "value": "2023-04-01",
+      "score": 0.111,
+      "verified": false
+     },
+     {
+      "source": "ledger:e4cb019f8d8e9f09f",
+      "value": "made of",
+      "score": 0.111,
+      "verified": false
+     },
+     {
+      "source": "ledger:e814096bc47dd9736",
+      "value": "2023-05-09",
+      "score": 0.444,
+      "verified": false
+     },
+     {
+      "source": "ledger:e3d8dd6e84c1217f4",
+      "value": "bit confused about your mention of lendin",
+      "score": 0.111,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "spare pair of running",
+    "after": "spare pair of running"
+   }
+  },
+  {
+   "qid": "dfde3500",
+   "type": "knowledge-update",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 128,
+   "n_pkg": 128,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 1,
+   "f1": 1.0,
+   "status": "done",
+   "reason": null,
+   "pred": "Wednesday",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "858d4b33780f2cee",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [
+      "day",
+      "week"
+     ],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "I had a language exchange class at a local langu",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "Wednesday",
+    "after": "Wednesday"
+   }
+  },
+  {
+   "qid": "88432d0a_abs",
+   "type": "multi-session",
+   "abst": true,
+   "n_sessions": 4,
+   "n_evidence_sessions": 0,
+   "n_evidence_turns": 0,
+   "session_recall": 0.0,
+   "turn_recall": 0.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 0,
+   "n_spans": 213,
+   "n_pkg": 213,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "abstain",
+   "reason": "no_tool",
+   "pred": "",
+   "fusion": {}
+  },
+  {
+   "qid": "1903aded",
+   "type": "single-session-assistant",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 12,
+   "n_pkg": 12,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 1,
+   "f1": 1.0,
+   "status": "done",
+   "reason": null,
+   "pred": "Transcriptionist",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 0,
+    "verified": 0,
+    "matched": [],
+    "missed": [],
+    "fingerprint": "7cbe8246a95c0097",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [],
+    "verdict": "answer",
+    "reason": "",
+    "before": "Transcriptionist",
+    "after": "Transcriptionist"
+   }
+  },
+  {
+   "qid": "95228167",
+   "type": "single-session-preference",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 0.0,
+   "turn_recall": 0.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 0,
+   "n_spans": 0,
+   "n_pkg": 0,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.17322834645669294,
+   "status": "done",
+   "reason": null,
+   "pred": "For look built around your visit the music, starting from Les Paul and Fender Stratocaster, here's what I'd do: Aim for upgrading from a Fender Stratocaster to a Gibson Les Paul; and keep in mind This could give you more tonal options and flexibility, especially when playing in open D tuning. I'd skip generic picks that ignore Les Paul and Fender Stratocaster. Next step: pick one option for look that fits Fender Stratocaster and try it this week.",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [
+     "span:cited"
+    ],
+    "missed": [],
+    "fingerprint": "3aab9f30a750fbcb",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "This could give you more tonal options and flexi",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "For look built around your visit the music, starting from Les Paul and Fender Stratocaster, here's what I'd do: Aim for upgrading from a Fender Stratocaster to ",
+    "after": "For look built around your visit the music, starting from Les Paul and Fender Stratocaster, here's what I'd do: Aim for upgrading from a Fender Stratocaster to "
+   }
+  },
+  {
+   "qid": "a06e4cfe",
+   "type": "single-session-user",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 12,
+   "n_pkg": 12,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "Do you have any suggestions for other garnishes",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "a901c973a46370fb",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "any suggestions for other garnishes that would p",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "Do you have any suggestions for other garnishes",
+    "after": "Do you have any suggestions for other garnishes"
+   }
+  },
+  {
+   "qid": "af082822",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 45,
+   "n_pkg": 45,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.5,
+   "status": "done",
+   "reason": null,
+   "pred": "2 weeks ago",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 6,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e6ff98975aef86e86",
+     "ledger:e6c523b6f2cecf5f7",
+     "ledger:e0de7b62de525248a",
+     "claim:Session answer_b51b6115_1",
+     "claim:Session answer_b51b6115_1",
+     "claim:Session answer_b51b6115_1"
+    ],
+    "fingerprint": "95230fe625caf741",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "week"
+     ],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:e6ff98975aef86e86",
+      "value": "Brands and Models:**",
+      "score": 0.071,
+      "verified": false
+     },
+     {
+      "source": "ledger:e6c523b6f2cecf5f7",
+      "value": "2022-11-17",
+      "score": 0.571,
+      "verified": false
+     },
+     {
+      "source": "ledger:e0de7b62de525248a",
+      "value": "across the yamaha yas-209 soundbar",
+      "score": 0.071,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_b51b6115_1",
+      "value": "Yesterday, I attended a friends and family sale ",
+      "score": 6.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_b51b6115_1",
+      "value": "ot a pretty big family, so we'll definitely be u",
+      "score": 2.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_b51b6115_1",
+      "value": "y of activities and it'll be a central part of y",
+      "score": 2.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "2 weeks ago",
+    "after": "2 weeks ago"
+   }
+  },
+  {
+   "qid": "d7c942c3",
+   "type": "knowledge-update",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 48,
+   "n_pkg": 48,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "actually using the same grocery list app as me now, so we can easily share lists",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 0,
+    "verified": 0,
+    "matched": [],
+    "missed": [],
+    "fingerprint": "e3a277018247501d",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [],
+    "verdict": "answer",
+    "reason": "",
+    "before": "actually using the same grocery list app as me now, so we can easily share lists",
+    "after": "actually using the same grocery list app as me now, so we can easily share lists"
+   }
+  },
+  {
+   "qid": "92a0aa75",
+   "type": "multi-session",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 164,
+   "n_pkg": 164,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "4 days",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 0,
+    "verified": 0,
+    "matched": [],
+    "missed": [],
+    "fingerprint": "107d3c4bf077fe52",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "day"
+     ]
+    },
+    "candidates": [],
+    "verdict": "answer",
+    "reason": "",
+    "before": "4 days",
+    "after": "4 days"
+   }
+  },
+  {
+   "qid": "d596882b",
+   "type": "single-session-assistant",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 29,
+   "n_pkg": 29,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.2857142857142857,
+   "status": "done",
+   "reason": null,
+   "pred": "Check out By Chloe, a popular plant-based eatery with multiple locations throughout",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 0,
+    "verified": 0,
+    "matched": [],
+    "missed": [],
+    "fingerprint": "d7e0e94d249a3315",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [],
+    "verdict": "answer",
+    "reason": "",
+    "before": "Check out By Chloe, a popular plant-based eatery with multiple locations throughout",
+    "after": "Check out By Chloe, a popular plant-based eatery with multiple locations throughout"
+   }
+  },
+  {
+   "qid": "32260d93",
+   "type": "single-session-preference",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 47,
+   "n_pkg": 47,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.12962962962962965,
+   "status": "done",
+   "reason": null,
+   "pred": "For movie, starting from YouTube and Netflix, here's what I'd do: Lean into learning from experienced instructors, getting feedback on your work; you've been thinking about recording a video of myself performing some of your jokes and putting it up o; and aim for some advice on how to improve your craft. I'd skip generic picks that ignore YouTube and Netflix. Next step: pick one option for movie that fits Friday and try it this week.",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "bd53851576dcd899",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "eo of myself performing some of my jokes and put",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "For movie, starting from YouTube and Netflix, here's what I'd do: Lean into learning from experienced instructors, getting feedback on your work; you've been th",
+    "after": "For movie, starting from YouTube and Netflix, here's what I'd do: Lean into learning from experienced instructors, getting feedback on your work; you've been th"
+   }
+  },
+  {
+   "qid": "caf9ead2",
+   "type": "single-session-user",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 1,
+   "gold_top": 1,
+   "gold_pkg": 1,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 52,
+   "n_pkg": 52,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 1,
+   "f1": 1.0,
+   "status": "done",
+   "reason": null,
+   "pred": "5 hours",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "4a38ac28be64f9a4",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "hour"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "w, 5 hours is a long time to move, but it's grea",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "5 hours",
+    "after": "5 hours"
+   }
+  },
+  {
+   "qid": "gpt4_fa19884d",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 0,
+   "n_spans": 140,
+   "n_pkg": 140,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "abstain",
+   "reason": "no_tool",
+   "pred": "",
+   "fusion": {}
+  },
+  {
+   "qid": "45dc21b6",
+   "type": "knowledge-update",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 1,
+   "gold_top": 0,
+   "gold_pkg": 1,
+   "gold_norm": 1,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 28,
+   "n_pkg": 28,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 1,
+   "f1": 1.0,
+   "status": "done",
+   "reason": null,
+   "pred": "3",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 7,
+    "verified": 1,
+    "matched": [],
+    "missed": [
+     "ledger:e8a7fe40453719681",
+     "ledger:e2543c22f51b5e7b3",
+     "ledger:ec94fa523b1468b0f",
+     "claim:Session answer_07664d43_2",
+     "claim:Session answer_07664d43_1",
+     "claim:Session answer_07664d43_1",
+     "claim:Session answer_07664d43_1"
+    ],
+    "fingerprint": "5c94bdd1c21071c3",
+    "expected": "count",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:e8a7fe40453719681",
+      "value": "two",
+      "score": 0.3,
+      "verified": false
+     },
+     {
+      "source": "ledger:e2543c22f51b5e7b3",
+      "value": "some delicious vegan dessert recipes for you to ",
+      "score": 0.1,
+      "verified": false
+     },
+     {
+      "source": "ledger:ec94fa523b1468b0f",
+      "value": "yes",
+      "score": 0.1,
+      "verified": true
+     },
+     {
+      "source": "claim:Session answer_07664d43_2",
+      "value": "y the way, I've tried out 3 of Emma's recipes so",
+      "score": 6.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_07664d43_1",
+      "value": "'ve been loving Emma's recipes on her channel, I",
+      "score": 6.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_07664d43_1",
+      "value": "ctually already tried that one out.",
+      "score": 4.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "3",
+    "after": "3"
+   }
+  },
+  {
+   "qid": "gpt4_ab202e7f",
+   "type": "multi-session",
+   "abst": false,
+   "n_sessions": 5,
+   "n_evidence_sessions": 5,
+   "n_evidence_turns": 5,
+   "session_recall": 1.0,
+   "turn_recall": 0.6,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 274,
+   "n_pkg": 274,
+   "dropped_by_budget": 1,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "9",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 8,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:ee881c5b3075b8672",
+     "ledger:ef716f3e592dc8bab",
+     "ledger:e77a9ed32357be2be",
+     "claim:Session answer_728deb4d_5",
+     "claim:Session answer_728deb4d_1",
+     "claim:Session answer_728deb4d_2",
+     "claim:Session answer_728deb4d_5",
+     "span:cited"
+    ],
+    "fingerprint": "8addfa2573d5a7ad",
+    "expected": "count",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:ee881c5b3075b8672",
+      "value": "2023-05-21",
+      "score": 0.25,
+      "verified": false
+     },
+     {
+      "source": "ledger:ef716f3e592dc8bab",
+      "value": "been feeling so much more functional lately, esp",
+      "score": 0.125,
+      "verified": false
+     },
+     {
+      "source": "ledger:e77a9ed32357be2be",
+      "value": "feeling more functional with your new kitchen ma",
+      "score": 0.125,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_728deb4d_5",
+      "value": " glad I finally fixed those kitchen shelves last",
+      "score": 2.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_728deb4d_1",
+      "value": "the way, I just replaced my old kitchen faucet w",
+      "score": 2.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_728deb4d_2",
+      "value": "the way, I also replaced the worn-out kitchen ma",
+      "score": 2.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "9",
+    "after": "9"
+   }
+  },
+  {
+   "qid": "ac031881",
+   "type": "single-session-assistant",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 28,
+   "n_pkg": 28,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.25,
+   "status": "done",
+   "reason": null,
+   "pred": "Room LIV",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 7,
+    "verified": 1,
+    "matched": [],
+    "missed": [
+     "ledger:e2ea4f0683f39665d",
+     "ledger:e873d1956d4a5d7cc",
+     "ledger:e19219cc236220deb",
+     "claim:Session answer_sharegpt_GYqnAhC_190",
+     "claim:Session answer_sharegpt_GYqnAhC_190",
+     "claim:Session answer_sharegpt_GYqnAhC_190",
+     "claim:Session answer_sharegpt_GYqnAhC_190"
+    ],
+    "fingerprint": "c500265e24fcb616",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:e2ea4f0683f39665d",
+      "value": "2023-05-15",
+      "score": 0.13,
+      "verified": false
+     },
+     {
+      "source": "ledger:e873d1956d4a5d7cc",
+      "value": "2023-05-15",
+      "score": 0.174,
+      "verified": false
+     },
+     {
+      "source": "ledger:e19219cc236220deb",
+      "value": "yes",
+      "score": 0.043,
+      "verified": true
+     },
+     {
+      "source": "claim:Session answer_sharegpt_GYqnAhC_190",
+      "value": " search through the records, trying to make sens",
+      "score": 6.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_sharegpt_GYqnAhC_190",
+      "value": "I realize that I need to find the file number be",
+      "score": 4.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_sharegpt_GYqnAhC_190",
+      "value": "Since the files are organized by numbers, I try ",
+      "score": 4.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "Room LIV",
+    "after": "Room LIV"
+   }
+  },
+  {
+   "qid": "195a1a1b",
+   "type": "single-session-preference",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 0.0,
+   "turn_recall": 0.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 0,
+   "n_spans": 90,
+   "n_pkg": 90,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.16455696202531644,
+   "status": "done",
+   "reason": null,
+   "pred": "For activities, starting from what you already have, here's what I'd do: Lean into winding down by 9:30 pm to prepare for a good night's sleep; lean into the \"Sleep\" guided meditation by Headspace; lean into the \"Body Scan\" meditation by Insight Timer; build on 30-minute exercise routine in the morning; build on project that's due soon; keep in mind a structured schedule; keep in mind you found the meditation experience to be very relaxing and calming; and work within finish a report and respond to some emails. I'd skip generic picks that ignore what you already have. Next step: pick one option for activities that fits winding down by 9:30 and try it this week.",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "6be746e360322779",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "minute",
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "I found the meditation experience to be very rel",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "For activities, starting from what you already have, here's what I'd do: Lean into winding down by 9:30 pm to prepare for a good night's sleep; lean into the \"S",
+    "after": "For activities, starting from what you already have, here's what I'd do: Lean into winding down by 9:30 pm to prepare for a good night's sleep; lean into the \"S"
+   }
+  },
+  {
+   "qid": "8ebdbe50",
+   "type": "single-session-user",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 1,
+   "gold_top": 0,
+   "gold_pkg": 1,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 31,
+   "n_pkg": 31,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 1,
+   "f1": 1.0,
+   "status": "done",
+   "reason": null,
+   "pred": "Data Science",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "fd971e4059d946ed",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [
+      "month"
+     ],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "o add my latest certification in Data Science, w",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "Data Science",
+    "after": "Data Science"
+   }
+  },
+  {
+   "qid": "gpt4_af6db32f",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 43,
+   "n_pkg": 43,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.42857142857142855,
+   "status": "done",
+   "reason": null,
+   "pred": "17 days ago",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 4,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e9113e4e3d68a5153",
+     "ledger:eb51fd688e15395b6",
+     "ledger:e5c39f5dccef35d69",
+     "claim:Session answer_184c8f56_1"
+    ],
+    "fingerprint": "6ce9e2abc3d3239b",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "day"
+     ],
+     "answer": [
+      "day"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:e9113e4e3d68a5153",
+      "value": "2023-02-05",
+      "score": 0.111,
+      "verified": false
+     },
+     {
+      "source": "ledger:eb51fd688e15395b6",
+      "value": "a great way to tie in with the NFL games",
+      "score": 0.111,
+      "verified": false
+     },
+     {
+      "source": "ledger:e5c39f5dccef35d69",
+      "value": "2024-01-01",
+      "score": 0.111,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_184c8f56_1",
+      "value": "e today when we watched the Super Bowl - you kno",
+      "score": 3.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "17 days ago",
+    "after": "17 days ago"
+   }
+  },
+  {
+   "qid": "a2f3aa27",
+   "type": "knowledge-update",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 1,
+   "gold_top": 1,
+   "gold_pkg": 1,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 309,
+   "n_pkg": 309,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "1250",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 10,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e9079a6f59c47003b",
+     "ledger:e27d4f5876ee3bb5a",
+     "ledger:ed684733bde4a59fa",
+     "ledger:ed0ebdadf82df8bb0",
+     "ledger:ec92f583d25b1b52e",
+     "claim:Session answer_5126c02d_1",
+     "claim:Session answer_5126c02d_2",
+     "claim:Session answer_5126c02d_1",
+     "claim:Session answer_5126c02d_1",
+     "span:cited"
+    ],
+    "fingerprint": "88fd81950f9cfcaa",
+    "expected": "count",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:e9079a6f59c47003b",
+      "value": "1250 followers",
+      "score": 0.125,
+      "verified": false
+     },
+     {
+      "source": "ledger:e27d4f5876ee3bb5a",
+      "value": "2023-05-21",
+      "score": 0.125,
+      "verified": false
+     },
+     {
+      "source": "ledger:ed684733bde4a59fa",
+      "value": "1300 now",
+      "score": 0.125,
+      "verified": false
+     },
+     {
+      "source": "ledger:ed0ebdadf82df8bb0",
+      "value": "love",
+      "score": 0.125,
+      "verified": false
+     },
+     {
+      "source": "ledger:ec92f583d25b1b52e",
+      "value": "love",
+      "score": 0.125,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_5126c02d_1",
+      "value": ", I've got 1250 followers on Instagram now, so i",
+      "score": 3.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "1250",
+    "after": "1250"
+   }
+  },
+  {
+   "qid": "5a7937c8",
+   "type": "multi-session",
+   "abst": false,
+   "n_sessions": 3,
+   "n_evidence_sessions": 3,
+   "n_evidence_turns": 3,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 108,
+   "n_pkg": 108,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "abstain",
+   "reason": "no_record",
+   "pred": "",
+   "fusion": {}
+  },
+  {
+   "qid": "488d3006",
+   "type": "single-session-assistant",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 15,
+   "n_pkg": 15,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.8,
+   "status": "done",
+   "reason": null,
+   "pred": "GR-90",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "d1b0f60fe58bb7de",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "This trail takes you through the park's most stu",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "GR-90",
+    "after": "GR-90"
+   }
+  },
+  {
+   "qid": "1a1907b4",
+   "type": "single-session-preference",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 0.0,
+   "turn_recall": 0.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 0,
+   "n_spans": 0,
+   "n_pkg": 0,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.14563106796116504,
+   "status": "done",
+   "reason": null,
+   "pred": "For one choose, starting from Pimm's Cup, here's what I'd do: Lean into the idea of the bitterness balancing out the sweetness of the Pimm's; lean into the idea of the Pimm's Cup with a Twist; lean into the idea of a balanced flavor and a lovely pink hue; you've been a classic Pimm's Cup and classic cocktails recently from a mixology class; keep in mind you'll try serving the Pimm's Cup with a Twist in a Collins glass; aim for using a flavored simple syrup to give the Pimm's Cup with a Twist a bit more depth of f; and keep in mind you'll try the Ruby Red Grapefruit for your simple syrup. I'd skip generic picks that ignore Pimm's Cup. Next step: pick one option for one choose that fits Pimm's and try it this week.",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "9c196c95507ca205",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "I was thinking of experimenting with some new co",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "For one choose, starting from Pimm's Cup, here's what I'd do: Lean into the idea of the bitterness balancing out the sweetness of the Pimm's; lean into the idea",
+    "after": "For one choose, starting from Pimm's Cup, here's what I'd do: Lean into the idea of the bitterness balancing out the sweetness of the Pimm's; lean into the idea"
+   }
+  }
+ ]
+}

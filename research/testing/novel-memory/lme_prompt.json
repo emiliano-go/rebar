@@ -1,0 +1,28 @@
+{
+ "mode": "prompt",
+ "n": 60,
+ "em": 0.0,
+ "f1": 0.0121705745235157,
+ "examples": [
+  {
+   "gold": "GPS system not functioning correctly",
+   "pred": "off my expenses\ntool> to"
+  },
+  {
+   "gold": "'Data Analysis using Python' webinar",
+   "pred": "just and put a meeting w"
+  },
+  {
+   "gold": "Japanese Zero fighter plane model",
+   "pred": "just as purchased\ntool> "
+  },
+  {
+   "gold": "bike",
+   "pred": "antihistamine dose at 1p"
+  },
+  {
+   "gold": "Samsung Galaxy S22",
+   "pred": "antihistamine dose taken"
+  }
+ ]
+}

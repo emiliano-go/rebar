@@ -1,0 +1,6230 @@
+{
+ "summary": {
+  "n": 85,
+  "n_answerable_evidence": 83,
+  "session_recall": 0.8554216867469879,
+  "turn_recall": 0.8355421686746988,
+  "gold_any": 0.12048192771084337,
+  "gold_top": 0.08433734939759036,
+  "gold_pkg": 0.12048192771084337,
+  "gold_norm": 0.4457831325301205,
+  "gold_top_norm": 0.25301204819277107,
+  "gold_pkg_norm": 0.4457831325301205,
+  "top1_in_evidence": 0.8313253012048193,
+  "em": 0.1927710843373494,
+  "f1": 0.33724270041139465,
+  "dropped_by_budget": 3,
+  "conflicts": 0,
+  "fusion_matched": 4,
+  "fusion_missed": 424,
+  "fusion_traced": 72,
+  "per_type": {
+   "knowledge-update": {
+    "n": 11,
+    "session_recall": 0.9090909090909091,
+    "turn_recall": 0.9090909090909091,
+    "gold_any": 0.2727272727272727,
+    "gold_top": 0.18181818181818182,
+    "gold_pkg": 0.2727272727272727,
+    "gold_norm": 0.6363636363636364,
+    "gold_top_norm": 0.2727272727272727,
+    "gold_pkg_norm": 0.6363636363636364,
+    "top1_in_evidence": 0.8181818181818182,
+    "em": 0.2727272727272727,
+    "f1": 0.3914141414141414
+   },
+   "multi-session": {
+    "n": 18,
+    "session_recall": 1.0,
+    "turn_recall": 0.9546296296296296,
+    "gold_any": 0.1111111111111111,
+    "gold_top": 0.0,
+    "gold_pkg": 0.1111111111111111,
+    "gold_norm": 0.3888888888888889,
+    "gold_top_norm": 0.0,
+    "gold_pkg_norm": 0.3888888888888889,
+    "top1_in_evidence": 1.0,
+    "em": 0.05555555555555555,
+    "f1": 0.1111111111111111
+   },
+   "single-session-assistant": {
+    "n": 8,
+    "session_recall": 0.875,
+    "turn_recall": 0.875,
+    "gold_any": 0.0,
+    "gold_top": 0.0,
+    "gold_pkg": 0.0,
+    "gold_norm": 0.625,
+    "gold_top_norm": 0.625,
+    "gold_pkg_norm": 0.625,
+    "top1_in_evidence": 0.875,
+    "em": 0.125,
+    "f1": 0.21875
+   },
+   "single-session-preference": {
+    "n": 10,
+    "session_recall": 0.0,
+    "turn_recall": 0.0,
+    "gold_any": 0.0,
+    "gold_top": 0.0,
+    "gold_pkg": 0.0,
+    "gold_norm": 0.0,
+    "gold_top_norm": 0.0,
+    "gold_pkg_norm": 0.0,
+    "top1_in_evidence": 0.0,
+    "em": 0.0,
+    "f1": 0.2137969530971152
+   },
+   "single-session-user": {
+    "n": 10,
+    "session_recall": 1.0,
+    "turn_recall": 1.0,
+    "gold_any": 0.4,
+    "gold_top": 0.4,
+    "gold_pkg": 0.4,
+    "gold_norm": 1.0,
+    "gold_top_norm": 0.9,
+    "gold_pkg_norm": 1.0,
+    "top1_in_evidence": 1.0,
+    "em": 0.6,
+    "f1": 0.6666666666666667
+   },
+   "temporal-reasoning": {
+    "n": 26,
+    "session_recall": 1.0,
+    "turn_recall": 0.967948717948718,
+    "gold_any": 0.038461538461538464,
+    "gold_top": 0.038461538461538464,
+    "gold_pkg": 0.038461538461538464,
+    "gold_norm": 0.3076923076923077,
+    "gold_top_norm": 0.15384615384615385,
+    "gold_pkg_norm": 0.3076923076923077,
+    "top1_in_evidence": 0.9615384615384616,
+    "em": 0.19230769230769232,
+    "f1": 0.42811355311355315
+   }
+  }
+ },
+ "rows": [
+  {
+   "qid": "gpt4_385a5000",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 1,
+   "gold_top": 1,
+   "gold_pkg": 1,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 136,
+   "n_pkg": 136,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 1,
+   "f1": 1.0,
+   "status": "done",
+   "reason": null,
+   "pred": "tomatoes",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 9,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e6c4c775a0d2d732f",
+     "ledger:ebd50c10548234971",
+     "ledger:e6def285479bfccf9",
+     "ledger:edabf24dba67676a3",
+     "ledger:eae1dd51cbaa9b5e0",
+     "ledger:e3a919a0115748f11",
+     "claim:Session answer_7a4a93f1_2",
+     "claim:Session answer_7a4a93f1_1",
+     "claim:Session answer_7a4a93f1_2"
+    ],
+    "fingerprint": "1bbb2222f5ec1b6b",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:e6c4c775a0d2d732f",
+      "value": "2023-03-03",
+      "score": 0.444,
+      "verified": false
+     },
+     {
+      "source": "ledger:ebd50c10548234971",
+      "value": "2022-05-15",
+      "score": 0.111,
+      "verified": false
+     },
+     {
+      "source": "ledger:e6def285479bfccf9",
+      "value": "2023-02-20",
+      "score": 0.333,
+      "verified": false
+     },
+     {
+      "source": "ledger:edabf24dba67676a3",
+      "value": "2022-05-15",
+      "score": 0.111,
+      "verified": false
+     },
+     {
+      "source": "ledger:eae1dd51cbaa9b5e0",
+      "value": "2023-03-25",
+      "score": 0.111,
+      "verified": false
+     },
+     {
+      "source": "ledger:e3a919a0115748f11",
+      "value": "2023-04-05",
+      "score": 0.111,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "tomatoes",
+    "after": "tomatoes"
+   }
+  },
+  {
+   "qid": "gpt4_5dcc0aab",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 5,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 0,
+   "n_spans": 240,
+   "n_pkg": 240,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "spare pair of running",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e4623706ec5a30d7f",
+     "ledger:e75871ee4568103f8",
+     "ledger:ec0bff6637b93f438",
+     "ledger:e82099f36ee499953",
+     "ledger:e296899a4c456e9aa",
+     "ledger:e900bf2caee4b57c5",
+     "ledger:ef364708cb2cfb55f",
+     "ledger:e3b1800eb474110b3",
+     "claim:Session answer_099c1b6c_1",
+     "claim:Session answer_099c1b6c_5",
+     "claim:Session answer_099c1b6c_3",
+     "claim:Session answer_099c1b6c_3"
+    ],
+    "fingerprint": "aa235538d10872a0",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [
+      "month"
+     ],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:e4623706ec5a30d7f",
+      "value": "on both pairs to see which one feels more comfor",
+      "score": 0.222,
+      "verified": false
+     },
+     {
+      "source": "ledger:e75871ee4568103f8",
+      "value": "likely made of rubber, which can deteriorate ove",
+      "score": 0.222,
+      "verified": false
+     },
+     {
+      "source": "ledger:ec0bff6637b93f438",
+      "value": "2023-04-01",
+      "score": 0.111,
+      "verified": false
+     },
+     {
+      "source": "ledger:e82099f36ee499953",
+      "value": "made of",
+      "score": 0.111,
+      "verified": false
+     },
+     {
+      "source": "ledger:e296899a4c456e9aa",
+      "value": "2023-05-09",
+      "score": 0.444,
+      "verified": false
+     },
+     {
+      "source": "ledger:e900bf2caee4b57c5",
+      "value": "bit confused about your mention of lendin",
+      "score": 0.111,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "spare pair of running",
+    "after": "spare pair of running"
+   }
+  },
+  {
+   "qid": "gpt4_0b2f1d21",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 0.5,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 188,
+   "n_pkg": 188,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.25,
+   "status": "done",
+   "reason": null,
+   "pred": "purchase of the coffee maker",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 11,
+    "verified": 4,
+    "matched": [],
+    "missed": [
+     "ledger:ecc441e2100f0459c",
+     "ledger:ee02f356f0acb6a0c",
+     "ledger:eac958bef6414972e",
+     "ledger:e5cb6b49c63c66532",
+     "ledger:e5bec6e2198905d0a",
+     "ledger:e889f336110c63bee",
+     "ledger:ebb0579de569f3cc1",
+     "claim:Session answer_c4e5d969_2",
+     "claim:Session answer_c4e5d969_2",
+     "claim:Session answer_c4e5d969_1",
+     "claim:Session answer_c4e5d969_2"
+    ],
+    "fingerprint": "fcbf33ef8f1e89db",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:ecc441e2100f0459c",
+      "value": "yes",
+      "score": 0.077,
+      "verified": true
+     },
+     {
+      "source": "ledger:ee02f356f0acb6a0c",
+      "value": "2023-04-01",
+      "score": 0.077,
+      "verified": false
+     },
+     {
+      "source": "ledger:eac958bef6414972e",
+      "value": "fixed and back in action",
+      "score": 0.077,
+      "verified": false
+     },
+     {
+      "source": "ledger:e5cb6b49c63c66532",
+      "value": "yes",
+      "score": 0.077,
+      "verified": true
+     },
+     {
+      "source": "ledger:e5bec6e2198905d0a",
+      "value": "yes",
+      "score": 0.077,
+      "verified": true
+     },
+     {
+      "source": "ledger:e889f336110c63bee",
+      "value": "yes",
+      "score": 0.231,
+      "verified": true
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "purchase of the coffee maker",
+    "after": "purchase of the coffee maker"
+   }
+  },
+  {
+   "qid": "gpt4_2d58bcd6",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 73,
+   "n_pkg": 73,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 1,
+   "f1": 1.0,
+   "status": "done",
+   "reason": null,
+   "pred": "The Hate U Give",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e41cf2cf16e27eb7c",
+     "ledger:eb738a5b9c778a900",
+     "ledger:e73be25ca72c25a87",
+     "ledger:e9e559754844db244",
+     "ledger:e9ecfff7a2595dae3",
+     "ledger:efc84e06108bb1575",
+     "ledger:e060e2c972a6dd075",
+     "ledger:e0a766c414425947f",
+     "claim:Session answer_3e11e0ae_1",
+     "claim:Session answer_3e11e0ae_2",
+     "claim:Session answer_3e11e0ae_1",
+     "claim:Session answer_3e11e0ae_2"
+    ],
+    "fingerprint": "d3908695cd9c7fb5",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:e41cf2cf16e27eb7c",
+      "value": "reading three fiction novels - \"the seven husban",
+      "score": 0.308,
+      "verified": false
+     },
+     {
+      "source": "ledger:eb738a5b9c778a900",
+      "value": "some similar books or authors",
+      "score": 0.154,
+      "verified": false
+     },
+     {
+      "source": "ledger:e73be25ca72c25a87",
+      "value": "some similar books and authors",
+      "score": 0.077,
+      "verified": false
+     },
+     {
+      "source": "ledger:e9e559754844db244",
+      "value": "some similar authors and books",
+      "score": 0.077,
+      "verified": false
+     },
+     {
+      "source": "ledger:e9ecfff7a2595dae3",
+      "value": "non-fiction books that focus on personal growth,",
+      "score": 0.077,
+      "verified": false
+     },
+     {
+      "source": "ledger:efc84e06108bb1575",
+      "value": "some prompts or questions that I can use to refl",
+      "score": 0.077,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "The Hate U Give",
+    "after": "The Hate U Give"
+   }
+  },
+  {
+   "qid": "cc6d1ec1",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 88,
+   "n_pkg": 88,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.5,
+   "status": "done",
+   "reason": null,
+   "pred": "2 months",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 9,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:ee0661ca46d56e81e",
+     "ledger:ec277de123367e904",
+     "ledger:e7db7b1137a25581e",
+     "ledger:e12ebdd7d560465d3",
+     "ledger:e21b202879f962a0a",
+     "claim:Session answer_be73098b_2",
+     "claim:Session answer_be73098b_2",
+     "claim:Session answer_be73098b_1",
+     "claim:Session answer_be73098b_1"
+    ],
+    "fingerprint": "96c09eb124a795c1",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "month"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:ee0661ca46d56e81e",
+      "value": "2023-05-15",
+      "score": 0.1,
+      "verified": false
+     },
+     {
+      "source": "ledger:ec277de123367e904",
+      "value": "2023-05-15",
+      "score": 0.2,
+      "verified": false
+     },
+     {
+      "source": "ledger:e7db7b1137a25581e",
+      "value": "2023-04-25",
+      "score": 0.5,
+      "verified": false
+     },
+     {
+      "source": "ledger:e12ebdd7d560465d3",
+      "value": "consistent practice and exposure to a variety of",
+      "score": 0.1,
+      "verified": false
+     },
+     {
+      "source": "ledger:e21b202879f962a0a",
+      "value": "in good condition, and consider bringing a field",
+      "score": 0.1,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_be73098b_2",
+      "value": "By the way, I recently attended a bird watching ",
+      "score": 4.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "2 months",
+    "after": "2 months"
+   }
+  },
+  {
+   "qid": "d01c6aa8",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 156,
+   "n_pkg": 156,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "five years",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 1,
+    "matched": [],
+    "missed": [
+     "ledger:e0509056fb3fea387",
+     "ledger:e7580df607d3e7af0",
+     "ledger:e224270762394da3d",
+     "ledger:eaf17f7ba4706ff62",
+     "ledger:e66ef22fc6bbfc9fd",
+     "ledger:ef9a2b02eea73eaf1",
+     "ledger:ec4b3a84ee9e5b31c",
+     "ledger:ed382ea006d162f99",
+     "claim:Session answer_991d55e5_1",
+     "claim:Session answer_991d55e5_1",
+     "claim:Session answer_991d55e5_1",
+     "claim:Session answer_991d55e5_1"
+    ],
+    "fingerprint": "a08d6c7994bb6f0c",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "year"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:e0509056fb3fea387",
+      "value": "responsible for submitting a labor certification",
+      "score": 0.154,
+      "verified": false
+     },
+     {
+      "source": "ledger:e7580df607d3e7af0",
+      "value": "responsible for handling the labor certification",
+      "score": 0.077,
+      "verified": false
+     },
+     {
+      "source": "ledger:e224270762394da3d",
+      "value": "yes",
+      "score": 0.077,
+      "verified": true
+     },
+     {
+      "source": "ledger:eaf17f7ba4706ff62",
+      "value": "2023-05-15",
+      "score": 0.077,
+      "verified": false
+     },
+     {
+      "source": "ledger:e66ef22fc6bbfc9fd",
+      "value": "accurate, complete, and well-organized to avoid ",
+      "score": 0.077,
+      "verified": false
+     },
+     {
+      "source": "ledger:ef9a2b02eea73eaf1",
+      "value": "2023-05-15",
+      "score": 0.077,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "five years",
+    "after": "five years"
+   }
+  },
+  {
+   "qid": "b29f3365",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 108,
+   "n_pkg": 108,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.5,
+   "status": "done",
+   "reason": null,
+   "pred": "4 weeks",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:eb6ae6412b650b354",
+     "ledger:ea7f78cb450947a2c",
+     "ledger:ea2d1a152440b7162",
+     "ledger:ec456d72064db46f2",
+     "ledger:e70963fe8efe8280c",
+     "ledger:efd3770b02a3c2d9b",
+     "ledger:eab40a99a904b061a",
+     "ledger:e7f5ca8916bed34a4",
+     "claim:Session answer_436d4309_1",
+     "claim:Session answer_436d4309_1",
+     "claim:Session answer_436d4309_1",
+     "claim:Session answer_436d4309_1"
+    ],
+    "fingerprint": "caeb5d397fbbe4b4",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:eb6ae6412b650b354",
+      "value": "new guitar amp two weeks ago, which has made a h",
+      "score": 0.333,
+      "verified": false
+     },
+     {
+      "source": "ledger:ea7f78cb450947a2c",
+      "value": "2023-05-13",
+      "score": 0.4,
+      "verified": false
+     },
+     {
+      "source": "ledger:ea2d1a152440b7162",
+      "value": "used one",
+      "score": 0.133,
+      "verified": false
+     },
+     {
+      "source": "ledger:ec456d72064db46f2",
+      "value": "2023-04-27",
+      "score": 0.133,
+      "verified": false
+     },
+     {
+      "source": "ledger:e70963fe8efe8280c",
+      "value": "new amp two weeks ago",
+      "score": 0.133,
+      "verified": false
+     },
+     {
+      "source": "ledger:efd3770b02a3c2d9b",
+      "value": "2023-05-13",
+      "score": 0.133,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "4 weeks",
+    "after": "4 weeks"
+   }
+  },
+  {
+   "qid": "gpt4_1a1dc16d",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 28,
+   "n_pkg": 28,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 1,
+   "f1": 1.0,
+   "status": "done",
+   "reason": null,
+   "pred": "meeting with Rachel",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:eb7d0d95a91d4f2cc",
+     "ledger:e0cc37e60d0ebb7be",
+     "ledger:ea24c2643fa1c8323",
+     "ledger:e2f0774c31e87f45c",
+     "ledger:e111ddd23484aa3e9",
+     "ledger:e7f0812c91643d666",
+     "ledger:e023b31b59ea777c1",
+     "ledger:ec68d1527c27e222d",
+     "claim:Session answer_faad7d7a_1",
+     "claim:Session answer_faad7d7a_2",
+     "claim:Session answer_faad7d7a_2",
+     "claim:Session answer_faad7d7a_2"
+    ],
+    "fingerprint": "3b7857eb56a7d2f3",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:eb7d0d95a91d4f2cc",
+      "value": "2023-05-01",
+      "score": 0.231,
+      "verified": false
+     },
+     {
+      "source": "ledger:e0cc37e60d0ebb7be",
+      "value": "2021-05-09",
+      "score": 0.077,
+      "verified": false
+     },
+     {
+      "source": "ledger:ea24c2643fa1c8323",
+      "value": "2023-05-01",
+      "score": 0.231,
+      "verified": false
+     },
+     {
+      "source": "ledger:e2f0774c31e87f45c",
+      "value": "2023-05-15",
+      "score": 0.077,
+      "verified": false
+     },
+     {
+      "source": "ledger:e111ddd23484aa3e9",
+      "value": "2023-04-10",
+      "score": 0.154,
+      "verified": false
+     },
+     {
+      "source": "ledger:e7f0812c91643d666",
+      "value": "expressed interest in diversity and inclusion in",
+      "score": 0.077,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "meeting with Rachel",
+    "after": "meeting with Rachel"
+   }
+  },
+  {
+   "qid": "gpt4_5438fa52",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 156,
+   "n_pkg": 156,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 1,
+   "f1": 1.0,
+   "status": "done",
+   "reason": null,
+   "pred": "Spanish classes",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 7,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:ec55a30a0615ba075",
+     "ledger:e62c673374bf8cf02",
+     "ledger:e3f69de791d4e493c",
+     "ledger:e4baa837536ffa6c8",
+     "ledger:e36cc17d2e2dadf2b",
+     "claim:Session answer_b10f3828_1",
+     "claim:Session answer_b10f3828_1"
+    ],
+    "fingerprint": "c6f01b74797a110c",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:ec55a30a0615ba075",
+      "value": "some language learning apps or resources that ca",
+      "score": 0.059,
+      "verified": false
+     },
+     {
+      "source": "ledger:e62c673374bf8cf02",
+      "value": "2023-05-19",
+      "score": 0.235,
+      "verified": false
+     },
+     {
+      "source": "ledger:e3f69de791d4e493c",
+      "value": "to connect with my relatives and explore my ance",
+      "score": 0.059,
+      "verified": false
+     },
+     {
+      "source": "ledger:e4baa837536ffa6c8",
+      "value": "valid for at least six months beyond your planne",
+      "score": 0.118,
+      "verified": false
+     },
+     {
+      "source": "ledger:e36cc17d2e2dadf2b",
+      "value": "born in Germany during World War II and was relo",
+      "score": 0.059,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_b10f3828_1",
+      "value": "I attended a cultural festival in my hometown ye",
+      "score": 3.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "Spanish classes",
+    "after": "Spanish classes"
+   }
+  },
+  {
+   "qid": "3a704032",
+   "type": "multi-session",
+   "abst": false,
+   "n_sessions": 3,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 468,
+   "n_pkg": 468,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 1,
+   "f1": 1.0,
+   "status": "done",
+   "reason": null,
+   "pred": "3",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 1,
+    "matched": [],
+    "missed": [
+     "ledger:ebbf2b91c3993b6d2",
+     "ledger:ebeb8e058c8a9930c",
+     "ledger:e43157012b0ffcccd",
+     "ledger:e4f502940fa72ea8d",
+     "ledger:ee53f723f2edea7dc",
+     "ledger:e47637ea1903f6bad",
+     "ledger:e6ecb7c5654bf4b3f",
+     "ledger:ebd9c2d63630a3b72",
+     "claim:Session answer_c2204106_2",
+     "claim:Session answer_c2204106_2",
+     "claim:Session answer_c2204106_2",
+     "claim:Session answer_c2204106_3"
+    ],
+    "fingerprint": "5570069ec087aacd",
+    "expected": "count",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "month"
+     ],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:ebbf2b91c3993b6d2",
+      "value": "from the nursery two weeks ago along",
+      "score": 0.111,
+      "verified": false
+     },
+     {
+      "source": "ledger:ebeb8e058c8a9930c",
+      "value": "2023-05-07",
+      "score": 0.111,
+      "verified": false
+     },
+     {
+      "source": "ledger:e43157012b0ffcccd",
+      "value": "strength to avoid burning the roots",
+      "score": 0.111,
+      "verified": false
+     },
+     {
+      "source": "ledger:e4f502940fa72ea8d",
+      "value": "2023-05-15",
+      "score": 0.111,
+      "verified": false
+     },
+     {
+      "source": "ledger:ee53f723f2edea7dc",
+      "value": "yes",
+      "score": 0.111,
+      "verified": true
+     },
+     {
+      "source": "ledger:e47637ea1903f6bad",
+      "value": "by the nursery is a good starting point",
+      "score": 0.111,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "3",
+    "after": "3"
+   }
+  },
+  {
+   "qid": "6cb6f249",
+   "type": "multi-session",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 185,
+   "n_pkg": 185,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "10-day",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e11f95e648dcdaebf",
+     "ledger:e8ef50ef455367d9b",
+     "ledger:ebb761ba3da42b93f",
+     "ledger:e0e431e5f01a98fb6",
+     "ledger:e474db1fb43e2c972",
+     "ledger:e31b6a8782a65e62e",
+     "ledger:e20c63c78411da771",
+     "ledger:e39dbe54f5b57a4b0",
+     "claim:Session answer_a4204937_2",
+     "claim:Session answer_a4204937_2",
+     "claim:Session answer_a4204937_1",
+     "claim:Session answer_a4204937_1"
+    ],
+    "fingerprint": "45fc8e36c939a86e",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "day"
+     ],
+     "answer": [
+      "day"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:e11f95e648dcdaebf",
+      "value": "2023-01-15",
+      "score": 0.1,
+      "verified": false
+     },
+     {
+      "source": "ledger:e8ef50ef455367d9b",
+      "value": "2023-03-13",
+      "score": 0.1,
+      "verified": false
+     },
+     {
+      "source": "ledger:ebb761ba3da42b93f",
+      "value": "2023-03-10",
+      "score": 0.1,
+      "verified": false
+     },
+     {
+      "source": "ledger:e0e431e5f01a98fb6",
+      "value": "2023-03-13",
+      "score": 0.1,
+      "verified": false
+     },
+     {
+      "source": "ledger:e474db1fb43e2c972",
+      "value": "2023-03-10",
+      "score": 0.1,
+      "verified": false
+     },
+     {
+      "source": "ledger:e31b6a8782a65e62e",
+      "value": "2023-03-13",
+      "score": 0.1,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "10-day",
+    "after": "10-day"
+   }
+  },
+  {
+   "qid": "28dc39ac",
+   "type": "multi-session",
+   "abst": false,
+   "n_sessions": 5,
+   "n_evidence_sessions": 5,
+   "n_evidence_turns": 5,
+   "session_recall": 1.0,
+   "turn_recall": 0.6,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 28,
+   "n_pkg": 28,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.5,
+   "status": "done",
+   "reason": null,
+   "pred": "130 hours",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 0,
+    "verified": 0,
+    "matched": [],
+    "missed": [],
+    "fingerprint": "0901b3507e9fa7a5",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "hour"
+     ],
+     "answer": [
+      "hour"
+     ]
+    },
+    "candidates": [],
+    "verdict": "answer",
+    "reason": "",
+    "before": "130 hours",
+    "after": "130 hours"
+   }
+  },
+  {
+   "qid": "d23cf73b",
+   "type": "multi-session",
+   "abst": false,
+   "n_sessions": 4,
+   "n_evidence_sessions": 4,
+   "n_evidence_turns": 4,
+   "session_recall": 1.0,
+   "turn_recall": 0.75,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 184,
+   "n_pkg": 184,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "abstain",
+   "reason": "no_tool",
+   "pred": "",
+   "fusion": {}
+  },
+  {
+   "qid": "gpt4_7fce9456",
+   "type": "multi-session",
+   "abst": false,
+   "n_sessions": 5,
+   "n_evidence_sessions": 5,
+   "n_evidence_turns": 6,
+   "session_recall": 1.0,
+   "turn_recall": 0.8333333333333334,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 306,
+   "n_pkg": 306,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "3",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 1,
+    "matched": [],
+    "missed": [
+     "ledger:e323466dd1741da20",
+     "ledger:e769596028380d2ab",
+     "ledger:ea6114f08688e78d9",
+     "ledger:e0d73eef82515e479",
+     "ledger:ee155fdd64df120bf",
+     "ledger:ec4e9c595a1bf530f",
+     "ledger:e6e772b78e19564e2",
+     "ledger:e1f2b33543326b669",
+     "claim:Session answer_a679a86a_4",
+     "claim:Session answer_a679a86a_5",
+     "claim:Session answer_a679a86a_3",
+     "claim:Session answer_a679a86a_5"
+    ],
+    "fingerprint": "a2482545b04f1b05",
+    "expected": "count",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:e323466dd1741da20",
+      "value": "1-bedroom condo",
+      "score": 0.059,
+      "verified": false
+     },
+     {
+      "source": "ledger:e769596028380d2ab",
+      "value": "2023-02-10",
+      "score": 0.118,
+      "verified": false
+     },
+     {
+      "source": "ledger:ea6114f08688e78d9",
+      "value": "2023-01-22",
+      "score": 0.235,
+      "verified": false
+     },
+     {
+      "source": "ledger:e0d73eef82515e479",
+      "value": "2022-05-15",
+      "score": 0.118,
+      "verified": false
+     },
+     {
+      "source": "ledger:ee155fdd64df120bf",
+      "value": "yes",
+      "score": 0.059,
+      "verified": true
+     },
+     {
+      "source": "ledger:ec4e9c595a1bf530f",
+      "value": "a crucial step in ensuring you get the most out ",
+      "score": 0.118,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "3",
+    "after": "3"
+   }
+  },
+  {
+   "qid": "129d1232",
+   "type": "multi-session",
+   "abst": false,
+   "n_sessions": 3,
+   "n_evidence_sessions": 3,
+   "n_evidence_turns": 3,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 136,
+   "n_pkg": 136,
+   "dropped_by_budget": 3,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "$5850",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 11,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e4a903736bc538d94",
+     "ledger:e2658d8583a55ff82",
+     "ledger:e9dde9a79c525bfd5",
+     "ledger:ead02426c6d5c01fe",
+     "ledger:e8dd0321b710fc397",
+     "ledger:edac059c5559d8d6c",
+     "ledger:e1812601337124ef3",
+     "claim:Session answer_1de862d6_2",
+     "claim:Session answer_1de862d6_2",
+     "claim:Session answer_1de862d6_1",
+     "claim:Session answer_1de862d6_3"
+    ],
+    "fingerprint": "2301408495ad80da",
+    "expected": "money",
+    "answer_type": "money",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:e4a903736bc538d94",
+      "value": "in the \"big four\" you mentioned, especially redu",
+      "score": 0.154,
+      "verified": false
+     },
+     {
+      "source": "ledger:e2658d8583a55ff82",
+      "value": "a great way to continue making a difference in y",
+      "score": 0.077,
+      "verified": false
+     },
+     {
+      "source": "ledger:e9dde9a79c525bfd5",
+      "value": "for a larger event",
+      "score": 0.077,
+      "verified": false
+     },
+     {
+      "source": "ledger:ead02426c6d5c01fe",
+      "value": "organize a charity yoga event that raised $600",
+      "score": 0.231,
+      "verified": false
+     },
+     {
+      "source": "ledger:e8dd0321b710fc397",
+      "value": "2023-02-03",
+      "score": 0.077,
+      "verified": false
+     },
+     {
+      "source": "ledger:edac059c5559d8d6c",
+      "value": "2023-01-03",
+      "score": 0.077,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "$5850",
+    "after": "$5850"
+   }
+  },
+  {
+   "qid": "gpt4_e05b82a6",
+   "type": "multi-session",
+   "abst": false,
+   "n_sessions": 4,
+   "n_evidence_sessions": 4,
+   "n_evidence_turns": 4,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 120,
+   "n_pkg": 120,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "abstain",
+   "reason": "nonexistent",
+   "pred": "",
+   "fusion": {}
+  },
+  {
+   "qid": "2b8f3739",
+   "type": "multi-session",
+   "abst": false,
+   "n_sessions": 3,
+   "n_evidence_sessions": 3,
+   "n_evidence_turns": 3,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 261,
+   "n_pkg": 261,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "abstain",
+   "reason": "no_tool",
+   "pred": "",
+   "fusion": {}
+  },
+  {
+   "qid": "184da446",
+   "type": "knowledge-update",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 0.0,
+   "turn_recall": 0.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 0,
+   "n_spans": 0,
+   "n_pkg": 0,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "abstain",
+   "reason": "no_tool",
+   "pred": "",
+   "fusion": {}
+  },
+  {
+   "qid": "031748ae",
+   "type": "knowledge-update",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 40,
+   "n_pkg": 40,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "",
+   "fusion": {}
+  },
+  {
+   "qid": "2698e78f",
+   "type": "knowledge-update",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 205,
+   "n_pkg": 205,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "two",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "75c04049a4ecb6de",
+    "expected": "freq",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "ession with Dr. Smith coming up soon - it's ever",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "two",
+    "after": "two"
+   }
+  },
+  {
+   "qid": "6071bd76",
+   "type": "knowledge-update",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 80,
+   "n_pkg": 80,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.5555555555555556,
+   "status": "done",
+   "reason": null,
+   "pred": "coffee for every 5 ounces of water",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:ea13c808cd338e32f",
+     "ledger:ed3fa46e932be614a",
+     "ledger:eeb7d8ea12fb465ce",
+     "ledger:e161bdd3cc1e81b31",
+     "ledger:e062ae4e361d3a7bb",
+     "ledger:eed10ab7391ec03d3",
+     "ledger:ed09b86ae0499b3d4",
+     "claim:Session answer_4dac77cb_1",
+     "claim:Session answer_4dac77cb_2",
+     "claim:Session answer_4dac77cb_2",
+     "claim:Session answer_4dac77cb_1",
+     "span:cited"
+    ],
+    "fingerprint": "4f34aa86b004399b",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:ea13c808cd338e32f",
+      "value": "1 tablespoon",
+      "score": 0.053,
+      "verified": false
+     },
+     {
+      "source": "ledger:ed3fa46e932be614a",
+      "value": "2023-01-01",
+      "score": 0.105,
+      "verified": false
+     },
+     {
+      "source": "ledger:eeb7d8ea12fb465ce",
+      "value": "2023-02-10",
+      "score": 0.105,
+      "verified": false
+     },
+     {
+      "source": "ledger:e161bdd3cc1e81b31",
+      "value": "french press ratio down to a science: 1 tablespo",
+      "score": 0.316,
+      "verified": false
+     },
+     {
+      "source": "ledger:e062ae4e361d3a7bb",
+      "value": "of a few",
+      "score": 0.053,
+      "verified": false
+     },
+     {
+      "source": "ledger:eed10ab7391ec03d3",
+      "value": "crucial to prevent old coffee oils and residue f",
+      "score": 0.368,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "coffee for every 5 ounces of water",
+    "after": "coffee for every 5 ounces of water"
+   }
+  },
+  {
+   "qid": "e493bb7c",
+   "type": "knowledge-update",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 118,
+   "n_pkg": 118,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.25,
+   "status": "done",
+   "reason": null,
+   "pred": "Emma Taylor above my bed",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 0,
+    "verified": 0,
+    "matched": [],
+    "missed": [],
+    "fingerprint": "ad9abce14d58fe6a",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [],
+    "verdict": "answer",
+    "reason": "",
+    "before": "Emma Taylor above my bed",
+    "after": "Emma Taylor above my bed"
+   }
+  },
+  {
+   "qid": "7a87bd0c",
+   "type": "knowledge-update",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 1,
+   "gold_top": 1,
+   "gold_pkg": 1,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 20,
+   "n_pkg": 20,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 1,
+   "f1": 1.0,
+   "status": "done",
+   "reason": null,
+   "pred": "4 weeks",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "eb01c03134aed60d",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "y the way, I've been sticking to my daily tidyin",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "4 weeks",
+    "after": "4 weeks"
+   }
+  },
+  {
+   "qid": "603deb26",
+   "type": "knowledge-update",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 1,
+   "gold_top": 0,
+   "gold_pkg": 1,
+   "gold_norm": 1,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 25,
+   "n_pkg": 25,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 1,
+   "f1": 1.0,
+   "status": "done",
+   "reason": null,
+   "pred": "10",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 8,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:ef0a628bc3ce8c3c6",
+     "ledger:e2118ac377191d42f",
+     "ledger:ed9c334e3d24df046",
+     "claim:Session answer_8afdebac_2",
+     "claim:Session answer_8afdebac_2",
+     "claim:Session answer_8afdebac_2",
+     "claim:Session answer_8afdebac_1",
+     "span:cited"
+    ],
+    "fingerprint": "cf38dc9da1e1d43c",
+    "expected": "count",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:ef0a628bc3ce8c3c6",
+      "value": "3",
+      "score": 0.043,
+      "verified": false
+     },
+     {
+      "source": "ledger:e2118ac377191d42f",
+      "value": "2023-01-02",
+      "score": 0.043,
+      "verified": false
+     },
+     {
+      "source": "ledger:ed9c334e3d24df046",
+      "value": "3",
+      "score": 0.043,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_8afdebac_2",
+      "value": "ng of gin, I've tried making a Negroni at home 1",
+      "score": 15.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_8afdebac_2",
+      "value": "n perfecting my Negroni game - I've tried making",
+      "score": 15.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_8afdebac_2",
+      "value": "n perfecting my Negroni game - I've tried making",
+      "score": 15.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "10",
+    "after": "10"
+   }
+  },
+  {
+   "qid": "eace081b",
+   "type": "knowledge-update",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 0,
+   "n_spans": 20,
+   "n_pkg": 20,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.5,
+   "status": "done",
+   "reason": null,
+   "pred": "stay on Oahu",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "73a8ce8c6f64d2d7",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "I'm actually planning to stay on Oahu, so the Ha",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "stay on Oahu",
+    "after": "stay on Oahu"
+   }
+  },
+  {
+   "qid": "0ddfec37",
+   "type": "knowledge-update",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 1,
+   "gold_top": 1,
+   "gold_pkg": 1,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 28,
+   "n_pkg": 28,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 1,
+   "f1": 1.0,
+   "status": "done",
+   "reason": null,
+   "pred": "15",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 1,
+    "matched": [],
+    "missed": [
+     "ledger:e07d8d2d434115210",
+     "ledger:e4520cda5a850b7bc",
+     "ledger:ee14803359480b730",
+     "ledger:e87d5139f964575dc",
+     "ledger:e72a9206a72c205e1",
+     "ledger:e68d299dc65db13a2",
+     "ledger:e57128b1e9fe43607",
+     "ledger:e14f6bb3fd6b919b3",
+     "claim:Session answer_a22b654d_2",
+     "claim:Session answer_a22b654d_1",
+     "claim:Session answer_a22b654d_2",
+     "claim:Session answer_a22b654d_2"
+    ],
+    "fingerprint": "5798ec130bcb1abc",
+    "expected": "count",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "month"
+     ],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:e07d8d2d434115210",
+      "value": "collecting three months ago",
+      "score": 0.222,
+      "verified": false
+     },
+     {
+      "source": "ledger:e4520cda5a850b7bc",
+      "value": "collecting three months ago",
+      "score": 0.222,
+      "verified": true
+     },
+     {
+      "source": "ledger:ee14803359480b730",
+      "value": "2023-07-03",
+      "score": 0.167,
+      "verified": false
+     },
+     {
+      "source": "ledger:e87d5139f964575dc",
+      "value": "2023-04-11",
+      "score": 0.167,
+      "verified": false
+     },
+     {
+      "source": "ledger:e72a9206a72c205e1",
+      "value": "some options to get you the latest stats",
+      "score": 0.111,
+      "verified": false
+     },
+     {
+      "source": "ledger:e68d299dc65db13a2",
+      "value": "few options to help you find coin shows near you",
+      "score": 0.056,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "15",
+    "after": "15"
+   }
+  },
+  {
+   "qid": "69fee5aa",
+   "type": "knowledge-update",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 8,
+   "n_pkg": 8,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "1920",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 10,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:ec57853a6c638ab60",
+     "ledger:edd2970250192ca32",
+     "ledger:e7344b3d0161e2ecd",
+     "ledger:ecc049ec5db7be9dd",
+     "ledger:ed533e27808614e79",
+     "claim:Session answer_d6028d6e_2",
+     "claim:Session answer_d6028d6e_1",
+     "claim:Session answer_d6028d6e_1",
+     "claim:Session answer_d6028d6e_1",
+     "span:cited"
+    ],
+    "fingerprint": "e54fd760bc56103f",
+    "expected": "count",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:ec57853a6c638ab60",
+      "value": "any good apps or software for cataloging and tra",
+      "score": 0.091,
+      "verified": false
+     },
+     {
+      "source": "ledger:edd2970250192ca32",
+      "value": "any reputable coin appraisal services or experts",
+      "score": 0.182,
+      "verified": false
+     },
+     {
+      "source": "ledger:e7344b3d0161e2ecd",
+      "value": "of organizing my pre-1920 american coins by deno",
+      "score": 0.455,
+      "verified": false
+     },
+     {
+      "source": "ledger:ecc049ec5db7be9dd",
+      "value": "2023-05-15",
+      "score": 0.091,
+      "verified": false
+     },
+     {
+      "source": "ledger:ed533e27808614e79",
+      "value": "few ways to find upcoming coin shows and convent",
+      "score": 0.182,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_d6028d6e_2",
+      "value": " new coin to my collection of pre-1920 American ",
+      "score": 5.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "1920",
+    "after": "1920"
+   }
+  },
+  {
+   "qid": "5c40ec5b",
+   "type": "knowledge-update",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 80,
+   "n_pkg": 80,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "abstain",
+   "reason": "fused_answer",
+   "pred": "",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 7,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e15ff70544189147c",
+     "ledger:e0426f11932bd2144",
+     "claim:Session answer_1cb52d0a_2",
+     "claim:Session answer_1cb52d0a_2",
+     "claim:Session answer_1cb52d0a_1",
+     "claim:Session answer_1cb52d0a_2",
+     "span:cited"
+    ],
+    "fingerprint": "f46e127282e1edcb",
+    "expected": "count",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:e15ff70544189147c",
+      "value": "some titles, I'll provide you with a list of tim",
+      "score": 0.091,
+      "verified": false
+     },
+     {
+      "source": "ledger:e0426f11932bd2144",
+      "value": "2023-07-21",
+      "score": 0.364,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_1cb52d0a_2",
+      "value": "ay, speaking of Germany, I've got a friend Alex ",
+      "score": 4.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_1cb52d0a_2",
+      "value": "ning to meet up with my friend Alex from Germany",
+      "score": 4.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_1cb52d0a_1",
+      "value": "ing of which, I met this guy Alex from Germany a",
+      "score": 3.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_1cb52d0a_2",
+      "value": "for your friend Alex, that's great that you've m",
+      "score": 3.0,
+      "verified": false
+     }
+    ],
+    "verdict": "abstain",
+    "reason": "the answer is not a count: 'Germany'",
+    "before": "Germany",
+    "after": "Germany"
+   }
+  },
+  {
+   "qid": "75832dbd",
+   "type": "single-session-preference",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 0.0,
+   "turn_recall": 0.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 0,
+   "n_spans": 0,
+   "n_pkg": 0,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.22619047619047616,
+   "status": "done",
+   "reason": null,
+   "pred": "For publications conferences, here's what I'd focus on. You're working toward some more research papers and articles on the topic of explainable AI in medical image ana, so pick the option that moves it forward. You're working toward some more advanced topics in deep learning for medical image analysis, so pick the option that moves it forward. You mentioned relevant research papers or articles on explainable AI in medical image analysis, and that's worth factoring in. I'd also keep popular datasets for training deep learning models in medical image analysis, specifically for segmentation tasks in the mix. I'd skip generic picks that ignore what you've already told me. Next step: pick one option for publications conferences and try it this week.",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "432ff2c3f922721f",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "like to explore some more research papers and ar",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "For publications conferences, here's what I'd focus on. You're working toward some more research papers and articles on the topic of explainable AI in medical i",
+    "after": "For publications conferences, here's what I'd focus on. You're working toward some more research papers and articles on the topic of explainable AI in medical i"
+   }
+  },
+  {
+   "qid": "0edc2aef",
+   "type": "single-session-preference",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 0.0,
+   "turn_recall": 0.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 0,
+   "n_spans": 0,
+   "n_pkg": 0,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.2260869565217391,
+   "status": "done",
+   "reason": null,
+   "pred": "For hotel built around your trip Miami, here's what I'd focus on. Since you enjoy hotels with unique features, such as a rooftop pool or a hot tub on the balcony, I'd lean into more of that. You're working toward a trip to Seattle and need help finding a hotel with a great view of the city, so pick the option that moves it forward. You already have Space Needle Romance Package at The Edgewater Hotel, so build on it before adding anything new. I'd also keep get a room with a hot tub on the balcony that faces the Space Needle and, these hotels have a hot tub on the balcony with a view of the city skyline, staying at The Edgewater Hotel, know if any of these hotels have those features and view of the Space Needle sounds amazing in the mix. I'd keep it simple enough to maintain, so the room stays clean and dust-free. I'd lean on the apps, cards and places you already rely on rather than generic tourist tips. I'd skip generic picks that ignore what you've already told me. Next step: pick one option for hotel and try it this week.",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "d64598bc1c9d9e3e",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "I'm planning a trip to Seattle and need help fin",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "For hotel built around your trip Miami, here's what I'd focus on. Since you enjoy hotels with unique features, such as a rooftop pool or a hot tub on the balcon",
+    "after": "For hotel built around your trip Miami, here's what I'd focus on. Since you enjoy hotels with unique features, such as a rooftop pool or a hot tub on the balcon"
+   }
+  },
+  {
+   "qid": "06f04340",
+   "type": "single-session-preference",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 0.0,
+   "turn_recall": 0.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 0,
+   "n_spans": 0,
+   "n_pkg": 0,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.16504854368932037,
+   "status": "done",
+   "reason": null,
+   "pred": "For dinner built around your homegrown ingredients this weekend, here's what I'd focus on. You've been using basil and mint in your cooking lately - keep that thread going. You're working toward finding some new recipe ideas that use fresh basil and mint, so pick the option that moves it forward. You mentioned tips for using neem oil to get rid of aphids, and that's worth factoring in. I'd also keep using neem oil to get rid of aphids on your pepper plants in the mix. I'd try a variation of something that already worked, or a recipe that shares the same flavors and qualities. I'd put your garden produce to work in recipes that showcase it. Whatever you pick still has to respect find some new recipe ideas that use fresh basil and mint. I'd skip generic picks that ignore what you've already told me. Next step: pick one option for dinner and try it this week.",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "4003e3b9ab7606af",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "I've been using basil and mint in my cooking lat",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "For dinner built around your homegrown ingredients this weekend, here's what I'd focus on. You've been using basil and mint in your cooking lately - keep that t",
+    "after": "For dinner built around your homegrown ingredients this weekend, here's what I'd focus on. You've been using basil and mint in your cooking lately - keep that t"
+   }
+  },
+  {
+   "qid": "95228167",
+   "type": "single-session-preference",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 0.0,
+   "turn_recall": 0.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 0,
+   "n_spans": 0,
+   "n_pkg": 0,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.1836734693877551,
+   "status": "done",
+   "reason": null,
+   "pred": "For look built around your visit the music this weekend, here's what I'd focus on. You mentioned most common types of music that people play on a Les Paul, and that's worth factoring in. You mentioned main differences between these two guitars, and that's worth factoring in. You're working toward upgrading from a Fender Stratocaster to a Gibson Les Paul, so pick the option that moves it forward. I'd also keep trying out a Les Paul with a coil-tap or coil-splitting feature in the mix. I'd stay in the same style and theme as the titles you already enjoyed, rather than something vastly different in tone. I'd lean on the apps, cards and places you already rely on rather than generic tourist tips. I'd skip generic picks that ignore what you've already told me. Next step: pick one option for look and try it this week.",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "d2871112a41284c4",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "What are the most common types of music that peo",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "For look built around your visit the music this weekend, here's what I'd focus on. You mentioned most common types of music that people play on a Les Paul, and ",
+    "after": "For look built around your visit the music this weekend, here's what I'd focus on. You mentioned most common types of music that people play on a Les Paul, and "
+   }
+  },
+  {
+   "qid": "75f70248",
+   "type": "single-session-preference",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 0.0,
+   "turn_recall": 0.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 0,
+   "n_spans": 0,
+   "n_pkg": 0,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.18867924528301885,
+   "status": "done",
+   "reason": null,
+   "pred": "For your living room, here's what I'd focus on. You mentioned simple ways to keep your living room dust-free, especially with a cat that sheds a lot, and that's worth factoring in. You've been living room dust-free - keep that going. You already have TV, the picture has been flickering lately, so build on it before adding anything new. I'd also keep good plants that can thrive in indoor conditions and help purify the air, especially in a and fertilize your plant regularly in the mix. I'd check that it's compatible with your current gear and actually high quality, so it improves your experience instead of just adding another thing. I'd keep it relaxing and easy to fit into your evening, and notice what might be affecting your sleep or your symptoms. Since you've been sneezing, I'd consider the potential impact of simple ways to keep your living room dust-free,, living room dust-free, TV, the picture has been flickering lately and good plants that can thrive in indoor conditions and its possible effect before changing anything. I'd skip generic picks that ignore what you've already told me. Next step: pick one option for living room and try it this week.",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 5,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "claim:Session answer_8ee04a2e",
+     "claim:Session answer_8ee04a2e",
+     "claim:Session answer_8ee04a2e",
+     "claim:Session answer_8ee04a2e",
+     "span:cited"
+    ],
+    "fingerprint": "41c74ff82a50d64b",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "claim:Session answer_8ee04a2e",
+      "value": "clutter**: Keep your living room clutter-free to",
+      "score": 4.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_8ee04a2e",
+      "value": "sture levels in your living room, making it less",
+      "score": 4.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_8ee04a2e",
+      "value": "se simple tips, you can enjoy a cleaner, healthi",
+      "score": 4.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_8ee04a2e",
+      "value": "the picture has been flickering lately and I'm n",
+      "score": 2.0,
+      "verified": false
+     },
+     {
+      "source": "span:cited",
+      "value": "ways to keep my living room dust-free, especiall",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "For your living room, here's what I'd focus on. You mentioned simple ways to keep your living room dust-free, especially with a cat that sheds a lot, and that's",
+    "after": "For your living room, here's what I'd focus on. You mentioned simple ways to keep your living room dust-free, especially with a cat that sheds a lot, and that's"
+   }
+  },
+  {
+   "qid": "d6233ab6",
+   "type": "single-session-preference",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 2,
+   "session_recall": 0.0,
+   "turn_recall": 0.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 0,
+   "n_spans": 0,
+   "n_pkg": 0,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.18791946308724833,
+   "status": "done",
+   "reason": null,
+   "pred": "For your high school reunion, here's what I'd focus on. You're working toward more courses or certifications that can help you build your skills in data science, specifica, so pick the option that moves it forward. You mentioned you still remember the happy high school experiences such as being part of the debate team and taking, and that's worth factoring in. You mentioned online courses or certifications that can help you build your skills in data science and get a feel, and that's worth factoring in. I'd also keep strong enough foundation in math and statistics to succeed in a Data S, majoring in Economics, reading books on machine learning and artificial intelligence and skills in the mix. I'd acknowledge your desire for social interaction and collaboration, and look for ways to stay connected with your team while working remotely, using what you've already tried. Since nostalgic has been a problem, I'd consider the potential impact of more courses or certifications that can help you, you still remember the happy high school experiences, online courses or certifications that can help you and strong enough foundation in math and statistics to and its possible effect before changing anything. I'd skip generic picks that ignore what you've already told me. Next step: pick one option for high school reunion and try it this week.",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [
+     "span:cited"
+    ],
+    "missed": [],
+    "fingerprint": "36f7fc2934df46b3",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "ember the happy high school experiences such as ",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "For your high school reunion, here's what I'd focus on. You're working toward more courses or certifications that can help you build your skills in data science",
+    "after": "For your high school reunion, here's what I'd focus on. You're working toward more courses or certifications that can help you build your skills in data science"
+   }
+  },
+  {
+   "qid": "1da05512",
+   "type": "single-session-preference",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 2,
+   "session_recall": 0.0,
+   "turn_recall": 0.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 0,
+   "n_spans": 23,
+   "n_pkg": 23,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.1739130434782609,
+   "status": "done",
+   "reason": null,
+   "pred": "For NAS, here's what I'd focus on. You already have home network's storage capacity and was thinking of getting, so build on it before adding anything new. You're working toward getting a NAS device for central backup and storage, so pick the option that moves it forward. You mentioned NAS devices that have strong security features, such as encryption and access control, and that's worth factoring in. I'd also keep kind of security features do NAS devices usually have to protect your backed-up data, explain the difference between a 2-bay and 4-bay NAS device, laptop and backed-up data in the mix. I'd check that it's compatible with your current gear and actually high quality, so it improves your experience instead of just adding another thing. I'd skip generic picks that ignore what you've already told me. Next step: pick one option for NAS and try it this week.",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "27506bcd62a4a4c6",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "apacity and was thinking of getting a NAS device",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "For NAS, here's what I'd focus on. You already have home network's storage capacity and was thinking of getting, so build on it before adding anything new. You'",
+    "after": "For NAS, here's what I'd focus on. You already have home network's storage capacity and was thinking of getting, so build on it before adding anything new. You'"
+   }
+  },
+  {
+   "qid": "fca70973",
+   "type": "single-session-preference",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 0.0,
+   "turn_recall": 0.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 0,
+   "n_spans": 0,
+   "n_pkg": 0,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.3333333333333333,
+   "status": "done",
+   "reason": null,
+   "pred": "For theme park, here's what I'd focus on. Since you enjoy the Halloween-themed events, I'd lean into more of that. Since you enjoy the Universal Studios Hollywood VIP Experience's Gourmet Buffet and Behind-the-Scenes Tour, I'd lean into more of that. Since you enjoy the VIP Experience's Gourmet Buffet at Halloween Horror Nights, I'd lean into more of that. I'd also keep the behind-the-scenes tour as an add-on to the VIP Experience, multiple theme parks including Disneyland, Knott's Berry Farm, Six Flags Magic Mountain,, some recommendations on upcoming theme park events, exclusive dining experiences or restaurants that offer special Halloween-themed menus and book this package online or do in the mix. Whatever you pick still has to respect call in to reserve it. I'd skip generic picks that ignore what you've already told me. Next step: pick one option for theme park and try it this week.",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 10,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e612b3f8d963e9613",
+     "ledger:ed3147c6b04032e3b",
+     "ledger:eb6dd3e167538162f",
+     "ledger:ed6cbd936c4bc8238",
+     "ledger:e5d262528cd1b4cfa",
+     "claim:Session answer_a1e169b1",
+     "claim:Session answer_a1e169b1",
+     "claim:Session answer_a1e169b1",
+     "claim:Session answer_a1e169b1",
+     "span:cited"
+    ],
+    "fingerprint": "9e528bd87d8b0f1c",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:e612b3f8d963e9613",
+      "value": "2022-11-25",
+      "score": 0.083,
+      "verified": false
+     },
+     {
+      "source": "ledger:ed3147c6b04032e3b",
+      "value": "2023-10-31",
+      "score": 0.167,
+      "verified": false
+     },
+     {
+      "source": "ledger:eb6dd3e167538162f",
+      "value": "2023-10-31",
+      "score": 0.083,
+      "verified": false
+     },
+     {
+      "source": "ledger:ed6cbd936c4bc8238",
+      "value": "2023-10-31",
+      "score": 0.083,
+      "verified": false
+     },
+     {
+      "source": "ledger:e5d262528cd1b4cfa",
+      "value": "2023-10-31",
+      "score": 0.083,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_a1e169b1",
+      "value": "ons on upcoming theme park events.",
+      "score": 2.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "For theme park, here's what I'd focus on. Since you enjoy the Halloween-themed events, I'd lean into more of that. Since you enjoy the Universal Studios Hollywo",
+    "after": "For theme park, here's what I'd focus on. Since you enjoy the Halloween-themed events, I'd lean into more of that. Since you enjoy the Universal Studios Hollywo"
+   }
+  },
+  {
+   "qid": "b0479f84",
+   "type": "single-session-preference",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 0.0,
+   "turn_recall": 0.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 0,
+   "n_spans": 0,
+   "n_pkg": 0,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.28124999999999994,
+   "status": "done",
+   "reason": null,
+   "pred": "For documentary recommendations tonight, here's what I'd focus on. Since you enjoy the nature and wildlife documentaries, I'd lean into more of that. Since you enjoy learning more about eco-tourism, I'd lean into more of that. You mentioned documentary series similar to \"your Planet\", \"Free Solo\", and that's worth factoring in. I'd also keep watching a lot of documentaries lately, especially on Netflix and popular destinations for eco-tourism and responsible travel that focus on coral reef conservation in the mix. I'd stay in the same style and theme as the titles you already enjoyed, rather than something vastly different in tone. I'd skip generic picks that ignore what you've already told me. Next step: pick one option for documentary recommendations and try it this week.",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "799ace252ec3f27d",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "n you recommend some more documentary series sim",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "For documentary recommendations tonight, here's what I'd focus on. Since you enjoy the nature and wildlife documentaries, I'd lean into more of that. Since you ",
+    "after": "For documentary recommendations tonight, here's what I'd focus on. Since you enjoy the nature and wildlife documentaries, I'd lean into more of that. Since you "
+   }
+  },
+  {
+   "qid": "1d4e3b97",
+   "type": "single-session-preference",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 2,
+   "session_recall": 0.0,
+   "turn_recall": 0.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 0,
+   "n_spans": 88,
+   "n_pkg": 88,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.17187500000000003,
+   "status": "done",
+   "reason": null,
+   "pred": "For your bike seems be, here's what I'd focus on. You already have new Garmin bike computer, so build on it before adding anything new. You mentioned good bike safety tips to keep in mind during your 20-mile ride, and that's worth factoring in. You mentioned routes or apps to help you find the most bike-friendly roads for your 20-mile ride, and that's worth factoring in. I'd also keep the old bike's chain and cassette on February 1st, a 20-mile bike ride this weekend and want to make sure, order a new bike helmet from Specialized soon, as your current one is a bit outdated, getting a new bike helmet to replace your old one and tips on how to stay hydrated during long rides in the mix. I'd check that it's compatible with your current gear and actually high quality, so it improves your experience instead of just adding another thing. I'd balance something impressive with something manageable, given your experience. I'd skip generic picks that ignore what you've already told me. Next step: pick one option for bike seems be and try it this week.",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 0,
+    "matched": [
+     "ledger:e85044d577fcb634e"
+    ],
+    "missed": [
+     "ledger:eed3bec7137277777",
+     "ledger:e324da400eca56807",
+     "ledger:e6694ddc8ea8a1e7f",
+     "ledger:e33d9126e7d539075",
+     "ledger:e6d2261093bb54ec6",
+     "ledger:e9dc1f8756525e939",
+     "ledger:e8a0d40eae1ea00bc",
+     "claim:Session answer_e6b6353d",
+     "claim:Session answer_e6b6353d",
+     "claim:Session answer_e6b6353d",
+     "claim:Session answer_e6b6353d"
+    ],
+    "fingerprint": "14c2da3c93ea0732",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "mile",
+      "mile",
+      "mile",
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:e85044d577fcb634e",
+      "value": "20-mile bike ride",
+      "score": 0.095,
+      "verified": false
+     },
+     {
+      "source": "ledger:eed3bec7137277777",
+      "value": "2023-05-15",
+      "score": 0.048,
+      "verified": false
+     },
+     {
+      "source": "ledger:e324da400eca56807",
+      "value": "tracking your data accurately",
+      "score": 0.048,
+      "verified": false
+     },
+     {
+      "source": "ledger:e6694ddc8ea8a1e7f",
+      "value": "working correctly",
+      "score": 0.095,
+      "verified": false
+     },
+     {
+      "source": "ledger:e33d9126e7d539075",
+      "value": "some routes or apps to help me find the most bik",
+      "score": 0.095,
+      "verified": false
+     },
+     {
+      "source": "ledger:e6d2261093bb54ec6",
+      "value": "some good bike safety tips to keep in mind durin",
+      "score": 0.286,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "For your bike seems be, here's what I'd focus on. You already have new Garmin bike computer, so build on it before adding anything new. You mentioned good bike ",
+    "after": "For your bike seems be, here's what I'd focus on. You already have new Garmin bike computer, so build on it before adding anything new. You mentioned good bike "
+   }
+  },
+  {
+   "qid": "89527b6b",
+   "type": "single-session-assistant",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 15,
+   "n_pkg": 15,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "",
+   "fusion": {}
+  },
+  {
+   "qid": "18dcd5a5",
+   "type": "single-session-assistant",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 9,
+   "n_pkg": 9,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "abstain",
+   "reason": "no_record",
+   "pred": "",
+   "fusion": {}
+  },
+  {
+   "qid": "6222b6eb",
+   "type": "single-session-assistant",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 15,
+   "n_pkg": 15,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "Sentinel",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "87153d674ff6ba4c",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "6S, MAJA and Sen2Cor are all algorithms for atmo",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "Sentinel",
+    "after": "Sentinel"
+   }
+  },
+  {
+   "qid": "51b23612",
+   "type": "single-session-assistant",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 21,
+   "n_pkg": 21,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "Soviet propaganda",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 5,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e1d3048fd2e31b376",
+     "claim:Session answer_ultrachat_427265",
+     "claim:Session answer_ultrachat_427265",
+     "claim:Session answer_ultrachat_427265",
+     "claim:Session answer_ultrachat_427265"
+    ],
+    "fingerprint": "9e84e9546ebdf760",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:e1d3048fd2e31b376",
+      "value": "2023-05-15",
+      "score": 0.077,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_ultrachat_427265",
+      "value": " is the popular Soviet cartoon, ?Nu, pogodi!? wh",
+      "score": 6.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_ultrachat_427265",
+      "value": "Political cartoons: Political cartoons have long",
+      "score": 4.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_ultrachat_427265",
+      "value": " caricatures of political leaders or images that",
+      "score": 3.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_ultrachat_427265",
+      "value": "ve always found political humor to be refreshing",
+      "score": 2.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "Soviet propaganda",
+    "after": "Soviet propaganda"
+   }
+  },
+  {
+   "qid": "4388e9dd",
+   "type": "single-session-assistant",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 0.0,
+   "turn_recall": 0.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 0,
+   "n_spans": 5,
+   "n_pkg": 5,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "abstain",
+   "reason": "no_tool",
+   "pred": "",
+   "fusion": {}
+  },
+  {
+   "qid": "b759caee",
+   "type": "single-session-assistant",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 24,
+   "n_pkg": 24,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.7499999999999999,
+   "status": "done",
+   "reason": null,
+   "pred": "Jessica Poole (@jessica_poole_jewellery)",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 0,
+    "verified": 0,
+    "matched": [],
+    "missed": [],
+    "fingerprint": "ba3bc8c9254bd614",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [],
+    "verdict": "answer",
+    "reason": "",
+    "before": "Jessica Poole (@jessica_poole_jewellery)",
+    "after": "Jessica Poole (@jessica_poole_jewellery)"
+   }
+  },
+  {
+   "qid": "c8f1aeed",
+   "type": "single-session-assistant",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 5,
+   "n_pkg": 5,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "The s000.md does not include a runnable example for that \u2014 the closest it covers is: ## 01 Assistant (2023/05/20 (Sat) 06:18) Fracking, or hydraulic fracturing, involves injecting a mixture of water, sand, and chemicals at high pressure into shale rocks to release natural gas and oil trapped inside. From: s000.md > Session answer_ultrachat_519486 - 2023/05/20 (Sat) 06:18 > 01 Assistant (2023/05/20 (Sat) 06:18).",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "225a66d9b8321b10",
+    "expected": "other",
+    "answer_type": "date",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "(Sat) 06:18)\\n\\nFracking, or hydraulic fracturin",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "The s000.md does not include a runnable example for that \u2014 the closest it covers is: ## 01 Assistant (2023/05/20 (Sat) 06:18) Fracking, or hydraulic fracturing,",
+    "after": "The s000.md does not include a runnable example for that \u2014 the closest it covers is: ## 01 Assistant (2023/05/20 (Sat) 06:18) Fracking, or hydraulic fracturing,"
+   }
+  },
+  {
+   "qid": "c7cf7dfd",
+   "type": "single-session-assistant",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 22,
+   "n_pkg": 22,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 1,
+   "f1": 1.0,
+   "status": "done",
+   "reason": null,
+   "pred": "Nostalgia",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 0,
+    "verified": 0,
+    "matched": [],
+    "missed": [],
+    "fingerprint": "42819992558a4260",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [],
+    "verdict": "answer",
+    "reason": "",
+    "before": "Nostalgia",
+    "after": "Nostalgia"
+   }
+  },
+  {
+   "qid": "51a45a95",
+   "type": "single-session-user",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 38,
+   "n_pkg": 38,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "$5",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "8c0f23dcf6b48978",
+    "expected": "other",
+    "answer_type": "money",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "I actually redeemed a $5 coupon on coffee creame",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "$5",
+    "after": "$5"
+   }
+  },
+  {
+   "qid": "94f70d80",
+   "type": "single-session-user",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 12,
+   "n_pkg": 12,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 1,
+   "f1": 1.0,
+   "status": "done",
+   "reason": null,
+   "pred": "4 hours",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "8b007eaafb38d09d",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "hour"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "Also, by the way, I just assembled an IKEA books",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "4 hours",
+    "after": "4 hours"
+   }
+  },
+  {
+   "qid": "0862e8bf",
+   "type": "single-session-user",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 52,
+   "n_pkg": 52,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 1,
+   "f1": 1.0,
+   "status": "done",
+   "reason": null,
+   "pred": "Luna",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 10,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:edd36db021cc43327",
+     "ledger:e64f80898de9770b6",
+     "ledger:e910270f8fd6bcb3a",
+     "ledger:e17f62c72f6324977",
+     "ledger:ea44388891cf7815d",
+     "ledger:e58c2fd88a1479991",
+     "ledger:ec965f86fca76082e",
+     "ledger:e87f93ca868ccb246",
+     "claim:Session answer_c6fd8ebd",
+     "span:cited"
+    ],
+    "fingerprint": "475fded7817e0b10",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:edd36db021cc43327",
+      "value": "Probiotic Supplements for Cats:**",
+      "score": 0.143,
+      "verified": false
+     },
+     {
+      "source": "ledger:e64f80898de9770b6",
+      "value": "product containing a unique strain of Enterococc",
+      "score": 0.143,
+      "verified": false
+     },
+     {
+      "source": "ledger:e910270f8fd6bcb3a",
+      "value": "2023-01-15",
+      "score": 0.143,
+      "verified": false
+     },
+     {
+      "source": "ledger:e17f62c72f6324977",
+      "value": "2023-01-25",
+      "score": 0.143,
+      "verified": false
+     },
+     {
+      "source": "ledger:ea44388891cf7815d",
+      "value": "a great idea",
+      "score": 0.286,
+      "verified": false
+     },
+     {
+      "source": "ledger:e58c2fd88a1479991",
+      "value": "large language model",
+      "score": 0.143,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "Luna",
+    "after": "Luna"
+   }
+  },
+  {
+   "qid": "a06e4cfe",
+   "type": "single-session-user",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 12,
+   "n_pkg": 12,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "Do you have any suggestions for other garnishes",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "a901c973a46370fb",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "any suggestions for other garnishes that would p",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "Do you have any suggestions for other garnishes",
+    "after": "Do you have any suggestions for other garnishes"
+   }
+  },
+  {
+   "qid": "d52b4f67",
+   "type": "single-session-user",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 24,
+   "n_pkg": 24,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 1,
+   "f1": 1.0,
+   "status": "done",
+   "reason": null,
+   "pred": "Grand Ballroom",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "14cb82a0fb4f45cb",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": " was just at my cousin's wedding at the Grand Ba",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "Grand Ballroom",
+    "after": "Grand Ballroom"
+   }
+  },
+  {
+   "qid": "8e9d538c",
+   "type": "single-session-user",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 1,
+   "gold_top": 1,
+   "gold_pkg": 1,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 73,
+   "n_pkg": 73,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 1,
+   "f1": 1.0,
+   "status": "done",
+   "reason": null,
+   "pred": "17",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 1,
+    "matched": [],
+    "missed": [
+     "ledger:e55b2a2eff7cfd988",
+     "ledger:ef1233745a7a65b5c",
+     "ledger:e8c3c3a6c6f1ceac0",
+     "ledger:e291e15616e92c506",
+     "ledger:ef353c9a31e55d12b",
+     "ledger:eab85d3ecf6d51395",
+     "ledger:ed3dc6812c3201c95",
+     "ledger:e52defadacceadf70",
+     "claim:Session answer_7bdcbd23",
+     "claim:Session answer_7bdcbd23",
+     "claim:Session answer_7bdcbd23",
+     "claim:Session answer_7bdcbd23"
+    ],
+    "fingerprint": "c929beedad83e82c",
+    "expected": "count",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:e55b2a2eff7cfd988",
+      "value": "hook size and gauge to get an idea of the yarn's",
+      "score": 0.083,
+      "verified": false
+     },
+     {
+      "source": "ledger:ef1233745a7a65b5c",
+      "value": "yes",
+      "score": 0.25,
+      "verified": true
+     },
+     {
+      "source": "ledger:e8c3c3a6c6f1ceac0",
+      "value": "a fantastic way to reduce waste and get creative",
+      "score": 0.083,
+      "verified": false
+     },
+     {
+      "source": "ledger:e291e15616e92c506",
+      "value": "2023-05-15",
+      "score": 0.083,
+      "verified": false
+     },
+     {
+      "source": "ledger:ef353c9a31e55d12b",
+      "value": "2023-05-15",
+      "score": 0.167,
+      "verified": false
+     },
+     {
+      "source": "ledger:eab85d3ecf6d51395",
+      "value": "of making a few more as gifts",
+      "score": 0.083,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "17",
+    "after": "17"
+   }
+  },
+  {
+   "qid": "311778f1",
+   "type": "single-session-user",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 1,
+   "gold_top": 1,
+   "gold_pkg": 1,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 13,
+   "n_pkg": 13,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.6666666666666666,
+   "status": "done",
+   "reason": null,
+   "pred": "10 hours",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "4c02725670892ede",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "hour",
+      "month"
+     ],
+     "answer": [
+      "hour"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "inking about my Netflix screen time tracking, an",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "10 hours",
+    "after": "10 hours"
+   }
+  },
+  {
+   "qid": "c19f7a0b",
+   "type": "single-session-user",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 12,
+   "n_pkg": 12,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 1,
+   "f1": 1.0,
+   "status": "done",
+   "reason": null,
+   "pred": "6:30 pm",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "0eab89978499440f",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "I usually get home from work around 6:30 pm on w",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "6:30 pm",
+    "after": "6:30 pm"
+   }
+  },
+  {
+   "qid": "29f2956b",
+   "type": "single-session-user",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 1,
+   "gold_top": 1,
+   "gold_pkg": 1,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 57,
+   "n_pkg": 57,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "abstain",
+   "reason": "no_record",
+   "pred": "",
+   "fusion": {}
+  },
+  {
+   "qid": "faba32e5",
+   "type": "single-session-user",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 1,
+   "gold_top": 1,
+   "gold_pkg": 1,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 12,
+   "n_pkg": 12,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 1,
+   "f1": 1.0,
+   "status": "done",
+   "reason": null,
+   "pred": "24 hours",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "4cc74aaea122d095",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "hour"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "By the way, I was thinking of trying out some BB",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "24 hours",
+    "after": "24 hours"
+   }
+  },
+  {
+   "qid": "19b5f2b3_abs",
+   "type": "single-session-user",
+   "abst": true,
+   "n_sessions": 1,
+   "n_evidence_sessions": 0,
+   "n_evidence_turns": 0,
+   "session_recall": 0.0,
+   "turn_recall": 0.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 0,
+   "n_spans": 34,
+   "n_pkg": 34,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "abstain",
+   "reason": "fused_answer",
+   "pred": "",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "c9217177648521f9",
+    "expected": "duration",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "North and South Korea.",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "abstain",
+    "reason": "the answer is not a duration: 'North and South'",
+    "before": "North and South",
+    "after": "North and South"
+   }
+  },
+  {
+   "qid": "gpt4_f49edff3",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 3,
+   "n_evidence_sessions": 3,
+   "n_evidence_turns": 3,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 156,
+   "n_pkg": 156,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "",
+   "fusion": {}
+  },
+  {
+   "qid": "gpt4_b5700ca9",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 33,
+   "n_pkg": 33,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.8,
+   "status": "done",
+   "reason": null,
+   "pred": "4 days ago",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 9,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e12bdf75bd9506d04",
+     "ledger:ea288fa92a5ad8b19",
+     "ledger:eaeb19ccb9a3d2aab",
+     "ledger:eb0481c26ffa0e56a",
+     "ledger:e3cccdf895660351f",
+     "ledger:ec8f3c7492a3d180d",
+     "ledger:e1dd04b380f1e9f9b",
+     "claim:Session answer_a17423e7_1",
+     "claim:Session answer_a17423e7_1"
+    ],
+    "fingerprint": "9d1039f4f820957b",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "day"
+     ],
+     "answer": [
+      "day"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:e12bdf75bd9506d04",
+      "value": "2023-04-09",
+      "score": 0.077,
+      "verified": false
+     },
+     {
+      "source": "ledger:ea288fa92a5ad8b19",
+      "value": "2023-03-27",
+      "score": 0.077,
+      "verified": false
+     },
+     {
+      "source": "ledger:eaeb19ccb9a3d2aab",
+      "value": "2023-04-03",
+      "score": 0.077,
+      "verified": false
+     },
+     {
+      "source": "ledger:eb0481c26ffa0e56a",
+      "value": "2023-03-31",
+      "score": 0.077,
+      "verified": false
+     },
+     {
+      "source": "ledger:e3cccdf895660351f",
+      "value": "2023-04-06",
+      "score": 0.385,
+      "verified": false
+     },
+     {
+      "source": "ledger:ec8f3c7492a3d180d",
+      "value": "2023-03-30",
+      "score": 0.154,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "4 days ago",
+    "after": "4 days ago"
+   }
+  },
+  {
+   "qid": "gpt4_1d4ab0c9",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 116,
+   "n_pkg": 116,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.33333333333333337,
+   "status": "done",
+   "reason": null,
+   "pred": "24 days",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e3a955d3619d92d11",
+     "ledger:e9c9d388f99e17d2f",
+     "ledger:e5fe4975d78e79da9",
+     "ledger:ea35fd2c92bb377c6",
+     "ledger:e5a582370256c9433",
+     "ledger:e794e6927922f5810",
+     "ledger:e93cc84e54bfcb544",
+     "ledger:ec9d64ab452a6498c",
+     "claim:Session answer_febde667_1",
+     "claim:Session answer_febde667_1",
+     "claim:Session answer_febde667_2",
+     "claim:Session answer_febde667_2"
+    ],
+    "fingerprint": "21b7c3783d050afc",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "day",
+      "day",
+      "day"
+     ],
+     "answer": [
+      "day"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:e3a955d3619d92d11",
+      "value": "2023-03-22",
+      "score": 0.316,
+      "verified": false
+     },
+     {
+      "source": "ledger:e9c9d388f99e17d2f",
+      "value": "2023-02-03",
+      "score": 0.053,
+      "verified": false
+     },
+     {
+      "source": "ledger:e5fe4975d78e79da9",
+      "value": "2023-01-03",
+      "score": 0.053,
+      "verified": false
+     },
+     {
+      "source": "ledger:ea35fd2c92bb377c6",
+      "value": "been growing rapidly since I started fertilizing",
+      "score": 0.053,
+      "verified": false
+     },
+     {
+      "source": "ledger:e5a582370256c9433",
+      "value": "already doing well with a balanced fertilizer, I",
+      "score": 0.105,
+      "verified": false
+     },
+     {
+      "source": "ledger:e794e6927922f5810",
+      "value": "starting with the banana peel fertilizer",
+      "score": 0.105,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "24 days",
+    "after": "24 days"
+   }
+  },
+  {
+   "qid": "gpt4_e072b769",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 46,
+   "n_pkg": 46,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.3333333333333333,
+   "status": "done",
+   "reason": null,
+   "pred": "2.9 weeks",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 6,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e730f0f0248e59a96",
+     "ledger:e55deac1b8ed10fee",
+     "claim:Session answer_c19bd2bf_1",
+     "claim:Session answer_c19bd2bf_1",
+     "claim:Session answer_c19bd2bf_1",
+     "claim:Session answer_c19bd2bf_1"
+    ],
+    "fingerprint": "2edf6291e01f1e22",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "week"
+     ],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:e730f0f0248e59a96",
+      "value": "only one",
+      "score": 0.091,
+      "verified": false
+     },
+     {
+      "source": "ledger:e55deac1b8ed10fee",
+      "value": "them handy",
+      "score": 0.091,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_c19bd2bf_1",
+      "value": "h I tried a few weeks ago.",
+      "score": 2.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_c19bd2bf_1",
+      "value": "By using your reusable bags for bulk shopping, y",
+      "score": 2.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_c19bd2bf_1",
+      "value": " an eye on your Ibotta app, as they sometimes of",
+      "score": 2.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_c19bd2bf_1",
+      "value": "offers:** Check the Ibotta app for available cas",
+      "score": 2.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "2.9 weeks",
+    "after": "2.9 weeks"
+   }
+  },
+  {
+   "qid": "gpt4_8279ba02",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 18,
+   "n_pkg": 18,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.42857142857142855,
+   "status": "done",
+   "reason": null,
+   "pred": "10 days ago",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e4341472776a0ebe1"
+    ],
+    "fingerprint": "baacb1e4a9dd1e94",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "day"
+     ],
+     "answer": [
+      "day"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:e4341472776a0ebe1",
+      "value": "2023-03-15",
+      "score": 0.143,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "10 days ago",
+    "after": "10 days ago"
+   }
+  },
+  {
+   "qid": "gpt4_468eb063",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 49,
+   "n_pkg": 49,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.42857142857142855,
+   "status": "done",
+   "reason": null,
+   "pred": "9 days ago",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e99c789b95df03e6e"
+    ],
+    "fingerprint": "38d503fd60d78674",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "day"
+     ],
+     "answer": [
+      "day"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:e99c789b95df03e6e",
+      "value": "2023-04-11",
+      "score": 0.143,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "9 days ago",
+    "after": "9 days ago"
+   }
+  },
+  {
+   "qid": "4dfccbf7",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 136,
+   "n_pkg": 136,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.33333333333333337,
+   "status": "done",
+   "reason": null,
+   "pred": "24 days",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:eee40f6c3ad1e620d",
+     "ledger:e3fb5d78ac3444905",
+     "ledger:e818d8e04467a84ad",
+     "ledger:e554661a07545690e",
+     "ledger:ec8cc0115aed0f8b5",
+     "ledger:e944bb3c0ae6331b8",
+     "ledger:e8a19bc0508d3ee96",
+     "ledger:e7645ed4ad3a4a6ad",
+     "claim:Session answer_4bebc782_1",
+     "claim:Session answer_4bebc782_2",
+     "claim:Session answer_4bebc782_1",
+     "claim:Session answer_4bebc782_1"
+    ],
+    "fingerprint": "d47cd7f693994a92",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "day"
+     ],
+     "answer": [
+      "day"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:eee40f6c3ad1e620d",
+      "value": "2023-02-01",
+      "score": 0.292,
+      "verified": false
+     },
+     {
+      "source": "ledger:e3fb5d78ac3444905",
+      "value": "in tune",
+      "score": 0.042,
+      "verified": false
+     },
+     {
+      "source": "ledger:e818d8e04467a84ad",
+      "value": "2023-02-01",
+      "score": 0.167,
+      "verified": false
+     },
+     {
+      "source": "ledger:e554661a07545690e",
+      "value": "2022-05-15",
+      "score": 0.167,
+      "verified": false
+     },
+     {
+      "source": "ledger:ec8cc0115aed0f8b5",
+      "value": "playing in tune all the way up the neck",
+      "score": 0.125,
+      "verified": false
+     },
+     {
+      "source": "ledger:e944bb3c0ae6331b8",
+      "value": "2022-05-15",
+      "score": 0.083,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "24 days",
+    "after": "24 days"
+   }
+  },
+  {
+   "qid": "370a8ff4",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 28,
+   "n_pkg": 28,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "11.6 weeks",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:ee345a17bc679ea10",
+     "ledger:e81a14950329a3154",
+     "ledger:ed4da1d3bf32d3576",
+     "ledger:e2cab950619917cd4",
+     "ledger:e5a46e745d11fd2cf",
+     "ledger:ef73383ffc94ca538",
+     "ledger:e351edce2c1a0b32b",
+     "ledger:e05047bab27a2d0a3",
+     "claim:Session answer_61d1be50_2",
+     "claim:Session answer_61d1be50_1",
+     "claim:Session answer_61d1be50_2",
+     "claim:Session answer_61d1be50_2"
+    ],
+    "fingerprint": "a680833921c8ad14",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "week"
+     ],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:ee345a17bc679ea10",
+      "value": "2023-01-19",
+      "score": 0.211,
+      "verified": false
+     },
+     {
+      "source": "ledger:e81a14950329a3154",
+      "value": "2022-05-15",
+      "score": 0.053,
+      "verified": false
+     },
+     {
+      "source": "ledger:ed4da1d3bf32d3576",
+      "value": "2022-05-15",
+      "score": 0.053,
+      "verified": false
+     },
+     {
+      "source": "ledger:e2cab950619917cd4",
+      "value": "2022-05-15",
+      "score": 0.053,
+      "verified": false
+     },
+     {
+      "source": "ledger:e5a46e745d11fd2cf",
+      "value": "2023-01-15",
+      "score": 0.316,
+      "verified": false
+     },
+     {
+      "source": "ledger:ef73383ffc94ca538",
+      "value": "2023-04-10",
+      "score": 0.368,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "11.6 weeks",
+    "after": "11.6 weeks"
+   }
+  },
+  {
+   "qid": "gpt4_4ef30696",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 28,
+   "n_pkg": 28,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.33333333333333337,
+   "status": "done",
+   "reason": null,
+   "pred": "1 day",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e20acb449a098a4c7",
+     "ledger:e59f97f25f96ec9fd",
+     "ledger:ec17924f5a9ab7e67",
+     "ledger:e2c7d57611bae1f4c",
+     "ledger:e478136b77b9952e8",
+     "ledger:e3131017f58b788dd",
+     "ledger:eae846e9286bd15d8",
+     "ledger:eaffa1329aa54f90a",
+     "claim:Session answer_f964cea3_2",
+     "claim:Session answer_f964cea3_2",
+     "claim:Session answer_f964cea3_2",
+     "claim:Session answer_f964cea3_2"
+    ],
+    "fingerprint": "e14361d87e35f642",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "day",
+      "day",
+      "day"
+     ],
+     "answer": [
+      "day"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:e20acb449a098a4c7",
+      "value": "2022-01-15",
+      "score": 0.3,
+      "verified": false
+     },
+     {
+      "source": "ledger:e59f97f25f96ec9fd",
+      "value": "some graphic novels that are written and illustr",
+      "score": 0.05,
+      "verified": false
+     },
+     {
+      "source": "ledger:ec17924f5a9ab7e67",
+      "value": "some amazing graphic novels written and illustra",
+      "score": 0.05,
+      "verified": false
+     },
+     {
+      "source": "ledger:e2c7d57611bae1f4c",
+      "value": "some graphic novels that are written and illustr",
+      "score": 0.05,
+      "verified": false
+     },
+     {
+      "source": "ledger:e478136b77b9952e8",
+      "value": "some amazing graphic novels written and illustra",
+      "score": 0.05,
+      "verified": false
+     },
+     {
+      "source": "ledger:e3131017f58b788dd",
+      "value": "2022-01-16",
+      "score": 0.5,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "1 day",
+    "after": "1 day"
+   }
+  },
+  {
+   "qid": "gpt4_21adecb5",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 56,
+   "n_pkg": 56,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 1,
+   "f1": 1.0,
+   "status": "done",
+   "reason": null,
+   "pred": "6 months",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 8,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:ead7a051671412f40",
+     "ledger:e88b715d143b48314",
+     "ledger:eb6ca4f99bac8c882",
+     "ledger:e26ee8d6e5fc70321",
+     "ledger:e8ab213b88d10855b",
+     "ledger:e6092df493ed73504",
+     "claim:Session answer_1e2369c9_1",
+     "claim:Session answer_1e2369c9_1"
+    ],
+    "fingerprint": "9dc6a0a8e43cd419",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "month"
+     ],
+     "answer": [
+      "month"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:ead7a051671412f40",
+      "value": "some resources or courses that focus on NLP, con",
+      "score": 0.059,
+      "verified": false
+     },
+     {
+      "source": "ledger:e88b715d143b48314",
+      "value": "some resources or papers that showcase the effec",
+      "score": 0.118,
+      "verified": false
+     },
+     {
+      "source": "ledger:eb6ca4f99bac8c882",
+      "value": "some resources or papers that showcase the effec",
+      "score": 0.118,
+      "verified": false
+     },
+     {
+      "source": "ledger:e26ee8d6e5fc70321",
+      "value": "some resources or papers that showcase the effec",
+      "score": 0.118,
+      "verified": false
+     },
+     {
+      "source": "ledger:e8ab213b88d10855b",
+      "value": "2023-05-15",
+      "score": 0.235,
+      "verified": false
+     },
+     {
+      "source": "ledger:e6092df493ed73504",
+      "value": "following top NLP researchers and institutions o",
+      "score": 0.059,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "6 months",
+    "after": "6 months"
+   }
+  },
+  {
+   "qid": "5e1b23de",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 18,
+   "n_pkg": 18,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.5,
+   "status": "done",
+   "reason": null,
+   "pred": "3 months ago",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 6,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:ef3f987eaa7981d87",
+     "ledger:e0b382fb4f4842fe1",
+     "ledger:e7eb82f3fc6595405",
+     "ledger:e3c68f5576df44ed3",
+     "claim:Session answer_c18d480b_1",
+     "claim:Session answer_c18d480b_1"
+    ],
+    "fingerprint": "b60655de633158b0",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "month"
+     ],
+     "answer": [
+      "month"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:ef3f987eaa7981d87",
+      "value": "some online resources or tutorials on night phot",
+      "score": 0.111,
+      "verified": false
+     },
+     {
+      "source": "ledger:e0b382fb4f4842fe1",
+      "value": "2023-10-29",
+      "score": 0.111,
+      "verified": false
+     },
+     {
+      "source": "ledger:e7eb82f3fc6595405",
+      "value": "3-day photography workshop",
+      "score": 0.222,
+      "verified": false
+     },
+     {
+      "source": "ledger:e3c68f5576df44ed3",
+      "value": "2023-11-01",
+      "score": 0.222,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_c18d480b_1",
+      "value": "went to a 3-day photography workshop in a nearby",
+      "score": 2.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_c18d480b_1",
+      "value": " features night photography courses and workshop",
+      "score": 2.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "3 months ago",
+    "after": "3 months ago"
+   }
+  },
+  {
+   "qid": "gpt4_af6db32f",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 43,
+   "n_pkg": 43,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.42857142857142855,
+   "status": "done",
+   "reason": null,
+   "pred": "17 days ago",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 4,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e9113e4e3d68a5153",
+     "ledger:eb51fd688e15395b6",
+     "ledger:e5c39f5dccef35d69",
+     "claim:Session answer_184c8f56_1"
+    ],
+    "fingerprint": "6ce9e2abc3d3239b",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "day"
+     ],
+     "answer": [
+      "day"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:e9113e4e3d68a5153",
+      "value": "2023-02-05",
+      "score": 0.111,
+      "verified": false
+     },
+     {
+      "source": "ledger:eb51fd688e15395b6",
+      "value": "a great way to tie in with the NFL games",
+      "score": 0.111,
+      "verified": false
+     },
+     {
+      "source": "ledger:e5c39f5dccef35d69",
+      "value": "2024-01-01",
+      "score": 0.111,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_184c8f56_1",
+      "value": "e today when we watched the Super Bowl - you kno",
+      "score": 3.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "17 days ago",
+    "after": "17 days ago"
+   }
+  },
+  {
+   "qid": "gpt4_b0863698",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 73,
+   "n_pkg": 73,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.42857142857142855,
+   "status": "done",
+   "reason": null,
+   "pred": "7 days ago",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e6ddce12499f54ec6",
+     "ledger:ed5c7f65e0f91509b",
+     "ledger:e1bcf1e28ae8c7b98",
+     "ledger:e2da15372252dd740",
+     "ledger:efbdb55028e3e4cc3",
+     "ledger:e5bc728aee4a9cf13",
+     "ledger:e4d2e684c4ad38ed5",
+     "ledger:e542666058b3417b2",
+     "claim:Session answer_550bb2d1_1",
+     "claim:Session answer_550bb2d1_1",
+     "claim:Session answer_550bb2d1_1",
+     "claim:Session answer_550bb2d1_1"
+    ],
+    "fingerprint": "79f299ce492166f9",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "day"
+     ],
+     "answer": [
+      "day"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:e6ddce12499f54ec6",
+      "value": "2023-03-19",
+      "score": 0.364,
+      "verified": false
+     },
+     {
+      "source": "ledger:ed5c7f65e0f91509b",
+      "value": "some 3-5 mile routes in your area that fit your ",
+      "score": 0.091,
+      "verified": false
+     },
+     {
+      "source": "ledger:e1bcf1e28ae8c7b98",
+      "value": "2022-05-15",
+      "score": 0.091,
+      "verified": false
+     },
+     {
+      "source": "ledger:e2da15372252dd740",
+      "value": "the city",
+      "score": 0.182,
+      "verified": false
+     },
+     {
+      "source": "ledger:efbdb55028e3e4cc3",
+      "value": "in the morning, around 7-8 am",
+      "score": 0.273,
+      "verified": false
+     },
+     {
+      "source": "ledger:e5bc728aee4a9cf13",
+      "value": "good way to reach out to the running group and a",
+      "score": 0.182,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "7 days ago",
+    "after": "7 days ago"
+   }
+  },
+  {
+   "qid": "gpt4_e414231e",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 256,
+   "n_pkg": 256,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.33333333333333337,
+   "status": "done",
+   "reason": null,
+   "pred": "4 days",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 1,
+    "matched": [],
+    "missed": [
+     "ledger:e511748aee950ceef",
+     "ledger:e3edc8994800d0dfd",
+     "ledger:e504263ab0361a6f7",
+     "ledger:ef739b28bf50595f4",
+     "ledger:eb4911e995bfefa9d",
+     "ledger:ed7ae278e1702eac2",
+     "ledger:ed6f4779310584aab",
+     "ledger:ec6fef728a46895b8",
+     "claim:Session answer_e28c1f0d_2",
+     "claim:Session answer_e28c1f0d_1",
+     "claim:Session answer_e28c1f0d_1",
+     "claim:Session answer_e28c1f0d_2"
+    ],
+    "fingerprint": "ca5ab3f0edf01589",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "day",
+      "day",
+      "day"
+     ],
+     "answer": [
+      "day"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:e511748aee950ceef",
+      "value": "2023-03-15",
+      "score": 0.238,
+      "verified": false
+     },
+     {
+      "source": "ledger:e3edc8994800d0dfd",
+      "value": "yes",
+      "score": 0.048,
+      "verified": true
+     },
+     {
+      "source": "ledger:e504263ab0361a6f7",
+      "value": "pressure, as specified on the sidewall or in you",
+      "score": 0.048,
+      "verified": false
+     },
+     {
+      "source": "ledger:ef739b28bf50595f4",
+      "value": "2022-05-15",
+      "score": 0.048,
+      "verified": false
+     },
+     {
+      "source": "ledger:eb4911e995bfefa9d",
+      "value": "directly connected to the pedal",
+      "score": 0.143,
+      "verified": false
+     },
+     {
+      "source": "ledger:ed7ae278e1702eac2",
+      "value": "compatible with the pedal system you choose",
+      "score": 0.095,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "4 days",
+    "after": "4 days"
+   }
+  },
+  {
+   "qid": "gpt4_7ca326fa",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 3,
+   "n_evidence_sessions": 3,
+   "n_evidence_turns": 3,
+   "session_recall": 1.0,
+   "turn_recall": 0.6666666666666666,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 68,
+   "n_pkg": 68,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.19999999999999998,
+   "status": "done",
+   "reason": null,
+   "pred": "Emma",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 0,
+    "verified": 0,
+    "matched": [],
+    "missed": [],
+    "fingerprint": "2de40c91f4ada38a",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [
+      "second"
+     ],
+     "answer": []
+    },
+    "candidates": [],
+    "verdict": "answer",
+    "reason": "",
+    "before": "Emma",
+    "after": "Emma"
+   }
+  },
+  {
+   "qid": "gpt4_4929293b",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 1,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 113,
+   "n_pkg": 113,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "abstain",
+   "reason": "no_tool",
+   "pred": "",
+   "fusion": {}
+  },
+  {
+   "qid": "gpt4_b5700ca0",
+   "type": "temporal-reasoning",
+   "abst": false,
+   "n_sessions": 1,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 64,
+   "n_pkg": 64,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "abstain",
+   "reason": "no_tool",
+   "pred": "",
+   "fusion": {}
+  },
+  {
+   "qid": "d3ab962e",
+   "type": "multi-session",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 220,
+   "n_pkg": 220,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "abstain",
+   "reason": "no_record",
+   "pred": "",
+   "fusion": {}
+  },
+  {
+   "qid": "85fa3a3f",
+   "type": "multi-session",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 3,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 40,
+   "n_pkg": 40,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "15",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 3,
+    "matched": [],
+    "missed": [
+     "ledger:ef2e6ad294826a37c",
+     "ledger:e6ae14a42f342f3d9",
+     "ledger:ed55cf0f0fe3f0036",
+     "ledger:e7021f94a26155eb6",
+     "ledger:e8bdd59887fd3262e",
+     "ledger:e274f9212a4431729",
+     "ledger:eb3ba61ca4730c95f",
+     "ledger:e00236e7f8a4caf67",
+     "claim:Session answer_dcb18b9b_1",
+     "claim:Session answer_dcb18b9b_1",
+     "claim:Session answer_dcb18b9b_2",
+     "claim:Session answer_dcb18b9b_2"
+    ],
+    "fingerprint": "74dc9771ea4c4830",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:ef2e6ad294826a37c",
+      "value": "using a new one to help",
+      "score": 0.05,
+      "verified": false
+     },
+     {
+      "source": "ledger:e6ae14a42f342f3d9",
+      "value": "using a new one to help with his teeth",
+      "score": 0.05,
+      "verified": true
+     },
+     {
+      "source": "ledger:ed55cf0f0fe3f0036",
+      "value": "dental chews every month, one pack",
+      "score": 0.1,
+      "verified": false
+     },
+     {
+      "source": "ledger:e7021f94a26155eb6",
+      "value": "yes",
+      "score": 0.15,
+      "verified": true
+     },
+     {
+      "source": "ledger:e8bdd59887fd3262e",
+      "value": "40",
+      "score": 0.15,
+      "verified": false
+     },
+     {
+      "source": "ledger:e274f9212a4431729",
+      "value": "yes",
+      "score": 0.05,
+      "verified": true
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "15",
+    "after": "15"
+   }
+  },
+  {
+   "qid": "e25c3b8d",
+   "type": "multi-session",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 104,
+   "n_pkg": 104,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "$700",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 0,
+    "verified": 0,
+    "matched": [],
+    "missed": [],
+    "fingerprint": "a6e3a1f662c20d50",
+    "expected": "money",
+    "answer_type": "money",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [],
+    "verdict": "answer",
+    "reason": "",
+    "before": "$700",
+    "after": "$700"
+   }
+  },
+  {
+   "qid": "91b15a6e",
+   "type": "multi-session",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 84,
+   "n_pkg": 84,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.5,
+   "status": "done",
+   "reason": null,
+   "pred": "$5,000",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 11,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e4063744880b9836b",
+     "ledger:e03fe7e5e1ce253e7",
+     "ledger:ebfb9b896d7e7161e",
+     "ledger:e9e1ac7266c2546f8",
+     "ledger:ebb7105921babaee7",
+     "ledger:eff760e56233153d1",
+     "ledger:e84710a94ab41fdc7",
+     "claim:Session answer_5404a208_1",
+     "claim:Session answer_5404a208_1",
+     "claim:Session answer_5404a208_1",
+     "claim:Session answer_5404a208_1"
+    ],
+    "fingerprint": "5836aeebbddb43b9",
+    "expected": "other",
+    "answer_type": "money",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:e4063744880b9836b",
+      "value": "2023-05-08",
+      "score": 0.188,
+      "verified": false
+     },
+     {
+      "source": "ledger:e03fe7e5e1ce253e7",
+      "value": "forgotten about, like an antique music box, a vi",
+      "score": 0.188,
+      "verified": false
+     },
+     {
+      "source": "ledger:ebfb9b896d7e7161e",
+      "value": "of selling my vintage diamond necklace, which is",
+      "score": 0.312,
+      "verified": false
+     },
+     {
+      "source": "ledger:e9e1ac7266c2546f8",
+      "value": "2023-05-15",
+      "score": 0.062,
+      "verified": false
+     },
+     {
+      "source": "ledger:ebb7105921babaee7",
+      "value": "restorers and conservators who work on clocks, w",
+      "score": 0.062,
+      "verified": false
+     },
+     {
+      "source": "ledger:eff760e56233153d1",
+      "value": "in good hands",
+      "score": 0.062,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "$5,000",
+    "after": "$5,000"
+   }
+  },
+  {
+   "qid": "27016adc",
+   "type": "multi-session",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 1,
+   "gold_top": 0,
+   "gold_pkg": 1,
+   "gold_norm": 1,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 240,
+   "n_pkg": 240,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "$20,000",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e52d34050f477845d",
+     "ledger:e6603cce5817ddbcf",
+     "ledger:e62156b73e01688d6",
+     "ledger:e96e468c43cecd2ac",
+     "ledger:eecc376d7d36e142e",
+     "ledger:e2031727ccf6214de",
+     "ledger:ea6f6cbe994ddc780",
+     "ledger:e8f5525f145a66a21",
+     "claim:Session answer_a37bdf22_1",
+     "claim:Session answer_a37bdf22_1",
+     "claim:Session answer_a37bdf22_2",
+     "claim:Session answer_a37bdf22_1"
+    ],
+    "fingerprint": "6861a21ee97c3bdc",
+    "expected": "other",
+    "answer_type": "money",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:e52d34050f477845d",
+      "value": "at a 5-acre property",
+      "score": 0.059,
+      "verified": false
+     },
+     {
+      "source": "ledger:e6603cce5817ddbcf",
+      "value": "2023-05-15",
+      "score": 0.118,
+      "verified": false
+     },
+     {
+      "source": "ledger:e62156b73e01688d6",
+      "value": "2023-05-15",
+      "score": 0.059,
+      "verified": false
+     },
+     {
+      "source": "ledger:e96e468c43cecd2ac",
+      "value": "2023-05-15",
+      "score": 0.059,
+      "verified": false
+     },
+     {
+      "source": "ledger:eecc376d7d36e142e",
+      "value": "2023-05-15",
+      "score": 0.176,
+      "verified": false
+     },
+     {
+      "source": "ledger:e2031727ccf6214de",
+      "value": "2023-05-15",
+      "score": 0.118,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "$20,000",
+    "after": "$20,000"
+   }
+  },
+  {
+   "qid": "60159905",
+   "type": "multi-session",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 1,
+   "n_spans": 104,
+   "n_pkg": 104,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "3",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 0,
+    "verified": 0,
+    "matched": [],
+    "missed": [],
+    "fingerprint": "7831377014620a86",
+    "expected": "count",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "month"
+     ],
+     "answer": []
+    },
+    "candidates": [],
+    "verdict": "answer",
+    "reason": "",
+    "before": "3",
+    "after": "3"
+   }
+  },
+  {
+   "qid": "09ba9854",
+   "type": "multi-session",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 248,
+   "n_pkg": 248,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "$60",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "bf836930dd3013cf",
+    "expected": "money",
+    "answer_type": "money",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "By the way, I was told that taking a taxi from t",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "$60",
+    "after": "$60"
+   }
+  },
+  {
+   "qid": "a3332713",
+   "type": "multi-session",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 180,
+   "n_pkg": 180,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "$500",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "c170a098d66cb88c",
+    "expected": "other",
+    "answer_type": "money",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "I know I spent a total of $500 on gifts recently",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "$500",
+    "after": "$500"
+   }
+  },
+  {
+   "qid": "8e91e7d9",
+   "type": "multi-session",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 1,
+   "gold_top": 0,
+   "gold_pkg": 1,
+   "gold_norm": 1,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 96,
+   "n_pkg": 96,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "That's a lot of great resources, thanks! I'm particularly interested in the studies on how gender influences social network structure. I come from a family with 3 sisters, so I've always had a strong female presence in my life, but I've noticed that my professional network is more male-dominated.",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 2,
+    "verified": 0,
+    "matched": [
+     "ledger:ebf85ab7f2bba566d",
+     "span:cited"
+    ],
+    "missed": [],
+    "fingerprint": "6a46fe6f33b67069",
+    "expected": "count",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:ebf85ab7f2bba566d",
+      "value": "more male-dominated",
+      "score": 0.111,
+      "verified": false
+     },
+     {
+      "source": "span:cited",
+      "value": "y interested in the studies on how gender influe",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "That's a lot of great resources, thanks! I'm particularly interested in the studies on how gender influences social network structure. I come from a family with",
+    "after": "That's a lot of great resources, thanks! I'm particularly interested in the studies on how gender influences social network structure. I come from a family with"
+   }
+  },
+  {
+   "qid": "e56a43b9",
+   "type": "multi-session",
+   "abst": false,
+   "n_sessions": 2,
+   "n_evidence_sessions": 2,
+   "n_evidence_turns": 2,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 1,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 1,
+   "top1_in_evidence": 1,
+   "n_spans": 28,
+   "n_pkg": 28,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "$6",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 5,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e80389541af479892",
+     "claim:Session answer_430d0a87_2",
+     "claim:Session answer_430d0a87_2",
+     "claim:Session answer_430d0a87_1",
+     "claim:Session answer_430d0a87_1"
+    ],
+    "fingerprint": "42242596abe59772",
+    "expected": "count",
+    "answer_type": "money",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:e80389541af479892",
+      "value": "2023-05-22",
+      "score": 0.083,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_430d0a87_2",
+      "value": "ying to shop at FreshMart more often since, you ",
+      "score": 5.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_430d0a87_2",
+      "value": "anslate to a $1 discount on my next purchase.",
+      "score": 3.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_430d0a87_1",
+      "value": "r \"silver\" tier discount will help you get a gre",
+      "score": 3.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_430d0a87_1",
+      "value": "ome money on my next purchase.",
+      "score": 2.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "$6",
+    "after": "$6"
+   }
+  },
+  {
+   "qid": "e5ba910e_abs",
+   "type": "multi-session",
+   "abst": true,
+   "n_sessions": 2,
+   "n_evidence_sessions": 1,
+   "n_evidence_turns": 1,
+   "session_recall": 1.0,
+   "turn_recall": 1.0,
+   "gold_any": 0,
+   "gold_top": 0,
+   "gold_pkg": 0,
+   "gold_norm": 0,
+   "gold_top_norm": 0,
+   "gold_pkg_norm": 0,
+   "top1_in_evidence": 0,
+   "n_spans": 160,
+   "n_pkg": 160,
+   "dropped_by_budget": 0,
+   "conflicts": 0,
+   "em": 0,
+   "f1": 0.0,
+   "status": "done",
+   "reason": null,
+   "pred": "$378",
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 11,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:ec639542a03e1d12b",
+     "ledger:e5deb2b5a757623f5",
+     "ledger:e2189410fa5ab5d7e",
+     "ledger:e90d10bc47fa6945a",
+     "ledger:e3d84656aa51f415f",
+     "ledger:ee0d9431aee896c02",
+     "ledger:ea13a93758a2ecf45",
+     "ledger:e6f5193717fb77d0e",
+     "claim:Session answer_e49ed9d3_abs_1",
+     "claim:Session answer_e49ed9d3_abs_1",
+     "span:cited"
+    ],
+    "fingerprint": "6d46c941f44f79b4",
+    "expected": "other",
+    "answer_type": "money",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:ec639542a03e1d12b",
+      "value": "30",
+      "score": 0.083,
+      "verified": false
+     },
+     {
+      "source": "ledger:e5deb2b5a757623f5",
+      "value": "large language model",
+      "score": 0.083,
+      "verified": false
+     },
+     {
+      "source": "ledger:e2189410fa5ab5d7e",
+      "value": "checking out the following websites",
+      "score": 0.083,
+      "verified": false
+     },
+     {
+      "source": "ledger:e90d10bc47fa6945a",
+      "value": "2023-05-15",
+      "score": 0.083,
+      "verified": false
+     },
+     {
+      "source": "ledger:e3d84656aa51f415f",
+      "value": "one recently",
+      "score": 0.083,
+      "verified": false
+     },
+     {
+      "source": "ledger:ee0d9431aee896c02",
+      "value": "in sleep mode",
+      "score": 0.083,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "$378",
+    "after": "$378"
+   }
+  }
+ ]
+}
