@@ -291,10 +291,11 @@ pub struct State {
     ptr_ids: Vec<u16>,
 }
 /// One unit of tile-parallel work. A closed enum instead of a boxed
-/// closure, so no job is boxed: the prefill loops send these straight
-/// through the pool's channel, tensors named by address because the
-/// caller keeps them alive until the pool drains. (The completion
-/// channel is still one allocation per dispatch.)
+/// closure, so no job is boxed: the prefill loops hand these to the pool,
+/// tensors named by address because the caller keeps them alive until the
+/// pool drains. `Copy` so a worker can take its job out of the shared list
+/// without a lock.
+#[derive(Clone, Copy)]
 pub enum Job {
     Matmat {
         xt: usize,
@@ -315,6 +316,18 @@ pub enum Job {
         out: usize,
         lo: usize,
         cn: usize,
+    },
+    /// A row range of one matrix-vector product: the decode-step unit.
+    Matvec {
+        x: usize,
+        w: usize,
+        /// f16 copy of `w`, or 0 when only f32 exists.
+        wh: usize,
+        out_n: usize,
+        in_n: usize,
+        out: usize,
+        lo: usize,
+        hi: usize,
     },
     Attend {
         q: usize,
@@ -340,11 +353,6 @@ pub enum Job {
         items: usize,
         use_exp: bool,
     },
-}
-pub struct WorkerPool {
-    tx: Option<std::sync::mpsc::SyncSender<(Job, std::sync::mpsc::Sender<bool>)>>,
-    handles: Vec<std::thread::JoinHandle<()>>,
-    workers: usize,
 }
 /// Versioned container for [`SpecSnapshot::encode`]. A decode refuses any
 /// other magic or version rather than reinterpreting an older layout.
@@ -502,6 +510,10 @@ pub struct Decoder {
     profile: bool,
     gemm: bool,
     pool_group: bool,
+    /// Batch independent GEMMs of the MoE experts into one dispatch.
+    moe_batch: bool,
+    /// Batch the MLP's independent w1/w3 pair into one dispatch.
+    mlp_batch: bool,
     noexp: bool,
     think: ThinkCfg,
     /// Active optional-feature mask (bits >= 256). `features()` reports what
@@ -548,6 +560,8 @@ mod index_state;
 mod runtime;
 mod snapshot;
 mod think;
+
+pub use runtime::WorkerPool;
 
 mod kernels_activation;
 mod kernels_attention;
