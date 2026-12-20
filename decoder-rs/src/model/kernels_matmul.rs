@@ -23,6 +23,14 @@ pub(crate) fn matmat_rows(
         "matmat_rows has neither f32 nor f16 weights"
     );
     if nt == 1 {
+        // Decode: one token, so split the rows across the pool instead of
+        // leaving seven cores idle. Small matrices stay inline.
+        if let Some(pool) = pool {
+            let mut b = MatvecBatch::new(pool);
+            b.matvec(x, w, wh, out_n, in_n, out);
+            b.finish();
+            return;
+        }
         matvec(x, w, wh, out_n, in_n, out);
         return;
     }
@@ -114,18 +122,59 @@ pub(crate) fn gemm_rows(
     pool: Option<&WorkerPool>,
 ) {
     if let Some(pool) = pool {
-        if nt >= 16 && out_n >= 32 && pool.workers() > 1 {
+        let mut b = GemmBatch::new(pool);
+        b.gemm(x, nt, w, out_n, in_n, out);
+        b.finish();
+        return;
+    }
+    unsafe { gemm_call(out.as_mut_ptr(), out_n, 0, out_n, x, nt, w, in_n) };
+}
+
+/// Several independent GEMMs dispatched to the pool once.
+///
+/// Every dispatch is a barrier, so a layer that needs four expert products
+/// should not pay four barriers: the jobs of all of them go into one batch
+/// and the workers steal rows across the whole set. A GEMM too small to be
+/// worth a share runs inline at the point it is added.
+pub(crate) struct GemmBatch<'a> {
+    pool: &'a WorkerPool,
+    jobs: Vec<Job>,
+}
+
+impl<'a> GemmBatch<'a> {
+    pub(crate) fn new(pool: &'a WorkerPool) -> GemmBatch<'a> {
+        GemmBatch {
+            pool,
+            jobs: Vec::with_capacity(2 * pool.workers()),
+        }
+    }
+
+    /// Add one GEMM, split into row chunks so the workers stay balanced.
+    /// Returns whether it was queued (false: it ran inline).
+    pub(crate) fn gemm(
+        &mut self,
+        x: &[f32],
+        nt: usize,
+        w: &[f32],
+        out_n: usize,
+        in_n: usize,
+        out: &mut [f32],
+    ) -> bool {
+        if nt >= 16 && out_n >= 32 && self.pool.workers() > 1 {
             let x_ptr = x.as_ptr() as usize;
             let w_ptr = w.as_ptr() as usize;
             let out_ptr = out.as_mut_ptr() as usize;
-            let nw = pool.workers();
-            let span = out_n.div_ceil(nw);
-            pool.run_jobs((0..nw).filter_map(move |j| {
-                let o = j * span;
-                if o >= out_n {
-                    return None;
-                }
-                Some(Job::Gemm {
+            // One chunk per worker per matrix: the batch itself supplies
+            // the balance across matrices, and small gemm calls pay packing
+            // per call. Never fewer than 8 rows.
+            let span = out_n
+                .div_ceil(self.pool.workers())
+                .max(8)
+                .min(out_n);
+            let mut o = 0usize;
+            while o < out_n {
+                let hi = (o + span).min(out_n);
+                self.jobs.push(Job::Gemm {
                     x: x_ptr,
                     nt,
                     w: w_ptr,
@@ -133,13 +182,22 @@ pub(crate) fn gemm_rows(
                     in_n,
                     out: out_ptr,
                     lo: o,
-                    cn: (o + span).min(out_n) - o,
-                })
-            }));
-            return;
+                    cn: hi - o,
+                });
+                o = hi;
+            }
+            return true;
+        }
+        unsafe { gemm_call(out.as_mut_ptr(), out_n, 0, out_n, x, nt, w, in_n) };
+        false
+    }
+
+    /// Dispatch everything queued so far and wait for it.
+    pub(crate) fn finish(&mut self) {
+        if !self.jobs.is_empty() {
+            self.pool.run_jobs(self.jobs.drain(..));
         }
     }
-    unsafe { gemm_call(out.as_mut_ptr(), out_n, 0, out_n, x, nt, w, in_n) };
 }
 
 pub(crate) unsafe fn gemm_call(

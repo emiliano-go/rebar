@@ -202,3 +202,77 @@ pub(crate) unsafe fn hsum256(a: std::arch::x86_64::__m256) -> f32 {
     let q = _mm_add_ss(q, _mm_shuffle_ps(q, q, 0x55));
     _mm_cvtss_f32(q)
 }
+
+/// Smallest matrix, in multiply-adds, worth sharing across the pool: below
+/// this the barrier costs more than the rows.
+const MATVEC_POOL_MIN: usize = 16_384;
+/// Target multiply-adds per job. Fixed, so the row split does not depend on
+/// the worker count and every row keeps the same arithmetic at any
+/// `RB_THREADS` (each chunk is a multiple of the kernel's 4-row block).
+const MATVEC_JOB_MACS: usize = 4096;
+
+/// Several independent matrix-vector products dispatched to the pool once.
+///
+/// Decode is one token, so before this every matvec of a layer ran on one
+/// core. Batching them keeps a single barrier per phase and lets the workers
+/// steal rows across the whole phase instead of waking once per matrix.
+pub(crate) struct MatvecBatch<'a> {
+    pool: &'a WorkerPool,
+    jobs: Vec<Job>,
+}
+
+impl<'a> MatvecBatch<'a> {
+    pub(crate) fn new(pool: &'a WorkerPool) -> MatvecBatch<'a> {
+        MatvecBatch {
+            pool,
+            jobs: Vec::with_capacity(2 * pool.workers()),
+        }
+    }
+
+    /// Queue one matvec split by output rows, or run it inline when it is too
+    /// small to be worth a share. Returns whether it was queued.
+    pub(crate) fn matvec(
+        &mut self,
+        x: &[f32],
+        w: &[f32],
+        wh: Option<&[u16]>,
+        out_n: usize,
+        in_n: usize,
+        out: &mut [f32],
+    ) -> bool {
+        if self.pool.workers() > 1 && out_n.saturating_mul(in_n) >= MATVEC_POOL_MIN {
+            let x_ptr = x.as_ptr() as usize;
+            let w_ptr = w.as_ptr() as usize;
+            let wh_ptr = wh.map(|h| h.as_ptr() as usize).unwrap_or(0);
+            let out_ptr = out.as_mut_ptr() as usize;
+            let span = (MATVEC_JOB_MACS / in_n.max(1))
+                .next_multiple_of(4)
+                .clamp(4, out_n);
+            let mut lo = 0usize;
+            while lo < out_n {
+                let hi = (lo + span).min(out_n);
+                self.jobs.push(Job::Matvec {
+                    x: x_ptr,
+                    w: w_ptr,
+                    wh: wh_ptr,
+                    out_n,
+                    in_n,
+                    out: out_ptr,
+                    lo,
+                    hi,
+                });
+                lo = hi;
+            }
+            return true;
+        }
+        matvec(x, w, wh, out_n, in_n, out);
+        false
+    }
+
+    /// Dispatch everything queued so far and wait for it.
+    pub(crate) fn finish(&mut self) {
+        if !self.jobs.is_empty() {
+            self.pool.run_jobs(self.jobs.drain(..));
+        }
+    }
+}
