@@ -1,0 +1,983 @@
+2612.28536	2026-12-17	cs.CL	Copying Verbatim Is Not Trivial: Token Misalignment in Substring-Constrained Decoding
+2612.29311	2026-12-17	cs.LG	ReAdam: Reformulating Adam for Low-bit Quantization
+2612.28771	2026-12-17	astro-ph.GA	COMAP Galactic science II: Observations of spinning-dust emission at 30 GHz in the Eagle and Omega nebulae
+2612.28261	2026-12-17	cs.AI	LEAP: Zone-Aware MCTS for LLM Self-Speculative Decoding
+2612.28510	2026-12-17	cs.CL	QMMR: Quantum-Inspired Redundancy Control for Retrieval-Augmented Generation
+2612.28115	2026-12-17	cs.AI	Retrieval-Augmented Memory Is Not Enough: The Monotonic Retrieval Paradox in Long-Term Conversations
+2612.28739	2026-12-17	cs.LG	FastRebase: Online Low-Rank State Compression for Linear-Attention Decoding
+2612.28608	2026-12-17	cs.CL	How Hybrid Language Models Use Attention and Recurrent State for In-Context Memory
+2612.28503	2026-12-17	cs.CL	On the Bias of Sparse Attention Prefilling: Where the Question Sits Decides the Score
+2612.28227	2026-12-17	cs.AI	Composable and Exact Context Parallelism for Million-Token LLM Training
+2612.27995	2026-12-17	cs.CV	MICA: Multi-resolution Inference via Curvature-adaptive Scheduling and Entropy-aware Attention
+2612.27978	2026-12-17	cs.AR	BLoCS-GDN: Block-Level Streaming and Cooperative Scheduling for Efficient Gated DeltaNet
+2612.29078	2026-12-17	cs.AI	How Much Can Loops Replace Parameters? Sharp Parameter-Computation Frontiers for Looped Neural Networks
+2612.28848	2026-12-17	cs.LG	Kwen: From Post-Trained Qwen to Fixed-State Recurrence
+2612.28620	2026-12-17	eess.SY	Decentralized Software-based EMT Stability Enhancement for Power-electronics-rich Microgrids
+2612.28220	2026-12-17	cs.CL	SelfLoop-RL: Separating Accuracy Gains from Token Savings in Looped Language Models
+2612.28013	2026-12-17	cs.CV	StreamDelta: Computing Only What Changes in Streaming Video LLMs
+2612.27980	2026-12-17	cs.RO	A Lightweight Model with Structured Actuation Memory for Full-Centerline Prediction of a Tendon-Driven Continuum Robot
+2612.27896	2026-12-17	cs.LG	NOMUS-preview, A Neural Operator Model for Universal Simulation
+2612.28822	2026-12-17	cs.AI	ARGO: A Regional-Global Joint Method for Region-Flexible Weather Forecasting
+2612.28346	2026-12-17	cs.CV	PeekTok: Pre-Encoder Nested Tokenization for High-Resolution Transformers
+2612.27824	2026-12-17	cs.CV	PanoViT: Applying Spherical Geometry to Vision Transformers for Efficient 360° Panoramic Understanding
+2612.28714	2026-12-17	cs.CV	Don't Drop the Weak Pairs: Alignment-Aware Distillation of Vision-Language Models
+2612.28168	2026-12-17	cs.CV	Spike-guided Distillation Enables Energy-Efficient Multimodal Reasoning
+2612.28156	2026-12-17	cs.CL	IMPACT: Importance-Aware Prefix Alignment for Cross-Tokenizer Knowledge Distillation
+2612.28947	2026-12-17	cs.CL	Bilge-9B on a Single Laptop: A Local Evaluation of a Turkish Base Language Model against Gemma-2-9b and Qwen3-8B
+2612.28051	2026-12-17	cs.LG	SAKI-RL: Kernel-Independent Sampling-Time Alignment for Aggressive Reinforcement Learning Rollouts
+2612.28002	2026-12-17	cs.PF	What Tokens per Second Hides: Load, Energy, and Goodput in LLM Serving on a Consumer GPU
+2612.27765	2026-12-17	cs.LG	Beyond Static Fidelity: Append-Observational Distortion for KV Cache Compression
+2612.28085	2026-12-17	cs.CL	Closed-Book Thinking: Cutting the Decoding Cost of Long-Context Reasoning with Notes
+2612.27785	2026-12-17	cs.CR	Your Cache Leaves a Trail: Prompt Leakage through CPU-GPU KV-Cache Management
+2612.28370	2026-12-17	cs.CV	Enhancing 3D Medical MLLM via Reverse Chain-of-Thought Reasoning
+2612.28988	2026-12-17	cs.CV	SGNet: A Scan-then-Gaze Network for Efficient Moving Object Detection in Satellite Videos
+2612.28757	2026-12-17	cs.CR	VLMVaccine: A Defense Against Jailbreak Attacks on Vision-Language Models Preserving Legitimate Functionality and Inference Efficiency
+2612.28221	2026-12-17	cs.LG	Koopman-Guided Diffusion for Probabilistic Time Series Forecasting
+2612.27884	2026-12-17	cs.AI	NebulaGuard: A Unified Content-Safety and Action-Risk Guardrail for Mobile GUI Agents
+2612.27876	2026-12-17	cs.CV	Unpaired Image Denoising via Iterative Multi-Mask Distillation
+2612.28719	2026-12-17	cs.CV	Certifying Segmentation Performance Gains Under Benchmark Reweighting
+2612.28533	2026-12-17	cs.CL	A Benchmarking and Evaluation Framework for Measuring the Performance of Large Language Models in Open-Ended Medical Question Answering
+2612.28157	2026-12-17	physics.ins-det	Timing performance of a double-sided 3D silicon sensor with square electrode geometry using MIP-like laser signals
+2612.28098	2026-12-17	cs.LG	Frontier Vision-Language Models Exhibit Jagged Performance Across Varied Representations of the Same Task
+2612.27861	2026-12-17	cs.SE	How Far Does the First Post Go? LLM and Human Diagnosis of Performance Problems Reported by FPGA HLS Developers
+2612.29214	2026-12-17	cs.LG	Logical Distillation of Transformer Encoders
+2612.29026	2026-12-17	cs.LG	What Does Logit Distillation Preserve in Pre-Trained Class-Incremental Learning?
+2612.28663	2026-12-17	cs.CV	On-the-fly Knowledge Distillation of Vision Foundation Models on Ultra-low-power MCUs
+2612.28478	2026-12-17	cs.AI	Merge Once, Then Distill: Rethinking When to Use Expert Weights in Multi-Teacher On-Policy Distillation
+2612.28382	2026-12-17	cs.CL	WorldSeek-Embedding-Mini: 196 MB Multimodal Embeddings via Grid-Native Distillation
+2612.28284	2026-12-17	cs.CV	Anchor-Conditioned On-Policy Distillation for Concept Erasure in Text-to-Image Generative Models
+2612.28253	2026-12-17	cs.AI	Teach What the Student Can Execute: Executable Privileged Distillation for Multi-Turn Whole-Slide Agents
+2612.28250	2026-12-17	cs.RO	PhotoDAgger: On-Policy Distillation of Self-Play Driving Policies into End-to-End Planners via Render-to-Photo Feature Translation
+2612.28238	2026-12-17	cs.CL	A Fusion of Minds: Multi-Teacher On-Policy Distillation across Dynamic Depth
+2612.27926	2026-12-17	cs.CV	E-SDS: Energy-guided Score Distillation Sampling for Realistic Text-to-3D Synthesis
+2612.25731	2026-12-16	cs.CR	O-MoE: Oblivious Mixture-of-Experts in Confidential LLM Inference
+2612.27635	2026-12-16	cs.CL	Predictable Output Harmonics When Key Quantization Breaks RoPE Shift Invariance
+2612.27025	2026-12-16	math.SG	Integrability and quantization of decorated quiver varieties
+2612.26652	2026-12-16	cs.LG	The Calibration Forward Is Part of the Artifact: Build Nondeterminism and Calibration-Execution Sensitivity in Weight-Only LLM Quantization
+2612.26563	2026-12-16	cs.IT	Sixteen-Point Quantizers of the Standard Gaussian: Symmetric Codes and Certified Bounds
+2612.26217	2026-12-16	cs.CV	Adaptive Knot Quantization with Usage-Weighted Error for Efficient Look-Up Table Compression in Image Super-Resolution
+2612.26169	2026-12-16	cs.IT	DJSCC-DiVeQ: Differentiable Hard Quantization for Constellation-Constrained Semantic Image Transmission
+2612.26162	2026-12-16	cs.CL	Ocyroe: Learning and Verifying Draft Trees for Long-Horizon Speculative Decoding
+2612.26034	2026-12-16	cs.CL	ReTree: Reusing Target-Scored Branches for Training-Free Speculative Decoding to Accelerate LLM Inference
+2612.25909	2026-12-16	cs.LG	DSpruce: Shortlist-Restricted Serial Correction for Parallel Block Speculative Decoding
+2612.26899	2026-12-16	cs.CL	Fast Block Diffusion Training via Multi-Mask Context Sharing
+2612.26645	2026-12-16	astro-ph.IM	READit: Rapid and Efficient Attention-based Distillation for Irregularly Sampled Light Curves
+2612.26609	2026-12-16	cs.DC	PD Next: Reconciling Prefill and Decode for High-Goodput Sparse-Attention MoE Serving
+2612.25958	2026-12-16	cs.CV	Beyond Trial and Error: A Paradigm Shift toward Reliable Omni-Modal Video Generation
+2612.25956	2026-12-16	cs.CV	Fast-SAM3Dv2: 3Dfy Anything in Images Faster with High-Fidelity Reconstruction
+2612.25912	2026-12-16	cs.DC	RetroInferV2: A Faster and More Accurate Sparse Attention Engine via Second-Order Estimation and GPU-Centric Fused Execution
+2612.25814	2026-12-16	cs.AI	CubeSA: Token-Level Sparse Attention for Multimodal Diffusion Transformers
+2612.25687	2026-12-16	cs.CL	Knowing the Questions before the Exam: Enabling Selective Memory in Linear Attention Layers
+2612.27012	2026-12-16	cs.CL	Learner Insight Tracing: Natural Language Knowledge States that Predict Future Work
+2612.26991	2026-12-16	cs.CV	AquaMamba: Physics-Guided Residual Learning for Underwater Image Enhancement
+2612.26528	2026-12-16	cs.CL	SinkLoop: Aligned Shallow-Prefill KV Reuse for Long-Context Recurrent-Depth Language Models
+2612.26484	2026-12-16	cs.LG	CHORD: A State-Space EEG Foundation Model with Low-Rank Cross-Channel Coupling
+2612.26402	2026-12-16	quant-ph	Quantum HiPPO State-Space Memory via Schrödingerization, LCHS, and QSVT: Exact Block-Encodings, Interaction-Picture Fast-Forwarding, and Honest Resource Limits
+2612.26384	2026-12-16	cs.CV	Estimating Operator Fatigue During Manual Assembly with a State-Space Model of Wearable Eye-Tracking Signals
+2612.26164	2026-12-16	q-fin.ST	TickSSM 3: Nested Multi-Horizon Order-Flow Forecasting with Fused Continuous-Time Scans
+2612.25948	2026-12-16	q-bio.NC	Few-Shot Cross-Day Neural Decoding of Attempted Handwriting
+2612.25692	2026-12-16	cs.LG	ECG-CAST: Pretraining an ECG Foundation Model on Machine-Generated Interpretations
+2612.27517	2026-12-16	cs.CV	Beyond Object-Centric Explanations: A Mechanistic View of Spatial Reasoning in Vision-Language Models
+2612.26631	2026-12-16	cs.CV	Panova 1.0: A Foundation Model for Panoramic Image Generation
+2612.26243	2026-12-16	cs.LG	Multi-Head Signed-Palette Attention: O(T * K) Decayed Linear Sequence Mixing That Outperforms RoPE + FlashAttention with Zero-Shot 8x Length Extrapolation
+2612.26137	2026-12-16	cs.CL	TideCache: Training-free KV Caching for Insertion-Deletion Editing in Diffusion Language Models
+2612.25899	2026-12-16	cs.LG	Two-Sided Excess-Risk Bounds and Scaling Properties for Pretraining with One-Block Causal Transformers
+2612.25854	2026-12-16	cs.LG	Tensor Restriction and Next-Token Response in Power Law Graph Attention
+2612.27335	2026-12-16	cs.LG	Model Compression and Inference Acceleration for Large Language Models: A Survey
+2612.26952	2026-12-16	cs.AR	Not All Dot Products Are Equal: The Hidden MMA Arithmetic Design Space Drives Cross-Architecture LLM Inference Gaps
+2612.26854	2026-12-16	cs.CR	Malicious Thoughts: Compiling Malware into Language Models without Training
+2612.25732	2026-12-16	cs.LG	Learned Rotations for Low-Bandwidth Pipeline-Parallel GRPO
+2612.27029	2026-12-16	cs.CL	Fast Weight External Memory
+2612.26601	2026-12-16	cs.CL	Implicit Neural Tokenizers
+2612.26885	2026-12-16	cs.CL	Climbing the Ladder: Quantile-based Curricula for the Distributional Approximation of LLMs under Rare Constraints
+2612.27170	2026-12-16	cs.RO	You Only Denoise Once: $L_1$ Fine-Tuning for One-Step Action Prediction in World Action Models
+2612.26615	2026-12-16	cs.CR	Beyond KV Isolation: Cross-Tenant Leakage from Shared Speculative Corpora in LLM Serving
+2612.26350	2026-12-16	cs.LG	LoopFlash: Multi-Token Self-Drafting and History Reuse for Looped Language Models
+2612.27544	2026-12-16	cs.DC	Arma: a high-performance BFT ordering service for Chaguar
+2612.27095	2026-12-16	astro-ph.IM	Science Performance of the INO Telescope: Results from Commissioning
+2612.27074	2026-12-16	math.ST	Improved Local Performance Robustness of the XMSE-matching Bayes Estimator over the Empirical Bayes Estimator
+2612.27072	2026-12-16	cs.CV	Towards Performance Evaluation of Object Tracking for Rapid Drone Motion in LWIR
+2612.27041	2026-12-16	cs.CV	GXSplat: High performance GPU accelerated 3DGS-based X-ray imaging
+2612.26966	2026-12-16	cs.CL	Agensh 1.5: Advancing the Cost-Performance Pareto Frontier with Multi-Agent Intelligence
+2612.26897	2026-12-16	math.ST	Cross-validation Inference for Comparing Procedures with Similar Predictive Performance
+2612.26797	2026-12-16	quant-ph	Predicting Bivariate Bicycle Code Performance
+2612.27306	2026-12-16	cs.IT	Performance Analysis of Multi-RIS-assisted Integrated Sensing and Communication Networks
+2612.26712	2026-12-16	cs.HC	Vibe-Anime: Making 2D Performances Programmable through a Unified Object Model and Synchronized Spatial Computation
+2612.26647	2026-12-16	cs.PF	Performance Evaluation of VibeCodeHPC with a Supervisor LLM
+2612.26480	2026-12-16	cs.AR	HPIC: A High Performance Instruction Cache for RISC-V manycores
+2612.26285	2026-12-16	cs.LG	Optimizing RAG Performance through Regime-Dependent Causal Modeling
+2612.26076	2026-12-16	cond-mat.mtrl-sci	First-principles investigation of exciton binding energies, photovoltaic performance, and band alignment of nitride perovskites
+2612.25683	2026-12-16	physics.gen-ph	Stationary non-ideal cylindrical flux ropes: orthogonal decomposition, Maxwell locking and magnetic helicity
+2612.27215	2026-12-16	cs.CV	Causal Parallel Decoding Distillation for Few-Step Autoregressive Video Generation
+2612.26988	2026-12-16	cs.CV	FeatMode: Conditional Distillation of Visual Representations
+2612.26865	2026-12-16	cs.LG	Trading Loops for Layers: Distilling Recurrent-Depth Transformers into Feed-Forward Students
+2612.26839	2026-12-16	cs.CV	General-to-Specific Knowledge Transfer: Modality-Aware On-Policy Distillation for Compact RGB-T Vision-Language Models
+2612.26724	2026-12-16	cs.CV	Hierarchical Cross-Modal Distillation for Cancer Survival Prediction from Whole Slide Images
+2612.26675	2026-12-16	cs.RO	Leaping Beyond the Teacher via Reinforced On-Policy Distillation for Robotic Manipulation
+2612.26590	2026-12-16	quant-ph	Locking Two-Way Distillable Entanglement and the Secret Key Rate with One Classical Bit
+2612.26372	2026-12-16	cs.LG	Online Context Distillation: Learning from a Single Forward Pass
+2612.26335	2026-12-16	quant-ph	Distillability Implies Many-Copy Bell Nonlocality
+2612.26322	2026-12-16	cs.CV	Distribution Matching for Long-tailed Dataset Distillation
+2612.26111	2026-12-16	cs.CL	Direction-Stratified Distillation: Directional Supervision and Gradient Concentration in On-Policy Distillation
+2612.26096	2026-12-16	cs.SD	Better Selection, Worse Recognition? Joint Relative and Absolute Supervision for N-Best ASR Distillation
+2612.26075	2026-12-16	cs.CV	Harmonizing Past and Present: Streaming Video Understanding via Complementary On-Policy Self-Distillation
+2612.25962	2026-12-16	cs.CV	TOSS: Test-Time On-Policy Self-Distillation for Continual Self-Improvement
+2612.25816	2026-12-16	cs.CL	Internalizing the Unspoken: Test-Time Self-Distillation for Implicit Response Control in Speech Language Models
+2612.24385	2026-12-15	cs.LG	SALTQ: Saliency-Allocated Low-Bit Trainability for Quantized LLM Fine-Tuning
+2612.24291	2026-12-15	cs.AI	ConciseQuant: Suppressing Redundant Reflection in Post-Training Quantization for Reasoning Models
+2612.24159	2026-12-15	cs.LG	The Compression Tax: An Audit of How Post-Training Quantization Redistributes Safety and Fairness Failures in Open Language Models
+2612.24052	2026-12-15	hep-th	Quantization of electric charge and electrostrong interaction
+2612.23758	2026-12-15	cs.CV	Beyond Local Reconstruction: Transition Reconstruction for Quantizing Diffusion Models
+2612.25280	2026-12-15	cs.LG	Zero Entropy Speculative Decoding
+2612.23924	2026-12-15	cs.AI	DraftBridge: Bridging Neural Drafts and Context Reuse for Speculative Decoding
+2612.23918	2026-12-15	cs.LG	SpeCo: Unifying Draft Model Training for Speculative Decoding
+2612.23699	2026-12-15	cs.LG	Feeding Draft Models Richer Target Features: Sparse Feature Fusion and Slot Mixing for Speculative Decoding
+2612.23679	2026-12-15	cs.AR	CoPI: Efficient Near-State Replay for Speculative Decoding with Linear Attention
+2612.25581	2026-12-15	cs.IR	Sentence Filtering for Adaptive Retrieval-Augmented Generation in Multi-Hop Question Answering
+2612.24932	2026-12-15	cs.LG	Looped Delta N-gram: Recitation as the Address of a Forward-Written N-gram Memory
+2612.24630	2026-12-15	cs.CV	Agentic visual retrieval-augmented generation for evidence-grounded land-use characterization
+2612.25579	2026-12-15	cs.CR	SafeServe: Securing LLM Agents via Introspective Serving
+2612.25271	2026-12-15	cs.CR	Inverse Grounding Under Attack: The Recurrent State of VLMs as a Security Surface
+2612.23953	2026-12-15	cs.CL	Randomized Spot Checks Certify Sparse Attention on Any Prompt Stream
+2612.23940	2026-12-15	cs.CL	Neighbors Share Challengers: Group Screening and Rent-or-Buy Anchors for Relayed Sparse Attention Routing
+2612.23927	2026-12-15	cs.CL	Facet: Query-Anchored Tangent Summaries of Skipped Chunks for Long-Context Attention
+2612.23910	2026-12-15	cs.CR	Certify with Cheap Keys, Attend with Exact Ones: Shadow-Key Mass Certificates for Sparse Attention
+2612.23896	2026-12-15	cs.CL	Rebase, Don't Re-Anchor: Exact Route Reuse for Long-Context Decoding without Full Rescoring
+2612.25599	2026-12-15	cs.LG	Do Loops Count as Reasoning Steps? On the Nature of Recurrence in Pretrained Looped Language Models
+2612.25117	2026-12-15	eess.SY	World Model Planning for Autonomous Mobile Energy Storage in Distribution Network Restoration
+2612.24951	2026-12-15	cs.LG	Observation-Adaptive Spatiotemporal Positional Encoding: A State-Space Perspective
+2612.24323	2026-12-15	stat.ME	Generalised Autoregressive Gamma Processes
+2612.24319	2026-12-15	cs.LG	From Prediction to Discovery: Learning Climate Teleconnections with Graph-Guided State Space Models
+2612.24270	2026-12-15	eess.SY	Deep State Space Model Predictive Control for Quadrotor Trajectory Tracking
+2612.23966	2026-12-15	cs.LG	Where Does More Computation Help? Investigating Spatial Heterogeneity in Geospatial Forecasting with Looped Transformers
+2612.23920	2026-12-15	cs.CL	Compute, Commit, Retrieve: How Recurrent Computation Reaches Attention Memory in Hybrid Language Models
+2612.23876	2026-12-15	cs.LG	Graph-Looped Transformer
+2612.23653	2026-12-15	cs.AI	Beyond Voting: Learning Internal Correction from Answer Competition
+2612.25128	2026-12-15	cs.SD	Hearing Notes, Missing Melodies: Why Frontier Audio Models Need Relational Pitch Geometry
+2612.24572	2026-12-15	cs.LG	IwaPE: Symplectic Positional Encoding via the Iwasawa Decomposition
+2612.25270	2026-12-15	cond-mat.quant-gas	Calibrating Rydberg atom quantum simulator from many-body dynamics using diffusion transformer
+2612.23668	2026-12-15	cs.CV	Rigid Positional Encoding for Multi-View Transformers
+2612.25365	2026-12-15	cs.AR	Exploring Hardware Support for Ternary LLMs in CPUs
+2612.23864	2026-12-15	cs.CL	Warnan: Large-Scale Nepali Language Adaptation through Continual Pretraining and Instruction Tuning
+2612.23595	2026-12-15	cs.LG	Residual Geometry as a Diagnostic for Hidden Failure Modes in Fast Language Model Compression
+2612.23549	2026-12-15	cs.CL	Which Correct Answers Survive Quantisation? Paired Evidence from Ukrainian and English Questions in Small GGUF Language Models
+2612.23488	2026-12-15	cs.CL	SPECTER3: Embeddings for Scientific Search and Patent Retrieval
+2612.23802	2026-12-15	cs.CR	NS-SES: Query-Anchored Sparse Evidence Selection with Null-Sink Anti-Contamination for Multi-Turn Jailbreak Guardrails
+2612.24448	2026-12-15	cs.CL	Beyond the Diagram: Probing VLMs on Bangla Geometry
+2612.24441	2026-12-15	cs.CV	EgoAhead: Egocentric Human Motion Understanding with Joint Video-Motion Prediction
+2612.24012	2026-12-15	cs.AR	Where the Interconnect Time Goes in MoE Decode - from System-on-Wafer to Scale-Out Clusters
+2612.23558	2026-12-15	cs.CL	Bridge-Duplex: Bridging Semantic and Generative Streams for Full-Duplex Speech-to-Speech Dialogue
+2612.25582	2026-12-15	cs.IT	Performance Analysis of Differential Space-Time Line Code
+2612.24808	2026-12-15	cs.PL	TOPSPIN: A Domain-Specific Choreographic Language for Performance Analysis of Distributed Systems
+2612.24451	2026-12-15	cs.DC	A Multi-Node Performance Evaluation of Shared Edge AI Inference
+2612.24349	2026-12-15	physics.ins-det	Performance of a monolithic stitched sensor with timing: the ALICE ITS3 MOST
+2612.24277	2026-12-15	math.OC	Performance Estimation Reveals Worst-Case Limitations of Finite-Horizon LQR
+2612.24148	2026-12-15	q-fin.MF	Inefficiency and Redistribution in a Partial-Information Relative-Performance Portfolio Game
+2612.24036	2026-12-15	eess.SY	Optimal Operation Strategy III: Transient Performance for the Optimal Cost
+2612.23894	2026-12-15	cs.RO	SIFT-VLA: Attention-Map-Free Relevance-Diversity Pruning for FlashAttention-Compatible Vision-Language-Action Inference
+2612.23875	2026-12-15	nucl-th	High-performance computing of atomic nuclei with NuLattice
+2612.25461	2026-12-15	cs.CL	SkipStop: Self-Distilling Whether and How Long to Think without a Verifier
+2612.25102	2026-12-15	quant-ph	Two-way assisted quantum and secret-key capacities from bipartite state distillation
+2612.24603	2026-12-15	cs.AI	EvoDRL: Evolve, Distill, and Reinforce -- From Self-Evolving LLM Portfolios to Compact Students under Sparse Feedback
+2612.24553	2026-12-15	cs.RO	Distillation-Based CTDE for Collaborative Transportation of Unknown Objects Across Team Sizes with Local Collision Avoidance
+2612.24527	2026-12-15	quant-ph	All Distillable States are Multi-Copy Bell Nonlocal
+2612.24351	2026-12-15	cs.LG	From Wasserstein Distances to Wasserstein Barycenters: Prediction-Space Ensembling in Set-Valued Knowledge Distillation
+2612.24078	2026-12-15	quant-ph	Entanglement Distillation via Hybrid Coherent Control of Paths and Causal Order
+2612.23878	2026-12-15	cs.LG	Same Answer, Different Lesson: Defending On-Policy Distillation via Signal Decoupling
+2612.23828	2026-12-15	cs.RO	Worlds Teach, Actions Execute: Decoupled World-to-Action Distillation for Robot Manipulation
+2612.23791	2026-12-15	cs.CL	SAFER: Saturation-Aware Supervision Allocation for Feedback-Conditioned Self-Distillation
+2612.22737	2026-12-14	cond-mat.mes-hall	Quantization Law for Magic Angles in Chiral Twisted Bilayer Graphene
+2612.27569	2026-12-14	cs.IR	Distinct Semantic IDs for Generative Retrieval via Collision Separation with Stage-Aware Quantized Residuals
+2612.22243	2026-12-14	math.AP	Energy quantization identity for n-Laplace equations and refined blow-up analysis for the Trudinger-Moser functional on the unit ball
+2612.21969	2026-12-14	cs.AR	Quantization-Aware Non-Linear Primitives: A Self-Contained RVV ISA Extension for AI Inference
+2612.21827	2026-12-14	cond-mat.str-el	Numerical Approaches to Canonical Transformations in the Second-Quantized Representation
+2612.21769	2026-12-14	cs.AI	Pull-Push Vector Quantization: Learning Every Code without Auxiliary Losses
+2612.21533	2026-12-14	cs.AI	Round the Sink, Not the Basis: Learned Sink Rounding for Low-Bit LLM Quantization
+2612.21462	2026-12-14	q-fin.MF	Geometric Constraints on Hamiltonians in Affine Holonomy Group Quantization
+2612.21447	2026-12-14	cs.CC	Precision Complexity of Algebraic Computation: From Border Rank to Quantization and Dropout
+2612.21345	2026-12-14	cs.CV	VLE-Quant: Accurate Quantization of Vision-Language Encoders via Diversity-Aware Calibration and Representation Preservation
+2612.21876	2026-12-14	cs.CL	WETAP: Width-Entropy-Aware Token Tree with Probability-Depth Pruning for LLM Speculative Decoding
+2612.21705	2026-12-14	cs.CV	Functional Evidence Routing for Retrieval-Augmented Open-Vocabulary Segmentation
+2612.23267	2026-12-14	cs.LG	AlphaCast: A Diffusion-Based Probabilistic Weather Forecasting System
+2612.23239	2026-12-14	cs.LG	SoloSpec: Turning Any LLM into Its Own Diffusion Drafter
+2612.22688	2026-12-14	cs.LG	Coda: Efficient Long-Context LLM Serving via Lossless KV Cache Offloading
+2612.22625	2026-12-14	cs.CL	BCA: Bidirectional Causal Attention
+2612.22274	2026-12-14	cs.LG	Tight VC-Dimension Bounds for Delta Linear Attention
+2612.22110	2026-12-14	cs.CV	SEE-Attn: Simple, Effective, and Efficient Attention for MiniMax-H3 Video Generation
+2612.21712	2026-12-14	cs.CL	Reusing Sparse Attention Routes Across Depth and Position with Hashed Challengers
+2612.21664	2026-12-14	cs.SD	Fish Audio Realtime1-Mini Technical Report
+2612.21620	2026-12-14	cs.CL	Can Sparse Attention Prove What It Keeps? Coarse-to-Fine Mass Bounds for Memory-Constrained Long-Context Inference
+2612.21489	2026-12-14	cs.CL	Lease: Certified Reuse of Sparse Attention Routes for Long-Context Decoding
+2612.23378	2026-12-14	cs.AI	Understanding LLM Failures in Cyberbullying Detection and Participant-Role Classification
+2612.22620	2026-12-14	cs.HC	Do AI Learning Modes Improve Learning Outcomes? An Empirical Study in AI Education
+2612.22444	2026-12-14	cs.CV	MambaSplat-4D: Rotation-Invariant 4D Classification of Gaussian Splatting Sequences
+2612.21828	2026-12-14	cs.LG	Diagonal State Space Models Are Rational Dictionaries: Closed-Form Orthogonalization Removes Kernel-Bank Collapse
+2612.21597	2026-12-14	cs.AI	Low-Rank Recurrent Spiking Encoder for Implantable Speech Brain-Computer Interfaces
+2612.21548	2026-12-14	cs.LG	Attention Spoils Recurrence: Reversing Memory Roles in Hybrid Language Models
+2612.21316	2026-12-14	cs.CV	Temporal Evidence Structuring for Long-Video Question Answering
+2612.22227	2026-12-14	cs.CV	GeoPilot: Pretrained Geometry Transformers as Endpoint Predictors for Iterative 3D Reconstruction
+2612.22039	2026-12-14	cs.AI	When to Remember: Working-Set Scheduling for Agentic RL Rollouts
+2612.21308	2026-12-14	cs.AI	LatentJoin: Subspace RoPE-Phase Repair and Spectral Anomaly Governance for Fork-Join KV Reuse in Autonomous Network Agent Systems
+2612.22004	2026-12-14	cs.LG	Same Function, Different Edits: Gauge-Invariant Model Editing for SwiGLU Language Models
+2612.21506	2026-12-14	cs.IT	Joint Optimization of Multi-Cell Representation and Flash Channels for Processing-in-Memory
+2612.22714	2026-12-14	cs.CL	DEFECT: Query-Calibrated Mixed-Precision KV Cache Compression for Long-Context LLM Serving
+2612.22271	2026-12-14	cs.DC	Plan Before You Deploy: Simulating KV-Cache Management in LLM Serving
+2612.23213	2026-12-14	cs.SE	Few-Shot Design Matters: Understanding the Impact on LLM Performance and Cost - A Case Study on GitHub Issue Classification
+2612.22843	2026-12-14	physics.ins-det	Test-Beam Performance of Monolithic PicoAD Sensors Irradiated with Protons up to $1\times10^{16}$ n$_{\rm eq}$/cm$^2$
+2612.22496	2026-12-14	cs.CV	Mamba-TADL: Long-Term Temporal Audio Description Localization
+2612.22325	2026-12-14	cs.CV	CrackConcord: Evidence-Negotiated Semi-Supervised Vision-RWKV for Lightweight Multimodal Crack Segmentation
+2612.21992	2026-12-14	cs.RO	Optimal Performance of Cooperative Energy-Replenishment in Robot Swarms
+2612.21809	2026-12-14	cs.RO	Policy-Conditioned Agentic Teaching: LLMs as Teachers that Improve VLA Performance at the Competence Frontier
+2612.21793	2026-12-14	cs.LG	Optuna GPSampler: Fast yet High-Performing Gaussian Process-Based Bayesian Optimization
+2612.21541	2026-12-14	q-fin.ST	Corporate Bond Valuation with Machine Learning: Model Choice and Investment Performance
+2612.21465	2026-12-14	quant-ph	Enhancing the performance of quantum Otto engines driven by evolution-pause synthesis
+2612.21306	2026-12-14	cs.AI	Contrastive Representation Learning and Semantic State Substitution for Improved Out-of-Sample Performance and Explainability in Portfolio Reinforcement Learning
+2612.21777	2026-12-14	cs.CV	Reshaping RoPE Phase of Sink Frames for Consistent Autoregressive Video Generation
+2612.23086	2026-12-13	cs.LG	Can a weight editor still identify its target after quantization?
+2612.20748	2026-12-13	cs.LG	Digit-Budget Quantization: Cheap Weights for Hardwired Language Models
+2612.20546	2026-12-13	cs.LG	Fisher-Hessian Based Mixed-Format Quantization
+2612.20540	2026-12-13	cond-mat.mes-hall	Composite fermion theory of quantum-geometry-driven fractional quantization and transition beyond Landau-level paradigm
+2612.21200	2026-12-13	cs.ET	Medusa: Towards Personalizing Tumor-Treating Field Treatments using Flexible Waveguides
+2612.20491	2026-12-13	cs.DC	MORE-MoE: Memory-Optimized Route Expansion for Collaborative MoE Inference at the Edge
+2612.20328	2026-12-13	cs.LG	Transformers Learn to Optimize In-Context Harnesses
+2612.20623	2026-12-13	cs.CL	Clocked HRM: A Two-Timescale Hierarchical Reasoning Model
+2612.20573	2026-12-13	cs.CL	Do Linear Layers Really Remember? Disentangling Recurrent Memory from Softmax Free-Riding in Hybrid LLMs
+2612.20571	2026-12-13	cs.CV	AU-MambaFER: Anatomically Grounded Prototypes with Mamba Temporal Modeling for Imbalanced Dynamic Facial Expression Recognition
+2612.23087	2026-12-13	cs.LG	Asymmetric 2D Transform-Coding Autoencoders for Low-Compute LLM Weight Compression
+2612.20444	2026-12-13	cs.ET	Computation-In-Transit with Programmable Integrated Photonics
+2612.23074	2026-12-13	cs.AR	Sub-Millisecond Causal Transformer Reranking for Mobile Pinyin Input
+2612.20965	2026-12-13	cs.HC	Curriculum-Aligned Formal Program Specification Using a Locally Fine-Tuned Small Language Model: Benchmark Evaluation and Student Perceptions
+2612.20757	2026-12-13	cs.LG	Beyond Uniform Rewards: Shaping Margins at Decision Boundaries for Group Relative Policy Optimization
+2612.20456	2026-12-13	cs.CR	AttestMoE: Adaptive and Efficient Attestation Framework for Mixture-of-Experts LLMs
+2612.21222	2026-12-13	physics.app-ph	Passive, Frequency-Coded Wireless Moisture Sensors Enabled by High-Performance Guided-SAW Resonators
+2612.20204	2026-12-12	cs.CV	Fixing the Errors That Flip Answers: Output-Weighted Low-Rank Correction for Quantized Vision-Language Models
+2612.19715	2026-12-12	cs.RO	EASE: Guiding Vision-Language-Action Model Quantization with Execution-Aware Sensitivity
+2612.19709	2026-12-12	cs.LG	Your KV Cache Quantizer Forgot to Subtract the Mean: Pre-RoPE Offset Removal with PRO-KV
+2612.19702	2026-12-12	cs.CR	CKKStream: Memory-Efficient Fully Homomorphic LLM Inference via Quantized Plaintext Streaming
+2612.20298	2026-12-12	eess.SY	Processing EAGLE-I outage data to extract resilience events and metrics
+2612.19820	2026-12-12	cs.DC	SpecSched: A Coordinated Speculative Decoding Control Plane for Multi-Agent Workflows on Edge GPUs
+2612.19754	2026-12-12	cs.AI	When Step-Level Gains Vanish: Serving Limits of Self-Speculative Decoding and Conditional Recurrence in a Hybrid Block-Diffusion MoE
+2612.19852	2026-12-12	cs.CL	DSparse: A Block Diffusion Drafter with Block-Shared Sparse Attention
+2612.19690	2026-12-12	cs.CL	Beyond Graph Vocabulary: Embedded Token Flow for Graph Foundation Models
+2612.20068	2026-12-12	cs.RO	ReMemGeo: Recurrent Memory of Geometry for UAV Navigation
+2612.20047	2026-12-12	cs.RO	MonoS6VO: Efficient Mamba-Based Monocular Visual Odometry for Forest Environments
+2612.19850	2026-12-12	cs.CV	SHINE: Uncertainty-Aware Specular Reflection Removal in Endoscopic Imaging with Cascaded State-Space Models
+2612.19655	2026-12-12	cs.RO	BENI Parkour: Depth-Based Obstacle Crossing for a Wheel-Legged Robot
+2612.19633	2026-12-12	cs.LG	Beyond Loop Escape: Recurrent Horizon Truncation and the Limits of Feature Hijacking in LLM Weight-Space Editing
+2612.20186	2026-12-12	cs.LG	One Learning Rate, Many Positional Steps: Position-Aware RoPE Preconditioning
+2612.19683	2026-12-12	cs.CV	CapKV: Caption-Indexed Sparse Visual KV Memory for Streaming Video Understanding
+2612.19518	2026-12-12	cs.LG	PoFormer: Recurrent Pointer Addressing for Length Generalization
+2612.20089	2026-12-12	cs.CV	Visual Reasoning in Foundation Models: A Unified Decision-Theoretic Framework, Empirical Analysis, and Research Roadmap
+2612.19859	2026-12-12	cs.AR	BASIL: Breaking the Autoregressive Bandwidth Limit with Co-Designed Speculative Inference on Edge FPGAs
+2612.20316	2026-12-12	cs.CL	ReCoIL: Recognition-Control Inertia in Looped Language Models
+2612.19368	2026-12-11	cs.AI	ReCast: Error-Compensating Weight Shaping for Ultra-Low-Bit Quantization
+2612.18699	2026-12-11	cs.AI	Pretraining Loss Landscape Predicts Downstream Task Performance of Instruction-tuned and Quantized Large Language Models
+2612.18502	2026-12-11	stat.CO	Scale-Weighted Lloyd-Max Activation Codebooks for Low-Bit LLM Quantization
+2612.18252	2026-12-11	cs.AI	DartMoQP: A Unified Framework for Mixed-Precision Quantization and Pruning of Mixture-of-Experts Models
+2612.17917	2026-12-11	cs.AI	QuantEL: Quantization-Informed Activation Editing Localization for Hallucination Mitigation in Quantized LLMs
+2612.17862	2026-12-11	cs.CV	Where Does 4-Bit Quantization Break the Safety of Vision-Language Models?
+2612.19421	2026-12-11	cs.CL	Coherent Parallel Drafting for Speculative Decoding in Looped Language Models
+2612.19412	2026-12-11	cs.AI	Consolidating Specialized Drafters for Multi-Domain Speculative Decoding
+2612.18604	2026-12-11	cs.AI	How Far Can Draft Trees Go? Establishing and Approaching the Throughput Oracle in Speculative Decoding
+2612.18073	2026-12-11	cs.CL	PivotDraft: Redrafting Beyond the First Tree in Speculative Decoding
+2612.19204	2026-12-11	cs.LG	LuckySpec: Window-Aware Expert Pruning for Speculative Decoding in Sparse Mixture-of-Experts Models
+2612.18111	2026-12-11	cs.CL	Gordian: Cutting the Knot to Upcycle Transformers into Position-Free Long-Context Hybrids
+2612.17856	2026-12-11	cs.PF	Qwen4-35B-A3B on One H100: A Deployment-Centric Analysis of a Hybrid Linear/Sparse-Attention Mixture-of-Experts Model
+2612.17838	2026-12-11	cs.CV	Robust Multi-Exposure HDR Reconstruction via Hierarchical Bracket Synthesis and Feature Adaptation
+2612.19022	2026-12-11	cs.AI	PolyCoSci: A Recurrent Agent Harness for Polymer Discovery with Molecular Dynamics
+2612.18308	2026-12-11	cs.NI	FlowMamba: Efficient and High-Fidelity Packet Attribute Generation for Network Flow Synthesis
+2612.17946	2026-12-11	cs.AI	Temporal Dynamics of Semantic Lenia: From Autoregressive Senescence in Large Language Models to Certified Positive-Entropy Invariant Subsystems
+2612.18626	2026-12-11	cs.DB	Cypher2Text: Schema-Guided Generation with Structural Encoding and Large Language Models
+2612.18434	2026-12-11	cs.CV	Surface-Anchored Correspondence Injection for Video Reshooting
+2612.18091	2026-12-11	cs.IR	Code$\times$KT: A Unified Framework for Programming Knowledge Tracing by Bridging Code Semantics and Collaborative Signals
+2612.17884	2026-12-11	cs.SD	NIQIA: A General Non-Intrusive Framework for Speech Quality and Intelligibility Assessment
+2612.19228	2026-12-11	cs.AI	Sphota-240M Technical Report: Meaning-First Language Modelling at Sub-Billion Scale
+2612.18196	2026-12-11	cs.CV	EvaMM: Relational Evidence Access in Multimodal Memory for Long-Video Reasoning
+2612.17676	2026-12-10	cs.IR	Fix the Code, Tune the Gain: A Gain--Shape Family for Embedding Quantization
+2612.17664	2026-12-10	cs.IR	Configuring Project-then-Quantize Embedding Compression: An Exact Distortion-Rate Law and Recall Prediction
+2612.17140	2026-12-10	quant-ph	Gabor transform on the two-sphere: covariant positive quantization and optimal windows
+2612.16626	2026-12-10	cond-mat.mes-hall	Relaxation of the electron excitation energy in a quantum well in a tilted quantizing magnetic field
+2612.17739	2026-12-10	cs.DC	Reducing Verification and Drafting Costs in Lossless Speculative Decoding
+2612.16478	2026-12-10	cs.CL	Outlier-Preserved Quantization for Speculative Decoding
+2612.16102	2026-12-10	cs.CV	Don't Waste Tokens: Relaxed Resampling Speculative Decoding (RRSD) for Autoregressive Image Generation
+2612.17109	2026-12-10	cs.CL	Coling-UniA at GermEval 2025 Shared Task on Candy Speech Detection: Retrieval Augmented Generation for Identifying Expressions of Positive Attitudes in German YouTube Comments
+2612.16462	2026-12-10	cs.CV	Near-Miss Detection Verification with Retrieval-Augmented Vision Language Models
+2612.16247	2026-12-10	cs.CR	BadRoute: Content-Agnostic Backdoor Attacks on Vision-Language Retrieval-Augmented Generation
+2612.16054	2026-12-10	cs.CL	A Four-Layer Neurosymbolic Hyperontology Architecture for Local Retrieval-Augmented Generation: Integrating Syntactic n-Grams, Soft Cosine Similarity, Meaning-Text Lexical Functions, and Arithmetic Congruence Indexing
+2612.17562	2026-12-10	cs.CL	Accelerating Learned Sparse Attention via Low-bit Indexing with Grouped Execution and Refinement
+2612.16864	2026-12-10	cs.LG	Tree-MSA: Eliminating Prefix Recomputation in Production-Scale Agent RL with MiniMax Sparse Attention
+2612.16349	2026-12-10	cs.CV	Frame Attention: Frame-Aware Sparse Attention for Efficient Video Diffusion
+2612.16070	2026-12-10	cs.DC	FedVLA: Resource-Aware Sparse Attention for VLA Inference over Distributed Networks
+2612.16055	2026-12-10	cs.DC	CanonSparse: Replaying Sparse Computation Patterns for Efficient Long-Context Reinforcement Learning
+2612.17704	2026-12-10	cs.CL	Depth Without Composition: Why Pretrained Looped Language Models Fail Latent Two-Hop Reasoning
+2612.17671	2026-12-10	cs.LG	Benchmarking Neural Architectures and Conditioning Strategies for Virtual Analog Modeling of Guitar Overdrive Pedals
+2612.16925	2026-12-10	cs.DC	Accessible History, Execution Strategy, and Training Energy of Recurrent Attention
+2612.16417	2026-12-10	cs.CV	Activity Recognition Using Multimodal Data and Artificial Intelligence: Application to the Detection of the Impact Moment in Human Falls
+2612.16395	2026-12-10	cs.LG	Thinking is Talking: Looped Transformers Natively Support Latent Communication
+2612.16348	2026-12-10	q-bio.NC	Auditing Biological Plausibility Claims in Neural Architectures with Structural--Functional Connectomic Assays
+2612.16213	2026-12-10	cs.LG	Early Hallucination Detection in Small Language Models via Confidence Trajectories
+2612.16195	2026-12-10	cs.LG	Differentiable renewal networks for learning interpretable non-Markovian dynamics
+2612.15938	2026-12-10	cs.CV	Recurrent Vision in Parallel: Spectral Convolutional State Space Models
+2612.16999	2026-12-10	cs.CV	Unlocking 3D in Video DiTs: Camera Adapters with SfM Supervision
+2612.16121	2026-12-10	cs.LG	Understanding Neural Network Reparameterization in Geophysical Inversion from an Optimization Perspective
+2612.16095	2026-12-10	cs.CL	Teaching Masked Diffusion Language Models to Say Nothing
+2612.16326	2026-12-10	cs.CV	Beyond Isolated Speedups: Agentic Co-Optimization for VLM Inference
+2612.16026	2026-12-10	cs.LG	Stand Alone, Improve Together: Distributed Error-Aware Collaborative Inference for Edge Large Language Models
+2612.15928	2026-12-10	cs.LG	LoopBit: Low-Bit Looped LLMs Whose Loops Learn to Refine
+2612.16618	2026-12-10	cs.AI	MAGNET: Accurate and Efficient Multi-Hop Question Answering via Evidence-Conditioned State Tracking
+2612.15968	2026-12-10	cs.AI	MEMO: Memory-Guided Error Momentum for Prompt Optimization in Long-Context Reasoning
+2612.16158	2026-12-10	cs.CV	AutoMind-DCAD: Precise Geometric Question Answering on Engineering Drawings with DXF-Native Geometric Understanding
+2612.16914	2026-12-10	cs.AI	StackEvolve: How Much Faster Can AI Make State-of-the-Art LLM Systems?
+2612.15803	2026-12-09	cs.DC	vCheck: Formally Verified Checkpointing for LLM Training
+2612.14598	2026-12-09	cs.CV	VistaSpec: Preventing Speculative Decoding Degradation in Long-Horizon Multimodal Agents
+2612.14420	2026-12-09	cs.AI	HiDraft: Long Context Speculative Decoding with Hierarchical Drafter KV
+2612.14418	2026-12-09	math.OC	RAM-i-DEQ: Physics-Informed Warm-Starting of Deep Equilibrium Models for Accelerated MRI Reconstruction
+2612.15364	2026-12-09	cs.CR	DP-RAG: Dual-Database Document Supply-Chain Poisoning in Retrieval-Augmented Generation
+2612.14857	2026-12-09	cs.AI	Information-Extraction Enhanced Retrieval-Augmented Generation for Input-Query Determination of Surgical Risk Calculation Tools
+2612.14597	2026-12-09	cs.CL	Exact Request Reuse for Regression Testing in Retrieval-Augmented Generation
+2612.14382	2026-12-09	cs.AI	GMM-RAG:A Cross-Modal Retrieval-Augmented Generation Framework via Graph Enhancement and Unified Multimodal Embedding
+2612.15731	2026-12-09	cs.DC	HeteroLLM: Efficient Deployment Framework for Fine-grained Disaggregated LLM Inference
+2612.15728	2026-12-09	cs.AR	SparseHBF: Efficient KV Management for Native Sparse Attention on High-Bandwidth Flash
+2612.15197	2026-12-09	cs.DC	UnifiedSparse: Cross-Phase KV Pooling for Disaggregated Sparse LLM Serving
+2612.14543	2026-12-09	cs.AR	Jumpin' Jack Flash: Enabling Long-context Decoding at Scale with ASU
+2612.14422	2026-12-09	cs.DC	Rhapsody: Efficient LLM Decoding at Scale via GPU-CSD Orchestration
+2612.14231	2026-12-09	cs.CV	QUASAR: Query-Adaptive Sparse Attention with Recovery for Video Generation
+2612.14224	2026-12-09	cs.LG	Is Bias-Free Architecture Really Free?
+2612.14177	2026-12-09	cs.LG	Flash-GDN2 (Part 1): Fast and Spectrally Bounded Gated DeltaNet-2 on Blackwell
+2612.15467	2026-12-09	cs.LG	MixLoop: Mixed-Depth Serving of Looped Language Models via Model-System Co-Design
+2612.15311	2026-12-09	cs.LG	Cotangent Caching: Fast and Certified Many-Cotangent Differentiation for Recurrent Language Models
+2612.15153	2026-12-09	cs.LG	RFspkSSM: Spiking State Space Models for Efficient Radar Target Recognition
+2612.15035	2026-12-09	cs.CE	Fine-Grained Wind Turbine Reliability Analytics and a Quantitative FMEA Foundation Enabled by Corroborating Semantically Structured Maintenance Records with SCADA Data
+2612.15005	2026-12-09	cs.AI	LoopDAS: Delta-Guided Activation Sparsity for Efficient Inference in Looped Language Models
+2612.14895	2026-12-09	cs.LG	BeamMamba: Multi-Scale State Space Modeling for Efficient Wi-Fi Beamforming Feedback Classification
+2612.14817	2026-12-09	cs.IT	SRNLJSCC: Adaptive Deep Joint Source-Channel Coding with Self-Referential Nested Learning
+2612.14712	2026-12-09	cs.CL	Direct Mixture Optimization: Your Looped Language Model is Secretly a Finite Mixture Model
+2612.14706	2026-12-09	eess.SY	Data-Driven Predictive Control for Autonomous Driving
+2612.15310	2026-12-09	cs.LG	Activation Steering and the Dynamics of Language Model Sampling
+2612.15158	2026-12-09	cs.CV	RePhase Forcing: Training-Free Long Video Generation via Temporal RoPE Rephasing
+2612.14777	2026-12-09	cs.CV	Object Anchor:Scaling Instance-Centric Generative Video Rendering
+2612.15818	2026-12-09	cs.LG	Healing Unlocks Deep Cross-Layer KV Cache Compression
+2612.15379	2026-12-09	cs.LG	FR-FP4: Designing a Fault-Resilient FP4 Quantization for LLMs
+2612.15303	2026-12-09	cs.CL	Can a Language Model Lose Its Global Workspace Without Changing Its Behavior?
+2612.18591	2026-12-09	cs.LG	Bias in Quantized MLLMs: Abstention Shifts and Output Instability
+2612.14279	2026-12-09	cs.CL	AtFree: Evidence Selection Before Prefill for Long-Context LLM Inference
+2612.15338	2026-12-09	cs.CV	C-Vis: Targeted Self-Evolution of Vision-Language Models via Autonomous Curriculum Synthesis
+2612.15798	2026-12-09	cs.DC	Beyond the Homogeneity Wall: A System-Level Perspective on Emerging Accelerators for Heterogeneous Agent Serving Clusters
+2612.14568	2026-12-09	cs.CV	Mono4D: Lifting Single-Image 3D Gaussian Reconstruction to Coherent 4D Scenes from Monocular Videos
+2612.15038	2026-12-09	cs.CL	ROPE: Relational Orchestration of Parallel Evidence for Multi-Hop RAG
+2612.14019	2026-12-08	cs.LG	KVBytePack: Diagnosing Byte-Level Prompt-Cache Breaks and Modeling Byte-Exact KV-Cache Compression
+2612.13901	2026-12-08	cs.AI	ELIAS: Efficient LLM Inference via Adaptive Speculative Decoding in the Collaborative Edge-Cloud Continuum
+2612.13965	2026-12-08	cs.AI	Aldebaran: Algorithm-system Co-design via Micro-cluster Balancing and Adaptive Query Searching for Retrieval-Augmented Generation
+2612.13575	2026-12-08	cs.CL	Many Sites, Rich Gates: Scaling LLMs with Per-Layer N-gram Embeddings
+2612.13364	2026-12-08	q-bio.BM	Retrieval-Augmented Activation Steering for Fine-Grained Molecule Editing
+2612.12791	2026-12-08	cs.AI	NeuroLens: An Evidence-Grounded, Self-Updating Retrieval-Augmented Generation Workbench for Parkinson's Disease Literature
+2612.13987	2026-12-08	cs.CV	Learning to Route with Fuzzy Radial Sets for Text-Guided Segmentation
+2612.13358	2026-12-08	cs.CV	Sparsity for Streaming: Towards Real-Time Video Editing on Minimax-H3
+2612.12960	2026-12-08	cs.AR	Architecture-aware Kimi Delta Attention Inference on AMX CPUs
+2612.12939	2026-12-08	cs.LG	Beyond the Calibration Window: Memory-Length-Aware State Pruning for Linear Attention
+2612.12722	2026-12-08	cs.AR	A Tile-Based Sparse Grouped-Query Attention Accelerator for Long-Context LLMs
+2612.12344	2026-12-08	cs.SD	StripeAttn: Continuous Temporal Stripes for Training-Free Sparse Attention in Joint Audio-Video Generation
+2612.13492	2026-12-08	cs.CV	MobileMambaV2: Scaling Multi-Receptive Visual Mamba Networks
+2612.13432	2026-12-08	stat.ME	From theoretical to practical identifiability in autoregressive state-space models
+2612.12952	2026-12-08	cs.CL	Explainable Hallucination Detection for Critical Token Identification Based on Log-probs
+2612.12477	2026-12-08	cs.LG	DepM$^3$: Modality-Agnostic Mixture-of-Experts with Mamba for Depression Detection
+2612.12464	2026-12-08	cs.SE	A Fix Is a Specification: Synthesizing Vulnerability Detection Rules with Provable Alert Bounds
+2612.12385	2026-12-08	cs.CL	LoopDistill: Student-Aware Knowledge Distillation for Looped Language Models
+2612.13531	2026-12-08	cs.CL	The Block Boundary Curse: How Block Diffusion Language Models Bring Back the Reversal Curse
+2612.13092	2026-12-08	cs.CR	Parameter Recovery of Parallel-Residual Transformers under Finite Precision: Attack on Pythia-14M
+2612.12889	2026-12-08	cs.LG	Depth Is Not Enough: Compositional Generalization in Looped Transformers
+2612.12433	2026-12-08	cs.LG	Expressivity Gains and Frozen-KV Bottlenecks in Looped Transformers
+2612.13310	2026-12-08	cs.LG	Chemical Knowledge Distilled from Language Models Improves Environmental Biodegradability Prediction of Small Molecules
+2612.12439	2026-12-08	cs.CL	GuardMem: A Risk-Aware Gated Long-Term Memory System for IoT Edge Agents
+2612.13790	2026-12-08	cs.AR	BiTonic: Unlocking NVFP4 KV Cache for Long-Context LLM Decoding on FP8 Tensor Cores
+2612.12740	2026-12-08	cs.CV	FineDent: Findings-Centric Dental Vision-Language Representations through Joint Understanding and Generation
+2612.13933	2026-12-08	cs.RO	Scalable Rollout Generation for Generative Driving Simulators
+2612.13625	2026-12-08	cs.CV	FOVIS: FOveated VISion for Ultra-High-Resolution Remote Sensing Reasoning
+2612.13613	2026-12-08	cs.RO	VLA-HIL: Hardware-Aware Closed-Loop Evaluation of VLA Policies on Embedded Platforms
+2612.12664	2026-12-08	cs.CL	Who Translated the Buddha's Word? TripitakaBench: Attributing, Dating, and Classifying a Millennium of Chinese Sutras
+2612.13455	2026-12-08	cs.CV	ALiBi-Bench: Activity-Linked Inter-location Benchmark for Compositional Geo-Temporal Grounding in Urban Scenes
+2612.12326	2026-12-08	astro-ph.SR	Preserved Solar Flux-Rope Cores in Magnetic Clouds: Identification and Winding-Density Signatures
+2612.10139	2026-12-07	cs.CR	Which Tool Writes the Bytes? Measuring How AI Agents Produce PDF Documents
+2612.11533	2026-12-07	cs.AI	LoopMax: Aggressive Speculative Decoding for Looped Transformers
+2612.11688	2026-12-07	cs.IR	Credit Without Context: Rethinking Execution Accuracy in Retrieval-Augmented Text-to-SQL
+2612.11526	2026-12-07	cs.CL	Co-RAG: Cognitive-Distortion-Aware Retrieval-Augmented Generation for Emotional Support
+2612.10638	2026-12-07	cs.CL	Student-Aware Distillation for Retrieval-Augmented Generation via Joint Fine-Tuning
+2612.10478	2026-12-07	cs.AI	PERA: Polarity-Aware Example Retrieval-Augmented Framework for Peer Review Rebuttal Generation
+2612.11674	2026-12-07	cs.DC	Sieve: Adaptive Late Materialization of FP8 KV for Sparse-Attention Prefill
+2612.11484	2026-12-07	cs.AI	MiniMax-M4: Scaling Model Intelligence Under Compute Constraints
+2612.11251	2026-12-07	cs.CV	Cross-Token Linear Adapter Modules for Efficient Text-to-Image Finetuning of Diffusion Transformers
+2612.10628	2026-12-07	cs.CV	StudentProbe: What Survives Distillation in Training-Free Video Diffusion Acceleration
+2612.11291	2026-12-07	eess.SY	Input-Output Identification of Rhythmic Hybrid Dynamical Systems via Discrete-Time Harmonic Transfer Functions and Lifting
+2612.10955	2026-12-07	cs.AI	CrossReplay: Prefix Caching Across Hybrid Language Models
+2612.10718	2026-12-07	cs.LG	HyProt: A Long-Context Hybrid Attention-SSM Protein Language Model and a Matched Comparison with Transformers
+2612.10526	2026-12-07	cs.LG	Preferential dynamic modeling with forward-backward smoothing
+2612.10177	2026-12-07	cs.CV	SealWM: Structured Visual World Model for Reinforcement Learning
+2612.11389	2026-12-07	cs.CV	Just Point Transformers
+2612.11247	2026-12-07	cs.LG	Complete Basis Canonicalization of Laplacian Eigenspaces with Moment n-Tuples
+2612.10750	2026-12-07	cs.CV	P2Lane: Perspective-Guided Adaptive Polar Modeling for Monocular 3D Lane Detection
+2612.10685	2026-12-07	cs.LG	Extracting Parameters from Deep Transformers
+2612.10504	2026-12-07	cs.CV	Revealing Object Localization Mechanisms via Implicit Coordinates and Scale in LVLMs
+2612.10375	2026-12-07	eess.IV	EvECam: Joint Frame Synthesis and Exposure Fusion with Events and Video Diffusion
+2612.12167	2026-12-07	cs.LG	Bicameral: Memory-Efficient Transformer via Latent Tensor Rematerialization
+2612.11878	2026-12-07	cs.LG	PRQ: Vector Quantization with Pseudo-Random Implicit Codebooks
+2612.10291	2026-12-07	cs.AR	AI Token Economics: A Cross-Layer Cost Model for LLM Inference on GPU, Optical, and CXL Memory Infrastructure
+2612.10261	2026-12-07	cs.CV	Every Token Counts: Mass-Preserving Visual Token Compression for Video LLMs
+2612.10185	2026-12-07	cs.AI	Compressed Yet More Agreeable? Evaluating and Understanding Impact of Quantization on Sycophancy in Large Language Models
+2612.11602	2026-12-07	cs.CV	MIRAGE: Unlocking Proactive Video Understanding from Image Streams
+2612.11856	2026-12-07	cs.AI	Constitutional Multi-Order Recursive Self-Improvement: Anytime-Valid Statistical Gating and Sandboxed Meta-Optimization
+2612.11575	2026-12-07	cs.DC	SamePath: Full-Stack Deterministic LLM Inference Across GPU Generations and Vendors
+2612.10981	2026-12-07	cs.LG	Auditing and Extending Constant-Memory Hybrid Reasoning Models: Theory, Intervention-Based Diagnostics, and Transactional Serving on EdgeRock-4B
+2612.10513	2026-12-07	cs.CL	LoopSeer: Budgeted Forest Verification for Looped Mixture-of-Experts Language Models
+2612.10204	2026-12-07	cs.CL	A Scaling Law for Injected Knowledge over Occurrence Frequency, Model Size, and Token Budget
+2612.09566	2026-12-06	cs.AI	EAAR: Reliability-Controlled Verification for Visual Autoregressive Speculative Decoding
+2612.09422	2026-12-06	cs.IR	EduRAG: A Retrieval-Augmented Chatbot for Open Educational Resource Discovery
+2612.10092	2026-12-06	cs.CL	Tessera: Composing Structured Sparse Attention with Calibrated Coverage for Long-Context Prefilling
+2612.09983	2026-12-06	cs.CL	Averages Hide Needles: Tilted Chunk Summaries with Exact Outliers for Long-Context Attention
+2612.09934	2026-12-06	cs.CV	MiniMax-H3 on Ascend NPUs: Comprehensive Optimization for Efficient Deployment
+2612.09588	2026-12-06	cs.DC	MFlashKV: LLM Model and Storage Infrastructure Co-Design for High-Performance Sparse Attention Serving
+2612.09976	2026-12-06	cs.CL	Depth as a Unified Knob: Hidden-State Rotation Co-Governs Reasoning and Safety in Loop LMs
+2612.09748	2026-12-06	cs.CV	ViPFixer: View-Aware Video Diffusion with Anchored Photographic Memory for Repairing 3D Gaussian Splatting Renders
+2612.09512	2026-12-06	cs.CV	SPoC: Training-Free Selective Positional Control for High-Resolution Remote-Sensing Diffusion
+2612.09773	2026-12-06	cs.LG	Finite-Round Theory of Discrete Diffusion: Dependency Depth and Space-Time Information Bounds
+2612.09634	2026-12-06	cs.CL	Depth Hybrid Attention
+2612.10086	2026-12-06	cs.LG	Sample-Efficient Self-Training and Self-Play for Large Language Models
+2612.10040	2026-12-06	cs.CV	MAGFIND-CXR: A Multi-Task VLM for Multi-View Grounding of Findings and Anatomy in Chest X-rays
+2612.09666	2026-12-06	cs.LG	Gradient Eligibility Is Not Learning Utility: Hidden Curricula in Vision-Language RL
+2612.09539	2026-12-06	cs.CV	BRIM: Beyond Reference for Identity-Preserving Makeup Synthesis
+2612.10082	2026-12-06	cs.CV	RePDepth: Redesigning Lightweight Monocular Depth Estimation Beyond Straightforward Scaling
+2612.09298	2026-12-06	cs.AI	Once Generated, Many Times Served: Characterizing and Exploiting Content Recycling in Deep Research Agent Inference
+2612.09280	2026-12-06	cs.CL	Tastiera: A Hybrid Lexicon and Language-Model Approach to Diacritic Restoration, Spelling Correction and Word Prediction for Albanian
+2612.09014	2026-12-05	cs.CV	SARA: Spatially-Aware Relation Alignment with Dynamic Scope Control for Retrieval-Augmented Medical Vision-Language Models
+2612.08990	2026-12-05	q-bio.GN	NucEngram: Conditional n-gram Memory for DNA Language Models
+2612.08469	2026-12-05	cs.CV	LongShot: Query-Aware Embedding Spaces for Long-Tailed Image Search in Multimodal Retrieval-Augmented Generation
+2612.09221	2026-12-05	cs.CV	TASC: Sparse Attention for Video Diffusion with User-Specified Speedup Targets
+2612.09048	2026-12-05	cs.LG	Not All Tokens Deserve Equal Resolution: Score-Adaptive Indexing for Sparse Attention in Long-Context LLMs
+2612.08952	2026-12-05	cs.CV	GlanceAttn: Glance-Compensated Sparse Attention for Video Diffusion
+2612.08728	2026-12-05	cs.CL	Solar Delta Attention: Channel-Grouped Decay Gates for Chunkwise Delta-Rule Linear Attention
+2612.08694	2026-12-05	cs.CV	FRESH: Keeping Residual Caches Fresh to Track Full Attention in Sparse Diffusion Transformers
+2612.09088	2026-12-05	cs.CV	Fair Image Classifiers Under Unknown Distribution Shifts
+2612.09079	2026-12-05	cs.LG	LLMGD: Compressing LLMs with Layerwise Geodesic Distances
+2612.08480	2026-12-05	cs.LG	SN-Bridge: Stabilizing Off-Policy LLM Reinforcement Learning via Joint Self-Normalization
+2612.08622	2026-12-05	cs.CL	DAPC: Efficient Prompt Compression with Debiased Attention for Long-Context Transformer Inference
+2612.08457	2026-12-05	cs.LG	SPECTOR: Spectral Tree Operator Realization for Time-Series Priors
+2612.08302	2026-12-04	cs.LG	Towards Certified Robustness of Feature-Engineered Malware Detectors via Randomized Smoothing
+2612.08211	2026-12-04	cs.LG	SPIRIT: Speed-Driven Online Adaptation for Self-Speculative Decoding
+2612.07324	2026-12-04	cs.CL	From RAGs to rich responses. Enhancing LLM reliability through retrieval-augmented generation
+2612.08388	2026-12-04	cs.AI	Muon can fail silently on small blocks
+2612.07885	2026-12-04	cs.AI	No Silver Bullets for Top-Ranked ARC-AGI-2 & 3 Agents
+2612.07603	2026-12-04	cs.LG	Run Exact, Rest Compressed: Slot-Efficient Recurrent State Caching for Hybrid LLM Serving
+2612.07395	2026-12-04	cs.LG	MiniMax Sparse Attention 2: Hardware-Efficient Long-Context Modeling at Frontier Scale
+2612.06913	2026-12-04	cs.LG	Lie Generation and Optimal-Depth Representation for Unnormalized Linear Attention
+2612.07618	2026-12-04	cs.CL	Transition-Regularized Unit Attention: Goal-Conditioned Selection for Multi-Step Reasoning over Text
+2612.06770	2026-12-04	cs.CV	AffineUp: Rethinking Feature Upsampling through Supervision and Representation
+2612.08436	2026-12-04	math.OC	Online Penalty Parameter Adaptation for ADMM: From Convex Theory to Nonconvex AI Workloads
+2612.07240	2026-12-04	cs.CL	GraphGram: Compressing LLM Input Embeddings with Shared Spelling Graphs
+2612.06673	2026-12-04	cs.CR	Shall I Uncensor Thee Now or Later? A Tale of Abliteration and Quantization
+2612.06791	2026-12-04	cs.AR	DeltaFlow: Extending Systolic Arrays from GEMM to Gated DeltaNet Attention
+2612.07467	2026-12-04	cs.AI	Lean-Blockchain Agentic Coding: Certifying Existing Python in Lean 4
+2612.08392	2026-12-04	cs.AI	Count what repeats, spell what is rare: memories filled by counting mostly recall seen text
+2612.05239	2026-12-03	cs.CV	Belay That Token: Free Spatial Priors for Semi-Supervised Hierarchical Multi-Label Classification
+2612.06227	2026-12-03	cs.LG	HeadStart: Verifier-Guided Parallel Drafting for Speculative Decoding
+2612.05132	2026-12-03	cs.CL	Training-Free Improvement with Translation-Instruction Soft-Token Injection for Indonesian Retrieval Augmented Generation
+2612.06276	2026-12-03	cs.LG	Not Every Token Deserves Softmax
+2612.13771	2026-12-03	cs.LG	Async Attention
+2612.05940	2026-12-03	cs.CV	MosaicAttention: Dual-Pooled Sparse Attention for Accelerating Multi-View 3D Geometry Transformers
+2612.05921	2026-12-03	cs.DC	XPool: A Zero-Redundancy, Near-Zero-Overhead Multi-Tier KV Pool for Sparse-Attention LLM Serving
+2612.06572	2026-12-03	cs.CV	Pair-Decoupled Rotary Position Embeddings: Resolving Cross-Image Phase Collisions and 2D Collapse in Vision-Language Models
+2612.05085	2026-12-03	cs.CV	WSDD11: A Comprehensive Benchmark Dataset and Baseline for Wheat Disease Recognition
+2612.05083	2026-12-03	cs.LG	Turing Equivalence and Characterizing P with Chain of Continuous Thought Softmax Transformers
+2612.06203	2026-12-03	cs.SE	Cost-Effective Maintenance of Requirements-Test Alignment via Quantized LLMs
+2612.05714	2026-12-03	cs.AR	Optimizing LLM Inference on Heterogeneous Edge SoCs with Operator-Level Controls
+2612.04985	2026-12-03	stat.ML	A Survey of Large Language Model Quantization: Representation, Optimization, System, Evaluation, Application and Frontier
+2612.04850	2026-12-03	cs.LG	CHALICE: Hardware-Legal Code and Scale Optimization for FP4 Quantization
+2612.04978	2026-12-03	cs.AI	Agent Memory Scaling Laws for Verified Trainium Kernel Generation
+2612.04873	2026-12-03	cs.AI	Qure-VL: Long-Tail Automated Radiology Report Generation
+2612.06513	2026-12-03	physics.space-ph	Small-Scale Magnetic Flux Ropes Near Earth with Hybrid Simulations: 2. Magnetospheric Impact
+2612.03368	2026-12-02	cs.CL	Fewer Tokens Are Not Enough: A Devanagari Tokenizer with Protected Letter Units, Tested at the Model Level
+2612.04126	2026-12-02	cs.SE	Standing on the Shoulders of Giants: Bug-Aware Automated GUI Testing via Retrieval Augmentation
+2612.03958	2026-12-02	cs.CV	Beyond Pseudo-Labeling: Retrieval-Augmented Visual Tuning for Semi-Supervised Learning in the Wild
+2612.04359	2026-12-02	cs.CV	WAMderer: Spatially Grounded World-Action Model for Coherent Traversals
+2612.03683	2026-12-02	cs.CV	Looked Up, Not Reconstructed: Vision-Language Models Retrieve Each Box Coordinate at Its Own Decoding Steps
+2612.03091	2026-12-02	cs.CL	Distilling Model-Inherent Reasoning Circuit for Large Language Models
+2612.04275	2026-12-02	cs.CV	Who Should Share a Scale? Correction-Aware Token Regrouping for Multimodal KV Cache Quantization
+2612.03585	2026-12-02	cs.LG	Fine-Tuning Large Models on Smaller GPUs: Does Streaming the Model One Layer at a Time (Layer-Streamed QLoRA) Match Standard QLoRA?
+2612.03052	2026-12-02	cs.DC	Strassen-Winograd Matrix Multiplies and Apple Silicon: Two Fast Things That Go Fast Together
+2612.03029	2026-12-02	cs.LG	Local Affine Quantization for KV Caches: From Shared Ranges to Prediction Error
+2612.04034	2026-12-02	stat.ME	Sequential Stopping Rules for LLM Reasoning
+2612.03875	2026-12-02	cs.CV	SP-ViSD: Student-Paced Visual Curriculum for Self-Distillation of Vision-Language Models
+2612.03548	2026-12-02	cs.AI	From World Dynamics to Task Progress: Task-State World Models for Embodied Decision-Making
+2612.01682	2026-12-01	cs.CL	A Hands-On Introduction to Modern Decoder-Only Transformers
+2612.00790	2026-12-01	cs.CL	Latent Tools and Latent Context: Grounding Generation in Deterministic Sources
+2612.02679	2026-12-01	cs.LG	Identifiability of LLaMA-style decoders
+2612.19110	2026-12-01	q-bio.GN	Skip-RoPE: understanding long-range genomic interactions using skip-wise training
+2612.00817	2026-12-01	cs.CV	Equal Importance, Not Equal Area: Quantile Tokenization for Vision Backbones
+2612.00675	2026-12-01	cs.LG	Convolutional Dynamic Rotary Positional Encoding
+2612.01823	2026-12-01	cs.LG	Dual-Band Attention: Efficient LLM Inference With Lightweight Block Sparsity Estimation
+2612.00952	2026-12-01	cs.CY	AID-CIF: An AI-Enhanced Dynamic Curriculum Integration Framework for Agent-Mediated Education
+2612.00773	2026-12-01	cs.AI	PheromoneLM: Causal Ridge Memory and Higher-Order Binding for Fixed-State Language Modeling
+2612.02334	2026-12-01	cs.LG	The Cross-Entropy Gap: Scaling Laws for Sign Descent and Gradient Descent
+2612.00223	2026-11-30	cs.CV	Revisiting Rotary Frequencies for Multi-View Attention
+2611.41443	2026-11-30	cs.CV	Native View Attention: Training-Free Ultra-High-Resolution Image Generation in Linear Time
+2611.41371	2026-11-30	cs.LO	Parametric Recognizability over the Integers
+2611.40623	2026-11-30	cs.CL	Explaining Length Extrapolation Across Attention Architectures
+2611.40596	2026-11-30	cs.LG	When Less Memory Helps: Selective Recall and Compression Pressure in Recurrent Models
+2611.40521	2026-11-30	cs.CV	HyperGPT: Toward Hyperspectral Image Understanding via Multimodal Large Language Models
+2611.40433	2026-11-30	cs.RO	Streaming Visual Memory for Generative World-Action Models
+2611.40349	2026-11-30	cs.IR	Does Positional Encoding Matter for Semantic ID-based Generative Recommendation?
+2611.41874	2026-11-30	cs.CL	Millie 2: Streaming a 177-Billion-Parameter Language Model on Phones at Million-Token Context
+2611.41127	2026-11-30	cs.DC	IndexServe: Disaggregating the Indexer as a Service for Efficient Sparse-Attention LLM Serving
+2611.40264	2026-11-30	cs.DC	PrefixChain: Compact Prefix Caching for Hybrid LLMs
+2612.00471	2026-11-30	cs.MA	TERIM: Curriculum-Induced Compositional Specialists for Auditable Cooperative Multi-Agent Reinforcement Learning
+2612.00091	2026-11-30	cs.LG	Gradient-Aware Scheduling: Coupling Curriculum and Staleness for Async Reinforcement Learning
+2611.41631	2026-11-30	cs.HC	What Comes Next? Teens Learning About and Designing Markov Chains Through Unplugged AI Activities
+2611.40926	2026-11-30	cs.CV	Youtu-VL 2.0: Unlocking Native Multimodal Intelligence with Modality-Aware Capacity, Routing, and Memory
+2611.41131	2026-11-30	gr-qc	Nonuniform Near-Extremal Limits of High-Order Kerr Photon Rings: Critical Inclination, Scaling Laws, and Source Selection
+2611.39489	2026-11-29	cs.LG	Offline Cross-Tokenizer Distillation on a UTF-8 Byte Clock at Zero Teacher VRAM
+2611.39341	2026-11-29	cs.CR	Cryptanalytic Extraction on a Single Full Transformer Block with Arbitrary Precision
+2611.39543	2026-11-29	cs.DC	SplitVerify: CPU-GPU Speculative Verification for Exact Long-Context Decoding
+2611.39991	2026-11-29	cs.RO	Language-Guided Hierarchical Locomotion for Small-Scale Bipedal Robots: From Reinforcement Learning to Voice-Controlled Maze Navigation
+2611.38935	2026-11-28	cs.CV	PhyScale: Physically Grounded Object Size Correction in Text-to-Image Generation
+2611.38447	2026-11-28	eess.AS	CaDiS: Causal Diffusion Transformer for Streaming Speech Generation
+2611.39147	2026-11-28	cs.LG	Average-Case Lower Bounds For Sparse-Attention LLMs (Or: Why Open-Source LLMs Are Falling Behind?)
+2611.39140	2026-11-28	cs.NE	SpikeToken: Learning Subword Vocabularies and Tokenizing Bytes with Spiking Networks
+2611.38895	2026-11-28	cs.CV	Preserving Short Visual Events for Video Question Answering Under Byte and Token Budgets
+2611.38224	2026-11-27	cs.AR	Multiplier-less Neural Network Inference for Low-Power Embedded LSTMs
+2611.37952	2026-11-27	cs.AI	Native Position Reindexing for Sparse Attention
+2611.37898	2026-11-27	cs.CV	AnyStitch: Generative Large Parallax Image Stitching
+2611.37568	2026-11-27	eess.SP	Temporal shortcuts confound non-invasive auditory language decoding and motivate shortcut-free evaluation
+2611.38102	2026-11-27	eess.IV	TRITRANS: Spatial-Depth Transformer for 3D Computational Pathology
+2611.38228	2026-11-27	cs.AI	Does Representation Matching Make Refusal Harder to Ablate? A Controlled Study of Iterated Linear Attacks
+2611.36893	2026-11-27	cs.AI	WEAVE: Compressing State Changes Along Native Evolution in Linear Attention LLMs
+2611.37727	2026-11-27	cs.CV	Granite Docling V2: Technical Report
+2611.37133	2026-11-27	cs.CV	UniMap-Verify: One-Class Map-Image Consistency Verification with MLLM-Guided Semantic Hard Negatives
+2612.19103	2026-11-27	cs.CL	RuqLM: What Scales in a Small Arabic Language Model? Surface Form and Lexical Diversity Saturate, Entity Persistence Scales
+2611.37471	2026-11-27	cs.LG	Scaling Laws for LLM Memory Sparsity
+2611.36334	2026-11-26	cs.CV	BoschDreams-7V: Controllable Surround-View Video World Model for Long-Horizon Autonomous Driving
+2611.36027	2026-11-26	cs.LG	Fisher-Rao Geodesic Attention: Spherical and Hyperbolic Attention from Information Geometry
+2611.35686	2026-11-26	cs.CV	Neural strategy of cognitive map representation informs position encoding in visual transformer
+2611.35584	2026-11-26	cs.LG	Large Learning Rates Impair Length Generalization
+2611.36226	2026-11-26	cs.CV	Sparsity-Adaptive Mixture-of-Depth for Efficient Vision-Language Models
+2611.35339	2026-11-26	cs.CV	TabletVLM: End-to-End Cuneiform Tablet Transcription with a Spatially Grounded Vision Language Model
+2611.36106	2026-11-26	cs.IR	InfiniSearch: Retrieval from LLM-Scale Corpora Beyond Lexical Matching
+2611.35119	2026-11-25	cs.CV	Metric 4D Modeling for Embodied Perception
+2611.34831	2026-11-25	cs.CL	Repairing the Trustworthiness of Distilled Language Models
+2611.33670	2026-11-25	cs.CL	Rethinking Knowledge Distillation for Diffusion Language Models
+2611.34051	2026-11-25	cs.CL	KDA+: Understanding and Mitigating Recurrent State Instability
+2611.34823	2026-11-25	cs.CL	The Linguistic Knowledge Benchmark: Do Language Models Know the Foundations of Early-Grade Literacy?
+2611.34575	2026-11-25	cs.CV	Sage-Med: Scaling Medical Multimodal Intelligence
+2611.33962	2026-11-25	cs.LG	DLaR: Dynamic Stochasticity Control for Latent Reasoning in Large Language Models
+2611.34009	2026-11-25	hep-ph	Non-perturbative charm production from color ropes in relativistic heavy ion collisions
+2611.31790	2026-11-24	cs.LG	Byte Patches versus BPE at Matched Data: A Matched-Twin Comparison at 350M Parameters
+2611.32782	2026-11-24	cs.LG	Measuring Layer-wise Intrinsic Dimensionality of FFNs in LLMs via PCA
+2611.33004	2026-11-24	cs.LG	LEGOSpec: A Composable and Efficient Framework for Speculative Draft Design and Training
+2611.32802	2026-11-24	cs.LG	Sample-Efficient In-Context Adaptation via Sleep
+2611.32423	2026-11-24	cs.CV	Factorized Context Attention: From Emulated to Native Grid Probing
+2611.32063	2026-11-24	cs.LG	Integral DeltaNet: Improved Linear Attention with Adaptive Memory Integration
+2611.32039	2026-11-24	cs.LG	FlashQLA: Efficient Context Parallelism for Gated DeltaNet
+2611.33227	2026-11-24	cs.CR	Real Package, Wrong Controller: Static Auditing of Vendor--Protocol Mismatches in LLM-Generated PLC Code
+2611.32171	2026-11-24	cs.CV	Mind the Band: The Hidden Frequency Variable in Geometric RoPE
+2611.35024	2026-11-24	physics.gen-ph	Finite-time geometric focusing and current-sheet precursors in helical magnetic flux ropes
+2611.31439	2026-11-23	cs.LG	Transformers with Signatures: Towards Universal In-Context Learning in Path Space
+2611.30119	2026-11-23	cs.AI	Could This BE Any More Wrong? Teaching VLMs to Know What They Don't Know in Document Extraction
+2611.29690	2026-11-22	eess.SP	MedTimeQ: Query-guided fusion of time-series foundation models and LLMs for multi-lead ECG classification
+2611.29400	2026-11-22	cs.CL	HGDNA: Overlapping k-mer Tokenization for Efficient Autoregressive Genomic Language Models
+2611.29293	2026-11-22	cs.CV	GALILEO: Geometric RoPE with Galilean Key Transport for Dynamic Scenes
+2611.28603	2026-11-21	cs.LG	Bridging Teacher-Student Capability Gaps with Recurrent Computation
+2611.28502	2026-11-21	cs.DB	Shoonya: Zero-Socket In-Process Small Language Models for Graph Databases with Schema-Epoch KV Caching, Live Catalog Logit Masking, and Verifier-Advantage Distillation
+2611.29062	2026-11-21	cs.CL	HyperHarness: Learning to Generate Personalized Agent Harnesses from User Histories
+2611.27506	2026-11-20	cs.CL	How Many Bytes Has a BPE Model Seen? Estimating Byte-Token Exposure in Pretraining from Corpus Statistics and Embedding Norms
+2611.27064	2026-11-20	cs.AI	Dynamic Token Merging for Efficient Vision-Language Models
+2611.27701	2026-11-20	cs.AR	FOREST: Coordinating Tree-based HBF, RRAM, and HBM for Efficient Speculative LLM Inference
+2611.27233	2026-11-20	cs.CL	LongCat Recall Sparse Attention: Co-Designing Key Organization and Retrieval for Long-Context Inference
+2611.27620	2026-11-20	cs.CV	Sketch2TikZ: Multi-Reward Reinforcement Learning for Converting Hand-Drawn Sketches to Executable TikZ
+2611.26268	2026-11-19	cs.DC	Accelerating Mixture of Block Attention via Dynamic Routing, KV-Centric Execution and Runtime Pipelining
+2611.26106	2026-11-19	cs.DC	AscMLA: Unlocking FP4 Efficiency for Long-Context MLA Decoding through Asymmetric Scaling
+2611.25938	2026-11-19	cs.LG	DTS: Delta-Based Tile Scoring for Efficient Long-Context Sparse Attention
+2611.25537	2026-11-19	cs.CV	Query-Aware vs. Query-Agnostic Training-Free Video Token Pruning in Multimodal LLMs
+2611.26584	2026-11-19	cs.CL	Represented but misread: Post-training changes how language models read out what they represent
+2611.26117	2026-11-19	cs.CR	ChronoPatch: Black-Box Energy-Latency Attacks on Vision-Language Models
+2611.26363	2026-11-19	cs.LG	HiSA: Sparsifying the Hidden Dimension of RoPE Attention in LLMs
+2611.25810	2026-11-19	astro-ph.SR	Hard X-ray flux rope anchor points in the October 2024 X9 flare
+2611.24721	2026-11-18	cs.CL	Induction Head Origins of SLAM-ASR Speech Recognition Models
+2611.25151	2026-11-18	cs.LG	Rate-distortion Assessment for Hierarchical Content Summarization
+2611.24301	2026-11-18	cs.CL	LoopCache: Accelerating Long-Context Self-Speculative Decoding for Looped Transformers
+2611.24697	2026-11-18	cs.AI	Depth Before Breadth: Reverse-to-Forward Curriculum with Advantage Decomposition for LLM Agent
+2611.24059	2026-11-18	cs.LG	Replay, Don't Resample: Off-Policy Consolidation of Long-Horizon RL Experts
+2611.23674	2026-11-18	cs.CV	Learning What to Degrade: A Recoverability-Aware Curriculum for Reliable Smart-Glasses Super-Resolution
+2611.23684	2026-11-18	cs.LG	Variable Length Diffuse Everything: Arbitrary Length Generative Modeling on Arbitrary State Spaces
+2611.23229	2026-11-17	cs.LG	Ambient LLMs: Data-Efficient Supervised Fine-tuning via Temperature Matching
+2611.22842	2026-11-17	cs.LG	SilverSpoon-KD: A General-Purpose Toolkit for Knowledge Distillation
+2611.22446	2026-11-17	cs.CV	As Student Rollouts Continue, Visual Backdoors Keep Growing
+2611.22746	2026-11-17	cs.AR	LaFlash: Capacity-Driven Acceleration for Coding Agent Workflows via QLC-HBF
+2611.22310	2026-11-17	cs.AI	EviDARL: Evidence-Centric Dual-Agent Reasoning via Alternating Reinforcement Learning for Multi-Table Question Answering
+2611.22280	2026-11-17	cs.DC	XM-Sparse: High-Throughput Sparse-Attention LLM Serving over Scale-up Memory Pools
+2611.23633	2026-11-17	cs.SE	Option-GRPO: Hierarchical RL Against AI Slop in Code Generation for Unseen SDKs
+2611.22541	2026-11-17	cs.CV	From Perception to Simulation: Unveiling and Empowering Mental Spatial Dynamics in MLLMs
+2611.28097	2026-11-17	cs.CV	ORDO: Fine-Grained Motion Understanding in Video LLMs via Order-Dependent Supervision
+2611.23386	2026-11-17	cs.CL	Chorus: Shared N-gram Embeddings with Layer-wise Adaptation
+2611.23093	2026-11-17	cs.CL	What's in a Tree ? Hierarchical $n$-gram models as controlled approximators of language
+2611.20969	2026-11-16	cs.SE	AutoDiDact: Input Reduction over Inferred Structure
+2611.20564	2026-11-16	cs.PL	Strict Capabilities with a PNVI Escape Hatch
+2611.20403	2026-11-16	cs.LG	Attention Sinks as Spectral Spikes: A Mechanism Analysis of Gated Attention
+2611.20409	2026-11-16	cs.AR	Integrated GPU Core for Mamba-3
+2611.20612	2026-11-16	cs.MA	Learning Design Taste through Verifiable Synthetic Environments and Agentic Reinforcement Learning
+2611.20415	2026-11-16	cs.CL	Augmenting Pretrained Language Models with N-gram Embeddings through Incremental Training
+2611.20705	2026-11-16	hep-ph	Colours and Flavours: ropes and colour reconnection as string multiplets
+2611.20524	2026-11-16	cs.LG	GaugeRoPE: RoPE-Compatible Executable Latent Attention
+2611.20254	2026-11-15	eess.AS	VoxMel TTS Technical Report
+2611.18113	2026-11-13	cs.CL	Folding Language Models into Themselves
+2611.17772	2026-11-13	cs.LG	Antidistillation is Cheap: Lightweight Distillation-Resistance via Stylistic Corruption
+2611.16843	2026-11-12	cs.CL	Shortcuts or Memorisation? Revisiting Data Corruption in Natural Language Understanding with Large Language Models
+2611.24959	2026-11-11	cs.CL	ICARE: cross-domain text classification with incremental class-aware representation and distillation learning
+2611.14459	2026-11-10	cs.CL	When does text encoding matter for language modeling?
+2611.13609	2026-11-10	cs.CL	Post-OCR Correction of Mixed-Script Uzbek Text: Byte-Level ByT5 with an Empirical Homoglyph Noise Matrix
+2611.13607	2026-11-10	cs.CL	One Byte, One Token: Byteifying a 27B Hybrid-Attention LLM with Self-Generated Data
+2611.14774	2026-11-10	cs.CL	An LLM Is All You Need: Data-Efficient Adaptation to Full-Duplex, Word-Level Spoken Dialogue
+2611.13689	2026-11-10	eess.AS	Walrus Technical Report
+2611.13627	2026-11-10	cs.PL	Curriculum proof repair with learned counterexamples
+2611.13990	2026-11-10	cs.CL	On the information rate of phones, syllables and words
+2611.13413	2026-11-10	cs.DC	Placing LLM Lookup Tables by Per-Layer Prefetch Deadlines
+2611.13539	2026-11-10	cs.IR	Exploiting Feature-invariant Scaling Laws for Efficient A/B Experimentation in Recommendation Systems
+2611.13137	2026-11-09	cs.LG	Byzantine-Robust Muon: Resilient Momentum Orthogonalization for Distributed Learning
+2611.13059	2026-11-09	cs.CL	A Multi-Word Tokenizer for 204 Languages That Needs Fewer Tokens Than GPT-4o's, Including on English
+2611.12356	2026-11-09	cs.AI	DForkTree: Accelerating Speculative Decoding with Fork-Aware Block Diffusion Draft Trees
+2611.12240	2026-11-09	cs.CL	Prune, Don't Merge: Expert Compression of Mixture-of-Experts LLMs on Multilingual Production Tasks
+2611.11820	2026-11-09	cs.DC	Exploiting Native Hardware Heterogeneity: Custom GPSIMD Operators for Accelerating Emerging LLM Memory on AWS Trainium
+2611.13334	2026-11-09	cs.AI	Disentangling Multimodal Rotary Positional Embedding in Vision-Language Models
+2611.11598	2026-11-08	cs.CL	Perturbing Inputs Improves Pretraining Distillation
+2611.11399	2026-11-08	cs.CR	RoCoMark: Robust Code Watermarking Against LLM-Based Functionality-Preserving Rewriting Attacks
+2611.11232	2026-11-08	cs.LG	TLRS-DPO: Token-Level Risk Scoring for Better Direct Preference Optimization
+2611.10209	2026-11-06	cs.CL	Compact Greek Language Models from Scratch: Pretraining 500M- and 1B-Parameter Decoder-Only Transformers
+2611.10096	2026-11-06	cs.LG	Coordinated Mixed-Precision KV Cache Quantization for Efficient LLM-based Multi-agent Systems
+2611.09252	2026-11-06	cs.LG	Rethinking MoE Load Balancing as Feedback Control
+2611.09222	2026-11-06	cs.CL	Khmer PFGen-Bench: Building a Judge-Free Benchmark for Open-Ended Generation in a Low-Resource Language
+2611.09554	2026-11-06	cs.CL	Query-Guided RoPE Modulation for Lost-in-the-Middle Mitigation in Long-Context LLMs
+2611.07452	2026-11-05	cs.NI	Understanding Self-Supervised Representation Learning for Encrypted Traffic
+2611.07988	2026-11-05	cs.CL	Compression Through a Context Lens: Evaluating Adaptation, Quantization, and Distillation in Arabic Legal LLMs
+2611.07853	2026-11-05	cs.CR	CANMentor: A Large-Small Model Collaboration Framework for CAN Bus Intrusion Detection
+2611.06170	2026-11-04	cs.CL	AssameseLM-E2B: An Open-Weight Assamese Language Model for Efficient Consumer-Grade Deployment
+2611.06006	2026-11-04	cs.CL	Familiar letters, not related languages, let unseen languages into a shared space of meaning
+2611.05255	2026-11-03	cs.LG	Going Deeper With Memories
+2611.05611	2026-11-03	cs.AI	Hybrid Spark: Adaptive Speculative Decoding That Lets the Content Choose the Drafter
+2611.05643	2026-11-03	cs.LG	Data-Efficient Scaling-Law Discovery for Recommendation Systems via Coupled Hyperparameter Scaling
+2611.04902	2026-11-03	cs.LG	Attending to Memory Writes Reduces Seed Variability in Recurrent Length Generalization
+2611.02817	2026-11-02	cs.LG	In-context learning of solution to simple linear regression task using transformer with masked linear self-attention
+2611.03125	2026-11-02	cs.CV	SurgPace: Complexity-Aware Progressive Distillation for Surgical Multimodal Large Language Models
+2611.02457	2026-11-02	cs.IR	Multi-Teacher Reasoning Distillation for LLM Recommendation with Self-Exploration
+2611.03998	2026-11-02	cs.CL	Dory1.0-4B: A Looped Normalized-GPT
+2611.02810	2026-11-02	cs.CL	TRIO: Task Refinement with Individual Optimization for Retrieval-Augmented Generation
+2611.02330	2026-11-02	cs.SD	Spatial Transfusion: From Structured Spatial Scene Understanding to Generation and Editing
+2611.02011	2026-11-01	cs.CL	MedPsy: State-of-the-Art Small Medical Language Models for Efficient Edge Deployment
+2611.02270	2026-11-01	cs.LG	Hinted Scaling Laws
+2611.00590	2026-10-31	cs.AI	State-Aware Activation Recomputation with Replay Contracts and Selective Preservation
+2611.00737	2026-10-31	cs.AI	Can Jev Improve Demonstration Retrieval for In-Context Learning?
+2611.01191	2026-10-31	cs.CL	ArSciKids: Arabic Curriculum-Aligned Datasets for Scientific Experiment and Multiple-Choice Question Generation in Primary Education
+2611.00892	2026-10-31	cs.CV	Learning to Group and Order: Cross-Instance Self-Supervised RL for Vision-Centric MLLMs
+2611.00573	2026-10-31	quant-ph	Scaling Laws for Parameter Setting in Digitized Counterdiabatic QAOA
+2610.41822	2026-10-30	cs.LG	Trainable Vector Quantization for Large Language Models
+2610.42149	2026-10-30	cs.CV	Latent Reasoning in Continuous Space for Unified Multimodal Models
+2610.41218	2026-10-30	cs.LG	A Positional Realizability Theory of Length Generalization in Single-Head Attention
+2610.40394	2026-10-29	cs.CL	Scaling Mathematical Proof Supervision from Structured Textbooks
+2610.40051	2026-10-29	cs.CL	Rethinking Pre-pretraining
+2610.41074	2026-10-29	cs.LG	Where, When, and How Many Bits? Scaling Laws for SGD with Stochastic Rounding
+2610.39223	2026-10-29	cs.LG	Where Position Matters: Profiling-Guided Layer-Wise RoPE Allocation in Transformers
+2610.38855	2026-10-28	eess.SP	Semantic-Assisted Joint Channel Estimation and Symbol Detection for MU-MIMO Systems
+2610.39056	2026-10-28	cs.LG	When Does Closed-Loop Curriculum Adaptation Help GRPO? An Analysis on Countdown
+2610.38833	2026-10-28	cs.LG	Discovering Jailbreaks via Curriculum of Models
+2610.38788	2026-10-28	cs.CL	Gold vs.~Translation: Are We Measuring Language, Knowledge, or Locality in Translated Benchmarks?
+2610.37157	2026-10-27	cs.CL	What Survives Distillation? A Mechanistic Interpretability Study of GPT-2 and DistilGPT-2
+2610.37903	2026-10-27	cs.LG	Think Twice: The Metis-1.6 Technical Report
+2610.37266	2026-10-27	cs.CR	Watermark Basins: Black-Box Detection of Distilled LLMs
+2610.37019	2026-10-27	cs.LG	V-LUMEN: Visual Lookup Memory for Embedding Scaling in Vision-Language Models
+2610.37729	2026-10-27	cs.IT	Pooled Testing under Congestion: Operational Scaling Laws for Pool-Size Selection
+2610.37214	2026-10-27	astro-ph.HE	Coherent Radio Emission from Flux Rope Mergers in 3D Relativistic Reconnection
+2610.34729	2026-10-26	cs.IT	Semantic SCL Decoding for Polar Codes
+2610.34886	2026-10-26	cs.AI	ThinkBit: Search Codewords, Recalibrate Scales, Select by Reasoning
+2610.35985	2026-10-26	cs.LG	Let the Gate Decide: Per-Lookup Precision for Quantized Conditional Memory in LLMs
+2610.34563	2026-10-25	cs.CV	Recursive CLIP: Vision-Language Distillation with Looped Transformer Blocks
+2610.34199	2026-10-25	cs.LG	SRA: Selective Residual Adaptation for LLM Reasoning Enhancement
+2610.34103	2026-10-25	cs.CL	T2D: Target-to-Draft Model Pruning & Adaptation for Efficient Speculative Decoding
+2610.33583	2026-10-24	cs.CL	When the Weakest Language Keeps Moving: ARMOR-DP for Multilingual BabyLM
+2610.33740	2026-10-24	cs.LG	A Distribution-Matching Perspective on LLM Training Algorithms
+2610.33745	2026-10-24	cs.RO	POD-RoPE: Rotary Position Encoding over Physical Observation Distributions for Embodied AI
+2610.32881	2026-10-23	cs.AI	NgramRL: Accelerating RL Post-Training for Structured Generation via Rollout-Aware N-gram Speculative Decoding
+2610.31646	2026-10-22	cs.CL	Low-Bit N-Gram Embeddings for Language Models
+2610.31125	2026-10-22	cs.CL	Delta N-gram: Forward-Only Continual Writing into a Language Model's Native N-gram Memory
+2610.30067	2026-10-21	cs.CL	GoiBERT: Compact Vietnamese Language Models via Two-Stage Knowledge Distillation
+2610.29162	2026-10-21	cs.CL	Why is AI-generated language so hard to understand?
+2610.28922	2026-10-20	cs.IR	Constrained Tagging for Span Labeling
+2610.28914	2026-10-20	cs.AI	D-Skill: Distilling Teacher Knowledge through Agent Skills
+2610.28799	2026-10-20	cs.CL	Where Do Legal Factors Live in LLMs?
+2610.28576	2026-10-20	cs.LG	The Token-Energy Law of LLM Decode: Active Bytes and Realized Time Account for Joules per Token
+2610.28385	2026-10-20	cs.AI	RACE: RoPE-Aligned Attention Compression Based on Query-Key Activation Energies
+2610.27628	2026-10-20	cs.CL	PAR: Progress-Aligned Recurrence for Length Generalization in State Tracking
+2610.26181	2026-10-19	cs.CL	Reading Time Modeling with Pixel-Based Language Models
+2610.25836	2026-10-19	cs.CL	Where RL Breaks: Localizing and Repairing Failures via Targeted Continued Pretraining
+2610.26974	2026-10-18	cs.LG	Transformers Learn Two Competing Sorting Algorithms, and Only One Length-Generalizes
+2610.24441	2026-10-17	cs.LG	Transformers as Adaptive Kernel Learners across Tasks for In-Context Learning
+2610.22906	2026-10-16	cs.CL	FederatedBytes: Tokenizer-Free, Byte-Level Small Language Models for Efficient Multimodal Federated Learning
+2610.22796	2026-10-16	cs.CL	Causal Latent Workspaces for Looped Transformers
+2610.23051	2026-10-16	cs.AI	Agentic In-Context Learning: What Algorithms Can Transformers Learn in Closed-Loop Interaction?
+2610.23469	2026-10-16	cs.CV	When Evidence Vanishes: Distilling Visual-Evidence Dependency in Medical Vision-Language Models
+2610.23455	2026-10-16	cs.CL	HydraLLM: Adaptive Width Slicing for Elastic Text and Vision-Language Models
+2610.23453	2026-10-16	cs.LG	Predictable Scaling: Efficient Model Exploration via Scaling-Law Prediction
+2610.22529	2026-10-15	cs.CL	Pearl-Chat: Engineering a native Luganda language model from first principles in JAX and Flax NNX
+2610.22071	2026-10-15	cs.CL	The Right Byte First: How UTF-16 Helps Multilingual Boundary Prediction
+2610.21877	2026-10-15	cs.IR	Aligning LLMs with Sparse Retrieval via Adaptive Sparse Supervision
+2610.21810	2026-10-15	cs.LG	N-Gram Memories at Two Bits: Quantizing Lookup Tables in Large Language Models
+2610.20586	2026-10-14	cs.LG	Continuum Attention
+2610.19601	2026-10-14	cs.CL	PA1-OPD: One-Step Prefix-Augmented On-Policy Distillation for Language Model Pretraining
+2610.20570	2026-10-14	cs.CL	Manacá-1B-Instruct-2: Reproducible Safety Alignment for a Native Brazilian-Portuguese LLM. Negative DPO Results, a Controlled Composition Scan, and a Silent Failure Mode of the LLM Judge
+2610.20456	2026-10-14	cs.CL	The COUNT: Counting N-grams Unlocks Scaling on Host Memory and Training-Free Adaptation
+2610.20056	2026-10-14	astro-ph.SR	Flares and flux ropes: an entangled story
+2610.19348	2026-10-14	astro-ph.SR	Magnetic Reconnection Governs the Entire Lifecycle of Solar Eruptive Magnetic Flux Rope
+2610.18787	2026-10-13	cs.CR	Bytes to Threats: Byte-Sequence Transformer For Malware Detection
+2610.17853	2026-10-13	cs.CV	DVTR-KD: Distilling Vision-Language Models via Intermediate Visual Token Reconstruction
+2610.16597	2026-10-12	cs.LG	DEFlow: Deep Equilibrium Flow Maximum-Entropy Reinforcement Learning
+2610.17461	2026-10-12	cs.CL	Distilling Text LMs into Speech-to-Speech LMs by Matching Internal Text Predictions
+2610.16297	2026-10-12	cs.LG	SLDBench v2: Active Scaling Law Discovery
+2610.16551	2026-10-12	astro-ph.SR	Aditya-L1 and SDO Observations of a Confined X-Class Flare with an EUV Late Phase: Thermal and Nonthermal Emission, Magnetic Topology, and Flux Rope Confinement
+2610.16004	2026-10-12	astro-ph.SR	Integration of a CME Flux Rope Model with Magnetic Field Draping in Heliospheric Simulations
+2610.15431	2026-10-11	cs.CV	Harnessing SPAD Noise: Test-Time Gated Attention for Indoor Depth Estimation
+2610.15398	2026-10-11	cs.LG	GA-SVD: Generation-aware Singular Value Decomposition for LLM Compression
+2610.14427	2026-10-10	cs.CR	ByteMark: A Unified Byte-Level Watermark for Detection Across Language Models
+2610.14921	2026-10-10	cs.LG	Representation Drift in Continual Learning: LoRA versus N-gram Memory
+2610.13704	2026-10-09	cs.DB	Benchmarking Content-Defined Chunking Algorithms for Data Deduplication
+2610.13134	2026-10-09	cs.CL	Neurograf v1: An End-to-End Romanian-First Language Model Family
+2610.13607	2026-10-09	cs.CL	BLiMPPI: Benchmark of Linguistic Minimal Pairs for Polarity Items
+2610.12998	2026-10-09	cs.CL	Evaluating LLM Creativity through Long-Tail Performance
+2610.14378	2026-10-09	cs.CR	Tokenization-Invariant Watermarking: A Byte-Local Method for LLM Text
+2610.12806	2026-10-08	quant-ph	Trainable Quantum-Native Language Models: Dissipative Memory, Capacity Limits, and Hardware Validation
+2610.33017	2026-10-08	cs.CL	AdaptTok-Indic: Script-Aware Adaptive Tokenization for Indic Languages
+2610.11790	2026-10-08	cs.CL	Easy to anticipate, hard to compute: boundary dependence finds the computed outputs that entropy patching misses
+2610.12571	2026-10-08	cs.LG	An all-transistor physical-learning transformer can be trained to perform in-context learning
+2610.12114	2026-10-08	cs.AI	Universal Textual Teaching for LLMs
+2610.11303	2026-10-08	cs.CV	Efficient Multi-Granularity Knowledge Transfer for Radiology Report Generation
+2610.10630	2026-10-07	cs.LG	Phase-HDC: Replacing Optimizer History with Gradient Thresholds in Discrete Phase Learning
+2610.10854	2026-10-07	cs.LG	KDFP: A first-principles approach to knowledge distillation in large language models
+2610.10042	2026-10-07	cs.AI	Learning to Accumulate Knowledge with Mutual Information
+2610.10533	2026-10-07	cs.CL	EngramEdit: Decoupled Knowledge Updates in LLMs through Conditional Memory
+2610.08592	2026-10-06	cs.LG	CNet: A Complex-Valued Deep Learning Framework with Wirtinger Autodifferentiation and FFT--Hadamard Convolution
+2610.09124	2026-10-06	cs.LG	Spatial Induction Heads: In-Context Learning of Multidimensional Cellular Automata
+2610.09209	2026-10-06	cs.CL	Multi-Objective Aligned Small Language Model Framework for SUD Patient Dialogue Generation
+2610.07913	2026-10-06	cs.CV	Multimodal Knowledge Distillation for Gastric Adenocarcinoma Classification from Whole-Slide Images
+2610.07706	2026-10-06	cs.LG	WASD: Wasserstein-based Knowledge Distillation for Large Language Models
+2610.08208	2026-10-06	cs.CL	STRUCTURALCOST: A controlled reading time dataset for modeling human sentence processing difficulty
+2610.07936	2026-10-06	cs.CL	Pseudowords as probes: Large Language Models show little of the sublexical sensitivity that governs human pseudoword processing
+2610.07780	2026-10-06	cs.CL	APEX: Speculate smarter, not deeper
+2610.08540	2026-10-06	cs.AI	Toward Alignment Scaling Laws: A Framework and First Preregistered Measurements
+2610.07676	2026-10-06	cs.LG	Exact-Solution Volume and Length Generalization in Transformers
+2610.05879	2026-10-05	cs.CL	Learning to Learn a Language
+2610.05978	2026-10-05	cs.CL	Byte Language Models: Scaling, Emergent Abstractions, and Information Allocation
+2610.07247	2026-10-05	cs.LG	Learning What to Distill: Bilevel Top-K Token Selection for Self-Distillation in Large Language Models
+2610.05238	2026-10-04	cs.CY	The Law of DeepSeek
+2610.04977	2026-10-04	cs.AI	Do LLMs Understand Sequential Structure? A Controlled Study of Inference and Generation
+2610.04898	2026-10-04	cs.CL	A Systematic Analysis of the Predictive Power of LM Surprisal in Reading Chinese
+2610.03463	2026-10-02	quant-ph	Generalization of Transformer-Based Neural Quantum States via In-Context Learning
+2610.03842	2026-10-02	cs.LG	KVE-KD: Key Visual Evidence-Guided Knowledge Distillation for Vision-Language Models
+2610.01984	2026-10-01	cs.CL	Universal Byte-Level Encoding: UTF-8/UTF-16 Routing to Reduce Cross-Script Token-Budget Disparities
+2610.01634	2026-10-01	cs.CL	Yo-ByT5: High-Fidelity Yorùbá Diacritic Restoration and Its Robustness to Quantization
+2610.00997	2026-10-01	cs.CL	Distilling Directional Verification
+2609.39001	2026-09-30	cs.CL	The Invisible Language Tax: Token Premiums of French and Regional Languages in 2026 LLM Tokenizers, and a French-Optimized Prototype
+2609.39920	2026-09-30	cs.CV	MCD: Causal Distillation of Multimodal In-Context Learning in Large Vision-Language Models
+2609.39346	2026-09-30	cs.CL	Offline Guidance, Online Reasoning: Reusing LLM Feedback for Small Language Models
+2609.38668	2026-09-29	cs.CR	Z-Sigil: A Public-Key Cryptosystem with Chained Selection over a Fiber Bundle of Module-Lattice Keys
+2609.36941	2026-09-29	cs.CR	Practical Secrets Extraction against Black-box LLMs
+2609.36734	2026-09-29	cs.CL	Distilling What Matters: Confidence-Aware Selective Distillation for Large Language Models
+2609.36695	2026-09-29	cs.LG	Know Thyself, Teach Thyself: Internal Information Flow for Selective Self-Distillation
+2609.36630	2026-09-29	cs.AI	A Comprehensive Survey of Agent Distillation across Models, Artifacts, and Harnesses
+2609.36371	2026-09-28	cs.SE	LatentSift: Policy-State Filtering for Token-Efficient Verification of Software Engineering Agents
+2609.34539	2026-09-28	cs.CV	TSGate: Timestep-Aware Gated Attention for Diffusion Transformers
+2609.35459	2026-09-28	eess.SP	Compressed LLM Reprogramming for Vision-Aided Beam Prediction in Vehicular Networks
+2609.34408	2026-09-28	cs.CV	Distilling Visual Reasoning into Text Space
+2609.35932	2026-09-28	cs.CR	Same Bytes, Different Authority: Reserved-Token Representations in Chat-Template Prompt Injection
+2609.35457	2026-09-28	cs.CV	How Far Are We from Removing the Visual Encoder? Scaling Laws for Encoder-Free Multimodal Pretraining
+2609.33395	2026-09-27	cs.CL	Preserving Morphemes: Morphology-Guided Pre-Tokenization for Nepali
+2609.33791	2026-09-27	cs.LG	Do We Really Need KL Divergence for On-Policy Distillation of Large Language Models?
+2609.33727	2026-09-27	stat.ML	A Statistical Perspective on Knowledge Distillation: Foundations, Classical Methods, and Large Language Model Extensions
+2609.33601	2026-09-27	cs.AI	JustQuant: You Don't Need Smoothing, SVD, or Rotation for 4-Bit Activation Quantization
+2610.12495	2026-09-26	cs.LG	Kairos: Toward a Byte-Level Foundation Model for Every Modality
+2609.32168	2026-09-26	eess.SY	A Priority-Aware Dual-Channel Feature Fusion Method for Urban Rail Service Traffic Classification
+2609.31012	2026-09-25	cs.CR	Breaking the Black Box: Byte-Level Boundary Inference of Real-World Antivirus Systems
+2609.31003	2026-09-25	cs.CR	Weaponizing Ground Truth: Data Poisoning Attacks by Exploiting Boundary Misalignment Between Antivirus Software and Learning-Based Detectors
+2609.31458	2026-09-25	stat.ML	Nonparametric In-Context Learning under Growing Geometric Complexity: Minimax Optimality and Local Geometry-Adaptivity of Transformers
+2609.31224	2026-09-25	cs.SD	Acoustic-to-Text KV Compression for Full-Duplex Speech Models
+2609.29397	2026-09-24	cs.CL	Baseline Shape Decides the Verdict: A Controlled Re-Examination of Ternary Language Models at 60K Parameters
+2609.29060	2026-09-24	stat.ML	Transformers as Cross-Task Learners: Shared Structure Drives Sample Efficiency in In-Context Learning
+2609.26893	2026-09-22	cs.CR	ACTS: A multi-tier benchmark evaluating LLM cipher identification under controlled blind conditions
+2609.25643	2026-09-22	cs.AI	Ladders of Thought: A Self-Evolving Curriculum of Progressively Simplified Reasoning Traces
+2609.24042	2026-09-21	cs.LG	Q-DEQ: Discrete Solving and Quantization for Deep Equilibrium Models in Time Series Forecasting under Edge Deployment Coding Constraints
+2609.24177	2026-09-21	cs.CL	Efficient LLM Distillation for Bangladesh Legal Context: A Smartphone-Compatible Retrieval-Augmented Generation Model
+2609.23601	2026-09-20	cs.CV	PREM: Prefix-Steered Recurrent Memory for Long-Video Understanding
+2609.25081	2026-09-18	cs.CL	ufakzeka-1: Building and Evaluating a 151M-Parameter Turkish Language Model from Scratch
+2609.22519	2026-09-18	cs.HC	The Choreographic Genome: Amplifying the Silent Structure of Text into Dance
+2609.21638	2026-09-18	physics.soc-ph	Detectability limits of scaling laws
+2609.19622	2026-09-17	cs.IR	Geometric Gain Graph: Zero-Token Graph Construction for Multi-Hop RAG
+2609.18516	2026-09-16	cs.CL	Align, Integrate, and Fire: Efficient Token-Level Alignment for Zero-Shot SpeechLLMs
+2609.18304	2026-09-16	cs.CL	Rollback the World, Keep the Reflection: Rollback-Induced Reflection for Long-Horizon LLM Agents
+2609.16485	2026-09-15	stat.ML	Certified Inference and Training for Deep Equilibrium Networks: A Continuation Framework with Polynomial Complexity Guarantees
+2609.14967	2026-09-14	cs.CL	A Corpus-Aligned Uthmani-to-Standard Quranic Word Mapping and a Deterministic Recitation Validator
+2609.13580	2026-09-11	cs.AI	FLoKD: Adaptive Knowledge Distillation for Federated Low-Rank LLM over Wireless Networks
+2609.12913	2026-09-11	cs.CL	Parameter-Efficient Retrievers for Polish and European Languages
+2609.12303	2026-09-11	cs.CL	Breaking the Token Ceiling: Distilling Smaller, Stronger Byte Models
+2609.11231	2026-09-10	cs.AI	A Voice-Interactive Multi-Agent System for Smart Operating Rooms: Architecture Design and Key Technologies
+2609.10321	2026-09-09	cs.CL	On-Policy Distillation for Vision-Language Model Adaptation, an Effective Paradigm on Low-Quality Multimodal Data
+2609.09974	2026-09-09	cs.CL	Towards Stress-Aware Sentence-Level Filipino G2P With Weakly-Supervised ByT5 Fine-Tuning
+2609.09934	2026-09-09	cs.IT	Collision-Free Schedule Acquisition through Slotted ALOHA: Scaling Laws and Fluctuations
+2609.06974	2026-09-07	cs.CL	Train Overcomplete, Deploy Compact: Scaling Recovery Capacity for Structured LLM Pruning
+2609.05801	2026-09-05	cs.AI	Evidence-Aligned Local Composition of Discrete Experts for Sequence Restoration
+2609.05782	2026-09-05	cs.AI	Distilling Vision-Language Models for On-Device Fire Understanding
+2609.04646	2026-09-04	cs.CV	Importance-Aware Low-Rank Distillation of Diffusion Transformers
+2609.03320	2026-09-03	cs.SD	Beyond .WAV: Design and Software Verification of VocalCap, a Traceable Browser-Based Audio Capture System for Vocal Biomarker Research
+2609.03747	2026-09-03	eess.SP	Closing the Semantic-Edge Gap: Tiny Language Models for 6G Wireless Intelligence
+2611.28001	2026-09-03	cs.HC	Social-Qwen: From Individual Nonverbal Cues and Emotion to Multiparty Social Dynamics Understanding with Instruction Tuning
+2609.04262	2026-09-02	cs.SD	Low-Latency Spell Correction for Japanese Music Search Queries
+2609.02339	2026-09-02	cs.LG	AGI Maze Prediction Datasets: A Compact Benchmark for Learning World Dynamics with Transformers
+2609.01431	2026-09-01	cs.LG	Efficiently Estimating Optimal Hyperparameter Scaling Laws through Power-Law Entropy Search
+2609.00463	2026-08-31	cs.CL	Toppling the Hierarchy in Byte-level Language Modeling
+2608.31067	2026-08-31	cs.LG	Universal Transformers for Circuit Computations: Perfect Length Generalization in Tiny Transformers
+2608.30695	2026-08-31	cs.LG	Liquid Gated Attention
+2608.30337	2026-08-31	cs.LG	In-Context Learning with Tabular Foundation Models and Problem Transformations for Multilabel Antimicrobial Prediction
+2608.30092	2026-08-30	cs.CL	Arkios: An Open Bilingual English-Nepali Language Model Trained From Scratch, with a Devanagari-Aware Tokenizer
+2608.28151	2026-08-28	cs.CL	Nested Byte-Level Vocabularies Are Cheap to Deploy and Expensive to Share: A Pre-Registered Negative Result
+2608.27658	2026-08-27	cs.CL	When Tokenizers Fail: Byte-Level Chunking for Zero-Shot Transfer to Low-Resource Languages
+2608.26449	2026-08-26	cs.CL	Vowel Signs Are Not Letters: A Pre-tokenization Ceiling on Multilingual Tokenizer Fertility
+2608.22760	2026-08-24	cs.CV	ByteAction: Byte-space Action Recognition Foundation Model
+2608.23725	2026-08-24	cs.LG	Response Renormalization for Critical Deep Equilibrium Models
+2608.21837	2026-08-22	cs.CV	Towards Bitstream-corrupted Harsh Visual Understanding: Through Bitstream Language Modeling as Robust Semantic Priors
+2608.17325	2026-08-18	cs.CL	What Tokens are Learned when Tokenization is Optimized Jointly with Language Modeling?
+2608.16671	2026-08-17	cs.CL	Does the LM Head Create a Harmful Gradient Bottleneck? A Causal Test
+2608.15454	2026-08-16	cs.AI	Dynamic Multi-Byte Prediction With Hierarchical Language Models
+2608.15080	2026-08-15	cs.CL	A Pilot Study of Autocompleting Tokenizers
+2608.11805	2026-08-12	cs.CL	Hybrid Gated Attention
+2608.11071	2026-08-11	math.PR	Scaling Laws for Majority-based Opinion Dynamics in the Presence of Stubborn Agents
+2608.10188	2026-08-10	cs.DC	What Actually Serializes GPU LZ77 Decode: Three Decoders, Three Mechanisms, and an Encode-Time Lever That Removes the Last One
+2608.08989	2026-08-10	cs.CL	How Far Do Foundation Models Transfer to Infant Signals? A Cross-Dataset Transfer Audit with a Unified Need Ontology
+2608.07897	2026-08-08	cs.IT	Semantic-Aided Iterative Decoding for Uplink Non-Orthogonal Transmission
+2608.14691	2026-08-07	cs.LG	The Quantum Shortcut: Complex Phase-State Dynamics Reduce the Optimization Steps of Sequence Models
+2608.04678	2026-08-05	cs.CL	Kathleen Writes: Autoregressive Generation and Data Scaling Without Attention
+2608.04944	2026-08-05	math.NA	A geometry-based deep equilibrium model for image restoration under multiplicative Gamma noise
+2608.00837	2026-08-01	cs.CL	Pruned BPE: Post-training Visibility Pruning and Token Reallocation for Byte Pair Encoding
+2608.00582	2026-08-01	cs.CL	Writing-System-Level Tokenizer Adaptation for Byte-Level BPE
+2608.06398	2026-07-31	cs.AI	EntropyMoE: Entropy-Aware Sparse Expert Routing for Tokenizer-Free LLMs
+2607.27832	2026-07-30	astro-ph.SR	The X-ray catalogue of FGK stars within 10 pc: The coronal temperature-brightness relation explained with the RTV scaling law
+2607.26523	2026-07-29	cs.LG	The Art of Not Forgetting A Local Learning Architecture for Continual Learning
+2607.23377	2026-07-25	hep-ex	Predict before you train: Scaling Laws for particle physics foundation models
+2607.22334	2026-07-24	cs.LG	Cross-Tokenizer On-Policy Distillation via Byte-Prefix Marginalization
+2607.21752	2026-07-23	cs.LG	Parameter-free Adaptive Sparse Attention via Compression-Based Content Selection
+2607.21866	2026-07-23	cs.LG	Scaling Laws for Classical Machine Learning on Tabular Data: A Benchmark Study
+2607.15819	2026-07-17	cs.LG	In-context learning of closed form solution to simple linear regression task using transformer with linear self-attention
+2607.16117	2026-07-17	cs.CL	Rate-Utility Frontiers for Language Encodings: Comparing Tokens, Bytes, and Pixels Under Controlled Linguistic Content
+2608.21384	2026-07-17	cs.CL	Beyond Two Bytes per Letter: Tokenization Overhead in Cyrillic AI Systems
+2607.15421	2026-07-16	cs.LG	qZACH-ViT: Quantization-Aware Intrinsic Explanations with Recursive Attribution-Stabilized Optimization
+2607.14480	2026-07-16	cs.CL	Lower-Resource, Higher Scores: Language Bias in LLM Evaluators
+2607.11116	2026-07-13	cs.LG	The Equilibrium Is the Initialization: Lazy Identity Collapse in Physics-Structured Deep Equilibrium Reasoning
+2607.09530	2026-07-10	cs.CL	FreyaTTS: A Compact Tokenizer-Free Flow-Matching Transformer for Turkish-First Speech Synthesis
+2607.06027	2026-07-07	cs.SD	Fréchet Distance Loss on Speech Representations for Text-to-Speech Synthesis
+2607.05016	2026-07-06	cs.CR	Algorithmically Presented Numbers and Canonical Representations in Cryptographic Protocols
+2607.02344	2026-07-02	cs.LG	Self-Gating Attention for Efficient Time Series Forecasting
+2607.02800	2026-07-02	cs.LG	Induction Heads Interpolate N-Grams
+2607.00479	2026-07-01	cs.LG	Ghost in the Kernel: In-Context Learning with Efficient Transformers via Domain Generalization
+2606.31203	2026-06-30	physics.plasm-ph	Nonlinear modeling of the scaling law for the m/n=3/2 error field penetration threshold
+2606.29347	2026-06-28	cs.LG	Does Regime-Gated Attention Help Stock Return Prediction? A Leakage-Controlled, Pre-Registered Evaluation
+2606.26618	2026-06-25	cs.CL	Closing the Quality Gap in Low-Resource Text-to-Speech: LoRA Fine-Tuning of VoxCPM2 for Khmer and Korean
+2606.26556	2026-06-25	cs.SD	WQ-Fusion: Dynamic Gated Attention for Cross-Domain Audio Representation
+2606.25342	2026-06-24	cs.LG	Lifelong In-Context Learning with Transformers Requires Parametric Forms of Attention
+2606.24722	2026-06-23	cs.AI	Decentralised AI Training and Inference with BlockTrain
+2606.20993	2026-06-18	cs.CL	Phonemes to the Rescue: Multilingual Tokenization Based on International Phonetic Alphabet
+2606.16694	2026-06-15	cs.LG	When Does Depth Matter For In-Context Learning? Adaptive Inference in Deep Transformers
+2606.15044	2026-06-13	cs.CL	Equity with Efficiency: An Empirical Study of Tokenizers for Multilingual Large Language Models
+2606.09490	2026-06-08	physics.flu-dyn	Scaling laws and local enhancements of buoyancy flux in stratified turbulent flows
+2606.07484	2026-06-05	astro-ph.EP	A New Scaling Law for Non-Dipolar Magnetic Fields in Rapidly Rotating Stars and Planets
+2606.07414	2026-06-05	cs.LG	Sparsely gated tiny linear experts
+2606.06725	2026-06-04	eess.IV	Compute-Optimal Network Design for Echocardiography Myocardial Segmentation and Perfusion Quantification using Neural Scaling Laws
+2606.05610	2026-06-04	cs.CL	Predictable Scaling Laws of Optimal Hyperparameters for LLM Continued Pre-training
+2606.05345	2026-06-03	cs.LG	PJ-RoPE: A Fourier-Jet-Affine Position Space for Relative Attention
+2606.05257	2026-06-03	cs.LG	Scaling Laws for Behavioral Foundation Models over User Event Sequences
+2606.04058	2026-06-02	cs.LG	Spectral Scaling Laws of Muon
+2606.03180	2026-06-02	cs.CV	GLINT: Sparsely Gated Vision-Language Alignment for Fine-Grained Radiology Representations
+2606.02100	2026-06-01	cs.CL	PortBERT: Navigating the Depths of Portuguese Language Models
+2606.01806	2026-06-01	cs.CL	ProbeScale: Probing Analysis to Optimize Neural Scaling Laws for Efficient Small Language Model Inference
+2605.31423	2026-05-29	cs.LG	Fixed Universal Transformers
+2605.30080	2026-05-28	cs.CL	Adaptive Targeted Dynamic Chunking for Tokenization-Free Hierarchical Model
+2605.29459	2026-05-28	cs.CL	Kronecker Embeddings: Byte-Level Structured Token Representations for Parameter-Efficient Language Models
+2605.26355	2026-05-25	cs.LG	Energy-Gated Attention and Wavelet Positional Encoding: Complementary Inductive Biases for Transformer Attention
+2605.24270	2026-05-22	cs.AI	Safety-Oriented Routing Analysis of Mixtral MoE Under Benign and Harmful Prompts
+2605.21842	2026-05-21	cs.LG	Energy-Gated Attention: Spectral Salience as an Inductive Bias for Transformer Attention
+2605.19705	2026-05-19	math.OC	i-DEQ: A stable inertial deep equilibrium model for image restoration
+2605.15523	2026-05-15	cs.CV	Self-Prompting Diffusion Transformer for Open-Vocabulary Scene Text Editing via In-Context Learning
+2605.14567	2026-05-14	stat.ML	Scaling Laws from Sequential Feature Recovery: A Solvable Hierarchical Model
+2605.11753	2026-05-12	cs.AI	Towards Visually Grounded Multimodal Summarization via Cross-Modal Transformer and Gated Attention
+2605.11034	2026-05-11	cs.CR	MambaNetBurst: Direct Byte-level Network Traffic Classification without Tokenization or Pretraining
+2605.09630	2026-05-10	cs.CL	Scratchpad Patching: Decoupling Compute from Patch Size in Byte-Level Language Models
+2605.08288	2026-05-08	cs.LG	UMEDA: Unified Multi-modal Efficient Data Fusion for Privacy-Preserving Graph Federated Learning via Spectral-Gated Attention and Diffusion-Based Operator Alignment
+2605.08044	2026-05-08	cs.CL	Fast Byte Latent Transformer
+2605.05176	2026-05-06	cs.LG	Understanding In-Context Learning for Nonlinear Regression with Transformers: Attention as Featurizer
+2605.02296	2026-05-04	cs.IT	Semantic Ordered Statistics Decoding
+2605.02270	2026-05-04	cs.CL	A Systematic Benchmark of Machine Transliteration Models for the Tajik-Farsi Language Pair: A Comparative Study from Rule-Based to Transformer Architectures
+2604.27607	2026-04-30	cs.CL	JaiTTS: A Thai Voice Cloning Model
+2604.26353	2026-04-29	cs.CV	GateMOT: Q-Gated Attention for Dense Multi-Object Tracking
+2604.27263	2026-04-29	cs.CL	Decoupling the Benefits of Subword Tokenization for Language Model Training via Byte-level Simulation
+2604.25858	2026-04-28	cs.LG	Investigation into In-Context Learning Capabilities of Transformers
+2604.21999	2026-04-23	cs.LG	Universal Transformers Need Memory: Depth-State Trade-offs in Adaptive Recursive Reasoning
+2604.20813	2026-04-22	cs.CV	Adapting TrOCR for Printed Tigrinya Text Recognition: Word-Aware Loss Weighting for Cross-Script Transfer Learning
+2604.19344	2026-04-21	cs.RO	Quadruped Agile Locomotion: Sparsely Gated Mixture of Experts with Visual Input
+2606.05175	2026-04-17	cs.CL	Generic Triple-Latent Compression with Gated Associative Retrieval
+2604.12151	2026-04-14	cs.LG	Distinct mechanisms underlying in-context learning in transformers
+2604.11279	2026-04-13	cs.CV	A Deep Equilibrium Network for Hyperspectral Unmixing
+2604.11010	2026-04-13	cs.CV	Byte-level generative predictions for forensics multimedia carving
+2604.07969	2026-04-09	cs.CL	Kathleen: Oscillator-Based Byte-Level Text Classification Without Tokenization or Attention
+2604.07466	2026-04-08	cs.CL	Cross-Tokenizer LLM Distillation through a Byte-Level Interface
+2604.06356	2026-04-07	cs.CL	In-Context Learning in Speech Language Models: Analyzing the Role of Acoustic Features, Linguistic Structure, and Induction Heads
+2604.02149	2026-04-02	cs.CR	AEGIS: Adversarial Entropy-Guided Immune System -- Thermodynamic State Space Models for Zero-Day Network Evasion Detection
+2604.25930	2026-04-01	cs.CL	Associative-State Universal Transformers: Sparse Retrieval Meets Structured Recurrence
+2604.01094	2026-04-01	cs.CL	Temporal Dependencies in In-Context Learning: The Role of Induction Heads
+2603.28028	2026-03-30	cs.CV	Efficient Domain Adaptation for Text Line Recognition via Decoupled Language Models
+2603.27281	2026-03-28	cs.RO	HiFlow: Tokenization-Free Scale-Wise Autoregressive Policy Learning via Flow Matching
+2603.15953	2026-03-16	cs.CL	A Family of LLMs Liberated from Static Vocabularies
+2603.13169	2026-03-13	quant-ph	Circuit Optimization for Universality Transformation
+2603.10963	2026-03-11	cs.CV	Pointy - A Lightweight Transformer for Point Cloud Foundation Models
+2603.16917	2026-03-10	cs.LG	HoloByte: Continuous Hyperspherical Distillation for Tokenizer-Free Modeling
+2604.09603	2026-03-10	cs.DC	ECHO: Elastic Speculative Decoding with Sparse Gating for High-Concurrency Scenarios
+2603.04348	2026-03-04	cs.CV	RANGER: Sparsely-Gated Mixture-of-Experts with Adaptive Retrieval Re-ranking for Pathology Report Generation
+2603.03583	2026-03-03	cs.CL	ByteFlow: Language Modeling through Adaptive Byte Compression without a Tokenizer
+2603.02531	2026-03-03	cs.LG	Guidance Ends When Reading Ends: Retrieval-Gated Attention Guidance for Diffusion Models through a Hopfield Lens
+2603.02597	2026-03-03	cs.CL	GPUTOK: GPU Accelerated Byte Level BPE Tokenization
+2602.17027	2026-02-19	cs.LG	Transforming Behavioral Neuroscience Discovery with In-Context Learning and AI-Enhanced Tensor Methods
+2602.13091	2026-02-13	cs.CV	BAAF: Universal Transformation of One-Class Classifiers for Unsupervised Image Anomaly Detection
+2602.10603	2026-02-11	cs.LG	dnaHNet: A Scalable and Hierarchical Foundation Model for Genomic Sequence Learning
+2602.03297	2026-02-03	cs.LG	Lipschitz Multiscale Deep Equilibrium Models: A Theoretically Guaranteed and Accelerated Approach
+2602.01007	2026-02-01	cs.CL	Distilling Token-Trained Models into Byte-Level Models
+2601.20796	2026-01-28	cs.CL	Dissecting Multimodal In-Context Learning: Modality Asymmetries and Circuit Dynamics in modern Transformers
+2601.10058	2026-01-15	cs.LG	Unlabeled Data Can Provably Enhance In-Context Learning of Transformers
+2601.05531	2026-01-09	q-bio.GN	DNATokenizer: A GPU-First Byte-to-Identifier Tokenizer for High-Throughput DNA Language Models
+2602.23372	2025-12-27	cs.IR	Democratizing GraphRAG: Linear, CPU-Only Graph Retrieval for Multi-Hop QA
+2512.18634	2025-12-21	cs.LG	From Shortcut to Induction Head: How Data Diversity Shapes Algorithm Selection in Transformers
+2512.17262	2025-12-19	cs.LG	SHARP-QoS: Sparsely-gated Hierarchical Adaptive Routing for Joint Prediction of QoS
+2511.16893	2025-11-21	cs.CL	Predicting the Emergence of Induction Heads in Language Model Pretraining
+2511.11758	2025-11-13	q-bio.QM	Protein Structure Tokenization via Geometric Byte Pair Encoding
+2511.06376	2025-11-09	cs.LG	Vocabulary In-Context Learning in Transformers: Benefits of Positional Encoding
+2511.01033	2025-11-02	cs.AI	On the Emergence of Induction Heads for In-Context Learning
+2510.25753	2025-10-29	stat.ML	How Data Mixing Shapes In-Context Learning: Asymptotic Equivalence for Transformers with MLPs
+2409.14107	2024-09-21	cs.CL	Routing in Sparsely-gated Language Models responds to Context
+2403.07449	2024-03-12	physics.plasm-ph	Single-Switch Transformer-less Power Supply for Low Temperature Plasma Jet -- 3.3 kV SiC MOSFET opportunities
+2403.01851	2024-03-04	cs.CL	Rethinking LLM Language Adaptation: A Case Study on Chinese Mixtral
+2401.04088	2024-01-08	cs.LG	Mixtral of Experts
+2312.14557	2023-12-22	cs.CL	Aurora:Activating Chinese chat capability for Mixtral-8x7B sparse Mixture-of-Experts through Instruction-Tuning
+2311.17401	2023-11-29	cs.LG	Gene-MOE: A sparsely gated prognosis and classification framework exploiting pan-cancer genomic information
+2211.06493	2022-11-11	eess.AS	Handling Trade-Offs in Speech Separation with Sparsely-Gated Mixture of Experts
+2210.11698	2022-10-21	cs.LG	Learning Robust Dynamics through Variational Sparse Gating
+2209.08326	2022-09-17	eess.AS	Parameter-Efficient Conformers via Sharing Sparsely-Gated Experts for End-to-End Speech Recognition
+2204.10598	2022-04-22	cs.CV	Sparsely-gated Mixture-of-Expert Layers for CNN Interpretability
+2204.02120	2022-04-05	cs.RO	Event-based Navigation for Autonomous Drone Racing with Sparse Gated Recurrent Network
+2203.11703	2022-03-22	math.OC	Switching transformations for decentralized control of opinion patterns in signed networks: application to dynamic task allocation
+2112.14397	2021-12-29	cs.LG	EvoMoE: An Evolutional Mixture-of-Experts Training Framework via Dense-To-Sparse Gate
+2112.05820	2021-12-10	cs.CL	Building a great multi-lingual teacher with sparsely-gated mixture of experts for speech recognition
+2102.08688	2021-02-17	cs.LG	Switch Spaces: Learning Product Spaces with Sparse Gating
+2101.03961	2021-01-11	cs.LG	Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity
+2010.15397	2020-10-29	quant-ph	The edge switch transformation in microwave networks
+2010.08514	2020-10-16	cs.LG	Interpretable Structured Learning with Sparse Gated Sequence Encoder for Protein-Protein Interaction Prediction
+2006.13870	2020-06-24	math.CO	Spectral ordering and 2-switch transformations
+1912.11984	2019-12-27	cs.SD	MoEVC: A Mixture-of-experts Voice Conversion System with Sparse Gating Mechanism for Accelerating Online Computation
+1710.07958	2017-10-22	math-ph	Edge switching transformations of quantum graphs
+1701.06538	2017-01-23	cs.LG	Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer
