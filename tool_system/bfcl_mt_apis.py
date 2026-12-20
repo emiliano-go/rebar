@@ -273,7 +273,8 @@ def _veh_estimate_drive_feasibility_by_mileage(agent, inst, method, clause,
 
 
 def _veh_estimate_distance(agent, inst, method, clause, low):
-    places = _places(clause)
+    # the cities may be named in an earlier sentence of the same turn
+    places = _places(agent.turn_text or clause) or _places(clause)
     if len(places) < 2:
         return Unresolved(clause, "need_two_cities", method)
     a, b = places[0], places[1]
@@ -610,10 +611,10 @@ def plan_trading(agent, method, clause):
         args["username"] = user.group(1)
         args["password"] = pw.group(1)
     elif name == "get_stock_info":
-        symbol = _stock_symbol(agent, clause)
+        prefix, symbol = _symbol_plan(agent, clause)
         if symbol is None:
             return Unresolved(clause, "no_symbol", method)
-        args["symbol"] = symbol
+        return prefix + [Call("get_stock_info", {"symbol": symbol})]
     elif name == "get_symbol_by_name":
         m = re.search(r"(?:company|stock)\s+(?:called|named)?\s*['\"]?"
                       r"([A-Z][\w& ]+)", clause)
@@ -621,30 +622,32 @@ def plan_trading(agent, method, clause):
             return Unresolved(clause, "no_name", method)
         args["name"] = m.group(1).strip()
     elif name == "add_to_watchlist":
-        symbol = _stock_symbol(agent, clause)
+        prefix, symbol = _symbol_plan(agent, clause)
         if symbol is None:
             return Unresolved(clause, "no_symbol", method)
-        args["stock"] = symbol
+        return prefix + [Call("add_to_watchlist", {"stock": symbol})]
     elif name == "remove_stock_from_watchlist":
-        symbol = _stock_symbol(agent, clause)
+        prefix, symbol = _symbol_plan(agent, clause)
         if symbol is None:
             return Unresolved(clause, "no_symbol", method)
-        args["symbol"] = symbol
+        return prefix + [Call("remove_stock_from_watchlist",
+                              {"symbol": symbol})]
     elif name == "place_order":
-        symbol = _stock_symbol(agent, clause)
+        prefix, symbol = _symbol_plan(agent, clause)
         amount = re.search(r"(\d+)\s*(?:shares|stocks?|units?)", low)
-        price = re.search(r"(?:at|price of|for)\s*\$?\s*(\d+(?:\.\d+)?)",
-                          low)
+        money = re.search(r"(?:at|price of)\s*\$?\s*(\d+(?:\.\d+)?)|"
+                          r"\$\s*(\d+(?:\.\d+)?)", low)
+        price = float(money.group(1) or money.group(2)) if money else None
         order_type = "Sell" if re.search(r"\bsell\b|\bsale\b", low) else "Buy"
         if symbol is None:
             return Unresolved(clause, "no_symbol", method)
-        calls = []
-        if not price:
+        calls = list(prefix)
+        if price is None:
             # prevailing price: read it first, then place with that value
             calls.append(Call("get_stock_info", {"symbol": symbol}))
             price_ref = Ref(len(calls) - 1, "price")
         else:
-            price_ref = float(price.group(1))
+            price_ref = price
         args = {"order_type": order_type, "symbol": symbol,
                 "price": price_ref,
                 "amount": int(amount.group(1)) if amount else 1}
@@ -710,13 +713,46 @@ def plan_trading(agent, method, clause):
     return [Call(name, args)]
 
 
+def _company_name(clause):
+    """A company name the request states, for the symbol lookup."""
+    qs = quoted_literals(clause)
+    for q in qs:
+        if re.search(r"[A-Za-z]", q) and not re.search(r"\.\w{1,6}$", q):
+            return q
+    m = re.search(r"(?:company|stock|shares? of|invest in|acquire)\s+"
+                  r"(?:called |named )?(?:for )?([A-Z][\w&]*(?:\s+[A-Z][\w&]*)*)",
+                  clause)
+    return m.group(1).strip() if m else None
+
+
+def _symbol_plan(agent, clause):
+    """(calls before the target, symbol value or Ref)."""
+    symbol = _stock_symbol(agent, clause)
+    if symbol:
+        return [], symbol
+    # the company may have been named earlier in the same turn
+    company = _company_name(clause) or _company_name(agent.turn_text or "")
+    if company is None and getattr(agent, "turn_entities", None):
+        company = agent.turn_entities[-1]
+    if company is None and re.search(r"stock we just added|that stock|"
+                                     r"same stock", clause, re.I):
+        watch = getattr(agent.instance_for("TradingBot"), "watch_list", [])
+        if watch:
+            return [], watch[-1]
+    if company:
+        return ([Call("get_symbol_by_name", {"name": company})],
+                Ref(0, "symbol"))
+    return [], None
+
+
 def _stock_symbol(agent, clause):
     """A stock symbol: an explicit ticker, or a company name in live state."""
     inst = agent.instance_for("TradingBot")
     stocks = getattr(inst, "stocks", {}) or {}
-    for token in re.findall(r"\b[A-Z]{2,5}\b", clause):
-        if token in stocks:
-            return token
+    for text in (clause, getattr(agent, "turn_text", "") or ""):
+        for token in re.findall(r"\b[A-Z]{2,5}\b", text):
+            if token in stocks:
+                return token
     qs = quoted_literals(clause)
     names = list(stocks) + list((getattr(inst, "watch_list", []) or []))
     for q in qs:

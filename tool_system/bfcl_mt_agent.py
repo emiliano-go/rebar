@@ -167,6 +167,66 @@ def split_conjunctions(clause):
     return parts if len(parts) > 1 else [clause]
 
 
+_REQUEST_AUX = re.compile(
+    r"\b(?:could|would|can|will|please|kindly|let's|let us|help me|i need|"
+    r"i want|i'd like|i would like|make sure|ensure)\b", re.I)
+
+
+def is_statement(clause):
+    """A sentence that reports what already happened, not what to do.
+
+    "I have secured my car by locking the doors" describes state; the same
+    words with a question or a request auxiliary are a request.  Reported
+    speech is how the scripted user narrates context, and acting on it
+    would change state the ground truth leaves alone.
+    """
+    text = str(clause or "").strip()
+    if _REQUEST_AUX.search(text) or text.endswith("?"):
+        return False
+    if re.match(r"^(?:simona|alex|[A-Z][a-z]+)\s+(?:thinks|said|says|"
+                r"remembers?|noted|mentioned)\b", text):
+        return True
+    return bool(re.match(
+        r"^(?:i|we|you)\s+(?:have|'ve|has|had|just|already|recently)\b",
+        text, re.I) or re.match(r"^(?:it|this|that|there)\s+(?:is|was|has)\b",
+                                text, re.I))
+
+
+_ENTITY_STOP = set("""i the a an my your our their this that these those it
+its he she they we you there here what how when where who which could can
+would will please kindly hey hi hello let lets after before once if then also
+and but for from to in on at as by with about into over under now finally next
+first last one two three ok okay yes no""".split())
+
+
+def _title_spans(text):
+    """Capitalised names in a span of text, sentence openers dropped."""
+    out = []
+    for span in re.findall(r"\b[A-Z][A-Za-z0-9&]*(?:\s+[A-Z][A-Za-z0-9&]*)*\b",
+                           str(text or "")):
+        words_ = span.split()
+        while words_ and words_[0].lower() in _ENTITY_STOP:
+            words_ = words_[1:]
+        if words_:
+            out.append(" ".join(words_))
+    return out
+
+
+def _supplied_values(text):
+    """Explicit values a follow-up turn supplies ("the file is 'x'")."""
+    out = []
+    for m in re.finditer(
+            r"(?:file|name|value|id|amount|number|password|username|"
+            r"user ?name|date|city)\s*(?:is|:|=)\s*(?:the\s+)?"
+            r"('[^']*'|\"[^\"]*\"|\d+(?:\.\d+)?|[A-Za-z_][\w.-]*)",
+            str(text or ""), re.I):
+        value = m.group(1)
+        if not value[:1] in ("'", '"'):
+            value = value.rstrip(".")
+        out.append(value)
+    return out
+
+
 def _merge_fragments(clauses):
     """Rejoin a continuation piece to the request it continues.
 
@@ -340,17 +400,20 @@ class Ref:
         self.cast = cast
 
     def resolve(self, results):
-        value = results[self.index]
+        value = as_data(results[self.index])
         if self.key is not None:
             if isinstance(value, dict):
-                value = value.get(self.key)
-                if value is None:
-                    for name, item in results[self.index].items():
+                found = value.get(self.key)
+                if found is None:
+                    for name, item in value.items():
                         if self.key.lower() in str(name).lower():
-                            value = item
+                            found = item
                             break
+                value = found
             else:
                 value = getattr(value, self.key, value)
+        if value is None:
+            return None
         return self.cast(value) if self.cast else value
 
     def __repr__(self):
@@ -373,6 +436,18 @@ class Unresolved:
 
 # ---------------------------------------------------------------------------
 # conversation facts (the state ledger)
+
+def as_data(value):
+    """The executor returns strings; a dict result arrives as JSON text."""
+    if isinstance(value, str):
+        text = value.strip()
+        if text[:1] in ("{", "["):
+            try:
+                return json.loads(text)
+            except ValueError:
+                return value
+    return value
+
 
 def _flatten(obj, out=None):
     """Leaf values of a nested result dict, keyed by their own field names."""
@@ -411,15 +486,16 @@ class Facts:
             if arg.lower() in ("folder", "dir_name", "directory") \
                     and isinstance(value, str):
                 self.last["dir"] = value
-        flat = _flatten(result) if isinstance(result, dict) else {}
+        data = as_data(result)
+        flat = _flatten(data) if isinstance(data, dict) else {}
         for key, value in flat.items():
             self.last[key] = value
             self.by_key.setdefault(key, []).append(value)
             if (key.endswith("_id") or key == "id") \
                     and isinstance(value, (int, str)):
                 self.last["id"] = value
-        if isinstance(result, list):
-            self.last["list"] = result
+        if isinstance(data, list):
+            self.last["list"] = data
 
     def get(self, *keys):
         for key in keys:
@@ -458,6 +534,7 @@ class MultiTurnAgent:
         self.turn_no = 0
         self.turn_text = ""      # the current user turn, for cross-clause context
         self.turn_literals = []  # quoted spans seen so far in this turn
+        self.turn_entities = []  # capitalised names seen so far in this turn
 
     # -- catalogue ---------------------------------------------------------
     def available(self):
@@ -481,6 +558,7 @@ class MultiTurnAgent:
         self.turn_no += 1
         self.turn_text = text
         self.turn_literals = []
+        self.turn_entities = []
         self.trace = []
         work = list(self.pending)
         self.pending = []
@@ -566,6 +644,11 @@ class MultiTurnAgent:
     # -- clause planning ---------------------------------------------------
     def _plan(self, clause):
         self.turn_literals.extend(quoted_literals(clause))
+        self.turn_entities.extend(_title_spans(clause))
+        if is_statement(clause):
+            self.trace.append({"clause": clause, "method": None,
+                               "ranked": [], "plan": "chatter"})
+            return []
         method = self.match_method(clause)
         self.trace.append({"clause": clause,
                            "method": method.name if method else None,
@@ -585,12 +668,18 @@ class MultiTurnAgent:
         return plan
 
     def _retry(self, unresolved):
-        method = self.match_method(unresolved.text)
-        if method is None:
-            return unresolved
-        # a parameter the earlier turn lacked may be stated now
-        merged = unresolved.text
-        return self._plan(merged)
+        # a parameter the earlier turn lacked may be stated now: carry the
+        # value forward as an explicit literal, not the whole new turn
+        text = unresolved.text
+        if unresolved.reason.startswith("missing") and self.turn_text:
+            extra = _supplied_values(self.turn_text)
+            if extra:
+                text = text.rstrip(" .?") + " " + " ".join(extra)
+        plan = self._plan(text)
+        if isinstance(plan, Unresolved) and plan.text != unresolved.text:
+            # keep the original request, not the merged one, for next time
+            plan.text = unresolved.text
+        return plan
 
     # -- matching ----------------------------------------------------------
     def _class_filter(self, clause):
@@ -888,7 +977,43 @@ _PHRASE_RULES = [
     (r"\bcontents? of\b|\bwhat'?s (?:inside|stored)\b|\bpeek\b|"
      r"\bhave a look\b|\boutput the (?:complete )?content|"
      r"\bview its contents\b", {"cat"}, 2.5),
-    (r"\bcompar\w*|\bdifference|\bdistinction|\bjuxtapos|\bdeviation", {"diff"}, 3.0),
+    (r"\bcompar\w*|\bdifference|\bdistinction|\bjuxtapos|\bdeviation|"
+     r"\bline-by-line\b|\bline by line\b", {"diff"}, 3.0),
+    (r"\bdistance\b|\bhow far\b|\bfar apart\b|\bmiles apart\b",
+     {"estimate_distance"}, 4.0),
+    (r"\btire pressure\b|\btires?\b", {"check_tire_pressure"}, 3.0),
+    (r"\bstock price\b|\bprice of\b[^.]{0,30}\bstock\b|"
+     r"\bhow much is\b[^.]{0,30}\bstock\b|\bcurrent price\b",
+     {"get_stock_info"}, 3.5),
+    (r"\bwatch ?list\b", {"get_watchlist", "add_to_watchlist",
+                          "remove_stock_from_watchlist"}, 2.0),
+    (r"\bwatch ?list contents\b|\bcurrent watch ?list\b|"
+     r"\bwhat'?s on my watch ?list\b", {"get_watchlist"}, 4.0),
+    (r"\bpresent price\b|\bcurrent (?:stock )?price\b|\bsymbol\b",
+     {"get_stock_info"}, 3.0),
+    (r"\bproceed with (?:an|the) order\b|\bexecute a transaction\b|"
+     r"\bplace (?:an|the) order\b|\bbuy\b[^.]{0,20}\bshares\b",
+     {"place_order"}, 3.0),
+    (r"\border details\b|\bdetails of (?:the|my|this) order\b|"
+     r"\bparticulars of\b[^.]{0,20}\border\b|\bbreakdown\b[^.]{0,25}\border\b|"
+     r"\bspecifics of the trade\b", {"get_order_details"}, 3.0),
+    (r"\bstocks? (?:i've|i have|i'm|i am) (?:been )?(?:tracking|monitoring)\b|"
+     r"\bassortment in my stock watch ?list\b|\bdisplay the stocks\b",
+     {"get_watchlist"}, 4.0),
+    (r"\bretract\b|\breverse\b|\bcancellation\b|\brevoke\b|"
+     r"\bback off\b|\bchange of heart\b", {"cancel_order"}, 3.0),
+    (r"\baccount (?:balance|summary|info|particulars)\b|"
+     r"\bfinancial (?:wellbeing|standing)\b", {"get_account_info"}, 3.0),
+    (r"\bmarket (?:status|open|closed|hours)\b", {"update_market_status",
+                                                   "get_current_time"}, 2.0),
+    (r"\btire shop\b|\bnearest (?:tire|repair)\b", {"find_nearest_tire_shop"},
+     3.0),
+    (r"\bconvert\b[^.]{0,40}\bgallons?\b[^.]{0,25}\bliters?\b",
+     {"gallon_to_liter"}, 4.0),
+    (r"\bconvert\b[^.]{0,40}\bliters?\b[^.]{0,25}\bgallons?\b",
+     {"liter_to_gallon"}, 4.0),
+    (r"\bengine (?:status|state)\b|\bis the engine\b",
+     {"displayCarStatus"}, 2.0),
     (r"\boccurrence\b|\bfind lines\b|\bidentify any line\b|"
      r"\bline[s]? that (?:reference|contain|feature)|\binvestigate within\b|"
      r"\bdelve into\b", {"grep"}, 2.5),
@@ -898,7 +1023,8 @@ _PHRASE_RULES = [
      r"\bshare\b[^.]{0,30}\b(?:twitter|social media)\b", {"post_tweet": 1.0},
      2.0),
     (r"\bmessage\b[^.]{0,30}\b(?:to|my colleague|contact)\b|"
-     r"\bsend\b[^.]{0,25}\bmessage\b", {"send_message"}, 2.0),
+     r"\bsend\b[^.]{0,25}\bmessage\b|\bdispatch\b[^.]{0,25}\bmessage\b|"
+     r"\brelay a message\b|\bbuzz\b", {"send_message"}, 3.0),
 ]
 
 

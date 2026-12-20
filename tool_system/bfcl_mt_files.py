@@ -85,8 +85,11 @@ def _mention_dirs(inst, clause):
     found = []
     low = clause.lower()
     for name in _known_dir_names(inst):
-        stem = re_escape(name.rstrip("s")).lower()
-        if re_search(r"\b%s s?\b" % stem, low) and name not in found:
+        base = name.rstrip("s").lower()
+        # exact mention, plural, or a short shared stem ("archive" for
+        # "Archived"): people name a directory approximately
+        if (re_search(r"\b%s s?\b" % re_escape(base), low)
+                or (len(base) >= 5 and base[:5] in low)) and name not in found:
             found.append(name)
     # a quoted literal that names a directory
     for q in quoted_literals(clause):
@@ -245,7 +248,19 @@ def _plan_pwd(agent, inst, method, clause):
     return [Call("pwd", {})]
 
 
+def _plan_ensure(agent, inst, method, clause):
+    """An "ensure X exists" clause: create only what is actually missing."""
+    dirs = _mention_dirs(inst, clause)
+    if dirs and _find(inst, dirs[0], want_dir=True):
+        return []
+    return _plan_mkdir(agent, inst, method, clause)
+
+
 def _plan_mkdir(agent, inst, method, clause):
+    if re_words(clause, r"\bmake sure\b|\bensure\b|\bexists?\b"):
+        mentioned = _mention_dirs(inst, clause)
+        if mentioned and _find(inst, mentioned[0], want_dir=True):
+            return []
     files, dirs, other = _named_entities(inst, clause)
     new = None
     for lit in quoted_literals(clause):
@@ -411,6 +426,19 @@ def _transfer(agent, inst, method, clause, verb):
         if _find(inst, lit, want_dir=None):
             source = lit
             break
+    if source is None and re_words(clause, r"\bit\b|\bthe file\b|"
+                                  r"\bthat file\b|\bthis file\b"):
+        # "copy it over": the file the conversation just established
+        source = agent.facts.get("file")
+        for row in reversed(agent.history):
+            if source:
+                break
+            for key in ("file_name", "source", "file_name1", "file_name2"):
+                value = row["call"].args.get(key)
+                if isinstance(value, str) and _find(inst, value,
+                                                    want_dir=None):
+                    source = value
+                    break
     if source is None:
         source = pool[0] if pool else None
     if source is None:
@@ -428,11 +456,20 @@ def _transfer(agent, inst, method, clause, verb):
             cand.append(name)
     if not cand:
         return Unresolved(clause, "no_destination", method)
+    # the destination is the candidate the sentence points at ("to X",
+    # "into X"); only without such a pointer fall back to the first
+    # candidate that already exists as a directory
     dest = cand[0]
     for option in cand:
-        if _find(inst, option, want_dir=True):
+        if re_search(r"\b(?:to|into|inside|within|under)\s+(?:the\s+)?"
+                     r"['\"]?%s" % re_escape(option), clause):
             dest = option
             break
+    else:
+        for option in cand:
+            if _find(inst, option, want_dir=True):
+                dest = option
+                break
     dest_is_dir = bool(_find(inst, dest, want_dir=True))
 
     calls = _cd_calls(inst, src_dir)
@@ -445,7 +482,12 @@ def _transfer(agent, inst, method, clause, verb):
     if dest_is_dir and re_words(clause,
                                 r"\brename\b|\brenaming\b|\bunder the name\b|"
                                 r"\bnamed\b|\bcall it\b|\bas\b"):
-        new_name = quoted_literals(clause)[-1]
+        quoted = quoted_literals(clause)
+        new_name = quoted[-1] if quoted else None
+        if new_name is None:
+            m = re_search(r"(?:under the name|named|called|as|"
+                          r"rename(?:d)?(?: it)? to)\s+([\w.-]+)", clause)
+            new_name = m.group(1) if m else None
         if new_name and new_name != dest:
             dest_path = _find(inst, dest, want_dir=True)[0] + (dest,)
             calls.extend(_cd_calls(inst, dest_path))

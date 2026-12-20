@@ -23,12 +23,16 @@ count-weighted, multi-turn unweighted, overall = mean of the three sections.
 
 Adaptations (documented, not scoring changes)
 ---------------------------------------------
-- Rebar is text-in/call-out: it has no conversation.  A single-turn instance
-  is the last user message.  Multi-turn drives one Rebar step per user turn
-  with the official per-turn function catalogue (holdout functions are added
-  at their turn, exactly as the official loop does), but does not feed tool
-  results back because Rebar's surface has no place for them.  The official
-  checker still executes and compares every call against the ground truth.
+- Rebar is text-in/call-out: a single-turn instance is the last user message.
+  Multi-turn is driven by the stateful agent in ``bfcl_mt_agent`` (the
+  default; ``BFCL_MT_AGENT=0`` restores the old one-step-per-turn path).  The
+  agent keeps the official mock APIs alive for the whole episode, executes
+  every call it plans, and plans the next turn against the results - the
+  conversation state the request refers to.  Holdout functions enter the
+  catalogue at their turn, exactly as the official loop does, and a request
+  whose required function or parameter is still missing is suppressed and
+  retried on the turn that supplies it.  The official checker still
+  executes and compares every call against the ground truth.
 - Only arguments declared by the function schema are emitted: Rebar's record
   envelope (id, owner, acl, valid_from, ...) is not part of a function call.
 - Java/JavaScript values are rendered as the literal text the official type
