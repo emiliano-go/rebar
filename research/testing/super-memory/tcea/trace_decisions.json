@@ -1,0 +1,43 @@
+{
+ "full500": {
+  "calls": 710,
+  "consumer_clock_drops": 313,
+  "distinct_questions": 374,
+  "selected_aspect": {
+   "completed": 51,
+   "ongoing": 141,
+   "standing": 509,
+   "unknown": 9
+  }
+ },
+ "tcea_clocks": {
+  "calls": 141,
+  "consumer_clock_drops": 61,
+  "distinct_questions": 82,
+  "selected_aspect": {
+   "completed": 17,
+   "ongoing": 20,
+   "standing": 69,
+   "unknown": 35
+  }
+ },
+ "tcea_full": {
+  "calls": 142,
+  "consumer_clock_drops": 62,
+  "distinct_questions": 82,
+  "selected_aspect": {
+   "completed": 5,
+   "ongoing": 30,
+   "standing": 103,
+   "unknown": 4
+  }
+ },
+ "tcea_off": {
+  "calls": 153,
+  "consumer_clock_drops": 0,
+  "distinct_questions": 82,
+  "selected_aspect": {
+   "absent": 153
+  }
+ }
+}
