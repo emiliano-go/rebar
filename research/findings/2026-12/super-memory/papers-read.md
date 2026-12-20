@@ -1,0 +1,602 @@
+# Papers read - super-memory cross-paper scan
+
+Scan date: 2026-12-20. Window: submittedDate:[202512010000 TO 202612202359] (arXiv submittedDate), memory / retrieval / long-context / agent-memory / answer-formation / temporal / authority / preference / aggregation / transformers-for-memory.
+
+- **591 papers recorded** from 6 broad arXiv API queries (memory-core (120), long-term-memory (120), agent-memory (120), retrieval (120), long-context (120), multi-session (114)).
+- **38 read in depth** (marked F): a focused full-text digest of method, results, analysis and limitations per paper, not just the abstract.
+- Depth legend: **F** = full-text digest read; **A** = abstract/metadata screened.
+- Query metadata is in `scan.json`; per-paper full-text digests are in `research/prototypes/super-memory/deep/`.
+
+| arXiv | Title | Date | Depth |
+|---|---|---|---|
+| 2612.29028 | MemDirector: Instance-Conditioned Policy Routing for Adaptive Long-Term Memory Management | 2026-12-17 | A |
+| 2612.28948 | Omni-PsyBench: Benchmarking Counseling Competence of Text and Speech Language Models over Multi-Session Counseling | 2026-12-17 | A |
+| 2612.27068 | Lyncia-o1: Learning Multi-Session Counseling through Interactive Reinforcement Learning | 2026-12-16 | A |
+| 2612.27029 | Fast Weight External Memory | 2026-12-16 | A |
+| 2612.26458 | The Duty to Remember Memory: the DORY Unified SKOS Thesaurus of Memory Definitions | 2026-12-16 | A |
+| 2612.22802 | KV-Cheese: Proactive Learned KV Eviction for Long-Horizon Agents | 2026-12-14 | A |
+| 2612.21580 | Build on Recall: Query-reusable Just-in-Time Construction for On-Device Agent Memory | 2026-12-14 | A |
+| 2612.20088 | Let the Request Read the Memory: Affordable Joint Computation for Implicit Memory Retrieval | 2026-12-12 | A |
+| 2612.18117 | Beyond Recall: A Fine-Grained Multimodal Benchmark for Agent Memory across Images, Videos, and Documents | 2026-12-11 | A |
+| 2612.14996 | CompassRAG: Navigating Multi-Turn GraphRAG with Dynamic Evidence Memory and Retrieval | 2026-12-09 | A |
+| 2612.14626 | Multi-Granular Tree Memory: Preserving Temporal Locality for Long-Term Conversational Agents | 2026-12-09 | F |
+| 2612.14420 | HiDraft: Long Context Speculative Decoding with Hierarchical Drafter KV | 2026-12-09 | A |
+| 2612.14390 | Loom: Leveraging In-situ Smart Speakers for Scalable Neural Floorplan Inference | 2026-12-09 | A |
+| 2612.12580 | Guarding Memory Validity: Learning Joint Schema and Content Maintenance for Trustworthy Self-Evolving Agents | 2026-12-08 | A |
+| 2612.12440 | Unified Neural Population Tokenization for Generalizable Decoding Across Recording Conditions | 2026-12-08 | A |
+| 2612.11614 | When Knowledge Goes Stale: Evaluating and Repairing Externalized Knowledge in GUI Agents under Environment Drift | 2026-12-07 | A |
+| 2612.10320 | Different Strokes for Different Folks: Memory Transformation Routing for LLM Agents | 2026-12-07 | A |
+| 2612.09359 | Localizing Hallucinations:Weakly Supervised Spatio-Temporal Uncertainty Quantification in LLM Activations | 2026-12-06 | A |
+| 2612.08363 | Threshold-able Hybrid Search on Metadata and Text with Applications to Agentic Memory Stores in Security | 2026-12-04 | A |
+| 2612.06943 | DoubtMem: Operation-Level Faithfulness Rewards for Hallucination-Resistant Memory Extraction | 2026-12-04 | A |
+| 2612.06745 | Dual-Stream Agentic Memory Construction and Evaluation for Long-Term Persona-Driven Conversational Systems | 2026-12-04 | A |
+| 2612.06184 | DarijaEEG: An EEG Corpus of Imagined and Articulated Speech in Moroccan Darija, with a Reproducible Decoding Benchmark | 2026-12-03 | A |
+| 2612.05645 | E2Mem: Learning to Evolve Agentic Memory Efficiently via Reasoning within Semantic Boundaries | 2026-12-03 | A |
+| 2612.05551 | Bit-Aware Scaling Laws for Memory-Bounded Dense Retrieval | 2026-12-03 | A |
+| 2612.05380 | EchoMem: Evaluating Implicit Associations in Long-Term Conversational Assistants | 2026-12-03 | A |
+| 2612.04831 | LongMemOS: Zero-LLM-Write Deterministic Long-Term Memory for Enterprise AI Agents | 2026-12-03 | F |
+| 2612.03541 | Schema-Mem: Structured and Evolving Memory for Long-term Conversational Knowledge | 2026-12-02 | A |
+| 2611.41580 | OmniMemBench: Towards Scalable Evaluation of Long-Term Omni-Modal Agent Memory | 2026-11-30 | A |
+| 2611.41382 | Deterministic Conflict Resolution for Shared Memory in Multi-Agent LLM Systems | 2026-11-30 | F |
+| 2611.41223 | Towards Trustworthy AI Agents through Ontologies, Knowledge Graphs and Agent Memory Management. A Joint Statement from the Olympia AI Data Infrastructure Summit 2026 | 2026-11-30 | A |
+| 2611.41123 | PRISM: A Personalized Dual-Memory Self-Evolving Framework | 2026-11-30 | A |
+| 2611.37442 | MemTab: An Efficient Memory Chunking and Indexing Method Based on Position-Space Combinatorial Optimization | 2026-11-27 | A |
+| 2611.36706 | MemRSI: Learning Self-Improving Memory Agents via Recursive Policy-Harness Evolution | 2026-11-26 | A |
+| 2611.36464 | EmbodiedExploreGym: Completing Embodied Tasks through Exploration, Interaction, and Memory | 2026-11-26 | A |
+| 2611.34576 | Procedure Inference as Memory: Learning Recruiter Decision Procedures from OKF-Structured Episodes in Multi-Session Hiring Assistants | 2026-11-25 | A |
+| 2611.33625 | State Space Attention: Learning Context-Dependent Memory Retention | 2026-11-25 | A |
+| 2611.33124 | SAG-Mem-1.0 Technical Report | 2026-11-24 | A |
+| 2611.32063 | Integral DeltaNet: Improved Linear Attention with Adaptive Memory Integration | 2026-11-24 | A |
+| 2612.08109 | Spiking World Models with Persistent Dendritic Neurons | 2026-11-23 | A |
+| 2611.29255 | NoeVera: Can Knowledge Guide Experiments and Experiments Refine Knowledge? | 2026-11-22 | A |
+| 2611.29004 | Consumer-Time Validity in Stateful AI Runtimes: Verifying Recovered State and Deferred Authority | 2026-11-21 | F |
+| 2611.24422 | Resolution as Attention for Efficient Agent Memory Perception | 2026-11-18 | A |
+| 2611.23691 | MEM-STRESS: Longitudinal Field Study of a Wearable-Informed AI Chatbot for Stress Management | 2026-11-18 | A |
+| 2611.24969 | Global Importance Estimation for KV Cache Eviction | 2026-11-16 | A |
+| 2611.20733 | MemEmo: Evaluating Emotion in Memory Systems | 2026-11-16 | A |
+| 2611.20144 | HEAMS: Holistic Evaluation of Agent Memory Systems | 2026-11-15 | A |
+| 2611.19349 | SMELL: Sparsity-aware Memory Efficient Federated Fine-tuning for Long-context LLMs | 2026-11-14 | A |
+| 2611.17316 | CoReMem: Cost-Internalizing Memory for Successive Coding Tasks with Prospective Valuation | 2026-11-12 | A |
+| 2611.17068 | Discovering Effective Agent Memory Designs through Program Evolution | 2026-11-12 | A |
+| 2611.15729 | DISCERN: Preserve at Write, Resolve at Read for Persistent LLM-Agent Memory | 2026-11-11 | F |
+| 2611.14009 | Coding Agent Memory Post-Training II: Unlocking the Memory Potential of Pre-trained File Operations for Long-Horizon Tasks via On-Policy Distillation | 2026-11-10 | A |
+| 2611.13426 | BioMem: Agentic Memory for Biomedical LLM Agents | 2026-11-10 | A |
+| 2611.13127 | Activation-Guided Graph Retrieval for Cognitive Memory Reconstruction in Language Model Systems | 2026-11-09 | A |
+| 2611.12872 | HiVe-Mem: Interleaving Horizontal Memory Expansion and Vertical Evidence Composition for Multimodal Agents | 2026-11-09 | A |
+| 2611.10683 | TransMem: Transition-Aware Retrieval for Evolving Personal Memory | 2026-11-07 | F |
+| 2611.09721 | MemoryDojo: Benchmarking Poisoning Through LLM Agent Memory | 2026-11-06 | A |
+| 2611.09625 | Encoding Memory in World Models with Test-Time Model-Based Reinforcement Learning | 2026-11-06 | A |
+| 2611.08263 | Scaling Neural Motor Decoding via Decoupled Behavioral Pretraining | 2026-11-05 | A |
+| 2611.07631 | MEMOIR: A Training-Free Memory Lifecycle for Long-Horizon LLM Agents | 2026-11-05 | F |
+| 2611.07554 | The Memory Trap: Language Agents Overgeneralize from Benign Interactions | 2026-11-05 | A |
+| 2611.05791 | FlyHash for LLM Agent Memory: An Empirical Validation and a New Application | 2026-11-04 | A |
+| 2611.05753 | Toward a Compositional Knowledge Architecture for a Shared Organizational Cortex | 2026-11-03 | A |
+| 2611.05636 | Route to Remember: Adaptive Memory Selection for LLM Agents | 2026-11-03 | A |
+| 2611.04867 | One Assistant, Many Memories: Benchmarking Real-World Group Assistance When Recall Is Not Enough | 2026-11-03 | A |
+| 2611.03826 | Rethinking Next-Visit Diagnosis Prediction Beyond Aggregate Metrics: Retrieval--Memory Multi-Agent Adjudication | 2026-11-02 | A |
+| 2611.02612 | Scalaris: A Scalable Enterprise Memory Architecture for Conversational AI Assistants | 2026-11-02 | A |
+| 2611.02480 | Chain on Demand: Deferred Evidence Organization for Long-Term Conversational Memory | 2026-11-02 | A |
+| 2611.02440 | Harvesting SWE Benchmarks from Wild Vibe Coding Sessions | 2026-11-02 | A |
+| 2611.00988 | Pulse: Long-Horizon Tasks Need Streaming Personalization | 2026-10-31 | A |
+| 2611.00450 | From Lookups to Lessons: Turning Retrieved Knowledge into Parametric Memory | 2026-10-30 | A |
+| 2610.41521 | KITE: Retrieval as a Decision Procedure for Long-Term Conversational Memory | 2026-10-30 | F |
+| 2610.39477 | Topology Survives Shuffling: Robust Long-Context Memory Access Prediction for Graph Analytics | 2026-10-29 | A |
+| 2610.39468 | Soei: Structured Observability of Evidence and Intent for Multi-Agent AI Software Engineering | 2026-10-29 | A |
+| 2612.27248 | Compile-on-Read or Compile-on-Write? A Hybrid Context Graph for Agentic Retrieval | 2026-10-27 | A |
+| 2610.37645 | Multi-State Linear Attention with Generalized Second-Order Routing | 2026-10-27 | A |
+| 2610.37524 | GTFormer: A Syntax-Free Graph Network Alternative to Transformers for 8192$\times$ Length Extrapolation in Linear Time | 2026-10-27 | A |
+| 2610.36153 | Stratum: Repository Memory for Coding Agents Beyond the Context Window | 2026-10-26 | A |
+| 2610.34673 | Agent Memory as Recommendation: Recommender-System Design for Long-Term Memory of LLM Agents | 2026-10-26 | A |
+| 2612.13756 | SeaMem: Structured Evidence Access for Long-Term Agent Memory | 2026-10-25 | A |
+| 2610.33432 | ConMem: Counterfactual Multi-Scenario Probing for Resolving LLM Memory Misalignment | 2026-10-24 | A |
+| 2610.31840 | SPECMEM: Accelerating Agentic Tool Calling via Live Memory Management | 2026-10-22 | A |
+| 2610.31656 | METTA: Memory-Enhanced Test-Time Adaptation for Meta-Reinforcement Learning | 2026-10-22 | A |
+| 2610.31272 | Memory-Aware Reward Modeling: Learning Human Preferences for LLM Memory Use | 2026-10-22 | A |
+| 2610.30755 | Is Complex Agentic Memory Always Needed? Naive RAG Is Stronger Than We Thought | 2026-10-22 | A |
+| 2611.33174 | MGMem: An Efficient, Deterministic, and Provenance-Preserving Framework for Long-Horizon Agent Memory | 2026-10-21 | A |
+| 2611.31265 | SD-Cache: Learnable Memory Consolidation with State-Guided Dynamic Caching | 2026-10-21 | A |
+| 2610.29823 | MemoryTax: The Bitter Lesson of Agent Memory | 2026-10-21 | A |
+| 2610.29671 | Uni-Mem: Learning a Long-Horizon Agentic Memory Manager with Unified Online Policy Optimization | 2026-10-21 | A |
+| 2610.29357 | Memory-Centric Continual Learning for AI Agents | 2026-10-21 | A |
+| 2610.29249 | MOSAIC: An Omni-Modal Benchmark for Long-Term Memory and Cross-Modal Reasoning in Conversational Agents | 2026-10-21 | A |
+| 2610.28315 | Disclosure Begets Disclosure: A Self-Reinforcing Privacy Loop in LLM Agents with Persistent Memory | 2026-10-20 | A |
+| 2610.28093 | ClawMMU: Protection-Coherent Virtual Memory for Stateful LLM Agents | 2026-10-20 | A |
+| 2610.27700 | Memory as Code: Declarative Retrieval over Codified Long-Term Memory | 2026-10-20 | A |
+| 2610.27032 | M-Plan: Comprehensive Planning For LLM Agents with Memory Arrangement | 2026-10-19 | A |
+| 2610.26834 | Kronecker Delta Rule for Long Context Linear Attention | 2026-10-19 | A |
+| 2610.26754 | TokenGate: Adapting LLMs for Fast and Memory-Efficient Prefill with Learned Token Pruning | 2026-10-19 | A |
+| 2610.26433 | The Geometry of Agent Memory: Forecasting Retrieval-Bound Memory Failures, and Characterizing Its Limits | 2026-10-19 | A |
+| 2610.25970 | GLOBE: Geometry-Led Online Behavioral Early Exit via Unit-Sphere Trajectories | 2026-10-19 | A |
+| 2610.25790 | CoMem: Learning to Anticipate Failures from Retrieved Experience | 2026-10-19 | A |
+| 2610.25463 | DiaLong: Benchmarking Reminiscence in Long-Context Dialogues | 2026-10-18 | A |
+| 2610.25373 | MemDerive: A Diagnostic Benchmark for Agent Memory over Evolving Data | 2026-10-18 | A |
+| 2610.25100 | Deep Fusion Memory: A Chunk-Level Parametric Memory for Large Language Models | 2026-10-18 | A |
+| 2610.24671 | Do Conversational Agents Need Explicit Memory? A Controlled Comparison with Raw-History Retrieval | 2026-10-17 | A |
+| 2611.18652 | MeltKV: Memory-Aligned KV Cache Compression via Variable-Bit Packed Vector Quantization for Long-Context LLMs | 2026-10-16 | A |
+| 2610.23709 | GLOBE: Evolving Structured Agentic Memory for E-commerce Product Optimization in Generative Search | 2026-10-16 | A |
+| 2610.22209 | Beyond Downstream QA: Rethinking How We Evaluate Agent Memory | 2026-10-15 | F |
+| 2610.22174 | Mosaic: Multi-Session Agentic Reinforcement Learning | 2026-10-15 | A |
+| 2610.21804 | Co2In: a Bi-level Memory Incremental Learning Framework with Knowledge Encoding, Consolidation, and Integration | 2026-10-15 | A |
+| 2610.21165 | From Long Context to Selective Memory:A Survey of Memory-Centric Compression for Large Language Models | 2026-10-15 | A |
+| 2610.21147 | All-in-One Memory: Process-Rewarded Reinforcement Learning for Memory Agents | 2026-10-15 | A |
+| 2610.21091 | MemComposer: Learning to Assemble Memories for LLM Agents via Reinforcement Learning | 2026-10-15 | A |
+| 2610.20877 | CogDrift-4D: Hierarchical Multimodal Modeling of Temporal Behavioral Decay for MCI Detection | 2026-10-14 | A |
+| 2610.19928 | MemDuet: Learning Dual-Process Memory for Long-Context Reasoning | 2026-10-14 | A |
+| 2610.19836 | EGCForest: Structured Agent Memory Organization for Enterprise Group Chats | 2026-10-14 | A |
+| 2610.19712 | New Model, Old Habits: Behavior Transfer under Model Swapping in Multi-Session LLM Agents | 2026-10-14 | A |
+| 2610.19472 | MemCode: Discrete Semantic Representations for Long-Term Agent Memory | 2026-10-14 | A |
+| 2610.19366 | Seeing, Maintaining, and Learning: The Evolution of Multimodal Agent Memory | 2026-10-14 | A |
+| 2611.00060 | Memorix: Managing Memory Selections for AI Agents | 2026-10-13 | A |
+| 2610.19210 | Titan-Llama: Retrofitting Pre-trained LLMs with External Neural Memory Modules | 2026-10-13 | A |
+| 2610.18642 | MultiAlloc: Budget-Aware Precision Allocation for KV Cache Quantization | 2026-10-13 | A |
+| 2610.18052 | Can Agents Forget When Asked? A Benchmark for Memory Unlearning in LLM Agents | 2026-10-13 | A |
+| 2610.15715 | History Replays Itself: Unleashing Long-Context Capability in Linear Attention | 2026-10-11 | A |
+| 2610.13277 | Beyond the Final Embedding: Retrieving Memories from Token-Level Evidence | 2026-10-09 | A |
+| 2610.33015 | SLICE-Mem: Salience-Gated Lightweight Information Curation for Efficient LLM Agent Memory | 2026-10-08 | A |
+| 2610.12338 | VFold: Symmetry-Aware Cross-Layer Value Cache Compression | 2026-10-08 | A |
+| 2610.12124 | Use and Disuse: Intent-Structured Experience Consolidation for Memory and Learning in LLM Agents | 2026-10-08 | A |
+| 2610.11270 | Gated Memory: Admission-Controlled Memory Formation for Conversational AI | 2026-10-08 | A |
+| 2610.09895 | Love for Believable AI: Artificial Partiality and Relationship Persistence as an Engineerable Stance | 2026-10-07 | A |
+| 2610.09348 | Relevance Is Not Sufficiency: What Actually Closes the Evidence Gap in Long-Term Memory QA | 2026-10-07 | F |
+| 2610.07907 | Continuous Memory Machines | 2026-10-06 | A |
+| 2610.07782 | Persistent Memory in Multi-Agent LLM Inference: What It Costs, What It Buys, and When You Can Tell | 2026-10-06 | A |
+| 2610.07725 | PERSIST: Who-What-When Memory Across Sessions for Full-Duplex Spoken Dialogue | 2026-10-06 | A |
+| 2610.07707 | AgentMemGate: Addressing Speculation Contamination in Conversational Assistant Memory | 2026-10-06 | A |
+| 2610.07309 | The Right Memory in the Wrong Context: Verifying Retrieval Admissibility in Long-Term Agent Memory | 2026-10-05 | F |
+| 2610.07258 | Lineage-Aware Memory Governance: A Derivation-Gated Framework for Privacy-Preserving Column-Level Access Control in Enterprise AI Agents | 2026-10-05 | A |
+| 2610.06830 | MemPilot: Orchestrating On-Demand Multimodal Memory Curation for LLM Agents | 2026-10-05 | A |
+| 2610.05343 | MemStrata: 95% and 90.91% Source-Aware Accuracy on LongMemEval-500 and LoCoMo-1540 with a Local Qwen 3.8 27B Q4_K_M Reader | 2026-10-04 | F |
+| 2610.05097 | ReMAP: Restoring the Perceptual Cycle with Reasoning-Time Latent Visual Memory | 2026-10-04 | A |
+| 2610.03027 | Tailoring the Quantization Space for 1-Bit KV Cache Compression | 2026-10-02 | A |
+| 2610.03020 | DyadMem: A Long-Term Memory Benchmark of How Agents Work with Users | 2026-10-02 | A |
+| 2610.02928 | Discriminating Fixture Coverage in Agent-Infrastructure Verification Suites | 2026-10-02 | A |
+| 2610.02472 | APDMem: Agent-Controlled Progressive Disclosure for Query-Adaptive Long-Term Memory | 2026-10-01 | F |
+| 2610.01118 | Madeleine: Learning Involuntary Recall for Conversational Memory from Simulated Lives | 2026-10-01 | A |
+| 2610.00872 | MemFit: Efficient Long-Term Agentic Memory | 2026-10-01 | A |
+| 2609.40195 | MemLife: Curating and Reasoning over Long-Term Egocentric Video Memories | 2026-09-30 | A |
+| 2609.39740 | LatentHarness: Learning Latent Actions for Memory and Reasoning via Counterfactual Policy Distillation | 2026-09-30 | A |
+| 2609.38809 | StateTree: Enhancing Long-Term Dialogue Reasoning via Reinforcement Learning | 2026-09-30 | A |
+| 2609.38353 | TAGGRAPH: Tag-Augmented Graphs for Graph Retrieval of Agent Persistent Histories | 2026-09-29 | A |
+| 2609.37443 | Learning to Retrieve Missing Evidence for Long-Term Memory QA | 2026-09-29 | A |
+| 2609.36976 | AMU:Admission and Memory Update for Personalized Conversations---Structured Memory with SLM Guided Control | 2026-09-29 | A |
+| 2609.36935 | CoEM: Empowering Long-Context Reasoning with Commit-on-Evidence Memory | 2026-09-29 | A |
+| 2609.36577 | Long-Term Memory-Guided Enhancement for Target Perception in Audio-Language Models | 2026-09-29 | A |
+| 2609.36457 | Memory Consolidation Flattens the Temporal Shape of User Facts | 2026-09-29 | F |
+| 2609.36314 | Fractional State Space Transition for Long Sequence Modeling | 2026-09-28 | A |
+| 2609.34438 | Remember by Asking: Retrieval-Induced Memory Evolution for LLM Agents | 2026-09-28 | A |
+| 2609.34385 | Just-In-Time Agent Memory with Runtime Agentic Research | 2026-09-28 | A |
+| 2609.34372 | PersMem: Internalizing Personality into Dual-Pathway Memory for LLM Agents | 2026-09-28 | A |
+| 2609.34242 | Stashbird: Episode-Grounded Lifecycle Reconciliation for Conversational Agent Memory | 2026-09-28 | A |
+| 2609.32679 | The GUI Is Not the State: Benchmarking Hidden-State Dependence in GUI World Models | 2026-09-26 | A |
+| 2609.32663 | Distance-KV: Exploiting Relative Distance for Efficient Long-Context Inference | 2026-09-26 | A |
+| 2609.32590 | Retrieved but Not Delivered: Multimodal Memory Delivery for Long-Term Agents | 2026-09-26 | A |
+| 2609.32584 | EMIR$^2$: Evolution-Aware Memory with Intent-Guided Multi-Round Retrieval | 2026-09-26 | A |
+| 2609.32574 | CUE-Mem: Benchmarking Long-Term User Memory via Implicit Cues in Multimodal Conversations | 2026-09-26 | A |
+| 2609.32522 | Beyond Dyadic Memory: Interaction-Aware Multimodal Memory with Adaptive Agentic Retrieval for Multi-Party Spoken Conversations | 2026-09-26 | A |
+| 2609.32511 | Learning from Others, Acting for You: Cross-User Memory Sharing for LLM Agents | 2026-09-26 | A |
+| 2609.32401 | Shared Worlds, Private Minds: Structured Memory for Long-Form Writing as World Creation | 2026-09-26 | A |
+| 2609.32391 | SCLATE: a Substrate for Continual-Learning Agent Training and Evaluation | 2026-09-26 | A |
+| 2609.32365 | Graph Memory: Spectral Associative Memory via Dirichlet Energy | 2026-09-26 | A |
+| 2609.32256 | LAM: Efficient Lossy Agent Memory Framework With A Retrieval-Score Error Bound | 2026-09-26 | A |
+| 2609.32049 | EngramRAG: Dynamic Usage-Weighted Topology and Synaptic Consolidation for Multi-Hop Agentic Memory | 2026-09-25 | F |
+| 2609.30797 | HasMem: Hard-Origin Adaptively Softened Memory for Long-Term LLM Agents | 2026-09-25 | A |
+| 2609.30558 | Probing Stability-Plasticity Tradeoffs in Agent Memory through Cognitive Experimental Paradigms | 2026-09-24 | A |
+| 2609.29735 | C3M: Cross-Session Multimodal Memory Maintenance for Long-Horizon Tasks | 2026-09-24 | A |
+| 2609.29144 | Task-Specific Agent Memory For Continual Learning | 2026-09-24 | A |
+| 2610.00238 | CAVE-Mem: Boundary-Aware Experience Validation for Memory Search | 2026-09-23 | A |
+| 2609.27279 | EnSIMem: Entity-Structured Indexing for Long-Term Agent Memory | 2026-09-23 | A |
+| 2609.26035 | Truth for Believable AI: Expressed Doubt, Provenance, and Belief Revision as an Engineerable Stance | 2026-09-22 | A |
+| 2609.25853 | MemoryAthena: Adaptive Routing over Latent and Generated Memories | 2026-09-22 | A |
+| 2609.25563 | AkasicMEM: Governed Enterprise Memory for Agents | 2026-09-22 | A |
+| 2609.24971 | DolphinBench: Mapping the Pareto Frontier of Agent Memory | 2026-09-21 | A |
+| 2609.24417 | ARM: Attention with Routed-Memory for Learnable Sparse Control | 2026-09-21 | A |
+| 2609.23986 | Jev-Mem: System-One-Controlled Agentic Memory for Efficient AI Agents | 2026-09-21 | A |
+| 2609.35808 | When Successful Memories Mislead Embodied Agents:Memory Adaption For Task-Conditioned Execution | 2026-09-20 | A |
+| 2609.23466 | RPMem: Learning Long-Term Recurrent Parametric Memory Across Sessions for LLM Agents | 2026-09-20 | F |
+| 2609.22043 | An Interpretable Memory Decision Controller for LLM Agents Based on Three-Signal Complementarity: Decoupling Confidence and Consistency | 2026-09-18 | A |
+| 2609.17969 | Memory Has Geometry: Non-Uniform Geometric Memory for Long-Horizon Personalized AI | 2026-09-16 | A |
+| 2609.17010 | ThinkFlow: Self-Evolving Probabilistic Latent Memory for Lifelong Conversational Agents | 2026-09-15 | A |
+| 2609.16730 | LSREP: A Longitudinal State-Replay Protocol for Evaluating Conversational Memory, with ICE v2 as an Audited Local-First Architecture | 2026-09-15 | A |
+| 2609.15126 | MoME: Mixture-of-Memory Embeddings for Context-Aware Sparse Lookup | 2026-09-14 | A |
+| 2609.16053 | Retrieval-Driven Memory Reconsolidation for Long-Term LLM Agents | 2026-09-13 | A |
+| 2609.12686 | Residual Vector-based Reconstruction as Long-Context Recall Regardless of Context Window Size | 2026-09-11 | A |
+| 2609.30289 | Not All Memories Are Equal: Hierarchical Collaborative Memory for Validity-Aware Retrieval in LLM Agents | 2026-09-09 | F |
+| 2609.08550 | CreaMem: A Scene-Aware Memory Architecture for Personalized Agents | 2026-09-08 | A |
+| 2609.08279 | What Eviction Destroys: A Restore-Counterfactual Audit of Forgetting in Agent Memory | 2026-09-08 | A |
+| 2609.08273 | MemForest: Efficient Agent Memory Management via EventTree Partitioning and Progressive Merging | 2026-09-08 | A |
+| 2609.07093 | Where to Look and What to Use: Retrieve-Localize-Generate for Long-Term Conversational Memory Question Answering | 2026-09-07 | F |
+| 2609.05553 | EdgeMem: LLM-Free Agent Memory Construction and Retrieval via Evidence-Preserving Multi-Anchor Hypergraph | 2026-09-03 | A |
+| 2609.03235 | SGD-KV: Summarization Guided KV Cache Compression | 2026-09-03 | A |
+| 2609.02702 | Trace as State: Reasoning Traces as Conditional States for Long-Context Transformers | 2026-09-02 | A |
+| 2609.02129 | Beyond Context Windows: Persistent Discovery Context for Data-Centric Agents | 2026-09-02 | A |
+| 2609.01111 | ClinTraceBench: Source-Verifiable Longitudinal Clinical Reasoning over EHR-Derived Dialogues | 2026-09-01 | A |
+| 2609.00570 | VoiceLongMemEval: Do Assistants Remember How You Sounded? | 2026-09-01 | A |
+| 2609.00251 | Hypotheses-Guided Self Distillation for Continual Personalization | 2026-08-31 | A |
+| 2609.00097 | Faster Than Flash: Exploiting Attention Sparsity for Efficient Long-Context Decoding | 2026-08-31 | A |
+| 2608.30508 | UTILMEM: Benchmarking Evidence Utilization in Long-Term Conversational Memory | 2026-08-31 | A |
+| 2608.30295 | CateKV: On Sequential Consistency for Long-Context LLM Inference Acceleration | 2026-08-31 | A |
+| 2608.30252 | Strong Drafts Need Compact Memories: Long-Context Speculative Decoding with Compressed KV Cache | 2026-08-31 | A |
+| 2608.29528 | MedCache: Efficient and Temporally Valid Memory for Longitudinal Clinical Agents | 2026-08-30 | A |
+| 2608.28476 | ContextPilot: Teaching Agents for Proactive Context Management via Fine-grained RL | 2026-08-28 | A |
+| 2608.28444 | Sliding-window beats linear attention | 2026-08-28 | A |
+| 2612.15525 | SwiftMem: Towards Lightweight and Efficient Memory for LLM Agents | 2026-08-26 | A |
+| 2608.25655 | Reconstructing the Right Episode: Evaluating Interleaved Conversational Memory Beyond Long Context | 2026-08-26 | A |
+| 2608.25577 | PolyMemDB: A Polyglot Database System for AI Memory Management | 2026-08-26 | A |
+| 2608.23982 | Memory Is Not Always Needed: Characterizing Conditional Memory in Scientific Reasoning | 2026-08-25 | A |
+| 2608.22215 | Dual-Layer Agentic Memory with Fast Write Routing and Slow Consolidation | 2026-08-23 | A |
+| 2608.20920 | ForeDreamer: A Self-Evolving Dual-Agent Memory Architecture for Future Event Prediction | 2026-08-21 | A |
+| 2608.20664 | DreamBench-SWE: A Multi-Session Memory-Hygiene Benchmark for Software Agents | 2026-08-21 | A |
+| 2608.20202 | MemTrapBench: Benchmarking Cognitive Traps in LLM Memory Use | 2026-08-20 | A |
+| 2608.19652 | Can Agent Memory Systems Track Evolving State? | 2026-08-20 | F |
+| 2608.19029 | Adaptive Memory and Reflection Multi-Agent System for Medical Question Answering | 2026-08-19 | A |
+| 2608.18704 | MemFuse: Multi-Source Memory Fusion from Fragmented Observations | 2026-08-19 | A |
+| 2608.17911 | CABLE: Extending the Reach of Memory Retrieval via Complementary Antecedent-Based Linking and Expansion | 2026-08-18 | A |
+| 2608.17616 | MoNe: Modular Neural Memory for Efficient Long Context Inference | 2026-08-18 | A |
+| 2608.16844 | Proteus: Incremental Memory Activation for Long-Context Sequence Modeling | 2026-08-17 | A |
+| 2608.16114 | HyperSkill: Self-Evolving LLM Agents via Hypergraph-Structured Skill Memory | 2026-08-17 | A |
+| 2608.13921 | When Personal Memory Has No Single Answer: Evaluating LLM Agents under Irreducible Conflict | 2026-08-14 | F |
+| 2608.13883 | MemoryLake on MemoryArena: A Matched Study of Agent Memory Backends | 2026-08-14 | A |
+| 2608.12720 | ERSkill: Evolving for Skill-Guided Adaptive Memory Retrieval | 2026-08-13 | A |
+| 2609.22100 | AdaMem: Adaptive Memory Token Allocation for Soft Compression in Retrieval-Augmented Generation | 2026-08-12 | A |
+| 2608.12627 | EgoCITE: Context-Augmented Indexing and Time-Aware Retrieval for Long-Horizon Egocentric Memory | 2026-08-12 | A |
+| 2608.12428 | MindMemOS: A Portable and Self-Evolving Memory Operating Layer for AI Agents | 2026-08-12 | A |
+| 2608.11879 | Total Recall at What Cost? Benchmarking the Serving Cost of Agentic Memory Systems | 2026-08-12 | A |
+| 2608.11788 | TELLME: Test-Enhanced Learning for Language Model Enrichment | 2026-08-12 | A |
+| 2608.13606 | MobileMem: Learning from a Year of Mobile Experiences | 2026-08-11 | A |
+| 2608.09043 | Don't Scroll Back: Missing-Evidence Memory for Streaming Dialogue Summarization | 2026-08-10 | A |
+| 2608.08878 | DistillCache: KL-Guided Adaptive KV-Cache Eviction for Memory-Efficient LLM Inference | 2026-08-09 | A |
+| 2608.08300 | Mitigating Over-Personalization in LLMs via Structured Memory | 2026-08-08 | A |
+| 2608.07622 | Controlled Memory Interference in Continual LLM Agents | 2026-08-07 | A |
+| 2608.07067 | DocMemo: Dynamic Evidence Discovery via Probabilistic Memory-Guided Retrieval for Multi-Modal Document Understanding | 2026-08-07 | A |
+| 2608.04746 | Caching for the Future: Scrub Jay Episodic Memory Principles for Agent Memory Systems | 2026-08-05 | A |
+| 2611.05386 | SRRM: A Retrieval-Reconstruction Benchmark for Evaluating Long-Context Memory in Small Language Models | 2026-08-04 | A |
+| 2608.03463 | LeanMem: Simple and Efficient Long-Term Memory for LLM Agents | 2026-08-04 | F |
+| 2608.03048 | PI-Mem: Pushing Long-Context Reasoning to 3.6M Tokens with Parallel-Iterative Memory | 2026-08-04 | A |
+| 2608.02843 | MutMem: Cryptographically Authorized Mutation in Persistent Agent Memory | 2026-08-03 | A |
+| 2608.01742 | MemSIF: From Structured Interactions to Dual-Track Fact Memory for LLM Agents | 2026-08-03 | A |
+| 2608.01672 | Learning What to Remember: Test-Time Training via Context Distillation | 2026-08-03 | A |
+| 2608.01630 | RING: Retrieval-Internalized Generation for Continual Large-Scale Knowledge Injection | 2026-08-03 | A |
+| 2608.01543 | V-Mem: Modality-Routed Retrieval for Long-Term Multimodal Agentic Memory | 2026-08-02 | A |
+| 2608.00962 | PMMC: Prospective Multimodal Memory Compilation for Long-Term LVLM Agents | 2026-08-02 | A |
+| 2608.00311 | SeDeM: Selective Decompression of Hidden-State Memories for Long-Context Question Answering | 2026-07-31 | A |
+| 2607.29433 | In Sight, But Out of Mind: Do Memory Agents Act on What They Know About Users? | 2026-07-31 | A |
+| 2607.29104 | Reproducing LightMem: When Does Memory Construction Help Over Raw-Turn Retrieval? | 2026-07-31 | A |
+| 2609.17573 | GroupKV: Hierarchical KV Cache Management for Long-Context Diffusion LLM Inference | 2026-07-30 | A |
+| 2607.28156 | RRM: Experience-Driven Reflective Retrieval Memory for Long-Horizon Multimodal Reasoning | 2026-07-30 | A |
+| 2607.27919 | Memory Decoder at Scale: A Pretrained, Parametric Long-Term Memory | 2026-07-30 | A |
+| 2607.27773 | ChronoMem: Version Control and Semantic Rollback for Large Language Model Agent Memory | 2026-07-30 | F |
+| 2607.27766 | Gradient-free Task-Conditioned Retrieval for On-Device In-Context Learning | 2026-07-30 | A |
+| 2607.28678 | ViSAGE: Constructing Self-Correcting Memories for Long-Form Video Understanding | 2026-07-29 | A |
+| 2607.27080 | MemSecBench: Tracking Agent Memory Poisoning from Persistence to Consequence and Repair | 2026-07-29 | A |
+| 2607.27056 | Setoka: A Benchmark for Hierarchical User Understanding in Personalized Agents over Heterogeneous Data | 2026-07-29 | A |
+| 2607.26637 | Filesystem-Based Memory for LLM Agents: Organization, Evolution, and Sustainability | 2026-07-29 | A |
+| 2607.26017 | UniMem: Complementary Episodic-to-Parametric Memory for Boundary-Agnostic Task Streams | 2026-07-28 | A |
+| 2607.25992 | MemLens: A Value-Aware Memory Management System with Interactive Analytics for LLM-based Agents | 2026-07-28 | A |
+| 2607.21447 | RUMBA: Russian User Memory Benchmark | 2026-07-23 | A |
+| 2607.18826 | Cross-Agent Campaign Attribution: Linking Asynchronous Attacks Across LLM Agents | 2026-07-21 | A |
+| 2608.00033 | SIRIN: A Unified Toolkit for Detecting Contextual Hallucinations in Retrieval-Augmented and Memory-Grounded LLM Systems | 2026-07-20 | A |
+| 2607.18368 | Neuro-Symbolic Meta-Policies for Temporal Knowledge-Graph Memory under Partial Observability | 2026-07-20 | A |
+| 2607.17538 | D-NOVA: In-Storage Retrieval Accelerator via Dual-Bound 3D NAND-Optimized Similarity Search with Vector Adaptation | 2026-07-20 | A |
+| 2607.15768 | GeoChrono: Benchmarking and Rethinking Long-Term Temporal Understanding in Remote Sensing | 2026-07-17 | A |
+| 2607.14611 | Bad Memory: Evaluating Prompt Injection Risks from Memory in Agentic Systems | 2026-07-16 | A |
+| 2607.14327 | PReM: Learning What to Preserve and When to Refresh for Context Compression | 2026-07-15 | A |
+| 2607.14252 | MEMORA: Embodied Action Memory from Egocentric Videos for Reasoning and Planning | 2026-07-15 | A |
+| 2607.13591 | Memory as a Controlled Process: Learned Adaptive Memory Management for LLM Agents | 2026-07-15 | A |
+| 2607.13157 | Oracle Agent Memory as an Enterprise Memory Substrate for Long-Horizon AI Agents | 2026-07-14 | A |
+| 2607.12893 | MemOps: Benchmarking Lifecycle Memory Operations in Long-Horizon Conversations | 2026-07-14 | A |
+| 2607.26072 | IFCMemoryBench: Evaluating Long-Term Memory of LLM-Based Agents in BIM Information Retrieval | 2026-07-13 | A |
+| 2607.11614 | Extending LLM Context via Associative Recurrent Memory | 2026-07-13 | A |
+| 2607.11487 | LightMem-Ego: Your AI Memory for Everyday Life | 2026-07-13 | A |
+| 2607.11357 | OpsMem: Dual-Memory Reasoning with Cross-Memory Resonance for Failure Diagnosis | 2026-07-13 | A |
+| 2607.10441 | Context by Distinct Information: An Auditable Dirichlet-Process Working Memory for Long, Redundant Context Streams | 2026-07-11 | A |
+| 2607.09822 | Memory-Conditioned Tool Calling for Camera-First Visual Agents | 2026-07-10 | A |
+| 2607.09322 | LongMedBench: Benchmarking Medical Agents for Long-Horizon Clinical Decision-Making | 2026-07-10 | A |
+| 2607.07386 | Sparse Delta Memory: Scaling the State of Linear RNNs through Sparsity | 2026-07-08 | A |
+| 2608.13578 | BCMT: Blockwise Causal Memory Transformer | 2026-07-06 | A |
+| 2607.09759 | ReflectWorld-MM: An Entity-Oriented Multimodal Memory System for Open-Ended Video Streams | 2026-07-06 | A |
+| 2607.06595 | When Agents Remember Too Much: Memory Poisoning Attacks on Large Language Model Agents | 2026-07-06 | A |
+| 2607.05577 | Narrative World Model: Narratology-Grounded Writer Memory for Long-Form Fiction | 2026-07-06 | A |
+| 2608.20400 | When Retrieval Fails Before It Begins: Structurally Indirect Prerequisite Eviction as a Retention Failure in Agentic Memory | 2026-07-05 | A |
+| 2607.04089 | PLACEMEM: Toward a Compute-Aware Memory Plane for Lifelong Agents | 2026-07-05 | A |
+| 2607.02805 | Training Hybrid Block Diffusion Language Models with Partial Bidirectionality | 2026-07-02 | A |
+| 2607.02073 | Evidence-State Rewards for Long-Context Reasoning | 2026-07-02 | A |
+| 2607.01523 | Multi-Head Recurrent Memory Agents | 2026-07-01 | A |
+| 2607.01224 | AutoMem: Automated Learning of Memory as a Cognitive Skill | 2026-07-01 | A |
+| 2607.01071 | MemSyco-Bench: Benchmarking Sycophancy in Agent Memory | 2026-07-01 | A |
+| 2606.29824 | Neural Procedural Memory: Empowering LLM Agents with Implicit Activation Steering | 2026-06-29 | A |
+| 2606.29778 | Mandol: An Agglomerative Agent Memory System for Long-Term Conversations | 2026-06-29 | A |
+| 2606.29563 | Coverage-Driven KV Cache Eviction for Efficient and Improved Inference of LLM | 2026-06-28 | A |
+| 2606.29178 | Selective Memory Retention for Long-Horizon LLM Agents | 2026-06-28 | A |
+| 2606.27499 | DMV-Bench: Diagnosing Long-Horizon Multimodal Agents' Visual Memory with Incidental Cue Injection | 2026-06-25 | A |
+| 2606.27472 | Supersede: Diagnosing and Training the Memory-Update Gap in LLM Agents | 2026-06-25 | F |
+| 2606.26560 | Erase-then-Delta Attention: Decoupling Erase and Write Addresses in Delta-Rule Linear Attention | 2026-06-25 | A |
+| 2606.25361 | Memory Makes the Difference: Evaluating How Different Memory Roles Shape Conversational Agents | 2026-06-24 | A |
+| 2606.24775 | Are We Ready For An Agent-Native Memory System? | 2026-06-23 | A |
+| 2606.24595 | MemAudit: Auditing Long-Term Agent Memory via Hidden User-State Recovery | 2026-06-23 | A |
+| 2606.24506 | CrossPool: Efficient Multi-LLM Serving for Cold MoE Models through KV-Cache and Weight Disaggregation | 2026-06-23 | A |
+| 2606.23283 | Towards Root Memory: Benchmarking and Enhancing Implicit Logical Memory Retrieval for Personalized LLMs | 2026-06-22 | A |
+| 2606.23195 | Memory Contagion: Cross-Temporal Propagation of Evaluator Bias via Agent Memory | 2026-06-22 | A |
+| 2606.22844 | RaMem: Contextual Reinstatement for Long-term Agentic Memory | 2026-06-22 | A |
+| 2606.22338 | RoboMME-Interference: Benchmarking Robot Memory Under Interference | 2026-06-21 | A |
+| 2606.22030 | When Does Belief-Based Agent Memory Help? Reliability-Conditional Updating and Provenance-Capped Poisoning Defense | 2026-06-20 | F |
+| 2606.21649 | EvoEmbedding: Evolvable Representations for Long-Context Retrieval and Agentic Memory | 2026-06-19 | A |
+| 2606.21144 | AdaMem: Learning What to Remember with Adaptive Memory Policies for Personalized Agents | 2026-06-19 | A |
+| 2606.19847 | AtomMem: Building Simple and Effective Memory System for LLM Agents via Atomic Facts | 2026-06-18 | A |
+| 2606.19528 | Techniques for Peak Memory Reduction for LoRA Fine-tuning of LLMs on Edge Devices | 2026-06-17 | A |
+| 2606.18847 | WorldLines: Benchmarking and Modeling Long-Horizon Stateful Embodied Agents | 2026-06-17 | A |
+| 2606.18829 | GateMem: Benchmarking Memory Governance in Multi-Principal Shared-Memory Agents | 2026-06-17 | A |
+| 2608.00009 | AgentMemBench: A Systematic Benchmark for Evaluating Long-Term Memory Management Strategies in Conversational AI Agents | 2026-06-16 | A |
+| 2606.17328 | MemTrace: Probing What Final Accuracy Misses in Long-Term Memory | 2026-06-15 | F |
+| 2606.17162 | MemSlides: A Hierarchical Memory Driven Agent Framework for Personalized Slide Generation with Multi-turn Local Revision | 2026-06-15 | A |
+| 2606.16935 | CrossMaps: Confidence-Aware Open-Vocabulary Semantic Mapping for Rover Navigation | 2026-06-15 | A |
+| 2606.15609 | FragFuse: Bypassing Access Control of Large Language Model Agents via Memory-Based Query Fragmentation and Fusion | 2026-06-14 | A |
+| 2606.15405 | T-Mem: Memory That Anticipates, Not Archives | 2026-06-13 | A |
+| 2606.14470 | GitOfThoughts: Version-Controlled Reasoning and Agent Memory You Can Replay, Diff, and Merge | 2026-06-12 | A |
+| 2606.14047 | Knowledge Graph Enhanced Memory-Augmented Retrieval for Long Context Modeling | 2026-06-12 | A |
+| 2606.12703 | SMSR: Certified Defence Against Runtime Memory Poisoning in Persistent LLM Agent Systems | 2026-06-10 | A |
+| 2606.12329 | PROJECTMEM: A Local-First, Event-Sourced Memory and Judgment Layer for AI Coding Agents | 2026-06-10 | A |
+| 2606.10694 | REAL: A Reasoning-Enhanced Graph Framework for Long-Term Memory Management of LLMs | 2026-06-09 | F |
+| 2606.10677 | Infini Memory: Maintainable Topic Documents for Long-Term LLM Agent Memory | 2026-06-09 | A |
+| 2606.10650 | Dynamic Linear Attention | 2026-06-09 | A |
+| 2606.10062 | Deployment-Time Memorization in Foundation-Model Agents | 2026-06-08 | A |
+| 2606.09483 | Memory Beyond Recall: A Dual-Process Cognitive Memory System for Self-Evolving LLM Agents | 2026-06-08 | F |
+| 2606.09079 | FlashMemory-DeepSeek-V4: Lightning Index Ultra-Long Context via Lookahead Sparse Attention | 2026-06-08 | A |
+| 2606.07909 | MemToolAgent: Leveraging Memory for Tool Using Agents Based on Environment and User Feedback | 2026-06-06 | A |
+| 2606.06787 | AdMem: Advanced Memory for Task-solving Agents | 2026-06-05 | A |
+| 2606.06448 | Agent Memory: Characterization and System Implications of Stateful Long-Horizon Workloads | 2026-06-04 | A |
+| 2606.06054 | Beyond Similarity: Trustworthy Memory Search for Personal AI Agents | 2026-06-04 | F |
+| 2606.06036 | Memory is Reconstructed, Not Retrieved: Graph Memory for LLM Agents | 2026-06-04 | A |
+| 2606.05761 | SubtleMemory: A Benchmark for Fine-Grained Relational Memory Discrimination in Long-Horizon AI Agents | 2026-06-04 | A |
+| 2606.05684 | AdaMEM: Test-Time Adaptive Memory for Language Agents | 2026-06-04 | A |
+| 2606.28349 | HMARS: A Hierarchical Multi-Agent Memory System for Long-Context Reasoning | 2026-06-03 | A |
+| 2606.05008 | M$^3$Eval: Multi-Modal Memory Evaluation through Cognitively-Grounded Video Tasks | 2026-06-03 | A |
+| 2606.04660 | LifeSide: Benchmarking Agents as Lifelong Digital Companions | 2026-06-03 | A |
+| 2606.04555 | Temporal Order Matters for Agentic Memory: Segment Trees for Long-Horizon Agents | 2026-06-03 | F |
+| 2606.04442 | MemoryDocDataSet: A Benchmark for Joint Conversational Memory and Long Document Reasoning | 2026-06-03 | A |
+| 2606.04315 | Exploring Cross-Scenario Generality of Agentic Memory Systems: Diagnostics and a Strong Baseline | 2026-06-03 | A |
+| 2607.01248 | A Practice Auditing Framework for Large Language Model Use: Collective Empiricism, Pseudo-Rational Cognition, and Governance of AI-Generated Content | 2026-06-02 | A |
+| 2606.04194 | Training-Free Lexical-Dense Fusion for Conversational-Memory Retrieval | 2026-06-02 | A |
+| 2606.04126 | HighTide: An Agent-Curated Open-Source VLSI Benchmark Suite | 2026-06-02 | A |
+| 2606.03132 | DMT-CBT: Longitudinal Therapeutic State Modeling for CBT Counseling | 2026-06-02 | A |
+| 2606.02976 | Memory Retrieval for Changing Preferences | 2026-06-02 | A |
+| 2606.01223 | Connecting the Dots: Benchmarking Reflective Memory in Long-Horizon Dialogue | 2026-05-31 | A |
+| 2606.00832 | Momento: Evaluating Persistent Memory and Reasoning with Multi-Session Agentic Conversations | 2026-05-30 | A |
+| 2606.00547 | Learning to Retrieve: Dual-Level Long-Term Memory for Text-to-SQL Agents | 2026-05-30 | A |
+| 2605.30771 | Eywa: Provenance-Grounded Long-Term Memory for AI Agents | 2026-05-29 | F |
+| 2605.30690 | ElasticMem: Latent Memory as a Learnable Resource for LLM Agents | 2026-05-29 | A |
+| 2607.00017 | Learning User-Aware Recall: Personalized Retrieval in Long-Term Conversational Memory | 2026-05-28 | F |
+| 2605.30058 | HEART-Bench: Do LLMs Make Persona-Consistent Decisions? | 2026-05-28 | A |
+| 2605.29960 | MemPoison: Bypassing Selective Memory Mechanisms to Plant Backdoors in LLM Agents | 2026-05-28 | A |
+| 2605.29630 | Entity-Collision: A Stratified Protocol for Attributing Retrieval Lift in Agent Memory | 2026-05-28 | A |
+| 2605.29341 | WorldMemArena: Evaluating Multimodal Agent Memory Through Action-World Interaction | 2026-05-28 | A |
+| 2605.28806 | Personal Visual Memory from Explicit and Implicit Evidence | 2026-05-27 | A |
+| 2605.28732 | MemTrace: Tracing and Attributing Errors in Large Language Model Memory Systems | 2026-05-27 | A |
+| 2605.28046 | MemCog: From Memory-as-Tool to Memory-as-Cognition in Conversational Agents | 2026-05-27 | A |
+| 2605.28009 | MemGuard: Preventing Memory Contamination in Long-Term Memory-Augmented Large Language Models | 2026-05-27 | A |
+| 2605.27762 | PEAM: Parametric Embodied Agent Memory through Contrastive Internalization of Experience in Minecraft | 2026-05-26 | A |
+| 2605.27366 | MUSE-Autoskill: Self-Evolving Agents via Skill Creation, Memory, Management, and Evaluation | 2026-05-26 | A |
+| 2605.27240 | ENPMR-Bench: Benchmarking Proactive Memory Retrieval for Emotional Support Agents | 2026-05-26 | A |
+| 2605.26252 | Is Agent Memory a Database? Rethinking Data Foundations for Long-Term AI Agent Memory | 2026-05-25 | A |
+| 2605.25869 | Mitigating Provenance-Role Collapse in Long-Term Agents via Typed Memory Representation | 2026-05-25 | A |
+| 2605.26154 | MemMorph: Tool Hijacking in LLM Agents via Memory Poisoning | 2026-05-24 | A |
+| 2605.25038 | TRACE: A taxonomy-grounded synthetic dataset for teaching-program generation and session interpretation in Applied Behavior Analysis | 2026-05-24 | A |
+| 2605.27437 | MGRetrieval: Memory-Guided Reflective Retrieval for Long-Term Dialogue Agents | 2026-05-22 | A |
+| 2605.23067 | What Training Data Teaches RL Memory Agents: An Empirical Study of Curriculum Effects in Memory-Augmented QA | 2026-05-21 | A |
+| 2605.22411 | DeferMem: Query-Time Evidence Distillation via Reinforcement Learning for Long-Term Agent Memory | 2026-05-21 | A |
+| 2605.22286 | EmoTrack: Clinical-Semantic Modeling for Text-Based Depression Severity Estimation | 2026-05-21 | A |
+| 2605.22140 | Psy-Chronicle: Synthesizing Campus Counseling Grounded in a Student's Semester Timeline | 2026-05-21 | A |
+| 2608.02613 | MemArena: An Ego-Centric Benchmark for On-Device Agentic Personal Memory Assistants at Scale | 2026-05-20 | A |
+| 2605.20926 | MemConflict: Evaluating Long-Term Memory Systems Under Memory Conflicts | 2026-05-20 | F |
+| 2605.18565 | MINTEval: Evaluating Memory under Multi-Target Interference in Long-Horizon Agent Systems | 2026-05-18 | A |
+| 2605.18421 | EvoMemBench: Benchmarking Agent Memory from a Self-Evolving Perspective | 2026-05-18 | A |
+| 2605.18071 | KVDrive: A Holistic Multi-Tier KV Cache Management System for Long-Context LLM Inference | 2026-05-18 | A |
+| 2605.17830 | Remembering More, Risking More: Longitudinal Safety Risks in Memory-Equipped LLM Agents | 2026-05-18 | A |
+| 2605.17685 | Attention-Guided Fusion of 1D and 2D CNNs for Robust ECG-Based Biometric Recognition | 2026-05-17 | A |
+| 2605.17641 | Causal Intervention-Based Memory Selection for Long-Horizon LLM Agents | 2026-05-17 | A |
+| 2605.17596 | NeuSymMS: A Hybrid Neuro-Symbolic Memory System for Persistent, Self-Curating LLM Agents | 2026-05-17 | A |
+| 2607.21604 | AgentKVShift: Efficient KV Cache Reuse for Agentic Memory Systems | 2026-05-15 | A |
+| 2607.20458 | CAMeR: Keyword-Gated Hybrid Activation for Adaptive Memory Retention in LLM Agents | 2026-05-15 | A |
+| 2605.16712 | Recall Isn't Enough: Bounding Commitments in Personalized Language Systems | 2026-05-15 | A |
+| 2605.16481 | Visual Agentic Memory: Enabling Online Long Video Understanding via Online Indexing, Hierarchical Memory, and Agentic Retrieval | 2026-05-15 | A |
+| 2605.16045 | RecMem: Recurrence-based Memory Consolidation for Efficient and Effective Long-Running LLM Agents | 2026-05-15 | A |
+| 2605.15759 | DimMem: Dimensional Structuring for Efficient Long-Term Agent Memory | 2026-05-15 | A |
+| 2605.15701 | H-Mem: A Novel Memory Mechanism for Evolving and Retrieving Agent Memory via a Hybrid Structure | 2026-05-15 | A |
+| 2605.14867 | REALM: Retrospective Encoder Alignment for LFP Modeling | 2026-05-14 | A |
+| 2605.14685 | Spontaneous symmetry breaking and Goldstone modes for deep information propagation | 2026-05-14 | A |
+| 2605.18856 | SPHERICAL KV: Angle-Domain Attention and Rate-Distortion Retention for Efficient Long-Context Inference | 2026-05-13 | A |
+| 2605.14177 | Thinking Ahead: Prospection-Guided Retrieval of Memory with Language Models | 2026-05-13 | A |
+| 2605.13438 | CogniFold: Always-On Proactive Memory via Cognitive Folding | 2026-05-13 | A |
+| 2605.12978 | Useful Memories Become Faulty When Continuously Updated by LLMs | 2026-05-13 | A |
+| 2605.18813 | Composition of Memory Experts for Diffusion World Models | 2026-05-12 | A |
+| 2605.12493 | LongMemEval-V2: Evaluating Long-Term Agent Memory Toward Experienced Colleagues | 2026-05-12 | A |
+| 2605.12471 | KV-Fold: One-Step KV-Cache Recurrence for Long-Context Inference | 2026-05-12 | A |
+| 2605.12061 | SAGE: A Self-Evolving Agentic Graph-Memory Engine for Structure-Aware Associative Memory | 2026-05-12 | A |
+| 2605.11744 | Training-Inference Consistent Segmented Execution for Long-Context LLMs | 2026-05-12 | A |
+| 2605.13880 | PREPING: Zero-Task Agent Memory Construction via Self-Practice | 2026-05-11 | A |
+| 2605.10339 | An Annotation Scheme and Classifier for Personal Facts in Dialogue | 2026-05-11 | A |
+| 2605.10268 | MemReread: Enhancing Agentic Long-Context Reasoning via Memory-Guided Rereading | 2026-05-11 | A |
+| 2605.09874 | EgoMemReason: A Memory-Driven Reasoning Benchmark for Long-Horizon Egocentric Video Understanding | 2026-05-11 | A |
+| 2605.09863 | Nautilus Compass: Black-box Persona Drift Detection for Production LLM Agents | 2026-05-11 | A |
+| 2605.11032 | Portable Agent Memory: A Protocol for Cryptographically-Verified Memory Transfer Across Heterogeneous AI Agents | 2026-05-10 | A |
+| 2605.09649 | Make Each Token Count: Towards Improving Long-Context Performance with KV Cache Eviction | 2026-05-10 | A |
+| 2605.09330 | The Trap of Trajectory: Towards Understanding and Mitigating Spurious Correlations in Agentic Memory | 2026-05-10 | A |
+| 2606.28327 | The Interference Gap: Comparing Retrieval Bounds in Human Memory and RAG Systems | 2026-05-09 | A |
+| 2605.09033 | ShadowMerge: A Novel Poisoning Attack on Graph-Based Agent Memory via Relation-Channel Conflicts | 2026-05-09 | A |
+| 2605.07313 | When Stored Evidence Stops Being Usable: Scale-Conditioned Evaluation of Agent Memory | 2026-05-08 | A |
+| 2605.07242 | MEMOREPAIR: Barrier-First Cascade Repair in Agentic Memory | 2026-05-08 | A |
+| 2605.06716 | From Storage to Experience: A Survey on the Evolution of LLM Agent Memory Mechanisms | 2026-05-07 | A |
+| 2605.04897 | Storage Is Not Memory: A Retrieval-Centered Architecture for Agent Recall | 2026-05-06 | A |
+| 2605.03675 | MEMTIER: Tiered Memory Architecture and Retrieval Bottleneck Analysis for Long-Running Autonomous AI Agents | 2026-05-05 | F |
+| 2605.03354 | What Happens Inside Agent Memory? Circuit Analysis from Emergence to Diagnosis | 2026-05-05 | A |
+| 2605.03228 | Safeguarding LLM Agents against Long-Horizon Threats via Shadow Memory | 2026-05-04 | A |
+| 2605.01386 | MemORAI: Memory Organization and Retrieval via Adaptive Graph Intelligence for LLM Conversational Agents | 2026-05-02 | A |
+| 2604.27695 | EviMem: Evidence-Gap-Driven Iterative Retrieval for Long-Term Conversational Memory | 2026-04-30 | F |
+| 2604.27283 | Learning When to Remember: Risk-Sensitive Contextual Bandits for Abstention-Aware Memory Retrieval in LLM-Based Coding Agents | 2026-04-30 | A |
+| 2604.26622 | OCR-Memory: Optical Context Retrieval for Long-Horizon Agent Memory | 2026-04-29 | A |
+| 2604.26243 | StratMem-Bench: Evaluating Strategic Memory Use in Virtual Character Conversation Beyond Factual Recall | 2026-04-29 | A |
+| 2604.24715 | Long-Context Aware Upcycling: A New Frontier for Hybrid LLM Scaling | 2026-04-27 | A |
+| 2606.20570 | Infrastructure for the Agentic Web: Gap Analysis and Architecture from the Agentverse Platform | 2026-04-26 | A |
+| 2604.23388 | A Parametric Memory Head for Continual Generative Retrieval | 2026-04-25 | A |
+| 2604.22085 | Memanto: Typed Semantic Memory with Information-Theoretic Retrieval for Long-Horizon Agents | 2026-04-23 | F |
+| 2604.21748 | StructMem: Structured Memory for Long-Horizon Behavior in LLMs | 2026-04-23 | A |
+| 2604.21725 | AEL: Evolving Agent Harness in Open-Ended Environments | 2026-04-23 | A |
+| 2604.21284 | Spatial Metaphors for LLM Memory: A Critical Analysis of the MemPalace Architecture | 2026-04-23 | A |
+| 2604.21229 | EngramaBench: Evaluating Long-Term Conversational Memory with Structured Graph Retrieval | 2026-04-23 | A |
+| 2604.20915 | Absorber LLM: Harnessing Causal Synchronization for Test-Time Training | 2026-04-22 | A |
+| 2604.20117 | To Know is to Construct: Schema-Constrained Generation for Agent Memory | 2026-04-22 | A |
+| 2604.20006 | From Recall to Forgetting: Benchmarking Long-Term Memory for Personalized Agents | 2026-04-21 | A |
+| 2604.18349 | HiGMem: A Hierarchical and LLM-Guided Memory System for Long-Term Conversational Agents | 2026-04-20 | A |
+| 2604.17886 | Latent Preference Modeling for Multi-Session Personalized Tool Calling | 2026-04-20 | A |
+| 2604.15877 | Experience Compression Spectrum: Unifying Memory, Skills, and Rules in LLM Agents | 2026-04-17 | A |
+| 2604.14362 | APEX-MEM: Agentic Semi-Structured Memory with Temporal Reasoning for Long-Term Conversational AI | 2026-04-15 | A |
+| 2604.14004 | Memory Transfer Learning: How Memories are Transferred Across Domains in Coding Agents | 2026-04-15 | A |
+| 2604.12948 | Drawing on Memory: Dual-Trace Encoding Improves Cross-Session Recall in LLM Agents | 2026-04-14 | A |
+| 2604.12376 | Cooperative Memory Paging with Keyword Bookmarks for Long-Horizon LLM Conversations | 2026-04-14 | A |
+| 2604.12179 | AgenticAI-DialogGen: Topic-Guided Conversation Generation for Fine-Tuning and Evaluating Short- and Long-Term Memories of LLMs | 2026-04-14 | A |
+| 2604.12019 | A Framework for Longitudinal Health AI Agents | 2026-04-13 | A |
+| 2604.11544 | Time is Not a Label: Continuous Phase Rotation for Temporal Knowledge Graphs and Agentic Memory | 2026-04-13 | A |
+| 2604.08426 | KV Cache Offloading for Context-Intensive Tasks | 2026-04-09 | A |
+| 2604.08256 | HyperMem: Hypergraph Memory for Long-Term Conversations | 2026-04-09 | A |
+| 2604.07894 | TSUBASA: Improving Long-Horizon Personalization via Evolving Memory and Self-Learning with Context Distillation | 2026-04-09 | A |
+| 2604.07877 | MemReader: From Passive to Active Extraction for Long-Term Agent Memory | 2026-04-09 | F |
+| 2604.07017 | A-MBER: Affective Memory Benchmark for Emotion Recognition | 2026-04-08 | A |
+| 2604.06845 | HingeMem: Boundary Guided Long-Term Memory with Query Adaptive Retrieval for Scalable Dialogues | 2026-04-08 | A |
+| 2604.04853 | MemMachine: A Ground-Truth-Preserving Memory System for Personalized AI Agents | 2026-04-06 | F |
+| 2604.04514 | SuperLocalMemory V3.3: The Living Brain -- Biologically-Inspired Forgetting, Cognitive Quantization, and Multi-Channel Retrieval for Zero-LLM Agent Memory Systems | 2026-04-06 | A |
+| 2604.22783 | Activation-Efficient Fine-Tuning via Sequence-Compressed Low-Rank Subspaces | 2026-04-03 | A |
+| 2604.04958 | CalM: A Self-Supervised Foundation Model for Population Dynamics in Calcium Imaging Data | 2026-04-03 | A |
+| 2604.02623 | Poison Once, Exploit Forever: Environment-Injected Memory Poisoning Attacks on Web Agents | 2026-04-03 | A |
+| 2604.01707 | Memory in the LLM Era: Modular Architectures and Strategies in a Unified Framework | 2026-04-02 | A |
+| 2604.01560 | DeltaMem: Towards Agentic Memory Management via Reinforcement Learning | 2026-04-02 | A |
+| 2604.00931 | PsychAgent: An Experience-Driven Lifelong Learning Agent for Self-Evolving Psychological Counselor | 2026-04-01 | A |
+| 2604.00131 | Oblivion: Self-Adaptive Agentic Memory Control through Decay-Driven Activation | 2026-03-31 | A |
+| 2603.29493 | MemFactory: Unified Inference & Training Framework for Agent Memory | 2026-03-31 | A |
+| 2603.29193 | Developing Adaptive Context Compression Techniques for Large Language Models (LLMs) in Long-Running Interactions | 2026-03-31 | A |
+| 2603.29093 | APEX-EM: Non-Parametric Online Learning for Autonomous Agents via Structured Procedural-Episodic Experience Replay | 2026-03-31 | A |
+| 2604.19771 | Cognis: Context-Aware Memory for Conversational AI Agents | 2026-03-27 | A |
+| 2603.23848 | BeliefShift: Benchmarking Temporal Belief Consistency and Opinion Drift in LLM Agents | 2026-03-25 | A |
+| 2603.23064 | Mind Your HEARTBEAT! Claw Background Execution Inherently Enables Silent Memory Pollution | 2026-03-24 | A |
+| 2604.14158 | MemGround: Long-Term Memory Evaluation Kit for Large Language Models in Gamified Scenarios | 2026-03-23 | A |
+| 2603.21663 | TAMTRL: Teacher-Aligned Reward Reshaping for Multi-Turn Reinforcement Learning in Long-Context Compression | 2026-03-23 | A |
+| 2603.21576 | PRISM: Breaking the O(n) Memory Wall in Long-Context LLM Inference via O(1) Photonic Block Selection | 2026-03-23 | A |
+| 2603.20939 | User Preference Modeling for Conversational LLM Agents: Weak Rewards from Retrieval-Augmented Interaction | 2026-03-21 | A |
+| 2603.20616 | Beyond Token Eviction: Mixed-Dimension Budget Allocation for Efficient KV Cache Compression | 2026-03-21 | A |
+| 2603.20586 | MKA: Memory-Keyed Attention for Efficient Long-Context Reasoning | 2026-03-21 | A |
+| 2603.19595 | All-Mem: Agentic Lifelong Memory via Dynamic Topology Evolution | 2026-03-20 | A |
+| 2603.17484 | Learning When to Attend: Conditional Memory Access for Long-Context LLMs | 2026-03-18 | A |
+| 2603.16171 | MemX: A Local-First Long-Term Memory System for AI Assistants | 2026-03-17 | A |
+| 2603.14597 | D-MEM: Dopamine-Gated Agentic Memory via Reward Prediction Error Routing | 2026-03-15 | A |
+| 2603.13644 | StatePlane: A Cognitive State Plane for Long-Horizon AI Systems Under Bounded Context | 2026-03-13 | A |
+| 2603.13017 | Structured Distillation for Personalized Agent Memory: 11x Token Reduction with Retrieval Preservation | 2026-03-13 | A |
+| 2603.12572 | LMEB: Long-horizon Memory Embedding Benchmark | 2026-03-13 | A |
+| 2603.12038 | Slow-Fast Inference: Training-Free Inference Acceleration via Within-Sentence Support Stability | 2026-03-12 | A |
+| 2603.10085 | KernelClaw: A Multi-Agent Framework for GPU Kernel Optimization with Dual-Memory Mechanisms | 2026-03-10 | A |
+| 2603.09835 | Chow-Liu Ordering for Long-Context Reasoning in Chain-of-Agents | 2026-03-10 | A |
+| 2603.09297 | TA-Mem: Tool-Augmented Autonomous Memory Retrieval for LLM in Long-Term Conversational QA | 2026-03-10 | A |
+| 2603.09250 | Evoking User Memory: Personalizing LLM via Recollection-Familiarity Adaptive Retrieval | 2026-03-10 | A |
+| 2603.10062 | Multi-Agent Memory from a Computer Architecture Perspective: Visions and Challenges Ahead | 2026-03-09 | A |
+| 2603.15658 | Did You Check the Right Pocket? Cost-Sensitive Store Routing for Memory-Augmented Agents | 2026-03-08 | A |
+| 2603.07670 | Memory for Autonomous LLM Agents:Mechanisms, Evaluation, and Emerging Frontiers | 2026-03-08 | A |
+| 2603.07379 | SoK: Agentic Retrieval-Augmented Generation (RAG): Taxonomy, Architectures, Evaluation, and Research Directions | 2026-03-07 | A |
+| 2603.23516 | MSA: Memory Sparse Attention for Efficient End-to-End Memory Model Scaling to 100M Tokens | 2026-03-06 | A |
+| 2603.04910 | VPWEM: Non-Markovian Visuomotor Policy with Working and Episodic Memory | 2026-03-05 | A |
+| 2603.04814 | Beyond the Context Window: A Cost-Performance Analysis of Fact-Based Memory vs. Long-Context LLMs for Persistent Agents | 2026-03-05 | A |
+| 2603.04549 | Adaptive Memory Admission Control for LLM Agents | 2026-03-04 | A |
+| 2603.03379 | MemSifter: Offloading LLM Memory Retrieval via Outcome-Driven Proxy Reasoning | 2026-03-03 | A |
+| 2603.01990 | According to Me: Long-Term Personalized Referential Memory QA | 2026-03-02 | A |
+| 2603.01455 | From Verbatim to Gist: Distilling Pyramidal Multimodal Memory via Semantic Information Bottleneck for Long-Horizon Video Agents | 2026-03-02 | A |
+| 2603.01160 | Semantic XPath: Structured Agentic Memory Access for Conversational AI | 2026-03-01 | A |
+| 2602.19320 | Anatomy of Agentic Memory: Taxonomy and Empirical Analysis of Evaluation and System Limitations | 2026-02-22 | A |
+| 2602.16839 | Training Large Reasoning Models Efficiently via Progressive Thought Encoding | 2026-02-18 | A |
+| 2602.16704 | Reinforced Fast Weights via Next-Sequence Prediction | 2026-02-18 | A |
+| 2602.16313 | MemoryArena: Benchmarking Agent Memory in Interdependent Multi-Session Agentic Tasks | 2026-02-18 | A |
+| 2602.15654 | Zombie Agents: Persistent Control of Self-Evolving LLM Agents via Self-Reinforcing Injections | 2026-02-17 | A |
+| 2602.15313 | Mnemis: Dual-Route Retrieval on Hierarchical Graphs for Long-Term LLM Memory | 2026-02-17 | A |
+| 2602.15294 | EAA: Automating materials characterization with vision language model agents | 2026-02-17 | A |
+| 2602.14200 | TS-Haystack: A Multi-Task Retrieval Benchmark for Long-Context Time-Series Reasoning | 2026-02-15 | A |
+| 2602.13967 | Neuromem: A Granular Decomposition of the Streaming Lifecycle in External Memory for LLMs | 2026-02-15 | A |
+| 2602.18493 | Learning to Remember: End-to-End Training of Memory Agents for Long-Context Reasoning | 2026-02-13 | A |
+| 2602.11761 | MiniCPM-SALA: Hybridizing Sparse and Linear Attention for Efficient Long-Context Modeling | 2026-02-12 | A |
+| 2602.11684 | PatientHub: A Unified Framework for Patient Simulation | 2026-02-12 | A |
+| 2602.11243 | Evaluating Memory Structure in LLM Agents | 2026-02-11 | A |
+| 2602.11212 | Towards Compressive and Scalable Recurrent Memory | 2026-02-11 | A |
+| 2602.10560 | When to Memorize and When to Stop: Gated Recurrent Memory for Long-Context Reasoning | 2026-02-11 | A |
+| 2602.09255 | STaR: Scalable Task-Conditioned Retrieval for Long-Horizon Multimodal Robot Memory | 2026-02-09 | A |
+| 2602.08382 | Dynamic Long Context Reasoning over Compressed Memory via End-to-End Reinforcement Learning | 2026-02-09 | A |
+| 2602.08369 | MemAdapter: Fast Alignment across Agent Memory Paradigms via Generative Subgraph Retrieval | 2026-02-09 | A |
+| 2602.07721 | ParisKV: Fast and Drift-Robust KV-Cache Retrieval for Long-Context LLMs | 2026-02-07 | A |
+| 2602.07525 | IGMiRAG: Intuition-Guided Retrieval-Augmented Generation with Adaptive Mining of In-Depth Memory | 2026-02-07 | A |
+| 2603.03296 | PlugMem: A Task-Agnostic Plugin Memory Module for LLM Agents | 2026-02-06 | A |
+| 2602.05665 | Graph-based Agent Memory: Taxonomy, Techniques, and Applications | 2026-02-05 | A |
+| 2603.00026 | ActMem: Bridging the Gap Between Memory Retrieval and Reasoning in LLM Agents | 2026-02-04 | A |
+| 2602.03922 | Online Vector Quantized Attention | 2026-02-03 | A |
+| 2602.03315 | Memora: A Harmonic Memory Representation Balancing Abstraction and Specificity | 2026-02-03 | A |
+| 2602.03224 | TAME: A Trustworthy Test-Time Evolution of Agent Memory with Systematic Benchmarking | 2026-02-03 | A |
+| 2602.03184 | DynSplit-KV: Dynamic Semantic Splitting for KVCache Compression in Efficient Long-Context LLM Inference | 2026-02-03 | A |
+| 2602.03036 | LatentMem: Customizing Latent Memory for Multi-Agent Systems | 2026-02-03 | A |
+| 2602.02108 | Out of the Memory Barrier: A Highly Memory Efficient Training System for LLMs with Million-Token Contexts | 2026-02-02 | A |
+| 2602.02007 | Beyond RAG for Agent Memory: Retrieval by Decoupling and Aggregation | 2026-02-02 | A |
+| 2602.01885 | ES-MemEval: Benchmarking Conversational Agents on Personalized Long-Term Emotional Support | 2026-02-02 | A |
+| 2602.01766 | CoMeT: Collaborative Memory Transformer for Efficient Long Context Modeling | 2026-02-02 | A |
+| 2602.01146 | PersistBench: When Should Long-Term Memories Be Forgotten by LLMs? | 2026-02-01 | A |
+| 2602.21221 | Latent Context Compilation: Distilling Long Context into Compact Portable Memory | 2026-01-31 | A |
+| 2602.21220 | Field-Theoretic Memory for AI Agents: Continuous Dynamics for Context Preservation | 2026-01-31 | A |
+| 2601.23014 | Mem-T: Densifying Rewards for Long-Horizon Memory Agents | 2026-01-30 | A |
+| 2601.22361 | MERMAID: Memory-Enhanced Retrieval and Reasoning with Multi-Agent Iterative Knowledge Grounding for Veracity Assessment | 2026-01-29 | A |
+| 2601.21545 | ShardMemo: Scope-Before-Routing for Agentic Memory Retrieval | 2026-01-29 | A |
+| 2601.20465 | BMAM: Brain-inspired Multi-Agent Memory Framework | 2026-01-28 | A |
+| 2601.18771 | Dep-Search: Learning Dependency-Aware Reasoning Traces with Persistent Memory | 2026-01-26 | A |
+| 2601.18642 | FadeMem: Biologically-Inspired Forgetting for Efficient Agent Memory | 2026-01-26 | A |
+| 2601.18204 | MemWeaver: Weaving Hybrid Memories for Traceable Long-Horizon Agentic Reasoning | 2026-01-26 | A |
+| 2601.17702 | S$^3$-Attention:Attention-Aligned Endogenous Retrieval for Memory-Bounded Long-Context Inference | 2026-01-25 | A |
+| 2601.17443 | Clustering-driven Memory Compression for On-device Large Language Models | 2026-01-24 | A |
+| 2601.13748 | EEG-Titans: Long-Horizon Seizure Forecasting via Dual-Branch Attention and Neural Memory | 2026-01-20 | A |
+| 2601.13734 | Towards robust long-context understanding of large language model via active recap learning | 2026-01-20 | A |
+| 2601.11969 | MemoryRewardBench: Benchmarking Reward Models for Long-Term Memory Management in Large Language Models | 2026-01-17 | A |
+| 2601.10702 | Grounding Agent Memory in Contextual Intent | 2026-01-15 | A |
+| 2602.06052 | A Survey of Agent Memory in the Second Half: Towards Self-Evolving and Long-Horizon Agents | 2026-01-14 | A |
+| 2602.02499 | ROSA-Tuning: Enhancing Long-Context Modeling via Suffix Matching | 2026-01-14 | A |
+| 2601.09113 | The AI Hippocampus: How Far are We From Human Memory? | 2026-01-14 | A |
+| 2601.19935 | Mem2ActBench: A Benchmark for Evaluating Long-Term Memory Utilization in Task-Oriented Autonomous Agents | 2026-01-13 | A |
+| 2601.08160 | SwiftMem: Fast Agentic Memory via Query-aware Indexing | 2026-01-13 | A |
+| 2601.08079 | MemoBrain: Executive Memory as an Agentic Brain for Reasoning | 2026-01-12 | A |
+| 2601.07779 | OS-Symphony: A Holistic Framework for Robust and Generalist Computer-Using Agent | 2026-01-12 | A |
+| 2601.06377 | HiMem: Hierarchical Long-Term Memory for LLM Long-Horizon Agents | 2026-01-10 | A |
+| 2601.04726 | Memory Matters More: Event-Centric Memory as a Logic Map for Agent Searching and Reasoning | 2026-01-08 | A |
+| 2601.03785 | Membox: Weaving Topic Continuity into Long-Range Memory for LLM Agents | 2026-01-07 | A |
+| 2601.03543 | EvolMem: A Cognitive-Driven Benchmark for Multi-Session Dialogue Memory | 2026-01-07 | A |
+| 2601.03515 | Mem-Gallery: Benchmarking Multimodal Long-Term Conversational Memory for MLLM Agents | 2026-01-07 | A |
+| 2601.06152 | HiMeS: Hippocampus-inspired Memory System for Personalized AI Assistants | 2026-01-06 | A |
+| 2601.03417 | Implicit Graph, Explicit Retrieval: Towards Efficient and Interpretable Long-horizon Memory for Large Language Models | 2026-01-06 | A |
+| 2601.03236 | MAGMA: A Multi-Graph based Agentic Memory Architecture for AI Agents | 2026-01-06 | A |
+| 2601.02845 | TiMem: Temporal-Hierarchical Memory Consolidation for Long-Horizon Conversational Agents | 2026-01-06 | F |
+| 2601.02732 | Agentic Memory Enhanced Recursive Reasoning for Root Cause Localization in Microservices | 2026-01-06 | A |
+| 2601.10729 | OrbitFlow: SLO-Aware Long-Context LLM Serving with Fine-Grained KV Cache Reconfiguration | 2026-01-05 | A |
+| 2601.01885 | Agentic Memory: Learning Unified Long-Term and Short-Term Memory Management for Large Language Model Agents | 2026-01-05 | A |
+| 2601.01802 | PsychEval: A Multi-Session and Multi-Therapy Benchmark for High-Realism AI Psychological Counselor | 2026-01-05 | A |
+| 2601.01684 | LACONIC: Dense-Level Effectiveness for Scalable Sparse Retrieval via a Two-Phase Training Curriculum | 2026-01-04 | A |
+| 2601.01237 | Benchmarking the Computational and Representational Efficiency of State Space Models against Transformers on Long-Context Dyadic Sessions | 2026-01-03 | A |
+| 2601.00671 | Fast-weight Product Key Memory | 2026-01-02 | A |
+| 2512.23862 | Probing the Limits of Compressive Memory: A Study of Infini-Attention in Small-Scale Pretraining | 2025-12-29 | A |
+| 2512.23852 | Trellis: Learning to Compress Key-Value Memory in Attention Models | 2025-12-29 | A |
+| 2512.23343 | AI Meets Brain: Memory Systems from Cognitive Neuroscience to Autonomous Agents | 2025-12-29 | A |
+| 2601.06065 | Enabling Long FFT Convolutions on Memory-Constrained FPGAs via Chunking | 2025-12-28 | A |
+| 2512.20092 | Memory-T1: Reinforcement Learning for Temporal Reasoning in Multi-session Agents | 2025-12-23 | A |
+| 2512.20687 | PHOTON: Hierarchical Autoregressive Modeling for Lightspeed and Memory-Efficient Language Generation | 2025-12-22 | A |
+| 2512.18337 | Towards Efficient Agents: A Co-Design of Inference Architecture and System | 2025-12-20 | A |
+| 2512.16962 | MemoryGraft: Persistent Compromise of LLM Agents via Poisoned Experience Retrieval | 2025-12-18 | A |
+| 2512.15649 | VTCBench: Can Vision-Language Models Understand Long Context with Vision-Text Compression? | 2025-12-17 | A |
+| 2512.14118 | CogMem: A Cognitive Memory Architecture for Sustained Multi-Turn Reasoning in Large Language Models | 2025-12-16 | A |
+| 2512.13564 | Memory in the Age of AI Agents | 2025-12-15 | A |
+| 2512.12967 | QwenLong-L1.5: Post-Training Recipe for Long-Context Reasoning and Memory Management | 2025-12-15 | A |
+| 2512.12818 | Hindsight is 20/20: Building Agent Memory that Retains, Recalls, and Reflects | 2025-12-14 | A |
+| 2512.12686 | Memoria: A Scalable Agentic Memory Framework for Personalized Conversational AI | 2025-12-14 | A |
+| 2512.12461 | Cross-Modal Representational Knowledge Distillation for Enhanced Spike-Informed LFP Modeling | 2025-12-13 | A |
+| 2512.10696 | Remember Me, Refine Me: A Dynamic Procedural Memory Framework for Experience-Driven Agent Evolution | 2025-12-11 | A |
+| 2512.06688 | PersonaMem-v2: Towards Personalized Intelligence via Learning Implicit User Personas and Agentic Memory | 2025-12-07 | A |
+| 2512.04668 | Topology Matters: Measuring Memory Leakage in Multi-Agent LLMs | 2025-12-04 | A |
+| 2512.04307 | Evaluating Long-Context Reasoning in LLM-Based WebAgents | 2025-12-03 | A |
+| 2512.03704 | Overcoming State Inertia: Minimally Invasive Temporal Alignment for Evolving Contexts | 2025-12-03 | A |
+| 2512.03627 | MemVerse: Multimodal Memory for Lifelong Learning Agents | 2025-12-03 | A |
+| 2512.02425 | WorldMM: Dynamic Multimodal Memory Agent for Long Video Reasoning | 2025-12-02 | A |
+| 2512.01953 | KV Pareto: Systems-Level Optimization of KV Cache and Model Compression for Long Context Inference | 2025-12-01 | A |
