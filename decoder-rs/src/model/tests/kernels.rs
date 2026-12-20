@@ -122,3 +122,70 @@ fn snapshot_encoding_is_deterministic_and_round_trips() {
     bad[0] ^= 0xff;
     assert!(SpecSnapshot::decode(&bad).is_none());
 }
+
+/// The row-packed block sweep must reproduce the 4x16 kernel bit for bit,
+/// for every shape class the decoder runs: token counts that are exact
+/// blocks, leave a 1..7 tail (the scalar tail's rounding), or are shorter
+/// than one 16-wide tile; output counts that leave a 1..3 row tail; odd
+/// inner widths; and output ranges that start and end mid-matrix, as a pool
+/// worker's slice does. Bit equality, not a tolerance: the flag may change
+/// the schedule, never a logit.
+#[cfg(target_arch = "x86_64")]
+#[test]
+fn block8_sweep_matches_the_row_kernel_bit_for_bit() {
+    if !lanes() {
+        return;
+    }
+    let shapes = [
+        (8usize, 5usize, 7usize),
+        (9, 4, 9),
+        (15, 33, 31),
+        (16, 32, 32),
+        (17, 37, 29),
+        (23, 7, 13),
+        (31, 64, 64),
+        (32, 6, 128),
+        (64, 128, 96),
+        (63, 40, 24),
+        (64, 512, 128),
+    ];
+    for (nt, out_n, in_n) in shapes {
+        let x = fill(nt * in_n, 0x5eed ^ (nt * 131 + out_n * 7 + in_n) as u32, 1.0);
+        let w = fill(out_n * in_n, 0xfeed ^ (nt * 17 + out_n * 31 + in_n) as u32, 1.0);
+        let mut xt = vec![0f32; in_n * nt];
+        for t in 0..nt {
+            for k in 0..in_n {
+                xt[k * nt + t] = x[t * in_n + k];
+            }
+        }
+        let base = out_n / 4;
+        let hi = if base + 3 < out_n { base + 3 } else { out_n };
+        for (lo, hi) in [(0, out_n), (base, hi), (out_n.saturating_sub(1), out_n)] {
+            if lo >= hi {
+                continue;
+            }
+            let mut want = vec![f32::NAN; nt * out_n];
+            let mut got = vec![f32::NAN; nt * out_n];
+            unsafe {
+                matmat_range_avx2(&xt, nt, &w, out_n, in_n, want.as_mut_ptr(), lo, hi);
+                let used = matmat_block8(&xt, nt, &w, out_n, in_n, got.as_mut_ptr(), lo, hi);
+                assert_eq!(used, nt >= 4, "shape {nt}x{out_n}x{in_n}: block8 declined");
+            }
+            for t in 0..nt {
+                for o in lo..hi {
+                    let i = t * out_n + o;
+                    assert_eq!(
+                        want[i].to_bits(),
+                        got[i].to_bits(),
+                        "shape {nt}x{out_n}x{in_n} rows [{lo},{hi}) at t={t} o={o}: {} != {}",
+                        want[i],
+                        got[i]
+                    );
+                }
+            }
+        }
+    }
+}
+
+
+
