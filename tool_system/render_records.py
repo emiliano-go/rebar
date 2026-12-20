@@ -197,6 +197,11 @@ def _kv_table(rows, show_counts=False, tool=None):
                 one.pop("city", None)
         rows = [(one,) + tuple(row[1:]) for one, row in zip(filled, rows)]
         recs = filled
+    # Boolean columns that exist on some rows are flags, not absent facts:
+    # a shopping list's Bought column must say "No" on every non-bought row
+    # instead of going blank just because the row never stored the False.
+    bool_keys = {k for rec in recs for k, v in rec.items()
+                 if isinstance(v, bool)}
     lead = [k for k in ("item", "title", "name") if any(k in r for r in recs)]
     keys = []
     pool = set()
@@ -207,8 +212,11 @@ def _kv_table(rows, show_counts=False, tool=None):
             if isinstance(v, (str, int, float)) and str(v) != "":
                 pool.add(k)
     for k in lead + [k for k in sorted(pool) if k not in lead]:
-        keys.append("Saved since" if k == "valid_from"
-                    else "Next renewal" if k == "renewal" else k.title())
+        head = "Saved since" if k == "valid_from" \
+            else "Next renewal" if k == "renewal" else k.title()
+        if tool == "travel" and k == "title":
+            head = "Destination"
+        keys.append(head)
     heads = keys + (["Count", "Id"] if show_counts else [])
     out = ["| " + " | ".join(heads) + " |",
            "|" + "---|" * len(heads)]
@@ -219,8 +227,13 @@ def _kv_table(rows, show_counts=False, tool=None):
         cells = []
         for name in keys:
             key = ("valid_from" if name == "Saved since"
-                   else "renewal" if name == "Next renewal" else name.lower())
-            v = rec.get(key, "")
+                   else "renewal" if name == "Next renewal"
+                   else "title" if name == "Destination" and tool == "travel"
+                   else name.lower())
+            if key in bool_keys and rec.get(key) is None:
+                v = False
+            else:
+                v = rec.get(key, "")
             if key == "valid_from" or (
                     isinstance(v, str) and len(v) >= 10 and v[4] == "-"
                     and v[7] == "-"):
@@ -295,5 +308,4 @@ def _head_body(head, body, note=""):
     if "\n" in body:
         return head.rstrip(":") + ":" + note + "\n" + body
     return head.rstrip(":") + "." + note + "\n" + body
-
 

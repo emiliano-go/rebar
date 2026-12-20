@@ -137,7 +137,8 @@ _STATE_ARROW = re.compile(r"^\s*([\w.-]+)\s*(?:->|-->|=>)\s*([\w.-]+)"
 
 _EXPLAIN_Q = re.compile(
     r"\b(?:explain|how|why|process|steps?|walk|flow|sequence|state|timeline|"
-    r"lifecycle|works?|pipeline|describe)\b", re.I)
+    r"lifecycle|works?|pipeline|describe|diagram|flowchart|mermaid|chart|"
+    r"visuali[sz]e)\b", re.I)
 
 _BRANCH_RE = re.compile(
     r"\b(?:if|unless|on failure|fails?|error|timeout|rejected)\b", re.I)
@@ -726,6 +727,15 @@ def useful(text, question=""):
         return None          # an answer this long is not one process to draw
     if "```mermaid" in text or "```diagram" in text:
         return None
+    # A record listing is a table, not a process to draw.  Auto-attaching a
+    # timeline of the date column(s) produces a graph made of unrelated cell
+    # text (meetings, issues, trips).  Only an explicit diagram/explanation
+    # request may turn tabular output into a picture.
+    if re.search(r"(?m)^\s*\|.+\|\s*$\n\s*\|[\s:|-]+\|\s*$", text):
+        asked = bool(_EXPLAIN_Q.search(question or "")) or any(
+            rx.search(question or "") for _, rx in _KIND_WORDS)
+        if not asked:
+            return None
     head = text.lstrip()[:200]
     if head.startswith(("{", "[")) and '"status"' in head:
         # a serialized result envelope is machine output, not an explanation:

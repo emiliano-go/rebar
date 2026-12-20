@@ -862,6 +862,14 @@ class EngineMixin:
             if not fn:
                 continue
             if ftype == "person":
+                # "assign to me" is a first-person person value, not a
+                # missing field because "me" is lowercase or a stop word.
+                if re.search(r"\b(?:assign(?:ed)?\s+to|for)\s+"
+                             r"(?:me|myself)\b", stripped, re.I):
+                    user = str(getattr(self, "user", "") or "").strip()
+                    if user:
+                        out[field] = user
+                        continue
                 names = self.ex_person_all(stripped)
                 if names:
                     out[field] = names[0]

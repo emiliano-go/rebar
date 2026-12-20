@@ -222,7 +222,10 @@ def _check_plain():
     assert ("Milk is on your shopping list (Bought: Yes, Added: Dec 8, 2026)."
             == s), s
     assert _cell(True) == "Yes" and _cell(False) == "No"
-    t = _kv_table([({"item": "milk", "bought": True, "valid_from": "2026-12-08T19:14:10"}, 1), ({"item": "juice", "bought": False, "valid_from": "2026-12-08T19:14:10"}, 1)])
+    t = _kv_table([({"item": "milk", "bought": True, "valid_from": "2026-12-08T19:14:10"}, 1), ({"item": "juice", "valid_from": "2026-12-08T19:14:10"}, 1)])
+    assert "| Juice | No |" in t, t
+    tr = _kv_table([({"title": "paris"}, 1), ({"title": "tokyo", "city": "Tokyo"}, 1), ({"title": "rome"}, 1)], tool="travel")
+    assert "| Destination |" in tr and "| Paris |" in tr, tr
     assert "Count" not in t and "| Item | Bought | Saved since |" in t \
         and "| Milk | Yes | Dec 8, 2026 |" in t, t
     assert "monthly" not in t
