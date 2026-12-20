@@ -8,6 +8,9 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 
 | Variable | Default | Read in | What it does |
 |---|---|---|---|
+| `REBAR_ABSTAIN_ORGAN` | `-` | `tool_system/bfcl_official.py` | undescribed |
+| `REBAR_ABSTAIN_ORGAN_DEBUG` | `-` | `organ/abstain_organ.py` | undescribed |
+| `REBAR_ABSTAIN_ORGAN_TOOLS` | `-` | `organ/abstain_organ.py` | undescribed |
 | `REBAR_ACL` | `-` | `tool_system/prefilter_bench.py` | Space/record ACL mode: `enforce` (default) prefilters reads and enforces per-record writes; `compat` keeps legacy post-filtering; `off` disables the ACL layer. |
 | `REBAR_ADMIN_USERS` | `-` | `tool_system/api_core.py` | Comma-separated users allowed to configure MCP servers from the dashboard. Unset grants no operator in a multi-user deployment; only the single-user local install keeps REBAR_CHAT_USER, its workspace owner, as the operator. |
 | `REBAR_ALLOWED_ORIGINS` | `-` | `tool_system/server_mode.py` | Comma-separated exact browser origins allowed to read this API in server mode (scheme, host and port only). Ignored in local mode, which allows loopback only; wildcards are refused. |
@@ -373,4 +376,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-364 variables.
+367 variables.
