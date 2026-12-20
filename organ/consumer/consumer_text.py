@@ -16,6 +16,13 @@ try:
     from .span_hit import SpanHit
 except ImportError:                      # flat import path (sys.path: HERE)
     from span_hit import SpanHit
+try:
+    from .. import latent_context as _latent
+except ImportError:                      # flat import path (sys.path: HERE)
+    try:
+        from organ import latent_context as _latent
+    except ImportError:
+        _latent = None
 
 TILE = 1024
 # The benchmark corpus used to be imported here, so every process that loaded
@@ -844,6 +851,50 @@ def ranked_spans(query, L, ctx, k=10):
                                 "end": e.get("end"),
                                 "section": e.get("section") or "",
                                 "text": e.get("excerpt", "")}))
+        if _latent is not None and _latent.enabled("mount"):
+            try:
+                store = _latent.store_from_ctx(ctx)
+                mount = _latent.mount_for_question(store, query,
+                                                   _latent.as_of())
+                if mount is not None:
+                    ctx["_latent_mount"] = mount.to_obj()
+                    rev = {v: k for k, v in filemap.items()}
+                    extra = []
+                    for rec in mount.records[:4]:
+                        fname = rec.source.doc
+                        did = rev.get(fname)
+                        header = "### %s (text)" % fname
+                        if rec.source.date:
+                            header += " [session: %s]" % rec.source.date
+                        line = "[latent %s] %s %s = %s" % (
+                            mount.mount_id()[:8], rec.date or "undated",
+                            rec.key, rec.value)
+                        extra.append(SpanHit(header + "\n" + line, fname, {
+                            "doc_id": did, "version": 1, "start": 0,
+                            "end": 0, "section": "latent:%s" % mount.call.op,
+                            "text": line,
+                            "mount_id": mount.mount_id(),
+                            "rid": rec.rid}))
+                    for comp in mount.computed:
+                        src = mount.records[0] if mount.records else None
+                        if src is None:
+                            continue
+                        fname = src.source.doc
+                        header = "### %s (text)" % fname
+                        if src.source.date:
+                            header += " [session: %s]" % src.source.date
+                        line = "[latent %s] %s: %s" % (
+                            mount.mount_id()[:8], comp["name"],
+                            comp["value"])
+                        extra.append(SpanHit(header + "\n" + line, fname, {
+                            "doc_id": rev.get(fname), "version": 1,
+                            "start": 0, "end": 0,
+                            "section": "latent:%s" % mount.call.op,
+                            "text": line,
+                            "mount_id": mount.mount_id()}))
+                    out.extend(extra)
+            except Exception:
+                pass
         return out
     except Exception:
         return []
