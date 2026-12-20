@@ -1,0 +1,14 @@
+# MoE, linear attention and hybrids are real wins that Rebar cannot use without retraining
+
+**Claim.** The architecture-level papers in the scan (linear/direct-access attention, hybrid attention, MoE routing) report substantial efficiency gains, but every one of them changes the model or its training objective. For a fixed 3.08M dense checkpoint the transferable part is the cache and routing machinery around the model, not the architecture. These are long-term directions, ranked last for this cycle.
+
+**Cross-paper evidence.**
+- Direct access attention (2611.38402): a learned integer lookup gives O(d_k+d_v) per head independent of context, "reducing attention-route decoding cost by three orders of magnitude" at 512 stored pairs, while preserving softmax-level accuracy. It requires an address-entropy penalty during training, so it is not a post-hoc change.
+- Linear attention capacity (2612.03155): with freely chosen representations, a Hebbian linear-attention head stores Ω(d^{5/4}) associations for approximate reconstruction and Ω(d^{3/2}) for identification, against an O(d²) upper bound. This is a capability argument, not an inference-speed result, but it explains why linear attention is an active replacement path.
+- Depth Hybrid Attention (2612.09634): cross-layer aggregation before temporal attention gives "consistent performance gains across short-context and long-context benchmarks" while keeping temporal storage compact.
+- Premix (2612.17776): the serving-side payoff of hybrids is 2.8-7.1x higher throughput when KV and recurrent caches are co-scheduled, which is a systems change that applies only if the model is already hybrid.
+- MoE routing (2612.12529): across more than 1M interventions on three MoE families, misroutes end "with slightly more damage than the noise"; there is "no evidence of repair." Freezing later routers removes 31-44% of the damage, and INT8 router quantization also harms tokens that keep their experts.
+
+**Rebar applicability.** Not feasible now. Rebar is dense, 8 layers, with a 128/2048 window; converting to MoE, linear attention or a hybrid changes the checkpoint and needs training, which the brief excludes. A rough bound on the payoff even if attention were free: at the 2048 window the attention term per token is O(T d) against an FFN/matvec term proportional to the full parameter count, so attention is a modest fraction of decode and a larger share of long-context prefill. The useful near-term idea from this literature is cache management for whatever state the model has (Premix), which Rebar already does with its prefix cache.
+
+**Risk.** (1) Out of scope: retraining is excluded. (2) Any architecture change invalidates the current checkpoint and all parity gates. (3) MoE routing errors are not self-repairing, so a MoE conversion adds a quality risk on top of the speed question.
