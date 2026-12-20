@@ -1,0 +1,8 @@
+{
+  "config": {"n": 100000, "d": 64, "clusters": 64, "queries": 40, "seed": 20261220},
+  "build_ms": 403.36,
+  "shadow": [{"bits":2,"mean_err2":103379.813,"max_eps":254933},{"bits":4,"mean_err2":8485.439,"max_eps":70904},{"bits":6,"mean_err2":474.910,"max_eps":16067},{"bits":8,"mean_err2":0.000,"max_eps":0}],
+  "topk": [{"k":1,"scored_fraction":0.018142,"speedup":55.12,"cert_valid":true,"violations":0,"ms":15.11},{"k":10,"scored_fraction":0.018246,"speedup":54.81,"cert_valid":true,"violations":0,"ms":12.20},{"k":50,"scored_fraction":0.018394,"speedup":54.37,"cert_valid":true,"violations":0,"ms":14.33}],
+  "threshold": {"tau": 1200, "scored_fraction": 0.763228, "returned_per_query": 49626.6, "cert_valid": true, "ms": 610.87},
+  "packing": {"instances": 60, "rgm_ratio_mean": 0.9994, "rgm_ratio_min": 0.9918, "naive_ratio_mean": 0.8696, "naive_ratio_min": 0.5354}
+}

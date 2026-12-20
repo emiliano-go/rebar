@@ -1,0 +1,18 @@
+[package]
+name = "revoke-mem"
+version = "0.1.0"
+edition = "2021"
+description = "Claim-support memory with revocation, withholding, incognito writes and certain answers"
+
+[lib]
+name = "revoke_mem"
+path = "src/lib.rs"
+
+[[bin]]
+name = "revoke-mem-bench"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
