@@ -6,6 +6,17 @@ from core_py.handle_exec_parts.common import (_TURN_TLS, _date_words, _has_word,
 class QueryMixin:
     def _handle_query_tail(self, text, low, tool, t, action, fields, ident_text, target_text, since):
         fields["_day_part"] = self.day_part(ident_text)
+        # "list my issues" is an ownership filter, not a request for every
+        # issue in the store.  Tools that declare an assignee treat first
+        # person (my / assigned to me) as the current user.
+        if action == "query":
+            spec = self.tools.get(tool) or {}
+            if "assignee" in (spec.get("fields") or {}) and re.search(
+                    r"\b(?:my|assigned\s+to\s+me|assigned\s+to\s+myself|"
+                    r"for\s+me)\b", text or "", re.I):
+                user = str(getattr(self, "user", "") or "").strip()
+                if user:
+                    fields["assignee"] = user
         early, dim = None, None
         # A span ("between Monday and Wednesday") is a filter over days, not
         # a day: the single date the extractor reads from it is its first

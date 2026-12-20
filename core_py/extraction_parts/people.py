@@ -31,6 +31,11 @@ class PeopleMixin:
                           lambda m: "-".join(p.capitalize()
                                              for p in m.group(0).split("-")),
                           name)
+        # "assign it to me" means the present user, not a person literally
+        # named "me"; every person field gets the same alias.
+        if str(name).strip().lower() in ("me", "myself", "my self"):
+            user = str(getattr(self, "user", "") or "").strip()
+            return user or name
         known = self._known_persons()
         for k in known:
             if k.lower() == name.lower():

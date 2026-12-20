@@ -281,6 +281,8 @@ for _ in range(300):
         _fuzz_bad.append(_src)
 gate("seeded text fuzz builds valid diagrams", not _fuzz_bad, _fuzz_bad[:1])
 
+gate("record table does not get an auto diagram",
+     M.useful("| Title | Date | Who |\n|---|---|---|\n| A | Dec 8, 2026 | Ana |\n| B | Dec 9, 2026 | Nina |\n| C | Dec 10, 2026 | Leo |\n", "what meetings do i have") is None)
 n = sum(1 for _name, ok in gates if ok)
 print("MERMAID-TEST %d/%d" % (n, len(gates)))
 sys.exit(0 if n == len(gates) else 1)

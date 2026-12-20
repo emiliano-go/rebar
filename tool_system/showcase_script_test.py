@@ -278,7 +278,7 @@ gate("P13 trips: paris, tokyo (stored city Tokyo), rome",
      and (trip.get("tokyo") or {}).get("city") == "Tokyo"
      and all(w in txt for w in ("Paris", "Tokyo", "Rome")), rows(r))
 
-r, txt = ask(ctl, "list my issues")
+r, txt = ask(ctl, "list all issues")
 iss = {str(x.get("title", "")).lower(): x for x in rows(r)}
 gate("P14 issues: 3 todo rows with assignee and due date",
      r.get("tool") == "issues" and count(r) == 3
@@ -286,6 +286,11 @@ gate("P14 issues: 3 todo rows with assignee and due date",
      and (iss.get("q1 demo deck") or {}).get("assignee") == "Pablo"
      and (iss.get("ssl certificate") or {}).get("done") is True,
      rows(r))
+r, txt = ask(ctl, "list my issues")
+gate("P14b my issues only lists issues assigned to me",
+     r.get("tool") == "issues" and all(
+         str(x.get("assignee", "")).lower() == "default"
+         for x in rows(r)), rows(r))
 
 # ------------------------------------------------------------- chapter 2
 group("chapter 2: retrieval from files")
