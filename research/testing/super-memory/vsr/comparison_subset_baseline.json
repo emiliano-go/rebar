@@ -1,0 +1,193 @@
+{
+ "schema": "lme-report/v1",
+ "a": "A",
+ "b": "B",
+ "compatible": true,
+ "compatibility": {
+  "dataset_sha256": {
+   "a": "cd8beca15b60b31f4fe823f7b637b38a040d8d4f066e163e3f8b7f915dfd953b",
+   "b": "cd8beca15b60b31f4fe823f7b637b38a040d8d4f066e163e3f8b7f915dfd953b",
+   "same": true
+  },
+  "split": {
+   "a": "all",
+   "b": "all",
+   "same": true
+  },
+  "seed": {
+   "a": 0,
+   "b": 0,
+   "same": true
+  },
+  "variants": {
+   "a": [
+    "baseline"
+   ],
+   "b": [
+    "baseline"
+   ],
+   "same": true
+  },
+  "requested": {
+   "a": 211,
+   "b": 211,
+   "same": true
+  },
+  "qids_sha256": {
+   "a": "9a60fb566983c528aae94b1ec7cb78c56047f4c1a5792ced8858856458b7bcb7",
+   "b": "9a60fb566983c528aae94b1ec7cb78c56047f4c1a5792ced8858856458b7bcb7",
+   "same": true
+  }
+ },
+ "n_common": 211,
+ "n_a": 211,
+ "n_b": 211,
+ "overall": {
+  "em": [
+   0.2964824120603015,
+   0.2964824120603015
+  ],
+  "delta_em": 0.0,
+  "f1": [
+   0.4129453258776345,
+   0.4115095756981657
+  ],
+  "delta_f1": -0.0014357501794687866,
+  "acc": [
+   0.2985781990521327,
+   0.2985781990521327
+  ],
+  "delta_acc": 0.0,
+  "judge_acc": [
+   0.34673366834170855,
+   0.34673366834170855
+  ],
+  "delta_judge": 0.0,
+  "answered": [
+   161,
+   161
+  ],
+  "abstain_ok": [
+   [
+    4,
+    12
+   ],
+   [
+    4,
+    12
+   ]
+  ],
+  "latency": [
+   11.20714691943128,
+   7.767194312796208
+  ],
+  "delta_latency": -3.439952606635071,
+  "rss_kb": [
+   59256,
+   59420
+  ]
+ },
+ "flips": {
+  "em": {
+   "lost": 0,
+   "gained": 0,
+   "lost_qids": [],
+   "gained_qids": []
+  },
+  "status_abstain": {
+   "lost": 0,
+   "gained": 0,
+   "lost_qids": [],
+   "gained_qids": []
+  },
+  "answered": {
+   "lost": 0,
+   "gained": 0,
+   "lost_qids": [],
+   "gained_qids": []
+  },
+  "correct": {
+   "lost": 0,
+   "gained": 0,
+   "lost_qids": [],
+   "gained_qids": []
+  }
+ },
+ "per_type": {
+  "knowledge-update": {
+   "n": 78,
+   "em": [
+    0.4861111111111111,
+    0.4861111111111111
+   ],
+   "delta_em": 0.0,
+   "f1": [
+    0.5484016754850088,
+    0.5484016754850088
+   ],
+   "delta_f1": 0.0,
+   "acc": [
+    0.46153846153846156,
+    0.46153846153846156
+   ],
+   "delta_acc": 0.0,
+   "judge_acc": [
+    0.5277777777777778,
+    0.5277777777777778
+   ],
+   "delta_judge": 0.0,
+   "answered": [
+    67,
+    67
+   ],
+   "abstain_ok": [
+    [
+     1,
+     6
+    ],
+    [
+     1,
+     6
+    ]
+   ]
+  },
+  "temporal-reasoning": {
+   "n": 133,
+   "em": [
+    0.1889763779527559,
+    0.1889763779527559
+   ],
+   "delta_em": 0.0,
+   "f1": [
+    0.33615117491912305,
+    0.3339014561339712
+   ],
+   "delta_f1": -0.002249718785151844,
+   "acc": [
+    0.20300751879699247,
+    0.20300751879699247
+   ],
+   "delta_acc": 0.0,
+   "judge_acc": [
+    0.2440944881889764,
+    0.2440944881889764
+   ],
+   "delta_judge": 0.0,
+   "answered": [
+    94,
+    94
+   ],
+   "abstain_ok": [
+    [
+     3,
+     6
+    ],
+    [
+     3,
+     6
+    ]
+   ]
+  }
+ },
+ "noise_band": {}
+}

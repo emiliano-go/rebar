@@ -1,0 +1,126 @@
+{
+ "source": "/data/agent-work/tmp/vsr_audit_after_full.jsonl (REBAR_VSR_AUDIT, full-500 after run)",
+ "events": 737,
+ "scopes": {
+  "none": 677,
+  "current": 27,
+  "previous": 23,
+  "initial": 6,
+  "ambiguous": 4
+ },
+ "events_with_cutoff": 29,
+ "evidence_rows_dropped_from_later_versions": 235,
+ "events_that_dropped": 29,
+ "dropped_by_scope": {
+  "previous": 23,
+  "initial": 6
+ },
+ "real_question_drops": [
+  {
+   "q": "Where do I initially keep my old sneakers?",
+   "scope": "initial",
+   "cutoff": "2023-08-11",
+   "selected_mention": "2023-08-11",
+   "dropped_later": 9
+  },
+  {
+   "q": "What was my previous frequent flyer status on United Airlines before I got the current status?",
+   "scope": "previous",
+   "cutoff": "2022-09-16",
+   "selected_mention": "2022-09-16",
+   "dropped_later": 9
+  },
+  {
+   "q": "What was my previous frequent flyer status on United Airlines before I got the current status?",
+   "scope": "previous",
+   "cutoff": "2022-09-16",
+   "selected_mention": "2022-09-16",
+   "dropped_later": 9
+  },
+  {
+   "q": "my previous frequent flyer status on United Airlines before I got the current status",
+   "scope": "previous",
+   "cutoff": "2022-09-16",
+   "selected_mention": "2022-09-16",
+   "dropped_later": 9
+  },
+  {
+   "q": "previous frequent flyer status United Airlines before got current status",
+   "scope": "previous",
+   "cutoff": "2022-09-16",
+   "selected_mention": "2022-09-16",
+   "dropped_later": 11
+  },
+  {
+   "q": "What was my previous personal best time for the charity 5K run?",
+   "scope": "previous",
+   "cutoff": "2023-04-11",
+   "selected_mention": "2023-04-11",
+   "dropped_later": 10
+  },
+  {
+   "q": "How many largemouth bass did I catch with Alex on the earlier fishing trip to Lake Michigan before the 7/22 trip?",
+   "scope": "previous",
+   "cutoff": "2023-08-11",
+   "selected_mention": "2023-08-11",
+   "dropped_later": 10
+  },
+  {
+   "q": "How many largemouth bass did I catch with Alex on the earlier fishing trip to Lake Michigan before the 7/22 trip?",
+   "scope": "previous",
+   "cutoff": "2023-08-11",
+   "selected_mention": "2023-08-11",
+   "dropped_later": 5
+  },
+  {
+   "q": "What was my previous goal for my Apex Legends level before I updated my goal?",
+   "scope": "previous",
+   "cutoff": "2023-06-16",
+   "selected_mention": "2023-06-16",
+   "dropped_later": 10
+  },
+  {
+   "q": "What was my previous goal for my Apex Legends level before I updated my goal?",
+   "scope": "previous",
+   "cutoff": "2023-06-16",
+   "selected_mention": "2023-06-16",
+   "dropped_later": 10
+  },
+  {
+   "q": "Before I purchased the gravel bike, do I have other bikes in addition to my mountain bike and my commuter bike?",
+   "scope": "previous",
+   "cutoff": "2023-05-26",
+   "selected_mention": "2023-05-26",
+   "dropped_later": 10
+  },
+  {
+   "q": "Before I purchased the gravel bike, do I have other bikes in addition to my mountain bike and my commuter bike?",
+   "scope": "previous",
+   "cutoff": "2023-05-26",
+   "selected_mention": "2023-05-26",
+   "dropped_later": 10
+  },
+  {
+   "q": "Before I purchased the gravel bike, do I have other bikes in addition to my mountain bike and my commuter bike?",
+   "scope": "previous",
+   "cutoff": "2023-05-26",
+   "selected_mention": "2023-05-26",
+   "dropped_later": 4
+  },
+  {
+   "q": "How many plants did I initially plant for tomatoes and cucumbers?",
+   "scope": "initial",
+   "cutoff": "2023-05-20",
+   "selected_mention": "2023-05-20",
+   "dropped_later": 10
+  },
+  {
+   "q": "How many plants did I initially plant for tomatoes and chili peppers?",
+   "scope": "initial",
+   "cutoff": "2023-05-20",
+   "selected_mention": "2023-05-20",
+   "dropped_later": 10
+  }
+ ],
+ "teaching_turn_events_dropped": 14
+}
