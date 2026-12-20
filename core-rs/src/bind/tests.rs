@@ -537,3 +537,76 @@ fn array_regions_and_paren_literals() {
                    "stops at Santa Barbara");
         assert_eq!(cut_item_tail("G for 4 measures", "progression"), "G");
     }
+
+    #[test]
+    fn ecosystem_type_spellings_bind() {
+        // Java/JavaScript function docs capitalize their types and name
+        // collection classes instead of JSON Schema's words.
+        let s = spec(json!({
+            "count": {"type": "Integer"},
+            "on": {"type": "Boolean"},
+            "label": {"type": "String"},
+            "ids": {"type": "ArrayList", "items": {"type": "Long"}}
+        }), &["count", "on", "label", "ids"]);
+        let ir = bind(&s, "set count 7, on true, label alpha, ids [3, 4]", &[], false);
+        assert_eq!(arg(&ir, "count")["value"], json!(7), "{}", ir);
+        assert_eq!(arg(&ir, "on")["value"], json!(true), "{}", ir);
+        assert_eq!(arg(&ir, "label")["value"], json!("alpha"), "{}", ir);
+        assert_eq!(arg(&ir, "ids")["value"], json!([3, 4]), "{}", ir);
+        assert_eq!(ir["schema_valid"], json!(true));
+    }
+
+    #[test]
+    fn trail_cut_takes_the_earliest_boundary() {
+        // "to" is tested before "and" but appears later: the value ends at
+        // the first boundary in the text, not the first word in the list.
+        assert_eq!(trail_cut("mapController and a composite UI element"),
+                   "mapController");
+        assert_eq!(trail_cut("Paris for 3 days"), "Paris");
+    }
+
+    #[test]
+    fn coordinated_list_is_split_into_items() {
+        let s = spec(json!({"stops": {"type": "array",
+                                      "items": {"type": "string"}}}), &["stops"]);
+        let ir = bind(&s, "Find the travel time by car from San Francisco to \
+                           Los Angeles with stops at Santa Barbara and Monterey.",
+                      &[], false);
+        assert_eq!(arg(&ir, "stops")["value"],
+                   json!(["Santa Barbara", "Monterey"]), "{}", ir);
+    }
+
+    #[test]
+    fn head_noun_decides_proximity() {
+        let s = spec(json!({"special_instructions": {"type": "string"}}), &[]);
+        let ir = bind(&s, "make it served 'boiling hot' as the special request",
+                      &[], false);
+        assert_eq!(arg(&ir, "special_instructions")["value"],
+                   json!("boiling hot"), "{}", ir);
+    }
+
+    #[test]
+    fn assignment_names_the_value_and_the_variable() {
+        let s = spec(json!({"value": {"type": "integer"},
+                            "function_variable": {"type": "string"}}),
+                     &["value", "function_variable"]);
+        let ir = bind(&s, "Calculate the derivative of 2x^2 at x = 1", &[], false);
+        assert_eq!(arg(&ir, "value")["value"], json!(1), "{}", ir);
+        assert_eq!(arg(&ir, "function_variable")["value"], json!("x"), "{}", ir);
+    }
+
+    #[test]
+    fn boolean_concepts_read_english_predicates() {
+        let s = spec(json!({"keepState": {"type": "boolean"}}), &["keepState"]);
+        let ir = bind(&s, "ensure the current state is preserved", &[], false);
+        assert_eq!(arg(&ir, "keepState")["value"], json!(true), "{}", ir);
+        let ir2 = bind(&s, "discard the current state", &[], false);
+        assert_eq!(arg(&ir2, "keepState")["value"], json!(false), "{}", ir2);
+    }
+
+    #[test]
+    fn suffix_style_name_reads_the_words_before_the_head() {
+        let s = spec(json!({"base_branch": {"type": "string"}}), &["base_branch"]);
+        let ir = bind(&s, "create the workspace on the master branch", &[], false);
+        assert_eq!(arg(&ir, "base_branch")["value"], json!("master"), "{}", ir);
+    }

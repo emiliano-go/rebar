@@ -1080,6 +1080,9 @@ class EngineMixin:
                     out["_nouns"]["specific"].append(w)
         self._multi_slot_fill(t, text, out)
         self._clean_string_values(text, out)
+        # world knowledge the sentence implies: a bare city's region, a
+        # currency's ISO code, the name of a described phase change.
+        self._world_derive(t, text, out)
         self._canonicalize_fields(tool, t, out)
 
     @staticmethod
