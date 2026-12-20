@@ -117,6 +117,9 @@ gate("an answer that already ends in the asked head noun is not extended",
 gate("page furniture is removed",
      FA.render("What did I say?",
                "## 04 User (2023/04/10) yeah, the GPS") == "yeah, the GPS")
+gate("a bold-only answer keeps its words instead of rendering empty",
+     FA.render("What was the first issue?", "**Software glitches**") ==
+     "Software glitches")
 
 
 # -- the policy -------------------------------------------------------------

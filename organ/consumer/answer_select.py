@@ -1,0 +1,335 @@
+"""Answer selection over the evidence a turn already retrieved.
+
+Retrieval and reading are two decisions, and the reader is a first-plausible
+-phrase decision: the highest-ranked sentence that yields any answer-shaped
+phrase owns the turn.  Once coverage-first keeps every retrieved session in
+the working set, that habit is the remaining loss - the evidence is present,
+but one sentence is read and the rest of the archive is not consulted.
+
+This module turns the answer into a selection over candidates instead of a
+first hit.  A candidate is a value proposed by one mechanism, tagged with
+where it came from and what kind of value it is:
+
+``primary``    the answer the ordinary routing already produced;
+``ledger``     one of the structured sidecar's typed arms (count, sum,
+               state, order, interval) over the whole archive;
+``aggregate``  one arithmetic pass over the whole archive (total, count,
+               difference, average, earliest/latest);
+``synthesis``  a typed plan (day difference, order) replayed over rows;
+``state``      the latest dated value the structured ledger states;
+``rust``       the Rust event index's own aggregate hint.
+
+The default is ``off``.  ``REBAR_ANSWER_ARB=shadow`` collects and records
+every candidate and changes nothing.  ``on`` additionally applies
+:func:`choose`, a conservative policy that only replaces an answer that is
+not answer-shaped or whose evidence is older than a typed state.  ``off``
+is the old line exactly - no extra work, no trace.
+
+The module never looks an answer up and never reads the gold: candidates
+come from mechanisms that already exist over the turn's own evidence, and
+the trace is an offline join with the benchmark.
+"""
+import re
+
+MODES = ("off", "shadow", "on")
+
+#: Kinds a strict wh-question can ask for, and the shape words that mark it.
+_KIND_RX = (
+    ("date", re.compile(r"^\s*when\b|\bwhat (?:date|day|month|year)\b|"
+                        r"\bwhich (?:date|day|month|year)\b|\bhow long ago\b",
+                        re.I)),
+    ("duration", re.compile(r"\bhow long\b|\bhow (?:many|much) "
+                            r"(?:days?|weeks?|months?|years?|hours?|minutes?)"
+                            r"\b|\bhow old\b", re.I)),
+    ("money", re.compile(r"\bhow much\b.*\b(?:pay|paid|spend|spent|cost|"
+                         r"worth|raise|raised|earn|earned|save|saved)\b|"
+                         r"\bhow much (?:money|did)\b|\bprice of\b", re.I)),
+    ("count", re.compile(r"\bhow many\b|\bhow often\b|\bnumber of\b", re.I)),
+    ("boolean", re.compile(r"^\s*(?:is|are|was|were|do|does|did|have|has|"
+                           r"had|will|would|should|can|could)\b", re.I)),
+    ("place", re.compile(r"^\s*where\b", re.I)),
+    ("person", re.compile(r"^\s*who\b|\bwhom\b|\bwhose\b", re.I)),
+)
+
+_META = re.compile(
+    r"^(?:here'?s|let me|would you|feel free|i can|i'?ll|i'?m|i'?ve|"
+    r"is there anything|hope (?:this|that)|sure\b|of course|certainly|"
+    r"great\b|okay\b|hmm\b|anyway\b|using\b)", re.I)
+_QUESTION = re.compile(
+    r"(?:\?\s*$|^\s*(?:what|which|who|whom|whose|when|where|why|how|is|are|"
+    r"was|were|do|does|did|have|has|had|can|could|would|should|will)\b)", re.I)
+_NUM = re.compile(r"-?\d+(?:[.,]\d+)?")
+_DATE = re.compile(r"\b\d{4}[-/]\d{1,2}[-/]\d{1,2}\b|"
+                   r"\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)"
+                   r"[a-z]*\s+\d{1,2}(?:st|nd|rd|th)?\b", re.I)
+_DUR = re.compile(r"\b\d+(?:\.\d+)?\s*(?:second|minute|hour|day|week|month|"
+                  r"year)s?\b", re.I)
+_MONEY = re.compile(r"[$€£¥]\s?\d|\b\d[\d,]*(?:\.\d+)?\s*(?:dollars?|euros?|"
+                    r"bucks)\b", re.I)
+
+
+def mode():
+    import os
+    raw = str(os.environ.get("REBAR_ANSWER_ARB") or "off").strip().lower()
+    return raw if raw in MODES else "off"
+
+
+def enabled():
+    return mode() != "off"
+
+
+def asked_kind(q):
+    """The kind of value the question asks for, or '' when it is open."""
+    for name, rx in _KIND_RX:
+        if rx.search(str(q or "")):
+            return name
+    return ""
+
+
+def is_question(q):
+    """Whether ``q`` asks something, so a stage runs on questions only.
+
+    Ingestion's fact-teaching calls ("remember that ...") travel the same
+    consumer entry point as a question; they are not turns to select an
+    answer for, and paying for candidate generation on each of them would
+    make the diagnostic cost scale with the archive, not with the questions.
+    """
+    return bool(_QUESTION.search(str(q or "")))
+
+
+def kind_of(value):
+    """The surface kind of one candidate value."""
+    s = str(value or "").strip()
+    if not s:
+        return "empty"
+    if _MONEY.search(s):
+        return "money"
+    if _DATE.search(s):
+        return "date"
+    if _DUR.search(s):
+        return "duration"
+    if _NUM.fullmatch(s.replace(",", "")):
+        return "number"
+    if re.match(r"^(?:yes|no)\b", s, re.I) and len(s.split()) <= 5:
+        return "boolean"
+    if len(s.split()) > 12:
+        return "passage"
+    return "entity"
+
+
+def _clean(value, limit=200):
+    s = " ".join(str(value or "").split())
+    return s[:limit]
+
+
+def weak(value, q):
+    """Whether a candidate is not answer-shaped enough to own the turn.
+
+    Three general shapes: empty, a passage where a short value was asked, and
+    a value that is only question/meta furniture.  A list question is exempt
+    from the passage rule - its answer is a list.
+    """
+    s = str(value or "").strip()
+    if not s:
+        return True
+    if _META.match(s):
+        return True
+    kind, want = kind_of(s), asked_kind(q)
+    if kind == "passage" and want not in ("", "entity"):
+        return True
+    if want and want not in ("", "entity") and kind not in (
+            want, "number", "entity", "boolean"):
+        return True
+    return False
+
+
+class Candidate:
+    """One mechanism's proposed value, with the provenance the trace keeps."""
+
+    __slots__ = ("source", "value", "kind", "detail")
+
+    def __init__(self, source, value, detail=None):
+        self.source = str(source)
+        self.value = str(value or "")
+        self.kind = kind_of(self.value)
+        self.detail = detail or {}
+
+    def as_dict(self):
+        out = {"source": self.source, "value": _clean(self.value),
+               "kind": self.kind}
+        for key, val in self.detail.items():
+            if isinstance(val, (str, int, float, bool)) or val is None:
+                out[key] = val
+            elif isinstance(val, (list, tuple)):
+                out[key] = [_clean(x, 80) for x in val[:6]]
+            elif isinstance(val, dict):
+                out[key] = {k: _clean(v, 80) for k, v in list(val.items())[:6]}
+        return out
+
+
+def _ledger_candidate(q, ctx):
+    try:
+        from . import episodic_ledger as EP
+    except ImportError:
+        import episodic_ledger as EP
+    led = (ctx or {}).get("ledger") if isinstance(ctx, dict) else None
+    if not led:
+        return None
+    try:
+        value = EP.ledger_answer(q, led)
+    except Exception:
+        return None
+    return Candidate("ledger", value) if value else None
+
+
+def _aggregate_candidate(q, ctx, turns):
+    try:
+        from . import consumer_aggregate as AGG
+    except ImportError:
+        import consumer_aggregate as AGG
+    if not AGG.aggregate_intent(q):
+        return None
+    evidence = AGG.archive_spans(ctx) or turns
+    if not evidence:
+        return None
+    meta = {}
+    try:
+        value = AGG.aggregate_answer(q, evidence, meta=meta)
+    except Exception:
+        return None
+    if not value:
+        return None
+    return Candidate("aggregate", value, {
+        "op": meta.get("op"), "unit": meta.get("unit"),
+        "complete": meta.get("complete")})
+
+
+def _synthesis_candidate(q, ctx, turns):
+    try:
+        from . import synthesis
+    except ImportError:
+        import synthesis
+    if not turns:
+        return None
+    try:
+        out = synthesis.attempt(q, ctx, turns=turns, stage="shadow")
+    except Exception:
+        return None
+    if out is None:
+        return None
+    return Candidate("synthesis", out.value, {
+        "op": out.op, "derived": bool(out.derived),
+        "operands": list(out.operands), "support": len(out.support or ())})
+
+
+def _rust_candidate(q, ctx):
+    """The Rust event index's own aggregate hint (count/sum/diff/interval).
+
+    The event index holds every dated statement with its supersession, so it
+    can compute what one retrieved span cannot; the hint is a candidate like
+    any other and never bypasses selection. An older binary without the
+    ``events`` op returns None and nothing changes.
+    """
+    rust = (ctx or {}).get("rust") if isinstance(ctx, dict) else None
+    if rust is None or not hasattr(rust, "events"):
+        return None
+    try:
+        rep = rust.events("aggregate", q)
+    except Exception:
+        return None
+    hint = (rep or {}).get("answer") if isinstance(rep, dict) else None
+    if not isinstance(hint, dict) or not hint.get("value"):
+        return None
+    return Candidate("rust", hint.get("value"), {
+        "op": hint.get("kind"), "unit": hint.get("unit"),
+        "confidence": hint.get("confidence")})
+
+
+def _state_candidate(q, ctx):
+    """The latest dated value the ledger states for this question."""
+    try:
+        from . import state_resolve as SR
+    except ImportError:
+        import state_resolve as SR
+    led = (ctx or {}).get("ledger") if isinstance(ctx, dict) else None
+    if not led:
+        return None
+    try:
+        row = SR.best_state(q, led)
+    except Exception:
+        return None
+    if not row or not row.get("value"):
+        return None
+    return Candidate("state", row["value"], {
+        "date": row.get("date"), "score": round(float(row.get("score") or 0), 3),
+        "kind": row.get("kind")})
+
+
+def collect(q, ctx, turns, primary=None, primary_detail=None):
+    """Every candidate this turn's evidence can propose, primary first."""
+    out = []
+    if primary:
+        out.append(Candidate("primary", primary, primary_detail))
+    for make in (lambda: _ledger_candidate(q, ctx),
+                 lambda: _aggregate_candidate(q, ctx, turns),
+                 lambda: _synthesis_candidate(q, ctx, turns),
+                 lambda: _state_candidate(q, ctx),
+                 lambda: _rust_candidate(q, ctx)):
+        try:
+            got = make()
+        except Exception:
+            got = None
+        if got is not None and got.value:
+            out.append(got)
+    return out
+
+
+def choose(q, candidates):
+    """The candidate the turn should answer with (None: keep the primary).
+
+    Conservative on purpose, and only the cases where the reader is not a
+    reader:
+
+    * a state candidate stated LATER than the primary's own evidence
+      replaces it when the primary is empty or the state has a typed tie
+      (the asked unit or counted noun follows it): a restated count is a
+      new state, but a bare later number is not evidence enough to overrule
+      a non-empty answer;
+    * a weak primary (empty, meta furniture, a passage when a short value
+      was asked) is replaced by the highest-priority strong candidate;
+    * a derived candidate (a typed plan that replayed arithmetic over rows)
+      replaces a primary number that it disagrees with, because one
+      sentence is not a computation;
+    * otherwise the primary stays.
+    """
+    if not candidates:
+        return None
+    primary = candidates[0]
+    rest = [c for c in candidates[1:] if c.value and not weak(c.value, q)]
+    primary_date = str(primary.detail.get("date") or "")
+    for cand in rest:
+        date = str(cand.detail.get("date") or "")
+        typed = float(cand.detail.get("score") or 0) >= 2.0
+        if (cand.source == "state" and primary_date and date > primary_date
+                and (not primary.value.strip() or typed)):
+            return cand
+    if weak(primary.value, q):
+        return rest[0] if rest else None
+    for cand in rest:
+        if cand.source == "synthesis" and cand.detail.get("derived"):
+            if kind_of(primary.value) == "number" or kind_of(cand.value) == "number":
+                return cand
+    return None
+
+
+def record(q, candidates, chosen=None):
+    """Append the candidate set to the coverage trace; never raise."""
+    try:
+        from . import coverage_trace as CT
+    except ImportError:
+        import coverage_trace as CT
+    CT.trace("candidates", q=str(q or "")[:400],
+             primary=(candidates[0].as_dict() if candidates else None),
+             candidates=[c.as_dict() for c in candidates[1:]],
+             chosen=(chosen.source if chosen is not None else None),
+             mode=mode())
