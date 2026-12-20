@@ -141,6 +141,12 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_JOURNAL_MAX` | `8 * 1024 * 1024` | `core_py/jsonl.py` | Journal cap in bytes; 0 disables rotation. |
 | `REBAR_LANG` | `en` | `model/rebar_lang/__init__.py` | Language of this install's question words; a code that is not shipped refuses at import instead of answering in English. |
 | `REBAR_LANGUAGE_PACKS` | `-` | `core_py/language_packs.py` | Platform path list of extra language-pack JSON files or directories, loaded after the built-in packs in data/languages. A malformed external pack is reported as a diagnostic and skipped; an unknown language keeps generic Unicode matching and no stopwords. |
+| `REBAR_LATENT_CONTEXT` | `-` | `organ/latent_context.py` | Latent tool-context modes: a comma list of `mount` and `answer` (`1`/`on`/`all` for both). Unset disables the organ. |
+| `REBAR_LATENT_CONTEXT_CACHE` | `-` | `organ/latent_context.py` | Directory where a latent mount is stored under the SHA-256 of its canonical bytes, so replay can prove the bytes. |
+| `REBAR_LATENT_CONTEXT_STORE` | `-` | `organ/latent_context.py` | Path of the compiled typed record store; unset rebuilds it from the archive in this turn. |
+| `REBAR_LATENT_DEPTH` | `-` | `organ/latent_context.py` | Depth-split representation of a latent mount: `typed` (default split), `summary`, `exact`, or 0/off. The boundary tier keeps exact records with sources; the interior tier keeps per-key aggregates. |
+| `REBAR_LATENT_DIRECT_OPS` | `-` | `organ/latent_context.py` | Ops a latent mount may answer with directly, comma-separated; default `choice_order` (a computed value over two dated records). `latest`/`earliest`/`span_days` are measured worse and stay out unless named here. |
+| `REBAR_LATENT_MIN_CONF` | `-` | `organ/latent_context.py` | Confidence floor for a direct latent answer; default 0.9. A mount below it falls back to the ordinary answer path instead of short-circuiting it. |
 | `REBAR_LEARN` | `-` | `tool_system/bash_composite_test.py` | Learned noun store; 0 disables learning, which the tests do. |
 | `REBAR_LEDGER_ANSWER` | `1` | `organ/consumer/consumer_plan_exec.py` | 0 disables the ledger-backed plan answer (the typed evidence ledger feeding the plan verifier); on by default, and it only ever fills an abstention, never overrides a rule answer. |
 | `REBAR_LIST_TABLE_TEST_DATA` | `-` | `tool_system/list_table_test.py` | Scratch data root for the list-and-table suite, so it never touches a real archive. |
@@ -395,4 +401,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-386 variables.
+392 variables.
