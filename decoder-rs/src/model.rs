@@ -317,6 +317,18 @@ pub enum Job {
         lo: usize,
         cn: usize,
     },
+    /// A row range of one matrix-vector product: the decode-step unit.
+    Matvec {
+        x: usize,
+        w: usize,
+        /// f16 copy of `w`, or 0 when only f32 exists.
+        wh: usize,
+        out_n: usize,
+        in_n: usize,
+        out: usize,
+        lo: usize,
+        hi: usize,
+    },
     Attend {
         q: usize,
         kk: usize,
@@ -498,6 +510,10 @@ pub struct Decoder {
     profile: bool,
     gemm: bool,
     pool_group: bool,
+    /// Batch independent GEMMs of the MoE experts into one dispatch.
+    moe_batch: bool,
+    /// Batch the MLP's independent w1/w3 pair into one dispatch.
+    mlp_batch: bool,
     noexp: bool,
     think: ThinkCfg,
     /// Active optional-feature mask (bits >= 256). `features()` reports what

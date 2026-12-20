@@ -13,7 +13,7 @@
 //! remaining jobs itself instead of idling. Workers that find nothing to do
 //! spin briefly and then sleep on a condition variable, so an idle decoder
 //! costs no CPU.
-use super::{attend_one, gemm_call, matmat_range, Job};
+use super::{attend_one, gemm_call, matmat_range, matvec, Job};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 
@@ -47,6 +47,36 @@ impl Job {
                 let x = unsafe { std::slice::from_raw_parts(x as *const f32, nt * in_n) };
                 let w = unsafe { std::slice::from_raw_parts(w as *const f32, out_n * in_n) };
                 unsafe { gemm_call(out as *mut f32, out_n, lo, cn, &x, nt, &w, in_n) };
+            }
+            Job::Matvec {
+                x,
+                w,
+                wh,
+                out_n,
+                in_n,
+                out,
+                lo,
+                hi,
+            } => {
+                let x = unsafe { std::slice::from_raw_parts(x as *const f32, in_n) };
+                let w = unsafe { std::slice::from_raw_parts(w as *const f32, out_n * in_n) };
+                let wh = if wh == 0 {
+                    None
+                } else {
+                    Some(unsafe { std::slice::from_raw_parts(wh as *const u16, out_n * in_n) })
+                };
+                let out = unsafe { std::slice::from_raw_parts_mut(out as *mut f32, out_n) };
+                // An f16-only matrix has an empty f32 copy: slicing it at a
+                // row offset would panic, so keep it empty.
+                let wrow = if w.is_empty() { w } else { &w[lo * in_n..] };
+                matvec(
+                    x,
+                    wrow,
+                    wh.map(|h| &h[lo * in_n..]),
+                    hi - lo,
+                    in_n,
+                    &mut out[lo..hi],
+                );
             }
             Job::Attend {
                 q,

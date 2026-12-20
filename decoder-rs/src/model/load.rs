@@ -275,6 +275,12 @@ impl Decoder {
             exec: WorkerPool::new_capped(),
             profile: std::env::var_os("RB_PROFILE").is_some(),
             gemm: std::env::var("RB_GEMM").map(|v| v != "0").unwrap_or(true),
+            moe_batch: std::env::var("RB_MOE_BATCH")
+                .map(|v| v != "0")
+                .unwrap_or(true),
+            mlp_batch: std::env::var("RB_MLP_BATCH")
+                .map(|v| v != "0")
+                .unwrap_or(true),
             pool_group: std::env::var("RB_POOL_GROUP")
                 .map(|v| v != "0")
                 .unwrap_or(true),

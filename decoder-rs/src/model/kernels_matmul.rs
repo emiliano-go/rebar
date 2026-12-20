@@ -23,6 +23,14 @@ pub(crate) fn matmat_rows(
         "matmat_rows has neither f32 nor f16 weights"
     );
     if nt == 1 {
+        // Decode: one token, so split the rows across the pool instead of
+        // leaving seven cores idle. Small matrices stay inline.
+        if let Some(pool) = pool {
+            let mut b = MatvecBatch::new(pool);
+            b.matvec(x, w, wh, out_n, in_n, out);
+            b.finish();
+            return;
+        }
         matvec(x, w, wh, out_n, in_n, out);
         return;
     }
@@ -156,10 +164,11 @@ impl<'a> GemmBatch<'a> {
             let x_ptr = x.as_ptr() as usize;
             let w_ptr = w.as_ptr() as usize;
             let out_ptr = out.as_mut_ptr() as usize;
-            // Two chunks per worker for balance, but never fewer than 8 rows
-            // per gemm call: packing has a cost of its own.
+            // One chunk per worker per matrix: the batch itself supplies
+            // the balance across matrices, and small gemm calls pay packing
+            // per call. Never fewer than 8 rows.
             let span = out_n
-                .div_ceil(2 * self.pool.workers())
+                .div_ceil(self.pool.workers())
                 .max(8)
                 .min(out_n);
             let mut o = 0usize;
