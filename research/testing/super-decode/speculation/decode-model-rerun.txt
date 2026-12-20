@@ -1,0 +1,35 @@
+== baseline ==
+rows/step 128, step 22.9 ms -> 5590 rows/s
+implied f32 weight traffic 1.577 GB/step = 68.9 GB/s
+48 dispatches: spin 11.5 us (0.05%); std 0.81 ms (3.5%)
+compute floor at 35% AVX2-FMA peak: 7.04 ms (3.25x)
+
+== single levers (max of traffic, compute, dispatch) ==
+baseline f32, per-row                                        22.89 ms   1.00x
+f16 weights                                                  11.44 ms   2.00x
+int8 weights                                                  7.04 ms   3.25x
+8-row register blocking                                       7.04 ms   3.25x
+8-row blocking + f16                                          7.04 ms   3.25x
+8-row blocking + int8                                         7.04 ms   3.25x
+spec K=4 band-major, alpha irrelevant to cost                35.20 ms   0.65x
+
+== speculative verify: speedup = E[accepted] / cost ratio ==
+R=128 multi-session
+  alpha=0.3 (lookup draft): K=2: tok 0.45x band 1.36x  K=4: tok 0.27x band 0.82x  K=8: tok 0.15x band 0.45x
+  alpha=0.5 (lookup draft): K=2: tok 0.56x band 1.71x  K=4: tok 0.37x band 1.11x  K=8: tok 0.21x band 0.63x
+  alpha=0.8 (lookup draft): K=2: tok 0.79x band 2.39x  K=4: tok 0.65x band 1.93x  K=8: tok 0.46x band 1.37x
+R=1 single session
+  alpha=0.3 (lookup draft): K=2: tok 0.45x band 1.26x  K=4: tok 0.27x band 0.82x  K=8: tok 0.15x band 0.45x
+  alpha=0.5 (lookup draft): K=2: tok 0.56x band 1.59x  K=4: tok 0.37x band 1.11x  K=8: tok 0.21x band 0.63x
+  alpha=0.8 (lookup draft): K=2: tok 0.79x band 2.22x  K=4: tok 0.65x band 1.93x  K=8: tok 0.46x band 1.37x
+
+== dispatch-count reductions (handshake only) ==
+token-major 48 kernels                                    48.0/token   11.5 us  (0.050% of step)
+merge independent kernels into 12 dependency layers       12.0/token    2.9 us  (0.013% of step)
+4-token band-major verify (K=3)                           12.0/token    2.9 us  (0.013% of step)
+12 layers + 4-token verify                                 3.0/token    0.7 us  (0.003% of step)
+
+== continuous batching T(n)=T0+c*n, calibrated at n=128 ==
+T0= 5.0 ms c=0.140 ms/row: n=128 -> 5590 rows/s, latency 22.9 ms; saturation 6910 rows/s at n=1024
+T0=10.0 ms c=0.101 ms/row: n=128 -> 5590 rows/s, latency 22.9 ms; saturation 9046 rows/s at n=1024
+T0=15.0 ms c=0.062 ms/row: n=128 -> 5590 rows/s, latency 22.9 ms; saturation 13095 rows/s at n=1024
