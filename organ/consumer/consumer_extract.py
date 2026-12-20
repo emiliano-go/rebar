@@ -252,6 +252,107 @@ def _event_checked(q, ctx, result):
     return canonical_result((status, new, (new, doc or "")))
 
 
+def _abstain_organ():
+    """The frozen veto organ, or None when it is not deployed here.
+
+    Imported lazily: a deployment without the organ must answer exactly as
+    before, and the flat import path (``consumer_extract`` as a top-level
+    module) has no package to resolve a relative import through.
+    """
+    try:
+        from .. import abstain_organ as organ
+    except ImportError:
+        try:
+            from organ import abstain_organ as organ
+        except ImportError:
+            return None
+    return organ if organ.enabled() else None
+
+
+def _abstain_evidence(ctx, span, limit=16000):
+    """The text a veto may read: the cited span(s) plus the retrieved spans.
+
+    Only material this turn already holds - no lookup, no re-retrieval.  The
+    cited span comes first so a cap never drops it.
+    """
+    parts = []
+    if isinstance(span, tuple) and span:
+        parts.append(str(span[0]))
+    elif isinstance(span, list):
+        for item in span:
+            if isinstance(item, tuple) and item:
+                parts.append(str(item[0]))
+            elif isinstance(item, str):
+                parts.append(item)
+    elif isinstance(span, str):
+        parts.append(span)
+    doc = (ctx or {}).get("doc")
+    for start, end, _hdr in ((ctx or {}).get("spans") or [])[:4]:
+        if doc is None:
+            break
+        try:
+            chunk = doc[start:end]
+            if isinstance(chunk, (bytes, bytearray)):
+                chunk = chunk.decode("latin-1")
+            parts.append(str(chunk))
+        except Exception:
+            break
+    out, total = [], 0
+    for text in parts:
+        if not text or text in out or total >= limit:
+            continue
+        text = text[:limit - total]
+        out.append(text)
+        total += len(text)
+    return out
+
+
+def _abstain_archive_has(ctx):
+    """A per-word predicate over the archive, or None when it cannot answer.
+
+    ``has_terms`` is the organ's own attestation op; None (an old binary, a
+    failed call) is returned to the caller as "cannot say", which the organ
+    never reads as absence.
+    """
+    rust = (ctx or {}).get("rust")
+    if rust is None or not hasattr(rust, "has_terms"):
+        return None
+
+    def probe(word):
+        try:
+            got = rust.has_terms(word)
+        except Exception:
+            return None
+        return got if isinstance(got, bool) else None
+
+    return probe
+
+
+def _abstain_checked(q, ctx, result):
+    """Offer an answer to the frozen veto organ; return it or an abstention.
+
+    The organ is separate from the producer: it cannot change the answer
+    text, only withhold it.  A veto becomes an ordinary abstention with the
+    organ's calibrated reason, so every downstream consumer keeps its
+    existing refusal path.
+    """
+    organ = _abstain_organ()
+    if organ is None or not isinstance(result, tuple) or len(result) < 2:
+        return result
+    status, value = result[0], str(result[1] or "")
+    if status not in ("answer", "conflict") or not value.strip():
+        return result
+    span = result[2] if len(result) > 2 else None
+    evidence = _abstain_evidence(ctx, span)
+    decision = organ.decide_answer(q, value, evidence,
+                                   archive_has=_abstain_archive_has(ctx))
+    organ.debug_dump("answer", {"q": q, "answer": value, "status": status,
+                                "decision": decision.trace()})
+    if decision.veto:
+        return ("abstain", "abstention organ: %s" % decision.reason, None)
+    return result
+
+
 def answer(q, L, ctx, depth=False):
     """The consumer's answer, specialised handler first, episodic path after.
 
@@ -265,7 +366,9 @@ def answer(q, L, ctx, depth=False):
     only taken when it actually produced one; the specialist's named
     abstention is kept otherwise, so a refusal still says why.
     """
-    return _event_checked(q, ctx, canonical_result(_answer(q, L, ctx, depth)))
+    return _abstain_checked(
+        q, ctx,
+        _event_checked(q, ctx, canonical_result(_answer(q, L, ctx, depth))))
 
 
 def _answer(q, L, ctx, depth=False):
@@ -580,7 +683,8 @@ def answer_memory(q, doc):
     if hit is None:
         return ("abstain", "no personal-memory span", None)
     value, sentence = hit
-    return canonical_result(("answer", value, (sentence, "memory")))
+    return _abstain_checked(q, {}, canonical_result(
+        ("answer", value, (sentence, "memory"))))
 
 if __name__ == "__main__":
     import tempfile
