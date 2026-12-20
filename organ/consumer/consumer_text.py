@@ -818,6 +818,21 @@ def ranked_spans(query, L, ctx, k=10):
                 k=k, owner=ctx.get("owner") or "default")
         ctx["_context_package"] = pkg
         evidence = pkg.get("evidence") or []
+        try:
+            from . import coverage_trace as _ct
+        except ImportError:
+            import coverage_trace as _ct
+        _ct.trace("package", q=query, k=int(k), budget=int(budget),
+                  docs=_ct.docs_of(pkg), kept=len(evidence),
+                  dropped=int(((pkg.get("verification") or {})
+                               .get("dropped_by_budget") or 0)),
+                  used=sum(len(e.get("excerpt") or "") for e in evidence))
+        try:
+            from . import coverage_first as _cf
+        except ImportError:
+            import coverage_first as _cf
+        if _cf.enabled("merge"):
+            _cf.remember_package(ctx, pkg)
         if isinstance(ctx, dict):
             dropped = ((pkg.get("verification") or {}).get("dropped_by_budget", 0)
                        if isinstance(pkg.get("verification"), dict) else 0)
