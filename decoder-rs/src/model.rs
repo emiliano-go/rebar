@@ -353,6 +353,14 @@ pub enum Job {
         items: usize,
         use_exp: bool,
     },
+    /// One index of a scoped elementwise pass: `call(data, idx)` runs the
+    /// caller's closure on row `idx`. `data` is the closure's address, kept
+    /// alive by the caller until the pool drains.
+    Call {
+        data: usize,
+        call: fn(usize, usize),
+        idx: usize,
+    },
 }
 /// Versioned container for [`SpecSnapshot::encode`]. A decode refuses any
 /// other magic or version rather than reinterpreting an older layout.
@@ -563,6 +571,7 @@ mod snapshot;
 mod think;
 
 pub use runtime::WorkerPool;
+pub(super) use runtime::par_rows;
 
 mod kernels_activation;
 mod kernels_attention;
