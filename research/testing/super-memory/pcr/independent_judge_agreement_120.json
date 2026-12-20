@@ -1,0 +1,14 @@
+{
+ "n_all": 120,
+ "n_answerable_labeled": 113,
+ "independent_yes": 59,
+ "independent_acc": 0.5221238938053098,
+ "local_yes": 55,
+ "local_acc": 0.48672566371681414,
+ "agreement": 0.8584070796460177,
+ "kappa": 0.7171464330413017,
+ "label_counts": {
+  "no": 61,
+  "yes": 59
+ }
+}

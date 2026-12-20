@@ -1,0 +1,72 @@
+{
+ "n": 120,
+ "baseline": {
+  "n": 120,
+  "em": 0.275,
+  "f1": 0.3760890932556197,
+  "judge": 0.4583333333333333
+ },
+ "gate": {
+  "n": 120,
+  "em": 0.20833333333333334,
+  "f1": 0.29163850328212004,
+  "judge": 0.35
+ },
+ "delta_em": -0.06666666666666668,
+ "delta_f1": -0.08445058997349963,
+ "delta_judge": -0.10833333333333334,
+ "refused": 21,
+ "refused_lost_correct": 8,
+ "refused_gained_abst": 0,
+ "per_type": {
+  "knowledge-update": {
+   "n": 20,
+   "base_em": 0.45,
+   "gate_em": 0.4,
+   "delta_em": -0.04999999999999999,
+   "base_judge": 0.45,
+   "gate_judge": 0.4
+  },
+  "multi-session": {
+   "n": 20,
+   "base_em": 0.15,
+   "gate_em": 0.05,
+   "delta_em": -0.09999999999999999,
+   "base_judge": 0.15,
+   "gate_judge": 0.05
+  },
+  "single-session-assistant": {
+   "n": 20,
+   "base_em": 0.4,
+   "gate_em": 0.25,
+   "delta_em": -0.15000000000000002,
+   "base_judge": 0.45,
+   "gate_judge": 0.3
+  },
+  "single-session-preference": {
+   "n": 20,
+   "base_em": 0.0,
+   "gate_em": 0.0,
+   "delta_em": 0,
+   "base_judge": 1.0,
+   "gate_judge": 0.75
+  },
+  "single-session-user": {
+   "n": 20,
+   "base_em": 0.45,
+   "gate_em": 0.35,
+   "delta_em": -0.10000000000000003,
+   "base_judge": 0.45,
+   "gate_judge": 0.35
+  },
+  "temporal-reasoning": {
+   "n": 20,
+   "base_em": 0.2,
+   "gate_em": 0.2,
+   "delta_em": 0.0,
+   "base_judge": 0.25,
+   "gate_judge": 0.25
+  }
+ },
+ "summary": 0.20833333333333334
+}
