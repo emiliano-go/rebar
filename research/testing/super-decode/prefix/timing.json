@@ -1,0 +1,1172 @@
+{
+ "environment": {
+  "repo": "/data/agent-work/wt-test-superdecode-prefix",
+  "backend": "rust",
+  "window": 128,
+  "weights_bytes": 12364092,
+  "snapshot": {
+   "window": 128,
+   "put": true,
+   "snapshot_bytes": 1399076,
+   "snapshot_pages": 342,
+   "entries": 1
+  },
+  "warm_s": 0.0,
+  "nproc": 16,
+  "load": [
+   60.22,
+   65.61,
+   70.92
+  ],
+  "argv": [
+   "research/testing/super-decode/prefix/real_prefix_bench.py",
+   "--rounds",
+   "3",
+   "--tenants",
+   "2",
+   "--sessions",
+   "2",
+   "--prompts",
+   "2",
+   "--tail",
+   "4",
+   "--max-new",
+   "2",
+   "--stable-after",
+   "2",
+   "--repeat",
+   "2",
+   "--caps-mb",
+   "0,8",
+   "--kv-rows",
+   "8,16",
+   "--threads-sweep",
+   "1,4",
+   "--tenant-modes",
+   "per-session",
+   "--out",
+   "/data/agent-work/tmp/timing2.json"
+  ]
+ },
+ "configs": [
+  {
+   "name": "cap-0mb",
+   "cap_bytes": 0,
+   "dir": true,
+   "tenants": 2,
+   "sessions": 2,
+   "threads": 6,
+   "rounds": 3,
+   "prompts_per_turn": 2,
+   "generated_tokens": 36,
+   "turns": 12,
+   "wall_s": 33.725,
+   "cpu_s": 9.895,
+   "tok_s_wall": 1.1,
+   "tok_s_cpu": 3.6,
+   "mean_turn_wall_ms": 10226.69,
+   "max_turn_wall_ms": 14246.61,
+   "rss_mb": 61.2,
+   "rss_hwm_mb": 61.2,
+   "load_before": [
+    68.09,
+    67.06,
+    71.19
+   ],
+   "load_after": [
+    66.95,
+    66.9,
+    70.98
+   ],
+   "prefix_stats_delta": {
+    "prefix_prefills": 12,
+    "reused": 24,
+    "fallbacks": 0,
+    "cache_hits": 0,
+    "cache_puts": 0
+   },
+   "cache": null,
+   "cache_abs": null,
+   "median": {
+    "wall_s": 38.913,
+    "cpu_s": 9.655,
+    "tok_s_wall": 0.95,
+    "tok_s_cpu": 3.7,
+    "mean_turn_wall_ms": 11741.925,
+    "rss_mb": 61.2,
+    "rss_hwm_mb": 61.2,
+    "cache": null,
+    "cache_abs": null,
+    "prefix_stats_delta": {
+     "prefix_prefills": 12,
+     "reused": 24,
+     "fallbacks": 0,
+     "cache_hits": 0,
+     "cache_puts": 0
+    }
+   },
+   "runs": [
+    {
+     "wall_s": 44.101,
+     "cpu_s": 9.415,
+     "tok_s_wall": 0.8,
+     "tok_s_cpu": 3.8,
+     "mean_turn_wall_ms": 13257.16,
+     "rss_mb": 61.2,
+     "rss_hwm_mb": 61.2,
+     "cache": null,
+     "prefix_stats_delta": {
+      "prefix_prefills": 12,
+      "reused": 24,
+      "fallbacks": 0,
+      "cache_hits": 0,
+      "cache_puts": 0
+     }
+    },
+    {
+     "wall_s": 33.725,
+     "cpu_s": 9.895,
+     "tok_s_wall": 1.1,
+     "tok_s_cpu": 3.6,
+     "mean_turn_wall_ms": 10226.69,
+     "rss_mb": 61.2,
+     "rss_hwm_mb": 61.2,
+     "cache": null,
+     "prefix_stats_delta": {
+      "prefix_prefills": 12,
+      "reused": 24,
+      "fallbacks": 0,
+      "cache_hits": 0,
+      "cache_puts": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "cap-8mb",
+   "cap_bytes": 8388608,
+   "dir": true,
+   "tenants": 2,
+   "sessions": 2,
+   "threads": 6,
+   "rounds": 3,
+   "prompts_per_turn": 2,
+   "generated_tokens": 36,
+   "turns": 12,
+   "wall_s": 24.118,
+   "cpu_s": 8.409,
+   "tok_s_wall": 1.5,
+   "tok_s_cpu": 4.3,
+   "mean_turn_wall_ms": 7482.79,
+   "max_turn_wall_ms": 9907.61,
+   "rss_mb": 81.6,
+   "rss_hwm_mb": 81.6,
+   "load_before": [
+    64.3,
+    66.27,
+    70.64
+   ],
+   "load_after": [
+    59.14,
+    64.86,
+    70.06
+   ],
+   "prefix_stats_delta": {
+    "prefix_prefills": 8,
+    "reused": 24,
+    "fallbacks": 0,
+    "cache_hits": 4,
+    "cache_puts": 8
+   },
+   "cache": {
+    "puts": 8,
+    "hits": 4,
+    "misses": 8,
+    "disk_hits": 0,
+    "evictions": 0,
+    "corruption": 0,
+    "refused": 0,
+    "entries": 8,
+    "pages": 927,
+    "bytes": 3792456,
+    "dedup_saved": 15653592,
+    "disk_bytes": 3990360
+   },
+   "cache_abs": {
+    "puts": 8,
+    "hits": 4,
+    "misses": 8,
+    "disk_hits": 0,
+    "evictions": 0,
+    "corruption": 0,
+    "refused": 0,
+    "entries": 8,
+    "pages": 927,
+    "bytes": 3792456,
+    "dedup_saved": 15653592,
+    "disk_bytes": 3990360
+   },
+   "median": {
+    "wall_s": 26.518,
+    "cpu_s": 8.204,
+    "tok_s_wall": 1.35,
+    "tok_s_cpu": 4.4,
+    "mean_turn_wall_ms": 8355.31,
+    "rss_mb": 81.1,
+    "rss_hwm_mb": 81.1,
+    "cache": {
+     "puts": 8,
+     "hits": 4,
+     "misses": 8,
+     "disk_hits": 0,
+     "evictions": 0,
+     "corruption": 0,
+     "refused": 0,
+     "entries": 8,
+     "pages": 927,
+     "bytes": 3792456,
+     "dedup_saved": 15653592,
+     "disk_bytes": 3990360
+    },
+    "cache_abs": {
+     "puts": 8,
+     "hits": 4,
+     "misses": 8,
+     "disk_hits": 0,
+     "evictions": 0,
+     "corruption": 0,
+     "refused": 0,
+     "entries": 8,
+     "pages": 927,
+     "bytes": 3792456,
+     "dedup_saved": 15653592,
+     "disk_bytes": 3990360
+    },
+    "prefix_stats_delta": {
+     "prefix_prefills": 8,
+     "reused": 24,
+     "fallbacks": 0,
+     "cache_hits": 4,
+     "cache_puts": 8
+    }
+   },
+   "runs": [
+    {
+     "wall_s": 28.918,
+     "cpu_s": 7.999,
+     "tok_s_wall": 1.2,
+     "tok_s_cpu": 4.5,
+     "mean_turn_wall_ms": 9227.83,
+     "rss_mb": 80.6,
+     "rss_hwm_mb": 80.6,
+     "cache": {
+      "puts": 8,
+      "hits": 4,
+      "misses": 8,
+      "disk_hits": 0,
+      "evictions": 0,
+      "corruption": 0,
+      "refused": 0,
+      "entries": 8,
+      "pages": 927,
+      "bytes": 3792456,
+      "dedup_saved": 15653592,
+      "disk_bytes": 3990360
+     },
+     "prefix_stats_delta": {
+      "prefix_prefills": 8,
+      "reused": 24,
+      "fallbacks": 0,
+      "cache_hits": 4,
+      "cache_puts": 8
+     }
+    },
+    {
+     "wall_s": 24.118,
+     "cpu_s": 8.409,
+     "tok_s_wall": 1.5,
+     "tok_s_cpu": 4.3,
+     "mean_turn_wall_ms": 7482.79,
+     "rss_mb": 81.6,
+     "rss_hwm_mb": 81.6,
+     "cache": {
+      "puts": 8,
+      "hits": 4,
+      "misses": 8,
+      "disk_hits": 0,
+      "evictions": 0,
+      "corruption": 0,
+      "refused": 0,
+      "entries": 8,
+      "pages": 927,
+      "bytes": 3792456,
+      "dedup_saved": 15653592,
+      "disk_bytes": 3990360
+     },
+     "prefix_stats_delta": {
+      "prefix_prefills": 8,
+      "reused": 24,
+      "fallbacks": 0,
+      "cache_hits": 4,
+      "cache_puts": 8
+     }
+    }
+   ]
+  },
+  {
+   "name": "reserve-8rows",
+   "cap_bytes": 22361824,
+   "dir": true,
+   "tenants": 2,
+   "sessions": 2,
+   "threads": 6,
+   "rounds": 3,
+   "prompts_per_turn": 2,
+   "generated_tokens": 36,
+   "turns": 12,
+   "wall_s": 51.368,
+   "cpu_s": 8.769,
+   "tok_s_wall": 0.7,
+   "tok_s_cpu": 4.1,
+   "mean_turn_wall_ms": 16238.74,
+   "max_turn_wall_ms": 22811.66,
+   "rss_mb": 76.9,
+   "rss_hwm_mb": 81.0,
+   "load_before": [
+    62.24,
+    64.8,
+    69.83
+   ],
+   "load_after": [
+    70.33,
+    66.39,
+    70.1
+   ],
+   "prefix_stats_delta": {
+    "prefix_prefills": 8,
+    "reused": 24,
+    "fallbacks": 0,
+    "cache_hits": 4,
+    "cache_puts": 8
+   },
+   "cache": {
+    "puts": 8,
+    "hits": 4,
+    "misses": 8,
+    "disk_hits": 0,
+    "evictions": 0,
+    "corruption": 0,
+    "refused": 0,
+    "entries": 8,
+    "pages": 927,
+    "bytes": 3792456,
+    "dedup_saved": 15653592,
+    "disk_bytes": 3990360
+   },
+   "cache_abs": {
+    "puts": 8,
+    "hits": 4,
+    "misses": 8,
+    "disk_hits": 0,
+    "evictions": 0,
+    "corruption": 0,
+    "refused": 0,
+    "entries": 8,
+    "pages": 927,
+    "bytes": 3792456,
+    "dedup_saved": 15653592,
+    "disk_bytes": 3990360
+   },
+   "median": {
+    "wall_s": 42.335,
+    "cpu_s": 8.764,
+    "tok_s_wall": 0.9,
+    "tok_s_cpu": 4.1,
+    "mean_turn_wall_ms": 13342.585,
+    "rss_mb": 76.9,
+    "rss_hwm_mb": 81.0,
+    "cache": {
+     "puts": 8,
+     "hits": 4,
+     "misses": 8,
+     "disk_hits": 0,
+     "evictions": 0,
+     "corruption": 0,
+     "refused": 0,
+     "entries": 8,
+     "pages": 927,
+     "bytes": 3792456,
+     "dedup_saved": 15653592,
+     "disk_bytes": 3990360
+    },
+    "cache_abs": {
+     "puts": 8,
+     "hits": 4,
+     "misses": 8,
+     "disk_hits": 0,
+     "evictions": 0,
+     "corruption": 0,
+     "refused": 0,
+     "entries": 8,
+     "pages": 927,
+     "bytes": 3792456,
+     "dedup_saved": 15653592,
+     "disk_bytes": 3990360
+    },
+    "prefix_stats_delta": {
+     "prefix_prefills": 8,
+     "reused": 24,
+     "fallbacks": 0,
+     "cache_hits": 4,
+     "cache_puts": 8
+    }
+   },
+   "runs": [
+    {
+     "wall_s": 33.302,
+     "cpu_s": 8.758,
+     "tok_s_wall": 1.1,
+     "tok_s_cpu": 4.1,
+     "mean_turn_wall_ms": 10446.43,
+     "rss_mb": 76.9,
+     "rss_hwm_mb": 81.0,
+     "cache": {
+      "puts": 8,
+      "hits": 4,
+      "misses": 8,
+      "disk_hits": 0,
+      "evictions": 0,
+      "corruption": 0,
+      "refused": 0,
+      "entries": 8,
+      "pages": 927,
+      "bytes": 3792456,
+      "dedup_saved": 15653592,
+      "disk_bytes": 3990360
+     },
+     "prefix_stats_delta": {
+      "prefix_prefills": 8,
+      "reused": 24,
+      "fallbacks": 0,
+      "cache_hits": 4,
+      "cache_puts": 8
+     }
+    },
+    {
+     "wall_s": 51.368,
+     "cpu_s": 8.769,
+     "tok_s_wall": 0.7,
+     "tok_s_cpu": 4.1,
+     "mean_turn_wall_ms": 16238.74,
+     "rss_mb": 76.9,
+     "rss_hwm_mb": 81.0,
+     "cache": {
+      "puts": 8,
+      "hits": 4,
+      "misses": 8,
+      "disk_hits": 0,
+      "evictions": 0,
+      "corruption": 0,
+      "refused": 0,
+      "entries": 8,
+      "pages": 927,
+      "bytes": 3792456,
+      "dedup_saved": 15653592,
+      "disk_bytes": 3990360
+     },
+     "prefix_stats_delta": {
+      "prefix_prefills": 8,
+      "reused": 24,
+      "fallbacks": 0,
+      "cache_hits": 4,
+      "cache_puts": 8
+     }
+    }
+   ]
+  },
+  {
+   "name": "reserve-16rows",
+   "cap_bytes": 11169216,
+   "dir": true,
+   "tenants": 2,
+   "sessions": 2,
+   "threads": 6,
+   "rounds": 3,
+   "prompts_per_turn": 2,
+   "generated_tokens": 36,
+   "turns": 12,
+   "wall_s": 66.339,
+   "cpu_s": 10.111,
+   "tok_s_wall": 0.5,
+   "tok_s_cpu": 3.6,
+   "mean_turn_wall_ms": 20117.09,
+   "max_turn_wall_ms": 32502.16,
+   "rss_mb": 72.9,
+   "rss_hwm_mb": 81.0,
+   "load_before": [
+    73.56,
+    68.17,
+    70.51
+   ],
+   "load_after": [
+    70.17,
+    68.24,
+    70.37
+   ],
+   "prefix_stats_delta": {
+    "prefix_prefills": 8,
+    "reused": 24,
+    "fallbacks": 0,
+    "cache_hits": 4,
+    "cache_puts": 8
+   },
+   "cache": {
+    "puts": 8,
+    "hits": 4,
+    "misses": 8,
+    "disk_hits": 0,
+    "evictions": 0,
+    "corruption": 0,
+    "refused": 0,
+    "entries": 8,
+    "pages": 927,
+    "bytes": 3792456,
+    "dedup_saved": 15653592,
+    "disk_bytes": 3990360
+   },
+   "cache_abs": {
+    "puts": 8,
+    "hits": 4,
+    "misses": 8,
+    "disk_hits": 0,
+    "evictions": 0,
+    "corruption": 0,
+    "refused": 0,
+    "entries": 8,
+    "pages": 927,
+    "bytes": 3792456,
+    "dedup_saved": 15653592,
+    "disk_bytes": 3990360
+   },
+   "median": {
+    "wall_s": 60.527,
+    "cpu_s": 9.993,
+    "tok_s_wall": 0.6,
+    "tok_s_cpu": 3.6,
+    "mean_turn_wall_ms": 18711.325,
+    "rss_mb": 75.15,
+    "rss_hwm_mb": 81.0,
+    "cache": {
+     "puts": 8,
+     "hits": 4,
+     "misses": 8,
+     "disk_hits": 0,
+     "evictions": 0,
+     "corruption": 0,
+     "refused": 0,
+     "entries": 8,
+     "pages": 927,
+     "bytes": 3792456,
+     "dedup_saved": 15653592,
+     "disk_bytes": 3990360
+    },
+    "cache_abs": {
+     "puts": 8,
+     "hits": 4,
+     "misses": 8,
+     "disk_hits": 0,
+     "evictions": 0,
+     "corruption": 0,
+     "refused": 0,
+     "entries": 8,
+     "pages": 927,
+     "bytes": 3792456,
+     "dedup_saved": 15653592,
+     "disk_bytes": 3990360
+    },
+    "prefix_stats_delta": {
+     "prefix_prefills": 8,
+     "reused": 24,
+     "fallbacks": 0,
+     "cache_hits": 4,
+     "cache_puts": 8
+    }
+   },
+   "runs": [
+    {
+     "wall_s": 54.715,
+     "cpu_s": 9.875,
+     "tok_s_wall": 0.7,
+     "tok_s_cpu": 3.6,
+     "mean_turn_wall_ms": 17305.56,
+     "rss_mb": 77.4,
+     "rss_hwm_mb": 81.0,
+     "cache": {
+      "puts": 8,
+      "hits": 4,
+      "misses": 8,
+      "disk_hits": 0,
+      "evictions": 0,
+      "corruption": 0,
+      "refused": 0,
+      "entries": 8,
+      "pages": 927,
+      "bytes": 3792456,
+      "dedup_saved": 15653592,
+      "disk_bytes": 3990360
+     },
+     "prefix_stats_delta": {
+      "prefix_prefills": 8,
+      "reused": 24,
+      "fallbacks": 0,
+      "cache_hits": 4,
+      "cache_puts": 8
+     }
+    },
+    {
+     "wall_s": 66.339,
+     "cpu_s": 10.111,
+     "tok_s_wall": 0.5,
+     "tok_s_cpu": 3.6,
+     "mean_turn_wall_ms": 20117.09,
+     "rss_mb": 72.9,
+     "rss_hwm_mb": 81.0,
+     "cache": {
+      "puts": 8,
+      "hits": 4,
+      "misses": 8,
+      "disk_hits": 0,
+      "evictions": 0,
+      "corruption": 0,
+      "refused": 0,
+      "entries": 8,
+      "pages": 927,
+      "bytes": 3792456,
+      "dedup_saved": 15653592,
+      "disk_bytes": 3990360
+     },
+     "prefix_stats_delta": {
+      "prefix_prefills": 8,
+      "reused": 24,
+      "fallbacks": 0,
+      "cache_hits": 4,
+      "cache_puts": 8
+     }
+    }
+   ]
+  },
+  {
+   "name": "tenant-per-session",
+   "cap_bytes": 33554432,
+   "dir": true,
+   "tenants": 2,
+   "sessions": 2,
+   "threads": 6,
+   "rounds": 3,
+   "prompts_per_turn": 2,
+   "generated_tokens": 36,
+   "turns": 12,
+   "wall_s": 39.966,
+   "cpu_s": 9.208,
+   "tok_s_wall": 0.9,
+   "tok_s_cpu": 3.9,
+   "mean_turn_wall_ms": 12399.2,
+   "max_turn_wall_ms": 20907.29,
+   "rss_mb": 77.3,
+   "rss_hwm_mb": 81.0,
+   "load_before": [
+    69.31,
+    68.36,
+    70.31
+   ],
+   "load_after": [
+    67.27,
+    68.03,
+    70.12
+   ],
+   "prefix_stats_delta": {
+    "prefix_prefills": 8,
+    "reused": 24,
+    "fallbacks": 0,
+    "cache_hits": 4,
+    "cache_puts": 8
+   },
+   "cache": {
+    "puts": 8,
+    "hits": 4,
+    "misses": 8,
+    "disk_hits": 0,
+    "evictions": 0,
+    "corruption": 0,
+    "refused": 0,
+    "entries": 8,
+    "pages": 927,
+    "bytes": 3792456,
+    "dedup_saved": 15653592,
+    "disk_bytes": 3990360
+   },
+   "cache_abs": {
+    "puts": 8,
+    "hits": 4,
+    "misses": 8,
+    "disk_hits": 0,
+    "evictions": 0,
+    "corruption": 0,
+    "refused": 0,
+    "entries": 8,
+    "pages": 927,
+    "bytes": 3792456,
+    "dedup_saved": 15653592,
+    "disk_bytes": 3990360
+   },
+   "median": {
+    "wall_s": 43.469,
+    "cpu_s": 9.324,
+    "tok_s_wall": 0.85,
+    "tok_s_cpu": 3.85,
+    "mean_turn_wall_ms": 13744.975,
+    "rss_mb": 77.0,
+    "rss_hwm_mb": 81.0,
+    "cache": {
+     "puts": 8,
+     "hits": 4,
+     "misses": 8,
+     "disk_hits": 0,
+     "evictions": 0,
+     "corruption": 0,
+     "refused": 0,
+     "entries": 8,
+     "pages": 927,
+     "bytes": 3792456,
+     "dedup_saved": 15653592,
+     "disk_bytes": 3990360
+    },
+    "cache_abs": {
+     "puts": 8,
+     "hits": 4,
+     "misses": 8,
+     "disk_hits": 0,
+     "evictions": 0,
+     "corruption": 0,
+     "refused": 0,
+     "entries": 8,
+     "pages": 927,
+     "bytes": 3792456,
+     "dedup_saved": 15653592,
+     "disk_bytes": 3990360
+    },
+    "prefix_stats_delta": {
+     "prefix_prefills": 8,
+     "reused": 24,
+     "fallbacks": 0,
+     "cache_hits": 4,
+     "cache_puts": 8
+    }
+   },
+   "runs": [
+    {
+     "wall_s": 46.972,
+     "cpu_s": 9.44,
+     "tok_s_wall": 0.8,
+     "tok_s_cpu": 3.8,
+     "mean_turn_wall_ms": 15090.75,
+     "rss_mb": 76.7,
+     "rss_hwm_mb": 81.0,
+     "cache": {
+      "puts": 8,
+      "hits": 4,
+      "misses": 8,
+      "disk_hits": 0,
+      "evictions": 0,
+      "corruption": 0,
+      "refused": 0,
+      "entries": 8,
+      "pages": 927,
+      "bytes": 3792456,
+      "dedup_saved": 15653592,
+      "disk_bytes": 3990360
+     },
+     "prefix_stats_delta": {
+      "prefix_prefills": 8,
+      "reused": 24,
+      "fallbacks": 0,
+      "cache_hits": 4,
+      "cache_puts": 8
+     }
+    },
+    {
+     "wall_s": 39.966,
+     "cpu_s": 9.208,
+     "tok_s_wall": 0.9,
+     "tok_s_cpu": 3.9,
+     "mean_turn_wall_ms": 12399.2,
+     "rss_mb": 77.3,
+     "rss_hwm_mb": 81.0,
+     "cache": {
+      "puts": 8,
+      "hits": 4,
+      "misses": 8,
+      "disk_hits": 0,
+      "evictions": 0,
+      "corruption": 0,
+      "refused": 0,
+      "entries": 8,
+      "pages": 927,
+      "bytes": 3792456,
+      "dedup_saved": 15653592,
+      "disk_bytes": 3990360
+     },
+     "prefix_stats_delta": {
+      "prefix_prefills": 8,
+      "reused": 24,
+      "fallbacks": 0,
+      "cache_hits": 4,
+      "cache_puts": 8
+     }
+    }
+   ]
+  },
+  {
+   "name": "threads-1",
+   "cap_bytes": 33554432,
+   "dir": true,
+   "tenants": 2,
+   "sessions": 2,
+   "threads": 1,
+   "rounds": 3,
+   "prompts_per_turn": 2,
+   "generated_tokens": 36,
+   "turns": 12,
+   "wall_s": 45.548,
+   "cpu_s": 9.878,
+   "tok_s_wall": 0.8,
+   "tok_s_cpu": 3.6,
+   "mean_turn_wall_ms": 14499.83,
+   "max_turn_wall_ms": 26381.59,
+   "rss_mb": 77.2,
+   "rss_hwm_mb": 81.0,
+   "load_before": [
+    64.42,
+    67.18,
+    69.73
+   ],
+   "load_after": [
+    67.03,
+    67.52,
+    69.72
+   ],
+   "prefix_stats_delta": {
+    "prefix_prefills": 8,
+    "reused": 24,
+    "fallbacks": 0,
+    "cache_hits": 4,
+    "cache_puts": 8
+   },
+   "cache": {
+    "puts": 8,
+    "hits": 4,
+    "misses": 8,
+    "disk_hits": 0,
+    "evictions": 0,
+    "corruption": 0,
+    "refused": 0,
+    "entries": 8,
+    "pages": 927,
+    "bytes": 3792456,
+    "dedup_saved": 15653592,
+    "disk_bytes": 3990360
+   },
+   "cache_abs": {
+    "puts": 8,
+    "hits": 4,
+    "misses": 8,
+    "disk_hits": 0,
+    "evictions": 0,
+    "corruption": 0,
+    "refused": 0,
+    "entries": 8,
+    "pages": 927,
+    "bytes": 3792456,
+    "dedup_saved": 15653592,
+    "disk_bytes": 3990360
+   },
+   "median": {
+    "wall_s": 46.383,
+    "cpu_s": 10.14,
+    "tok_s_wall": 0.8,
+    "tok_s_cpu": 3.55,
+    "mean_turn_wall_ms": 14469.025,
+    "rss_mb": 76.95,
+    "rss_hwm_mb": 81.0,
+    "cache": {
+     "puts": 8,
+     "hits": 4,
+     "misses": 8,
+     "disk_hits": 0,
+     "evictions": 0,
+     "corruption": 0,
+     "refused": 0,
+     "entries": 8,
+     "pages": 927,
+     "bytes": 3792456,
+     "dedup_saved": 15653592,
+     "disk_bytes": 3990360
+    },
+    "cache_abs": {
+     "puts": 8,
+     "hits": 4,
+     "misses": 8,
+     "disk_hits": 0,
+     "evictions": 0,
+     "corruption": 0,
+     "refused": 0,
+     "entries": 8,
+     "pages": 927,
+     "bytes": 3792456,
+     "dedup_saved": 15653592,
+     "disk_bytes": 3990360
+    },
+    "prefix_stats_delta": {
+     "prefix_prefills": 8,
+     "reused": 24,
+     "fallbacks": 0,
+     "cache_hits": 4,
+     "cache_puts": 8
+    }
+   },
+   "runs": [
+    {
+     "wall_s": 47.218,
+     "cpu_s": 10.402,
+     "tok_s_wall": 0.8,
+     "tok_s_cpu": 3.5,
+     "mean_turn_wall_ms": 14438.22,
+     "rss_mb": 76.7,
+     "rss_hwm_mb": 81.0,
+     "cache": {
+      "puts": 8,
+      "hits": 4,
+      "misses": 8,
+      "disk_hits": 0,
+      "evictions": 0,
+      "corruption": 0,
+      "refused": 0,
+      "entries": 8,
+      "pages": 927,
+      "bytes": 3792456,
+      "dedup_saved": 15653592,
+      "disk_bytes": 3990360
+     },
+     "prefix_stats_delta": {
+      "prefix_prefills": 8,
+      "reused": 24,
+      "fallbacks": 0,
+      "cache_hits": 4,
+      "cache_puts": 8
+     }
+    },
+    {
+     "wall_s": 45.548,
+     "cpu_s": 9.878,
+     "tok_s_wall": 0.8,
+     "tok_s_cpu": 3.6,
+     "mean_turn_wall_ms": 14499.83,
+     "rss_mb": 77.2,
+     "rss_hwm_mb": 81.0,
+     "cache": {
+      "puts": 8,
+      "hits": 4,
+      "misses": 8,
+      "disk_hits": 0,
+      "evictions": 0,
+      "corruption": 0,
+      "refused": 0,
+      "entries": 8,
+      "pages": 927,
+      "bytes": 3792456,
+      "dedup_saved": 15653592,
+      "disk_bytes": 3990360
+     },
+     "prefix_stats_delta": {
+      "prefix_prefills": 8,
+      "reused": 24,
+      "fallbacks": 0,
+      "cache_hits": 4,
+      "cache_puts": 8
+     }
+    }
+   ]
+  },
+  {
+   "name": "threads-4",
+   "cap_bytes": 33554432,
+   "dir": true,
+   "tenants": 2,
+   "sessions": 2,
+   "threads": 4,
+   "rounds": 3,
+   "prompts_per_turn": 2,
+   "generated_tokens": 36,
+   "turns": 12,
+   "wall_s": 21.216,
+   "cpu_s": 7.018,
+   "tok_s_wall": 1.7,
+   "tok_s_cpu": 5.1,
+   "mean_turn_wall_ms": 6907.72,
+   "max_turn_wall_ms": 13187.98,
+   "rss_mb": 77.2,
+   "rss_hwm_mb": 81.0,
+   "load_before": [
+    64.65,
+    66.63,
+    69.26
+   ],
+   "load_after": [
+    58.63,
+    65.16,
+    68.72
+   ],
+   "prefix_stats_delta": {
+    "prefix_prefills": 8,
+    "reused": 24,
+    "fallbacks": 0,
+    "cache_hits": 4,
+    "cache_puts": 8
+   },
+   "cache": {
+    "puts": 8,
+    "hits": 4,
+    "misses": 8,
+    "disk_hits": 0,
+    "evictions": 0,
+    "corruption": 0,
+    "refused": 0,
+    "entries": 8,
+    "pages": 927,
+    "bytes": 3792456,
+    "dedup_saved": 15653592,
+    "disk_bytes": 3990360
+   },
+   "cache_abs": {
+    "puts": 8,
+    "hits": 4,
+    "misses": 8,
+    "disk_hits": 0,
+    "evictions": 0,
+    "corruption": 0,
+    "refused": 0,
+    "entries": 8,
+    "pages": 927,
+    "bytes": 3792456,
+    "dedup_saved": 15653592,
+    "disk_bytes": 3990360
+   },
+   "median": {
+    "wall_s": 41.52,
+    "cpu_s": 8.43,
+    "tok_s_wall": 1.15,
+    "tok_s_cpu": 4.4,
+    "mean_turn_wall_ms": 13122.46,
+    "rss_mb": 76.95,
+    "rss_hwm_mb": 81.0,
+    "cache": {
+     "puts": 8,
+     "hits": 4,
+     "misses": 8,
+     "disk_hits": 0,
+     "evictions": 0,
+     "corruption": 0,
+     "refused": 0,
+     "entries": 8,
+     "pages": 927,
+     "bytes": 3792456,
+     "dedup_saved": 15653592,
+     "disk_bytes": 3990360
+    },
+    "cache_abs": {
+     "puts": 8,
+     "hits": 4,
+     "misses": 8,
+     "disk_hits": 0,
+     "evictions": 0,
+     "corruption": 0,
+     "refused": 0,
+     "entries": 8,
+     "pages": 927,
+     "bytes": 3792456,
+     "dedup_saved": 15653592,
+     "disk_bytes": 3990360
+    },
+    "prefix_stats_delta": {
+     "prefix_prefills": 8,
+     "reused": 24,
+     "fallbacks": 0,
+     "cache_hits": 4,
+     "cache_puts": 8
+    }
+   },
+   "runs": [
+    {
+     "wall_s": 61.823,
+     "cpu_s": 9.842,
+     "tok_s_wall": 0.6,
+     "tok_s_cpu": 3.7,
+     "mean_turn_wall_ms": 19337.2,
+     "rss_mb": 76.7,
+     "rss_hwm_mb": 81.0,
+     "cache": {
+      "puts": 8,
+      "hits": 4,
+      "misses": 8,
+      "disk_hits": 0,
+      "evictions": 0,
+      "corruption": 0,
+      "refused": 0,
+      "entries": 8,
+      "pages": 927,
+      "bytes": 3792456,
+      "dedup_saved": 15653592,
+      "disk_bytes": 3990360
+     },
+     "prefix_stats_delta": {
+      "prefix_prefills": 8,
+      "reused": 24,
+      "fallbacks": 0,
+      "cache_hits": 4,
+      "cache_puts": 8
+     }
+    },
+    {
+     "wall_s": 21.216,
+     "cpu_s": 7.018,
+     "tok_s_wall": 1.7,
+     "tok_s_cpu": 5.1,
+     "mean_turn_wall_ms": 6907.72,
+     "rss_mb": 77.2,
+     "rss_hwm_mb": 81.0,
+     "cache": {
+      "puts": 8,
+      "hits": 4,
+      "misses": 8,
+      "disk_hits": 0,
+      "evictions": 0,
+      "corruption": 0,
+      "refused": 0,
+      "entries": 8,
+      "pages": 927,
+      "bytes": 3792456,
+      "dedup_saved": 15653592,
+      "disk_bytes": 3990360
+     },
+     "prefix_stats_delta": {
+      "prefix_prefills": 8,
+      "reused": 24,
+      "fallbacks": 0,
+      "cache_hits": 4,
+      "cache_puts": 8
+     }
+    }
+   ]
+  }
+ ]
+}

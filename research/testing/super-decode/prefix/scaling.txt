@@ -1,0 +1,19 @@
+# multi-session scaling, decoder-rs/target/release/scaling on
+# models/rebar-intent-v3d.pt.rs.bin, decode_tokens=32, prefill_bytes=32.
+# Host load average 68-76 on 16 CPUs during the runs: absolute tok/s is a
+# floor, and the util column is limited by the host, not by the decoder.
+
+RB_THREADS=1
+sessions=1 threads=1 tokens=24 wall=0.670s aggregate=36 tok/s p50=10.254ms p95=16.204ms cpu=0.12s util=0.2 cores rss=18.7MB
+sessions=2 threads=1 tokens=48 wall=0.663s aggregate=72 tok/s p50=11.014ms p95=23.495ms cpu=0.23s util=0.3 cores rss=34.0MB
+sessions=4 threads=1 tokens=96 wall=0.617s aggregate=156 tok/s p50=10.994ms p95=18.499ms cpu=0.44s util=0.7 cores rss=64.3MB
+sessions=8 threads=1 tokens=192 wall=0.985s aggregate=195 tok/s p50=12.629ms p95=21.263ms cpu=0.95s util=1.0 cores rss=124.5MB
+
+RB_THREADS=4
+sessions=4 threads=4 tokens=96 wall=7.065s aggregate=14 tok/s p50=124.390ms p95=326.593ms cpu=6.64s util=0.9 cores rss=66.3MB
+
+RB_THREADS=2
+sessions=8 threads=2 tokens=192 wall=3.070s aggregate=63 tok/s p50=13.445ms p95=23.443ms cpu=1.77s util=0.6 cores rss=124.3MB
+
+RB_THREADS=4
+sessions=8 threads=4 tokens=192 wall=9.025s aggregate=21 tok/s p50=139.312ms p95=295.522ms cpu=14.87s util=1.6 cores rss=126.2MB

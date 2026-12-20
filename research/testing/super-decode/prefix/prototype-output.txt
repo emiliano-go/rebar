@@ -1,0 +1,17 @@
+# research/prototypes/super-decode/prefix-admission/prefix_admission.py
+# run 2026-12-20T20:02:20-03:00 in /data/agent-work/wt-test-superdecode-prefix
+mem_pages policy        target hit_rate evictions tokens/s
+     2000 hit-max         24    0.529     11200    526.9
+     2000 tenant-cap      24    0.458     12964    469.0
+     2000 rows-first      24    0.529     11200    526.9
+     2000 rows-first      64    0.000     24768    274.8
+     3000 hit-max         24    0.806      3344   1013.3
+     3000 tenant-cap      24    0.802      3451    998.9
+     3000 rows-first      24    0.806      3344   1013.3
+     3000 rows-first      64    0.000     24768    274.8
+     6000 hit-max         24    0.842         0   1151.5
+     6000 tenant-cap      24    0.842         0   1151.5
+     6000 rows-first      24    0.842         0   1151.5
+     6000 rows-first      64    0.820      2552   1063.7
+no-cache reference: tokens/s 274.8 (decode 100.3 ms, prefill 947.6 ms)
+# exit=0
