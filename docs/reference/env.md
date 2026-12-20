@@ -35,6 +35,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_BACKUP_DIR` | `-` | `tool_system/rebar_cli.py` | Where `rebar backup` writes its timestamped copy. |
 | `REBAR_BASE_DATE` | `-` | `organ/answer_plan.py` | The day relative dates resolve against (today, tomorrow, weekday names). Unset is the real today; the suite runner pins it so date arithmetic is deterministic under test. |
 | `REBAR_BENCH_DIR` | `-` | `tool_system/bench.py` | Scratch directory the benchmark families write their archives into. Unset is a fresh temporary directory. |
+| `REBAR_BFCL_PLAN_STATE` | `0` | `tool_system/bfcl_official.py` | undescribed |
 | `REBAR_BIND_HOST` | `-` | `tool_system/server_mode.py` | Alias for REBAR_API_HOST. |
 | `REBAR_BOOKS` | `-` | `tool_system/mathbooks_test.py` | Directory of real books the mathbooks battery reads. Unset is ~/Documents/Books; absent, those cases defer. |
 | `REBAR_CANONICAL_TEMPLATES` | `-` | `organ/decoder_meta.py` | Path to a JSON list (or {templates:[...]}) overriding the canonical templates read from training/intent_data.py; a path that does not exist falls back to that file. |
@@ -202,6 +203,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MCP_PARALLEL_WRITES` | `-` | `tool_system/mcp_plan.py` | 1 lets write and destructive harness tools join a parallel batch; unset keeps writes sequential. |
 | `REBAR_MCP_PATH` | `-` | `tool_system/docs_base.py` | Where the harness tool package lives, when it is not beside rebar. |
 | `REBAR_MCP_PLAN` | `-` | `tool_system/docs_env.py` | 0 disables multi-step plan decomposition in harness-tool turns. |
+| `REBAR_MCP_PLAN_STATE` | `1` | `tool_system/mcp_plan.py` | undescribed |
 | `REBAR_MCP_PLAYWRIGHT_BIN` | `-` | `tool_system/mcp_real_servers_test.py` | Path to the Playwright MCP server executable for the real-server integration test; unset skips that half. |
 | `REBAR_MCP_PROFILE` | `-` | `tool_system/docs_env.py` | MCP access profile: built-in read, write or danger, or a custom name under settings mcp_profiles. Unset defaults to read. |
 | `REBAR_MCP_SEMANTIC` | `-` | `tool_system/mcp_client_test.py` | 0 disables the corpus LSI semantic bonus in catalogue ranking. |
@@ -258,6 +260,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_ORG_SECRET_KMS` | `-` | `rebar_mcp_server/org_secrets.py` | module:function KMS/HSM hook returning the 32-byte organisation-secrets key; used when REBAR_ORG_SECRET_KEY is unset. |
 | `REBAR_PAIRS` | `-` | `tool_system/pair_scorer.py` | 1 enables the disjoint facts stage; without a checkpoint it is inert. |
 | `REBAR_PAIRS_CKPT` | `/data/ornith-byte/rebar8_pairs.pt` | `tool_system/pair_scorer.py` | Checkpoint the disjoint facts stage loads. |
+| `REBAR_PLAN_STATE` | `1` | `organ/consumer/consumer_plan_exec.py` | undescribed |
 | `REBAR_PLAN_TRACE` | `-` | `organ/consumer/consumer_plan_exec.py` | Directory that receives one JSONL per process with each plan outcome (planned, ops, verifier reasons, budget); unset writes nothing. |
 | `REBAR_POLICY` | `-` | `tool_system/api_core.py` | `module:factory` naming an access policy to import and call. |
 | `REBAR_POLICY_FILE` | `-` | `tool_system/api_core.py` | Path to the access policy a multi-tenant deployment loads. Unset means no policy file, which is the single-user default. |
@@ -401,4 +404,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-392 variables.
+395 variables.
