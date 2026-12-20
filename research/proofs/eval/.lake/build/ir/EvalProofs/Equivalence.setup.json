@@ -1,0 +1,7 @@
+{"plugins": [],
+ "package": "eval_proofs",
+ "options": {},
+ "name": "EvalProofs.Equivalence",
+ "isModule": false,
+ "importArts": {},
+ "dynlibs": []}

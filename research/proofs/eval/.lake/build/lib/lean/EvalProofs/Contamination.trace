@@ -1,0 +1,30 @@
+{"synthetic": false,
+ "schemaVersion": "2025-09-10",
+ "outputs":
+ {"o": ["c87e01b28c2afc4b.olean"],
+  "m": false,
+  "i": "a7e79942ad41c8a3.ilean",
+  "c": "adc7ed0002c44cae.c"},
+ "log":
+ [{"message":
+   ".> LEAN_PATH=/data/agent-work/wt-novel-eval/research/proofs/eval/.lake/build/lib/lean /home/eclipse/.elan/toolchains/leanprover--lean4---v4.37.1/bin/lean /data/agent-work/wt-novel-eval/research/proofs/eval/EvalProofs/Contamination.lean -o /data/agent-work/wt-novel-eval/research/proofs/eval/.lake/build/lib/lean/EvalProofs/Contamination.olean -i /data/agent-work/wt-novel-eval/research/proofs/eval/.lake/build/lib/lean/EvalProofs/Contamination.ilean -c /data/agent-work/wt-novel-eval/research/proofs/eval/.lake/build/ir/EvalProofs/Contamination.c --setup /data/agent-work/wt-novel-eval/research/proofs/eval/.lake/build/ir/EvalProofs/Contamination.setup.json --json",
+   "level": "trace"}],
+ "inputs":
+ [["deps",
+   [["eval_proofs/EvalProofs:extraDep", "3bbcb9642bf89ff6"],
+    ["imports", "00000000000006bb"]]],
+  ["libs",
+   [["import dynlibs", "00000000000006bb"],
+    ["package external libraries", "00000000000006bb"],
+    ["module dynlibs", "00000000000006bb"],
+    ["module plugins", "00000000000006bb"]]],
+  ["Lean 4.37.1, commit 6be762c4573d467cf3159beda61a8e74cc269a36",
+   "485c9e081f019b16"],
+  ["/data/agent-work/wt-novel-eval/research/proofs/eval/EvalProofs/Contamination.lean",
+   "66b45ecfca385dd1"],
+  ["options", "00000000000006bb"],
+  ["isModule: false", "feefd2a0d3a1847e"],
+  ["Module.name: EvalProofs.Contamination", "b9e713a50672973a"],
+  ["Package.id?: (some eval_proofs)", "478f44d622a0ea06"],
+  ["Module.leanArgs: #[]", "00000000000006bb"]],
+ "depHash": "27c1adc3f0408356"}

@@ -1,0 +1,12 @@
+[package]
+name = "judge-eval-lab"
+version = "0.1.0"
+edition = "2021"
+description = "CPU-only prototypes for novel judge/evaluation systems (CEG, ECC, JEASR, RSPI)"
+license = "MIT"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+debug = false
