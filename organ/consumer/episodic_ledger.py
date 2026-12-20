@@ -538,12 +538,46 @@ def answer_episodic(q, L, ctx, k=None):
     Returns answer()'s triple: ("answer", value, span), or an abstention
     that names what was missing.
     """
+    if isinstance(ctx, dict):
+        ctx.pop("_ep_spans", None)
+        ctx.pop("_ep_turns", None)
+    result = _answer_episodic(q, L, ctx, k=k)
+    try:
+        from . import coverage_first as _cf
+    except ImportError:
+        import coverage_first as _cf
+    spans = (ctx or {}).pop("_ep_spans", None) if isinstance(ctx, dict) else None
+    turns = (ctx or {}).pop("_ep_turns", None) if isinstance(ctx, dict) else None
+    if (result[0] == "answer" and spans and turns
+            and _cf.enabled("evidence")):
+        result = (result[0], result[1],
+                  _cf.pack_evidence(spans, turns, result[2]))
+    return result
+
+
+def _answer_episodic(q, L, ctx, k=None):
+    """The reader behind :func:`answer_episodic`, before coverage packing."""
     spans = ranked_spans(q, L, ctx, k=k or 40)
     if not spans:
         return ("abstain", "no document retrieved", None)
+    try:
+        from . import coverage_first as _cf
+    except ImportError:
+        import coverage_first as _cf
+    if _cf.enabled("merge"):
+        # every session this turn's searches found is part of the working
+        # set, not only the ones the last search returned
+        spans = _cf.merge_spans(spans, ctx)
     turns = _turns(spans, ctx)
     if not turns:
         return ("abstain", "no conversational turn retrieved", None)
+    if _cf.enabled("order"):
+        turns = _cf.order_turns(turns)
+    if isinstance(ctx, dict) and _cf.enabled("evidence"):
+        # the coverage packer reads these after the reader decided; a
+        # diagnostic stash, consumed and removed by answer_episodic
+        ctx["_ep_spans"] = spans
+        ctx["_ep_turns"] = turns
     terms = _qterms(q)
     if not terms:
         return ("abstain", "question names no subject", None)

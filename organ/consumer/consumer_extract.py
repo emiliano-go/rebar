@@ -440,9 +440,43 @@ def _retry_reading(q, L, ctx):
 
 
 def _answer(q, L, ctx, depth=False):
+    """Answer one question, then keep the whole retrieved evidence package.
+
+    The reader decides on one span (or on no span at all); the package it
+    decided over is the evidence for that decision.  Packing it here, once,
+    covers every branch - prose, episodic, preference, plan - instead of
+    only the one that happens to return a span.
+    """
+    result = _answer_impl(q, L, ctx, depth)
+    try:
+        from . import coverage_first as _cf
+    except ImportError:
+        import coverage_first as _cf
+    if (_cf.enabled("evidence") and result[0] == "answer"
+            and not isinstance(result[2], list) and isinstance(ctx, dict)):
+        pkg = ctx.get("_context_package")
+        result = (result[0], result[1],
+                  _cf.pack_from_package(result[2], pkg, ctx))
+    return result
+
+
+def _answer_impl(q, L, ctx, depth=False):
     """The routing body of :func:`answer`, before canonical rendering."""
+    try:
+        from . import coverage_trace as _ct
+    except ImportError:
+        import coverage_trace as _ct
+    try:
+        from . import coverage_first as _cf
+    except ImportError:
+        import coverage_first as _cf
+    if isinstance(ctx, dict) and _cf.enabled("merge"):
+        # one question, one working set: a search later in this turn must
+        # not inherit a previous turn's packages
+        ctx.pop("_pkg_history", None)
     absent = absent_code_symbol(q, ctx)
     if absent is not None:
+        _ct.trace("route", q=q, branch="absent_code", status="abstain")
         return ("abstain", "no definition for %s in the archive" % absent, None)
     # A transcript-shaped archive is episodic by nature: its evidence is a
     # turn by a speaker, so the general path goes first and the prose
@@ -454,6 +488,8 @@ def _answer(q, L, ctx, depth=False):
     # They still run as the fallback when the episodic path finds nothing.
     n_dialogue = (ctx or {}).get("dialogue_turns", 0)
     dialogue = n_dialogue >= 4
+    _ct.trace("route", q=q, branch="start", dialogue=bool(dialogue),
+              n_dialogue=n_dialogue)
     # A preference question is answered by synthesis over the whole
     # transcript, not by one retrieved turn: give the preference branch the
     # first word on ANY conversation archive, not only a long one. The
@@ -465,12 +501,18 @@ def _answer(q, L, ctx, depth=False):
     if n_dialogue:
         pref = preference_answer(q, ctx, L)
         if pref is not None:
+            _ct.trace("preference", q=q, status=pref[0], value=pref[1],
+                      span_doc=_ct.span_doc(pref[2] if len(pref) > 2 else None))
             return pref
     if dialogue:
         ep = answer_episodic(q, L, ctx)
+        _ct.trace("episodic", q=q, phase="first", status=ep[0], value=ep[1],
+                  span_doc=_ct.span_doc(ep[2] if len(ep) > 2 else None))
         if ep[0] == "answer":
             return ep
     r = _answer_prose(q, L, ctx, depth)
+    _ct.trace("prose", q=q, status=r[0], value=r[1],
+              span_doc=_ct.span_doc(r[2] if len(r) > 2 else None))
     if r[0] != "abstain":
         return r
     # PEV is a fill-in for an abstention, never a preemption of a rule answer:
@@ -478,9 +520,13 @@ def _answer(q, L, ctx, depth=False):
     # had its say above, and a plan that does not fully verify returns None.
     planned = _answer_planned(q, L, ctx)
     if planned is not None:
+        _ct.trace("planned", q=q, status=planned[0], value=planned[1],
+                  span_doc=_ct.span_doc(planned[2] if len(planned) > 2 else None))
         return planned
     if not dialogue:
         ep = answer_episodic(q, L, ctx)
+        _ct.trace("episodic", q=q, phase="fallback", status=ep[0],
+                  value=ep[1], span_doc=_ct.span_doc(ep[2] if len(ep) > 2 else None))
         if ep[0] == "answer":
             return ep
     return r
