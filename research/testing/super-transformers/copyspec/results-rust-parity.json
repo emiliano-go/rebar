@@ -1,0 +1,49 @@
+{
+ "rows": 3,
+ "rust_base_parity": 3,
+ "rust_spec_parity": 3,
+ "rust_accepted": 18,
+ "rust_drafted": 20,
+ "elapsed_s": 2.0,
+ "per_row": [
+  {
+   "i": 0,
+   "text": "wtas on the list",
+   "torch_base": "what is on my shopping l",
+   "rust_base": "what is on my shopping l",
+   "rust_base_parity": true,
+   "torch_spec": "what is on my shopping l",
+   "rust_spec": "what is on my shopping l",
+   "rust_spec_parity": true,
+   "rust_rounds": 22,
+   "rust_accepted": 1,
+   "rust_drafted": 3
+  },
+  {
+   "i": 1,
+   "text": "PUT A MEETING WITH RUBY ON THE CALENDAR FOR TOMORROW AT 930",
+   "torch_base": "schedule a meeting with ",
+   "rust_base": "schedule a meeting with ",
+   "rust_base_parity": true,
+   "torch_spec": "schedule a meeting with ",
+   "rust_spec": "schedule a meeting with ",
+   "rust_spec_parity": true,
+   "rust_rounds": 23,
+   "rust_accepted": 0,
+   "rust_drafted": 0
+  },
+  {
+   "i": 2,
+   "text": "uh, what is on my shopping list",
+   "torch_base": "what is on my shopping l",
+   "rust_base": "what is on my shopping l",
+   "rust_base_parity": true,
+   "torch_spec": "what is on my shopping l",
+   "rust_spec": "what is on my shopping l",
+   "rust_spec_parity": true,
+   "rust_rounds": 8,
+   "rust_accepted": 17,
+   "rust_drafted": 17
+  }
+ ]
+}
