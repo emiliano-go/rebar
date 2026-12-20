@@ -366,9 +366,77 @@ def answer(q, L, ctx, depth=False):
     only taken when it actually produced one; the specialist's named
     abstention is kept otherwise, so a refusal still says why.
     """
-    return _abstain_checked(
+    res = _abstain_checked(
         q, ctx,
         _event_checked(q, ctx, canonical_result(_answer(q, L, ctx, depth))))
+    return _controlled(q, L, ctx, res)
+
+
+def _controlled(q, L, ctx, res):
+    """The verified step controller's check of a consumer answer (opt-in).
+
+    A separate stage after the answer is produced: it records the answer in a
+    typed ledger, checks it against the evidence with the verifier bus, and
+    can apply one deterministic repair or refuse.  When the answer is a
+    refusal and the retry reading is enabled, it may spend one more bounded
+    step on an alternate reading of the question.  Off unless
+    REBAR_STEP_CONTROLLER=1 (or REBAR_VERIFIER=1), and it never breaks the
+    answer path - any failure returns the answer unchanged.
+    """
+    try:
+        from . import step_controller as _C
+    except ImportError:
+        import step_controller as _C
+    try:
+        retry = None
+        if res[0] != "answer":
+            retry = lambda: _retry_reading(q, L, ctx)
+        return _C.control_answer(q, ctx, res, retry=retry)
+    except Exception:
+        return res
+
+
+_RETRY_FILL = re.compile(
+    r"\b(?:i|me|my|mine|we|our|you|your|the|a|an|do|does|did|have|has|had"
+    r"|was|were|is|are|am|remember|that|please)\b", re.I)
+
+
+def _retry_query(q):
+    """A content-word reading of the question for one bounded retry.
+
+    It is a different call key (the fillers are gone), so the planner treats
+    it as a new step, and it is a paraphrase of the same goal, so the ledger
+    dedupes it when it returns the same answer.
+    """
+    rq = _RETRY_FILL.sub(" ", q or "")
+    rq = " ".join(rq.split()).strip(" ?.!")
+    return rq if len(rq.split()) >= 2 else ""
+
+
+def _retry_reading(q, L, ctx):
+    """One alternate reading of a refused question, or None.
+
+    The plan path is tried first (it decomposes), then the episodic reader.
+    This is not a generator: both are existing consumers of the same
+    archive, and the controller only selects their answer if the verifier
+    bus accepts it.
+    """
+    rq = _retry_query(q)
+    if not rq or rq == q:
+        return None
+    try:
+        r = plan_answer(rq, L, ctx)[0]
+    except Exception:
+        r = None
+    if r is not None and r[0] == "answer":
+        return r
+    try:
+        ep = answer_episodic(rq, L, ctx)
+    except Exception:
+        ep = None
+    if ep is not None and ep[0] == "answer":
+        return ep
+    return None
 
 
 def _answer(q, L, ctx, depth=False):

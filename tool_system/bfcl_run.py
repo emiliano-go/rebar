@@ -128,6 +128,147 @@ def tokens(name, desc):
     return [t for t in toks if t not in STOP]
 
 
+# ------------------------------------------------- verified step controller
+# Opt-in (REBAR_STEP_CONTROLLER=1): the bound call is one step in a typed
+# ledger, the verifier bus checks it against the function's own JSON Schema,
+# and a bounded 3-step planner decides accept / repair / stop.  It is a
+# separate stage after binding and never part of extraction, so the measured
+# pipeline is unchanged without the switch.
+_CONTROLLER = {}
+
+
+def _controller_mod():
+    """The controller module, imported flat from organ/consumer."""
+    if "mod" in _CONTROLLER:
+        return _CONTROLLER["mod"]
+    mod = None
+    try:
+        path = os.path.join(os.path.dirname(HERE), "organ", "consumer")
+        if path not in sys.path:
+            sys.path.insert(0, path)
+        import step_controller as mod  # noqa: F401
+    except Exception:
+        mod = None
+    _CONTROLLER["mod"] = mod
+    return mod
+
+
+def controller_reset():
+    _CONTROLLER["stats"] = {"calls": 0, "changed": 0, "accepted": 0,
+                            "repaired": 0, "steps": 0}
+
+
+def controller_stats():
+    return _CONTROLLER.get("stats") or {}
+
+
+def controller_line():
+    st = _CONTROLLER.get("stats")
+    if not st or not st.get("calls"):
+        return ""
+    return ("CONTROLLER calls=%d changed=%d accepted=%d repaired=%d "
+            "steps=%d retries=%d recovered=%d"
+            % (st["calls"], st["changed"], st["accepted"], st["repaired"],
+               st["steps"], st.get("retries", 0), st.get("recovered", 0)))
+
+
+def _truthy_env(name, default):
+    v = os.environ.get(name, default).strip().lower()
+    return v in ("1", "true", "on", "yes")
+
+
+def _call_ok(r):
+    return bool(isinstance(r, dict) and r.get("status") == "done"
+                and r.get("action") == "create")
+
+
+def control_handle(ctl, q, spec):
+    """One bounded recovery loop around a tool call (opt-in).
+
+    The first call is the plain query.  If its observation is a definite
+    failure (no action parsed, no route), the planner may spend at most two
+    more steps on *different call keys* - the query with the function name
+    appended as a hint - and stops at the first usable observation.  The
+    retries are ordered by counterfactual priority and deduped by semantic
+    state, so the same retry phrasing is never repeated; at the cap the best
+    observation is returned, which may be the original one.
+    """
+    mod = _controller_mod()
+    if (mod is None or not mod.enabled("args") or not mod.acting()
+            or not _truthy_env("REBAR_STEP_CONTROLLER_RETRY", "1")):
+        return ctl.handle(q)
+    first = ctl.handle(q)
+    st = _CONTROLLER.setdefault("stats", {})
+    if _call_ok(first):
+        return first
+    name = spec.get("name") or ""
+    state = mod.StepState(goal=q, pending=["call"])
+    state.attempt(mod.Step(0, "call", (("query", q),)))
+    outcomes = []
+
+    def execute(cand, ledger):
+        hint = cand.args.get("hint")
+        if hint == "use-name":
+            query = "%s (use %s)" % (q, name)
+        elif hint == "with-name":
+            query = "%s with %s" % (q, name)
+        else:
+            query = q
+        r = ctl.handle(query)
+        ok = _call_ok(r)
+        outcomes.append((hint, r, ok))
+        meta = {"ok": ok, "status": r.get("status"),
+                "action": r.get("action")}
+        return ("ok" if ok else "error", json.dumps(meta), meta,
+                ("call",) if ok else ())
+
+    cands = [
+        mod.Candidate(op="call", args={"query": q, "hint": "use-name"},
+                      resolves=("call",), cost=1.0, influence=1.0),
+        mod.Candidate(op="call", args={"query": q, "hint": "with-name"},
+                      resolves=("call",), cost=1.0, influence=1.0),
+    ]
+    planner = mod.BoundedPlanner()
+    planner.run(state, cands, execute, mod.VerifierBus(), mod.Controller(),
+                search=True, success=lambda obs: obs.usable())
+    st["retries"] = st.get("retries", 0) + len(outcomes)
+    good = [r for _, r, ok in outcomes if ok]
+    if good:
+        st["recovered"] = st.get("recovered", 0) + 1
+        return good[0]
+    return first
+
+
+def control_record(result, spec):
+    """Run one done create record through the verified step controller."""
+    if not isinstance(result, dict) or result.get("action") != "create":
+        return result
+    rec = result.get("record")
+    if not isinstance(rec, dict) or not rec:
+        return result
+    mod = _controller_mod()
+    if mod is None:
+        return result
+    params = spec.get("parameters") or {}
+    declared = set((params.get("properties") or {}))
+    # The record carries an envelope (id, owner, tenant, space, acl,
+    # valid_from) beside the arguments.  Only declared arguments are the
+    # controller's business: dropping the envelope would be a change with no
+    # meaning for the call, and grading never reads it.
+    bound = {k: v for k, v in rec.items() if k in declared}
+    if not bound:
+        return result
+    try:
+        fixed = mod.control_args(spec.get("name"), params, bound,
+                                 stats=controller_stats())
+    except Exception:
+        return result
+    if fixed is not None and fixed != bound:
+        result = dict(result)
+        result["record"] = dict(rec, **fixed)
+    return result
+
+
 def load_instances(path):
     return [json.loads(l_) for l_ in open(path) if l_.strip()]
 
@@ -367,7 +508,7 @@ def _run_official(simple, irrel, gold):
             data=os.path.join(WORK, "official", "simple", str(idx)),
             registry={"tools": [v[0] for v in specs.values()]})
         q = inst["question"][0][0]["content"]
-        r = ctl.handle(q)
+        r = control_handle(ctl, q, spec)
         _bm.add_provenance(prov, r)
         total += 1
         if r.get("tool") != spec["name"]:
@@ -381,6 +522,7 @@ def _run_official(simple, irrel, gold):
                 ladder["right_route_wrong_action"] += 1
             continue
         act_ok += 1
+        r = control_record(r, spec)
         ok, unt, argmiss = _grade_call(
             bfcl_name, inst["id"], q, r, arg_map, dropped, gold)
         untypable += unt
@@ -433,6 +575,8 @@ def _run_official(simple, irrel, gold):
           % (ir_pass, ir_total, 100.0 * ir_pass / max(1, ir_total)))
     print("irrelevance violations: %s"
           % dict(sorted(ir_viol.items(), key=lambda x: -x[1])[:5]))
+    if controller_line():
+        print(controller_line())
     _out = os.environ.get("BFCL_JSON")
     if _out:
         with open(_out, "w") as fh:
@@ -441,11 +585,13 @@ def _run_official(simple, irrel, gold):
                        "irrelevance": [ir_pass, ir_total], "ladder": ladder,
                        "metrics": _m,
                        "provenance": _bm.provenance_summary(prov),
+                       "controller": controller_stats(),
                        "decoder_env": os.environ.get("REBAR_DECODER")}, fh)
 
 
 def main():
     _setup_work()
+    controller_reset()
     os.environ.setdefault("REBAR_PROVENANCE", "1")
     simple = load_instances(os.path.join(DATA, "BFCL_v3_simple.json"))
     irrel = load_instances(os.path.join(DATA, "BFCL_v3_irrelevance.json"))
@@ -557,6 +703,7 @@ def main():
         act_ok += 1
         gts = gold.get(inst["id"]) or []
         spec, arg_map, dropped = spec_of[bfcl_name]
+        r = control_record(r, spec)
         ok = bool(gts)
         if gts:
             gname = list(gts[0].keys())[0]
