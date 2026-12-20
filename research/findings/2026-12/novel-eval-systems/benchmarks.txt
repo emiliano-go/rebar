@@ -1,0 +1,59 @@
+   Compiling judge-eval-lab v0.1.0 (/data/agent-work/wt-novel-eval/research/prototypes/eval)
+    Finished `release` profile [optimized] target(s) in 0.85s
+     Running `target/release/bench`
+== CEG: conformalized escalation gain ==
+regime      alpha  esc%   meanG   G|esc   neg|esc  cover  regret  |  point meanG  oracle meanG
+Helpful  0.05    0.0  +0.000  +0.000    0.0  0.941  0.186  |  +0.199     +0.199
+Helpful  0.10    4.5  +0.011  +0.236    7.9  0.895  0.171  |  +0.199     +0.199
+Helpful  0.20   20.8  +0.056  +0.270    6.7  0.799  0.122  |  +0.199     +0.199
+Helpful  0.30   36.9  +0.107  +0.290    5.8  0.704  0.081  |  +0.199     +0.199
+HarmHeavy  0.05    0.0  +0.000  +0.000    0.0  0.951  0.104  |  +0.120     +0.119
+HarmHeavy  0.10    0.0  +0.000  +0.000    0.0  0.905  0.104  |  +0.120     +0.119
+HarmHeavy  0.20    0.0  +0.000  +0.000    0.0  0.817  0.104  |  +0.120     +0.119
+HarmHeavy  0.30   12.4  +0.049  +0.394    2.8  0.719  0.060  |  +0.120     +0.119
+coverage alpha=.1 over 20 seeds: mean 0.902 min 0.877 (nominal .900)
+
+== ECC: equivalence-class certification ==
+-- alpha 0.05
+tier             accepted  false  CP-UCB  certified
+T0-exact               67      0   0.054  false
+T1-canonical           76      0   0.047  false
+T2-numeric-unit        63      0   0.057  false
+T3-containment         92     92   1.000  false
+certified tiers: 0  residual: 202/500
+deploy: certified 0/700 (0.0%) FA 0 | judge-only accepted 245 FA 57 calls 700 | judge calls saved 100.0%
+deploy residual (uncertified): 700
+-- alpha 0.10
+tier             accepted  false  CP-UCB  certified
+T0-exact               67      0   0.054  true
+T1-canonical           76      0   0.047  true
+T2-numeric-unit        63      0   0.057  true
+T3-containment         92     92   1.000  false
+certified tiers: 3  residual: 202/500
+deploy: certified 228/700 (32.6%) FA 0 | judge-only accepted 245 FA 57 calls 700 | judge calls saved 67.4%
+deploy residual (uncertified): 472
+
+== JEASR: judge-error-aware significance regions ==
+obs(b,c)  flips  p_min   p_max   verdict       truth   contains
+( 10,  2)      0  0.0386  0.0386  Guaranteed  0.0386  true
+( 10,  2)      8  0.0000  1.0000  Undetermined  0.0386  true
+( 10,  2)     20  0.0000  1.0000  Undetermined  0.0386  true
+( 30, 10)     10  0.0000  1.0000  Undetermined  0.0022  true
+( 30, 10)     40  0.0000  1.0000  Undetermined  0.0022  true
+(  6,  0)      5  0.0010  1.0000  Undetermined  0.0313  true
+
+verdict shares over 200 synthetic benchmarks (n=300, true p1=p2=.5, gain corr .1, judge se .85 sp .90):
+judge error bound e=0.207, flips=125: Guaranteed 0  Undetermined 200  Impossible 0  downgraded-from-Guaranteed 28
+observed net wins needed for a Guaranteed verdict: 286 (error-free floor: 6)
+
+crossover: a true per-item effect delta gains on judge error 2e; net effect = (delta - 2e) n
+delta=0.02 e=0.01: unresolvable   delta=0.02 e=0.02: unresolvable   delta=0.02 e=0.05: unresolvable   
+delta=0.05 e=0.01: n*=  200   delta=0.05 e=0.02: n*=  600   delta=0.05 e=0.05: unresolvable   
+delta=0.10 e=0.01: n*=   75   delta=0.10 e=0.02: n*=  100   delta=0.10 e=0.05: unresolvable   
+
+== RSPI: reachability-stratified partial identification ==
+N=400 P=241 D=60: interval [0.532, 0.709] width 0.176 (true clean 0.55)
+candidate +8 passes: [0.556, 0.732]; certified improvement? false
+baseline -20 passes: [0.474, 0.650]; certified improvement? false
+detector hits 42 -> D<= 55: [0.539, 0.699] width 0.159
+pooled [0.531, 0.725] w 0.194  stratified [0.547, 0.600] w 0.053
