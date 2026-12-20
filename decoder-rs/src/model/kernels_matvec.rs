@@ -58,9 +58,48 @@ pub(crate) fn matvec(
 #[target_feature(enable = "avx2,fma")]
 pub(crate) unsafe fn matvec_avx2(x: &[f32], w: &[f32], out_n: usize, in_n: usize, out: &mut [f32]) {
     use std::arch::x86_64::*;
+    // Eight rows share each x load. The kernel is load-bound, not FMA-bound:
+    // Zen 3 retires two loads per cycle, so four rows cost five loads per four
+    // FMAs while eight rows cost nine loads per eight. Eight accumulators plus
+    // x and w still fit the sixteen ymm registers, and the k order per row is
+    // unchanged, so a row's result is bit-identical to the four-row block.
+    let mut j = 0usize;
+    while j + 8 <= out_n {
+        let mut a0 = _mm256_setzero_ps();
+        let mut a1 = _mm256_setzero_ps();
+        let mut a2 = _mm256_setzero_ps();
+        let mut a3 = _mm256_setzero_ps();
+        let mut a4 = _mm256_setzero_ps();
+        let mut a5 = _mm256_setzero_ps();
+        let mut a6 = _mm256_setzero_ps();
+        let mut a7 = _mm256_setzero_ps();
+        let mut k = 0usize;
+        while k + 8 <= in_n {
+            let xv = _mm256_loadu_ps(x.as_ptr().add(k));
+            let wp = w.as_ptr().add(j * in_n + k);
+            a0 = _mm256_fmadd_ps(xv, _mm256_loadu_ps(wp), a0);
+            a1 = _mm256_fmadd_ps(xv, _mm256_loadu_ps(wp.add(in_n)), a1);
+            a2 = _mm256_fmadd_ps(xv, _mm256_loadu_ps(wp.add(2 * in_n)), a2);
+            a3 = _mm256_fmadd_ps(xv, _mm256_loadu_ps(wp.add(3 * in_n)), a3);
+            a4 = _mm256_fmadd_ps(xv, _mm256_loadu_ps(wp.add(4 * in_n)), a4);
+            a5 = _mm256_fmadd_ps(xv, _mm256_loadu_ps(wp.add(5 * in_n)), a5);
+            a6 = _mm256_fmadd_ps(xv, _mm256_loadu_ps(wp.add(6 * in_n)), a6);
+            a7 = _mm256_fmadd_ps(xv, _mm256_loadu_ps(wp.add(7 * in_n)), a7);
+            k += 8;
+        }
+        for (r, acc) in [a0, a1, a2, a3, a4, a5, a6, a7].into_iter().enumerate() {
+            let mut s = hsum256(acc);
+            let mut kk = k;
+            while kk < in_n {
+                s += x[kk] * w[(j + r) * in_n + kk];
+                kk += 1;
+            }
+            out[j + r] = s;
+        }
+        j += 8;
+    }
     // Four output rows share each x load: 4 accumulators over k, one
     // x ymm load per 8-wide k-chunk feeds all four rows.
-    let mut j = 0usize;
     while j + 4 <= out_n {
         let (mut a0, mut a1, mut a2, mut a3) = (
             _mm256_setzero_ps(),
