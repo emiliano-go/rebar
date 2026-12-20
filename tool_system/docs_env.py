@@ -762,6 +762,9 @@ ENV_MEANING = {
     "REBAR_ORG_SECRET_KMS": "module:function KMS/HSM hook returning the 32-byte "
                             "organisation-secrets key; used when "
                             "REBAR_ORG_SECRET_KEY is unset.",
+    "REBAR_PLAN_STATE": "1 enables the hierarchical editable plan-state mirror for consumer plan execution (default 1).",
+    "REBAR_MCP_PLAN_STATE": "1 attaches hierarchical plan-state credit/reflection/memory to MCP plans (default 1).",
+    "REBAR_BFCL_PLAN_STATE": "1 enables capability-aligned clause decomposition in BFCL multi-turn (default 0).",
     "REBAR_STEP_CONTROLLER": "1 opts into the verified step controller (typed step ledger + verifier bus + bounded planner).",
     "REBAR_STEP_CONTROLLER_": "Prefix for per-scope step-controller switches (ANSWER/ARGS/ABSTAIN/REPAIR/MODE/TRACE/RETRY).",
     "REBAR_STEP_CONTROLLER_ABSTAIN": "1 allows the step controller to abstain when verification fails.",
