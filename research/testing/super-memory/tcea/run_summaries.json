@@ -1,0 +1,712 @@
+{
+ "baseline": {
+  "abstain_ok": [
+   11,
+   30
+  ],
+  "contains_gold": 0.2936170212765957,
+  "em": 0.26170212765957446,
+  "em_alt": 0.31063829787234043,
+  "errors": 0,
+  "f1": 0.34873678929401586,
+  "f1_alt": 0.38471586341138786,
+  "ingest_ok": [
+   500,
+   500
+  ],
+  "local_judge": {
+   "accuracy": 0.3574468085106383,
+   "correct": 168,
+   "n": 470
+  },
+  "n": 500,
+  "n_answerable": 470,
+  "per_type": {
+   "knowledge-update": {
+    "em": 0.4861111111111111,
+    "f1": 0.5484016754850088,
+    "judge": 38,
+    "judge_n": 72,
+    "n": 78
+   },
+   "multi-session": {
+    "em": 0.12396694214876033,
+    "f1": 0.15504451621716708,
+    "judge": 15,
+    "judge_n": 121,
+    "n": 133
+   },
+   "single-session-assistant": {
+    "em": 0.2857142857142857,
+    "f1": 0.3470432606240877,
+    "judge": 17,
+    "judge_n": 56,
+    "n": 56
+   },
+   "single-session-preference": {
+    "em": 0.0,
+    "f1": 0.18356310130982129,
+    "judge": 30,
+    "judge_n": 30,
+    "n": 30
+   },
+   "single-session-user": {
+    "em": 0.515625,
+    "f1": 0.594194828469022,
+    "judge": 37,
+    "judge_n": 64,
+    "n": 70
+   },
+   "temporal-reasoning": {
+    "em": 0.1889763779527559,
+    "f1": 0.33615117491912305,
+    "judge": 31,
+    "judge_n": 127,
+    "n": 133
+   }
+  },
+  "split": "all",
+  "variants": [
+   "baseline"
+  ]
+ },
+ "full_tcea": {
+  "abstain_ok": [
+   11,
+   30
+  ],
+  "contains_gold": 0.2936170212765957,
+  "em": 0.26170212765957446,
+  "em_alt": 0.31063829787234043,
+  "errors": 0,
+  "f1": 0.34873678929401586,
+  "f1_alt": 0.38471586341138786,
+  "ingest_ok": [
+   500,
+   500
+  ],
+  "local_judge": {
+   "accuracy": 0.3574468085106383,
+   "correct": 168,
+   "n": 470
+  },
+  "n": 500,
+  "n_answerable": 470,
+  "per_type": {
+   "knowledge-update": {
+    "em": 0.4861111111111111,
+    "f1": 0.5484016754850088,
+    "judge": 38,
+    "judge_n": 72,
+    "n": 78
+   },
+   "multi-session": {
+    "em": 0.12396694214876033,
+    "f1": 0.15504451621716708,
+    "judge": 15,
+    "judge_n": 121,
+    "n": 133
+   },
+   "single-session-assistant": {
+    "em": 0.2857142857142857,
+    "f1": 0.3470432606240877,
+    "judge": 17,
+    "judge_n": 56,
+    "n": 56
+   },
+   "single-session-preference": {
+    "em": 0.0,
+    "f1": 0.18356310130982129,
+    "judge": 30,
+    "judge_n": 30,
+    "n": 30
+   },
+   "single-session-user": {
+    "em": 0.515625,
+    "f1": 0.594194828469022,
+    "judge": 37,
+    "judge_n": 64,
+    "n": 70
+   },
+   "temporal-reasoning": {
+    "em": 0.1889763779527559,
+    "f1": 0.33615117491912305,
+    "judge": 31,
+    "judge_n": 127,
+    "n": 133
+   }
+  },
+  "split": "all",
+  "variants": [
+   "baseline"
+  ]
+ },
+ "heldout_full": {
+  "abstain_ok": [
+   1,
+   2
+  ],
+  "contains_gold": 0.26506024096385544,
+  "em": 0.2289156626506024,
+  "em_alt": 0.3253012048192771,
+  "errors": 0,
+  "f1": 0.3523029413752501,
+  "f1_alt": 0.41197018176538197,
+  "ingest_ok": [
+   85,
+   85
+  ],
+  "local_judge": {
+   "accuracy": 0.3855421686746988,
+   "correct": 32,
+   "n": 83
+  },
+  "n": 85,
+  "n_answerable": 83,
+  "per_type": {
+   "knowledge-update": {
+    "em": 0.36363636363636365,
+    "f1": 0.43686868686868685,
+    "judge": 4,
+    "judge_n": 11,
+    "n": 11
+   },
+   "multi-session": {
+    "em": 0.1111111111111111,
+    "f1": 0.1388888888888889,
+    "judge": 2,
+    "judge_n": 18,
+    "n": 19
+   },
+   "single-session-assistant": {
+    "em": 0.25,
+    "f1": 0.25,
+    "judge": 2,
+    "judge_n": 8,
+    "n": 8
+   },
+   "single-session-preference": {
+    "em": 0.0,
+    "f1": 0.2137969530971152,
+    "judge": 10,
+    "judge_n": 10,
+    "n": 10
+   },
+   "single-session-user": {
+    "em": 0.6,
+    "f1": 0.6666666666666667,
+    "judge": 7,
+    "judge_n": 10,
+    "n": 11
+   },
+   "temporal-reasoning": {
+    "em": 0.19230769230769232,
+    "f1": 0.42811355311355315,
+    "judge": 7,
+    "judge_n": 26,
+    "n": 26
+   }
+  },
+  "split": "heldout",
+  "variants": [
+   "baseline"
+  ]
+ },
+ "heldout_off": {
+  "abstain_ok": [
+   1,
+   2
+  ],
+  "contains_gold": 0.26506024096385544,
+  "em": 0.2289156626506024,
+  "em_alt": 0.3253012048192771,
+  "errors": 0,
+  "f1": 0.3523029413752501,
+  "f1_alt": 0.41197018176538197,
+  "ingest_ok": [
+   85,
+   85
+  ],
+  "local_judge": {
+   "accuracy": 0.3855421686746988,
+   "correct": 32,
+   "n": 83
+  },
+  "n": 85,
+  "n_answerable": 83,
+  "per_type": {
+   "knowledge-update": {
+    "em": 0.36363636363636365,
+    "f1": 0.43686868686868685,
+    "judge": 4,
+    "judge_n": 11,
+    "n": 11
+   },
+   "multi-session": {
+    "em": 0.1111111111111111,
+    "f1": 0.1388888888888889,
+    "judge": 2,
+    "judge_n": 18,
+    "n": 19
+   },
+   "single-session-assistant": {
+    "em": 0.25,
+    "f1": 0.25,
+    "judge": 2,
+    "judge_n": 8,
+    "n": 8
+   },
+   "single-session-preference": {
+    "em": 0.0,
+    "f1": 0.2137969530971152,
+    "judge": 10,
+    "judge_n": 10,
+    "n": 10
+   },
+   "single-session-user": {
+    "em": 0.6,
+    "f1": 0.6666666666666667,
+    "judge": 7,
+    "judge_n": 10,
+    "n": 11
+   },
+   "temporal-reasoning": {
+    "em": 0.19230769230769232,
+    "f1": 0.42811355311355315,
+    "judge": 7,
+    "judge_n": 26,
+    "n": 26
+   }
+  },
+  "split": "heldout",
+  "variants": [
+   "baseline"
+  ]
+ },
+ "masked_full": {
+  "abstain_ok": [
+   2,
+   2
+  ],
+  "contains_gold": 0.0,
+  "em": 0.0,
+  "em_alt": 0.0,
+  "errors": 0,
+  "f1": 0.0,
+  "f1_alt": 0.0,
+  "ingest_ok": [
+   60,
+   60
+  ],
+  "local_judge": {
+   "accuracy": 0.0,
+   "correct": 0,
+   "n": 58
+  },
+  "n": 60,
+  "n_answerable": 58,
+  "per_type": {
+   "knowledge-update": {
+    "em": 0.0,
+    "f1": 0.0,
+    "judge": 0,
+    "judge_n": 9,
+    "n": 10
+   },
+   "multi-session": {
+    "em": 0.0,
+    "f1": 0.0,
+    "judge": 0,
+    "judge_n": 9,
+    "n": 10
+   },
+   "single-session-assistant": {
+    "em": 0.0,
+    "f1": 0.0,
+    "judge": 0,
+    "judge_n": 10,
+    "n": 10
+   },
+   "single-session-preference": {
+    "em": 0.0,
+    "f1": 0.0,
+    "judge": 0,
+    "judge_n": 10,
+    "n": 10
+   },
+   "single-session-user": {
+    "em": 0.0,
+    "f1": 0.0,
+    "judge": 0,
+    "judge_n": 10,
+    "n": 10
+   },
+   "temporal-reasoning": {
+    "em": 0.0,
+    "f1": 0.0,
+    "judge": 0,
+    "judge_n": 10,
+    "n": 10
+   }
+  },
+  "split": "all",
+  "variants": [
+   "masked"
+  ]
+ },
+ "shuffled_full": {
+  "abstain_ok": [
+   2,
+   2
+  ],
+  "contains_gold": 0.3103448275862069,
+  "em": 0.27586206896551724,
+  "em_alt": 0.3275862068965517,
+  "errors": 0,
+  "f1": 0.39693637818481364,
+  "f1_alt": 0.4284634717808728,
+  "ingest_ok": [
+   60,
+   60
+  ],
+  "local_judge": {
+   "accuracy": 0.4827586206896552,
+   "correct": 28,
+   "n": 58
+  },
+  "n": 60,
+  "n_answerable": 58,
+  "per_type": {
+   "knowledge-update": {
+    "em": 0.5555555555555556,
+    "f1": 0.5555555555555556,
+    "judge": 5,
+    "judge_n": 9,
+    "n": 10
+   },
+   "multi-session": {
+    "em": 0.0,
+    "f1": 0.07407407407407408,
+    "judge": 0,
+    "judge_n": 9,
+    "n": 10
+   },
+   "single-session-assistant": {
+    "em": 0.3,
+    "f1": 0.5508646616541354,
+    "judge": 4,
+    "judge_n": 10,
+    "n": 10
+   },
+   "single-session-preference": {
+    "em": 0.0,
+    "f1": 0.16898537943683156,
+    "judge": 10,
+    "judge_n": 10,
+    "n": 10
+   },
+   "single-session-user": {
+    "em": 0.6,
+    "f1": 0.6466666666666667,
+    "judge": 6,
+    "judge_n": 10,
+    "n": 10
+   },
+   "temporal-reasoning": {
+    "em": 0.2,
+    "f1": 0.36904761904761907,
+    "judge": 3,
+    "judge_n": 10,
+    "n": 10
+   }
+  },
+  "split": "all",
+  "variants": [
+   "shuffled"
+  ]
+ },
+ "shuffled_off": {
+  "abstain_ok": [
+   2,
+   2
+  ],
+  "contains_gold": 0.3103448275862069,
+  "em": 0.27586206896551724,
+  "em_alt": 0.3275862068965517,
+  "errors": 0,
+  "f1": 0.39693637818481364,
+  "f1_alt": 0.4284634717808728,
+  "ingest_ok": [
+   60,
+   60
+  ],
+  "local_judge": {
+   "accuracy": 0.4827586206896552,
+   "correct": 28,
+   "n": 58
+  },
+  "n": 60,
+  "n_answerable": 58,
+  "per_type": {
+   "knowledge-update": {
+    "em": 0.5555555555555556,
+    "f1": 0.5555555555555556,
+    "judge": 5,
+    "judge_n": 9,
+    "n": 10
+   },
+   "multi-session": {
+    "em": 0.0,
+    "f1": 0.07407407407407408,
+    "judge": 0,
+    "judge_n": 9,
+    "n": 10
+   },
+   "single-session-assistant": {
+    "em": 0.3,
+    "f1": 0.5508646616541354,
+    "judge": 4,
+    "judge_n": 10,
+    "n": 10
+   },
+   "single-session-preference": {
+    "em": 0.0,
+    "f1": 0.16898537943683156,
+    "judge": 10,
+    "judge_n": 10,
+    "n": 10
+   },
+   "single-session-user": {
+    "em": 0.6,
+    "f1": 0.6466666666666667,
+    "judge": 6,
+    "judge_n": 10,
+    "n": 10
+   },
+   "temporal-reasoning": {
+    "em": 0.2,
+    "f1": 0.36904761904761907,
+    "judge": 3,
+    "judge_n": 10,
+    "n": 10
+   }
+  },
+  "split": "all",
+  "variants": [
+   "shuffled"
+  ]
+ },
+ "tcea_clocks": {
+  "abstain_ok": [
+   3,
+   7
+  ],
+  "contains_gold": 0.30973451327433627,
+  "em": 0.2920353982300885,
+  "em_alt": 0.336283185840708,
+  "errors": 0,
+  "f1": 0.3979117214513956,
+  "f1_alt": 0.4312029140346235,
+  "ingest_ok": [
+   120,
+   120
+  ],
+  "local_judge": {
+   "accuracy": 0.48672566371681414,
+   "correct": 55,
+   "n": 113
+  },
+  "n": 120,
+  "n_answerable": 113,
+  "per_type": {
+   "knowledge-update": {
+    "em": 0.5294117647058824,
+    "f1": 0.5529411764705883,
+    "judge": 9,
+    "judge_n": 17,
+    "n": 20
+   },
+   "multi-session": {
+    "em": 0.15789473684210525,
+    "f1": 0.1929824561403509,
+    "judge": 3,
+    "judge_n": 19,
+    "n": 20
+   },
+   "single-session-assistant": {
+    "em": 0.4,
+    "f1": 0.558765664160401,
+    "judge": 9,
+    "judge_n": 20,
+    "n": 20
+   },
+   "single-session-preference": {
+    "em": 0.0,
+    "f1": 0.1782450858495077,
+    "judge": 20,
+    "judge_n": 20,
+    "n": 20
+   },
+   "single-session-user": {
+    "em": 0.5294117647058824,
+    "f1": 0.6352941176470589,
+    "judge": 9,
+    "judge_n": 17,
+    "n": 20
+   },
+   "temporal-reasoning": {
+    "em": 0.2,
+    "f1": 0.3178571428571429,
+    "judge": 5,
+    "judge_n": 20,
+    "n": 20
+   }
+  },
+  "split": "all",
+  "variants": [
+   "baseline"
+  ]
+ },
+ "tcea_full": {
+  "abstain_ok": [
+   3,
+   7
+  ],
+  "contains_gold": 0.30973451327433627,
+  "em": 0.2920353982300885,
+  "em_alt": 0.336283185840708,
+  "errors": 0,
+  "f1": 0.3979117214513956,
+  "f1_alt": 0.4312029140346235,
+  "ingest_ok": [
+   120,
+   120
+  ],
+  "local_judge": {
+   "accuracy": 0.48672566371681414,
+   "correct": 55,
+   "n": 113
+  },
+  "n": 120,
+  "n_answerable": 113,
+  "per_type": {
+   "knowledge-update": {
+    "em": 0.5294117647058824,
+    "f1": 0.5529411764705883,
+    "judge": 9,
+    "judge_n": 17,
+    "n": 20
+   },
+   "multi-session": {
+    "em": 0.15789473684210525,
+    "f1": 0.1929824561403509,
+    "judge": 3,
+    "judge_n": 19,
+    "n": 20
+   },
+   "single-session-assistant": {
+    "em": 0.4,
+    "f1": 0.558765664160401,
+    "judge": 9,
+    "judge_n": 20,
+    "n": 20
+   },
+   "single-session-preference": {
+    "em": 0.0,
+    "f1": 0.1782450858495077,
+    "judge": 20,
+    "judge_n": 20,
+    "n": 20
+   },
+   "single-session-user": {
+    "em": 0.5294117647058824,
+    "f1": 0.6352941176470589,
+    "judge": 9,
+    "judge_n": 17,
+    "n": 20
+   },
+   "temporal-reasoning": {
+    "em": 0.2,
+    "f1": 0.3178571428571429,
+    "judge": 5,
+    "judge_n": 20,
+    "n": 20
+   }
+  },
+  "split": "all",
+  "variants": [
+   "baseline"
+  ]
+ },
+ "tcea_off": {
+  "abstain_ok": [
+   3,
+   7
+  ],
+  "contains_gold": 0.30973451327433627,
+  "em": 0.2920353982300885,
+  "em_alt": 0.336283185840708,
+  "errors": 0,
+  "f1": 0.3979117214513956,
+  "f1_alt": 0.4312029140346235,
+  "ingest_ok": [
+   120,
+   120
+  ],
+  "local_judge": {
+   "accuracy": 0.48672566371681414,
+   "correct": 55,
+   "n": 113
+  },
+  "n": 120,
+  "n_answerable": 113,
+  "per_type": {
+   "knowledge-update": {
+    "em": 0.5294117647058824,
+    "f1": 0.5529411764705883,
+    "judge": 9,
+    "judge_n": 17,
+    "n": 20
+   },
+   "multi-session": {
+    "em": 0.15789473684210525,
+    "f1": 0.1929824561403509,
+    "judge": 3,
+    "judge_n": 19,
+    "n": 20
+   },
+   "single-session-assistant": {
+    "em": 0.4,
+    "f1": 0.558765664160401,
+    "judge": 9,
+    "judge_n": 20,
+    "n": 20
+   },
+   "single-session-preference": {
+    "em": 0.0,
+    "f1": 0.1782450858495077,
+    "judge": 20,
+    "judge_n": 20,
+    "n": 20
+   },
+   "single-session-user": {
+    "em": 0.5294117647058824,
+    "f1": 0.6352941176470589,
+    "judge": 9,
+    "judge_n": 17,
+    "n": 20
+   },
+   "temporal-reasoning": {
+    "em": 0.2,
+    "f1": 0.3178571428571429,
+    "judge": 5,
+    "judge_n": 20,
+    "n": 20
+   }
+  },
+  "split": "all",
+  "variants": [
+   "baseline"
+  ]
+ }
+}
