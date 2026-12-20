@@ -1,0 +1,573 @@
+{
+ "config": {
+  "budget": 3,
+  "multi": 300,
+  "seeds": "7,11,23",
+  "single": 300
+ },
+ "latency": [
+  {
+   "hits_per_query": 5.105,
+   "n": 20000,
+   "queries": 200,
+   "scan_us": 1033.040700131096,
+   "speedup": 100.5222174864722,
+   "stab_us": 10.276740067638457,
+   "visits_per_query": 23.985
+  },
+  {
+   "hits_per_query": 5.12,
+   "n": 100000,
+   "queries": 200,
+   "scan_us": 6535.305285360664,
+   "speedup": 265.612394515977,
+   "stab_us": 24.60466988850385,
+   "visits_per_query": 27.53
+  }
+ ],
+ "runs": [
+  {
+   "arms": {
+    "date": {
+     "outdated": 0.2945736434108527,
+     "recall": 0.9159212880143113,
+     "recall_resolved": 0.924865831842576,
+     "returned": 3.0,
+     "stale1": 0.4329159212880143,
+     "tainted": 0.03875968992248061
+    },
+    "flat": {
+     "outdated": 0.2945736434108527,
+     "recall": 0.9159212880143113,
+     "recall_resolved": 0.924865831842576,
+     "returned": 3.0,
+     "stale1": 0.4329159212880143,
+     "tainted": 0.03875968992248061
+    },
+    "iimt": {
+     "outdated": 0.0,
+     "recall": 1.0,
+     "recall_resolved": 1.0,
+     "returned": 1.2182468694096602,
+     "stale1": 0.13237924865831843,
+     "tainted": 0.0
+    },
+    "iimt1": {
+     "outdated": 0.0,
+     "recall": 0.815742397137746,
+     "recall_resolved": 1.0,
+     "returned": 1.0,
+     "stale1": 0.18425760286225404,
+     "tainted": 0.0
+    }
+   },
+   "budget": 3,
+   "n_multi": 300,
+   "n_queries": 559,
+   "n_records": 1378,
+   "n_revocations": 91,
+   "n_single": 300,
+   "reasons": {
+    "authority": {
+     "n": 110,
+     "winner_mismatch": 0.9363636363636364
+    },
+    "sole": {
+     "n": 449,
+     "winner_mismatch": 0.0
+    }
+   },
+   "seed": 7,
+   "subsets": {
+    "multi": {
+     "date": {
+      "outdated": 0.5678160919540229,
+      "recall": 0.8379310344827586,
+      "recall_resolved": 0.8551724137931035,
+      "stale1": 0.8344827586206897,
+      "tainted": 0.07471264367816091
+     },
+     "flat": {
+      "outdated": 0.5678160919540229,
+      "recall": 0.8379310344827586,
+      "recall_resolved": 0.8551724137931035,
+      "stale1": 0.8344827586206897,
+      "tainted": 0.07471264367816091
+     },
+     "iimt": {
+      "outdated": 0.0,
+      "recall": 1.0,
+      "recall_resolved": 1.0,
+      "stale1": 0.25517241379310346,
+      "tainted": 0.0
+     },
+     "iimt1": {
+      "outdated": 0.0,
+      "recall": 0.6448275862068965,
+      "recall_resolved": 1.0,
+      "stale1": 0.35517241379310344,
+      "tainted": 0.0
+     },
+     "n": 290,
+     "pass_vs_flat": {
+      "outdated_cut": true,
+      "pass_": true,
+      "recall_gain": true
+     },
+     "vs_date": {
+      "ci_outdated": [
+       -0.5954022988505747,
+       -0.5396551724137931
+      ],
+      "ci_recall": [
+       0.1206896551724138,
+       0.20344827586206896
+      ],
+      "d_outdated": -0.5678160919540229,
+      "d_recall": 0.16206896551724137,
+      "outdated_reduction": 1.0
+     },
+     "vs_flat": {
+      "ci_outdated": [
+       -0.5954022988505747,
+       -0.5396551724137931
+      ],
+      "ci_recall": [
+       0.1206896551724138,
+       0.20344827586206896
+      ],
+      "d_outdated": -0.5678160919540229,
+      "d_recall": 0.16206896551724137,
+      "outdated_reduction": 1.0
+     }
+    },
+    "single": {
+     "date": {
+      "outdated": 0.0,
+      "recall": 1.0,
+      "recall_resolved": 1.0,
+      "stale1": 0.0,
+      "tainted": 0.0
+     },
+     "flat": {
+      "outdated": 0.0,
+      "recall": 1.0,
+      "recall_resolved": 1.0,
+      "stale1": 0.0,
+      "tainted": 0.0
+     },
+     "iimt": {
+      "outdated": 0.0,
+      "recall": 1.0,
+      "recall_resolved": 1.0,
+      "stale1": 0.0,
+      "tainted": 0.0
+     },
+     "iimt1": {
+      "outdated": 0.0,
+      "recall": 1.0,
+      "recall_resolved": 1.0,
+      "stale1": 0.0,
+      "tainted": 0.0
+     },
+     "n": 269,
+     "pass_vs_flat": {
+      "outdated_cut": false,
+      "pass_": true,
+      "recall_gain": false,
+      "tie": true
+     },
+     "vs_date": {
+      "ci_outdated": [
+       0.0,
+       0.0
+      ],
+      "ci_recall": [
+       0.0,
+       0.0
+      ],
+      "d_outdated": 0.0,
+      "d_recall": 0.0,
+      "outdated_reduction": 0.0
+     },
+     "vs_flat": {
+      "ci_outdated": [
+       0.0,
+       0.0
+      ],
+      "ci_recall": [
+       0.0,
+       0.0
+      ],
+      "d_outdated": 0.0,
+      "d_recall": 0.0,
+      "outdated_reduction": 0.0
+     }
+    }
+   },
+   "taint_work": 91
+  },
+  {
+   "arms": {
+    "date": {
+     "outdated": 0.29137115839243494,
+     "recall": 0.900709219858156,
+     "recall_resolved": 0.8953900709219859,
+     "returned": 3.0,
+     "stale1": 0.4166666666666667,
+     "tainted": 0.044326241134751775
+    },
+    "flat": {
+     "outdated": 0.29137115839243494,
+     "recall": 0.900709219858156,
+     "recall_resolved": 0.8953900709219859,
+     "returned": 3.0,
+     "stale1": 0.4166666666666667,
+     "tainted": 0.044326241134751775
+    },
+    "iimt": {
+     "outdated": 0.0,
+     "recall": 1.0,
+     "recall_resolved": 1.0,
+     "returned": 1.25,
+     "stale1": 0.13297872340425532,
+     "tainted": 0.0
+    },
+    "iimt1": {
+     "outdated": 0.0,
+     "recall": 0.799645390070922,
+     "recall_resolved": 1.0,
+     "returned": 1.0,
+     "stale1": 0.20035460992907803,
+     "tainted": 0.0
+    }
+   },
+   "budget": 3,
+   "n_multi": 300,
+   "n_queries": 564,
+   "n_records": 1429,
+   "n_revocations": 124,
+   "n_single": 300,
+   "reasons": {
+    "authority": {
+     "n": 127,
+     "winner_mismatch": 0.889763779527559
+    },
+    "sole": {
+     "n": 437,
+     "winner_mismatch": 0.0
+    }
+   },
+   "seed": 11,
+   "subsets": {
+    "multi": {
+     "date": {
+      "outdated": 0.5745920745920745,
+      "recall": 0.8041958041958042,
+      "recall_resolved": 0.7937062937062938,
+      "stale1": 0.8216783216783217,
+      "tainted": 0.08741258741258741
+     },
+     "flat": {
+      "outdated": 0.5745920745920745,
+      "recall": 0.8041958041958042,
+      "recall_resolved": 0.7937062937062938,
+      "stale1": 0.8216783216783217,
+      "tainted": 0.08741258741258741
+     },
+     "iimt": {
+      "outdated": 0.0,
+      "recall": 1.0,
+      "recall_resolved": 1.0,
+      "stale1": 0.26223776223776224,
+      "tainted": 0.0
+     },
+     "iimt1": {
+      "outdated": 0.0,
+      "recall": 0.6048951048951049,
+      "recall_resolved": 1.0,
+      "stale1": 0.3951048951048951,
+      "tainted": 0.0
+     },
+     "n": 286,
+     "pass_vs_flat": {
+      "outdated_cut": true,
+      "pass_": true,
+      "recall_gain": true
+     },
+     "vs_date": {
+      "ci_outdated": [
+       -0.6013986013986014,
+       -0.5477855477855478
+      ],
+      "ci_recall": [
+       0.15034965034965034,
+       0.24125874125874125
+      ],
+      "d_outdated": -0.5745920745920745,
+      "d_recall": 0.1958041958041958,
+      "outdated_reduction": 1.0
+     },
+     "vs_flat": {
+      "ci_outdated": [
+       -0.6013986013986014,
+       -0.5477855477855478
+      ],
+      "ci_recall": [
+       0.15034965034965034,
+       0.24125874125874125
+      ],
+      "d_outdated": -0.5745920745920745,
+      "d_recall": 0.1958041958041958,
+      "outdated_reduction": 1.0
+     }
+    },
+    "single": {
+     "date": {
+      "outdated": 0.0,
+      "recall": 1.0,
+      "recall_resolved": 1.0,
+      "stale1": 0.0,
+      "tainted": 0.0
+     },
+     "flat": {
+      "outdated": 0.0,
+      "recall": 1.0,
+      "recall_resolved": 1.0,
+      "stale1": 0.0,
+      "tainted": 0.0
+     },
+     "iimt": {
+      "outdated": 0.0,
+      "recall": 1.0,
+      "recall_resolved": 1.0,
+      "stale1": 0.0,
+      "tainted": 0.0
+     },
+     "iimt1": {
+      "outdated": 0.0,
+      "recall": 1.0,
+      "recall_resolved": 1.0,
+      "stale1": 0.0,
+      "tainted": 0.0
+     },
+     "n": 278,
+     "pass_vs_flat": {
+      "outdated_cut": false,
+      "pass_": true,
+      "recall_gain": false,
+      "tie": true
+     },
+     "vs_date": {
+      "ci_outdated": [
+       0.0,
+       0.0
+      ],
+      "ci_recall": [
+       0.0,
+       0.0
+      ],
+      "d_outdated": 0.0,
+      "d_recall": 0.0,
+      "outdated_reduction": 0.0
+     },
+     "vs_flat": {
+      "ci_outdated": [
+       0.0,
+       0.0
+      ],
+      "ci_recall": [
+       0.0,
+       0.0
+      ],
+      "d_outdated": 0.0,
+      "d_recall": 0.0,
+      "outdated_reduction": 0.0
+     }
+    }
+   },
+   "taint_work": 124
+  },
+  {
+   "arms": {
+    "date": {
+     "outdated": 0.2757901013714967,
+     "recall": 0.9123434704830053,
+     "recall_resolved": 0.9230769230769231,
+     "returned": 3.0,
+     "stale1": 0.40429338103756707,
+     "tainted": 0.03875968992248061
+    },
+    "flat": {
+     "outdated": 0.2757901013714967,
+     "recall": 0.9123434704830053,
+     "recall_resolved": 0.9230769230769231,
+     "returned": 3.0,
+     "stale1": 0.40429338103756707,
+     "tainted": 0.03875968992248061
+    },
+    "iimt": {
+     "outdated": 0.0,
+     "recall": 1.0,
+     "recall_resolved": 1.0,
+     "returned": 1.2522361359570662,
+     "stale1": 0.1520572450805009,
+     "tainted": 0.0
+    },
+    "iimt1": {
+     "outdated": 0.0,
+     "recall": 0.7906976744186046,
+     "recall_resolved": 1.0,
+     "returned": 1.0,
+     "stale1": 0.20930232558139536,
+     "tainted": 0.0
+    }
+   },
+   "budget": 3,
+   "n_multi": 300,
+   "n_queries": 559,
+   "n_records": 1413,
+   "n_revocations": 102,
+   "n_single": 300,
+   "reasons": {
+    "authority": {
+     "n": 128,
+     "winner_mismatch": 0.9140625
+    },
+    "sole": {
+     "n": 431,
+     "winner_mismatch": 0.0
+    }
+   },
+   "seed": 23,
+   "subsets": {
+    "multi": {
+     "date": {
+      "outdated": 0.5525686977299881,
+      "recall": 0.8243727598566308,
+      "recall_resolved": 0.8458781362007168,
+      "stale1": 0.8100358422939068,
+      "tainted": 0.07646356033452807
+     },
+     "flat": {
+      "outdated": 0.5525686977299881,
+      "recall": 0.8243727598566308,
+      "recall_resolved": 0.8458781362007168,
+      "stale1": 0.8100358422939068,
+      "tainted": 0.07646356033452807
+     },
+     "iimt": {
+      "outdated": 0.0,
+      "recall": 1.0,
+      "recall_resolved": 1.0,
+      "stale1": 0.3046594982078853,
+      "tainted": 0.0
+     },
+     "iimt1": {
+      "outdated": 0.0,
+      "recall": 0.5806451612903226,
+      "recall_resolved": 1.0,
+      "stale1": 0.41935483870967744,
+      "tainted": 0.0
+     },
+     "n": 279,
+     "pass_vs_flat": {
+      "outdated_cut": true,
+      "pass_": true,
+      "recall_gain": true
+     },
+     "vs_date": {
+      "ci_outdated": [
+       -0.581242532855436,
+       -0.5244922341696534
+      ],
+      "ci_recall": [
+       0.13261648745519714,
+       0.2222222222222222
+      ],
+      "d_outdated": -0.5525686977299881,
+      "d_recall": 0.17562724014336917,
+      "outdated_reduction": 1.0
+     },
+     "vs_flat": {
+      "ci_outdated": [
+       -0.581242532855436,
+       -0.5244922341696534
+      ],
+      "ci_recall": [
+       0.13261648745519714,
+       0.2222222222222222
+      ],
+      "d_outdated": -0.5525686977299881,
+      "d_recall": 0.17562724014336917,
+      "outdated_reduction": 1.0
+     }
+    },
+    "single": {
+     "date": {
+      "outdated": 0.0,
+      "recall": 1.0,
+      "recall_resolved": 1.0,
+      "stale1": 0.0,
+      "tainted": 0.0011904761904761904
+     },
+     "flat": {
+      "outdated": 0.0,
+      "recall": 1.0,
+      "recall_resolved": 1.0,
+      "stale1": 0.0,
+      "tainted": 0.0011904761904761904
+     },
+     "iimt": {
+      "outdated": 0.0,
+      "recall": 1.0,
+      "recall_resolved": 1.0,
+      "stale1": 0.0,
+      "tainted": 0.0
+     },
+     "iimt1": {
+      "outdated": 0.0,
+      "recall": 1.0,
+      "recall_resolved": 1.0,
+      "stale1": 0.0,
+      "tainted": 0.0
+     },
+     "n": 280,
+     "pass_vs_flat": {
+      "outdated_cut": false,
+      "pass_": true,
+      "recall_gain": false,
+      "tie": true
+     },
+     "vs_date": {
+      "ci_outdated": [
+       0.0,
+       0.0
+      ],
+      "ci_recall": [
+       0.0,
+       0.0
+      ],
+      "d_outdated": 0.0,
+      "d_recall": 0.0,
+      "outdated_reduction": 0.0
+     },
+     "vs_flat": {
+      "ci_outdated": [
+       0.0,
+       0.0
+      ],
+      "ci_recall": [
+       0.0,
+       0.0
+      ],
+      "d_outdated": 0.0,
+      "d_recall": 0.0,
+      "outdated_reduction": 0.0
+     }
+    }
+   },
+   "taint_work": 102
+  }
+ ]
+}
