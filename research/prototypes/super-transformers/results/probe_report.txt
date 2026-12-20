@@ -1,0 +1,52 @@
+PARAMS 3079826 {'other': 16524, 'emb': 33280, 'block': 2140930, 'pool': 790528, 'slow': 98564}
+
+ROUTING (top-2 selections per layer, 5 texts)
+ L0: e0=0.50 e1=0.09 e2=0.20 e3=0.21
+ L1: e0=0.03 e1=0.08 e2=0.41 e3=0.48
+ L2: e0=0.06 e1=0.39 e2=0.07 e3=0.48
+ L3: e0=0.06 e1=0.46 e2=0.09 e3=0.40
+ L4: e0=0.04 e1=0.42 e2=0.29 e3=0.25
+ L5: e0=0.04 e1=0.40 e2=0.34 e3=0.22
+ L6: e0=0.04 e1=0.36 e2=0.48 e3=0.12
+ L7: e0=0.49 e1=0.01 e2=0.50 e3=0.01
+
+ACTIVATION
+ L0.w1.frac_abs_lt_1e-3: 0.0011
+ L0.w1.std: 0.6666
+ L0.w3.frac_abs_lt_1e-3: 0.0012
+ L0.w3.std: 0.6743
+ L1.w1.frac_abs_lt_1e-3: 0.0009
+ L1.w1.std: 0.7314
+ L1.w3.frac_abs_lt_1e-3: 0.0010
+ L1.w3.std: 0.7276
+ L2.w1.frac_abs_lt_1e-3: 0.0010
+ L2.w1.std: 0.7546
+ L2.w3.frac_abs_lt_1e-3: 0.0011
+ L2.w3.std: 0.7580
+ L3.w1.frac_abs_lt_1e-3: 0.0009
+ L3.w1.std: 0.7353
+ L3.w3.frac_abs_lt_1e-3: 0.0012
+ L3.w3.std: 0.7290
+
+SPECTRA (rank90/full, stable rank)
+ emb.weight                 [260, 128] r90=86/128 sr=43.0
+ blocks.0.qkv.weight        [384, 128] r90=93/128 sr=28.9
+ blocks.0.mlp.w1.weight     [512, 128] r90=97/128 sr=50.1
+ slow.wq.weight             [128, 128] r90=62/128 sr=9.4
+
+QUANT int8 all: {'kl': 0.0035614225547760726, 'top1': 0.980601716041565}
+LOWRANK: {'keep_0.5': {'kl': 10.828613090515137, 'top1': 0.06521480306982994}, 'keep_0.75': {'kl': 3.8778450965881346, 'top1': 0.3055098354816437}}
+
+MOST SENSITIVE TENSORS
+ emb.weight                                       kl=0.002442 top1=0.979 n=33280
+ blocks.0.mlp.w2.weight                           kl=0.000093 top1=0.997 n=65536
+ blocks.1.qkv.weight                              kl=0.000085 top1=1.000 n=49152
+ norm.weight                                      kl=0.000084 top1=1.000 n=128
+ blocks.1.mlp.w2.weight                           kl=0.000076 top1=1.000 n=65536
+ blocks.2.qkv.weight                              kl=0.000066 top1=1.000 n=49152
+ blocks.3.qkv.weight                              kl=0.000062 top1=1.000 n=49152
+ blocks.2.mlp.w2.weight                           kl=0.000059 top1=0.997 n=65536
+ blocks.1.out.weight                              kl=0.000054 top1=0.997 n=16384
+ blocks.2.mlp.w1.weight                           kl=0.000043 top1=1.000 n=65536
+ blocks.4.qkv.weight                              kl=0.000041 top1=1.000 n=49152
+ blocks.3.out.weight                              kl=0.000040 top1=1.000 n=16384

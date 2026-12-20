@@ -1,0 +1,322 @@
+983 papers; printing top 320 compactly
+
+  0 2610.12495     2026-09-26  23.5 byte,small,moe,attn,ssm,speed,arch,ngr Kairos: Toward a Byte-Level Foundation Model for Every Modality
+  1 2609.29397     2026-09-24  23.0 byte,moe,attn,ssm,pos,quant,arch,train Baseline Shape Decides the Verdict: A Controlled Re-Examination of Ternary Language Models at 60K Pa
+  2 2612.01682     2026-12-01  22.5 byte,attn,pos,arch,ngram,train         A Hands-On Introduction to Modern Decoder-Only Transformers
+  3 2611.39489     2026-11-29  21.5 byte,small,attn,distill,quant,speed,ti Offline Cross-Tokenizer Distillation on a UTF-8 Byte Clock at Zero Teacher VRAM
+  4 2605.11034     2026-05-11  20.5 byte,attn,ssm,speed,arch,train         MambaNetBurst: Direct Byte-level Network Traffic Classification without Tokenization or Pretraining
+  5 2611.40926     2026-11-30  20.5 moe,ssm,long,data,speed,arch,ngram,tra Youtu-VL 2.0: Unlocking Native Multimodal Intelligence with Modality-Aware Capacity, Routing, and Me
+  6 2612.14224     2026-12-09  20.5 moe,attn,pos,quant,arch,ngram,train    Is Bias-Free Architecture Really Free?
+  7 2612.19204     2026-12-11  20.5 small,moe,attn,quant,speed,arch,ngram, LuckySpec: Window-Aware Expert Pruning for Speculative Decoding in Sparse Mixture-of-Experts Models
+  8 2611.13607     2026-11-10  20.0 byte,small,attn,ssm,data,speed,train   One Byte, One Token: Byteifying a 27B Hybrid-Attention LLM with Self-Generated Data
+  9 2612.06276     2026-12-03  19.5 moe,attn,ssm,long,speed,tie,arch,ngram Not Every Token Deserves Softmax
+ 10 2611.20409     2026-11-16  19.0 attn,ssm,pos,long,speed,arch,ngram,tra Integrated GPU Core for Mamba-3
+ 11 2612.11484     2026-12-07  19.0 moe,attn,distill,speed,train           MiniMax-M4: Scaling Model Intelligence Under Compute Constraints
+ 12 2604.07969     2026-04-09  18.5 byte,attn,ssm,pos,arch,ngram,train     Kathleen: Oscillator-Based Byte-Level Text Classification Without Tokenization or Attention
+ 13 2610.37903     2026-10-27  18.5 moe,attn,ssm,long,arch,ngram,train     Think Twice: The Metis-1.6 Technical Report
+ 14 2611.36893     2026-11-27  18.5 attn,ssm,quant,long,speed,arch,ngram,t WEAVE: Compressing State Changes Along Native Evolution in Linear Attention LLMs
+ 15 2612.18111     2026-12-11  18.5 attn,ssm,pos,distill,long,speed,ngram, Gordian: Cutting the Knot to Upcycle Transformers into Position-Free Long-Context Hybrids
+ 16 2612.25958     2026-12-16  18.5 small,moe,attn,pos,quant,long,speed,ar Beyond Trial and Error: A Paradigm Shift toward Reliable Omni-Modal Video Generation
+ 17 2612.23239     2026-12-14  17.5 moe,attn,ssm,speed,tie,train           SoloSpec: Turning Any LLM into Its Own Diffusion Drafter
+ 18 2611.28502     2026-11-21  17.0 small,attn,pos,distill,quant,speed,tie Shoonya: Zero-Socket In-Process Small Language Models for Graph Databases with Schema-Epoch KV Cachi
+ 19 2611.37471     2026-11-27  17.0 moe,quant,data,speed,arch,ngram,train  Scaling Laws for LLM Memory Sparsity
+ 20 2612.25912     2026-12-16  17.0 attn,quant,long,speed,arch,ngram,train RetroInferV2: A Faster and More Accurate Sparse Attention Engine via Second-Order Estimation and GPU
+ 21 2612.07885     2026-12-04  16.5 moe,attn,distill,quant,speed,tie,ngram No Silver Bullets for Top-Ranked ARC-AGI-2 & 3 Agents
+ 22 2612.11856     2026-12-07  16.5 small,moe,attn,ssm,pos,data,arch,train Constitutional Multi-Order Recursive Self-Improvement: Anytime-Valid Statistical Gating and Sandboxe
+ 23 2612.20491     2026-12-13  16.5 small,moe,attn,ssm,quant,speed,ngram   MORE-MoE: Memory-Optimized Route Expansion for Collaborative MoE Inference at the Edge
+ 24 2209.08326     2022-09-17  16.0 small,moe,pos,distill,speed,arch,ngram Parameter-Efficient Conformers via Sharing Sparsely-Gated Experts for End-to-End Speech Recognition
+ 25 2610.08592     2026-10-06  16.0 byte,small,attn,pos,arch               CNet: A Complex-Valued Deep Learning Framework with Wirtinger Autodifferentiation and FFT--Hadamard 
+ 26 2611.32063     2026-11-24  16.0 attn,ssm,pos,long,speed,arch,ngram,tra Integral DeltaNet: Improved Linear Attention with Adaptive Memory Integration
+ 27 2612.17856     2026-12-11  16.0 moe,attn,ssm,speed,ngram               Qwen4-35B-A3B on One H100: A Deployment-Centric Analysis of a Hybrid Linear/Sparse-Attention Mixture
+ 28 2612.26243     2026-12-16  16.0 attn,pos,long,arch,ngram,train         Multi-Head Signed-Palette Attention: O(T * K) Decayed Linear Sequence Mixing That Outperforms RoPE +
+ 29 2612.28739     2026-12-17  16.0 attn,ssm,long,speed,tie,arch,ngram     FastRebase: Online Low-Rank State Compression for Linear-Attention Decoding
+ 30 2606.02100     2026-06-01  15.5 byte,speed,arch,train                  PortBERT: Navigating the Depths of Portuguese Language Models
+ 31 2608.06398     2026-07-31  15.5 byte,moe,arch                          EntropyMoE: Entropy-Aware Sparse Expert Routing for Tokenizer-Free LLMs
+ 32 2608.31067     2026-08-31  15.5 small,attn,pos,arch,mech,train         Universal Transformers for Circuit Computations: Perfect Length Generalization in Tiny Transformers
+ 33 2611.10096     2026-11-06  15.5 byte,small,attn,quant,speed,arch,ngram Coordinated Mixed-Precision KV Cache Quantization for Efficient LLM-based Multi-agent Systems
+ 34 2611.37952     2026-11-27  15.5 attn,pos,quant,long,speed,train        Native Position Reindexing for Sparse Attention
+ 35 2612.00790     2026-12-01  15.5 byte,small,attn,ssm,speed,tie,train    Latent Tools and Latent Context: Grounding Generation in Deterministic Sources
+ 36 2612.13771     2026-12-03  15.5 moe,attn,long,speed,ngram,train        Async Attention
+ 37 2612.20456     2026-12-13  15.5 small,moe,pos,speed                    AttestMoE: Adaptive and Efficient Attestation Framework for Mixture-of-Experts LLMs
+ 38 1701.06538     2017-01-23  15.0 small,moe,speed,arch,train             Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer
+ 39 2605.02270     2026-05-04  15.0 byte,attn,tie,arch                     A Systematic Benchmark of Machine Transliteration Models for the Tajik-Farsi Language Pair: A Compar
+ 40 2609.03747     2026-09-03  15.0 small,ssm,distill,quant,speed,tie,arch Closing the Semantic-Edge Gap: Tiny Language Models for 6G Wireless Intelligence
+ 41 2611.02011     2026-11-01  15.0 small,moe,distill,quant,data,speed,ngr MedPsy: State-of-the-Art Small Medical Language Models for Efficient Edge Deployment
+ 42 2611.36226     2026-11-26  15.0 moe,distill,quant,long,speed,arch,trai Sparsity-Adaptive Mixture-of-Depth for Efficient Vision-Language Models
+ 43 2611.40623     2026-11-30  15.0 attn,pos,long,speed,arch,ngram,train   Explaining Length Extrapolation Across Attention Architectures
+ 44 2611.40264     2026-11-30  15.0 attn,ssm,long,speed,tie,arch,ngram     PrefixChain: Compact Prefix Caching for Hybrid LLMs
+ 45 2612.01823     2026-12-01  15.0 attn,quant,long,speed,ngram,train      Dual-Band Attention: Efficient LLM Inference With Lightweight Block Sparsity Estimation
+ 46 2612.14543     2026-12-09  15.0 attn,long,speed,arch,ngram,train       Jumpin' Jack Flash: Enabling Long-context Decoding at Scale with ASU
+ 47 2612.22688     2026-12-14  15.0 attn,quant,long,speed,arch,ngram,train Coda: Efficient Long-Context LLM Serving via Lossless KV Cache Offloading
+ 48 2612.25731     2026-12-16  15.0 byte,moe,attn,speed                    O-MoE: Oblivious Mixture-of-Experts in Confidential LLM Inference
+ 49 2603.02597     2026-03-03  14.5 byte,attn,long,speed,ngram             GPUTOK: GPU Accelerated Byte Level BPE Tokenization
+ 50 2603.04348     2026-03-04  14.5 small,moe,arch,ngram,train             RANGER: Sparsely-Gated Mixture-of-Experts with Adaptive Retrieval Re-ranking for Pathology Report Ge
+ 51 2603.16917     2026-03-10  14.5 byte,attn,distill,quant                HoloByte: Continuous Hyperspherical Distillation for Tokenizer-Free Modeling
+ 52 2604.25930     2026-04-01  14.5 byte,attn,ssm,speed,arch,ngram         Associative-State Universal Transformers: Sparse Retrieval Meets Structured Recurrence
+ 53 2604.27263     2026-04-29  14.5 byte,speed,train                       Decoupling the Benefits of Subword Tokenization for Language Model Training via Byte-level Simulatio
+ 54 2606.07414     2026-06-05  14.5 small,moe,quant,speed,mech             Sparsely gated tiny linear experts
+ 55 2606.15044     2026-06-13  14.5 byte,speed,train                       Equity with Efficiency: An Empirical Study of Tokenizers for Multilingual Large Language Models
+ 56 2608.00837     2026-08-01  14.5 byte,quant,speed,train                 Pruned BPE: Post-training Visibility Pruning and Token Reallocation for Byte Pair Encoding
+ 57 2610.13134     2026-10-09  14.5 byte,small,pos,speed,train             Neurograf v1: An End-to-End Romanian-First Language Model Family
+ 58 2610.22906     2026-10-16  14.5 byte,small,attn,ngram                  FederatedBytes: Tokenizer-Free, Byte-Level Small Language Models for Efficient Multimodal Federated 
+ 59 2610.28385     2026-10-20  14.5 attn,pos,quant,long,speed,ngram,train  RACE: RoPE-Aligned Attention Compression Based on Query-Key Activation Energies
+ 60 2611.06170     2026-11-04  14.5 byte,ssm,tie,arch,ngram,train          AssameseLM-E2B: An Open-Weight Assamese Language Model for Efficient Consumer-Grade Deployment
+ 61 2611.12240     2026-11-09  14.5 moe,attn,ssm,quant,ngram               Prune, Don't Merge: Expert Compression of Mixture-of-Experts LLMs on Multilingual Production Tasks
+ 62 2612.10628     2026-12-07  14.5 small,attn,distill,quant,speed,train   StudentProbe: What Survives Distillation in Training-Free Video Diffusion Acceleration
+ 63 2612.20965     2026-12-13  14.5 small,moe,distill,data,tie,ngram,train Curriculum-Aligned Formal Program Specification Using a Locally Fine-Tuned Small Language Model: Ben
+ 64 2612.26609     2026-12-16  14.5 moe,attn,long,speed,arch,ngram         PD Next: Reconciling Prefill and Decode for High-Goodput Sparse-Attention MoE Serving
+ 65 2602.01007     2026-02-01  14.0 byte,small,distill,data,train          Distilling Token-Trained Models into Byte-Level Models
+ 66 2605.08044     2026-05-08  14.0 byte,speed,arch,ngram,train            Fast Byte Latent Transformer
+ 67 2610.05238     2026-10-04  14.0 small,moe,attn,pos,distill,arch,train  The Law of DeepSeek
+ 68 2610.05978     2026-10-05  14.0 byte,speed,arch,train                  Byte Language Models: Scaling, Emergent Abstractions, and Information Allocation
+ 69 2610.22529     2026-10-15  14.0 byte,pos,data,speed,train              Pearl-Chat: Engineering a native Luganda language model from first principles in JAX and Flax NNX
+ 70 2610.39223     2026-10-29  14.0 attn,pos,arch,train                    Where Position Matters: Profiling-Guided Layer-Wise RoPE Allocation in Transformers
+ 71 2611.03998     2026-11-02  14.0 attn,ssm,long,data,speed,arch,ngram,tr Dory1.0-4B: A Looped Normalized-GPT
+ 72 2611.27701     2026-11-20  14.0 small,attn,long,speed,tie,arch,ngram   FOREST: Coordinating Tree-based HBF, RRAM, and HBM for Efficient Speculative LLM Inference
+ 73 2611.28603     2026-11-21  14.0 small,ssm,distill,speed,arch,train     Bridging Teacher-Student Capability Gaps with Recurrent Computation
+ 74 2612.07395     2026-12-04  14.0 moe,attn,long,speed,ngram,train        MiniMax Sparse Attention 2: Hardware-Efficient Long-Context Modeling at Frontier Scale
+ 75 2612.08480     2026-12-05  14.0 moe,quant,speed,arch,train             SN-Bridge: Stabilizing Off-Policy LLM Reinforcement Learning via Joint Self-Normalization
+ 76 2612.12477     2026-12-08  14.0 moe,attn,ssm,speed,train               DepM$^3$: Modality-Agnostic Mixture-of-Experts with Mamba for Depression Detection
+ 77 2612.15197     2026-12-09  14.0 moe,attn,long,speed,arch,ngram         UnifiedSparse: Cross-Phase KV Pooling for Disaggregated Sparse LLM Serving
+ 78 2612.28608     2026-12-17  14.0 attn,ssm,pos,speed,arch,ngram          How Hybrid Language Models Use Attention and Recurrent State for In-Context Memory
+ 79 2112.14397     2021-12-29  13.5 small,moe,arch,train                   EvoMoE: An Evolutional Mixture-of-Experts Training Framework via Dense-To-Sparse Gate
+ 80 2604.07466     2026-04-08  13.5 byte,small,distill                     Cross-Tokenizer LLM Distillation through a Byte-Level Interface
+ 81 2608.04678     2026-08-05  13.5 byte,attn,arch,ngram,train             Kathleen Writes: Autoregressive Generation and Data Scaling Without Attention
+ 82 2608.15454     2026-08-16  13.5 byte,attn,speed                        Dynamic Multi-Byte Prediction With Hierarchical Language Models
+ 83 2610.23455     2026-10-16  13.5 small,attn,distill,speed,arch,train    HydraLLM: Adaptive Width Slicing for Elastic Text and Vision-Language Models
+ 84 2611.13137     2026-11-09  13.5 byte,small,arch,train                  Byzantine-Robust Muon: Resilient Momentum Orthogonalization for Distributed Learning
+ 85 2611.33004     2026-11-24  13.5 ssm,long,speed,arch,ngram,train        LEGOSpec: A Composable and Efficient Framework for Speculative Draft Design and Training
+ 86 2611.34051     2026-11-25  13.5 attn,ssm,long,arch,ngram,train         KDA+: Understanding and Mitigating Recurrent State Instability
+ 87 2611.39140     2026-11-28  13.5 byte,attn,ssm,speed,train              SpikeToken: Learning Subword Vocabularies and Tokenizing Bytes with Spiking Networks
+ 88 2612.00773     2026-12-01  13.5 small,pos,data,arch,ngram,train        PheromoneLM: Causal Ridge Memory and Higher-Order Binding for Fixed-State Language Modeling
+ 89 2612.10718     2026-12-07  13.5 attn,ssm,long,speed,arch,ngram,train   HyProt: A Long-Context Hybrid Attention-SSM Protein Language Model and a Matched Comparison with Tra
+ 90 2612.21548     2026-12-14  13.5 attn,ssm,distill,speed,ngram,train     Attention Spoils Recurrence: Reversing Memory Roles in Hybrid Language Models
+ 91 2612.22714     2026-12-14  13.5 attn,pos,quant,long,speed,arch,ngram   DEFECT: Query-Calibrated Mixed-Precision KV Cache Compression for Long-Context LLM Serving
+ 92 2612.25687     2026-12-16  13.5 attn,ssm,tie,arch,ngram,train          Knowing the Questions before the Exam: Enabling Selective Memory in Linear Attention Layers
+ 93 2608.27658     2026-08-27  13.0 byte,arch,train                        When Tokenizers Fail: Byte-Level Chunking for Zero-Shot Transfer to Low-Resource Languages
+ 94 2609.00463     2026-08-31  13.0 byte,attn,speed,train                  Toppling the Hierarchy in Byte-level Language Modeling
+ 95 2609.35459     2026-09-28  13.0 small,ssm,distill,quant,speed,arch,tra Compressed LLM Reprogramming for Vision-Aided Beam Prediction in Vehicular Networks
+ 96 2610.14921     2026-10-10  13.0 small,moe,tie,ngram,train              Representation Drift in Continual Learning: LoRA versus N-gram Memory
+ 97 2610.19601     2026-10-14  13.0 small,attn,distill,speed,arch,train    PA1-OPD: One-Step Prefix-Augmented On-Policy Distillation for Language Model Pretraining
+ 98 2610.34563     2026-10-25  13.0 small,ssm,distill,speed,tie,arch,ngram Recursive CLIP: Vision-Language Distillation with Looped Transformer Blocks
+ 99 2611.22280     2026-11-17  13.0 attn,long,speed,arch,ngram             XM-Sparse: High-Throughput Sparse-Attention LLM Serving over Scale-up Memory Pools
+100 2611.26363     2026-11-19  13.0 attn,pos,quant,speed,ngram,train       HiSA: Sparsifying the Hidden Dimension of RoPE Attention in LLMs
+101 2611.32782     2026-11-24  13.0 small,distill,quant,arch,mech,train    Measuring Layer-wise Intrinsic Dimensionality of FFNs in LLMs via PCA
+102 2612.07603     2026-12-04  13.0 attn,ssm,quant,speed,arch,ngram        Run Exact, Rest Compressed: Slot-Efficient Recurrent State Caching for Hybrid LLM Serving
+103 2612.10513     2026-12-07  13.0 moe,speed,arch,ngram,train             LoopSeer: Budgeted Forest Verification for Looped Mixture-of-Experts Language Models
+104 2612.12439     2026-12-08  13.0 small,attn,speed,ngram                 GuardMem: A Risk-Aware Gated Long-Term Memory System for IoT Edge Agents
+105 2612.14598     2026-12-09  13.0 attn,pos,speed,tie,arch,train          VistaSpec: Preventing Speculative Decoding Degradation in Long-Horizon Multimodal Agents
+106 2612.23087     2026-12-13  13.0 small,quant,tie,arch                   Asymmetric 2D Transform-Coding Autoencoders for Low-Compute LLM Weight Compression
+107 2612.26601     2026-12-16  13.0 byte,long,speed,arch,train             Implicit Neural Tokenizers
+108 2604.21999     2026-04-23  12.5 moe,attn,arch,ngram,train              Universal Transformers Need Memory: Depth-State Trade-offs in Adaptive Recursive Reasoning
+109 2606.05345     2026-06-03  12.5 byte,attn,pos,distill                  PJ-RoPE: A Fourier-Jet-Affine Position Space for Relative Attention
+110 2608.14691     2026-08-07  12.5 byte,attn,ssm,pos,train                The Quantum Shortcut: Complex Phase-State Dynamics Reduce the Optimization Steps of Sequence Models
+111 2609.12913     2026-09-11  12.5 small,pos,distill,speed,ngram,train    Parameter-Efficient Retrievers for Polish and European Languages
+112 2610.10630     2026-10-07  12.5 byte,small,quant,ngram,train           Phase-HDC: Replacing Optimizer History with Gradient Thresholds in Discrete Phase Learning
+113 2610.33740     2026-10-24  12.5 small,pos,distill,arch,train           A Distribution-Matching Perspective on LLM Training Algorithms
+114 2610.34886     2026-10-26  12.5 small,distill,quant,speed,arch,ngram,t ThinkBit: Search Codewords, Recalibrate Scales, Select by Reasoning
+115 2610.35985     2026-10-26  12.5 attn,quant,speed,arch,ngram,train      Let the Gate Decide: Per-Lookup Precision for Quantized Conditional Memory in LLMs
+116 2610.37157     2026-10-27  12.5 small,attn,distill,arch,mech           What Survives Distillation? A Mechanistic Interpretability Study of GPT-2 and DistilGPT-2
+117 2611.20524     2026-11-16  12.5 attn,pos,speed,arch,ngram,train        GaugeRoPE: RoPE-Compatible Executable Latent Attention
+118 2611.31790     2026-11-24  12.5 byte,pos,train                         Byte Patches versus BPE at Matched Data: A Matched-Twin Comparison at 350M Parameters
+119 2611.36334     2026-11-26  12.5 small,attn,pos,distill,data,tie,ngram  BoschDreams-7V: Controllable Surround-View Video World Model for Long-Horizon Autonomous Driving
+120 2612.12939     2026-12-08  12.5 attn,ssm,quant,ngram,train             Beyond the Calibration Window: Memory-Length-Aware State Pruning for Linear Attention
+121 2612.16055     2026-12-10  12.5 moe,attn,quant,long,speed,train        CanonSparse: Replaying Sparse Computation Patterns for Efficient Long-Context Reinforcement Learning
+122 2612.20573     2026-12-13  12.5 attn,ssm,distill,long,speed,ngram      Do Linear Layers Really Remember? Disentangling Recurrent Memory from Softmax Free-Riding in Hybrid 
+123 2612.22271     2026-12-14  12.5 small,moe,attn,speed,arch,ngram        Plan Before You Deploy: Simulating KV-Cache Management in LLM Serving
+124 2612.27635     2026-12-16  12.5 attn,pos,quant,speed,tie,arch          Predictable Output Harmonics When Key Quantization Breaks RoPE Shift Invariance
+125 2612.25814     2026-12-16  12.5 attn,distill,quant,speed,tie,ngram,tra CubeSA: Token-Level Sparse Attention for Multimodal Diffusion Transformers
+126 2612.26528     2026-12-16  12.5 attn,ssm,pos,distill,long,speed,arch   SinkLoop: Aligned Shallow-Prefill KV Reuse for Long-Context Recurrent-Depth Language Models
+127 2612.27896     2026-12-17  12.5 moe,attn,ssm,speed,arch,train          NOMUS-preview, A Neural Operator Model for Universal Simulation
+128 2607.02344     2026-07-02  12.0 attn,speed,arch,ngram                  Self-Gating Attention for Efficient Time Series Forecasting
+129 2610.07247     2026-10-05  12.0 small,moe,distill,speed                Learning What to Distill: Bilevel Top-K Token Selection for Self-Distillation in Large Language Mode
+130 2610.12114     2026-10-08  12.0 small,attn,distill,arch,mech,train     Universal Textual Teaching for LLMs
+131 2610.11303     2026-10-08  12.0 small,moe,distill,speed,train          Efficient Multi-Granularity Knowledge Transfer for Radiology Report Generation
+132 2610.22796     2026-10-16  12.0 byte,small,attn,arch                   Causal Latent Workspaces for Looped Transformers
+133 2610.37019     2026-10-27  12.0 moe,tie,arch,ngram,train               V-LUMEN: Visual Lookup Memory for Embedding Scaling in Vision-Language Models
+134 2610.41822     2026-10-30  12.0 small,distill,quant,speed,ngram,train  Trainable Vector Quantization for Large Language Models
+135 2611.22746     2026-11-17  12.0 attn,long,speed,arch,ngram             LaFlash: Capacity-Driven Acceleration for Coding Agent Workflows via QLC-HBF
+136 2611.32802     2026-11-24  12.0 small,attn,ssm,long,speed              Sample-Efficient In-Context Adaptation via Sleep
+137 2611.39147     2026-11-28  12.0 attn,ssm,quant,long,speed,arch         Average-Case Lower Bounds For Sparse-Attention LLMs (Or: Why Open-Source LLMs Are Falling Behind?)
+138 2612.12385     2026-12-08  12.0 small,ssm,distill,arch,train           LoopDistill: Student-Aware Knowledge Distillation for Looped Language Models
+139 2612.15728     2026-12-09  12.0 attn,long,speed,arch,ngram             SparseHBF: Efficient KV Management for Native Sparse Attention on High-Bandwidth Flash
+140 2612.15005     2026-12-09  12.0 attn,ssm,quant,speed,arch,train        LoopDAS: Delta-Guided Activation Sparsity for Efficient Inference in Looped Language Models
+141 2612.19683     2026-12-12  12.0 moe,ssm,pos,speed,ngram,train          CapKV: Caption-Indexed Sparse Visual KV Memory for Streaming Video Understanding
+142 2612.21533     2026-12-14  12.0 attn,quant,speed,arch,ngram,train      Round the Sink, Not the Basis: Learned Sink Rounding for Low-Bit LLM Quantization
+143 2612.24572     2026-12-15  12.0 attn,pos,long,ngram,train              IwaPE: Symplectic Positional Encoding via the Iwasawa Decomposition
+144 2612.26991     2026-12-16  12.0 small,ssm,speed,arch                   AquaMamba: Physics-Guided Residual Learning for Underwater Image Enhancement
+145 2612.28848     2026-12-17  12.0 small,attn,ssm,distill,long,speed,ngra Kwen: From Post-Trained Qwen to Fixed-State Recurrence
+146 2601.05531     2026-01-09  11.5 byte,attn,speed,arch,mech,ngram,train  DNATokenizer: A GPU-First Byte-to-Identifier Tokenizer for High-Throughput DNA Language Models
+147 2603.03583     2026-03-03  11.5 byte,arch                              ByteFlow: Language Modeling through Adaptive Byte Compression without a Tokenizer
+148 2605.08288     2026-05-08  11.5 small,attn,speed,tie,arch              UMEDA: Unified Multi-modal Efficient Data Fusion for Privacy-Preserving Graph Federated Learning via
+149 2609.06974     2026-09-07  11.5 small,quant,speed,arch,ngram,train     Train Overcomplete, Deploy Compact: Scaling Recovery Capacity for Structured LLM Pruning
+150 2609.10321     2026-09-09  11.5 small,distill,speed,arch,train         On-Policy Distillation for Vision-Language Model Adaptation, an Effective Paradigm on Low-Quality Mu
+151 2609.25081     2026-09-18  11.5 byte,small,long,train                  ufakzeka-1: Building and Evaluating a 151M-Parameter Turkish Language Model from Scratch
+152 2610.09209     2026-10-06  11.5 small,attn,distill,speed               Multi-Objective Aligned Small Language Model Framework for SUD Patient Dialogue Generation
+153 2610.07913     2026-10-06  11.5 small,distill,speed,tie,arch,train     Multimodal Knowledge Distillation for Gastric Adenocarcinoma Classification from Whole-Slide Images
+154 2610.07780     2026-10-06  11.5 moe,speed,arch,ngram                   APEX: Speculate smarter, not deeper
+155 2610.12806     2026-10-08  11.5 byte,ssm,long,arch,mech,ngram          Trainable Quantum-Native Language Models: Dissipative Memory, Capacity Limits, and Hardware Validati
+156 2610.22071     2026-10-15  11.5 byte,train                             The Right Byte First: How UTF-16 Helps Multilingual Boundary Prediction
+157 2610.34103     2026-10-25  11.5 small,distill,quant,speed,arch         T2D: Target-to-Draft Model Pruning & Adaptation for Efficient Speculative Decoding
+158 2611.09554     2026-11-06  11.5 attn,pos,long,ngram,train              Query-Guided RoPE Modulation for Lost-in-the-Middle Mitigation in Long-Context LLMs
+159 2611.22842     2026-11-17  11.5 small,distill,quant,speed,ngram        SilverSpoon-KD: A General-Purpose Toolkit for Knowledge Distillation
+160 2611.24301     2026-11-18  11.5 small,ssm,long,speed,arch,ngram        LoopCache: Accelerating Long-Context Self-Speculative Decoding for Looped Transformers
+161 2612.02679     2026-12-01  11.5 attn,pos,distill,long,arch             Identifiability of LLaMA-style decoders
+162 2612.08457     2026-12-05  11.5 attn,ssm,pos,long,data,tie,arch,train  SPECTOR: Spectral Tree Operator Realization for Time-Series Priors
+163 2612.13575     2026-12-08  11.5 moe,arch,ngram                         Many Sites, Rich Gates: Scaling LLMs with Per-Layer N-gram Embeddings
+164 2612.15467     2026-12-09  11.5 ssm,speed,tie,arch,ngram               MixLoop: Mixed-Depth Serving of Looped Language Models via Model-System Co-Design
+165 2612.14712     2026-12-09  11.5 ssm,speed,arch,train                   Direct Mixture Optimization: Your Looped Language Model is Secretly a Finite Mixture Model
+166 2612.16054     2026-12-10  11.5 small,attn,distill,quant,arch,ngram    A Four-Layer Neurosymbolic Hyperontology Architecture for Local Retrieval-Augmented Generation: Inte
+167 2612.19709     2026-12-12  11.5 pos,quant,speed,ngram,train            Your KV Cache Quantizer Forgot to Subtract the Mean: Pre-RoPE Offset Removal with PRO-KV
+168 2612.20623     2026-12-13  11.5 attn,ssm,pos,speed,arch,train          Clocked HRM: A Two-Timescale Hierarchical Reasoning Model
+169 2612.26652     2026-12-16  11.5 attn,ssm,quant,ngram,train             The Calibration Forward Is Part of the Artifact: Build Nondeterminism and Calibration-Execution Sens
+170 2612.27335     2026-12-16  11.5 distill,quant,long,speed,tie,arch,ngra Model Compression and Inference Acceleration for Large Language Models: A Survey
+171 2612.26724     2026-12-16  11.5 small,attn,distill,speed,ngram,train   Hierarchical Cross-Modal Distillation for Cancer Survival Prediction from Whole Slide Images
+172 2612.27765     2026-12-17  11.5 attn,pos,long,speed,ngram              Beyond Static Fidelity: Append-Observational Distortion for KV Cache Compression
+173 2612.28663     2026-12-17  11.5 small,distill,quant,train              On-the-fly Knowledge Distillation of Vision Foundation Models on Ultra-low-power MCUs
+174 2311.17401     2023-11-29  11.0 moe,attn,tie,train                     Gene-MOE: A sparsely gated prognosis and classification framework exploiting pan-cancer genomic info
+175 2403.01851     2024-03-04  11.0 moe,attn,train                         Rethinking LLM Language Adaptation: A Case Study on Chinese Mixtral
+176 2511.11758     2025-11-13  11.0 byte,moe,speed,arch,mech,train         Protein Structure Tokenization via Geometric Byte Pair Encoding
+177 2601.20796     2026-01-28  11.0 pos,arch,mech,train                    Dissecting Multimodal In-Context Learning: Modality Asymmetries and Circuit Dynamics in modern Trans
+178 2603.15953     2026-03-16  11.0 byte,arch,train                        A Family of LLMs Liberated from Static Vocabularies
+179 2604.19344     2026-04-21  11.0 moe,speed,arch,train                   Quadruped Agile Locomotion: Sparsely Gated Mixture of Experts with Visual Input
+180 2605.30080     2026-05-28  11.0 byte,data,arch,train                   Adaptive Targeted Dynamic Chunking for Tokenization-Free Hierarchical Model
+181 2608.15080     2026-08-15  11.0 byte                                   A Pilot Study of Autocompleting Tokenizers
+182 2608.17325     2026-08-18  11.0 byte,speed                             What Tokens are Learned when Tokenization is Optimized Jointly with Language Modeling?
+183 2609.05782     2026-09-05  11.0 small,distill,speed,ngram              Distilling Vision-Language Models for On-Device Fire Understanding
+184 2609.24177     2026-09-21  11.0 small,ssm,distill,tie,ngram            Efficient LLM Distillation for Bangladesh Legal Context: A Smartphone-Compatible Retrieval-Augmented
+185 2609.29060     2026-09-24  11.0 small,attn,long,speed,arch,mech,train  Transformers as Cross-Task Learners: Shared Structure Drives Sample Efficiency in In-Context Learnin
+186 2611.11598     2026-11-08  11.0 small,distill,quant,train              Perturbing Inputs Improves Pretraining Distillation
+187 2611.32423     2026-11-24  11.0 attn,long,speed,tie,train              Factorized Context Attention: From Emulated to Native Grid Probing
+188 2611.35584     2026-11-26  11.0 small,attn,ssm,pos,train               Large Learning Rates Impair Length Generalization
+189 2611.39341     2026-11-29  11.0 small,attn,pos,arch                    Cryptanalytic Extraction on a Single Full Transformer Block with Arbitrary Precision
+190 2611.41874     2026-11-30  11.0 moe,attn,long,speed                    Millie 2: Streaming a 177-Billion-Parameter Language Model on Phones at Million-Token Context
+191 2612.05714     2026-12-03  11.0 small,quant,speed,ngram                Optimizing LLM Inference on Heterogeneous Edge SoCs with Operator-Level Controls
+192 2612.10291     2026-12-07  11.0 quant,long,speed,arch,mech,ngram       AI Token Economics: A Cross-Layer Cost Model for LLM Inference on GPU, Optical, and CXL Memory Infra
+193 2612.10981     2026-12-07  11.0 small,ssm,speed,ngram,train            Auditing and Extending Constant-Memory Hybrid Reasoning Models: Theory, Intervention-Based Diagnosti
+194 2612.13790     2026-12-08  11.0 attn,quant,long,speed,arch             BiTonic: Unlocking NVFP4 KV Cache for Long-Context LLM Decoding on FP8 Tensor Cores
+195 2612.14420     2026-12-09  11.0 attn,long,speed,ngram,train            HiDraft: Long Context Speculative Decoding with Hierarchical Drafter KV
+196 2612.15731     2026-12-09  11.0 attn,ssm,long,speed,ngram,train        HeteroLLM: Efficient Deployment Framework for Fine-grained Disaggregated LLM Inference
+197 2612.14895     2026-12-09  11.0 small,ssm,arch,train                   BeamMamba: Multi-Scale State Space Modeling for Efficient Wi-Fi Beamforming Feedback Classification
+198 2612.15818     2026-12-09  11.0 quant,long,speed,tie,ngram             Healing Unlocks Deep Cross-Layer KV Cache Compression
+199 2612.19859     2026-12-12  11.0 small,attn,speed,arch,ngram,train      BASIL: Breaking the Autoregressive Bandwidth Limit with Co-Designed Speculative Inference on Edge FP
+200 2612.22625     2026-12-14  11.0 attn,long,speed,ngram,train            BCA: Bidirectional Causal Attention
+201 2612.21489     2026-12-14  11.0 moe,attn,long,speed,tie,ngram          Lease: Certified Reuse of Sparse Attention Routes for Long-Context Decoding
+202 2612.21308     2026-12-14  11.0 attn,pos,speed,arch,ngram              LatentJoin: Subspace RoPE-Phase Repair and Spectral Anomaly Governance for Fork-Join KV Reuse in Aut
+203 2612.23699     2026-12-15  11.0 attn,quant,speed,arch,train            Feeding Draft Models Richer Target Features: Sparse Feature Fusion and Slot Mixing for Speculative D
+204 2612.23920     2026-12-15  11.0 attn,ssm,speed,ngram                   Compute, Commit, Retrieve: How Recurrent Computation Reaches Attention Memory in Hybrid Language Mod
+205 2612.26372     2026-12-16  11.0 attn,distill,speed,tie,arch,train      Online Context Distillation: Learning from a Single Forward Pass
+206 2612.28227     2026-12-17  11.0 attn,long,ngram,train                  Composable and Exact Context Parallelism for Million-Token LLM Training
+207 2101.03961     2021-01-11  10.5 moe,quant,train                        Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity
+208 2112.05820     2021-12-10  10.5 moe,distill,arch                       Building a great multi-lingual teacher with sparsely-gated mixture of experts for speech recognition
+209 2401.04088     2024-01-08  10.5 moe,speed,arch                         Mixtral of Experts
+210 2605.26355     2026-05-25  10.5 small,attn,pos,train                   Energy-Gated Attention and Wavelet Positional Encoding: Complementary Inductive Biases for Transform
+211 2606.01806     2026-06-01  10.5 small,data,speed,train                 ProbeScale: Probing Analysis to Optimize Neural Scaling Laws for Efficient Small Language Model Infe
+212 2607.15819     2026-07-17  10.5 attn,pos,arch,mech,train               In-context learning of closed form solution to simple linear regression task using transformer with 
+213 2608.21384     2026-07-17  10.5 byte,speed,train                       Beyond Two Bytes per Letter: Tokenization Overhead in Cyrillic AI Systems
+214 2608.11805     2026-08-12  10.5 attn,ssm,speed,tie,arch,train          Hybrid Gated Attention
+215 2608.30695     2026-08-31  10.5 attn,pos,speed,arch,ngram              Liquid Gated Attention
+216 2609.12303     2026-09-11  10.5 byte,moe,distill,data,train            Breaking the Token Ceiling: Distilling Smaller, Stronger Byte Models
+217 2609.32168     2026-09-26  10.5 byte,small,attn,speed,arch             A Priority-Aware Dual-Channel Feature Fusion Method for Urban Rail Service Traffic Classification
+218 2609.39346     2026-09-30  10.5 small,distill,speed,train              Offline Guidance, Online Reasoning: Reusing LLM Feedback for Small Language Models
+219 2610.27628     2026-10-20  10.5 ssm,pos,distill,arch,train             PAR: Progress-Aligned Recurrence for Length Generalization in State Tracking
+220 2610.37266     2026-10-27  10.5 distill,quant,arch,ngram,train         Watermark Basins: Black-Box Detection of Distilled LLMs
+221 2611.02817     2026-11-02  10.5 attn,pos,arch,mech,train               In-context learning of solution to simple linear regression task using transformer with masked linea
+222 2611.09252     2026-11-06  10.5 moe,data,train                         Rethinking MoE Load Balancing as Feedback Control
+223 2611.24059     2026-11-18  10.5 moe,distill,data,speed,train           Replay, Don't Resample: Off-Policy Consolidation of Long-Horizon RL Experts
+224 2612.06572     2026-12-03  10.5 attn,pos,speed,ngram                   Pair-Decoupled Rotary Position Embeddings: Resolving Cross-Image Phase Collisions and 2D Collapse in
+225 2612.08388     2026-12-04  10.5 moe,attn,ssm,arch,train                Muon can fail silently on small blocks
+226 2612.08622     2026-12-05  10.5 attn,pos,long,speed,ngram,train        DAPC: Efficient Prompt Compression with Debiased Attention for Long-Context Transformer Inference
+227 2612.09934     2026-12-06  10.5 attn,distill,quant,speed               MiniMax-H3 on Ascend NPUs: Comprehensive Optimization for Efficient Deployment
+228 2612.13492     2026-12-08  10.5 attn,ssm,distill,speed,arch,train      MobileMambaV2: Scaling Multi-Receptive Visual Mamba Networks
+229 2612.18252     2026-12-11  10.5 moe,quant,arch                         DartMoQP: A Unified Framework for Mixed-Precision Quantization and Pruning of Mixture-of-Experts Mod
+230 2612.19820     2026-12-12  10.5 small,speed,train                      SpecSched: A Coordinated Speculative Decoding Control Plane for Multi-Agent Workflows on Edge GPUs
+231 2612.19518     2026-12-12  10.5 attn,ssm,pos,tie,mech,ngram            PoFormer: Recurrent Pointer Addressing for Length Generalization
+232 2612.24385     2026-12-15  10.5 quant,speed,tie,arch,train             SALTQ: Saliency-Allocated Low-Bit Trainability for Quantized LLM Fine-Tuning
+233 2612.24932     2026-12-15  10.5 moe,attn,arch,ngram                    Looped Delta N-gram: Recitation as the Address of a Forward-Written N-gram Memory
+234 2612.23876     2026-12-15  10.5 ssm,data,arch,train                    Graph-Looped Transformer
+235 2612.24012     2026-12-15  10.5 moe,speed,arch,ngram                   Where the Interconnect Time Goes in MoE Decode - from System-on-Wafer to Scale-Out Clusters
+236 2612.25956     2026-12-16  10.5 attn,pos,speed,arch,train              Fast-SAM3Dv2: 3Dfy Anything in Images Faster with High-Fidelity Reconstruction
+237 2612.28156     2026-12-17  10.5 small,distill,arch                     IMPACT: Importance-Aware Prefix Alignment for Cross-Tokenizer Knowledge Distillation
+238 2605.09630     2026-05-10  10.0 byte,speed                             Scratchpad Patching: Decoupling Compute from Patch Size in Byte-Level Language Models
+239 2606.20993     2026-06-18  10.0 byte                                   Phonemes to the Rescue: Multilingual Tokenization Based on International Phonetic Alphabet
+240 2607.09530     2026-07-10  10.0 byte,small,speed,train                 FreyaTTS: A Compact Tokenizer-Free Flow-Matching Transformer for Turkish-First Speech Synthesis
+241 2609.13580     2026-09-11  10.0 small,distill,tie,arch                 FLoKD: Adaptive Knowledge Distillation for Federated Low-Rank LLM over Wireless Networks
+242 2610.10854     2026-10-07  10.0 small,distill,speed,tie,train          KDFP: A first-principles approach to knowledge distillation in large language models
+243 2610.17853     2026-10-13  10.0 small,attn,distill,speed               DVTR-KD: Distilling Vision-Language Models via Intermediate Visual Token Reconstruction
+244 2610.21877     2026-10-15  10.0 small,distill,quant,speed,ngram,train  Aligning LLMs with Sparse Retrieval via Adaptive Sparse Supervision
+245 2610.28914     2026-10-20  10.0 small,distill,speed,mech,train         D-Skill: Distilling Teacher Knowledge through Agent Skills
+246 2610.33745     2026-10-24  10.0 attn,pos,speed,arch                    POD-RoPE: Rotary Position Encoding over Physical Observation Distributions for Embodied AI
+247 2610.41218     2026-10-30  10.0 attn,pos,arch,train                    A Positional Realizability Theory of Length Generalization in Single-Head Attention
+248 2611.05255     2026-11-03  10.0 byte,attn,speed,arch,ngram             Going Deeper With Memories
+249 2611.18113     2026-11-13  10.0 small,distill,tie                      Folding Language Models into Themselves
+250 2611.26106     2026-11-19  10.0 attn,quant,long,speed,ngram            AscMLA: Unlocking FP4 Efficiency for Long-Context MLA Decoding through Asymmetric Scaling
+251 2611.27064     2026-11-20  10.0 byte,attn,speed,train                  Dynamic Token Merging for Efficient Vision-Language Models
+252 2611.32039     2026-11-24  10.0 attn,ssm,long,speed                    FlashQLA: Efficient Context Parallelism for Gated DeltaNet
+253 2611.38224     2026-11-27  10.0 small,pos,quant,speed,arch             Multiplier-less Neural Network Inference for Low-Power Embedded LSTMs
+254 2612.00223     2026-11-30  10.0 attn,pos,arch                          Revisiting Rotary Frequencies for Multi-View Attention
+255 2611.40596     2026-11-30  10.0 attn,ssm,pos,speed,ngram               When Less Memory Helps: Selective Recall and Compression Pressure in Recurrent Models
+256 2612.19110     2026-12-01  10.0 pos,long,speed,ngram,train             Skip-RoPE: understanding long-range genomic interactions using skip-wise training
+257 2612.05921     2026-12-03  10.0 moe,attn,long,speed                    XPool: A Zero-Redundancy, Near-Zero-Overhead Multi-Tier KV Pool for Sparse-Attention LLM Serving
+258 2612.09512     2026-12-06  10.0 attn,pos,speed,arch,train              SPoC: Training-Free Selective Positional Control for High-Resolution Remote-Sensing Diffusion
+259 2612.10082     2026-12-06  10.0 small,ssm,speed,arch                   RePDepth: Redesigning Lightweight Monocular Depth Estimation Beyond Straightforward Scaling
+260 2612.16121     2026-12-10  10.0 attn,pos,arch,train                    Understanding Neural Network Reparameterization in Geophysical Inversion from an Optimization Perspe
+261 2612.15928     2026-12-10  10.0 small,distill,quant,tie,train          LoopBit: Low-Bit Looped LLMs Whose Loops Learn to Refine
+262 2612.19690     2026-12-12  10.0 byte,small,speed,ngram,train           Beyond Graph Vocabulary: Embedded Token Flow for Graph Foundation Models
+263 2612.20186     2026-12-12  10.0 pos,train                              One Learning Rate, Many Positional Steps: Position-Aware RoPE Preconditioning
+264 2612.20748     2026-12-13  10.0 quant,speed,arch,mech,ngram,train      Digit-Budget Quantization: Cheap Weights for Hardwired Language Models
+265 2612.22274     2026-12-14  10.0 attn,ssm,arch                          Tight VC-Dimension Bounds for Delta Linear Attention
+266 2612.21828     2026-12-14  10.0 attn,ssm,train                         Diagonal State Space Models Are Rational Dictionaries: Closed-Form Orthogonalization Removes Kernel-
+267 2612.22039     2026-12-14  10.0 attn,ssm,long,speed,train              When to Remember: Working-Set Scheduling for Agentic RL Rollouts
+268 2612.23894     2026-12-15  10.0 attn,quant,speed,arch,train            SIFT-VLA: Attention-Map-Free Relevance-Diversity Pruning for FlashAttention-Compatible Vision-Langua
+269 2612.27978     2026-12-17  10.0 small,attn,ssm,long,speed              BLoCS-GDN: Block-Level Streaming and Cooperative Scheduling for Efficient Gated DeltaNet
+270 2612.28947     2026-12-17  10.0 small,quant,data,speed,ngram,train     Bilge-9B on a Single Laptop: A Local Evaluation of a Turkish Base Language Model against Gemma-2-9b 
+271 1912.11984     2019-12-27   9.5 moe,speed,arch                         MoEVC: A Mixture-of-experts Voice Conversion System with Sparse Gating Mechanism for Accelerating On
+272 2602.10603     2026-02-11   9.5 byte,long,speed,arch,mech              dnaHNet: A Scalable and Hierarchical Foundation Model for Genomic Sequence Learning
+273 2606.04058     2026-06-02   9.5 data,arch,train                        Spectral Scaling Laws of Muon
+274 2606.03180     2026-06-02   9.5 small,moe,distill,quant,arch,train     GLINT: Sparsely Gated Vision-Language Alignment for Fine-Grained Radiology Representations
+275 2607.00479     2026-07-01   9.5 attn,long,mech,ngram                   Ghost in the Kernel: In-Context Learning with Efficient Transformers via Domain Generalization
+276 2607.15421     2026-07-16   9.5 byte,quant,speed,mech,train            qZACH-ViT: Quantization-Aware Intrinsic Explanations with Recursive Attribution-Stabilized Optimizat
+277 2607.21752     2026-07-23   9.5 byte,attn                              Parameter-free Adaptive Sparse Attention via Compression-Based Content Selection
+278 2609.24042     2026-09-21   9.5 small,quant,tie,arch                   Q-DEQ: Discrete Solving and Quantization for Deep Equilibrium Models in Time Series Forecasting unde
+279 2609.33395     2026-09-27   9.5 byte,train                             Preserving Morphemes: Morphology-Guided Pre-Tokenization for Nepali
+280 2609.34539     2026-09-28   9.5 attn,speed,arch,train                  TSGate: Timestep-Aware Gated Attention for Diffusion Transformers
+281 2610.07706     2026-10-06   9.5 small,distill,speed,ngram              WASD: Wasserstein-based Knowledge Distillation for Large Language Models
+282 2611.24959     2026-11-11   9.5 small,distill,quant,speed,arch,train   ICARE: cross-domain text classification with incremental class-aware representation and distillation
+283 2611.23386     2026-11-17   9.5 small,ngram,train                      Chorus: Shared N-gram Embeddings with Layer-wise Adaptation
+284 2611.27233     2026-11-20   9.5 attn,long,speed,ngram                  LongCat Recall Sparse Attention: Co-Designing Key Organization and Retrieval for Long-Context Infere
+285 2611.29400     2026-11-22   9.5 byte,attn,ssm,long,train               HGDNA: Overlapping k-mer Tokenization for Efficient Autoregressive Genomic Language Models
+286 2611.41127     2026-11-30   9.5 attn,long,speed,arch,ngram             IndexServe: Disaggregating the Indexer as a Service for Efficient Sparse-Attention LLM Serving
+287 2612.04275     2026-12-02   9.5 attn,quant,speed,arch,ngram,train      Who Should Share a Scale? Correction-Aware Token Regrouping for Multimodal KV Cache Quantization
+288 2612.09088     2026-12-05   9.5 small,distill,train                    Fair Image Classifiers Under Unknown Distribution Shifts
+289 2612.09588     2026-12-06   9.5 attn,long,speed                        MFlashKV: LLM Model and Storage Infrastructure Co-Design for High-Performance Sparse Attention Servi
+290 2612.09280     2026-12-06   9.5 small,ssm,tie,ngram,train              Tastiera: A Hybrid Lexicon and Language-Model Approach to Diacritic Restoration, Spelling Correction
+291 2612.11533     2026-12-07   9.5 attn,ssm,speed,arch                    LoopMax: Aggressive Speculative Decoding for Looped Transformers
+292 2612.11251     2026-12-07   9.5 attn,tie,arch,ngram,train              Cross-Token Linear Adapter Modules for Efficient Text-to-Image Finetuning of Diffusion Transformers
+293 2612.10955     2026-12-07   9.5 small,ssm,long,speed                   CrossReplay: Prefix Caching Across Hybrid Language Models
+294 2612.10685     2026-12-07   9.5 attn,pos,arch                          Extracting Parameters from Deep Transformers
+295 2612.12960     2026-12-08   9.5 attn,speed,arch,ngram                  Architecture-aware Kimi Delta Attention Inference on AMX CPUs
+296 2612.12889     2026-12-08   9.5 attn,pos,speed,arch,train              Depth Is Not Enough: Compositional Generalization in Looped Transformers
+297 2612.12433     2026-12-08   9.5 attn,pos,speed,arch,ngram              Expressivity Gains and Frozen-KV Bottlenecks in Looped Transformers
+298 2612.14422     2026-12-09   9.5 attn,long,speed                        Rhapsody: Efficient LLM Decoding at Scale via GPU-CSD Orchestration
+299 2612.15311     2026-12-09   9.5 attn,ssm,speed,tie,ngram,train         Cotangent Caching: Fast and Certified Many-Cotangent Differentiation for Recurrent Language Models
+300 2612.14568     2026-12-09   9.5 small,quant,speed,arch,train           Mono4D: Lifting Single-Image 3D Gaussian Reconstruction to Coherent 4D Scenes from Monocular Videos
+301 2612.19022     2026-12-11   9.5 small,moe,ssm,pos                      PolyCoSci: A Recurrent Agent Harness for Polymer Discovery with Molecular Dynamics
+302 2612.18091     2026-12-11   9.5 small,attn,pos,distill,train           Code$\times$KT: A Unified Framework for Programming Knowledge Tracing by Bridging Code Semantics and
+303 2612.19852     2026-12-12   9.5 attn,long,speed,ngram                  DSparse: A Block Diffusion Drafter with Block-Shared Sparse Attention
+304 2612.21876     2026-12-14   9.5 quant,speed,arch,train                 WETAP: Width-Entropy-Aware Token Tree with Probability-Depth Pruning for LLM Speculative Decoding
+305 2612.21664     2026-12-14   9.5 moe,attn,ssm,train                     Fish Audio Realtime1-Mini Technical Report
+306 2612.23679     2026-12-15   9.5 attn,ssm,speed,arch,ngram              CoPI: Efficient Near-State Replay for Speculative Decoding with Linear Attention
+307 2612.23966     2026-12-15   9.5 ssm,arch,train                         Where Does More Computation Help? Investigating Spatial Heterogeneity in Geospatial Forecasting with
+308 2612.25270     2026-12-15   9.5 attn,pos,speed,train                   Calibrating Rydberg atom quantum simulator from many-body dynamics using diffusion transformer
+309 2612.26645     2026-12-16   9.5 attn,ssm,distill,speed,arch,ngram      READit: Rapid and Efficient Attention-based Distillation for Irregularly Sampled Light Curves
+310 2511.01033     2025-11-02   9.0 long,arch,mech,train                   On the Emergence of Induction Heads for In-Context Learning
+311 2603.02531     2026-03-03   9.0 attn,pos,speed,arch,ngram              Guidance Ends When Reading Ends: Retrieval-Gated Attention Guidance for Diffusion Models through a H
+312 2604.09603     2026-03-10   9.0 attn,speed,arch                        ECHO: Elastic Speculative Decoding with Sparse Gating for High-Concurrency Scenarios
+313 2604.02149     2026-04-02   9.0 byte,ssm,speed                         AEGIS: Adversarial Entropy-Guided Immune System -- Thermodynamic State Space Models for Zero-Day Net
+314 2605.21842     2026-05-21   9.0 small,attn,pos                         Energy-Gated Attention: Spectral Salience as an Inductive Bias for Transformer Attention
+315 2606.24722     2026-06-23   9.0 byte,speed,train                       Decentralised AI Training and Inference with BlockTrain
+316 2607.02800     2026-07-02   9.0 attn,mech,ngram,train                  Induction Heads Interpolate N-Grams
+317 2607.23377     2026-07-25   9.0 small,data,arch,train                  Predict before you train: Scaling Laws for particle physics foundation models
+318 2607.26523     2026-07-29   9.0 byte,arch,ngram                        The Art of Not Forgetting A Local Learning Architecture for Continual Learning
+319 2608.10188     2026-08-10   9.0 byte,speed,arch                        What Actually Serializes GPU LZ77 Decode: Three Decoders, Three Mechanisms, and an Encode-Time Lever
