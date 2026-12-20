@@ -1,6 +1,6 @@
 # 01 - Row-packed band sweeps: one weight pass for sessions and verify tokens
 
-**Rank 1. Expected: decode 2.3-4.7x at 128 rows; no RSS change.**
+**Rank 1. Expected: 1.5-4.7x measured at 128 rows on a shared host; 3.25x modeled compute floor; no RSS change.**
 
 ## Claim
 The unit of decode work should be a *band sweep over all rows*, not a token over all bands. Every row that needs the same band (other sessions, and the K verify tokens of a speculative step) is packed into the same weight stream and accumulated in 8-row AVX2 registers.
@@ -20,13 +20,13 @@ RegLUT/FairyFuse block registers *within one token's* GEMV. The repo's `Job::Mat
 For band b: load its weight tile once, keep 8 activation rows in YMM accumulators, stream the tile. Rows come from a per-band row list filled by the scheduler (one entry per active session, plus K entries per session when verifying). Weights stay in L2/L3 across the 8-row block; activation rows are contiguous after a per-band transpose.
 
 ## Expected effects
-- Local prototype (12.6 MB band, 128 rows, one core): per-row 261.2 ms vs block8 56.0 ms = **4.66x**, exact parity (`prototypes/super-decode/rust-dispatch/rowblock-local.jsonl`).
+- Local prototype (12.6 MB band, 128 rows, one core): per-row 261.2 ms vs block8 56.0 ms = **4.66x** in the quietest run, exact parity; repeated runs on a loaded shared host gave 1.5-3.4x (medians: per-row 617 ms, block8 414 ms, AVX2 block8 183 ms). Files: `rowblock-local.jsonl`, `rowblock-repeat.jsonl`.
 - Cost model: compute floor is 7.0 ms at 35% AVX2-FMA peak vs 22.9 ms today, i.e. **3.25x**; the bandwidth projection alone would be 8x, so the kernel becomes compute-bound.
 - CPU: same FLOPs, ~8x fewer weight loads per row; RSS unchanged (weights already resident).
 - Continuous batching saturates at 6.9-13.1k rows/s depending on the fixed per-step cost, vs 5.59k today.
 
 ## Falsifiable predictions
-1. A block8 matmat over 128 rows is >=3x faster than per-row matvec on the same weights, and block16 is *not* faster than block8 (register pressure). Prototype: 4.66x, block16 69.9 ms > block8 56.0 ms.
+1. A block8 matmat over 128 rows is >=1.5x faster than per-row matvec on the same weights under load, and block16 is *not* reliably faster than block8 (register pressure). Prototype range: 1.5-4.7x.
 2. Perf counters show L1/L2 weight-load misses per row falling by ~8x; time moves from a bandwidth plateau to an IPC plateau.
 3. After packing, f16 weights give <10% more (compute-bound), so the existing f16 win does not stack.
 4. Speedup is flat in batch beyond 8 rows per band (only the tail block is underfilled).

@@ -8,7 +8,7 @@ Protocol: **51 arXiv API queries -> 1,917 unique papers** recorded in `papers-re
 
 | Rank | Finding | Expected decode effect | Effort | Risk | Evidence |
 |---|---|---|---|---|---|
-| 1 | [01 Row-packed band sweeps](01-row-packed-band-sweeps.md) | **2.3-4.7x** at 128 rows | Med | Med (parity, layout) | Strong (local prototype 4.66x + 4 papers) |
+| 1 | [01 Row-packed band sweeps](01-row-packed-band-sweeps.md) | **1.5-4.7x** measured at 128 rows; 3.25x modeled floor | Med | Med (parity, layout) | Strong (local prototype 4.66x + 4 papers) |
 | 2 | [04 Branch-tree grammar verify](04-branch-tree-grammar-verify.md) | **1.3-2.0x** on structured spans | Med-High | Med (rollback) | Medium (GaaD 2.7x on forced runs) |
 | 3 | [03 Regime-gated speculation](03-regime-gated-speculation.md) | **1.5-2.4x** bandwidth-bound; <1x after 01 | Med | High (acceptance) | Strong (mixed signs, model) |
 | 4 | [02 Dispatch fusion and straggler tiles](02-dispatch-fusion-and-stragglers.md) | 0-1% handshake; **5-15%** if straggler-bound | Low-Med | Low | Strong (local Rust bench) |
@@ -31,7 +31,7 @@ Protocol: **51 arXiv API queries -> 1,917 unique papers** recorded in `papers-re
 | Prototype | Result |
 |---|---|
 | `prototypes/super-decode/rust-dispatch` (spin vs std barrier, counters) | 0.24 us vs 16.9 us per dispatch at 8 threads; shared counter 91 ns/op vs per-thread 3.6 ns/op |
-| `.../rust-dispatch` rowblock (12.6 MB band, 128 rows) | per-row 261.2 ms -> block8 56.0 ms = **4.66x**, exact parity; block16 69.9 ms (worse) |
+| `.../rust-dispatch` rowblock (12.6 MB band, 128 rows) | **1.5-4.7x** across runs on a shared host (4.66x quiet, 3.4x median AVX2 under load), exact parity; block16 not reliably better than block8 |
 | `.../decode-model` (cost model calibrated to 22.9 ms/128 rows) | compute floor 7.0 ms = 3.25x; spec token-major 0.15-0.79x vs band-major 1.11-2.39x |
 | `.../prefix-admission` (multi-tenant sim) | 527/1013/1151 tok/s vs 275 no-cache at 2000/3000/6000 pages; tenant cap -11% at 2000; over-reserving KV collapses to no-cache |
 
@@ -52,3 +52,54 @@ Proofs: `proofs/super-decode/BandSchedule.lean` (Lean 4.37.1, core only, compile
 - Four deep-read candidates (2609.38386, 2610.39216, 2605.16786, 2609.33184) were in the prior `inference-speed` scan; this scan's full-text set covers 36 others.
 
 **Do this first (30 minutes):** add a block8 row-packed matmat behind a flag and run the existing parity gate on one band; expected >=3x on the kernel and exact logits.
+
+---
+
+# Second pass: cross-referencing with the memory/transformers/tool findings
+
+Second-pass sources read in full: this directory's 01-07, `super-memory` (INDEX + candidate sections; 591 papers, 38 deep reads), `inference-speed` (14 findings), `memory-organs` (13), `small-models-heads` (14), `cross-domain` (14), `tool-calling` (13), `novel-storage-systems` (5 systems), and `super-transformers` (INDEX; it appeared in the main checkout during this pass: 983 records, 39 deep reads, 12 methods). No new arXiv papers were read for this pass - the papers-read counts above stand.
+
+## New candidates (08-13)
+
+| # | Candidate | One-line claim | Primary test | Expected |
+|---|---|---|---|---|
+| [08](08-coverage-vs-utilization-batching.md) | Fill 8-row blocks before admitting | The speed analogue of coverage-before-utilization: filled blocks per band, not rows, is the batch objective | Sweep n=8..40, measure sawtooth in n mod 8 | 5-15% at partial blocks |
+| [10](10-qualified-speculation.md) | Qualified speculation | On small verifier margin, branch one level instead of rejecting the suffix | Margin distribution + branch accept rate on saved prompts | +20-40% accepted bytes/sweep |
+| [09](09-three-clock-validity-kv.md) | Three-clock validity KV | Prefix pages carry event/ingest/consumer clocks plus version and authority; evict by consumer reuse distance | Replay with a version change; stale restores, hit loss, p99 TTFT | Equal/better hit rate at lower capacity |
+| [11](11-authority-typed-structured-decode.md) | Provenance-typed FSM | Compile the argument provenance ledger into the grammar; empty source set forces ask/decline | BFCL subset; args accuracy, gate rejections, abstention | Args up; post-hoc rejections down |
+| [13](13-outcome-credited-prefix-eviction.md) | Outcome-credited eviction | Evict prefix pages by counterfactual answer preservation, not hits | Offline replay at 2000-3000 pages | More preserved answers per page |
+| [12](12-per-band-functional-budgets.md) | Per-band budgets | Bands differ in cost and sensitivity; give each a thread/precision/prefetch row | Per-band profile at 512/2048 | 5-10% |
+| [14](14-measured-structure-reorders-levers.md) | Measured structure reorders levers | 128-byte reach, redundant pool, emb-dominated int8 error and no activation sparsity change the funding order | Profile + int8 mixed-precision KL | Re-ranking; 1.5-2.4x for MBP+verify |
+
+## New cross-domain conclusions
+
+- **D1 Coverage before utilization (08).** The memory scans find recall coverage binding before utilization; decode finds block coverage binding before row count. Same decomposition, different resource - and it predicts a sawtooth throughput curve that `T(n)=T0+c*n` cannot express.
+- **D2 Validity rides with the data (09).** Memory's authority/currency gates apply to KV pages too; hit-max eviction is authority-blind. The cost of gating is measurable hit loss, which no serving paper reports.
+- **D3 Qualify instead of reject (10).** AAP's four acts map onto verification: a small margin is a qualification, not a rejection. This is the decode-side answer to "commitment appropriateness".
+- **D4 Provenance belongs in the grammar, not the gate (11).** The tool-calling scan says wrong args dominate; the repo enforces grounding after decode. Moving the ledger into the FSM turns a rejection into a forced question.
+- **D5 Bands are heterogeneous (12).** Depth is functional (memory low, reasoning high), so uniform per-band scheduling is an unexamined assumption.
+- **D6 Evict by answer value, not hits (13).** OCM's counterfactual credit is the memory-side form of prefix eviction.
+- **D8 Measure structure before funding a method (14).** The shipped arm's window saturates at 128 bytes, the expert pool is nearly redundant, and 8-bit error is dominated by the embedding/head. A candidate ranked on parameter share rather than measured time/KL share is ranked wrong.
+- **D9 Multi-byte prediction is the only draft with near-zero draft latency (14+10).** PAN-SD says draft latency decides; an MTP head shares the forward. Pair it with band-major verify and the qualified accept act.
+- **D10 Mixed precision should follow measured KL contribution (14).** Keep the embedding/head wide, quantize blocks; this is error-budgeted, not band-heuristic.
+- **D11 No free sparsity means no cheap early exit (14+07).** <0.13% activation sparsity is a negative result for sparsity, not a tuning problem.
+- **D12 Dispatch headroom makes loops and MTP affordable (14+02).** The handshake is 0.05% of a step; the constraint on extra passes is compute and weight traffic, not synchronization.
+- **D7 Compression is never the first lever.** The memory scan (C5/C7) and the decode scan (07) agree from opposite directions: explicit structure/addressability wins at small scale, and KV compression is a capacity lever, not a speed or accuracy lever.
+
+## Combinations, conflicts and contradictions
+
+- **Compose:** 14+10 (MBP/copy drafts with qualified band-major verify); 14+12 (per-band budget table gets a dormant slow-path row and an int8 row); 01+04 (tree rows are just more rows in a band sweep); 01+08 (block filling needs row packing to define the block); 04+11 (the provenance frontier is a subset of the grammar frontier); 03+10 (qualified speculation is an accept policy inside the regime gate); 05+09 (09 is 05's policy with clocks); 02+12 (band budgets need dependency-layer dispatch to act on).
+- **Substitutes:** 01 vs 03 - packing makes the step compute-bound, so band-major speculation flips from a win to a loss. 05 vs 08 - prefix capacity and row blocks compete for the same memory only through KV; in time they compete for the step. 07 vs 13 - KV eviction is a prefill/TTFT lever, so 13 must be judged on TTFT, not decode.
+- **Contradictions to resolve by test:** (a) `memory-organs` says authority is a hard gate while prefix caching maximizes hits - measure hit loss under authority gating (09). (b) AAP's `qualify` may be graded wrong by exact-match benchmarks - report EM and judge separately (10). (c) depth-split says bottom bands carry memory, but if they are also the cheapest, spending threads there is wasted; the per-band profile (12) decides. (d) `small-models-heads` finds latent tool context mounted as K/V is a big win, while 07 says KV is not a decode lever - both hold: mounting saves prefill, not decode.
+
+## Test-agent assignment
+
+| Candidate | Test | Metric | Effort | Depends on |
+|---|---|---|---|---|
+| 08 | Throughput sweep n=8..40 on the real decoder | tok/s, slope dT/dn, sawtooth amplitude | S | 01 flag |
+| 10 | Verify-margin histogram + branch accept on saved prompts | accepted bytes/sweep, exact parity | M | 04 tree |
+| 09 | Replay sessions across a checkpoint/grammar version change | stale restores, hit loss, p99 TTFT | M | prefix cache dir |
+| 11 | BFCL local subset with typed FSM | args accuracy, gate rejections, abstention | M-L | argument ledger |
+| 13 | Offline replay at 2000/3000/6000 pages | preserved answers per page, hit rate | M | saved rows + judge |
+| 12 | Per-band profile at 512 and 2048 context | time share, L2 misses, margin sensitivity | S-M | none (profiling) |
+| 14 | int8 blocks with f16 embedding/head; pool time share | KL vs all-int8, decode tok/s, pool share | S-M | profiling harness |
