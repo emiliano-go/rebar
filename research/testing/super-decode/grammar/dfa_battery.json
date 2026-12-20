@@ -1,0 +1,52 @@
+{
+  "templates": [
+    "add {a} to my shopping list",
+    "what is on my shopping list",
+    "mark {a} as bought",
+    "remove {a} from my shopping list",
+    "i spent {n} dollars on {b}",
+    "how much did i spend",
+    "how much did i spend on {b}",
+    "schedule a meeting with {p} on {d} at {t}",
+    "what meetings do i have",
+    "log my {m} dose at {t}",
+    "what meds did i take",
+    "add {bk} to my reading list",
+    "what books am i reading",
+    "remember that my {c} is {v}",
+    "review {path}",
+    "outline {path}",
+    "explain {path}",
+    "generate {name} from {path}",
+    "scaffold {name} from {path}",
+    "none"
+  ],
+  "n_templates": 20,
+  "n_states": 447,
+  "start": 0,
+  "terminal_states": 64,
+  "fanout_histogram": {
+    "0": 9,
+    "1": 187,
+    "2": 4,
+    "3": 1,
+    "12": 1,
+    "64": 60,
+    "121": 185
+  },
+  "slot_states": 249,
+  "literal_states": 198,
+  "fanout_histogram_slot": {
+    "0": 4,
+    "64": 60,
+    "121": 185
+  },
+  "fanout_histogram_literal": {
+    "0": 5,
+    "1": 187,
+    "2": 4,
+    "3": 1,
+    "12": 1
+  },
+  "bytes": 472495
+}

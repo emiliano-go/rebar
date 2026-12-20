@@ -11,6 +11,10 @@ Local evidence in this directory comes from probes on the shipped arm
 (`models/rebar-intent-v3d.pt`, 3,079,826 params) run CPU-only; raw numbers are in
 `research/prototypes/super-transformers/results/`.
 
+Companion artifacts: prototypes and probe scripts in
+`research/prototypes/super-transformers/` (README there lists the commands), and the
+MBP factorization proof plus its numeric check in `research/proofs/super-transformers/`.
+
 ## Measured facts about the shipped arm (new this scan)
 
 | Measurement | Value | What it implies |
