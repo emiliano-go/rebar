@@ -1163,6 +1163,10 @@
       ]
     },
     "travel": {
+      "field_labels": {
+        "city": "Destination",
+        "title": "Destination"
+      },
       "keywords": [
         "trip",
         "trips",
