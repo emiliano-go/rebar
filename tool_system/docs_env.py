@@ -408,6 +408,28 @@ ENV_MEANING = {
     "REBAR_SCOPE": "Scope identity component hashed into the prefix cache "
                    "namespace; default `decode` (cache entries never dedup "
                    "across identities).",
+    "REBAR_LATENT_CONTEXT": "Latent tool-context modes: a comma list of "
+                            "`mount` and `answer` (`1`/`on`/`all` for both). "
+                            "Unset disables the organ.",
+    "REBAR_LATENT_CONTEXT_CACHE": "Directory where a latent mount is stored "
+                                  "under the SHA-256 of its canonical bytes, "
+                                  "so replay can prove the bytes.",
+    "REBAR_LATENT_CONTEXT_STORE": "Path of the compiled typed record store; "
+                                  "unset rebuilds it from the archive in this "
+                                  "turn.",
+    "REBAR_LATENT_DEPTH": "Depth-split representation of a latent mount: "
+                          "`typed` (default split), `summary`, `exact`, or "
+                          "0/off. The boundary tier keeps exact records with "
+                          "sources; the interior tier keeps per-key aggregates.",
+    "REBAR_LATENT_DIRECT_OPS": "Ops a latent mount may answer with directly, "
+                               "comma-separated; default `choice_order` (a "
+                               "computed value over two dated records). "
+                               "`latest`/`earliest`/`span_days` are measured "
+                               "worse and stay out unless named here.",
+    "REBAR_LATENT_MIN_CONF": "Confidence floor for a direct latent answer; "
+                             "default 0.9. A mount below it falls back to the "
+                             "ordinary answer path instead of short-circuiting "
+                             "it.",
     "REBAR_ACL": "Space/record ACL mode: `enforce` (default) prefilters "
                  "reads and enforces per-record writes; `compat` keeps "
                  "legacy post-filtering; `off` disables the ACL layer.",

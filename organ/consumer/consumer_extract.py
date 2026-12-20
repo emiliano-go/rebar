@@ -70,6 +70,14 @@ try:
 except ImportError:  # a flat checkout that put the consumer dir on the path
     from answer_render import canonical_result
 
+try:
+    from .. import latent_context as _latent
+except ImportError:  # flat import path
+    try:
+        from organ import latent_context as _latent
+    except ImportError:
+        _latent = None
+
 _QUOTED_RE = re.compile(r"[\"“]([^\"”]{2,60})[\"”]")
 _CAP_RUN_RE = re.compile(
     r"\b[A-Z][A-Za-z0-9]*(?:\s+(?:[A-Z][A-Za-z0-9]*|\d+(?:/\d+)?|of|the|de|van|von))*\b")
@@ -478,6 +486,9 @@ def _answer_impl(q, L, ctx, depth=False):
     if absent is not None:
         _ct.trace("route", q=q, branch="absent_code", status="abstain")
         return ("abstain", "no definition for %s in the archive" % absent, None)
+    direct = _latent_direct(q, ctx)
+    if direct is not None:
+        return direct
     # A transcript-shaped archive is episodic by nature: its evidence is a
     # turn by a speaker, so the general path goes first and the prose
     # handlers remain the fallback. On a prose archive the order is the
@@ -530,6 +541,36 @@ def _answer_impl(q, L, ctx, depth=False):
         if ep[0] == "answer":
             return ep
     return r
+
+
+def _latent_direct(q, ctx):
+    """A typed-store answer when the opt-in latent organ clears its policy.
+
+    Only transcript-shaped archives are served: the typed store reads turns,
+    and a code or prose archive has no dated personal events to mount. The
+    mount itself is recorded on the context (``_latent_mount``) whether or
+    not it answers, so an ablation can tell "no mount" from "mount that did
+    not clear the policy".  The policy (which ops may answer, at what
+    confidence) lives in the organ: an uncertain mount falls back to the
+    ordinary answer path instead of short-circuiting it.
+    """
+    if _latent is None or not _latent.enabled("answer"):
+        return None
+    if not isinstance(ctx, dict) or int(ctx.get("dialogue_turns") or 0) < 4:
+        return None
+    try:
+        store = _latent.store_from_ctx(ctx)
+        mount = _latent.mount_for_question(store, q, _latent.as_of())
+    except Exception:
+        return None
+    if mount is None:
+        return None
+    ctx["_latent_mount"] = mount.to_obj()
+    value = _latent.direct_answer(mount)
+    if value is None:
+        return None
+    src = mount.records[0].source.doc if mount.records else ""
+    return ("answer", value, (mount.text(), src))
 
 
 _CODE_IDENT_RE = re.compile(r"[a-z_][a-z0-9_]{3,}")
