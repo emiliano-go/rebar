@@ -390,6 +390,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_contact_flow.py` | recorded by the sibling package's own runner | Contact and note flow over the real MCP wire. |
 | `rebar-mcp/tests/test_contract_parity.py` | recorded by the sibling package's own runner | Parity between vocabulary that is split across the two repositories. |
 | `rebar-mcp/tests/test_currency.py` | recorded by the sibling package's own runner | Currency conversion and table ordering: the two owner-reported errors. |
+| `rebar-mcp/tests/test_docs_ingest_failure.py` | recorded by the sibling package's own runner | An archive that failed is never silent: a named reason, not no_tool. |
 | `rebar-mcp/tests/test_docs_sequential_ingest.py` | recorded by the sibling package's own runner | Sequential document ingests accumulate: no folder is lost by reading another. |
 | `rebar-mcp/tests/test_docs_showcase.py` | recorded by the sibling package's own runner | Showcase: Python concept questions are answered from the document archive. |
 | `rebar-mcp/tests/test_documentary_memory.py` | recorded by the sibling package's own runner | Documentary memory survives the module split. |
@@ -437,7 +438,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-422 files: 18 clean, 0 not clean, 0 skipped, 190 changed since recorded, 155 never recorded, 59 recorded by the sibling package.
+423 files: 18 clean, 0 not clean, 0 skipped, 190 changed since recorded, 155 never recorded, 60 recorded by the sibling package.
 
 4 of the 18 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

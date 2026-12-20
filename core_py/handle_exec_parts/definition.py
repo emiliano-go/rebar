@@ -63,6 +63,17 @@ class DefinitionMixin:
             except Exception:
                 return None
             if getattr(self, "docs", None) is None:
+                # The archive was not merely empty: it failed to open. Saying
+                # "the archive has no definition of X" would blame the
+                # documents for a deployment failure, so the recorded reason
+                # answers instead when the pipeline has already run.
+                pending = getattr(self, "_docs_failure_pending", None)
+                answer = getattr(self, "_docs_failure_answer", None)
+                if web_only and callable(pending) and pending() \
+                        and callable(answer):
+                    failed = answer("query")
+                    if failed is not None:
+                        return failed
                 # No archive at all. With web_only the ordinary pipeline has
                 # already run and abstained, so the web is the only source
                 # left and may be offered; otherwise routing still gets its

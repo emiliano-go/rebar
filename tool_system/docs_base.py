@@ -55,6 +55,7 @@ REASON_MEANING = {
     "stale_value": "An argument value came from superseded evidence, so it is withheld until refreshed.",
     "value_from_tool": "An argument value was supplied by a prior tool result and is trusted only for that provenance.",
     "error": "A step failed without a more specific reason, or a code tool or check reported an execution error; the message names the failure, and the answer carries it instead of a result that is treated as success.",
+    "archive_unavailable": "The document archive could not be read or written: the Rust organ binary is missing or broken, the archive on disk is corrupt, or storage failed. The detail names the failing layer, the error carries its kind, and the trace keeps the archive step; nothing is answered as if the archive were simply empty.",
     "fused_answer": "The fused docs-answer policy refused a proposed answer because its shape, unit, or grounded value did not match the archive's typed evidence.",
     "reconcile_failed": "A goal-reconciliation plan could not be applied to the store, so the goal was refused before verification and nothing was reported as done.",
     "verify_failed": "The answer was re-read from the store and could not be reproduced, so it was refused rather than shipped with a citation for something it could not stand behind.",
