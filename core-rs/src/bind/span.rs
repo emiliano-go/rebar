@@ -251,7 +251,7 @@ re_accessor!(re_url, r#"https?://[^\s'"<>]+"#);
 re_accessor!(re_iso, r"\b(20\d{2}-\d{2}-\d{2})\b");
 re_accessor!(re_numdate, r"\b(\d{1,2})/(\d{1,2})/(\d{2}|\d{4})\b");
 re_accessor!(re_time, r"(?i)\b(\d{1,2}(?::\d{2})?\s*(?:am|pm)|\d{1,2}:\d{2}|noon)\b");
-re_accessor!(re_quoted, r#"["'“”]([^"'“”]{1,80})["'“”]"#);
+re_accessor!(re_quoted, r#"["'“”`]([^"'“”`]{1,80})["'“”`]"#);
 re_accessor!(re_pathish, r#"(?:^|[\s"'(])([~./][\w./-]{2,})"#);
 re_accessor!(re_glob, r#"(?:^|[\s"'(])((?:\*\*/)?[^\s,;'"]*[*?][^\s,;'"]*)"#);
 re_accessor!(re_repoish, r"\b([\w.-]+/[\w.-]+)\b");
@@ -424,13 +424,20 @@ pub(super) fn time_span(text: &str) -> Option<(String, (usize, usize))> {
 pub(super) fn trail_cut(s: &str) -> &str {
     // Mirror _phrase's TRAIL: cut at a clause-edge preposition.
     let low = ascii_lower(s);
+    let mut cut: Option<usize> = None;
     for w in [" on ", " in ", " at ", " from ", " to ", " for ", " with ",
               " about ", " by ", " please", " thanks", " and "] {
         if let Some(pos) = low.find(w) {
             if pos >= 2 {
-                return s[..pos].trim_end();
+                // The earliest boundary wins, not the first word in this
+                // list: "X and Y to Z" ends at "and", even though "to"
+                // is tested first and appears later.
+                cut = Some(cut.map_or(pos, |c: usize| c.min(pos)));
             }
         }
+    }
+    if let Some(pos) = cut {
+        return s[..pos].trim_end();
     }
     s
 }
@@ -469,7 +476,9 @@ pub(super) fn span_after(
             pos += 1;
         }
         let mut skipped = false;
-        for filler in ["is", "are", "was", "were", "be", "been", "to", "for", "at"] {
+        for filler in ["is", "are", "was", "were", "be", "been", "to", "for",
+                       "at", "named", "called", "titled", "labeled",
+                       "labelled", "equals", "equal"] {
             if low[pos..].starts_with(filler) {
                 let after = pos + filler.len();
                 if after >= low.len()
@@ -488,6 +497,14 @@ pub(super) fn span_after(
     if pos >= text.len() {
         return None;
     }
+    // An explicitly quoted value is the value: "controller `mapController`"
+    // is mapController, not the rest of the clause. A quote that opens right
+    // where the value would start is the speaker delimiting it.
+    if let Some((v, span)) = quoted_span(text, pos) {
+        if !ctx.is_used(text_id, span) {
+            return Some((v, span));
+        }
+    }
     let e = span_end(text, pos);
     let raw = &text[pos..e];
     let trimmed = trail_cut(raw).trim();
@@ -500,6 +517,63 @@ pub(super) fn span_after(
         return None;
     }
     Some((trimmed.to_string(), (ts, te)))
+}
+
+/// The quoted span opening at `pos` (single, double, curly or backtick),
+/// with the inner text and its byte span.
+///
+/// An apostrophe inside a single-quoted value is not its closing quote:
+/// `` 'SELECT * FROM t WHERE s = 'active'' `` is one value, and the close is
+/// the quote that ends a word rather than one that continues it.
+pub(super) fn quoted_span(text: &str, pos: usize) -> Option<(String, (usize, usize))> {
+    let rest = text.get(pos..)?;
+    let q = rest.chars().next()?;
+    if !matches!(q, '\'' | '"' | '`' | '\u{201c}' | '\u{201d}') {
+        return None;
+    }
+    let close = if q == '\u{201c}' { '\u{201d}' } else { q };
+    let body = &rest[q.len_utf8()..];
+    let mut end = body.find(close)?;
+    while close == '\'' {
+        let after = body[end + 1..].chars().next();
+        if after.map_or(true, |c| c.is_whitespace() || ".,;:!?".contains(c)) {
+            break;
+        }
+        end = end + 1 + body[end + 1..].find(close)?;
+    }
+    let v = body[..end].trim();
+    if v.is_empty() {
+        return None;
+    }
+    let start = pos + q.len_utf8();
+    Some((v.to_string(), (start, start + end)))
+}
+
+/// The first quoted span in the text that no argument has claimed yet.
+pub(super) fn first_unused_quoted(
+    text: &str,
+    text_id: usize,
+    ctx: &Ctx,
+) -> Option<(String, (usize, usize))> {
+    let mut i = 0usize;
+    while i < text.len() {
+        if !text.is_char_boundary(i) {
+            i += 1;
+            continue;
+        }
+        let c = text[i..].chars().next()?;
+        if matches!(c, '\'' | '"' | '`' | '\u{201c}') {
+            if let Some((v, span)) = quoted_span(text, i) {
+                if !ctx.is_used(text_id, span) {
+                    return Some((v, span));
+                }
+                i = span.1 + 1;
+                continue;
+            }
+        }
+        i += c.len_utf8();
+    }
+    None
 }
 
 pub(super) fn cue_span(
@@ -534,17 +608,85 @@ pub(super) fn prop_proximity_span(
     }
     let low = ascii_lower(text);
     let spans = split_words_with_spans(&low);
-    for part in &parts {
-        for (_s, e, tok) in &spans {
-            let st = stem(tok);
-            if st == *part || (tok.len() >= 5 && dice(part, &st) >= 0.6) {
+    let word_is = |tok: &str, part: &str| -> bool {
+        let st = stem(tok);
+        st == *part || (tok.len() >= 5 && dice(part, &st) >= 0.6)
+    };
+    // The whole property name first: "drink id", "special instructions".
+    // Adjacent in order, allowing a few filler tokens between parts.
+    for i in 0..spans.len() {
+        let mut j = i;
+        let mut ok = true;
+        for (k, part) in parts.iter().enumerate() {
+            let mut found = None;
+            while j < spans.len() && j <= i + 2 * k + 2 {
+                if word_is(&spans[j].2, part) {
+                    found = Some(j);
+                    break;
+                }
+                j += 1;
+            }
+            match found {
+                Some(fj) => j = fj + 1,
+                None => {
+                    ok = false;
+                    break;
+                }
+            }
+        }
+        if ok {
+            let e = spans[j - 1].1;
+            if let Some(v) = span_after(&low, text, e, ctx, text_id) {
+                return Some(v);
+            }
+        }
+    }
+    // Then the head noun alone: it names the argument's category, while a
+    // modifier alone ("special" in "special request") names something else.
+    if let Some(head) = parts.last() {
+        for (s, e, tok) in &spans {
+            if word_is(tok, head) {
                 if let Some(v) = span_after(&low, text, *e, ctx, text_id) {
                     return Some(v);
+                }
+                // A suffix-style name puts the value before its head:
+                // "master branch" is the master branch.  Take the short
+                // adjacent run of preceding content words.
+                if let Some((start, v)) = words_before(text, *s, 2) {
+                    if !ctx.is_used(text_id, (start, *s)) {
+                        return Some((v, (start, *s)));
+                    }
                 }
             }
         }
     }
     None
+}
+
+/// Up to `n` adjacent content words ending at `end`, as (start, phrase).
+fn words_before(text: &str, end: usize, n: usize) -> Option<(usize, String)> {
+    let spans = split_words_with_spans(&ascii_lower(&text[..end]));
+    let mut picked: Vec<(usize, usize, String)> = Vec::new();
+    let mut edge = end;
+    for (s, e, tok) in spans.iter().rev() {
+        if *e > edge || picked.len() >= n {
+            break;
+        }
+        if !text[*e..edge].trim().is_empty() {
+            break;
+        }
+        if STOP.contains(&tok.as_str()) || stem_tokens(tok).is_empty() {
+            break;
+        }
+        picked.push((*s, *e, tok.clone()));
+        edge = *s;
+    }
+    if picked.is_empty() {
+        return None;
+    }
+    picked.reverse();
+    let start = picked[0].0;
+    Some((start, text[start..end].trim().to_string()))
 }
 
 pub(super) fn prep_tail(text: &str, ctx: &Ctx, text_id: usize) -> Option<(String, (usize, usize))> {
@@ -689,10 +831,10 @@ pub(super) fn split_clauses(text: &str) -> Vec<(String, (usize, usize))> {
             flush(&mut segs, start, i, text);
             start = i + 1;
             i += 1;
-        } else if text.is_char_boundary(i)
-            && text[i..].starts_with(" and ")
-            && (i == 0 || !bytes[i - 1].is_ascii_alphanumeric())
-        {
+        } else if text.is_char_boundary(i) && text[i..].starts_with(" and ") {
+            // " and " carries its own word boundaries: the letter before
+            // it is the end of a word, which is exactly where a list
+            // coordinator sits ("Santa Barbara and Monterey").
             flush(&mut segs, start, i, text);
             start = i + 5;
             i += 5;

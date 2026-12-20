@@ -115,7 +115,7 @@ RE_MONEY_BARE = re.compile(r"\b(?:(?:spent|paid|pay|cost|costs|charged|charge|"
 
 RE_NUM = re.compile(r"\b(\d+)\b")
 
-QUOTED = re.compile(r"[\"'“”]([^\"'“”]{1,80})[\"'“”]")
+QUOTED = re.compile(r"[\"'“”`]([^\"'“”`]{1,80})[\"'“”`]")
 
 CUE = ("titled", "called", "named", "saying", "for", "to", "about", "with",
        "regarding", "into")

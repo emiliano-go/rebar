@@ -6,6 +6,38 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
+/// A JSON Schema type name folded to the family the binder understands.
+///
+/// Schemas come from many ecosystems and spell the same type differently:
+/// a Java function doc says `String`, `Boolean`, `Integer` or `ArrayList`,
+/// a hand-written schema may say `str`, `long` or `HashMap`.  Case and
+/// dialect are not semantics, so every type decision goes through here.
+pub(super) fn normalize_type(t: &str) -> String {
+    match t.trim().to_ascii_lowercase().as_str() {
+        "str" | "char" | "character" | "text" => "string".to_string(),
+        "bool" => "boolean".to_string(),
+        "int" | "long" | "short" | "byte" | "biginteger" => "integer".to_string(),
+        "double" | "decimal" | "bigdecimal" => "number".to_string(),
+        "arraylist" | "list" | "set" | "collection" => "array".to_string(),
+        "map" | "hashmap" | "jsonobject" | "json" => "object".to_string(),
+        other => other.to_string(),
+    }
+}
+
+/// The effective type name of a schema, normalized; `""` when undeclared.
+pub(super) fn type_name(schema: &Value) -> String {
+    match schema.get("type") {
+        Some(Value::String(s)) => normalize_type(s),
+        Some(Value::Array(list)) => list
+            .iter()
+            .filter_map(|v| v.as_str())
+            .map(normalize_type)
+            .find(|t| t != "null")
+            .unwrap_or_default(),
+        _ => String::new(),
+    }
+}
+
 /// Compiled-pattern cache: validation runs per call, schemas repeat.
 fn cached_pattern(pat: &str) -> Option<regex::Regex> {
     static CACHE: OnceLock<Mutex<HashMap<String, Option<regex::Regex>>>> =
@@ -101,7 +133,8 @@ pub(super) fn effective<'a>(
 // ---------- validation ----------
 
 pub(super) fn type_ok(v: &Value, t: &str) -> bool {
-    match (v, t) {
+    let t = normalize_type(t);
+    match (v, t.as_str()) {
         (Value::String(_), "string") => true,
         (Value::Bool(_), "boolean") => true,
         (Value::Object(_), "object") => true,
@@ -197,8 +230,9 @@ pub(super) fn validate(v: &Value, schema: &Value, root: &Value, path: &str, out:
             out.push(format!("{}: not in enum", path));
         }
     }
-    if let Some(t) = sch.get("type").and_then(|x| x.as_str()) {
-        if !type_ok(v, t) {
+    let t = type_name(sch);
+    if !t.is_empty() {
+        if !type_ok(v, &t) {
             out.push(format!("{}: expected {}", path, t));
             return;
         }

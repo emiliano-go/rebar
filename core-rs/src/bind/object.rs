@@ -42,14 +42,14 @@ pub(crate) fn bind_object(
             }
             let num = |g: &regex::Match| g.as_str().parse::<f64>().ok();
             if let (Some(pn), Some(v)) = (&min_prop, num(&ga)) {
-                let is_int = props[pn].get("type").and_then(|t| t.as_str()) == Some("integer");
+                let is_int = type_name(&props[pn]) == "integer";
                 out.insert(pn.clone(), if is_int && v.fract() == 0.0 { json!(v as i64) } else { json!(v) });
                 ctx.mark_used(text_id, (ga.start(), ga.end()));
                 ctx.sources.insert(join(path, pn), Source::User);
             }
             if let (Some(px), Some(v)) = (&max_prop, num(&gb)) {
                 if Some(px) != min_prop.as_ref() {
-                    let is_int = props[px].get("type").and_then(|t| t.as_str()) == Some("integer");
+                    let is_int = type_name(&props[px]) == "integer";
                     out.insert(px.clone(), if is_int && v.fract() == 0.0 { json!(v as i64) } else { json!(v) });
                     ctx.mark_used(text_id, (gb.start(), gb.end()));
                     ctx.sources.insert(join(path, px), Source::User);
@@ -75,11 +75,11 @@ pub(crate) fn bind_object(
         // value stays a span of the text, never an invented one.
         let key = pname.replace('_', " ");
         let eff_ps = effective(ps, root, depth + 1);
-        let ptyp = eff_ps.get("type").and_then(|v| v.as_str()).unwrap_or("");
-        let scalar = matches!(ptyp, "string" | "number" | "integer" | "float")
+        let ptyp = type_name(&eff_ps);
+        let scalar = matches!(ptyp.as_str(), "string" | "number" | "integer" | "float")
             && eff_ps.get("properties").is_none()
             && eff_ps.get("items").is_none();
-        let numeric = matches!(ptyp, "number" | "integer" | "float");
+        let numeric = matches!(ptyp.as_str(), "number" | "integer" | "float");
         let pat = if numeric {
             format!(r#"(?i)["']?\b{}\b["']?\s*(?::|=|is|of)?\s*(-?\d+(?:\.\d+)?)"#,
                     regex::escape(&key))
@@ -147,6 +147,22 @@ pub(crate) fn bind_object(
                 source = Source::Default;
             }
         }
+        // A required value the person quoted but no cue reached: take the
+        // next quoted span nobody has claimed, in the order they wrote it.
+        // Only for plain scalar properties, so a container is never
+        // satisfied with a piece of text, and only when required, so an
+        // optional property cannot steal the value of a later one.
+        if bound.is_none() && req && ps.get("properties").is_none()
+            && ps.get("items").is_none()
+        {
+            let typ = type_name(&effective(ps, root, depth + 1));
+            if typ.is_empty() || typ == "string" {
+                if let Some((v, span)) = first_unused_quoted(text, text_id, ctx) {
+                    ctx.mark_used(text_id, span);
+                    bound = Some(json!(v));
+                }
+            }
+        }
         match bound {
             Some(v) => {
                 ctx.sources.insert(ppath.clone(), source);
@@ -162,4 +178,3 @@ pub(crate) fn bind_object(
     }
     Some((Value::Object(out), missing))
 }
-
