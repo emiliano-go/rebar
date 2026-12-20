@@ -419,6 +419,11 @@ def render(query, answer, evidence=""):
     p = _HEADER_RE.sub("", str(answer or ""))
     p = _BOLD_HEAD_RE.sub("", p)
     p = _LEAD_ARTICLE_RE.sub("", p).strip()
+    if not p and str(answer or "").strip():
+        # A value that was only a bold label ("**Software glitches**") is
+        # stripped to nothing by the furniture rules.  Empty is not a safer
+        # rendering of a non-empty answer: keep the words, drop the markers.
+        p = re.sub(r"[*_#`]+", "", str(answer)).strip()
     m = _TYPE_OF_RE.search(str(query or ""))
     if m:
         noun = re.sub(r"^(?:my|your|our|the)\s+", "", m.group(1).strip().lower())

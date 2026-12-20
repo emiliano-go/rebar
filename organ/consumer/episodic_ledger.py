@@ -573,6 +573,10 @@ def _answer_episodic(q, L, ctx, k=None):
         return ("abstain", "no conversational turn retrieved", None)
     if _cf.enabled("order"):
         turns = _cf.order_turns(turns)
+    if isinstance(ctx, dict):
+        # The selection stage after the answer runs over the same turns; it
+        # must not retrieve a second time to see what the reader saw.
+        ctx["_answer_turns"] = turns
     if isinstance(ctx, dict) and _cf.enabled("evidence"):
         # the coverage packer reads these after the reader decided; a
         # diagnostic stash, consumed and removed by answer_episodic
