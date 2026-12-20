@@ -281,16 +281,21 @@ def _answer(q, L, ctx, depth=False):
     # the prose handlers were written for sections about a subject, and even
     # the shapes they own (a choice, a date) are answered from a turn here.
     # They still run as the fallback when the episodic path finds nothing.
-    dialogue = (ctx or {}).get("dialogue_turns", 0) >= 4
-    if dialogue:
-        # A preference question is answered by synthesis over the whole
-        # transcript, not by one retrieved turn: give the preference branch
-        # the first word on a conversation archive. It returns None unless
-        # it actually composed something, so every other shape keeps the
-        # episodic path below unchanged.
+    n_dialogue = (ctx or {}).get("dialogue_turns", 0)
+    dialogue = n_dialogue >= 4
+    # A preference question is answered by synthesis over the whole
+    # transcript, not by one retrieved turn: give the preference branch the
+    # first word on ANY conversation archive, not only a long one. The
+    # branch's own guards decide (advice shape, at least two user turns, a
+    # profile worth composing from) and it returns None otherwise, so every
+    # other shape keeps the order below unchanged. Length is not a reason to
+    # withhold it: a three-turn chat that states a preference and then asks
+    # for advice used to skip the branch and be answered by echoing a turn.
+    if n_dialogue:
         pref = preference_answer(q, ctx, L)
         if pref is not None:
             return pref
+    if dialogue:
         ep = answer_episodic(q, L, ctx)
         if ep[0] == "answer":
             return ep
