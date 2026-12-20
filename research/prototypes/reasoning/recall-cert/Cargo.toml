@@ -1,0 +1,10 @@
+[package]
+name = "recall-cert"
+version = "0.1.0"
+edition = "2021"
+description = "Certifying candidate-pool recall with dependence-aware capture-recapture (research prototype)"
+
+[dependencies]
+
+[profile.release]
+opt-level = 2

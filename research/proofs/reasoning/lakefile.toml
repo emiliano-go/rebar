@@ -1,0 +1,6 @@
+name = "reasoning_proofs"
+version = "0.1.0"
+defaultTargets = ["ReasoningProofs"]
+
+[[lean_lib]]
+name = "ReasoningProofs"

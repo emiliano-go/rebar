@@ -1,0 +1,10 @@
+[package]
+name = "cascade-alloc"
+version = "0.1.0"
+edition = "2021"
+description = "Obligation-typed certified allocation and verifier admission (research prototype)"
+
+[dependencies]
+
+[profile.release]
+opt-level = 2
