@@ -22,6 +22,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/answer_plan_test.py` | not recorded | Answer-plan policy: typed recomputation, cleaning and abstention. |
 | `tool_system/answer_quality_test.py` | not recorded | Answer quality: archive-first definitions and the assistant's name. |
 | `tool_system/answer_render_test.py` | not recorded | The canonical answer surface: value in, page furniture out. |
+| `tool_system/answer_semantics_test.py` | not recorded | The semantic answer surface: the value a question asked for, in its form. |
 | `tool_system/answer_text_clean_test.py` | not recorded | Answer text must not carry the trace/ui scaffolding. |
 | `tool_system/answer_voice_test.py` | not recorded | The house voice: several ways to say one thing, never a changed fact. |
 | `tool_system/api_edge_test.py` | not recorded | API edge suite: request/response shapes, auth, streaming and concurrency. |
@@ -168,6 +169,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/ledger_test.py` | changed since it was recorded: LEDGER-OK: 10 gate(s), 0 failed | EvidenceLedger unit battery: extraction, state model and query ops. |
 | `tool_system/list_question_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): LIST-QUESTION-FAILED | Asking for the list you keep is not asking about a subject nobody has. |
 | `tool_system/list_table_test.py` | not recorded | A record set is a list: list answers render as markdown tables. |
+| `tool_system/lme_equivalence_tiers_test.py` | not recorded | The tiered answer equivalence: exact, canonical, residual. |
 | `tool_system/lme_evidence_probe_test.py` | not recorded | Tests for the LongMemEval evidence probe (no pipeline, no archive). |
 | `tool_system/lme_judge_test.py` | not recorded | lme_judge gates: official prompt port, label contract, backends, report. |
 | `tool_system/lme_report_test.py` | not recorded | Gates for lme_report: determinism flips, comparison gate, buckets, ceilings. |
@@ -439,7 +441,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-424 files: 18 clean, 0 not clean, 0 skipped, 190 changed since recorded, 156 never recorded, 60 recorded by the sibling package.
+426 files: 18 clean, 0 not clean, 0 skipped, 190 changed since recorded, 158 never recorded, 60 recorded by the sibling package.
 
 4 of the 18 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
