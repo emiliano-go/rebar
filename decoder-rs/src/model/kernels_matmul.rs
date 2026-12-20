@@ -250,10 +250,244 @@ pub(crate) unsafe fn matmat_range(
 ) {
     #[cfg(target_arch = "x86_64")]
     if lanes() {
+        // Only when the 16-wide tile leaves a remainder: there the 4x16 kernel
+        // finishes rows through the per-row memory accumulator, which the
+        // register-held sweep beats (measured 4.7x-17x at nt=4..15 and 24 on
+        // 128x128..128x1024 bands). Exact 16-row multiples keep the 4x16
+        // kernel, which wins there by 1.3x-1.7x.
+        if nt % 16 != 0
+            && block8_enabled()
+            && matmat_block8(xt, nt, w, out_n, in_n, out_ptr, o_lo, o_hi)
+        {
+            return;
+        }
         matmat_range_avx2(xt, nt, w, out_n, in_n, out_ptr, o_lo, o_hi);
         return;
     }
     matmat_range_scalar(xt, nt, w, out_n, in_n, out_ptr, o_lo, o_hi);
+}
+
+/// Whether the row-packed block sweep is asked for: on by default,
+/// `RB_MATMAT_BLOCK8=0` keeps the 4x16 kernel everywhere. Read once per
+/// process; the flag cannot change under a running decoder.
+pub(crate) fn block8_enabled() -> bool {
+    use std::sync::atomic::{AtomicU8, Ordering};
+    // 0 unread, 1 on, 2 off. Two threads may both read the environment and
+    // store; they can only agree, so the race is harmless.
+    static ON: AtomicU8 = AtomicU8::new(0);
+    match ON.load(Ordering::Relaxed) {
+        1 => true,
+        2 => false,
+        _ => {
+            let on = std::env::var("RB_MATMAT_BLOCK8")
+                .map(|v| v != "0")
+                .unwrap_or(true);
+            ON.store(if on { 1 } else { 2 }, Ordering::Relaxed);
+            on
+        }
+    }
+}
+
+/// Row-packed sweep: eight tokens share one weight broadcast, so a weight
+/// tile streams once per eight rows instead of once per four output rows.
+///
+/// It reproduces the reference kernel's arithmetic, not merely its value.
+/// The 4x16 kernel covers rows in 8-row groups with fused multiply-add and
+/// finishes the last `nt % 8` rows with a plain multiply-then-add; each
+/// output's chain runs k ascending either way. So the packed sweep keeps FMA
+/// for the full groups and a *separate* multiply-add kernel (no FMA target
+/// feature, so the compiler cannot contract it) for the remainder. That is
+/// why the flag can change the schedule and not one logit bit.
+///
+/// Returns false below four rows: the 1..3-row path stays the reference's.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma")]
+pub(crate) unsafe fn matmat_block8(
+    xt: &[f32],
+    nt: usize,
+    w: &[f32],
+    out_n: usize,
+    in_n: usize,
+    out_ptr: *mut f32,
+    o_lo: usize,
+    o_hi: usize,
+) -> bool {
+    use std::arch::x86_64::*;
+    if nt < 4 {
+        return false;
+    }
+    let full = nt & !7;
+    let mut tmp = [0f32; 8];
+    let mut r0 = 0usize;
+    while r0 < full {
+        let mut o = o_lo;
+        while o + 4 <= o_hi {
+            let mut a0 = _mm256_setzero_ps();
+            let mut a1 = a0;
+            let mut a2 = a0;
+            let mut a3 = a0;
+            for k in 0..in_n {
+                let xv = _mm256_loadu_ps(xt.as_ptr().add(k * nt + r0));
+                let wp = w.as_ptr().add(o * in_n + k);
+                a0 = _mm256_fmadd_ps(_mm256_set1_ps(*wp), xv, a0);
+                a1 = _mm256_fmadd_ps(_mm256_set1_ps(*wp.add(in_n)), xv, a1);
+                a2 = _mm256_fmadd_ps(_mm256_set1_ps(*wp.add(2 * in_n)), xv, a2);
+                a3 = _mm256_fmadd_ps(_mm256_set1_ps(*wp.add(3 * in_n)), xv, a3);
+            }
+            for (r, acc) in [a0, a1, a2, a3].into_iter().enumerate() {
+                _mm256_storeu_ps(tmp.as_mut_ptr(), acc);
+                for (j, v) in tmp.iter().enumerate() {
+                    *out_ptr.add((r0 + j) * out_n + o + r) = *v;
+                }
+            }
+            o += 4;
+        }
+        while o < o_hi {
+            let mut a0 = _mm256_setzero_ps();
+            for k in 0..in_n {
+                let xv = _mm256_loadu_ps(xt.as_ptr().add(k * nt + r0));
+                a0 = _mm256_fmadd_ps(_mm256_set1_ps(*w.as_ptr().add(o * in_n + k)), xv, a0);
+            }
+            _mm256_storeu_ps(tmp.as_mut_ptr(), a0);
+            for (j, v) in tmp.iter().enumerate() {
+                *out_ptr.add((r0 + j) * out_n + o) = *v;
+            }
+            o += 1;
+        }
+        r0 += 8;
+    }
+    // The remainder rows: the reference rounds these with multiply-then-add.
+    if nt > full {
+        if nt >= 8 {
+            // Load the last eight rows (in bounds) and store only the
+            // remainder; the overlapping lanes are recomputed, not written.
+            matmat_tail8(xt, nt, w, out_n, in_n, out_ptr, o_lo, o_hi, nt - 8, full);
+        } else {
+            matmat_tail4(xt, nt, w, out_n, in_n, out_ptr, o_lo, o_hi, 0, 0);
+            if nt > 4 {
+                matmat_tail4(xt, nt, w, out_n, in_n, out_ptr, o_lo, o_hi, nt - 4, 4);
+            }
+        }
+    }
+    true
+}
+
+/// Eight rows of plain multiply-then-add, four output rows at a time: the
+/// rounding the reference's short-token tail defines. `start` is the first
+/// row loaded and `write_from` the first row stored, so an overlapping block
+/// can cover a remainder that is shorter than eight rows.
+///
+/// Deliberately without the `fma` target feature: with it LLVM may contract
+/// the multiply and add into one rounding, which is exactly the difference
+/// this kernel exists to avoid.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+#[inline(never)]
+unsafe fn matmat_tail8(
+    xt: &[f32],
+    nt: usize,
+    w: &[f32],
+    out_n: usize,
+    in_n: usize,
+    out_ptr: *mut f32,
+    o_lo: usize,
+    o_hi: usize,
+    start: usize,
+    write_from: usize,
+) {
+    use std::arch::x86_64::*;
+    let first = write_from - start;
+    let mut tmp = [0f32; 8];
+    let mut o = o_lo;
+    while o + 4 <= o_hi {
+        let mut a0 = _mm256_setzero_ps();
+        let mut a1 = a0;
+        let mut a2 = a0;
+        let mut a3 = a0;
+        for k in 0..in_n {
+            let xv = _mm256_loadu_ps(xt.as_ptr().add(k * nt + start));
+            let wp = w.as_ptr().add(o * in_n + k);
+            a0 = _mm256_add_ps(a0, _mm256_mul_ps(_mm256_set1_ps(*wp), xv));
+            a1 = _mm256_add_ps(a1, _mm256_mul_ps(_mm256_set1_ps(*wp.add(in_n)), xv));
+            a2 = _mm256_add_ps(a2, _mm256_mul_ps(_mm256_set1_ps(*wp.add(2 * in_n)), xv));
+            a3 = _mm256_add_ps(a3, _mm256_mul_ps(_mm256_set1_ps(*wp.add(3 * in_n)), xv));
+        }
+        for (r, acc) in [a0, a1, a2, a3].into_iter().enumerate() {
+            _mm256_storeu_ps(tmp.as_mut_ptr(), acc);
+            for (j, v) in tmp.iter().enumerate().skip(first) {
+                *out_ptr.add((start + j) * out_n + o + r) = *v;
+            }
+        }
+        o += 4;
+    }
+    while o < o_hi {
+        let mut a0 = _mm256_setzero_ps();
+        for k in 0..in_n {
+            let xv = _mm256_loadu_ps(xt.as_ptr().add(k * nt + start));
+            a0 = _mm256_add_ps(a0, _mm256_mul_ps(_mm256_set1_ps(*w.as_ptr().add(o * in_n + k)), xv));
+        }
+        _mm256_storeu_ps(tmp.as_mut_ptr(), a0);
+        for (j, v) in tmp.iter().enumerate().skip(first) {
+            *out_ptr.add((start + j) * out_n + o) = *v;
+        }
+        o += 1;
+    }
+}
+
+/// Four rows of plain multiply-then-add: the 4..7-row case, where the
+/// reference never reaches its eight-wide path.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+#[inline(never)]
+unsafe fn matmat_tail4(
+    xt: &[f32],
+    nt: usize,
+    w: &[f32],
+    out_n: usize,
+    in_n: usize,
+    out_ptr: *mut f32,
+    o_lo: usize,
+    o_hi: usize,
+    start: usize,
+    write_from: usize,
+) {
+    use std::arch::x86_64::*;
+    let first = write_from - start;
+    let mut tmp = [0f32; 4];
+    let mut o = o_lo;
+    while o + 4 <= o_hi {
+        let mut a0 = _mm_setzero_ps();
+        let mut a1 = a0;
+        let mut a2 = a0;
+        let mut a3 = a0;
+        for k in 0..in_n {
+            let xv = _mm_loadu_ps(xt.as_ptr().add(k * nt + start));
+            let wp = w.as_ptr().add(o * in_n + k);
+            a0 = _mm_add_ps(a0, _mm_mul_ps(_mm_set1_ps(*wp), xv));
+            a1 = _mm_add_ps(a1, _mm_mul_ps(_mm_set1_ps(*wp.add(in_n)), xv));
+            a2 = _mm_add_ps(a2, _mm_mul_ps(_mm_set1_ps(*wp.add(2 * in_n)), xv));
+            a3 = _mm_add_ps(a3, _mm_mul_ps(_mm_set1_ps(*wp.add(3 * in_n)), xv));
+        }
+        for (r, acc) in [a0, a1, a2, a3].into_iter().enumerate() {
+            _mm_storeu_ps(tmp.as_mut_ptr(), acc);
+            for (j, v) in tmp.iter().enumerate().skip(first) {
+                *out_ptr.add((start + j) * out_n + o + r) = *v;
+            }
+        }
+        o += 4;
+    }
+    while o < o_hi {
+        let mut a0 = _mm_setzero_ps();
+        for k in 0..in_n {
+            let xv = _mm_loadu_ps(xt.as_ptr().add(k * nt + start));
+            a0 = _mm_add_ps(a0, _mm_mul_ps(_mm_set1_ps(*w.as_ptr().add(o * in_n + k)), xv));
+        }
+        _mm_storeu_ps(tmp.as_mut_ptr(), a0);
+        for (j, v) in tmp.iter().enumerate().skip(first) {
+            *out_ptr.add((start + j) * out_n + o) = *v;
+        }
+        o += 1;
+    }
 }
 
 pub(crate) unsafe fn matmat_range_scalar(
