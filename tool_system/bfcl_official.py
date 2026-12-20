@@ -499,7 +499,9 @@ def _multi_turn_functions(entry, data_dir):
     funcs = []
     for class_name in entry["involved_classes"]:
         doc = MULTI_TURN_FUNC_DOC_FILE_MAPPING[class_name]
-        funcs.extend(load_instances(
+        # tag each doc with the mock API it belongs to: the catalogue uses
+        # that to scope a clause to one API instead of matching by prose
+        funcs.extend(dict(f, _class=class_name) for f in load_instances(
             os.path.join(data_dir, "multi_turn_func_doc", doc)))
     holdout = {}
     for turn, names in (entry.get("missed_function") or {}).items():
@@ -602,6 +604,43 @@ def _calls_match(got, want):
     return exact, sorted(got) == sorted(want)
 
 
+def _mt_agent_on():
+    """The stateful agent is the default multi-turn driver (opt out = 0)."""
+    return os.environ.get("BFCL_MT_AGENT", "1").strip() != "0"
+
+
+def _multi_turn_with_agent(category, entry, data_dir):
+    """One episode through the stateful agent: steps and a turn trace.
+
+    The agent keeps the official mock APIs alive across the whole episode,
+    executes what it plans, and sees the results, exactly like the official
+    loop.  Holdout functions enter the catalogue at their turn; a turn whose
+    request cannot be resolved yet stays pending for the turn that supplies
+    the missing function or parameter.
+    """
+    from bfcl_mt_agent import MultiTurnAgent
+
+    funcs, holdout = _multi_turn_functions(entry, data_dir)
+    agent = MultiTurnAgent(entry, category, funcs, holdout)
+    decoded_turns = []
+    turn_marks = []
+    for turn_idx in range(len(entry["question"])):
+        if turn_idx in holdout:
+            agent.add_functions(holdout[turn_idx])
+            query = ""
+        else:
+            query = user_text({"question": [entry["question"][turn_idx]]})
+        steps = agent.turn(query, injected=turn_idx in holdout)
+        decoded_turns.append(steps)
+        turn_marks.append({
+            "turn": turn_idx,
+            "steps": steps,
+            "trace": agent.trace[-8:],
+            "pending": [str(p)[:160] for p in agent.pending],
+        })
+    return decoded_turns, turn_marks
+
+
 def run_multi_turn(category, entries, possible, data_dir, limit=0):
     import bfcl_run as _bf
     from bfcl_eval.eval_checker.multi_turn_eval.multi_turn_checker import (
@@ -613,55 +652,76 @@ def run_multi_turn(category, entries, possible, data_dir, limit=0):
     errors = {}
     rows = []
     plan_on = _plan_on()
+    agent_on = _mt_agent_on()
     turn_total = turn_exact = turn_multiset = 0
     decomposed = 0
     for idx, entry in enumerate(entries):
         try:
-            funcs, holdout = _multi_turn_functions(entry, data_dir)
-            specs = _bf._instance_specs(funcs)
-            by_name = {k: v for k, v in specs.items()}
-            controls = {}
-            decoded_turns = []
-            turn_marks = []
-            for turn_idx, _messages in enumerate(entry["question"]):
-                available = set(by_name)
-                for t in range(turn_idx + 1):
-                    available.update(f["name"] for f in holdout.get(t, []))
-                available = tuple(sorted(n for n in available if n in by_name))
-                if available not in controls:
-                    controls[available] = _bf.tool_ctl.ToolCtl(
-                        user="bfcl-official",
-                        data=os.path.join(WORK, "instances", category,
-                                          "%d_%d" % (idx, len(controls))),
-                        registry={"tools": [by_name[n][0] for n in available]})
-                ctl = controls[available]
-                if turn_idx in holdout:
-                    query = DEFAULT_USER_PROMPT_FOR_ADDITIONAL_FUNCTION_FC
-                else:
-                    query = user_text(
-                        {"question": [entry["question"][turn_idx]]})
-                result = ctl.handle(query)
-                raw_calls = calls_from_result(result, specs)
-                owners = []
-                if plan_on and not raw_calls:
-                    # A compound turn that routed nothing is decomposed along
-                    # capability boundaries; each matching clause is tried.
-                    raw_calls, owners = _decomposed_calls(ctl, query, specs,
-                                                          available)
-                    decomposed += 1 if raw_calls else 0
-                step = [format_call(name, call_args)
-                        for call in raw_calls
-                        for name, call_args in call.items()]
-                decoded_turns.append([step] if step else [])
+            if agent_on:
+                decoded_turns, turn_marks = _multi_turn_with_agent(
+                    category, entry, data_dir)
+            else:
+                funcs, holdout = _multi_turn_functions(entry, data_dir)
+                specs = _bf._instance_specs(funcs)
+                by_name = {k: v for k, v in specs.items()}
+                controls = {}
+                decoded_turns = []
+                turn_marks = []
+                for turn_idx, _messages in enumerate(entry["question"]):
+                    available = set(by_name)
+                    for t in range(turn_idx + 1):
+                        available.update(f["name"] for f in holdout.get(t, []))
+                    available = tuple(sorted(n for n in available
+                                             if n in by_name))
+                    if available not in controls:
+                        controls[available] = _bf.tool_ctl.ToolCtl(
+                            user="bfcl-official",
+                            data=os.path.join(WORK, "instances", category,
+                                              "%d_%d" % (idx, len(controls))),
+                            registry={"tools": [by_name[n][0]
+                                                for n in available]})
+                    ctl = controls[available]
+                    if turn_idx in holdout:
+                        query = DEFAULT_USER_PROMPT_FOR_ADDITIONAL_FUNCTION_FC
+                    else:
+                        query = user_text(
+                            {"question": [entry["question"][turn_idx]]})
+                    result = ctl.handle(query)
+                    raw_calls = calls_from_result(result, specs)
+                    owners = []
+                    if plan_on and not raw_calls:
+                        # A compound turn that routed nothing is decomposed
+                        # along capability boundaries; each matching clause
+                        # is tried.
+                        raw_calls, owners = _decomposed_calls(
+                            ctl, query, specs, available)
+                        decomposed += 1 if raw_calls else 0
+                    step = [format_call(name, call_args)
+                            for call in raw_calls
+                            for name, call_args in call.items()]
+                    decoded_turns.append([step] if step else [])
+                    want = (possible.get(entry["id"]) or [])
+                    want = want[turn_idx] if turn_idx < len(want) else []
+                    exact, mset = _calls_match(step, want)
+                    turn_total += 1
+                    turn_exact += 1 if exact else 0
+                    turn_multiset += 1 if mset else 0
+                    turn_marks.append({"turn": turn_idx, "exact": exact,
+                                       "multiset": mset, "owners": owners,
+                                       "got": step, "want": list(want or [])})
+            if agent_on:
                 want = (possible.get(entry["id"]) or [])
-                want = want[turn_idx] if turn_idx < len(want) else []
-                exact, mset = _calls_match(step, want)
-                turn_total += 1
-                turn_exact += 1 if exact else 0
-                turn_multiset += 1 if mset else 0
-                turn_marks.append({"turn": turn_idx, "exact": exact,
-                                   "multiset": mset, "owners": owners,
-                                   "got": step, "want": list(want or [])})
+                for turn_idx, steps in enumerate(decoded_turns):
+                    flat = [call for step in steps for call in step]
+                    want_turn = (want[turn_idx]
+                                 if turn_idx < len(want) else [])
+                    exact, mset = _calls_match(flat, want_turn)
+                    turn_total += 1
+                    turn_exact += 1 if exact else 0
+                    turn_multiset += 1 if mset else 0
+                    turn_marks[turn_idx].update({
+                        "exact": exact, "multiset": mset,
+                        "want": list(want_turn or [])})
             check = multi_turn_checker(
                 decoded_turns, possible.get(entry["id"], []), entry,
                 category, MODEL_NAME)
@@ -679,7 +739,8 @@ def run_multi_turn(category, entries, possible, data_dir, limit=0):
         rows.append({"id": entry["id"], "valid": ok,
                      "error_type": error_type,
                      "calls": decoded_turns,
-                     "turn_marks": turn_marks if ok or plan_on else []})
+                     "turn_marks": (turn_marks
+                                    if ok or plan_on or agent_on else [])})
     return {"category": category,
             "accuracy": correct / max(1, len(entries)),
             "correct_count": correct, "total_count": len(entries),

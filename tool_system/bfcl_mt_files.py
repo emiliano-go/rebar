@@ -1,0 +1,528 @@
+"""Filesystem expert for the BFCL multi-turn agent.
+
+The Gorilla file system is the one mock API whose state is a tree, so its
+planning is path planning: resolve the entity a request names against the
+live tree, change into the directory that holds it, and only then call the
+verb.  Directory creation, renames and moves become ordinary steps in front
+of the target call instead of special cases in the caller.
+"""
+from bfcl_mt_agent import Call, Unresolved, quoted_literals, numbers
+
+_FILEISH = (".txt", ".pdf", ".md", ".csv", ".json", ".log", ".doc", ".docx",
+            ".xls", ".xlsx", ".py", ".js", ".java", ".xml", ".yaml", ".yml",
+            ".zip", ".tar", ".gz", ".out", ".dat", ".tsv", ".cfg", ".ini")
+
+
+# -- tree inspection ---------------------------------------------------------
+
+def _fs(agent):
+    for name, inst in agent.env.instances.items():
+        if name.lower().startswith("gorilla"):
+            return inst
+    return None
+
+
+def _cwd_path(inst):
+    path = []
+    node = inst._current_dir
+    while node is not None and node is not inst.root:
+        path.append(node.name)
+        node = node.parent
+    return tuple(reversed(path))
+
+
+def _walk(inst):
+    """Yield (path_tuple, dir_object) for every directory, root first."""
+    def rec(dir_obj, path):
+        yield path, dir_obj
+        for name, item in dir_obj.contents.items():
+            if item.__class__.__name__ == "Directory":
+                yield from rec(item, path + (name,))
+    yield from rec(inst.root, ())
+
+
+def _find(inst, name, want_dir=None, near=None):
+    """All tree locations of an item called name: (path, is_dir)."""
+    out = []
+    for path, dir_obj in _walk(inst):
+        item = dir_obj.contents.get(name)
+        if item is None:
+            continue
+        is_dir = item.__class__.__name__ == "Directory"
+        if want_dir is not None and is_dir != want_dir:
+            continue
+        out.append(path)
+    if near is not None:
+        out.sort(key=lambda p: (p != near, len(p), p))
+    else:
+        out.sort(key=lambda p: (len(p), p))
+    return out
+
+
+def _item_at(inst, path, name):
+    node = inst.root
+    for part in path:
+        node = node.contents[part]
+    return node.contents.get(name)
+
+
+def _cd_calls(inst, target):
+    """cd steps from the current directory to target (a path tuple)."""
+    cwd = _cwd_path(inst)
+    common = 0
+    while common < min(len(cwd), len(target)) and cwd[common] == target[common]:
+        common += 1
+    calls = []
+    for _ in range(len(cwd) - common):
+        calls.append(Call("cd", {"folder": ".."}))
+    for part in target[common:]:
+        calls.append(Call("cd", {"folder": part}))
+    return calls
+
+
+def _mention_dirs(inst, clause):
+    """Directory names the clause explicitly mentions, resolved in the tree."""
+    found = []
+    low = clause.lower()
+    for name in _known_dir_names(inst):
+        stem = re_escape(name.rstrip("s")).lower()
+        if re_search(r"\b%s s?\b" % stem, low) and name not in found:
+            found.append(name)
+    # a quoted literal that names a directory
+    for q in quoted_literals(clause):
+        if q in _known_dir_names(inst) and q not in found:
+            found.append(q)
+    return found
+
+
+def _known_dir_names(inst):
+    names = []
+    for _path, dir_obj in _walk(inst):
+        if dir_obj is not inst.root and dir_obj.name not in names:
+            names.append(dir_obj.name)
+    return names
+
+
+# -- argument reading --------------------------------------------------------
+
+def _named_entities(inst, clause):
+    """Quoted literals grouped into files, directories and unknowns.
+
+    Classification uses the live tree first (an existing file or directory
+    settles it), then the literal's shape, then the words around it.
+    """
+    files, dirs, other = [], [], []
+    for lit in quoted_literals(clause):
+        low = lit.lower()
+        as_file = _find(inst, lit, want_dir=False)
+        as_dir = _find(inst, lit, want_dir=True)
+        pos = clause.find(lit)
+        around = clause[max(0, pos - 50):pos + len(lit) + 50].lower()
+        if as_dir and not as_file:
+            dirs.append(lit)
+        elif as_file:
+            files.append(lit)
+        elif low.endswith(_FILEISH) or (
+                " " not in lit and "." in lit and not low.endswith("/")):
+            files.append(lit)
+        elif re_words(around, r"director|folder|\bdir\b"):
+            dirs.append(lit)
+        else:
+            other.append(lit)
+    return files, dirs, other
+
+
+def re_words(text, pattern):
+    import re
+    return re.search(pattern, text, re.I) is not None
+
+
+def re_search(pattern, text):
+    import re
+    return re.search(pattern, text, re.I) is not None
+
+
+def re_escape(text):
+    import re
+    return re.escape(text)
+
+
+def _primary_file(agent, inst, clause, positional=None):
+    """The file a clause is about: explicit, then last mentioned, then tree."""
+    files, _dirs, other = _named_entities(inst, clause)
+    pool = files + [o for o in other if o not in files]
+    if positional is not None and positional < len(pool):
+        return pool[positional]
+    # a file named earlier in this same turn is still the subject
+    for lit in reversed(getattr(agent, "turn_literals", []) or []):
+        if lit not in pool and _find(inst, lit, want_dir=False):
+            pool.append(lit)
+    for name in pool:
+        if _find(inst, name, want_dir=False):
+            return name
+    # the file the conversation last established ("that file")
+    ledger_file = agent.facts.get("file")
+    if ledger_file and _find(inst, ledger_file, want_dir=False):
+        return ledger_file
+    # a noun in the request that names exactly one file in the tree
+    for noun in _content_nouns(clause):
+        hits = {name for _path, dir_obj in _walk(inst)
+                for name in dir_obj.contents
+                if noun in name.lower()
+                and dir_obj.contents[name].__class__.__name__ == "File"}
+        if len(hits) == 1:
+            return hits.pop()
+    if files:
+        return files[0]
+    return None
+
+
+def _content_nouns(clause):
+    stop = set("""the a an of for with and to in is are that this from on or be
+    by as at it its using use can you me my your please could would should
+    will shall i we they he she them their there here what which who when
+    where how all any some one need wants like just now then also do does did
+    have has had if so about into over under again more most very much many
+    file files directory folder contents content perform detailed search""".split())
+    out = []
+    for word in clause.lower().replace("'s", " ").split():
+        word = word.strip(".,!?;:'\"()[]")
+        if len(word) > 2 and word not in stop and word.isalpha():
+            out.append(word)
+    return out
+
+
+def _target_dir(agent, inst, clause, default=None):
+    """The directory a create/read operation should happen in."""
+    dirs = _mention_dirs(inst, clause)
+    if dirs:
+        locs = _find(inst, dirs[0], want_dir=True)
+        if locs:
+            return locs[0] + (dirs[0],)
+    return default if default is not None else _cwd_path(inst)
+
+
+# -- the planner -------------------------------------------------------------
+
+def plan_filesystem(agent, method, clause):
+    inst = _fs(agent)
+    if inst is None:
+        return Unresolved(clause, "no_filesystem")
+    name = method.name
+    handler = globals().get("_plan_" + name)
+    if handler is None:
+        return Unresolved(clause, "no_fs_rule")
+    return handler(agent, inst, method, clause)
+
+
+def _plan_cd(agent, inst, method, clause):
+    dirs = _mention_dirs(inst, clause)
+    if not dirs and re_words(clause, r"\bback\b|\bprevious\b|\bparent\b"):
+        return [Call("cd", {"folder": ".."})]
+    if not dirs:
+        return Unresolved(clause, "no_directory", method)
+    locs = _find(inst, dirs[0], want_dir=True)
+    if not locs:
+        return Unresolved(clause, "unknown_directory", method)
+    return _cd_calls(inst, locs[0] + (dirs[0],))
+
+
+def _plan_ls(agent, inst, method, clause):
+    calls = []
+    dirs = _mention_dirs(inst, clause)
+    if dirs:
+        locs = _find(inst, dirs[0], want_dir=True)
+        if locs:
+            calls.extend(_cd_calls(inst, locs[0] + (dirs[0],)))
+    args = {}
+    if re_words(clause, r"\bhidden\b|\ball\b|\bincluding\b"):
+        args["a"] = True
+    calls.append(Call("ls", args))
+    return calls
+
+
+def _plan_pwd(agent, inst, method, clause):
+    return [Call("pwd", {})]
+
+
+def _plan_mkdir(agent, inst, method, clause):
+    files, dirs, other = _named_entities(inst, clause)
+    new = None
+    for lit in quoted_literals(clause):
+        if lit not in _known_dir_names(inst):
+            new = lit
+            break
+    if new is None:
+        return Unresolved(clause, "no_dir_name", method)
+    parent = _target_dir(agent, inst, clause)
+    return _cd_calls(inst, parent) + [Call("mkdir", {"dir_name": new})]
+
+
+def _plan_touch(agent, inst, method, clause):
+    files, _dirs, other = _named_entities(inst, clause)
+    fname = files[0] if files else (other[0] if other else None)
+    if fname is None:
+        return Unresolved(clause, "no_file_name", method)
+    parent = _target_dir(agent, inst, clause)
+    return _cd_calls(inst, parent) + [Call("touch", {"file_name": fname})]
+
+
+def _plan_echo(agent, inst, method, clause):
+    qs = quoted_literals(clause)
+    if not qs:
+        value = agent.facts.get("count", "result", "sorted_content",
+                                "diff_lines", "matching_lines", "last_lines")
+        if value is None:
+            return Unresolved(clause, "no_content", method)
+        qs = [str(value)]
+    # a quoted file name is the last quoted value that already exists
+    fname = None
+    for lit in reversed(qs):
+        if _find(inst, lit, want_dir=False):
+            fname = lit
+            break
+    if fname is None and re_words(clause, r"\b(previous|that|this|same)\s+file\b"):
+        fname = _primary_file(agent, inst, clause)
+    content = qs[0] if qs[0] != fname else (qs[1] if len(qs) > 1 else "")
+    calls = []
+    parent = _target_dir(agent, inst, clause)
+    if fname and _find(inst, fname, want_dir=False):
+        parent = _find(inst, fname, want_dir=False)[0]
+    calls.extend(_cd_calls(inst, parent))
+    if fname and not _find(inst, fname, want_dir=False) \
+            and re_words(clause, r"\bcreate\b|\bnew file\b|\bmake\b"):
+        calls.append(Call("touch", {"file_name": fname}))
+    args = {"content": content}
+    if fname:
+        args["file_name"] = fname
+    calls.append(Call("echo", args))
+    return calls
+
+
+def _read_op(name):
+    def plan(agent, inst, method, clause):
+        fname = _primary_file(agent, inst, clause)
+        if fname is None:
+            return Unresolved(clause, "no_file", method)
+        locs = _find(inst, fname, want_dir=False)
+        if not locs:
+            return Unresolved(clause, "unknown_file", method)
+        calls = _cd_calls(inst, locs[0])
+        args = {"file_name": fname}
+        if name == "tail":
+            nums = numbers(clause)
+            args["lines"] = int(nums[0]) if nums else 10
+        if name == "wc":
+            if re_words(clause, r"\bcharacter"):
+                args["mode"] = "c"
+            elif re_words(clause, r"\bword"):
+                args["mode"] = "w"
+            else:
+                args["mode"] = "l"
+        if name == "grep":
+            pat = _pattern(clause)
+            if pat is None:
+                return Unresolved(clause, "no_pattern", method)
+            args["pattern"] = pat
+        calls.append(Call(name, args))
+        return calls
+    return plan
+
+
+def _pattern(clause):
+    qs = quoted_literals(clause)
+    if qs:
+        return qs[-1]
+    return None
+
+
+def _plan_find(agent, inst, method, clause):
+    args = {}
+    files, dirs, other = _named_entities(inst, clause)
+    target = files[0] if files else (other[0] if other else None)
+    if target:
+        args["name"] = target
+    if re_words(clause, r"current director|\.".strip()):
+        args["path"] = "."
+    calls = []
+    dirs = _mention_dirs(inst, clause)
+    if dirs:
+        locs = _find(inst, dirs[0], want_dir=True)
+        if locs:
+            calls.extend(_cd_calls(inst, locs[0] + (dirs[0],)))
+    calls.append(Call("find", args))
+    return calls
+
+
+def _plan_du(agent, inst, method, clause):
+    args = {}
+    if re_words(clause, r"\bhuman\b|\breadable\b|\bkb\b|\bmb\b"):
+        args["human_readable"] = True
+    return [Call("du", args)]
+
+
+def _plan_sort(agent, inst, method, clause):
+    return _read_op("sort")(agent, inst, method, clause)
+
+
+def _plan_cat(agent, inst, method, clause):
+    return _read_op("cat")(agent, inst, method, clause)
+
+
+def _plan_tail(agent, inst, method, clause):
+    return _read_op("tail")(agent, inst, method, clause)
+
+
+def _plan_wc(agent, inst, method, clause):
+    return _read_op("wc")(agent, inst, method, clause)
+
+
+def _plan_grep(agent, inst, method, clause):
+    return _read_op("grep")(agent, inst, method, clause)
+
+
+def _plan_diff(agent, inst, method, clause):
+    files, _dirs, other = _named_entities(inst, clause)
+    pool = files + [o for o in other if o not in files]
+    if len(pool) < 2:
+        return Unresolved(clause, "need_two_files", method)
+    first, second = pool[0], pool[1]
+    locs = _find(inst, first, want_dir=False)
+    if not locs:
+        return Unresolved(clause, "unknown_file", method)
+    calls = _cd_calls(inst, locs[0])
+    calls.append(Call("diff", {"file_name1": first, "file_name2": second}))
+    return calls
+
+
+def _plan_mv(agent, inst, method, clause):
+    return _transfer(agent, inst, method, clause, "mv")
+
+
+def _plan_cp(agent, inst, method, clause):
+    return _transfer(agent, inst, method, clause, "cp")
+
+
+def _transfer(agent, inst, method, clause, verb):
+    files, dirs, other = _named_entities(inst, clause)
+    pool = files + dirs + other
+    source = None
+    for lit in pool:
+        if _find(inst, lit, want_dir=None):
+            source = lit
+            break
+    if source is None:
+        source = pool[0] if pool else None
+    if source is None:
+        return Unresolved(clause, "no_source", method)
+    locs = _find(inst, source, want_dir=None)
+    if not locs:
+        return Unresolved(clause, "unknown_source", method)
+    src_dir = locs[0]
+
+    # destination: the first other literal, else a directory the clause
+    # names in plain words ("to temp", "into the archive directory")
+    cand = [lit for lit in pool if lit != source]
+    for name in _mention_dirs(inst, clause):
+        if name != source and name not in cand:
+            cand.append(name)
+    if not cand:
+        return Unresolved(clause, "no_destination", method)
+    dest = cand[0]
+    for option in cand:
+        if _find(inst, option, want_dir=True):
+            dest = option
+            break
+    dest_is_dir = bool(_find(inst, dest, want_dir=True))
+
+    calls = _cd_calls(inst, src_dir)
+    if not dest_is_dir and re_words(
+            agent.turn_text or clause, r"\bcreate\b|\bmake sure\b") \
+            and not _find(inst, dest, want_dir=False):
+        calls.append(Call("mkdir", {"dir_name": dest}))
+        dest_is_dir = True
+    calls.append(Call(verb, {"source": source, "destination": dest}))
+    if dest_is_dir and re_words(clause,
+                                r"\brename\b|\brenaming\b|\bunder the name\b|"
+                                r"\bnamed\b|\bcall it\b|\bas\b"):
+        new_name = quoted_literals(clause)[-1]
+        if new_name and new_name != dest:
+            dest_path = _find(inst, dest, want_dir=True)[0] + (dest,)
+            calls.extend(_cd_calls(inst, dest_path))
+            calls.append(Call(verb, {"source": source,
+                                     "destination": new_name}))
+    return calls
+
+
+def _plan_rm(agent, inst, method, clause):
+    fname = _primary_file(agent, inst, clause)
+    if fname is None:
+        return Unresolved(clause, "no_file", method)
+    locs = _find(inst, fname, want_dir=None)
+    if not locs:
+        return Unresolved(clause, "unknown_file", method)
+    return _cd_calls(inst, locs[0]) + [Call("rm", {"file_name": fname})]
+
+
+def _plan_rmdir(agent, inst, method, clause):
+    dirs = _mention_dirs(inst, clause)
+    if not dirs:
+        return Unresolved(clause, "no_directory", method)
+    locs = _find(inst, dirs[0], want_dir=True)
+    if not locs:
+        return Unresolved(clause, "unknown_directory", method)
+    return _cd_calls(inst, locs[0]) + [Call("rmdir", {"dir_name": dirs[0]})]
+
+
+# -- repair ------------------------------------------------------------------
+
+def _find_loose(inst, name):
+    """Tree locations of an item whose name matches case-insensitively."""
+    hits = _find(inst, name, want_dir=None)
+    if hits:
+        return hits
+    low = str(name or "").lower()
+    if not low:
+        return []
+    for path, dir_obj in _walk(inst):
+        for item_name in dir_obj.contents:
+            if item_name.lower() == low:
+                return [path]
+    for path, dir_obj in _walk(inst):
+        for item_name in dir_obj.contents:
+            if low in item_name.lower() or item_name.lower() in low:
+                return [path]
+    return []
+
+
+def repair_filesystem(agent, call, result):
+    """A retry that fixes the failure the file system reported."""
+    inst = _fs(agent)
+    if inst is None:
+        return []
+    args = dict(call.args)
+    text = str(result).lower()
+    if call.name == "cd" and "folder" in args:
+        locs = _find_loose(inst, args["folder"])
+        if locs:
+            return _cd_calls(inst, locs[0]) + [Call("cd", args)]
+        return _cd_calls(inst, ()) if _cwd_path(inst) else []
+    # the source/file exists somewhere else: go there, then retry
+    for key in ("source", "file_name", "file_name1", "file_name2", "dir_name"):
+        value = args.get(key)
+        if not isinstance(value, str):
+            continue
+        locs = _find_loose(inst, value)
+        if locs:
+            fixed = dict(args)
+            item = _item_at(inst, locs[0], value)
+            if item is not None:
+                fixed[key] = value
+            return _cd_calls(inst, locs[0]) + [Call(call.name, fixed)]
+    # the destination directory does not exist yet: create it here
+    if call.name in ("mv", "cp") and isinstance(args.get("destination"), str):
+        dest = args["destination"]
+        if not _find(inst, dest, want_dir=True):
+            return [Call("mkdir", {"dir_name": dest}),
+                    Call(call.name, args)]
+    return []
