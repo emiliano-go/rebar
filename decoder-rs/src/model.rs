@@ -415,6 +415,7 @@ struct Scratch {
     sc_all: Vec<f32>,
     probs: Vec<f32>,
     order: Vec<usize>,
+    offs: Vec<usize>,
     groups: Vec<Vec<(usize, f32)>>,
     xg: Vec<f32>,
     h_all: Vec<f32>,

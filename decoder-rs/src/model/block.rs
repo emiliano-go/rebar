@@ -510,7 +510,8 @@ impl Decoder {
                 // expert GEMMs share a single pool dispatch instead of one
                 // barrier per expert per matrix.
                 let groups = std::mem::take(&mut s.groups);
-                let mut offs = vec![0usize; e_n];
+                s.offs.resize(e_n, 0);
+                let offs = &mut s.offs[..e_n];
                 let mut off = 0usize;
                 for e in 0..e_n {
                     offs[e] = off;
