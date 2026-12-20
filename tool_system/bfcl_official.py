@@ -292,14 +292,68 @@ _REQUEST_BREAK = re.compile(
     re.I)
 
 
+#: Conjunctions that may separate two requests.  Weak on purpose: a piece is
+#: only split off when it has name evidence for a different function than the
+#: piece before it, so "length 7 and breadth 3" stays one call.
+_WEAK_BREAK = re.compile(r"\s*(?:,\s*)?\b(?:and|also|then|plus)\b\s*", re.I)
+
+
+def _name_evidence(text, specs):
+    """The best offered function for a span, from its own name tokens.
+
+    Returns ``(score, original_name)``.  Tokens shared by most offered names
+    ("calculate", "get") carry no evidence and are ignored: a split must be
+    justified by a name word that distinguishes the candidates, not by a
+    generic verb every function shares.
+    """
+    toks = set(re.findall(r"[a-z0-9]+", (text or "").lower()))
+    names = {}
+    for original, (spec, _am, _dr) in specs.items():
+        names[original] = set(re.findall(r"[a-z0-9]+", original.lower())) \
+            | set(re.findall(r"[a-z0-9]+", str(spec.get("name") or "").lower()))
+    counts = {}
+    for words in names.values():
+        for word in words:
+            counts[word] = counts.get(word, 0) + 1
+    limit = max(2, len(names) // 2)
+    best = (0, None)
+    for original, words in names.items():
+        distinctive = {w for w in words if len(w) >= 3 and counts.get(w, 0) <= limit}
+        score = len(toks & distinctive)
+        if score > best[0]:
+            best = (score, original)
+    return best
+
+
+def _weak_split(piece, specs):
+    """Split a piece at a conjunction only when the sides name different tools."""
+    parts = [p.strip(" ,") for p in _WEAK_BREAK.split(piece) if p.strip(" ,")]
+    if len(parts) < 2:
+        return [piece]
+    groups = []
+    current = parts[0]
+    for part in parts[1:]:
+        _sl, left = _name_evidence(current, specs)
+        s_new, new = _name_evidence(part, specs)
+        if left and new and new != left and s_new > 0 and _sl > 0:
+            groups.append(current)
+            current = part
+        else:
+            current = current + " and " + part
+    groups.append(current)
+    return groups
+
+
 def request_clauses(query, specs):
     """Sub-requests of one turn that offers several functions.
 
     A multi-function instance often asks two things in one sentence ("area
     of a rectangle ... Also, area of a circle").  Routing reads one request
     per turn, so the strong boundaries above split it into the requests the
-    turn actually contains.  A single-function instance is never split:
-    its "and" is an argument list, and the distributive planner owns that.
+    turn actually contains, and a weak conjunction inside a piece is split
+    only when the two sides have name evidence for different functions.
+    A single-function instance is never split: its "and" is an argument
+    list, and the distributive planner owns that.
     """
     if len(specs) < 2:
         return [query]
@@ -307,10 +361,11 @@ def request_clauses(query, specs):
               if p and p.strip(" ,")]
     out = []
     for piece in pieces:
-        if out and len(piece.split()) < 3:
-            out[-1] = out[-1] + " " + piece
-        else:
-            out.append(piece)
+        for part in _weak_split(piece, specs):
+            if out and len(part.split()) < 3:
+                out[-1] = out[-1] + " " + part
+            else:
+                out.append(part)
     return out if len(out) > 1 else [query]
 
 
@@ -352,6 +407,19 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
             for clause in clauses:
                 result = ctl.handle(clause)
                 raw_calls.extend(calls_from_result(result, specs))
+            if not raw_calls and not _is_irrelevance(category) \
+                    and not _is_relevance(category):
+                # A bounded shortlist that is ambiguous is inspected, not
+                # guessed: name the best candidate operation in the request
+                # and let the turn decide again.  Only the top candidate is
+                # tried, so this stays a lookup step and not a sweep.
+                from core_py.schema_surface import bounded_shortlist
+                short = bounded_shortlist(query, [v[0] for v in specs.values()],
+                                              k=1)
+                if short["candidates"]:
+                    hint = short["candidates"][0]
+                    result = ctl.handle("%s (using %s)" % (query, hint))
+                    raw_calls = calls_from_result(result, specs)
             veto = None
             if raw_calls and ABSTAIN is not None and ABSTAIN.tools_enabled():
                 decision = ABSTAIN.decide_tools(

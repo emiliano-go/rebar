@@ -866,6 +866,57 @@ class CreateMixin:
         names = ([str(first)] if first else []) + [str(p) for p in extra]
         fields[person_f] = " and ".join(names)
         fields.pop("_persons", None)
+    def _respectively_rows(self, text, tool, t, fields, since):
+        """Paired lists under "respectively" are one call per pair.
+
+        "Taylor Swift and Maroon 5, with 20 and 15 minutes respectively"
+        states two argument sets whose items correspond by position.  Each
+        field's stated values are collected by re-extracting with only that
+        field masked, so a list is never consumed by another field's mask.
+        A string the extractor kept whole is split at its source span, which
+        keeps a trailing token ("Maroon 5") the stored value dropped.  Lists
+        of different lengths are zipped with the shorter side broadcast.
+        """
+        low = text.lower()
+        if "respectively" not in low:
+            return None
+        from core_py.call_plan import pair_lists, source_atoms
+        head = text[:low.rindex("respectively")]
+        lists = {}
+        for field in t["fields"]:
+            if str(field).startswith("_"):
+                continue
+            vals, rest = [], head
+            for _ in range(self._MULTI_CREATE_CAP):
+                got = self.extract(rest, tool).get(field)
+                if got in (None, "", [], {}) or any(got == v for v in vals):
+                    break
+                vals.append(got)
+                rest = _mask_bound(rest, [got])
+            if len(vals) > 1:
+                lists[field] = vals
+        if not lists or max(len(v) for v in lists.values()) < 2:
+            return None
+        n = max(len(v) for v in lists.values())
+        for field, vals in list(lists.items()):
+            if len(vals) == 1 and isinstance(vals[0], str) and n > 1:
+                atoms = source_atoms(head, vals[0])
+                if len(atoms) == n:
+                    lists[field] = atoms
+        rows = pair_lists(lists)
+        if len(rows) < 2:
+            return None
+        calls = []
+        for row in rows:
+            one = dict(fields)
+            one.update(row)
+            if any(not one.get(k) for k in REQ_FIELDS.get(tool, ())):
+                return None
+            calls.append(one)
+        if len({json.dumps(c, sort_keys=True, default=str)
+                for c in calls}) < 2:
+            return None
+        return self._run_many([text] * len(calls), calls, tool, t, since)
     def _distribute_create(self, text, tool, t, fields, since):
         """One request stating several argument sets for one call is
         several calls.
@@ -882,6 +933,10 @@ class CreateMixin:
         """
         if not t.get("multi_call") or getattr(self, "_multi_depth", 0):
             return None
+        paired = (self._respectively_rows(text, tool, t, fields, since)
+                  if hasattr(self, "_respectively_rows") else None)
+        if paired is not None:
+            return paired
         rows = [dict(fields)]
         remaining = _mask_bound(
             text, [v for k, v in fields.items()
