@@ -600,3 +600,21 @@ Scan date: 2026-12-20. Window: submittedDate:[202512010000 TO 202612202359] (arX
 | 2512.03627 | MemVerse: Multimodal Memory for Lifelong Learning Agents | 2025-12-03 | A |
 | 2512.02425 | WorldMM: Dynamic Multimodal Memory Agent for Long Video Reasoning | 2025-12-02 | A |
 | 2512.01953 | KV Pareto: Systems-Level Optimization of KV Cache and Model Compression for Long Context Inference | 2025-12-01 | A |
+
+## Second pass (2026-12-20): cross-referenced findings
+
+No new arXiv records were harvested in the second pass. The sources were existing
+findings, read for cross-domain synthesis:
+
+| Source | Depth | What was taken |
+|---|---|---|
+| `super-memory/README.md`, `INDEX.md`, `simulations.md` (this scan, first pass) | F | C1-C10 and candidates 01-07 |
+| `super-decode/INDEX.md` plus findings 01 and 05; 02-07 via the index | F (index + 2 full) | row-packed band sweeps, regime-gated speculation, prefix admission, negative decode levers |
+| `novel-reasoning-systems/INDEX.md` and finding 03 (recall certificate) | F | audit-based pool recall, sign test, obligation allocation, ledger closure |
+| `novel-eval-systems/INDEX.md` | F (index) | equivalence certification, judge-error regions, partial identification, escalation gain |
+| `novel-storage-systems/INDEX.md` | F (index) | AFI interval treap with adjudication and taint; CPQI certified search |
+| `novel-memory-systems/INDEX.md`, `memory-organs/INDEX.md`, `breakthrough-lme/INDEX.md`, `qa-retrieval-composition/INDEX.md`, `cross-domain/INDEX.md` | F (index) | prior conclusions used for novelty checks |
+| `super-transformers/` | unavailable | directory absent in this checkout |
+
+Depth legend as above: **F** = read in depth (full text or full finding), **A** =
+screened at abstract/metadata level.

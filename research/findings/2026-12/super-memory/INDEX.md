@@ -2,7 +2,8 @@
 
 Scan date 2026-12-20. Window 2025-12-01 to 2026-12-20 plus foundational work.
 **591 papers recorded, 38 read in depth, 10 new cross-paper conclusions,
-7 candidate methods, 4 CPU simulations.** Full synthesis:
+7 candidate methods, 4 CPU simulations. Second pass: 5 more cross-domain
+candidates (08-12), 12 total.** Full synthesis:
 [README.md](README.md). Paper table: [papers-read.md](papers-read.md).
 Simulation tables: [simulations.md](simulations.md).
 
@@ -45,3 +46,81 @@ not by paper prestige.
 - 38 deep reads are focused digests, not every appendix.
 - Simulations are toy generative models with assumed noise and utility; they test orderings and crossovers, not effect sizes.
 - The judge dependence is real: C4 and C10 can change sign between exact match and a rubric judge.
+
+---
+
+# Second pass - cross-domain synthesis (08-12)
+
+Date 2026-12-20. Inputs: this scan's first-pass findings, `super-decode/` (7 findings
+and its index), and the earlier `novel-memory-systems`, `novel-reasoning-systems`,
+`novel-eval-systems`, `novel-storage-systems`, `memory-organs`, `breakthrough-lme`,
+`qa-retrieval-composition` and `cross-domain` scans. `super-transformers/` is not
+available in this checkout (the directory is absent), so transformer-side evidence
+comes from the existing cross-domain and storage findings.
+
+Ranked by expected value for Rebar and by how cheaply a test agent can falsify them.
+
+| # | Finding | One-line claim | Combines | Targets | Promise | Confidence | Cheapest test |
+|---|---|---|---|---|---|---|---|
+| 08 | [Certified evidence admission](08-certified-evidence-admission.md) | One certificate over pool, admission, support and judge; the lowest failing level routes the next action | recall certificate + CAG + BFR + equivalence certification | all; precision/attribution | High | Medium-high | offline certificate on 120 saved rows |
+| 09 | [Interval-indexed memory with taint](09-interval-indexed-memory-taint.md) | Three clocks become three interval dimensions in one stabbing index; revocation is taint, not deletion | TCEA + VSR + AFI + CPQI + supersession | temporal, KU, MS | High | Medium | interval treap over synthetic + saved rows |
+| 10 | [Bandwidth-aware evidence scheduling](10-bandwidth-aware-evidence-scheduling.md) | Memory reads and decode rows share one bandwidth budget; schedule by bottleneck regime | row-packed sweeps + regime-gated speculation + prefix admission + memory retrieval | latency at fixed LME | Medium-high | Medium | extend the decode cost model with a memory trace |
+| 11 | [Judge-aware memory evaluation](11-judge-aware-memory-evaluation.md) | Report memory as a certified triple (intrinsic state, certified answer, contamination-bounded clean score) | C7 + equivalence tiers + judge-error regions + partial identification | measurement; answer gate | High (measurement) | Medium-high | triple on 120 judge-labeled rows |
+| 12 | [Obligation-closure memory controller](12-obligation-closure-memory-controller.md) | Answering is ledger closure under a check budget; allocate checks by certified marginal gain, return the open frontier | PCR + obligation allocation + recall certificate + ledger closure + AAP | MS, temporal, preference, KU | High | Medium | 50 hand-written obligations |
+
+## Second-pass conclusions
+
+1. **S1 Certificates compose, and the binding level is measurable.** Pool, admission,
+   support and judge are levels of one certificate, not four heuristics. The lowest
+   failing level tells you whether to expand, gate, repair or abstain (08).
+2. **S2 Three clocks are three interval dimensions.** Event, ingest and consumer time
+   plus taint can live in one stabbing index; a version is never deleted, only
+   adjudicated and tainted (09).
+3. **S3 Memory and decode share a bandwidth budget.** Retrieval depth, KV reservation,
+   evidence prefetch and speculation are one scheduling problem; row packing and
+   speculation are substitutes, not multipliers (10).
+4. **S4 Memory quality is a certified triple, not a score.** Intrinsic state, certified
+   answer and contamination-bounded clean score; the signed gaps attribute the
+   failure to reader, retrieval or memory (11).
+5. **S5 Answering is ledger closure under a budget.** Obligations carry certificates;
+   allocate checks by marginal certified gain; accept only on a sound AND/OR closure;
+   return the frontier otherwise (12).
+6. **S6 The first-pass candidates stack.** ASC shapes records -> IIMT indexes them ->
+   CEA certifies them -> OCMC controls the checks -> JAME measures the result; BAES is
+   the serving-side scheduler. The composition is a proof-carrying memory pipeline,
+   and it is more than the sum because each layer's failure mode is the next layer's
+   input.
+
+## Cross-domain contradictions
+
+| Contradiction | Side A | Side B | Resolution |
+|---|---|---|---|
+| Certify before ranking vs recall over precision | 08: do not rank an uncertifiable pool | Memanto 2604.22085: +20.4 from k=10->40 | Certificate chooses expand vs accept; it does not fix a precision policy |
+| Taint vs usefulness | 09: revoke a lineage when a source is poisoned | the lineage may contain correct facts | Re-derive from an untainted source or qualify; never silently drop |
+| More evidence vs fewer rows | memory: more views raise recall | super-decode: block16 is slower, speculation flips sign | Price evidence rows by marginal answer value per byte; stop at the compute ridge |
+| Judge is informative vs judge is noisy | 11: a tier beats EM | judge variance can exceed system deltas | Report a tier plus an error region; "Undetermined" is a valid verdict |
+| Sound closure vs vacuous bound | 12: accept only a sound AND/OR closure | novel-reasoning 01: union bound negative in 16/100 with 6 obligations | Return `unknown`, not `fail`; stop when the bound cannot improve |
+| Intrinsic vs extrinsic memory | 11: state accuracy is the real object | 2610.05343: source-aware judging changes the number | Report both and the signed gap; do not average |
+
+## Test-agent assignments
+
+Priority order is cheapest-first and measurement-before-build.
+
+| Priority | Candidate | Test | Data | Metric | Pass condition | Agent capability |
+|---|---|---|---|---|---|---|
+| 1 | 11 JAME | Certified triple | 120 independent-judge rows | per-type `I`, `E`, `C`, gap signs, certified ranking | Stable gap signs; at least one ranking flip; 15% contamination certifies no 3-4 point gain | Python, saved rows, no model |
+| 2 | 08 CEA | Certificate levels | 120 judge rows + session metadata | accepted precision, coverage, per-level binding | Accepted precision +10 pts at coverage >= 25% | Python, saved rows, no model |
+| 3 | 12 OCMC | Obligation closure | 50 multi-condition saved questions | closure rate vs EM, greedy vs uniform at budget 4 | Closure positive implies EM >= 80%; greedy >= uniform | Python, saved rows, no model |
+| 4 | 09 IIMT | Interval index | synthetic versions + 120 saved rows | recall@budget, outdated rate, stab latency | +5 recall or -50% outdated on multi-version subset; tie on single-version | Rust or Python, no model |
+| 5 | 10 BAES | Memory-aware decode model | existing multi-session trace + decode cost model | modeled latency at fixed score, regime classification | >= 5% in multi-session, no single-session regression | Rust decode model, no model server |
+
+## Second-pass residual
+
+- No new arXiv records were harvested in this pass; `papers-read.md` gets a
+  cross-reference section listing the sibling findings used, not new paper rows.
+- `super-transformers/` is absent, so the transformer-memory cross is limited to
+  existing `cross-domain` and `novel-storage-systems` findings.
+- The five new candidates are syntheses with test plans, not executed prototypes.
+  Their confidence is lower than the first-pass candidates that have simulations.
+- The stack in S6 is a hypothesis about composition; each pairwise link needs its own
+  test, and the whole stack may cost more than the sum of its parts in tokens.
