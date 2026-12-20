@@ -216,6 +216,36 @@ gate("a request without respectively is left alone",
      CreateMixin._respectively_rows(Fake([{}]), "5 and 10", "t", t, {}, None)
      is None)
 
+# -- argument-set enumeration ---------------------------------------------
+reads = [n for _p, n in P.numeric_readings("$400,000 and 12,50")]
+gate("grouped thousands read as one number", 400000.0 in reads, reads)
+gate("a comma figure keeps both readings",
+     12.5 in reads and 12.0 in reads, reads)
+gate("every spelling of a number is masked",
+     P.mask_values("$400,000 then 400000", [400000]).strip() == "then",
+     P.mask_values("$400,000 then 400000", [400000]))
+gate("a value is stated by value, not by spelling",
+     P.value_stated(400000, "cost $400,000")
+     and P.value_stated(5, "5,10 and 15"))
+gate("anchor words come from name and description",
+     {"radius"} <= P.anchor_words("radius", "The radius in meters"))
+gate("the nearest anchor owns a value",
+     P.attribute_value(20, "height 6 and weight 20",
+                       {"height": {"height"}, "weight": {"weight"}})
+     == "weight")
+gate("a tie attributes to nobody",
+     P.attribute_value(2, "a 2 b", {"a": {"a"}, "b": {"b"}}) is None)
+gate("values are collected in stated order",
+     P.argument_lists(Fake([{"n": 10}, {"n": 15}, {}]).extract,
+                      "n of 5, 10 and 15", "t", {"n": 5},
+                      {"n": "number@n"}) == {"n": [5, 10, 15]},
+     P.argument_lists(Fake([{"n": 10}, {"n": 15}, {}]).extract,
+                      "n of 5, 10 and 15", "t", {"n": 5},
+                      {"n": "number@n"}))
+gate("lists pair into calls with singleton broadcast",
+     P.pair_lists({"a": [1, 2], "b": [10, 20], "c": ["x"]})
+     == [{"a": 1, "b": 10, "c": "x"}, {"a": 2, "b": 20, "c": "x"}])
+
 # -- repeated-evaluation statistics ---------------------------------------
 ci = ST.mean_ci([0.2, 0.3, 0.25])
 gate("the interval brackets the mean",
