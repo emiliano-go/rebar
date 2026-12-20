@@ -1,0 +1,6 @@
+{
+  "cases": 40,
+  "baseline_writer_delete": {"over_retention": 40, "over_redaction": 20, "wrong_answers": 40, "tokens": 1760},
+  "support_revoke": {"over_retention": 0, "over_redaction": 0, "wrong_answers": 0, "undetermined": 40, "tokens": 1680, "undetermined_reasons": {"missing": 40}},
+  "extra_tokens_per_case": -2.0
+}

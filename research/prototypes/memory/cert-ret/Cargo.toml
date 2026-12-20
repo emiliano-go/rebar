@@ -1,0 +1,19 @@
+[package]
+name = "cert-ret"
+version = "0.1.0"
+edition = "2021"
+description = "Certified budgeted retrieval over an external memory store with per-item error bounds"
+
+[lib]
+name = "cert_ret"
+path = "src/lib.rs"
+
+[[bin]]
+name = "cert-ret-bench"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
