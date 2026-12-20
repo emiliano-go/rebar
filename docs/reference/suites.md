@@ -43,6 +43,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/bench_cost_test.py` | changed since it was recorded: FAILS: 0 | What the benchmark costs, per family, is measured rather than asserted. |
 | `tool_system/bench_discard_test.py` | changed since it was recorded: FAILS: 8 | A model call that answered nothing is a category, not a blank. |
 | `tool_system/bench_metrics_test.py` | BENCH-METRICS-OK | Shared benchmark arithmetic: intervals, conditional rungs, provenance. |
+| `tool_system/bfcl_mt_agent_test.py` | not recorded | Gates for the multi-turn agent's text and ledger primitives. |
 | `tool_system/bfcl_official_test.py` | not recorded | Official BFCL v3 adapter gates: calls map back, literals match the |
 | `tool_system/bfcl_organs_test.py` | not recorded | Gates for the distributive call planner and the adapter's record fan-out. |
 | `tool_system/bfcl_run_test.py` | changed since it was recorded: BFCL-RUN-TEST-OK | BFCL adapter gates: schema types map honestly, unsupported args are counted. |
@@ -441,7 +442,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-426 files: 18 clean, 0 not clean, 0 skipped, 190 changed since recorded, 158 never recorded, 60 recorded by the sibling package.
+427 files: 18 clean, 0 not clean, 0 skipped, 190 changed since recorded, 159 never recorded, 60 recorded by the sibling package.
 
 4 of the 18 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
