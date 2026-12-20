@@ -71,6 +71,8 @@ def _tool_declaration(t):
     }
     if t.get("required"):
         out["req_fields"] = list(t["required"])
+    if t.get("field_labels"):
+        out["field_labels"] = dict(t["field_labels"])
     return out
 
 

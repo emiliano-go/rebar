@@ -140,6 +140,23 @@ def _cell(v):
     return s
 
 
+def _field_labels(tool):
+    """Schema-declared display labels for a tool's columns.
+
+    The renderer never branches on a tool's name: labels live with the
+    vocabulary/registry entry (``field_labels``), so any tool can say what a
+    column means to its users and the same generic table code renders it.
+    """
+    if not tool:
+        return {}
+    try:
+        from core_py.shared import _VOCAB
+        return dict((((_VOCAB.get("tools") or {}).get(tool) or {})
+                     .get("field_labels") or {}))
+    except Exception:
+        return {}
+
+
 def _engine_label(name):
     """A finding engine's user-facing name.
 
@@ -180,30 +197,13 @@ def _kv_table(rows, show_counts=False, tool=None):
     """
     rows = list(rows)
     recs = [row[0] for row in rows]
-    if tool == "travel" and recs:
-        # A trip's title is the place it goes, so a row that never carried a
-        # city still knows where it is: fill it from the title. When every
-        # city is just the title again the column says nothing twice, so it
-        # is dropped rather than printed as "Tokyo | Tokyo".
-        filled = []
-        for rec in recs:
-            one = dict(rec)
-            if not str(one.get("city") or "").strip() and one.get("title"):
-                one["city"] = one["title"]
-            filled.append(one)
-        if all(str(r.get("city") or "").strip().lower()
-               == str(r.get("title") or "").strip().lower() for r in filled):
-            for one in filled:
-                one.pop("city", None)
-        rows = [(one,) + tuple(row[1:]) for one, row in zip(filled, rows)]
-        recs = filled
     # Boolean columns that exist on some rows are flags, not absent facts:
     # a shopping list's Bought column must say "No" on every non-bought row
     # instead of going blank just because the row never stored the False.
     bool_keys = {k for rec in recs for k, v in rec.items()
                  if isinstance(v, bool)}
     lead = [k for k in ("item", "title", "name") if any(k in r for r in recs)]
-    keys = []
+    raw_keys = []
     pool = set()
     for rec in recs:
         for k, v in rec.items():
@@ -212,12 +212,20 @@ def _kv_table(rows, show_counts=False, tool=None):
             if isinstance(v, (str, int, float)) and str(v) != "":
                 pool.add(k)
     for k in lead + [k for k in sorted(pool) if k not in lead]:
-        head = "Saved since" if k == "valid_from" \
-            else "Next renewal" if k == "renewal" else k.title()
-        if tool == "travel" and k == "title":
-            head = "Destination"
-        keys.append(head)
-    heads = keys + (["Count", "Id"] if show_counts else [])
+        raw_keys.append(k)
+    labels = _field_labels(tool)
+    groups = []
+    by_head = {}
+    for k in raw_keys:
+        head = labels.get(k) or (
+            "Saved since" if k == "valid_from"
+            else "Next renewal" if k == "renewal" else k.title())
+        if head in by_head:
+            by_head[head].append(k)
+        else:
+            by_head[head] = [k]
+            groups.append(head)
+    heads = groups + (["Count", "Id"] if show_counts else [])
     out = ["| " + " | ".join(heads) + " |",
            "|" + "---|" * len(heads)]
     empty = 0
@@ -225,15 +233,17 @@ def _kv_table(rows, show_counts=False, tool=None):
         rec, count = row[0], row[1]
         ids = row[2] if len(row) > 2 else [rec.get("id", "")]
         cells = []
-        for name in keys:
-            key = ("valid_from" if name == "Saved since"
-                   else "renewal" if name == "Next renewal"
-                   else "title" if name == "Destination" and tool == "travel"
-                   else name.lower())
-            if key in bool_keys and rec.get(key) is None:
-                v = False
-            else:
-                v = rec.get(key, "")
+        for head in groups:
+            v, key = "", by_head[head][0]
+            for candidate in by_head[head]:
+                cand = (False if candidate in bool_keys
+                        and rec.get(candidate) is None
+                        else rec.get(candidate, ""))
+                has = cand is not None and (
+                    not isinstance(cand, str) or cand.strip() != "")
+                if has:
+                    v, key = cand, candidate
+                    break
             if key == "valid_from" or (
                     isinstance(v, str) and len(v) >= 10 and v[4] == "-"
                     and v[7] == "-"):
@@ -247,8 +257,8 @@ def _kv_table(rows, show_counts=False, tool=None):
         if not any(cells):
             empty += 1
             continue
-        if not cells[0].strip() and keys and keys[0].lower() in (
-                "title", "item", "name"):
+        if not cells[0].strip() and groups \
+                and by_head[groups[0]][0] in ("title", "item", "name"):
             # A record stored without a name is a record defect, but a blank
             # first cell reads as a broken table: say untitled instead.
             cells[0] = "(untitled)"
@@ -308,4 +318,3 @@ def _head_body(head, body, note=""):
     if "\n" in body:
         return head.rstrip(":") + ":" + note + "\n" + body
     return head.rstrip(":") + "." + note + "\n" + body
-
