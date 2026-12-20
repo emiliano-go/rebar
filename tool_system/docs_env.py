@@ -730,6 +730,9 @@ ENV_MEANING = {
     "REBAR_ORG_SECRET_KMS": "module:function KMS/HSM hook returning the 32-byte "
                             "organisation-secrets key; used when "
                             "REBAR_ORG_SECRET_KEY is unset.",
+    "REBAR_ABSTAIN_ORGAN": "1 opts into the frozen deterministic abstention veto organ on consumer answers (can only withhold, never rewrite).",
+    "REBAR_ABSTAIN_ORGAN_DEBUG": "Directory for JSONL debug dumps from the frozen abstention organ.",
+    "REBAR_ABSTAIN_ORGAN_TOOLS": "1 opts into the frozen abstention tool-call gate (measured harmful for simple BFCL; leave off).",
     "REBAR_AUDIT_LOG": "Scratch JSONL path used by the evaluation audit recorder; unset disables audit logging.",
     "REBAR_AUDIT_ANCHOR_HOOK": "module:function external WORM/anchor sink that "
                               "receives each organisation audit checkpoint.",
