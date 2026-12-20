@@ -8,7 +8,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 |---|---|---|---|
 | `access_denied` | `core_py/handle_core.py:683` | 17 | Policy forbids this tool, this argument, or this caller. |
 | `action_not_allowed` | `core_py/handle_exec_parts/route.py:528` | 6 | The tool exists but does not declare that action. |
-| `all_required_bound` | `core_py/call_gate.py:149` | 1 | Not described yet. |
+| `all_required_bound` | `core_py/call_gate.py:149` | 1 | Every required argument was bound but the turn still had no complete executable call, so it was withheld rather than guessed. |
 | `ambiguous` | `core_py/handle_exec_parts/query.py:470` | 4 | More than one record matches and none wins. |
 | `bad_expression` | `tools/calculator_cmd.py:540` | 1 | The sentence was arithmetic but the expression could not be read or evaluated: malformed syntax, a division by zero, an exponent past the calculator's bound, or a result too large to state. The refusal names which, and nothing was executed. |
 | `bad_structure` | `tool_system/rebar_plan.py:172` | 3 | The text was understood as a plan and failed validation (no end line, an empty body, or too many steps), so it is refused rather than repaired into a different query. |
@@ -17,16 +17,16 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `condition_unknown` | `tools/plan_layer.py:850` | 3 | A condition attached to the request could not be evaluated. |
 | `conflicting_sources` | `core_py/reason_context.py:611` | 2 | Two or more stored sources answer the same key with different values and none is stamped newer, so no value is chosen. |
 | `cross_user_denied` | `rebar_mcp_server/engine_tool_ctl.py:571` | 1 | A cross-user aggregation was refused in a restricted MCP session. |
-| `destructive_unconfirmed` | `core_py/handle_exec_parts/route.py:602` | 1 | Not described yet. |
+| `destructive_unconfirmed` | `core_py/handle_exec_parts/route.py:602` | 1 | A destructive tool call was requested without clear confirmation, so the pre-call effect gate refused it. |
 | `empty` | `tools/batch_create.py:140` | 1 | A list entry had no text after its marker, so it was skipped instead of stored as an empty note. |
-| `empty_registry` | `core_py/schema_surface.py:171` | 1 | Not described yet. |
+| `empty_registry` | `core_py/schema_surface.py:171` | 1 | No tools are registered for this session, so nothing can be called or retrieved. |
 | `error` | `tools/plan_layer.py:343` | 1 | A step failed without a more specific reason, or a code tool or check reported an execution error; the message names the failure, and the answer carries it instead of a result that is treated as success. |
 | `failed` | `tools/crud_memory.py:417` | 5 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |
-| `footprint_violation` | `core_py/handle_exec_parts/route.py:595` | 1 | Not described yet. |
+| `footprint_violation` | `core_py/handle_exec_parts/route.py:595` | 1 | An argument fell outside the tool's declared effect footprint, so the call was refused before execution. |
 | `forbidden` | `tools/learning_words.py:554` | 1 | The caller's role or policy does not allow this organisation action; nothing was changed. |
 | `fused_answer` | `tools/docs_mixin_answer.py:863` | 1 | The fused docs-answer policy refused a proposed answer because its shape, unit, or grounded value did not match the archive's typed evidence. |
 | `invalid_value` | `core_py/registry_api.py:266` | 1 | A settings value was outside the declared range, so nothing was saved and the range is named in the refusal. |
-| `needs_user_value` | `core_py/call_gate.py:176` | 1 | Not described yet. |
+| `needs_user_value` | `core_py/call_gate.py:176` | 1 | A required argument was missing and could not be bound from user text or evidence, so the gate asks or declines instead of inventing it. |
 | `no_action` | `core_py/handle_exec_parts/definition.py:39` | 3 | A tool was named but no verb said what to do with it. |
 | `no_database` | `tools/db_cmd.py:45` | 4 | The turn asks about a database and none is connected, so there is nothing to ask: the refusal names the connect command rather than guessing at an empty store. |
 | `no_dimension` | `tools/db_tool.py:725` | 3 | No connected table declares both a dimension and a measure the question names. The refusal lists the declared dimensions rather than mapping to the nearest column. |
@@ -36,11 +36,11 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_record` | `core_py/handle_core.py:611` | 18 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
 | `no_relevant_memory` | `core_py/reason_context.py:610` | 4 | The reasoning context held nothing that shares a subject with the question, so no answer was guessed from nearby rows. |
 | `no_rows` | `tools/chart_render.py:604` | 3 | The database answered the question's shape but no rows match its period or filter, so there is nothing to total. |
-| `no_shared_evidence` | `core_py/schema_surface.py:191` | 1 | Not described yet. |
+| `no_shared_evidence` | `core_py/schema_surface.py:191` | 1 | No registered tool or cited evidence can supply the missing argument, so the call is declined. |
 | `no_stock` | `core_py/handle_gates.py:186` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
 | `no_subject` | `core_py/handle_exec_parts/create.py:375` | 5 | A verb said what to do, but the thing to do it to was not stated. |
 | `no_tool` | `core_py/fallback.py:104` | 98 | No tool was named and no routine knew the word, so nothing was called. |
-| `no_tool_fits` | `core_py/call_gate.py:179` | 2 | Not described yet. |
+| `no_tool_fits` | `core_py/call_gate.py:179` | 2 | The requested action has no compatible registered tool after binding/effects checks. |
 | `no_value` | `core_py/handle_exec_parts/create.py:408` | 6 | The field the verb needs was not given a value. |
 | `nonexistent` | `core_py/handle_exec_parts/definition.py:16` | 18 | The record the action points at is not in the archive. |
 | `not_a_string` | `tools/batch_create.py:124` | 1 | A list item was not a text value, so it was refused instead of being coerced into a record title. |
@@ -54,14 +54,12 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `separator` | `tools/item_list.py:211` | 1 | A list entry was only a visual separator such as ---, so it was skipped instead of stored as a note. |
 | `space_denied` | `rebar_mcp_server/engine_tool_ctl.py:617` | 1 | The caller's space, role or record ACL does not allow the requested read or write, so it was refused. |
 | `stale_epoch` | `rebar_mcp_server/org_sync.py:419` | 1 | The write carried an older tenant or sync epoch than the current one, so it was refused instead of regressing state. |
-| `stale_value` | `core_py/call_gate.py:165` | 1 | Not described yet. |
+| `stale_value` | `core_py/call_gate.py:165` | 1 | An argument value came from superseded evidence, so it is withheld until refreshed. |
 | `teach_refused` | `tools/learn_cmd_basics.py:445` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
 | `tool_ambiguous` | `core_py/handle_exec_parts/route.py:486` | 2 | More than one tool claims the request and none wins. |
 | `unsupported` | `core_py/handle_core.py:104` | 19 | The request asks for something the tool set has no tool for. |
 | `unsupported_field` | `core_py/fallback.py:78` | 5 | A field was named that this tool does not declare. |
-| `value_from_tool` | `core_py/call_gate.py:169` | 1 | Not described yet. |
+| `value_from_tool` | `core_py/call_gate.py:169` | 1 | An argument value was supplied by a prior tool result and is trusted only for that provenance. |
 | `verify_failed` | `tools/goal_layer.py:184` | 2 | The answer was re-read from the store and could not be reproduced, so it was refused rather than shipped with a citation for something it could not stand behind. |
 
 55 reasons.
-
-Reasons in the code with no entry in this page: `all_required_bound`, `destructive_unconfirmed`, `empty_registry`, `footprint_violation`, `needs_user_value`, `no_shared_evidence`, `no_tool_fits`, `stale_value`, `value_from_tool`
