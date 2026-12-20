@@ -18,6 +18,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_ALLOW_ANONYMOUS` | `-` | `tool_system/api_core.py` | 1 accepts callers when no API key is configured. Unset refuses them: loopback is not an identity, so single-user local use opts in explicitly. |
 | `REBAR_ALLOW_EXTRAPOLATED_WINDOW` | `-` | `organ/window_profiles.py` | 1 allows an attention window no arm was trained at. Every record then labels it extrapolated, never trained. |
 | `REBAR_ALLOW_PRIVATE_CONNECTIONS` | `-` | `tool_system/net_guard.py` | 1 lets a user-supplied dashboard or Canvas URL reach a private or loopback address. Unset refuses them, which is what stops a saved URL from becoming a request into the host's own network. |
+| `REBAR_ANSWER_ARB` | `-` | `organ/consumer/answer_select.py` | Answer-selection modes after the consumer answer: `off` (default), `shadow` (record the ledger, aggregate, typed-plan and state candidates in the coverage trace without changing the answer) or `on` (apply the conservative selection: a state stated later than the answer's evidence, or a typed plan over a weak answer, may replace it). |
 | `REBAR_ANSWER_REALIZE` | `1` | `organ/consumer/consumer_extract.py` | 1 enables the gold-blind semantic answer realizer for asked shape/units (default 1; 0 disables). |
 | `REBAR_API_HOST` | `-` | `tool_system/server_mode.py` | Interface the API binds in server mode; default 127.0.0.1. Local mode always binds loopback, and a non-loopback bind without authentication is refused at startup. |
 | `REBAR_API_KEY` | `-` | `tool_system/rebar_cli.py` | Bearer token every guarded endpoint requires; empty means the check is off, which only the loopback bind makes tolerable. |
@@ -77,7 +78,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_COPYGATE` | `1` | `organ/decoder_rust.py` | 0 disables the Rebar7 copy-gate mixed decode (default on for v7 checkpoints). |
 | `REBAR_CORE_RS_LIB` | `-` | `organ/head_train.py` | Path to the core-rs shared library (default: `<repo>/core-rs/target/release/librebar_core.so`). The semantic head trainer uses its `rb_train_head` kernel when the library loads, and falls back to the torch path when it does not. |
 | `REBAR_COVERAGE_FIRST` | `-` | `organ/consumer/coverage_first.py` | Coverage-first evidence modes in the consumer: `order` interleaves retrieved turns by session, `evidence` keeps one span per retrieved session in the answer's evidence, `merge` unions this turn's context packages, `all` runs every part. Unset or `off` reproduces the old line exactly. |
-| `REBAR_ANSWER_ARB` | `-` | `organ/consumer/answer_select.py` | Answer-selection modes after the consumer answer: `off` (default), `shadow` (records the ledger, aggregate, typed-plan and state candidates in the coverage trace without changing the answer) or `on` (applies the conservative selection: a state stated later than the answer's evidence, or a typed plan over a weak answer, may replace it). |
 | `REBAR_COVERAGE_TRACE` | `-` | `organ/consumer/coverage_trace.py` | Path of a JSONL file where the consumer appends one line per answer stage (retrieval package, state-key repair, route, episodic/preference outcome). Diagnostic only; unset writes nothing. |
 | `REBAR_CTL_CACHE` | `-` | `tool_system/api_views.py` | How many workspace controllers stay cached; an evicted idle controller is rebuilt on next use. |
 | `REBAR_DATA_DIR` | `-` | `tool_system/showcase_code_test.py` | Named in the showcase code suite's docstring for the hermetic scratch root its test uses. Not read by product code. |
@@ -406,4 +406,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-396 variables.
+397 variables.
