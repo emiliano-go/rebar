@@ -453,6 +453,12 @@ pub(super) fn span_end(text: &str, from: usize) -> usize {
             break;
         }
     }
+    // The cap is a byte budget, but a span must end on a char boundary:
+    // a multibyte character cut by the cap is backed off whole instead of
+    // panicking the caller's slice.
+    while i > from && !text.is_char_boundary(i) {
+        i -= 1;
+    }
     i
 }
 
