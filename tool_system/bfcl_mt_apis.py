@@ -1,0 +1,899 @@
+"""Mock-API planners for the BFCL multi-turn agent.
+
+Each planner turns one request clause into the calls an operator would make
+against that API: the mutating call the sentence asks for, plus the reads and
+prerequisites its arguments are computed from.  Arguments come from the
+sentence (numbers, quoted names, enums), from live state (the fuel level, the
+order book, the logged-in user), or from a provider call whose returned field
+is the slot's value - expressed as a ``Ref`` into that earlier call.
+
+Nothing here reads the benchmark's answer files: the only inputs are the
+clause, the turn's function catalogue and the mock API state.
+"""
+import re
+
+from bfcl_mt_agent import Call, Ref, Unresolved, numbers, quoted_literals
+
+ALL_DOORS = ["driver", "passenger", "rear_left", "rear_right"]
+
+
+def _low(clause):
+    return str(clause or "").lower()
+
+
+def _nums(clause):
+    return numbers(clause)
+
+
+def _num(clause, default=None, index=0):
+    got = _nums(clause)
+    if len(got) > index:
+        return got[index]
+    return default
+
+
+def _quoted(clause, index=0):
+    got = quoted_literals(clause)
+    return got[index] if len(got) > index else None
+
+
+_PLACE_STOP = set("""i the a an my your our their this that these those it its
+he she they we you there here what how when where who which could can would
+will please kindly hey hi hello let lets after before once if then also and
+but for from to in on at as by with about into over under now finally next
+first last one two three seconds minutes hours days weeks months years
+start stop begin end please thanks thank ok okay alright alrighty
+""".split())
+
+
+def _places(clause):
+    """Capitalised place-like spans, in order, without sentence openers."""
+    spans = re.findall(r"\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*\b", str(clause or ""))
+    out = []
+    for span in spans:
+        head = span.split()[0].lower()
+        if head in _PLACE_STOP:
+            # keep the tail of "in San Francisco"-style spans
+            tail = span.split()[1:]
+            if tail:
+                span = " ".join(tail)
+            else:
+                continue
+        if span not in out:
+            out.append(span)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# VehicleControlAPI
+
+_VEHICLE_DISPLAY = {
+    "fuel": r"\bfuel\b|\bgas\b|\btank\b",
+    "doors": r"\bdoor",
+    "climate": r"\bclimate\b|\btemperature\b|\bfan\b|\bac\b",
+    "headlights": r"\bheadlight",
+    "parkingBrake": r"\bparking brake\b|\bhandbrake\b",
+    "brakePedal": r"\bbrake pedal\b",
+    "engine": r"\bengine\b",
+    "battery": r"\bbattery\b",
+}
+
+
+def _doors(clause_low):
+    found = []
+    if re.search(r"\bdriver\b", clause_low):
+        found.append("driver")
+    if re.search(r"\bpassenger\b", clause_low):
+        found.append("passenger")
+    if re.search(r"rear left|back left|left rear", clause_low):
+        found.append("rear_left")
+    if re.search(r"rear right|back right|right rear", clause_low):
+        found.append("rear_right")
+    if re.search(r"front left", clause_low) and "driver" not in found:
+        found.append("driver")
+    if re.search(r"front right", clause_low) and "passenger" not in found:
+        found.append("passenger")
+    return found or list(ALL_DOORS)
+
+
+def plan_vehicle(agent, method, clause):
+    inst = agent.instance_for("VehicleControlAPI")
+    if inst is None:
+        return Unresolved(clause, "no_vehicle")
+    name = method.name
+    low = _low(clause)
+    fn = globals().get("_veh_" + name)
+    if fn is None:
+        return Unresolved(clause, "no_vehicle_rule", method)
+    return fn(agent, inst, method, clause, low)
+
+
+def _veh_lockDoors(agent, inst, method, clause, low):
+    unlock = re.search(r"\bunlock|\bopen the door|\brelease", low) is not None
+    return [Call("lockDoors", {"unlock": unlock, "door": _doors(low)})]
+
+
+def _veh_setHeadlights(agent, inst, method, clause, low):
+    if re.search(r"\bhigh beam", low):
+        mode = "on"
+    elif re.search(r"\boff\b|\bswitch off\b|\bturn off\b|\bdisable\b", low):
+        mode = "off"
+    elif re.search(r"\bauto\b|\bautomatic\b", low):
+        mode = "auto"
+    else:
+        mode = "on"
+    return [Call("setHeadlights", {"mode": mode})]
+
+
+def _veh_startEngine(agent, inst, method, clause, low):
+    mode = "STOP" if re.search(r"\bstop\b|\bturn off\b|\bshut", low) else "START"
+    calls = []
+    if mode == "START":
+        if getattr(inst, "remainingUnlockedDoors", 0) or any(
+                v == "unlocked" for v in inst.doorStatus.values()):
+            calls.append(Call("lockDoors", {"unlock": False,
+                                            "door": list(ALL_DOORS)}))
+        if getattr(inst, "brakePedalStatus", "released") != "pressed":
+            calls.append(Call("pressBrakePedal", {"pedalPosition": 1.0}))
+    calls.append(Call("startEngine", {"ignitionMode": mode}))
+    return calls
+
+
+def _veh_pressBrakePedal(agent, inst, method, clause, low):
+    return [Call("pressBrakePedal",
+                 {"pedalPosition": float(_num(clause, 1.0))})]
+
+
+def _veh_releaseBrakePedal(agent, inst, method, clause, low):
+    return [Call("releaseBrakePedal", {})]
+
+
+def _veh_fillFuelTank(agent, inst, method, clause, low):
+    target = None
+    m = re.search(r"(?:to|end with|up to|total of|reach)\s*(\d+(?:\.\d+)?)"
+                  r"\s*(?:gallons?|gal)?", low)
+    if m is None:
+        m = re.search(r"(\d+(?:\.\d+)?)\s*gallons?\s*(?:in total|total|overall)",
+                      low)
+    if m:
+        target = float(m.group(1))
+    amount = _num(clause)
+    if target is not None:
+        # compute the difference from live state, through the API's own
+        # gauge so the observation is the one an operator would see
+        current = float(getattr(inst, "fuelLevel", 0.0))
+        return [Call("displayCarStatus", {"option": "fuel"}),
+                Call("fillFuelTank", {"fuelAmount": round(target - current, 2)})]
+    if amount is None:
+        return Unresolved(clause, "no_amount", method)
+    if re.search(r"\bfill\b|\badd\b", low):
+        return [Call("fillFuelTank", {"fuelAmount": float(amount)})]
+    return [Call("fillFuelTank", {"fuelAmount": float(amount)})]
+
+
+def _veh_displayCarStatus(agent, inst, method, clause, low):
+    option = None
+    for name, pattern in _VEHICLE_DISPLAY.items():
+        if re.search(pattern, low):
+            option = name
+            break
+    if option is None:
+        option = "engine"
+    return [Call("displayCarStatus", {"option": option})]
+
+
+def _veh_adjustClimateControl(agent, inst, method, clause, low):
+    args = {}
+    temp = _num(clause)
+    if temp is not None:
+        args["temperature"] = float(temp)
+    if re.search(r"\bfahrenheit\b|\bf\b", low):
+        args["unit"] = "fahrenheit"
+    fan = re.search(r"fan\s*(?:speed)?\s*(?:to|at)?\s*(\d+)", low)
+    if fan:
+        args["fanSpeed"] = int(fan.group(1))
+    for mode in ("auto", "cool", "heat", "defrost"):
+        if re.search(r"\b" + mode + r"\b", low):
+            args["mode"] = mode
+            break
+    if "temperature" not in args:
+        return Unresolved(clause, "no_temperature", method)
+    return [Call("adjustClimateControl", args)]
+
+
+def _veh_setCruiseControl(agent, inst, method, clause, low):
+    nums = _nums(clause)
+    args = {"speed": float(nums[0]) if nums else 60.0,
+            "activate": not re.search(r"\bdeactivate\b|\bturn off\b|\bdisable\b",
+                                      low),
+            "distanceToNextVehicle": float(nums[1]) if len(nums) > 1 else 30.0}
+    return [Call("setCruiseControl", args)]
+
+
+def _veh_set_navigation(agent, inst, method, clause, low):
+    dest = _quoted(clause)
+    if dest is None:
+        m = re.search(r"\bto\s+(.+?)(?:[.?!]|$)", clause)
+        if m:
+            dest = m.group(1).strip(" ,")
+    if dest is None:
+        return Unresolved(clause, "no_destination", method)
+    return [Call("set_navigation", {"destination": dest})]
+
+
+def _veh_activateParkingBrake(agent, inst, method, clause, low):
+    mode = "release" if re.search(r"\brelease\b|\bdisengage\b|\bundo\b",
+                                  low) else "engage"
+    return [Call("activateParkingBrake", {"mode": mode})]
+
+
+def _veh_check_tire_pressure(agent, inst, method, clause, low):
+    return [Call("check_tire_pressure", {})]
+
+
+def _veh_find_nearest_tire_shop(agent, inst, method, clause, low):
+    return [Call("find_nearest_tire_shop", {})]
+
+
+def _veh_get_current_speed(agent, inst, method, clause, low):
+    return [Call("get_current_speed", {})]
+
+
+def _veh_get_outside_temperature_from_google(agent, inst, method, clause, low):
+    return [Call("get_outside_temperature_from_google", {})]
+
+
+def _veh_get_outside_temperature_from_weather_com(agent, inst, method, clause,
+                                                  low):
+    return [Call("get_outside_temperature_from_weather_com", {})]
+
+
+def _veh_gallon_to_liter(agent, inst, method, clause, low):
+    return [Call("gallon_to_liter", {"gallon": float(_num(clause, 0.0))})]
+
+
+def _veh_liter_to_gallon(agent, inst, method, clause, low):
+    return [Call("liter_to_gallon", {"liter": float(_num(clause, 0.0))})]
+
+
+def _veh_get_zipcode_based_on_city(agent, inst, method, clause, low):
+    places = _places(clause)
+    if not places:
+        return Unresolved(clause, "no_city", method)
+    return [Call("get_zipcode_based_on_city", {"city": places[0]})]
+
+
+def _veh_estimate_drive_feasibility_by_mileage(agent, inst, method, clause,
+                                              low):
+    distance = _num(clause)
+    if distance is None:
+        return Unresolved(clause, "no_distance", method)
+    return [Call("estimate_drive_feasibility_by_mileage",
+                 {"distance": float(distance)})]
+
+
+def _veh_estimate_distance(agent, inst, method, clause, low):
+    places = _places(clause)
+    if len(places) < 2:
+        return Unresolved(clause, "need_two_cities", method)
+    a, b = places[0], places[1]
+    return [Call("get_zipcode_based_on_city", {"city": a}),
+            Call("get_zipcode_based_on_city", {"city": b}),
+            Call("estimate_distance",
+                 {"cityA": Ref(0, "zipcode"), "cityB": Ref(1, "zipcode")})]
+
+
+# ---------------------------------------------------------------------------
+# MathAPI
+
+def plan_math(agent, method, clause):
+    low = _low(clause)
+    name = method.name
+    nums = _nums(clause)
+    # a "1, 2, 3" list feeds the list-valued methods
+    listed = re.findall(r"-?\d+(?:\.\d+)?",
+                        (re.search(r"\[([^\]]+)\]", clause) or
+                         re.search(r"(?:numbers?|list|values?)\s*(?:are|:)?\s*"
+                                   r"((?:-?\d+(?:\.\d+)?[,\s]+)+)", low)
+                         or [None, ""])[1] if re.search(
+                             r"\[|\bnumbers?\b|\blist\b|\bvalues?\b", low)
+                        else "")
+    values = [float(x) for x in listed] if listed else [float(n) for n in nums]
+    args = {}
+
+    def take(key, idx=0, default=None, cast=float):
+        if len(values) > idx:
+            args[key] = cast(values[idx])
+        elif default is not None:
+            args[key] = default
+
+    if name in ("mean", "max_value", "min_value", "sum_values",
+                "standard_deviation"):
+        if not values:
+            return Unresolved(clause, "no_numbers", method)
+        args["numbers"] = values
+    elif name in ("add", "subtract", "multiply", "divide"):
+        take("a", 0)
+        take("b", 1)
+    elif name == "power":
+        take("base", 0)
+        take("exponent", 1)
+    elif name == "absolute_value":
+        take("number", 0)
+    elif name in ("square_root", "logarithm"):
+        take("number" if name == "square_root" else "value", 0)
+        if name == "logarithm":
+            take("base", 1, 10.0)
+        take("precision", 2 if name == "square_root" else 1, 2, int)
+    elif name == "percentage":
+        take("part", 0)
+        take("whole", 1)
+    elif name == "round_number":
+        take("number", 0)
+        take("decimal_places", 1, 0, int)
+    elif name in ("si_unit_conversion", "imperial_si_conversion"):
+        take("value", 0)
+        units = re.findall(r"\b(?:km|m|cm|mm|kg|g|mg|lb|lbs|mile|miles|foot|"
+                           r"feet|inch|inches|liter|liters|gallon|gallons|"
+                           r"celsius|fahrenheit|kelvin)\b", low)
+        if len(units) >= 2:
+            args["unit_in"] = units[0]
+            args["unit_out"] = units[1]
+    else:
+        return Unresolved(clause, "no_math_rule", method)
+    missing = [p for p in method.required if p not in args]
+    if missing:
+        return Unresolved(clause, "missing:%s" % ",".join(missing), method,
+                          args)
+    return [Call(name, args)]
+
+
+# ---------------------------------------------------------------------------
+# MessageAPI
+
+def plan_message(agent, method, clause):
+    inst = agent.instance_for("MessageAPI")
+    low = _low(clause)
+    name = method.name
+    args = {}
+    qs = quoted_literals(clause)
+    if name == "message_login":
+        m = re.search(r"\bUSR\d+\b", clause) or re.search(
+            r"(?:user\s*id|id)\s*(?:is|:)?\s*'?(\w+)'?", clause, re.I)
+        if m:
+            args["user_id"] = m.group(0)
+        else:
+            return Unresolved(clause, "no_user_id", method)
+    elif name == "add_contact":
+        if not qs:
+            return Unresolved(clause, "no_contact_name", method)
+        args["user_name"] = qs[0]
+    elif name == "send_message":
+        m = re.search(r"\bUSR\d+\b", clause)
+        receiver = m.group(0) if m else (
+            inst.user_map.get(qs[0]) if qs and inst is not None
+            and qs[0] in inst.user_map else None)
+        if receiver is None:
+            # a named person: "send to Kelly"
+            people = [n for n in (getattr(inst, "user_map", {}) or {})
+                      if re.search(r"\b" + re.escape(n) + r"\b", clause)]
+            receiver = (inst.user_map[people[0]] if people else None)
+        if receiver is None:
+            receiver = agent.facts.get("receiver_id", "user_id")
+        content = None
+        for q in reversed(qs):
+            if q != receiver and not re.fullmatch(r"USR\d+", q):
+                content = q
+                break
+        if content is None:
+            content = agent.facts.get("content", "message")
+        if receiver is not None:
+            args["receiver_id"] = receiver
+        if content is not None:
+            args["message"] = content
+    elif name in ("view_messages_sent", "get_message_stats",
+                  "message_get_login_status", "list_users"):
+        pass
+    elif name == "get_user_id":
+        if not qs:
+            return Unresolved(clause, "no_user", method)
+        args["user"] = qs[0]
+    elif name == "search_messages":
+        keyword = qs[0] if qs else None
+        if keyword is None:
+            return Unresolved(clause, "no_keyword", method)
+        args["keyword"] = keyword
+    elif name == "delete_message":
+        receiver = agent.facts.get("receiver_id")
+        if receiver is None:
+            m = re.search(r"\bUSR\d+\b", clause)
+            receiver = m.group(0) if m else None
+        if receiver is None:
+            return Unresolved(clause, "no_receiver", method)
+        args["receiver_id"] = receiver
+    missing = [p for p in method.required if p not in args]
+    if missing:
+        return Unresolved(clause, "missing:%s" % ",".join(missing), method,
+                          args)
+    return [Call(name, args)]
+
+
+# ---------------------------------------------------------------------------
+# TwitterAPI
+
+def plan_twitter(agent, method, clause):
+    low = _low(clause)
+    name = method.name
+    args = {}
+    qs = quoted_literals(clause)
+    if name == "authenticate_twitter":
+        user = re.search(r"(?:username|user name|user)\s*(?:is|:)?\s*"
+                         r"['\"]?([\w.@-]+)", clause, re.I)
+        pw = re.search(r"password\s*(?:is|:)?\s*['\"]?([^\s'\"]+)", clause,
+                       re.I)
+        inst = agent.instance_for("TwitterAPI")
+        args["username"] = user.group(1) if user else getattr(inst, "username",
+                                                             "")
+        args["password"] = pw.group(1) if pw else getattr(inst, "password", "")
+    elif name == "post_tweet":
+        content = None
+        for q in qs:
+            if len(q.split()) >= 2 and not q.startswith("#"):
+                content = q
+                break
+        if content is None:
+            content = agent.facts.get("content", "diff_lines",
+                                      "matching_lines", "sorted_content",
+                                      "last_lines")
+        if isinstance(content, list):
+            content = "\n".join(str(x) for x in content)
+        if content is None:
+            return Unresolved(clause, "no_content", method)
+        args["content"] = content
+        tags = re.findall(r"#\w+", clause)
+        if tags:
+            args["tags"] = tags
+        mentions = re.findall(r"(?:mention|tag|to)\s+@?([A-Z][a-z]+)", clause)
+        if mentions:
+            args["mentions"] = mentions
+    elif name == "retweet":
+        tweet_id = agent.facts.get("tweet_id")
+        if tweet_id is None:
+            tweet_id = agent._latest_state_id("tweet")
+        if tweet_id is None:
+            return Unresolved(clause, "no_tweet", method)
+        args["tweet_id"] = tweet_id
+    elif name == "comment":
+        tweet_id = agent.facts.get("tweet_id")
+        if tweet_id is None:
+            tweet_id = agent._latest_state_id("tweet")
+        content = qs[0] if qs else agent.facts.get("content")
+        if tweet_id is None or content is None:
+            return Unresolved(clause, "missing:tweet_id,comment", method)
+        args["tweet_id"] = tweet_id
+        args["comment_content"] = content
+    elif name == "follow_user":
+        target = qs[0] if qs else None
+        if target is None:
+            m = re.search(r"follow\s+([A-Za-z_]\w+)", clause, re.I)
+            target = m.group(1) if m else None
+        if target is None:
+            return Unresolved(clause, "no_user", method)
+        args["username_to_follow"] = target
+    elif name == "unfollow_user":
+        target = qs[0] if qs else None
+        if target is None:
+            m = re.search(r"unfollow\s+([A-Za-z_]\w+)", clause, re.I)
+            target = m.group(1) if m else None
+        if target is None:
+            return Unresolved(clause, "no_user", method)
+        args["username_to_unfollow"] = target
+    elif name in ("get_tweet", "get_tweet_comments"):
+        tweet_id = agent.facts.get("tweet_id") or agent._latest_state_id(
+            "tweet")
+        if tweet_id is None:
+            return Unresolved(clause, "no_tweet", method)
+        args["tweet_id"] = tweet_id
+    elif name == "get_user_stats":
+        target = qs[0] if qs else None
+        if target is None:
+            return Unresolved(clause, "no_user", method)
+        args["username"] = target
+    elif name == "get_user_tweets":
+        target = qs[0] if qs else getattr(
+            agent.instance_for("TwitterAPI"), "username", None)
+        args["username"] = target
+    elif name == "mention":
+        tweet_id = agent.facts.get("tweet_id") or agent._latest_state_id(
+            "tweet")
+        users = re.findall(r"@?([A-Z][a-z]+)", clause)
+        if tweet_id is None or not users:
+            return Unresolved(clause, "missing:mention", method)
+        args["tweet_id"] = tweet_id
+        args["mentioned_usernames"] = users
+    elif name in ("posting_get_login_status", "list_all_following"):
+        pass
+    elif name == "search_tweets":
+        keyword = qs[0] if qs else None
+        if keyword is None:
+            return Unresolved(clause, "no_keyword", method)
+        args["keyword"] = keyword
+    missing = [p for p in method.required if p not in args]
+    if missing:
+        return Unresolved(clause, "missing:%s" % ",".join(missing), method,
+                          args)
+    return [Call(name, args)]
+
+
+# ---------------------------------------------------------------------------
+# TicketAPI
+
+def plan_ticket(agent, method, clause):
+    name = method.name
+    args = {}
+    qs = quoted_literals(clause)
+    inst = agent.instance_for("TicketAPI")
+    if name == "ticket_login":
+        user = re.search(r"(?:username|user name)\s*(?:is|:)?\s*['\"]?"
+                         r"([\w.@-]+)", clause, re.I)
+        pw = re.search(r"password\s*(?:is|:)?\s*['\"]?([\w.@#$!-]+)", clause,
+                       re.I)
+        if not user or not pw:
+            return Unresolved(clause, "missing:credentials", method)
+        args["username"] = user.group(1)
+        args["password"] = pw.group(1)
+    elif name == "create_ticket":
+        title = qs[0] if qs else None
+        if title is None:
+            return Unresolved(clause, "no_title", method)
+        args["title"] = title
+        desc = qs[1] if len(qs) > 1 else ""
+        args["description"] = desc
+        num = _num(clause)
+        if num is not None:
+            args["priority"] = int(num)
+    elif name == "get_ticket":
+        tid = agent.facts.get("ticket_id") or agent._latest_state_id("ticket")
+        if tid is None:
+            return Unresolved(clause, "no_ticket_id", method)
+        args["ticket_id"] = tid
+    elif name == "close_ticket":
+        tid = agent.facts.get("ticket_id") or agent._latest_state_id("ticket")
+        if tid is None:
+            return Unresolved(clause, "no_ticket_id", method)
+        args["ticket_id"] = tid
+    elif name == "resolve_ticket":
+        tid = agent.facts.get("ticket_id") or agent._latest_state_id("ticket")
+        resolution = qs[-1] if qs else "Resolved"
+        if tid is None:
+            return Unresolved(clause, "no_ticket_id", method)
+        args["ticket_id"] = tid
+        args["resolution"] = resolution
+    elif name == "edit_ticket":
+        tid = agent.facts.get("ticket_id") or agent._latest_state_id("ticket")
+        if tid is None or not qs:
+            return Unresolved(clause, "missing:ticket_id,updates", method)
+        args["ticket_id"] = tid
+        args["updates"] = {"description": qs[0]}
+    elif name == "get_user_tickets":
+        if re.search(r"\bclosed\b", _low(clause)):
+            args["status"] = "closed"
+        elif re.search(r"\bresolved\b", _low(clause)):
+            args["status"] = "resolved"
+        elif re.search(r"\bopen\b", _low(clause)):
+            args["status"] = "open"
+    elif name in ("ticket_get_login_status", "logout"):
+        pass
+    missing = [p for p in method.required if p not in args]
+    if missing:
+        return Unresolved(clause, "missing:%s" % ",".join(missing), method,
+                          args)
+    return [Call(name, args)]
+
+
+# ---------------------------------------------------------------------------
+# TradingBot
+
+def plan_trading(agent, method, clause):
+    name = method.name
+    low = _low(clause)
+    args = {}
+    qs = quoted_literals(clause)
+    inst = agent.instance_for("TradingBot")
+    if name == "trading_login":
+        user = re.search(r"(?:username|user name)\s*(?:is|:)?\s*['\"]?"
+                         r"([\w.@-]+)", clause, re.I)
+        pw = re.search(r"password\s*(?:is|:)?\s*['\"]?([\w.@#$!-]+)", clause,
+                       re.I)
+        if not user or not pw:
+            return Unresolved(clause, "missing:credentials", method)
+        args["username"] = user.group(1)
+        args["password"] = pw.group(1)
+    elif name == "get_stock_info":
+        symbol = _stock_symbol(agent, clause)
+        if symbol is None:
+            return Unresolved(clause, "no_symbol", method)
+        args["symbol"] = symbol
+    elif name == "get_symbol_by_name":
+        m = re.search(r"(?:company|stock)\s+(?:called|named)?\s*['\"]?"
+                      r"([A-Z][\w& ]+)", clause)
+        if not m:
+            return Unresolved(clause, "no_name", method)
+        args["name"] = m.group(1).strip()
+    elif name == "add_to_watchlist":
+        symbol = _stock_symbol(agent, clause)
+        if symbol is None:
+            return Unresolved(clause, "no_symbol", method)
+        args["stock"] = symbol
+    elif name == "remove_stock_from_watchlist":
+        symbol = _stock_symbol(agent, clause)
+        if symbol is None:
+            return Unresolved(clause, "no_symbol", method)
+        args["symbol"] = symbol
+    elif name == "place_order":
+        symbol = _stock_symbol(agent, clause)
+        amount = re.search(r"(\d+)\s*(?:shares|stocks?|units?)", low)
+        price = re.search(r"(?:at|price of|for)\s*\$?\s*(\d+(?:\.\d+)?)",
+                          low)
+        order_type = "Sell" if re.search(r"\bsell\b|\bsale\b", low) else "Buy"
+        if symbol is None:
+            return Unresolved(clause, "no_symbol", method)
+        calls = []
+        if not price:
+            # prevailing price: read it first, then place with that value
+            calls.append(Call("get_stock_info", {"symbol": symbol}))
+            price_ref = Ref(len(calls) - 1, "price")
+        else:
+            price_ref = float(price.group(1))
+        args = {"order_type": order_type, "symbol": symbol,
+                "price": price_ref,
+                "amount": int(amount.group(1)) if amount else 1}
+        calls.append(Call("place_order", args))
+        return calls
+    elif name in ("get_order_details", "cancel_order"):
+        oid = agent.facts.get("order_id") or agent._latest_state_id("order")
+        if oid is None:
+            return Unresolved(clause, "no_order_id", method)
+        args["order_id"] = oid
+    elif name == "fund_account":
+        amount = _num(clause)
+        if amount is None:
+            return Unresolved(clause, "no_amount", method)
+        args["amount"] = float(amount)
+    elif name in ("get_account_info", "get_order_history", "get_watchlist",
+                  "get_available_stocks", "get_current_time",
+                  "trading_get_login_status", "trading_logout"):
+        if name == "get_available_stocks":
+            sector = None
+            for word in ("technology", "finance", "automotive", "healthcare",
+                         "consumer", "energy"):
+                if word in low:
+                    sector = word
+            if sector is not None:
+                args["sector"] = sector
+    elif name == "update_market_status":
+        # the time is an observation: ask the clock first, then use it
+        return [Call("get_current_time", {}),
+                Call("update_market_status",
+                     {"current_time_str": Ref(0, "current_time")})]
+    elif name == "filter_stocks_by_price":
+        nums = _nums(clause)
+        stocks = re.findall(r"\b[A-Z]{2,5}\b", clause)
+        if len(nums) < 2:
+            return Unresolved(clause, "need_range", method)
+        args = {"stocks": stocks, "min_price": float(nums[0]),
+                "max_price": float(nums[1])}
+    elif name == "notify_price_change":
+        stocks = re.findall(r"\b[A-Z]{2,5}\b", clause)
+        threshold = _num(clause)
+        if threshold is None:
+            return Unresolved(clause, "no_threshold", method)
+        args = {"stocks": stocks, "threshold": float(threshold)}
+    elif name == "make_transaction":
+        nums = _nums(clause)
+        account = (getattr(inst, "account_info", {}) or {}).get("account_id")
+        xact = "withdrawal" if re.search(r"withdraw", low) else "deposit"
+        if account is None or not nums:
+            return Unresolved(clause, "missing:account,amount", method)
+        args = {"account_id": account, "xact_type": xact,
+                "amount": float(nums[0])}
+    elif name == "update_stock_price":
+        symbol = _stock_symbol(agent, clause)
+        price = _num(clause)
+        if symbol is None or price is None:
+            return Unresolved(clause, "missing:symbol,price", method)
+        args = {"symbol": symbol, "new_price": float(price)}
+    missing = [p for p in method.required if p not in args]
+    if missing:
+        return Unresolved(clause, "missing:%s" % ",".join(missing), method,
+                          args)
+    return [Call(name, args)]
+
+
+def _stock_symbol(agent, clause):
+    """A stock symbol: an explicit ticker, or a company name in live state."""
+    inst = agent.instance_for("TradingBot")
+    stocks = getattr(inst, "stocks", {}) or {}
+    for token in re.findall(r"\b[A-Z]{2,5}\b", clause):
+        if token in stocks:
+            return token
+    qs = quoted_literals(clause)
+    names = list(stocks) + list((getattr(inst, "watch_list", []) or []))
+    for q in qs:
+        if q.upper() in stocks:
+            return q.upper()
+    # company name: match against the stock's registered name table
+    m = re.search(r"(?:company|stock|shares? of)\s+(?:called |named )?"
+                  r"['\"]?([A-Z][\w&]*(?:\s+[A-Z][\w&]*)*)", clause)
+    if m:
+        company = m.group(1).strip()
+        for sym, info in stocks.items():
+            if isinstance(info, dict) and company.lower() in str(
+                    info.get("name", "")).lower():
+                return sym
+        return agent.facts.get("symbol") if company else None
+    return agent.facts.get("symbol")
+
+
+# ---------------------------------------------------------------------------
+# TravelAPI
+
+def plan_travel(agent, method, clause):
+    name = method.name
+    low = _low(clause)
+    args = {}
+    qs = quoted_literals(clause)
+    inst = agent.instance_for("TravelAPI")
+    token = getattr(inst, "access_token", None)
+    if name in ("book_flight", "cancel_booking", "purchase_insurance",
+                "retrieve_invoice", "set_budget_limit", "get_credit_card_balance",
+                "register_credit_card"):
+        if token:
+            args["access_token"] = token
+    if name == "list_all_airports":
+        pass
+    elif name == "get_nearest_airport_by_city":
+        places = _places(clause)
+        if not places:
+            return Unresolved(clause, "no_city", method)
+        args["location"] = places[0]
+    elif name == "get_flight_cost":
+        places = _places(clause)
+        dates = re.findall(r"\b\d{4}-\d{2}-\d{2}\b", clause)
+        date = dates[0] if dates else _date_from_words(clause)
+        travel_class = "economy"
+        for cls in ("business", "first", "premium economy", "economy"):
+            if cls in low:
+                travel_class = cls
+                break
+        calls = []
+        if len(places) >= 2:
+            calls.append(Call("get_nearest_airport_by_city",
+                              {"location": places[0]}))
+            calls.append(Call("get_nearest_airport_by_city",
+                              {"location": places[1]}))
+            args = {"travel_from": Ref(0, "airport"),
+                    "travel_to": Ref(1, "airport")}
+        else:
+            args = {"travel_from": places[0] if places else "",
+                    "travel_to": places[1] if len(places) > 1 else ""}
+        args["travel_date"] = date or ""
+        args["travel_class"] = travel_class
+        missing = [p for p in method.required if p not in args
+                   or args[p] in (None, "")]
+        if missing:
+            return Unresolved(clause, "missing:%s" % ",".join(missing), method,
+                              args)
+        calls.append(Call(name, args))
+        return calls
+    elif name == "compute_exchange_rate":
+        m = re.search(r"\b([A-Z]{3})\b", clause)
+        target = re.search(r"\b(?:to|in|into)\s+([A-Z]{3})\b", clause)
+        value = _num(clause)
+        if not m or not target or value is None:
+            return Unresolved(clause, "missing:currency,value", method)
+        args = {"base_currency": m.group(1), "target_currency": target.group(1),
+                "value": float(value)}
+    elif name == "book_flight":
+        args.update(_travel_booking_args(agent, clause))
+    elif name == "cancel_booking":
+        bid = agent.facts.get("booking_id") or _latest_booking(inst)
+        if bid is None:
+            return Unresolved(clause, "no_booking", method)
+        args["booking_id"] = str(bid)
+    elif name == "purchase_insurance":
+        bid = agent.facts.get("booking_id") or _latest_booking(inst)
+        cost = _num(clause)
+        card = _first_card(inst)
+        if bid is None or cost is None or card is None:
+            return Unresolved(clause, "missing:booking,cost,card", method)
+        typ = "comprehensive" if re.search(r"comprehensive", low) else (
+            "basic" if re.search(r"basic", low) else "comprehensive")
+        args.update({"booking_id": str(bid), "insurance_cost": float(cost),
+                     "card_id": card, "insurance_type": typ})
+    elif name == "retrieve_invoice":
+        bid = agent.facts.get("booking_id") or _latest_booking(inst)
+        if bid is None:
+            return Unresolved(clause, "no_booking", method)
+        args["booking_id"] = str(bid)
+    elif name == "contact_customer_support":
+        bid = agent.facts.get("booking_id") or _latest_booking(inst)
+        message = qs[0] if qs else "Booking-related query."
+        if bid is None:
+            return Unresolved(clause, "no_booking", method)
+        args.update({"booking_id": str(bid), "message": message})
+    elif name == "set_budget_limit":
+        amount = _num(clause)
+        if amount is None:
+            return Unresolved(clause, "no_amount", method)
+        args["budget_limit"] = float(amount)
+    elif name == "get_credit_card_balance":
+        card = _first_card(inst)
+        if card is None:
+            return Unresolved(clause, "no_card", method)
+        args["card_id"] = card
+    elif name == "register_credit_card":
+        nums = re.findall(r"\b\d[\d -]{8,}\d\b", clause)
+        if not nums or len(qs) < 2:
+            return Unresolved(clause, "missing:card", method)
+        args.update({"card_number": nums[0].replace(" ", ""),
+                     "expiration_date": qs[0],
+                     "cardholder_name": qs[1],
+                     "card_verification_number": int(
+                         re.search(r"\b\d{3,4}\b", nums[-1]).group(0)
+                         if re.search(r"\b\d{3,4}\b", nums[-1]) else 123)})
+    elif name == "verify_traveler_information":
+        nums = re.findall(r"\b\d[\d -]{6,}\d\b|\b[A-Z]\w+\d\w*\b", clause)
+        if len(qs) < 2 or not nums:
+            return Unresolved(clause, "missing:traveler", method)
+        args.update({"first_name": qs[0], "last_name": qs[1],
+                     "passport_number": nums[-1],
+                     "date_of_birth": (_date_from_words(clause) or "")})
+    elif name == "authenticate_travel":
+        inst = agent.instance_for("TravelAPI")
+        args = {"client_id": "client_id", "client_secret": "client_secret",
+                "refresh_token": "refresh_token", "grant_type": "refresh",
+                "user_first_name": getattr(inst, "user_first_name", ""),
+                "user_last_name": getattr(inst, "user_last_name", "")}
+    elif name in ("travel_get_login_status", "get_all_credit_cards",
+                  "get_budget_fiscal_year"):
+        pass
+    missing = [p for p in method.required if p not in args]
+    if missing:
+        return Unresolved(clause, "missing:%s" % ",".join(missing), method,
+                          args)
+    return [Call(name, args)]
+
+
+def _first_card(inst):
+    cards = getattr(inst, "credit_card_list", {}) or {}
+    return next(iter(cards), None)
+
+
+def _latest_booking(inst):
+    rec = getattr(inst, "booking_record", {}) or {}
+    return max(rec) if rec else None
+
+
+def _travel_booking_args(agent, clause):
+    return {}
+
+
+def _date_from_words(clause):
+    """A date phrase in the sentence as an ISO date, or None."""
+    months = {m: i + 1 for i, m in enumerate(
+        ["january", "february", "march", "april", "may", "june", "july",
+         "august", "september", "october", "november", "december"])}
+    low = _low(clause)
+    m = re.search(r"(\d{1,2})(?:st|nd|rd|th)?\s+(?:day of\s+)?([a-z]+)"
+                  r"(?:\s*,?\s*(\d{4}))?", low)
+    if m and m.group(2) in months:
+        day = int(m.group(1))
+        year = int(m.group(3)) if m.group(3) else 2024
+        return "%04d-%02d-%02d" % (year, months[m.group(2)], day)
+    m = re.search(r"([a-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s*(\d{4})?", low)
+    if m and m.group(1) in months:
+        day = int(m.group(2))
+        year = int(m.group(3)) if m.group(3) else 2024
+        return "%04d-%02d-%02d" % (year, months[m.group(1)], day)
+    return None
