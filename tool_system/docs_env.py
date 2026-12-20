@@ -332,6 +332,13 @@ ENV_MEANING = {
                             "in the answer's evidence, `merge` unions this "
                             "turn's context packages, `all` runs every part. "
                             "Unset or `off` reproduces the old line exactly.",
+    "REBAR_ANSWER_ARB": "Answer-selection modes after the consumer answer: "
+                        "`off` (default), `shadow` (record the ledger, "
+                        "aggregate, typed-plan and state candidates in the "
+                        "coverage trace without changing the answer) or `on` "
+                        "(apply the conservative selection: a state stated "
+                        "later than the answer's evidence, or a typed plan "
+                        "over a weak answer, may replace it).",
     "REBAR_COVERAGE_TRACE": "Path of a JSONL file where the consumer appends "
                             "one line per answer stage (retrieval package, "
                             "state-key repair, route, episodic/preference "
