@@ -1,0 +1,17 @@
+[
+  {"alpha": 0, "q": 0.01, "lp_bias": -3.3682, "chapman_bias": -5.5943, "audit_bias": 8.5567, "coverage": 0.9667, "sign_acc": 0.5800, "d0_acc": 0.4867, "frac_det_pos": 0.5133, "replicates": 300},
+  {"alpha": 0, "q": 0.05, "lp_bias": 2.5893, "chapman_bias": 0.3537, "audit_bias": -2.0467, "coverage": 0.9500, "sign_acc": 0.6433, "d0_acc": 0.5000, "frac_det_pos": 0.5000, "replicates": 300},
+  {"alpha": 0, "q": 0.2, "lp_bias": 6.1825, "chapman_bias": 3.9493, "audit_bias": 2.4500, "coverage": 0.9633, "sign_acc": 0.7300, "d0_acc": 0.5133, "frac_det_pos": 0.4867, "replicates": 300},
+  {"alpha": 0.5, "q": 0.01, "lp_bias": -56.5532, "chapman_bias": -58.5360, "audit_bias": -18.2233, "coverage": 0.9700, "sign_acc": 0.5833, "d0_acc": 0.1833, "frac_det_pos": 0.8167, "replicates": 300},
+  {"alpha": 0.5, "q": 0.05, "lp_bias": -53.1609, "chapman_bias": -55.1576, "audit_bias": 1.0033, "coverage": 0.9433, "sign_acc": 0.7300, "d0_acc": 0.1800, "frac_det_pos": 0.8200, "replicates": 300},
+  {"alpha": 0.5, "q": 0.2, "lp_bias": -57.1930, "chapman_bias": -59.1845, "audit_bias": -6.2333, "coverage": 0.9533, "sign_acc": 0.7933, "d0_acc": 0.1700, "frac_det_pos": 0.8300, "replicates": 300},
+  {"alpha": 1, "q": 0.01, "lp_bias": -188.2660, "chapman_bias": -189.7411, "audit_bias": -25.1233, "coverage": 0.9500, "sign_acc": 0.7367, "d0_acc": 0.0000, "frac_det_pos": 1.0000, "replicates": 300},
+  {"alpha": 1, "q": 0.05, "lp_bias": -191.4384, "chapman_bias": -192.9244, "audit_bias": 2.8300, "coverage": 0.9500, "sign_acc": 0.9600, "d0_acc": 0.0000, "frac_det_pos": 1.0000, "replicates": 300},
+  {"alpha": 1, "q": 0.2, "lp_bias": -197.5511, "chapman_bias": -199.0112, "audit_bias": -1.3600, "coverage": 0.9500, "sign_acc": 0.9967, "d0_acc": 0.0000, "frac_det_pos": 1.0000, "replicates": 300},
+  {"alpha": 2, "q": 0.01, "lp_bias": -483.0382, "chapman_bias": -483.6643, "audit_bias": 10.8000, "coverage": 0.9633, "sign_acc": 0.9733, "d0_acc": 0.0000, "frac_det_pos": 1.0000, "replicates": 300},
+  {"alpha": 2, "q": 0.05, "lp_bias": -480.4179, "chapman_bias": -481.0448, "audit_bias": -10.0600, "coverage": 0.9433, "sign_acc": 1.0000, "d0_acc": 0.0000, "frac_det_pos": 1.0000, "replicates": 300},
+  {"alpha": 2, "q": 0.2, "lp_bias": -483.9960, "chapman_bias": -484.6130, "audit_bias": -5.9267, "coverage": 0.9600, "sign_acc": 1.0000, "d0_acc": 0.0000, "frac_det_pos": 1.0000, "replicates": 300},
+  {"alpha": 4, "q": 0.01, "lp_bias": -771.7492, "chapman_bias": -771.8801, "audit_bias": -10.7533, "coverage": 0.9500, "sign_acc": 1.0000, "d0_acc": 0.0000, "frac_det_pos": 1.0000, "replicates": 300},
+  {"alpha": 4, "q": 0.05, "lp_bias": -769.2533, "chapman_bias": -769.3856, "audit_bias": -1.3600, "coverage": 0.9600, "sign_acc": 1.0000, "d0_acc": 0.0000, "frac_det_pos": 1.0000, "replicates": 300},
+  {"alpha": 4, "q": 0.2, "lp_bias": -767.9267, "chapman_bias": -768.0588, "audit_bias": -0.2167, "coverage": 0.9533, "sign_acc": 1.0000, "d0_acc": 0.0000, "frac_det_pos": 1.0000, "replicates": 300}
+]

@@ -1,0 +1,8 @@
+{
+  "b1_policies": {"greedy_density" : {"mean_gap": 0.046954, "mean_ratio": 0.869738, "exact": 212}, "greedy_gain" : {"mean_gap": 0.056278, "mean_ratio": 0.892763, "exact": 220}, "uniform" : {"mean_gap": 0.468079, "mean_ratio": -0.084618, "exact": 80}, "best_single" : {"mean_gap": 0.606196, "mean_ratio": -0.401001, "exact": 72}},
+  "b2a_unit_separable": {"mean_ratio": 1.000000, "min_ratio": 1.000000, "exact": 300, "total": 300},
+  "b2b_unit_general": {"mean_ratio": 0.994087, "min_ratio": 0.095249, "vacuous_at_empty": 72},
+  "b3_stop": {"extensions_checked": 18160, "violations": 0},
+  "b4_slack_by_m": [{"m": 1, "mean": 0.000000, "worst": 0.000000, "non_vacuous": 100}, {"m": 2, "mean": 0.057566, "worst": 0.228060, "non_vacuous": 83}, {"m": 3, "mean": 0.085240, "worst": 0.249907, "non_vacuous": 58}, {"m": 4, "mean": 0.137713, "worst": 0.292065, "non_vacuous": 38}, {"m": 5, "mean": 0.145092, "worst": 0.298567, "non_vacuous": 26}, {"m": 6, "mean": 0.181028, "worst": 0.290410, "non_vacuous": 16}],
+  "b5_lme_admission": {"n": 120, "local_first": {"a": 13, "b": 1, "c": 30, "d": 0, "admit": true, "odds_ratio": 0.0000, "p_admit_bootstrap": 0.6485}, "indep_first": {"a": 13, "b": 16, "c": 30, "d": 0, "admit": true, "odds_ratio": 0.0000, "p_admit_bootstrap": 1.0000}}
+}

@@ -1,0 +1,10 @@
+[package]
+name = "demand-ledger"
+version = "0.1.0"
+edition = "2021"
+description = "Closure-checked obligation ledger with repair-order policies (research prototype)"
+
+[dependencies]
+
+[profile.release]
+opt-level = 2
