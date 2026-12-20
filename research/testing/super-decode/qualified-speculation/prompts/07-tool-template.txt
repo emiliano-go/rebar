@@ -1,0 +1,6 @@
+add milk to my shopping list
+what is on my shopping list
+mark milk as bought
+remove milk from my shopping list
+i spent 12 dollars on coffee
+how much did i spend

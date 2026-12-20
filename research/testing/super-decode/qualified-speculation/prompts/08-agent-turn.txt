@@ -1,0 +1,7 @@
+system: you are rebar, a tool-using agent.
+user: review the decoder and list the files.
+assistant: tool> glob {"pattern": "decoder-rs/src/**/*.rs"}
+tool> decoder-rs/src/lib.rs
+decoder-rs/src/model.rs
+decoder-rs/src/model/step.rs
+assistant: 

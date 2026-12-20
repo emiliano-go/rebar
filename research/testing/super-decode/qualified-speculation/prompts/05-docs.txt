@@ -1,0 +1,4 @@
+The decoder is the byte model used as a repair loop, never as an
+authority. The rules answer everything they can; the network sees only
+refusals, and even then it may only propose a canonical rephrasing of
+what the user already said.
