@@ -111,7 +111,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_FUSED_MARGIN` | `-` | `organ/fused_core_bundle.py` | Margin threshold for prior value selection in fused-core `select`; default 0.0. |
 | `REBAR_FUSED_PROMPT` | `-` | `organ/fused_core_bundle.py` | Character cap for the fused slots prompt tail; default 240. |
 | `REBAR_FUSION` | `<default>` | `tool_system/longmemeval_run.py` | Fused decode modes, a comma list of grammar/trace (or all/default/-name). The core grammar,trace is mandatory and always on: unset uses it, and off/none/0 or -grammar cannot disable it. The variable only adds the optional modes. |
-| `REBAR_FUSION_ANSWER` | `<default>` | `tool_system/longmemeval_run.py` | Server-side fused docs-answer modes: a comma list of verify/render/trace. The core verify,render,trace is mandatory and always on: unset uses it, and 0/off or -verify cannot disable the policy. The variable only adds the optional modes. |
+| `REBAR_FUSION_ANSWER` | `<default>` | `tool_system/longmemeval_run.py` | Server-side fused docs-answer modes: a comma list of verify/render/trace, plus the optional compose arm. The core verify,render,trace is mandatory and always on: unset uses it, and 0/off or -verify cannot disable the policy. The variable only adds the optional modes. |
 | `REBAR_FUSION_BUDGET` | `-` | `organ/fused_answer.py` | Character budget for the fused field prefix; default 240. |
 | `REBAR_FUSION_STRICT` | `-` | `organ/fused_decode.py` | 1 (default) narrows templates only with grounded fused values; 0 keeps the generic form too. |
 | `REBAR_FUSION_TRACE` | `-` | `core_py/fallback.py` | `1` writes one stderr line per candidate the `score` fusion mode asks the model to score. |

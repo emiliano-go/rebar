@@ -343,6 +343,17 @@ Its fields come from three bounded sources - the archive's typed ledger rows tha
 | `verify` | Refuses an answer whose shape the question did not ask for: prose where a count/duration was asked, a unit disagreement (asked hours, answered days), or a zero no field states. |
 | `render` | Removes page furniture, a leading article and a bullet head; completes an asked head noun only when the completed phrase is grounded in the cited span. |
 | `trace` | Records the bounded verdict (modes, field count, verified count, matched/missed source ids, fingerprint, expected vs answer type, units, candidates, reason, before/after) on the result. |
+| `compose` | Optional arm (`REBAR_FUSION_ANSWER=compose`): `organ/answer_plan.py` strips the archive wrapper, refuses a value that is only the question again, and recomputes a two-event day/week/month interval from dated ledger entries when both events match confidently. A recomputation replaces the value only when it disagrees materially (10%), so rounding never trades a correct answer for a restyled one. |
+
+`compose` is measured, not assumed: on the 500-case oracle slice it left
+answerable EM unchanged (.2383, no case gained or lost) and moved F1
+.3307 to .3322 and the local judge .3170 to .3191, with one judge-yes
+gained and none lost. The held-out split is identical to the baseline
+(.1928 EM, .3373 judge). Removing the evidence (`masked`) drops it to EM 0
+with no leaked correct answer, and reordering the sessions (`shuffled`)
+leaves it at the baseline EM, because the planner reads dates, not
+position. It stays an optional arm: the effect is one answer, and the
+default core is the measured, mandatory one.
 
 A refusal is a structured abstain (`status: abstain`, `reason: fused_answer`, `detail` and the trace), not a bare `None`: the docs layer's verdict travels back with its evidence instead of being lost on the way to the pipeline. A consumer abstain that the policy did not cause still falls through to the rest of the pipeline. The policy cannot be switched off; if it raises, the docs layer keeps the consumer's answer and writes the error to stderr, which is the only remaining fallback. Preference questions are exempt from the shape checks: their answer is prose by nature and a rubric is the only gold, so refusing one for "not being a count" would discard the only answer the question can have.
 

@@ -365,11 +365,11 @@ ENV_MEANING = {
     "REBAR_FUSION_STRICT": "1 (default) narrows templates only with grounded "
                            "fused values; 0 keeps the generic form too.",
     "REBAR_FUSION_ANSWER": "Server-side fused docs-answer modes: a comma list "
-                           "of verify/render/trace. The core "
-                           "verify,render,trace is mandatory and always on: "
-                           "unset uses it, and 0/off or -verify cannot disable "
-                           "the policy. The variable only adds the optional "
-                           "modes.",
+                           "of verify/render/trace, plus the optional "
+                           "compose arm. The core verify,render,trace is "
+                           "mandatory and always on: unset uses it, and "
+                           "0/off or -verify cannot disable the policy. The "
+                           "variable only adds the optional modes.",
     "REBAR_PREF_DEBUG": "File path that receives one JSON line of preference "
                         "pipeline detail per turn; unset disables.",
     "REBAR_PREFERENCE": "Preference-advice branch kill switch: unset or any "
