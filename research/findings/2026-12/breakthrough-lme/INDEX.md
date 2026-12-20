@@ -12,7 +12,8 @@ independent papers, and whether a local probe ran).
 
 Every finding folder has `README.md` (claim, mechanism, evidence, transfer),
 `sources.md` (IDs, dates, URLs, quoted numbers) and `experiments.md` (a
-CPU-only prototype). Findings 01 and 02 carry an executed probe with its code.
+CPU-only prototype). Findings 01, 02 and 13 carry an executed probe with its
+code; finding 16 carries an executed simulation.
 
 | # | Finding | Promise | Confidence | Targets |
 |---|---|---|---|---|
@@ -29,6 +30,22 @@ CPU-only prototype). Findings 01 and 02 carry an executed probe with its code.
 | [11](11-traceable-abstraction/) | Abstractions help scale only when every abstract record stays expandable to a concrete source value | Medium | Medium-high (5 papers) | ingestion, retrieval |
 | [12](12-lme-ladder-remaining-gap/) | The LME ladder is reader-dominated and judge-soft; the remaining gap is aggregation, preference synthesis and abstention calibration, not retrieval | Decision | High (10 sources) | strategy |
 
+## Second pass: cross-paper conclusions (13-19)
+
+These cross the first-pass findings with the sibling scans under
+`research/findings/2026-12/` and with newer December 2026 papers. Ranked among
+themselves.
+
+| # | Finding | Promise | Confidence | Crosses with |
+|---|---|---|---|---|
+| [13](13-manufacture-the-pool-before-ranking/) | Manufacture the pool before ranking it: Rebar's fused pool has 17.8% gold recall and produces 0.7% of emitted answers, so a selector over it is capped | Very high | High (3 papers + local probe) | qa-retrieval, small-models-heads |
+| [16](16-verifier-noise-crossover/) | A second opinion helps only below the verifier-noise crossover: under independence the second view must beat chance, and positive error correlation tightens it | High | High (5 papers + simulation) | cross-domain, reasoning-thinking, eval-continual, agents-planning |
+| [15](15-subtract-before-you-add/) | Subtract before you add: read-time suppression of a distractor beats adding a rescue span; store-level deletion must be route-complete and reconstructability-audited | High | High (5 papers + sibling audits) | memory-organs, eval-continual, cross-domain |
+| [14](14-authority-typed-agreement/) | Agreement must span authority and time: two low-authority views agreeing is not certification, and stale-but-active memory is worse than none | High | High (4 sources + local probe) | memory-organs, eval-continual |
+| [18](18-judge-cascade-not-panel/) | Cascade judges with abstention bands instead of averaging a panel: cheap deterministic tier, calibrated head, generative judge only in the uncertain band | High (measurement) | High (6 sources) | memory-organs, eval-continual, qa-retrieval |
+| [17](17-demand-weighted-packing/) | Pack evidence by marginal demand coverage per token, and stop when the best ratio falls below the value of another retrieval round | Medium-high | Medium-high (5 sources) | qa-retrieval, memory-organs |
+| [19](19-scaffolds-are-tools/) | Scaffolds are tools: register each intent scaffold with a schema, precondition, postcondition, cost and per-argument provenance | Medium | Medium-high (6 sources) | tool-calling, agents-planning, breakthrough-bfcl |
+
 ## Suggested order of work
 
 1. Re-run the agreement-tier probe (01) with the existing deterministic readers as
@@ -39,6 +56,10 @@ CPU-only prototype). Findings 01 and 02 carry an executed probe with its code.
 4. Type the PlanExec demands and measure per-slot support against correctness (04).
 5. For multi-session, aggregate a dated session table first and verify the count or
    sum (05).
+6. Raise pool recall with three heterogeneous views before spending on a ranker (13),
+   and admit a view only if its measured error is below the crossover (16).
+7. Repairs should suppress the distractor first, not append a rescue span (15), and
+   authority/validity should gate agreement (14).
 
 ## Residual
 
@@ -47,6 +68,9 @@ CPU-only prototype). Findings 01 and 02 carry an executed probe with its code.
   only); every other experiment is a specified plan.
 - The independent judge labels cover a 120-case stratified sample, not the 500-case
   census, and have no human adjudication. Per-type rates carry wide intervals.
+- The second-pass findings are syntheses across scan notes plus eight newer papers;
+  only 13 and 16 have an executed probe/simulation, and the rest are specified
+  experiments.
 - Several leaderboard numbers in 12 are self-reported and use different judges;
   they are cited as a ladder, not as controlled comparisons.
 - Papers were read at abstract level unless marked F in `papers-read.md`; five were
