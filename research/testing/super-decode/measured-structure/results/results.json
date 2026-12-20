@@ -1,0 +1,1258 @@
+{
+ "ckpt": "/home/eclipse/Documents/GitHub/rebar/models/rebar-intent-v3d.pt",
+ "threads": {
+  "1": {
+   "cpu_ms": 36.46677400000442,
+   "wall_ms": 40.76457803603262
+  },
+  "2": {
+   "cpu_ms": 89.2430950000005,
+   "wall_ms": 53.422914003022015
+  },
+  "4": {
+   "cpu_ms": 285.59181900000397,
+   "wall_ms": 98.7227630103007
+  },
+  "8": {
+   "cpu_ms": 948.2587999999978,
+   "wall_ms": 151.6709439456463
+  },
+  "16": {
+   "cpu_ms": 15103.023809999997,
+   "wall_ms": 1840.1185349794105
+  }
+ },
+ "torch": "2.15.0+cpu",
+ "loadavg": [
+  "58.09",
+  "65.55",
+  "68.15"
+ ],
+ "precision": {
+  "baseline_note": "reference is the unmodified f32 arm",
+  "texts": 11,
+  "configs": {
+   "all_int8": {
+    "kl": 0.003532387993552468,
+    "top1": 0.9686247598041188,
+    "kl_max": 0.005764298606663942,
+    "kl_per_text": {
+     "add milk to my shopping list": 0.0029552248306572437,
+     "remind me to call the dentist on friday at 3pm": 0.002547795884311199,
+     "list the files in the current directory and show their sizes": 0.0032291875686496496,
+     "the quick brown fox jumps over the lazy dog while the sun sets slowly": 0.005764298606663942,
+     "please translate this sentence into spanish and send it to maria": 0.0033106058835983276,
+     "summarize the attached document and list every action item with its owner": 0.003081300063058734,
+     "def f(x):\n    return x * 2 + 1\n": 0.002157925395295024,
+     "SELECT name, size FROM files WHERE size > 1024 ORDER BY size DESC;": 0.0046121468767523766,
+     "Hola, necesito cancelar mi suscripci\u00f3n y pedir un reembolso completo.": 0.003873297479003668,
+     "the market opened lower after the central bank held rates steady for a third meeting, and analysts said the decision was widely expected but the guidance that followed was not, because it removed the reference to further tightening that had been in every statement since march": 0.0042894454672932625,
+     "create a calendar event for next tuesday at 9:30 called sync with the platform team, invite the whole team, and add the meeting notes link": 0.003035039873793721
+    },
+    "weight_bytes": 3152300,
+    "bytes_by_group": {
+     "other": 180,
+     "emb": 34320,
+     "block.other": 47952,
+     "block.qkv": 405504,
+     "block.out": 135168,
+     "block.mlp.w1": 540672,
+     "block.mlp.w3": 540672,
+     "block.mlp.w2": 528384,
+     "pool": 800896,
+     "slow": 101656,
+     "head": 16896
+    },
+    "int8_groups": [
+     "emb",
+     "head",
+     "pool",
+     "slow",
+     "block.qkv",
+     "block.out",
+     "block.mlp.w1",
+     "block.mlp.w3",
+     "block.mlp.w2",
+     "block.other",
+     "other"
+    ],
+    "f16_groups": []
+   },
+   "all_int8_emb_f16": {
+    "kl": 0.0015047941811975431,
+    "top1": 0.9729347174817865,
+    "kl_max": 0.0027526873163878918,
+    "kl_per_text": {
+     "add milk to my shopping list": 0.0008345983806066215,
+     "remind me to call the dentist on friday at 3pm": 0.001132517121732235,
+     "list the files in the current directory and show their sizes": 0.0015616421587765217,
+     "the quick brown fox jumps over the lazy dog while the sun sets slowly": 0.00197966187261045,
+     "please translate this sentence into spanish and send it to maria": 0.0013679573312401772,
+     "summarize the attached document and list every action item with its owner": 0.0009636125760152936,
+     "def f(x):\n    return x * 2 + 1\n": 0.0010787962237372994,
+     "SELECT name, size FROM files WHERE size > 1024 ORDER BY size DESC;": 0.0027526873163878918,
+     "Hola, necesito cancelar mi suscripci\u00f3n y pedir un reembolso completo.": 0.0015787885058671236,
+     "the market opened lower after the central bank held rates steady for a third meeting, and analysts said the decision was widely expected but the guidance that followed was not, because it removed the reference to further tightening that had been in every statement since march": 0.001664655515924096,
+     "create a calendar event for next tuesday at 9:30 called sync with the platform team, invite the whole team, and add the meeting notes link": 0.0016378189902752638
+    },
+    "weight_bytes": 3184540,
+    "bytes_by_group": {
+     "other": 180,
+     "emb": 66560,
+     "block.other": 47952,
+     "block.qkv": 405504,
+     "block.out": 135168,
+     "block.mlp.w1": 540672,
+     "block.mlp.w3": 540672,
+     "block.mlp.w2": 528384,
+     "pool": 800896,
+     "slow": 101656,
+     "head": 16896
+    },
+    "int8_groups": [
+     "emb",
+     "head",
+     "pool",
+     "slow",
+     "block.qkv",
+     "block.out",
+     "block.mlp.w1",
+     "block.mlp.w3",
+     "block.mlp.w2",
+     "block.other",
+     "other"
+    ],
+    "f16_groups": [
+     "emb"
+    ]
+   },
+   "all_int8_emb_head_f16": {
+    "kl": 0.0015047941811975431,
+    "top1": 0.9729347174817865,
+    "kl_max": 0.0027526873163878918,
+    "kl_per_text": {
+     "add milk to my shopping list": 0.0008345983806066215,
+     "remind me to call the dentist on friday at 3pm": 0.001132517121732235,
+     "list the files in the current directory and show their sizes": 0.0015616421587765217,
+     "the quick brown fox jumps over the lazy dog while the sun sets slowly": 0.00197966187261045,
+     "please translate this sentence into spanish and send it to maria": 0.0013679573312401772,
+     "summarize the attached document and list every action item with its owner": 0.0009636125760152936,
+     "def f(x):\n    return x * 2 + 1\n": 0.0010787962237372994,
+     "SELECT name, size FROM files WHERE size > 1024 ORDER BY size DESC;": 0.0027526873163878918,
+     "Hola, necesito cancelar mi suscripci\u00f3n y pedir un reembolso completo.": 0.0015787885058671236,
+     "the market opened lower after the central bank held rates steady for a third meeting, and analysts said the decision was widely expected but the guidance that followed was not, because it removed the reference to further tightening that had been in every statement since march": 0.001664655515924096,
+     "create a calendar event for next tuesday at 9:30 called sync with the platform team, invite the whole team, and add the meeting notes link": 0.0016378189902752638
+    },
+    "weight_bytes": 3200412,
+    "bytes_by_group": {
+     "other": 180,
+     "emb": 66560,
+     "block.other": 47952,
+     "block.qkv": 405504,
+     "block.out": 135168,
+     "block.mlp.w1": 540672,
+     "block.mlp.w3": 540672,
+     "block.mlp.w2": 528384,
+     "pool": 800896,
+     "slow": 101656,
+     "head": 32768
+    },
+    "int8_groups": [
+     "emb",
+     "head",
+     "pool",
+     "slow",
+     "block.qkv",
+     "block.out",
+     "block.mlp.w1",
+     "block.mlp.w3",
+     "block.mlp.w2",
+     "block.other",
+     "other"
+    ],
+    "f16_groups": [
+     "emb",
+     "head"
+    ]
+   },
+   "all_int8_emb_head_slow_f16": {
+    "kl": 0.0015081007732078433,
+    "top1": 0.9729347174817865,
+    "kl_max": 0.002752870786935091,
+    "kl_per_text": {
+     "add milk to my shopping list": 0.0008345983806066215,
+     "remind me to call the dentist on friday at 3pm": 0.001132517121732235,
+     "list the files in the current directory and show their sizes": 0.0015616421587765217,
+     "the quick brown fox jumps over the lazy dog while the sun sets slowly": 0.0019791750237345695,
+     "please translate this sentence into spanish and send it to maria": 0.0013679573312401772,
+     "summarize the attached document and list every action item with its owner": 0.0009660700452513993,
+     "def f(x):\n    return x * 2 + 1\n": 0.0010787962237372994,
+     "SELECT name, size FROM files WHERE size > 1024 ORDER BY size DESC;": 0.002752870786935091,
+     "Hola, necesito cancelar mi suscripci\u00f3n y pedir un reembolso completo.": 0.0015784784918650985,
+     "the market opened lower after the central bank held rates steady for a third meeting, and analysts said the decision was widely expected but the guidance that followed was not, because it removed the reference to further tightening that had been in every statement since march": 0.0016632928745821118,
+     "create a calendar event for next tuesday at 9:30 called sync with the platform team, invite the whole team, and add the meeting notes link": 0.0016737100668251514
+    },
+    "weight_bytes": 3295892,
+    "bytes_by_group": {
+     "other": 180,
+     "emb": 66560,
+     "block.other": 47952,
+     "block.qkv": 405504,
+     "block.out": 135168,
+     "block.mlp.w1": 540672,
+     "block.mlp.w3": 540672,
+     "block.mlp.w2": 528384,
+     "pool": 800896,
+     "slow": 197136,
+     "head": 32768
+    },
+    "int8_groups": [
+     "emb",
+     "head",
+     "pool",
+     "slow",
+     "block.qkv",
+     "block.out",
+     "block.mlp.w1",
+     "block.mlp.w3",
+     "block.mlp.w2",
+     "block.other",
+     "other"
+    ],
+    "f16_groups": [
+     "emb",
+     "head",
+     "slow"
+    ]
+   },
+   "all_int8_emb_head_pool_f16": {
+    "kl": 0.0014873321527953851,
+    "top1": 0.9720064672556791,
+    "kl_max": 0.0028758118860423565,
+    "kl_per_text": {
+     "add milk to my shopping list": 0.0008217752911150455,
+     "remind me to call the dentist on friday at 3pm": 0.0011491075856611133,
+     "list the files in the current directory and show their sizes": 0.0015331074828281999,
+     "the quick brown fox jumps over the lazy dog while the sun sets slowly": 0.0019441504264250398,
+     "please translate this sentence into spanish and send it to maria": 0.00132374232634902,
+     "summarize the attached document and list every action item with its owner": 0.0009635149035602808,
+     "def f(x):\n    return x * 2 + 1\n": 0.0010334544349461794,
+     "SELECT name, size FROM files WHERE size > 1024 ORDER BY size DESC;": 0.0028758118860423565,
+     "Hola, necesito cancelar mi suscripci\u00f3n y pedir un reembolso completo.": 0.0014666661154478788,
+     "the market opened lower after the central bank held rates steady for a third meeting, and analysts said the decision was widely expected but the guidance that followed was not, because it removed the reference to further tightening that had been in every statement since march": 0.0016230880282819271,
+     "create a calendar event for next tuesday at 9:30 called sync with the platform team, invite the whole team, and add the meeting notes link": 0.0016262352000921965
+    },
+    "weight_bytes": 3980572,
+    "bytes_by_group": {
+     "other": 180,
+     "emb": 66560,
+     "block.other": 47952,
+     "block.qkv": 405504,
+     "block.out": 135168,
+     "block.mlp.w1": 540672,
+     "block.mlp.w3": 540672,
+     "block.mlp.w2": 528384,
+     "pool": 1581056,
+     "slow": 101656,
+     "head": 32768
+    },
+    "int8_groups": [
+     "emb",
+     "head",
+     "pool",
+     "slow",
+     "block.qkv",
+     "block.out",
+     "block.mlp.w1",
+     "block.mlp.w3",
+     "block.mlp.w2",
+     "block.other",
+     "other"
+    ],
+    "f16_groups": [
+     "emb",
+     "head",
+     "pool"
+    ]
+   },
+   "all_int8_emb_f16_mlp_f16": {
+    "kl": 0.0009695845232768493,
+    "top1": 0.9840422651984475,
+    "kl_max": 0.0019179368391633034,
+    "kl_per_text": {
+     "add milk to my shopping list": 0.000652059621643275,
+     "remind me to call the dentist on friday at 3pm": 0.0009697484783828259,
+     "list the files in the current directory and show their sizes": 0.001254409085959196,
+     "the quick brown fox jumps over the lazy dog while the sun sets slowly": 0.0010405569337308407,
+     "please translate this sentence into spanish and send it to maria": 0.0006756159127689898,
+     "summarize the attached document and list every action item with its owner": 0.0006649097194895148,
+     "def f(x):\n    return x * 2 + 1\n": 0.0008106065797619522,
+     "SELECT name, size FROM files WHERE size > 1024 ORDER BY size DESC;": 0.0019179368391633034,
+     "Hola, necesito cancelar mi suscripci\u00f3n y pedir un reembolso completo.": 0.0009318121592514217,
+     "the market opened lower after the central bank held rates steady for a third meeting, and analysts said the decision was widely expected but the guidance that followed was not, because it removed the reference to further tightening that had been in every statement since march": 0.0009923778707161546,
+     "create a calendar event for next tuesday at 9:30 called sync with the platform team, invite the whole team, and add the meeting notes link": 0.0007553965551778674
+    },
+    "weight_bytes": 4720540,
+    "bytes_by_group": {
+     "other": 180,
+     "emb": 66560,
+     "block.other": 47952,
+     "block.qkv": 405504,
+     "block.out": 135168,
+     "block.mlp.w1": 1048576,
+     "block.mlp.w3": 1048576,
+     "block.mlp.w2": 1048576,
+     "pool": 800896,
+     "slow": 101656,
+     "head": 16896
+    },
+    "int8_groups": [
+     "emb",
+     "head",
+     "pool",
+     "slow",
+     "block.qkv",
+     "block.out",
+     "block.mlp.w1",
+     "block.mlp.w3",
+     "block.mlp.w2",
+     "block.other",
+     "other"
+    ],
+    "f16_groups": [
+     "emb",
+     "block.mlp.w1",
+     "block.mlp.w3",
+     "block.mlp.w2"
+    ]
+   },
+   "all_int8_emb_f16_qkv_f16": {
+    "kl": 0.001104232177815654,
+    "top1": 0.979343522678722,
+    "kl_max": 0.0017043458065018058,
+    "kl_per_text": {
+     "add milk to my shopping list": 0.00027064932510256767,
+     "remind me to call the dentist on friday at 3pm": 0.0007147689466364682,
+     "list the files in the current directory and show their sizes": 0.0013085504760965705,
+     "the quick brown fox jumps over the lazy dog while the sun sets slowly": 0.0014269895618781447,
+     "please translate this sentence into spanish and send it to maria": 0.0012329836608842015,
+     "summarize the attached document and list every action item with its owner": 0.0007051903521642089,
+     "def f(x):\n    return x * 2 + 1\n": 0.0007242209394462407,
+     "SELECT name, size FROM files WHERE size > 1024 ORDER BY size DESC;": 0.0017043458065018058,
+     "Hola, necesito cancelar mi suscripci\u00f3n y pedir un reembolso completo.": 0.0016048107063397765,
+     "the market opened lower after the central bank held rates steady for a third meeting, and analysts said the decision was widely expected but the guidance that followed was not, because it removed the reference to further tightening that had been in every statement since march": 0.0012463780585676432,
+     "create a calendar event for next tuesday at 9:30 called sync with the platform team, invite the whole team, and add the meeting notes link": 0.001207666122354567
+    },
+    "weight_bytes": 3565468,
+    "bytes_by_group": {
+     "other": 180,
+     "emb": 66560,
+     "block.other": 47952,
+     "block.qkv": 786432,
+     "block.out": 135168,
+     "block.mlp.w1": 540672,
+     "block.mlp.w3": 540672,
+     "block.mlp.w2": 528384,
+     "pool": 800896,
+     "slow": 101656,
+     "head": 16896
+    },
+    "int8_groups": [
+     "emb",
+     "head",
+     "pool",
+     "slow",
+     "block.qkv",
+     "block.out",
+     "block.mlp.w1",
+     "block.mlp.w3",
+     "block.mlp.w2",
+     "block.other",
+     "other"
+    ],
+    "f16_groups": [
+     "emb",
+     "block.qkv"
+    ]
+   },
+   "all_int8_emb_f16_out_f16": {
+    "kl": 0.0012730628474276853,
+    "top1": 0.9753469987349077,
+    "kl_max": 0.0022779975552111864,
+    "kl_per_text": {
+     "add milk to my shopping list": 0.0009629828855395317,
+     "remind me to call the dentist on friday at 3pm": 0.0011972800130024552,
+     "list the files in the current directory and show their sizes": 0.0011420719092711806,
+     "the quick brown fox jumps over the lazy dog while the sun sets slowly": 0.0016696349484845996,
+     "please translate this sentence into spanish and send it to maria": 0.001254485105164349,
+     "summarize the attached document and list every action item with its owner": 0.0008096805540844798,
+     "def f(x):\n    return x * 2 + 1\n": 0.0008103802683763206,
+     "SELECT name, size FROM files WHERE size > 1024 ORDER BY size DESC;": 0.0022779975552111864,
+     "Hola, necesito cancelar mi suscripci\u00f3n y pedir un reembolso completo.": 0.001265409286133945,
+     "the market opened lower after the central bank held rates steady for a third meeting, and analysts said the decision was widely expected but the guidance that followed was not, because it removed the reference to further tightening that had been in every statement since march": 0.0012143277563154697,
+     "create a calendar event for next tuesday at 9:30 called sync with the platform team, invite the whole team, and add the meeting notes link": 0.0013994410401210189
+    },
+    "weight_bytes": 3311516,
+    "bytes_by_group": {
+     "other": 180,
+     "emb": 66560,
+     "block.other": 47952,
+     "block.qkv": 405504,
+     "block.out": 262144,
+     "block.mlp.w1": 540672,
+     "block.mlp.w3": 540672,
+     "block.mlp.w2": 528384,
+     "pool": 800896,
+     "slow": 101656,
+     "head": 16896
+    },
+    "int8_groups": [
+     "emb",
+     "head",
+     "pool",
+     "slow",
+     "block.qkv",
+     "block.out",
+     "block.mlp.w1",
+     "block.mlp.w3",
+     "block.mlp.w2",
+     "block.other",
+     "other"
+    ],
+    "f16_groups": [
+     "emb",
+     "block.out"
+    ]
+   },
+   "all_int8_emb_f16_block_other_f16": {
+    "kl": 0.001361853035632521,
+    "top1": 0.9820895249193365,
+    "kl_max": 0.00200229836627841,
+    "kl_per_text": {
+     "add milk to my shopping list": 0.0006900251028127968,
+     "remind me to call the dentist on friday at 3pm": 0.00102030870039016,
+     "list the files in the current directory and show their sizes": 0.001574247027747333,
+     "the quick brown fox jumps over the lazy dog while the sun sets slowly": 0.0016161794774234295,
+     "please translate this sentence into spanish and send it to maria": 0.0012593839783221483,
+     "summarize the attached document and list every action item with its owner": 0.0010324385948479176,
+     "def f(x):\n    return x * 2 + 1\n": 0.0009843959705904126,
+     "SELECT name, size FROM files WHERE size > 1024 ORDER BY size DESC;": 0.00200229836627841,
+     "Hola, necesito cancelar mi suscripci\u00f3n y pedir un reembolso completo.": 0.0014889815356582403,
+     "the market opened lower after the central bank held rates steady for a third meeting, and analysts said the decision was widely expected but the guidance that followed was not, because it removed the reference to further tightening that had been in every statement since march": 0.001561354030855,
+     "create a calendar event for next tuesday at 9:30 called sync with the platform team, invite the whole team, and add the meeting notes link": 0.0017507706070318818
+    },
+    "weight_bytes": 3225684,
+    "bytes_by_group": {
+     "other": 180,
+     "emb": 66560,
+     "block.other": 89096,
+     "block.qkv": 405504,
+     "block.out": 135168,
+     "block.mlp.w1": 540672,
+     "block.mlp.w3": 540672,
+     "block.mlp.w2": 528384,
+     "pool": 800896,
+     "slow": 101656,
+     "head": 16896
+    },
+    "int8_groups": [
+     "emb",
+     "head",
+     "pool",
+     "slow",
+     "block.qkv",
+     "block.out",
+     "block.mlp.w1",
+     "block.mlp.w3",
+     "block.mlp.w2",
+     "block.other",
+     "other"
+    ],
+    "f16_groups": [
+     "emb",
+     "block.other"
+    ]
+   },
+   "mixed_budget_emb_other_out_qkv_f16": {
+    "kl": 0.0007748674807689068,
+    "top1": 0.9889355030926791,
+    "kl_max": 0.0010962864616885781,
+    "kl_per_text": {
+     "add milk to my shopping list": 0.00040962788625620306,
+     "remind me to call the dentist on friday at 3pm": 0.000703199824783951,
+     "list the files in the current directory and show their sizes": 0.0009066453203558922,
+     "the quick brown fox jumps over the lazy dog while the sun sets slowly": 0.0008333059959113598,
+     "please translate this sentence into spanish and send it to maria": 0.0008209384395740926,
+     "summarize the attached document and list every action item with its owner": 0.0006225049728527665,
+     "def f(x):\n    return x * 2 + 1\n": 0.0004709589993581176,
+     "SELECT name, size FROM files WHERE size > 1024 ORDER BY size DESC;": 0.0008845714619383216,
+     "Hola, necesito cancelar mi suscripci\u00f3n y pedir un reembolso completo.": 0.0010962864616885781,
+     "the market opened lower after the central bank held rates steady for a third meeting, and analysts said the decision was widely expected but the guidance that followed was not, because it removed the reference to further tightening that had been in every statement since march": 0.0008203721954487264,
+     "create a calendar event for next tuesday at 9:30 called sync with the platform team, invite the whole team, and add the meeting notes link": 0.0009551307302899659
+    },
+    "weight_bytes": 3733588,
+    "bytes_by_group": {
+     "other": 180,
+     "emb": 66560,
+     "block.other": 89096,
+     "block.qkv": 786432,
+     "block.out": 262144,
+     "block.mlp.w1": 540672,
+     "block.mlp.w3": 540672,
+     "block.mlp.w2": 528384,
+     "pool": 800896,
+     "slow": 101656,
+     "head": 16896
+    },
+    "int8_groups": [
+     "emb",
+     "head",
+     "pool",
+     "slow",
+     "block.qkv",
+     "block.out",
+     "block.mlp.w1",
+     "block.mlp.w3",
+     "block.mlp.w2",
+     "block.other",
+     "other"
+    ],
+    "f16_groups": [
+     "emb",
+     "block.other",
+     "block.out",
+     "block.qkv"
+    ]
+   },
+   "blocks_int8": {
+    "kl": 0.0012797075165012343,
+    "top1": 0.9813764799724926,
+    "kl_max": 0.0024923947639763355,
+    "kl_per_text": {
+     "add milk to my shopping list": 0.0009649602579884231,
+     "remind me to call the dentist on friday at 3pm": 0.000940176541917026,
+     "list the files in the current directory and show their sizes": 0.0013081710785627365,
+     "the quick brown fox jumps over the lazy dog while the sun sets slowly": 0.0015431432984769344,
+     "please translate this sentence into spanish and send it to maria": 0.0011053970083594322,
+     "summarize the attached document and list every action item with its owner": 0.0007084261742420495,
+     "def f(x):\n    return x * 2 + 1\n": 0.0007010766421444714,
+     "SELECT name, size FROM files WHERE size > 1024 ORDER BY size DESC;": 0.0024923947639763355,
+     "Hola, necesito cancelar mi suscripci\u00f3n y pedir un reembolso completo.": 0.001338017056696117,
+     "the market opened lower after the central bank held rates steady for a third meeting, and analysts said the decision was widely expected but the guidance that followed was not, because it removed the reference to further tightening that had been in every statement since march": 0.0014547088649123907,
+     "create a calendar event for next tuesday at 9:30 called sync with the platform team, invite the whole team, and add the meeting notes link": 0.0015203109942376614
+    },
+    "weight_bytes": 5953936,
+    "bytes_by_group": {
+     "other": 560,
+     "emb": 133120,
+     "block.other": 47952,
+     "block.qkv": 405504,
+     "block.out": 135168,
+     "block.mlp.w1": 540672,
+     "block.mlp.w3": 540672,
+     "block.mlp.w2": 528384,
+     "pool": 3162112,
+     "slow": 394256,
+     "head": 65536
+    },
+    "int8_groups": [
+     "block.qkv",
+     "block.out",
+     "block.mlp.w1",
+     "block.mlp.w3",
+     "block.mlp.w2",
+     "block.other"
+    ],
+    "f16_groups": []
+   },
+   "blocks_int8_emb_f16": {
+    "kl": 0.0012711378459987993,
+    "top1": 0.9813764799724926,
+    "kl_max": 0.0024746113922446966,
+    "kl_per_text": {
+     "add milk to my shopping list": 0.000955218740273267,
+     "remind me to call the dentist on friday at 3pm": 0.0009474162943661213,
+     "list the files in the current directory and show their sizes": 0.0012888633646070957,
+     "the quick brown fox jumps over the lazy dog while the sun sets slowly": 0.0015337688382714987,
+     "please translate this sentence into spanish and send it to maria": 0.001114232582040131,
+     "summarize the attached document and list every action item with its owner": 0.0007091710576787591,
+     "def f(x):\n    return x * 2 + 1\n": 0.0006907298229634762,
+     "SELECT name, size FROM files WHERE size > 1024 ORDER BY size DESC;": 0.0024746113922446966,
+     "Hola, necesito cancelar mi suscripci\u00f3n y pedir un reembolso completo.": 0.0013255017111077905,
+     "the market opened lower after the central bank held rates steady for a third meeting, and analysts said the decision was widely expected but the guidance that followed was not, because it removed the reference to further tightening that had been in every statement since march": 0.0014404586981981993,
+     "create a calendar event for next tuesday at 9:30 called sync with the platform team, invite the whole team, and add the meeting notes link": 0.0015025438042357564
+    },
+    "weight_bytes": 5887376,
+    "bytes_by_group": {
+     "other": 560,
+     "emb": 66560,
+     "block.other": 47952,
+     "block.qkv": 405504,
+     "block.out": 135168,
+     "block.mlp.w1": 540672,
+     "block.mlp.w3": 540672,
+     "block.mlp.w2": 528384,
+     "pool": 3162112,
+     "slow": 394256,
+     "head": 65536
+    },
+    "int8_groups": [
+     "block.qkv",
+     "block.out",
+     "block.mlp.w1",
+     "block.mlp.w3",
+     "block.mlp.w2",
+     "block.other"
+    ],
+    "f16_groups": [
+     "emb"
+    ]
+   },
+   "blocks_int8_emb_head_f16": {
+    "kl": 0.0012711378459987993,
+    "top1": 0.9813764799724926,
+    "kl_max": 0.0024746113922446966,
+    "kl_per_text": {
+     "add milk to my shopping list": 0.000955218740273267,
+     "remind me to call the dentist on friday at 3pm": 0.0009474162943661213,
+     "list the files in the current directory and show their sizes": 0.0012888633646070957,
+     "the quick brown fox jumps over the lazy dog while the sun sets slowly": 0.0015337688382714987,
+     "please translate this sentence into spanish and send it to maria": 0.001114232582040131,
+     "summarize the attached document and list every action item with its owner": 0.0007091710576787591,
+     "def f(x):\n    return x * 2 + 1\n": 0.0006907298229634762,
+     "SELECT name, size FROM files WHERE size > 1024 ORDER BY size DESC;": 0.0024746113922446966,
+     "Hola, necesito cancelar mi suscripci\u00f3n y pedir un reembolso completo.": 0.0013255017111077905,
+     "the market opened lower after the central bank held rates steady for a third meeting, and analysts said the decision was widely expected but the guidance that followed was not, because it removed the reference to further tightening that had been in every statement since march": 0.0014404586981981993,
+     "create a calendar event for next tuesday at 9:30 called sync with the platform team, invite the whole team, and add the meeting notes link": 0.0015025438042357564
+    },
+    "weight_bytes": 5854608,
+    "bytes_by_group": {
+     "other": 560,
+     "emb": 66560,
+     "block.other": 47952,
+     "block.qkv": 405504,
+     "block.out": 135168,
+     "block.mlp.w1": 540672,
+     "block.mlp.w3": 540672,
+     "block.mlp.w2": 528384,
+     "pool": 3162112,
+     "slow": 394256,
+     "head": 32768
+    },
+    "int8_groups": [
+     "block.qkv",
+     "block.out",
+     "block.mlp.w1",
+     "block.mlp.w3",
+     "block.mlp.w2",
+     "block.other"
+    ],
+    "f16_groups": [
+     "emb",
+     "head"
+    ]
+   },
+   "emb_int8_only": {
+    "kl": 0.002239504045891491,
+    "top1": 0.9718999429182573,
+    "kl_max": 0.0034911814145743847,
+    "kl_per_text": {
+     "add milk to my shopping list": 0.0019950212445110083,
+     "remind me to call the dentist on friday at 3pm": 0.0017318878090009093,
+     "list the files in the current directory and show their sizes": 0.0021806058939546347,
+     "the quick brown fox jumps over the lazy dog while the sun sets slowly": 0.0034911814145743847,
+     "please translate this sentence into spanish and send it to maria": 0.00281358091160655,
+     "summarize the attached document and list every action item with its owner": 0.0017397238407284021,
+     "def f(x):\n    return x * 2 + 1\n": 0.0011429361766204238,
+     "SELECT name, size FROM files WHERE size > 1024 ORDER BY size DESC;": 0.002608867362141609,
+     "Hola, necesito cancelar mi suscripci\u00f3n y pedir un reembolso completo.": 0.0030426462180912495,
+     "the market opened lower after the central bank held rates steady for a third meeting, and analysts said the decision was widely expected but the guidance that followed was not, because it removed the reference to further tightening that had been in every statement since march": 0.002306167734786868,
+     "create a calendar event for next tuesday at 9:30 called sync with the platform team, invite the whole team, and add the meeting notes link": 0.0015819258987903595
+    },
+    "weight_bytes": 12221016,
+    "bytes_by_group": {
+     "other": 560,
+     "emb": 34320,
+     "block.other": 175624,
+     "block.qkv": 1572864,
+     "block.out": 524288,
+     "block.mlp.w1": 2097152,
+     "block.mlp.w3": 2097152,
+     "block.mlp.w2": 2097152,
+     "pool": 3162112,
+     "slow": 394256,
+     "head": 65536
+    },
+    "int8_groups": [
+     "emb"
+    ],
+    "f16_groups": []
+   },
+   "emb_f16_only": {
+    "kl": 2.432259923972941e-06,
+    "top1": 1.0,
+    "kl_max": 7.940386240079533e-06,
+    "kl_per_text": {
+     "add milk to my shopping list": 1.4703093711432302e-06,
+     "remind me to call the dentist on friday at 3pm": 1.6106293969642138e-06,
+     "list the files in the current directory and show their sizes": 1.739875528983248e-06,
+     "the quick brown fox jumps over the lazy dog while the sun sets slowly": 1.605355919309659e-06,
+     "please translate this sentence into spanish and send it to maria": 1.843608060880797e-06,
+     "summarize the attached document and list every action item with its owner": 1.2929342574352631e-06,
+     "def f(x):\n    return x * 2 + 1\n": 1.318663976235257e-06,
+     "SELECT name, size FROM files WHERE size > 1024 ORDER BY size DESC;": 3.1115505407797173e-06,
+     "Hola, necesito cancelar mi suscripci\u00f3n y pedir un reembolso completo.": 2.9132331746950513e-06,
+     "the market opened lower after the central bank held rates steady for a third meeting, and analysts said the decision was widely expected but the guidance that followed was not, because it removed the reference to further tightening that had been in every statement since march": 7.940386240079533e-06,
+     "create a calendar event for next tuesday at 9:30 called sync with the platform team, invite the whole team, and add the meeting notes link": 1.9083126971963793e-06
+    },
+    "weight_bytes": 12253256,
+    "bytes_by_group": {
+     "other": 560,
+     "emb": 66560,
+     "block.other": 175624,
+     "block.qkv": 1572864,
+     "block.out": 524288,
+     "block.mlp.w1": 2097152,
+     "block.mlp.w3": 2097152,
+     "block.mlp.w2": 2097152,
+     "pool": 3162112,
+     "slow": 394256,
+     "head": 65536
+    },
+    "int8_groups": [],
+    "f16_groups": [
+     "emb"
+    ]
+   },
+   "head_int8_only": {
+    "kl": 0.0,
+    "top1": 1.0,
+    "kl_max": 0.0,
+    "kl_per_text": {
+     "add milk to my shopping list": 0.0,
+     "remind me to call the dentist on friday at 3pm": 0.0,
+     "list the files in the current directory and show their sizes": 0.0,
+     "the quick brown fox jumps over the lazy dog while the sun sets slowly": 0.0,
+     "please translate this sentence into spanish and send it to maria": 0.0,
+     "summarize the attached document and list every action item with its owner": 0.0,
+     "def f(x):\n    return x * 2 + 1\n": 0.0,
+     "SELECT name, size FROM files WHERE size > 1024 ORDER BY size DESC;": 0.0,
+     "Hola, necesito cancelar mi suscripci\u00f3n y pedir un reembolso completo.": 0.0,
+     "the market opened lower after the central bank held rates steady for a third meeting, and analysts said the decision was widely expected but the guidance that followed was not, because it removed the reference to further tightening that had been in every statement since march": 0.0,
+     "create a calendar event for next tuesday at 9:30 called sync with the platform team, invite the whole team, and add the meeting notes link": 0.0
+    },
+    "weight_bytes": 12271176,
+    "bytes_by_group": {
+     "other": 560,
+     "emb": 133120,
+     "block.other": 175624,
+     "block.qkv": 1572864,
+     "block.out": 524288,
+     "block.mlp.w1": 2097152,
+     "block.mlp.w3": 2097152,
+     "block.mlp.w2": 2097152,
+     "pool": 3162112,
+     "slow": 394256,
+     "head": 16896
+    },
+    "int8_groups": [
+     "head"
+    ],
+    "f16_groups": []
+   },
+   "pool_int8_only": {
+    "kl": 1.1541491527499272e-05,
+    "top1": 1.0,
+    "kl_max": 3.896963607985526e-05,
+    "kl_per_text": {
+     "add milk to my shopping list": 6.015816779836314e-06,
+     "remind me to call the dentist on friday at 3pm": 4.463859568204498e-06,
+     "list the files in the current directory and show their sizes": 4.184929366601864e-06,
+     "the quick brown fox jumps over the lazy dog while the sun sets slowly": 7.133446615625871e-06,
+     "please translate this sentence into spanish and send it to maria": 6.4857340476009995e-06,
+     "summarize the attached document and list every action item with its owner": 8.687525223649573e-06,
+     "def f(x):\n    return x * 2 + 1\n": 3.896963607985526e-05,
+     "SELECT name, size FROM files WHERE size > 1024 ORDER BY size DESC;": 6.775502242817311e-06,
+     "Hola, necesito cancelar mi suscripci\u00f3n y pedir un reembolso completo.": 1.6212879927479662e-05,
+     "the market opened lower after the central bank held rates steady for a third meeting, and analysts said the decision was widely expected but the guidance that followed was not, because it removed the reference to further tightening that had been in every statement since march": 1.6225028957705945e-05,
+     "create a calendar event for next tuesday at 9:30 called sync with the platform team, invite the whole team, and add the meeting notes link": 1.1802047993114684e-05
+    },
+    "weight_bytes": 9958600,
+    "bytes_by_group": {
+     "other": 560,
+     "emb": 133120,
+     "block.other": 175624,
+     "block.qkv": 1572864,
+     "block.out": 524288,
+     "block.mlp.w1": 2097152,
+     "block.mlp.w3": 2097152,
+     "block.mlp.w2": 2097152,
+     "pool": 800896,
+     "slow": 394256,
+     "head": 65536
+    },
+    "int8_groups": [
+     "pool"
+    ],
+    "f16_groups": []
+   },
+   "slow_int8_only": {
+    "kl": 1.0472669789959612e-06,
+    "top1": 1.0,
+    "kl_max": 1.0183345693803858e-05,
+    "kl_per_text": {
+     "add milk to my shopping list": 0.0,
+     "remind me to call the dentist on friday at 3pm": 0.0,
+     "list the files in the current directory and show their sizes": 0.0,
+     "the quick brown fox jumps over the lazy dog while the sun sets slowly": 6.1399582307331e-08,
+     "please translate this sentence into spanish and send it to maria": 0.0,
+     "summarize the attached document and list every action item with its owner": 1.8297939163858246e-07,
+     "def f(x):\n    return x * 2 + 1\n": 0.0,
+     "SELECT name, size FROM files WHERE size > 1024 ORDER BY size DESC;": 3.2816123152201726e-09,
+     "Hola, necesito cancelar mi suscripci\u00f3n y pedir un reembolso completo.": 4.274203035947721e-08,
+     "the market opened lower after the central bank held rates steady for a third meeting, and analysts said the decision was widely expected but the guidance that followed was not, because it removed the reference to further tightening that had been in every statement since march": 1.0183345693803858e-05,
+     "create a calendar event for next tuesday at 9:30 called sync with the platform team, invite the whole team, and add the meeting notes link": 1.0461884585311054e-06
+    },
+    "weight_bytes": 12027216,
+    "bytes_by_group": {
+     "other": 560,
+     "emb": 133120,
+     "block.other": 175624,
+     "block.qkv": 1572864,
+     "block.out": 524288,
+     "block.mlp.w1": 2097152,
+     "block.mlp.w3": 2097152,
+     "block.mlp.w2": 2097152,
+     "pool": 3162112,
+     "slow": 101656,
+     "head": 65536
+    },
+    "int8_groups": [
+     "slow"
+    ],
+    "f16_groups": []
+   },
+   "qkv_int8_only": {
+    "kl": 0.0003767552407225594,
+    "top1": 0.996725011955608,
+    "kl_max": 0.0007323058089241385,
+    "kl_per_text": {
+     "add milk to my shopping list": 0.00040939822793006897,
+     "remind me to call the dentist on friday at 3pm": 0.00026127617456950247,
+     "list the files in the current directory and show their sizes": 0.0005055326037108898,
+     "the quick brown fox jumps over the lazy dog while the sun sets slowly": 0.00033246088423766196,
+     "please translate this sentence into spanish and send it to maria": 0.00035173233482055366,
+     "summarize the attached document and list every action item with its owner": 0.00023763075296301395,
+     "def f(x):\n    return x * 2 + 1\n": 0.00015157044981606305,
+     "SELECT name, size FROM files WHERE size > 1024 ORDER BY size DESC;": 0.0007323058089241385,
+     "Hola, necesito cancelar mi suscripci\u00f3n y pedir un reembolso completo.": 0.000469488586531952,
+     "the market opened lower after the central bank held rates steady for a third meeting, and analysts said the decision was widely expected but the guidance that followed was not, because it removed the reference to further tightening that had been in every statement since march": 0.00033583573531359434,
+     "create a calendar event for next tuesday at 9:30 called sync with the platform team, invite the whole team, and add the meeting notes link": 0.00035707608913071454
+    },
+    "weight_bytes": 11152456,
+    "bytes_by_group": {
+     "other": 560,
+     "emb": 133120,
+     "block.other": 175624,
+     "block.qkv": 405504,
+     "block.out": 524288,
+     "block.mlp.w1": 2097152,
+     "block.mlp.w3": 2097152,
+     "block.mlp.w2": 2097152,
+     "pool": 3162112,
+     "slow": 394256,
+     "head": 65536
+    },
+    "int8_groups": [
+     "block.qkv"
+    ],
+    "f16_groups": []
+   },
+   "out_int8_only": {
+    "kl": 0.00018877631704195994,
+    "top1": 0.9956114346330817,
+    "kl_max": 0.0003402865258976817,
+    "kl_per_text": {
+     "add milk to my shopping list": 6.426057370845228e-05,
+     "remind me to call the dentist on friday at 3pm": 0.00014882873801980168,
+     "list the files in the current directory and show their sizes": 0.00023932912154123187,
+     "the quick brown fox jumps over the lazy dog while the sun sets slowly": 0.00015505877672694623,
+     "please translate this sentence into spanish and send it to maria": 0.00020306388614699244,
+     "summarize the attached document and list every action item with its owner": 0.00015345393330790102,
+     "def f(x):\n    return x * 2 + 1\n": 0.0001123669499065727,
+     "SELECT name, size FROM files WHERE size > 1024 ORDER BY size DESC;": 0.0001725122710922733,
+     "Hola, necesito cancelar mi suscripci\u00f3n y pedir un reembolso completo.": 0.0003402865258976817,
+     "the market opened lower after the central bank held rates steady for a third meeting, and analysts said the decision was widely expected but the guidance that followed was not, because it removed the reference to further tightening that had been in every statement since march": 0.0002715790760703385,
+     "create a calendar event for next tuesday at 9:30 called sync with the platform team, invite the whole team, and add the meeting notes link": 0.00021579963504336774
+    },
+    "weight_bytes": 11930696,
+    "bytes_by_group": {
+     "other": 560,
+     "emb": 133120,
+     "block.other": 175624,
+     "block.qkv": 1572864,
+     "block.out": 135168,
+     "block.mlp.w1": 2097152,
+     "block.mlp.w3": 2097152,
+     "block.mlp.w2": 2097152,
+     "pool": 3162112,
+     "slow": 394256,
+     "head": 65536
+    },
+    "int8_groups": [
+     "block.out"
+    ],
+    "f16_groups": []
+   },
+   "mlp_int8_only": {
+    "kl": 0.0006174948899900879,
+    "top1": 0.9941744641824202,
+    "kl_max": 0.0009035172988660634,
+    "kl_per_text": {
+     "add milk to my shopping list": 0.0003429425705689937,
+     "remind me to call the dentist on friday at 3pm": 0.0006081234896555543,
+     "list the files in the current directory and show their sizes": 0.0008492537890560925,
+     "the quick brown fox jumps over the lazy dog while the sun sets slowly": 0.0005697679589502513,
+     "please translate this sentence into spanish and send it to maria": 0.0006327529554255307,
+     "summarize the attached document and list every action item with its owner": 0.00043690679012797773,
+     "def f(x):\n    return x * 2 + 1\n": 0.00021878180268686265,
+     "SELECT name, size FROM files WHERE size > 1024 ORDER BY size DESC;": 0.0007388165104202926,
+     "Hola, necesito cancelar mi suscripci\u00f3n y pedir un reembolso completo.": 0.0009035172988660634,
+     "the market opened lower after the central bank held rates steady for a third meeting, and analysts said the decision was widely expected but the guidance that followed was not, because it removed the reference to further tightening that had been in every statement since march": 0.0006456900737248361,
+     "create a calendar event for next tuesday at 9:30 called sync with the platform team, invite the whole team, and add the meeting notes link": 0.0008458905504085124
+    },
+    "weight_bytes": 7638088,
+    "bytes_by_group": {
+     "other": 560,
+     "emb": 133120,
+     "block.other": 175624,
+     "block.qkv": 1572864,
+     "block.out": 524288,
+     "block.mlp.w1": 540672,
+     "block.mlp.w3": 540672,
+     "block.mlp.w2": 528384,
+     "pool": 3162112,
+     "slow": 394256,
+     "head": 65536
+    },
+    "int8_groups": [
+     "block.mlp.w1",
+     "block.mlp.w3",
+     "block.mlp.w2"
+    ],
+    "f16_groups": []
+   },
+   "block_other_int8_only": {
+    "kl": 0.00022899514574832708,
+    "top1": 0.9911501515995372,
+    "kl_max": 0.0003574691363610327,
+    "kl_per_text": {
+     "add milk to my shopping list": 0.00017866458802018315,
+     "remind me to call the dentist on friday at 3pm": 0.0002741632051765919,
+     "list the files in the current directory and show their sizes": 0.00019896986486855894,
+     "the quick brown fox jumps over the lazy dog while the sun sets slowly": 0.0002447502629365772,
+     "please translate this sentence into spanish and send it to maria": 0.00019427345250733197,
+     "summarize the attached document and list every action item with its owner": 0.00022272250498645008,
+     "def f(x):\n    return x * 2 + 1\n": 0.00011314545554341748,
+     "SELECT name, size FROM files WHERE size > 1024 ORDER BY size DESC;": 0.0003574691363610327,
+     "Hola, necesito cancelar mi suscripci\u00f3n y pedir un reembolso completo.": 0.0003516881843097508,
+     "the market opened lower after the central bank held rates steady for a third meeting, and analysts said the decision was widely expected but the guidance that followed was not, because it removed the reference to further tightening that had been in every statement since march": 0.00018361309776082635,
+     "create a calendar event for next tuesday at 9:30 called sync with the platform team, invite the whole team, and add the meeting notes link": 0.00019948685076087713
+    },
+    "weight_bytes": 12192144,
+    "bytes_by_group": {
+     "other": 560,
+     "emb": 133120,
+     "block.other": 47952,
+     "block.qkv": 1572864,
+     "block.out": 524288,
+     "block.mlp.w1": 2097152,
+     "block.mlp.w3": 2097152,
+     "block.mlp.w2": 2097152,
+     "pool": 3162112,
+     "slow": 394256,
+     "head": 65536
+    },
+    "int8_groups": [
+     "block.other"
+    ],
+    "f16_groups": []
+   },
+   "all_f16": {
+    "kl": 6.4703410151361656e-06,
+    "top1": 1.0,
+    "kl_max": 1.158617942564888e-05,
+    "kl_per_text": {
+     "add milk to my shopping list": 4.131178684474435e-06,
+     "remind me to call the dentist on friday at 3pm": 5.678761681338074e-06,
+     "list the files in the current directory and show their sizes": 5.291954494168749e-06,
+     "the quick brown fox jumps over the lazy dog while the sun sets slowly": 6.971557013457641e-06,
+     "please translate this sentence into spanish and send it to maria": 5.006629180570599e-06,
+     "summarize the attached document and list every action item with its owner": 4.031849130115006e-06,
+     "def f(x):\n    return x * 2 + 1\n": 6.194734396558488e-06,
+     "SELECT name, size FROM files WHERE size > 1024 ORDER BY size DESC;": 5.748648618464358e-06,
+     "Hola, necesito cancelar mi suscripci\u00f3n y pedir un reembolso completo.": 9.659205716161523e-06,
+     "the market opened lower after the central bank held rates steady for a third meeting, and analysts said the decision was widely expected but the guidance that followed was not, because it removed the reference to further tightening that had been in every statement since march": 1.158617942564888e-05,
+     "create a calendar event for next tuesday at 9:30 called sync with the platform team, invite the whole team, and add the meeting notes link": 6.873052825540071e-06
+    },
+    "weight_bytes": 6161224,
+    "bytes_by_group": {
+     "other": 304,
+     "emb": 66560,
+     "block.other": 89096,
+     "block.qkv": 786432,
+     "block.out": 262144,
+     "block.mlp.w1": 1048576,
+     "block.mlp.w3": 1048576,
+     "block.mlp.w2": 1048576,
+     "pool": 1581056,
+     "slow": 197136,
+     "head": 32768
+    },
+    "int8_groups": [],
+    "f16_groups": [
+     "emb",
+     "head",
+     "pool",
+     "slow",
+     "block.qkv",
+     "block.out",
+     "block.mlp.w1",
+     "block.mlp.w3",
+     "block.mlp.w2",
+     "block.other",
+     "other"
+    ]
+   },
+   "blocks_f16_emb_f16": {
+    "kl": 6.986242789769841e-06,
+    "top1": 1.0,
+    "kl_max": 1.5409281331812963e-05,
+    "kl_per_text": {
+     "add milk to my shopping list": 4.1143453017866705e-06,
+     "remind me to call the dentist on friday at 3pm": 1.5409281331812963e-05,
+     "list the files in the current directory and show their sizes": 4.855408406001516e-06,
+     "the quick brown fox jumps over the lazy dog while the sun sets slowly": 6.667783054581378e-06,
+     "please translate this sentence into spanish and send it to maria": 4.418578100739978e-06,
+     "summarize the attached document and list every action item with its owner": 3.6868059396510944e-06,
+     "def f(x):\n    return x * 2 + 1\n": 5.151635832589818e-06,
+     "SELECT name, size FROM files WHERE size > 1024 ORDER BY size DESC;": 5.75855528950342e-06,
+     "Hola, necesito cancelar mi suscripci\u00f3n y pedir un reembolso completo.": 1.0068948540720157e-05,
+     "the market opened lower after the central bank held rates steady for a third meeting, and analysts said the decision was widely expected but the guidance that followed was not, because it removed the reference to further tightening that had been in every statement since march": 1.0003514944401104e-05,
+     "create a calendar event for next tuesday at 9:30 called sync with the platform team, invite the whole team, and add the meeting notes link": 6.713813945680158e-06
+    },
+    "weight_bytes": 7972424,
+    "bytes_by_group": {
+     "other": 560,
+     "emb": 66560,
+     "block.other": 89096,
+     "block.qkv": 786432,
+     "block.out": 262144,
+     "block.mlp.w1": 1048576,
+     "block.mlp.w3": 1048576,
+     "block.mlp.w2": 1048576,
+     "pool": 3162112,
+     "slow": 394256,
+     "head": 65536
+    },
+    "int8_groups": [],
+    "f16_groups": [
+     "emb",
+     "block.qkv",
+     "block.out",
+     "block.mlp.w1",
+     "block.mlp.w3",
+     "block.mlp.w2",
+     "block.other"
+    ]
+   }
+  }
+ },
+ "timing": {
+  "tiles": 24,
+  "tile_bytes": 64,
+  "threads": 1,
+  "per_tile": {
+   "cpu_ms": 39.419497333333126,
+   "wall_ms": 80.27947312317944,
+   "blocks_incl_pool_ms": 36.774953208333336,
+   "pool_ms": 22.10721704166667,
+   "slow_ms": 0.7886599166666667,
+   "emb_ms": 0.03422875,
+   "unattributed_cpu_ms": 1.821655458333126
+  },
+  "share_of_measured_modules": {
+   "block_self_excl_pool": 0.39012175793046544,
+   "blocks_incl_pool": 0.9781134068970636,
+   "pool_within_blocks": 0.5879916489665982,
+   "slow": 0.02097620175351266,
+   "emb": 0.0009103913494236961
+  },
+  "share_of_cpu": {
+   "pool": 0.5608193543090365,
+   "slow": 0.020006848641364483,
+   "emb": 0.0008683203063336927,
+   "blocks_incl_pool": 0.9329127892566108,
+   "block_self_excl_pool": 0.37209343494757424
+  },
+  "per_block_ms": {
+   "block.00": 4.604135958333333,
+   "block.01": 4.527331166666667,
+   "block.02": 4.569986416666667,
+   "block.03": 4.783010916666667,
+   "block.04": 4.450942791666667,
+   "block.05": 4.481006916666667,
+   "block.06": 4.555844791666667,
+   "block.07": 4.80269425
+  },
+  "pool_param_share": 0.2566794357863074,
+  "tokens_per_s_cpu": 1623.5620525247439,
+  "tokens_per_s_wall": 797.2149979335253,
+  "pool_microbench_ms_per_tile": 23.546161875000138
+ },
+ "slow": {
+  "gates": [
+   0.9250281453132629,
+   0.300209641456604,
+   0.2739148437976837,
+   0.12325455248355865
+  ],
+  "level_selection_share_over_256_tiles": {
+   "0": 0.75,
+   "1": 0.1875,
+   "2": 0.046875,
+   "3": 0.015625
+  },
+  "mem_norms_after_4096B": [
+   0.0117,
+   0.0114,
+   0.0101,
+   0.0089
+  ],
+  "read": {
+   "norm_mean": 3.182857647538185,
+   "absmax_mean": 0.6384875234216452,
+   "frac_sat_mean": 0.0
+  },
+  "gate_ablation_kl": {
+   "gate0_zero": 0.014846235005693003,
+   "gate1_zero": 0.00014290462290360168,
+   "gate2_zero": 0.0,
+   "gate3_zero": 0.0,
+   "all_gates_zero": 0.015590040690519592
+  },
+  "gate_ablation_top1": {
+   "gate0_zero": 0.9836753498424183,
+   "gate1_zero": 0.9993412386287343,
+   "gate2_zero": 1.0,
+   "gate3_zero": 1.0,
+   "all_gates_zero": 0.9833459637381814
+  },
+  "gate_ablation_kl_4096B": {
+   "gate0_zero": 0.13377457857131958,
+   "gate1_zero": 0.010358004830777645,
+   "gate2_zero": 0.006546240299940109,
+   "gate3_zero": 0.0
+  },
+  "tile_cpu_ms_with_slow": 55.03586037499986,
+  "tile_cpu_ms_slow_skipped": 47.066941375000226,
+  "slow_skip_speedup": 1.1693103220051675
+ },
+ "speed": {
+  "f32": {
+   "ms_per_tile_cpu": 31.37528250000088,
+   "ms_per_tile_wall": 35.60337796807289,
+   "tok_s_cpu": 2039.822270922922,
+   "tok_s_wall": 1797.5822422634055
+  },
+  "dyn_int8_linear": {
+   "ms_per_tile_cpu": 35.08429400000068,
+   "ms_per_tile_wall": 38.91181154176593,
+   "tok_s_cpu": 1824.1780780881256,
+   "tok_s_wall": 1644.7448079179173,
+   "note": "torch.ao dynamic int8, real CPU kernels"
+  },
+  "dyn_int8_linear_emb": {
+   "error": "AssertionError: Embedding quantization is only supported with float_qparams_weight_only_qconfig."
+  },
+  "emb_head_f16_storage": {
+   "ms_per_tile_cpu": 31.37528250000088,
+   "ms_per_tile_wall": 35.60337796807289,
+   "tok_s_cpu": 2039.822270922922,
+   "tok_s_wall": 1797.5822422634055,
+   "note": "storage-only change; CPU compute stays f32, so tok/s is the f32 tok/s"
+  }
+ },
+ "kernel": {
+  "per_op": {
+   "qkv": {
+    "f32_ms": 0.07571150000273974,
+    "f16_ms": 1.8537324999989835,
+    "int8_ms": 2.738787500000228,
+    "f16_speedup": 0.04084273216485186,
+    "int8_speedup": 0.02764416735607762
+   },
+   "out": {
+    "f32_ms": 0.029034499998914498,
+    "f16_ms": 0.5908489999981725,
+    "int8_ms": 1.0109610000021974,
+    "f16_speedup": 0.04914030488162678,
+    "int8_speedup": 0.0287197033306442
+   },
+   "mlp.w1": {
+    "f32_ms": 0.09399600000392638,
+    "f16_ms": 4.864620499997585,
+    "int8_ms": 4.875775999998666,
+    "f16_speedup": 0.019322370574225277,
+    "int8_speedup": 0.019278162082087467
+   },
+   "mlp.w3": {
+    "f32_ms": 0.10556800000216526,
+    "f16_ms": 4.7890480000027935,
+    "int8_ms": 5.008848999999316,
+    "f16_speedup": 0.022043629548524818,
+    "int8_speedup": 0.021076299166171646
+   },
+   "mlp.w2": {
+    "f32_ms": 0.09863000000009947,
+    "f16_ms": 3.124787500002668,
+    "int8_ms": 3.839341999999135,
+    "f16_speedup": 0.031563746334755644,
+    "int8_speedup": 0.025689297801582064
+   },
+   "pool.w1_expert": {
+    "f32_ms": 0.2619864999999777,
+    "f16_ms": 11.371094500002954,
+    "int8_ms": 10.028916500001372,
+    "f16_speedup": 0.02303969068236216,
+    "int8_speedup": 0.0261231111057652
+   },
+   "pool.w2_expert": {
+    "f32_ms": 0.10393000000163966,
+    "f16_ms": 2.9149275000008856,
+    "int8_ms": 3.789868500000182,
+    "f16_speedup": 0.035654403068895564,
+    "int8_speedup": 0.027423115076851523
+   }
+  },
+  "per_tile": {
+   "block_f32_ms": 3.223520000062763,
+   "block_f16_ms": 121.78430000000162,
+   "block_int8_ms": 139.78972399999634,
+   "pool_f32_ms": 11.709328000051755,
+   "pool_f16_ms": 457.15270400012287,
+   "pool_int8_ms": 442.20112000004974,
+   "total_f32_ms": 14.932848000114518,
+   "total_f16_ms": 578.9370040001245,
+   "total_int8_ms": 581.9908440000461
+  },
+  "per_tile_note": "isolated-matmul lower bound, not additive: the measured pool call is 3-4x the isolated matmul sum",
+  "pool_module_ms_per_tile": {
+   "f32": 24.226548999997988,
+   "int8": 445.21345700000126
+  },
+  "int8_pool_kl": 1.6444572297173593e-05,
+  "int8_pool_top1": 0.997377260164781
+ },
+ "elapsed_s": 73.45019507408142
+}

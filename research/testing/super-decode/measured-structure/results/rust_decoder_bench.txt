@@ -1,0 +1,11 @@
+# Rust decoder (real served decoder), shipped arm, CPU only.
+# Binary: /home/eclipse/Documents/GitHub/rebar/decoder-rs/target/release/bench (prebuilt in main checkout)
+# Dump:   /home/eclipse/Documents/GitHub/rebar/models/rebar-intent-v3d.pt.rs.bin
+# Command: RB_THREADS=1 ./decoder-rs/target/release/bench models/rebar-intent-v3d.pt.rs.bin 1024 64
+# Exit: 0 for all runs. Load average during runs: 70-93 on 16 cores (shared box).
+# Default pool (no RB_THREADS, 8 physical cores): prefill 53-151 tok/s, decode 1-3 tok/s.
+# RB_THREADS=1:
+run 1: load 77.2 ms  prefill 1024 B 997.9 ms (0.975 ms/B, 1026 tok/s)  decode 64 B 361.0 ms (5.641 ms/B, 177 tok/s)
+run 2: load 50.5 ms  prefill 1024 B 797.8 ms (0.779 ms/B, 1284 tok/s)  decode 64 B  80.4 ms (1.256 ms/B, 796 tok/s)
+run 3: load 93.0 ms  prefill 1024 B 796.8 ms (0.778 ms/B, 1285 tok/s)  decode 64 B 275.3 ms (4.302 ms/B, 232 tok/s)
+median: prefill 1284 tok/s, decode 232 tok/s
