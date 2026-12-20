@@ -922,12 +922,11 @@ class CreateMixin:
         several calls.
 
         "Find the factorial of 5, 10 and 15" and "6 ft/80 kg, also 5.6
-        ft/60 kg" are one function invoked N times, not one invocation with
-        a merged argument.  The scalar pass binds the first set; the rest
-        are read by extracting again from the sentence with the values
-        already used masked out.  A field a later set does not state is
-        inherited from the first (a shared unit, city or flag), which is
-        what "again, but with a different time" means.  Only specs that opt
+        ft/60 kg" are one function invoked N times, not one merged call:
+        the scalar pass binds the first set and the rest are read by
+        extracting again from the sentence with the values already used
+        masked out.  A field a later set omits is inherited from the first
+        (a shared unit, city or flag).  Only specs that opt
         in with ``multi_call`` take this path: a record store's "and" is a
         list of records, and its own multi path already handles that.
         """
@@ -937,30 +936,13 @@ class CreateMixin:
                   if hasattr(self, "_respectively_rows") else None)
         if paired is not None:
             return paired
-        rows = [dict(fields)]
-        remaining = _mask_bound(
-            text, [v for k, v in fields.items()
-                   if not str(k).startswith("_")])
-        for _ in range(self._MULTI_CREATE_CAP - 1):
-            got = {k: v for k, v in self.extract(remaining, tool).items()
-                   if not str(k).startswith("_")
-                   and v not in (None, "", [], {})}
-            if not got:
-                break
-            if all(any(got[k] == r.get(k) for r in rows) for k in got):
-                break
-            if not all(_stated(v, remaining) for v in got.values()):
-                break
-            if not _distributable(got, rows[0], t):
-                break
-            if re.search(r"\b(?:from|between|until)\b", text, re.I) \
-                    and any(isinstance(v, (int, float))
-                            and not isinstance(v, bool)
-                            and v != rows[0].get(k)
-                            for k, v in got.items()):
-                break
-            rows.append(got)
-            remaining = _mask_bound(remaining, got.values())
+        from core_py.call_plan import argument_lists, pair_lists
+        base = {k: v for k, v in fields.items()
+                if not str(k).startswith("_")}
+        lists = argument_lists(self.extract, text, tool, base, t["fields"],
+                               t.get("field_meta"),
+                               cap=self._MULTI_CREATE_CAP)
+        rows = pair_lists(lists)
         if len(rows) < 2:
             return None
         calls = []
@@ -969,8 +951,8 @@ class CreateMixin:
             for k in t["fields"]:
                 if row.get(k) is not None:
                     one[k] = row[k]
-                elif rows[0].get(k) is not None:
-                    one[k] = rows[0][k]
+                elif base.get(k) is not None:
+                    one[k] = base[k]
             calls.append(one)
         if len({json.dumps(c, sort_keys=True, default=str)
                 for c in calls}) < 2:
