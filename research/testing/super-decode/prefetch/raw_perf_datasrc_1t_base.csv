@@ -1,0 +1,15 @@
+variant=off rep=1
+326622141,,cycles:u,102645762,100.00,,
+5337224,,ls_dmnd_fills_from_sys.lcl_l2:u,102645762,100.00,,
+1015364,,ls_dmnd_fills_from_sys.int_cache:u,102645762,100.00,,
+723123,,ls_dmnd_fills_from_sys.mem_io_local:u,102645762,100.00,,
+variant=off rep=2
+301414306,,cycles:u,99534807,100.00,,
+5473974,,ls_dmnd_fills_from_sys.lcl_l2:u,99534807,100.00,,
+872524,,ls_dmnd_fills_from_sys.int_cache:u,99534807,100.00,,
+775000,,ls_dmnd_fills_from_sys.mem_io_local:u,99534807,100.00,,
+variant=off rep=3
+311833802,,cycles:u,101902879,100.00,,
+5440518,,ls_dmnd_fills_from_sys.lcl_l2:u,101902879,100.00,,
+978726,,ls_dmnd_fills_from_sys.int_cache:u,101902879,100.00,,
+806544,,ls_dmnd_fills_from_sys.mem_io_local:u,101902879,100.00,,

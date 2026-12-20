@@ -1,0 +1,280 @@
+variant=off rep=1
+1219153716,,cycles:u,329589401,100.00,,
+11088719,,ls_dmnd_fills_from_sys.lcl_l2:u,329589401,100.00,,
+7731266,,ls_dmnd_fills_from_sys.int_cache:u,329589401,100.00,,
+9164088,,ls_dmnd_fills_from_sys.mem_io_local:u,329589401,100.00,,
+variant=12:1 rep=1
+1657841875,,cycles:u,424993427,100.00,,
+9348116,,ls_dmnd_fills_from_sys.lcl_l2:u,424993427,100.00,,
+7837444,,ls_dmnd_fills_from_sys.int_cache:u,424993427,100.00,,
+10141066,,ls_dmnd_fills_from_sys.mem_io_local:u,424993427,100.00,,
+variant=12:4 rep=1
+1635640222,,cycles:u,417114212,100.00,,
+9555264,,ls_dmnd_fills_from_sys.lcl_l2:u,417114212,100.00,,
+7665768,,ls_dmnd_fills_from_sys.int_cache:u,417114212,100.00,,
+9852509,,ls_dmnd_fills_from_sys.mem_io_local:u,417114212,100.00,,
+variant=4:1 rep=1
+1728616381,,cycles:u,450291046,100.00,,
+10481042,,ls_dmnd_fills_from_sys.lcl_l2:u,450291046,100.00,,
+6460588,,ls_dmnd_fills_from_sys.int_cache:u,450291046,100.00,,
+11014292,,ls_dmnd_fills_from_sys.mem_io_local:u,450291046,100.00,,
+variant=12:1:row rep=1
+1481434496,,cycles:u,384316445,100.00,,
+9419302,,ls_dmnd_fills_from_sys.lcl_l2:u,384316445,100.00,,
+4561931,,ls_dmnd_fills_from_sys.int_cache:u,384316445,100.00,,
+5855594,,ls_dmnd_fills_from_sys.mem_io_local:u,384316445,100.00,,
+variant=12:4:row rep=1
+1457827653,,cycles:u,376080975,100.00,,
+11601987,,ls_dmnd_fills_from_sys.lcl_l2:u,376080975,100.00,,
+3539695,,ls_dmnd_fills_from_sys.int_cache:u,376080975,100.00,,
+4033662,,ls_dmnd_fills_from_sys.mem_io_local:u,376080975,100.00,,
+variant=4:1:row rep=1
+1376175635,,cycles:u,361114295,100.00,,
+7874160,,ls_dmnd_fills_from_sys.lcl_l2:u,361114295,100.00,,
+6031554,,ls_dmnd_fills_from_sys.int_cache:u,361114295,100.00,,
+6529178,,ls_dmnd_fills_from_sys.mem_io_local:u,361114295,100.00,,
+variant=off rep=2
+1526015092,,cycles:u,396122402,100.00,,
+8443220,,ls_dmnd_fills_from_sys.lcl_l2:u,396122402,100.00,,
+7571096,,ls_dmnd_fills_from_sys.int_cache:u,396122402,100.00,,
+9346597,,ls_dmnd_fills_from_sys.mem_io_local:u,396122402,100.00,,
+variant=12:1 rep=2
+1618975954,,cycles:u,413557650,100.00,,
+8969116,,ls_dmnd_fills_from_sys.lcl_l2:u,413557650,100.00,,
+7938014,,ls_dmnd_fills_from_sys.int_cache:u,413557650,100.00,,
+9572616,,ls_dmnd_fills_from_sys.mem_io_local:u,413557650,100.00,,
+variant=12:4 rep=2
+1492776216,,cycles:u,386498521,100.00,,
+9281820,,ls_dmnd_fills_from_sys.lcl_l2:u,386498521,100.00,,
+8218697,,ls_dmnd_fills_from_sys.int_cache:u,386498521,100.00,,
+8956056,,ls_dmnd_fills_from_sys.mem_io_local:u,386498521,100.00,,
+variant=4:1 rep=2
+1888888643,,cycles:u,481955120,100.00,,
+9988041,,ls_dmnd_fills_from_sys.lcl_l2:u,481955120,100.00,,
+7016642,,ls_dmnd_fills_from_sys.int_cache:u,481955120,100.00,,
+11394729,,ls_dmnd_fills_from_sys.mem_io_local:u,481955120,100.00,,
+variant=12:1:row rep=2
+1247155535,,cycles:u,333942624,100.00,,
+12183418,,ls_dmnd_fills_from_sys.lcl_l2:u,333942624,100.00,,
+4983695,,ls_dmnd_fills_from_sys.int_cache:u,333942624,100.00,,
+5425793,,ls_dmnd_fills_from_sys.mem_io_local:u,333942624,100.00,,
+variant=12:4:row rep=2
+1406939849,,cycles:u,364763697,100.00,,
+12261045,,ls_dmnd_fills_from_sys.lcl_l2:u,364763697,100.00,,
+3500912,,ls_dmnd_fills_from_sys.int_cache:u,364763697,100.00,,
+3870316,,ls_dmnd_fills_from_sys.mem_io_local:u,364763697,100.00,,
+variant=4:1:row rep=2
+1452585571,,cycles:u,373073600,100.00,,
+10140097,,ls_dmnd_fills_from_sys.lcl_l2:u,373073600,100.00,,
+6846190,,ls_dmnd_fills_from_sys.int_cache:u,373073600,100.00,,
+6690836,,ls_dmnd_fills_from_sys.mem_io_local:u,373073600,100.00,,
+variant=off rep=3
+1550157505,,cycles:u,400055079,100.00,,
+9528747,,ls_dmnd_fills_from_sys.lcl_l2:u,400055079,100.00,,
+8237644,,ls_dmnd_fills_from_sys.int_cache:u,400055079,100.00,,
+9554540,,ls_dmnd_fills_from_sys.mem_io_local:u,400055079,100.00,,
+variant=12:1 rep=3
+1469970544,,cycles:u,381526446,100.00,,
+10663095,,ls_dmnd_fills_from_sys.lcl_l2:u,381526446,100.00,,
+9038428,,ls_dmnd_fills_from_sys.int_cache:u,381526446,100.00,,
+8713799,,ls_dmnd_fills_from_sys.mem_io_local:u,381526446,100.00,,
+variant=12:4 rep=3
+1612236120,,cycles:u,420840383,100.00,,
+10720014,,ls_dmnd_fills_from_sys.lcl_l2:u,420840383,100.00,,
+8493806,,ls_dmnd_fills_from_sys.int_cache:u,420840383,100.00,,
+9084199,,ls_dmnd_fills_from_sys.mem_io_local:u,420840383,100.00,,
+variant=4:1 rep=3
+1419822066,,cycles:u,373635360,100.00,,
+10121526,,ls_dmnd_fills_from_sys.lcl_l2:u,373635360,100.00,,
+8131719,,ls_dmnd_fills_from_sys.int_cache:u,373635360,100.00,,
+8482215,,ls_dmnd_fills_from_sys.mem_io_local:u,373635360,100.00,,
+variant=12:1:row rep=3
+1415757640,,cycles:u,369176955,100.00,,
+12945727,,ls_dmnd_fills_from_sys.lcl_l2:u,369176955,100.00,,
+5736064,,ls_dmnd_fills_from_sys.int_cache:u,369176955,100.00,,
+5527861,,ls_dmnd_fills_from_sys.mem_io_local:u,369176955,100.00,,
+variant=12:4:row rep=3
+1550506612,,cycles:u,393763136,100.00,,
+12774620,,ls_dmnd_fills_from_sys.lcl_l2:u,393763136,100.00,,
+3815137,,ls_dmnd_fills_from_sys.int_cache:u,393763136,100.00,,
+4055188,,ls_dmnd_fills_from_sys.mem_io_local:u,393763136,100.00,,
+variant=4:1:row rep=3
+1522595853,,cycles:u,395033027,100.00,,
+9937688,,ls_dmnd_fills_from_sys.lcl_l2:u,395033027,100.00,,
+6918262,,ls_dmnd_fills_from_sys.int_cache:u,395033027,100.00,,
+6933469,,ls_dmnd_fills_from_sys.mem_io_local:u,395033027,100.00,,
+variant=off rep=4
+1645146759,,cycles:u,411529153,100.00,,
+9560253,,ls_dmnd_fills_from_sys.lcl_l2:u,411529153,100.00,,
+8716451,,ls_dmnd_fills_from_sys.int_cache:u,411529153,100.00,,
+9449403,,ls_dmnd_fills_from_sys.mem_io_local:u,411529153,100.00,,
+variant=12:1 rep=4
+1715593422,,cycles:u,433062307,100.00,,
+10236489,,ls_dmnd_fills_from_sys.lcl_l2:u,433062307,100.00,,
+8331821,,ls_dmnd_fills_from_sys.int_cache:u,433062307,100.00,,
+9541403,,ls_dmnd_fills_from_sys.mem_io_local:u,433062307,100.00,,
+variant=12:4 rep=4
+1830970216,,cycles:u,454931386,100.00,,
+10638294,,ls_dmnd_fills_from_sys.lcl_l2:u,454931386,100.00,,
+8275916,,ls_dmnd_fills_from_sys.int_cache:u,454931386,100.00,,
+9493643,,ls_dmnd_fills_from_sys.mem_io_local:u,454931386,100.00,,
+variant=4:1 rep=4
+1968400073,,cycles:u,490778293,100.00,,
+9276437,,ls_dmnd_fills_from_sys.lcl_l2:u,490778293,100.00,,
+8346942,,ls_dmnd_fills_from_sys.int_cache:u,490778293,100.00,,
+10656389,,ls_dmnd_fills_from_sys.mem_io_local:u,490778293,100.00,,
+variant=12:1:row rep=4
+1568519905,,cycles:u,397371406,100.00,,
+8839676,,ls_dmnd_fills_from_sys.lcl_l2:u,397371406,100.00,,
+5105974,,ls_dmnd_fills_from_sys.int_cache:u,397371406,100.00,,
+7335877,,ls_dmnd_fills_from_sys.mem_io_local:u,397371406,100.00,,
+variant=12:4:row rep=4
+1652506787,,cycles:u,412714086,100.00,,
+9239067,,ls_dmnd_fills_from_sys.lcl_l2:u,412714086,100.00,,
+3520037,,ls_dmnd_fills_from_sys.int_cache:u,412714086,100.00,,
+4413845,,ls_dmnd_fills_from_sys.mem_io_local:u,412714086,100.00,,
+variant=4:1:row rep=4
+1730197677,,cycles:u,434876639,100.00,,
+7901676,,ls_dmnd_fills_from_sys.lcl_l2:u,434876639,100.00,,
+6780278,,ls_dmnd_fills_from_sys.int_cache:u,434876639,100.00,,
+7864728,,ls_dmnd_fills_from_sys.mem_io_local:u,434876639,100.00,,
+variant=off rep=5
+1510877990,,cycles:u,378418374,100.00,,
+6637104,,ls_dmnd_fills_from_sys.lcl_l2:u,378418374,100.00,,
+9389380,,ls_dmnd_fills_from_sys.int_cache:u,378418374,100.00,,
+11078644,,ls_dmnd_fills_from_sys.mem_io_local:u,378418374,100.00,,
+variant=12:1 rep=5
+1528060818,,cycles:u,383168130,100.00,,
+8080024,,ls_dmnd_fills_from_sys.lcl_l2:u,383168130,100.00,,
+8728986,,ls_dmnd_fills_from_sys.int_cache:u,383168130,100.00,,
+10803729,,ls_dmnd_fills_from_sys.mem_io_local:u,383168130,100.00,,
+variant=12:4 rep=5
+1749321716,,cycles:u,430439492,100.00,,
+7122475,,ls_dmnd_fills_from_sys.lcl_l2:u,430439492,100.00,,
+8326788,,ls_dmnd_fills_from_sys.int_cache:u,430439492,100.00,,
+10086131,,ls_dmnd_fills_from_sys.mem_io_local:u,430439492,100.00,,
+variant=4:1 rep=5
+1736327740,,cycles:u,430841246,100.00,,
+7498002,,ls_dmnd_fills_from_sys.lcl_l2:u,430841246,100.00,,
+7179055,,ls_dmnd_fills_from_sys.int_cache:u,430841246,100.00,,
+11338995,,ls_dmnd_fills_from_sys.mem_io_local:u,430841246,100.00,,
+variant=12:1:row rep=5
+1175482698,,cycles:u,308148102,100.00,,
+9838926,,ls_dmnd_fills_from_sys.lcl_l2:u,308148102,100.00,,
+5971439,,ls_dmnd_fills_from_sys.int_cache:u,308148102,100.00,,
+6530096,,ls_dmnd_fills_from_sys.mem_io_local:u,308148102,100.00,,
+variant=12:4:row rep=5
+1945223795,,cycles:u,479733472,100.00,,
+12720805,,ls_dmnd_fills_from_sys.lcl_l2:u,479733472,100.00,,
+3114087,,ls_dmnd_fills_from_sys.int_cache:u,479733472,100.00,,
+5914883,,ls_dmnd_fills_from_sys.mem_io_local:u,479733472,100.00,,
+variant=4:1:row rep=5
+1722519122,,cycles:u,434313617,100.00,,
+11820758,,ls_dmnd_fills_from_sys.lcl_l2:u,434313617,100.00,,
+5692124,,ls_dmnd_fills_from_sys.int_cache:u,434313617,100.00,,
+8605680,,ls_dmnd_fills_from_sys.mem_io_local:u,434313617,100.00,,
+variant=off rep=6
+1899774042,,cycles:u,465376968,100.00,,
+10459188,,ls_dmnd_fills_from_sys.lcl_l2:u,465376968,100.00,,
+7048422,,ls_dmnd_fills_from_sys.int_cache:u,465376968,100.00,,
+12446745,,ls_dmnd_fills_from_sys.mem_io_local:u,465376968,100.00,,
+variant=12:1 rep=6
+1723428207,,cycles:u,430189785,100.00,,
+11861070,,ls_dmnd_fills_from_sys.lcl_l2:u,430189785,100.00,,
+7206612,,ls_dmnd_fills_from_sys.int_cache:u,430189785,100.00,,
+11218201,,ls_dmnd_fills_from_sys.mem_io_local:u,430189785,100.00,,
+variant=12:4 rep=6
+1908290193,,cycles:u,467188307,100.00,,
+11077845,,ls_dmnd_fills_from_sys.lcl_l2:u,467188307,100.00,,
+6392589,,ls_dmnd_fills_from_sys.int_cache:u,467188307,100.00,,
+11595274,,ls_dmnd_fills_from_sys.mem_io_local:u,467188307,100.00,,
+variant=4:1 rep=6
+1895258754,,cycles:u,465544623,100.00,,
+10646581,,ls_dmnd_fills_from_sys.lcl_l2:u,465544623,100.00,,
+6430736,,ls_dmnd_fills_from_sys.int_cache:u,465544623,100.00,,
+11090086,,ls_dmnd_fills_from_sys.mem_io_local:u,465544623,100.00,,
+variant=12:1:row rep=6
+1551701973,,cycles:u,389722229,100.00,,
+12187199,,ls_dmnd_fills_from_sys.lcl_l2:u,389722229,100.00,,
+4438433,,ls_dmnd_fills_from_sys.int_cache:u,389722229,100.00,,
+6175291,,ls_dmnd_fills_from_sys.mem_io_local:u,389722229,100.00,,
+variant=12:4:row rep=6
+1564334817,,cycles:u,391513004,100.00,,
+13543816,,ls_dmnd_fills_from_sys.lcl_l2:u,391513004,100.00,,
+3297349,,ls_dmnd_fills_from_sys.int_cache:u,391513004,100.00,,
+4276533,,ls_dmnd_fills_from_sys.mem_io_local:u,391513004,100.00,,
+variant=4:1:row rep=6
+1602437086,,cycles:u,406563299,100.00,,
+10308438,,ls_dmnd_fills_from_sys.lcl_l2:u,406563299,100.00,,
+5862207,,ls_dmnd_fills_from_sys.int_cache:u,406563299,100.00,,
+7922420,,ls_dmnd_fills_from_sys.mem_io_local:u,406563299,100.00,,
+variant=off rep=7
+1839564155,,cycles:u,449897532,100.00,,
+12913959,,ls_dmnd_fills_from_sys.lcl_l2:u,449897532,100.00,,
+7635793,,ls_dmnd_fills_from_sys.int_cache:u,449897532,100.00,,
+11402980,,ls_dmnd_fills_from_sys.mem_io_local:u,449897532,100.00,,
+variant=12:1 rep=7
+1592061100,,cycles:u,393609670,100.00,,
+11532496,,ls_dmnd_fills_from_sys.lcl_l2:u,393609670,100.00,,
+8775779,,ls_dmnd_fills_from_sys.int_cache:u,393609670,100.00,,
+10344957,,ls_dmnd_fills_from_sys.mem_io_local:u,393609670,100.00,,
+variant=12:4 rep=7
+1448889927,,cycles:u,365646856,100.00,,
+12941356,,ls_dmnd_fills_from_sys.lcl_l2:u,365646856,100.00,,
+8607036,,ls_dmnd_fills_from_sys.int_cache:u,365646856,100.00,,
+8596022,,ls_dmnd_fills_from_sys.mem_io_local:u,365646856,100.00,,
+variant=4:1 rep=7
+1654138902,,cycles:u,405023369,100.00,,
+10909219,,ls_dmnd_fills_from_sys.lcl_l2:u,405023369,100.00,,
+7957344,,ls_dmnd_fills_from_sys.int_cache:u,405023369,100.00,,
+10476590,,ls_dmnd_fills_from_sys.mem_io_local:u,405023369,100.00,,
+variant=12:1:row rep=7
+1122199681,,cycles:u,291735855,100.00,,
+15687546,,ls_dmnd_fills_from_sys.lcl_l2:u,291735855,100.00,,
+5871276,,ls_dmnd_fills_from_sys.int_cache:u,291735855,100.00,,
+4371307,,ls_dmnd_fills_from_sys.mem_io_local:u,291735855,100.00,,
+variant=12:4:row rep=7
+1170361877,,cycles:u,299583375,100.00,,
+14306331,,ls_dmnd_fills_from_sys.lcl_l2:u,299583375,100.00,,
+4513354,,ls_dmnd_fills_from_sys.int_cache:u,299583375,100.00,,
+3756077,,ls_dmnd_fills_from_sys.mem_io_local:u,299583375,100.00,,
+variant=4:1:row rep=7
+1362193112,,cycles:u,342792296,100.00,,
+11188534,,ls_dmnd_fills_from_sys.lcl_l2:u,342792296,100.00,,
+6972745,,ls_dmnd_fills_from_sys.int_cache:u,342792296,100.00,,
+6976727,,ls_dmnd_fills_from_sys.mem_io_local:u,342792296,100.00,,
+variant=off rep=8
+1407525066,,cycles:u,353677956,100.00,,
+12137723,,ls_dmnd_fills_from_sys.lcl_l2:u,353677956,100.00,,
+10164040,,ls_dmnd_fills_from_sys.int_cache:u,353677956,100.00,,
+9347631,,ls_dmnd_fills_from_sys.mem_io_local:u,353677956,100.00,,
+variant=12:1 rep=8
+951660959,,cycles:u,246589218,100.00,,
+10060400,,ls_dmnd_fills_from_sys.lcl_l2:u,246589218,100.00,,
+13718174,,ls_dmnd_fills_from_sys.int_cache:u,246589218,100.00,,
+8394308,,ls_dmnd_fills_from_sys.mem_io_local:u,246589218,100.00,,
+variant=12:4 rep=8
+1009774307,,cycles:u,260667377,100.00,,
+8626082,,ls_dmnd_fills_from_sys.lcl_l2:u,260667377,100.00,,
+13466774,,ls_dmnd_fills_from_sys.int_cache:u,260667377,100.00,,
+8783445,,ls_dmnd_fills_from_sys.mem_io_local:u,260667377,100.00,,
+variant=4:1 rep=8
+1154669983,,cycles:u,301262025,100.00,,
+10668492,,ls_dmnd_fills_from_sys.lcl_l2:u,301262025,100.00,,
+10428323,,ls_dmnd_fills_from_sys.int_cache:u,301262025,100.00,,
+6742061,,ls_dmnd_fills_from_sys.mem_io_local:u,301262025,100.00,,
+variant=12:1:row rep=8
+1161342104,,cycles:u,300100966,100.00,,
+13543738,,ls_dmnd_fills_from_sys.lcl_l2:u,300100966,100.00,,
+6257102,,ls_dmnd_fills_from_sys.int_cache:u,300100966,100.00,,
+4022129,,ls_dmnd_fills_from_sys.mem_io_local:u,300100966,100.00,,
+variant=12:4:row rep=8
+1612026013,,cycles:u,403554023,100.00,,
+13361307,,ls_dmnd_fills_from_sys.lcl_l2:u,403554023,100.00,,
+3898857,,ls_dmnd_fills_from_sys.int_cache:u,403554023,100.00,,
+3933001,,ls_dmnd_fills_from_sys.mem_io_local:u,403554023,100.00,,
+variant=4:1:row rep=8
+1507698867,,cycles:u,378682751,100.00,,
+8918713,,ls_dmnd_fills_from_sys.lcl_l2:u,378682751,100.00,,
+6980012,,ls_dmnd_fills_from_sys.int_cache:u,378682751,100.00,,
+6604995,,ls_dmnd_fills_from_sys.mem_io_local:u,378682751,100.00,,

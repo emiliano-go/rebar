@@ -1,0 +1,14 @@
+variant=off rep=1
+2095711593,,cycles:u,514537528,83.00,,
+677782873,,instructions:u,516302973,83.00,,
+22744606,,l2_cache_accesses_from_dc_misses:u,518792112,83.00,,
+3159271,,l2_cache_misses_from_dc_misses:u,515000305,83.00,,
+18807874,,l2_cache_hits_from_dc_misses:u,517156693,83.00,,
+21046638,,l2_cache_hits_from_l2_hwpf:u,514733344,83.00,,
+variant=off rep=2
+2230474361,,cycles:u,539953027,83.00,,
+712704903,,instructions:u,538703175,83.00,,
+22971092,,l2_cache_accesses_from_dc_misses:u,539934603,83.00,,
+2975688,,l2_cache_misses_from_dc_misses:u,541722504,83.00,,
+18881306,,l2_cache_hits_from_dc_misses:u,540332632,83.00,,
+20775958,,l2_cache_hits_from_l2_hwpf:u,539201459,83.00,,

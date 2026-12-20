@@ -1,0 +1,21 @@
+variant=off rep=1
+306469135,,cycles:u,87895377,83.00,,
+403983579,,instructions:u,89620050,85.00,,
+22931120,,l2_cache_accesses_from_dc_misses:u,89209773,84.00,,
+3230435,,l2_cache_misses_from_dc_misses:u,85936199,81.00,,
+18846410,,l2_cache_hits_from_dc_misses:u,87067412,82.00,,
+19773352,,l2_cache_hits_from_l2_hwpf:u,86774214,82.00,,
+variant=off rep=2
+342821137,,cycles:u,97101190,82.00,,
+402196076,,instructions:u,97526589,83.00,,
+22178773,,l2_cache_accesses_from_dc_misses:u,96200430,82.00,,
+3454875,,l2_cache_misses_from_dc_misses:u,100448385,85.00,,
+19246964,,l2_cache_hits_from_dc_misses:u,97127099,82.00,,
+18989920,,l2_cache_hits_from_l2_hwpf:u,98112477,83.00,,
+variant=off rep=3
+351822301,,cycles:u,95453113,80.00,,
+412779154,,instructions:u,99453428,83.00,,
+22304608,,l2_cache_accesses_from_dc_misses:u,96047157,80.00,,
+3676154,,l2_cache_misses_from_dc_misses:u,103997762,87.00,,
+17936768,,l2_cache_hits_from_dc_misses:u,98621728,83.00,,
+18659004,,l2_cache_hits_from_l2_hwpf:u,100339292,84.00,,
