@@ -1,0 +1,1544 @@
+https://arxiv.org/html/2612.08817
+ 
+
+ RegLUT: Register-Blocked Lookup for Batched Ternary LLM Inference on Edge CPUs 
+
+ Skip to main content 
+
+ Report GitHub Issue
+
+ × 
+
+ Title: 
+
+ Content selection saved. Describe the issue below:
+
+ Description: 
+
+ Submit without GitHub 
+ Submit in GitHub 
+
+ Why HTML? 
+
+ Report Issue 
+
+ Back to Abstract 
+
+ Download PDF 
+
+ Contents 
+
+ Reading mode 
+
+ Colour theme 
+
+ Abstract. 
+
+ 1 Introduction 
+
+ 2 Background and motivation 
+
+ 2.1 Ternary models and why batches matter on the edge 
+
+ 2.2 Dot-product and lookup-table kernels 
+
+ 2.3 Characterization: where the time goes 
+
+ 3 When Does a Lookup Beat a Multiply? 
+
+ 3.1 Dot-product kernels 
+
+ 3.2 LUT kernels 
+
+ 3.3 The LUT advantage ratio 
+
+ 3.4 How much work can one table load do? 
+
+ 3.5 Design consequences 
+
+ 4 RegLUT Design 
+
+ 4.1 Problem statement 
+
+ 4.2 Weights as table indices 
+
+ 4.3 Table construction 
+
+ 4.4 Lookup with register-blocked accumulation 
+
+ 4.5 Building each table once 
+
+ 4.6 Batch-aware dispatch 
+
+ 4.7 Exactness and implementation 
+
+ 5 Evaluation 
+
+ 5.1 Kernel speed 
+
+ 5.2 End-to-end speed across batch sizes 
+
+ 5.3 Thread scaling and the cost of replication 
+
+ 5.4 Ablation 
+
+ 5.5 Energy, memory and accuracy 
+
+ 5.6 Can the cost model predict? A held-out test 
+
+ 6 Discussion and Limitations 
+
+ 7 Related work 
+
+ 8 Conclusion 
+
+ References 
+
+ A Experimental setup 
+
+ A.1 Platforms 
+
+ A.2 Baselines 
+
+ B Full results 
+
+ B.1 Per-model prefill throughput 
+
+ B.2 Phone results in full 
+
+ B.3 Thread scaling on the phone 
+
+ B.4 Memory 
+
+ B.5 Downstream accuracy 
+
+ B.6 Speculative decoding 
+
+ C Cost model and design details 
+
+ C.1 Group size and table tile size 
+
+ C.2 Tile-size test written in advance 
+
+ C.3 Splitting work across threads 
+
+ C.4 Isolated inner loops 
+
+ C.5 Where the end-to-end gain comes from 
+
+ License: CC BY 4.0
+
+arXiv:2612.08817v1 [cs.DC] 05 Dec 2026
+
+ RegLUT: Register-Blocked Lookup for Batched Ternary LLM Inference on Edge CPUs
+
+ CCS:  Computing methodologies Parallel algorithms CCS:  Human-centered computing Ubiquitous and mobile computing CCS:  Software and its engineering Software performance 
+
+ Bao Q. Tran
+
+ Affiliation:  VinUniversity , Hanoi , Vietnam 
+
+ email: 21bao.tq@vinuni.edu.vn 
+
+ and 
+ Cuong D. Do
+
+ Affiliation:  CECS and VISHC, VinUniversity , Hanoi , Vietnam 
+
+ email: cuong.dd@vinuni.edu.vn 
+
+ © none
+
+ Abstract.
+
+ Ternary (1.58-bit) LLMs fit capable models on edge devices. During inference, steps that process many tokens at once, such as prompt prefill, set much of their response time and usually run on the CPU. Lookup-table (LUT) kernels are the state of the art for this workload, yet on an Apple M1 a 4-bit multiply kernel that reads more than twice the weight bytes can beat the best batched LUT kernel on every weight shape. We show that LUT kernels optimize the wrong cost: a table read is a load from cache, and what limits the kernel is where its results are summed. Published kernels keep narrow partial sums in memory, which spill out of L1 at real layer sizes and need a separate widening pass. A cost model built on measured instruction rates explains this and shows which instruction mix favors a lookup over a multiply on each chip. Building on this analysis, we design RegLUT , which reads stored weights directly as indices into L1-sized tables, keeps a block of partial sums in vector registers, and builds each table once across threads. Inside llama.cpp, with outputs bit-exact against a scalar reference, RegLUT speeds up prefill by up to 1.69 over Vec-LUT and up to 2.97 over llama.cpp’s ternary kernel across four models and four edge CPUs, including a phone, while using up to 28% less energy than Vec-LUT. Code and data are available at https://github.com/oadtq/reglut .
+
+ Keywords: 
+Large Language Models, Ternary Quantization, Lookup Table, General Matrix Multiplication, Edge CPU
+
+ 1. Introduction
+
+ Running large language models on the device itself keeps data private, works offline and removes network latency. Ternary LLMs such as BitNet b1.58  ( 39 , 40 ) and Falcon3-1.58bit  ( 27 ) make this practical: each weight is one of , so an 8B model needs about 2 GB of memory. On a phone, laptop or embedded board, the response time is increasingly set by steps that process a batch of tokens in one pass: prefill of a long prompt, verification of speculative drafts  ( 32 , 6 ) , and parallel sampling  ( 24 ) . These batched steps usually run on the CPU, which is present on every device and is often the unit not busy with graphics or other work.
+
+ The fastest CPU kernels for ternary models, based on lookup tables (LUT), no longer multiply. They group weights, precompute a table of the possible partial sums of the matching activations, and replace multiply-adds with one table read. T-MAC  ( 61 ) showed that this beats dequantization for single-token decoding, and Vec-LUT  ( 34 ) extended it to batches by storing, for each table entry, a vector of partial sums across tokens.
+
+ Yet on edge CPUs these kernels lose to plain multiply kernels built on dot-product instructions such as Arm’s SDOT. On an Apple M1, the state-of-the-art batched LUT kernel runs the matrix products of a 1B ternary model at 600–900 GOPS (billions of operations per second), while llama.cpp’s 4-bit kernel Q4_0  ( 11 ) , which reads more than twice the weight bytes (4.5 against 2 bits per weight) and still multiplies, is faster on every weight shape (Section  2.3 ). We found that batched ternary inference is not memory bound at these batch sizes, and the matrix products take 71–97% of prefill time, so the gap is in the kernels themselves.
+
+ This does not contradict earlier LUT work. T-MAC targets single-token decoding, where we also measure it as the fastest kernel (1.05 Q4_0 on the M1, one thread), and Vec-LUT compares against the ternary kernels it replaces  ( 34 ) . The 4-bit kernel, however, repacks its weights so that one dot instruction feeds a block of rows and tokens whose partial sums stay in registers  ( 11 ) ; Vec-LUT has no counterpart to this. We take the 4-bit kernel as the bar a ternary kernel must clear, and ask what keeps lookups below it.
+
+ Where a LUT kernel keeps its partial sums matters (Figure  1 ). A table too large for registers lives in L1, so every lookup is a load. Published batched LUT kernels add each lookup into int16 partial sums kept in memory, one output row at a time; at real layer sizes these spill out of L1 and need a separate pass to widen them to int32, which by itself costs nearly the whole gap to RegLUT on a Jetson Orin board (Section  3.4 ). Two further costs compound this: groups are too small , so a lookup does barely more work than the dot instruction it replaces, and tables are rebuilt by every thread , a cost that grows with each core added (removing it makes a 512-token prefill up to 1.84 faster on six M1 cores).
+
+ Our approach. A cost model built on measured instruction rates accounts for these costs: it explains why the group size should be the largest whose code fits in one byte and why the table tile should match L1, and identifies chips, such as those with wide int8 matrix units, on which a lookup should not replace a multiply. RegLUT applies these rules. It stores each weight group as a base-3 byte code used directly as a table index, keeps a 16-row block of partial sums in vector registers, builds each table once across threads, and quantizes each activation once for every matrix that reads it. Single-token decoding goes to llama.cpp’s unmodified kernel. RegLUT changes neither the model nor its file format and is bit-exact; converting the model to 4 bits instead loses perplexity.
+
+ We implement RegLUT inside llama.cpp for ARM NEON and x86 AVX2 and evaluate it on four edge CPUs, including a phone, with four ternary models from 1B to 7B parameters. RegLUT is bit-exact against a scalar reference and speeds up 512-token prefill by 1.62 over Vec-LUT on the M1 (up to 1.69 ) and by 1.31–1.46 over llama.cpp’s 4-bit kernel on the M1 and the Jetson Orin (on the phone it ties or trails it, 0.94–1.02 on six cores across the four models), with the lowest or tied-lowest energy per token.
+
+ Our contributions are:
+
+ Figure 1. Where each kernel keeps its weights, tables and partial sums on one M1 performance core. Vec-LUT keeps one row’s partial sums in memory, where at real layer sizes they spill out of L1 and need a separate widening pass; the 4-bit Q4_0 kernel and RegLUT keep a block of them in registers. Registers: 32 128-bit NEON registers per core. L1 and L2 sizes are Apple’s specifications; the DRAM rate is our read-bandwidth measurement (116 GB/s, all cores). 
+
+ (1) 
+
+ A characterization of batched ternary inference on edge CPUs that traces the gap between published LUT kernels and the hardware to three causes: partial sums kept in memory rather than registers, groups too small, and tables rebuilt per thread (Section  2.3 ).
+
+ (2) 
+
+ A cost model built on measured instruction rates (Section  3 ) that bounds the work one table load can do and states the rules for the group size, the table tile and the benefit of sharing work across threads. It ranks kernels correctly wherever they differ by more than its error; on held-out devices it misses the error bar we set in advance, which we report (Section  5.6 ).
+
+ (3) 
+
+ RegLUT (Section  4 ), a bit-exact ternary kernel for batched tokens with byte-coded weights as table indices, L1-sized table tiles, register-blocked accumulation, and table construction and quantization shared across threads and matrices, integrated into llama.cpp for ARM NEON and x86 AVX2.
+
+ 2. Background and motivation
+
+ 2.1. Ternary models and why batches matter on the edge
+
+ Ternary LLMs such as BitNet b1.58  ( 39 ) and Falcon3-1.58bit  ( 27 ) restrict every weight of the linear layers to with one scale per tensor (we write a per-row scale , which covers this case), and quantize activations to int8 per token. A weight matrix of then needs about 1.6–2 bits per weight, and each output is a sum of activations with signs, with no weight multiplications. On edge CPUs these matrix products dominate: in a 512-token prefill of Falcon3-1B on the M1 they take 71–97% of the time, depending on the kernel (setup of Figure  2 ).
+
+ Edge inference does not only decode one token at a time. A prompt is processed as one batch of hundreds of tokens; long prompts are split into chunks of tens to hundreds; speculative decoding verifies drafts of a few to tens of tokens  ( 32 , 6 , 4 , 33 ) ; and parallel sampling decodes several sequences together  ( 24 ) . At a batch of tokens, each weight byte is reused times, so beyond a few tokens the kernel is limited by compute, not by memory bandwidth (Section  3 ). This regime, –512, is the one this paper targets.
+
+ 2.2. Dot-product and lookup-table kernels
+
+ Dot-product kernels. llama.cpp’s TQ1_0/TQ2_0  ( 11 ) and bitnet.cpp’s I2_S  ( 59 , 58 ) unpack the packed ternary weights into int8 and multiply them with the int8 activations using the CPU’s dot instruction (ARM SDOT , x86 VNNI or maddubs ), which does –64 multiply-adds per instruction. The unpack step costs extra instructions per weight.
+
+ Lookup-table kernels. A LUT kernel instead groups weights. For each group of activations it precomputes all possible signed sums, or half of them if it uses sign symmetry, and then reads one table entry per weight group in place of multiply-adds. T-MAC  ( 61 ) applies this to bit planes with and builds one table per token; bitnet.cpp’s TL1 and TL2 use and 3  ( 59 ) . Vec-LUT  ( 34 ) builds a single table shared by tokens and lays it out so that one vector lookup serves many tokens, which made LUTs practical for batched prefill. Vec-LUT keeps its tables in L1 cache; T-MAC’s tables are small enough for registers but cover only four weights. Both give each thread its own slice of output rows.
+
+ 2.3. Characterization: where the time goes
+
+ Figure 2. A 4-bit multiply kernel beats the state-of-the-art LUT kernel on every weight shape; RegLUT beats both. Per-shape GOPS inside a 512-token Falcon3-1B prefill, M1, 4 threads, median of 3 sessions. The LM head is Q6_K in every build and is not shown. 
+
+ We ask why the state-of-the-art LUT kernel is not faster than a multiply-based one. Timing every weight matrix inside a real 512-token prefill of Falcon3-1B on the M1 (4 threads, Figure  2 ), Vec-LUT runs at 602–896 GOPS across the four weight shapes, while llama.cpp’s 4-bit Q4_0 kernel, which reads 2.25 more weight bytes (4.5 against 2 bits per weight) and still multiplies, runs at 937–1058 GOPS and is faster on every shape. At each weight byte is reused 512 times, so by arithmetic neither kernel can be limited by memory bandwidth; the gap is in how each kernel uses its instruction slots. Profiling the published kernels and sweeping their parameters reveals three causes.
+
+ Observation 1: lookups are the bottleneck, a lookup from L1 is a load, and partial sums leave registers too often. In T-MAC, lookups take about 47% of single-thread time, as Vec-LUT reports  ( 34 ) ; in Vec-LUT on the M1 they take 64% (512-token prefill, 1 thread, each phase removed in turn). When a table lives in L1, each lookup is a load followed by an add, so the useful work per load sets the kernel’s speed. That work is at most , and it falls further whenever partial sums are read from and written back to memory between lookups (Section  3.4 ). The lookup rate , not the table build or the weight bandwidth, is what these kernels are bound by.
+
+ Observation 2: groups are too small to outwork a dot instruction. One lookup replaces multiply-adds per token. With –4, a lookup does about as much useful work as the dot instruction it competes with, so a LUT can win only by a small margin and loses on chips with fast dot units. Larger groups pay off ( runs 1.63–1.69 slower than in our kernel, Appendix  C.1 ); the limit is the table size, which grows as .
+
+ Observation 3: work is repeated across threads and matrices. Because each thread owns a slice of output rows, each thread builds the full set of tables for its input and quantizes the same activations; Q, K and V read the same input, as do gate and up, but each requantize it. Removing this replication speeds the M1 forward pass up 1.84 at six threads (Section  5.3 ). On x86 (2 threads), activation quantization alone was 7.5% of the forward pass before sharing.
+
+ These three observations share one currency: the useful work a kernel completes per vector issue slot. Section  3 turns them into a cost model, and Section  4 into the design of RegLUT.
+
+ 3. When Does a Lookup Beat a Multiply?
+
+ Consider one linear layer with output rows, reduction length and tokens, run on cores. Our model counts vector operations, not bytes, because at the batch sizes we study the kernels are compute-bound. At the measured all-core read bandwidth (116, 29.3 and 20.5 GB/s on the M1, Orin and i7) would sustain at least 2.8 the GOPS of the fastest kernel, so memory does not limit it  ( 63 ) .
+
+ 3.1. Dot-product kernels
+
+ A dot instruction computes int8 weight–token products and the core issues of them per cycle. Ternary weights must first be unpacked from 2 bits at a cost of cycles per weight, paid once per tile of tokens; is the number of tokens whose partial sums the kernel keeps in registers at once. All times are in cycles, summed over cores:
+
+ (1) 
+
+ 3.2. LUT kernels
+
+ Grouping weights gives groups. For each group and each token tile of tokens, the kernel builds a table of entries and then reads it once per output row (sign symmetry could halve the table; RegLUT builds all entries so that the code byte is the index):
+
+ (2) 
+
+ The first term is lookups, with the sustained lookup-and-add rate measured by a probe, a microbenchmark that walks random table rows in L1 and adds them (about 1.0 per cycle on the x86 core we measured, not the 2–3 load ports the datasheet suggests). The second term is table construction with vector adds per cycle, and the third is activation quantization at values per cycle. and count how many times the tables and the quantized activations are built: both equal when each thread owns a slice of rows and recomputes them, and 1 when the work is shared.
+
+ 3.3. The LUT advantage ratio
+
+ For large , the lookup term dominates and the dot term dominates , and the ratio is
+
+ (3) 
+
+ is a property of the instruction set and the core. It says a LUT can win only when one table read covers more weight–token products than one dot instruction. Table  1 lists per device. The remaining terms explain why below some batch size the build and quantization terms make the LUT lose, which is why single-token decoding ( ) is not where LUT kernels should be used.
+
+ We built the model on the i7 and the M1 using only probe rates; nothing is fitted to kernel timings. The Jetson Orin and the Snapdragon 8 Elite are held out (Section  5.6 ).
+
+ Table 1. Model inputs and advantage ratio per device. , come from two microbenchmark probes (dot-instruction and lookup throughput); , from the ISA; on every device. Predicted uses probe rates only and the full model of Equations  1 – 2 at –64, including table build and quantization (the large- limit of Equation  3 is 1.13 on the Orin and 0.94 on the M1); measured is at 1 thread, –64. The dot kernel behind reads int8 weights, so it does no unpacking ( ); this favors the dot side, so is conservative for the LUT. The “no SDOT” rows emulate a core without SDOT by using a widening multiply-add. The model was developed on the i7 and the M1 from probe rates only; the Orin and the 8 Elite are held out (Section  5.6 ). The predicted for the 8 Elite with SDOT is below 1, but the LUT wins. 
+
+ Device (core) 
+ ISA 
+
+ (/cycle) 
+
+ (/cycle) 
+ predicted 
+ measured 
+
+ Jetson Orin (Cortex-A78AE) 
+ ARMv8.2 + SDOT 
+ 16 
+ 2.0 
+ 8 
+
+ 1.01–1.03 
+ 1.27–1.44 
+
+ Apple M1 Pro (Firestorm) 
+ ARMv8.5 + SDOT 
+ 16 
+ 4.0 
+ 8 
+
+ 0.92–0.94 
+ 1.06–1.18 
+
+ M1 Pro, no SDOT (emulated) 
+ NEON only 
+ — 
+ 1.73 pairs 
+ 8 
+
+ 1.91–1.95 
+ 2.12–2.28 
+
+ Snapdragon 8 Elite (Oryon) 
+ ARMv8.7-A + SDOT + i8mm 
+ 16 
+ 4.0 
+ 8 
+
+ 0.92–0.94 
+ 1.07–1.15 
+
+ 8 Elite, no SDOT (emulated) 
+ NEON only 
+ — 
+ 1.82 pairs 
+ 8 
+
+ 1.93–1.96 
+ 1.91–2.16 
+
+ Intel i7-1265U (Golden Cove) 
+ AVX2 + AVX-VNNI 
+ 32 
+ 2.04 
+ 16 
+
+ 0.8–1.2 
+
+ The model gets the pattern of Table  1 : the ratio is near 1 on x86 and about twice as high without SDOT as with it. But on ARM it under-predicts the measured ratio, because the kernels run below the peak issue rates it assumes; with SDOT on the M1 and the 8 Elite it therefore picks the wrong winner. Section  5.6 tests it on held-out devices.
+
+ 3.4. How much work can one table load do?
+
+ The ratio treats as a property of the core, but it is also a property of the kernel: a lookup counts toward only when the rest of the loop does not spend load slots of its own. With tables in L1 (a table of int16 entries is 3.9 KB, against a 512-byte NEON register file), every lookup is at least one 128-bit load, which returns int16 lanes of weights each. One load therefore does at most weight–token products, and a kernel reaches this ceiling only if its partial sums never leave registers between lookups.
+
+ Where the published kernel and RegLUT sit. Counting the loads in the compiled inner loops (clang -O3, the M1 target), Vec-LUT’s lookup step reads 4 table entries of 32 tokens for each of 4 groups of 4 weights and adds them to a partial sum kept in memory: 16 table loads plus 4 partial-sum loads and 4 stores for 512 products, or 25.6 products per load, 64% of the ceiling. RegLUT’s block of 16 rows 8 tokens stays in registers, so each group costs exactly 16 table loads for 640 products, which is the ceiling of 40; widening the partials to int32 and adding them to memory every groups (2 loads and 2 stores per row) brings this to 36.9 on the M1 ( ) and 35.6 on the Orin ( ), by the same count.
+
+ The count is not what limits speed when partial sums fit in L1: timed alone, both inner loops are limited by instruction issue rather than loads (Appendix  C.4 ).
+
+ Where the end-to-end gain comes from. A real layer gives one thread 256 to 8192 rows, so Vec-LUT’s int16 partial sums take 16–512 KB and spill out of L1; its loop then slows from 50.5 to 43.3–44.5 products per cycle on the M1, and RegLUT’s register-resident loop is 1.39 faster (1.08 on the Orin; measured, 1 thread). Removing one phase at a time inside llama-bench (Falcon3-1B, 512-token prefill, 1 thread) shows the rest: on the Orin both lookups take the same time and Vec-LUT’s pass widening partial sums to int32 (5.2 ms per token) accounts for most of the 6.2 ms gap; on the M1 the faster lookup and the widening pass contribute about equally. Appendix  C.5 gives the full breakdown.
+
+ 3.5. Design consequences
+
+ Choosing the group size and the table tile. The lookup term falls as , so a larger group is better as long as two constraints hold. First, the group’s code must fit in one byte, so that the weights can be read as table indices with no unpacking: the best group is the largest with . Second, the tables that one pass over the rows reads, each of entries of lanes of bytes, must stay in the L1 data cache of size , so ; beyond it, lookups miss to L2 and drops. The bound ignores the few lines that the weight stream and partial sums occupy, so we pick by a sweep at or just below it; on the Orin, 16 groups take 62 of 64 KB (Appendix  C.1 ). Section  4 instantiates both: for a one-byte code, and follows the L1 size of each device. T-MAC  ( 61 ) uses and Vec-LUT  ( 34 ) keeps smaller tables in L1.
+
+ Thread replication. With row-parallel threads, , so the build and quantization share of the time grows linearly with the thread count while the lookup term is divided by . Splitting table construction along and quantizing once per input sets . This explains why the gain from sharing grows with the thread count and shrinks with (Section  5.3 ).
+
+ 4. RegLUT Design
+
+ RegLUT maps each root cause of Section  2.3 to one mechanism (Figure  3 ). Against Observations 1 and 2, it uses the largest group the byte index allows ( ), stores weights as table indices so the inner loop has no unpack step, and keeps a block of accumulators in vector registers while its tables stay in L1. Against Observation 3, it builds each table once per token tile rather than once per thread, and quantizes each input once for every matrix that reads it. A dispatch rule hands batches too small to pay for the tables back to the stock kernel. Every mechanism must also keep the output exact: all of RegLUT’s arithmetic is in integers, and Section  4.7 shows that its results do not depend on the thread count or on which sharing mode is on. Algorithm  1 gives the whole kernel.
+
+ Figure 3. RegLUT overview. Offline, once at load time: every 5 ternary weights become one base-3 byte code ( values), and the codes are tiled and permuted into the order the kernel reads them. Online, per matrix multiplication: a batch of tokens takes the RegLUT path ( on the ARM devices and 6 on x86; smaller batches go to the stock kernel); activations are quantized to int8 once and reused by every matrix that reads them; each token tile’s 243-entry table is built once and read by all threads; and each weight byte selects a table row of int16 sums, added to a block of accumulators that stays in vector registers and is widened to int32 every groups. 
+
+ 4.1. Problem statement
+
+ A linear layer computes, for output row and token ,
+
+ (4) 
+
+ where , , is the row scale of the ternary weights and the activations are quantized per token: and , rounding to nearest even, where is the floating-point activation. The inner sum is an integer; RegLUT computes it exactly, and only the final scaling is in floating point.
+
+ 4.2. Weights as table indices
+
+ RegLUT splits into groups of weights and stores group of row as one byte
+
+ (5) 
+
+ Since , five weights are the most a byte index can address ( would need a 10-bit code); this is 1.6 bits per weight, the packing of llama.cpp TQ1_0  ( 11 ) , which surveys of ternary formats describe as the prevailing one  ( 21 ) . The code is the table index itself, so the inner loop does no unpacking. Padding groups use , the all-zero pattern. RegLUT reads the released TQ2_0 files unchanged and repacks them once at load time (cost in Section  5.5 ). Bytes are laid out by tile, row block and group, so that the 16 indices one step of the inner loop needs are contiguous.
+
+ 4.3. Table construction
+
+ For group and a tile of tokens ( int16 lanes in a 128-bit register), table entry holds, for each token of the tile, the sum of the group’s five activations with the signs given by the base-3 digits of . Then , which is Equation  4 with each group of five products replaced by one lookup. Computing each of the 243 entries from scratch would take four adds per entry. RegLUT factors the group as , , . Since with and , it forms the 9 signed sums and of each pair, adds every to every (81 adds), and adds , 0 or (162 adds) (Algorithm  1 , lines  1 – 1 ). That is about 1.0 vector add per entry, so a table costs about 255 adds for tokens. Since , every entry satisfies and fits in int16. A table takes bytes: 3.9 KB at .
+
+ Algorithm 1 RegLUT batched ternary matrix multiplication 
+
+ Input: activations of shape ; codes of shape (Eq.  5 ); row scales ; threads
+
+ Output: result of shape 
+
+ 1 
+ if then return StockKernel( ) 
+
+ 2 
+ QuantizeShared( ) // once per input 
+
+ 3 
+ parallel for tile of tokens, row block of do 
+
+ 4 
+ if tables of not built then BuildTables( ) 
+
+ 5 
+
+ 6 
+ for each tile of groups do 
+
+ 7 
+ // in registers 
+
+ 8 
+ for do 
+
+ 9 
+ for to do 
+
+ 10 
+ // load+add 
+
+ 11 
+ // exact, 
+
+ 12 
+
+ 13 
+ Function BuildTables( ) : 
+
+ 14 
+ for to do 
+
+ 15 
+ group of // lanes 
+
+ 16 
+ , 
+
+ 17 
+ for to ; to do 
+
+ 18 
+
+ 19 
+ return 
+
+ 4.4. Lookup with register-blocked accumulation
+
+ The inner loop (Algorithm  1 , from line  1 ) processes rows and tokens at once. For each group it reads 16 index bytes, loads the 16 selected table rows, one vector load each at the byte index times the row size, and adds them to 16 int16 accumulators held in vector registers. One load-and-add thus does weight–token products, against for an SDOT ; this is the work-per-slot gap the advantage ratio of Section  3.3 measures. Figure  4 shows the layout.
+
+ The accumulators stay in int16 over a tile of groups and are then widened and added into int32. They cannot overflow while , that is, .
+The tile also sets the working set: tables of bytes, which must stay in the L1 data cache. The fastest tile follows the L1 size: (93 KB) on the M1’s 128 KB L1 and (62 KB) on the Orin’s 64 KB L1, where shrinking the M1’s 24-group tile to 16 groups alone gives 1.15–1.28 end to end (Table  4 ). On the 48 KB x86 L1 it is at and 5–6 at . is a build-time constant per device.
+
+ 4.5. Building each table once
+
+ Shared quantization. A layer’s Q, K and V projections read the same input, as do gate and up. RegLUT quantizes each input once per graph evaluation and caches the result. The threads split the tokens to find the per-token maxima, then split to quantize; each uses the same rounding, so the result matches single-thread quantization bit for bit.
+
+ Shared tables. A row-parallel kernel gives each of threads a slice of rows, so every thread builds every table. RegLUT instead splits the work over (token tile, row block) units, so the thread that owns a tile builds its tables once for all rows: at most builds per layer instead of . This sets in the model of Section  3.2 . When tiles do not divide evenly over the threads, the units are cut into equal contiguous ranges; a thread whose range starts or ends inside a tile rebuilds that tile’s tables, at most extra builds per layer (Appendix  C.3 ). Every output is written by exactly one thread, so no reduction is needed. With fewer tiles than threads, as at on six cores, the threads split instead and add their int32 partial sums after a barrier.
+
+ 4.6. Batch-aware dispatch
+
+ Per call and per token tile, building the tables costs about adds, independent of , while the lookups cost load-and-adds. Both grow with , but the stock dot kernel’s unpack cost does not (Equation  1 ). At small the LUT loses for two reasons: a partial token tile wastes lanes, and the per-call quantization and tiling overhead is not amortized. RegLUT therefore runs only from the crossover batch size , the smallest at which , and otherwise returns the layer to the stock kernel. We set from a measured crossover rather than from the model, since the model’s absolute times miss by up to 54% (Section  5.6 ). The crossover is –4 on the M1, so on the ARM devices; on x86 it is (Section  6 ). Single-token decoding always takes the stock path and keeps its speed (Section  6 ).
+
+ 4.7. Exactness and implementation
+
+ Every step before the final scaling is integer arithmetic with proven bounds: table entries fit in int16, the accumulators flush to int32 while , and the split- reduction adds int32 values whose order does not matter. RegLUT’s sums therefore equal those of a scalar reference exactly, for any thread count, tile split or sharing mode. Our unit tests check this on 400 random shapes per seed. RegLUT’s outputs are not identical to llama.cpp TQ2_0’s, because the two quantize activations differently: RegLUT scales per token, TQ2_0 per block of 256. Section  5.5 shows that this changes perplexity by less than 0.5%.
+
+ RegLUT is a hook in llama.cpp’s matrix multiplication for TQ2_0 weights: about 500 lines for NEON and a port for SSE4.1/AVX2, where a 256-bit register gives . It runs inside llama.cpp’s thread pool and uses its barriers, so it needs no changes elsewhere in the runtime.
+
+ Figure 4. RegLUT data layout. Five trits form one byte index; the index selects a row of partial sums from a table built once per group of activations. A tile of tables stays in L1, and a block of tokens accumulates in registers. 
+
+ 5. Evaluation
+
+ We measure kernel and end-to-end speed against every published kernel (Sections  5.1 – 5.2 ), what each mechanism contributes (Sections  5.3 – 5.4 ), the cost in energy, memory and accuracy (Section  5.5 ), and whether the cost model predicts on held-out devices (Section  5.6 ).
+
+ Setup. Four devices (Table  2 ; full details and baseline versions in Appendix  A ): a Jetson Orin Nano (15 W mode, 1.51 GHz; held out from model building), a MacBook M1 Pro, an i7-1265U laptop (run under WSL2, for every kernel alike; Appendix  A.1 ), and a Snapdragon 8 Elite phone (Android 16), whose cores add the i8mm int8 matrix instructions (Appendix  A.1 ). Threads are pinned. Every number is measured unless the text says it is calculated or a bound; we report the median (or best, where stated) of interleaved sessions. Models: Falcon3-1B/3B/7B-1.58bit  ( 27 ) and BitNet b1.58 2B4T  ( 40 ) .
+
+ Baselines. llama.cpp TQ2_0 and bitnet.cpp I2_S unpack ternary weights and multiply; I2_S has no ARM batch kernel, so on ARM we use our minimal NEON port. llama.cpp Q4_0 stores 4-bit weights repacked for SDOT and is the strongest stock kernel. T-MAC and bitnet.cpp TL1/TL2 are LUT kernels that process tokens as single-token passes; on the Orin memory bandwidth bounds them at about 57 tokens/s, which RegLUT exceeds from , so we report the bound instead of porting them. Vec-LUT (I2_V_4) is the state-of-the-art batched LUT kernel; it pads batches to 32 tokens. Litespark is an int8 packed dot kernel. None of them shares the table build across threads.
+
+ Table 2. Hardware platforms. BW: DRAM bandwidth, datasheet / measured all-core read (stream, 512 MB, best of 7). 
+
+ Device 
+ Dot ISA 
+ L1D 
+ Cores 
+ BW (GB/s) 
+
+ Jetson Orin Nano 
+ SDOT, 128b 
+ 64 KB 
+ 6 
+ 68 / 29.3 
+
+ Apple M1 Pro 
+ SDOT, 128b 
+ 128 KB 
+ 6 P + 2 E 
+ 200 / 116 
+
+ Intel i7-1265U 
+ VNNI, 256b 
+ 48 KB 
+ 2 P 
+ 68 / 20.5 
+
+ Snapdragon 8 Elite 
+ SDOT + i8mm, 128b 
+ 96 KB 
+ 6 + 2 
+ 85 / – 
+
+ 5.1. Kernel speed
+
+ At , RegLUT runs the whole forward pass 2.0–2.1 faster than llama.cpp TQ2_0 on the Orin, the M1 and the phone (Table  3 ). On the i7, measured on one kernel rather than the whole pass, it is 2.1 TQ2_0 and 1.9 Vec-LUT. On the phone, Q4_0 with i8mm is faster at this size (692 against 591 GOPS); without i8mm it is slower (561).
+
+ On the M1 (Figure  5 ), RegLUT leads every kernel from at one thread and from at four (where at –16 it ties Q4_0), reaching about 1205 GOPS at , a calculated 73% of the four-core SDOT peak. Timed shape by shape inside a 512-token prefill (Figure  2 ), it runs at 967–1471 GOPS against 602–896 for Vec-LUT and 937–1058 for Q4_0, fastest on three of four weight shapes and tied on the K and V projections (1.03 ), whose 1024 rows give each thread the least work.
+
+ Table 3. At RegLUT runs the forward pass 2.0–2.1 faster than llama.cpp TQ2_0 on all three ARM devices. Throughput (GOPS, two operations per ternary weight–token product), , all cores. Orin and M1: whole forward pass of Falcon3-1B (2 parameters / time); i7: FFN up-projection kernel only, not comparable with the other columns. 8 Elite: whole forward pass, 6 threads on one cluster, median of 2 sessions; its Q4_0 uses i8mm (without i8mm: 561). Orin T-MAC: a bound, not a run; T-MAC processes tokens as single-token passes, which memory bandwidth caps at 57 tokens/s. 
+
+ Kernel 
+
+ Jetson Orin 
+
+ M1 Pro 
+
+ i7-1265U 
+
+ 8 Elite 
+
+ llama.cpp TQ2_0 
+
+ 142 
+
+ 422 
+
+ 220 
+
+ 289 
+
+ llama.cpp Q4_0 (4-bit weights) 
+
+ 282 
+
+ 941 
+
+ — 
+
+ 692 
+
+ bitnet.cpp I2_S / TL2 
+
+ 154 
+
+ 206 
+
+ 334 (I2_S; 187 in a cold first session) 
+
+ – 
+
+ T-MAC 
+
+ 128 (bound) 
+
+ 609 
+
+ 196 
+
+ – 
+
+ Vec-LUT 
+
+ 181 
+
+ 375 
+
+ 248 
+
+ 308 
+
+ RegLUT 
+
+ 296 (2.1 TQ2_0) 
+
+ 901 (2.1 TQ2_0) 
+
+ 461 (2.1 TQ2_0; 1.9 Vec-LUT) 
+
+ 591 (2.0 TQ2_0; 1.9 Vec-LUT) 
+
+ Figure 5. On the M1, RegLUT is the fastest kernel from at one thread and from at four; below that it ties Q4_0. Whole-forward-pass GOPS against , Falcon3-1B: M1 Pro at 1 and 4 threads, Jetson Orin Nano at 6 threads, i7-1265U at 2 threads, Snapdragon 8 Elite at 6 threads on one cluster; calculated from measured tokens/s, median over sessions (counts in Appendix  B.2 ). On the phone, solid Q4_0 uses i8mm; the dashed line is the same Q4_0 built without i8mm. 
+
+ 5.2. End-to-end speed across batch sizes
+
+ 512-token prefill. RegLUT is the fastest kernel in 14 of 16 device–model pairs (Figure  6 ). Averaged over the four models (geometric mean), RegLUT is 1.62 Vec-LUT on the M1 (1.54–1.69 per model), 1.23 on the Orin (1.15–1.28 ) and 1.05 on the i7 (1.00–1.10 ). Against llama.cpp’s ternary kernel TQ2_0 it is 2.61 on the M1, 2.90 on the Orin and 1.81 on the i7, and against the 4-bit Q4_0 kernel 1.31 on the M1 and 1.46 on the Orin. On the i7, RegLUT ties Vec-LUT on BitNet 2B4T and Falcon3-7B (1.00 and 1.02 ; Section  6 ). Settings are in Table  9 .
+
+ Figure 6. RegLUT is the fastest kernel in 14 of 16 device–model pairs, and by more than 2% in 11 (on the i7’s 2B4T and the phone’s 2B4T and 7B it leads by under 2%, a tie). 512-token prefill throughput (tokens/s, log scale). A missing bar means the kernel does not support that model on that device. On the Snapdragon 8 Elite (6 threads, one cluster) 1B median of 3 sessions, other models of 2; the hatched bar is Q4_0 built without i8mm. 
+
+ Strongest stock baseline. RegLUT also beats the fastest stock kernel on the M1, which is llama.cpp Q4_0 with repacked 4-bit weights, not a ternary kernel. (llama.cpp’s KleidiAI path  ( 38 , 22 ) is 6–15% slower on this chip, which has no i8mm.) RegLUT is 1.41 faster than Q4_0 at and 1.27–1.31 at –512 on one thread. At four threads it is 1.17–1.25 faster at –512 and ties Q4_0 at and 16 (1.00 and 0.97 , median of per-session ratios). Q4_0 weights are also larger (1009 against 668 MB) and less accurate (WikiText-2  ( 41 ) perplexity +0.6 to +2.4%; HellaSwag  ( 70 ) within noise).
+
+ A phone with i8mm. The Snapdragon 8 Elite adds what the M1 lacks: i8mm, whose int8 matrix instruction gives Q4_0 about twice the multiply rate of SDOT, so the cost model predicts that a lookup cannot win against it (Section  6 ). Among ternary kernels RegLUT is still the fastest from on one cluster: at 512-token prefill on six cores it is 2.22 TQ2_0 and 1.19 Vec-LUT. Against i8mm Q4_0 it ties or trails, as predicted for near or below 1: 0.94–1.02 at on six cores across the four models.
+
+ Without i8mm. The matrix instruction, not the core, decides whether a lookup pays. Building the same Q4_0 for SDOT only, as on most deployed ARM cores, reverses the order: RegLUT prefills 512 tokens 1.12 faster than SDOT-only Q4_0 on one core and 1.19 on six. The same order holds on BitNet 2B4T and Falcon3-3B and 7B, and below the handover to TQ2_0 keeps small batches at stock speed (Appendix  B.2 ).
+
+ Orin. On the Jetson Orin Nano (6 threads, best of 2 sessions) RegLUT leads every kernel from . Below that it does not: at it is 0.79 TQ2_0, and at 0.79 Q4_0. At it falls back to the stock kernel. Over –192 RegLUT is 1.37–1.71 Vec-LUT and 1.18–1.59 Q4_0, helped by the balanced split of Section  4.5 (up to 1.51 over whole tiles where tiles divide unevenly over six threads).
+
+ 5.3. Thread scaling and the cost of replication
+
+ Sharing the table build and quantization is worth 1.84 at six threads on the M1 ( ; Figure  7 , RegLUT with and without sharing), and 1.41–1.48 at four. The two mechanisms are complementary. At four threads and , sharing quantization alone gives 1.18 , sharing the table build alone 1.21 , and both together 1.41 . The cost model predicts this trend when the build and quantization terms are counted once per thread (the replication counts of Section  3 ), though its four-thread estimates (1.10 at , 1.24 at ) undershoot the measured gain. The trend is not uniform: at six threads and the gain is 1.15 , and at eight threads, which add two efficiency cores, it is 1.64 at .
+
+ On the phone, whose eight cores form two clusters at different clocks, the barrier after each shared table build lets the slowest core set the pace, so eight threads scale worse than six; Appendix  B.3 gives the phase breakdown.
+
+ Figure 7. The gain from sharing grows with the thread count, to 1.84 at six threads ( ). Speedup over 1 thread for RegLUT with and without sharing, M1, 3 sessions, bit-exact, with the cost model’s estimate. 
+
+ 5.4. Ablation
+
+ Every mechanism pays on the Orin, a device not used to tune them (Table  4 , mechanisms added one at a time). Sizing the tile to the Orin’s L1 gives 1.15–1.28 . Sharing quantization is worth little at one thread (1.04–1.05 across –512) but 1.18–1.64 at six. Sharing the table build adds 1.19–1.21 at six threads for ; at it costs 4%, because one token tile leaves the threads splitting . The two sharing steps are nearly additive: at each alone gives 62% and 39% of their combined gain. The fully balanced split is 1–3% faster than the default hybrid at six threads, so the 1.10 imbalance threshold (Appendix  C.3 ), set on the M1, is not tuned for this board.
+
+ Table 4. Each mechanism added in turn on the Jetson Orin, Falcon3-1B: speedup over the previous row (end-to-end tokens/s, median of 3 interleaved sessions; perplexity bit-exact). At 6T, , one session ran 12% low for the 16-group row, so the ratios in that column are uncertain by about that much. 
+
+ Step 
+ 1T, 64 
+ 6T, 8 
+ 6T, 64 
+ 6T, 512 
+
+ llama.cpp TQ2_0 (tok/s) 
+ 11.4 
+ 58.4 
+ 66.3 
+ 65.2 
+
+ RegLUT, M1 tile (24 groups) 
+ 2.51 
+ 1.48 
+ 1.51 
+ 1.23 
+
+ + tile sized to L1 (16 groups) 
+ 1.28 
+ 1.17 
+ 1.17 
+ 1.15 
+
+ + shared quantization 
+ 1.05 
+ 1.18 
+ 1.38 
+ 1.64 
+
+ + shared table build 
+ 1.00 
+ 0.96 
+ 1.21 
+ 1.19 
+
+ RegLUT (tok/s) 
+ 38.1 
+ 114.1 
+ 196.0 
+ 180.7 
+
+ Fully balanced split 
+ 1.00 
+ 1.00 
+ 1.01 
+ 1.03 
+
+ 5.5. Energy, memory and accuracy
+
+ Energy. At about the same power, RegLUT finishes sooner and uses 18%, 28% and 8% less energy per token than Vec-LUT on the Orin, M1 and x86 (Table  5 ).
+
+ Table 5. RegLUT uses the least energy per prefill token, or ties the lowest, because it finishes sooner. mJ per token, 512-token prompt, Falcon3-1B. Orin: 6 threads, whole board (above-idle in brackets). M1: 4 threads, CPU power. x86: 2 threads, package power at the 12.4 W limit, not idle-subtracted. 
+
+ Kernel 
+ Orin 
+ M1 
+ x86 
+
+ TQ2_0 
+ 127.6 (51.2) 
+ 102.6 
+ 178 
+
+ Q4_0 
+ 63.6 (25.0) 
+ 46.7 
+ 190 
+
+ Vec-LUT 
+ 63.9 (29.3) 
+ 58.8 
+ 111 
+
+ RegLUT 
+ 52.5 (25.1) 
+ 42.3 
+ 102 
+
+ Accuracy. RegLUT’s integer sums are exact; its outputs differ from TQ2_0’s only through the per-token activation quantizer. WikiText-2 perplexity changes by +0.09%, +0.38% and +0.15% for Falcon3-1B, 3B and 7B on the M1, and by to +0.25% on the Orin, with no consistent sign. HellaSwag accuracy (400 questions) is within one standard error (2.5%) of TQ2_0 for every model and device we ran. Four further tasks agree within noise (Appendix  B.5 ).
+
+ Memory. RegLUT repacks weights to 5-trit indices at load time (1.6 s for Falcon3-1B on the M1, 19.4 s for Falcon3-7B on the Orin) and keeps the TQ2_0 copy, so peak resident memory grows by 30–56%; for Falcon3-7B on the Orin it is 3.64 against 2.33 GB. Dropping the TQ2_0 copy, which only the path reads, would remove most of this.
+
+ 5.6. Can the cost model predict? A held-out test
+
+ Section  3 uses the model to explain. Here we test whether it also predicts, so that others know how far to trust such models. The tests compare RegLUT with a reference dot kernel (in our public repository), which shares RegLUT’s activation quantization but multiplies unpacked int8 weights with SDOT; unlike a stock kernel, it can be rebuilt with one instruction swapped. It is not a published baseline, but it also answers whether Q4_0 merely leaves performance unused: on the M1 at RegLUT is 1.08–1.11 faster than this kernel, against 1.27–1.31 faster than Q4_0.
+
+ In-sample check: removing the dot instruction on the M1. To test the instruction-count term while holding everything else fixed, we build the reference dot kernel twice on the M1: once with SDOT, once with the widening multiply-add a core without SDOT must use, which takes about 2.1 instructions per 16 multiply-adds instead of 1. The LUT kernel is the same in both builds. On three layer shapes (1 thread, 3 sessions), the dot kernel takes 1.06–1.18 the LUT kernel’s time with SDOT and 2.12–2.28 without it; we predicted 1.1 and 2.2. The null model misses the second build by 56%; the model on probe rates alone is 16% low without SDOT and 22% low with it, because the kernels run below peak issue rates (Table  6 ).
+
+ Held-out device: the Orin. We wrote predictions before running the same two-build test on the Jetson Orin Nano, which the model never saw (3 sessions). The dot kernel takes 1.27–1.44 the LUT kernel’s time with SDOT and 4.57–4.96 without it. The model fails the pass bar we set : it ties the null model with SDOT (30% against 31% error) and beats it without (54% against 80%), but not by the margin we required. It assumed widening multiply-adds issue on every vector pipe; the Orin’s probe shows one. Pricing that term from the probe brings the error to 5%, but this fix came after the result, so we do not count it. The model still ranked the kernels correctly in every cell.
+
+ Second held-out device: the 8 Elite. We repeated the two-build test on one core of the phone (three layer shapes, –64, 3 sessions). The dot kernel takes 1.07–1.15 the LUT kernel’s time with SDOT and 1.91–2.16 without it. Without SDOT the model is within 9% in every cell, against 54% for the null model. With SDOT it errs by up to 20% and picks the wrong winner, the same under-prediction as on the M1. Where the two kernels are within 20%, the model cannot call the winner; where the instruction count differs by 2 , it can.
+
+ Choosing the tile size, tested in advance. With lookups priced at a probed rate for each tile’s table size, predictions frozen before the run picked the fastest tile on the Orin in 18 of 18 unseen cases (the earlier version: 0), though absolute times still miss (Appendix  C.2 ). We therefore use the model to choose the tile and rank kernels, not to predict absolute speed.
+
+ Table 6. Model error: max of the LUT/dot ratio over –64, probe rates only. The null model assumes . The model was developed on the i7 and the M1; the Orin and the 8 Elite are held out. 
+
+ Device, build 
+ Null 
+ Cost model 
+
+ i7-1265U (built on) 
+ 12–14% 
+ 10–16% 
+
+ M1 Pro, SDOT 
+ 15% 
+ 22% 
+
+ M1 Pro, no SDOT 
+ 56% 
+ 16% 
+
+ Orin, SDOT (held out) 
+ 31% 
+ 30% 
+
+ Orin, no SDOT (held out) 
+ 80% 
+ 54% 
+
+ 8 Elite, SDOT (held out) 
+ 13% 
+ 20% 
+
+ 8 Elite, no SDOT (held out) 
+ 54% 
+ 9% 
+
+ 6. Discussion and Limitations
+
+ Decoding. With the handover to the stock kernel at , decoding on the M1 runs at 0.97–1.01 TQ2_0’s forward time (1B, 3B, 7B).
+
+ Beyond ternary. What favors ternary is the group size. A byte index covers weights of levels: for ternary ( ), 4 for 2-bit and 2 for 4-bit weights. Since grows linearly with , the model predicts a smaller gain at 2 bits (our ternary sweep runs 1.05–1.08 slower than , Appendix  C.1 ) and no gain at 4 bits, where a dot instruction already covers more products per issue slot than one table read.
+
+ Speculative decoding with a Falcon3-1B draft and a 7B target gives RegLUT 0.73–1.09 TQ2_0, but with these models speculation is itself slower than plain decoding, so we claim no speedup from it (Appendix  B.6 ).
+
+ Int8 matrix units and the phone. On cores with wide int8 matrix units (ARM i8mm and SME  ( 14 , 10 ) , Intel AMX) the ratio falls below 1 and the model recommends the dot path. The 8 Elite phone is such a core, and RegLUT ties or trails i8mm Q4_0 there (Section  5.2 ); RegLUT targets the large installed base of CPUs without these units. A second limit is the phone’s mixed-clock clusters, where a cluster-aware split, which we have not built, would remove the barrier cost at eight threads.
+
+ x86. On an x86 core with AVX-VNNI the ratio is near 1, and RegLUT’s margin over Vec-LUT is smaller: 1.00–1.10 across the four models. On the 7B model, processing rows in chunks of 2048 keeps the accumulators in the 1.25 MB L2 and turns a 0.91 loss into a tie (1.02 , 5 sessions, 0.99–1.10).
+
+ 7. Related work
+
+ Ternary and low-bit LLMs. Post-training quantization brings LLM weights to 4 bits and below  ( 15 , 65 , 17 , 35 , 56 ) , and quantization-aware training reaches 2 bits and fewer  ( 16 , 8 , 36 ) . Ternary models trained from scratch, such as BitNet b1.58 and its open 2B4T release  ( 57 , 39 , 40 ) , TriLM  ( 30 ) and Falcon3-1.58bit  ( 27 ) , restrict linear-layer weights to and are reported to approach full-precision quality. Other work repacks ternary weights  ( 26 , 21 ) or adapts the format to the kernel  ( 43 , 45 ) . RegLUT serves the released models unchanged and keeps their outputs bit-exact.
+
+ Low-bit kernels on commodity CPUs. llama.cpp  ( 11 ) unpacks low-bit weights to int8 and multiplies them with the CPU’s dot instructions. Arm’s hand-tuned kernels  ( 38 , 22 ) and Intel’s 2-bit microkernels  ( 20 ) bring this design close to the hardware limit, and bitnet.cpp’s I2_S  ( 59 , 58 ) , Litespark  ( 12 ) and FairyFuse  ( 74 ) apply it to ternary weights with add/subtract or dot-product kernels. Other methods reuse structure in the fixed weights  ( 13 , 49 , 54 ) . Most target memory-bound single-token decoding, which RegLUT hands back to them.
+
+ LUT-based mixed-precision matrix products. Table lookup replaces multiplications with precomputed partial sums. The idea goes back to binary and low-bit CNN kernels  ( 51 , 71 , 55 , 64 , 18 ) , to lookup-based and vector-quantized products  ( 28 , 3 , 53 ) , and to GPU LLM kernels  ( 47 , 23 , 48 ) . T-MAC  ( 61 ) made it practical for LLMs on CPUs with bit-plane tables of , and bitnet.cpp’s TL1 and TL2  ( 59 ) specialize it to ternary weights with and 3. Both build tables per token and per thread. Vec-LUT  ( 34 ) builds one table shared by tokens and streams it through the L1 cache. RegLUT uses tables of trits in L1-sized tiles with register-blocked accumulation, builds each table once and shares it across threads, and shares quantization across matrices. NoMAD-Attention  ( 72 ) uses in-register lookups for attention.
+
+ Hardware for lookups and ternary arithmetic. T-SAR  ( 46 ) and ExaGEMM  ( 44 ) propose (simulated) CPU support for in-register lookup. Others add LUT units to tensor cores  ( 42 ) , map a unified table onto an edge NPU  ( 62 ) , design ternary LUT accelerators  ( 25 , 19 ) , or run ternary prefill on INT4 tensor cores  ( 9 ) . RegLUT gets much of the benefit on stock NEON and AVX2.
+
+ On-device LLM systems and batched-token workloads. Edge inference engines  ( 11 , 60 , 68 , 7 ) , NPU offload  ( 67 , 62 ) and flash-backed weight loading  ( 2 , 29 ) schedule prefill and decoding across the units and memories of a device. Speculative decoding  ( 32 , 6 , 4 , 33 ) , including on-device and CPU variants  ( 66 , 69 ) , and parallel sampling for test-time scaling on phones  ( 24 ) turn decoding into small batched forwards of a few to tens of tokens. RegLUT speeds up these batches and is orthogonal to their scheduling.
+
+ Performance models. The roofline  ( 63 ) and ECM  ( 52 ) models bound kernels by bandwidth and peak compute. Throughput tools  ( 1 , 31 , 50 ) price a loop, analytic blocking  ( 37 ) and autotuning  ( 5 , 73 ) choose tile sizes, and recent work models SME operators  ( 10 ) and LUT accelerators  ( 19 ) . Our model counts useful work per vector issue slot from a few measured instruction rates.
+
+ 8. Conclusion
+
+ We characterized batched ternary LLM inference on edge CPUs and found that published lookup-table kernels are bound by the work done per vector issue slot, not by memory. Three causes waste issue slots: a load per lookup, small groups, and repeated work. RegLUT fixes them with byte-coded weights used directly as table indices, register blocking, and shared tables and quantization. It speeds up 512-token prefill by 1.62 over the fastest published LUT kernel on the M1 (up to 1.69 ) and by 1.31–1.46 over the strongest stock kernel on the M1 and the Orin (on the phone it ties or trails, 0.94–1.02 ), with outputs bit-exact against a scalar reference, and leaves single-token decoding unchanged. The model also says where a lookup should not replace a multiply.
+
+ References
+
+ (1) 
+ Andreas Abel and Jan Reineke. 2019. uops.info: Characterizing Latency, Throughput, and Port Usage of Instructions on Intel Microarchitectures. In Proceedings of the ACM International Conference on Architectural Support for Programming Languages and Operating Systems (ASPLOS) .
+
+ (2) 
+ Keivan Alizadeh, Iman Mirzadeh, Dmitry Belenko, Karen Khatamifard, Minsik Cho, Carlo C. Del Mundo, Mohammad Rastegari, and Mehrdad Farajtabar. 2024. LLM in a flash: Efficient Large Language Model Inference with Limited Memory. In Annual Meeting of the Association for Computational Linguistics (ACL) .
+
+ (3) 
+ Davis Blalock and John Guttag. 2021. Multiplying Matrices Without Multiplying. In International Conference on Machine Learning (ICML) . PMLR 139, 992–1004.
+
+ (4) 
+ Tianle Cai, Yuhong Li, Zhengyang Geng, Hongwu Peng, Jason D. Lee, Deming Chen, and Tri Dao. 2024. Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads. In International Conference on Machine Learning (ICML) .
+
+ (5) 
+ Tianqi Chen, Thierry Moreau, Ziheng Jiang, Lianmin Zheng, Eddie Yan, Meghan Cowan, Haichen Shen, Leyuan Wang, Yuwei Hu, Luis Ceze, Carlos Guestrin, and Arvind Krishnamurthy. 2018. TVM: An Automated End-to-End Optimizing Compiler for Deep Learning. In USENIX Symposium on Operating Systems Design and Implementation (OSDI) .
+
+ (6) 
+ Charlie Chen, Sebastian Borgeaud, Geoffrey Irving, Jean-Baptiste Lespiau, Laurent Sifre, and John Jumper. 2023. Accelerating Large Language Model Decoding with Speculative Sampling. arXiv:2302.01318 .
+
+ (7) 
+ Le Chen, Dahu Feng, Erhu Feng, Yingrui Wang, Rong Zhao, Yubin Xia, Pinjie Xu, and Haibo Chen. 2025. Characterizing Mobile SoC for Accelerating Heterogeneous LLM Inference. arXiv:2501.14794 .
+
+ (8) 
+ Mengzhao Chen, Wenqi Shao, Peng Xu, Jiahao Wang, Peng Gao, Kaipeng Zhang, and Ping Luo. 2025. EfficientQAT: Efficient Quantization-Aware Training for Large Language Models. In Annual Meeting of the Association for Computational Linguistics (ACL) . arXiv:2407.11062 .
+
+ (9) 
+ Fang Chen, Xuming Chen, Sanmukh Kuppannagari, and Gourav Datta. 2026. BitPrefill: W1.58A4 Tensor-Core Acceleration for Compute-Bound LLM Prefill. arXiv:2611.26657 .
+
+ (10) 
+ Feiyang Chen and Haibo Chen. 2026. SMEPilot: Characterizing and Optimizing LLM Inference with Scalable Matrix Extensions. arXiv:2606.16332 .
+
+ (11) 
+ Georgi Gerganov and contributors. 2023. llama.cpp: LLM inference in C/C++. https://github.com/ggml-org/llama.cpp .
+
+ (12) 
+ Nii Osae Osae Dade, Tony Morri, Moinul Hossain Rahat, Sayandip Pal, and Rickston Pinto. 2026. Litespark Inference For CPUs: Ultra-Fast SIMD Framework for Ternary (1.58-bit) Language Models. arXiv:2605.06485 .
+
+ (13) 
+ Mohsen Dehghankar, Mahdi Erfanian, and Abolfazl Asudeh. 2025. An Efficient Matrix Multiplication Algorithm for Accelerating Inference in Binary and Ternary Neural Networks. In International Conference on Machine Learning (ICML) . arXiv:2411.06360 .
+
+ (14) 
+ Chencheng Deng, Weiling Yang, Jianbin Fang, and Dezun Dong. 2025. Demystifying ARM SME to Optimize General Matrix Multiplications. arXiv:2512.21473 .
+
+ (15) 
+ Tim Dettmers, Mike Lewis, Younes Belkada, and Luke Zettlemoyer. 2022. LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale. In Advances in Neural Information Processing Systems (NeurIPS) .
+
+ (16) 
+ Dayou Du, Yijia Zhang, Shijie Cao, Jiaqi Guo, Ting Cao, Xiaowen Chu, and Ningyi Xu. 2024. BitDistiller: Unleashing the Potential of Sub-4-Bit LLMs via Self-Distillation. In Annual Meeting of the Association for Computational Linguistics (ACL) . arXiv:2402.10631 .
+
+ (17) 
+ Elias Frantar, Saleh Ashkboos, Torsten Hoefler, and Dan Alistarh. 2023. GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers. In International Conference on Learning Representations (ICLR) .
+
+ (18) 
+ Darshan C. Ganji, Saad Ashfaq, Ehsan Saboori, Sudhakar Sah, Saptarshi Mitra, MohammadHossein AskariHemmat, Alexander Hoffman, Ahmed Hassanien, and Mathieu Léonardon. 2023. DeepGEMM: Accelerated Ultra Low-Precision Inference on CPU Architectures using Lookup Tables. arXiv:2304.09049 .
+
+ (19) 
+ Robin Geens, Joran Heldens, Joren Dumoulin, and Marian Verhelst. 2026. Hardware Generation and Exploration of Lookup Table-Based Accelerators for 1.58-bit LLM Inference. In IEEE International Symposium on Performance Analysis of Systems and Software (ISPASS) . arXiv:2604.25183 .
+
+ (20) 
+ Evangelos Georganas, Dhiraj Kalamkar, Alexander Heinecke, and Pradeep Dubey. 2025. Pushing the Envelope of LLM Inference with Ultra-Low-Bit Quantized Models. arXiv:2508.06753 .
+
+ (21) 
+ Evangelos Georganas, Alexander Heinecke, and Pradeep Dubey. 2026. Breaking the 1.58-bit Barrier for Ternary LLMs. arXiv:2609.16338 .
+
+ (22) 
+ Dibakar Gope, David Mansell, Danny Loh, and Ian Bratt. 2024. Highly Optimized Kernels and Fine-Grained Codebooks for LLM Inference on Arm CPUs. arXiv:2501.00032 .
+
+ (23) 
+ Han Guo, William Brandon, Radostin Cholakov, Jonathan Ragan-Kelley, Eric P. Xing, and Yoon Kim. 2024. Fast Matrix Multiplications for Lookup Table-Quantized LLMs. In Findings of the Association for Computational Linguistics: EMNLP .
+
+ (24) 
+ Zixu Hao, Jianyu Wei, Tuowei Wang, Minxing Huang, Huiqiang Jiang, Shiqi Jiang, Ting Cao, and Ju Ren. 2025. Scaling LLM Test-Time Compute with Mobile NPU on Smartphones. arXiv:2509.23324 .
+
+ (25) 
+ Zhirui Huang, Rui Ma, Shijie Cao, Ran Shu, Ian Wang, Ting Cao, Chixiao Chen, and Yongqiang Xiong. 2025. TENET: An Efficient Sparsity-Aware LUT-Centric Architecture for Ternary LLM Inference On Edge. arXiv:2509.13765 .
+
+ (26) 
+ Hong Huang, Decheng Wu, Qiangqiang Hu, Guanghua Yu, Jinhai Yang, Jianchen Zhu, Xue Liu, and Dapeng Wu. 2026. Sherry: Hardware-Efficient 1.25-Bit Ternary Quantization via Fine-grained Sparsification. arXiv:2601.07892 .
+
+ (27) 
+ Technology Innovation Institute. 2024. Falcon 3 Family of Open Models (including Falcon3-1.58bit). https://huggingface.co/blog/falcon3 .
+
+ (28) 
+ Yongkweon Jeon, Baeseong Park, Se Jung Kwon, Byeongwook Kim, Jeongin Yun, and Dongsoo Lee. 2020. BiQGEMM: Matrix Multiplication with Lookup Table for Binary-Coding-based Quantized DNNs. In International Conference for High Performance Computing, Networking, Storage and Analysis (SC) . arXiv:2005.09904 .
+
+ (29) 
+ Fucheng Jia, Zewen Wu, Shiqi Jiang, Huiqiang Jiang, Qianxi Zhang, Yuqing Yang, Yunxin Liu, Ju Ren, Deyu Zhang, and Ting Cao. 2025. Scaling Up On-Device LLMs via Active-Weight Swapping Between DRAM and Flash. arXiv:2504.08378 .
+
+ (30) 
+ Ayush Kaushal, Tejas Vaidhya, Arnab Kumar Mondal, Tejas Pandey, Aaryan Bhagat, and Irina Rish. 2025. Spectra: Surprising Effectiveness of Pretraining Ternary Language Models at Scale. In International Conference on Learning Representations (ICLR) . arXiv:2407.12327 .
+
+ (31) 
+ Jan Laukemann, Julian Hammer, Johannes Hofmann, Georg Hager, and Gerhard Wellein. 2018. Automated Instruction Stream Throughput Prediction for Intel and AMD Microarchitectures. In IEEE/ACM Performance Modeling, Benchmarking and Simulation of High Performance Computer Systems (PMBS) . arXiv:1809.00912 .
+
+ (32) 
+ Yaniv Leviathan, Matan Kalman, and Yossi Matias. 2023. Fast Inference from Transformers via Speculative Decoding. In International Conference on Machine Learning (ICML) .
+
+ (33) 
+ Yuhui Li, Fangyun Wei, Chao Zhang, and Hongyang Zhang. 2024. EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty. In International Conference on Machine Learning (ICML) .
+
+ (34) 
+ Xiangyu Li, Chengyu Yin, Weijun Wang, Jianyu Wei, Ting Cao, and Yunxin Liu. 2026. Vec-LUT: Vector Table Lookup for Parallel Ultra-Low-Bit LLM Inference on Edge Devices. In Proceedings of the ACM International Conference on Mobile Systems, Applications, and Services (MobiSys) . arXiv:2512.06443 .
+
+ (35) 
+ Ji Lin, Jiaming Tang, Haotian Tang, Shang Yang, Wei-Ming Chen, Wei-Chen Wang, Guangxuan Xiao, Xingyu Dang, Chuang Gan, and Song Han. 2024. AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration. In Proceedings of Machine Learning and Systems (MLSys) .
+
+ (36) 
+ Zechun Liu, Changsheng Zhao, Hanxian Huang, Sijia Chen, Jing Zhang, Jiawei Zhao, Scott Roy, Lisa Jin, Yunyang Xiong, Yangyang Shi, Lin Xiao, Yuandong Tian, Bilge Soran, Raghuraman Krishnamoorthi, Tijmen Blankevoort, and Vikas Chandra. 2025. ParetoQ: Improving Scaling Laws in Extremely Low-bit LLM Quantization. In Advances in Neural Information Processing Systems (NeurIPS) . arXiv:2502.02631 .
+
+ (37) 
+ Tze Meng Low, Francisco D. Igual, Tyler M. Smith, and Enrique S. Quintana-Ortí. 2016. Analytical Modeling Is Enough for High-Performance BLIS. ACM Trans. Math. Software 43, 2, Article 12.
+
+ (38) 
+ Arm Ltd.. 2024. KleidiAI: micro-kernels for AI workloads on Arm CPUs. https://gitlab.arm.com/kleidi/kleidiai .
+
+ (39) 
+ Shuming Ma, Hongyu Wang, Lingxiao Ma, Lei Wang, Wenhui Wang, Shaohan Huang, Li Dong, Ruiping Wang, Jilong Xue, and Furu Wei. 2024. The Era of 1-bit LLMs: All Large Language Models are in 1.58 Bits. arXiv:2402.17764 .
+
+ (40) 
+ Shuming Ma, Hongyu Wang, Shaohan Huang, Xingxing Zhang, Ying Hu, Ting Song, Yan Xia, and Furu Wei. 2025. BitNet b1.58 2B4T Technical Report. arXiv:2504.12285 .
+
+ (41) 
+ Stephen Merity, Caiming Xiong, James Bradbury, and Richard Socher. 2017. Pointer Sentinel Mixture Models. In International Conference on Learning Representations (ICLR) .
+
+ (42) 
+ Zhiwen Mo, Lei Wang, Jianyu Wei, Zhichen Zeng, Shijie Cao, Lingxiao Ma, Naifeng Jing, Ting Cao, Jilong Xue, Fan Yang, and Mao Yang. 2025. LUT Tensor Core: A Software-Hardware Co-Design for LUT-Based Low-Bit LLM Inference. In Proceedings of the International Symposium on Computer Architecture (ISCA) . arXiv:2408.06003 .
+
+ (43) 
+ Xin Nie, Liang Dong, Haicheng Zhang, Jiawang Xiao, and G. Sun. 2025. ELUTQ: Optimizing Quantization Accuracy under LUT-Based Computation for Edge LLMs. arXiv:2510.19482 .
+
+ (44) 
+ Hyunwoo Oh, Suyeon Jang, Hanning Chen, Sanggeon Yun, Ryozo Masukawa, and Mohsen Imani. 2026. ExaGEMM: Exploration Framework for CPU-Driven ML Inference via Associative In-Register Computing for Low-Bit GEMM. In IEEE/ACM International Conference on Computer-Aided Design (ICCAD) . arXiv:2607.14622 .
+
+ (45) 
+ Hyunwoo Oh, Suyeon Jang, Hanning Chen, KyungIn Nam, Sanggeon Yun, Ryozo Masukawa, and Mohsen Imani. 2026. PolyQ: Codesigning End-to-End Quantization Framework for Scalable Edge CPU LLM Inference. In IEEE/ACM International Conference on Computer-Aided Design (ICCAD) . arXiv:2607.14618 .
+
+ (46) 
+ Hyunwoo Oh, KyungIn Nam, Rajat Bhattacharjya, Hanning Chen, Tamoghno Das, Sanggeon Yun, Suyeon Jang, Andrew Ding, Nikil Dutt, and Mohsen Imani. 2026. T-SAR: A Full-Stack Co-design for CPU-Only Ternary LLM Inference via In-Place SIMD ALU Reorganization. In Design, Automation & Test in Europe Conference (DATE) . arXiv:2511.13676 .
+
+ (47) 
+ Gunho Park, Baeseong Park, Minsub Kim, Sungjae Lee, Jeonghoon Kim, Beomseok Kwon, Se Jung Kwon, Byeongwook Kim, Youngjoo Lee, and Dongsoo Lee. 2024. LUT-GEMM: Quantized Matrix Multiplication based on LUTs for Efficient Inference in Large-Scale Generative Language Models. In International Conference on Learning Representations (ICLR) .
+
+ (48) 
+ Gunho Park, Jeongin Bae, Byeongwook Kim, Baeseong Park, Jiwon Ryu, Hoseung Kim, Se Jung Kwon, and Dongsoo Lee. 2025. CodeGEMM: A Codebook-Centric Approach to Efficient GEMM in Quantized LLMs. In Advances in Neural Information Processing Systems (NeurIPS) . arXiv:2512.17970 .
+
+ (49) 
+ Adeline Pittet, Shien Zhu, Valérie Verdan, and Gustavo Alonso. 2026. SSR: Sparse Segment Reduction for Ternary GEMM Acceleration. In Design, Automation & Test in Europe Conference (DATE) . arXiv:2610.08403 .
+
+ (50) 
+ LLVM Project. 2018. llvm-mca: LLVM Machine Code Analyzer. https://llvm.org/docs/CommandGuide/llvm-mca.html .
+
+ (51) 
+ Mohammad Rastegari, Vicente Ordonez, Joseph Redmon, and Ali Farhadi. 2016. XNOR-Net: ImageNet Classification Using Binary Convolutional Neural Networks. In European Conference on Computer Vision (ECCV) .
+
+ (52) 
+ Holger Stengel, Jan Treibig, Georg Hager, and Gerhard Wellein. 2015. Quantifying Performance Bottlenecks of Stencil Computations Using the Execution-Cache-Memory Model. In Proceedings of the ACM International Conference on Supercomputing (ICS) .
+
+ (53) 
+ Xiaohu Tang, Yang Wang, Ting Cao, Li Lyna Zhang, Qi Chen, Deng Cai, Yunxin Liu, and Mao Yang. 2023. LUT-NN: Empower Efficient Neural Network Inference with Centroid Learning and Table Lookup. In Proceedings of the Annual International Conference on Mobile Computing and Networking (MobiCom) .
+
+ (54) 
+ Jonathan Tapson. 2026. Decode Late, Multiply Once: Rethinking the Dot Product for Quantized Weights. arXiv:2610.31913 .
+
+ (55) 
+ Anton Trusov, Elena Limonova, Dmitry Nikolaev, and Vladimir V. Arlazarov. 2022. Fast Matrix Multiplication for Binary and Ternary CNNs on ARM CPU. In International Conference on Pattern Recognition (ICPR) .
+
+ (56) 
+ Albert Tseng, Jerry Chee, Qingyao Sun, Volodymyr Kuleshov, and Christopher De Sa. 2024. QuIP#: Even Better LLM Quantization with Hadamard Incoherence and Lattice Codebooks. In International Conference on Machine Learning (ICML) .
+
+ (57) 
+ Hongyu Wang, Shuming Ma, Li Dong, Shaohan Huang, Huaijie Wang, Lingxiao Ma, Fan Yang, Ruiping Wang, Yi Wu, and Furu Wei. 2023. BitNet: Scaling 1-bit Transformers for Large Language Models. arXiv:2310.11453 .
+
+ (58) 
+ Jinheng Wang, Hansong Zhou, Ting Song, Shaoguang Mao, Shuming Ma, Hongyu Wang, Yan Xia, and Furu Wei. 2024. 1-bit AI Infra: Part 1.1, Fast and Lossless BitNet b1.58 Inference on CPUs. arXiv:2410.16144 .
+
+ (59) 
+ Jinheng Wang, Hansong Zhou, Ting Song, Shijie Cao, Yan Xia, Ting Cao, Jianyu Wei, Shuming Ma, Hongyu Wang, and Furu Wei. 2025. Bitnet.cpp: Efficient Edge Inference for Ternary LLMs. In Annual Meeting of the Association for Computational Linguistics (ACL) . arXiv:2502.11880 .
+
+ (60) 
+ Zhaode Wang, Jingbang Yang, Xinyu Qian, Shiwen Xing, Xiaotang Jiang, Chengfei Lv, and Shengyu Zhang. 2025. MNN-LLM: A Generic Inference Engine for Fast Large Language Model Deployment on Mobile Devices. arXiv:2506.10443 .
+
+ (61) 
+ Jianyu Wei, Shijie Cao, Ting Cao, Lingxiao Ma, Lei Wang, Yanyong Zhang, and Mao Yang. 2025. T-MAC: CPU Renaissance via Table Lookup for Low-Bit LLM Deployment on Edge. In Proceedings of the European Conference on Computer Systems (EuroSys) . arXiv:2407.00088 .
+
+ (62) 
+ Jianyu Wei, Qingtao Li, Shijie Cao, Lingxiao Ma, Zixu Hao, Yanyong Zhang, Xiaoyan Hu, and Ting Cao. 2025. T-MAN: Enabling End-to-End Low-Bit LLM Inference on NPUs via Unified Table Lookup. arXiv:2511.11248 .
+
+ (63) 
+ Samuel Williams, Andrew Waterman, and David Patterson. 2009. Roofline: An Insightful Visual Performance Model for Multicore Architectures. Commun. ACM 52, 4, 65–76.
+
+ (64) 
+ Jaeyeon Won, Jeyeon Si, Sam Son, Tae Jun Ham, and Jae W. Lee. 2022. ULPPACK: Fast Sub-8-bit Matrix Multiply on Commodity SIMD Hardware. In Proceedings of Machine Learning and Systems (MLSys) .
+
+ (65) 
+ Guangxuan Xiao, Ji Lin, Mickael Seznec, Hao Wu, Julien Demouth, and Song Han. 2023. SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models. In International Conference on Machine Learning (ICML) .
+
+ (66) 
+ Daliang Xu, Wangsong Yin, Xin Jin, Ying Zhang, Shiyun Wei, Mengwei Xu, and Xuanzhe Liu. 2023. LLMCad: Fast and Scalable On-device Large Language Model Inference. arXiv:2309.04255 .
+
+ (67) 
+ Daliang Xu, Hao Zhang, Liming Yang, Ruiqi Liu, Gang Huang, Mengwei Xu, and Xuanzhe Liu. 2025. Fast On-device LLM Inference with NPUs. In Proceedings of the ACM International Conference on Architectural Support for Programming Languages and Operating Systems (ASPLOS) . arXiv:2407.05858 .
+
+ (68) 
+ Zhenliang Xue, Yixin Song, Zeyu Mi, Xinrui Zheng, Yubin Xia, and Haibo Chen. 2024. PowerInfer-2: Fast Large Language Model Inference on a Smartphone. arXiv:2406.06282 .
+
+ (69) 
+ Zhangdie Yuan. 2026. Accelerating CPU Speculative Decoding via Unified Graph Execution and Transactional KV Isolation. arXiv:2610.28671 .
+
+ (70) 
+ Rowan Zellers, Ari Holtzman, Yonatan Bisk, Ali Farhadi, and Yejin Choi. 2019. HellaSwag: Can a Machine Really Finish Your Sentence?. In Annual Meeting of the Association for Computational Linguistics (ACL) .
+
+ (71) 
+ Jianhao Zhang, Yingwei Pan, Ting Yao, He Zhao, and Tao Mei. 2019. daBNN: A Super Fast Inference Framework for Binary Neural Networks on ARM devices. In Proceedings of the ACM International Conference on Multimedia (MM) .
+
+ (72) 
+ Tianyi Zhang, Jonah Wonkyu Yi, Bowen Yao, Zhaozhuo Xu, and Anshumali Shrivastava. 2024. NoMAD-Attention: Efficient LLM Inference on CPUs Through Multiply-add-free Attention. In Advances in Neural Information Processing Systems (NeurIPS) . arXiv:2403.01273 .
+
+ (73) 
+ Lianmin Zheng, Chengfan Jia, Minmin Sun, Zhao Wu, Cody Hao Yu, Ameer Haj-Ali, Yida Wang, Jun Yang, Danyang Zhuo, Koushik Sen, Joseph E. Gonzalez, and Ion Stoica. 2020. Ansor: Generating High-Performance Tensor Programs for Deep Learning. In USENIX Symposium on Operating Systems Design and Implementation (OSDI) .
+
+ (74) 
+ Fei Zuo, Xiaoyan Xi, Quanyi Zeng, Feiyu Wang, and Ho Fai Leung. 2026. FairyFuse: Multiplication-Free LLM Inference on CPUs via Fused Ternary Kernels. arXiv:2604.20913 .
+
+ Appendix
+
+ Appendix A Experimental setup
+
+ A.1. Platforms
+
+ Why these machines. They span the cases the cost model separates (Table  7 ): a wide core with a large L1 (M1), a held-out embedded board with a small L1 (Orin), cheap x86 dot instructions (i7), and i8mm (8 Elite).
+
+ The x86 machine. The i7 runs Linux under WSL2, which hosts a Linux kernel in a lightweight virtual machine. Vector instructions run directly on the hardware; the possible costs are a second level of address translation and Windows scheduling of the virtual cores. Threads are pinned to the two performance cores, every kernel runs in the same environment, and we report bandwidth measured inside WSL2 (20.5 GB/s). Comparisons between kernels on this machine are fair; absolute numbers may be somewhat lower than on native Linux.
+
+ The phone. The Snapdragon 8 Elite is a Qualcomm reference phone (QRD8750, Android 16) used remotely through Qualcomm Device Cloud over adb . Its eight Oryon cores form two clusters, six at up to 3.53 GHz and two at up to 4.32 GHz; all support SDOT and i8mm. The device is shared and not rooted, so we could not pin clocks or the governor. We control what we can:
+
+ • 
+
+ Threads: pinned with taskset : one thread on a 4.32 GHz core, two on both of them, six on the 3.53 GHz cluster, eight on all cores.
+
+ • 
+
+ Order and heat: 10 s between runs, the hottest thermal-zone temperature logged before each run; each session runs the full kernel–thread matrix, and the second of three reverses the kernel order.
+
+ • 
+
+ Sessions: three sessions from two bookings, with the device re-imaged between them; median reported. Spread is wider than on the pinned machines: one Q4_0 run at eight threads reached 361 tokens/s at 89.6  ∘ C against 449 in the next session.
+
+ • 
+
+ Builds: the same baseline versions as on the other ARM devices (Table  8 ), cross-compiled with the Android NDK ( -march=armv8.6-a+dotprod+i8mm+fp16 ), so Q4_0 uses its i8mm path. A fourth booking ran Q4_0 built with -march=armv8.2-a+dotprod+fp16 beside the i8mm build and RegLUT (2 interleaved sessions); the BitNet b1.58 2B4T runs come from the same booking.
+
+ • 
+
+ Accuracy: WikiText-2 perplexity (10 chunks of 512 tokens) is 16.63 for RegLUT, identical at 1, 4 and 8 threads, against 16.64 for TQ2_0 and 16.70 for Q4_0; the small gap is RegLUT’s activation quantization, as on the other devices.
+
+ Table 7. Hardware platforms in full. Bandwidth from datasheets, and measured all-core read bandwidth (stream benchmark, 512 MB buffer, best of 7, 3 sessions). 
+
+ Device 
+
+ Core 
+
+ Dot instruction 
+
+ Vector width 
+
+ L1 data 
+
+ Cores used 
+
+ DRAM bandwidth 
+
+ Jetson Orin Nano 8 GB 
+
+ Cortex-A78AE 
+
+ SDOT (no i8mm) 
+
+ 128-bit 
+
+ 64 KB 
+
+ 6 (two clusters of 2 and 4) 
+
+ 68 GB/s datasheet; 29.3 GB/s measured all-core read, each cluster capped near 15 GB/s 
+
+ MacBook M1 Pro 
+
+ Firestorm 
+
+ SDOT (i8mm absent) 
+
+ 128-bit 
+
+ 128 KB 
+
+ 6 P + 2 E 
+
+ 200 GB/s datasheet; 116 GB/s measured all-core read 
+
+ ThinkPad T14, i7-1265U 
+
+ Golden Cove + Gracemont 
+
+ AVX-VNNI 
+
+ 256-bit 
+
+ 48 KB (P) 
+
+ 2 P 
+
+ 68 GB/s datasheet; 20.5 GB/s measured read at 2 threads (WSL2) 
+
+ Snapdragon 8 Elite reference phone 
+
+ Oryon (2nd gen.) 
+
+ SDOT + i8mm 
+
+ 128-bit 
+
+ 96 KB 
+
+ 6 at 3.53 GHz + 2 at 4.32 GHz 
+
+ 84.8 GB/s datasheet (LPDDR5X); not measured 
+
+ A.2. Baselines
+
+ Table  8 lists every baseline with its version. Two columns matter most: whether the kernel processes a batch of tokens in one pass (T-MAC and bitnet.cpp TL1/TL2 do not, so their prefill cost grows nearly linearly with ), and whether threads share one table build, which only RegLUT does.
+
+ Vec-LUT. We corrected two issues in the public Vec-LUT code: activations were scaled by the largest signed value rather than the largest absolute value, and the tile stride for batches of more than 32 tokens was wrong. Both affect only the values computed, not the amount of work; with them, Vec-LUT’s perplexity matches the stock kernel’s. The patches are in our public repository.
+
+ A shared table build would not close the gap. Vec-LUT quantizes activations once per matrix, but each thread builds the same tables again. Subtracting all of its table-build time, taken from a phase ablation on Falcon3-1B at 512-token prefill, leaves Vec-LUT at 6.31 ms per token against RegLUT’s 5.54 ms on the Orin at 6 threads (RegLUT still 1.14 faster), and 2.95 against 1.96 ms on the M1 at 4 threads (1.50 ). Most of the lead comes from register-resident partial sums and the larger group (Appendix  C.5 ).
+
+ T-MAC and TL1/TL2 are bounded by memory bandwidth in prefill (Section  5.2 ).
+
+ Litespark has no batched path for Falcon-E models, so we evaluate it on BitNet b1.58 2B4T. On the M1 at 4 threads it reaches 88.0, 86.3 and 83.1 tokens/s at , 64 and 512; RegLUT is 2.15, 3.20 and 3.05 faster (3 sessions of 5 repetitions, spread under 1%). Because it runs in a different framework and covers one model, it stays out of the main figures.
+
+ Table 8. Baselines, versions and what each supports. " " means a kernel that processes several tokens in one pass. 
+
+ Baseline 
+
+ Version 
+
+ Kernel type 
+
+ kernel 
+
+ Shared build across threads 
+
+ ARM / x86 
+
+ llama.cpp TQ2_0 
+
+ in Vec-LUT fork 7a813d9c 
+
+ dot (unpack) 
+
+ yes 
+
+ — 
+
+ both 
+
+ bitnet.cpp I2_S 
+
+ 0b341e5 
+
+ dot (unpack) 
+
+ yes 
+
+ — 
+
+ x86 (ARM: our port) 
+
+ bitnet.cpp TL1 / TL2 
+
+ 0b341e5 
+
+ LUT 
+
+ no ( single-token passes) 
+
+ no 
+
+ ARM / x86 
+
+ T-MAC 
+
+ 7042f8f 
+
+ LUT (bit-serial) 
+
+ no (per-token loop) 
+
+ no 
+
+ both 
+
+ Vec-LUT I2_V_4 
+
+ 7a813d9c + 2 fixes 
+
+ LUT (32-token tiles) 
+
+ yes (pads to 32) 
+
+ no 
+
+ both 
+
+ llama.cpp Q4_0 (repacked) 
+
+ main 56eea9e4b 
+
+ dot (4-bit weights, int8 SDOT) 
+
+ yes 
+
+ — 
+
+ both 
+
+ Litespark 
+
+ 1.0.3 
+
+ dot (int8 packed) 
+
+ no for Falcon-E (token loop); yes for BitNet-2B 
+
+ — 
+
+ both 
+
+ RegLUT 
+
+ this work 
+
+ LUT (L1 tables, ) 
+
+ yes ( / 16) 
+
+ yes 
+
+ both 
+
+ Appendix B Full results
+
+ B.1. Per-model prefill throughput
+
+ Table  9 gives the tokens per second behind Figure  6 . On the Orin and the M1, RegLUT is the fastest kernel on every model. Its margin over Vec-LUT is larger on the M1 (1.54–1.69 ) than on the Orin (1.15–1.28 ), because the M1’s larger L1 holds a larger table tile. On the i7 the cheap VNNI dot product narrows every LUT kernel’s lead, and RegLUT only ties Vec-LUT on the two largest models. On the phone RegLUT trails i8mm Q4_0 on the 1B and 3B (0.94 and 0.95 ) and ties it on 2B4T and 7B (1.01 and 1.02 ); it beats Q4_0 built without i8mm by 1.19–1.29 and Vec-LUT by 1.14–1.24 . Outside the table, in a separate Orin run on 2B4T, the reference dot kernel (Section  5.6 ) reaches 62.1 tokens/s against RegLUT’s 93.3 (1.50 ).
+
+ Table 9. RegLUT is the fastest kernel for 512-token prefill except against i8mm Q4_0 on the phone. Tokens/s , threads: Orin 6, M1 4, i7 2 (WSL2), 8 Elite 6 on one cluster; RegLUT’s speedup over each kernel in parentheses; bold marks the fastest per column. Medians of 2–3 sessions (Appendix  A ). Q4_0 is upstream llama.cpp with repacked weights, with i8mm on the phone unless marked; I2_S on ARM is our NEON port of bitnet.cpp. † Faster of the 8- and 16-wide tiles, earlier run. –: not supported or not run. 
+
+ Jetson Orin Nano 
+ M1 Pro 
+ i7-1265U 
+ 8 Elite 
+
+ Kernel 
+ 1B 
+ 3B 
+ 2B4T 
+ 7B 
+ 1B 
+ 3B 
+ 2B4T 
+ 7B 
+ 1B 
+ 3B 
+ 2B4T 
+ 7B 
+ 1B 
+ 3B 
+ 2B4T 
+ 7B 
+
+ RegLUT 
+ 186.9 
+ 91.2 
+ 94.9 
+ 34.1 
+ 512.1 
+ 252.3 
+ 253.1 
+ 100.7 
+ 173 † 
+ 65.4 
+ 64.1 
+ 24.2 
+ 286 
+ 144.2 
+ 151 
+ 55.2 
+
+ Vec-LUT 
+ 145.9 
+ 73.7 
+ 75.6 
+ 29.5 
+ 311.9 
+ 155.4 
+ 164.3 
+ 59.4 
+ 157 
+ 60.9 
+ 63.9 
+ 23.7 
+ 240 
+ 121.4 
+ 122 
+ 48.6 
+
+ (1.28) 
+ (1.24) 
+ (1.26) 
+ (1.15) 
+ (1.64) 
+ (1.62) 
+ (1.54) 
+ (1.69) 
+ (1.10) 
+ (1.07) 
+ (1.00) 
+ (1.02) 
+ (1.19) 
+ (1.19) 
+ (1.24) 
+ (1.14) 
+
+ Q4_0 
+ 129.2 
+ 62.2 
+ 65.1 
+ 23.6 
+ 419.7 
+ 202.5 
+ 170.7 
+ 77.6 
+ 75 
+ 30.0 
+ 27.5 
+ 11.1 
+ 305 
+ 151.8 
+ 149 
+ 54.3 
+
+ (1.45) 
+ (1.47) 
+ (1.46) 
+ (1.45) 
+ (1.22) 
+ (1.25) 
+ (1.48) 
+ (1.30) 
+ (2.31) 
+ (2.18) 
+ (2.33) 
+ (2.19) 
+ (0.94) 
+ (0.95) 
+ (1.01) 
+ (1.02) 
+
+ Q4_0, no i8mm 
+
+ 244 
+ 120.7 
+ – 
+ 42.7 
+
+ TQ2_0 
+ 65.2 
+ 30.8 
+ 34.1 
+ 11.5 
+ 200.9 
+ 95.9 
+ 102.7 
+ 35.6 
+ – 
+ 36.8 
+ 37.8 
+ 12.4 
+ 129 
+ 61.7 
+ 68 
+ 23.3 
+
+ (2.87) 
+ (2.96) 
+ (2.78) 
+ (2.97) 
+ (2.55) 
+ (2.63) 
+ (2.46) 
+ (2.83) 
+
+ (1.77) 
+ (1.70) 
+ (1.96) 
+ (2.22) 
+ (2.34) 
+ (2.24) 
+ (2.37) 
+
+ I2_S 
+ – 
+ – 
+ 37.8 
+ – 
+ – 
+ – 
+ 47.8 
+ – 
+ – 
+ 49.0 
+ 50.3 
+ 18.2 
+ – 
+ – 
+ – 
+ – 
+
+ (2.51) 
+
+ (5.30) 
+
+ (1.33) 
+ (1.27) 
+ (1.33) 
+
+ B.2. Phone results in full
+
+ Sessions: in Figure  5 , , 64 and 512 come from three sessions and , 2, 4, 32 and 128 from three later ones; the Q4_0 build without i8mm from 2 sessions at –512 and 3 at –128.
+
+ This subsection backs the phone summary in Section  5.2 . We run the kernels that build for Android from llama.cpp and its Vec-LUT fork: TQ2_0, Q4_0 and Vec-LUT. T-MAC and bitnet.cpp rely on their own code generators and were not ported; on the M1 both trail RegLUT from .
+
+ Ranking. Among ternary kernels RegLUT is the fastest from on one cluster of one, two or six cores, including 3.05 Vec-LUT at , where Vec-LUT pads to 32 tokens. Against i8mm Q4_0 it is 1.03–1.06 at on one and two cores and 1.02 at on six; on two cores at it is 0.88 , and on all eight cores it falls behind (0.73 at , Appendix  B.3 ).
+
+ Without i8mm. Losing i8mm costs Q4_0 less than its doubled multiply rate suggests (it keeps 0.80–0.87 of its speed), because the rest of the forward pass does not change. In the same sessions RegLUT is 0.92 and 0.96 the i8mm build at on one and six cores, and at it edges it (1.02 , within the 2% session spread).
+
+ Other models. At 512-token prefill on six cores over 2 sessions, BitNet b1.58 2B4T: RegLUT 151 tokens/s, i8mm Q4_0 149, Vec-LUT 122, TQ2_0 68; all four, Q4_0 included, are built from the Vec-LUT fork for this model. Falcon3-3B and 7B: RegLUT 144.2 and 55.2 tokens/s, which is 0.95 and 1.02 i8mm Q4_0, 1.19 and 1.29 Q4_0 without i8mm, and 1.19 and 1.14 Vec-LUT.
+
+ Small batches and decoding. On Falcon3-1B with six cores over 3 sessions, below RegLUT hands over to TQ2_0 (0.99 TQ2_0 at , 1.00 at ); forcing the lookup there would run at only 0.51 and 0.76 , because a table built for one or two tokens is not reused. At the handover is 1.06 i8mm Q4_0; at RegLUT trails it at 0.64 .
+
+ B.3. Thread scaling on the phone
+
+ From one to eight threads RegLUT’s 512-token prefill speeds up 2.40 and Q4_0’s 3.03 . A phase ablation locates the gap: the lookups scale 3.14 , the rest of the forward pass, meaning attention, norms and the table build, only 2.26 ; we calculate both from per-token time with each phase skipped, and lookups are 66% of the time at one thread. The likely cause, which we did not isolate, is synchronization across the two clusters: each matrix product waits at a barrier after the shared table build, so the slowest core sets the pace. At there is only one 8-token tile to share, and eight threads run slower than six (67 against 229 tokens/s), below TQ2_0 and Vec-LUT; this cell also varies most between sessions. We therefore use the six-core cluster for small batches on this chip.
+
+ B.4. Memory
+
+ RegLUT reads weights in its own layout, base-3 byte codes tiled in the order the kernel walks them, built from the TQ2_0 weights at load time. By default it also keeps the TQ2_0 weights, because single-token decoding is handed to the stock TQ2_0 kernel. Peak memory is therefore the sum of both copies (Table  10 ). The code copy alone is 1.6 bits per weight (5 trits per byte), smaller than TQ2_0’s 2 bits.
+
+ The second copy is a choice, not a requirement. A deployment that runs RegLUT for every batch size can drop the TQ2_0 copy and use less memory than TQ2_0: for Falcon3-7B the weights shrink from 2.28 GB to the 1.31 GB code copy, calculated from Table  10 . The price is single-token speed, since the lookup forced at runs at 0.51 TQ2_0 on the phone (Appendix  B.2 ); with both copies, decoding keeps TQ2_0’s speed.
+
+ Table 10. Memory and one-time cost. RegLUT repacks weights into 5-trit byte codes at load time and keeps both copies. 
+
+ Model, device 
+
+ TQ2_0 weights 
+
+ Code copy 
+
+ Peak RSS 
+
+ Repack 
+
+ Falcon3-1B, M1 
+
+ 668 MB 
+
+ +0.21 GB 
+
+ 912 MiB (TQ2_0 alone 693) 
+
+ 1.6 s 
+
+ Falcon3-7B, Orin 
+
+ 2.28 GB 
+
+ +1.31 GB 
+
+ 3.64 GB (TQ2_0 alone 2.33) 
+
+ 19.4 s 
+
+ BitNet b1.58 2B4T, Orin 
+
+ 732 MB 
+
+ +0.40 GB 
+
+ 1.21 GB (TQ2_0 alone 0.81) 
+
+ 5.9 s 
+
+ Falcon3-7B, i7 (WSL2) 
+
+ 2.28 GB 
+
+ +1.30 GB 
+
+ 3.63 GB (TQ2_0 alone 2.33) 
+
+ 10.5 s 
+
+ B.5. Downstream accuracy
+
+ On the full validation sets of ARC-Easy (570 questions), ARC-Challenge (299), PIQA (1838) and WinoGrande (1267), Falcon3-1B with RegLUT differs from TQ2_0 by to +1.67 points on the M1 and the Orin, under one standard error of a single run (1.1–2.6 points) in all 8 cases.
+
+ B.6. Speculative decoding
+
+ Speculative decoding  ( 32 , 6 ) verifies a draft of tokens in one pass of , a small batch that RegLUT could serve. With a Falcon3-7B target, a Falcon3-1B draft of 3 tokens with greedy sampling over 3 prompts, and the default kernel, RegLUT decodes 1.09 faster than TQ2_0 on the Orin, 0.97 on the i7 and 0.73 on the M1. Most of the gap is the default threshold that sends batches below 4 tokens to TQ2_0; lowering it to 2 gives 1.23 on the Orin and 0.82 on the M1. With these models speculative decoding is slower than plain decoding (0.41–0.62 ), so we claim no speedup from it.
+
+ Appendix C Cost model and design details
+
+ C.1. Group size and table tile size
+
+ Why . A larger group needs fewer lookups per weight, but the table grows as entries and is rebuilt for every token tile. Five is the largest group whose code fits in one byte ( ), so the stored byte is the table index with no unpacking. Figure  8 confirms that is the fastest group size that can be stored this way.
+
+ Why the tile size depends on the chip. The kernel works on groups’ tables at a time, and those tables must stay in L1 while every weight row reads them. Figure  9 sweeps on the Orin over three weight shapes and , 16 and 64. Time falls as grows, because each pass over the weights does more work, until the tables outgrow the 64 KB L1. The best tile is 16 groups on the Orin and 24 on the M1, whose L1 is twice as large.
+
+ Figure 8. Kernel time against group size . Larger groups need fewer lookups; is the largest whose code fits in one byte. 
+
+ Figure 9. Kernel time against table tile size on the Orin. The best tile follows the L1 size. 
+
+ C.2. Tile-size test written in advance
+
+ This test backs the tile-size rule of Section  3.5 . The model’s first version priced every lookup at the L1 rate, so a larger tile, needing fewer table builds, always looked faster. A probe that walks the kernel’s lookup pattern over growing tables shows the missing cost: once a tile’s tables outgrow the 64 KB L1, each lookup slows, taking 1.43 as long at 24 table groups as at 16 on the Orin. We priced lookups at the probed rate for each table size, froze the predictions, and then timed three unseen layer shapes at , 16 and 64 on one and two cores, with tiles of 16, 32 and 48 groups. Measured time grows with the tile: 32 groups take 1.30–1.53 the time of 16, and 48 groups 1.50–1.91 . The revised model picks the fastest tile in 18 of 18 cases, the previous version in 0. Its absolute times still miss, with a median error of 23% against the 15% we set, because the rest of the kernel hides part of the slower lookups, which the probe does not. On the 8 Elite with SDOT, the lookup pricing fitted on the M1 brings its error on the LUT/dot time ratio of Table  6 to 5%; since it was fitted on another chip, we treat this only as a hint.
+
+ C.3. Splitting work across threads
+
+ With token tiles on threads, giving each thread whole tiles leaves an imbalance . RegLUT uses whole tiles when . Otherwise it cuts the (tile, row block) units into equal contiguous ranges; a thread whose range starts or ends inside a tile rebuilds that tile’s tables for its own rows, which gives the extra builds of Section  4.5 . Each quantization thread works on slices of 64 values of , so no two threads write the same cache line.
+
+ C.4. Isolated inner loops
+
+ Timed alone with tables in L1 (1 thread), both inner loops are limited by instruction issue, including the scalar work that turns a code byte into an address, rather than by loads: RegLUT’s loop does 62 products per cycle on the M1 and 35–37 on the Orin, Vec-LUT’s 50 and 40. Counting every load, both loops issue more loads per cycle than the model’s . This is not a contradiction: counts lookup-and-add steps at random table addresses, while the core sustains about 2 random and 2.8 sequential 128-bit loads per cycle on the M1 in a probe, so partial-sum and index loads use slots the lookups leave free. These isolated loops keep Vec-LUT’s partial sums for only 128 rows (8 KB); Appendix  C.5 gives the behavior at real layer sizes.
+
+ C.5. Where the end-to-end gain comes from
+
+ Section  3.4 attributes RegLUT’s lead over Vec-LUT mainly to where each kernel keeps its partial sums: Vec-LUT in memory as int16 arrays, RegLUT in vector registers. These are the measurements behind that attribution.
+
+ At real layer sizes. A real layer gives one thread 256 to 8192 rows, so Vec-LUT’s int16 partial sums take 16–512 KB. Re-timing its loop at these sizes (1 thread, 3 sessions), it falls from 50.5 to 43.3–44.5 products per cycle on the M1 and from 39.6 to 34.4–34.6 on the Orin once the partial sums leave L1. RegLUT’s loop is then 1.39 faster on the M1 and 1.08 on the Orin.
+
+ Inside the full model, Orin. We remove one phase of each kernel at a time inside llama-bench, on Falcon3-1B at 512-token prefill with 1 thread over 3 sessions. The two lookups take the same time, 20.8 and 20.6 ms per token. Vec-LUT then spends 5.2 ms per token widening its in-memory partial sums to int32, close to the 6.2 ms gap; RegLUT’s costlier table build (1.9 against 0.7 ms) and phases we did not ablate on the RegLUT side, quantization and write-out, make up the rest. Each cost is marginal, the time saved by skipping that phase alone, so the costs need not add up. The isolated loops differ by 1.08 but the in-model lookups are equal, because the isolated loop reuses one set of tables and omits weight streaming; we take the in-model figure. The spill is a one-thread effect: at six threads each thread holds 340–1365 rows, and the partial sums mostly fit L1. Sharing work across threads explains only 3–4% at one thread (Section  5.4 ).
+
+ Inside the full model, M1. With the same ablation on an idle machine, of the 4.3 ms gap the faster lookup gives 1.8 ms and Vec-LUT’s widening pass 1.1 ms. The lookup difference comes mostly from the larger group, which needs one-fifth fewer lookups per weight, and partly from the spill above. On the Orin the gain at one thread is where partial sums live; on the M1 it is that and the larger group in about equal parts.
+
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+
+ L
+ A 
+ T
+ E 
+
+ xml 
+
+ .
+
+ Instructions for reporting errors
+
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+
+ Click the "Report Issue" ( ) button, located in the page header.
+
+ Tip: You can select the relevant text first, to include it in your report.
+
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 
+

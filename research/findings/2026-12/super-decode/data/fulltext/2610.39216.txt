@@ -1,0 +1,1461 @@
+https://arxiv.org/html/2610.39216
+ 
+
+ PDScope: Breaking the Prefill-Decode Seesaw for Memory-Bound MoE Inference 
+
+ Skip to main content 
+
+ Report GitHub Issue
+
+ × 
+
+ Title: 
+
+ Content selection saved. Describe the issue below:
+
+ Description: 
+
+ Submit without GitHub 
+ Submit in GitHub 
+
+ Why HTML? 
+
+ Report Issue 
+
+ Back to Abstract 
+
+ Download PDF 
+
+ Contents 
+
+ Reading mode 
+
+ Colour theme 
+
+ Abstract. 
+
+ 1 Introduction 
+
+ 2 Background and Related Work 
+
+ 2.1 Inference of MoE Models 
+
+ 2.2 Disparity between Prefill and Decode 
+
+ 2.3 CPU-GPU Inference Related Work 
+
+ 3 Challenges and Motivation 
+
+ 3.1 Expert Prefetching Challenge 
+
+ 3.2 Expert Scheduling Challenge 
+
+ 3.3 Execution Challenge: Overhead Sensitivity 
+
+ 4 System Design 
+
+ 4.1 Overview 
+
+ 4.2 Learnable Phase-Aware Predictor 
+
+ 4.2.1 Design principle 
+
+ 4.2.2 Network architecture 
+
+ 4.2.3 Training strategy 
+
+ 4.3 Phase-Adaptive Cross-layer Scheduler 
+
+ 4.3.1 Design principle 
+
+ 4.3.2 Problem modeling 
+
+ 4.3.3 Prefill scheduling 
+
+ 4.3.4 Decode scheduling 
+
+ 4.4 System-Level Optimization Engine 
+
+ 4.4.1 Static graph orchestration and runtime optimization 
+
+ 4.4.2 Zero-copy asynchronous I/O optimizer 
+
+ 5 Evaluation 
+
+ 5.1 Experimental Setup 
+
+ 5.2 End-to-End Performance 
+
+ 5.2.1 Prefill throughput 
+
+ 5.2.2 Decode throughput 
+
+ 5.3 Scalability Analysis 
+
+ 5.4 Ablation Study 
+
+ 5.5 Predictor Accuracy 
+
+ 5.6 Runtime Trace Analysis 
+
+ 6 Discussion 
+
+ 7 Conclusion 
+
+ Acknowledgements 
+
+ References 
+
+ 8 appendix 
+
+ 8.1 Overhead Characterization 
+
+ 8.2 Layer-group Effects of Different Models 
+
+ 8.3 Robustness to Prediction Errors 
+
+ 8.4 Fine-Tuning Dynamics and Error Propagation 
+
+ 8.5 Throughput on V100 
+
+ 8.5.1 Prefill Throughput 
+
+ 8.5.2 Decode Throughput 
+
+ 8.6 Multi-Batch Inference Performance 
+
+ 8.7 The Lookahead Depth of AdaptSched 
+
+ License: arXiv.org perpetual non-exclusive license
+
+arXiv:2610.39216v1 [cs.DC] 29 Oct 2026
+
+ PDScope: Breaking the Prefill-Decode Seesaw for Memory-Bound MoE Inference
+
+ Enda Yu
+
+ Affiliation:  National University of Defense Technology , Changsha , China 
+
+ email: yuenda@nudt.edu.cn 
+
+ , 
+ Dezun Dong
+
+ Affiliation:  National University of Defense Technology , Changsha , China 
+
+ email: dong@nudt.edu.cn 
+
+ , 
+ Zhaoning Zhang
+
+ Affiliation:  National University of Defense Technology , Changsha , China 
+
+ email: zhangzhaoning@nudt.edu.cn 
+
+ , 
+ Xiaojian Yang
+
+ Affiliation:  National University of Defense Technology , Beijing , China 
+
+ email: yangxj@nudt.edu.cn 
+
+ , 
+ Weiling Yang
+
+ Affiliation:  National University of Defense Technology , Changsha , China 
+
+ email: w.yang@nudt.edu.cn 
+
+ , 
+ Shaonan Ma
+
+ Affiliation:  Qiyuan Laboratory , Beijing , China 
+
+ email: mashaonan@qiyuanlab.com 
+
+ , 
+ Dongsheng Li
+
+ Affiliation:  National University of Defense Technology , Changsha , China 
+
+ email: dsli@nudt.edu.cn 
+
+ , 
+ Yongwei Wu
+
+ Affiliation:  Qiyuan Laboratory , Beijing , China 
+
+ email: wuyw@tsinghua.edu.cn 
+
+ and 
+ Xiangke Liao
+
+ Affiliation:  National University of Defense Technology , Changsha , China 
+
+ email: xkliao@nudt.edu.cn 
+
+ © none
+
+ Abstract.
+
+ Local deployment of MoE-based LLMs on CPU-GPU nodes is attractive for cost and privacy reasons, yet limited GPU memory forces most experts into CPU memory. Prefill is then compute-bound and benefits from aggressive GPU loading, while decode is I/O-bound and requires conservative PCIe transfers. These demands cannot be amortized under low batching—typical of local assistants and document tools—forcing phase-agnostic schedulers into a seesaw: favoring prefill’s aggressive loading injects unmaskable I/O that stalls decode, while favoring decode’s conservative transfers starves prefill’s GPU of work.
+We observe that expert routing is predictable in phase-specific ways, allowing us to decouple the two phases and optimize prediction, scheduling, and execution independently for each phase. PDScope predicts expert activations to guide placement and prefetching, adapts these policies to each phase’s bottleneck via cross-layer cost modeling, and compiles decisions into overhead-free pipelines using a static computation graph, cache prefetching, and zero-copy asynchronous I/O.
+On mainstream MoE models, PDScope achieves 2.5–10.3× higher prefill throughput and 2.1–6.1× higher decode throughput than existing systems, showing that phase-aware co-design unlocks efficient MoE inference under memory constraints and extends naturally to multi-batch settings.
+
+ Keywords: 
+Mixture-of-Experts; Offloading; LLM Inference
+
+ Figure 1 . Throughput comparison of prefill (4096 tokens) and decode (per token) on the A100 platform (§ 5.1 ). 
+
+ Figure 2 . Breakdown of inference overhead for DeepSeek-V2-Lite on the A100 platform. Baselines exhibit a seesaw: Fate-style on-demand loading boosts prefill GPU compute but spikes decode PCIe overhead; kTransformers-style static placement tames decode I/O at the cost of idle prefill GPU. PDScope breaks this trade-off by balancing both metrics. 
+
+ 1. Introduction
+
+ The sparse activation of MoE models  ( Team, 2025a ; DeepSeek-AI, 2026 ; Meta, 2025 ) makes them ideal for local deployment on CPU-GPU servers in cost-sensitive or privacy-prioritizing scenarios. However, limited GPU memory forces most expert parameters to reside in CPU memory, causing the two inference phases to exhibit drastically different bottleneck characteristics.
+
+ The prefill phase processes input tokens in parallel, with performance determined by the fraction of tokens processed on the GPU—higher GPU computation translates to greater throughput. The decode phase generates tokens autoregressively, with performance dominated by PCIe transfer latency ( Li et al., 2025 ; Pan et al., 2025 ; Rajbhandari et al., 2021 ; Song et al., 2024b ) —lower I/O overhead means reduced latency.
+These two phases place conflicting demands on system resources: prefill benefits from aggressive expert loading to maximize GPU utilization, while decode requires conservative I/O strategies to avoid transfer bottlenecks. This trade-off creates an inherent seesaw effect: optimizing for one phase inevitably degrades the other, as any static resource allocation cannot satisfy both phases simultaneously.
+
+ Existing systems explore different trade-off points with unified scheduling logic. Static placement strategies  ( Chen et al., 2025 ; Gerganov, 2023 ; LMSYS, 2025 ; Kwon et al., 2023 ) (e.g., kTransformers  ( Chen et al., 2025 ) ) keep hot experts (those processing more tokens) resident on the GPU, prioritizing decode stability but leaving GPU compute underutilized during prefill. On-demand loading strategies  ( Zhong et al., 2024 ; Fang et al., 2025 ; Hwang et al., 2024 ; He et al., 2026 ) (e.g., Fate  ( Fang et al., 2026 ) ) fetch experts only when needed, improving prefill throughput but introducing I/O bubbles during decode. Dynamic scheduling strategies  ( Tang et al., 2026 ; Zhong et al., 2025 ) (e.g., MoE-APEX  ( Tang et al., 2026 ) , HybriMoE  ( Zhong et al., 2025 ) ) monitor runtime load and adapt expert placement at each layer, but they react to the current layer rather than anticipating the next. As Fig.  1 shows, none of these phase-blind approaches escapes the seesaw: on all evaluated models, the on-demand and dynamic schedulers that lead prefill throughput fall behind in decode, while static placement shows the opposite. A common limitation underlies this dilemma: scheduling decisions are made solely from current runtime state, without exploiting the inherent predictability of expert routing. Without lookahead, prefill schedulers cannot distinguish between hot experts that will be needed soon and those that will not, leading to underfetching of critical experts; decode schedulers cannot avoid unnecessary transfers that do not contribute to future tokens, leading to overfetching and I/O bubbles. This myopia prevents existing systems from breaking the seesaw trade-off.
+
+ In contrast, we observe that the two phases are predictable in complementary ways. In prefill, the parallel processing of many tokens provides sufficient context to accurately predict upcoming expert activations across layers; in decode, per-token generation follows consistent patterns that allow for stable I/O planning. Phase heterogeneity is therefore not a disturbance to be smoothed over, but a schedulable resource: instead of forcing both phases into a single scheduling framework, each phase can be modeled, scheduled, and optimized independently at the prediction, scheduling, and execution layers, decomposing the conflicting resource requirements into two separate optimization spaces.
+
+ We reframe efficient MoE inference as a phase-adaptive scheduling problem: not how to build a fixed execution flow, but how to dynamically configure its optimal operating point for each phase using predicted routing information. This problem is most pronounced in single-batch scenarios on single CPU-GPU nodes, common in interactive applications like local coding assistants or document processing tools. Here, requests arrive in single or few batches, eliminating inter-request parallelism that could mask resource contention between prefill and decode. Without such parallelism, all phase-agnostic systems face the same dilemma—using a unified scheduling strategy to adapt to two diametrically opposed optimization goals, leading to severe resource contention and pipeline stalls. Optimizing for this worst-case scenario unlocks the potential of local MoE deployment; improvements for low-batch phase conflicts naturally extend to multi-batch settings where phase conflicts are less severe (§ 5.3 ).
+
+ Building on this insight, we present PDScope 1 1 
+ 1 
+
+ Code available at https://github.com/nezha-Anonymous/PDScope . —an inference system that treats phase-awareness as a first-class scheduling primitive. Its design includes three key elements that work in concert:
+
+ Phase-aware prediction , PhasePer, formalizes expert activation prediction as a phase-specific ranking problem. Exploiting the layer-group effect (§ 3.1 ), it achieves 94% Top-6 accuracy on DeepSeek-V2-Lite  ( DeepSeek-AI, 2024 ) and Qwen3-30B-A3B  ( Team, 2025b ) , providing reliable lookahead for phase-appropriate prefetching.
+ Phase-adaptive scheduling , AdaptSched, co-optimizes current layer placement and upcoming layer prefetching through cross-layer cost modeling, adopting aggressive policies during prefill and conservative policies during decode.
+ Overhead-free execution engine compiles scheduling decisions into efficient sequences through static computation graph, cache prefetching, and zero-copy I/O co-design, preventing runtime overhead from offsetting phase-aware gains.
+
+ As shown in Fig.  2 , PDScope instead allocates more computation to the GPU during prefill and minimizes PCIe overhead during decode, achieving more balanced resource utilization than phase-blind schedulers. These gains translate into 2.5–10.3× higher prefill throughput and 2.1–6.1× higher decode throughput than existing systems on mainstream MoE models.
+
+ 2. Background and Related Work 
+
+ 2.1. Inference of MoE Models
+
+ A MoE model consists of stacked layers. For each input token , a layer processes it as follows: the attention module first outputs a hidden state . The gating module then computes routing weights and selects the top- activated experts to process , yielding the layer output , which serves as input to the next layer. Formally, this can be expressed as:
+
+ A key observation is that once , and are determined, subsequent expert selection becomes deterministic, governed by the model’s fixed parameters. This establishes the theoretical foundation for expert predictability.
+
+ Figure 3 . HybriMoE-scheduled Mixtral-8x7B reveals bottlenecks: prefill activates all 8 experts/layer with CPU-dominated overhead, while decode activates 2 experts/layer with PCIe-dominated latency. 
+
+ 2.2. Disparity between Prefill and Decode
+
+ The resource demand disparity between prefill and decode stems from their fundamentally different token-level parallelism. Fig.  3 quantifies this using Mixtral-8x7B on the A100 platform under a CPU-GPU load-balancing scheduler (HybriMoE  ( Zhong et al., 2025 ) ).
+Prefill activates 8 experts per layer, with high token-level parallelism saturating the CPU. Processing more tokens on the GPU alleviates this pressure, yet PCIe transfer latency can stall the GPU. Prefill should therefore prioritize hot experts under PCIe constraints. Decode activates only 2 experts per token; with minimal per-expert computation, loading for load balancing risks making PCIe the bottleneck. Decode should therefore minimize unnecessary I/O. These are two fundamentally different objectives.
+
+ 2.3. CPU-GPU Inference Related Work
+
+ Existing systems improve MoE inference through two complementary techniques: expert prefetching and expert scheduling.
+ Prefetching transfers experts in advance to overlap computation with I/O  ( Huang et al., 2024 ; Yu et al., 2025 ; Yao et al., 2024 ) . Its effectiveness hinges on predicting next-layer expert activation. Existing methods fall into three categories: statistics-based methods  ( Fang et al., 2025 ; Li et al., 2025 ; Cong et al., 2024 ; Zhang et al., 2025 ) assume frequently activated experts remain frequent; gate-based methods  ( Zhong et al., 2025 ; Lee et al., 2024 ; Song et al., 2024a ; Fang et al., 2026 ) exploit correlations between adjacent-layer gating inputs; token-based methods  ( Du et al., 2024 ; Xue et al., 2024 ; He et al., 2026 ; Wang et al., 2026 ) reuse historical routing decisions for similar token representations.
+ Scheduling decides where to place experts and when to prefetch  ( Xu et al., 2025a ; Svirschevski et al., 2024 ; Sheng et al., 2023 ; Tang et al., 2024 ; Xu et al., 2025b ) . Strategies fall into three categories: static placement  ( Chen et al., 2025 ; Gerganov, 2023 ; LMSYS, 2025 ; Kwon et al., 2023 ) avoids runtime I/O entirely; on-demand loading  ( Li et al., 2023 ; He et al., 2026 ; Cao et al., 2025 ; Yi et al., 2025 ) keeps experts in CPU memory and loads them only when needed; dynamic scheduling  ( Kamahori et al., 2025 ; Zhong et al., 2025 ; Pan et al., 2026 ) monitors hardware load and dispatches experts to idle devices, though this introduces inspection overhead.
+
+ Figure 4 . Linking group-wise patterns in routing weight and inter-layer similarity to prediction methods in Mixtral-8x7B. 
+
+ While these methods optimize across the spatial dimension (where to place) and the temporal dimension (when to prefetch), they remain agnostic to the phase dimension (prefill vs. decode). Consequently, their unified logic forces a single operating point that statically compromises between compute-bound and I/O-bound regimes. PDScope distinguishes itself by explicitly exposing the phase axis as a first-class scheduling dimension, enabling two distinct operating points that are independently optimized.
+
+ 3. Challenges and Motivation
+
+ 3.1. Expert Prefetching Challenge
+
+ Analysis of Mixtral-8x7B  ( Jiang et al., 2024 ) reveals a layer-group effect 2 2 
+ 2 
+
+ Appendix § 8.7 observes similar patterns in other models. (Fig.  4 ), where the distributions of routing weights and the similarities of hidden states across layers cluster MoE layers into input, middle, and output groups with distinct statistical characteristics. As a result, no single heuristic works globally: statistics-based methods suffer from suboptimal overall accuracy; token-based methods falter in the middle groups; gate-based methods, while effective in the middle, fail where inter-layer similarity is low. Exploiting expert activation predictability thus requires layer-group awareness—yet manual or statistical identification of each group’s properties is challenging. A learnable predictor, using relevant variables as input features to capture these associations in a data-driven manner, offers a more viable solution.
+
+ 3.2. Expert Scheduling Challenge
+
+ Existing scheduling strategies attempt to handle the prefill/decode disparity with unified logic. As shown in Fig.  1 , this seesaw effect is stark: static placement excels in decode but fails in prefill; on-demand loading and dynamic scheduling show the opposite. This section examines dynamic scheduling’s failure mechanism: it adapts via real-time load balancing, appearing to be the most promising approach, yet still falls short due to its layer-by-layer greedy nature. Taking HybriMoE  ( Zhong et al., 2025 ) as an example, the scheduler monitors per-layer load and greedily assigns hot experts to idle GPUs and cold experts to idle CPUs, pursuing instant balance. This yields suboptimal results in both phases (Fig.  5 ):
+
+ Case 1 (prefill): When only cold experts remain, the scheduler still loads them to the GPU, consuming PCIe bandwidth that should go to prefetching the next layer’s hot experts, while the cold experts could execute on CPU without PCIe contention. The current layer achieves local optimum, but the next layer stalls-degrading global efficiency.
+ Case 2 (decode): When no experts remain in the current layer, the scheduler triggers prefetching for the next layer. If this prefetching does not complete before the next layer’s attention and gating finish, it introduces I/O-induced bubbles, exacerbating the decode-phase PCIe bottleneck.
+
+ Prefill thus requires aggressive prefetching to maximize tokens processed on the GPU, while decode must avoid unnecessary I/O. Reconciling these conflicting demands requires moving beyond layer-by-layer greediness toward cross-layer coordination that adapts scheduling strategies to each phase.
+
+ Figure 5 . Underfetching in prefill and overfetching in decode caused by layer-by-layer greedy scheduling. 
+
+ Table 1. PCIe 4.0x16 single-expert transfer latencies (ms). 
+
+ Model 
+ Benchmark 
+ Prefill 
+ Decode 
+ Theoretical 
+
+ DeepSeek  ( DeepSeek-AI, 2024 ) 
+ 1.95 
+ 2.78 
+ 2.06 
+ 0.53 
+
+ Qwen  ( Team, 2025b ) 
+ 1.34 
+ 1.88 
+ 1.38 
+ 0.29 
+
+ Mixtral  ( Jiang et al., 2024 ) 
+ 33.5 
+ 51.1 
+ 33.8 
+ 10.67 
+
+ Benchmark: micro-benchmark without CPU contention; Prefill/Decode: measured during inference with resource competition; Theoretical: minimum latency from PCIe bandwidth limit. 
+
+ 3.3. Execution Challenge: Overhead Sensitivity
+
+ Scheduling gains are bounded by system overhead. Executing a single expert incurs three non-computational costs: CPU cache loading, PCIe transfer, and GPU kernel launch. These overheads differ between prefill and decode, so they cannot be used indiscriminately as scheduling criteria.
+
+ In prefill, the CPU is busy, and I/O preparation steps (e.g., pinned memory allocation and DMA setup) compete with computation for CPU resources. Table  1 shows that prefill transfer latency is significantly amplified vs. benchmarks (e.g., DeepSeek-V2-Lite: 1.95ms vs. 2.78ms); the scheduler’s real-time advantage is eroded by resource contention.
+
+ Decode faces a different predicament: low token-level parallelism prevents overhead amortization. Table  2 reveals a significant gap between computation time and end-to-end runtime for expert computation: overheads from cache loading, kernel launches, and hardware status polling are substantial, particularly on CPU (e.g., Mixtral-8x7B on Intel CPU: 2.88ms compute vs. 4.25ms runtime). Any scheduling query, status polling, or extra transfer directly contributes to end-to-end latency instead of being masked by computation.
+
+ Therefore, scheduling decisions must account for phase-specific overhead characteristics, ensuring that their gains exceed the overhead they introduce. At the same time, the scheduler itself should minimize its own pipeline burden.
+
+ Table 2. Single-expert, single-token computation time and end-to-end runtime across hardware platforms (ms). 
+
+ Intel 6230R CPU 
+ AMD EPYC CPU 
+ RTX 3090 GPU 
+
+ Model 
+ Compute 
+ Runtime 
+ Compute 
+ Runtime 
+ Compute 
+ Runtime 
+
+ DeepSeek  ( DeepSeek-AI, 2024 ) 
+ 0.21 
+ 0.43 
+ 1.5 
+ 2.1 
+ 0.17 
+ 0.29 
+
+ Qwen  ( Team, 2025b ) 
+ 0.16 
+ 0.34 
+ 1.2 
+ 1.64 
+ 0.13 
+ 0.24 
+
+ Mixtral  ( Jiang et al., 2024 ) 
+ 2.88 
+ 4.25 
+ 9.8 
+ 11.2 
+ 0.33 
+ 0.44 
+
+ 4. System Design
+
+ 4.1. Overview
+
+ PDScope is a phase-aware inference system for memory-constrained MoE inference. As shown in Fig.  6 , its workflow comprises offline profiling and online execution.
+
+ Offline phase. The system profiles the MoE model, collecting per-layer traces (hidden states, routing weights, expert IDs) to train PhasePer. It also builds a cost table mapping token count to runtime cost on CPU and GPU, which underpins AdaptSched’s global optimization and adapts to the target platform’s bandwidth and compute capability.
+Hot experts are recorded in a table and preloaded into GPU memory as a static cache to amortize cold-start overhead.
+
+ Online phase. PhasePer provides predictions using phase-specific models. AdaptSched consumes these predictions to co-optimize current-layer placement and upcoming-layer prefetching: aggressive prefetching in prefill sustains GPU throughput; conservative I/O in decode minimizes PCIe bubbles. Decisions are compiled into a static computation graph that prescribes all operations and data movements, eliminating per-expert runtime scheduling decisions. Execution follows this graph: a graph-guided cache prefetcher hides memory latency, while a zero-copy asynchronous I/O engine maximizes PCIe bandwidth via pipelined transfers.
+This runtime stack directly addresses the phase-sensitive overheads analyzed in § 3.3 , ensuring scheduling decisions translate to performance without adding runtime overhead that would offset gains.
+
+ Figure 6 . System overview of PDScope. 
+
+ 4.2. Learnable Phase-Aware Predictor
+
+ 4.2.1. Design principle
+
+ PhasePer builds on the deterministic mapping from to the next layer’s expert activation established in § 2.1 . It provides separate dedicated predictors for prefill and decode, allowing each to specialize in the statistical patterns of its respective phase.
+
+ 4.2.2. Network architecture
+
+ PhasePer learns the cross-layer function , mapping the current layer’s full state to the next layer’s expert activation. This rich input context enables it to capture data-driven selection patterns, yielding more accurate predictions than methods that simply approximate the next layer’s gate.
+
+ To match the layer-group effect described in § 3.1 , PhasePer instantiates a dedicated lightweight predictor for each MoE layer. Predictors for layers in the input and output groups, where activation is skewed and features are noisier, use shallow networks to prevent overfitting. For the middle group, where inter-layer features are stable, predictors are deeper and include a residual block modulated by a gating unit that takes as input to dynamically calibrate the network.
+
+ 4.2.3. Training strategy
+
+ We collect training data by performing offline inference on 128 ShareGPT  ( Face, 2024 ) batches, each containing a 4096-token prompt followed by 512 generated tokens. Per-layer records ( , , ) are organized separately by phase, prefill and decode, to form two dedicated training sets. This phase-isolated data collection ensures that each predictor learns from phase-specific activation patterns. Cross-dataset generalization is evaluated in § 5.5 .
+
+ Loss function. Loss functions are phase-customized. For input/output groups in prefill, a hybrid loss counteracts severe token-level class imbalance and emphasizes hard examples:
+
+ (1) 
+
+ Here, denotes activation frequency of expert ; indicates ground-truth activation; is the predicted probability; is number of experts; BCE is the binary cross-entropy loss; and are layer-specific hyper-parameters.
+
+ During decode, the expert imbalance is negligible as tokens are processed one by one. Consequently, the loss for the input and output groups reduces to the focal term alone:
+
+ (2) 
+
+ Middle-group predictors in both phases use standard BCE for stable gradients and faster convergence.
+
+ Online fine-tuning. 
+PhasePer includes a lightweight online learner. It monitors prediction error on a sliding window of 16 input-group tokens. If the average error exceeds a preset threshold (25% in our implementation), a fine-tuning cycle is triggered using runtime data from 128 prefill and 32 decode tokens, completing within 2.1 ms.
+
+ Figure 7 . AdaptSched replaces layer-by-layer greediness: prefill eliminates underfetching via aggressive prefetching; decode eliminates overfetching via conservative I/O. 
+
+ 4.3. Phase-Adaptive Cross-layer Scheduler
+
+ 4.3.1. Design principle
+
+ As shown in Fig.  7 , AdaptSched differs from layer-by-layer schedulers by leveraging the predictions of PhasePer for cross-layer visibility 3 3 
+ 3 
+
+ Single-layer lookahead is sufficient; see Appendix § . . This enables it to co-optimize current-layer placement and next-layer prefetching to maximize PCIe utilization. In prefill, it prioritizes token-heavy experts to maximize tokens processed on the GPU. In decode, it balances on-demand loading, prefetching, and unloading to avoid I/O inefficiencies. Prefetch depth is dynamically calibrated based on predictor confidence to avoid interfering with critical on-demand traffic.
+
+ Figure 8 . Phase-specific cost model of AdaptSched. 
+
+ 4.3.2. Problem modeling
+
+ The scheduler rests on three premises.
+ (1) Cross-layer sorting: After excluding experts already on the GPU or being loaded, lists and are formed by sorting experts in ascending order of pending tokens.
+ (2) On-demand monotonicity: To maximize I/O benefit, loading decisions are monotonic, if requires loading, so must hotter experts .
+ (3) Serial I/O: Transfers are executed sequentially, as single-expert transfers already reach 66–80% PCIe peak (Table  3 ); adding parallelism risks congestion without faster arrival.
+
+ 4.3.3. Prefill scheduling
+
+ The scheduler operates in three steps: Step 1 establishes a global resource allocation direction; Step 2 determines the current layer’s on-demand loading set; and Step 3 decides the prefetch set.
+
+ Step 1: Global queue construction via cross-layer cost modeling. 
+Algorithm  1 merges and sorts experts from the current layer and the predicted next layer in ascending order of token count, forming in line 9. For the expert at position in , the scheduler evaluates a cross-layer cost model, comparing two completion times depicted in the prefill timeline of Fig.  8 :
+
+ (3) 
+
+ Here, is I/O startup latency, and are per-expert transfer and GPU computation times, and computes CPU execution time for a set of experts. estimates the cost if experts are loaded and executed on the GPU, while estimates the cost of executing experts on the CPU (plus attention latency ). If , experts join the global queue . This step, implemented in lines 10-12, selects experts that benefit most from GPU execution from a cross-layer perspective.
+
+ Step 2: Layer-local re-evaluation for on-demand loading. 
+Since interleaves experts from both layers, directly following it may imbalance the current layer, e.g., all current-layer experts could be assigned to , leaving the CPU idle. This can occur due to cross-layer distribution differences or uncertainties in PhasePer’s predictions. To correct this, AdaptSched re-evaluates the subsequence of experts belonging to the current layer within . For a candidate boundary index in , it compares:
+
+ (4) 
+
+ The smallest with finalizes the set of experts to be loaded on demand. This step, implemented in lines 14-15, guarantees load balance within the current layer.
+
+ Algorithm 1 AdaptSched Scheduling for Layer 
+
+ Input: Phase , lists and , balance target 
+
+ Output: Experts to load , prefetch and unload 
+
+ 1 
+ if then 
+
+ 2 
+ if and then 
+
+ 3 
+ return ; // Mode a:Load focus 
+
+ 4 
+ else if and then 
+
+ 5 
+ return ; // Mode b:Prefetch focus 
+
+ 6 
+ else if and then 
+
+ 7 
+ return ; // Mode c:Unload focus 
+
+       /* Mode d or prefill: Cross-layer logic */ 
+
+ 8 
+ Step 1: Build cross-layer global queue: ;
+
+ 9 
+ ;
+
+ 10 
+ for to do 
+
+ 11 
+ if then 
+
+ 12 
+ ; Break ;
+
+ 13 
+ Step 2: Determine on-demand loading boundary: ;
+
+ 14 
+ such that ;
+
+ 15 
+ ;
+
+ 16 
+ Step 3: Decide prefetches: ;
+
+ 17 
+ ;
+
+ 18 
+ ;
+
+ 19 
+ if then 
+
+ 20 
+ ;
+
+ 21 
+ else 
+
+ 22 
+ ;
+
+ 23 
+ return 
+
+ Step 3: Confidence-aware prefetching via expected utility. 
+After is set, remaining current-layer experts run on CPU. The gap represents an I/O bubble, which plus determines maximum hidden prefetches: . Issuing the -th prefetch depends on a confidence-aware benefit criterion which computes the expected utility of prefetching by incorporating the predictor’s hit rate for high-priority experts:
+
+ The first term is the expected gain (weighted by hit rate), and the second term is the expected loss (weighted by miss rate). Prefetching proceeds only if the net expected utility . This logic, encapsulated in the PrefetchBenefit function, determines the final prefetch set (lines 19-22).
+
+ 4.3.4. Decode scheduling
+
+ In decode, each token activates top- experts per layer, making load regular. AdaptSched employs a conservative I/O strategy: it coordinates on-demand loading, prefetching, and unloading based on deviations from the ideal load-balanced state. The optimal CPU-resident expert count minimizes makespan: . This drives four modes (lines 1-7):
+
+ Mode a: load focus: If the current layer’s CPU-resident expert count is above while the next layer’s count is at or below this threshold, the scheduler prioritizes on-demand loading for the current layer, reusing Step 2 logic of Algorithm  1 with a revised cost model:
+
+ (5) 
+
+ Unlike the prefill formulation (which keeps boundary experts on CPU to reserve PCIe bandwidth for prefetching), this revised model minimizes current-layer end-to-end latency.
+
+ Mode b: prefetch focus. If the current layer’s CPU-resident count falls below while next layer’s count is above, the scheduler unloads redundant experts and uses PCIe bandwidth for prefetching. Prefetching reuses Step 3 logic of Algorithm  1 , subject to an additional constraint:
+
+ (6) 
+
+ This prevents prefetching from causing next-layer GPU completion time to exceed its CPU-only completion time without boundary prefetching, avoiding decode over-prefetching.
+
+ Mode c: unload focus: If both current and next layers’ CPU-resident counts below , the scheduler only unloads (backups of all experts are on CPU, so no I/O overhead).
+
+ Mode d: cross-layer focus: If both counts are above , the scheduler reuses the full cross-layer logic in Step 1–3, with prefetching subject to the constraint from Mode (b).
+
+ 4.4. System-Level Optimization Engine
+
+ The system engine translates AdaptSched’s scheduling decisions into performance by co-optimizing computation orchestration, memory access, and data movement.
+
+ 4.4.1. Static graph orchestration and runtime optimization
+
+ AdaptSched’s decisions are compiled into a static computation graph for each layer through a two-phase strategy that decouples scheduling from execution.
+
+ Pre-compilation phase. While the runtime executes layer , the scheduler uses PhasePer’s predictions to pre-compile a draft graph for layer . This draft prescribes placements and prefetches only for experts with high prediction confidence—top-ranked (hot) and bottom-ranked (cold) experts in —decoupling their execution from runtime scheduling.
+ Recompilation phase. Once the true gating outputs of layer become available, PDScope recompiles the complete static graph, resolving all remaining experts using the full AdaptSched logic. The recompiled graph overwrites decisions from the draft, ensuring that prediction errors never propagate to execution.
+
+ This pipeline rolls forward: while layer executes, the scheduler pre-compiles a draft for layer . Pre-compilation overlaps scheduling and graph construction overhead with computation, while recompilation corrects for prediction uncertainty using ground-truth information. The runtime then executes each static graph asynchronously. The graph further orchestrates two classes of execution optimizations: CPU-side prefetching of predicted expert weights into the last-level cache before computation begins, and GPU-side kernel launch batching that consolidates all resident and prefetched experts into a single coordinated submission between the attention and MoE phases. This design eliminates per-expert dynamic decision overhead while also reducing the execution latency of expert computation.
+
+ 4.4.2. Zero-copy asynchronous I/O optimizer
+
+ The AsyncIO optimizer pre-registers two types of expert weight buffers in GPU memory: a ping-pong buffer for on-demand loading and multiple buffers for prefetching, turning costly dynamic registration into a one-time overhead. This design ensures prefetching for layer never conflicts with on-demand transfers for layer . To maximize bandwidth, AsyncIO transfers the three matrices of each expert ( gate_proj, up_proj, down_proj ) concurrently via three independent CUDA streams. All transfers use pinned host memory and asynchronous copies, minimizing CPU intervention. As shown in Table  3 , AsyncIO achieves 66–80% PCIe bandwidth utilization, approaching the practical peak.
+
+ Table 3. Expert transfer performance and PCIe bandwidth utilization after AsyncIO optimization in the prefill phase. 
+
+ DeepSeek 
+ Qwen 
+ Mixtral 
+
+ Cost (ms) 
+ BW Util. 
+ Cost (ms) 
+ BW Util. 
+ Cost (ms) 
+ BW Util. 
+
+ PCIe 3.0 ×16 
+ 1.39 
+ 76% 
+ 0.79 
+ 72% 
+ 26.7 
+ 80% 
+
+ PCIe 4.0 ×16 
+ 0.76 
+ 70% 
+ 0.44 
+ 66% 
+ 13.98 
+ 76% 
+
+ Figure 9 . Throughput comparison of PDScope and baseline systems across models and hardware in the prefill phase. 
+
+ 5. Evaluation
+
+ 5.1. Experimental Setup
+
+ Platform. 
+We evaluate on two hardware platforms: A100 (NVIDIA A100 GPU with dual-socket Intel Xeon Gold 6230R 4 4 
+ 4 
+
+ Intel Xeon Gold 6230R supports AVX-512 but not AMX. CPUs) and RTX 3090 (NVIDIA RTX 3090 GPU with AMD EPYC 7452 CPU, allocated 16 cores per GPU on a cloud node). Both use PCIe 4.0x16.
+
+ Models. 
+The main evaluation uses four BF16 MoE models: Mixtral-8x7B  ( Jiang et al., 2024 ) , Qwen3-30B-A3B  ( Team, 2025b ) , DeepSeek-V2-Lite  ( DeepSeek-AI, 2024 ) , and Moonlight-16B-A3B  ( Liu et al., 2025 ) . Their key differences are summarized in Table  4 . For larger-model scalability, we include DeepSeek-V4-Flash (INT8, 291B)  ( DeepSeek-AI, 2026 ) in § 5.3 .
+
+ Baselines. 
+PDScope compares against five state-of-the-art baselines spanning the three paradigms discussed in § 2.3 : KTransformers 5 5 
+ 5 
+
+ KTransformers v0.3.2, consistent with their paper.   ( Chen et al., 2025 ) pre-allocates experts via static placement with customized AVX-512 kernels; Fate  ( Fang et al., 2026 ) fetches experts on-demand using gate-based prediction; Fiddler  ( Kamahori et al., 2025 ) , HybriMoE  ( Zhong et al., 2025 ) , and MoE-APEX  ( Tang et al., 2026 ) employ dynamic scheduling with runtime load monitoring, with MoE-APEX using INT4 compression selectively on less important experts. All baselines are evaluated at their individually tuned optimal configuration under the same memory constraints, after three rounds of method-specific warm-up (e.g., kernel warm-up for KTransformers, dynamic hot expert search for HybriMoE).
+
+ Memory configuration. 
+We cap GPU memory at 24GB. After allocating non-expert weights and runtime buffers, 5.8–8.7 GB remains for GPU-resident experts, accommodating each method’s allocation strategy (e.g., PDScope’s hot expert table, KTransformers’ static placement).
+
+ Metrics. 
+Throughput is measured separately for the prefill and decode phases 6 6 
+ 6 
+
+ We adopt the same metrics set from KTransformers  ( Chen et al., 2025 ) . . All results are averaged over ten runs.
+
+ Datasets. 
+We use ShareGPT  ( Face, 2024 ) with 128–4096 input tokens and 64 output tokens. For out-of-domain evaluation, PhasePer (trained on ShareGPT) is tested on LLaVA  ( Liu et al., 2023 ) (vision-language reasoning) and DPO  ( Lai, 2024 ) (preference-tuning).
+
+ Table 4. Configuration of evaluated MoE models. 
+
+ Mixtral 
+ Qwen 
+ DeepSeek 
+ Moonlight 
+
+ Layers 
+ 32 
+ 48 
+ 26 
+ 26 
+
+ Routed Experts 
+ 8 
+ 128 
+ 64 
+ 64 
+
+ Activated Experts 
+ 2 
+ 8 
+ 6 
+ 6 
+
+ Expert Memory (BF16) 
+ 336 MB 
+ 9 MB 
+ 16.5 MB 
+ 16.5 MB 
+
+ 5.2. End-to-End Performance
+
+ 5.2.1. Prefill throughput
+
+ Fig.  9 presents prefill throughput under varying input lengths across hardware platforms.
+
+ Generalization across hardware platforms. Under identical PCIe bandwidth, the systems exhibit distinct hardware dependencies. We compute the geometric mean of A100/RTX 3090 throughput ratios across all (model × length) configurations. The ratios for Fate, Fiddler, HybriMoE, MoE-APEX, and PDScope are approximately 1.67, 1.92, 1.85, 1.72, and 1.88, respectively, indicating similar scaling factors across platforms. In contrast, KTransformers exhibits a ratio of 3.23, highlighting its high sensitivity to CPU performance.
+
+ Generalization across model architectures. For Mixtral-8x7B, the relative performance of KTransformers and Fiddler declines when input length exceeds 1024 tokens. KTransformers is limited by its static strategy, while Fiddler struggles to schedule hot experts accurately, highlighting the limitations of static placement and simple dynamic scheduling under high-concurrency, compute-intensive workloads. For models with more but smaller experts, effective CPU-GPU load balancing is more critical, favoring HybriMoE, MoE-APEX, and PDScope. The main difference among these methods lies in I/O transfer efficiency and the hot/cold expert distribution of each transfer, which together determine the total token throughput the GPU can process per unit time.
+
+ Scalability across input lengths. KTransformers throughput peaks between 512 and 1024 tokens before declining, indicating inability to adapt to long-prompt compute intensity. Although Fiddler and HybriMoE throughput increases with sequence length, their scaling efficiency lags significantly due to lack of cross-layer coordination: longer inputs activate more experts, increasing I/O overhead, while the widening cost gap between cold and hot experts exacerbates the penalty of suboptimal placement. MoE-APEX suffers from quantization decision overhead under long sequences, resulting in a scaling curve close to that of HybriMoE. In contrast, PDScope exhibits the steepest throughput growth as input length increases, benefiting from cross-layer scheduling and systematic overhead optimization.
+
+ In summary, during prefill, PDScope achieves up to 10.3× the throughput of Fate, 8.6× of KTransformers, 5.8× of Fiddler, 4.4× of HybriMoE, and 2.5× of MoE-APEX.
+
+ Figure 10 . Throughput comparison of PDScope and baseline systems in the decode phase. 
+
+ 5.2.2. Decode throughput
+
+ Fig.  10 presents decode throughput across two hardware platforms. The cross-platform geometric mean ratios are: Fate 1.71×, Fiddler 1.69×, HybriMoE 1.68×, MoE-APEX 1.49×, and PDScope 1.38×. KTransformers exhibits a ratio of 2.86×, due to its CPU kernels optimized for Intel AVX-512, which do not generalize to AMD.
+
+ For Mixtral-8×7B, single-expert I/O cost far exceeds its CPU computation cost; KTransformers has a relative advantage due to its static placement and CPU-optimized kernels, while performance differences among other methods primarily stem from pipeline bubbles from I/O operations. For models with more but smaller experts, dynamic scheduling methods gain some advantage through load balancing, but PDScope further extends its lead via intelligent prefetching and minimal runtime overhead.
+
+ In summary, during decode, PDScope achieves up to 6.1× the throughput of Fate, 2.9× of KTransformers, 2.9× of Fiddler, 2.1× of HybriMoE, and 2.1× of MoE-APEX.
+
+ Figure 11 . Throughput on DeepSeek-V4-Flash under different batch sizes: (left) prefill; (right) decode. 
+
+ 5.3. Scalability Analysis
+
+ We evaluate PDScope’s scalability on the A100 platform using DeepSeek-V4-Flash from two dimensions: model scale and batch scale, as shown in Fig.  11 .
+
+ Model scalability. KTransformers is excluded as it does not support this model on A100. MoE-APEX exhibits lower performance because it requires storing both full-precision and compressed expert copies on the CPU; enabling pinned memory would exceed the 512GB DRAM capacity, so this I/O optimization is disabled. PDScope achieves 2.82×, 3.06×, 2.69×, and 5.03× prefill throughput improvement over Fate, Fiddler, HybriMoE, and MoE-APEX, respectively, and 1.35×, 1.90×, 1.26×, and 1.97× decode throughput improvement in single-batch settings.
+
+ Batch scalability. In multi-batch, all systems enable chunked prefill (chunk size 256) to stay within the 24GB VRAM limit. At batch size 32, PDScope achieves 2.42×, 2.61×, 2.35×, and 5.37× prefill throughput improvement over Fate, Fiddler, HybriMoE, and MoE-APEX, respectively, and 3.16×, 3.17×, 3.14×, and 5.65× decode throughput improvement. Notably, increasing batch size from 16 to 32 yields only modest prefill throughput gains across all systems (e.g., PDScope: 5.2% for 2048-token, 0.7% for 4096-token), indicating that a batch size of 16 already saturates the hardware in this setting.
+
+ Figure 12 . Normalized speed compared to baseline: +h (hot expert table), +i (AsyncIO), +p (PhasePer), +a (AdaptSched), +g (static graph), +c (cache prefetching) 
+
+ 5.4. Ablation Study
+
+ To quantify the contribution of each component, we start from Fiddler as the baseline on the A100 platform and incrementally enable PDScope’s optimizations. Results are shown in Fig.  12 . All reported improvements are incremental gains computed as the ratio of throughput with the component enabled to throughput without it.
+
+ Hot expert table (+h). This optimization trades spare GPU memory for reduced on-demand I/O overhead by preloading the most frequently accessed hot experts, delivering 1.16×–1.39× and 1.15×–1.46× throughput improvement in prefill and decode, respectively.
+ AsyncIO (+i). This component reduces the effective I/O overhead of expert data transfer, delivering 1.67×–1.88× in prefill and 1.34×–2.24× in decode.
+ PhasePer & AdaptSched (+p+a). These core components are evaluated together, as PhasePer’s predictions are the direct input to AdaptSched’s scheduling decisions; separating them would break this causal chain and underestimate their combined effect. Their synergy delivers 1.39×–2.06× throughput in prefill by exploiting predictable load imbalance. Decode-phase gains range from 1.17× to 1.38× across models.
+ Static graph & cache prefetching (+g+c). These system-level optimizations deliver 1.10×–1.20× in prefill and 1.13×–1.39× in decode, with more pronounced gains in decode where fine-grained runtime overheads dominate.
+
+ Robustness under memory constraints. Disabling the hot expert table results in only negligible prefill throughput loss (avg. 1.8%) and modest decode loss (avg. 8.2%), reflecting functional overlap with other components. In this configuration, expert weights are streamed directly through the I/O buffers described in § 4.4.2 , overwriting previous content without explicit eviction.
+
+ 5.5. Predictor Accuracy
+
+ We evaluate PhasePer’s generalization on three datasets (ShareGPT, DPO, LLaVA) using 4096-input/512-output samples, after offline training on 16% of ShareGPT. Prediction accuracy is measured as the hit rate against the experts selected by the gating network.
+
+ Fig.  13 shows the results. PhasePer’s accuracy on out-of-domain datasets (DPO, LLaVA) drops only modestly (avg. 4.8–5.3%) compared to ShareGPT, and never falls below 80% even in low-similarity input/output groups—demonstrating strong generalization to domain shifts. Compared to Fate, PhasePer improves accuracy by 15% to 68.4%. Decode-phase results follow the same trend, with average accuracy 2.3% higher than in prefill due to stronger inter-layer similarity; full decode data are in the Appendix § 8.2 .
+
+ Figure 13 . Prefill-phase prediction accuracy of PhasePer across different models and datasets. 
+
+ Table 5 . Performance Evaluation of PhasePer. 
+
+ DeepSeek 
+
+ Mixtral 
+
+ Qwen 
+
+ Moonlight 
+
+ ShareGPT Top-6 
+
+ 96% 
+
+ 100% 
+
+ 97% 
+
+ 99% 
+
+ DPO Top-6 
+
+ 92% 
+
+ 99% 
+
+ 94% 
+
+ 95% 
+
+ LLaVA Top-6 
+
+ 90% 
+
+ 99% 
+
+ 92% 
+
+ 92% 
+
+ Memory 
+
+ 1.6-4.0 MB 
+
+ 1.2-3.8 MB 
+
+ 1.7-4.2 MB 
+
+ 1.6-4.0 MB 
+
+ Time 
+
+ 0.48 ms 
+
+ 0.15 ms 
+
+ 0.12 ms 
+
+ 0.48 ms 
+
+ We further examine PhasePer’s impact on end-to-end performance. Table  5 reports the Top-6 prefetch accuracy for experts ranked by token count, where a prediction is correct if the predicted expert falls within a ±2 position range of the true ranking (e.g., the predicted expert is within the true to ). This tolerance-based metric is chosen because AdaptSched’s scheduling decisions rely on the relative ordering of expert "hotness" rather than exact rankings; small positional deviations still guarantee the expected prefetching utility. PhasePer’s Top-6 hit rate remains above 90%, fully meeting AdaptSched’s precision requirement.
+
+ In terms of resource usage, PhasePer deploys one micro-predictor per layer, with parameter counts as low as 1.2 MB; middle-layer predictors use slightly deeper architectures, up to 4.2 MB. The forward-pass latency ranges from 0.12 to 0.48 ms; this latency is hidden within GPU idle time during expert transfers, introducing no additional pipeline bubbles.
+
+ (a) Prefill phase 
+
+ (b) Decode phase 
+
+ Figure 14 . Runtime breakdown on Qwen3-30B-A3B (A100). 
+
+ 5.6. Runtime Trace Analysis
+
+ To gain a microscopic understanding of the performance differences, we capture runtime execution traces of a single layer of Qwen3-30B-A3B on A100 with 1024 input tokens and 64 output tokens (Fig.  14 ). Hot expert preloading is disabled to avoid confounding with runtime prefetching.
+
+ In prefill, KTransformers executes all expert computation on the CPU, with performance limited by CPU compute capability. HybriMoE, despite its dynamic load-balancing capability to reduce GPU idleness, does not achieve superior performance. In contrast, PDScope’s trace shows higher GPU utilization. Computation gaps are smaller because the static graph eliminates the dynamic scheduler’s polling overhead and AsyncIO improves I/O transfer performance. A higher proportion of experts are also prefetched per layer, reflecting PhasePer’s accurate predictions and AdaptSched’s cross-layer coordination. The "Sort"—which encompasses both scheduling decisions and graph construction—takes 8.1 ms and overlaps with 12 GPU expert computations and 4 CPU expert computations, confirming that these operations can be hidden within the pipeline without adding extra delay.
+
+ In decode, KTransformers runs efficiently on CPU with optimized kernels and no scheduling overhead. HybriMoE’s second expert transfer does not arrive at the GPU at the expected time, failing to achieve ideal load balancing. PDScope improves system performance through three mechanisms: (1) PhasePer ensures prefetched experts are used, reducing bandwidth waste; (2) AdaptSched’s decode-phase scheduling is more precise, avoiding performance loss from excessive I/O; and (3) system optimizations such as kernel launch batching and cache prefetching ensure data readiness before computation begins, reducing computation gaps.
+
+ These traces validate PDScope’s core claims: phase-adaptive scheduling eliminates greedy underfetching in prefill and aggressive I/O in decode; system-level optimizations translate decisions into performance without runtime overhead.
+
+ 6. Discussion
+
+ This paper targets low-batch inference as the canonical model for studying phase heterogeneity. PDScope does not support the prefill/decode overlap used in distributed inference: on memory-constrained CPU-GPU nodes, prefill bottlenecks shift to CPU and I/O (§ 2.2 )—overlapping decode would only intensify contention. PDScope supports multi-batch phase-consolidated batching (§ 5.3 ): AdaptSched reuses the same prefill logic, while decode operates in Mode d, where operations are planned without resource contention.
+
+ For platform diversity, the offline cost table calibrates operation latencies, enabling AdaptSched to adapt to different hardware. The full offline phase takes under 30 minutes per model on A100. AdaptSched is resilient to prediction errors: even when PhasePer accuracy drops to 45–70%, prefill throughput decreases by only 6.4–11.3%. Step 2’s layer-local re-evaluation prevents cascading errors by falling back to on-demand loading for mispredicted experts. Detailed analysis is in the Appendix § 8.3 .
+
+ The hot expert table is derived from the offline phase, a static cache with limited capacity under tight memory. Disabling it in § 5.4 has limited impact on performance.
+
+ 7. Conclusion
+
+ This paper identifies phase heterogeneity—the fundamentally different compute and I/O demands of prefill and decode—as the root cause of inefficiency in MoE inference on memory-constrained CPU-GPU nodes. Existing phase-agnostic systems, regardless of their scheduling strategy, inevitably compromise one phase for the other. PDScope demonstrates that explicitly separating the two phases across prediction, scheduling, and execution layers turns this heterogeneity from a liability into a schedulable resource.
+Our evaluation shows that PDScope achieves up to 10.3× prefill and 6.1× decode throughput over state-of-the-art baselines.
+
+ Acknowledgements.
+
+This work was supported in part by the New Generation Artificial Intelligence-National Science and Technology Major Project (Grant No. 2025ZD0122202), the National Natural Science Foundation of China (Grant Nos. 62421002 and U24B20151), and the Science and Technology Innovation Program of Hunan Province (Grant No. 2025RC3118). Dezun Dong, Shaonan Ma, Yongwei Wu, and Xiangke Liao hold joint appointments at Qiyuan Lab. Dezun Dong and Zhaoning Zhang are the corresponding authors.
+
+ References
+
+ Cao et al. (2025) 
+ S. Cao, S. Liu, T. Griggs, P. Schafhalter, X. Liu, Y. Sheng, J. E. Gonzalez, M. Zaharia, and I. Stoica 
+
+ Moe-lightning: high-throughput moe inference on memory-constrained gpus .
+
+ In Proc. ACM ASPLOS ,
+
+ pp. 715–730 .
+
+ External Links: Link 
+
+ Cited by: §2.3 .
+
+ Chen et al. (2025) 
+ H. Chen, W. Xie, B. Zhang, J. Tang, J. Wang, J. Dong, S. Chen, Z. Yuan, C. Lin, C. Qiu, Y. Zhu, Q. Ou, J. Liao, X. Chen, Z. Ai, Y. Wu, and M. Zhang 
+
+ KTransformers: unleashing the full potential of CPU/GPU hybrid inference for MoE models .
+
+ In Proc. ACM SOSP ,
+
+ pp. 1014–1029 .
+
+ External Links: Link 
+
+ Cited by: §1 ,
+ §2.3 ,
+ §5.1 ,
+ footnote 6 .
+
+ Cong et al. (2024) 
+ P. Cong, A. Yuan, S. Chen, Y. Tian, B. Ye, and T. Yang 
+
+ Prediction is all moe needs: expert load distribution goes from fluctuating to stabilizing .
+
+ External Links: Link ,
+ 2404.16914 
+
+ Cited by: §2.3 .
+
+ DeepSeek-AI (2024) 
+ DeepSeek-AI 
+
+ Deepseek-v2: a strong, economical, and efficient mixture-of-experts language model .
+
+ External Links: Link ,
+ 2405.04434 
+
+ Cited by: §1 ,
+ Table 1 ,
+ Table 2 ,
+ §5.1 .
+
+ DeepSeek-AI (2026) 
+ DeepSeek-AI 
+
+ DeepSeek-v4: towards highly efficient million-token context intelligence .
+
+ External Links: 2606.19348 ,
+ Link 
+
+ Cited by: §1 ,
+ §5.1 .
+
+ Du et al. (2024) 
+ Z. Du, S. Li, Y. Wu, X. Jiang, J. Sun, Q. Zheng, Y. Wu, A. Li, H. Li, and Y. Chen 
+
+ Sida: sparsity-inspired data-aware serving for efficient and scalable large mixture-of-experts models .
+
+ MLSys 6 , pp. 224–238 .
+
+ External Links: Link 
+
+ Cited by: §2.3 .
+
+ Face (2024) 
+ H. Face 
+
+ ShareGPT-V3-unfiltered-cleaned-split .
+
+ Note: https://huggingface.co/datasets/learnanything/sharegpt_v3_unfiltered_cleaned_split 
+
+ Cited by: §4.2.3 ,
+ §5.1 .
+
+ Fang et al. (2025) 
+ Z. Fang, Y. Huang, Z. Hong, Y. Lyu, W. Chen, Y. Yu, F. Yu, and Z. Zheng 
+
+ Klotski: efficient mixture-of-expert inference via expert-aware multi-batch pipeline .
+
+ In Proc. ACM ASPLOS ,
+
+ pp. 574–588 .
+
+ External Links: Link 
+
+ Cited by: §1 ,
+ §2.3 .
+
+ Fang et al. (2026) 
+ Z. Fang, X. Yu, Y. Huang, Z. Hong, Y. Lyu, W. Chen, Y. Yu, and F. Yu 
+
+ Fate: fast edge inference of mixture-of-experts models via cross-layer gate .
+
+ In Proc. ACM WWW ,
+
+ pp. 5537–5546 .
+
+ External Links: ISBN 9798400723070 ,
+ Link 
+
+ Cited by: §1 ,
+ §2.3 ,
+ §5.1 .
+
+ Gerganov (2023) 
+ Llama.cpp 
+
+ External Links: Link 
+
+ Cited by: §1 ,
+ §2.3 .
+
+ He et al. (2026) 
+ X. He, S. Zhang, Y. Wang, H. Yin, Z. Zeng, S. Shi, Z. Tang, X. Chu, I. Tsang, and O. Y. Soon 
+
+ ExpertFlow: efficient mixture-of-experts inference via predictive expert caching and token scheduling .
+
+ External Links: 2410.17954 ,
+ Link 
+
+ Cited by: §1 ,
+ §2.3 .
+
+ Huang et al. (2024) 
+ H. Huang, N. Ardalani, A. Sun, L. Ke, S. Bhosale, H. Lee, C. Wu, and B. Lee 
+
+ Toward efficient inference for mixture of experts .
+
+ NIPS 37 , pp. 84033–84059 .
+
+ External Links: Link 
+
+ Cited by: §2.3 .
+
+ Hwang et al. (2024) 
+ R. Hwang, J. Wei, S. Cao, C. Hwang, X. Tang, T. Cao, and M. Yang 
+
+ Pre-gated moe: an algorithm-system co-design for fast and scalable mixture-of-expert inference .
+
+ In Proc. IEEE ISCA ,
+
+ pp. 1018–1031 .
+
+ External Links: Link 
+
+ Cited by: §1 .
+
+ Jiang et al. (2024) 
+ A. Q. Jiang, A. Sablayrolles, A. Roux, A. Mensch, B. Savary, C. Bamford, D. S. Chaplot, D. de Las Casas, E. B. Hanna, F. Bressand, G. Lengyel, G. Bour, G. Lample, L. R. Lavaud, L. Saulnier, M. Lachaux, P. Stock, S. Subramanian, S. Yang, S. Antoniak, T. L. Scao, T. Gervet, T. Lavril, T. Wang, T. Lacroix, and W. E. Sayed 
+
+ Mixtral of experts .
+
+ External Links: Link ,
+ 2401.04088 
+
+ Cited by: §3.1 ,
+ Table 1 ,
+ Table 2 ,
+ §5.1 .
+
+ Kamahori et al. (2025) 
+ K. Kamahori, T. Tang, Y. Gu, K. Zhu, and B. Kasikci 
+
+ Fiddler: cpu-gpu orchestration for fast inference of mixture-of-experts models .
+
+ In Proc. ICLR ,
+
+ pp. 56099–56115 .
+
+ External Links: Link 
+
+ Cited by: §2.3 ,
+ §5.1 .
+
+ Kwon et al. (2023) 
+ W. Kwon, Z. Li, S. Zhuang, Y. Sheng, L. Zheng, C. H. Yu, J. Gonzalez, H. Zhang, and I. Stoica 
+
+ Efficient memory management for large language model serving with pagedattention .
+
+ In Proc. ACM SOSP ,
+
+ pp. 611–626 .
+
+ External Links: Link 
+
+ Cited by: §1 ,
+ §2.3 .
+
+ Lai (2024) 
+ X. Lai 
+
+ The dpo dataset for chinese and english with emoji .
+
+ huggingface .
+
+ Note: https://huggingface.co/datasets/shareAI/DPO-zh-en-emoji 
+
+ Cited by: §5.1 .
+
+ Lee et al. (2024) 
+ W. Lee, J. Lee, J. Seo, and J. Sim 
+
+ InfiniGen: efficient generative inference of large language models with dynamic kv cache management .
+
+ In Proc. USENIX OSDI ,
+
+ pp. 155–172 .
+
+ External Links: Link 
+
+ Cited by: §2.3 .
+
+ Li et al. (2023) 
+ J. Li, Y. Jiang, Y. Zhu, C. Wang, and H. Xu 
+
+ Accelerating distributed moe training and inference with lina .
+
+ In Proc. USENIX ATC ,
+
+ pp. 945–959 .
+
+ External Links: Link 
+
+ Cited by: §2.3 .
+
+ Li et al. (2025) 
+ K. Li, W. Huang, Q. Wang, L. Zheng, X. Liao, H. Jin, and J. Xue 
+
+ Diff-moe: efficient batched moe inference with priority-driven differential expert caching .
+
+ In Proc. ACM SC ,
+
+ pp. 1951–1965 .
+
+ External Links: Link 
+
+ Cited by: §1 ,
+ §2.3 .
+
+ Liu et al. (2023) 
+ H. Liu, C. Li, Q. Wu, and Y. J. Lee 
+
+ Visual instruction tuning .
+
+ NIPS 36 , pp. 34892–34916 .
+
+ External Links: Link 
+
+ Cited by: §5.1 .
+
+ Liu et al. (2025) 
+ J. Liu, J. Su, X. Yao, Z. Jiang, G. Lai, Y. Du, Y. Qin, W. Xu, E. Lu, J. Yan, Y. Chen, H. Zheng, Y. Liu, S. Liu, B. Yin, W. He, H. Zhu, Y. Wang, J. Wang, M. Dong, Z. Zhang, Y. Kang, H. Zhang, X. Xu, Y. Zhang, Y. Wu, X. Zhou, and Z. Yang 
+
+ Muon is scalable for llm training .
+
+ External Links: Link ,
+ 2502.16982 
+
+ Cited by: §5.1 .
+
+ LMSYS (2025) 
+ SGLang 
+
+ External Links: Link 
+
+ Cited by: §1 ,
+ §2.3 .
+
+ Meta (2025) 
+ Llama 4 
+
+ External Links: Link 
+
+ Cited by: §1 .
+
+ Pan et al. (2025) 
+ X. Pan, E. Li, Q. Li, S. Liang, Y. Shan, K. Zhou, Y. Luo, X. Wang, and J. Zhang 
+
+ InstAttention: in-storage attention offloading for cost-effective long-context llm inference .
+
+ In Proc. IEEE HPCA ,
+
+ pp. 1510–1525 .
+
+ External Links: Link 
+
+ Cited by: §1 .
+
+ Pan et al. (2026) 
+ Y. Pan, Y. He, T. Han, L. Liu, S. Zhao, Z. Chen, M. Wang, C. Li, Y. Han, and Y. Wang 
+
+ TriMoE: augmenting GPU with amx-enabled CPU and DIMM-NDP for high-throughput moe inference via offloading .
+
+ External Links: Link ,
+ 2603.01058 
+
+ Cited by: §2.3 .
+
+ Rajbhandari et al. (2021) 
+ S. Rajbhandari, O. Ruwase, J. Rasley, S. Smith, and Y. He 
+
+ Zero-infinity: breaking the gpu memory wall for extreme scale deep learning .
+
+ In Proc. ACM SC ,
+
+ pp. 1–14 .
+
+ External Links: Link 
+
+ Cited by: §1 .
+
+ Sheng et al. (2023) 
+ Y. Sheng, L. Zheng, B. Yuan, Z. Li, M. Ryabinin, B. Chen, P. Liang, C. Ré, I. Stoica, and C. Zhang 
+
+ Flexgen: high-throughput generative inference of large language models with a single gpu .
+
+ In Proc. ICML ,
+
+ pp. 31094–31116 .
+
+ External Links: Link 
+
+ Cited by: §2.3 .
+
+ Song et al. (2024a) 
+ X. Song, Z. Zhong, R. Chen, and H. Chen 
+
+ Promoe: fast moe-based llm serving using proactive caching .
+
+ External Links: 2410.22134 ,
+ Link 
+
+ Cited by: §2.3 .
+
+ Song et al. (2024b) 
+ Y. Song, Z. Mi, H. Xie, and H. Chen 
+
+ PowerInfer: fast large language model serving with a consumer-grade gpu .
+
+ In Proc. ACM SOSP ,
+
+ pp. 590–606 .
+
+ External Links: Link 
+
+ Cited by: §1 .
+
+ Svirschevski et al. (2024) 
+ R. Svirschevski, A. May, Z. Chen, B. Chen, Z. Jia, and M. Ryabinin 
+
+ Specexec: massively parallel speculative decoding for interactive llm inference on consumer devices .
+
+ NIPS 37 , pp. 16342–16368 .
+
+ External Links: Link 
+
+ Cited by: §2.3 .
+
+ Tang et al. (2024) 
+ P. Tang, J. Liu, X. Hou, Y. Pu, J. Wang, P. Heng, C. Li, and M. Guo 
+
+ Hobbit: a mixed precision expert offloading system for fast moe inference .
+
+ External Links: Link ,
+ 2411.01433 
+
+ Cited by: §2.3 .
+
+ Tang et al. (2026) 
+ P. Tang, J. Liu, X. Hou, Y. Pu, J. Wang, P. Heng, C. Li, and M. Guo 
+
+ MoE-apex: an efficient moe inference system with adaptive precision expert offloading .
+
+ In Proc. ACM ASPLOS ,
+
+ pp. 1185–1200 .
+
+ External Links: Link 
+
+ Cited by: §1 ,
+ §5.1 .
+
+ Team (2025a) 
+ K. Team 
+
+ Kimi linear: an expressive, efficient attention architecture .
+
+ External Links: 2510.26692 ,
+ Link 
+
+ Cited by: §1 .
+
+ Team (2025b) 
+ Q. Team 
+
+ Qwen3 technical report .
+
+ External Links: 2505.09388 ,
+ Link 
+
+ Cited by: §1 ,
+ Table 1 ,
+ Table 2 ,
+ §5.1 .
+
+ Wang et al. (2026) 
+ C. Wang, H. He, L. Zhao, X. Deng, L. Duan, and S. Wan 
+
+ CasMoE: a cascaded framework for efficient moe inference on resource-constrained devices .
+
+ In AAAI ,
+
+ pp. 26133–26141 .
+
+ External Links: Link 
+
+ Cited by: §2.3 .
+
+ Xu et al. (2025a) 
+ D. Xu, W. Yin, H. Zhang, X. Jin, Y. Zhang, S. Wei, M. Xu, and X. Liu 
+
+ EdgeLLM: fast on-device llm inference with speculative decoding .
+
+ IEEE TMC 24 , pp. 3256–3273 .
+
+ External Links: Link 
+
+ Cited by: §2.3 .
+
+ Xu et al. (2025b) 
+ T. Xu, L. Xue, Z. Lu, A. Jackson, and L. Mai 
+
+ MoE-gen: high-throughput moe inference on a single gpu with module-based batching .
+
+ External Links: Link ,
+ 2503.09716 
+
+ Cited by: §2.3 .
+
+ Xue et al. (2024) 
+ F. Xue, Z. Zheng, Y. Fu, J. Ni, Z. Zheng, W. Zhou, and Y. You 
+
+ OpenMoE: an early effort on open mixture-of-experts language models .
+
+ In Proc. ICML ,
+
+ pp. 55625–55655 .
+
+ External Links: Link 
+
+ Cited by: §2.3 .
+
+ Yao et al. (2024) 
+ J. Yao, Q. Anthony, A. Shafi, H. Subramoni, and D. K. D. Panda 
+
+ Exploiting inter-layer expert affinity for accelerating mixture-of-experts model inference .
+
+ In Proc. IEEE IPDPS ,
+
+ pp. 915–925 .
+
+ External Links: Link 
+
+ Cited by: §2.3 .
+
+ Yi et al. (2025) 
+ R. Yi, L. Guo, S. Wei, A. Zhou, S. Wang, and M. Xu 
+
+ EdgeMoE: empowering sparse large language models on mobile devices .
+
+ IEEE TMC 24 , pp. 7059–7073 .
+
+ External Links: Link 
+
+ Cited by: §2.3 .
+
+ Yu et al. (2025) 
+ H. Yu, X. Cui, H. Zhang, and H. Wang 
+
+ FMoE: fine-grained expert offloading for large mixture-of-experts serving .
+
+ External Links: Link ,
+ 2502.05370 
+
+ Cited by: §2.3 .
+
+ Zhang et al. (2025) 
+ J. Zhang, C. Ma, X. Wang, Y. Nie, Y. Li, Y. Xu, X. Liao, B. Li, and H. Jin 
+
+ PopFetcher: towards accelerated mixture-of-experts training via popularity based expert-wise prefetch .
+
+ In Proc. USENIX ATC ,
+
+ pp. 1053–1069 .
+
+ External Links: Link 
+
+ Cited by: §2.3 .
+
+ Zhong et al. (2024) 
+ S. Zhong, L. Liang, Y. Wang, R. Wang, R. Huang, and M. Li 
+
+ AdapMoE: adaptive sensitivity-based expert gating and management for efficient moe inference .
+
+ In Proc. IEEE ICCAD ,
+
+ pp. 1–9 .
+
+ External Links: Link 
+
+ Cited by: §1 .
+
+ Zhong et al. (2025) 
+ S. Zhong, Y. Sun, L. Liang, R. Wang, R. Huang, and M. Li 
+
+ HybriMoE: hybrid cpu-gpu scheduling and cache management for efficient moe inference .
+
+ In Proc. DAC ,
+
+ pp. 1–7 .
+
+ External Links: Link 
+
+ Cited by: §1 ,
+ §2.2 ,
+ §2.3 ,
+ §3.2 ,
+ §5.1 .
+
+ 8. appendix
+
+ Figure 15 . Characterization of expert computation and transfer costs across models and heterogeneous devices. 
+
+ 8.1. Overhead Characterization
+
+ Fig.  15 reveals three key observations. First, for both V100 and A100 GPUs, single-expert GPU execution time is significantly lower than PCIe transfer time, indicating that GPU-only solutions are I/O-bound rather than compute-bound. Second, for small-expert architectures (e.g., Qwen), CPU computation delay is lower than GPU startup delay when tokens per expert is below 16; for large-expert models like Mixtral, CPU delay consistently exceeds GPU, determining the break-even point for CPU offloading. Third, as token count increases, GPU’s parallel advantage becomes prominent while CPU overhead grows linearly, suggesting GPU should dominate large-volume computation.
+
+ (a) Mixtral 
+
+ (b) Qwen3 
+
+ (c) DeepSeek 
+
+ (d) Moonlight 
+
+ Figure 16 . Group-wise patterns in routing weights and inter-layer similarity in MoE models. 
+
+ 8.2. Layer-group Effects of Different Models
+
+ Fig.  16 shows that all models exhibit significant fluctuation in routing weights within input/output layer groups, indicating strong inter-layer expert correlations in these regions. Within middle layer groups, inter-layer cosine similarity remains consistently high, enabling stable prediction accuracy based on attention-output hidden states. The boundaries between layer groups can be automatically identified by inflection points in cosine similarity: a monotonic increase from low to high similarity during input-to-middle transition, and a corresponding decrease during middle-to-output transition. This observation provides the foundation for PhasePer’s adaptive layer-grouping. Decode-phase prediction accuracy for PhasePer is provided in Fig.  17 .
+
+ Figure 17 . Accuracy of PhasePer in the decode phase. 
+
+ 8.3. Robustness to Prediction Errors
+
+ Although PhasePer demonstrates strong generalization capability in cross-dataset tests (§ 5.5 ), we further evaluate the potential impact of predictor accuracy degradation on AdaptSched’s performance under extreme conditions. For this purpose, we replaced PhasePer with the prediction strategy used by Fate, which directly predicts the next layer’s expert activation based on the previous layer’s hidden state passed through the gating module.
+
+ Tests on an A100 GPU with an input length of 4096 and output length of 64 showed that prefill throughput for the input/output layer groups decreased by an average of 6.4%–11.3%, while the middle layer group decreased by only 0.9%–2.4%. Combined with the ablation study results (§ 5.4 ), these findings demonstrate that even with lower prediction accuracy, AdaptSched’s scheduling performance remains significantly superior to layer-by-layer on-demand scheduling strategies without prediction. This robustness under prediction inaccuracy stems from the interaction between AdaptSched’s design and the statistical properties of expert activation in sparse MoE models.
+
+ Statistical basis of robustness. The fundamental logic can be understood through the relationship between the random baseline hit rate and the ranking advantage conferred by prediction. We use Mixtral-8×7B as an example. Under the (unrealistic) assumption of random expert selection—ignoring all routing preferences—the probability of any given expert being selected for a token is . This is the random baseline hit rate.
+
+ Why ranking matters more than perfect accuracy. For a predictor to deliver systematic prefetching benefits, it does not need perfect accuracy. Instead, it only needs to achieve a hit rate for the true "hot experts" (those that ultimately process the most tokens) that is consistently higher than the 25% random baseline. Within a large batch, expert activation can be viewed as multiple independent Bernoulli trials. The value of the predictor lies in generating a ranking of expert "hotness" that is more accurate than random. Even with moderate absolute accuracy, if the predictor’s hit rate for the true hot experts exceeds the baseline, those experts are more likely to appear higher in the predicted ranking. Consequently, prefetching I/O operations are statistically more likely to perform "useful work," improving overall throughput.
+
+ System-level safeguard. If a hot expert is not prefetched, AdaptSched’s layer-local re-evaluation mechanism defaults to on-demand loading for that expert, limiting the latency penalty of any single prediction error. This explains AdaptSched’s robustness even with relatively simple predictors.
+
+ Implications for different models. For models with small expert counts and low I/O costs, the direct overhead of prediction errors is low, and this mechanism effectively absorbs inaccuracies. For models like Mixtral-8×7B, where each layer has 8 experts under Top-2 activation, most experts have a considerable probability of being used during long-prompt processing. Thus, even prefetching a non-"hottest" expert can often yield partial performance benefits.
+
+ 8.4. Fine-Tuning Dynamics and Error Propagation
+
+ We further analyze two practical aspects that complement the above robustness discussion.
+
+ Error propagation prevention. Even in the rare case of consecutive mispredictions, AdaptSched’s layer-local re-evaluation (Step 2 in Algorithm  1 ) acts as a safety net. When PhasePer incorrectly predicts the top- experts for layer , the scheduler may prefetch experts that are never used. However, Step 2 re-evaluates the on-demand loading boundary for the current layer based on actual token counts, ignoring prefetched but unused experts. For the affected layer , the missing experts are fetched on-demand, incurring at most one extra I/O round trip per mispredicted layer. This prevents cascading errors across multiple layers.
+
+ Online fine-tuning trigger frequency and latency hiding. The error threshold over a 16-token sliding window is conservatively low. On all evaluated datasets (ShareGPT, DPO, LLaVA), the average interval between fine-tuning triggers exceeds 500 inference steps for prefill and over 1000 steps for decode, because prediction errors are rarely consecutive. The fine-tuning overhead (2.1 ms per trigger) is entirely overlapped with GPU idle periods that naturally occur during expert I/O transfers. In the decode phase, fine-tuning is scheduled during the attention computation of the next token, again achieving full overlap. Consequently, fine-tuning adds zero observable delay to the critical path.
+
+ Figure 18 . Throughput comparison of PDScope and baseline systems in the prefill phase. 
+
+ 8.5. Throughput on V100
+
+ 8.5.1. Prefill Throughput
+
+ We evaluate on an NVIDIA V100 GPU (PCIe 3.0 x16) with an Intel Xeon Gold 6230R CPU. KTransformers is excluded as it does not support pre-Ampere GPUs. Results in Fig.  18 and Fig.  19 show that relative performance ranking shifts only modestly. All systems show significant performance drop on Qwen3 due to: (1) higher PCIe 3.0 transfer overhead, and (2) higher kernel launch overhead on V100 vs. A100. Consequently, more computation shifts to CPU, limiting overall efficiency.
+
+ Figure 19 . Throughput comparison of PDScope and baseline systems in the decode phase. 
+
+ 8.5.2. Decode Throughput
+
+ PDScope maintains its performance advantage on V100, consistent with the analysis in § 2.2 : decode-phase compute intensity is inherently low, and the core scheduling requirements are avoiding I/O overhead and scheduling-induced latency. Since PDScope’s key optimizations—PhasePer, AdaptSched, and system-level optimizations—are not tied to specific hardware capabilities, reduced GPU and PCIe performance has limited impact on its relative gains.
+
+ Figure 20 . Throughput comparison of PDScope and baseline systems with a batch size of 32. 
+
+ 8.6. Multi-Batch Inference Performance
+
+ We complement the scalability analysis in § 5.3 with additional observations on A100 at batch size 32 (1024 input, 128 output tokens), using the full set of evaluated models. Results in Fig.  20 confirm that the seesaw effect persists under concurrency: KTransformers excels in decode while Fate excels in prefill, with reversed trends—consistent with the phase-agnostic limitation discussed in § 1 . PDScope’s decode-phase scheduler directly employs Mode d (cross-layer focus) from Algorithm  1 , while prefill-phase gains align with the long-context single-batch results in Fig.  9 . In decode, KTransformers benefits from AVX-optimized kernels on Intel platforms, yet PDScope further improves throughput via systematic overhead reduction and adaptive load balancing, validating that phase-aware scheduling remains effective even when inter-request parallelism is available.
+
+ 8.7. The Lookahead Depth of AdaptSched
+
+ A key question for AdaptSched’s cross-layer scheduling is whether looking ahead only one layer (i.e., layers and ) sufficiently captures the available optimization potential, or if a longer horizon (e.g., layers , , and ) is necessary. To investigate this, we compared a two-layer lookahead strategy against the default one-layer lookahead.
+
+ The two-layer strategy faces a practical limitation. If layers and are both dominated by hot experts under cross-layer visibility, while layer is dominated by cold experts, the CPU has insufficient work to remain busy, and PCIe has little idle time to prefetch experts for layer . In this case, the two-layer strategy must still degrade to one-layer lookahead to ensure optimal expert placement for layers and , rather than leaving the CPU idle across both layers. In practice, the two-layer strategy yields tangible benefits only when layers and are both dominated by cold experts and layer by hot experts—a scenario where prefetching for layer can be effectively overlapped with CPU-bound computation of the preceding two layers. Furthermore, two-layer lookahead requires maintaining prefetch caches for experts across three layers simultaneously, imposing additional memory pressure.
+
+ Experiments on an A100 GPU with 4096-input and 64-output tokens show that the throughput difference between one- and two-layer lookahead is only 1.1%–2.3% for prefill and 0.8%–5.4% for decode across the four models. These results indicate that in long-context scenarios, one-layer lookahead effectively resolves the core scheduling questions—"whether to prefetch" and "how many to prefetch"—and delivers near-optimal performance.
+
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+
+ L
+ A 
+ T
+ E 
+
+ xml 
+
+ .
+
+ Instructions for reporting errors
+
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+
+ Click the "Report Issue" ( ) button, located in the page header.
+
+ Tip: You can select the relevant text first, to include it in your report.
+
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 
+

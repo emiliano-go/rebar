@@ -1,0 +1,1180 @@
+https://arxiv.org/html/2612.26065
+ 
+
+ Bit-Exact INT8 Requantization with Sparse Corrections 
+
+ Skip to main content 
+
+ Report GitHub Issue
+
+ × 
+
+ Title: 
+
+ Content selection saved. Describe the issue below:
+
+ Description: 
+
+ Submit without GitHub 
+ Submit in GitHub 
+
+ Why HTML? 
+
+ Report Issue 
+
+ Back to Abstract 
+
+ Download PDF 
+
+ Contents 
+
+ Reading mode 
+
+ Colour theme 
+
+ Abstract 
+
+ 1 Introduction 
+
+ 2 The Requantization Contract 
+
+ What the contract fixes. 
+
+ 3 Which Multipliers Are Sufficient? 
+
+ 3.1 Slope Intervals and Finite Precision 
+
+ A finite hardware budget. 
+
+ A channel on which every extra bit fails. 
+
+ 3.2 Allowing a Real Offset 
+
+ 4 From Rounding Cells to Checked Circuits 
+
+ 4.1 Where Can Exact Multiplication Go Wrong? 
+
+ 4.2 Arithmetic with Sparse Corrections 
+
+ 5 Experiments 
+
+ 5.1 Which Disagreements Are Unavoidable? 
+
+ 5.2 How Much Precision Is Enough? 
+
+ Why the compiler sometimes chooses a repair. 
+
+ Checking the sparsity bound. 
+
+ 5.3 What Changes on Natural Images? 
+
+ 5.4 What Changes with the Model or Backend? 
+
+ Accuracy conceals changes in both directions. 
+
+ What the controls rule out. 
+
+ 5.5 Cost at Fixed Semantics 
+
+ 6 Related Work 
+
+ Choosing and lowering a quantizer. 
+
+ Thresholds and correct rounding. 
+
+ Verification and proofs of inference. 
+
+ 7 Discussion and Limitations 
+
+ 8 Conclusion 
+
+ References 
+
+ A Exact Arithmetic, Synthesis and Replay 
+
+ Scope of the affine test. 
+
+ Exact checker. 
+
+ Eliminating the offset. 
+
+ Search and sparse repairs. 
+
+ Shared rounding and saturation. 
+
+ B Data, Interventions and Reproduction 
+
+ B.1 Paired MobileNetV2 deployments 
+
+ C Proof Measurements and Artifact 
+
+ Scope of replay. 
+
+ License: CC BY 4.0
+
+arXiv:2612.26065v1 [cs.CR] 16 Dec 2026
+
+ Bit-Exact INT8 Requantization with Sparse Corrections
+
+ Yuntian Chen
+
+ Affiliation:  Northwest University
+
+ Tianpei Lu
+
+ Affiliation:  Zhejiang University
+
+ Correspondence to: lutianpei@zju.edu.cn 
+
+ Jingjuan Yu
+
+ Affiliation:  Shanxi University
+
+ Yuxiang Luan
+
+ Affiliation:  Northwest University
+
+ Jiaxin Zhang
+
+ Affiliation:  Northwest University
+
+ Lu Huang
+
+ Affiliation:  Northwest University
+
+ Zhanyong Tang
+
+ Affiliation:  Northwest University
+
+ Abstract
+
+ Integer inference and proof compilers commonly implement requantization with a multiplier and a shift, but a deployed kernel may round a floating-point intermediate before producing the integer code.
+We give an exact test for when a single multiplier suffices. For accumulators of magnitude at most , we prove that the stored multiplier needs at most one point correction per output threshold. An independent checker verifies the resulting integer map.
+A single multiply and shift suffices for 1,526 of 1,794 sampled channels in four ONNX classifiers. For 141 channels, even a real slope and offset fail; in 131 of these cases, three legal layer inputs prove impossibility.
+On the 3,925-image Imagenette validation split, replacing only stem requantization by exact rational scaling changes a unique winning class on 22 EfficientNet-Lite4 images and 95 MobileNetV2 images in ONNX Runtime. On MobileNetV2, the certified plan matches all 1.58 billion ONNX Runtime stem codes and differs from an OpenVINO CPU deployment at four codes.
+Our certified arithmetic reduces constraints by 20.2% on matched scalar circuits and 18.8% on a complete digit classifier, without an observed reduction in median Groth16 proving time.
+
+ Keywords: 
+quantization, inference, numerical reproducibility, verifiable machine learning
+
+ † † affiliationnotice: 
+
+ 1 Introduction
+
+ Reproducing a quantized model means matching the integer outputs of its deployed kernel, not merely its stored parameters. An exported checkpoint fixes integer weights, zero points and floating-point scales. A compiler may preserve all three, implement nearest-even rounding, and still produce a different integer from the deployed kernel. The discrepancy arises after the dot product. Converting its accumulator to an eight-bit activation requires rescaling, and rounding a product to binary32 before rounding it to an integer can change a tie (Figure  1 ).
+
+ Figure 1: Requantization in MobileNetV2’s first convolution.
+(a) Channel 3 admits a dyadic multiplier ; channel 2 admits only the non-dyadic slope .
+(b) The plan for channel 2 adds one at a single input.
+(c) Endpoint checks certify for all integers in .
+(d) At , binary32 rounds to . Rounding to nearest with ties to even (RNE) then gives instead of . 
+
+ Integer-only inference usually starts by choosing a fixed-point approximation to a scale ( Jacob et al., 2018 ; Yao et al., 2021 ) . For an existing deployment the direction is reversed: the outputs are fixed, and we must decide whether any coefficient can produce them. An arbitrarily precise coefficient can still fail.
+
+ Consider channel 177 of a MobileNetV2 convolution. Three patches of legal input codes give accumulator–output pairs , and in ONNX Runtime on CPU. Suppose we try to reproduce them by rounding with a freely chosen real multiplier and offset. The output zero point is zero and all three codes are interior. Put . Nearest-even rounding imposes
+
+ The first two inequalities require . The first and third require . No choice of coefficient precision or intercept can satisfy all three. Each observation comes from running the original filter and bias with an explicit input patch.
+
+ How much can a one-code difference matter? Over the complete Imagenette validation split, replacing the eligible EfficientNet-Lite4 stem requantizers changes only 6.20 codes per million inspected. For 22 images this changes a unique top-scoring class into a different unique top-scoring class. Average classification accuracy changes by less than a tenth of a percentage point. These measurements answer different questions for a practitioner comparing devices and for a verifier checking a claimed prediction.
+
+ We study a binary32 order observed in quantized ONNX convolutions and matrix products. We contribute:
+
+ • 
+
+ An exact test for a single multiply and shift, including finite bit budgets. Whenever even a free pre-rounding offset fails, three observations suffice to prove it.
+
+ • 
+
+ A bound of one point correction per output threshold for the stored multiplier, and an independent checker for more general integer plans.
+
+ • 
+
+ Two image-level interventions and a comparison of proof circuits that hold the target fixed while varying coefficient selection and bit sharing.
+
+ 2 The Requantization Contract
+
+ For one output channel let be the integer accumulator. Let . For fixed weights we may take over legal eight-bit inputs. This conservative bound covers combinations of inputs not realizable at some interior layers. We distinguish equality on , reachability from a legal input patch, and reachability from a complete image.
+
+ Write for binary32 rounding to nearest with ties to even, and for rounding to an integer under the same tie rule ( IEEE, 2019 ; Muller et al., 2018 ) . saturates to consecutive integer codes with . The codes and zero point share the original eight-bit output type. For stored positive binary32 scales , the target is
+
+ (1) 
+
+ We restrict so that converting to binary32 is exact. The stored scales lie between and , which keeps nonzero intermediate values in the normal finite range. We test agreement between this profile and the named CPU implementation independently. Other evaluation orders define different deployment contracts.
+
+ What the contract fixes.
+
+ For example, ONNX specifies nearest-even rounding of the scaled value for QLinearMatMul ( ONNX, 2026 ) . That tie rule alone does not say whether a product just below a half-integer arrives at the rounder as a tie. In contrast, the TOSA RESCALE operator distinguishes single, double and inexact rounding modes ( Arm, 2025 ) . We take the operation order in Eq.  1 as an explicit input to the compiler. The question is whether the backend can eliminate its two successive roundings. We allow an exact product before the final integer rounding in the replacement; a saturating high multiply or an overflowing accumulator requires an additional argument.
+
+ Two comparators isolate the rounding decisions. Exact rational scaling uses as an exact fraction of the three stored scales and produces . The stored multiplier uses as an exact dyadic rational and likewise omits the binary32 rounding of . For example, a legal MobileNetV2 input with gives and . The resulting codes are 133 and 134. Increasing the precision of the scale computation answers a different numerical question when the deployment actually rounds at the intermediate step.
+
+ 3 Which Multipliers Are Sufficient?
+
+ 3.1 Slope Intervals and Finite Precision
+
+ For each level , let be the first with , or if there is none. is monotone since the scales are positive and rounding and saturation are monotone. Hence , including for skipped codes. Binary search takes target evaluations.
+
+ Consider , . For and , write for if is even and if is odd. Reaching level is equivalent to even when clipping is active.
+
+ Theorem 1 (Complete multiplier test) . 
+
+ Intersect with and the complement of for each , omitting points outside . The interval , with its endpoint openness, contains exactly the multipliers satisfying on . For , if contains a dyadic, it contains one with denominator at most . 
+
+ Proof.
+
+ Necessity follows by evaluating immediately before and at each transition. Sufficiency follows by monotonicity of , since the two tests locate each transition. Each nontrivial inequality at has endpoint . The reduced denominator is at most . Distinct finite endpoints are therefore at least apart. Any interval of that positive length contains a grid point of step in its interior. An unbounded interval contains an integer. A singleton contains a dyadic only if its reduced denominator is a power of two, which is then at most . At all candidates return .
+∎ 
+
+ A finite hardware budget.
+
+ For a nonempty with lower endpoint , the smallest candidate numerator at shift is
+
+ Check against the upper endpoint with its own tie rule. Let be the first passing shift. Since , is nondecreasing in . Thus the first passing pair also minimizes the numerator. A backend allowing and can implement a pure plan exactly when exists, and . This test assumes a wide enough product and one final nearest-even rounding. The search allows shifts through 96, beyond the proven bound of 51. An empty intersection has incompatible limiting bounds. A closed singleton at a non-dyadic rational rules out every finite multiplier-and-shift implementation. A domain containing only zero is immediate.
+
+ A channel on which every extra bit fails.
+
+ Figure  1 uses channel 2 of the MobileNetV2 stem. Two input patches give and , with . The first output must stay below level 45, while the second must reach 134. Both observed codes are even, so both ties are allowed:
+
+ Both bounds reduce to . The other transitions admit that slope, but its reduced denominator has an odd factor greater than one. Approaching the singleton from below loses the second patch; approaching it from above loses the first. Channel 3 of the same layer also disagrees with the stored multiplier, yet passes every transition. A failed test at one coefficient cannot tell these cases apart.
+
+ 3.2 Allowing a Real Offset
+
+ Could moving a bias before the final rounding eliminate the obstruction? Enlarge the family to for , . The same transition tests become half-planes in . Their intersection is feasible exactly when this family contains the target. We solved these exact linear arithmetic instances with Z3 ( de Moura and Bjørner, 2008 ) . Every feasible solution was replayed with rational coefficients against the target’s segment endpoints.
+
+ Proposition 2 (Size of an affine obstruction) . 
+
+ If no affine map in this family agrees with on , three accumulator observations suffice to refute the entire family. No two observations of this target can do so. 
+
+ Proof.
+
+ Intersect each open or closed endpoint half-plane with . These are convex sets in the plane. By the finite form of Helly’s theorem ( Helly, 1923 ) , if their intersection is empty, at most three of them already have empty intersection. Their underlying accumulator values give the observations. For any two distinct inputs , the line through has nonnegative slope by monotonicity. Its values are integers at both inputs, so both codes survive rounding and clipping, even at saturation. Repeated inputs need only a constant line. Thus three distinct inputs are necessary as well.
+∎ 
+
+ The proposition concerns inputs to the scalar map. It does not guarantee that a preceding network layer can produce the three accumulators. We therefore test the patches separately.
+
+ The checker eliminates from a proposed obstruction by comparing every lower bound with every upper bound, retaining strictness if either is open. It verifies that the resulting slope interval is empty and recomputes the target codes at the cited inputs with exact arithmetic (Appendix  A ).
+
+ 4 From Rounding Cells to Checked Circuits
+
+ 4.1 Where Can Exact Multiplication Go Wrong?
+
+ The stored multiplier gives a direct construction even when is empty. The following identity pinpoints the values that require a correction. It gives an implementation of the target thresholds independent of floating-point binary search.
+
+ Lemma 3 (Half-integer preimage) . 
+
+ Let and let be its two adjacent binary32 numbers. For an in-scope transition, is equivalent to 
+
+ Proof.
+
+ Every relevant half-integer is exactly representable in binary32 and has an even low significand bit at this magnitude. Both adjacent floating-point midpoints therefore round to . When is even, final integer rounding includes in the upper output code. When is odd, it excludes . Taking the preimages of these half-lines under gives the stated inequalities.
+∎ 
+
+ For even , only the half-open strip in product space can change the transition decision relative to . For odd , the strip is . The width of this strip divided by can exceed one. A bound on its intersection with the actual accumulator domain is stronger than a bound on its unconstrained width.
+
+ Theorem 4 (Point repairs for the stored slope) . 
+
+ Under Eq.  1 , let be the threshold for at level , using the same sentinels as . Then for every . The two maps differ by one code at each of at most inputs. In particular, 
+
+ Proof.
+
+ Fix a half-integer and write for the distance to the relevant floating-point midpoint in Lemma  3 . Binary32 has 24 significant bits, so . This bound also holds on either side of a binade boundary. All products in the strip have the same nonzero sign. 
+
+ Suppose two different integers of have products in the strip. Its half-open endpoints imply , since the products are at least apart. Of the two integers, one has , and necessarily . Hence 
+
+ a contradiction. Thus at most one threshold decision changes at this level. The number of changed decisions for level equals by monotonicity. Distinct half-integers are at least one unit apart, and each strip has width at most for eight-bit codes. The strips are disjoint, so a given product changes at most one decision. Summing proves the result.
+∎ 
+
+ A compiler can therefore start from the stored coefficient and emit a signed equality test for each displaced threshold. In the example of channel 2, and the only repair is there. The bound applies to the stored slope. A different dyadic chosen to save bits can move a threshold by more than one position, so the general representation below permits intervals.
+
+ 4.2 Arithmetic with Sparse Corrections
+
+ Given a candidate slope , compute its integer transitions analytically. Sweep the sorted transitions of the target and candidate. Between adjacent events their difference is a constant integer. Merge adjacent intervals with equal nonzero difference to obtain disjoint repairs . The plan evaluates
+
+ (2) 
+
+ Initially use a shortest pure dyadic when one exists, with the stored coefficient and its repairs as a fallback. We also search nearby dyadics with shorter shifts, estimating the cost of bit decomposition and comparison for each candidate. Appendix  A details the search and the circuit. The estimate ranks equivalent plans and supplies no optimality guarantee.
+
+ Proposition 5 (Endpoint certificate) . 
+
+ Cut at the base-map transitions, and each . If equals at the first and last integer of every nonempty segment, it equals on . At most scalar evaluations suffice. 
+
+ Proof.
+
+ The plan is constant on each segment. Agreement at both endpoints traps the monotone target between equal integer values throughout the segment. There are at most nonempty segments.
+∎ 
+
+ The checker reconstructs candidate transitions from the submitted multiplier, checks interval ordering, and evaluates binary32 steps using exact rational arithmetic. It consumes neither the optimizer’s target thresholds nor its search history. Thus an optimizer bug can cause rejection while the trusted scalar checker remains small.
+
+ In a rank-1 constraint system (R1CS), constrained bits and comparisons are costly. Our fused gadget shares one decomposition of the scaled, biased product between nearest-even rounding and saturation. A singleton correction requires a field equality test. Longer intervals use two bounded comparisons. The input range, output visibility and accumulator bound are identical across circuit baselines. The equivalence certificate covers the scalar plan. The ONNX importer, range derivation, circuit emitter and choice of trusted verification key are separate parts of the end-to-end argument.
+
+ 5 Experiments
+
+ 5.1 Which Disagreements Are Unavoidable?
+
+ We enumerated native quantized convolution and matrix-product nodes in four public ONNX Model Zoo classifiers ( ONNX Model Zoo, 2026 ) . There were 225 nodes and 106,744 output channels, with 104,899 inside the accumulator bound. We sampled up to eight eligible channels per node with a fixed seed, giving 1,794 channels. This samples a larger fraction of small layers than large ones. Appendix  B gives the checkpoint counts and selection procedure. All reported channel frequencies refer to the sample.
+
+ Table 1: Channel-level results. Different denotes a discrepancy between exact rational scaling and the binary32 profile somewhere in . Patch counts executed layer inputs with that discrepancy. Affine denotes impossibility even with a free multiplier and pre-rounding offset. 
+
+ Model 
+ Sample 
+ Different 
+ Patch 
+ Affine 
+
+ MobileNetV2 
+ 424 
+ 118 
+ 90 
+ 18 
+
+ ResNet50 
+ 426 
+ 255 
+ 246 
+ 79 
+
+ SqueezeNet 
+ 208 
+ 40 
+ 37 
+ 0 
+
+ EfficientNet-Lite4 
+ 736 
+ 214 
+ 189 
+ 44 
+
+ Total 
+ 1,794 
+ 627 
+ 562 
+ 141 
+
+ Exact rational scaling differs from somewhere on for 627 channels (Table  1 ). To distinguish a loose range bound from a real discrepancy, we used the actual centered weights, biases and input-code ranges to search for a patch realizing an exceptional accumulator. Every claimed witness was run as an extracted ONNX layer. We found legal patches for 562 of the 627, with the runtime returning the profile’s code in all 562. Greedy failure leaves reachability unresolved. Independently, we used prescribed INT32 biases and zero centered weights to sample convolution epilogues around their transitions. All 947,270 CPU observations agreed with Eq.  1 . Neither test establishes universal conformance of a backend.
+
+ The distinction between a bad coefficient and a bad functional form matters here. The stored binary32 coefficient, used without intermediate rounding, changes some output on 605 channels. Searching finds an exact pure dyadic for 1,526 channels. Of the remaining 268, 101 force exactly one non-dyadic slope and 167 rule out every real slope. Two legal layer inputs reproduce the defining bounds for 86 of the 101 and 155 of the 167. A free offset rescues 26 of the 167. The remaining 141 still have an empty feasible region. In 131 of those 141, every point in a three-inequality certificate was realized by a legal patch and checked against the CPU kernel.
+
+ Figure 2: Precision and repair choices on the same 1,794 channels. (a) Cumulative number with an exact multiplier using at most unsigned numerator bits and a right shift of at most . Curves coincide where the numerator limit is inactive. (b) Bar widths show within-model shares; labels give counts. An optional repair means the compiler selected a repaired plan although a pure dyadic exists. A required repair means no pure dyadic exists at any precision. 
+
+ 5.2 How Much Precision Is Enough?
+
+ We recomputed the open and closed endpoints for every channel from its scales and bound. For each feasible interval we found the first passing grid, checked every smaller shift, then reconstructed all transitions from the minimum numerator. Figure  2 a counts channels for which both parts of the budget suffice. Each count permits a separate multiplier and shift per channel.
+
+ With unrestricted numerator width, a shift limit of 24 admits just 102 channels. At 31 the count rises to 1,100. The 694 failures at this budget have two distinct causes: 426 need a larger shift, while 268 cannot be fixed by any additional precision. A limit of 36 covers 1,519 channels; the last seven need shifts up to 41. At that limit a 24-bit numerator covers 1,407 channels, and a 27-bit numerator covers all 1,526 feasible cases. These are sample maxima, not universal machine widths. The sweep uses a single exact product and one rounding. A shift limit of 31 does not model the two-stage Q31 arithmetic evaluated below.
+
+ Why the compiler sometimes chooses a repair.
+
+ The selected plan is pure on 1,219 channels. On the other 307 feasible channels, the cost estimate trades a shorter product decomposition for a small number of equality tests (Figure  2 b). For example, the first pure solution on MobileNetV2 stem channel 16 is . The compiler chooses and subtracts one only at . Both pass the same checker. The first minimizes the shift under a ban on repairs; the second minimizes the estimated cost among the candidates considered.
+
+ Checking the sparsity bound.
+
+ For each of 457,470 transitions, the midpoint calculation in Lemma  3 agreed with binary search. Across ten channels, 2,380 strips were wider than one accumulator unit before restriction to . None of these wide strips displaced a transition inside . Comparing with gave 1,118 displaced thresholds in total, each by exactly one position, with at most 26 per channel. This tests the stored slope in Theorem  4 . The cost search can change the slope: its 575 repaired plans contained 1,070 point corrections, with 322 plans requiring one and 163 requiring two. No selected plan used a longer interval.
+
+ 5.3 What Changes on Natural Images?
+
+ First, we instrumented each full classifier on the official input accompanying its checkpoint and independently recomputed integer accumulators. Exposing inputs and outputs of sampled operators preserved the final output bitwise. Binary32 agreed on all 2,253,322 activations. The rational comparator differed once, in EfficientNet-Lite4’s stem, at (runtime 124, rational 125). Substituting 125 changed all 1,000 final scores and preserved the predicted class. This observation motivated the following targeted experiment.
+
+ We evaluated the complete 3,925-image validation split of 160-pixel Imagenette ( fast.ai, 2026 ) through the original EfficientNet-Lite4. At the stem’s 25 eligible output channels out of 32, we computed the exact rational and binary32 epilogues from the same accumulators at every spatial position. For each affected image we replaced all differing stem codes simultaneously, kept the remaining seven channels at their original values, and ran the original suffix. Feeding its unedited tensor reproduced the original scores bitwise. The test isolates the effect of this one layer. We define top-1 by first-index argmax and additionally report whether its maximum was unique.
+
+ Figure 3: EfficientNet-Lite4 stem intervention on all 3,925 Imagenette validation images. The left panel gives the within-class share with any changed stem code or any changed final score. The right panel counts images with changed first-index top-1, divided by whether both score vectors had unique maxima. 
+
+ Of 1,230,880,000 inspected codes, the CPU kernel agreed with the binary32 profile on every one. Rational scaling differed on 7,633, each by exactly one integer. The affected codes occurred in 3,147 distinct images (80.2%). Propagating these substitutions changed a final score on 2,742 images and the first-index top-1 on 39 (0.99%). Among those 39, 22 changed from one unique winner to a different unique winner (0.56% of the split). The other 17 involved an overlapping tie. Figure  3 shows the distribution by class.
+
+ The initial 1,000-image pilot contributes five of the 22 unique flips. The other 17 occur on the disjoint 2,925 images added when expanding to the full split (Table  6 ). We count the pilot once. The image is the unit for a change of prediction: thousands of correlated spatial positions from the same image do not constitute independent trials.
+
+ 5.4 What Changes with the Model or Backend?
+
+ We fixed the MobileNetV2 first convolution and all 32 output channels before running this image comparison. On the same 3,925 JPEGs, we evaluated the native ONNX Runtime (ORT) graph and an OpenVINO CPU deployment with explicit quantization axes. For each engine we passed alternative stem codes through its own unchanged suffix. Reassembling the original stem and suffix reproduced all scores on every image in both engines. The quantized inputs agreed across engines. This design measures the effect of changing one layer while allowing the two suffixes to respond differently (Appendix  B.1 ).
+
+ Table 2: MobileNetV2 stem interventions on 1,575,526,400 codes. Counts are relative to each engine’s own output. The final two columns count changed first-index predictions and changes between two unique winners, respectively. 
+
+ Suffix 
+ Stem 
+ Changed codes 
+ Top-1 
+ Unique 
+
+ ORT 
+ Certified 
+ 0 
+ 0 
+ 0 
+
+ Rational 
+ 1,832 
+ 142 
+ 95 
+
+ Q31 
+ 761,124 
+ 430 
+ 305 
+
+ OpenVINO 
+ Certified 
+ 4 
+ 0 
+ 0 
+
+ Rational 
+ 1,836 
+ 214 
+ 142 
+
+ Q31 
+ 761,120 
+ 724 
+ 491 
+
+ Exact rational scaling changed unique winning classes on this second model with either suffix. A two-stage Q31 implementation with a rounded high multiply followed by a rounded right shift changed more codes and predictions (Table  2 ). The certified plan matched every ORT stem code. It differed from OpenVINO at four locations in three images, changing two score vectors and no top-1 decisions. The two numerical disagreements are localized in Appendix  B.1 .
+
+ Table 3: Changes in correctness under the ORT suffix on the same 3,925 images. Loss and gain count opposite directions. “Both wrong” counts changed first-index predictions that remain incorrect. Each row partitions all changed predictions. 
+
+ Model / replacement 
+ Loss 
+ Gain 
+ Both wrong 
+ Total 
+
+ EfficientNet / rational 
+ 7 
+ 4 
+ 28 
+ 39 
+
+ MobileNet / rational 
+ 32 
+ 42 
+ 68 
+ 142 
+
+ MobileNet / Q31 
+ 103 
+ 124 
+ 203 
+ 430 
+
+ Accuracy conceals changes in both directions.
+
+ Using the recorded sets of maximizers, we recomputed the first-index prediction and compared it with the class label for each image (Table  3 ). Rational scaling decreased correct predictions from 3,028 to 3,025 on EfficientNet-Lite4 but increased them from 2,614 to 2,624 on MobileNetV2. On the latter, the net gain of ten combines 42 gains with 32 losses. Another 68 changes exchange one incorrect label for another. Measuring only the accuracy difference would miss changes that matter for reproducing an individual prediction. The aim of the certificate is to preserve the specified output, including its mistakes.
+
+ What the controls rule out.
+
+ On the same converted graph, ORT and OpenVINO differed on 2,354 first-index predictions, including 2,053 with two unique maxima. Exchanging just the two engines’ stem tensors changed no prediction through either fixed suffix. Hence the four differing stem codes do not explain the whole-graph discrepancy on these images. ORT reproduced the original graph after conversion, but this control does not establish the cause of the OpenVINO discrepancy. We interpret its counts only as interventions relative to that deployment’s own baseline.
+
+ 5.5 Cost at Fixed Semantics
+
+ For each checkpoint we selected 16 channels and compared six R1CS implementations on matching input domains. We checked the witness of every circuit against its R1CS and the expected code. A direct threshold baseline privately guesses the output code and proves membership in its half-open preimage using two 256-entry selections. An arithmetic baseline uses the exact stored coefficient, all repairs needed to match , and separate rounding and clipping gadgets. Two ablations hold the coefficient fixed or disable gadget fusion.
+
+ Table 4: Actual R1CS constraints across 64 channel gadgets. Each row includes the same input range checks and computes the same bounded integer map. 
+
+ Implementation 
+ Constraints 
+
+ Threshold preimage table 
+ 11,076 
+
+ Stored coefficient, separate 
+ 8,498 
+
+ Shortest pure or stored, separate 
+ 8,290 
+
+ Coefficient search, separate 
+ 8,280 
+
+ Stored coefficient, fused 
+ 6,987 
+
+ Coefficient search, fused 
+ 6,784 
+
+ The combined method saves 1,714 constraints (20.2%) against matched stored arithmetic. Along the stored-to-fused-to-searched path, 1,511 come from fusion and 203 from coefficient selection. Reversing the order attributes 218 constraints to search and 1,496 to fusion. The marginal effects depend slightly on order, but both decompositions identify bit sharing as the larger term. The remaining gain from search at fixed fusion is . A smaller shift therefore has limited scope to improve an already fused implementation. Appendix  C reports the per-model counts.
+
+ For each first convolution, we generated Groth16 proofs ( Groth, 2016 ) for one interior footprint across all eligible channels. Private patches and public outputs were matched to ONNX Runtime. Constraints fell 10.1–22.6% and proving keys shrank 9.7–19.8%. Median proving time over 15 trials rose slightly in each case. Each pair stayed in the same power-of-two constraint-count band (Table  7 ).
+
+ As a complete-model test we trained a 64–24–10 classifier on UCI Optical Digits ( Alpaydin and Kaynak, 1998 ) . It correctly classified 1,718 of 1,797 held-out digits. Both arithmetic profiles matched the runtime’s 17,970 final score codes on this split. For the first test example, we proved all ten public codes from a private input with 34 scalar certificates. Constraints fell from 5,202 to 4,226 (18.8%) and the proving key from 2.56 to 2.14 MB. Median prove time changed from 420 to 430 ms. The large classifiers were executed in full for inference traces. Cryptographic proof timings on them concern the stated convolution footprints.
+
+ 6 Related Work
+
+ Choosing and lowering a quantizer.
+
+ Integer-only inference replaces scale factors by integer multipliers and shifts ( Jacob et al., 2018 ) . HAWQ-V3 chooses dyadic scales as part of quantization ( Yao et al., 2021 ) , and I-BERT designs integer approximations for nonlinear operations ( Kim et al., 2021 ) . Quantized compiler dialects support lowering a pre-quantized model to different hardware targets ( Jain et al., 2020 ) . We hold the checkpoint fixed, including its stored scales. The reference is a function on integer accumulators, so even a replacement with higher test accuracy may violate the contract. This distinction matters for deployment specifications that explicitly allow some implementation variation ( Google, 2026 ) .
+
+ Thresholds and correct rounding.
+
+ FINN implements binary activations with thresholds ( Umuroglu et al., 2017 ) . Multi-threshold compilation extends this idea to more general quantized activations ( Berganski et al., 2026 ) , and scaled-integer range analysis narrows intermediate representations ( Umuroglu et al., 2026 ) . Our threshold list is an intermediate specification. We ask when it can be discarded in favor of a single multiply and shift. Constant division also admits exact bounds on a multiplier over bounded integers ( Lemire et al., 2021 ) . Here every other output boundary reverses its tie convention, and the target rounds the product before the integer conversion.
+
+ RLibm and RLibm-32 synthesize polynomials by requiring evaluated values to lie in intervals that round correctly ( Lim et al., 2021 ; Lim and Nagarakatte, 2021 ) . Our slope intersection uses the same general principle. Monotonicity reduces the constraints to two observations per output level, and the one-dimensional coefficient set allows an exact decision over all dyadic shifts. Certunda instead certifies when floating-point computations from independent implementations round to a common value for language-model inference ( Zhang et al., 2026 ) . Our target intentionally retains the intermediate rounding of a specified implementation, even when it differs from rounding the exact real product.
+
+ Verification and proofs of inference.
+
+ Bit-exact verification reasons about the implemented arithmetic of a quantized network ( Henzinger et al., 2021 ) . QEBVerif bounds errors between a network and its quantized counterpart ( Zhang et al., 2023 ) . Our question is local: does an entire family of replacements contain this quantized operator’s scalar map? A scalar counterexample need not be reachable from an image. The positive certificate is conditional on the accumulator bound, without a distributional assumption.
+
+ Proof systems such as zkCNN address the cost of proving convolutional inference ( Liu et al., 2021 ) . ZEN and zkPyTorch include quantization designed for proving ( Feng et al., 2021 ; Xie et al., 2025 ) , while ZKML optimizes circuit layout and cost ( Chen et al., 2024 ) . A proof can enforce an arithmetic circuit exactly even when that circuit differs from a deployment. We check the scalar replacement separately and hold its output fixed across circuit comparisons. The relative cost of arithmetic and threshold lookup may change on a backend with native lookup arguments.
+
+ 7 Discussion and Limitations
+
+ A practical shortcut would be to try the exact ratio of the stored scales and then the stored binary32 multiplier. How much would this miss? Of the 1,794 channels, both coefficients pass on 1,066. On 123 only the stored multiplier passes, and on 101 only the exact ratio passes. That leaves 504 channels on which both choices fail. The interval test still finds a pure dyadic on 236 of those 504. Thus nearly half of these apparent failures can be fixed by changing the coefficient alone. The other 268 require a different representation.
+
+ The scalar checker assumes a target equation and an accumulator bound. It does not establish that a kernel implements that equation. For the accumulator conversion itself can round, so the point-repair argument needs a new analysis. We studied two selected stems on one split and one x86 host. Deeper layers and other kernels may propagate errors differently. The proof timings cover individual convolution footprints and one small classifier, not complete ImageNet networks.
+
+ 8 Conclusion
+
+ Rounding a scaled accumulator twice can produce a map that no single multiplier reproduces. Transition inequalities decide whether more precision can help, and three observations can rule out even a free offset. When no dyadic suffices, at most 255 point corrections to the stored multiplier recover the specified eight-bit map over the entire certified domain.
+
+ Impact Statement
+
+ Numerical fidelity affects the interpretation of a verification result. A bit-exact implementation can help a model owner audit portability and allow a verifier to compare a certified output with a declared deployment. A certificate establishes numerical agreement under explicit assumptions. Accuracy for a particular population and a hardware provider’s conformance to the contract require separate evidence. The natural-image experiment uses a public benchmark and reports aggregate effects and example identifiers.
+
+ AI Disclosure Statement
+
+ We proposed the research questions, derived the feasibility and certificate arguments, designed and implemented the experiments, collected and analyzed the measurements, and drafted the manuscript. Experimental results were obtained by executing the experimental programs on public models and datasets. OpenAI Codex was used as an auxiliary tool to assist with manuscript polishing and to help verify the integrity of the experimental data and code artifacts. Checks included exact rational replay of scalar certificates, independent checking of affine infeasibility, comparison with ONNX Runtime, paired inference interventions, and verification of generated Groth16 proofs. The inference kernel, certificate checker, and evaluation pipeline run without a generative model.
+
+ References
+
+ Alpaydin and Kaynak (1998) 
+ E. Alpaydin and C. Kaynak 
+
+ Optical recognition of handwritten digits .
+
+ Note: UCI Machine Learning Repository 
+
+ External Links: Document 
+
+ Cited by: §5.5 .
+
+ Arm (2025) 
+ Arm 
+
+ TOSA 1.0.1 specification .
+
+ Note: Tensor Operator Set Architecture RESCALE precision requirements 
+
+ Cited by: §2 .
+
+ Berganski et al. (2026) 
+ C. Berganski, F. Jentzsch, and M. Platzner 
+
+ Compiling multi-threshold operators for quantized non-monotonic and fine-granular activations in custom-tailored DNN accelerators .
+
+ Note: arXiv:2610.21825 
+
+ Cited by: §6 .
+
+ Chen et al. (2024) 
+ B. Chen, S. Waiwitlikhit, I. Stoica, and D. Kang 
+
+ ZKML: an optimizing system for ML inference in zero-knowledge proofs .
+
+ In EuroSys ,
+
+ pp. 560–574 .
+
+ External Links: Document 
+
+ Cited by: §6 .
+
+ de Moura and Bjørner (2008) 
+ L. de Moura and N. Bjørner 
+
+ Z3: an efficient SMT solver .
+
+ In Tools and Algorithms for the Construction and Analysis of Systems ,
+
+ pp. 337–340 .
+
+ External Links: Document 
+
+ Cited by: §3.2 .
+
+ fast.ai (2026) 
+ fast.ai 
+
+ Imagenette .
+
+ Note: 160-pixel release, accessed December 2026 
+
+ External Links: Link 
+
+ Cited by: §5.3 .
+
+ Feng et al. (2021) 
+ B. Feng, L. Qin, Z. Zhang, Y. Ding, and S. Chu 
+
+ ZEN: an optimizing compiler for verifiable, zero-knowledge neural network inferences .
+
+ Note: IACR Cryptology ePrint Archive, 2021/087 
+
+ Cited by: §6 .
+
+ Google (2026) 
+ Google 
+
+ LiteRT 8-bit quantization specification .
+
+ Note: Google AI Edge Accessed December 2026 
+
+ Cited by: §6 .
+
+ Groth (2016) 
+ J. Groth 
+
+ On the size of pairing-based non-interactive arguments .
+
+ In EUROCRYPT ,
+
+ pp. 305–326 .
+
+ External Links: Document 
+
+ Cited by: §5.5 .
+
+ He et al. (2016) 
+ K. He, X. Zhang, S. Ren, and J. Sun 
+
+ Deep residual learning for image recognition .
+
+ In CVPR ,
+
+ pp. 770–778 .
+
+ Cited by: Appendix B .
+
+ Helly (1923) 
+ E. Helly 
+
+ Über Mengen konvexer Körper mit gemeinschaftlichen Punkten .
+
+ Jahresbericht der Deutschen Mathematiker-Vereinigung 32 , pp. 175–176 .
+
+ Cited by: §3.2 .
+
+ Henzinger et al. (2021) 
+ T. A. Henzinger, M. Lechner, and Đ. Žikelić 
+
+ Scalable verification of quantized neural networks .
+
+ In AAAI ,
+
+ Vol. 35 , pp. 3787–3795 .
+
+ External Links: Document 
+
+ Cited by: §6 .
+
+ Iandola et al. (2016) 
+ F. N. Iandola, S. Han, M. W. Moskewicz, K. Ashraf, W. J. Dally, and K. Keutzer 
+
+ SqueezeNet: AlexNet-level accuracy with fewer parameters and MB model size .
+
+ Note: arXiv:1602.07360 
+
+ Cited by: Appendix B .
+
+ IEEE (2019) 
+ IEEE 
+
+ IEEE standard for floating-point arithmetic .
+
+ Note: IEEE Std 754-2019 
+
+ External Links: Document 
+
+ Cited by: §2 .
+
+ Jacob et al. (2018) 
+ B. Jacob, S. Kligys, B. Chen, M. Zhu, M. Tang, A. Howard, H. Adam, and D. Kalenichenko 
+
+ Quantization and training of neural networks for efficient integer-arithmetic-only inference .
+
+ In CVPR ,
+
+ pp. 2704–2713 .
+
+ External Links: Document 
+
+ Cited by: §1 ,
+ §6 .
+
+ Jain et al. (2020) 
+ A. Jain, S. Bhattacharya, M. Masuda, V. Sharma, and Y. Wang 
+
+ Efficient execution of quantized deep learning models: a compiler approach .
+
+ Note: arXiv:2006.10226 
+
+ Cited by: §6 .
+
+ Kim et al. (2021) 
+ S. Kim, A. Gholami, Z. Yao, M. W. Mahoney, and K. Keutzer 
+
+ I-BERT: integer-only BERT quantization .
+
+ In ICML ,
+
+ Vol. 139 , pp. 5506–5518 .
+
+ Cited by: §6 .
+
+ Lemire et al. (2021) 
+ D. Lemire, C. Bartlett, and O. Kaser 
+
+ Integer division by constants: optimal bounds .
+
+ Heliyon 7 ( 6 ), pp. e07442 .
+
+ External Links: Document 
+
+ Cited by: §6 .
+
+ Lim et al. (2021) 
+ J. P. Lim, M. Aanjaneya, J. Gustafson, and S. Nagarakatte 
+
+ An approach to generate correctly rounded math libraries for new floating point variants .
+
+ Proc. ACM Program. Lang. 5 ( POPL ), pp. 1–30 .
+
+ External Links: Document 
+
+ Cited by: §6 .
+
+ Lim and Nagarakatte (2021) 
+ J. P. Lim and S. Nagarakatte 
+
+ High performance correctly rounded math libraries for 32-bit floating point representations .
+
+ In PLDI ,
+
+ pp. 359–374 .
+
+ External Links: Document 
+
+ Cited by: §6 .
+
+ Liu et al. (2021) 
+ T. Liu, X. Xie, and Y. Zhang 
+
+ zkCNN: zero knowledge proofs for convolutional neural network predictions and accuracy .
+
+ In ACM CCS ,
+
+ pp. 2968–2985 .
+
+ External Links: Document 
+
+ Cited by: §6 .
+
+ Muller et al. (2018) 
+ J. Muller, N. Brunie, F. de Dinechin, C. Jeannerod, M. Joldes, V. Lefèvre, G. Melquiond, N. Revol, and S. Torres 
+
+ Handbook of floating-point arithmetic .
+
+ 2nd edition , Springer .
+
+ External Links: Document 
+
+ Cited by: §2 .
+
+ ONNX Model Zoo (2026) 
+ ONNX Model Zoo 
+
+ Validated image classification models .
+
+ Note: Accessed December 2026 
+
+ External Links: Link 
+
+ Cited by: §5.1 .
+
+ ONNX (2026) 
+ ONNX 
+
+ QLinearMatMul: operator specification .
+
+ Note: ONNX operator documentation Accessed December 2026 
+
+ Cited by: §2 .
+
+ Sandler et al. (2018) 
+ M. Sandler, A. Howard, M. Zhu, A. Zhmoginov, and L. Chen 
+
+ MobileNetV2: inverted residuals and linear bottlenecks .
+
+ In CVPR ,
+
+ pp. 4510–4520 .
+
+ Cited by: Appendix B .
+
+ Tan and Le (2019) 
+ M. Tan and Q. Le 
+
+ EfficientNet: rethinking model scaling for convolutional neural networks .
+
+ In ICML ,
+
+ Vol. 97 , pp. 6105–6114 .
+
+ Cited by: Appendix B .
+
+ TensorFlow Authors (2024) 
+ TensorFlow Authors 
+
+ TensorFlow Lite quantized multiplier, double-rounding implementation .
+
+ Note: TensorFlow v2.18.0, source code 
+
+ Cited by: §B.1 .
+
+ Umuroglu et al. (2026) 
+ Y. Umuroglu, C. Berganski, F. Jentzsch, M. Danilowicz, T. Kryjak, C. Bezaitis, M. Själander, I. Colbert, T. Preusser, J. Petri-Koenig, and M. Blott 
+
+ SIRA: scaled-integer range analysis for optimizing FPGA dataflow neural network accelerators .
+
+ ACM Transactions on Reconfigurable Technology and Systems 19 ( 2 ), pp. 1–33 .
+
+ External Links: Document 
+
+ Cited by: §6 .
+
+ Umuroglu et al. (2017) 
+ Y. Umuroglu, N. J. Fraser, G. Gambardella, M. Blott, P. Leong, M. Jahre, and K. Vissers 
+
+ FINN: a framework for fast, scalable binarized neural network inference .
+
+ In ACM/SIGDA International Symposium on Field-Programmable Gate Arrays ,
+
+ pp. 65–74 .
+
+ External Links: Document 
+
+ Cited by: §6 .
+
+ Xie et al. (2025) 
+ T. Xie, T. Lu, Z. Fang, S. Wang, Z. Zhang, Y. Jia, D. Song, and J. Zhang 
+
+ zkPyTorch: a hierarchical optimized compiler for zero-knowledge machine learning .
+
+ Note: IACR Cryptology ePrint Archive, 2025/535 
+
+ Cited by: §6 .
+
+ Yao et al. (2021) 
+ Z. Yao, Z. Dong, Z. Zheng, A. Gholami, J. Yu, E. Tan, L. Wang, Q. Huang, Y. Wang, M. Mahoney, and K. Keutzer 
+
+ HAWQ-V3: dyadic neural network quantization .
+
+ In ICML ,
+
+ Vol. 139 , pp. 11875–11886 .
+
+ Cited by: §1 ,
+ §6 .
+
+ Zhang et al. (2023) 
+ Y. Zhang, F. Song, and J. Sun 
+
+ QEBVerif: quantization error bound verification of neural networks .
+
+ In Computer Aided Verification ,
+
+ pp. 413–437 .
+
+ External Links: Document 
+
+ Cited by: §6 .
+
+ Zhang et al. (2026) 
+ Y. Zhang, V. Dimitrov, S. B. Venkatakrishnan, and S. H. Dehshali 
+
+ Certunda: certified rounding for bit-identical LLM inference across independent implementations .
+
+ Note: arXiv:2612.12468 
+
+ Cited by: §6 .
+
+ Appendix A Exact Arithmetic, Synthesis and Replay
+
+ Scope of the affine test.
+
+ The scale multipliers are nonnegative. A negative slope gives a nonincreasing function and cannot equal a nonconstant increasing target on all of . If the target is constant, an unrestricted intercept can realize the constant with zero slope. In particular the affine impossibilities do not depend on a shortage of integer bits. The lower and upper cuts in Theorem  1 are clamped to the domain. A threshold at contributes only its reaching observation, and a threshold at only its predecessor. Repeated thresholds are retained. They account correctly for codes skipped by a large scale.
+
+ Exact checker.
+
+ All stored binary32 scales are represented by their exact integer ratio. For a nonzero intermediate , choose by integer bit lengths and an exact comparison. Let . Compute using integer division and ties to even, including a carry into the next binade. The supported exponent range makes overflow and subnormal cases unnecessary. Zero is handled directly. For a pure integer candidate, the transition for at positive slope is the ceiling of for even , or its floor plus one for odd , clipped to the domain sentinels. Zero slope is constant. A plan with nonzero repairs is allowed to be locally nonmonotone before checking. Proposition  5 uses only the target’s monotonicity.
+
+ Eliminating the offset.
+
+ For a reaching observation at and a nonreaching observation at , eliminating yields
+
+ Use strict inequality unless both intercept bounds include equality. The lower bound includes equality when is even and the upper bound includes it when is odd. If the two accumulators coincide the comparison is constant. Otherwise this gives one upper or lower slope bound. Our replay checker intersects all such bounds in an infeasible core using exact fractions, then checks the cited endpoint codes. In the positive cases it evaluates the solver’s rational at the endpoints of the target’s constant intervals. Monotonicity of the candidate proves those intervals throughout.
+
+ Search and sparse repairs.
+
+ The fallback begins with the exact stored binary32 slope and computes its repair runs. If a pure dyadic exists we start from a smallest-shift pure plan. We then consider both enclosing dyadics around at each of at most fifteen shifts near the shorter of that plan’s shift and the fallback shift, and include the stored slope. We estimate the separate-gadget decomposition widths, equality costs and bounded comparison costs to rank these candidates. The fused implementation reuses this ranking. Shorter shifts need not yield a cheaper compiled circuit. For example, searching beyond the shortest-pure-or-stored baseline adds two constraints in each of two unfused model batches and saves ten in aggregate.
+
+ Shared rounding and saturation.
+
+ Write . For , offset and shift , decompose into Boolean bits, where and . The compiler enforces , so every decomposed integer is smaller than the BN254 scalar field modulus. The top bit gives the sign before adding . The low bits represent the remainder and the next bits give the floor code modulo . For the high remainder bit, the presence of any lower remainder bit, and the floor quotient’s parity decide the nearest-even increment. Undo the parity change for odd . A carry out of the maximal code saturates. Higher nonzero magnitude bits above the code saturate a positive value, and negative shifted values return the lower output code. The case uses only saturation. For a general clipping span the compiler retains separate rounding and saturation gadgets. A singleton repair costs an equality-to-zero test and a constant multiple, and a longer run uses two bounded comparisons.
+
+ Appendix B Data, Interventions and Reproduction
+
+ We study fixed ONNX Model Zoo exports of MobileNetV2-12 ( Sandler et al., 2018 ) , ResNet50-v1-12 ( He et al., 2016 ) , SqueezeNet1.0-12 ( Iandola et al., 2016 ) and EfficientNet-Lite4-11 ( Tan and Le, 2019 ) , all in INT8. Layer-level sampling uses seed 20261201 and a per-layer seed derived from the model and node names. The 1,794 sampled channels include 1,770 convolutions and 24 matrix products. Table  5 shows the bound filter.
+
+ Table 5: Coverage of the four checkpoints. Channels exceeding the conservative bound are outside the stated certificate. 
+
+ Model 
+
+ Native 
+ nodes 
+
+ Channels 
+
+ Within 
+ bound 
+
+ Sampled 
+
+ MobileNetV2 
+ 53 
+ 18,056 
+ 18,056 
+ 424 
+
+ ResNet50 
+ 54 
+ 27,560 
+ 26,108 
+ 426 
+
+ SqueezeNet 
+ 26 
+ 3,944 
+ 3,944 
+ 208 
+
+ EfficientNet-Lite4 
+ 92 
+ 57,184 
+ 56,791 
+ 736 
+
+ Total 
+ 225 
+ 106,744 
+ 104,899 
+ 1,794 
+
+ Table 6: Nested-then-expanded study design. The two rows above the total are disjoint. A unique flip requires both score vectors to have distinct, unique top classes. 
+
+ Split 
+ Images 
+ Codes changed 
+ Affected images 
+ Scores changed 
+ Top-1 changes 
+ Unique flips 
+
+ Initial subset 
+ 1,000 
+ 2,022 
+ 801 
+ 695 
+ 12 
+ 5 
+
+ Disjoint remainder 
+ 2,925 
+ 5,611 
+ 2,346 
+ 2,047 
+ 27 
+ 17 
+
+ All validation images 
+ 3,925 
+ 7,633 
+ 3,147 
+ 2,742 
+ 39 
+ 22 
+
+ To find a legal input patch for a prescribed accumulator, we begin at the minimum dot product attainable by each input coordinate independently. We test range and greatest-common-divisor conditions and add bounded multiples of the absolute centered weights in descending order. Each found patch is independently checked by an integer dot product and passed through the extracted operator, retaining the original weights, bias, scales and zero points. A failed greedy construction does not imply unreachability. To probe the CPU epilogue separately, an INT32 bias and centered zero-valued filter prescribe the exact accumulator at both sides of transitions, domain endpoints and seeded random integers. Those synthetic probes are never counted as input patches from the original weights.
+
+ For the natural-image intervention, the first observation on the four official fixtures determined the checkpoint and stem. We first selected 100 validation images per Imagenette class by ordering paths by a seeded SHA-256 hash. We then executed the full public validation split, including those 1,000 images, and checked the overlap file by file. The 2,925 additional images changed 27 first-index predictions, of which 17 had unique winners on both sides. They are disjoint from the preliminary 1,000. The main text reports each image once. No training or tuning of scales used these images.
+
+ Each JPEG was decoded to RGB, resized bilinearly with the shorter side at 256 pixels, center-cropped to , and normalized by in NHWC order. First-layer filters and original input codes give the accumulators directly via exact INT32 matrix multiplication. Each of the 25 eligible channels has locations per image. The instrumented and uninstrumented graph scores were required to be bitwise equal on every image. For the suffix intervention we made the stem output an explicit input and verified the unedited control before passing the edited tensor. The experiment compares complete probability vectors from the original graph. All label comparisons use the original 1,000-way head, with synset identifiers mapped to its published category order. The 39 first-index changes include seven correct-to-incorrect, four incorrect-to-correct, and 28 incorrect-to-different-incorrect cases. Table  6 describes image-level denominators.
+
+ Table 7: Private-input Groth16 measurements. Each stem uses one full interior footprint with all eligible output channels. † The MLP includes both affine layers (24 hidden and 10 output channels). PK denotes serialized proving-key size. 
+
+ Model 
+ Channels 
+ Constraints 
+ Prove ms, median [Q1,Q3] 
+ PK saving 
+
+ Stored 
+ Combined 
+ Stored 
+ Combined 
+
+ MobileNetV2 stem 
+ 32/32 
+ 3,589 
+ 2,862 
+ 285 [282,287] 
+ 287 [283,289] 
+ 17.6% 
+
+ ResNet50 stem 
+ 63/64 
+ 15,744 
+ 14,148 
+ 854 [849,868] 
+ 855 [843,865] 
+ 9.7% 
+
+ SqueezeNet stem 
+ 64/64 
+ 6,876 
+ 5,324 
+ 459 [449,467] 
+ 469 [461,482] 
+ 19.8% 
+
+ EfficientNet-Lite4 stem 
+ 25/32 
+ 2,873 
+ 2,270 
+ 275 [270,277] 
+ 279 [275,280] 
+ 17.8% 
+
+ Complete digits MLP 
+ 34/34 † 
+ 5,202 
+ 4,226 
+ 420 [415,433] 
+ 430 [424,435] 
+ 16.3% 
+
+ Table 8: Breakdown of Table  4 . Each row uses the same 16 channels across all six implementations. All stored-coefficient variants include the corrections needed for the binary32 target. 
+
+ Threshold 
+ Separate rounding and clipping 
+ Fused 
+
+ Model 
+ table 
+ Stored 
+ Pure or stored 
+ Search 
+ Stored 
+ Search 
+
+ MobileNetV2 
+ 2,736 
+ 2,086 
+ 2,058 
+ 2,050 
+ 1,724 
+ 1,688 
+
+ ResNet50 
+ 2,860 
+ 2,211 
+ 2,109 
+ 2,111 
+ 1,823 
+ 1,738 
+
+ SqueezeNet 
+ 2,680 
+ 2,039 
+ 1,998 
+ 1,992 
+ 1,655 
+ 1,608 
+
+ EfficientNet-Lite4 
+ 2,800 
+ 2,162 
+ 2,125 
+ 2,127 
+ 1,785 
+ 1,750 
+
+ Total 
+ 11,076 
+ 8,498 
+ 8,290 
+ 8,280 
+ 6,987 
+ 6,784 
+
+ B.1 Paired MobileNetV2 deployments
+
+ The second experiment used the same file names, JPEG hashes and crops as the complete EfficientNet split. MobileNetV2 uses NCHW input with RGB values scaled to and normalized by channel with means and standard deviations . We fixed the model, layer, image split and comparisons before running this second intervention. The Q31 comparator uses the TensorFlow Lite double-rounding convention ( TensorFlow Authors, 2024 ) . We derive a Q31 significand and exponent from the scale ratio, apply a rounded high multiply with midpoint toward positive infinity and a rounded division by a power of two with midpoint away from zero. The experiment evaluates this arithmetic on shared INT32 accumulators. It does not run a TensorFlow Lite model.
+
+ OpenVINO 2026.5.0’s direct ONNX frontend rejected the checkpoint’s vector scales. We expanded quantized convolutions, the matrix product and global average pooling into explicit dequantize/operator/quantize form, retaining stored parameters and putting each weight scale on its output axis. Both engines ran this graph. OpenVINO used its CPU plugin with a float32 inference precision hint. In ORT, conversion preserved every observed stem code and all final scores. In each engine, its unedited split graph reproduced its intact model on all 3,925 images. These controls are empirical on this split.
+
+ All four stem disagreements reduce to two channel–accumulator pairs. At channel 22 and accumulator 69,054, three locations produced code 137 in ORT and 138 in OpenVINO. At channel 29 and accumulator 58,708, one location produced 63 and 64, respectively. We independently recomputed each accumulator from its image patch and original integer weights, then checked the ORT code by exact rational replay of the binary32 contract.
+
+ On the converted graph, first-index accuracy was for ORT and for OpenVINO. The observed effect of exchanging stems is relative to each engine’s own suffix; we did not localize the whole-graph discrepancy to a particular downstream operator.
+
+ Appendix C Proof Measurements and Artifact
+
+ Models and patches were evaluated using ONNX 1.23.2 and ONNX Runtime 1.32.0 on the CPU execution provider. The reference calculations use Python 3.12.14 and NumPy 2.2.6. Affine feasibility used Z3 5.4.1. The backend emits Circom, compiled using the circom2 0.2.22 package, and generates Groth16 proofs with snarkjs 0.7.5. The measurement host was a Windows 11 system with an Intel Core i7-14700KF and Node 24.22.3. We rotated the three variants within one process per model after one warm-up per variant. Fifteen repetitions per variant timed single-threaded proving including witness and key reads, excluding setup, witness construction and verification. Every timed proof was verified against its public vector. Timings below describe these repetitions on one host.
+
+ For the complete classifier, the 3,823 UCI training inputs determined the weights and activation scales. Two quantized convolutions implement 64–24–10 affine layers. An unsigned, zero-offset intermediate implements a quantized ReLU at the first layer. The official test set contains 1,797 examples. On the first example the public unsigned score codes were . The corresponding label and prediction were both 0.
+
+ Proof verification asserts existence of a private input for a fixed circuit yielding the public vector. Development keys make this artifact reproducible as a research demonstration. A deployment requires a trusted binding between checkpoint, circuit and verification key.
+
+ Scope of replay.
+
+ For each channel we checked the stored scales, zero point, clipping range, bound and submitted plan, for 902,326 endpoint evaluations in total. Replaying the scalar calculation requires no images. A layer witness additionally needs the filter and bias, while reproducing a prediction change requires the image, preprocessing, suffix and runtime.
+
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+
+ L
+ A 
+ T
+ E 
+
+ xml 
+
+ .
+
+ Instructions for reporting errors
+
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+
+ Click the "Report Issue" ( ) button, located in the page header.
+
+ Tip: You can select the relevant text first, to include it in your report.
+
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 
+

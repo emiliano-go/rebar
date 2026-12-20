@@ -1,0 +1,1938 @@
+https://arxiv.org/html/2512.06443
+ 
+
+ Vec-LUT: Vector Table Lookup for Parallel Ultra-Low-Bit LLM Inference on Edge Devices 
+
+ Skip to main content 
+
+ Report GitHub Issue
+
+ × 
+
+ Title: 
+
+ Content selection saved. Describe the issue below:
+
+ Description: 
+
+ Submit without GitHub 
+ Submit in GitHub 
+
+ Why HTML? 
+
+ Report Issue 
+
+ Back to Abstract 
+
+ Download PDF 
+
+ Contents 
+
+ Reading mode 
+
+ Colour theme 
+
+ Abstract. 
+
+ 1 Introduction 
+
+ (i) How to design tensor layouts for memory bandwidth efficiency 
+
+ (ii) How to design the LUT access to avoid cache thrashing 
+
+ 2 Background and Motivation 
+
+ 2.1 Parallel Inference and Ultra-Low-Bit LLMs 
+
+ 2.1.1 Edge applications of parallel LLM inference 
+
+ 2.1.2 Superiority of ternary LLMs in edge scenarios 
+
+ 2.1.3 LUT-based Ultra-Low-Bit LLM inference 
+
+ 2.2 Limitations of Existing Approaches 
+
+ 2.2.1 Costly Dequantization in MAD-based mpGeMM 
+
+ 2.2.2 Repetitive Lookup in Scalar LUT 
+
+ 2.3 Insight and Opportunities 
+
+ 2.3.1 Unified table shared by all tokens 
+
+ 2.3.2 Other opportunities by not relying on hardware lookup instructions 
+
+ 3 Design 
+
+ 3.1 System Overview 
+
+ 3.2 Vector LUT Algorithm 
+
+ 3.3 Vector LUT-Centric Tensor Layout 
+
+ Token-contiguous LUT layout 
+
+ Tile-contiguous packed weight layout 
+
+ Flexible sub-2-bit weight packing 
+
+ Fused activation and output transformation 
+
+ 3.4 Cache-Aware Streamed Lookup 
+
+ Locality-aware LUT tiling 
+
+ Streamed precomputing-lookup execution 
+
+ INT16-INT32 hierarchical accumulation 
+
+ 4 Implementation 
+
+ Topological precomputing 
+
+ Tile size selection 
+
+ (i) Determine by SIMD width. 
+
+ (ii) Determine by L1 cache size. 
+
+ 5 Evaluation 
+
+ 5.1 Experimental Setup 
+
+ Devices 
+
+ Baseline frameworks and packings 
+
+ Models and quantizations 
+
+ Tasks and metrics 
+
+ 5.2 mpGeMM Kernel Benchmark 
+
+ Comparison with MAD-based mpGeMM 
+
+ Comparison with scalar LUT-based mpGeMM 
+
+ Speedup with different threads 
+
+ 5.3 End-to-End LLM Inference 
+
+ 5.3.1 Prefilling 
+
+ Comparison with MAD-based inference 
+
+ Comparison with scalar LUT-based inference 
+
+ 5.3.2 Parallel Decoding and Continuous Batching 
+
+ Parallel decoding 
+
+ Continuous Batching 
+
+ 5.4 Breakdown Analysis 
+
+ 5.5 Ablation Study 
+
+ Different techniques 
+
+ Different input lengths and tile sizes 
+
+ 5.6 Energy Efficiency 
+
+ 5.7 Comparison with NPU 
+
+ 6 Discussion 
+
+ 6.1 Different Hardware Platforms 
+
+ 6.2 Different Bits of Quantization 
+
+ 6.3 Combination with Existing Methods 
+
+ 7 Related Works 
+
+ 7.1 Ultra-Low-Bit LLM Quantization 
+
+ 7.2 LUT-based mpGeMM Optimization 
+
+ 8 Conclusion 
+
+ Acknowledgements 
+
+ References 
+
+ A Artifact Appendix 
+
+ A.1 Abstract 
+
+ A.2 Artifact check-list (meta-information) 
+
+ A.3 Description 
+
+ A.3.1 How to access 
+
+ A.3.2 Hardware dependencies 
+
+ A.3.3 Software dependencies 
+
+ A.3.4 Models 
+
+ A.4 Installation 
+
+ A.4.1 Build from source. 
+
+ A.4.2 Set up Python and download models. 
+
+ A.5 Experiment Workflow 
+
+ A.5.1 Quick functional check. 
+
+ A.5.2 Minimal reproduction (one device, one model). 
+
+ A.5.3 Other models and devices. 
+
+ A.5.4 Full paper comparison. 
+
+ A.6 Evaluation and Expected Results 
+
+ A.7 Experiment Customization 
+
+ A.7.1 Build-time options. 
+
+ A.7.2 Quantization types. 
+
+ A.7.3 Benchmark script arguments. 
+
+ A.7.4 Automated configuration search. 
+
+ A.7.5 Other models. 
+
+ A.8 Notes 
+
+ License: CC BY 4.0
+
+arXiv:2512.06443v2 [cs.DC] 14 Apr 2026
+
+ Vec-LUT: Vector Table Lookup for Parallel Ultra-Low-Bit LLM Inference on Edge Devices
+
+ Conference:  The 24th Annual International Conference on Mobile Systems, Applications and Services; June 21–25, 2026; Cambridge, United Kingdom The 24th Annual International Conference on Mobile Systems, Applications and Services (MobiSys ’26), June 21–25, 2026, Cambridge, United Kingdom DOI:  10.1145/3745756.3809200 ISBN:  979-8-4007-2027-7/2026/06 CCS:  Computing methodologies Parallel algorithms CCS:  Human-centered computing Ubiquitous and mobile computing 
+
+ Xiangyu Li
+
+ Note:  Equal contribution. Sorted by surname in alphabetical order.
+
+ email: lixiangy22@mails.tsinghua.edu.cn 
+
+ Affiliation:  Institute for AI Industry Research (AIR), Tsinghua University , Beijing , China 
+
+ , 
+ Chengyu Yin
+
+ Note:  Work done during internship at AIR, Tsinghua University.
+
+ email: cipherxzc@outlook.com 
+
+ Affiliation:  Beijing Jiaotong University , Beijing , China 
+
+ , 
+ Weijun Wang
+
+ email: wangweijun@air.tsinghua.edu.cn 
+
+ Affiliation:  Institute for AI Industry Research (AIR), Tsinghua University , Beijing , China 
+
+ , 
+ Jianyu Wei
+
+ email: noob@mail.ustc.edu.cn 
+
+ Affiliation:  University of Science and Technology of China , Hefei , China 
+
+ , 
+ Ting Cao
+
+ Note:  Corresponding author.
+
+ email: tingcao@mail.tsinghua.edu.cn 
+
+ Affiliation:  Institute for AI Industry Research (AIR), Tsinghua University , Beijing , China 
+
+ and 
+ Yunxin Liu
+
+ email: liuyunxin@air.tsinghua.edu.cn 
+
+ Affiliation:  Institute for AI Industry Research (AIR), Tsinghua University , Beijing , China 
+
+ © cc
+
+ Abstract.
+
+ Large language models (LLMs) are increasingly deployed on edge devices. To meet strict resource constraints, real-world deployment has pushed LLM quantization from 8-bit to 4-bit, 2-bit, and now 1.58-bit. Combined with lookup table (LUT)-based inference, CPUs run these ultra-low-bit LLMs even faster than NPUs, opening new opportunities for ubiquitous on-device intelligence.
+
+ However, this paper identifies that LUT-based inference underutilizes memory bandwidth during parallel inference, which is required for prefilling, test-time scaling, and other multi-token scenarios. The root cause is the scalar LUT paradigm, which performs repetitive and non-contiguous memory accesses for each token.
+
+ To solve the issue, we propose vector LUT, a new lookup paradigm that constructs a unified LUT across parallel tokens, and performs a single lookup per index. To realize it efficiently, we further introduce (1) Vector LUT-Centric Tensor Layout, and (2) Cache-Aware Streamed Lookup techniques. Evaluations on 5 edge devices across 3 LLMs show that Vec-LUT outperforms state-of-the-art baselines by up to . Our implementation is integrated into llama.cpp. The code is available at https://github.com/OpenBitSys/vlut.cpp .
+
+ Keywords: 
+Large Language Models, Low-Bit Quantization, General Matrix Multiplication
+
+ † † cc-license: by 
+
+ 1. Introduction
+
+ Figure 1 . Different mpGeMM paradigms for ternary LLM inference. Our vector LUT stores precomputed results from multiple tokens contiguously in the table, and performs efficient lookup, instead of repetitive lookup in existing scalar LUT. Fig.  3 and § 2.1.3 further explain the mechanism of LUT. 
+
+ Figure 2 . How mpGeMM kernel optimization integrates into the high-level Transformer inference flow.
+In a quantized LLM, the linear operators, which dominate inference latency in many scenarios, perform mixed-precision multiplication between weights (e.g., ternary) and activations (e.g., INT8/FP16).
+Our method optimizes memory access within the mpGeMM kernel, thereby improving overall inference performance and efficiency.
+
+ Large language models (LLMs) are increasingly deployed on edge devices, such as Apple Intelligence on iPhone and Mac  ( Apple Inc., 2025 ) , Google Gemma 3 on Android  ( Ikonomidis et al., 2025 ) , and Microsoft Phi on Copilot PC  ( Mehdi, 2024 ; kinfey, 2024 ) . To fit the limited memory budgets of edge devices, quantization has become a de facto technique for on-device LLMs. Recent advances continuously push bit-width from 8-bit  ( Dettmers et al., 2022 ; Xiao et al., 2023 ) to 4-bit  ( Frantar et al., 2023 ; Lin et al., 2024 ) , 2-bit  ( Du et al., 2024 ; Chen et al., 2025a ) and now 1.58-bit, represented by Microsoft’s ternary model and its successors  ( Ma et al., 2024 ; Ma et al., 2025 ; 1bitLLM, 2024 ; Mekkouri et al., 2024 ; Falcon-LLM Team, 2024 ; Kaushal et al., 2025 ) . These low-bit models not only demonstrate superior bit-level accuracy scaling  ( Huang et al., 2025 ; Liu et al., 2025 ) , but also achieve linear speedup via lookup table (LUT)-based inference kernels, enabling CPUs (including Apple M2 and Raspberry Pi) to outperform NPUs  ( Wei et al., 2025 ; Wang et al., 2025 ) . This overturns the need for costly AI accelerators and opens new opportunities for ubiquitous LLM deployment.
+
+ LUT-based inference  ( Park et al., 2024 ; Wei et al., 2025 ) was introduced to bridge the gap between low-bit models and hardware without native low-bit support  ( Arm Limited, 2025a ; Intel Corporation, 2022b ; NVIDIA Corporation, 2020 ; Qualcomm Technologies, Inc., 2024 ) (see Fig.  1 (b), Fig.  2 , and Fig.  3 ).
+The core idea is to partition the weight matrix into small groups, for which all possible bit patterns of a group can be enumerated.
+For each bit pattern, its dot product with the activation is precomputed and stored in a lookup table.
+This turns matrix multiplication into table lookup indexed by the corresponding bit patterns,
+followed by accumulation across groups.
+For example, a group of four elements in a ternary model (each weight element ranges {-1, 0, 1}) has 81 possible bit patterns (e.g., (1, -1, 0, 1) and (-1, 0, 1, 0)), resulting in 81 table entries.
+
+ Although LUT-based LLM inference achieves superior performance for single-token generation, we find that it behaves poorly under parallel inference (i.e., generating multiple tokens simultaneously), required in scenarios such as prefilling, serving, test-time scaling for decoding  ( Chen et al., 2025b ; Ehrlich et al., 2025 ) , and speculative decoding  ( Leviathan et al., 2023 ; Chen et al., 2023 ) .
+In these settings, the memory bandwidth remains highly underutilized, reaching only 40% of its capacity.
+This limitation directly harms edge applications that rely on efficient parallel inference, such as multi-app services  ( Shen et al., 2025b ; Li et al., 2025 ; Yuan et al., 2024 ) , long-context processing agents  ( Wen et al., 2024 ; Shen et al., 2025a ) , and streaming video understanding  ( Ding et al., 2025 ) .
+
+ By analyzing this behavior, we find that the inefficiency stems from the table lookup paradigm, which we refer to as scalar LUT (see Fig.  1 (b-1)).
+During parallel inference, each token’s activation precomputes its own tables. Hardware LUT instructions (e.g., the ARM TBL instruction) are then called to perform table lookup. An -token parallel inference requires loading tables and executing lookup for times. Since memory access of table lookup is inherently random, and the table size (e.g., hundreds of MiBs) far exceeds cache capacity, this repetitive non-contiguous memory access leads to severe memory-bandwidth underutilization and substantially increased latency.
+
+ To address this issue, we propose a novel vector LUT paradigm that performs a single lookup for each index, rather than performing lookup for times . Instead of constructing a separate table for each token, vector LUT precomputes a unified table, as shown in Fig.  1 (b-2), where the results corresponding to the same index are stored contiguously across tokens. It eliminates reliance on hardware scalar LUT instructions, avoids non-contiguous memory access, and potentially improves memory bandwidth utilization.
+
+ While this idea is conceptually clean, realizing it effectively requires overcoming two technical challenges.
+
+ (i) How to design tensor layouts for memory bandwidth efficiency
+
+ Since vector LUT constructs a unified table across all tokens rather than separated ones for each token, all tensors involved in the computation, including weight, activation, and LUT, should be organized to match this paradigm for contiguous memory access. In scalar LUT, each token maintains its own table, leading to an activation and weight layout that is feature-first.
+The unified table used by vector LUT requires a token-first layout so that all tokens’ values for the same feature are stored contiguously.
+If tensors are misaligned with this requirement, non-contiguous memory accesses can degrade performance by up to (see § 5.5 ).
+
+ (ii) How to design the LUT access to avoid cache thrashing
+
+ As shown in Fig.  1 , vector LUT stores the results for tokens in each row, which expands the LUT size by a factor of , making it infeasible to cache the entire LUT for fast lookup.
+For example, while typical L1 and L2/L3 caches for edge processors are only 10s of KiBs and 10s of MiBs, respectively  ( Arm Limited, 2025b ; Intel Corporation, 2022a ) , a 2-bit vector LUT in INT16 can exceed MiB
+(e.g., MiB for a GeMM from Llama3 8B).
+During lookup, the large LUT combined with the inherently random access pattern can lead to a poor cache hit rate and low inference throughput.
+
+ To address the challenges, we present Vec-LUT, an efficient mpGeMM kernel design (mixed-precision GeMM, e.g., W2A16 and W1.6A8), built upon the vector LUT paradigm for parallel inference. Technically, we propose:
+(i) Vector LUT-Centric Tensor Layout , which reorganizes weight, activation, and LUT tensors into a token-contiguous rather than feature-contiguous layout. The online reorganization is fused into LUT operation, with minimal overhead while compatible with existing inference frameworks.
+Since vector LUT eliminates the need for lookup instructions, we can pack weights as flexible decimal indices.
+(ii) Cache-Aware Streamed Lookup , which prevents cache thrashing by performing table lookup within cache-friendly tiles. This design streamlines the precompute-lookup process: instead of generating and storing the entire LUT beforehand, each tile is precomputed on-demand and then looked up entirely within cache.
+
+ We implement and integrate Vec-LUT into llama.cpp  ( ggml-org, 2025 ) , with particular support for SOTA accuracy-bit-efficient ternary models. Our lossless weight packing can achieve b1.60 1 1 
+ 1 
+
+ The number indicates the BPW (bits per weight) precision ( I1 ) for ternary models, beyond b2.00 ( I2 ), providing the most compact ternary packing to date.
+We conduct a comprehensive evaluation on 5 edge devices and 3 LLMs (BitNet  ( 1bitLLM, 2024 ) , Llama 3  ( Mekkouri et al., 2024 ) , and Falcon  ( Falcon-LLM Team, 2024 ) ).
+Compared to SOTA frameworks (T-MAC  ( Wei et al., 2025 ) , bitnet.cpp  ( Ma et al., 2025 ) , and llama.cpp  ( ggml-org, 2025 ) ) requiring only CPUs, Vec-LUT achieves up to ( I1 ) and ( I2 ) speedup, saving energy by up to 2.1 .
+
+Moreover, Vec-LUT achieves a throughput of 273.5 tokens/s on an affordable CPU server ($0.50/h on AWS) under continuous batching workloads.
+Using only 2 CPU cores on Snapdragon 8 Elite, Vec-LUT even outperforms the NPU-based solution (llama.cpp’s Hexagon backend) by 1.1 , despite the device’s powerful NPU.
+
+ We summarize our main contributions as follows:
+
+ We propose vector LUT, a new paradigm for LUT-based inference. It constructs a unified LUT across all parallel tokens and performs a single lookup per weight index.
+
+ We present Vec-LUT, an efficient mpGeMM kernel built on the vector LUT paradigm, optimized with Vector LUT-Centric Tensor Layout and Cache-Aware Streamed Lookup.
+
+ We implement Vec-LUT with llama.cpp integration, outperforming SOTA LUT baselines by up to .
+
+ 2. Background and Motivation
+
+ Figure 3 . A minimal example of using LUT to calculate with FP16 and ternary of size 4. 
+
+ Figure 4 . mpGeMM latency vs. BPW on an Intel PC. Vec-LUT utilizes fewer BPWs (i.e., ) for lower latency, while MAD-based llama.cpp cannot achieve speedup with fewer BPWs. 
+
+ 2.1. Parallel Inference and Ultra-Low-Bit LLMs
+
+ 2.1.1. Edge applications of parallel LLM inference
+
+ Parallel inference , which processes multiple tokens in parallel, is one of the most critical workloads in today’s LLM-based applications.
+It is predominantly exercised in two scenarios: prefilling and parallel decoding.
+ (i) Prefilling of LLMs ingests multiple tokens (e.g., in a user prompt) simultaneously as input.
+Its latency directly affects the responsiveness of edge applications with long context inputs, such as GUI agents  ( Wen et al., 2024 ) and AIoT agents  ( Shen et al., 2025a ) .
+ (ii) Parallel decoding of LLMs generates multiple tokens simultaneously.
+Its performance not only determines the overall QoS in multi-app services  ( Shen et al., 2025b ; Li et al., 2025 ) , but also influences the effective decoding latency in parallel test-time scaling  ( Ehrlich et al., 2025 ; Chen et al., 2025b ) and speculative decoding  ( Leviathan et al., 2023 ; Chen et al., 2023 ) .
+Accelerating parallel inference on edge devices is therefore essential to meet the latency and throughput requirements of these applications, enabling the deployment of more capable models under resource constraints.
+
+ 2.1.2. Superiority of ternary LLMs in edge scenarios
+
+ As the bit-width of LLMs continues to shrink, ternary-valued models, where each weight takes value from {1,-1, 0}, emerge as a Pareto-optimal point in the accuracy-cost tradeoff. Their advantages manifest in two dimensions.
+ (i) Theoretical superiority. Recent research demonstrates the superior accuracy per joule   ( Huang et al., 2025 ) and accuracy per bit trade-offs   ( Liu et al., 2025 ) of ternary quantization. For example, Microsoft’s BitNet 2B costs only 0.4 GB memory  ( Ma et al., 2025 ) , but 4-bit models of similar accuracy require 1 GB. Also, TENET  ( Huang et al., 2025 ) and LUT Tensor Core  ( Mo et al., 2025 ) demonstrate the superior latency/energy efficiency of ternary LLMs with co-designed hardware.
+ (ii) Practical benefits. Past deployments from Microsoft (e.g., BitNet.cpp and T-MAC) have demonstrated ternary models can run smoothly on diverse x86/ARM/iOS edge devices using CPUs alone, including mobile phones, desktops (Microsoft Surface Book, Apple M2) and even Raspberry Pi. The running speed can even surpass NPUs. For example, T-MAC reports that a 4-bit 7B model reaches 18.7 tokens/s on Snapdragon X Elite CPUs, whereas the NPU attains only 10.4 tokens/s  ( Wei et al., 2025 ) .
+This effectively removes the dependence on GPUs/NPUs for LLM inference and opens significant potential for deployment across edge and IoT devices.
+
+ 2.1.3. LUT-based Ultra-Low-Bit LLM inference
+
+ LUT-based inference replaces runtime dequantization and multiplication with table lookup.
+As shown in Fig.  3 , take a ternary model with weights partitioned in groups of 4 as an example, it enumerates all possible bit patterns of weight groups (i.e., ), and then precomputes their dot products with the activation group .
+The precomputed results are stored in the table , obtaining table entries in total.
+
+ Then it traverses the actual weight matrix, and uses the weight groups as indices to directly look up the dot product without multiplication.
+LUT is suitable for low-bit, especially ternary models, for which the possible bit patterns in are limited to enumerate (e.g., for groups of 4).
+On top of this basic LUT design, our vector LUT paradigm constructs the table in the granularity of vectors, so each table entry stores precomputed results from multiple tokens contiguously.
+
+ 2.2. Limitations of Existing Approaches
+
+ We conduct in-depth profiling of both MAD-based (Multiply-Add) and scalar LUT-based mpGeMM kernels to diagnose their bottlenecks, and motivate our vector LUT design.
+
+ 2.2.1. Costly Dequantization in MAD-based mpGeMM
+
+ Conventional MAD-based mpGeMM must dequantize low-bit weights to hardware-supported precisions and then multiply them with activations in aligned precisions (e.g., INT8/FP16).
+The dequantization and multiplication overheads counteract the benefit of low-bit quantization, and even increase the latency, as demonstrated in Fig.  4 2 2 
+ 2 
+
+ Q# in the figure denotes the quantization formats used in llama.cpp, where # indicates the bits per weight (BPW). TQ# refers to the corresponding ternary quantization formats in llama.cpp. .
+Among MAD-based mpGeMM kernels in llama.cpp, the higher-BPW 8-bit kernel ( Q8_0 , dequantization-free) delivers lower latency than the 4-bit kernel ( Q4_0 ), and the 2-bit ( TQ2_0 ) ternary packing outperforms the sub-2-bit ( TQ1_0 ) one significantly.
+In contrast, our LUT-based approach directly leverages compactly packed weights for table lookup without dequantization or unpacking (more in § 3.3 ), yielding remarkable acceleration at low BPWs.
+
+ Table 1. Time breakdown of T-MAC’s mpGeMM kernel. Measured on an Orange Pi 5 Plus with a single thread. 
+
+ Precompute 
+ Lookup 
+ Accumulate 
+ Scale 
+
+ 0.8% 
+ 47.6% 
+ 25.0% 
+ 26.6% 
+
+ 0.7% 
+ 47.3% 
+ 25.5% 
+ 26.4% 
+
+ 2.2.2. Repetitive Lookup in Scalar LUT
+
+ Existing LUT-based kernels (e.g., T-MAC) can fully leverage the memory bandwidth for single-token generation. However, we observe a severe bandwidth underutilization (<40%) for parallel inference. We identify the reason is that existing LUT-based kernels adopt the scalar LUT paradigm ( table lookup), which constructs an independent table for each token, and then calls hardware lookup instructions (e.g., SIMD TBL instruction on ARM CPU and PSHUF on x86 CPU) to look up the table.We find that this paradigm fundamentally cannot achieve efficient reuse of both tables and indices simultaneously.
+
+ During parallel inference with tokens, the kernel must construct tables, each randomly accessed times.
+T-MAC reuses each table across all indices before loading the next, but incurs repetitive table loading and lookup with non-contiguous memory access within tables.
+The alternative—reusing each index across tables—would cause non-contiguous memory access across tables or even frequent LUT swapping, with even higher overhead.
+Both reuse strategies in scalar LUT lead to severe memory-bandwidth underutilization and substantially increased latency.
+
+In some cases, scalar-LUT kernels even underperform MAD-based kernels (more in § 5.2 ).
+
+ As shown in Table  1 , even optimized with hardware instructions, “Lookup” (including weight loading and table lookup) still takes up nearly half of T-MAC’s single-thread mpGeMM latency.
+In contrast, Vec-LUT will reduce the lookup cost to below 1% (details in § 5.4 ).
+
+ 2.3. Insight and Opportunities
+
+ 2.3.1. Unified table shared by all tokens
+
+ Based on the analysis in § 2.2.2 , we propose the vector LUT paradigm.
+Our key insight is that instead of constructing a separate table for each token, we build a unified table shared across all parallel tokens, replacing independent lookups with a single lookup . This transformation eliminates repeated non-contiguous memory accesses, converts them into contiguous accesses for each weight index, and removes the dependency on hardware LUT instructions.
+Given the high proportion of “Lookup” cost in T-MAC (Table  1 ), vector LUT is expected to deliver up to kernel-level speedup by effectively eliminating lookup overhead. Vec-LUT reduces lookup cost to below 1% in § 5.4 .
+
+ 2.3.2. Other opportunities by not relying on hardware lookup instructions
+
+ Besides the key opportunity in § 2.3.1 , vector LUT brings two more potential gains by not relying on hardware lookup instructions.
+ (i) Accumulation reduction with larger indexing range. 
+To satisfy the bit-width requirements of SIMD hardware lookup instructions, existing kernels only allow a indexing range with a 4-bit index.
+In contrast, vector LUT allows up to a indexing range with an 8-bit index (details in Fig.  6 ).
+It reduces the required lookup and accumulation count by (twice lookup and accumulation for 4-bit index compared to 8-bit index), providing up to additional kernel speedup (see Table  1 accumulate cost).
+ (ii) Enhanced versatility and efficiency with flexible sub-2-bit packing. 
+To utilize SIMD acceleration,
+existing MAD-based kernels impose strict weight shape requirements (e.g., by multiples of 256 in llama.cpp’s TQ1_0 and TQ2_0   ( compilade, 2024 ) ), which significantly limits their generality.
+In contrast, vector LUT can pack weights of almost any shapes more compactly for memory saving, without compromising performance or accuracy.
+
+ 3. Design
+
+ Based on the insight in § 2.3 , we propose the vector LUT paradigm for parallel ultra-low-bit LLM inference, and design the Vec-LUT mpGeMM kernel (§ 3.1 and § 3.2 ).
+
+ To effectively support this paradigm, we also need to solve the challenges of (i) tensor layout design to align with the vector LUT paradigm, and (ii) the LUT access design to avoid cache thrashing. We propose two optimizations accordingly: (i) Vector LUT-Centric Tensor Layout that improves memory bandwidth utilization with a contiguous layout (details in § 3.3 , and (ii) Cache-Aware Streamed Lookup that enhances cache hit and register reuse with cache-aware tiling and streamed precomputing-lookup execution (details in § 3.4 ).
+
+ Figure 5 . Overview of the Vec-LUT mpGeMM kernel. 
+
+ 3.1. System Overview
+
+ Figure  5 shows the overview of Vec-LUT’s mpGeMM kernel.
+It involves two stages: offline weight transformation and runtime LUT computation .
+ (i) At the offline stage , Vec-LUT flexibly packs floating-point weights to low-bit integers, and then permutes them to a tile-contiguous layout. The transformed weights will be directly used as lookup indices at runtime.
+ (ii) At the runtime stage , Vec-LUT transposes feature-contiguous activations (common in inference frameworks like llama.cpp) to token-contiguous, and then performs LUT precomputing and lookup in tiles.
+Specifically, the vector LUT contains precomputed results from the activation (introduced in § 2.1.3 ), and each lookup index (transformed from weights) maps to a vector of precomputed results (i.e., lookup).
+
+ Our design includes the core algorithm (§ 3.2 ), layout optimizations (§ 3.3 ), and lookup scheme optimizations (§ 3.4 ).
+The offline stage mainly involves layout optimizations, including flexible sub-2-bit packing and tile-contiguous packed weight layout, which will be introduced in § 3.3 .
+The runtime stage combines layout and lookup scheme optimizations.
+Layout optimizations, including token-contiguous LUT layout and the corresponding activation and output transformation, will be introduced in § 3.3 .
+Lookup scheme optimizations, including locality-aware LUT tiling, streamed precomputing-lookup execution and INT16-INT32 hierarchical accumulation, will be introduced in § 3.4 .
+
+ Table 2. Notations for mpGeMM: . 
+
+ Tensor 
+ Description 
+
+ Weight 
+
+ Activation 
+
+ Output 
+
+ Dimension 
+ Description 
+
+ Out. Feature 
+
+ In. Feature 
+
+ Token Length 
+
+ 3.2. Vector LUT Algorithm
+
+ Algorithm 1 Vec-LUT’s Core Algorithm 
+
+ input :  Activation of shape , 
+
+ Packed weights of shape 
+
+ where is the group size of packed weights. 
+
+ output :  Result of shape 
+
+ 1 
+ ; 
+
+ 2 
+ for to do 
+
+ 3 
+ for to do 
+
+ 4 
+ ; // Shared index among 
+
+ 5 
+ for to do 
+
+ 6 
+ ; // Vector add 
+
+ 7 
+ Function Precompute( ) : 
+
+ 8 
+ for to do 
+
+             ; // Sub-tables 
+
+ 9 
+ for to do 
+
+ 10 
+ ; // Enumerated index 
+
+ 11 
+ if then 
+
+ 12 
+ for to do 
+
+ 13 
+ ; // Add 
+
+ 14 
+ else if then 
+
+ 15 
+ for to do 
+
+ 16 
+ ; // Sub 
+
+ 17 
+ else 
+
+ 18 
+ Continue; // Nop 
+
+ 19 
+ return LUT 
+
+ 20 
+ Function GetSign( ) : 
+
+ 21 
+ ; 
+
+ 22 
+ return // -th trit (in ) of 
+
+ Figure 6 . Mappings among packed weights (bits and decimal), unpacked weights (ternary), and precomputed LUT rows. The LUT row index is equal to the decimal value of packed weights, avoiding extra conversion. 
+
+ The Vector LUT-based mpGeMM algorithm (described in Alg.  1 ) is the core of Vec-LUT.
+It includes two steps: LUT precompute and Table lookup & Accumulate . We’ll introduce the details below.
+
+ LUT precompute ingests the activation and builds the vector LUT.
+For an activation , of shape , Vec-LUT traverses the dimension of in groups of (line 8), and precomputes a sub-table of shape for each group (line 9 to 18).
+This produces a unified table containing sub-tables.
+In of shape , is calculated by:
+
+ (1) 
+
+ where, GetSign extracts the -th trit (i.e., ternary value, ranging ) from an integer , which represents the operation (i.e., subtraction (sub), nop, or addition (add)) to the -th row in the -th group of activation , to calculate the -th row of results in the -th sub-table of .
+For example, when , .
+Fig.  6 shows a complete view of mappings between indices and corresponding ternary weights, for both (2-bit packing) and (1.6-bit packing).
+As a result, each sub-table in contains table entries of length , representing the possible combinations (with sub, nop, and add) of the rows in the -th group of activation .
+
+ After precomputing , Table lookup & Accumulate traverses the transformed weights in tiles, and uses each packed byte as an index for table lookup.
+Fig.  6 shows the mappings from indices to results (i.e., corresponding rows in the vector LUT).
+Continuing with the example, Vec-LUT looks up the table with index 23 and gets , which is the precomputed result for this specific weight pattern ( ).
+The results are then accumulated to obtain the token-contiguous output of shape .
+Specifically, is calculated by:
+
+ (2) 
+
+ in which, each packed index (of uint8 ) in ranges from 1 to , where   3 3 
+ 3 
+
+ To be precise, the uint8 index range is (Dec. in Fig.  6 ). .
+
+ The core difference between vector LUT and existing scalar LUT is that Vec-LUT precomputes (line 4 to 6) and looks up (line 10 to 18) the LUT in the granularity of vectors, instead of single elements.
+This significantly reduces random non-contiguous memory access in scalar LUT, with the technical challenges solved by § 3.3 and § 3.4 .
+
+ 3.3. Vector LUT-Centric Tensor Layout
+
+ Vec-LUT adopts the Vector LUT-Centric Tensor Layout to keep memory access contiguous in vector LUT.
+It includes token-contiguous layout for activations, LUTs, and outputs, and tile-contiguous layout for weights.
+Besides, we propose flexible sub-2-bit packing for a compact weight layout without shape restriction and performance degradation.
+
+ Token-contiguous LUT layout
+
+ To improve the memory bandwidth utilization during lookup and accumulation, Vec-LUT layouts the LUT of shape in row-major, keeping the token dimension contiguous.
+This ensures contiguous memory access during vector addition in the inner loop (e.g., line 6 in Alg.  1 ),
+and leads to an up to speedup, when applied with the weight layout below (more in § 5.5 ).
+The activation and accumulated output also adopt this token-contiguous layout to keep aligned with the LUT.
+
+ Tile-contiguous packed weight layout
+
+ To further reduce the accumulation count and improve memory bandwidth utilization, Vec-LUT adopts the tile-contiguous packed weight layout.
+It packs the ternary weights into bytes (e.g., uint8 ) for direct LUT indexing (details in Fig.  6 ).
+This byte-wise packing bypasses the bit-width limitation in existing kernels, leading to a remarkable reduction of the accumulation count, as mentioned in § 2.3 .
+Then, each weight tile (details in § 3.4 ) is flattened and contiguously stored in bytes to ensure tile-wise contiguous access.
+The tiles are then permuted by the input feature ( ) to keep aligned with the loop order in Alg.  1 .
+
+ Flexible sub-2-bit weight packing
+
+ Unlike existing kernels which have strict shape requirements (mentioned in § 2.3.2 ), Vec-LUT adopts a flexible and lossless sub-2-bit packing method to further reduce the memory footprint without performance degradation.
+Fig. 6 shows Vec-LUT’s two basic packing methods, the 1.6-bit ( ) and 2-bit ( ) packing, which already have much looser shape requirements (i.e., ) compared to existing kernels (e.g., llama.cpp).
+Vec-LUT further combines these two packing methods by applying different packings for different groups of weights.
+This further expands the weight shape support to almost any values  4 4 
+ 4 
+
+ The condition is . , and always achieves a near-1.6-bit BPW for common weight shapes.
+
+ Fused activation and output transformation
+
+ In most inference frameworks (e.g., llama.cpp), the activations and outputs are in a feature-first layout, which is different from Vec-LUT’s token-first layout.
+Therefore, to integrate into these frameworks, Vec-LUT needs extra transposition and reverse-transposition for activations and outputs, respectively.
+To minimize the overhead of these extra operations, we fuse them into LUT precomputing and results accumulation, achieving significant end-to-end inference acceleration (up to in prefilling and in parallel decoding in § 5.3 ).
+
+ 3.4. Cache-Aware Streamed Lookup
+
+ Figure 7 . Tiled tensors in Vec-LUT. The LUT is tiled by sub-tables ( ) and tokens ( ) for locality. 
+
+ Vec-LUT adopts the Cache-Aware Streamed Lookup scheme to address the cache thrashing issue caused by large LUT storage.
+It includes locality-aware LUT tiling and the streamed precomputing-lookup execution that perform LUT-related operations in high-speed caches, and INT16-INT32 hierarchical accumulation that improves the accumulation throughput within limited cache bandwidth.
+
+ Locality-aware LUT tiling
+
+ To reduce the LUT memory footprint (hundreds of MiBs if not tiled) while reducing random access during lookup, Vec-LUT adopts a locality-aware tiling strategy.
+As shown in Fig.  7 ,
+it tiles the LUT by sub-tables ( ) with a tile size of , and by tokens ( ) with a tile size of .
+The rows of sub-tables are not tiled as they will be randomly accessed during table lookup.
+This reduces the LUT memory footprint by up to , and the optimal tile size depends on hardware specifications (details in § 4 ).
+In our implementation, it achieves KiB level LUT size per tile, which is sufficient to fit in typical L1 cache, achieving less than 10% cache-miss overhead in VTune  ( Intel Corporation, 2025 ) profiling.
+
+ Streamed precomputing-lookup execution
+
+ To reduce memory copy from main memory to cache, we take a further step to streamline LUT precomputing and lookup by tiles.
+Since each tile is sufficiently small to fit in high-speed cache, Vec-LUT can conduct all LUT-related memory access solely in cache.
+Compared to precomputing the entire table in the main memory (existing kernels’ practice), this streamed execution provides up to inference speedup, combined with the tiling design above (evaluated in § 5.5 ).
+
+ INT16-INT32 hierarchical accumulation
+
+ Besides the locality issues, another source of the memory pressure is the precision mismatch during accumulation.
+
+Following llama.cpp and the models’ official implementations on Huggingface, the activations are per-token symmetrically quantized to INT8 for input, with results accumulated in INT32 for output.
+This avoids overflow but reduces arithmetic throughput by compared to INT8.
+
+To address this, we adopt a hierarchical accumulation design that uses INT16 to bridge INT8 and INT32:
+(i) LUT precomputing from INT8 (activations) to INT16 (LUT elements).
+(ii) Intra-block accumulation in INT16 (LUT elements and block-wise intermediates).
+It doesn’t involve clipping or scaling, and won’t cause overflow as long as the block size .
+(iii) Inter-block accumulation from INT16 (intermediates) to INT32 (outputs).
+With sufficiently large (e.g., when ), this hierarchy significantly improves accumulation throughput, without introducing numerical error.
+
+ 4. Implementation
+
+ We implement and integrate Vec-LUT into llama.cpp, the most popular open-source LLM inference framework on edge devices with SOTA performance.
+Vec-LUT supports two lossless packing methods: I1 (b1.60) and I2 (b2.00).
+We integrate them as two custom quantization types in llama.cpp and implement our optimizations within the mpGeMM kernel, without modifying the high-level inference flow.
+Due to the tensor layout mismatch, we implement the optional activation and output transformation steps, and fuse them with LUT precomputing and accumulation, as described in § 3.3 .
+
+ Topological precomputing
+
+ To further reduce the LUT precomputing cost, we adopt a topological precomputing method that minimizes the operations required.
+It’s based on the observation that there are many repetitive calculations when precomputing different entries in the LUT.
+Vec-LUT avoids them by reusing intermediates, as shown in Figure  8 .
+Topological precomputing reduces the number of operations from (as in the vanilla Alg.  1 ) to , providing a precomputing speedup (e.g., by when ).
+
+ Figure 8 . Examples of topological precomputing to reduce redundant calculations by reusing intermediates. Dependencies of LUT entries: . 
+
+ Tile size selection
+
+ Vec-LUT determines all system parameters offline, including group size , accumulation block size , and tile sizes and .
+Specifically,
+Vec-LUT can directly calculate the optimal tile size and based on hardware specifications, ensuring its out-of-box efficiency without tuning.
+
+ (i) Determine by SIMD width.
+
+ The gain of tiling comes from a reduced memory footprint while being able to utilize hardware parallelism (e.g., SIMD addition).
+Therefore, it is optimal to minimize while keeping it as multiples of the maximum SIMD width in INT16 (the accumulation precision).
+For example, ARM NEON (128-bit)  ( Arm Limited, 2025a ) requires , and AVX2 (256-bit)  ( Intel Corporation, 2022b ) requires .
+In our evaluation, is empirically the most performant and universal configuration.
+
+ (ii) Determine by L1 cache size.
+
+ The gain of tiling comes from reusing output registers when accumulating from different LUT channels (i.e., ) to the same output row (i.e., ), while not exceeding L1 cache size.
+Therefore, it is optimal to maximize below the cache-decided threshold, i.e., for INT16 accumulation.
+We use when and when during evaluation on most devices, except the AWS Graviton 3 server that performs best with .
+
+ 5. Evaluation
+
+ We conduct a comprehensive evaluation across 3 real-world ternary LLMs and 5 devices, in both single and multi-thread.
+The key takeaways are as follows:
+
+ Vec-LUT outperforms all baselines (both LUT-based and MAD-based) on tested devices, with 1.5–5.0 , 1.2–4.1 , and 1.4–3.0 average speedup in the mpGeMM benchmark, end-to-end prefilling, and parallel decoding, respectively.
+
+ Vec-LUT’s I1 (b1.60), which is the most compact ternary packing to date, outperforms all sub-2-bit baselines by up to , , and , in the mpGeMM benchmark, end-to-end prefilling, and parallel decoding, respectively.
+
+ Vec-LUT can seamlessly support mixed prefilling and decoding workloads like in continuous batching, achieving a 273.5 tokens/s throughput ( of llama.cpp) on an affordable CPU server ($0.50/h on AWS).
+
+ Vec-LUT on CPU can match or surpass NPU inference performance, achieving 1.1 speedup over llama.cpp’s Hexagon backend using only 2 CPU cores on Snapdragon 8 Elite.
+
+ Vec-LUT optimizes not just inference speed, but also energy efficiency, improving tokens/Joule by up to 2.1 and 1.8 over llama.cpp and T-MAC, respectively.
+
+ Table 3. The support matrix of models, frameworks, and packings. llama.cpp falls back to 4-bit on HF BitNet 3B. LUT-based packings are underlined. 
+
+ Frame- 
+
+ works 
+
+ Packing 
+
+ Methods 
+
+ BPWs 
+
+ HF BitNet 
+
+ 3B  ( 1bitLLM, 2024 ) 
+
+ Llama3 
+
+ 8B  ( Mekkouri et al., 2024 ) 
+
+ Falcon3 
+
+ 1B  ( Falcon-LLM Team, 2024 ) 
+
+ Ours 
+ I2 
+ 2.00 
+
+ I1 
+ 1.60 
+
+ T-MAC 
+ INT_N 
+ 2.00 
+
+ bitnet.cpp 
+ I2_S 
+ 2.00 
+
+ TL2 
+ 1.67 
+
+ llama.cpp 
+ TQ2_0 
+ 2.06 
+ Q4_0 
+
+ TQ1_0 
+ 1.69 
+ Q4_0 
+
+ Table 4. Specifications of tested devices. We only use performance cores for evaluation. 
+
+ Device Name (Type) 
+ Chip/Processor Name 
+ ISA & SIMD 
+ Tested Cores 
+ L1D Cache per Core 
+
+ Intel PC 
+ Intel Core i7-13700k 
+ x86 AVX2 (256-bit) 
+ 4 
+ 48 KiB 
+
+ Legion 5 Pro (Laptop) 
+ AMD Ryzen 7 5800H 
+ x86 AVX2 (256-bit) 
+ 4 
+ 32 KiB 
+
+ Orange Pi 5 Plus (SBC) 
+ RK3588 (ARM Cortex-A76) 
+ ARM NEON (128-bit) 
+ 4 
+ 64 KiB 
+
+ Xiaomi 15 (Smartphone) 
+ QCOM Snapdragon 8 Elite 
+ ARM NEON (128-bit) 
+ 2 
+ 96 KiB 
+
+ AWS Graviton 3 (Server) 
+ ARM Neoverse-V1 
+ ARM SVE (256-bit) 
+ 8 
+ 64 KiB 
+
+ (a) Single-thread mpGeMM 
+
+ (b) Multi-thread mpGeMM 
+
+ Figure 9 . mpGeMM kernel benchmark across devices and threads, using real-world LLMs’ GeMM shapes. 
+
+ (a) Single-thread prefilling 
+
+ (b) Multi-thread prefilling 
+
+ Figure 10 . End-to-end prefilling comparison across models, devices and threads. Sub-2-bit packings are hatched. 
+
+ 5.1. Experimental Setup
+
+ Devices
+
+ We evaluate Vec-LUT on 5 edge devices, as listed in Table  4 .
+We evaluate both single-thread and multi-thread inference, and only use performance cores since efficient cores would cause performance degradation for all frameworks in multi-thread inference.
+
+ Baseline frameworks and packings
+
+ We compare Vec-LUT with 3 baseline frameworks  5 5 
+ 5 
+
+ Unless otherwise noted, we use llama.cpp (#833e2b7), T-MAC (#8f29b96), and bitnet.cpp (#8f75f99) in our evaluation; llama.cpp (#5748be5), with Hexagon NPU support, is used specifically for a comparison with NPU (§ 5.7 ). and 5 packings as listed in Table  3 .
+(i) llama.cpp  ( ggml-org, 2025 ) is the state-of-the-art MAD-based inference framework for ternary LLMs. It has two MAD-based packings: TQ1_0 (b1.69) and TQ2_0 (b2.06).
+(ii) T-MAC  ( Wei et al., 2025 ) is the state-of-the-art LUT-based mpGeMM kernel for ternary LLMs. It uses TVM  ( Chen et al., 2018 ) for kernel tuning, and is integrated with llama.cpp for end-to-end inference. It has one LUT-based packing: INT_N (b2.00).
+(iii) bitnet.cpp  ( Wang et al., 2025 ) is Microsoft’s official inference framework for ternary LLMs, built atop llama.cpp. Its LUT-based kernel is based on T-MAC. It has 3 packings supporting different devices and models: MAD-based I2_S (b2.00), and LUT-based TL1 (b2.00) and TL2 (b1.67).
+We fail to run bitnet.cpp (#8f75f99) on tested ARM devices, and only test it on x86 devices with supported packings.
+
+ Models and quantizations
+
+ We use 3 real-world ternary LLMs to evaluate Vec-LUT. The models and packings that support them are listed in Table  3 .
+We include both 2-bit and sub-2-bit packing for comparison as long as supported by models, frameworks, and devices.
+One exception is that llama.cpp falls back to Q4_0 (b4.50) quantization for HF BitNet 3B, as it only supports weight shapes divisible by 256.
+Although not our baseline for comparison due to the large gap in BPW ( ), we still show its evaluation results.
+
+ Tasks and metrics
+
+ The evaluation is focused on system performance, rather than model accuracy, since our method is lossless for ternary weights.
+The main evaluation includes a kernel benchmark and 3 end-to-end comparisons.
+In § 5.2 , we compare operator throughput (runs/s, higher is better) of the mpGeMM kernel.
+In § 5.3 , we compare token throughput (tokens/s, higher is better) on 3 real-world workloads, including prefilling (§ 5.3.1 ), parallel decoding (§ 5.3.2 ), and continuous batching (§ 5.3.2 ) that dynamically mixes prefilling and decoding.
+Additionally, we compare energy efficiency (tokens/Joule, higher is better) in § 5.6 .
+
+ 5.2. mpGeMM Kernel Benchmark
+
+ We evaluate the mpGeMM kernel performance on different devices in different threads, using real-model GeMM shapes (results in Fig.  9 ).
+T-MAC is tuned for tested GeMM shapes.
+bitnet.cpp is excluded as it doesn’t provide a kernel-level benchmark tool, and is similar to T-MAC’s design.
+
+ Comparison with MAD-based mpGeMM
+
+ Both I1 and I2 packing of Vec-LUT outperform MAD-based llama.cpp in all test cases.
+When comparing in similar BPWs (i.e., I1 (b1.60) vs. TQ1_0 (b1.69) and I2 (b2.00) vs. TQ2_0 (b2.06)), Vec-LUT respectively achieve 3.4–4.7 and 1.7–2.9 speedup in single-thread mpGeMM, and 2.9–3.7 and 1.6–2.8 speedup in multi-thread mpGeMM, averaged among GeMM shapes.
+Notably, Vec-LUT’s I1 achieves comparable or slightly higher performance than I2 , while llama.cpp’s TQ1_0 is significantly slower than TQ2_0 , which demonstrates the bit-scaling efficiency of Vec-LUT.
+
+ Comparison with scalar LUT-based mpGeMM
+
+ Vec-LUT also outperforms scalar LUT-based T-MAC in all test cases.
+Specifically, Vec-LUT’s I2 (b2.00) achieves 1.8–3.2 and 1.5–1.9 average speedup over T-MAC’s INT_N (b2.00) in single-thread and multi-thread mpGeMM, respectively.
+In some cases (e.g., Intel PC and AMD laptop), T-MAC cannot outperform llama.cpp’s MAD-based TQ2_0 , which proves the necessity of our vector LUT design for parallel inference.
+
+ Speedup with different threads
+
+ Although Vec-LUT outperforms baselines in different threads, the improvement in multi-thread is less significant than in single-thread.
+For example, the speedup of Vec-LUT’s I1 over llama.cpp’s TQ1_0 drops from 3.4–4.7 in single-thread to 2.9–3.7 in multi-thread.
+The main reason is that during LUT precomputing, different threads access the activation concurrently, and compete for the main memory bandwidth.
+
+ 5.3. End-to-End LLM Inference
+
+ We evaluate the end-to-end inference throughput on different devices, threads, and workloads (prefilling, parallel decoding, and continuous batching).
+We follow llama.cpp’s practice to quantize output and token embedding weights to Q6_K and Q4_K , respectively  ( compilade, 2024 ) .
+We denote llama.cpp’s TQ2_0 and TQ1_0 as Q4_0 explicitly when they fall back on unsupported GeMM shapes.
+bitnet.cpp is only evaluated on x86 devices since it fails to run on the tested ARM devices.
+
+ 5.3.1. Prefilling
+
+ The prefilling evaluation covers all devices, frameworks, and models, with different prompt lengths and thread configurations (results in Fig.  10 ).
+
+ Comparison with MAD-based inference
+
+ There are 3 MAD-based baselines: llama.cpp’s TQ1_0 (b1.69) and TQ2_0 (b2.06), and bitnet.cpp’s I2_S (2.00).
+Vec-LUT’s I2 (b2.00) outperforms them consistently on different devices, by 3.0–4.1 , 1.5–2.9 , and 1.6–2.3 in single-thread, and 2.7–3.5 , 1.2–2.6 , and 1.2–2.2 in multi-thread, averaged among different models and prompt lengths.
+For sub-2-bit packing specifically, Vec-LUT’s I1 (b1.60) outperforms llama.cpp’s TQ1_0 by 3.1–4.0 in single-thread and 2.5–3.0 in multi-thread.
+Despite the overall speedup (consistent with § 5.2 ), llama.cpp’s Q4_0 on AWS Graviton 3 is an exception.
+The main reason is that llama.cpp’s 4-bit kernel is highly optimized on ARM devices with hardware intrinsics, outperforming both its 2-bit kernel and T-MAC.
+Considering the large gap in memory requirements (by ), Vec-LUT is still preferable in memory-constrained scenarios.
+
+ Comparison with scalar LUT-based inference
+
+ There are 2 LUT-based baselines: T-MAC’s INT_N (b2.00) and bitnet.cpp’s TL2 (b1.67).
+Vec-LUT outperforms both of them, except HF BitNet 3B prefilling on the smartphone in single-thread.
+When comparing in similar BPWs (i.e., Vec-LUT’s I2 (b2.00) vs. T-MAC, and I1 (b1.67) vs. bitnet.cpp’s TL2 ), Vec-LUT respectively achieves 1.1–2.6 and 1.9–2.4 single-thread speedup, and 1.3–2.0 and 1.7–1.8 multi-thread speedup.
+
+ 5.3.2. Parallel Decoding and Continuous Batching
+
+ The parallel decoding evaluation is conducted on the PC and server in multi-thread, to reflect real-world deployment configurations.
+We measure the decoding throughput with a fixed prompt length and token generation length (16), and varying batch sizes (results in Fig.  11 ).
+We also evaluate continuous batching, to demonstrate Vec-LUT’s capability to support more complex parallel workloads with mixed prefilling and decoding.
+
+ Parallel decoding
+
+ Vec-LUT achieves similar speedup in parallel decoding as in prefilling, with up to , , and improvements over T-MAC, bitnet.cpp, and llama.cpp, respectively.
+Despite the overall improvements, we notice 2 exceptions.
+(i) llama.cpp’s Q4_0 still outperforms Vec-LUT for HF BitNet 3B on AWS Graviton 3, due to the same reason explained in § 5.3.1 .
+(ii) bitnet.cpp’s MAD-based I2_S (b2.00) slightly outperforms Vec-LUT on Intel PC and AMD laptop with Falcon 1B. The main reason is that Falcon 1B has much smaller in its GeMM shapes (e.g., in Falcon 1B vs. in Llama3 8B), which limits the benefit from table lookup, for both vector and scalar LUT.
+In practice, the switching point can be determined by profiling.
+Besides, the concurrent memory access, as discussed in § 5.2 , also makes Vec-LUT’s multi-thread acceleration less significant.
+
+ Continuous Batching
+
+ We conduct an end-to-end serving test with continuous batching to showcase Vec-LUT’s capability to support complex parallel workloads with mixed prefilling and decoding in dynamic batches.
+On an 8-core AWS Graviton 3 server that costs only $0.50/h, Vec-LUT’s I2 can serve Falcon 1B for a 273.5 tokens/s average throughput over 32 parallel requests, including 152.6 tokens/s prefilling and 120.9 tokens/s decoding, outperforming llama.cpp’s TQ2_0 by .
+This also demonstrates the viability of deploying ternary LLMs on affordable CPU servers, making advanced language models more accessible without requiring specialized hardware or expensive computational resources.
+
+ Figure 11 . Multi-thread parallel decoding comparison across models and devices. Sub-2-bit packings hatched. 
+
+ Figure 12 . Prefilling throughput of HF BitNet 3B on Intel PC, with Vec-LUT’s techniques applied step by step. Accum: hierarchical accumulation; Stream: streamed lookup; Topo: topological precomputing. 
+
+ Figure 13 . Prefilling throughput of HF BitNet 3B on Intel PC, with different prompt lengths. As the prompt length increases, Vec-LUT’s throughput improves, but T-MAC’s throughput remains nearly constant. 
+
+ Table 5. Vec-LUT’s latency breakdown in HF BitNet 3B prefilling. Measured with VTune  ( Intel Corporation, 2025 ) . 
+
+ Total 
+ Precomp. (%) 
+ Accum. (%) 
+ Lookup (%) 
+ Others (%) 
+
+ 15.05s 
+ 1.85 
+ 65.24 
+ 0.59 
+ 32.32 
+
+ Table 6. Energy efficiency (tokens/Joule) on AMD Ryzen 7 5800H with Llama3 8B (prefilling 256 tokens): Vec-LUT ( I2 ) vs. llama.cpp ( TQ2_0 ) and T-MAC ( INT_N ). 
+
+ #Threads 
+ llama.cpp 
+ T-MAC 
+ Vec-LUT 
+
+ 1 
+ 0.80 
+ 1.13 
+ 1.70 
+
+ 4 
+ 1.32 
+ 1.40 
+ 2.54 
+
+ Table 7. Throughput (tokens/s) on Snapdragon 8 Elite with Llama3 8B
+(prefilling 32/128 tokens): Vec-LUT ( I2 , CPU) vs. llama.cpp’s
+Hexagon backend ( Q4_0 , NPU). 
+
+ #Tokens 
+ llama.cpp 
+ Vec-LUT 
+ Vec-LUT 
+
+ (NPU) 
+ (single-thread) 
+ (dual-thread) 
+
+ 32 
+ 26.79 
+ 19.38 
+ 30.11 
+
+ 128 
+ 24.89 
+ 18.46 
+ 26.05 
+
+ 5.4. Breakdown Analysis
+
+ Table  5 shows the end-to-end prefilling latency breakdown of Vec-LUT.
+Non-mpGeMM operators (e.g., floating-point GeMM in Attention) take up 32% of the total latency,
+results accumulation (essentially vector addition) takes up 65% of the total latency, and precomputing and lookup consume little execution time.
+Notably, comparing to T-MAC (results in Table  1 ), the ratio of lookup cost drops from 47% to below 1%, and the ratio of accumulation increases from 25% to 64%.
+This validates our vector LUT paradigm that turns random and non-contiguous table lookup into contiguous vector addition, and could inspire future works on vector LUT-centric accelerator design.
+
+ 5.5. Ablation Study
+
+ Different techniques
+
+ Fig.  12 isolates the benefits of all main techniques of Vec-LUT, including vector LUT-centric tensor layout, hierarchical accumulation, streamed precomputing-lookup, topological precomputing, and locality-aware tiling.
+Specifically, the layout optimizations provide the initial 10.6–11.9 speedup, and the streamed LUT optimizations provide another 4.1–9.0 speedup.
+
+ Different input lengths and tile sizes
+
+ Fig.  13 shows Vec-LUT’s performance under different input lengths and -tiling sizes.
+Unlike T-MAC’s constant throughput despite increased parallel tokens,
+Vec-LUT’s throughput increases linearly with the prompt length, surpassing T-MAC at ( ),and reaches its peak when the prompt length equals -tiling size.
+Also, the tile size of 32 outperforms 64, consistent with the analysis in § 4 .
+
+ 5.6. Energy Efficiency
+
+ Table  6 compares the energy efficiency of Vec-LUT and baselines in both single-thread and multi-thread prefilling.
+Vec-LUT improves tokens/Joule by 1.9–2.1 over llama.cpp and by 1.5–1.8 over T-MAC, demonstrating substantial energy savings.
+These improvements stem from (i) LUT-based mpGeMM that eliminates costly dequantization and multiplication (vs. MAD-based llama.cpp), (ii) an efficient memory access pattern that reduces DRAM energy cost (vs. scalar LUT-based T-MAC), and (iii) higher throughput that amortizes fixed power overhead across more tokens per second.
+
+ 5.7. Comparison with NPU
+
+ Table  7 compares the throughput of Vec-LUT ( I2 , CPU) with llama.cpp’s Hexagon backend ( Q4_0 , NPU) on Snapdragon 8 Elite  6 6 
+ 6 
+
+ The Hexagon backend of llama.cpp (#833e2b7) doesn’t support fewer bits than 4. .
+With a single CPU core, Vec-LUT achieves 72%–74% of the NPU throughput; with two CPU cores, it reaches 1.05–1.12 , despite Snapdragon 8 Elite having a powerful NPU.
+By leveraging efficient LUT memory access, Vec-LUT enables CPU-based inference to match or surpass NPU-based inference on the same device, providing deployment flexibility without requiring NPU support.
+
+ 6. Discussion
+
+ 6.1. Different Hardware Platforms
+
+ Following existing LUT-based works  ( Wei et al., 2025 ; Wang et al., 2025 ) , we demonstrate Vec-LUT’s effectiveness on the ubiquitous and LUT-friendly CPU. It is particularly important for edge and IoT devices.
+Specifically, CPU has a good support for table lookup and vector addition (Vec-LUT’s main operations).
+Other hardware (e.g., GPU and NPU), although becoming prevalent on new-generation devices, are multiplication-centric, and don’t suit ultra-low-bit inference.
+Besides, it is often impractical to use them (e.g., GPU might be reserved for rendering only), or difficult to program them (e.g., the NPU ecosystem is quite closed and tends to support fixed quantization formats).
+Moreover, we hope Vec-LUT will inspire future research on vector LUT-centric hardware.
+
+ 6.2. Different Bits of Quantization
+
+ Current Vec-LUT implementation particularly targets the Pareto-optimal ternary LLMs. The idea of vector LUT could be extended to different bits (e.g., 1, 2, 3, 4-bit) by adapting the weight packing and indexing methods (e.g., in Fig.  6 ).
+Besides, Vec-LUT’s design is orthogonal to T-MAC’s bit decomposition technique, which decomposes n-bit weights to n of 1-bit weights for unified handling of different quantization bits.
+The main trade-off is that higher bits will increase the LUT size and lookup complexity.
+
+ 6.3. Combination with Existing Methods
+
+ Vec-LUT is primarily optimized for tasks with long inputs and short outputs (e.g., summarization) or parallel generation.
+For more diverse workloads, Vec-LUT can be combined with scalar LUT-based methods, switching between them based on the input token length to achieve end-to-end speedup (trade-off shown in Fig.  13 ).
+
+For example, when processing a single user request, it is optimal to use Vec-LUT during prefilling (parallel), and switch to scalar LUT-based kernels during decoding (usually not parallel), to minimize the end-to-end inference latency.
+
+Switching between vector and scalar LUT requires weight re-layout due to their different tiling strategies, incurring extra latency if converted at runtime or extra memory if pre-converted.
+
+ 7. Related Works
+
+ 7.1. Ultra-Low-Bit LLM Quantization
+
+ Large language models (LLMs) have demonstrated remarkable capabilities but require substantial resources for deployment.
+To mitigate this, low-bit quantization has emerged as a crucial technique to reduce model size while maintaining model accuracy.
+For example, LLM.int8()  ( Dettmers et al., 2022 ) and SmoothQuant  ( Xiao et al., 2023 ) adopt 8-bit quantization for both weights and activations to save memory and computation.
+GPTQ  ( Frantar et al., 2023 ) and AWQ  ( Lin et al., 2024 ) further compress the LLM weights to 4 and 3-bit with comparable accuracy to floating point baselines, while keeping activations at FP16 due to random outliers.
+Besides the post-training quantization (PTQ) methods above,
+quantization-aware training (QAT) methods (e.g., BitDistiller  ( Du et al., 2024 ) , EfficientQAT  ( Chen et al., 2025a ) , and ParetoQ  ( Liu et al., 2025 ) ) further push the bit width boundary to 2-bit and below.
+Moreover, Microsoft trains the native ternary (1.58-bit) LLM BitNet from scratch  ( Wang et al., 2023 ; Ma et al., 2024 ; Ma et al., 2025 ) , which is followed by the community with many emerging ternary LLMs  ( 1bitLLM, 2024 ; Mekkouri et al., 2024 ; Falcon-LLM Team, 2024 ; Kaushal et al., 2025 ) .
+However, the mixed-precision challenge of low-bit, especially ternary LLMs, remains unsolved and significantly hinders their practical deployment on current hardware.
+
+ 7.2. LUT-based mpGeMM Optimization
+
+ To efficiently support low-bit LLM inference without native hardware support of mpGeMM, LUT-based methods are proposed in replacement of conventional MAD-based methods (more in § 2.2 ).
+For example, LUT-GEMM  ( Park et al., 2024 ) first proposes LUT-based mpGeMM for low-bit LLMs on GPU.
+T-MAC  ( Wei et al., 2025 ) utilizes the table lookup instructions on CPU to accelerate LUT-based mpGeMM, and even outperforms GPU/NPU-based solutions in single-batch decoding.
+bitnet.cpp  ( Wang et al., 2025 ) , Microsoft’s official inference framework for ternary LLMs, extends T-MAC’s LUT-based kernel design with ternary-specific optimizations and achieves a remarkable inference speed on CPU.
+Architectural works (e.g., LUT Tensor Core  ( Mo et al., 2025 ) , TENET  ( Huang et al., 2025 ) , and T-SAR  ( Oh et al., 2025 ) ) further accelerate LUT-based mpGeMM by co-designing the LUT algorithm and hardware architecture, demonstrating the superior efficiency of LUT-based solutions.
+However, all of the existing methods adopt the scalar LUT paradigm, which is inefficient for parallel inference, as discussed in § 2.2.2 .
+
+ 8. Conclusion
+
+ We present Vec-LUT, a LUT-based mpGeMM kernel for parallel inference of ultra-low-bit LLMs on edge devices.
+Through the novel vector LUT paradigm that performs lookup, instead of lookup in existing scalar LUT-based kernels,
+Vec-LUT avoids repetitive table loading and lookup, and accelerates mpGeMM via fully utilizing the memory bandwidth. On the ubiquitous CPU backend with llama.cpp integration, Vec-LUT’s I1 (b1.60) and I2 (b2.00) achieve up to and prefilling speedup respectively, compared to baselines of similar BPWs.
+Moreover, Vec-LUT’s I1 is the most compact and versatile ternary packing for now.
+
+ Acknowledgements.
+
+This work is supported by NSFC (No.62402280), CPSF (No.2024M761683), Tsinghua University (AIR)-AsiaInfo Technologies (China), Inc. Joint Research Center for 6G Network and Intelligent Computing, and Xiongan AI Institute.
+
+ References
+
+ 1bitLLM (2024) 
+ 1bitLLM 
+
+ Bitnet_b1_58-3b .
+
+ Hugging Face .
+
+ Note: https://huggingface.co/1bitLLM/bitnet_b1_58-3B Reproduction of BitNet b1.58 paper, trained on RedPajama dataset for 100B tokens 
+
+ Cited by: §1 ,
+ §1 ,
+ Table 3 ,
+ §7.1 .
+
+ Apple Inc. (2025) 
+ Apple Inc. 
+
+ Apple intelligence gets even more powerful with new capabilities across apple devices .
+
+ Apple Inc. , Cupertino, California .
+
+ Note: https://www.apple.com/newsroom/2025/06/apple-intelligence-gets-even-more-powerful-with-new-capabilities-across-apple-devices/ Press Release 
+
+ Cited by: §1 .
+
+ Arm Limited (2025a) 
+ Arm Limited 
+
+ Neon – improve the multimedia user experience .
+
+ Note: Arm Technology WebsiteAccessed May 8, 2025 
+
+ External Links: Link 
+
+ Cited by: §1 ,
+ §4 .
+
+ Arm Limited (2025b) 
+ Arm Limited Neoverse v1: a revolution in high performance computing (Website)
+
+ Arm Limited .
+
+ External Links: Link 
+
+ Cited by: §1 .
+
+ Chen et al. (2023) 
+ C. Chen, S. Borgeaud, G. Irving, J. Lespiau, L. Sifre, and J. Jumper 
+
+ Accelerating large language model decoding with speculative sampling .
+
+ arXiv preprint arXiv:2302.01318 .
+
+ Cited by: §1 ,
+ §2.1.1 .
+
+ Chen et al. (2025a) 
+ M. Chen, W. Shao, P. Xu, J. Wang, P. Gao, K. Zhang, and P. Luo 
+
+ EfficientQAT: efficient quantization-aware training for large language models .
+
+ In Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) ,
+
+ pp. 10081–10100 .
+
+ Cited by: §1 ,
+ §7.1 .
+
+ Chen et al. (2025b) 
+ M. Chen, B. Hui, Z. Cui, J. Yang, D. Liu, J. Sun, J. Lin, and Z. Liu 
+
+ Parallel scaling law for language models .
+
+ In Advances in Neural Information Processing Systems ,
+
+ Vol. 38 .
+
+ Cited by: §1 ,
+ §2.1.1 .
+
+ Chen et al. (2018) 
+ T. Chen, T. Moreau, Z. Jiang, L. Zheng, E. Yan, H. Shen, M. Cowan, L. Wang, Y. Hu, L. Ceze, et al. 
+
+ TVM: an automated End-to-End optimizing compiler for deep learning .
+
+ In 13th USENIX Symposium on Operating Systems Design and Implementation (OSDI 18) ,
+
+ pp. 578–594 .
+
+ Cited by: §5.1 .
+
+ compilade (2024) 
+ compilade 
+
+ Ggml-quants: ternary packing for TriLMs and BitNet b1.58 .
+
+ Note: GitHub Pull Request #8151 
+
+ External Links: Link 
+
+ Cited by: §2.3.2 ,
+ §5.3 .
+
+ Dettmers et al. (2022) 
+ T. Dettmers, M. Lewis, Y. Belkada, and L. Zettlemoyer 
+
+ LLM.int8(): 8-bit matrix multiplication for transformers at scale .
+
+ Advances in neural information processing systems 35 , pp. 30318–30332 .
+
+ Cited by: §1 ,
+ §7.1 .
+
+ Ding et al. (2025) 
+ X. Ding, H. Wu, Y. Yang, S. Jiang, Q. Zhang, D. Bai, Z. Chen, and T. Cao 
+
+ StreamMind: unlocking full frame rate streaming video dialogue through event-gated cognition .
+
+ In Proceedings of the IEEE/CVF International Conference on Computer Vision ,
+
+ pp. 13448–13459 .
+
+ Cited by: §1 .
+
+ Du et al. (2024) 
+ D. Du, Y. Zhang, S. Cao, J. Guo, T. Cao, X. Chu, and N. Xu 
+
+ BitDistiller: unleashing the potential of sub-4-bit LLMs via self-distillation .
+
+ In Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) ,
+
+ pp. 102–116 .
+
+ Cited by: §1 ,
+ §7.1 .
+
+ Ehrlich et al. (2025) 
+ R. Ehrlich, B. Brown, J. Juravsky, R. Clark, C. Ré, and A. Mirhoseini 
+
+ CodeMonkeys: scaling test-time compute for software engineering .
+
+ arXiv preprint arXiv:2501.14723 .
+
+ Cited by: §1 ,
+ §2.1.1 .
+
+ Falcon-LLM Team (2024) 
+ Falcon-LLM Team 
+
+ The falcon 3 family of open models .
+
+ Note: https://huggingface.co/blog/falcon3 
+
+ Cited by: §1 ,
+ §1 ,
+ Table 3 ,
+ §7.1 .
+
+ Frantar et al. (2023) 
+ E. Frantar, S. Ashkboos, T. Hoefler, and D. Alistarh 
+
+ GPTQ: accurate post-training quantization for generative pretrained transformers .
+
+ In International Conference on Learning Representations ,
+
+ Cited by: §1 ,
+ §7.1 .
+
+ ggml-org (2025) 
+ Llama.cpp: llm inference in c/c++ 
+
+ External Links: Link 
+
+ Cited by: §1 ,
+ §5.1 .
+
+ Huang et al. (2025) 
+ Z. Huang, R. Ma, S. Cao, R. Shu, I. Wang, T. Cao, C. Chen, and Y. Xiong 
+
+ Tenet: an efficient sparsity-aware LUT-centric architecture for ternary LLM inference on edge .
+
+ arXiv preprint arXiv:2509.13765 .
+
+ Cited by: §1 ,
+ §2.1.2 ,
+ §7.2 .
+
+ Ikonomidis et al. (2025) 
+ M. Ikonomidis, T.J. Alumbaugh, M. Sherwood, and C. Brick 
+
+ Gemma 3 on mobile and web with google ai edge .
+
+ Note: Google Developers BlogAccessed December 5, 2025 
+
+ External Links: Link 
+
+ Cited by: §1 .
+
+ Intel Corporation (2022a) 
+ Intel Corporation Intel ® core ™ i7-13700k processor (Website)
+
+ Intel Corporation .
+
+ External Links: Link 
+
+ Cited by: §1 .
+
+ Intel Corporation (2022b) 
+ Intel Corporation 
+
+ Intrinsics for intel ® advanced vector extensions 2 (intel ® avx2) .
+
+ Intel Corporation .
+
+ Note: Intel ® C++ Compiler Classic Developer Guide and Reference, Version 2021.10. Accessed May 8, 2025 
+
+ External Links: Link 
+
+ Cited by: §1 ,
+ §4 .
+
+ Intel Corporation (2025) 
+ Intel Corporation 
+
+ Fix performance bottlenecks with intel ® vtune ™ profiler .
+
+ Note: Intel Developer WebsiteAccessed May 8, 2025 
+
+ External Links: Link 
+
+ Cited by: §3.4 ,
+ Table 5 .
+
+ Kaushal et al. (2025) 
+ A. Kaushal, T. Vaidhya, A. Mondal, T. Pandey, A. Bhagat, and I. Rish 
+
+ Surprising effectiveness of pretraining ternary language model at scale .
+
+ In International Conference on Learning Representations ,
+
+ pp. 40478–40525 .
+
+ Cited by: §1 ,
+ §7.1 .
+
+ kinfey (2024) 
+ kinfey 
+
+ Getting started - generative ai with phi-3-mini: running phi-3-mini in intel ai pc .
+
+ Note: Microsoft Developer Community Blog, Microsoft Tech CommunityUpdated May 22, 2024, Version 4.0. Accessed December 5, 2025 
+
+ External Links: Link 
+
+ Cited by: §1 .
+
+ Leviathan et al. (2023) 
+ Y. Leviathan, M. Kalman, and Y. Matias 
+
+ Fast inference from transformers via speculative decoding .
+
+ In International Conference on Machine Learning ,
+
+ Vol. 202 , pp. 19274–19286 .
+
+ Cited by: §1 ,
+ §2.1.1 .
+
+ Li et al. (2025) 
+ B. Li, Y. Wang, H. Ma, L. Chen, J. Xiao, and S. Wang 
+
+ MobiLoRA: accelerating lora-based llm inference on mobile devices via context-aware kv cache optimization .
+
+ In Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) ,
+
+ pp. 23400–23410 .
+
+ Cited by: §1 ,
+ §2.1.1 .
+
+ Lin et al. (2024) 
+ J. Lin, J. Tang, H. Tang, S. Yang, W. Chen, W. Wang, G. Xiao, X. Dang, C. Gan, and S. Han 
+
+ AWQ: activation-aware weight quantization for on-device LLM compression and acceleration .
+
+ In Proceedings of Machine Learning and Systems ,
+
+ Vol. 6 , pp. 87–100 .
+
+ Cited by: §1 ,
+ §7.1 .
+
+ Liu et al. (2025) 
+ Z. Liu, C. Zhao, H. Huang, S. Chen, J. Zhang, J. Zhao, S. Roy, L. Jin, Y. Xiong, Y. Shi, et al. 
+
+ ParetoQ: improving scaling laws in extremely low-bit LLM quantization .
+
+ arXiv preprint arXiv:2502.02631 .
+
+ Cited by: §1 ,
+ §2.1.2 ,
+ §7.1 .
+
+ Ma et al. (2025) 
+ S. Ma, H. Wang, S. Huang, X. Zhang, Y. Hu, T. Song, Y. Xia, and F. Wei 
+
+ BitNet b1.58 2b4t technical report .
+
+ arXiv preprint arXiv:2504.12285 .
+
+ Cited by: §1 ,
+ §1 ,
+ §2.1.2 ,
+ §7.1 .
+
+ Ma et al. (2024) 
+ S. Ma, H. Wang, L. Ma, L. Wang, W. Wang, S. Huang, L. Dong, R. Wang, J. Xue, and F. Wei 
+
+ The era of 1-bit LLMs: all large language models are in 1.58 bits .
+
+ arXiv preprint arXiv:2402.17764 .
+
+ Cited by: §1 ,
+ §7.1 .
+
+ Mehdi (2024) 
+ Y. Mehdi 
+
+ Introducing copilot+ pcs .
+
+ Note: The Official Microsoft BlogAccessed May 8, 2025 
+
+ External Links: Link 
+
+ Cited by: §1 .
+
+ Mekkouri et al. (2024) 
+ M. Mekkouri, M. Sun, L. von Werra, P. Cuenca, O. Sanseviero, and T. Wolf 
+
+ Fine-tuning LLMs to 1.58bit: extreme quantization made easy .
+
+ Note: https://huggingface.co/blog/1_58_llm_extreme_quantization 
+
+ Cited by: §1 ,
+ §1 ,
+ Table 3 ,
+ §7.1 .
+
+ Mo et al. (2025) 
+ Z. Mo, L. Wang, J. Wei, Z. Zeng, S. Cao, L. Ma, N. Jing, T. Cao, J. Xue, F. Yang, et al. 
+
+ LUT tensor core: a software-hardware co-design for LUT-based low-bit LLM inference .
+
+ In Proceedings of the 52nd Annual International Symposium on Computer Architecture ,
+
+ External Links: Document 
+
+ Cited by: §2.1.2 ,
+ §7.2 .
+
+ NVIDIA Corporation (2020) 
+ NVIDIA Corporation 
+
+ NVIDIA a100 tensor core gpu architecture .
+
+ Technical report 
+
+ NVIDIA Corporation .
+
+ Note: Accessed May 8, 2025 
+
+ External Links: Link 
+
+ Cited by: §1 .
+
+ Oh et al. (2025) 
+ H. Oh, K. Nam, R. Bhattacharjya, H. Chen, T. Das, S. Yun, S. Jang, A. Ding, N. Dutt, and M. Imani 
+
+ T-SAR: a full-stack co-design for CPU-only ternary LLM inference via in-place SIMD ALU reorganization .
+
+ arXiv preprint arXiv:2511.13676 .
+
+ Cited by: §7.2 .
+
+ Park et al. (2024) 
+ G. Park, B. Park, M. Kim, S. Lee, J. Kim, B. Kwon, S. J. Kwon, B. Kim, Y. Lee, and D. Lee 
+
+ LUT-GEMM: quantized matrix multiplication based on LUTs for efficient inference in large-scale generative language models .
+
+ In International Conference on Learning Representations ,
+
+ Cited by: §1 ,
+ §7.2 .
+
+ Qualcomm Technologies, Inc. (2024) 
+ Qualcomm Technologies, Inc. 
+
+ Unlocking on-device generative AI with an NPU and heterogeneous computing .
+
+ Technical report 
+
+ Qualcomm Technologies, Inc. .
+
+ Note: Accessed May 8, 2025 
+
+ External Links: Link 
+
+ Cited by: §1 .
+
+ Shen et al. (2025a) 
+ L. Shen, Q. Yang, Y. Zheng, and M. Li 
+
+ AutoIOT: LLM-driven automated natural language programming for AIoT applications .
+
+ In Proceedings of the 31st Annual International Conference on Mobile Computing and Networking ,
+
+ pp. 468–482 .
+
+ Cited by: §1 ,
+ §2.1.1 .
+
+ Shen et al. (2025b) 
+ Z. Shen, Y. He, Z. Wang, Y. Zhang, G. Sun, W. Ye, and A. Li 
+
+ EdgeLoRA: an efficient multi-tenant llm serving system on edge devices .
+
+ In Proceedings of the 23rd Annual International Conference on Mobile Systems, Applications and Services ,
+
+ pp. 138–153 .
+
+ Cited by: §1 ,
+ §2.1.1 .
+
+ Wang et al. (2023) 
+ H. Wang, S. Ma, L. Dong, S. Huang, H. Wang, L. Ma, F. Yang, R. Wang, Y. Wu, and F. Wei 
+
+ BitNet: scaling 1-bit transformers for large language models .
+
+ arXiv preprint arXiv:2310.11453 .
+
+ Cited by: §7.1 .
+
+ Wang et al. (2025) 
+ J. Wang, H. Zhou, T. Song, S. Cao, Y. Xia, T. Cao, J. Wei, S. Ma, H. Wang, and F. Wei 
+
+ Bitnet.cpp: efficient edge inference for ternary LLMs .
+
+ In Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) ,
+
+ pp. 9305–9322 .
+
+ External Links: Document 
+
+ Cited by: §1 ,
+ §5.1 ,
+ §6.1 ,
+ §7.2 .
+
+ Wei et al. (2025) 
+ J. Wei, S. Cao, T. Cao, L. Ma, L. Wang, Y. Zhang, and M. Yang 
+
+ T-MAC: CPU renaissance via table lookup for low-bit LLM deployment on edge .
+
+ In Proceedings of the Twentieth European Conference on Computer Systems ,
+
+ External Links: Document 
+
+ Cited by: §1 ,
+ §1 ,
+ §1 ,
+ §2.1.2 ,
+ §5.1 ,
+ §6.1 ,
+ §7.2 .
+
+ Wen et al. (2024) 
+ H. Wen, Y. Li, G. Liu, S. Zhao, T. Yu, T. J. Li, S. Jiang, Y. Liu, Y. Zhang, and Y. Liu 
+
+ AutoDroid: LLM-powered task automation in android .
+
+ In Proceedings of the 30th Annual International Conference on Mobile Computing and Networking ,
+
+ pp. 543–557 .
+
+ Cited by: §1 ,
+ §2.1.1 .
+
+ Xiao et al. (2023) 
+ G. Xiao, J. Lin, M. Seznec, H. Wu, J. Demouth, and S. Han 
+
+ Smoothquant: accurate and efficient post-training quantization for large language models .
+
+ In International Conference on Machine Learning ,
+
+ pp. 38087–38099 .
+
+ Cited by: §1 ,
+ §7.1 .
+
+ Yuan et al. (2024) 
+ J. Yuan, C. Yang, D. Cai, S. Wang, X. Yuan, Z. Zhang, X. Li, D. Zhang, H. Mei, X. Jia, et al. 
+
+ Mobile foundation model as firmware .
+
+ In Proceedings of the 30th Annual International Conference on Mobile Computing and Networking ,
+
+ pp. 279–295 .
+
+ Cited by: §1 .
+
+ Appendix A Artifact Appendix
+
+ A.1. Abstract
+
+ The source code for this work is vlut.cpp , available at https://github.com/OpenBitSys/vlut.cpp .
+Pre-converted GGUF models are hosted on HuggingFace at https://huggingface.co/collections/XXXXyu/vlutcpp .
+Detailed evaluation instructions ( Evaluation.md ) and all scripts are in the evaluation/ directory of the repository.
+
+ The instructions below focus on a minimal reproduction of vlut.cpp on a single device with one pre-converted model ( 1 hour).
+Extending to other models and devices is straightforward (same scripts, different MODEL_DIR and DEVICE_NAME ).
+A full comparison against all baselines requires additional setup described in Evaluation.md ( 1 day per device).
+
+ A.2. Artifact check-list (meta-information)
+
+ • 
+
+ Algorithm: vector LUT-based mpGeMM 
+
+ • 
+
+ Compilation: CMake 3.14, C++17 (GCC 9 / Clang 10) 
+
+ • 
+
+ Model: pre-converted GGUF models, available at https://huggingface.co/collections/XXXXyu/vlutcpp 
+
+ • 
+
+ Run-time environment: Ubuntu 20.04+ / WSL2 / Android 
+
+ • 
+
+ Hardware: x86_64 AVX2 or ARMv8 NEON/SVE CPU; 4 GB RAM (inference only) or 24 GB RAM (manual model conversion) 
+
+ • 
+
+ Execution: exclusive access to performance cores 
+
+ • 
+
+ Metrics: kernel throughput (runs/s), token throughput (tokens/s) 
+
+ • 
+
+ Output: CSV summaries, PDF figures via Python plotting 
+
+ • 
+
+ Experiments: GeMM benchmark, end-to-end prefilling, end-to-end batched decoding 
+
+ • 
+
+ How much disk space required (approximately)?: 16 GB for vlut.cpp models; 64 GB for full comparison with baselines 
+
+ • 
+
+ How much time is needed to prepare workflow (approximately)?: 30 min (build + model download) 
+
+ • 
+
+ How much time is needed to complete experiments (approximately)?: 1 hour for minimal reproduction; 1 day per device for full comparison 
+
+ • 
+
+ Publicly available?: Yes 
+
+ • 
+
+ Code licenses (if publicly available)?: MIT 
+
+ A.3. Description
+
+ A.3.1. How to access
+
+ • 
+
+ Source code: https://github.com/OpenBitSys/vlut.cpp 
+
+ • 
+
+ Pre-converted models: https://huggingface.co/collections/XXXXyu/vlutcpp 
+
+ A.3.2. Hardware dependencies
+
+ • 
+
+ Minimum: x86_64 CPU with AVX2, or ARMv8 CPU with NEON/SVE, 4 GB RAM
+
+ • 
+
+ Paper devices: Intel Core i7-13700K (PC), AMD Ryzen 7 5800H (laptop), RK3588/Cortex-A76 (Orange Pi 5 Plus SBC), Snapdragon 8 Elite (Xiaomi 15), ARM Neoverse-V1 (AWS Graviton 3)
+
+ A.3.3. Software dependencies
+
+ • 
+
+ OS: Linux (Ubuntu 20.04+), Android (Termux), or WSL2
+
+ • 
+
+ Build: CMake 3.14, C++17 (GCC 9 or Clang 10)
+
+ • 
+
+ Python 3.10 with huggingface_hub , pandas , matplotlib 
+
+ A.3.4. Models
+
+ Pre-converted GGUF models for vlut.cpp are hosted at https://huggingface.co/collections/XXXXyu/vlutcpp :
+
+ • 
+
+ HF BitNet 3B: XXXXyu/bitnet_b1_58-3B-vlut-gguf 
+
+ • 
+
+ Llama3 8B: XXXXyu/Llama3-8B-1.58-100B-tokens-vlut-gguf 
+
+ • 
+
+ Falcon3 1B: XXXXyu/Falcon3-1B-Instruct-1.58bit-vlut-gguf 
+
+ For manual model conversion or baseline evaluation, use the original HuggingFace weights (see Evaluation.md ).
+
+ A.4. Installation
+
+ A.4.1. Build from source.
+
+ Clone the repository and build with CMake:
+
+ ⬇ 
+
+ git clone https :// github . com / OpenBitSys / vlut . cpp . git 
+
+ cd vlut . cpp 
+
+ cmake - B build 
+
+ cmake -- build build -- config Release - j4 
+
+ Optional CMake flags: -DVLUT_SVE=ON for ARM SVE (e.g., AWS Graviton 3); -DTABLE_ENTRY_SIZE=<N> to change the -tile size (default: 32).
+
+ A.4.2. Set up Python and download models.
+
+ Install Python dependencies and download pre-converted GGUF models. Store each model in a directory named after the model’s short name:
+
+ ⬇ 
+
+ pip install huggingface_hub pandas matplotlib 
+
+ # download pre-converted models (example: Llama3 8B) 
+
+ hf download XXXXyu / Llama3 -8 B -1.58-100 B - tokens - vlut - gguf \ 
+
+ ggml - model - I1_V_2 . gguf ggml - model - I2_V_4 . gguf \ 
+
+ -- local - dir ~/ models / Llama3 -8 B -1.58-100 B - tokens 
+
+ Repeat for other models, replacing the repository ID and -local-dir accordingly.
+
+ A.5. Experiment Workflow
+
+ A.5.1. Quick functional check.
+
+ Verify the build by running a single batched-decoding pass:
+
+ ⬇ 
+
+ ./ build / bin / llama - batched \ 
+
+ - m ~/ models / Llama3 -8 B -1.58-100 B - tokens / ggml - model - I1_V_2 . gguf \ 
+
+ - p " I believe " - np 32 - n 16 - t 4 - ngl 0 \ 
+
+ -- temp 0.5 -- repeat - penalty 1.5 
+
+ The model should load without errors and print generated text from 32 parallel sequences.
+
+ A.5.2. Minimal reproduction (one device, one model).
+
+ Set environment variables and run the three benchmarks:
+
+ ⬇ 
+
+ export DEVICE_NAME = mydevice 
+
+ export MODEL_DIR =~/ models / Llama3 -8 B -1.58-100 B - tokens 
+
+ # 1. GeMM kernel benchmark (single- and multi-threaded) 
+
+ ./ evaluation / scripts / bench - gemm . sh " $DEVICE_NAME " 1 256 
+
+ ./ evaluation / scripts / bench - gemm . sh " $DEVICE_NAME " 4 256 
+
+ # 2. End-to-end prefilling 
+
+ DEVICE_NAME =" $DEVICE_NAME " MODEL_DIR =" $MODEL_DIR " \ 
+
+ ./ evaluation / scripts / bench - e2e - prefill . sh 
+
+ # 3. End-to-end batched decoding 
+
+ DEVICE_NAME =" $DEVICE_NAME " MODEL_DIR =" $MODEL_DIR " \ 
+
+ ./ evaluation / scripts / bench - e2e - batch . sh 
+
+ Raw results (CSV/log) are written to directories under evaluation/ , named results_gemm_${DEVICE_NAME} , results_e2e_prefill_${DEVICE_NAME} , and results_e2e_batch_${DEVICE_NAME} .
+The scripts benchmark all vlut.cpp quantization variants found in MODEL_DIR and skip missing baselines with warnings.
+
+ A.5.3. Other models and devices.
+
+ To evaluate additional models, change MODEL_DIR and re-run Steps 2–3 (the GeMM benchmark uses built-in shapes and only needs to run once per device).
+To evaluate additional devices, run on different hardware with a new DEVICE_NAME (results saved with different folder names).
+
+ A.5.4. Full paper comparison.
+
+ The same scripts automatically benchmark baselines ( llama.cpp , T-MAC , bitnet.cpp ) when their repositories and model files are present.
+Place all repositories as siblings in the same workspace and prepare baseline model files as described in Evaluation.md .
+Note that T-MAC and bitnet.cpp may require re-compilation per model or quantization variant.
+
+ A.6. Evaluation and Expected Results
+
+ Generate figures and summary reports from raw results.
+Each plotting script accepts --single-thread , --multi-thread , or --both (default):
+
+ ⬇ 
+
+ python evaluation / scripts / plot / plot_gemm_combined . py 
+
+ python evaluation / scripts / plot / plot_e2e_prefill_combined . py 
+
+ python evaluation / scripts / plot / plot_e2e_batch_combined . py 
+
+ Output PDF figures are saved to evaluation/figures/ and CSV reports to evaluation/reports_*/ .
+The device identifier mydevice is recognized by the plotting scripts as a built-in dummy identifier.
+The paper’s canonical identifiers are: pc_intel , laptop_amd , orangepi , smartphone , aws_arm .
+
+ Absolute throughput varies by hardware, but relative speedup trends should match the paper:
+ vlut.cpp generally outperforms baselines in GeMM throughput, prefilling speed, and parallel decoding throughput; the I1 quantization remains competitive while using fewer bits.
+On AWS Graviton 3, llama.cpp ’s Q4_0 for HF BitNet 3B can be relatively strong due to ARM-specific 4-bit kernel optimizations.
+Without baselines, CSV speedup reports will be incomplete—verify raw results and figures instead.
+
+ A.7. Experiment Customization
+
+ A.7.1. Build-time options.
+
+ vlut.cpp exposes two CMake flags that affect performance:
+
+ • 
+
+ -DTABLE_ENTRY_SIZE=<N> : -tile size (default: 32). Larger values (e.g., 64) may improve throughput on some CPUs.
+
+ • 
+
+ -DVLUT_SVE=ON : enable ARM SVE intrinsics (e.g., AWS Graviton 3).
+
+ A.7.2. Quantization types.
+
+ Five Vec-LUT packings are available ( I1_V , I1_V_2 , I2_V , I2_V_4 , I2_V_8 ), controlling the -tiling and packed weight layout. All five are provided as pre-converted models on HuggingFace. The examples above use I1_V_2 and I2_V_4 , which are performant on most devices. To convert models with a specific packing manually, see Evaluation.md .
+
+ A.7.3. Benchmark script arguments.
+
+ The GeMM script takes positional arguments: bench-gemm.sh <device> <threads> <seq_len> [entry_size] .
+The end-to-end scripts accept environment variables to override defaults:
+
+ • 
+
+ Prefilling ( bench-e2e-prefill.sh ): PROMPT_LENGTH (default 128,256,512 ), THREAD_COUNT (default 1,4 ), REPEAT_COUNT (default 3 ).
+
+ • 
+
+ Batched decoding ( bench-e2e-batch.sh ): PARALLEL_SEQS (default 64,128,256 ), THREAD_COUNT (default 4 ), PREFILL_LEN (default 16 ), TOKEN_GEN_LENS (default 16 ).
+
+ A.7.4. Automated configuration search.
+
+ search-config.sh sweeps over -tile sizes (16, 32, 64) and thread counts (1, 4, 8) to find the best configuration for a given device. Results are written to evaluation/results_search/ .
+
+ A.7.5. Other models.
+
+ Beyond the three models evaluated in the paper, vlut.cpp also supports more ternary models. Convert and evaluate them following the instructions in Evaluation.md .
+
+ A.8. Notes
+
+ • 
+
+ Set the CPU governor to performance mode and minimize background processes for stable results.
+
+ • 
+
+ On heterogeneous CPUs (e.g., ARM big.LITTLE), use --cpu-mask and --cpu-strict to pin inference to performance cores.
+
+ • 
+
+ The end-to-end scripts delete target result directories before writing; back up results if needed.
+
+ • 
+
+ If you encounter an awk error in bench-gemm.sh , replace test-to-csv.sh with test-to-csv-backup.sh in the script.
+
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+
+ L
+ A 
+ T
+ E 
+
+ xml 
+
+ .
+
+ Instructions for reporting errors
+
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+
+ Click the "Report Issue" ( ) button, located in the page header.
+
+ Tip: You can select the relevant text first, to include it in your report.
+
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 
+

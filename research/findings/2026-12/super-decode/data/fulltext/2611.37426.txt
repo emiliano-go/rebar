@@ -1,0 +1,1186 @@
+https://arxiv.org/html/2611.37426
+ 
+
+ GPUFreeLinScaleLLM: Architecting Memory Hierarchy for Scalable LLM Inference on SIMD Multicores 
+
+ Skip to main content 
+
+ Report GitHub Issue
+
+ × 
+
+ Title: 
+
+ Content selection saved. Describe the issue below:
+
+ Description: 
+
+ Submit without GitHub 
+ Submit in GitHub 
+
+ Why HTML? 
+
+ Report Issue 
+
+ Back to Abstract 
+
+ Download PDF 
+
+ Contents 
+
+ Reading mode 
+
+ Colour theme 
+
+ Abstract 
+
+ I Introduction 
+
+ II Comparison of GPU and Multicore AVX Systems for LLM Execution 
+
+ II-A Multicore Superscalar CPU with AVX and Shared System Memory 
+
+ II-B Central Architectural Observation 
+
+ III Related Work 
+
+ III-A Hardware Data Prefetching 
+
+ III-B AVX-512 and OpenMP Parallelization 
+
+ III-C Memory Access Flow in MVM and MMM 
+
+ III-D Memory Controller and DRAM Contention 
+
+ IV Characterization of MVM on Unicore System 
+
+ IV-A SIMDization of MVM Kernel 
+
+ IV-B SIMD Acceleration Exposes the L2 Prefetch-Timeliness Bottleneck 
+
+ V MVM on Multi-Core System 
+
+ V-A Memory-Hierarchy Organization for SIMD Multicore 
+
+ V-B Near-compulsory DRAM traffic and Multicore scaling performance follows memory-controller count 
+
+ V-C Performance Comparison with GPU-based System 
+
+ V-D Complete LLM Decode Steps on GPUFreeLinScaleLLM 
+
+ VI MMM Performance on LinScaleLLM Architecture 
+
+ VII Conclusion and Future work 
+
+ References 
+
+ License: CC Zero
+
+arXiv:2611.37426v1 [cs.DC] 27 Nov 2026
+
+ GPUFreeLinScaleLLM : Architecting Memory Hierarchy for Scalable LLM Inference on SIMD Multicores
+
+ Madhumitha Basetti, Aryabartta Sahu
+
+ Affiliation:  
+Department of CSE
+ IIT Guwahati, India
+ Email: {m.basetti, asahu}@iitg.ac.in
+
+ Affiliation:  
+
+ Affiliation:  
+
+ Vishva Ranjan Singh, Devashree Tripathy
+
+ Affiliation:  
+Department of CSE
+ IIT Bhubaneswar, India
+ Email: {a25cs09019,devashreetripathy}@iitbbs.ac.in
+
+ Affiliation:  
+
+ Abstract
+
+ Matrix-Vector Multiplication (MVM) and Matrix-Matrix Multiplication (MMM) are two critical computational kernels in Large Language Model (LLM) inference, with their relative importance varying across the prefill and decode phases. While prefill processes multiple tokens concurrently and is dominated by compute-intensive MMM, decode repeatedly executes memory-intensive MVM for single-token generation. This work investigates the memory-hierarchy and scalability characteristics of SIMDized LLM inference on multicore processors.
+
+ We propose a memory-hierarchy organization for a SIMD multicore architecture, termed LinScaleLLM , in which L1 and L2 caches are private to each core, while the L3 cache and DRAM controller/channel are shared among clusters of four processors. We first characterize SIMDized MVM execution and show that SIMD acceleration reduces arithmetic work while increasing the rate of weight consumption, L2 cache access latency a primary bottleneck to multicore scaling. To address this bottleneck, we consider private L2 cache per each core and investigate a lightweight, latency-aware private-L2 prefetching strategy that decouples prefetch lookahead from prefetch degree. For regular MVM access streams, deeper lookahead with a low prefetch degree improves prefetch timeliness without substantially increasing DRAM traffic. The D12/K1 (12 cache line look ahead and 1 degree) configuration achieves an L2 demand-miss rate of approximately 3.2–3.4% up to 16 cores. With improved prefetch timeliness, memory bandwidth becomes the dominant scalability constraint. Provisioning memory-controller resources with increasing core count restores scalability, achieving up to 127.55 speedup on a 64-core system, with MVM performance comparable to standard and high-end GPUs. On complete llama.cpp decode steps of Llama-3.2-1B in Sniper, the organization generates a token 114.0 faster on 64 cores than one scalar core without prefetching, and AVX-512 performs within 1.2% of AVX2. We further characterize SIMDized prefill and show that MMM benefits substantially from data reuse, achieving up to 12.20 SIMD speedup on a single core and 8.97 SIMD speedup at eight cores, with an overall 71.23 speedup over the single-core non-SIMD baseline.
+
+ Index Terms: 
+
+SIMD, MVM Acceleration, LLM, OpenMP, Cache Prefetch, Scaling
+
+ I Introduction 
+
+ Matrix-Vector Multiplication (MVM) and Matrix-Matrix Multiplication (MMM)
+are two of the most critical computational kernels in Large Language Model
+(LLM) inference. However, their relative importance varies significantly
+between the prefill and decode phases of autoregressive LLM
+inference. In high-end GPU-based server, for prefill-heavy workloads such as long-context RAG and document summarization, prefill can account for approximately 70–90% of total execution time, whereas decode-heavy workloads, such as long-form code generation, can spend 70–95% of execution time in the decode phase due to repeated token-by-token generation and memory accesses [ 1 , 2 , 3 ] .
+As high-end GPU-based systems require large memory capacities to accommodate increasingly large LLMs, the high cost and limited availability of high-bandwidth memory inside the GPU card are becoming significant challenges for data-center deployments, where as memory cost per GB in CPU based system is relatively low.
+
+ During the prefill phase, multiple input tokens are processed concurrently, making matrix–matrix multiplication (MMM), , the dominant computation. Its arithmetic intensity (AI), defined as the ratio of arithmetic operations to data transferred from memory, is approximately for multiplying two matrices. Specifically, the computation requires about operations, while transferring approximately matrix elements, resulting in high arithmetic intensity and making MMM a compute-intensive kernel. The extensive reuse of matrix elements across computations enables efficient utilization of SIMD/vector units, tensor units, registers, and cache hierarchies, while tiling and blocking further enhance data reuse and reduce memory accesses. Consequently, accelerators optimized for MMM can achieve high prefill throughput, although their performance may be lower during single-token decoding.
+
+ MVM is particularly important for autoregressive decoding because the model repeatedly performs operations such as , for every generated token. Typically, only one new token is processed at each decoding step. Large LLM weight matrices must therefore be accessed repeatedly during the generation process. MVM operations become a dominant component of the decode phase. Unlike MMM, MVM provides relatively limited opportunities for data reuse. In MMM, the reuse of matrix elements across multiple computations provides significantly higher arithmetic intensity than MVM. Consequently, the MVM performance is often constrained by the memory subsystem rather than by the peak computational throughput of the processor. For a dense MVM involving an matrix, the arithmetic intensity can be approximated as . For large weight matrices, the dominant cost is therefore often the movement of model weights from the memory hierarchy. As a result, cache locality, memory bandwidth, prefetching, SIMD utilization, and parallel execution become critical factors in determining MVM performance.
+
+ To characterize this behavior, we profile GPU execution of the llama.cpp [ 4 ] inference engine using NVIDIA Nsight Compute [ 5 ] on GPU-based system. The quantized MVM is implemented as mul_mat_vec_q , which is MMVQ kernel. Our analysis shows that MMVQ kernels dominate decode-stage execution, accounting for up to 94% of total runtime, while other function consumes less than 6.1% (as shown in Table I ). Autoregressive decoding invokes many small MMVQ kernels per generated token, which causes frequent CPU–GPU launches. Also, a similar observation is reported in [ 6 ] , where the decode stage accounts for a substantially larger share of the total execution time than the prefill stage across different prompt-to-output token ratios. Furthermore, in most practical LLM inference scenarios, the input-to-output token ratio is less than one, further emphasizing the dominance of the decode stage in overall inference latency.
+
+ TABLE I : Decode-stage kernel time distribution across GPUs 
+
+ Kernel / Operation 
+ RTX 3060 (12GB) 
+ GTX 740 (4GB) 
+
+ MMVQ (matrix-vector) 
+ 92.1% 
+ 74.4 % 
+
+ MMVQ-small 
+ 2.5% 
+ 20.3% 
+
+ H2D memcpy 
+ 1.6% 
+ 2.6% 
+
+ Memset 
+ 2.6% 
+ 1.1% 
+
+ LayerNorm / RoPE etc. 
+ 0.5% 
+ 0.6% 
+
+ In a CPU-based system, where discrete GPUs are not available, this condition is even worse; the MVM kernel execution time constitutes 99% of total inference time.
+
+ TABLE II : Time share of prefill stage and decode stages for different prompt-to-output token ratios as reported in [ 6 ] , most of the time, the ratio of input token to output token is much less than 1 
+
+ Stage 
+ 64:1 
+ 16:1 
+ 8:1 
+ 4:1 
+ 2:1 
+ 1.33:1 
+ 1:1 
+
+ Prefill Stage (%) 
+ 11.04 
+ 2.80 
+ 1.45 
+ 0.74 
+ 0.37 
+ 0.25 
+ 0.19 
+
+ Decode Stage (%) 
+ 88.96 
+ 97.20 
+ 98.55 
+ 99.26 
+ 99.63 
+ 99.75 
+ 99.81 
+
+ (a) Headroom 
+
+ (b) Oracle capture 
+
+ Fig. 1 : Prefetching headroom and oracle-recoverable gain across workloads 
+
+ From an architectural perspective, LLM acceleration should therefore consider both MMM and MVM rather than optimizing matrix multiplication as a single homogeneous workload. The prefill phase is generally
+ MMM/GEMM-heavy and benefits primarily from high compute throughput and
+data reuse, whereas the decode phase is comparatively
+ MVM-heavy and is often limited by memory bandwidth, cache capacity,
+and data movement. This distinction is particularly relevant for CPU-centric LLM acceleration. For such systems, improving MVM execution through better cache management, prefetching, SIMD/AVX utilization, and core-level parallelism can provide substantial improvements in end-to-end LLM generation performance.
+
+ Figure 1 illustrates the prefetching headroom and oracle-recoverable performance gain for LLM inference. Experiments are conducted on memory access traces on ChampSim  [ 7 ] and used all state-of-the-art prefetchers including ip_stride, SPP, Berti, AMPM, Bingo, etc  [ 8 , 9 , 10 , 11 , 12 , 13 , 14 ] . ChampSim uses a trace-based simulation system with processor core without SIMD. In Fig. 1 (a), prefill exhibits limited remaining headroom of only 1.02–1.06×, indicating that existing prefetchers already capture most available benefit. Also, the MMM (prefil) have significantly higher arithmetic density. In contrast, decode shows substantially higher headroom of 1.27–1.29×, revealing considerable untapped prefetching potential. Fig. 1 (b) further shows that existing prefetchers capture only about 40–55% of the oracle IPC gain for decode workloads across LFM-350M, TinyLlama-1.1B, and Llama-3-8B. Here, the oracle is an offline, two-phase replay-like execution, where the oracle knows all the future memory accesses and prefetches before the miss happens. This gap motivates latency-aware lookahead prefetching to recover the remaining performance, particularly for memory-bound decode MVMs.
+
+ These constraints motivate the exploration of cost-effective multicore CPU architectures that can efficiently leverage SIMD parallelism and optimized memory hierarchies for scalable LLM inference. Also, motivate to a broader question: as SIMD acceleration increases the weight-consumption rate, how should the cache and memory hierarchy be designed to sustain MVM scaling with increasing core count? We show that the performance bottleneck shifts in two stages: from computation to private-L2 prefetch timeliness, and then to off-chip memory bandwidth.
+
+ The main contributions of this work are as follows:
+
+ • 
+
+ Memory-Hierarchy Characterization of SIMDized LLM Decoding: 
+We characterize the memory-hierarchy bottlenecks of SIMDized LLM decoding and show that SIMD acceleration substantially reduces arithmetic work while increasing weight-consumption rate in MVM kernels, making L2 cache access latency the first bottleneck to multicore scaling.
+
+ • 
+
+ Latency-Aware Private-L2 Prefetching: 
+We consider private L2 cache per each core and investigate a lightweight L2 prefetching strategy that emphasizes prefetch timeliness. For regular MVM access streams, increasing lookahead while maintaining a low prefetch degree improves timeliness without substantially increasing DRAM traffic. D12/K1 achieves a favorable balance, maintaining an L2 demand-miss rate of approximately 3.2-3.4% up to 16 cores.
+
+ • 
+
+ Memory-Bandwidth Provisioning for Multicore Scalability: 
+After alleviating private-L2 latency through timely prefetching, memory bandwidth becomes the dominant scalability constraint. We show that scaling SIMD cores under fixed memory-controller resources provides limited gains, whereas provisioning memory-controller resources with increasing core count restores scalability, achieving up to 127.55 speedup on 64 cores system, with performance comparable to MVM execution on standard and high-end GPUs.
+
+ • 
+
+ LLM Prefill on derived SIMDized Multicore: 
+In contrast to decoding, the MMM kernel in prefill benefits substantially from data reuse and compute intensity. Using the same prefetch and architectural configuration as MVM, the SIMD execution of MMM achieves up to 12.20 speedup on a single core and 8.97 SIMD speedup at eight cores. Combining SIMD and multicore parallelism on octa core system yields an overall 71.23 speedup over the single-core non-SIMD baseline.
+
+ • 
+
+ Evaluation on Real LLM Decoding: 
+Simulating complete llama.cpp decode steps of Llama-3.2-1B in Sniper, we show that the time per token falls with
+the number of memory controllers reaching
+ 114.0 speedup on 64 cores over one scalar core without prefetching, with AVX2 and AVX-512 within 1.2% of each other.
+
+ II Comparison of GPU and Multicore AVX Systems for LLM Execution 
+
+ The performance of Large Language Models (LLMs) is determined not only by the computational capability of the processing units but also by the ability of the memory subsystem to supply data efficiently. In particular, memory capacity, memory bandwidth, data locality, and data movement are critical factors in determining LLM execution performance . This creates an interesting opportunity for multicore CPU systems equipped with SIMD extensions such as AVX2 and AVX-512. Although GPUs offer significantly higher parallel computational throughput, multicore CPU systems can provide access to much larger system DRAM capacities at a potentially lower cost per GB. With appropriate memory optimization, SIMD utilization, and data-access scheduling, multicore systems can become viable platforms for executing memory-intensive LLM workloads, particularly when the model size exceeds the available GPU VRAM. The following diagram illustrates the fundamental architectural differences between the two systems, particularly the organization of compute units, memory hierarchy, and data movement.
+
+ Fig. 2 : Difference between GPU based system and AVX based multicore system. 
+
+ subsection GPU-based system and its limitations A GPU-based system consists of thousands of parallel processing units designed to execute computationally intensive operations, particularly matrix multiplication (MMM) and matrix-vector multiplication (MVM). Modern GPUs use dedicated high-bandwidth memory, such as HBM2e, HBM3, or GDDR, physically located on the GPU card. This memory, commonly referred to as GPU VRAM, provides high bandwidth to the GPU’s computational units. During LLM execution, model weights are generally loaded into GPU VRAM, allowing the GPU to access them directly without repeatedly transferring them from CPU memory.
+ An important architectural distinction is that GPU VRAM and CPU system DRAM are two physically separate memory pools with different address spaces in a conventional discrete-GPU system . CPU system DRAM is connected to the CPU through its memory controllers, whereas GPU VRAM is connected to the GPU’s memory controllers. Data movement between these two memory domains typically takes place over PCIe or another high-speed GPU interconnect. Consequently, the available GPU VRAM capacity directly influences the size of the LLM that can be accommodated for efficient execution. Although GPUs provide excellent computational throughput and memory bandwidth, their performance can still become memory-bandwidth-bound, particularly during autoregressive decoding. During decoding, repeated MVM operations fetch large portions of model weights for generating successive tokens. Furthermore, GPU VRAM capacity is relatively limited compared with the system DRAM available in many server configurations, and high-capacity GPU memory configurations can be expensive.
+
+ II-A Multicore Superscalar CPU with AVX and Shared System Memory 
+
+ A multicore superscalar CPU system provides an alternative architecture for LLM execution. In this architecture, multiple CPU cores independently execute instructions using superscalar execution pipelines, while SIMD extensions such as AVX2 and AVX-512 enable each core to perform operations on multiple data elements using a single instruction. AVX2 supports 256-bit vector registers, allowing a single vector operation to process 32 INT8 elements, whereas AVX-512 supports 512-bit vector registers and can process 64 INT8 elements per vector operation. This SIMD capability can accelerate computationally intensive LLM operations, including matrix multiplication and matrix-vector multiplication.
+Unlike a discrete-GPU architecture, all CPU cores access a common system memory address space through the CPU memory hierarchy. The system can be equipped with substantially larger DRAM capacities, such as 256 GB, 512 GB, or even 1 TB, depending on the server configuration. This provides an opportunity to accommodate larger LLMs in system memory without requiring the entire model to fit within the comparatively limited GPU VRAM. System DRAM can also offer a lower memory-capacity cost than high-bandwidth GPU memory, although the actual cost depends on the memory technology and system configuration.
+However, the availability of large DRAM capacity alone does not guarantee high execution performance. The major challenge is supplying data to the CPU cores at a sufficient rate to keep their SIMD execution units busy. Since LLM inference involves repeated access to large model-weight matrices, inefficient memory access can leave the computational units idle while waiting for data. Therefore, effective memory-access scheduling, hardware and software prefetching, cache utilization, NUMA-aware memory placement, and SIMD optimization become essential for improving performance. In particular, optimizing the timeliness and efficiency of data delivery from DRAM to the CPU caches can help exploit the available memory bandwidth and improve multicore scalability.
+
+ II-B Central Architectural Observation 
+
+ The fundamental difference between these architectures is the trade-off between computational throughput, memory bandwidth, and memory capacity. GPUs provide highly parallel computation supported by dedicated high-bandwidth VRAM, whereas multicore AVX systems provide SIMD-based computation with access to potentially much larger shared system DRAM. For LLM workloads, especially memory-intensive decoding workloads dominated by MVM operations, the ability to efficiently deliver model weights to the processing units is as important as the peak computational capability. Therefore, the key research question is whether an optimized multicore AVX architecture, supported by efficient cache management, latency-aware prefetching, and memory-access scheduling, can exploit large system DRAM to execute LLMs efficiently and achieve competitive performance at a lower memory-capacity cost .
+
+ III Related Work 
+
+ III-A Hardware Data Prefetching 
+
+ Hardware data prefetching has been extensively studied to hide memory latency by predicting future cache-line accesses [ 11 ] . Conventional stream and stride prefetchers exploit regular sequential patterns, while more advanced techniques such as SMS (Spatial Memory Streaming) [ 15 ] [ 9 ] , VLDP (Variable Length Delta Prefetching), Bingo [ 9 ] , and recent learning-assisted prefetchers improve spatial coverage and prediction accuracy [ 8 , 10 , 16 , 12 ] . These approaches primarily optimize prefetch coverage, accuracy, and bandwidth overhead. Recent studies have also explored adaptive prefetching for irregular and application-specific access patterns. However, prefetch distance and prefetch degree are often treated as coupled parameters, limiting the ability to independently control request timeliness and aggressiveness [ 8 , 10 , 16 , 12 ] . This limitation becomes particularly important for SIMD-accelerated LLM MVM, where wider vector execution increases the cache-line consumption rate and consequently reduces the time available for a prefetched line to reach the target cache before demand access.
+
+ For the regular streaming accesses of quantized MVM, our results show that SIMD acceleration shifts the prefetching challenge from access prediction to timeliness. We therefore evaluate a simple prefetcher that decouples lookahead distance from the number of prefetch requests issued on each demand access.
+
+ III-B AVX-512 and OpenMP Parallelization 
+
+ SIMD vectorization and thread-level parallelism are widely used to accelerate dense linear-algebra kernels such as MVM and MMM. AVX2 processes multiple low-precision elements per instruction, while AVX-512 provides a 512-bit vector datapath and can process up to 64 INT8 elements simultaneously [ 17 ] ; AVX-512 VNNI further accelerates INT8 dot-product operations. OpenMP complements SIMD execution by distributing independent matrix rows across multiple CPU cores, typically using static scheduling for regular MVM workloads [ 18 ] . Recent CPU-based LLM studies demonstrate that vectorization and multithreading substantially improve inference throughput, particularly for quantized models [ 19 ] .
+
+ III-C Memory Access Flow in MVM and MMM 
+
+ MVM and MMM exhibit distinct memory-access and data-reuse characteristics that determine the number of active memory flows presented to the memory hierarchy [ 20 , 21 ] .
+
+ For an INT8 MVM with a 64-byte cache line, each cache line contains 64 weights, resulting in approximately cache-line accesses for a complete matrix traversal [ 22 ] . For the MVM studied in this work, this corresponds to 1,048,576 cache lines or approximately 64 MiB of compulsory weight traffic. With OpenMP threads using contiguous row partitioning, the workload generates approximately logical sequential weight streams. For each core, there will three flows of request for data, one each for input matrix, input vector and output vector. In contrast, MMM employs multiple matrix tiles and provides greater temporal reuse of operands, resulting in a different flow structure and lower effective memory pressure depending on blocking. In [ 23 ] , the authors propose StepStone PIM and demonstrate the potential of accelerating MVM operations by performing computation directly in main memory. Their approach exploits underutilized memory bandwidth through processing-in-memory (PIM) units, while avoiding the overhead of moving data between memory and the CPU.
+
+ III-D Memory Controller and DRAM Contention 
+
+ As SIMD cores are scaled, multiple concurrent memory streams compete for shared DRAM channels, banks, request queues, and memory-controller resources. Prior studies have shown that such contention can increase queuing delays, reduce bank-level parallelism, and limit application scalability even when processor-side cache misses are low [ 24 , 25 , 26 ] . For memory-intensive workloads, achievable performance therefore depends not only on DRAM bandwidth but also on the number of memory controllers, channel organization, address interleaving, and request scheduling [ 27 , 26 ] . This effect is particularly significant for LLM decoding because large quantized weight matrices generate sustained memory traffic while providing limited reuse during batch-1 MVM. Aggressive prefetching removes the L2 timeliness bottleneck, increasing core count alone provides diminishing returns under fixed memory bandwidth, whereas increasing memory-controller capacity restores scalability [ 10 , 27 ] .
+
+ IV Characterization of MVM on Unicore System 
+
+ TABLE III : System config. used for evaluation (Snipersim [ 28 , 29 ] ) 
+
+ Component 
+ Configuration 
+
+ Base configs 
+ nehalem.cfg + gainestown.cfg + rob.cfg 
+
+ L1 I/D (32KB/4-Way/4Cycle) 
+ Private per core 
+
+ L2 (256KB/8-Way/8Cycle) 
+ Private per core; prefetcher attached at L2 
+
+ L3 (8MB/16-Way/30Cycle) 
+ Shared in groups of 4 cores 
+
+ DRAM BW and Latency 
+ 45ns base, 7.6GB/s per controller 
+
+ Controller placement 
+ 1 controller per 4 cores 
+
+ Native controller counts 
+ 1–4 cores: 1; 8 cores: 2; 16 cores: 4 
+
+ TABLE IV : Workload structure, MVM with N=8192 
+
+ Item 
+
+ Value 
+
+ Implication 
+
+ Matrix 
+
+ INT8=64MB 
+
+ Streams through memory; much larger than private caches 
+
+ Vector 
+
+ INT8=8KB 
+
+ Small enough, repeated cache reuse 
+
+ Output 
+
+ INT32=32KB 
+
+ Small relative to matrix 
+
+ Cache line 
+
+ 64 B 
+
+ Matrix : 1,048,576 cache lines 
+
+ We characterize the MVM Kernel on a single core system (and a multicore system) with SniperSim simulator. The base configuration used for characterization is given in the Table III .
+
+ During LLM decoding, quantized matrix-vector multiplication (MVM) repeatedly streams large weight matrices that do not fit in the private caches, while the activation vector is reused across matrix rows. As a result, MVM performance depends on how quickly weight cache lines can be supplied and on the available memory bandwidth. SIMD vectorization reduces the number of arithmetic instructions, but it also causes the core to consume weight cache lines more rapidly, increasing pressure on the memory hierarchy. Because the weight accesses are regular and streaming, effective prefetching primarily requires sufficient lookahead to hide memory-access latency without issuing an unnecessarily large number of prefetch requests. We therefore first study the interaction between SIMD execution and private-L2 prefetching on a single core. This analysis identifies the prefetching requirements of the MVM stream before we examine how increased memory traffic affects multicore scaling under shared off-chip memory bandwidth.
+
+ For initial experiment we consider MVM of size 8192x8192 size matrix and 1x8192 vector with each element of 1Byte size. The workload structure is given in the Table IV . The matrix footprint alone creates a lower bound of 1,048,576 distinct 64-byte matrix-line fetches on a cold first pass. Therefore, the optimization goal is not to eliminate compulsory matrix traffic; it is to issue those requests early enough that demand accesses do not wait for them, while preserving vector reuse and avoiding additional DRAM traffic.
+
+ IV-A SIMDization of MVM Kernel 
+
+ The AVX2 instruction set operates on 256-bit vector registers, enabling simultaneous processing of 32 INT8 elements and substantial data-level parallelism for low-precision workloads. In comparison, AVX-512 doubles the SIMD width to 512 bits, allowing 64 INT8 elements to be processed concurrently. However, unlike AVX-512 VNNI, conventional AVX2 lacks dedicated INT8 dot-product instructions with direct accumulation into 32-bit lanes; consequently, INT8 multiply-accumulate operations require a sequence of unpacking, multiplication, and addition instructions.
+
+ Nevertheless, AVX2/AVX512 provides an effective SIMD execution mechanism for INT8 MVM kernel (also for MMM) kernels commonly used in LLM inference. The single instruction multiple data (SIMD) instructions like AVX2 and AVX-512 reduce arithmetic instruction count and increase throughput, but this also increases cache-line consumption rate. If the hardware prefetcher does not issue memory requests sufficiently early, demand accesses still stall on memory even when the access stream is perfectly regular. Conventional simple prefetchers often couple “how far ahead” they look with “how many lines” they issue, creating an inefficient trade-off between insufficient lead time and excessive memory traffic.
+
+ The optimized AVX2 kernel processes signed INT8 matrix and vector elements using AVX2 SIMD instructions.
+Each 32-byte chunk is widened to 16-bit values, multiplied, pairwise accumulated to 32-bit values, and reduced into the row accumulator.
+
+ OpenMP parallelizes the outer row loop with static scheduling, giving each core contiguous rows.
+
+ IV-B SIMD Acceleration Exposes the L2 Prefetch-Timeliness Bottleneck 
+
+ Sniper’s simple prefetcher derives a stride from consecutive accesses and issues num_prefetches targets using . For a 64-byte sequential stream, PF8 reaches at most seven future cache lines (448B) because refers to the current line. This mechanism ties distance to degree: looking farther ahead requires issuing more intermediate requests. That is acceptable when the consumer is slow, but becomes inefficient after SIMD increases the consumption rate.
+
+ ⬇ 
+
+ 1 
+
+ for each qualifying demand access at 
+
+ 2 
+
+ cache - line address A : 
+
+ 3 
+
+ for i = 0 .. K -1: 
+
+ 4 
+
+ prefetch A + ( D + i ) * 64 bytes 
+
+ Here, is an independent lookahead distance in cache lines and is the number of adjacent targets issued at each trigger (D is distance, K is degree [ 16 ] ). The selected design is : target is one cache line prefetch which is cache lines (768B) ahead of the current demand address. Cross-page operation is enabled for this controlled streaming workload; own-prefetch accesses do not train the prefetcher, and the corrected completion-timing bookkeeping is used. The prefetcher PF8 uses a prefetch degree of 8 (PF8 issues eight targets including the current-line offset, with the farthest target seven cache lines ahead) whereas D12/K1 uses a prefetch distance of 12 cache lines and a prefetch degree of 1.
+
+ TABLE V : Single core baseline progression. Scalar and AVX2 rows use
+different prefetch settings and should not be interpreted as a pure SIMD
+speedup comparison. 
+
+ Configuration 
+ ROI time 
+ Instru- 
+ L2 miss 
+ Total 
+
+ (ms) 
+ ctions 
+
+ DRAM lines 
+
+ Scalar (no prefetcher) 
+ 106.433 
+ 469.83 M 
+ 98.28% 
+ 1,049,770 
+
+ Scalar + Simple PF8 
+ 52.583 
+ 469.83 M 
+ 6.18% 
+ 1,049,770 
+
+ AVX2 (no prefetcher) 
+ 65.772 
+ 42.30 M 
+ 100% 
+ 1,049,714 
+
+ AVX2 + Simple PF8 
+ 41.206 
+ 42.30 M 
+ 60.09% 
+ 1,049,729 
+
+ AVX2 + PF8 + SWPF1024 
+ 37.898 
+ 48.34 M 
+ 52.39% 
+ 1,049,824 
+
+ AVX2 + Custom D12/K1 
+ 9.052 
+ 42–43Ms 
+ 3.20% 
+ 1,049,782 
+
+ As reported in Table V . the scalar core with PF8 prefetcher executes about instructions, whereas the AVX2 kernel executes about instructions, an approximately reduction in instruction count. However, the matrix footprint is unchanged. Consequently, AVX2 consumes cache lines much faster and exposes memory latency.Without hardware prefetching, the L2 miss rate approaches 100%. Even with PF8, 60.09% of L2 demand accesses still result in misses.
+
+ TABLE VI : Performance sensitivity to lookahead depth on single core 
+
+ Config 
+ Look 
+ Time 
+ L2 
+ DRAM 
+ Total 
+
+ ahead 
+ (ms) 
+ miss 
+ queue (ns) 
+ DRAM Access 
+
+ D4/K1 
+ 256 B 
+ 13.162 
+ 3.21% 
+ 0.05 
+ 1,049,762 
+
+ D6/K1 
+ 384 B 
+ 9.684 
+ 3.20% 
+ 0.96 
+ 1,049,762 
+
+ D8/K1 
+ 512 B 
+ 9.060 
+ 3.20% 
+ 13.25 
+ 1,049,778 
+
+ D12/K1 
+ 768 B 
+ 9.052 
+ 3.20% 
+ 46.06 
+ 1,049,782 
+
+ D16/K1 
+ 1024 B 
+ 9.044 
+ 3.20% 
+ 78.95 
+ 1,049,802 
+
+ D20/K1 
+ 1280 B 
+ 9.038 
+ 3.20% 
+ 111.82 
+ 1,049,796 
+
+ D24/K1 
+ 1536 B 
+ 9.027 
+ 3.20% 
+ 144.72 
+ 1,049,793 
+
+ (a) D vs. ROI time 
+
+ (b) D vs. DRAM queue 
+
+ Fig. 3 : Impact of prefetch distance ( ) on (a) ROI execution time and
+(b) DRAM queue latency for a single-core configuration. 
+
+ As shown in the Table VI , the strongest observation is that D4/K1 and D12/K1 both achieve approximately 3.2% L2 demand-miss rate and roughly the same useful-prefetch coverage, yet D4 takes 13.162 ms while D12 takes 9.052 ms. The difference is not cache coverage but timeliness: at D4, many prefetched lines are requested too late to hide memory latency. By D8, runtime is already 9.060 ms; As reported in Table VI and shown in Figure 3(b) and Figure 3(a) , increasing distance through D24 changes runtime by less than about 0.4%, while DRAM queueing rises from 13.25 ns at D8 to 144.72 ns at D24. Therefore, D8-D12 is the practical knee, and D12 is chosen as a balanced, stable configuration rather than because D12 is universally optimal as can be seen from Figure 3(a) .
+
+ TABLE VII : Performance comparison of AVX2 and AVX-512 for different prefetch configurations on a single core. Number of instructions for
+AVX2 and AVX512 are 42.3 and 21.32 million, respectively 
+
+ Config 
+ ISA 
+ Time 
+ L2Miss 
+ L3Miss 
+ BW 
+
+ (ms) 
+ (%) 
+ (%) 
+ (%) 
+
+ No-PF 
+ AVX2 
+ 65.77 
+ 100.00 
+ 96.86 
+ 13.45 
+
+ No-PF 
+ AVX512 
+ 65.86 
+ 100.00 
+ 96.81 
+ 13.44 
+
+ D12/K1 
+ AVX2 
+ 9.05 
+ 3.20 
+ 96.83 
+ 97.76 
+
+ D12/K1 
+ AVX512 
+ 9.05 
+ 3.25 
+ 96.78 
+ 97.77 
+
+ D20/K1 
+ AVX2 
+ 9.04 
+ 3.20 
+ 96.83 
+ 97.90 
+
+ D20/K1 
+ AVX512 
+ 9.04 
+ 3.25 
+ 96.78 
+ 97.89 
+
+ TABLE VIII : Performance across different MVM projection shapes and prefetchers, on a single core with AVX2 (and for multicore, speedup scales almost linearly) 
+
+ Matrix 
+ Size 
+ No PF 
+ PF8 
+ D12/K1 
+ Speedup 
+
+ MiB 
+ (ms) 
+ (ms) 
+ (ms) 
+
+ 4096 4096 
+ 16 
+ 16.457 
+ 5.600 
+ 2.242 
+ 7.34 
+
+ 11008 4096 
+ 43 
+ 44.262 
+ 15.073 
+ 6.045 
+ 7.32 
+
+ 14336 4096 
+ 56 
+ 57.572 
+ 19.531 
+ 7.792 
+ 7.39 
+
+ 8192 8192 
+ 64 
+ 65.772 
+ 41.206 
+ 9.052 
+ 7.27 
+
+ 28672 8192 
+ 224 
+ 239.889 
+ 159.520 
+ 31.156 
+ 7.70 
+
+ Table VII shows the performance comparison of AVX2 and AVX-512 for different prefetch configurations on a single core. Number of instructions for
+AVX2 and AVX512 are 42.3 and 21.32 million, respectively. But the execution time and L2 cache miss are not reduced by using AVX512. Table VIII shows performance comparison across different MVM projection shapes and different prefetchers on a single core with AVX2. For all the MVM sizes, we achieve 7.27 to 7.70 speedup on a single-core machine.
+
+ V MVM on Multi-Core System 
+
+ Similar to single core system, we characterize MVM Kernel on multicore system with SniperSim simulator. The base configuration used for characterization is given in the Table III .
+
+ We explicitly studies this interaction, combining SIMD/OpenMP MVM parallelism with latency-aware prefetching to determine the prefetch distance required to sustain high-throughput execution using AVX instructions.
+
+ For an INT8 MVM with a 64-byte cache line, each cache line contains 64 weights, resulting in approximately cache-line accesses for a complete matrix traversal [ 22 ] . For the MVM considered in this work, this corresponds to 1,048,576 cache lines or approximately 64 MiB of compulsory weight traffic. In this case, we use simple row wise partitioning of work among processor. With OpenMP threads using contiguous row partitioning, the workload generates approximately logical sequential weight streams. All the cores work independently on different area independently and it can improve the performance linearly with number of cores if the required data is supplied from memory to core efficiently.
+
+ ⬇ 
+
+ 1 
+
+ void mvm_openmp ( const int8_t * A , const int8_t * x , 
+
+ 2 
+
+ int32_t * y , int rows , int cols ){ 
+
+ 3 
+
+ # pragma omp parallel for schedule ( static ) 
+
+ 4 
+
+ for ( int i =0; i < rows ; i ++) { 
+
+ 5 
+
+ int32_t sum = 0.0 f ; 
+
+ 6 
+
+ for ( int j =0; j < cols ; j ++) 
+
+ 7 
+
+ sum += ( int32_t ) ( A [ i * cols + j ] * x [ j ]); 
+
+ 8 
+
+ y [ i ] = sum ; 
+
+ 9 
+
+ } 
+
+ 10 
+
+ } 
+
+ Fig. 4 : Linear Scaling System Architecture: Cache hierarchy and sharing 
+
+ TABLE IX : Comparison of PF8 and D12/K1 Prefetcher, Runtime Improvement /% less time 
+
+ Cores 
+ PF8 
+ PF8 
+ D12/K1 
+ D12/K1 
+ Runtime 
+
+ time 
+ L2 miss 
+ time 
+ L2 miss 
+ improvement 
+
+ 1 
+ 41.206 ms 
+ 60.09% 
+ 9.052 ms 
+ 3.20% 
+
+4.55 / 78.0% 
+
+ 8 
+ 6.512 ms 
+ 60.14% 
+ 4.462 ms 
+ 3.30% 
+
+1.46 / 31.5% 
+
+ V-A Memory-Hierarchy Organization for SIMD Multicore 
+
+ Fig. 5 : Conventional PF8 remains near 60% L2 demand misses after AVX2, whereas D12/K1 stays near 3.2-3.4% through 16 cores. 
+
+ As reported in Table V and Table VI , a core configured with D12/K1 prefetch and AVX2 performs well in private L1 and private L2 configurations where L1 and L2 cache misses are around 3.2%. We extended the same to multicore, considering the L2 private cache for each core and each L2 cache configured with D12/K1 prefetcher.
+
+ With D12/K1, the L2 demand-miss rate remains approximately 3.2–3.4% through 16 cores, indicating that most streamed weight lines are prefetched before they are requested by the processor. This suggests that the private L1 and L2 caches effectively absorb most of the memory access latency, while a shared L3 cache and DRAM organized in a scalable cluster-based manner can provide an effective architecture for sustaining performance as the core count increases.
+
+ Hence, we propose a memory hierarchy organization for the SIMD multicore architecture (termed LinScaleLLM), as illustrated in Figure  4 , where the L1 and L2 caches are private to each core, while the L3 cache and DRAM controller/channel are shared among clusters of four processors. We conduct our experiments using this organization to evaluate the performance and scalability of SIMD-based LLM workloads.
+
+ Figure 5 shows the miss rate single core and octa core system with AVX2. For conventional PF8 remains near 60% L2 demand misses after AVX2, whereas D12/K1 stays near 3.2-3.4% through 16 cores. Table  IX compares the performance of the conventional PF8 prefetcher with the proposed D12/K1 configuration across 1 and 8 core executions. PF8 exhibits a high L2 demand-miss rate of approximately 60% in both configurations, indicating that its fixed prefetch degree is unable to effectively hide memory access latency. In contrast, D12/K1 reduces the L2 demand-miss rate dramatically to 3.20% and approximately 3.30% for 1 and 8 core executions, respectively. This substantial reduction in cache misses translates directly into lower execution time. For a single core, D12/K1 reduces runtime from 41.206 ms to 9.052 ms, achieving a 4.55 speedup and 78.0% reduction in execution time. With 8 cores, the runtime decreases from 6.512 ms to 4.462 ms, corresponding to a 1.46 speedup and 31.5% reduction in execution time. These results demonstrate that decoupling the prefetch lookahead distance from the prefetch degree enables substantially more timely memory requests and improves the effectiveness of prefetching, particularly in the single-core case.
+
+ Fig. 6 : Performance evaluation of the proposed GPUFreeLinScaleLLM  architecture and compared with low, medium and high end GPUs 
+
+ V-B Near-compulsory DRAM traffic and Multicore scaling performance follows memory-controller count 
+
+ As shown in the Table X , the 64 MiB matrix contains exactly 1,048,576 distinct 64-byte cache lines. Selected custom-prefetch runs generate total DRAM counts close to this floor: 1,049,782 at 1 core, about 1,050,022 at 8 cores, and 1,051,590 at 16 cores, and similar trend for 32-64 cores system. These are only about 0.12%, 0.14%, and 0.29% above the matrix-line count, respectively. Thus, the large reduction in demand misses is not achieved by multiplying memory traffic; it primarily changes when the compulsory data is requested.
+
+ Traffic-efficiency can be interpreted in this nicely, as the custom prefetcher does not make the streaming matrix disappear from DRAM. It converts most first-touch matrix fetches from late demand misses into timely prefetches while keeping total traffic near the compulsory lower bound.
+
+ TABLE X : D12/K1 scaling using proposed hierarchy interm number of cores (NumDC: number of DRAM controller, Speedup is ratio of execution time on single core without prefetch and AVX to execution time on multicore with prefecth and AVX) 
+
+ Cores 
+ Num 
+ Time 
+ L2 
+ Total DRAM 
+ DC 
+ Speedup 
+
+ DC 
+ (ms) 
+ miss 
+ Access 
+ BW util. 
+
+ 1 
+ 1 
+ 9.052 
+ 3.20% 
+ 1,049,782 
+ 97.76% 
+ 11.71 
+
+ 2 
+ 1 
+ 8.853 
+ 3.23% 
+ 1,049,826 
+ 99.95% 
+ 11.97 
+
+ 4 
+ 1 
+ 8.868 
+ 3.25% 
+ 1,049,950 
+ 99.80% 
+ 11.96 
+
+ 8 
+ 2 
+ 4.462 
+ 3.30% 
+ 1,050,022 
+ 99.19% 
+ 23.75 
+
+ 16 
+ 4 
+ 2.233 
+ 3.22% 
+ 1,051,590 
+ 99.25% 
+ 47.47 
+
+ 32 
+ 8 
+ 1.255 
+ 4.20% 
+ 1,051,590 
+ 98.72% 
+ 84.46 
+
+ 64 
+ 16 
+ 0.831 
+ 5.28% 
+ 1,051,590 
+ 96.42% 
+ 127.56 
+
+ V-C Performance Comparison with GPU-based System 
+
+ We evaluate the MVM kernel on three NVIDIA GPUs spanning low range, mid range, and high-end configurations: (a) GT 740 with 4 GB VRAM, (b) RTX 3060 with 12 GB VRAM, and (c) A100 with 80 GB VRAM. Performance of the MVM kernel is reported along with the proposed system. Figure 6 shows execution time in milliseconds for the MVM kernel on different architecture configurations and GPU settings. At 64 cores, the CPU achieves MVM performance comparable to a high-end NVIDIA A100 GPU system. These numbers are 2.233, 1.255, 0.831 ms for 16-core, 32-core and 64-core CPU systems respectively (as reported in Table X ), and 7.81, 3.07 and 0.73 ms for GT740 4 GB, RTX3060 12 GB, A100 80 GB GPU system respectively.
+
+ The reported CPU execution times are derived from the simulated cycle count within the Region of Interest (ROI). Since the experiments are conducted through cycle-level simulation, the simulated cycle count is converted into execution time using the processor’s operating frequency, following the same methodology used by Sniper, which reports both execution time and the corresponding number of executed cycles. In contrast, the GPU execution time is obtained from an actual NVIDIA GPU system using NVIDIA’s execution-time profiling tools. Therefore, CPU execution times represent simulation-based estimates , whereas GPU execution times are measured directly from real hardware .
+
+ V-D Complete LLM Decode Steps on GPUFreeLinScaleLLM 
+
+ The MVM kernel dominates decoding, but a complete decode step also runs attention over the cached keys and values,
+normalization, the output layer and an OpenMP barrier after every operation. To check that the scaling of
+Table  X carries over, we simulate complete decode steps of llama.cpp  [ 30 ] in the Sniper set-up of Table  III with the D12/K1 prefetcher. The model is
+Llama-3.2-1B-Instruct  [ 31 ] in the Q8_0 format (INT8 weights with one scale per 32 weights),
+so each step streams 1.32 GB of weights. After a 7-token prompt and one warm-up step, the region of interest is
+exactly one decode step, all 16 layers and the output layer, with threads on cores and cold caches. We build
+llama.cpp with AVX2 and with AVX-512; as in Table  X , the baseline is one core running llama.cpp
+built without SIMD and without prefetching. Every simulated step generates the same token as the same build run
+natively. With DRAM controllers, Sniper’s set index leaves only every -th set of a controller’s directory
+usable, so we give each directory 1,048,576 entries; each controller then tracks the 1,048,576 lines of the gainestown configuration.
+
+ TABLE XI : Complete llama.cpp decode steps of Llama-3.2-1B (Q8_0) on GPUFreeLinScaleLLM  with D12/K1: time per generated token and
+speedup over one core without SIMD and without prefetching (1515.4 ms per token). DC BW util.: DRAM bandwidth used by the
+AVX2 run, of 7.6 GB/s per controller. 
+
+ Cores 
+ Num 
+ AVX2 
+ AVX-512 
+ DC BW 
+
+ DC 
+ ms/token 
+ Speedup 
+ ms/token 
+ Speedup 
+ util. 
+
+ 1 
+ 1 
+ 180.87 
+ 8.4 
+ 180.64 
+ 8.4 
+ 96.5% 
+
+ 2 
+ 1 
+ 178.65 
+ 8.5 
+ 178.57 
+ 8.5 
+ 97.7% 
+
+ 4 
+ 1 
+ 177.39 
+ 8.5 
+ 177.27 
+ 8.5 
+ 98.5% 
+
+ 8 
+ 2 
+ 89.80 
+ 16.9 
+ 89.67 
+ 16.9 
+ 97.2% 
+
+ 16 
+ 4 
+ 46.27 
+ 32.8 
+ 46.28 
+ 32.7 
+ 94.4% 
+
+ 32 
+ 8 
+ 24.50 
+ 61.9 
+ 24.30 
+ 62.4 
+ 89.3% 
+
+ 64 
+ 16 
+ 13.29 
+ 114.0 
+ 13.14 
+ 115.4 
+ 82.4% 
+
+ Table  XI shows the result. On one core, AVX2 with D12/K1 generates a token 8.4 faster
+than the baseline and already uses 96.5% of the controller’s bandwidth, so two and four cores sharing that
+controller gain only 1.01 and 1.02 . Each further cluster adds a controller, and every doubling of
+the cores from 4 to 64 speeds up the step by 1.98 , 1.94 , 1.89 and 1.84 : 64 cores generate a token in 13.29 ms (75 tokens/s),
+114.0 faster than the baseline and 13.6 faster than one AVX2 core. The gain per doubling falls
+slightly at 32 and 64 cores, where the controllers are less busy (89.3% and 82.4% of their bandwidth,
+against 94.4% at 16 cores) and the L2 demand-miss rate rises from 7.0% at 16 cores to 10.4% at 64.
+Each step reads 1.002–1.008 the weight bytes from DRAM, i.e., near-compulsory traffic, as for the
+kernel. AVX-512 changes the time per token by at most 1.2%: once D12/K1 makes the step bandwidth-bound, wider
+SIMD does not help, as Table  VII shows for the kernel.
+
+ VI MMM Performance on LinScaleLLM Architecture 
+
+ In LLM inference, matrix-matrix multiplication (MMM) arises naturally during the prefill phase, where multiple input tokens
+are processed simultaneously. The MMM operation is formulated as , where represents the input token activations, denotes the model weight
+matrix, and represents the resulting output activations. In our workload,
+the hidden dimension is fixed at and the output dimension is
+ . Therefore, the computation can be expressed as . Here, denotes the number of LLM tokens processed together. We consider four representative token dimensions: . These configurations represent different LLM execution regimes, ranging from
+single-token processing ( =1) to large token batches ( =2048) as given in Table XII .
+
+ To improve cache locality and exploit data reuse, the MMM computation is tiled
+along all three dimensions. We use the following blocking factors: , , and . Thus, the computation is decomposed into tiles of size for the input activation matrix and for the
+weight matrix, producing a output tile. For each output tile,
+32 tokens are processed simultaneously, 512 elements of the hidden dimension
+are consumed in each inner computation, and 16 output features are generated
+together.
+
+ This blocking organization increases the temporal reuse of input activations
+and weights while reducing data movement across the cache hierarchy and main
+memory. It also provides appropriately sized computation units for exploiting
+SIMD parallelism and multicore execution.
+
+ TABLE XII : MMM workload configurations 
+
+ LLM Execution Regime 
+ MMM Shape 
+
+ 1 
+ Single-token decoding / MVM-like 
+
+ 128 
+ Small token batch / short prefill 
+
+ 512 
+ Medium token batch 
+
+ 2048 
+ Large token batch / long prefill 
+
+ As shown in Table XIII , for , the weight matrix is accessed for a single token, making the
+execution strongly influenced by memory bandwidth and weight movement, and
+therefore similar to an MVM workload. As increases, the same weight
+matrix is reused across multiple tokens, increasing arithmetic intensity and
+providing greater opportunities for cache reuse, SIMD utilization, and
+multicore parallelism. Consequently, varying from 1 to 2048 enables us to
+study the transition from memory-intensive, MVM-like execution to
+compute-efficient MMM execution in LLM workloads. The important result is not the absolute runtime, because these are sampled MMM experiments. When T=1, there is almost no cross-token weight reuse: IPC = 0.27 and L3 miss = 100%. When T=128 and T=512, the same weight tile is reused across token rows: IPC rises to about 2.8 and L3 misses fall
+dramatically. When T=2048, the activation footprint reaches nominal LLC capacity and competing state begins producing capacity
+pressure.
+
+ TABLE XIII : MMM token-reuse characterization, 1 core, no prefetch. 
+
+ footprint 
+ IPC 
+ L2 miss 
+ L3 miss 
+ Demand 
+
+ DRAM 
+
+ 1 
+ 4 KiB 
+ 0.27 
+ 84.86% 
+ 100.00% 
+ 1,025 
+
+ 128 
+ 0.5 MiB 
+ 2.77 
+ 7.82% 
+ 8.45% 
+ 1,026 
+
+ 512 
+ 2 MiB 
+ 2.79 
+ 7.27% 
+ 3.25% 
+ 1,496 
+
+ 2048 
+ 8 MiB 
+ 2.28 
+ 7.15% 
+ 33.07% 
+ 71,649 
+
+ TABLE XIV : SIMD benefit and total speedup for reuse-rich MMM on multicore (D12/K1 prefetch and Memory Organization as shown in Figure 4 ), SIMD speedup is ratio of scalar time to SIMD time, total speedup is ratio of single core scalar time to multicore SIMD time 
+
+ Cores 
+ Scalar 
+ AVX2 
+ SIMD 
+ Total 
+
+ (ms) 
+ (ms) 
+ Speedup 
+ Speedup 
+
+ 1 
+ 76.216 
+ 6.249 
+ 12.20 
+ 12.20 
+
+ 2 
+ 38.109 
+ 3.301 
+ 11.54 
+ 23.09 
+
+ 4 
+ 19.099 
+ 1.832 
+ 10.42 
+ 41.60 
+
+ 8 
+ 9.593 
+ 1.070 
+ 8.97 
+ 71.23 
+
+ The results in Table XIV demonstrate the substantial SIMD benefit of the reuse-rich MMM kernel across different core counts. With a single core, AVX2 reduces execution time from 76.216 ms to 6.249 ms, achieving a 12.20 speedup. As the number of cores increases, the SIMD speedup gradually decreases, from 11.54 at 2 cores to 10.42 at 4 cores and 8.97 at 8 cores. Overall speedup on 8 cores with SIMD is 71.23x (which is the ratio of single-core scalar time to multicore SIMD time). Nevertheless, the AVX2 implementation continues to provide a large performance advantage over the scalar implementation.
+This behavior contrasts with low-reuse MVM, where SIMD acceleration is more strongly limited by streamed weight accesses and memory-delivery latency. In the MMM kernel, the reuse of matrix elements across multiple tokens allows the computational throughput provided by SIMD to translate much more effectively into execution-time reduction. The gradual reduction in SIMD speedup with increasing core count suggests increasing parallel resource contention, while the consistently large speedups indicate that the MMM kernel is able to exploit SIMD parallelism effectively due to its higher data reuse
+
+ VII Conclusion and Future work 
+
+ In this work, we investigated the memory-hierarchy bottlenecks and multicore scalability of SIMDized LLM inference across both decode and prefill phases. We proposed LinScaleLLM , a SIMD multicore architecture with private L1/L2 caches and clustered shared L3 cache and DRAM resources. Our characterization shows that SIMD acceleration significantly increases the weight-consumption rate of MVM, making private-cache access latency a primary bottleneck to multicore scalability. A lightweight D12/K1 L2 prefetching configuration improves prefetch timeliness while limiting additional DRAM traffic, effectively mitigating this bottleneck. With improved prefetch timeliness, memory bandwidth becomes the dominant constraint, highlighting the need to provision memory-controller resources alongside increasing core counts. For prefill, MMM benefits from substantial data reuse and compute intensity, enabling more effective utilization of SIMD resources compared with memory-bound decoding. Complete llama.cpp decode steps behave the same way: their time per token falls with the number of memory controllers, reaching 114.0 on 64 cores over one scalar core, and AVX-512 changes it by at most 1.2% once the controllers are saturated. We demonstrate that scalable LLM inference on SIMD multicore processors requires coordinated design of the cache hierarchy, prefetching mechanisms, and memory-bandwidth resources.
+
+ We plan to extend LinScaleLLM to larger and more diverse LLMs and investigate adaptive prefetching mechanisms that dynamically select the prefetch configuration at runtime based on the region of interest (ROI). We also plan to evaluate the proposed approach using low-level, industry-grade architectural simulators representative of modern processor designs to further validate its performance and scalability under realistic system configurations.
+
+ References
+
+ [1] 
+
+Y. Zhong, S. Liu, J. Chen, J. Hu, Y. Zhu, X. Liu, X. Jin, and H. Zhang, “Distserve: disaggregating prefill and decoding for goodput-optimized large language model serving,” in Proceedings of the 18th USENIX Conference on Operating Systems Design and Implementation , ser. OSDI’24. USENIX Association, 2024.
+
+ [2] 
+
+A. Agrawal, N. Kedia, A. Panwar, J. Mohan, N. Kwatra, B. S. Gulavani, A. Tumanov, and R. Ramjee, “Taming throughput-latency tradeoff in llm inference with sarathi-serve,” in Proceedings of the 18th USENIX Conference on Operating Systems Design and Implementation , ser. OSDI’24. USENIX Association, 2024.
+
+ [3] 
+
+C. He, Y. Huang, P. Mu, Z. Miao, J. Xue, L. Ma, F. Yang, and L. Mai, “Waferllm: large language model inference at wafer scale,” in Proceedings of the 19th USENIX Conference on Operating Systems Design and Implementation , ser. OSDI ’25. USENIX Association, 2025.
+
+ [4] 
+
+H. Touvron, T. Lavril, G. Izacard, X. Martinet, M.-A. Lachaux, T. Lacroix, B. Rozière, N. Goyal, E. Hambro, F. Azhar, A. Rodriguez, A. Joulin, E. Grave, and G. Lample, “LLaMA: Open and efficient foundation language models,” arXiv preprint arXiv:2302.13971 , 2023.
+
+ [5] 
+
+NVIDIA, “NVIDIA Nsight compute,” https://developer.nvidia.com/nsight-compute , 2025.
+
+ [6] 
+
+R. Sanovar, S. Bharadwaj, R. S. Amant, V. Rühle, and S. Rajmohan, “Leanattention: Hardware-aware scalable attention mechanism for the decode-phase of transformers,” in Proceedings of the Eighth Conference on Machine Learning and Systems, MLSys 2025 , M. Zaharia, G. Joshi, and Y. C. Lin, Eds. OpenReview.net/mlsys.org, 2025.
+
+ [7] 
+
+N. Gober, G. Chacon, L. Wang, P. V. Gratz, D. A. Jimenez, E. Teran, S. Pugsley, and J. Kim, “The championship simulator: Architectural simulation for education and competition,” arXiv preprint arXiv:2210.14324 , 2022.
+
+ [8] 
+
+J. Kim, S. H. Pugsley, P. V. Gratz, A. L. N. Reddy, C. Wilkerson, and Z. Chishti, “Path confidence based lookahead prefetching,” in Proc. IEEE/ACM Int. Symp. Microarchitecture (MICRO) , 2016.
+
+ [9] 
+
+M. Bakhshalipour, M. Shakerinava, P. Lotfi-Kamran, and H. Sarbazi-Azad, “Bingo spatial data prefetcher,” in Proc. IEEE Int. Symp. High-Performance Computer Architecture (HPCA) , 2019.
+
+ [10] 
+
+A. Navarro-Torres, B. Panda, J. Alastruey-Benedé, P. I. nez, V. V. nals Yúfera, and A. Ros, “Berti: an accurate local-delta data prefetcher,” in Proc. IEEE/ACM Int. Symp. Microarchitecture (MICRO) , 2022.
+
+ [11] 
+
+N. P. Jouppi, “Improving direct-mapped cache performance by the addition of a small fully-associative cache and prefetch buffers,” in Proc. Int. Symp. Computer Architecture (ISCA) , 1990.
+
+ [12] 
+
+P. Michaud, “Best-offset hardware prefetching,” in Proc. IEEE Int. Symp. High-Performance Computer Architecture (HPCA) , 2016.
+
+ [13] 
+
+S. Pakalapati and B. Panda, “Bouquet of instruction pointers: Instruction pointer classifier-based spatial hardware prefetching,” in Proc. Int. Symp. Computer Architecture (ISCA) , 2020.
+
+ [14] 
+
+Y. Ishii, M. Inaba, and K. Hiraki, “Access map pattern matching for data cache prefetch,” in Proc. Int. Conf. Supercomputing (ICS) , 2009.
+
+ [15] 
+
+S. Somogyi, T. F. Wenisch, A. Ailamaki, B. Falsafi, and A. Moshovos, “Spatial memory streaming,” in 33rd International Symposium on Computer Architecture (ISCA 2006), June 17-21, 2006, Boston, MA, USA . IEEE Computer Society, 2006, pp. 252–263. [Online]. Available: https://doi.org/10.1109/ISCA.2006.38 
+
+ [16] 
+
+S. Srinath, O. Mutlu, H. Kim, and Y. N. Patt, “Feedback directed prefetching: Improving the performance and bandwidth-efficiency of hardware prefetchers,” in Proc. IEEE Int. Symp. High-Performance Computer Architecture (HPCA) , 2007.
+
+ [17] 
+
+C. S. Anderson, J. Zhang, and M. Cornea, “Enhanced vector math support on the intel®avx-512 architecture,” in 2018 IEEE 25th Symposium on Computer Arithmetic (ARITH) , 2018, pp. 120–124.
+
+ [18] 
+
+P. S. Pacheco and M. Malensek, An Introduction to Parallel Programming , 2nd ed. Morgan Kaufmann, 2021.
+
+ [19] 
+
+S. Na, G. Jeong, B. H. Ahn, J. Young, T. Krishna, and H. Kim, “Understanding performance implications of llm inference on cpus,” in 2024 IEEE International Symposium on Workload Characterization (IISWC) , 2024, pp. 169–180.
+
+ [20] 
+
+T. Dao, D. Y. Fu, S. Ermon, A. Rudra, and C. Ré, “FlashAttention: Fast and memory-efficient exact attention with IO-awareness,” in Advances in Neural Information Processing Systems (NeurIPS) , vol. 35, 2022, pp. 16 344–16 359.
+
+ [21] 
+
+T. Dao, “FlashAttention-2: Faster attention with better parallelism and work partitioning,” in International Conference on Learning Representations (ICLR) , 2024.
+
+ [22] 
+
+T. Dettmers, M. Lewis, Y. Belkada, and L. Zettlemoyer, “LLM.int8(): 8-bit matrix multiplication for transformers at scale,” in Advances in Neural Information Processing Systems (NeurIPS) , vol. 35, 2022.
+
+ [23] 
+
+B. Y. Cho, J. Jung, and M. Erez, “Accelerating bandwidth-bound deep learning inference with main-memory accelerators,” in SC21: International Conference for High Performance Computing, Networking, Storage and Analysis , 2021, pp. 1–14.
+
+ [24] 
+
+R. Xie, A. U. Haq, L. Ma, Y. Fang, Z. B. Engineer, L. Liu, and T. Zhang, “Reimagining memory access for llm inference: Compression-aware memory controller design,” 2025. [Online]. Available: https://arxiv.org/abs/2503.18869 
+
+ [25] 
+
+R. Ausavarungnirun, K. K.-W. Chang, L. Subramanian, G. H. Loh, and O. Mutlu, “Staged memory scheduling: achieving high performance and scalability in heterogeneous systems,” in Proceedings of the 39th Annual International Symposium on Computer Architecture (ISCA) , ser. ISCA ’12. New York, NY, USA: Association for Computing Machinery, 2012, pp. 416–427. [Online]. Available: https://doi.org 
+
+ [26] 
+
+Y. Kim, V. Seshadri, D. Lee, J. Liu, and O. Mutlu, “A Case for Exploiting Subarray-Level Parallelism (SALP) in DRAM,” in Proceedings of the 39th Annual International Symposium on Computer Architecture (ISCA) , ser. ISCA ’12. New York, NY, USA: Association for Computing Machinery, 2012, pp. 369–380. [Online]. Available: http://acm.org 
+
+ [27] 
+
+K. Chitra, A. Sahu, A. Dey, and M. Patel, “Split Write DRAM: Reducing DRAM Access Latency by Mitigating Read-Write Interference,” in Proceedings of the International Symposium on Memory Systems, MemSys 2025, Washington, USA, October 6-8, 2025 . ACM, 2025, pp. 99–104. [Online]. Available: https://doi.org/10.1145/3767110.3767115 
+
+ [28] 
+
+SniperSim, “Snipersim,” https://github.com/snipersim/snipersim , 2026.
+
+ [29] 
+
+T. E. Carlson, W. Heirman, and L. Eeckhout, “Sniper: Exploring the level of abstraction for scalable and accurate parallel multi-core simulation,” in SC ’11: Proceedings of 2011 International Conference for High Performance Computing, Networking, Storage and Analysis , 2011, pp. 1–12.
+
+ [30] 
+
+G. Gerganov, “llama.cpp: LLM inference in C/C++,” https://github.com/ggerganov/llama.cpp , 2023.
+
+ [31] 
+
+A. Grattafiori et al. , “The Llama 3 herd of models,” arXiv:2407.21783, 2024.
+
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+
+ L
+ A 
+ T
+ E 
+
+ xml 
+
+ .
+
+ Instructions for reporting errors
+
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+
+ Click the "Report Issue" ( ) button, located in the page header.
+
+ Tip: You can select the relevant text first, to include it in your report.
+
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 
+

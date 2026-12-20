@@ -1,0 +1,1212 @@
+https://arxiv.org/html/2605.16786
+ 
+
+ Lever: Speculative LLM Inference on Smartphones 
+
+ Skip to main content 
+
+ Report GitHub Issue
+
+ × 
+
+ Title: 
+
+ Content selection saved. Describe the issue below:
+
+ Description: 
+
+ Submit without GitHub 
+ Submit in GitHub 
+
+ Why HTML? 
+
+ Report Issue 
+
+ Back to Abstract 
+
+ Download PDF 
+
+ Contents 
+
+ Reading mode 
+
+ Colour theme 
+
+ Abstract. 
+
+ 1 Introduction 
+
+ 2 Background 
+
+ 2.1 Memory Hierarchy on Smartphones 
+
+ 2.2 Compute Units on Smartphones 
+
+ 2.3 Speculative Decoding 
+
+ 3 Motivation and Challenges 
+
+ 3.1 Motivation 
+
+ 3.2 Challenges 
+
+ 4 System Design 
+
+ 4.1 Overview of Lever 
+
+ 4.2 Mobile-Optimized Drafting Construction 
+
+ 4.3 Predictor-Based Verification Pruning 
+
+ 4.4 Hardware-Hybrid Execution Acceleration 
+
+ 5 Evaluation 
+
+ 5.1 Experimental Setup 
+
+ 5.2 End-to-End Performance 
+
+ 5.3 Ablation Study 
+
+ 5.4 Sensitivity Analysis 
+
+ 6 Related Work 
+
+ 7 Conclusion 
+
+ References 
+
+ License: CC BY 4.0
+
+arXiv:2605.16786v1 [cs.LG] 16 May 2026
+
+ Lever : Speculative LLM Inference on Smartphones
+
+ Tuowei Wang
+
+ Affiliation:  Tsinghua University , Beijing , China 
+
+ , 
+ Fengzu Li
+
+ Affiliation:  Tsinghua University , Beijing , China 
+
+ , 
+ Yanfan Sun
+
+ Affiliation:  Beihang University , Beijing , China 
+
+ , 
+ Wei Gao
+
+ Affiliation:  University of Pittsburgh , Pittsburgh , USA 
+
+ and 
+ Ju Ren
+
+ Note:  Corresponding author ( renju@tsinghua.edu.cn ).
+
+ Affiliation:  Tsinghua University , Beijing , China 
+
+ Abstract.
+
+ Large language models (LLMs) are increasingly needed for interactive mobile applications, but high-quality models exceed the limited DRAM available on smartphones. Flash storage can hold larger models, yet flash-backed inference is slow because autoregressive decoding repeatedly invokes the target model and incurs costly I/O. We observe that speculative decoding is a natural fit for this setting: a small draft model can remain in DRAM, while a larger flash-resident target model verifies multiple candidate tokens per invocation. However, existing methods assume server-class accelerators and fail to account for prolonged I/O latency, limited computation parallelism, and irregular speculation execution.
+
+ We present Lever , an end-to-end system for efficient flash-backed LLM inference on smartphones. Lever jointly optimizes the three stages of speculative decoding under mobile constraints. For drafting, it builds token trees using an I/O- and compute-aware gain-cost objective. For verification, it prunes low-value branches through early-exit prediction to reduce target-model computation. For execution, it maps speculation efficiently across mobile CPU-NPU hardware to improve utilization. Comprehensive evaluations show that Lever reduces inference latency by an average of over baseline flash-offloaded inference and over conventional speculative decoding, narrowing the latency gap between flash-backed and memory-resident LLM inference.
+
+ 1. Introduction
+
+ As mobile applications become increasingly intelligent and interactive, there is a growing demand for running large language models (LLMs) directly on smartphones. Compared with cloud-based serving, on-device inference offers several important advantages. It improves privacy by keeping sensitive user data local  ( Zhan et al., 2026 ; Yang et al., 2024 ) , avoiding the need to transmit personal context to remote servers. It also reduces serving cost  ( Zhang et al., 2024 ; Jin and Wu, 2024 ) : instead of issuing repeated cloud requests for every interaction, inference can run directly on the device, making high-frequency workloads such as typing assistance and interactive editing more economical to support.
+
+ However, deploying high-quality LLMs on mobile devices remains fundamentally limited by memory. State-of-the-art models contain billions of parameters, while commodity smartphones provide only modest DRAM capacity. This DRAM is also shared with the operating system and other applications, leaving far less memory for LLM inference than the physical capacity suggests. Although compression techniques such as quantization  ( Frantar et al., 2023 ; Xiao et al., 2023 ; Lin et al., 2024 ; Wang et al., 2023 ) and pruning  ( Ma et al., 2023 ; Liu et al., 2023 ) can reduce model footprint, they may sacrifice generation quality and are often insufficient to fit larger, higher-quality models within mobile memory budgets.
+
+ A promising alternative is to exploit the heterogeneous storage hierarchy already available on smartphones  ( Alizadeh et al., 2024 ; Wang et al., 2025c ; Xue et al., 2024 ) . Flash storage offers substantially higher capacity than DRAM and can therefore hold model parameters that cannot reside in memory. By offloading model weights to flash, a device can support larger LLMs beyond DRAM capacity. However, this approach shifts the bottleneck from capacity to performance. During autoregressive decoding, the model is invoked repeatedly, once per generated token. If each invocation requires loading parameters from flash, I/O latency can dominate end-to-end inference time. Consequently, naively performing a flash-backed LLM inference yields latency far beyond what interactive mobile applications can tolerate.
+
+ This paper starts from the observation that speculative decoding is well matched to mobile DRAM-flash heterogeneous inference . Specifically, speculative decoding separates LLM inference into two roles: a small speculative model (SSM) proposes draft tokens, while a larger target model verifies them. This separation aligns closely with the mobile memory hierarchy. The SSM can remain resident in DRAM and run with low latency, whereas the LLM can be stored in flash and invoked only intermittently. Instead of accessing the flash-resident LLM for every generated token, the system can use the SSM to generate multiple candidates and verify them with a single LLM invocation. When several candidates are accepted, the cost of loading and executing the LLM is amortized across several output tokens.
+
+ Despite this opportunity, existing speculative decoding methods  ( Miao et al., 2024 ; Li et al., 2024b ; Cai et al., 2024 ) are largely designed for server-class deployments, where the target model resides in high-bandwidth accelerator memory and verification can exploit abundant hardware parallelism. In these settings, verification is relatively inexpensive, shifting the optimization focus toward maximizing the acceptance rate of drafted tokens. Mobile inference breaks these assumptions. Because the target model is stored in flash, each verification step may incur expensive I/O and can take substantially longer than draft generation itself. Moreover, mobile systems-on-chip (SoCs) offer far less parallelism than server GPUs, so verification compute also becomes a major contributor to end-to-end latency. As a result, performance is no longer determined by speculation quality alone, but by how speculation interacts with mobile I/O and compute constraints. These constraints reshape the design space and expose three system-level challenges:
+
+ Challenge #1: Drafting. The draft token tree must be redesigned for mobile flash-backed inference, where speculation interacts directly with both flash I/O and on-device compute constraints. If the tree is too small, the target model must be invoked frequently, causing repeated flash accesses and poor amortization of I/O latency. If the tree is too large, verification requires evaluating an excessive number of candidate tokens, introducing substantial compute overhead on resource-constrained mobile SoCs.
+
+ Challenge #2: Verification. Fully verifying the tree can require substantial computation, especially when the tree contains many branches or candidate tokens. On mobile SoCs, where parallelism, memory bandwidth, and thermal headroom are limited, this verification step can easily become compute-bound. As a result, the latency saved by reducing flash-backed target invocations may be offset by the additional computation required for verification.
+
+ Challenge #3: Execution. Mobile NPUs provide significant parallel compute capability, but they are optimized for regular tensor operations, predictable control flow, and hardware-aligned data layouts. Token-tree speculation, however, naturally introduces irregular branching, dynamic candidate structures, and fragmented computation. These properties can lead to inefficient kernel execution, poor data locality, and underutilization of NPU compute units.
+
+ Figure 1. Lever utilizes speculative decoding to combine the capacity of flash-based inference with the performance of DRAM-based inference on smartphones. 
+
+ To address these challenges, we present Lever , an end-to-end LLM inference system based on speculative decoding with DRAM-flash heterogeneous storage on smartphones. As illustrated in Figure  1 , Lever treats speculative decoding not merely as a decoding algorithm, but as a systems problem spanning drafting policy, verification cost, and mobile accelerator execution. Lever consists of three components:
+
+ Mobile-Optimized Drafting Construction. Lever constructs token trees by optimizing expected output tokens per speculative-cycle latency instead of acceptance rate alone. It estimates both the expected gain of candidate tokens and the mobile-specific cost of verifying them, then greedily expands high-value branches only when they are expected to improve end-to-end throughput. This allows Lever to amortize expensive flash-backed target invocations without creating oversized trees that overload mobile compute.
+
+ Predictor-Based Verification Pruning. Lever reduces target-model verification cost by pruning low-value branches before they traverse the full target model. It attaches a lightweight predictor to an intermediate target layer to estimate which draft branches are likely to survive final verification. To preserve correctness and avoid overly aggressive pruning, Lever uses a conservative score-based algorithm to remove unlikely branches, while final token acceptance remains determined by the full target model.
+
+ Hardware-Hybrid Execution Acceleration. Lever restructures speculative decoding to better match CPU-NPU execution on smartphones. During drafting, it batches selected branch expansions to improve NPU utilization without disrupting the gain-cost tree construction objective. During verification, it executes batched transformer computation on the NPU, but performs output projection selectively on the CPU only along the actual acceptance path, avoiding unnecessary logits computation for unvisited branches.
+
+ We evaluate Lever under mobile-oriented DRAM-flash deployment settings, covering multiple models, tasks, and decoding configurations. The results show that Lever achieves an average speedup of over flash-offloaded autoregressive inference. Compared with conventional speculative decoding, Lever reduces latency by on average.
+
+ This paper makes the following contributions:
+
+ (1) 
+
+ We identify speculative decoding as a key opportunity for mobile DRAM-flash LLM inference, and reveal the system-level challenges required to make it practical.
+
+ (2) 
+
+ We present Lever , a system that combines drafting, verification, and execution optimizations for efficient flash-backed LLM inference on smartphones.
+
+ (3) 
+
+ We extensively evaluate Lever , showing consistent latency reductions over flash-backed inference and conventional speculative decoding methods.
+
+ 2. Background
+
+ 2.1. Memory Hierarchy on Smartphones
+
+ Modern smartphones expose a heterogeneous memory hierarchy consisting of DRAM and flash storage, as illustrated in Figure  2 (a). DRAM provides low-latency access and relatively high bandwidth, making it the preferred location for storing model weights during inference. However, two factors limit the amount of DRAM that can be used by on-device LLMs. First, due to power and cost constraints, mobile devices typically have much smaller memory capacity than server-class systems, on the order of 10 GB. This capacity is insufficient for many modern LLMs, even when their weights are quantized. Second, the memory available to an LLM can be substantially smaller than the physical DRAM capacity, since DRAM is shared among the operating system, background services, and foreground applications. As a result, it is difficult to keep a high-quality multi-billion-parameter model fully resident in DRAM on smartphones.
+
+ Flash storage offers much larger capacity than DRAM and can therefore store model weights that exceed the available DRAM budget. This makes flash-backed inference a promising strategy for enabling larger LLMs on smartphones. However, flash storage provides much lower effective bandwidth than DRAM, typically 5 GB/s. Therefore, data transfers between flash and DRAM become a major performance bottleneck, particularly during autoregressive decoding, where weights are accessed repeatedly. As shown in Table  1 , if the target model must be loaded from flash for every generated token, I/O latency can dominate end-to-end inference time. Consequently, exploiting the large capacity of flash storage while minimizing inference latency is a fundamental challenge for an efficient mobile inference system.
+
+ Figure 2. Smartphone hardware overview: (a) memory hierarchy and (b) heterogeneous compute units. 
+
+ 2.2. Compute Units on Smartphones
+
+ As illustrated in Figure  2 (b), smartphone SoCs integrate heterogeneous compute units, including CPUs, GPUs, and NPUs, which typically operate over a unified memory system. These compute units have distinct characteristics and are suited to different types of workloads. CPUs provide flexible control flow and are well-suited for system-level coordination and orchestration, but they offer limited throughput and energy efficiency for large-scale tensor operations. GPUs provide substantially higher parallel compute capability and can accelerate dense numerical workloads. On smartphones, however, GPUs are primarily designed for graphics rendering, so sustained GPU use for LLM inference may contend with foreground applications. In contrast, NPUs are specialized for neural network execution and provide better energy efficiency for dense tensor operations, making them an increasingly important backend for on-device LLM inference.
+
+ Nevertheless, mobile compute units remain far less capable and less flexible than server-class GPUs. This limitation is especially important for speculative decoding: although target-model verification can process multiple candidate tokens efficiently in parallel, the limited parallelism available on mobile devices diminishes this benefit. In addition, mobile NPUs typically execute compiled computation graphs, where operators, tensor shapes, and data layouts are optimized ahead of time. This execution model is suitable for regular tensor operations with static shapes, but is less effective for dynamic speculation patterns such as variable drafting structures and input-dependent verification paths.
+
+ 2.3. Speculative Decoding
+
+ Autoregressive LLM inference is inherently sequential, as each token depends on previously generated tokens. Standard decoding is therefore severely memory-bound, since each step reads a large amount of model weights while performing limited computation for a single token. Speculative decoding  ( Leviathan et al., 2023 ; Chen et al., 2023 ; Stern et al., 2018 ) accelerates this process by introducing two models with different roles: a lightweight draft model proposes candidate tokens, and a larger target model verifies them while defining the final output distribution. At each step, the draft model generates a candidate continuation, which the target model checks in one forward pass and accepts the longest prefix consistent with its own predictions. When multiple tokens are accepted, a single target-model invocation advances decoding by several positions, amortizing target-model cost across multiple output tokens.
+
+ Tree-based speculative decoding  ( Miao et al., 2024 ; Chen et al., 2024 ; Li et al., 2024a ; Wang et al., 2025a ) extends this idea by organizing draft candidates into a branching token tree rather than a single linear sequence. As depicted in Figure  3 , instead of proposing only one continuation, the draft model explores multiple possible continuations from each position, and the target model verifies the entire tree in one forward pass. The accepted output then corresponds to a path in the tree that is consistent with the target model distribution. By covering multiple likely continuations at once, tree-based drafting can increase the expected number of accepted tokens. However, existing tree-based approaches primarily focus on algorithmic improvements and are typically studied in conventional server-side settings, whereas mobile inference introduces additional system-level constraints.
+
+ Figure 3. Speculative decoding topologies: (a) single sequence, (b) balanced tree, and (c) optimized tree (in Lever ). 
+
+ 3. Motivation and Challenges
+
+ 3.1. Motivation
+
+ Speculative decoding is a natural fit for LLM inference on smartphones with DRAM-flash heterogeneous storage. In this setting, a small speculative model can serve as the draft model and remain resident in DRAM, while the flash-backed LLM serves as the target model. Rather than loading the target model from flash and decoding every token individually, speculative decoding enables the DRAM-resident draft model to generate multiple tokens rapidly, invoking the target model only periodically for verification. When multiple candidates are accepted, the flash I/O and target-model execution costs are amortized over several output tokens, reducing average per-token latency. As a result, the I/O bottleneck between flash and DRAM on smartphones is alleviated.
+
+ Despite this opportunity, existing speculative decoding methods  ( Leviathan et al., 2023 ; Miao et al., 2024 ; Li et al., 2024b ; Cai et al., 2024 ; Ankner et al., 2024 ; Fu et al., 2024 ) are largely designed for server-class deployments. In such settings, both the draft and the target model reside in high-bandwidth memory, and abundant computation resources enable efficient parallel verification. Therefore, prior work has primarily focused on algorithm-level optimizations, such as improving draft quality and optimizing verification schedules. However, speculative LLM inference on smartphones differs in two important ways:
+
+ Table 1. Per-token verification latency (ms) breakdown of flash-resident target models on a OnePlus 12. 
+
+ Model 
+ Compute 
+ I/O 
+ Total 
+ I/O Percentage 
+
+ Llama-3.1-8B 
+ 93.2 
+ 990.6 
+ 1083.8 
+ 91.4% 
+
+ Qwen3-4B 
+ 131.5 
+ 474.4 
+ 605.9 
+ 78.3% 
+
+ Qwen3-8B 
+ 96.6 
+ 953.4 
+ 1050.0 
+ 90.8% 
+
+ Qwen3-14B 
+ 141.2 
+ 1967.1 
+ 2108.3 
+ 93.3% 
+
+ (1) Flash-Bound Communication. Given the limited DRAM capacity on smartphones, the target model is stored in flash, and each verification step requires loading its weights into DRAM. As shown in Table  1 , this data transfer can dominate verification latency due to the constrained effective bandwidth. By making verification more expensive, this additional communication alters the speculation cost trade-off and renders server-side drafting strategies suboptimal.
+
+ Figure 4. Verification parallelism on mobile and server hardware. We compare Llama-3.1-8B and Qwen3-8B on a Snapdragon 8 Gen 3 NPU and an NVIDIA RTX 3090 GPU. (a) Verification latency under different numbers of verified tokens. (b) Achieved speedup over single-token generation. 
+
+ (2) Parallelism-Limited Computation. Beyond memory limitations, mobile SoCs provide fewer computational resources than server GPUs. As shown in Figure  4 , verification latency on smartphones increases noticeably with the number of tokens being verified. Therefore, although speculative decoding can verify multiple drafted tokens in a single target-model pass, mobile accelerators are less effective at amortizing this cost through parallelism.
+
+ 3.2. Challenges
+
+ These mobile-specific constraints reshape speculative decoding from a purely algorithmic optimization into a problem of algorithm-system co-design. Through a comprehensive analysis, we identify three critical technical challenges:
+
+ Figure 5. Token-tree budget dilemma on a OnePlus 12.
+(a) Normalized target-model calls, verification cost, and decoding cost under different tree budgets.
+(b) Decoding speed and accepted length under different tree budgets. 
+
+ Challenge #1: Drafting. Tree-based speculative decoding improves acceptance, but mobile systems require a redesigned draft token tree. A small token tree produces only a few candidates per verification step, causing frequent target-model invocations and poor I/O amortization. In contrast, an overly large token tree may accept more tokens, but it also increases the number of candidates that the target model must verify. As shown in Figure  5 , mobile inference therefore faces a token-tree size dilemma: the drafting strategy must balance flash I/O accesses against verification compute cost, rather than optimizing acceptance rate alone.
+
+ Challenge #2: Verification. Even with a carefully constructed token tree, each verification step requires computation across multiple branches and positions. On mobile SoCs, limited parallelism makes this verification step compute-bound. As a result, the latency saved from fewer flash-backed target invocations can be offset by the additional target-model computation required for full-tree verification. Moreover, pruning verification is difficult without compromising correctness, since every candidate that may affect the final accepted sequence must be faithfully checked.
+
+ Table 2. Wasted verification computation across models and token tree budgets on a OnePlus 12. 
+
+ Target Model 
+ Budget 
+ Verify (ms) 
+ Waste (ms / %) 
+
+ Llama-3.1-8B 
+ 16 
+ 828 
+ 188 / 22.7 
+
+ Llama-3.1-8B 
+ 32 
+ 1255 
+ 256 / 20.4 
+
+ Qwen3-8B 
+ 16 
+ 817 
+ 183 / 22.4 
+
+ Qwen3-8B 
+ 32 
+ 1229 
+ 249 / 20.3 
+
+ Challenge #3: Execution. Efficient LLM inference on smartphones further requires fully exploiting available hardware resources. However, hardware characteristics and workload patterns are often mismatched, requiring careful adaptation. NPUs provide high throughput for regular tensor operations, but tree-based draft generation involves irregular branching that can underutilize them. In contrast, verification maps naturally to NPUs, yet their fixed execution patterns can introduce wasted computation on tokens that are ultimately not accepted. As shown in Table  2 , such wasted computation reaches 21.4% on average and increases latency.
+
+ 4. System Design
+
+ 4.1. Overview of Lever 
+
+ We propose Lever , an efficient LLM inference system that combines speculative decoding with DRAM-flash heterogeneous inference on smartphones. Lever uses a lightweight speculative model resident in DRAM to accelerate inference for a large target model stored in flash. As illustrated in Figure  6 , Lever introduces three key components that jointly optimize drafting, verification, and execution.
+
+ Figure 6. Overview of Lever . 
+
+ Drafting Construction (§  4.2 ). During drafting, Lever observes that the utility of each token depends on the current tree structure, along with both expected benefit and verification cost. To capture this trade-off, Lever estimates the marginal gain and marginal cost of each token, and expands those with the highest gain-to-cost ratio. This enables Lever to build compact token trees that prioritize high-value branches and maximize accepted tokens per unit latency.
+
+ Verification Pruning (§  4.3 ). For verification, Lever leverages the fact that intermediate representations in the target model provide early signals of final output  ( Xin et al., 2020 ; Liu et al., 2020 ; Elhoushi et al., 2024 ) . This allows low-value draft branches to be identified before traversing all target layers. Lever inserts a lightweight predictor at an intermediate layer to score draft branches using hidden states. Branches with low predicted value are pruned, while accepted tokens are still decided by the full target model.
+
+ Execution Acceleration (§  4.4 ). At the execution layer, Lever exploits complementary strengths of the CPU and NPU on smartphones. Rather than simply assigning drafting to the CPU and verification to the NPU, Lever adopts a more hardware-aware strategy. It batches draft-model token generation to improve NPU utilization, and decouples output projection from NPU-based verification so that the CPU only computes logits along the actual acceptance path.
+
+ 4.2. Mobile-Optimized Drafting Construction
+
+ Lever formulates token-tree construction as an optimization problem that captures the trade-off between accepted-token throughput and mobile-specific costs. Lever then estimates the key quantities in this objective through both analytical modeling and system profiling. Guided by these estimates, Lever constructs the token tree using a greedy algorithm that can be efficiently executed at runtime. This design enables Lever to generate token trees that are adapted to mobile constraints and optimized for low inference latency.
+
+ Problem Formulation. To maximize speculative decoding performance, Lever adopts tree-based speculative decoding, where the draft is organized as a token tree . Each node represents a draft token, and each branch represents a candidate output path. The entire token tree can be verified efficiently by the target model. During verification, if a draft token matches the target model output, it is accepted. Otherwise, the draft token is rejected, and the target-model output is emitted as the fallback token of the current speculative cycle.
+
+ We use to denote the expected number of tokens produced in one speculative cycle, including both accepted draft tokens and the fallback token. We use to denote the estimated latency of completing one speculative decoding cycle with tree . The goal of construction is to make each cycle produce as many accepted tokens as possible under a limited latency budget. Based on this idea, Lever selects the token tree with the largest gain per unit latency:
+
+ (1) 
+
+ This objective directly corresponds to end-to-end decoding throughput. Compared with optimizing only for a larger number of accepted tokens, this formulation accounts for both accepted-token gain and additional system overhead.
+
+ Key Quantity Estimation. Before the token tree is constructed, its actual gain and cost are unknown. Therefore, Lever estimates the key quantities in the objective using lightweight runtime statistics and system-aware profiling.
+
+ (1) Gain. The gain of a token tree depends on how far target verification is expected to progress within the tree. For a non-root node , let denote the estimated probability that the target verification path reaches . Since contributes one accepted draft token exactly when it lies on the realized verification path, the expected number of accepted draft tokens is the sum of over all non-root nodes.
+
+ Therefore, the estimated gain of the token tree is:
+
+ (2) 
+
+ where denotes the root node. The summation term represents the expected number of accepted draft tokens, while the constant corresponds to the fallback token generated by the target model when verification stops.
+
+ Figure 7. Key concepts in draft construction. Each expanded node generates a candidate set, and candidates whose parents are already in the tree form the frontier for greedy expansion. 
+
+ As shown in Figure  7 , for each node , the candidate set consists of a fixed-size set of tokens with the highest draft-model probabilities conditioned on . For a child , where is a draft token proposed from parent , Lever estimates recursively as follows:
+
+ (3) 
+
+ where is the draft probability of token . The operator maps this raw draft probability to the estimated probability that the target model also selects token after node . It preserves the draft model’s relative ranking within the candidate set, while using the reliability factor to adjust the overall confidence. The factor is updated from recent verification feedback: when target tokens often appear in the draft candidate sets, the calibrated value stays close to ; otherwise, it is down-weighted to avoid overestimating unreliable branches.
+
+ (2) Cost. Lever estimates cost from two sources: the time required by the draft model to construct the tree and the time required by the target model to verify the tree:
+
+ (4) 
+
+ where denotes the number of nodes entering the target verification batch, and denotes the number of leaf sequences induced by the tree.
+
+ The draft construction cost is relatively easy to estimate. Since the draft model is resident in memory and tree expansion is executed in small batches, Lever directly maintains a lightweight moving average from runtime measurements to estimate the draft-side latency of each node or expansion batch. This avoids the need to manually build a complex analytical model for draft computation.
+
+ Target verification latency includes both verification computation and flash I/O. For a fixed target model and backend configuration, the flash I/O cost of one verification invocation is mainly determined by the target weights streamed from flash, and is therefore approximately fixed across different token-tree shapes within a cycle. The tree-dependent cost mainly comes from batched verification computation and runtime management. Lever models this component using the verification shape : determines the number of verification rows processed by the target model, while approximates the overhead of KV-cache copying, temporary sequence management, and sequence merging, because each leaf induces an independent temporary sequence.
+
+ To capture the combined verification cost, Lever maintains an online latency profile indexed by . This profile records the measured end-to-end verification latency after computation-I/O overlap and is queried during tree construction to estimate verification cost. For unseen shapes, Lever estimates latency from nearby observed shapes with a conservative penalty. When the profile is empty, Lever initializes it using offline measurements.
+
+ Algorithm 1 Greedy Token Tree Construction 
+
+ 1: 
+
+ Context , draft model , and reliability factor 
+
+ 2: 
+
+ Token tree 
+
+ 3: 
+
+ , 
+
+ 4: 
+
+ , , 
+
+ 5: 
+
+ 6: 
+
+ while do 
+
+ 7: 
+
+ 8: 
+
+ 9: 
+
+    if then 
+
+ 10: 
+
+     break 
+
+ 11: 
+
+    end if 
+
+ 12: 
+
+    ; ; 
+
+ 13: 
+
+    if is expandable then 
+
+ 14: 
+
+ 15: 
+
+    end if 
+
+ 16: 
+
+ end while 
+
+ 17: 
+
+ return 
+
+ 18: 
+
+ procedure AddFrontier ( )
+
+ 19: 
+
+ 20: 
+
+    for all with draft probability do 
+
+ 21: 
+
+ 22: 
+
+ 23: 
+
+ 24: 
+
+    end for 
+
+ 25: 
+
+    return 
+
+ 26: 
+
+ end procedure 
+
+ Greedy Tree Construction. Based on the estimated quantities above, Lever begins to construct the token tree. However, the exact optimization problem in Equation  1 is combinatorial, and solving it exactly would be too expensive to perform during decoding. Lever adopts a lightweight greedy strategy, as outlined in Algorithm  1 .
+
+ As depicted in Figure  7 , we use to denote the frontier , i.e., the set of generated candidate nodes whose parents are already in but which have not yet been inserted into the tree. This frontier differs from the candidate set , which contains the draft tokens generated from a single node .
+
+ Lines 1–3 initialize the tree with the root , set the running gain to one fallback token, and create the initial frontier. The helper procedure AddFrontier generates the candidate set for a parent node , estimates the reach probability of each generated child, and inserts these children into .
+
+ For a frontier node , inserting into the current tree increases the expected gain by , which is the estimated probability that the target verification path reaches . It also changes the cycle latency, mainly due to the additional verification cost induced by the new tree shape and, if is expandable, the draft cost of generating its children. We denote this marginal latency increase by .
+
+ At each iteration, Lines 5-6 compute the current cycle latency and select the frontier node with the largest marginal gain per unit latency as follows:
+
+ (5) 
+
+ After selecting , Lines 10-12 insert it into the token tree, invoke the draft model to generate the next-level candidate set if the node is expandable, and add these new candidate nodes to the frontier.
+
+ Finally, Lever needs to decide when to stop expansion. The average gain rate of the current tree is
+ , which represents how many output tokens the tree is expected to produce per unit latency. The marginal gain rate of the best candidate in the frontier is
+ . If even the best remaining candidate cannot exceed the average gain rate of the current tree, adding it would only reduce the overall gain per unit latency. Therefore, Lines 7-8 stop expansion when even the best remaining node cannot improve the current average gain rate:
+
+ (6) 
+
+ This condition serves as a stopping criterion to avoid adding nodes with low marginal gain. It allows Lever to avoid relying on a fixed tree budget to determine the tree size.
+
+ 4.3. Predictor-Based Verification Pruning
+
+ Due to the limited compute capability of mobile devices, fully verifying a branched token tree can easily become a new latency bottleneck. To reduce this overhead, Lever introduces predictor-based pruning during verification. By accurately identifying and removing low-value branches at an intermediate layer of the target model, Lever reduces verification computation while preserving output quality.
+
+ Early-Exit Predictor. Lever introduces a lightweight neural-network predictor at a middle layer of the target model. Given the hidden states of tree nodes, the predictor estimates whether each branch is worth continuing through the remaining layers. Branches predicted to have low value are terminated early and removed from subsequent verification.
+
+ (1) Model Structure. The predictor is implemented as a linear projection , where is the vocabulary size and is the hidden-state dimension. Each row of corresponds to the scoring vector of one token. The predictor takes the intermediate hidden state from the target model as input and outputs a score for each candidate token.
+
+ When verification reaches layer , each node sent to the target model obtains an intermediate hidden state. Let denote the hidden state of node at layer . For a node and its candidate token , the predictor reads the corresponding row and computes the score as follows:
+
+ (7) 
+
+ This score estimates whether token is worth preserving based on the hidden state of its parent node.
+
+ (2) Training Process. During offline training, the target model is frozen and only the predictor is updated. For each training position , Lever records the intermediate hidden state and the final logits produced by the target model. To encourage the predictor to approximate the final output distribution of the target model, the training objective consists of two components: a full-vocabulary knowledge-distillation loss and a candidate-set distillation loss . The final training objective is defined as:
+
+ (8) 
+
+ where controls the strength of candidate-set alignment.
+
+ The first term is a knowledge-distillation loss. The final-layer softmax distribution of the target model serves as the teacher, while the early-exit distribution produced by the predictor serves as the student. This encourages the intermediate predictor to approximate the final distribution of the target model without modifying the target model itself:
+
+ (9) 
+
+ where is the distillation temperature.
+
+ Furthermore, Lever adds a candidate-set distillation loss because inference-time pruning is not a full-vocabulary prediction problem. The predictor only needs to solve a local ranking problem: among the candidate tokens proposed by the draft model, it should identify which ones are more likely to match the final decision of the target model. Specifically, at each training position , the draft model produces a candidate set of node . Let and denote the target and early-exit distributions normalized only over . The resulting candidate-set distillation loss is:
+
+ (10) 
+
+ Figure 8. Lever uses intermediate hidden states from the target model and a lightweight predictor to score candidate branches. Scores are normalized within each candidate set, including shadow candidates, and low-value branches are pruned before completing full target-model verification. 
+
+ Score-Based Algorithm. Based on the trained predictor, Lever scores the nodes and their candidate tokens in the token tree to decide which branches can be pruned, as shown in Figure  8 . A threshold controls the pruning trade-off. If a token receives a score higher than , it is likely to match the final choice of the target model, making the corresponding edge valuable to preserve. Conversely, if a token is unlikely to be accepted by the target model, allowing it to pass through the remaining layers only wastes computation.
+
+ (1) Candidate Normalization. Instead of directly using the raw predictor score, Lever first normalizes scores within each candidate set. This design is important when a parent node has only one inserted child: without additional comparison targets, that child would always receive the highest score, making the pruning decision meaningless. To address this issue, Lever scores not only the actual children in the token tree but also the draft-model candidate set . Candidate tokens that are not inserted into the token tree are called shadow tokens ; they serve only as comparison references.
+
+ Lever normalizes the scores within the candidate set of each node as follows:
+
+ (11) 
+
+ where is the temperature parameter. This score is not a target probability over the full vocabulary. Instead, it is a local relative score: among the candidates proposed by the draft model for parent node , it measures how valuable it is to continue verifying token according to the predictor. Shadow tokens appear only in the denominator. They are not inserted into the token tree, do not enter subsequent target verification, and can never be directly accepted as output tokens. Their only role is to make the comparison meaningful for actual tree edges, including edges whose parent has only one inserted child.
+
+ (2) Conservative Pruning. A basic threshold rule marks an edge as removable when , but the final keep set must satisfy several safeguards. First, if a node is kept, all of its ancestors must also be kept. Second, Lever preserves a backbone path. Starting from the root, this path repeatedly selects the most reliable child at each depth until reaching either a leaf node or the maximum depth. The backbone path preserves a main progress path and prevents the predictor from eliminating the depth gain of the entire tree due to a local misprediction. Near the root, where next-token uncertainty is often higher, Lever may keep multiple high-scoring children to preserve necessary branch coverage. Finally, if pruning leaves too few nodes or too few leaves, Lever rejects the pruning decision as overly aggressive.
+
+ After the keep decisions are made, Lever compacts the remaining nodes into a new tree . The target model then continues from layer to the final layer only for the nodes preserved in . Therefore, for any accepted path in , the final token decisions remain aligned with the target model, preserving output quality while reducing computation.
+
+ 4.4. Hardware-Hybrid Execution Acceleration
+
+ As illustrated in Figure  9 , Lever adopts CPU-NPU cooperative execution and optimizes the two stages of speculative decoding separately. In the draft stage, Lever improves NPU utilization through batch-aware scheduling without violating the construction objective of the token tree. In the verification stage, Lever places the transformer layers that are suitable for batched execution on the NPU, while moving the output projection, which is only needed along the actual accepted path, to the CPU and executing it on demand.
+
+ Figure 9. (a) During drafting, Lever schedules small dynamic expansions on the CPU and batches larger regular expansions on the NPU. (b) During verification, transformer computation is executed as batched NPU work, while output projection is performed on demand on the CPU only along the accepted path to avoid redundant logits computation. 
+
+ Draft: Batch-Aware Scheduling. The draft stage is typically executed on the CPU, because NPUs are optimized for tensor computation with regular shapes and sufficient arithmetic intensity. On the one hand, the draft stage involves the dynamic construction of a token tree: whether each branch should be extended is determined online based on the current tokens. On the other hand, conventional token trees are usually small and therefore do not provide enough computation to fully utilize the NPU. In such cases, additional kernel launch and data transfer overheads can dominate latency, offsetting the benefit of NPU execution.
+
+ However, due to I/O bottlenecks and limited compute capability on smartphones, verification is substantially more time-consuming than drafting. Consequently, the token tree is expanded to a larger size and gradually accumulates multiple high-value nodes. Since the parents of these nodes are already included in the tree, they can be expanded together to generate next-level candidates. For such nodes, the draft model performs the same forward computation, differing only in the input node. With an appropriate causal mask, Lever can organize these computations into a batch and execute them efficiently on the NPU.
+
+ Lever designs a batch-aware scheduling strategy. In the early phase of token tree construction, when the tree width is small and the computation shape changes frequently, Lever executes nodes serially on the CPU. As the tree grows and more high-value candidates become available, Lever groups these candidates into batches and executes them on the NPU. Through this progressive scheduling strategy, Lever exploits the batching capability of the NPU while preserving the gain-cost optimization objective of token tree construction.
+
+ Verification: Layer-Wise Separation. In contrast to the draft stage, the verification stage is naturally suitable for NPU execution. After pruning, the remaining draft tokens can be organized into a compact batch for computation. However, because the vocabulary size is large, the output projection often accounts for a substantial portion of verification latency and becomes a bottleneck that is difficult to hide through layer-wise compute/I/O overlap. Moreover, NPUs on smartphones typically rely on a predefined compute graph with a fixed batch shape. When the number of candidate paths to be verified is large, all paths must participate in the full output projection, even though only one path will eventually be accepted and the logits of the other paths will never be used. This introduces significant redundant computation.
+
+ To address this issue, Lever separates the verification stage into two parts. The first part is transformer computation. For the nodes preserved after pruning, Lever still organizes them into a verification batch and executes all transformer layers on the NPU. The second part is logits generation. After the transformer layers finish, Lever keeps only the final hidden state of each node. Since subsequent logits computation depends on the actual path taken by target sampling, Lever removes this part from the fixed NPU graph and executes it on demand on the CPU.
+
+ Specifically, after executing the target transformer layers and obtaining the final hidden state of each token, Lever first computes logits only for the root token and performs target sampling. If the sampled token matches a candidate token, Lever then applies the output projection to the hidden state of that candidate. This process proceeds step by step along the accepted path until the sampled token no longer matches any candidate or the end of the path is reached. By eliminating logits computation for a large number of unaccepted paths, Lever reduces end-to-end verification latency even though this part is executed on the CPU.
+
+ 5. Evaluation
+
+ 5.1. Experimental Setup
+
+ Hardware. We evaluate Lever on three commercial smartphones, as summarized in Table  3 . Unless otherwise stated, all ablation studies and sensitivity analyses are conducted on the OnePlus 12. The overall end-to-end evaluation is conducted on all three devices.
+
+ Table 3. Hardware Configuration. 
+
+ Device 
+ SoC 
+ Flash Storage 
+
+ OnePlus 12 
+ Snapdragon 8 Gen 3 
+ UFS 4.0 
+
+ Honor 500 Pro 
+ Snapdragon 8 Elite 
+ UFS 3.1 
+
+ Honor Magic V5 
+ Snapdragon 8 Elite 
+ UFS 4.1 
+
+ Table 4. Model Configuration. 
+
+ Model 
+ Prompt Mode 
+ Model 
+ Prompt Mode 
+
+ Llama-3.1-8B 
+ Instruct 
+ Qwen3-8B 
+ Thinking 
+
+ Qwen3-4B 
+ Non-Thinking 
+ Qwen3-14B 
+ Thinking 
+
+ Figure 10. End-to-end decode throughput across all 48 device-model-dataset configurations, normalized to Lever . Labels above the Lever bars indicate absolute throughput in tokens/s. 
+
+ Models. Table  4 lists the target models used in the evaluation. For speculative decoding, we adopt EAGLE3  ( Li et al., 2025 ) , one of the most widely used draft-model training methods, to construct the draft model paired with each target model. We use the same target-draft pairs across Lever and all speculative baselines for fairness, and quantize both target and draft models to Q4_0. Unless otherwise specified, target-model weights are stored in flash and streamed layer by layer during decoding. For Qwen3 models, Thinking and Non-Thinking denote the prompt settings that enable or disable the model’s reasoning mode, respectively; for Llama-3.1, Instruct denotes the instruction-tuned chat template.
+
+ Datasets. 
+We evaluate on four benchmarks: HumanEval  ( Chen et al., 2021 ) , MBPP  ( Austin et al., 2021 ) , GSM8K  ( Cobbe et al., 2021 ) , and MT-Bench  ( Zheng et al., 2023 ) . These datasets cover code generation, mathematical reasoning, and open-ended dialogue workloads. We use each benchmark to provide representative decoding workloads rather than to evaluate task accuracy. For each dataset, we randomly select 50 samples and measure generation speed. Unless otherwise specified, the maximum output length is 128 tokens. Although Lever supports stochastic sampling, our main evaluation uses greedy decoding with temperature 0 to eliminate generation randomness and ensure reproducible comparisons. Our primary metric is decode throughput in tokens per second. We exclude prefill time and measure only the decode phase. For aggregate results, we report the geometric mean across models, datasets, and devices.
+
+ Baselines. 
+We compare Lever with three different baselines:
+
+ • 
+
+ Flash-AR is standard autoregressive decoding with a flash-backed target model. At each decoding step, it streams the target-model weights from flash layer by layer, runs the target model once to generate a single token, and then proceeds to the next step.
+
+ • 
+
+ Chain-SD uses standard sequence-based speculative decoding  ( Leviathan et al., 2023 ) with the same EAGLE3 draft model as Lever . In each cycle, it drafts a fixed 8-token chain and verifies the chain with one flash-backed target-model invocation, accepting the longest valid prefix.
+
+ • 
+
+ EdgeLLM   ( Xu et al., 2024 ) applies a similar speculative decoding approach to accelerate flash-backed LLM inference on mobile devices. Compared with Lever , EdgeLLM focuses primarily on algorithm-level optimizations, including branch navigation and verification pacing.
+
+ In addition to these end-to-end baselines, we include SpecInfer  ( Miao et al., 2024 ) and OPT-Tree  ( Wang et al., 2025a ) only in the token-tree construction ablation. SpecInfer represents the tree-based speculative inference, while OPT-Tree optimizes the token-tree structure to improve expected acceptance.
+
+ For fairness, all methods use the same target model, quantization format, prompt template, decoding configuration, and flash-backed weight-streaming mechanism. Speculative methods additionally use the same EAGLE3 draft model.
+
+ 5.2. End-to-End Performance
+
+ Figure  10 reports end-to-end decode throughput across all 48 configurations. Lever achieves a geometric-mean speedup of 2.93 over Flash-AR, 1.50 over Chain-SD, and 1.27 over EdgeLLM. The gain over Flash-AR comes from amortizing flash-backed target-model invocations, while the gains over Chain-SD and EdgeLLM show the importance of adapting speculation to mobile flash I/O, limited verification parallelism, and CPU-NPU execution costs. Lever consistently outperforms all the baselines. Its gains are larger on code-generation and reasoning workloads, where draft continuations are more reliable, and smaller on MT-Bench, where open-ended dialogue leads to weaker draft-target agreement. These results show that Lever generalizes across hardware, models, and workloads.
+
+ 5.3. Ablation Study
+
+ Figure 11. Decode throughput and average accepted length across draft policies. Values are normalized to SpecInfer. 
+
+ Mobile-Optimized Drafting Construction. Figure  11 compares different draft policies. Only the construction policy has changed. Compared with SpecInfer, Lever achieves both higher decode throughput and longer average accepted length, showing that its gain estimate selects more useful speculative branches. Compared with OPT-Tree, Lever has slightly lower accepted length but higher throughput. This shows that maximizing accepted length alone can introduce extra verification overhead on mobile hardware. By optimizing accepted tokens per unit latency, Lever builds a more cost-effective token tree and improves decode speed.
+
+ Figure 12. Effect of pruning policies on verification latency, upper-layer rows kept, accepted-token retention, and decode throughput, normalized to no pruning where applicable. 
+
+ Predictor-Based Verification Pruning. Figure  12 compares pruning policies using the same token tree and execution backend. A verification row corresponds to a token-tree node in the target verification batch; rows kept denotes the fraction of nodes that continue after the early-exit layer, and accepted-token retention denotes the accepted length relative to full verification on the same tree. Lever keeps about 48% of upper-layer rows, reduces verification latency by 12.2%, and still retains about 95% of accepted tokens.
+
+ The results show that both components are necessary. Without shadow candidates, scores are less reliable when a parent has few children, limiting pruning opportunities. Without safeguards, pruning removes more rows but also discards useful paths. Overall, Lever reduces upper-layer verification work while preserving most accepted progress.
+
+ Figure 13. Draft-stage latency under Single-node NPU, Single-node CPU, and batch-aware NPU scheduling. 
+
+ Figure 14. Output-projection latency under eager NPU, on-demand NPU, and on-demand CPU projection. 
+
+ Hardware-Hybrid Execution Acceleration. Figure  13 compares different schedules for draft expansion. Single-node NPU execution suffers from launch and synchronization overhead, while Single-node CPU execution cannot exploit tensor parallelism. Batch-aware scheduling groups high-value frontier expansions into regular NPU batches and reduces draft-stage latency without changing the token-tree construction policy. Figure  14 compares where and when output projection is executed. Eager NPU projection computes logits for all verified nodes, including branches that are never visited. On-demand projection computes logits only when target sampling reaches a node on the accepted path. Compared with on-demand NPU projection, on-demand CPU projection avoids repeated small NPU invocations and CPU-NPU synchronization, reducing output-projection latency while producing the same accepted tokens.
+
+ 5.4. Sensitivity Analysis
+
+ Table 5. Decode throughput on Qwen3-8B with different draft models. Entries report decode speed (tokens/s). 
+
+ Draft 
+ Method 
+ MBPP 
+ GSM8K 
+ MT-Bench 
+ Geo. 
+
+ EAGLE3 
+ Chain-SD 
+ 1.296 
+ 1.222 
+ 1.108 
+ 1.206 
+
+ EdgeLLM 
+ 1.434 
+ 1.382 
+ 1.283 
+ 1.365 
+
+ Lever 
+ 1.753 
+ 1.741 
+ 1.516 
+ 1.666 
+
+ Qwen3 
+
+ (0.6B) 
+
+ Chain-SD 
+ 0.860 
+ 0.840 
+ 0.820 
+ 0.840 
+
+ EdgeLLM 
+ 1.010 
+ 0.940 
+ 0.890 
+ 0.945 
+
+ Lever 
+ 1.250 
+ 1.220 
+ 1.110 
+ 1.192 
+
+ Table 6. Decode throughput as the fraction of target-model layers resident in DRAM varies. Entries report tokens/s. L8 and Q8 denote Llama-3.1-8B and Qwen3-8B, respectively. 
+
+ Workload 
+ 0% 
+ 20% 
+ 40% 
+ 60% 
+ 80% 
+ 100% 
+
+ Q8 / MBPP 
+ 1.753 
+ 2.010 
+ 2.473 
+ 2.812 
+ 3.120 
+ 3.401 
+
+ L8 / MBPP 
+ 2.918 
+ 3.704 
+ 4.214 
+ 4.619 
+ 4.922 
+ 5.494 
+
+ Q8 / GSM8K 
+ 1.741 
+ 1.996 
+ 2.453 
+ 2.791 
+ 3.099 
+ 3.377 
+
+ L8 / GSM8K 
+ 2.225 
+ 2.821 
+ 3.203 
+ 3.508 
+ 3.736 
+ 4.194 
+
+ Table 7. Decode throughput under different maximum output lengths. Entries report tokens/s. L8 and Q8 denote Llama-3.1-8B and Qwen3-8B, respectively. 
+
+ Workload 
+ 32 
+ 64 
+ 128 
+ 256 
+ 512 
+
+ Q8 / MBPP 
+ 1.768 
+ 1.772 
+ 1.753 
+ 1.741 
+ 1.712 
+
+ L8 / MBPP 
+ 3.082 
+ 3.110 
+ 2.918 
+ 2.890 
+ 2.854 
+
+ Q8 / GSM8K 
+ 1.756 
+ 1.760 
+ 1.741 
+ 1.729 
+ 1.681 
+
+ L8 / GSM8K 
+ 2.349 
+ 2.371 
+ 2.225 
+ 2.204 
+ 2.173 
+
+ Draft-model quality. Table  5 evaluates Lever with different draft models for the same Qwen3-8B target. We compare the EAGLE3 draft model with a smaller Qwen3-0.6B draft model to test whether the design depends on a highly specialized draft. Although the weaker draft reduces absolute throughput for all speculative methods, Lever consistently outperforms Chain-SD and EdgeLLM in both settings. This suggests that Lever generalizes across draft-model choices, rather than relying on one particular draft model.
+
+ DRAM budget. Table  6 varies the fraction of target-model layers pinned in DRAM. A budget of means that the first of target layers remain resident, while the rest are streamed from flash during each verification step. Throughput improves as the budget increases because each target invocation loads fewer weights from flash. More importantly, Lever remains effective across all budgets, including the 0% fully flash-backed setting, showing that it can be configured for different memory-constrained deployments rather than relying on a fixed amount of available DRAM.
+
+ Output length. Table  7 varies the maximum output length. Decode throughput remains stable across output lengths, with only a mild decrease for longer generations. This indicates that the benefit of Lever is not limited to short responses; after prefill, each speculative cycle continues to amortize flash-backed target execution.
+
+ 6. Related Work
+
+ Memory-Constrained LLM Inference. 
+Limited device memory has motivated model compression and hierarchy-aware inference. Quantization  ( Frantar et al., 2023 ; Xiao et al., 2023 ; Lin et al., 2024 ; Wang et al., 2023 ) , pruning, and sparsity  ( Ma et al., 2023 ; Liu et al., 2023 ; Wang et al., 2024 ; Wang et al., 2025b ) reduce LLM memory or computation overhead, while KV-cache methods reduce runtime states through adaptive eviction, clustering, and storage-aware offloading  ( Wang et al., 2025d ; Wang et al., 2026b ; Wang et al., 2026a ) . Storage-aware systems such as FlexGen  ( Sheng et al., 2023 ) and LLM in a Flash  ( Alizadeh et al., 2024 ) offload model tensors across memory and storage hierarchies. Lever is complementary: instead of only fitting or streaming a large model, it reduces both the frequency and cost of flash-resident target invocations through speculative decoding.
+
+ Speculative Decoding. Speculative decoding accelerates autoregressive generation by using a lightweight draft model to propose tokens and a larger target model to verify them  ( Leviathan et al., 2023 ) . Prior work improves this process through tree verification, stronger draft models, and adaptive tree structures. SpecInfer verifies token trees in one target pass  ( Miao et al., 2024 ) ; Medusa generates candidates with multiple decoding heads  ( Cai et al., 2024 ) ; EAGLE improves draft quality by predicting future features  ( Li et al., 2025 ) ; and OPT-Tree optimizes draft-tree structures for higher expected acceptance  ( Wang et al., 2025a ) . These methods mainly assume that the target model is memory-resident and that verification can exploit server-class parallelism. In contrast, Lever targets on-device LLM inference, where each verification step may incur flash I/O and mobile accelerators provide limited parallelism. Lever therefore constructs token trees with a gain-cost objective that accounts for mobile constraints.
+
+ On-Device LLM Inference. On-device LLM systems and model designs exploit mobile-specific architectures, sparsity, storage, and heterogeneous compute  ( Liu et al., 2024 ) . Neuralink accelerates on-device inference using neuron co-activation  ( Wang et al., 2025c ) , while PowerInfer-2 schedules LLM computation across smartphone CPU, NPU, and storage resources  ( Xue et al., 2024 ) . EdgeLLM applies speculative decoding to mobile LLM inference with branch navigation and verification pacing  ( Xu et al., 2024 ) . Lever differs by focusing on the DRAM-flash hierarchy in speculative decoding: drafting, verification, and execution are jointly optimized for this deployment setting.
+
+ 7. Conclusion
+
+ We propose Lever , a flash-backed speculative decoding system for smartphone LLM inference. By co-optimizing drafting, verification, and CPU-NPU execution, Lever reduces mobile I/O and compute overheads under tight DRAM budgets. Our results show that Lever enables efficient interactive inference for larger LLMs on smartphones.
+
+ References
+
+ [1] 
+ K. Alizadeh, S. I. Mirzadeh, D. Belenko, S. Khatamifard, M. Cho, C. C. Del Mundo, M. Rastegari, and M. Farajtabar (2024) 
+
+ Llm in a flash: efficient large language model inference with limited memory .
+
+ In Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) ,
+
+ pp. 12562–12584 .
+
+ Cited by: §1 ,
+ §6 .
+
+ [2] 
+ Z. Ankner, R. Parthasarathy, A. Nrusimha, C. Rinard, J. Ragan-Kelley, and W. Brandon (2024) 
+
+ Hydra: sequentially-dependent draft heads for medusa decoding .
+
+ In Conference on Language Modeling ,
+
+ Cited by: §3.1 .
+
+ [3] 
+ J. Austin, A. Odena, M. Nye, M. Bosma, H. Michalewski, D. Dohan, E. Jiang, C. Cai, M. Terry, Q. Le, and C. Sutton (2021) 
+
+ Program synthesis with large language models .
+
+ arXiv preprint arXiv:2108.07732 .
+
+ Cited by: §5.1 .
+
+ [4] 
+ T. Cai, Y. Li, Z. Geng, H. Peng, J. D. Lee, D. Chen, and T. Dao (2024) 
+
+ Medusa: simple llm inference acceleration framework with multiple decoding heads .
+
+ arXiv preprint arXiv:2401.10774 .
+
+ Cited by: §1 ,
+ §3.1 ,
+ §6 .
+
+ [5] 
+ C. Chen, S. Borgeaud, G. Irving, J. Lespiau, L. Sifre, and J. Jumper (2023) 
+
+ Accelerating large language model decoding with speculative sampling .
+
+ arXiv preprint arXiv:2302.01318 .
+
+ Cited by: §2.3 .
+
+ [6] 
+ M. Chen, J. Tworek, H. Jun, Q. Yuan, H. P. de Oliveira Pinto, J. Kaplan, et al. (2021) 
+
+ Evaluating large language models trained on code .
+
+ arXiv preprint arXiv:2107.03374 .
+
+ Cited by: §5.1 .
+
+ [7] 
+ Z. Chen, A. May, R. Svirschevski, Y. Huang, M. Ryabinin, Z. Jia, and B. Chen (2024) 
+
+ Sequoia: scalable and robust speculative decoding .
+
+ In Advances in Neural Information Processing Systems ,
+
+ Vol. 37 .
+
+ Cited by: §2.3 .
+
+ [8] 
+ K. Cobbe, V. Kosaraju, M. Bavarian, M. Chen, H. Jun, L. Kaiser, M. Plappert, J. Tworek, J. Hilton, R. Nakano, C. Hesse, and J. Schulman (2021) 
+
+ Training verifiers to solve math word problems .
+
+ arXiv preprint arXiv:2110.14168 .
+
+ Cited by: §5.1 .
+
+ [9] 
+ M. Elhoushi, A. Shrivastava, D. Liskovich, B. Hosmer, B. Wasti, L. Lai, A. Mahmoud, B. Acun, S. Agarwal, A. Roman, A. Aly, B. Chen, and C. Wu (2024) 
+
+ LayerSkip: enabling early exit inference and self-speculative decoding .
+
+ In Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) ,
+
+ pp. 12622–12642 .
+
+ Cited by: §4.1 .
+
+ [10] 
+ E. Frantar, S. Ashkboos, T. Hoefler, and D. Alistarh (2023) 
+
+ GPTQ: accurate post-training quantization for generative pre-trained transformers .
+
+ In International Conference on Learning Representations ,
+
+ Cited by: §1 ,
+ §6 .
+
+ [11] 
+ Y. Fu, P. Bailis, I. Stoica, and H. Zhang (2024) 
+
+ Break the sequential dependency of LLM inference using lookahead decoding .
+
+ In Proceedings of the 41st International Conference on Machine Learning ,
+
+ Cited by: §3.1 .
+
+ [12] 
+ H. Jin and Y. Wu (2024) 
+
+ CE-CoLLM: efficient and adaptive large language models through cloud-edge collaboration .
+
+ arXiv preprint arXiv:2411.02829 .
+
+ Cited by: §1 .
+
+ [13] 
+ Y. Leviathan, M. Kalman, and Y. Matias (2023) 
+
+ Fast inference from transformers via speculative decoding .
+
+ In International Conference on Machine Learning ,
+
+ pp. 19274–19286 .
+
+ Cited by: §2.3 ,
+ §3.1 ,
+ 2nd item ,
+ §6 .
+
+ [14] 
+ Y. Li, F. Wei, C. Zhang, and H. Zhang (2024) 
+
+ EAGLE-2: faster inference of language models with dynamic draft trees .
+
+ In Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing ,
+
+ pp. 7421–7432 .
+
+ Cited by: §2.3 .
+
+ [15] 
+ Y. Li, F. Wei, C. Zhang, and H. Zhang (2024) 
+
+ EAGLE: speculative sampling requires rethinking feature uncertainty .
+
+ In International Conference on Machine Learning ,
+
+ Cited by: §1 ,
+ §3.1 .
+
+ [16] 
+ Y. Li, F. Wei, C. Zhang, and H. Zhang (2025) 
+
+ EAGLE-3: scaling up inference acceleration of large language models via training-time test .
+
+ arXiv preprint arXiv:2503.01840 .
+
+ Cited by: §5.1 ,
+ §6 .
+
+ [17] 
+ J. Lin, J. Tang, H. Tang, S. Yang, W. Chen, W. Wang, G. Xiao, X. Dang, C. Gan, and S. Han (2024) 
+
+ Awq: activation-aware weight quantization for on-device llm compression and acceleration .
+
+ Proceedings of machine learning and systems 6 , pp. 87–100 .
+
+ Cited by: §1 ,
+ §6 .
+
+ [18] 
+ W. Liu, P. Zhou, Z. Wang, Z. Zhao, H. Deng, and Q. Ju (2020) 
+
+ FastBERT: a self-distilling BERT with adaptive inference time .
+
+ In Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics ,
+
+ pp. 6035–6044 .
+
+ Cited by: §4.1 .
+
+ [19] 
+ Z. Liu, C. Zhao, F. Iandola, C. Lai, Y. Tian, I. Fedorov, Y. Xiong, E. Chang, Y. Shi, R. Krishnamoorthi, L. Lai, and V. Chandra (2024) 
+
+ MobileLLM: optimizing sub-billion parameter language models for on-device use cases .
+
+ In International Conference on Machine Learning ,
+
+ Cited by: §6 .
+
+ [20] 
+ Z. Liu, J. Wang, T. Dao, T. Zhou, B. Yuan, Z. Song, A. Shrivastava, C. Zhang, Y. Tian, C. Re, et al. (2023) 
+
+ Deja vu: contextual sparsity for efficient llms at inference time .
+
+ In International Conference on Machine Learning ,
+
+ pp. 22137–22176 .
+
+ Cited by: §1 ,
+ §6 .
+
+ [21] 
+ X. Ma, G. Fang, and X. Wang (2023) 
+
+ Llm-pruner: on the structural pruning of large language models .
+
+ Advances in neural information processing systems 36 , pp. 21702–21720 .
+
+ Cited by: §1 ,
+ §6 .
+
+ [22] 
+ X. Miao, G. Oliaro, Z. Zhang, X. Cheng, Z. Wang, Z. Zhang, R. Y. Y. Wong, A. Zhu, L. Yang, X. Shi, et al. (2024) 
+
+ SpecInfer: accelerating large language model serving with tree-based speculative inference and verification .
+
+ In Proceedings of the 29th ACM International Conference on Architectural Support for Programming Languages and Operating Systems, Volume 3 ,
+
+ pp. 932–949 .
+
+ Cited by: §1 ,
+ §2.3 ,
+ §3.1 ,
+ §5.1 ,
+ §6 .
+
+ [23] 
+ Y. Sheng, L. Zheng, B. Yuan, Z. Li, M. Ryabinin, D. Y. Fu, Z. Xie, B. Chen, C. Barrett, J. E. Gonzalez, P. Liang, C. Ré, I. Stoica, and C. Zhang (2023) 
+
+ FlexGen: high-throughput generative inference of large language models with a single gpu .
+
+ In Proceedings of the 40th International Conference on Machine Learning ,
+
+ pp. 31094–31116 .
+
+ Cited by: §6 .
+
+ [24] 
+ M. Stern, N. Shazeer, and J. Uszkoreit (2018) 
+
+ Blockwise parallel decoding for deep autoregressive models .
+
+ In Advances in Neural Information Processing Systems ,
+
+ Vol. 31 , pp. 10107–10116 .
+
+ Cited by: §2.3 .
+
+ [25] 
+ H. Wang, S. Ma, L. Dong, S. Huang, H. Wang, L. Ma, F. Yang, R. Wang, Y. Wu, and F. Wei (2023) 
+
+ Bitnet: scaling 1-bit transformers for large language models .
+
+ arXiv preprint arXiv:2310.11453 .
+
+ Cited by: §1 ,
+ §6 .
+
+ [26] 
+ J. Wang, Y. Su, J. Li, Q. Xia, Z. Ye, X. Duan, Z. Wang, and M. Zhang (2025) 
+
+ OPT-tree: speculative decoding with adaptive draft tree structure .
+
+ Transactions of the Association for Computational Linguistics 13 , pp. 188–199 .
+
+ External Links: Document ,
+ Link 
+
+ Cited by: §2.3 ,
+ §5.1 ,
+ §6 .
+
+ [27] 
+ T. Wang, X. Chen, K. Li, T. Cao, J. Ren, and Y. Zhang (2025) 
+
+ JENGA: enhancing LLM Long-Context fine-tuning with contextual token sparsity .
+
+ In 2025 USENIX Annual Technical Conference (USENIX ATC 25) ,
+
+ Boston, MA , pp. 123–141 .
+
+ External Links: ISBN 978-1-939133-48-9 ,
+ Link 
+
+ Cited by: §6 .
+
+ [28] 
+ T. Wang, L. Chu, R. Fan, and J. Ren (2026) 
+
+ SWARM: co-activation aware KVCache offloading across multiple SSDs .
+
+ arXiv preprint arXiv:2603.17803 .
+
+ Cited by: §6 .
+
+ [29] 
+ T. Wang, R. Fan, M. Huang, Z. Hao, K. Li, T. Cao, Y. Lu, Y. Zhang, and J. Ren (2025) 
+
+ Neuralink: fast on-device llm inference with neuron co-activation linking .
+
+ In Proceedings of the 30th ACM International Conference on Architectural Support for Programming Languages and Operating Systems, Volume 3 ,
+
+ pp. 147–162 .
+
+ Cited by: §1 ,
+ §6 .
+
+ [30] 
+ T. Wang, M. Huang, F. Li, L. Chen, J. Zhang, and J. Ren (2025) 
+
+ DynaKV: enabling accurate and efficient long-sequence LLM decoding on smartphones .
+
+ arXiv preprint arXiv:2511.07427 .
+
+ Cited by: §6 .
+
+ [31] 
+ T. Wang, K. Li, Z. Hao, D. Bai, J. Ren, Y. Zhang, T. Cao, and M. Yang (2024) 
+
+ Long Exposure: accelerating parameter-efficient fine-tuning for LLMs under shadowy sparsity .
+
+ In SC24: International Conference for High Performance Computing, Networking, Storage and Analysis ,
+
+ pp. 1–18 .
+
+ External Links: Document 
+
+ Cited by: §6 .
+
+ [32] 
+ T. Wang, H. Zhou, C. Song, Q. Li, and J. Ren (2026) 
+
+ Mosaic: cross-modal clustering for efficient video understanding .
+
+ arXiv preprint arXiv:2604.10060 .
+
+ Cited by: §6 .
+
+ [33] 
+ G. Xiao, J. Lin, M. Seznec, H. Wu, J. Demouth, and S. Han (2023) 
+
+ SmoothQuant: accurate and efficient post-training quantization for large language models .
+
+ In Proceedings of the 40th International Conference on Machine Learning ,
+
+ Cited by: §1 ,
+ §6 .
+
+ [34] 
+ J. Xin, R. Tang, J. Lee, Y. Yu, and J. Lin (2020) 
+
+ DeeBERT: dynamic early exiting for accelerating BERT inference .
+
+ In Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics ,
+
+ pp. 2246–2251 .
+
+ Cited by: §4.1 .
+
+ [35] 
+ D. Xu, W. Yin, H. Zhang, X. Jin, Y. Zhang, S. Wei, M. Xu, and X. Liu (2024) 
+
+ Edgellm: fast on-device llm inference with speculative decoding .
+
+ IEEE Transactions on Mobile Computing 24 ( 4 ), pp. 3256–3273 .
+
+ Cited by: 3rd item ,
+ §6 .
+
+ [36] 
+ Z. Xue, Y. Song, Z. Mi, X. Zheng, Y. Xia, and H. Chen (2024) 
+
+ Powerinfer-2: fast large language model inference on a smartphone .
+
+ arXiv preprint arXiv:2406.06282 .
+
+ Cited by: §1 ,
+ §6 .
+
+ [37] 
+ H. Yang, D. Zhang, Y. Zhao, Y. Li, and Y. Liu (2024) 
+
+ A first look at efficient and secure on-device LLM inference against KV leakage .
+
+ In Proceedings of the 19th Workshop on Mobility in the Evolving Internet Architecture ,
+
+ pp. 13–18 .
+
+ External Links: Document 
+
+ Cited by: §1 .
+
+ [38] 
+ J. Zhan, H. Shen, Z. Lin, and T. He (2026) 
+
+ Prism: privacy-aware routing for adaptive cloud–edge llm inference via semantic sketch collaboration .
+
+ In Proceedings of the AAAI Conference on Artificial Intelligence ,
+
+ Vol. 40 , pp. 28150–28158 .
+
+ Cited by: §1 .
+
+ [39] 
+ M. Zhang, X. Shen, J. Cao, Z. Cui, and S. Jiang (2024) 
+
+ Edgeshard: efficient llm inference via collaborative edge computing .
+
+ IEEE Internet of Things Journal 12 ( 10 ), pp. 13119–13131 .
+
+ Cited by: §1 .
+
+ [40] 
+ L. Zheng, W. Chiang, Y. Sheng, S. Zhuang, Z. Wu, Y. Zhuang, Z. Lin, Z. Li, D. Li, E. P. Xing, H. Zhang, J. E. Gonzalez, and I. Stoica (2023) 
+
+ Judging llm-as-a-judge with mt-bench and chatbot arena .
+
+ In Advances in Neural Information Processing Systems ,
+
+ Cited by: §5.1 .
+
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+
+ L
+ A 
+ T
+ E 
+
+ xml 
+
+ .
+
+ Instructions for reporting errors
+
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+
+ Click the "Report Issue" ( ) button, located in the page header.
+
+ Tip: You can select the relevant text first, to include it in your report.
+
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 
+

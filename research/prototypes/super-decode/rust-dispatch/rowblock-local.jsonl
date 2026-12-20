@@ -1,0 +1,8 @@
+{"variant":"per_row_matvec","rows":128,"ms":261.204,"gflops":3.1,"weight_gb_s":6.2,"weight_passes":128}
+{"variant":"block2","rows":128,"ms":132.843,"gflops":6.1,"weight_gb_s":6.1,"weight_passes":64}
+{"variant":"block4","rows":128,"ms":68.947,"gflops":11.7,"weight_gb_s":5.8,"weight_passes":32}
+{"variant":"block8","rows":128,"ms":56.045,"gflops":14.4,"weight_gb_s":3.6,"weight_passes":16}
+{"variant":"block16","rows":128,"ms":69.899,"gflops":11.5,"weight_gb_s":1.4,"weight_passes":8}
+{"variant":"block8_avx2","rows":128,"ms":66.875,"gflops":12.0,"weight_gb_s":3.0,"weight_passes":16}
+{"avx2_parity_max_abs_diff":4.768e-6}
+{"parity_max_abs_diff":0.000e0}

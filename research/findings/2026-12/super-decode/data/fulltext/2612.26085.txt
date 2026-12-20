@@ -1,0 +1,1087 @@
+https://arxiv.org/html/2612.26085
+ 
+
+ EvoDP: Capacity- and Prefix-Aware Decode Rank Scheduling for Disaggregated LLM Serving 
+
+ Skip to main content 
+
+ Report GitHub Issue
+
+ × 
+
+ Title: 
+
+ Content selection saved. Describe the issue below:
+
+ Description: 
+
+ Submit without GitHub 
+ Submit in GitHub 
+
+ Why HTML? 
+
+ Report Issue 
+
+ Back to Abstract 
+
+ Download PDF 
+
+ Contents 
+
+ Reading mode 
+
+ Colour theme 
+
+ Abstract 
+
+ 1 Introduction 
+
+ 2 Background and Motivation 
+
+ 2.1 P/D Disaggregation and Data-Parallel Attention 
+
+ 2.2 Locality vs. Rank Saturation 
+
+ 2.3 Challenges of Intra-Instance Rank Scheduling 
+
+ 3 System Overview 
+
+ 4 System Design 
+
+ 4.1 Capacity-Safe Admission under Async Snapshots 
+
+ 4.2 Bounded-Affinity Workload Placement 
+
+ 4.3 Deferred Contention Resolution 
+
+ 5 Implementation 
+
+ 6 Evaluation 
+
+ 6.1 End-to-End Policy Comparisons 
+
+ 6.2 Controlling Prefill Placement 
+
+ 6.3 Progress under Decode Capacity Pressure 
+
+ 6.4 Synchronization after Rank Placement 
+
+ 7 Related Work 
+
+ 7.1 Cache-Aware Routing across Serving Instances and Ranks 
+
+ 7.2 KV State Management and Runtime Rescheduling 
+
+ 7.3 Admission Control and Waiting-Request Scheduling 
+
+ 8 Conclusion 
+
+ References 
+
+ A Controller Protocol, Cost Model, and Hyperparameters 
+
+ B Anonymized Workload Profile and Production Replay Breakdown 
+
+ License: arXiv.org perpetual non-exclusive license
+
+arXiv:2612.26085v1 [cs.DC] 16 Dec 2026
+
+ EvoDP: Capacity- and Prefix-Aware Decode Rank Scheduling for Disaggregated LLM Serving
+
+ Zuxi Chen
+
+ Affiliation:  State Key Laboratory for Novel Software Technology, Nanjing University, China
+
+ Yuhuan Zhao
+
+ Affiliation:  State Key Laboratory for Novel Software Technology, Nanjing University, China
+
+ Mo Zhou
+
+ Affiliation:  State Key Laboratory for Novel Software Technology, Nanjing University, China
+
+ Jiawei Liang
+
+ Affiliation:  State Key Laboratory for Novel Software Technology, Nanjing University, China
+
+ Yiting Chen
+
+ Affiliation:  State Key Laboratory for Novel Software Technology, Nanjing University, China
+
+ Zibo Wang
+
+ Affiliation:  State Key Laboratory for Novel Software Technology, Nanjing University, China
+
+ Zhibin Wang
+
+ Affiliation:  State Key Laboratory for Novel Software Technology, Nanjing University, China
+
+ Correspondence to: wzbwangzhibin@gmail.com 
+
+ Sheng Zhong
+
+ Affiliation:  State Key Laboratory for Novel Software Technology, Nanjing University, China
+
+ Chen Tian
+
+ Affiliation:  State Key Laboratory for Novel Software Technology, Nanjing University, China
+
+ Abstract
+
+ In prefill/decode (P/D) disaggregated LLM serving, data-parallel attention (DPA) partitions a decode instance into multiple ranks, each managing an independent, finite key–value (KV) cache. Greedy prefix affinity can exhaust memory on popular ranks and trap requests in local allocation queues, while load-only balancing sacrifices cached prefixes and re-transfers KV state. We present EvoDP, an intra-instance decode rank scheduler that delivers capacity-safe admission, high prefix reuse, and balanced multi-rank execution. EvoDP gates admission at the controller against asynchronous worker capacity, scores bounded preferred ranks by locality and multi-resource workload, and coordinates cross-rank spill with targeted queue-head protection. We evaluate EvoDP on GLM-5.3 across three prefill nodes and two decode nodes (40 H200 GPUs). On production trace replay, EvoDP cuts logical KV traffic by 45.6% and raises 4 s TTFT goodput by 3.9% over token-count balancing, while lowering TTFT p99 by 44.6% against cache-aware routing. Under decode memory pressure, EvoDP raises 4 s TTFT attainment to 92.0% (vs. 84.3% on token-count balancing and 61.5% on cache-aware routing) while reducing TTFT p99 by 44.9% and 89.8%.
+
+ Keywords: 
+LLM serving, prefill-decode disaggregation, data-parallel attention, KV cache, scheduling
+
+ † † affiliationnotice: Equal contribution 
+
+ 1 Introduction
+
+ Agentic workflows and multi-turn conversations increasingly span tens of thousands of tokens across turns that extend shared prompt histories  ( Gao et al., 2024 ; Srivatsa et al., 2025 ; Qin et al., 2025 ) . Modern serving systems disaggregate prefill and decode (P/D) across separate GPU pools connected by key–value (KV) transfer so prompt processing does not stall autoregressive generation  ( Zhong et al., 2024 ; Patel et al., 2024 ) . Large mixture-of-experts (MoE) deployments further scale decode concurrency with data-parallel attention (DPA)  ( DeepSeek-AI, 2024 ; xDeepServe Team at Huawei, 2026 ) . Under DPA, a decode instance spans multiple hosts and partitions attention batches and KV caches across independent ranks that share the MoE expert layers. When a returning turn routes back to a decode rank that caches its shared prefix, the prefill instance transfers only the missing suffix KV to that decode rank, cutting both network traffic and new memory allocation  ( Zheng et al., 2024 ) .
+
+ Figure 1 : Decode rank scheduling problem in disaggregated DPA serving.
+(a) Binding requests to workers without KV capacity admission either stalls behind saturated hot ranks or re-transfers cached prefixes on cold ranks.
+(b) At an intra-instance controller, stale periodic snapshots cause concurrent overcommitment while incremental KV releases let small arrivals bypass and starve large prompts.
+(c) The resulting three scheduling questions and EvoDP’s corresponding controller modules. 
+
+ In practice, coordinating prefix reuse with rank-local KV capacity remains difficult (Figure  1 (a)). Load-balancing policies distribute requests by running token or request counts. They spread load evenly, but they ignore where earlier turns cached their prefixes and repeatedly re-transfer shared KV state. Many cache-aware gateways combine prefix matching with load signals such as per-rank active request counts  ( Srivatsa et al., 2025 ; SMG Contributors, 2026 ; NVIDIA, 2026 ) . However, multi-turn prompts vary widely in length and grow across turns, so routing several long sessions back to the same popular rank can still fill its finite KV pool. Once that rank runs out of free pages, newly dispatched turns stall inside its isolated local preallocation queue even while colder ranks have spare memory (Section  2.2 ).
+
+ Gating rank admission and placement at the intra-instance decode controller avoids premature worker binding, yet raises three challenges (Figure  1 (b)–(c)). First, workers report memory state periodically rather than on every request. Between reports, concurrent dispatches reading the same stale snapshot can overcommit a rank’s receive pool (Figure  1 (b), top). Second, tracking live per-block cache evictions across hosts adds continuous control-plane overhead. Without careful fan-out control, pinning active sessions to one rank creates compute and EP-barrier skew, while scattering turns across all ranks fragments cached prefixes. Third, memory contention creates competing waiting risks. Spilling off a busy preferred rank too early wastes cached prefixes on brief bursts, but waiting too long inflates tail latency. If an oversized prompt fits no rank at all, incremental page releases let smaller arrivals repeatedly bypass and starve it (Figure  1 (b), bottom).
+
+ Our design builds on an asymmetry between capacity safety and cache locality. A cached prefix reduces network transfer only after a decode worker locks those pages, but safe entry requires room for the full prompt. Gating admission on full-prompt budgets therefore isolates memory safety from cache-state drift. Because a stale cache estimate can never overcommit a rank, the controller can predict prefix reuse from its own dispatch history instead of syncing worker evictions. Holding unready requests before worker dispatch also avoids allocating GPU buffers early, so the controller can adjust candidate ranks as contention unfolds.
+
+ We present EvoDP, an intra-instance decode rank scheduler for disaggregated DPA serving, featuring capacity-safe admission, high prefix reuse, and starvation-free multi-rank balance. EvoDP combines a capacity gate for ACK-reconciled full-prompt admission (Section  4.1 ), an affinity scorer driven by controller-local dispatch summaries over at most two preferred ranks (Section  4.2 ), and a contention queue with aged spill and single-rank draining (Section  4.3 ).
+
+ We implement EvoDP in SGLang (Section  5 ) and evaluate it on GLM-5.3 across three prefill nodes and two decode nodes (40 H200 GPUs). On closed-loop production trace replay, EvoDP cuts logical KV transfer by 45.6% over token-count balancing while raising 4 s TTFT goodput by 3.9%, and lowers TTFT p99 by 44.6% over cache-aware gateway routing (Section  6.1 ). Under decode memory pressure, EvoDP lifts 4 s TTFT attainment to 92.0% (up to 30.5 percentage points over baselines) and cuts TTFT p99 by up to 93.6%. With prefill placement fixed, EvoDP reaches an 86.0% decode hit rate and reduces logical KV traffic by 57.3% over Round robin (Section  6.2 ). Component ablations and MoE barrier profiling further verify how admission, spill, head protection, and replica spreading govern tail latency and EP synchronization (Sections  6.3 and  6.4 ).
+
+ 2 Background and Motivation
+
+ 2.1 P/D Disaggregation and Data-Parallel Attention
+
+ Autoregressive LLM inference consists of two distinct phases  ( Patel et al., 2024 ) . A compute-intensive prefill phase processes the input prompt to build its initial KV cache and determines time-to-first-token (TTFT). A memory-bandwidth-bound decode phase then generates tokens iteratively and governs time-per-output-token (TPOT). P/D disaggregation removes cross-phase interference by running prefill and decode on separate GPU pools linked via KV transfer  ( Zhong et al., 2024 ; Patel et al., 2024 ; Hu et al., 2024 ) . In such deployments, client TTFT also includes any time a request waits for KV allocation on decode.
+
+ Large MoE deployments scale decode concurrency with DPA, partitioning per-request KV caches across independent workers while sharing expert parameters across the instance  ( DeepSeek-AI, 2024 ; xDeepServe Team at Huawei, 2026 ) . Each DPA worker group forms one rank coupled to all peers by per-layer expert-parallel (EP) dispatch and combine barriers across hosts sharing InfiniBand NICs (Figure  2 ). Uneven per-rank attention batches therefore force faster or attention-idle ranks to wait for the slowest attention rank  ( xDeepServe Team at Huawei, 2026 ) .
+
+ Figure 2 : P/D disaggregation with multi-host data-parallel attention (DPA). Each decode rank owns an independent preallocation queue and finite KV pool across shared InfiniBand NICs, while synchronizing at per-layer EP barriers. 
+
+ Figure  2 illustrates the three scheduling stages. An upstream gateway first selects prefill and decode instances. Next, an intra-instance decode controller dispatches requests to rank workers before generation. Finally, each worker scheduler runs local preallocation and batching. Once a request reaches a decode worker, that rank becomes its fixed RDMA receive endpoint inside an isolated local FIFO preallocation queue  ( SGLang Contributors, 2026 ) . Meanwhile, the controller observes worker memory and load only asynchronously through periodic snapshots.
+
+ 2.2 Locality vs. Rank Saturation
+
+ Figure 3 : Production multi-turn trace replay across a 16-rank DPA decode instance (two-run means, Section  6.1 ).
+(a) SMG cuts logical KV transfer by 53% and median TTFT by 9% over Token, yet raises TTFT p99 by 66%.
+(b) Requests per run waiting  s in local decode preallocation queues across the 16 sorted ranks. 
+
+ We evaluate how existing rank routing behaves under multi-turn agentic traffic by replaying a 40-minute production trace (Section  6.1 ). We compare SGLang’s running-token balancer ( Token , which equalizes total context tokens of running requests) against cache-aware routing in Shepherd Model Gateway ( SMG , formerly SGLang Model Gateway)  ( SMG Contributors, 2026 ) . Token spreads memory demand evenly across ranks and incurs only 50 local preallocation waits  s per run. However, it ignores cached prefix locations and transfers 62.8 TiB of logical KV per run (Figure  3 ).
+
+ SMG pairs a gateway prefix tree with per-rank running request counts. By steering returning turns back to prefix-holding ranks, it cuts logical KV transfer by 53% (to 29.7 TiB) and lowers median TTFT by 9% (from 2.02 s to 1.84 s, Figure  3 (a)). Yet balancing by request counts treats a short prompt and a 100K-token prompt alike. Routing several long returning sessions back to the same busy rank exhausts its remaining pages ( 2 0 free! on Rank 1 in Figure  4 ) and traps subsequent turns in local queues. As a result, SMG’s worker preallocation wait p99 jumps from 0.23 s to 27.9 s, pushing TTFT p99 up by 66% from 24.7 s to 41.1 s. Just the two hottest ranks absorb 52.3% of all 1,092  s stalls, while free space on colder ranks goes unused (Figure  3 (b)).
+
+ Figure 4 : Prefix reuse and hotspot saturation on decode. Routing turn A B C D E F to Rank 1 locks cached prefix A..D and transfers only suffix E F , consuming Rank 1’s last two free blocks ( 2 0 free! ) so subsequent affinity turns stall locally despite free space on Ranks 0 and 2. 
+
+ Figure 5 : EvoDP system overview inside a multi-host DPA decode instance. Shaded teal modules denote EvoDP’s intra-instance controller above unmodified multi-host DPA workers coupled by MoE expert-parallel barriers. 
+
+ These measurements highlight a common gap among deployed DPA rank schedulers. Cache-aware P/D gateways such as SMG  ( SMG Contributors, 2026 ) and NVIDIA Dynamo’s Two-tier router  ( NVIDIA, 2026 ) forward requests into worker-local queues without verifying rank-level KV preallocation room, while permit-gated gateways  ( vLLM Router Contributors, 2026 ) queue at sticky ranks without cross-rank spill. Meanwhile, intra-instance decode balancers  ( xDeepServe Team at Huawei, 2026 ; Bu et al., 2026 ; Chen et al., 2026 ) focus on balancing active batch or token load rather than prefix-dependent KV transfer and large-prompt starvation.
+
+ 2.3 Challenges of Intra-Instance Rank Scheduling
+
+ Resolving this tension inside the intra-instance decode controller brings three runtime challenges (Figure  1 (b)–(c)).
+
+ Asynchronous capacity accounting. 
+Multi-turn prompts span from a few thousand to over tokens (Appendix  B ), so counting active requests cannot prevent memory overflow. Workers report free and evictable pages only periodically to avoid per-request RPC stalls. Concurrent arrivals that read the same stale snapshot can therefore overcommit a rank. Prefix reuse adds a subtler trap. A worker’s reported reclaimable capacity already includes unlocked cached pages alongside free pages. If an admission check subtracts a predicted prefix hit from prompt demand, it counts those cached pages twice and still stalls once the worker locks them.
+
+ Sync-free bounded-affinity placement. 
+GPU workers evict cached KV blocks on decode steps without notifying the controller. Streaming every block eviction across hosts adds continuous control-plane traffic, yet ignoring cache state doubles P-to-D KV transfer (Figure  3 (a)). Choosing how many ranks share a session’s prefix is equally tricky. Pinning a busy session to a single home rank inflates its attention batch and slows all EP-coupled ranks at per-layer MoE barriers (Section  2.1 ). Scattering turns across all ranks avoids skew, but duplicates and fragments prefixes across every rank’s KV pool. Picking between a busier cached rank and an idler cold rank also requires comparing RDMA transfer cost and decode work on a common scale.
+
+ Contended progress without starvation. 
+When a turn’s preferred ranks fill up, the controller cannot tell upon arrival whether congestion will clear quickly or persist. Spilling to another rank immediately discards cached prefixes during brief bursts. Waiting indefinitely for the preferred rank reproduces SMG’s tail stalls. Starvation arises when an oversized prompt fits no rank at all. As running requests finish, they release KV pages in small increments. Greedy backfilling lets smaller arrivals repeatedly take those freed pages and starve the waiting head, while strict FIFO blocking idles the remaining ranks.
+
+ 3 System Overview
+
+ EvoDP addresses the three challenges in Section  2.3 inside the intra-instance decode controller (Figure  5 ). It targets (1)  capacity-safe admission , ensuring dispatched requests fit within target worker preallocation budgets despite asynchronous snapshots, (2)  sync-free bounded-affinity balance , preserving multi-turn prefix reuse across at most two preferred ranks without cross-host cache-eviction streaming or single-rank EP skew, and (3)  work-conserving contention progress , escaping saturated preferred ranks and preventing large-prompt starvation without idling spare ranks.
+
+ Figure  5 shows EvoDP’s architecture inside a multi-host DPA decode instance. GPU workers remain authoritative for physical KV page locking, allocation, and batch execution, publishing periodic capacity and load snapshots. Above the worker boundary, EvoDP’s three controller modules ( capacity gate , affinity scorer , and contention queue ) determine when and where each request binds before any GPU KV buffers are allocated.
+
+ Across a request’s lifecycle (Steps 1–4 in Figure  5 ), the upstream gateway forwards each incoming turn concurrently to the selected prefill instance’s zero-KV bootstrap queue (Step 1a) and to EvoDP’s decode controller (Step 1b). Once at least one candidate rank passes the capacity gate and is selected by the scorer, either on arrival or from the contention queue upon a fresh worker snapshot, the controller logs an in-flight reservation and dispatches the request to that decode worker (Step 2). The worker locks matched cached prefix pages, preallocates missing suffix buffers, and completes the bootstrap handshake with the prefill instance (Step 3), triggering prefill forward execution and suffix-only RDMA KV transfer (Step 4).
+
+ Section  4 details the three modules in turn. Section  4.1 formalizes full-prompt capacity admission and cumulative-ACK reconciliation, Section  4.2 presents bounded home/replica placement from dispatch-history summaries, and Section  4.3 describes aged cross-rank spill and single-target draining, followed by our SGLang implementation in Section  5 .
+
+ 4 System Design
+
+ 4.1 Capacity-Safe Admission under Async Snapshots
+
+ Why suffix-only checks overcommit. 
+Section  2.3 noted that deducting predicted prefix hits from admission demand double-counts unlocked cached pages. Concretely, suppose a rank snapshot reports ten reclaimable blocks, four of which hold an unlocked cached prefix matching an incoming twelve-block prompt. Locking those four resident blocks leaves only six blocks for the eight-block uncached suffix (twelve blocks total), stalling local preallocation. Combined with concurrent arrivals consulting the same periodic snapshot before the next worker report, suffix-only admission readily overcommits receive memory.
+
+ Full cold-entry budget. 
+EvoDP therefore gates admission on a request’s full cold-entry footprint, independent of speculative prefix hits. For a request with prompt tokens, entry preallocation aligns prompt demand to KV page granularity as and clips initial output reservation at . Each worker snapshot reports , separating two physical memory bounds. Here, counts immediately allocatable pages upon arrival (free plus unlocked cached pages, net of currently running batches and queued peers) so RDMA receive buffers can be allocated without displacing active requests. Meanwhile, adds pages held by active running requests that drain or retract over time to bound pool-wide generation feasibility . Subtracting unacknowledged dispatches in rank ’s controller ledger (Appendix  A ), rank is admissible iff and , where
+
+ (1) 
+
+ Exact-once accounting via cumulative ACKs. 
+Eliminating snapshot-window races without synchronous RPCs requires handing off demand cleanly between controller and worker state. Before dispatching an admitted request to rank , the controller assigns a per-rank monotonic sequence number and appends to rank ’s ledger, where is the worker’s per-request decode-start headroom. Each worker folds received requests into its local committed debt before publishing its next snapshot tagged with the highest contiguous received sequence number , upon which the controller atomically retires all ledger entries with . This handoff preserves a single conservation invariant that at any instant, every dispatched request is counted in either the controller’s ledger ( ) or the worker’s snapshot ( ), never both and never neither. 
+
+ Runtime safeguards. 
+Clipping initial output reservation at prevents large worst-case generation caps from blocking entry admissions. Output tokens beyond allocate per decode step. If concurrent ultra-long generations exhaust free pages mid-decode, the worker’s native step retraction pauses its newest active request and publishes on the next snapshot to halt new dispatches. Likewise, any rank whose snapshot exceeds a freshness timeout fails closed ( ) until a fresh report arrives.
+
+ 4.2 Bounded-Affinity Workload Placement
+
+ Lazy power-of-two preferred set. 
+Among ranks passing Equation  1 , EvoDP resolves the tension between single-rank skew and all-rank prefix fragmentation (Section  2.3 ) by bounding each affinity key (the session ordering key when present, or a leading-prefix digest for stateless prompts) to at most two lazily warmed ranks. A new key binds to an admissible home rank by default. Only when that home hits memory saturation or sustained compute skew does the controller promote a single replica among remaining admissible ranks, warming its cache organically through subsequent turns. Two preferred ranks capture classical power-of-two load relief while keeping shared prefixes consolidated in at most two KV pools.
+
+ Latest-dispatch prefix summary. 
+Rather than mirroring worker radix evictions, the controller estimates prefix reuse from its own dispatch history. For each tracked pair, it retains block-level digests of only the most recent prompt dispatched to rank , estimating reusable prefix tokens from consecutive leading matches ( if unseen). Because multi-turn prompts extend history sequentially, the latest turn sent to rank subsumes earlier turns on , while separate and summaries track how far a promoted replica has warmed. Autonomous worker evictions can cause to overestimate resident blocks, trading exact residency for zero synchronization overhead. Because Equation  1 already verified full-prompt capacity, overestimation never threatens safety and at worst incurs one suboptimal placement.
+
+ Unified decode-work scoring. 
+Over the admissible candidate set (the key’s admissible preferred pair by default, or all admissible ranks on initial binding, replica promotion, or spilled retry), EvoDP selects the rank minimizing composite workload
+
+ (2) 
+
+ where projects active plus unacknowledged decode step cost over output horizon , conversion factor expresses the expected RDMA transfer cost per uncached token in those same decode-work units so transfer delay and active batch load are directly comparable, and adds a normalized penalty for cross-host work skew (mitigating MoE EP barrier stragglers) alongside shared-NIC transfer imbalance (Appendix  A ).
+
+ 4.3 Deferred Contention Resolution
+
+ Deferred contention queue. 
+When no preferred rank satisfies Equation  1 , or an earlier turn of the same session is already queued, the request enters the controller’s session-ordered contention queue . Rather than guessing at arrival whether congestion is transient or persistent, EvoDP escalates candidate rank scope across two waiting-age thresholds, (Figure  6 ).
+
+ Aged cross-rank spill ( ). 
+Brief deferral below waiting age absorbs transient bursts on preferred ranks while preserving prefix reuse. Once a queued request’s age reaches , candidate selection widens from its home/replica pair to all ranks satisfying Equation  1 , picking the lowest-score rank under Equation  2 without overwriting the key’s long-term home/replica binding for subsequent turns.
+
+ Single-target draining and lookahead ( ). 
+If a large queue head still fits no rank after age , the controller reserves one viable draining target , selecting among ranks capable of fitting once drained the one with the largest current headroom (breaking ties by lower ). Withholding competing dispatches from guarantees eventual admission for without the idle capacity and cancellation churn of multi-rank locking (Figure  6 , formal state transitions in Algorithm  1 , Appendix  A ), deliberately trading delayed entry for followers targeting while bounded session-ordered lookahead continues dispatching non-conflicting turns onto the remaining ranks.
+
+ Figure 6 : Time-bounded contention escalation in the deferred queue across waiting-age thresholds (aged cross-rank spill) and (single-target draining with -rank lookahead). 
+
+ 5 Implementation
+
+ We implement EvoDP in SGLang  ( Zheng et al., 2024 ) in roughly 1,400 lines of Python across the decode instance’s data-parallel controller and worker snapshot publisher, leaving GPU attention kernels, radix-cache allocators, and the Mooncake RDMA engine unmodified. Table  3 (Appendix  A ) lists all runtime thresholds.
+
+ Lock-free worker snapshot hook. 
+On periodic decode-step ticks and an idle heartbeat, each rank’s single-threaded scheduler drains its inbound socket and computes in pure metadata arithmetic without acquiring radix-tree locks or touching GPU tensors. The hook reads free and evictable page counts from the KV allocator and deducts all locally queued obligations, including requests awaiting grammar compilation or Mooncake bootstrap handshakes, piggybacking the resulting budget and cumulative ACK onto SGLang’s load report.
+
+ Contiguous IPC handoff and failure domain. 
+The controller dispatches admitted requests to rank workers as single atomic frames over non-blocking ZeroMQ  ( Hintjens, 2013 ) PUSH / PULL channels. Any serialization or socket-send failure rolls back the ledger reservation before advancing that rank’s sequence counter so sent sequence numbers remain contiguous. Snapshots carry worker-incarnation and controller-generation tags to discard out-of-order frames, while all 16 EP-coupled ranks share one NCCL failure domain and restart together upon any worker crash.
+
+ Lazy block digesting and time-sliced event loop. 
+Prefix summaries and leading-prefix fallback keys pack token blocks into contiguous C buffers to compute 128-bit blake2b   ( Aumasson et al., 2013 ) digests at SGLang’s native KV page granularity. Digests are evaluated lazily only after at least one rank passes Equation  1 and cached across deferred retries, keeping per-request CPU hashing and scoring to tens of microseconds. Snapshot arrivals and a periodic retry timer drive time-sliced queue draining with bounded head retries and lookahead so deferred-queue processing never starves inbound traffic.
+
+ 6 Evaluation
+
+ Testbed. 
+Three eight-GPU H200 nodes each run one prefill instance (PP1, TP8/EP8/CP8, where PP is pipeline parallel and CP is context parallel), serving GLM-5.3 with FP8 KV caches. Two additional H200 nodes form a single 16-GPU decode instance with 16 single-GPU DPA ranks (TP1/rank) coupled via EP16 (TP16/DP16 in SGLang), connected to the prefill pool by Mooncake KV transfer over four InfiniBand NICs per node. Even and odd ranks share each node’s two InfiniBand rail pairs in , and each rank holds M FP8 KV tokens (1,013,184 in SGLang, 1,009,920 in Dynamo).
+
+ Baselines. 
+Our primary comparisons isolate decode rank scheduling on the exact same SGLang engine and prefill stack against native immediate-dispatch policies ( Round robin , Request count , and Token , which balances total context tokens of running requests) and gateway-level SMG (Shepherd Model Gateway, evaluated via SGLang’s sgl-model-gateway crate) in cache- and DP-aware mode  ( SMG Contributors, 2026 ) (which combines a gateway radix prefix tree with per-rank running request counts, without worker preallocation capacity snapshots). As a cross-stack system reference, we also evaluate NVIDIA Dynamo 1.6.1 ( ∗ ) running its own gateway and prefill stack in default and officially tuned Two-tier modes  ( NVIDIA, 2026 ) .
+
+ Metrics. 
+We report client-perceived TTFT, 4 s TTFT goodput (completed requests with TTFT  s per second of the 40-minute window, alongside Within 4 s counts and percentages), and TPOT. We also record prefill time (queueing plus forward latency), logical KV (total uncached KV bytes requested at prefill senders across CP sequence shards), decode hit rate (prompt token fraction reused from decode GPU cache), and decode wait (controller plus worker preallocation wait). Figures and tables report Run 1 and Run 2 individually, while prose cites two-run means unless run-to-run tail ranges are informative.
+
+ 6.1 End-to-End Policy Comparisons
+
+ Production trace replay. 
+We first test whether EvoDP captures most of cache-aware routing’s KV transfer savings under realistic multi-turn traffic without incurring its hotspot tail latency. We replay a 14% session-level sample of a proprietary agent and chat trace for two 40-minute runs per policy (15,042 scheduled requests across 2,192 sessions up to 151 turns, with 93.9% from multi-turn sessions, Appendix  B ). The benchmark client sends the trace’s multi-turn chat and tool-call payloads directly to each serving stack so shared prefixes remain intact, while EvoDP’s controller inspects only tokenized block digests. Figure  7 and Table  4 compare all seven policies. Relative to Token, EvoDP cuts logical P-to-D KV traffic by 45.6% across common completions (34.2 vs. 62.8 TiB overall) and raises 4 s TTFT goodput by 3.9%, from 5.22 to 5.42 req/s (95% bootstrap CI of to ), at a lower mean TTFT p99 of 22.8 s versus 24.7 s. Relative to SMG, EvoDP transfers 4.5 TiB more logical KV (34.2 vs. 29.7 TiB) by spilling delayed turns off saturated ranks. That modest transfer overhead drops worker preallocation wait p99 from 27.9 s to 0.13 s, lowers TTFT p99 by 44.6% (41.1 s to 22.8 s), and lifts 4 s goodput by 9.3% (4.96 to 5.42 req/s). On realistic production traffic, EvoDP thus combines near-SMG KV savings with Token-level tail stability, confirming that pre-dispatch capacity gating prevents local queue collapse without sacrificing prefix reuse.
+
+ Figure 7 : Seven policies on the production trace replay across two runs (top/dark for Run 1, bottom/pale for Run 2). Logical KV totals all completed requests per run (Table  4 ), and dashed lines separate SGLang policies from separate-stack NVIDIA Dynamo 1.6.1 ( ∗ ). 
+
+ On separate-stack NVIDIA Dynamo 1.6.1 ( ∗ ), lower prefill hit rates (84.7% vs. 91.1% on SMG) and higher median TPOT (15.6–16.8 ms vs. 13.3 ms) slow per-turn completions under closed-loop session pacing, yielding 1.41 and 2.30 req/s goodput for default and Two-tier (Table  4 , Appendix  B ). Freezing open-loop arrival times next removes closed-loop pacing differences across stacks, and Section  6.2 pins identical prefill assignments.
+
+ Calibrated decode pressure. 
+We next test whether EvoDP’s capacity admission and spill prevent tail collapse when decode KV memory is tightly constrained under identical open-loop arrivals. We replay 1,675 consecutive pre-tokenized prompt token-ID sequences from the trace over a fixed 2,400 s scaled arrival schedule (393 prompts above 100K tokens, up to 130,344 tokens, each generating 2,200 tokens), keeping identical prefix block boundaries across both stacks. Pinning compute-idle dummy KV blocks at occupancy leaves 136,640 free KV tokens per idle rank on SGLang and Dynamo, just enough for the longest prompt plus its 2,200-token output. We calibrate this pressure once on EvoDP and freeze the schedule across all four policies for two runs each.
+
+ Table 1 : Calibrated decode memory pressure across 1,675 completed requests (Run 1/Run 2). Best values per column are bolded . 
+
+ Policy 
+ Within 
+ TTFT 
+ Decode 
+ Logical 
+
+ 4 s 
+ p99 (s) 
+ Hit (%) 
+ KV (TiB) 
+
+ EvoDP 
+ 1,532 / 1,551 
+ 15.4 / 9.9 
+ 39.4/37.6 
+ 4.50/4.60 
+
+ Token 
+ 1,424/1,399 
+ 22.4/23.6 
+ 12.9/13.7 
+ 5.98/5.94 
+
+ Dynamo Two-tier ∗ 
+ 1,237/1,317 
+ 197.4/197.9 
+ 75.0 / 77.5 
+ 2.52 / 2.38 
+
+ SMG 
+ 1,041/1,020 
+ 116.3/131.7 
+ 70.3/66.1 
+ 2.78/3.01 
+
+ Averaged across both runs (Table  1 , Figure  8 ), EvoDP raises 4 s TTFT attainment to 92.0%, compared with 84.3% on Token (+9.2%), 76.2% on Dynamo Two-tier (+20.7%), and 61.5% on SMG (+49.6%). It cuts TTFT p99 by 44.9%, 93.6%, and 89.8% (9.9–15.4 s vs. 23.0 s, 197.7 s, and 124.0 s). Over 90% of requests missing the 4 s target on both stacks spend  s waiting on decode while prefill finishes rapidly (prefill p95  s). SMG and Dynamo Two-tier preserve 68.2% and 76.2% decode hit rates by steering returning turns to prefix-holding ranks, but push TTFT p99 above 120 s once those ranks saturate. Under EvoDP, the TTFT tail bends sharply downward past  s in Figure  8 , matching  s prefill execution plus the  s wait before cross-rank spill (isolated in Section  6.3 ). EvoDP still retains a 38.5% decode hit rate, transferring 23.7% less logical KV than Token (4.55 vs. 5.96 TiB) at comparable median TPOT (8.2 ms vs. 8.0 ms on Token and 9.2 ms on SMG/Two-tier). Under tight decode memory, decode admission governs tail TTFT on both stacks, and EvoDP sustains high SLO attainment by trading a portion of cache hits for timely cross-rank entry while still cutting KV traffic below cache-blind balancing.
+
+ Figure 8 : TTFT tail CCDF at fixed arrivals under calibrated decode pressure. EvoDP’s tail drops steeply past  s, matching  s prefill execution plus the  s spill threshold. 
+
+ 6.2 Controlling Prefill Placement
+
+ We next test whether EvoDP’s sync-free dispatch history over at most two preferred ranks matches globally tracked cache routing when prefill placement is held identical. We replay the 1,675-request schedule with full KV pools (600-token outputs, caches reset between runs) and pin identical per-request prefill assignments across Round robin, EvoDP, and Dynamo 1.6.1 Two-tier. Locking prefill fixes the prefill hit rate at 91.8% across all six runs, and of requests meet the 4 s TTFT target when memory is unconstrained. Under this controlled setup, EvoDP lifts the decode token hit rate from 40.4% (Round robin) to 86.0%, cutting logical P-to-D KV traffic by 57.3% from 4.45 to 1.90 TiB (Figure  9 ). It lands within 4.4 percentage points of Dynamo Two-tier’s globally tracked decode hit rate (90.4%, 1.66 TiB) and predicts aggregate GPU hits within 0.1 percentage points on the full replay (64.1% predicted vs. 64.2% measured in Run 1). Controller-local dispatch summaries over a bounded home/replica pair therefore capture nearly all available decode prefix reuse without streaming worker eviction events, and incur no latency penalty when memory is plentiful.
+
+ Figure 9 : Decode token hit rate and logical P-to-D KV traffic under identical pinned prefill placement (numbers denote two-run means). 
+
+ 6.3 Progress under Decode Capacity Pressure
+
+ We now isolate the individual contributions of EvoDP’s three progress mechanisms (full-prompt admission, aged cross-rank spill, and single-target head protection) to verify that each resolves a distinct capacity failure mode.
+
+ Admission and spill ablation. 
+We first test whether Equation  1 eliminates static-watermark deadlocks, whether aged spill resolves the resulting hotspot queueing on busy preferred ranks, and whether head protection remains dormant when individual ranks can still fit every prompt. We replay the 1,675-request fixed-arrival schedule (600-token outputs) under timed KV holds that step down to base occupancy per rank (Figure  10 ). Starting from Base affinity (home/replica scoring gated only by a static 98% KV watermark), we enable Equation  1 ( +Admission ), 1 s spill ( +Spill ), and 5 s head protection ( +Protection , full EvoDP) in sequence. Under Base affinity, seven 118K–130K-token prompts exceed the 98% watermark even on an idle rank and never complete, leaving 1,547 mean requests within 4 s. Adding +Admission admits and completes all 1,675 requests and raises 4 s attainment to 1,573, though common-completion TTFT p99 increases from 12.2 to 15.5 s because checking full aligned length holds arrivals on busy preferred ranks while spill is off.
+
+ Enabling +Spill lets delayed turns bypass congested home/replica pairs onto spare ranks, lifting 4 s attainment from 1,573 to 1,650 (+77 requests over +Admission , +103 over Base affinity) and dropping TTFT p99 from 15.5 s to 5.0–9.0 s. On the spilled requests, leaving preferred ranks trades 55% more logical KV than +Admission for immediate entry. Adding +Protection leaves 4 s attainment (1,651) and TTFT p99 (5.1–9.0 s) unchanged within run variance, confirming that  s avoids false interference outside fragmented starvation.
+
+ Figure 10 : Sequential ablation under decode memory pressure, showing TTFT p99 across the 1,668 common completions on the left (Base affinity leaves 7 large prompts uncompleted) and requests meeting the 4 s target out of 1,675 (dotted line) on the right. 
+
+ Queue-head protection. 
+We next test whether single-target draining prevents small-request bypass starvation when an oversized prompt initially fits no rank, and measure the wait shifted onto competing followers. We toggle protection across four 40-minute windows (two on and two off, with admission and spill active). Each window interleaves timed KV holds with 12 controlled pairs (96 requests total), pairing a large waiting head (121K–129K tokens, initially fitting no rank) against a competing 52K–62K-token follower. Because timed releases delay full head room to  s, we measure 30 s head attainment and 4 s follower attainment across 9 contention pairs (follower fits on the reserved target’s first partial release) and 3 alternate-release pairs (another rank frees full head room earlier) per window.
+
+ Figure  11 reveals both the starvation benefit and a prototype limitation. Across all 18 contention pairs, withholding dispatches on lifts head 30 s attainment from 0/18 to 18/18 (  s median head TTFT) by shifting wait onto competing followers targeting (18/18 to 0/18 on their 4 s target,  s median TTFT). Across the 6 alternate-release pairs, our evaluated prototype also restricted ’s own dispatch to once protected, delaying both heads (  s) and followers (  s, 6/6 to 0/6) when another rank drained earlier. Keeping reservation withholding on while letting claim whichever rank satisfies Equation  1 first (and immediately releasing ) directly removes this implementation artifact without multi-rank reservation churn.
+
+ Summary of mechanism roles. 
+Taken together, these two studies separate what each mechanism solves. Capacity admission replaces brittle static watermarks with exact full-prompt budgeting, ensuring every prompt completes safely at the cost of holding turns on busy preferred ranks. Aged spill resolves that localized hotspot queueing by moving delayed turns to spare ranks once waiting exceeds , providing the primary gains in 4 s attainment and p99 latency. Queue-head protection stays inactive under normal pressure and intervenes only during fragmented memory releases, guaranteeing progress for oversized heads that fit no rank by explicitly shifting wait onto competing arrivals on one reserved target.
+
+ 6.4 Synchronization after Rank Placement
+
+ Finally, we test whether EvoDP’s lazy replica promotion reduces per-layer MoE barrier waiting during active generation, beyond its entry-time TTFT and KV benefits. Because all 16 DPA ranks synchronize at every MoE dispatch barrier (Section  2.1 ), ranks without active attention requests finish early and spin inside the DeepEP  ( DeepSeek-AI, 2025 ) dispatch receive kernel until the slowest attention-active rank arrives. We profile a 24-request episode (six affinity keys with 6 initial visits and 18 returning turns across 17 matched decode steps), comparing Fixed home (identical initial home and admission, pinning returning turns across six active ranks) against EvoDP, which spreads eight returning turns onto two promoted replicas (eight active ranks).
+
+ Figure 11 : Paired TTFT change from queue-head protection across 18 contention pairs and 6 alternate-release pairs (vertical bars mark medians). 
+
+ With cross-host GPU clocks aligned within 23  s, spreading those 24 requests across eight ranks instead of six shrinks the heaviest per-rank attention batch and brings the straggler rank to each barrier sooner. Median max–min readiness spread at the first MoE dispatch drops from 539 to 430  s (Figure  12 (a)), median DeepEP receive-kernel wall time falls by 29% from 510 to 364  s (Figure  12 (b)), and the slowest attention-idle rank’s median receive wait drops by 21% (563 to 444  s). 1 1 
+ 1 
+
+ Across all 16 ranks, median hardware spin-polling also drops from 771M to 640M cycles/step. The single largest per-rank counter rises from 886M to 1,043M cycles/step only because it sums spin cycles across eight active sender channels rather than six. Bounded replica promotion therefore improves steady-state generation alongside request entry by trimming cross-rank attention skew and idle EP barrier waiting.
+
+ 7 Related Work
+
+ 7.1 Cache-Aware Routing across Serving Instances and Ranks
+
+ Cluster-level routers balance prefix reuse and compute load across independent serving instances. Preble combines a global prefix tree with load estimates and hot-prefix replication  ( Srivatsa et al., 2025 ) , while LMetric scores instances by prefill-token work times batch size  ( Zhang et al., 2026 ) . DualMap hashes each request to two candidate instances by affinity and load for stateless prefill placement  ( Yuan et al., 2026 ) . Unlike stateless prefill instances, DPA decode ranks accumulate growing KV footprints across turns, synchronize at per-layer EP barriers, and stall inside irreversible local queues if dispatched without receive room, motivating EvoDP’s lazy single-replica promotion, ACK-reconciled admission, and aged cross-rank spill.
+
+ For disaggregated decoding, Table  2 contrasts EvoDP with existing decode placement approaches across key scheduling dimensions. SMG selects a decode rank at the gateway from prefix matches and running request counts  ( SMG Contributors, 2026 ) , and NVIDIA Dynamo’s Two-tier router checks active-request balance before steering by KV overlap tracked from residence events  ( NVIDIA, 2026 ) . Both forward requests directly into worker-local allocation queues without controller-side pre-dispatch capacity admission or cross-rank retry. With program-scoped P/D scheduling enabled, vLLM Router gates capacity at the upstream gateway, queueing a returning turn when its sticky decode rank lacks permits before selecting a prefill worker  ( vLLM Router Contributors, 2026 ) . EvoDP instead schedules inside a selected multi-host DPA decode instance, reconciling asynchronous worker capacity via cumulative ACKs, warming at most one promoted replica per key, and spilling or draining across ranks under contention. Within a decode instance, xDeepServe  ( xDeepServe Team at Huawei, 2026 ) , BalanceRoute  ( Bu et al., 2026 ) , and Chen et al. (2026) balance in-flight generation load across DP ranks without modeling prefix-dependent KV transfer or pre-dispatch capacity admission.
+
+ Table 2 : Comparison of disaggregated decode rank schedulers across locality, entry admission, load dimensions, and contention handling. 
+
+ Policy / System 
+ Prefix 
+ Entry 
+ Load & 
+ Spill / 
+
+ Locality 
+ Gate 
+ Topology 
+ Guard 
+
+ Token / BalanceRt. 
+ – 
+ – 
+ Token load 
+ – 
+
+ SMG 
+ Radix tree 
+ – 
+ Req. count 
+ – 
+
+ Dynamo Two-tier 
+ KV events 
+ Worker Q 
+ Req.+KV 
+ – 
+
+ vLLM Router (#388) 
+ Sticky rank 
+ Gateway 
+ Permits 
+ – 
+
+ EvoDP 
+ Hist. ( ) 
+ ACK ledger 
+ Work+host 
+ ✓ 
+
+ Figure 12 : Fixed home versus EvoDP across 17 matched decode steps (24 active requests). (a) Max–min readiness spread at first MoE dispatch (one dot per step). (b) Per-rank median DeepEP receive-kernel wall time (one dot per rank, vertical bars mark overall medians). 
+
+ 7.2 KV State Management and Runtime Rescheduling
+
+ Orthogonal storage and transport systems manage how KV bytes are stored, tiered, or transferred across nodes. Mooncake provides a distributed KV storage and RDMA transfer substrate  ( Qin et al., 2025 ) , TokenLake maintains a segment-level prefix cache pool  ( Wu et al., 2025 ) , and SYMPHONY schedules compute-memory disaggregation  ( Agarwal et al., 2026 ) . CachedAttention  ( Gao et al., 2024 ) and HotPrefix  ( Li et al., 2025 ) coordinate GPU–host KV tiering via prefetching and hotness eviction, while CacheGen  ( Liu et al., 2024 ) compresses streamed KV state. These substrates optimize how missing KV moves (indeed, EvoDP transfers KV over Mooncake), while EvoDP governs which GPU rank admits each request before generation so less KV must move and local receive queues do not deadlock. Runtime reschedulers such as Llumnix  ( Sun et al., 2024 ) and STAR  ( Wang et al., 2026 ) migrate active requests mid-generation, complementing EvoDP’s pre-generation admission and placement.
+
+ 7.3 Admission Control and Waiting-Request Scheduling
+
+ Single-engine and cluster schedulers also study memory admission and head-of-line blocking. PKAS pairs output-length prediction with an internal shadow allocator  ( Ye et al., 2026 ) , Vesta incorporates queueing estimates into scheduling  ( Zou et al., 2026 ) , and Virtual Token Counter (VTC)  ( Sheng et al., 2024 ) , DLPM, and D 2 LPM  ( Cao et al., 2025 ) trade multi-tenant fairness against prefix locality. In batch job scheduling, EASY and conservative backfilling reserve future resources for a stalled head using job runtime estimates while letting short jobs bypass  ( Mu’alem and Feitelson, 2001 ) . Because DPA decode lacks deterministic generation durations and observes memory releases only via asynchronous worker snapshots, EvoDP instead drains a single reserved target rank without runtime schedules while bounded lookahead dispatches non-conflicting arrivals onto remaining ranks.
+
+ 8 Conclusion
+
+ In disaggregated DPA serving, binding requests to decode workers purely by prefix affinity turns popular ranks into local preallocation bottlenecks once memory tightens, while cache-blind load balancing wastes interconnect bandwidth re-transferring shared prefixes. EvoDP resolves this conflict at the intra-instance decode controller by holding unready requests upstream of worker queues under ACK-reconciled capacity admission, scoring at most two preferred ranks per key via controller-local dispatch summaries and equivalent decode-work load, and coordinating age-triggered spill with single-target queue-head protection. Across five-node H200 GLM-5.3 deployments, EvoDP cuts P-to-D KV traffic by 45.6% and raises 4 s TTFT goodput by 3.9% over token-count balancing on production replay while lowering TTFT p99 by 44.6% over cache-aware routing and raising 4 s attainment to 92.0% under decode memory pressure. Extending EvoDP beyond a single 16-rank decode instance motivates decoupling head dispatch from single-target reservation withholding, scaling preferred replicas adaptively for high-concurrency shared system prompts, and pairing intra-instance capacity summaries with upstream gateway P/D routing and mid-generation KV migration. Code and evaluation artifacts will be released upon publication.
+
+ References
+
+ Agarwal et al. (2026) 
+ S. Agarwal, B. Hu, A. Mao, A. Akella, and S. Venkataraman 
+
+ SYMPHONY: enabling compute-memory disaggregation in LLM serving systems .
+
+ In 23rd USENIX Symposium on Networked Systems Design and Implementation (NSDI 26) ,
+
+ pp. 2027–2041 .
+
+ Cited by: §7.2 .
+
+ Aumasson et al. (2013) 
+ J. Aumasson, S. Neves, Z. Wilcox-O’Hearn, and C. Winnerlein 
+
+ BLAKE2: simpler, smaller, fast as MD5 .
+
+ In Applied Cryptography and Network Security (ACNS) ,
+
+ pp. 119–135 .
+
+ External Links: Document 
+
+ Cited by: §5 .
+
+ Bu et al. (2026) 
+ T. Bu, Y. Lyu, Z. Chen, C. Song, H. Liang, T. Gurung, Y. Fan, Y. Ye, and Z. Zhou 
+
+ Tackling the data-parallel load balancing bottleneck in LLM serving: practical online routing at scale .
+
+ Note: arXiv preprint arXiv:2605.06113Version 3, September 2026 
+
+ External Links: 2605.06113 
+
+ Cited by: §2.2 ,
+ §7.1 .
+
+ Cao et al. (2025) 
+ S. Cao, Y. Wang, Z. Mao, P. Hsu, L. Yin, T. Xia, D. Li, S. Liu, Y. Zhang, Y. Zhou, Y. Sheng, J. Gonzalez, and I. Stoica 
+
+ Locality-aware fair scheduling in LLM serving .
+
+ Note: arXiv preprint arXiv:2501.14312Version 1 
+
+ External Links: 2501.14312 
+
+ Cited by: §7.3 .
+
+ Chen et al. (2026) 
+ Z. Chen, T. Bu, C. Song, X. Lu, Y. Ye, and Z. Zhou 
+
+ A universal load balancing principle and its application to large language model serving .
+
+ Note: arXiv preprint arXiv:2601.17855Version 3, October 2026 
+
+ External Links: 2601.17855 
+
+ Cited by: §2.2 ,
+ §7.1 .
+
+ DeepSeek-AI (2024) 
+ DeepSeek-AI 
+
+ DeepSeek-V3 technical report .
+
+ Note: arXiv preprint arXiv:2412.19437Version 2, February 2025 
+
+ External Links: 2412.19437 
+
+ Cited by: §1 ,
+ §2.1 .
+
+ DeepSeek-AI (2025) 
+ DeepSeek-AI 
+
+ DeepEP: an efficient expert-parallel communication library .
+
+ Note: GitHub repository 
+
+ External Links: Link 
+
+ Cited by: §6.4 .
+
+ Gao et al. (2024) 
+ B. Gao, Z. He, P. Sharma, Q. Kang, D. Jevdjic, J. Deng, X. Yang, Z. Yu, and P. Zuo 
+
+ Cost-efficient large language model serving for multi-turn conversations with CachedAttention .
+
+ In 2024 USENIX Annual Technical Conference (USENIX ATC 24) ,
+
+ pp. 111–126 .
+
+ Cited by: §1 ,
+ §7.2 .
+
+ Hintjens (2013) 
+ P. Hintjens 
+
+ ZeroMQ: messaging for many applications .
+
+ O’Reilly Media .
+
+ Cited by: §5 .
+
+ Hu et al. (2024) 
+ C. Hu, H. Huang, L. Xu, X. Chen, J. Xu, S. Chen, H. Feng, C. Wang, S. Wang, Y. Bao, N. Sun, and Y. Shan 
+
+ Inference without interference: disaggregate LLM inference for mixed downstream workloads .
+
+ Note: arXiv preprint arXiv:2401.11181 
+
+ External Links: 2401.11181 
+
+ Cited by: §2.1 .
+
+ Li et al. (2025) 
+ Y. Li, R. Gu, C. Huan, Z. Wang, R. Yao, C. Tian, and G. Chen 
+
+ HotPrefix: hotness-aware KV cache scheduling for efficient prefix sharing in LLM inference systems .
+
+ Proceedings of the ACM on Management of Data (PACMMOD) 3 ( 4 ), pp. 1–27 .
+
+ External Links: Document 
+
+ Cited by: §7.2 .
+
+ Liu et al. (2024) 
+ Y. Liu, H. Li, Y. Cheng, S. Ray, Y. Huang, Q. Zhang, K. Du, J. Yao, S. Lu, G. Ananthanarayanan, M. Maire, H. Hoffmann, A. Holtzman, and J. Jiang 
+
+ CacheGen: KV cache compression and streaming for fast large language model serving .
+
+ In Proceedings of the ACM SIGCOMM 2024 Conference ,
+
+ pp. 38–56 .
+
+ External Links: Document 
+
+ Cited by: §7.2 .
+
+ Mu’alem and Feitelson (2001) 
+ A. W. Mu’alem and D. G. Feitelson 
+
+ Utilization, predictability, workloads, and user runtime estimates in scheduling the IBM SP2 with backfilling .
+
+ IEEE Transactions on Parallel and Distributed Systems 12 ( 6 ), pp. 529–543 .
+
+ External Links: Document 
+
+ Cited by: §7.3 .
+
+ NVIDIA (2026) 
+ NVIDIA 
+
+ Dynamo 1.6.1 router configuration and tuning .
+
+ Note: Accessed December 6, 2026 
+
+ External Links: Link 
+
+ Cited by: §1 ,
+ §2.2 ,
+ §6 ,
+ §7.1 .
+
+ Patel et al. (2024) 
+ P. Patel, E. Choukse, C. Zhang, A. Shah, Í. Goiri, S. Maleki, and R. Bianchini 
+
+ Splitwise: efficient generative LLM inference using phase splitting .
+
+ In Proceedings of the 51st Annual International Symposium on Computer Architecture (ISCA) ,
+
+ Cited by: §1 ,
+ §2.1 .
+
+ Qin et al. (2025) 
+ R. Qin, Z. Li, W. He, J. Cui, F. Ren, M. Zhang, Y. Wu, W. Zheng, and X. Xu 
+
+ Mooncake: trading more storage for less computation—a KVCache-centric architecture for serving LLM chatbot .
+
+ In 23rd USENIX Conference on File and Storage Technologies (FAST 25) ,
+
+ pp. 155–170 .
+
+ Cited by: §1 ,
+ §7.2 .
+
+ SGLang Contributors (2026) 
+ SGLang Contributors 
+
+ SGLang P/D decode pre-allocation queue .
+
+ Note: Source file python/sglang/srt/disaggregation/decode.py , commit 4f8b686Accessed November 15, 2026 
+
+ External Links: Link 
+
+ Cited by: §2.1 .
+
+ Sheng et al. (2024) 
+ Y. Sheng, S. Cao, D. Li, B. Zhu, Z. Li, D. Zhuo, J. E. Gonzalez, and I. Stoica 
+
+ Fairness in serving large language models .
+
+ In 18th USENIX Symposium on Operating Systems Design and Implementation (OSDI 24) ,
+
+ pp. 965–988 .
+
+ Cited by: §7.3 .
+
+ SMG Contributors (2026) 
+ SMG Contributors 
+
+ Shepherd Model Gateway (SMG, formerly SGLang Model Gateway): cache-aware routing .
+
+ Note: GitHub repositoryEvaluated via SGLang sgl-model-gateway ( src/policies/cache_aware.rs ); standalone repository accessed December 15, 2026 
+
+ External Links: Link 
+
+ Cited by: §1 ,
+ §2.2 ,
+ §2.2 ,
+ §6 ,
+ §7.1 .
+
+ Srivatsa et al. (2025) 
+ V. Srivatsa, Z. He, R. Abhyankar, D. Li, and Y. Zhang 
+
+ Preble: efficient distributed prompt scheduling for LLM serving .
+
+ In The Thirteenth International Conference on Learning Representations (ICLR) ,
+
+ Cited by: §1 ,
+ §1 ,
+ §7.1 .
+
+ Sun et al. (2024) 
+ B. Sun, Z. Huang, H. Zhao, W. Xiao, X. Zhang, Y. Li, and W. Lin 
+
+ Llumnix: dynamic scheduling for large language model serving .
+
+ In 18th USENIX Symposium on Operating Systems Design and Implementation (OSDI 24) ,
+
+ pp. 173–191 .
+
+ Cited by: §7.2 .
+
+ vLLM Router Contributors (2026) 
+ vLLM Router Contributors 
+
+ Add opt-in program-scoped PD scheduling with bounded prefill permits .
+
+ Note: GitHub pull request #388Merged October 28, 2026. Accessed December 8, 2026 
+
+ External Links: Link 
+
+ Cited by: §2.2 ,
+ §7.1 .
+
+ Wang et al. (2026) 
+ Z. Wang, Z. Hong, X. Li, Z. Wang, S. Li, Q. Meng, Q. Wang, C. Huan, R. Gu, S. Zhong, and C. Tian 
+
+ STAR: decode-phase rescheduling for LLM inference .
+
+ In Proceedings of the 35th International Symposium on High-Performance Parallel and Distributed Computing (HPDC) ,
+
+ External Links: Document 
+
+ Cited by: §7.2 .
+
+ Wu et al. (2025) 
+ B. Wu, Z. Zhang, Y. Zhong, G. Huang, Y. Zhu, X. Liu, and X. Jin 
+
+ TokenLake: a unified segment-level prefix cache pool for fine-grained elastic long-context LLM serving .
+
+ Note: arXiv preprint arXiv:2508.17219Version 1 
+
+ External Links: 2508.17219 
+
+ Cited by: §7.2 .
+
+ xDeepServe Team at Huawei (2026) 
+ xDeepServe Team at Huawei 
+
+ Huawei cloud model-as-a-service on the CloudMatrix384 SuperPod .
+
+ Note: arXiv preprint arXiv:2508.02520Version 6, March 2026; first released in 2025 
+
+ External Links: 2508.02520 
+
+ Cited by: §1 ,
+ §2.1 ,
+ §2.2 ,
+ §7.1 .
+
+ Ye et al. (2026) 
+ J. Ye, A. Maurya, K. T. Chitty-Venkata, B. Nicolae, A. Kougkas, and X. Sun 
+
+ PKAS: predictive KVCache-aware scheduling for faster LLM and transformer inferences .
+
+ In Proceedings of the 35th International Symposium on High-Performance Parallel and Distributed Computing (HPDC) ,
+
+ pp. 402–414 .
+
+ External Links: Document 
+
+ Cited by: §7.3 .
+
+ Yuan et al. (2026) 
+ Y. Yuan, P. Zuo, B. Wang, Z. Chen, Z. Tan, and Z. Yu 
+
+ DualMap: enabling both cache affinity and load balancing for distributed LLM serving .
+
+ In The Fourteenth International Conference on Learning Representations (ICLR) ,
+
+ Cited by: §7.1 .
+
+ Zhang et al. (2026) 
+ D. Zhang, J. Han, K. Zhang, X. Wei, S. Shen, C. Fang, W. Yu, J. Zhou, and R. Chen 
+
+ Simple is better: multiplication may be all you need for LLM request scheduling .
+
+ In 20th USENIX Symposium on Operating Systems Design and Implementation (OSDI 26) ,
+
+ pp. 55–73 .
+
+ Cited by: §7.1 .
+
+ Zheng et al. (2024) 
+ L. Zheng, L. Yin, Z. Xie, C. Sun, J. Huang, C. H. Yu, S. Cao, C. Kozyrakis, I. Stoica, J. E. Gonzalez, C. Barrett, and Y. Sheng 
+
+ SGLang: efficient execution of structured language model programs .
+
+ In Advances in Neural Information Processing Systems 37 (NeurIPS) ,
+
+ Cited by: §1 ,
+ §5 .
+
+ Zhong et al. (2024) 
+ Y. Zhong, S. Liu, J. Chen, J. Hu, Y. Zhu, X. Liu, X. Jin, and H. Zhang 
+
+ DistServe: disaggregating prefill and decoding for goodput-optimized large language model serving .
+
+ In 18th USENIX Symposium on Operating Systems Design and Implementation (OSDI 24) ,
+
+ pp. 193–210 .
+
+ Cited by: §1 ,
+ §2.1 .
+
+ Zou et al. (2026) 
+ L. Zou, B. Li, W. Mao, W. Ye, L. Li, K. Liu, C. Deng, J. Zhu, and B. Yu 
+
+ Vesta: queueing-aware LLM scheduling for real-world workloads .
+
+ Note: arXiv preprint arXiv:2610.14686Version 1 
+
+ External Links: 2610.14686 
+
+ Cited by: §7.3 .
+
+ Appendix A Controller Protocol, Cost Model, and Hyperparameters
+
+ End-to-end scheduling state transitions. 
+Algorithm  1 summarizes how EvoDP composes cumulative-ACK ledger retirement (Section  4.1 ), bounded home/replica candidate scoring (Section  4.2 ), and age-triggered cross-rank spill and single-target draining (Section  4.3 ) across snapshot updates, arrivals, and periodic deferred-queue retries.
+
+ Algorithm 1 EvoDP Scheduling State Transitions 
+
+ State: Snapshots , ledger , preferred set ( ranks), session-ordered queue , draining pair . 
+
+ On snapshot : retire entries in with 
+
+ On arrival : if prior turn of or then enqueue in 
+
+ On retry tick ( ): 
+
+ if then 
+
+     if then 
+
+        // single-target drain 
+
+        foreach session-ready do 
+
+           Admit ( ) // bypass onto 
+
+           Function Admit ( ): 
+
+           // Eq.  1 
+
+           if then 
+
+           if else // home/replica 
+
+           if then return 
+
+           // Eq.  2 
+
+          log in ; dispatch 
+
+           if then 
+
+           return 
+
+ Table 3 : EvoDP decode controller hyperparameters used in evaluation ( † fallback watermarks active only when Equation  1 is disabled in ablation). 
+
+ Parameter 
+ Value 
+
+ Block size ( ) / fallback prefix 
+ 64 / 4,096 tokens 
+
+ Prealloc clip ( ) / headroom ( ) 
+ 4,096 / 512 tokens 
+
+ Binding idle TTL 
+ 1,200 s 
+
+ Home skew (soft / hard / count) 
+ 1.10 / 1.20 / 2 
+
+ Projected KV (promote / fallback † ) 
+ 0.90 / (0.80, 0.98) 
+
+ Output work horizon ( ) 
+ 600 tokens 
+
+ Work weights ( / / ) 
+ 1.0 / 0.003 / 0.02 
+
+ Topology weights ( / ) 
+ 1.0 / 0.25 
+
+ Snapshot publish / heartbeat 
+ 15 steps / 0.5 s 
+
+ Snapshot staleness limit 
+ 2.0 s 
+
+ Retry (interval / cap / lookahead) 
+ 20 ms / 64 / 8 reqs 
+
+ Spill ( ) / head protection ( ) 
+ 1.0 s / 5.0 s 
+
+ Table 4 : Full production trace replay breakdown (Run 1/Run 2 over 40-minute windows; best values per column are bolded ). Logical KV totals uncached P-to-D KV across each run’s completed requests. Asterisks ( ∗ ) mark NVIDIA Dynamo 1.6.1 runs using a separate gateway/prefill stack (and official prefill/router tuning for Two-tier). 
+
+ Policy 
+ Completed 
+ Goodput 
+ TTFT p50 
+ TTFT p99 
+ TPOT p50 
+ TPOT p99 
+ Decode Hit 
+ Logical KV 
+ Prealloc 
+
+ (Run 1/2) 
+ (4 s, req/s) 
+ (s) 
+ (s) 
+ (ms) 
+ (ms) 
+ (%) 
+ (TiB) 
+ p99 (s) 
+
+ EvoDP 
+ 14,593/14,630 
+ 5.38 / 5.46 
+ 1.83 / 1.76 
+ 24.7/ 20.8 
+ 13.5/13.2 
+ 21.5 /21.3 
+ 64.2/65.4 
+ 34.6/33.8 
+ 0.13 / 0.12 
+
+ Token 
+ 14,449/ 14,646 
+ 5.18/5.26 
+ 2.03/2.01 
+ 22.4 /27.0 
+ 13.6/12.7 
+ 22.3/21.3 
+ 18.3/18.6 
+ 62.5/63.1 
+ 0.33/0.13 
+
+ Request count 
+ 14,545/14,596 
+ 5.11/5.08 
+ 2.01/2.04 
+ 31.6/32.8 
+ 13.4 / 12.6 
+ 22.3/ 20.6 
+ 17.3/17.8 
+ 63.3/63.4 
+ 15.07/18.10 
+
+ Round robin 
+ 13,933/14,188 
+ 4.21/4.39 
+ 2.30/2.24 
+ 81.8/90.0 
+ 14.0/13.0 
+ 22.6/21.8 
+ 15.7/16.1 
+ 61.3/62.3 
+ 77.05/86.26 
+
+ SMG 
+ 14,485/14,556 
+ 4.85/5.08 
+ 1.86/1.82 
+ 41.6/40.6 
+ 13.4 / 12.6 
+ 21.9/ 20.6 
+ 70.9 / 72.6 
+ 30.1 / 29.2 
+ 29.47/26.39 
+
+ Dynamo default ∗ 
+ 11,886/11,324 
+ 1.64/1.18 
+ 7.11/10.13 
+ 85.2/107.1 
+ 16.8/16.5 
+ 25.3/26.0 
+ 22.8/22.6 
+ 48.6/46.6 
+ 46.26/49.52 
+
+ Dynamo Two-tier ∗ 
+ 12,666/12,650 
+ 2.48/2.13 
+ 4.41/5.65 
+ 82.3/85.5 
+ 15.7/15.6 
+ 24.3/24.0 
+ 61.0/60.9 
+ 31.4/31.2 
+ 51.99/57.01 
+
+ Pre-dispatch headroom accounting. 
+In Equation  1 , worker snapshots report reclaimable token capacities already net of active worker requests, queued local allocations, and one fixed decode-start headroom reserve ( tokens) per worker-received request. For unacknowledged controller dispatches in rank ’s ledger, sums each pending request’s block-aligned prompt and decode-start headroom , while sums clipped initial output reserves ( when unspecified). In the second branch of in Equation  1 , subtracting deducts each already-dispatched peer’s headroom reserve consistently with how the worker deducts headroom for received peers, while subtracting reserves for candidate without double-subtracting a second headroom reserve for itself.
+
+ Work and topology-skew formulation. 
+In Equation  2 , estimated outstanding decode work on rank is , summing worker-reported work and unacknowledged ledger work. From the latest snapshot reporting active requests holding total context tokens on rank ,
+
+ (3) 
+
+ where is the KV block size and is the configured output-token work horizon (distinct from the preallocation clip ). Each unacknowledged ledger request with input tokens and generation cap contributes
+
+ (4) 
+
+ toward on its assigned rank.
+
+ For our two-node, four-NIC/node decode deployment, host groups partition the two nodes (ranks 0–7 vs. 8–15) and rail groups index even versus odd ranks sharing InfiniBand NIC pairs. Placing on rank yields projected host work
+
+and projected pending transfer bytes
+ ,
+where sums unacknowledged transfer bytes on rank and constant converts missing tokens to bytes (canceling out in the normalized rail ratio whenever pending transfers are nonzero). Letting , the topology-skew penalty in Equation  2 is
+
+ (5) 
+
+ which generalizes across hosts and NIC-rail groups by normalizing max–mean group deviation over total projected load.
+
+ Controller hyperparameters. 
+Table  3 lists all EvoDP controller parameters used in Section  6 . Projected KV occupancy divides worker-reported plus pending ledger KV tokens by rank capacity. Home skew triggers replica promotion after 2 consecutive snapshots above the healthy-rank median and resets below hysteresis without evicting an existing replica; projected KV promotes at , whereas act only as fallback watermarks when Equation  1 is disabled in Section  6.3 ’s Base affinity ablation.
+
+ Appendix B Anonymized Workload Profile and Production Replay Breakdown
+
+ Anonymized trace statistics. 
+The 14% session-level sample comprises 20,097 requests across 2,192 sessions (975 multi-turn sessions up to 151 turns generating 93.9% of all requests, plus 1,217 single-turn sessions that set the per-session median to 1 turn), of which 15,042 requests have scheduled arrival offsets within the 40-minute window. Because prompt and completion token counts are recorded upon HTTP completion, Table  5 reports per-request token distributions over the 14,630 requests (1,687 sessions) completed in EvoDP Run 2 (95.9% of completions finish within the 4,096-token preallocation clip ); completed subsets across Token (14,646 requests, mean 89,930 input tokens, max 752,014) and SMG (14,556 requests, mean 89,885 input tokens) match within 0.06%. Paired 5,000-resample session-cluster bootstrap 95% confidence intervals across the union of 1,692 active sessions completed across all six EvoDP, Token, and SMG runs confirm EvoDP’s gains over Token on 4 s goodput ( ), logical KV traffic ( ), and pooled TTFT p95 ( ; 6.32 vs. 7.08 s), as well as over SMG on 4 s goodput (  req/s) and TTFT p99 reduction ( ). While live closed-loop replay sends the trace’s actual multi-turn message payloads (and open-loop runs send extracted token-ID sequences), raw prompt text is omitted from public artifacts for privacy, retaining anonymized timestamps, opaque session keys, token counts, and 64-token block hashes.
+
+ Table 5 : Anonymized workload profile across 14,630 completed requests (1,687 active sessions; 804 multi-turn and 883 single-turn) in the 40-minute production replay (EvoDP Run 2). Input tokens measure full per-turn prompt length including conversation history. 
+
+ Metric 
+ Mean 
+ p50 
+ p90 
+ p95 
+ p99 
+ Max 
+
+ Input tok. 
+ 89,935 
+ 82,992 
+ 139,931 
+ 162,772 
+ 370,626 
+ 752,014 
+
+ Output tok. 
+ 898 
+ 286 
+ 2,002 
+ 3,503 
+ 10,112 
+ 65,536 
+
+ Turns/sess. 
+ 8.7 
+ 1 
+ 26 
+ 41 
+ 84 
+ 151 
+
+ Cross-stack replay notes. 
+Table  4 details all seven policies from Figure  7 . For NVIDIA Dynamo 1.6.1, a lightweight HTTP replay ingress proxy normalizes legacy tool-call JSON fields from the production trace without altering prompt tokens, recording 0 schema errors and at most 1 stream idle timeout per run. Applying NVIDIA’s official disaggregated router and prefill tuning raises Dynamo Two-tier goodput from 1.71–1.74 req/s untuned (11,853–12,060 completions) to 2.13–2.48 req/s, outperforming Dynamo default (1.18–1.64 req/s).
+
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+
+ L
+ A 
+ T
+ E 
+
+ xml 
+
+ .
+
+ Instructions for reporting errors
+
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+
+ Click the "Report Issue" ( ) button, located in the page header.
+
+ Tip: You can select the relevant text first, to include it in your report.
+
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 
+

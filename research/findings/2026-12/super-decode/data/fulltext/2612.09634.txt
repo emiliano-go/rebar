@@ -1,0 +1,858 @@
+https://arxiv.org/html/2612.09634
+ 
+
+ Depth Hybrid Attention 
+
+ Skip to main content 
+
+ Report GitHub Issue
+
+ × 
+
+ Title: 
+
+ Content selection saved. Describe the issue below:
+
+ Description: 
+
+ Submit without GitHub 
+ Submit in GitHub 
+
+ Why HTML? 
+
+ Report Issue 
+
+ Back to Abstract 
+
+ Download PDF 
+
+ Contents 
+
+ Reading mode 
+
+ Colour theme 
+
+ Abstract 
+
+ 1 Introduction 
+
+ 2 Method 
+
+ 2.1 Basic Definition of Depth Attention 
+
+ Depth-bank and anchor. 
+
+ Read, mix, and write. 
+
+ Two distinct caches. 
+
+ 2.2 GQA/SWA: Routing at KV-Group Granularity 
+
+ 2.3 MLA: Routing in Latent Space 
+
+ Depth key and value. 
+
+ Depth query. 
+
+ Temporal cache and projection absorption. 
+
+ Positional encoding. 
+
+ Shared-latent MLA. 
+
+ 2.4 KDA: Normalization-Aware Scaling 
+
+ 3 Experiments 
+
+ 3.1 Main Results 
+
+ Experimental setup. 
+
+ Evaluation. 
+
+ Benchmark Performance. 
+
+ Long-context Retrieval Performance. 
+
+ Training Loss. 
+
+ 3.2 GQA+SWA Hybrid 
+
+ 3.2.1 Branch Ablation 
+
+ 3.2.2 Isolated and Shared Depth-bank 
+
+ 3.3 MLA+KDA Hybrid 
+
+ 3.3.1 Branch Ablation 
+
+ 3.3.2 KDA Scaling Ablation 
+
+ 4 Conclusion 
+
+ References 
+
+ License: arXiv.org perpetual non-exclusive license
+
+arXiv:2612.09634v1 [cs.CL] 06 Dec 2026
+
+ Depth Hybrid Attention
+
+ Ziyao Xu
+
+ Affiliation:  Nanbeige Lab, BOSS Zhipin
+
+ Yanxi Xie
+
+ Affiliation:  Nanbeige Lab, BOSS Zhipin
+
+ Yanzipeng Gao
+
+ Affiliation:  Nanbeige Lab, BOSS Zhipin
+
+ Tao Gu
+
+ Affiliation:  Nanbeige Lab, BOSS Zhipin
+
+ Chen Yang
+
+ Affiliation:  Nanbeige Lab, BOSS Zhipin
+
+ Zongchao Chen
+
+ Affiliation:  Nanbeige Lab, BOSS Zhipin
+
+ Ran Le
+
+ Affiliation:  Nanbeige Lab, BOSS Zhipin
+
+ Yang Song
+
+ Tao Zhang
+
+ Affiliation:  Nanbeige Lab, BOSS Zhipin
+
+ Houfeng Wang
+
+ Affiliation:  State Key Laboratory of Multimedia Information ProcessingSchool of Computer Science, Peking University {xuziyao, leran, songyang}@kanzhun.com, wanghf@pku.edu.cn 
+
+ December 3, 2026
+
+ Abstract
+
+ We present Depth Hybrid Attention (DHA), which preserves the efficiency advantages of hybrid attention architectures while outperforming both full attention and standard hybrid baselines. Specifically, DHA introduces cross-layer aggregation along the vertical depth dimension prior to temporal attention. To preserve temporal efficiency and avoid representation mismatch across heterogeneous layers, we isolate layers by attention type into separate depth banks and tailor depth-routing schemes to each mechanism. This design expands the effective context scope across layers while keeping temporal storage and computation compact. Generalizable across diverse hybrid attention architectures, DHA delivers consistent performance gains across short-context and long-context benchmarks. Our code is available at https://github.com/Nanbeige/Depth-Hybrid-Attention .
+
+ 1 1 footnotetext: Corresponding authors. 
+
+ Figure 1 : Overview of Depth Hybrid Attention and how it adapts to GQA+SWA and MLA+KDA architectures across layer types. 
+
+ 1 Introduction
+
+ The inference efficiency of language models is often constrained by the temporal dimension, as the storage and computational costs of causal attention grow with the accumulated history and increasingly become a major factor limiting efficiency. Popular hybrid language model architectures combine global layers (whose storage requirements grow with context length) and local layers (whose storage requirements remain bounded) in specified proportions, and employ specialized attention designs to reduce storage and computational costs. For global layers, Grouped-Query Attention (GQA) shares keys and values across query heads, directly reducing the KV cache size ( 1 ) ; Multi-head Latent Attention (MLA) uses low-rank projections and weight absorption to reduce the KV cache by storing only latent states ( 5 ) . For local layers, Sliding-Window Attention (SWA) restricts direct token interaction to a moving context window ( 7 ) ; Gated DeltaNet (GDN) ( 13 ) and Kimi Delta Attention (KDA) ( 8 ) maintain fixed-size states for linear-time recurrent computation. Hybrid architectures eliminate storage and computational costs that grow with history length in local layers, while reducing the cost of global layers without compromising access to information, thereby achieving a balance between efficiency and performance.
+
+ In contrast to the horizontal temporal dimension, the vertical depth dimension has a fixed length that does not grow with the history. This motivates researchers to increase computational capacity along the depth dimension to compensate for cost reductions along the temporal dimension. One approach is to enhance cross-layer information mixing: Attention Residuals ( 9 ) applies attention to layer outputs, replacing the conventional residual path with an aggregation of outputs from different layers, while Depth Attention ( 15 ) uses attention to aggregate causal attention representations of the same token across layers while preserving the original residual path. By applying vertical attention across depth directly to representations used by horizontal temporal attention, Depth Attention enhances the scope of temporal attention by facilitating information exchange between attention layers. However, its feasibility in hybrid architectures remains to be explored. Two key questions arise: (1) How can suitable depth-attention schemes be designed for the various causal attention mechanisms used in hybrid architectures to improve performance while preserving the temporal storage and computational savings of the underlying designs? (2) How should depth attention accommodate layers with different types of causal attention within a hybrid architecture?
+
+ To address these questions, we study extensions of Depth Attention to hybrid architectures. For the first question, we design depth-attention schemes for GQA, SWA, MLA, and KDA layers, aiming to perform depth routing while preserving the temporal storage and computational benefits of each attention mechanism. For the second, we investigate isolating layers by attention type, so that depth attention operates among layers of the same type. We evaluate Depth Hybrid Attention (DHA) across multiple hybrid architectures, including GQA+SWA and MLA+KDA, alongside systematic ablations of key design choices. Across all tested settings, DHA consistently outperforms standard hybrid and full-attention baselines, while introducing negligible memory and computational overhead.
+
+ 2 Method
+
+ 2.1 Basic Definition of Depth Attention
+
+ Let denote the input representation of token at depth
+ . We distinguish temporal attention , which aggregates across
+token positions, from depth attention , which aggregates across
+earlier depths at the same position. A depth router receives a triple representing the current query, key, and value. The superscript distinguishes depth contents from the temporal contents for causal attention. Head or group indices are omitted until needed.
+
+ Depth-bank and anchor.
+
+ Each receiving layer belongs to a depth-bank . Depth-bank employs an isolation strategy: all global layers belong to one bank; all local layers belong to another bank. Let
+ be its eligible earlier anchors: they precede and
+belong to the same bank. The
+selection rule stores an anchor every layers within a bank, starting
+with its first layer; default stride stores every eligible layer. In looped models, indexes layers in execution order, so the same layer can contribute distinct anchors to the depth bank on different loop iterations. A stored
+anchor contains , where is the original key and
+ is the already mixed value.
+
+ Read, mix, and write.
+
+ With and positive logit
+multiplier , define
+
+ (1) 
+
+ (2) 
+
+ (3) 
+
+ The current value in this equation is unmixed. An eligible layer writes
+ only after computing its mixture.
+This order avoids a circular dependency and allows each anchor to carry
+information accumulated from still earlier layers. With no earlier
+anchor, exactly.
+
+ For the original homogeneous attention case, , , and are the
+regular attention , , and states, and is replaced by
+ in the subsequent causal attention. Depth routing does not directly read another token position.
+
+ Two distinct caches.
+
+ The depth bank holds anchor tensors during the current forward pass. The temporal cache holds the representation of previous tokens for
+later decoding steps. A depth-bank entry need not be retained as an additional history-length-dependent cache. During training or prefill, however, the depth bank still contains activations for all processed tokens
+and contributes to memory usage. We use these terms separately throughout.
+
+ 2.2 GQA/SWA: Routing at KV-Group Granularity
+
+ Consider query heads and key-value groups, with query heads assigned
+to each group. Let be the heads in group , and let
+ be the key and value head dimensions. Consistent with the work that introduces depth-attention ( 15 ) , we define the group query
+
+ (4) 
+
+ Equations ( 1 )–( 3 ) are applied per
+group, using ,
+with . All and have already been normalized using . All temporal
+query heads in a group subsequently attend to the mixed value
+ , while keeping their individual temporal queries and the shared key. SWA (in GQA form) uses the same depth routing as standard GQA, but restricts the context window during temporal attention.
+
+ This construction computes depth score vectors and
+stores mixed values per anchor. The anchor storage for each token on each layer is . For preceding anchors (so that there are routing candidates including the current layer; the same convention applies hereafter), depth routing requires FLOPs per token.
+
+ 2.3 MLA: Routing in Latent Space
+
+ MLA reconstructs head-wise temporal features from compact latent vectors
+ ( 5 ) . A direct application of depth routing to expanded
+values would combine terms of the form
+ with layer-dependent projections .
+In general, this sum is not represented by one latent under the receiving layer’s projection . A straightforward temporal-cache implementation must
+therefore retain the expanded mixed value, losing the usual compact value
+representation for temporal KV cache reduction.
+We instead define a latent-space architecture: mix latent values first,
+then recover with the receiving layer’s projections.
+
+ Depth key and value.
+
+ For clarity, we first consider the case of separate key and value latents:
+
+ (5) 
+
+ (6) 
+
+ Depth keys are , and the bank
+stores . Equation ( 3 )
+gives
+
+ (7) 
+
+ The temporal content key and value for head are
+
+ (8) 
+
+ Thus, depth routing changes the value representation while leaving the
+temporal content key derived from the current key latent. The anchor storage for each token on each layer is .
+
+ Depth query.
+
+ In the original MLA formulation, the query also undergoes a low-rank projection:
+
+ (9) 
+
+ For the depth query, we use a learned layer-specific vector shared across tokens and independent of the current input:
+
+ (10) 
+
+ The query dimension equals , and the multiplier is . Depth routing requires FLOPs per token.
+
+ Temporal cache and projection absorption.
+
+ For a past token , the persistent temporal cache stores
+ , requiring 
+elements per token per layer. Linearity gives
+
+ (11) 
+
+ (12) 
+
+ where is the temporal softmax distribution. This preserves MLA’s reduction in temporal KV cache.
+
+ Positional encoding.
+
+ Applying RoPE directly to the content queries and keys would prevent
+the standard MLA projection absorption.
+Following MLA’s decoupled RoPE design, the K (shared across all heads) and Q (head-specific) components of the additional dimension are used. The positional key is projected from , while the positional queries are projected from the query latent ; RoPE is then applied to these components. The positional key requires an additional elements in temporal cache per token per layer. In our depth-attention design, these positional components bypass
+the depth router and contribute only to the temporal attention scores.
+
+ Shared-latent MLA.
+
+ Sharing the initial K/V down-projection alone is insufficient for a
+single-latent temporal cache: if the temporal key uses unmixed and the value uses mixed , both must be available. To obtain a single persistent content latent and thereby halve the content portion of temporal cache storage, we derive both temporal K and V from the mixed representation. With one shared down-projection,
+
+ (13) 
+
+ (14) 
+
+ (15) 
+
+ The current depth key and value are both ; historical depth entries contain . As the depth key is taken before mixing, using the as-yet-uncomputed for scoring is not feasible. We therefore use for scoring and retain in storage. The anchor storage for each token on each layer is ; depth routing requires FLOPs per token. The identities in Equation ( 11 )–( 12 ) now use the same latent for temporal key scoring and value aggregation.
+
+ 2.4 KDA: Normalization-Aware Scaling
+
+ Let be the KDA key dimension. KDA applies L2 normalization to the query and key:
+
+ Assuming independent query and key vectors with
+uniformly distributed directions, the variance of
+ is . Scaling by further
+reduces this variance to , reducing the distinction between scores when is large. We therefore initialize the depth multiplier to , bringing the score variance to one under the same assumptions. We also introduce a learnable scale for each channel, as in . The final formulation is:
+
+ (16) 
+
+ (17) 
+
+ (18) 
+
+ The channel scales start at one and starts at
+ . They affect the depth router; the original KDA temporal
+normalization, gates, and state-update rule retain their definitions.
+
+ Consider query heads with key and value head dimensions . The anchor storage for each token on each layer is ; depth routing requires FLOPs per token.
+
+ 3 Experiments
+
+ We evaluate Depth Hybrid Attention on looped transformer models with 2B parameters at a pretraining budget of 100B tokens. Our experiments cover two hybrid architectures: GQA combined with SWA, and MLA combined with KDA. Our experiments include: (1) comparing Depth Hybrid Attention with the corresponding full-attention and hybrid-attention baselines; (2) conducting ablation studies to assess the effects of depth attention in global and local layers separately; (3) comparing depth-bank isolation and sharing in the GQA+SWA hybrid architecture; (4) comparing dense and sparse anchor selection for local layers in the MLA+KDA hybrid architecture; and (5) conducting ablations to assess the effect of normalization-aware scaling in KDA.
+
+ 3.1 Main Results
+
+ Experimental setup.
+
+ We compare six models in two groups. In the first group, Full GQA 
+uses all GQA layers, while GQA+SWA combines GQA and SWA layers in a 1:4 ratio. DWA (Depth Window Attention) applies depth attention to this GQA+SWA hybrid, with routing at KV-group granularity in both branches. In the second group, Full MLA uses global MLA throughout, and MLA + KDA
+combines MLA and KDA layers in a 1:4 ratio.
+DDA (Depth Delta Attention) applies depth attention to this MLA+KDA hybrid. Each MLA layer uses a single persistent content latent. DDA uses normalization-aware scaling for KDA.
+
+ Using the notation of Section  2 , all layers use . GQA and SWA layers use and . SWA layers use a temporal window of . MLA layers use , , , and . KDA layers use . All architectures use hidden size 2688, feed-forward intermediate size
+8064, and 20 layers with the middle 10 layers executed for three passes.
+
+ Evaluation.
+
+ We report results on eight benchmarks. ARC-Challenge ( 3 ) ,
+HellaSwag ( 14 ) , MMLU ( 6 ) ,
+and CMMLU ( 10 ) use PPL-based evaluation, while GSM8K
+ ( 4 ) , MBPP ( 2 ) , CMATH
+ ( 12 ) , and MMLU-Pro ( 11 ) use
+generation-based evaluation. All scores are reported as percentages, with
+higher values indicating better performance. The average is the unweighted
+arithmetic mean of the eight benchmark scores.
+
+ We also evaluate long-context retrieval performance. Following continued long-context adaptation from an intermediate pretraining checkpoint, we evaluate the models across four context lengths and five target depths, using 50 distinct questions and contexts per setting. For each depth, we report the average score across evaluation checkpoints and context lengths.
+
+ Benchmark Performance.
+
+ Table  1 shows that DWA improves all eight benchmarks
+over GQA + SWA, increasing the average score from 37.84 to 39.68
+(+1.84). The largest gains are on GSM8K
+(+6.07) and CMATH
+(+4.47). Relative to Full GQA, the hybrid baseline
+has a slightly lower average score (37.84 vs. 38.06), whereas DWA
+exceeds Full GQA by 1.62 points on average and wins on seven of the eight
+benchmarks.
+
+ DDA also improves all eight benchmarks over its hybrid baseline,
+raising the average from 39.12 to 40.92 (+1.80).
+The largest gains again occur on GSM8K (+5.46) and CMATH
+(+4.46). Unlike the GQA+SWA comparison, the MLA+KDA
+baseline already outperforms Full MLA on every benchmark, with an average
+advantage of 0.93 points. DDA further increases this advantage to
+2.73 points and achieves the highest average among the six models.
+
+ Table 1 : Benchmark performance of DHA and baselines. 
+
+ Likelihood-based 
+ Generation-based 
+
+ Method 
+ ARC-C 
+ HellaSwag 
+ MMLU 
+ CMMLU 
+ GSM8K 
+ MBPP 
+ CMATH 
+ MMLU-P 
+ Avg. 
+
+ Full GQA 
+ 35.41 
+ 46.66 
+ 46.19 
+ 41.77 
+ 37.60 
+ 29.97 
+ 48.72 
+ 18.18 
+ 38.06 
+
+ GQA + SWA 
+ 37.54 
+ 47.13 
+ 45.17 
+ 41.34 
+ 38.36 
+ 29.87 
+ 45.17 
+ 18.16 
+ 37.84 
+
+ DWA (Ours) 
+ 37.97 
+ 48.05 
+ 45.51 
+ 42.58 
+ 44.43 
+ 30.38 
+ 49.64 
+ 18.91 
+ 39.68 
+
+ Full MLA 
+ 37.03 
+ 47.02 
+ 45.96 
+ 42.41 
+ 37.98 
+ 29.35 
+ 46.17 
+ 19.55 
+ 38.19 
+
+ MLA + KDA 
+ 38.05 
+ 47.86 
+ 47.74 
+ 43.80 
+ 38.21 
+ 30.48 
+ 47.18 
+ 19.66 
+ 39.12 
+
+ DDA (Ours) 
+ 39.93 
+ 48.29 
+ 48.13 
+ 44.87 
+ 43.67 
+ 30.79 
+ 51.64 
+ 20.06 
+ 40.92 
+
+ Long-context Retrieval Performance.
+
+ Figure  2 shows that depth attention consistently
+improves retrieval in both hybrid families. In the GQA+SWA group, DWA
+outperforms both Full GQA and GQA+SWA at every needle depth. In the MLA+KDA group, DDA exceeds MLA+KDA at all depths. DDA is slightly below Full MLA at 0% depth but is higher at every other depth. These results show that depth attention improves retrieval robustness across needle positions. Since retrieval is performed through temporal attention, this finding is consistent with the hypothesis that cross-layer information exchange in depth attention expands the effective receptive field of temporal attention.
+
+ (a) GQA+SWA 
+
+ (b) MLA+KDA 
+
+ Figure 2 : Long-context retrieval performance of DHA and baselines. 
+
+ Training Loss.
+
+ Figure  3 plots the training loss using averages over consecutive 500-step windows. DWA has a lower loss over the plotted interval than both Full GQA and GQA+SWA. DDA likewise has a lower mean than Full MLA and MLA+KDA. These training-curve trends are consistent with the downstream results.
+
+ Figure 3 : Training loss curves of DHA and baselines. 
+
+ Table 2 : Ablation of depth-attention branches in the GQA+SWA hybrid. 
+
+ Likelihood-based 
+ Generation-based 
+
+ DA Branch 
+ ARC-C 
+ HellaSwag 
+ MMLU 
+ CMMLU 
+ GSM8K 
+ MBPP 
+ CMATH 
+ MMLU-P 
+ Avg. 
+
+ Neither 
+ 37.54 
+ 47.13 
+ 45.17 
+ 41.34 
+ 38.36 
+ 29.87 
+ 45.17 
+ 18.16 
+ 37.84 
+
+ GQA only 
+ 37.03 
+ 47.05 
+ 46.61 
+ 42.42 
+ 38.89 
+ 29.66 
+ 44.35 
+ 18.82 
+ 38.11 
+
+ SWA only 
+ 37.29 
+ 47.40 
+ 45.33 
+ 42.63 
+ 39.07 
+ 29.15 
+ 45.99 
+ 17.44 
+ 38.04 
+
+ GQA and SWA 
+ 37.97 
+ 48.05 
+ 45.51 
+ 42.58 
+ 44.43 
+ 30.38 
+ 49.64 
+ 18.91 
+ 39.68 
+
+ Table 3 : Effect of depth-bank isolation in the GQA+SWA hybrid. 
+
+ Likelihood-based 
+ Generation-based 
+
+ Bank 
+ ARC-C 
+ HellaSwag 
+ MMLU 
+ CMMLU 
+ GSM8K 
+ MBPP 
+ CMATH 
+ MMLU-P 
+ Avg. 
+
+ Shared 
+ 38.91 
+ 46.97 
+ 43.26 
+ 42.78 
+ 43.44 
+ 29.04 
+ 39.44 
+ 17.30 
+ 37.64 
+
+ Isolated 
+ 37.97 
+ 48.05 
+ 45.51 
+ 42.58 
+ 44.43 
+ 30.38 
+ 49.64 
+ 18.91 
+ 39.68 
+
+ 3.2 GQA+SWA Hybrid
+
+ 3.2.1 Branch Ablation
+
+ We conduct ablations to assess the effect of depth attention in each branch of the GQA+SWA hybrid architecture. Table  2 shows the benchmark performance. Adding depth attention only to the GQA or SWA branch outperforms the baseline without depth attention on four or five benchmarks, respectively. Both single-branch variants improve on MMLU, CMMLU, and GSM8K, and yield relatively modest gains in overall performance. Applying depth attention to both branches produces substantially larger gains: the model outperforms the baseline without depth attention on all eight benchmarks, with a considerably greater improvement in overall performance than either single-branch variant. The gains are particularly pronounced on mathematical reasoning tasks (GSM8K and CMATH). These results suggest that the joint use of depth attention in both branches accounts for the main performance gains in the GQA+SWA hybrid.
+
+ 3.2.2 Isolated and Shared Depth-bank
+
+ The isolation strategy assigns layers of different attention types to separate depth banks, so layers of the same type perform depth routing within a shared bank. This allows different layer types to use different depth attention schemes. In a GQA+SWA hybrid, the two layer types can share a depth bank when they use the same configuration and differ only in the temporal attention window. We evaluate this shared-bank setting to determine whether this kind of additional information exchange across layer types improves performance. Under the shared and isolated bank strategies, the losses by the end of training are 1.9003 and 1.9035 respectively, with the shared strategy yielding a lower training loss. However, on the downstream benchmarks in Table  3 , the shared-bank model underperforms the isolated-bank model on six of the eight benchmarks and trails it by 2.04 points on average. Shared depth-bank reduces architectural flexibility and increases the cost of depth routing by expanding the set of accessible anchors, yet yields no overall improvement in downstream performance. Under the current design, isolated depth-bank is a better strategy than shared depth-bank for the GQA+SWA hybrid.
+
+ 3.3 MLA+KDA Hybrid
+
+ 3.3.1 Branch Ablation
+
+ Table 4 : Ablation of depth-attention branches in the MLA+KDA hybrid. (D) and (S) denote dense and sparse anchor selection for KDA layers, respectively. 
+
+ Likelihood-based 
+ Generation-based 
+
+ DA Branch 
+ ARC-C 
+ HellaSwag 
+ MMLU 
+ CMMLU 
+ GSM8K 
+ MBPP 
+ CMATH 
+ MMLU-P 
+ Avg. 
+
+ Neither 
+ 38.05 
+ 47.86 
+ 47.74 
+ 43.80 
+ 38.21 
+ 30.48 
+ 47.18 
+ 19.66 
+ 39.12 
+
+ MLA only 
+ 39.42 
+ 48.08 
+ 47.94 
+ 45.23 
+ 37.23 
+ 31.10 
+ 46.63 
+ 19.76 
+ 39.42 
+
+ KDA only (D) 
+ 39.16 
+ 48.33 
+ 48.55 
+ 44.48 
+ 40.79 
+ 33.68 
+ 51.09 
+ 19.96 
+ 40.76 
+
+ MLA and KDA (D) 
+ 39.93 
+ 48.29 
+ 48.13 
+ 44.87 
+ 43.67 
+ 30.79 
+ 51.64 
+ 20.06 
+ 40.92 
+
+ KDA only (S) 
+ 36.69 
+ 48.15 
+ 48.06 
+ 45.01 
+ 43.90 
+ 32.03 
+ 47.81 
+ 21.25 
+ 40.36 
+
+ MLA and KDA (S) 
+ 40.78 
+ 48.01 
+ 47.86 
+ 45.18 
+ 42.23 
+ 32.13 
+ 51.18 
+ 20.79 
+ 41.02 
+
+ We conduct ablations to assess the effect of depth attention in each branch of the MLA+KDA hybrid architecture. Under the current design, depth attention in the KDA branch has greater single-layer computational capacity than in the MLA branch ( ). This is different from the situation in the GQA+SWA hybrid, where the two branches have equal per-layer computational capacity. We therefore conduct branch ablations under both dense anchor selection ( in both branches) and sparse anchor selection for KDA layers. In the sparse setting, for an MLA-to-KDA layer ratio of , we use for KDA layers so that corresponding layers in the two branches have access to the same number of anchor layers.
+
+ Table  4 shows the benchmark performance. Adding depth attention only to the MLA branch outperforms the baseline without depth attention on six benchmarks and yields a relatively modest overall gain (+0.30), similar to the gains observed for the GQA and SWA branches individually.
+With dense anchor selection, applying depth attention to the KDA branch alone captures most of the gain: the model outperforms the baseline on all eight benchmarks and improves the average score by 1.64 points. Applying depth attention to both branches raises the average score further, but the additional gain is modest.
+With sparse anchor selection, applying depth attention to the KDA branch alone outperforms the baseline on seven of the eight benchmarks, and the average score is lower than in the dense setting. Applying depth attention to both branches outperforms the baseline on all eight benchmarks and raises the average score above that in the dense setting. This confirms the benefit of the joint use of depth attention in the two branches.
+
+ 3.3.2 KDA Scaling Ablation
+
+ Table 5 : Effect of KDA scaling in the MLA+KDA hybrid. 
+
+ Likelihood-based 
+ Generation-based 
+
+ Scaling 
+ ARC-C 
+ HellaSwag 
+ MMLU 
+ CMMLU 
+ GSM8K 
+ MBPP 
+ CMATH 
+ MMLU-P 
+ Avg. 
+
+ Yes 
+ 39.93 
+ 48.29 
+ 48.13 
+ 44.87 
+ 43.67 
+ 30.79 
+ 51.64 
+ 20.06 
+ 40.92 
+
+ No 
+ 38.99 
+ 48.12 
+ 46.69 
+ 44.41 
+ 43.44 
+ 30.69 
+ 50.09 
+ 21.62 
+ 40.51 
+
+ We ablate the normalization-aware scaling for KDA layers in the MLA+KDA hybrid architecture to evaluate its effect. By the end of training, KDA scaling reduces the loss by about 0.01, which is a noticeable reduction. Table  5 compares downstream benchmark performance. The model with KDA scaling achieves a higher average score and outperforms the model without KDA scaling on seven of the eight benchmarks except MMLU-Pro. Overall, these results support KDA scaling as a reasonable design choice for depth attention in the MLA+KDA hybrid architecture.
+
+ 4 Conclusion
+
+ We propose Depth Hybrid Attention, a design for hybrid architectures that allows attention layers to reuse representations from earlier layers through softmax attention before performing temporal attention, while preserving the storage and computational efficiency of the underlying temporal attention mechanisms.
+
+ Experiments on GQA+SWA and MLA+KDA hybrid architectures show that Depth Hybrid Attention outperforms the corresponding full-attention and hybrid-attention baselines in training loss, downstream benchmark performance, and long-context retrieval performance. Further experiments support depth-bank isolation in the GQA+SWA hybrid and KDA scaling in the MLA+KDA hybrid, and also confirm the benefit of the joint use of depth attention to both global and local branches.
+
+ References
+
+ [1] 
+
+Joshua Ainslie, James Lee-Thorp, Michiel de Jong, Yury Zemlyanskiy, Federico Lebrón, and Sumit Sanghai.
+
+ GQA: Training generalized multi-query transformer models from multi-head checkpoints, 2023.
+
+ [2] 
+
+Jacob Austin, Augustus Odena, Maxwell Nye, Maarten Bosma, Henryk Michalewski, David Dohan, Ellen Jiang, Carrie Cai, Michael Terry, Quoc Le, and Charles Sutton.
+
+ Program synthesis with large language models, 2021.
+
+ [3] 
+
+Peter Clark, Isaac Cowhey, Oren Etzioni, Tushar Khot, Ashish Sabharwal, Carissa Schoenick, and Oyvind Tafjord.
+
+ Think you have solved question answering? try ARC, the AI2 reasoning challenge, 2018.
+
+ [4] 
+
+Karl Cobbe, Vineet Kosaraju, Mohammad Bavarian, Mark Chen, Heewoo Jun, Lukasz Kaiser, Matthias Plappert, Jerry Tworek, Jacob Hilton, Reiichiro Nakano, Christopher Hesse, and John Schulman.
+
+ Training verifiers to solve math word problems, 2021.
+
+ [5] 
+
+DeepSeek-AI.
+
+ DeepSeek-V2: A strong, economical, and efficient mixture-of-experts language model, 2024.
+
+ [6] 
+
+Dan Hendrycks, Collin Burns, Steven Basart, Andy Zou, Mantas Mazeika, Dawn Song, and Jacob Steinhardt.
+
+ Measuring massive multitask language understanding.
+
+ In International Conference on Learning Representations , 2021.
+
+ [7] 
+
+Albert Q. Jiang, Alexandre Sablayrolles, Arthur Mensch, Chris Bamford, Devendra Singh Chaplot, Diego de las Casas, Florian Bressand, Gianna Lengyel, Guillaume Lample, Lucile Saulnier, Lélio Renard Lavaud, Marie-Anne Lachaux, Pierre Stock, Teven Le Scao, Thibaut Lavril, Thomas Wang, Timothée Lacroix, and William El Sayed.
+
+ Mistral 7B, 2023.
+
+ [8] 
+
+Kimi Team.
+
+ Kimi Linear: An expressive, efficient attention architecture, 2025.
+
+ [9] 
+
+Kimi Team.
+
+ Attention residuals, 2026.
+
+ [10] 
+
+Haonan Li, Yixuan Zhang, Fajri Koto, Yifei Yang, Hai Zhao, Yeyun Gong, Nan Duan, and Timothy Baldwin.
+
+ CMMLU: Measuring massive multitask language understanding in chinese.
+
+ In Findings of the Association for Computational Linguistics: ACL 2024 , pages 11260–11285. Association for Computational Linguistics, 2024.
+
+ [11] 
+
+Yubo Wang, Xueguang Ma, Ge Zhang, Yuansheng Ni, Abhranil Chandra, Shiguang Guo, Weiming Ren, Aaran Arulraj, Xuan He, Ziyan Jiang, Tianle Li, Max Ku, Kai Wang, Alex Zhuang, Rongqi Fan, Xiang Yue, and Wenhu Chen.
+
+ MMLU-Pro: A more robust and challenging multi-task language understanding benchmark.
+
+ In A. Globerson, L. Mackey, D. Belgrave, A. Fan, U. Paquet, J. Tomczak, and C. Zhang, editors, Advances in Neural Information Processing Systems , volume 37, pages 95266–95290. Curran Associates, Inc., 2024.
+
+ [12] 
+
+Tianwen Wei, Jian Luan, Wei Liu, Shuang Dong, and Bin Wang.
+
+ CMATH: Can your language model pass chinese elementary school math test?, 2023.
+
+ [13] 
+
+Songlin Yang, Jan Kautz, and Ali Hatamizadeh.
+
+ Gated delta networks: Improving mamba2 with delta rule.
+
+ In Y. Yue, A. Garg, N. Peng, F. Sha, and R. Yu, editors, International Conference on Learning Representations , volume 2025, pages 29687–29707, 2025.
+
+ [14] 
+
+Rowan Zellers, Ari Holtzman, Yonatan Bisk, Ali Farhadi, and Yejin Choi.
+
+ HellaSwag: Can a machine really finish your sentence?
+
+ In Proceedings of the 57th Annual Meeting of the Association for Computational Linguistics , pages 4791–4800, 2019.
+
+ [15] 
+
+Boyi Zeng, Yiqin Hao, Zitong Wang, Shixiang Song, He Li, Feichen Song, Yifan Liu, Ziwei He, Xinbing Wang, and Zhouhan Lin.
+
+ Depth-attention: Cross-layer value mixing for language models, 2026.
+
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+
+ L
+ A 
+ T
+ E 
+
+ xml 
+
+ .
+
+ Instructions for reporting errors
+
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+
+ Click the "Report Issue" ( ) button, located in the page header.
+
+ Tip: You can select the relevant text first, to include it in your report.
+
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 
+
