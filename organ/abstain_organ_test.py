@@ -97,8 +97,46 @@ carried = O.decide_answer("How many years in total did I spend studying?",
                          "2020", [],
                          settings=O.Settings(enabled=True, threshold=0.25))
 gate("...and it can carry a veto when the rule lines up",
-     carried.veto is True and carried.reason == O.REASONS["year_for_count"],
+     carried.veto is True and carried.features["year_for_count"] == 1.0,
      carried.trace())
+
+# ------------------------------------------------------------- calibration
+# Without the archive, absence is graded by how much of the subject is
+# missing: one unretrieved term is not proof, a wholly missing subject is.
+partial = O.decide_answer("What did I bake for my uncle's birthday party?",
+                          "lemon cake", ["My uncle came over."],
+                          archive_has=None, settings=SETTINGS)
+gate("one missing subject term in evidence alone does not veto",
+     partial.veto is False and 0 < partial.features["subject_absent"] < 1,
+     partial.trace())
+whole = O.decide_answer("What did I bake for my uncle's birthday party?",
+                        "lemon cake", ["The cake was lemon and blueberry."],
+                        archive_has=None, settings=SETTINGS)
+gate("a wholly absent subject in evidence vetoes",
+     whole.veto is True
+     and whole.features["subject_absent"] == 1.0, whole.trace())
+
+no_number = O.decide_answer("How many fish are in my tank?", "20",
+                            ["The tank is blue."], settings=SETTINGS)
+gate("a count with no number anywhere in the evidence is flagged",
+     no_number.features["agg_no_number"] == 1.0, no_number.trace())
+combined = O.decide_answer("How many fish are in my tank?", "20",
+                           ["The tank is blue."],
+                           settings=O.Settings(enabled=True, threshold=0.5))
+gate("...and it carries a veto together with a second feature",
+     combined.veto is True
+     and combined.reason == O.REASONS["agg_no_number"], combined.trace())
+gate("a calendar word is question context, not a subject",
+     O.subject_terms("How many museums did I visit in December?") == [],
+     O.subject_terms("How many museums did I visit in December?"))
+with_number = O.decide_answer("How many fish are in my tank?", "20",
+                              ["The tank holds 20 fish."], settings=SETTINGS)
+gate("a count the evidence numbers is not flagged",
+     with_number.features["agg_no_number"] == 0.0, with_number.trace())
+not_count = O.decide_answer("What is the name of my hamster?", "Luna",
+                            ["The tank is blue."], settings=SETTINGS)
+gate("a non-count question is never flagged as a count",
+     not_count.features["agg_no_number"] == 0.0, not_count.trace())
 
 date = O.decide_answer("When did I book the Airbnb?", "book three months early",
                        ["Booking is open."], settings=SETTINGS)
