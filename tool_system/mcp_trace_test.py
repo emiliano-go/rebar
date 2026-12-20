@@ -174,5 +174,27 @@ try:
 finally:
     mc.turn = _orig_turn
 
+
+    # 5. web-on-miss: a plain world question is left for the web fallback,
+    # not handed to a lexical harness-tool match (e.g. glob via "whose").
+    class _AutoWebQuestion:
+        _auto_web = True
+        def route(self, text):
+            return None
+        def _settings_load(self):
+            return {"auto_web": True}
+    _saved = mc.turn
+    _calls = []
+    mc.turn = lambda *a, **k: (_calls.append(a) or dict(ANSWER))
+    try:
+        _got = amt._mcp_turn(
+            _AutoWebQuestion(), "Who was Washington?",
+            [fn("glob", "Find files, not directories, whose paths match a glob pattern.")],
+            [])
+    finally:
+        mc.turn = _saved
+    gate("web-on-miss leaves a world question to the web fallback",
+         _got is None and _calls == [], (_got, _calls))
+
 print("FAILURES: %d" % len(FAILS) if FAILS else "MCP-TRACE-OK")
 sys.exit(1 if FAILS else 0)

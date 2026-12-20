@@ -93,5 +93,17 @@ gate("auto-web on searches directly", bool(calls), calls)
 gate("auto-web on keeps the web answer",
      r3.get("status") == "done" and r3.get("tool") == "web", r3)
 
+# 4. an explicit web lookup that finds nothing renders as a web miss, not as
+# an unsupported record-tool action ("I have web, but not for that").
+import render_answer as _ra  # noqa: E402
+_miss = {"status": "abstain", "reason": "no_tool", "tool": "web",
+         "action": "query", "detail": "no source in English for 'x'"}
+_case = _ra._refusal_case(_miss)
+gate("a failed web lookup is classified as web_failed",
+     _case.get("kind") == "web_failed", _case)
+_md = _ra._render_b23(_miss, "abstain")
+gate("a failed web lookup says it searched, not 'I have web'",
+     "web answer" in _md.lower() and "I have **web**" not in _md, _md)
+
 print("WEB-OFFER-TEST-DONE fail=%d" % fails[0])
 sys.exit(1 if fails[0] else 0)

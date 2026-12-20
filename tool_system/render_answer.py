@@ -697,6 +697,8 @@ def _refusal_case(r):
     reason = str(r.get("reason") or "")
     tool = r.get("tool")
     ask = str(r.get("ask") or "").strip()
+    if tool == "web" and str(r.get("action") or "") == "query":
+        return {"kind": "web_failed"}
     if isinstance(tool, str) and tool:
         if reason in ("nonexistent", "no_record", "no_subject"):
             return {"kind": "no_record", "subject": tool}
@@ -807,6 +809,16 @@ _UNSUPPORTED_ACTION = (
     "**%s** is on file, though that isn't an action it supports.",
     "I have **%s**, but not for that.",
 )
+_WEB_FAILED = (
+    "I couldn't get a web answer for that.",
+    "The web lookup didn't produce an answer I can cite.",
+    "I searched, but couldn't find a usable web source for that.",
+)
+_WEB_FAILED_NEXT = (
+    "Try rephrasing the question, or check the search backend.",
+    "A more specific phrasing may find a source.",
+    "Try naming the person, place, or event explicitly.",
+)
 _UNSUPPORTED_NEXT = (
     "Name one of those verbs - for example 'add %s' - and I'll do it.",
     "Try one of those - 'add %s', say - and I'll take it from there.",
@@ -853,6 +865,9 @@ def _render_b23(r, st):
     if kind == "off_domain":
         base = _voice(r, "refusal.off_domain", _OFF_DOMAIN)
         nxt = _voice(r, "refusal.off_domain_next", _OFF_DOMAIN_NEXT)
+    elif kind == "web_failed":
+        base = _voice(r, "refusal.web_failed", _WEB_FAILED)
+        nxt = _voice(r, "refusal.web_failed_next", _WEB_FAILED_NEXT)
     elif kind == "unsupported_action":
         verbs = (_supported_verbs(case.get("verbs")
                                   or case.get("actions"))

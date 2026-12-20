@@ -128,6 +128,31 @@ def _organ_owns_turn(text):
     return None
 
 
+def _auto_web_on(controller):
+    """Whether the organ's web-on-miss switch is enabled."""
+    try:
+        on = getattr(controller, "_auto_web", None)
+        if isinstance(on, bool):
+            return on
+    except Exception:
+        pass
+    try:
+        return bool((controller._settings_load() or {}).get("auto_web"))
+    except Exception:
+        return False
+
+
+def _general_question(text):
+    """A world-knowledge question with no local file/code/action context."""
+    t = (text or "").strip()
+    if not t or "```" in t or _PATH_RE.search(t) or _FILENAME_RE.search(t):
+        return False
+    if _HARNESS_ACTION_RE.search(t):
+        return False
+    return bool(t.endswith("?") or re.match(
+        r"^(?:who|what|when|where|which|why|how|whose)\b", t, re.I))
+
+
 def _mcp_turn(controller, text, tools, messages):
     """Decide this turn over the harness's own tool list. Never raises.
 
@@ -151,6 +176,12 @@ def _mcp_turn(controller, text, tools, messages):
         record_route = controller.route(text)
     except Exception:                           # pragma: no cover - defensive
         record_route = None
+    # With web-on-miss enabled, a plain world question that names no local
+    # file/code/action must reach the web fallback instead of a lexical
+    # harness-tool match (e.g. `glob` matching "whose" in its description).
+    if _auto_web_on(controller) and record_route is None \
+            and _general_question(text):
+        return None
     try:
         allow = mcp_client.read_allow(controller)
     except Exception:                           # pragma: no cover - defensive
