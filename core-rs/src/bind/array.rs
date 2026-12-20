@@ -23,7 +23,19 @@ pub(crate) fn cut_item_tail<'a>(seg: &'a str, prop_name: &str) -> &'a str {
         positions.push(p);
         off = p + tok.len();
     }
+    // When the property itself is named, only text after that mention can
+    // be its value: "travel time by car ... with stops at Santa Barbara"
+    // must not be cut at "from San Francisco" before "stops" is reached.
+    let cue_at = toks.iter().position(|tok| {
+        let low = tok.to_ascii_lowercase();
+        cues.iter().any(|c| low.starts_with(c.as_str()) || c.starts_with(&low))
+    });
     for i in 1..toks.len().saturating_sub(1) {
+        if let Some(c) = cue_at {
+            if i < c {
+                continue;
+            }
+        }
         let prep = toks[i].to_ascii_lowercase();
         let next = toks[i + 1];
         let next_low = next.to_ascii_lowercase();
@@ -132,7 +144,7 @@ fn coerce_literal(v: &Value, schema: &Value, root: &Value, depth: usize) -> Valu
                 .collect())
         }
         Value::Number(n) => {
-            if eff.get("type").and_then(|x| x.as_str()) == Some("integer") {
+            if type_name(&eff) == "integer" {
                 if let Some(f) = n.as_f64() {
                     if f.fract() == 0.0 {
                         return json!(f as i64);
@@ -505,10 +517,10 @@ pub(crate) fn bind_array(
     // k-th tuple argument is the k-th parenthesized group, not every number
     // in the sentence. A group a sibling already consumed is skipped, so two
     // coordinate properties read the first and second group in turn.
-    if schema.get("type").and_then(|v| v.as_str()) == Some("tuple") {
+    if type_name(schema) == "tuple" {
         if let Some(items) = schema.get("items") {
             let eff = effective(items, root, depth + 1);
-            let itype = eff.get("type").and_then(|v| v.as_str()).unwrap_or("");
+            let itype = type_name(&eff);
             if itype == "number" || itype == "integer" || itype == "float" {
                 for caps in re_paren_group().captures_iter(text) {
                     let whole = caps.get(0).unwrap();
@@ -546,7 +558,7 @@ pub(crate) fn bind_array(
     }
     let items = schema.get("items")?;
     let eff_items = effective(items, root, depth + 1);
-    let itype = eff_items.get("type").and_then(|v| v.as_str()).unwrap_or("");
+    let itype = type_name(&eff_items);
     let is_object = itype == "object" || itype == "dict"
         || eff_items.get("properties").is_some();
     if is_object {

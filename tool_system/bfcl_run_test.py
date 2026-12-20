@@ -61,6 +61,47 @@ gate("parameter metadata is carried into field_meta",
      (spec.get("field_meta") or {}).get("label", {}).get("description")
      == "Label: 'red' or 'blue'.", spec.get("field_meta"))
 
+# -- ecosystem type spellings -------------------------------------------------
+gate("capitalized Java types keep their family",
+     B.type_family({"type": "Integer"}) == "number"
+     and B.type_family({"type": "Boolean"}) == "boolean"
+     and B.type_family({"type": "String"}) == "string"
+     and B.type_family({"type": "ArrayList"}) == "array"
+     and B.type_family({"type": "HashMap"}) == "object",
+     [B.type_family({"type": t}) for t in
+      ("Integer", "Boolean", "String", "ArrayList", "HashMap")])
+gate("a nullable union is the non-null branch",
+     B.type_family({"type": ["integer", "null"]}) == "number",
+     B.type_family({"type": ["integer", "null"]}))
+
+# -- reserved record keys -----------------------------------------------------
+_fn_src = {"name": "probe.source", "description": "d",
+           "parameters": {"type": "object", "required": ["source"],
+                          "properties": {"source": {"type": "string"}}}}
+_spec_src, _map_src, _drop_src = B.build_spec(
+    _fn_src, 0, set(), ["probe", "source"], {"probe_source"})
+gate("an argument named like an envelope key gets its own field",
+     _map_src["source"] != "source"
+     and _map_src["source"] in _spec_src["fields"],
+     (_map_src, _spec_src["fields"]))
+
+# -- world knowledge ----------------------------------------------------------
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from core_py.extraction_parts import world as W  # noqa: E402
+gate("a declared City, State format qualifies a known city",
+     W.derive_argument("location", "Chicago", "x", "format as City, State")
+     == "Chicago, IL")
+gate("a plain-city format leaves the city alone",
+     W.derive_argument("start_location", "Sydney", "x",
+                       "the starting point") == "Sydney")
+gate("a currency name becomes its ISO code",
+     W.derive_argument("to_currency", "Canadian dollars", "x") == "CAD")
+gate("a named phase change fills its argument",
+     W.derive_missing("phase_transition",
+                      "water from liquid to steam") == "vaporization")
+gate("a human is Homo sapiens for a species argument",
+     W.derive_argument("species", "human", "given human gene") == "Homo sapiens")
+
 inst_specs = B._instance_specs([fn])
 gate("instance specs keep only the provided function",
      list(inst_specs) == ["probe_tool"]
