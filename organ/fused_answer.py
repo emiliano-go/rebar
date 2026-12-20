@@ -37,7 +37,12 @@ every docs answer. ``REBAR_FUSION_ANSWER`` only selects *extra* modes:
 
 The core modes: ``verify`` applies the type/unit/zero checks, ``render``
 renders the value safely, and ``trace`` records the field/verification
-verdict on the result.
+verdict on the result. The optional ``compose`` mode adds the typed answer
+plan of ``organ/answer_plan.py``: it recomputes a two-event interval from
+dated ledger entries when both events match confidently, strips the archive
+wrapper and refuses a value that is only the question again. It is measured
+as a small, non-regressive gain (EM unchanged, F1 and judge up), and is not
+part of the mandatory core.
 
 Env knobs (read at call time):
 
@@ -51,7 +56,7 @@ import re
 from dataclasses import dataclass, field, replace
 
 ENV = "REBAR_FUSION_ANSWER"
-MODES = ("verify", "render", "trace")
+MODES = ("verify", "render", "trace", "compose")
 DEFAULT_MODES = ("verify", "render", "trace")
 
 #: How many ledger rows may become fields. The fused prefix is bounded too;
@@ -504,6 +509,22 @@ def decide(query, status, value, docs=None, span_text="", user=None):
     rendered = converted or value
     if on("render") and not reason and not preference_intent(query):
         rendered = render(query, rendered, span_text)
+    plan = None
+    composed_error = ""
+    if on("compose") and not reason:
+        try:
+            from . import answer_plan
+            plan = answer_plan.compose(query, rendered, span_text=span_text,
+                                       ledger=_ledger(docs))
+        except Exception as why:
+            plan = None
+            composed_error = str(why)[:120]
+        if plan is not None:
+            if plan.status == "replace":
+                rendered = plan.value
+            elif plan.status == "abstain":
+                reason = plan.reason or "the answer is not an answer"
+                rendered = plan.value
     trace = {}
     if on("trace") or reason or rendered != value:
         matched = [f.source_id for f in ctx.fields
@@ -533,6 +554,11 @@ def decide(query, status, value, docs=None, span_text="", user=None):
             "before": str(value)[:160],
             "after": str(rendered)[:160],
         }
+        if plan is not None:
+            trace["compose"] = plan.trace
+        elif on("compose") and composed_error:
+            trace["compose"] = {"verdict": "unavailable",
+                                "reason": composed_error}
         if on("trace"):
             try:
                 from . import fused_decode

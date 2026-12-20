@@ -6,7 +6,8 @@ which ones are on by default and why, with the numbers that decided it.
 - `REBAR_FUSION` (`organ/fused_decode.py`): `grammar`, `trace`. Mandatory
   core: `grammar,trace`.
 - `REBAR_FUSION_ANSWER` (`organ/fused_answer.py`): `verify`, `render`,
-  `trace`. Mandatory core: `verify,render,trace`.
+  `trace`. Mandatory core: `verify,render,trace`. Optional arm: `compose`
+  (`organ/answer_plan.py`).
 
 As of 19/12/2026 the cores are always on and no setting can remove them
 (owner directive: fusion is the default with no way to turn it off). The
@@ -58,6 +59,22 @@ Counterfactuals of the shipped default on all 500: `masked` EM 0 (.0022 F1,
 Two fixes came out of this: `verify` now converts an exactly convertible unit
 (days -> hours) instead of refusing it, and `render` no longer appends a head
 noun the answer already ends with.
+
+The optional `compose` arm, paired on this checkout (19/12/2026), adds the
+typed answer plan: it strips the archive wrapper from a value, refuses a value
+that is only the question again, and recomputes a two-event day/week/month
+interval from dated ledger entries when both events match confidently.
+
+| arm | EM | F1 | judge |
+|---|---|---|---|
+| `verify,render,trace` (baseline) | .2383 | .3307 | .3170 |
+| `verify,render,trace,compose` | .2383 | .3322 | .3191 |
+
+Nine answers changed, no EM case changed, one judge verdict flipped to yes and
+none flipped away. Held-out is identical (.1928 EM / .3373 judge); `masked`
+drops to EM 0 with no leaked correct answer and `shuffled` stays at the
+baseline EM. The gain is real but small, so `compose` stays optional rather
+than joining the mandatory core.
 
 ## The decode modes
 
