@@ -327,15 +327,16 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_SPEC_ROUTE_REGISTRY` | `-` | `organ/spec_route.py` | Tool registry JSON the zero-shot spec router reads; unset uses the registry in the rebar-mcp checkout. |
 | `REBAR_STATE` | `-` | `tools/learning_words.py` | Scheduler state file. |
 | `REBAR_STATE_KEYS` | `1` | `organ/consumer/consumer_text.py` | `0` disables the state-key repair in ranked_spans (a state question's latest-valid mention is placed first and the replaced ones are dropped); unset keeps it on. |
-| `REBAR_STEP_CONTROLLER` | `0` | `organ/consumer/step_controller.py` | 1 enables the verified step controller (ledger + verifier bus + accept/repair/stop + bounded 3-step planner); `REBAR_VERIFIER=1` is honoured as an alias. Off by default. |
-| `REBAR_STEP_CONTROLLER_ABSTAIN` | `0` | `organ/consumer/step_controller.py` | 1 lets a final refutation turn an answer into an abstention; default 0 keeps the answer (selective risk). |
-| `REBAR_STEP_CONTROLLER_ANSWER` | `1` | `organ/consumer/step_controller.py` | 0 turns the controller's answer/consumer integration off while leaving the tool-call integration on (paired ablation). |
-| `REBAR_STEP_CONTROLLER_ARGS` | `1` | `organ/consumer/step_controller.py` | 0 turns the controller's tool-call integration (schema verification and bounded retry) off while leaving the answer integration on. |
-| `REBAR_STEP_CONTROLLER_MODE` | `on` | `organ/consumer/step_controller.py` | `on` acts on decisions, `readonly` verifies and traces but never changes or retries anything, `off` disables the stage. |
-| `REBAR_STEP_CONTROLLER_REPAIR` | `1` | `organ/consumer/step_controller.py` | 0 keeps a deterministic repair from replacing the answer or the bound call. |
-| `REBAR_STEP_CONTROLLER_RETRY` | `1` | `tool_system/bfcl_run.py` | 0 disables the bounded recovery loop around a tool call, leaving only schema verification of the bound record. |
-| `REBAR_STEP_CONTROLLER_RETRY_ANSWER` | `0` | `organ/consumer/consumer_extract.py` | 1 lets a refused LME/consumer answer spend one bounded alternate reading (plan path, then episodic) and select it only if the verifier bus accepts it. |
-| `REBAR_STEP_CONTROLLER_TRACE` | `-` | `organ/consumer/step_controller.py` | JSONL path receiving one record per decision (verdict, ledger, applied action) for auditing an on/off/read-only arm. |
+| `REBAR_STEP_CONTROLLER` | `-` | `tool_system/bfcl_run.py` | undescribed |
+| `REBAR_STEP_CONTROLLER_` | `-` | `organ/consumer/step_controller.py` | undescribed |
+| `REBAR_STEP_CONTROLLER_ABSTAIN` | `-` | `organ/consumer/step_controller.py` | undescribed |
+| `REBAR_STEP_CONTROLLER_ANSWER` | `-` | `organ/consumer/step_controller.py` | undescribed |
+| `REBAR_STEP_CONTROLLER_ARGS` | `-` | `organ/consumer/step_controller_test.py` | undescribed |
+| `REBAR_STEP_CONTROLLER_MODE` | `-` | `organ/consumer/step_controller.py` | undescribed |
+| `REBAR_STEP_CONTROLLER_REPAIR` | `-` | `organ/consumer/step_controller.py` | undescribed |
+| `REBAR_STEP_CONTROLLER_RETRY` | `-` | `tool_system/bfcl_run.py` | undescribed |
+| `REBAR_STEP_CONTROLLER_RETRY_ANSWER` | `-` | `organ/consumer/step_controller.py` | undescribed |
+| `REBAR_STEP_CONTROLLER_TRACE` | `-` | `organ/consumer/step_controller.py` | undescribed |
 | `REBAR_STORAGE` | `-` | `core_py/sqlite_store.py` | Which storage the archives use. `sqlite` is the only accepted value: `json` is refused rather than silently serving a mirror the product no longer writes. |
 | `REBAR_SUITE_KEEP` | `-` | `tool_system/eval_audit_test.py` | 1 keeps a suite's temporary workspace for inspection instead of removing it on exit. |
 | `REBAR_SUITE_MIN_FREE_MB` | `-` | `tool_system/suite_runner_test.py` | Scratch space `run_suites.py` insists on before running a suite; below it a suite is reported as skipped rather than as failing, because a full machine writes its own errors. |
@@ -370,6 +371,13 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_USER` | `local` | `organ/decoder_decode.py` | User identity component hashed into the prefix cache namespace; default `local`. |
 | `REBAR_VENV` | `-` | `tool_system/sweep.py` | Interpreter `tool_system/sweep.py` uses to run the suites. |
 | `REBAR_VERBOSE_LOG` | `-` | `tool_system/api_text.py` | Verbose request logging. |
+| `REBAR_VERIFIER` | `0` | `organ/consumer/verifier.py` | undescribed |
+| `REBAR_VERIFIER_` | `-` | `organ/consumer/verifier.py` | undescribed |
+| `REBAR_VERIFIER_ABSTAIN` | `0` | `organ/consumer/verifier.py` | undescribed |
+| `REBAR_VERIFIER_ANSWER` | `-` | `organ/consumer/verifier.py` | undescribed |
+| `REBAR_VERIFIER_ARGS` | `-` | `organ/consumer/verifier.py` | undescribed |
+| `REBAR_VERIFIER_REPAIR` | `1` | `organ/consumer/verifier.py` | undescribed |
+| `REBAR_VERIFIER_TRACE` | `-` | `organ/consumer/verifier.py` | undescribed |
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_VERSION` | `-` | `tool_system/server_mode.py` | Version string reported by discovery; unset uses the installed distribution version. |
 | `REBAR_WINDOW` | `-` | `core_py/harness_caps.py` | Attention window of the byte network, in tokens: how far back the model looks (the legacy spelling calls it bytes). A construction-time property of the weights (the trained 2k arm is the default; a missing checkpoint or dump is refused, never replaced by the 128 shipped arm), and only a trained reach is selectable by default: raising it past the trained value is extrapolation and is labelled as such. Not the document context window, which is REBAR_DOC_CONTEXT_WINDOW. |
@@ -385,4 +393,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-367 variables.
+384 variables.
