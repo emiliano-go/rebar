@@ -484,70 +484,147 @@ impl Decoder {
                     }
                 }
                 let g = self.g_moe;
+                // One shared row space for every expert: token rows are
+                // packed per expert, then each phase (w1, activation, w2)
+                // walks them once. Keeping the space whole is what lets the
+                // expert GEMMs share a single pool dispatch instead of one
+                // barrier per expert per matrix.
+                let groups = std::mem::take(&mut s.groups);
+                let mut offs = vec![0usize; e_n];
+                let mut off = 0usize;
                 for e in 0..e_n {
-                    let grp = &s.groups[e];
-                    if grp.is_empty() {
-                        continue;
+                    offs[e] = off;
+                    off += groups[e].len();
+                }
+                if off > 0 {
+                    let (xg_buf, h_buf, a_buf, o_buf) =
+                        (&mut s.xg, &mut s.h_all, &mut s.a_all, &mut s.o_grp);
+                    let xg_all = sized(xg_buf, off * d);
+                    for e in 0..e_n {
+                        for (r, &(tok, _)) in groups[e].iter().enumerate() {
+                            let o = (offs[e] + r) * d;
+                            xg_all[o..o + d].copy_from_slice(&x[tok * d..(tok + 1) * d]);
+                        }
                     }
-                    let m = grp.len();
-                    let xg = sized(&mut s.xg, m * d);
-                    for (r, &(tok, _)) in grp.iter().enumerate() {
-                        xg[r * d..(r + 1) * d].copy_from_slice(&x[tok * d..(tok + 1) * d]);
-                    }
-                    let w1t: &[f32] = if pool.w1t.is_empty() {
-                        &[]
+                    let h_all = sized(h_buf, off * 2 * half);
+                    // The batched path needs f32 weights and the gemm kernel;
+                    // the f16 or hand-kernel path keeps its per-expert calls.
+                    let batchable = use_gemm
+                        && pool.w1t_h.is_none()
+                        && pool.w2t_h.is_none()
+                        && self.exec.is_some();
+                    if batchable {
+                        let mut b = GemmBatch::new(self.exec.as_ref().unwrap());
+                        for e in 0..e_n {
+                            let m = groups[e].len();
+                            if m == 0 {
+                                continue;
+                            }
+                            let w1t = &pool.w1t[e * d * 2 * half..(e + 1) * d * 2 * half];
+                            b.gemm(
+                                &xg_all[offs[e] * d..],
+                                m,
+                                w1t,
+                                2 * half,
+                                d,
+                                &mut h_all[offs[e] * 2 * half..],
+                            );
+                        }
+                        b.finish();
                     } else {
-                        &pool.w1t[e * d * 2 * half..(e + 1) * d * 2 * half]
-                    };
-                    let w1t_h = pool
-                        .w1t_h
-                        .as_deref()
-                        .map(|h| &h[e * d * 2 * half..(e + 1) * d * 2 * half]);
-                    let h_all = sized(&mut s.h_all, m * 2 * half);
-                    matmat_rows(
-                        xg,
-                        m,
-                        w1t,
-                        w1t_h,
-                        2 * half,
-                        d,
-                        h_all,
-                        self.exec.as_ref(),
-                        use_gemm,
-                    );
-                    let a_all = sized(&mut s.a_all, m * half);
-                    for r in 0..m {
-                        let hh = &s.h_all[r * 2 * half..(r + 1) * 2 * half];
-                        let act = &mut a_all[r * half..(r + 1) * half];
-                        act.copy_from_slice(&hh[..half]);
-                        silu_mul(act, &hh[half..], use_exp);
+                        for e in 0..e_n {
+                            let m = groups[e].len();
+                            if m == 0 {
+                                continue;
+                            }
+                            let w1t: &[f32] = if pool.w1t.is_empty() {
+                                &[]
+                            } else {
+                                &pool.w1t[e * d * 2 * half..(e + 1) * d * 2 * half]
+                            };
+                            let w1t_h = pool
+                                .w1t_h
+                                .as_deref()
+                                .map(|h| &h[e * d * 2 * half..(e + 1) * d * 2 * half]);
+                            matmat_rows(
+                                &xg_all[offs[e] * d..],
+                                m,
+                                w1t,
+                                w1t_h,
+                                2 * half,
+                                d,
+                                &mut h_all[offs[e] * 2 * half..],
+                                self.exec.as_ref(),
+                                use_gemm,
+                            );
+                        }
                     }
-                    let w2t: &[f32] = if pool.w2t.is_empty() {
-                        &[]
+                    let a_all = sized(a_buf, off * half);
+                    for e in 0..e_n {
+                        for r in 0..groups[e].len() {
+                            let hb = (offs[e] + r) * 2 * half;
+                            let ab = (offs[e] + r) * half;
+                            let (first, second) = h_all[hb..hb + 2 * half].split_at(half);
+                            let act = &mut a_all[ab..ab + half];
+                            act.copy_from_slice(first);
+                            silu_mul(act, second, use_exp);
+                        }
+                    }
+                    let o_all = sized(o_buf, off * d);
+                    if batchable {
+                        let mut b = GemmBatch::new(self.exec.as_ref().unwrap());
+                        for e in 0..e_n {
+                            let m = groups[e].len();
+                            if m == 0 {
+                                continue;
+                            }
+                            let w2t = &pool.w2t[e * half * d..(e + 1) * half * d];
+                            b.gemm(
+                                &a_all[offs[e] * half..],
+                                m,
+                                w2t,
+                                d,
+                                half,
+                                &mut o_all[offs[e] * d..],
+                            );
+                        }
+                        b.finish();
                     } else {
-                        &pool.w2t[e * half * d..(e + 1) * half * d]
-                    };
-                    let w2t_h = pool
-                        .w2t_h
-                        .as_deref()
-                        .map(|h| &h[e * half * d..(e + 1) * half * d]);
-                    let o_grp = sized(&mut s.o_grp, m * d);
-                    matmat_rows(
-                        &s.a_all,
-                        m,
-                        w2t,
-                        w2t_h,
-                        d,
-                        half,
-                        o_grp,
-                        self.exec.as_ref(),
-                        use_gemm,
-                    );
-                    for (r, &(tok, wgt)) in grp.iter().enumerate() {
-                        let src = &s.o_grp[r * d..(r + 1) * d];
-                        axpy(g * wgt, src, &mut x[tok * d..(tok + 1) * d]);
+                        for e in 0..e_n {
+                            let m = groups[e].len();
+                            if m == 0 {
+                                continue;
+                            }
+                            let w2t: &[f32] = if pool.w2t.is_empty() {
+                                &[]
+                            } else {
+                                &pool.w2t[e * half * d..(e + 1) * half * d]
+                            };
+                            let w2t_h = pool
+                                .w2t_h
+                                .as_deref()
+                                .map(|h| &h[e * half * d..(e + 1) * half * d]);
+                            matmat_rows(
+                                &a_all[offs[e] * half..],
+                                m,
+                                w2t,
+                                w2t_h,
+                                d,
+                                half,
+                                &mut o_all[offs[e] * d..],
+                                self.exec.as_ref(),
+                                use_gemm,
+                            );
+                        }
+                    }
+                    for e in 0..e_n {
+                        for (r, &(tok, wgt)) in groups[e].iter().enumerate() {
+                            let o = (offs[e] + r) * d;
+                            axpy(g * wgt, &o_all[o..o + d], &mut x[tok * d..(tok + 1) * d]);
+                        }
                     }
                 }
+                s.groups = groups;
             } else {
                 for i in 0..n {
                     let sc = sized(&mut s.sc_all, e_n);
