@@ -67,8 +67,10 @@ except ImportError:  # loaded flat (script/test path inserts)
 
 try:
     from core_py.answer_render import canonical_result
+    from core_py.answer_semantics import realize
 except ImportError:  # a flat checkout that put the consumer dir on the path
     from answer_render import canonical_result
+    from answer_semantics import realize
 
 try:
     from .. import latent_context as _latent
@@ -377,7 +379,34 @@ def answer(q, L, ctx, depth=False):
     res = _abstain_checked(
         q, ctx,
         _event_checked(q, ctx, canonical_result(_answer(q, L, ctx, depth))))
-    return _controlled(q, L, ctx, res)
+    return _controlled(q, L, ctx, _realized(q, res))
+
+
+def _realized(q, result):
+    """The answer in the shape the question asked for.
+
+    The surface step before the controller: ``answer_semantics.realize``
+    only chooses among the value's own forms (currency symbol and grouping,
+    the asked unit when the conversion is exact, the typed span of a
+    paragraph, a place without its introducing clause).  It never invents a
+    value, and any failure returns the answer unchanged.  Set
+    REBAR_ANSWER_REALIZE=0 to compare against the un-realised surface.
+    """
+    if os.environ.get("REBAR_ANSWER_REALIZE", "1") == "0":
+        return result
+    try:
+        if not isinstance(result, tuple) or len(result) < 2 \
+                or result[0] != "answer":
+            return result
+        value = result[1]
+        if not isinstance(value, str):
+            return result
+        new = realize(value, q)
+        if new and new != value:
+            return (result[0], new) + tuple(result[2:])
+    except Exception:
+        return result
+    return result
 
 
 def _controlled(q, L, ctx, res):
