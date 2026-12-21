@@ -1,0 +1,53 @@
+arxiv	year	title	source_paper
+1211.0358	2012	Deep Gaussian Processes	2610.08578
+1412.6980	2014	Adam: A Method for Stochastic Optimization	2610.08578
+1506.02142	2015	Dropout as a Bayesian Approximation: Representing Model Uncertainty in Deep Learning	2610.08578
+1606.06031	2016	The LAMBADA dataset: Word prediction requiring a broad discourse context	2608.09307
+1609.07843	2016	Pointer Sentinel Mixture Models	2608.09307
+1610.09072	2016	Orthogonal Random Features	2608.09307
+1706.03762	2017	Attention is All you Need	2608.09307
+1706.04599	2017	On Calibration of Modern Neural Networks	2610.08578
+1708.07747	2017	Fashion-MNIST: a Novel Image Dataset for Benchmarking Machine Learning Algorithms	2610.08578
+1803.05457	2018	Think you have Solved Question Answering? Try ARC, the AI2 Reasoning Challenge	2608.09307
+1805.02867	2018	Online normalizer calculation for softmax	2608.09307
+1809.02789	2018	Can a Suit of Armor Conduct Electricity? A New Dataset for Open Book Question Answering	2608.09307
+1812.03973	2018	Bayesian Layers: A Module for Neural Network Uncertainty	2610.08578
+1903.12261	2019	Benchmarking Neural Network Robustness to Common Corruptions and Perturbations	2610.08578
+1905.07830	2019	HellaSwag: Can a Machine Really Finish Your Sentence?	2608.09307
+1905.10044	2019	BoolQ: Exploring the Surprising Difficulty of Natural Yes/No Questions	2608.09307
+1908.11775	2019	Transformer Dissection: An Unified Understanding for Transformer’s Attention via the Lens of Kernel	2610.08578
+1909.00668	2019	Logic and the 2-Simplicial Transformer	2608.09307
+1910.07467	2019	Root Mean Square Layer Normalization	2608.09307
+1911.11641	2019	PIQA: Reasoning about Physical Commonsense in Natural Language	2608.09307
+2002.05202	2020	GLU Variants Improve Transformer	2608.09307
+2006.10108	2020	Simple and Principled Uncertainty Estimation with Deterministic Deep Learning via Distance Awareness	2610.08578
+2006.16236	2020	Transformers are RNNs: Fast Autoregressive Transformers with Linear Attention	2608.09307
+2009.14794	2020	Rethinking Attention with Performers	2608.09307
+2009.14794	2020	Rethinking Attention with Performers	2610.08578
+2010.10604	2020	Bayesian Attention Modules	2610.08578
+2010.11929	2020	An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale	2610.08578
+2102.04754	2021	Bayesian Transformer Language Models for Speech Recognition	2610.08578
+2103.02143	2021	Random Feature Attention	2610.08578
+2104.09864	2021	RoFormer: Enhanced Transformer with Rotary Position Embedding	2608.09307
+2106.07998	2021	Revisiting the Calibration of Modern Neural Networks	2610.08578
+2112.00578	2021	Systematic Generalization with Edge Transformers	2608.09307
+2203.15556	2022	Training Compute-Optimal Large Language Models	2608.09307
+2205.14135	2022	FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness	2608.09307
+2302.10866	2023	Hyena Hierarchy: Towards Larger Convolutional Language Models	2608.09307
+2303.02444	2023	Calibrating Transformers via Sparse Gaussian Processes	2610.08578
+2306.02896	2023	Representational Strengths and Limitations of Transformers	2608.09307
+2307.08621	2023	Retentive Network: A Successor to Transformer for Large Language Models	2608.09307
+2307.08691	2023	FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning	2608.09307
+2307.09288	2023	Llama 2: Open Foundation and Fine-Tuned Chat Models	2608.09307
+2312.00752	2023	Mamba: Linear-Time Sequence Modeling with Selective State Spaces	2608.09307
+2312.06635	2023	Gated Linear Attention Transformers with Hardware-Efficient Training	2608.09307
+2402.00809	2024	Position: Bayesian Deep Learning is Needed in the Age of Large-Scale AI	2610.08578
+2406.06484	2024	Parallelizing Linear Transformers with the Delta Rule over Sequence Length	2608.09307
+2406.17557	2024	The FineWeb Datasets: Decanting the Web for the Finest Text Data at Scale	2608.09307
+2410.05192	2024	Understanding Warmup-Stable-Decay Learning Rates: A River Valley Loss Landscape Perspective	2608.09307
+2412.06464	2024	Gated Delta Networks: Improving Mamba2 with Delta Rule	2608.09307
+2502.02737	2025	SmolLM2: When Smol Goes Big - Data-Centric Training of a Small Language Model	2608.09307
+2502.08253	2025	Multi-View Oriented GPLVM: Expressiveness and Efficiency	2610.08578
+2502.20525	2025	Revisiting Kernel Attention with Correlated Gaussian Process Representation	2610.08578
+2507.02754	2025	Fast and Simplex: 2-Simplicial Attention in Triton	2608.09307
+2510.26692	2025	Kimi Linear: An Expressive, Efficient Attention Architecture	2608.09307

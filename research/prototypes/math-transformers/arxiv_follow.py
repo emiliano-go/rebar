@@ -17,13 +17,11 @@ import xml.etree.ElementTree as ET
 
 API = "https://export.arxiv.org/api/query"
 NS = {"a": "http://www.w3.org/2005/Atom"}
-CITED = ["2605.10795", "2605.05189", "2509.22840", "2505.19488", "2606.04651",
-         "2602.16284", "2604.20595", "2610.00329"]
+CITED = ["2502.20525", "2103.02143", "2009.14794", "2510.26692", "2507.02754", "2412.06464"]
 QUERIES = [
-    ("rff-attn", 'all:"random features" AND all:"attention"'),
-    ("kernel-approx", 'all:"kernel approximation" AND all:"softmax"'),
-    ("feature-map", 'all:"feature map" AND all:"linear attention"'),
-    ("positive-rff", 'all:"positive random features"'),
+    ("perm-cap", 'all:"permutation" AND all:"capacity"'),
+    ("assoc-kernel", 'all:"associative memory" AND all:"kernel"'),
+    ("rff-capacity", 'all:"random features" AND all:"capacity"'),
 ]
 DATE = "submittedDate:[202606210000 TO 202612212359]"
 
