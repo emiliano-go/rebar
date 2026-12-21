@@ -1,0 +1,406 @@
+{
+ "n_facts": 20,
+ "chance": 0.05,
+ "layers": {
+  "0": {
+   "experts": {
+    "0": {
+     "nn_acc_query": 0.8,
+     "nn_rank_query": 1.2000000476837158,
+     "nn_acc_ctx": 0.65,
+     "nn_rank_ctx": 1.350000023841858,
+     "router_selects_e": 0.800000011920929,
+     "cos_matched": 0.9848971366882324,
+     "cos_mismatched": 0.2063891589641571
+    },
+    "1": {
+     "nn_acc_query": 0.95,
+     "nn_rank_query": 1.0499999523162842,
+     "nn_acc_ctx": 0.8,
+     "nn_rank_ctx": 1.2000000476837158,
+     "router_selects_e": 0.4000000059604645,
+     "cos_matched": 0.9826574325561523,
+     "cos_mismatched": 0.1838044673204422
+    },
+    "2": {
+     "nn_acc_query": 0.95,
+     "nn_rank_query": 1.0499999523162842,
+     "nn_acc_ctx": 0.8,
+     "nn_rank_ctx": 1.2000000476837158,
+     "router_selects_e": 0.20000000298023224,
+     "cos_matched": 0.9827018976211548,
+     "cos_mismatched": 0.11362723261117935
+    },
+    "3": {
+     "nn_acc_query": 0.85,
+     "nn_rank_query": 1.149999976158142,
+     "nn_acc_ctx": 0.85,
+     "nn_rank_ctx": 1.149999976158142,
+     "router_selects_e": 0.6000000238418579,
+     "cos_matched": 0.9821997880935669,
+     "cos_mismatched": 0.14205209910869598
+    }
+   },
+   "hidden_control": {
+    "nn_acc_query": 0.9,
+    "nn_rank_query": 1.100000023841858,
+    "nn_acc_ctx": 0.8,
+    "nn_rank_ctx": 1.2000000476837158
+   },
+   "router_control": {
+    "nn_acc_query": 0.55,
+    "nn_rank_query": 1.600000023841858
+   }
+  },
+  "1": {
+   "experts": {
+    "0": {
+     "nn_acc_query": 0.85,
+     "nn_rank_query": 1.149999976158142,
+     "nn_acc_ctx": 0.7,
+     "nn_rank_ctx": 1.2999999523162842,
+     "router_selects_e": 0.0,
+     "cos_matched": 0.9829757809638977,
+     "cos_mismatched": 0.4653697609901428
+    },
+    "1": {
+     "nn_acc_query": 0.85,
+     "nn_rank_query": 1.149999976158142,
+     "nn_acc_ctx": 0.75,
+     "nn_rank_ctx": 1.25,
+     "router_selects_e": 0.20000000298023224,
+     "cos_matched": 0.9754945635795593,
+     "cos_mismatched": 0.4540432095527649
+    },
+    "2": {
+     "nn_acc_query": 0.85,
+     "nn_rank_query": 1.149999976158142,
+     "nn_acc_ctx": 0.85,
+     "nn_rank_ctx": 1.149999976158142,
+     "router_selects_e": 0.8999999761581421,
+     "cos_matched": 0.9655516743659973,
+     "cos_mismatched": 0.2686956822872162
+    },
+    "3": {
+     "nn_acc_query": 0.85,
+     "nn_rank_query": 1.149999976158142,
+     "nn_acc_ctx": 0.75,
+     "nn_rank_ctx": 1.25,
+     "router_selects_e": 0.8999999761581421,
+     "cos_matched": 0.9697114825248718,
+     "cos_mismatched": 0.32121068239212036
+    }
+   },
+   "hidden_control": {
+    "nn_acc_query": 0.85,
+    "nn_rank_query": 1.149999976158142,
+    "nn_acc_ctx": 0.8,
+    "nn_rank_ctx": 1.2000000476837158
+   },
+   "router_control": {
+    "nn_acc_query": 0.6,
+    "nn_rank_query": 1.5499999523162842
+   }
+  },
+  "2": {
+   "experts": {
+    "0": {
+     "nn_acc_query": 1.0,
+     "nn_rank_query": 1.0,
+     "nn_acc_ctx": 0.9,
+     "nn_rank_ctx": 1.100000023841858,
+     "router_selects_e": 0.6000000238418579,
+     "cos_matched": 0.9697188138961792,
+     "cos_mismatched": 0.4016117453575134
+    },
+    "1": {
+     "nn_acc_query": 0.95,
+     "nn_rank_query": 1.0499999523162842,
+     "nn_acc_ctx": 0.95,
+     "nn_rank_ctx": 1.0499999523162842,
+     "router_selects_e": 0.0,
+     "cos_matched": 0.97212153673172,
+     "cos_mismatched": 0.5277389287948608
+    },
+    "2": {
+     "nn_acc_query": 1.0,
+     "nn_rank_query": 1.0,
+     "nn_acc_ctx": 0.9,
+     "nn_rank_ctx": 1.100000023841858,
+     "router_selects_e": 0.5,
+     "cos_matched": 0.9573847055435181,
+     "cos_mismatched": 0.36962762475013733
+    },
+    "3": {
+     "nn_acc_query": 1.0,
+     "nn_rank_query": 1.0,
+     "nn_acc_ctx": 0.95,
+     "nn_rank_ctx": 1.0499999523162842,
+     "router_selects_e": 0.8999999761581421,
+     "cos_matched": 0.9611982107162476,
+     "cos_mismatched": 0.3859369456768036
+    }
+   },
+   "hidden_control": {
+    "nn_acc_query": 1.0,
+    "nn_rank_query": 1.0,
+    "nn_acc_ctx": 0.95,
+    "nn_rank_ctx": 1.0499999523162842
+   },
+   "router_control": {
+    "nn_acc_query": 0.85,
+    "nn_rank_query": 1.149999976158142
+   }
+  },
+  "3": {
+   "experts": {
+    "0": {
+     "nn_acc_query": 0.95,
+     "nn_rank_query": 1.0499999523162842,
+     "nn_acc_ctx": 0.95,
+     "nn_rank_ctx": 1.0499999523162842,
+     "router_selects_e": 0.10000000149011612,
+     "cos_matched": 0.9433518648147583,
+     "cos_mismatched": 0.4420279562473297
+    },
+    "1": {
+     "nn_acc_query": 1.0,
+     "nn_rank_query": 1.0,
+     "nn_acc_ctx": 1.0,
+     "nn_rank_ctx": 1.0,
+     "router_selects_e": 1.0,
+     "cos_matched": 0.9543272256851196,
+     "cos_mismatched": 0.5240055918693542
+    },
+    "2": {
+     "nn_acc_query": 0.95,
+     "nn_rank_query": 1.0499999523162842,
+     "nn_acc_ctx": 0.95,
+     "nn_rank_ctx": 1.0499999523162842,
+     "router_selects_e": 0.44999998807907104,
+     "cos_matched": 0.9279149174690247,
+     "cos_mismatched": 0.3676099181175232
+    },
+    "3": {
+     "nn_acc_query": 1.0,
+     "nn_rank_query": 1.0,
+     "nn_acc_ctx": 1.0,
+     "nn_rank_ctx": 1.0,
+     "router_selects_e": 0.44999998807907104,
+     "cos_matched": 0.9392778277397156,
+     "cos_mismatched": 0.4718884527683258
+    }
+   },
+   "hidden_control": {
+    "nn_acc_query": 1.0,
+    "nn_rank_query": 1.0,
+    "nn_acc_ctx": 1.0,
+    "nn_rank_ctx": 1.0
+   },
+   "router_control": {
+    "nn_acc_query": 0.5,
+    "nn_rank_query": 2.8499999046325684
+   }
+  },
+  "4": {
+   "experts": {
+    "0": {
+     "nn_acc_query": 0.85,
+     "nn_rank_query": 1.149999976158142,
+     "nn_acc_ctx": 0.9,
+     "nn_rank_ctx": 1.100000023841858,
+     "router_selects_e": 0.0,
+     "cos_matched": 0.9183307886123657,
+     "cos_mismatched": 0.577780544757843
+    },
+    "1": {
+     "nn_acc_query": 0.95,
+     "nn_rank_query": 1.0499999523162842,
+     "nn_acc_ctx": 0.95,
+     "nn_rank_ctx": 1.0499999523162842,
+     "router_selects_e": 0.949999988079071,
+     "cos_matched": 0.9086501002311707,
+     "cos_mismatched": 0.4667781889438629
+    },
+    "2": {
+     "nn_acc_query": 0.95,
+     "nn_rank_query": 1.0499999523162842,
+     "nn_acc_ctx": 1.0,
+     "nn_rank_ctx": 1.0,
+     "router_selects_e": 0.75,
+     "cos_matched": 0.9006639719009399,
+     "cos_mismatched": 0.4033048152923584
+    },
+    "3": {
+     "nn_acc_query": 0.95,
+     "nn_rank_query": 1.0499999523162842,
+     "nn_acc_ctx": 0.95,
+     "nn_rank_ctx": 1.0499999523162842,
+     "router_selects_e": 0.30000001192092896,
+     "cos_matched": 0.9325191378593445,
+     "cos_mismatched": 0.5970059633255005
+    }
+   },
+   "hidden_control": {
+    "nn_acc_query": 1.0,
+    "nn_rank_query": 1.0,
+    "nn_acc_ctx": 1.0,
+    "nn_rank_ctx": 1.0
+   },
+   "router_control": {
+    "nn_acc_query": 0.2,
+    "nn_rank_query": 4.150000095367432
+   }
+  },
+  "5": {
+   "experts": {
+    "0": {
+     "nn_acc_query": 0.75,
+     "nn_rank_query": 1.25,
+     "nn_acc_ctx": 0.85,
+     "nn_rank_ctx": 1.149999976158142,
+     "router_selects_e": 0.0,
+     "cos_matched": 0.9003192186355591,
+     "cos_mismatched": 0.6731627583503723
+    },
+    "1": {
+     "nn_acc_query": 0.9,
+     "nn_rank_query": 1.100000023841858,
+     "nn_acc_ctx": 0.95,
+     "nn_rank_ctx": 1.0499999523162842,
+     "router_selects_e": 0.8999999761581421,
+     "cos_matched": 0.9118420481681824,
+     "cos_mismatched": 0.5492404699325562
+    },
+    "2": {
+     "nn_acc_query": 0.95,
+     "nn_rank_query": 1.0499999523162842,
+     "nn_acc_ctx": 0.95,
+     "nn_rank_ctx": 1.0499999523162842,
+     "router_selects_e": 1.0,
+     "cos_matched": 0.9014080166816711,
+     "cos_mismatched": 0.4940674901008606
+    },
+    "3": {
+     "nn_acc_query": 0.9,
+     "nn_rank_query": 1.100000023841858,
+     "nn_acc_ctx": 0.95,
+     "nn_rank_ctx": 1.0499999523162842,
+     "router_selects_e": 0.10000000149011612,
+     "cos_matched": 0.9342558979988098,
+     "cos_mismatched": 0.6558971405029297
+    }
+   },
+   "hidden_control": {
+    "nn_acc_query": 0.95,
+    "nn_rank_query": 1.0499999523162842,
+    "nn_acc_ctx": 0.95,
+    "nn_rank_ctx": 1.0499999523162842
+   },
+   "router_control": {
+    "nn_acc_query": 0.25,
+    "nn_rank_query": 4.25
+   }
+  },
+  "6": {
+   "experts": {
+    "0": {
+     "nn_acc_query": 0.6,
+     "nn_rank_query": 2.9000000953674316,
+     "nn_acc_ctx": 0.75,
+     "nn_rank_ctx": 1.899999976158142,
+     "router_selects_e": 0.0,
+     "cos_matched": 0.8969594836235046,
+     "cos_mismatched": 0.710220217704773
+    },
+    "1": {
+     "nn_acc_query": 0.9,
+     "nn_rank_query": 1.100000023841858,
+     "nn_acc_ctx": 0.9,
+     "nn_rank_ctx": 1.100000023841858,
+     "router_selects_e": 1.0,
+     "cos_matched": 0.9000347256660461,
+     "cos_mismatched": 0.6091893911361694
+    },
+    "2": {
+     "nn_acc_query": 0.9,
+     "nn_rank_query": 1.100000023841858,
+     "nn_acc_ctx": 0.95,
+     "nn_rank_ctx": 1.0499999523162842,
+     "router_selects_e": 1.0,
+     "cos_matched": 0.9028094410896301,
+     "cos_mismatched": 0.5768635869026184
+    },
+    "3": {
+     "nn_acc_query": 0.9,
+     "nn_rank_query": 1.100000023841858,
+     "nn_acc_ctx": 0.9,
+     "nn_rank_ctx": 1.100000023841858,
+     "router_selects_e": 0.0,
+     "cos_matched": 0.9441232681274414,
+     "cos_mismatched": 0.7471022605895996
+    }
+   },
+   "hidden_control": {
+    "nn_acc_query": 0.9,
+    "nn_rank_query": 1.100000023841858,
+    "nn_acc_ctx": 0.95,
+    "nn_rank_ctx": 1.0499999523162842
+   },
+   "router_control": {
+    "nn_acc_query": 0.2,
+    "nn_rank_query": 6.349999904632568
+   }
+  },
+  "7": {
+   "experts": {
+    "0": {
+     "nn_acc_query": 0.85,
+     "nn_rank_query": 1.149999976158142,
+     "nn_acc_ctx": 0.95,
+     "nn_rank_ctx": 1.0499999523162842,
+     "router_selects_e": 1.0,
+     "cos_matched": 0.9463661313056946,
+     "cos_mismatched": 0.8392990827560425
+    },
+    "1": {
+     "nn_acc_query": 0.9,
+     "nn_rank_query": 1.100000023841858,
+     "nn_acc_ctx": 0.95,
+     "nn_rank_ctx": 1.0499999523162842,
+     "router_selects_e": 0.0,
+     "cos_matched": 0.9576644897460938,
+     "cos_mismatched": 0.8581932783126831
+    },
+    "2": {
+     "nn_acc_query": 0.8,
+     "nn_rank_query": 1.2000000476837158,
+     "nn_acc_ctx": 0.85,
+     "nn_rank_ctx": 1.149999976158142,
+     "router_selects_e": 1.0,
+     "cos_matched": 0.906617283821106,
+     "cos_mismatched": 0.6760298013687134
+    },
+    "3": {
+     "nn_acc_query": 0.9,
+     "nn_rank_query": 1.100000023841858,
+     "nn_acc_ctx": 0.85,
+     "nn_rank_ctx": 1.149999976158142,
+     "router_selects_e": 0.0,
+     "cos_matched": 0.9782021641731262,
+     "cos_mismatched": 0.913608193397522
+    }
+   },
+   "hidden_control": {
+    "nn_acc_query": 0.9,
+    "nn_rank_query": 1.100000023841858,
+    "nn_acc_ctx": 0.95,
+    "nn_rank_ctx": 1.0499999523162842
+   },
+   "router_control": {
+    "nn_acc_query": 0.3,
+    "nn_rank_query": 5.900000095367432
+   }
+  }
+ }
+}
