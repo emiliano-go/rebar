@@ -350,3 +350,14 @@ Cycle 25: artifact prototypes/super-decode/serving-sched/interleaved_rerun.sh - 
 Cycle 26 update (host load 40-70, still loaded; no rerun): servebench does not exist in the serving worktree (decoder-rs/src/bin has bench, loadbench, logits, mem_census, prefixbench, scaling, servegate, specbench - no servebench), so exact n=8/24 remain blocked on that binary. Evidence added since the ledger: servegate f16/f32 rows/s ratios are non-monotone (1.57, 1.39, 0.75, 1.07, 0.88 at 16/32/64/96/128), the multirow run disagrees at n=32 (0.94), and interleaved_rerun.sh is ready to run when the host is quiet. Labels: crossover unresolved with robust bound (16,64); 28 unmeasured; 29/30 partial.
 
 Cycle 27: noise gating added to 30 - f32 rows/s are non-monotone within one run (3,101 at n=64 -> 2,225 at n=96, -28%), so run noise is >=28% and a >=8-round interleaved rerun (or servebench exact n) is required; crossover still unresolved (16,64).
+
+
+---
+
+# Cycle 30: methodology reset
+
+Owner directive applied: lead with the measured bottleneck, cross-domain search, pre-registered massive-gain prediction and kill criteria, cheap probe first, measured/modeled/open separated.
+
+| # | Candidate | Prediction | Kill criteria | Probe |
+|---|---|---|---|---|
+| [31](31-methodology-reset-l2-intdot.md) | L2-resident integer-dot decode with pool-first row grouping | decode >=2.5x at 128 rows, >=1.5x e2e, pool <=20% of step, L2 miss <=10% | int-dot <1.5x, miss >=20%, e2e <1.2x, battery regression | extend `l2shard.rs` with `vpmaddubsw`/`vpmaddwd` + 8-row blocking |
