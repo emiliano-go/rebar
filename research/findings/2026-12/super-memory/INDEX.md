@@ -499,3 +499,39 @@ Date 2026-12-21.
 - DMAV probe is synthetic (random insert/update/delete), not LongMemEval; the versioned queries replay from 1,000-op snapshots.
 - Lean proves the maintenance identities, not the full view registry or the versioned query.
 - Fresh ingestion is metadata/abstract level except the 10 A* abstracts; citation follow is reference-metadata level.
+
+---
+
+# Cycle 10 - DMAV LME transfer killed; recent ingestion + Lean replay invariant
+
+Date 2026-12-21.
+
+## Measured
+
+| Check | Command | Exit | Result |
+|---|---|---|---|
+| DMAV LME transfer | `python3 deltaview_lme.py` | 0 | 133 multi-session rows, 45 numeric-addressable: flat EM .1778 vs DMAV exact **0.000**, within-1 0.000, within-5 .622, MAE **38.22**, `delta_ok_all` true. Flat correct / DMAV wrong = 8; DMAV correct / flat wrong = **0**. Pre-registered kill (must beat flat) -> **KILLED**. |
+| Lean delta replay | `~/.elan/bin/lean DeltaView.lean` | 0 | Lean 4.37.1 core: `erase_cons_self`, `sum_insert_delete`, `count_insert_delete`, `applyOps_append` (snapshot + suffix replay = whole log), 2 `native_decide` examples |
+| Recent ingestion | `python3 fresh_scan2.py` | 0 | 48 new records, all submitted 2026-06-21..2026-12-21; 6 abstracts read closely |
+| Citation follow | `python3 follow_refs2.py` | 0 | 49 references from DUNE (2612.03740) and ingest-time compilation (2609.29661); 1 recent |
+
+## Reading
+
+- The maintenance is exact (`delta_ok_all` true, 0 mismatches in cycle 9), but the *ledger reconstruction* overcounts massively (MAE 38.2; within-5 only .622). DMAV never beats the flat reader on any addressable row. This is the same wall as ASC: the view is only as good as the events written.
+- Novelty correction from fresh ingestion: **DUNE (2612.03740)** already applies materialized-view/incremental-maintenance ideas to derived agent memories, and **PLACEMEM (2607.04089)** already treats memory as versioned capsules with cascading invalidation. DMAV's distinct part is narrower: ingest-time-versioned views with per-delta certificates, plus this measured LME kill. It is not "IVM for memory" as a new idea.
+- The Lean invariant `applyOps_append` is the useful survivor: a versioned view at t2 equals the view at t1 plus the suffix deltas. It is a correctness property independent of the LME result.
+- The lexical held-out arm is **closed honestly**: two runs exceeded the 3-min budget under decoder contention (>11 min, no first batch). No number. The semantic-binding branch is already closed, so the lexical attribution would not change a decision.
+
+## Reranker final
+
+No LOTO gain over the generator (primary K=25: generator r@1 .044 / r@10 .176 / r@25 .264 vs pairwise r@1 .034-.048 / r@10 .134-.168; r@10 falls). K=5 gain .078 matches the shuffled control .078. Heldout .108/.226 only when the test type is represented; shuffled .034/.132. Calibration top-decile precision .04 at base .64. Preference no reliable gain. Label-free r@1 .060 but r@10 .172 vs .176. **Do not ship.**
+
+## Next
+
+No open candidate from this cycle justifies a larger test. The remaining LME path is a genuine binder (17 PPD), which needs a decorrelated training protocol that already failed at held-out synonyms (21), or a new mechanism from the next recent-ingestion batch. Do not retest DMAV on LME without a better event ledger.
+
+## Residual
+
+- DMAV LME ledger reconstruction is lexical (content-word overlap); a semantic extractor could change the overcount but is exactly the unsolved wall.
+- Lean proves the replay invariant and the maintenance identities, not the whole view registry.
+- Recent ingestion is abstract-level; citation follow is reference-metadata level.

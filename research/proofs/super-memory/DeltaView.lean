@@ -64,3 +64,51 @@ example : count 1 (ledger.erase 1) + 1 = count 1 ledger := by native_decide
 example : (ledger.erase 9).sum = ledger.sum - 9 := by native_decide
 
 end DeltaView
+
+namespace DeltaView
+
+/-- Insert then delete round-trips: the count and sum views return to the
+    original multiset. -/
+theorem erase_cons_self (x : Nat) (xs : List Nat) : (x :: xs).erase x = xs := by
+  simp [List.erase]
+
+theorem sum_insert_delete (x : Nat) (xs : List Nat) :
+    ((x :: xs).erase x).sum = xs.sum := by
+  rw [erase_cons_self]
+
+theorem count_insert_delete (x : Nat) (xs : List Nat) :
+    count x ((x :: xs).erase x) = count x xs := by
+  rw [erase_cons_self]
+
+/-- A delta log: the two operations the DMAV probe applies. -/
+inductive Op where
+  | insert (x : Nat)
+  | delete (x : Nat)
+deriving DecidableEq
+
+def applyOp (xs : List Nat) : Op → List Nat
+  | .insert x => x :: xs
+  | .delete x => xs.erase x
+
+def applyOps (xs : List Nat) : List Op → List Nat
+  | [] => xs
+  | op :: ops => applyOps (applyOp xs op) ops
+
+/-- Snapshot + suffix replay is the same as replaying the whole log. This is the
+    invariant behind versioned queries: a view at t2 = view at t1 + deltas
+    (t1, t2]. -/
+theorem applyOps_append (xs : List Nat) (a b : List Op) :
+    applyOps xs (a ++ b) = applyOps (applyOps xs a) b := by
+  induction a generalizing xs with
+  | nil => rfl
+  | cons op ops ih =>
+      simp [applyOps, ih]
+
+example : applyOps [3, 1, 4] [Op.insert 5, Op.delete 1] = [5, 3, 4] := by
+  native_decide
+
+example : applyOps [3, 1, 4] ([Op.insert 5] ++ [Op.delete 1]) =
+    applyOps (applyOps [3, 1, 4] [Op.insert 5]) [Op.delete 1] := by
+  native_decide
+
+end DeltaView
