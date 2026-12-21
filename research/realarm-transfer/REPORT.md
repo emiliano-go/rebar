@@ -1,0 +1,143 @@
+# Real-arm transfer + Rebar-Memory-100M POC
+
+Date 2026-12-21. Worktree /data/agent-work/wt-realarm-transfer (branch
+realarm-transfer, base d8c7bac0). CPU only, host load average 37-51 from other
+agents throughout. No product edits, no pushes, no restarts.
+
+## Bottom line
+
+1. **Pointer-copy n-gram memory on the real 3M intent arm: replicated gain.**
+   Heldout exact match 59.2% -> 71.8% on TEST (n=500), 55.8% -> 69.2% on the
+   REST split (n=878), and 73.4% with a 4x smaller recall budget (k=2). No
+   weights change. BPB is unchanged by construction (decode-only).
+   Wrong-valid stays at 12-15% and is reported separately.
+2. **Count-prior injection (COUNT as an additive logit prior) is negative on
+   this arm**: dev EM 34% vs 59% baseline and BPB 0.294 vs 0.135.
+3. **Rebar-Memory-100M POC: negative at the CPU scale that fits the timebox.**
+   At 307k tokens, host-count memory reads gave val bpb 4.68 (channel gate) and
+   4.47 (scalar gate, 150 steps) vs 3.09 dense (3.71 at 150). The 100M
+   configuration is modeled, not trained, because measured CPU throughput is
+   ~1,000 tokens/s at 3.2M active parameters on this shared host.
+
+## 1. Real 3M arm: inference-time memory (measured)
+
+Arm: `models/rebar-intent-v3d.pt`, 3,079,954 parameters, d128/8L/4h byte-level.
+Heldout task: `/data/ornith-byte/intent/val.jsonl` (real intent rows).
+Protocol (pre-registered in `PRE-REGISTER.md` before the runs): greedy byte
+decode, exact match after `text_norm.normalise`, target-byte CE and
+BPB = CE/ln2, wrong-valid = a different but canonical command.
+Rows [0,100) tuned, [100,600) TEST, [600,1478) REST, val_oov.jsonl OOV.
+
+| arm | rows | EM | wrong-valid | BPB |
+|---|---|---|---|---|
+| baseline TEST | 500 | 0.592 | 0.148 | 0.1314 |
+| pointer memory TEST (beta=3, k=8) | 500 | **0.718** | 0.142 | 0.1314 |
+| pointer memory TEST (beta=3, k=2) | 500 | **0.734** | 0.122 | 0.1314 |
+| baseline REST | 878 | 0.558 | 0.150 | 0.1352 |
+| pointer memory REST (beta=3, k=8) | 878 | **0.692** | 0.149 | 0.1352 |
+| baseline OOV | 160 | 0.000 | 0.413 | 3.527 |
+| pointer memory OOV (beta=3) | 160 | 0.000 | 0.450 | 3.527 |
+
+Dev tuning (rows 0-99 only): baseline EM 0.59; pointer beta 1/3/5 = 0.64/0.70/0.69;
+count alpha 0.5/2 = 0.55/0.34; count+pointer alpha 2 beta 3 = 0.45.
+Count memory alone was negative at every alpha tried, so it was not carried to
+TEST.
+
+Reading: the gain is real and replicates on a second split and at a 4x smaller
+recall budget, but it is a retrieval/copy gain: BPB (teacher-forced CE) does not
+move, and OOV rows are not fixed (both arms 0% EM; the OOV set is a different
+failure - BPB 3.53 means the arm cannot even model those targets, and the
+pointer memory makes wrong-valid slightly worse there, 0.413 -> 0.450).
+No seed replication is meaningful: decoding is deterministic, so the second
+split is the replication.
+
+Commands (each writes one JSON under `research/realarm-transfer/results/`):
+```
+PY=/home/eclipse/Documents/GitHub/rebar/.venv/bin/python
+REBAR_EVAL_THREADS=1 OMP_NUM_THREADS=1 $PY research/realarm-transfer/memory_inject.py \
+  eval --mode ptr --split test --beta 3 --out .../test-ptr-b3.json
+```
+Exit code 0 for every completed run; the first count-mode run exited 1 with
+`ValueError: bytes must be in range(0, 256)` (EOT 256 passed to the byte
+n-gram store) and was fixed by dropping the leading EOT before memory lookups.
+
+## 2. LR decay (cosine vs constant)
+
+Existing tiny-scale measurement (CLOSING.md, depth>=3: cosine better by
++0.0501/+0.0542/+0.0642 at 3/6/8 layers) was not re-run on the real arm: the
+host's CPU was saturated by the two POC runs and the 3M evals. The real-arm
+check is **open**, not negative. A `--lr-schedule cosine` flag was added to the
+trainer in this worktree for that run (`training/intent_cli.py`,
+`training/intent_prep.py`).
+
+## 3. Rebar-Memory-100M POC
+
+Design and pre-registration: `research/memory-lm/PRE-REGISTER.md`. Code:
+`research/memory-lm/memlm.py` (backbone reused from the repo's tiny harness,
+host count store + per-layer gated reads added). Corpus:
+`/data/ornith-byte/corpus` (19.6 MB train bytes, 0.42 MB heldout); counts for
+training come from the disjoint first half so the memory never counts the
+tokens being trained on.
+
+Measured (307,200 tokens per arm, d256/4L/4h/ffn512, seq128, batch 8, 300
+steps, seed 0, CPU):
+
+| arm | active params | val bpb @150 | val bpb @300 |
+|---|---|---|---|
+| dense | 2,689,280 | 3.7080 | **3.0873** |
+| memory, channel gate (4 sites) | 3,214,596 (+19.5%) | 5.0396 | 4.6767 |
+| memory, scalar gate (4 sites) | 3,214,596 | 4.4675 | not run |
+
+- Host count table: **352.7 MB** for 9.8 MB of count corpus (orders 2-5,
+  9 bytes per occurrence). The table is swapped per prompt with no weight
+  change; the read adds 2*K*orders*d = 16k FLOPs/token (0.25% of the forward).
+- Throughput: **~1,000 tokens/s** for the 3.2M arm alone (8 threads, seq 256);
+  **~210 tokens/s** per arm with two runs concurrent and host load 37-51.
+- Planted-fact recall (4-digit code in context, queried; n=12):
+  dense **0.000** at 256/512/1024 context. The memory arm's recall run is
+  invalid (the scalar-gate run overwrote the checkpoint before the recall
+  loaded it, `RuntimeError: Error(s) in loading state_dict`), so no memory
+  recall number is reported.
+
+Reading: at this token budget the memory read **hurts** heldout bpc
+(4.68 vs 3.09, and 5.04 vs 3.71 at 150 steps). A scalar gate is better than
+channel gating at 150 steps (4.47 vs 5.04), which agrees with the design
+guidance that scalar gates are the right small-scale default, but the memory
+arm is still far behind dense. Recall is at the floor for dense, so the recall
+gate is uninformative at this scale, not evidence for or against memory.
+
+### The 100M configuration (modeled, not trained)
+
+- d768, 12L, 12 heads (GQA 2), ffn 2048: backbone 85.1M active.
+- Memory read at 8 sites, scalar/channel gates: +9.4M active -> **94.5M
+  active**, inside the <=100M budget.
+- Host tables are unbounded and separate from active params: 8 GiB
+  embedding + 4 GiB pointer-copy tables (design report), or the measured
+  count-store ratio (36 GB per 1 GB of counted text at orders 2-5).
+- Inference 2*94.5M = 189 MFLOP/token; training 567 MFLOP/token. Memory read
+  adds ~0.05 MFLOP/token.
+- Latency: modeled by scaling the measured 3.2M CPU rate (~1,000 tok/s alone)
+  by active-parameter ratio -> ~34 tok/s at 94.5M on this shared CPU host.
+  **Not measured**: no 100M run was trained here.
+
+### Hybrid Mamba-2 / attention / MoE (not run)
+
+Requested ablation (pure attention vs Mamba-only vs ~85% Mamba-2/15% GQA+NoPE,
+then + memory, then + fine-grained MoE) is **not run**. Blocker: CPU only, host
+load 37-51, and a matched 3-arm comparison needs a Mamba-2 SSD block and MoE
+implemented plus ~3x the compute already spent; measured throughput makes that
+a multi-hour job. It is recorded as the next lever, not as a result. Design
+input (not fetched here): NVIDIA Nemotron Cascade-3
+(https://research.nvidia.com/labs/nemotron/nemotron-cascade-3/) and Super
+(https://developer.nvidia.com/blog/introducing-nemotron-3-super-an-open-hybrid-mamba-transformer-moe-for-agentic-reasoning/).
+
+
+## 4. Sources
+
+`research/realarm-transfer/SOURCES.md` lists the fresh scan and the Semantic
+Scholar citation follow with ids and dates. Primary reads (2026-12-21):
+COUNT arXiv 2610.20456, N-gram PLE arXiv 2612.13575, Engram arXiv 2601.07372,
+Dynamic Engram Zenodo 23803703. All are inside the six-month window except
+Engram (Jan 2026). Citation follow from the two 2026-10/12 papers surfaced
+2610.35985, 2610.31309, 2610.31646, 2610.21810, 2610.14921, 2610.12599,
+2610.10533, 2606.08347, 2605.16893, 2602.03359 (all 2026).
