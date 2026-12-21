@@ -1,6 +1,6 @@
 # Papers read: learning and capacity at 3.08M byte-level parameters
 
-3464 unique arXiv records harvested or reused; depth: 30 full-text, 21 targeted abstract, 183 ranked scan, 3230 metadata/title triage.
+3484 unique arXiv records harvested or reused; depth: 30 full-text, 21 targeted abstract, 183 ranked scan, 3250 metadata/title triage.
 
 Depth key: `full` = method and results read from the paper text (digest of the full text); `targeted` = abstract read with a specific question; `scan` = ranked abstract scan; `metadata` = title/date/category triaged only.
 
@@ -287,6 +287,6 @@ References of selected recent papers, fetched from Semantic Scholar and filtered
 | 2612.13575 | 2608.30320 | 2026-08-31 | On the Design of Qwen3.8-Next Architecture: Evaluation, Efficiency, and Training Stability |
 | 2612.13575 | 2607.07388 | 2026-07-08 | TF-Engram: A Train-Free Engram with SSD-Backed Memory for Large Language Models |
 
-## Metadata triage only (3230)
+## Metadata triage only (3250)
 
 The remaining records were harvested and ranked by theme score but not read; they are kept in `research/prototypes/super-gap-model-learning/data/papers.json` so a later scan can pick them up without re-querying arXiv.
