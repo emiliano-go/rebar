@@ -2372,3 +2372,26 @@ Query: small language model inference CPU. IDs and titles; abstracts in `data/ar
 | 2510.21970 | 2025-10-24 | Performance Trade-offs of Optimizing Small Language Models for E-Commerce |
 | 2412.15441 | 2024-12-19 | Insights into resource utilization of code small language models serving with runtime engines and execution providers |
 | 2406.06282 | 2024-06-10 | PowerInfer-2: Fast Large Language Model Inference on a Smartphone |
+
+
+## Cycle 60 fresh ingestion (15 papers)
+
+Query: ternary training language model. IDs and titles; abstracts in `data/arxiv-cycle60.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.15928 | 2026-12-10 | LoopBit: Low-Bit Looped LLMs Whose Loops Learn to Refine |
+| 2611.22013 | 2026-11-17 | Weight-Space Programming for Materials Science |
+| 2610.34886 | 2026-10-26 | ThinkBit: Search Codewords, Recalibrate Scales, Select by Reasoning |
+| 2610.29720 | 2026-10-21 | Bio-Inspired Auditory Processing: Coupling Parallel Resonate-and-Fire Dynamics with Ternary Recurrent Networks for Speech Recognit |
+| 2610.22621 | 2026-10-15 | Noise-shaped Sampling and Annealing for Scalable On-the-edge Training of Binary and Ternary AI Models |
+| 2610.21808 | 2026-10-15 | RoleQ: Role-Aligned Scales for Converting Language Models to Ternary |
+| 2610.22428 | 2026-10-15 | Embeddings Are Overpriced? A Frozen 16 MB Vocabulary for Small and Ternary Language Models |
+| 2610.07853 | 2026-10-06 | Lost in the bf16 Cast: Exporting Ternary Language Models Can Revert Most Low-Learning-Rate Code Changes |
+| 2610.02199 | 2026-10-01 | TACO: Ternary Absolute-max Column-wise One-sparse Optimizer for LLM Fine-Tuning |
+| 2609.32902 | 2026-09-26 | Linger and Lose: Knowledge Collapse in Low-Bit Language Models |
+| 2609.32625 | 2026-09-26 | MixDetect: Word-Level Localization and Quantification of AI Editing |
+| 2609.29397 | 2026-09-24 | Baseline Shape Decides the Verdict: A Controlled Re-Examination of Ternary Language Models at 60K Parameters |
+| 2609.01962 | 2026-09-02 | Post-Training Ternarization of Qwen3-4B Capability, Effective Bit Budget, Storage Compression, and Deployment |
+| 2609.00224 | 2026-08-31 | QTEA: Ternary LLMs with Sparse Residual Salient Weight and By-Column Optimization |
+| 2608.28809 | 2026-08-28 | Capability-Stratified Degradation in Ternary Language Models |

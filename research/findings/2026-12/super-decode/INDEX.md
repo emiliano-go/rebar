@@ -599,3 +599,14 @@ Every inference-only mechanism tested now has a measured ceiling: serving reacha
 The remaining massive-gain paths are training-time (multi-token heads, looped depth, pool redesign, ternary weights) or hardware (PIM), both outside this worktree's scope. This is a closed dead end for inference-only exploration, not a new claim.
 
 Fresh ingestion this cycle: see papers-read (small language model inference CPU query).
+
+
+---
+
+# Cycle 60: ternary training arm - precursor probe
+
+- Fresh ingestion: ternary training query (papers-read, data/arxiv-cycle60.json).
+- Probe (q3_probe.py, real arm, 6 texts, 1 thread): post-training ternary weights give KL 30.91 (emb f32) / 12.98 (all ternary), top-1 0.0576.
+- Pre-registered massive-gain prediction for a ternary training arm: ternary CPU kernels can give >=2x decode at ~4x fewer weight bytes (FairyFuse/T-SAR evidence), IF a QAT/distillation run recovers quality.
+- Kill criterion: if ternary QAT from this checkpoint cannot reach KL <= 0.05 and top-1 >= 0.90 in a short CPU run, the arm is not viable from this checkpoint. Measured PTQ KL is 100x above that line, so this needs training from scratch or a full distillation, not fine-tuning.
+- No training was run (no LME/BFCL training, no product edits). This is a precursor measurement that sets the bar.
