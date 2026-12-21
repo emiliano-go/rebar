@@ -35,14 +35,61 @@ pub(crate) fn matmat_rows(
         return;
     }
     // A decoder loaded with REBAR_RS_F16 may keep only the half copy, and some
-    // matrices (the embedding, `sq`) keep both. The batched kernels below are
-    // f32-only, so walk the rows through the same `matvec` decode uses: that
-    // picks the half kernel whenever `wh` is present and the processor can
-    // widen it, and it keeps a prefill row numerically identical to a
-    // single-token row instead of silently reading an empty f32 slice.
-    // About 1.5x slower than the gemm batch path, which is the price of the
-    // 12.3 MB of resident memory the f32 copy would need.
+    // matrices (the embedding, `sq`) keep both. The batched f32 kernels cannot
+    // read halves, so a half matrix takes the f16 tile kernel when it is
+    // enabled: like the f32 path it streams the weights once per tile instead
+    // of once per token. `RB_F16_MATMAT=0` restores the old per-token matvec,
+    // which keeps a prefill row numerically identical to a single-token row
+    // but re-reads the whole matrix for every row.
     if let Some(h) = wh {
+        let can_tile = !cfg!(target_arch = "x86_64") || {
+            #[cfg(target_arch = "x86_64")]
+            {
+                lanes() && std::is_x86_feature_detected!("f16c")
+            }
+            #[cfg(not(target_arch = "x86_64"))]
+            {
+                true
+            }
+        };
+        if f16_matmat_enabled() && can_tile {
+            let mut xt = vec![0f32; in_n * nt];
+            for t in 0..nt {
+                for k in 0..in_n {
+                    xt[k * nt + t] = x[t * in_n + k];
+                }
+            }
+            if let Some(pool) = pool {
+                if nt >= 16 && out_n >= 32 && pool.workers() > 1 {
+                    let xt_ptr = xt.as_ptr() as usize;
+                    let wh_ptr = h.as_ptr() as usize;
+                    let out_ptr = out.as_mut_ptr() as usize;
+                    let nw = pool.lanes();
+                    let span = out_n.div_ceil(nw);
+                    pool.run_jobs((0..nw).filter_map(move |j| {
+                        let o = j * span;
+                        if o >= out_n {
+                            return None;
+                        }
+                        Some(Job::MatmatF16 {
+                            xt: xt_ptr,
+                            nt,
+                            wh: wh_ptr,
+                            out_n,
+                            in_n,
+                            out: out_ptr,
+                            lo: o,
+                            hi: (o + span).min(out_n),
+                        })
+                    }));
+                    return;
+                }
+            }
+            unsafe {
+                matmat_range_f16(&xt, nt, h, out_n, in_n, out.as_mut_ptr(), 0, out_n);
+            }
+            return;
+        }
         for i in 0..nt {
             matvec(
                 &x[i * in_n..(i + 1) * in_n],
@@ -200,6 +247,36 @@ impl<'a> GemmBatch<'a> {
     }
 }
 
+/// Portable f16 tile: no vector kernel on this target, so each token goes
+/// through [`matvec`]'s scalar half path over the same row range.
+#[cfg(not(target_arch = "x86_64"))]
+pub(crate) unsafe fn matmat_range_f16(
+    xt: &[f32],
+    nt: usize,
+    wh: &[u16],
+    out_n: usize,
+    in_n: usize,
+    out_ptr: *mut f32,
+    o_lo: usize,
+    o_hi: usize,
+) {
+    let rows = o_hi - o_lo;
+    let mut xrow = vec![0f32; in_n];
+    for tt in 0..nt {
+        for k in 0..in_n {
+            xrow[k] = xt[k * nt + tt];
+        }
+        matvec(
+            &xrow,
+            &[],
+            Some(&wh[o_lo * in_n..o_hi * in_n]),
+            rows,
+            in_n,
+            &mut std::slice::from_raw_parts_mut(out_ptr.add(tt * out_n + o_lo), rows),
+        );
+    }
+}
+
 pub(crate) unsafe fn gemm_call(
     dst: *mut f32,
     out_n: usize,
@@ -284,6 +361,138 @@ pub(crate) fn block8_enabled() -> bool {
                 .unwrap_or(true);
             ON.store(if on { 1 } else { 2 }, Ordering::Relaxed);
             on
+        }
+    }
+}
+
+/// Whether the f16 batched-tile kernel is asked for. On by default;
+/// `RB_F16_MATMAT=0` keeps the per-token matvec path. Read once per process.
+pub(crate) fn f16_matmat_enabled() -> bool {
+    use std::sync::atomic::{AtomicU8, Ordering};
+    static ON: AtomicU8 = AtomicU8::new(0);
+    match ON.load(Ordering::Relaxed) {
+        1 => true,
+        2 => false,
+        _ => {
+            let on = std::env::var("RB_F16_MATMAT")
+                .map(|v| v != "0")
+                .unwrap_or(true);
+            ON.store(if on { 1 } else { 2 }, Ordering::Relaxed);
+            on
+        }
+    }
+}
+
+/// f16 weights, f32 arithmetic, four output rows by sixteen tokens: the same
+/// register blocking as [`matmat_range_avx2`], but each weight is widened
+/// once per k and reused by all sixteen token lanes. The per-token matvec it
+/// replaces widened the same weight once per token, so the whole matrix was
+/// re-read for every row of a prefill.
+///
+/// Rows and tokens outside the 4x16 tile are finished through [`matvec`] on
+/// a gathered activation row, so the tail shares the decode kernel's
+/// arithmetic instead of a second implementation.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma,f16c")]
+pub(crate) unsafe fn matmat_range_f16(
+    xt: &[f32],
+    nt: usize,
+    wh: &[u16],
+    out_n: usize,
+    in_n: usize,
+    out_ptr: *mut f32,
+    o_lo: usize,
+    o_hi: usize,
+) {
+    use std::arch::x86_64::*;
+    // One widened panel per four-row block, reused by every token: the half
+    // conversion is paid once per weight instead of once per weight and
+    // token. 4 * in_n f32 is a few KiB for the real matrices.
+    let mut wbuf = vec![0f32; 4 * in_n];
+    let mut o = o_lo;
+    while o + 4 <= o_hi {
+        for r in 0..4 {
+            half_to_f32(
+                &wh[(o + r) * in_n..(o + r + 1) * in_n],
+                &mut wbuf[r * in_n..(r + 1) * in_n],
+            );
+        }
+        let mut t = 0usize;
+        while t + 16 <= nt {
+            let mut a00 = _mm256_setzero_ps();
+            let mut a01 = a00;
+            let mut a10 = a00;
+            let mut a11 = a00;
+            let mut a20 = a00;
+            let mut a21 = a00;
+            let mut a30 = a00;
+            let mut a31 = a00;
+            for k in 0..in_n {
+                let xp = xt.as_ptr().add(k * nt + t);
+                let x0 = _mm256_loadu_ps(xp);
+                let x1 = _mm256_loadu_ps(xp.add(8));
+                let w0 = _mm256_set1_ps(*wbuf.get_unchecked(k));
+                let w1 = _mm256_set1_ps(*wbuf.get_unchecked(in_n + k));
+                let w2 = _mm256_set1_ps(*wbuf.get_unchecked(2 * in_n + k));
+                let w3 = _mm256_set1_ps(*wbuf.get_unchecked(3 * in_n + k));
+                a00 = _mm256_fmadd_ps(w0, x0, a00);
+                a01 = _mm256_fmadd_ps(w0, x1, a01);
+                a10 = _mm256_fmadd_ps(w1, x0, a10);
+                a11 = _mm256_fmadd_ps(w1, x1, a11);
+                a20 = _mm256_fmadd_ps(w2, x0, a20);
+                a21 = _mm256_fmadd_ps(w2, x1, a21);
+                a30 = _mm256_fmadd_ps(w3, x0, a30);
+                a31 = _mm256_fmadd_ps(w3, x1, a31);
+            }
+            let mut tmp = [0f32; 16];
+            for (r, accs) in [(a00, a01), (a10, a11), (a20, a21), (a30, a31)]
+                .into_iter()
+                .enumerate()
+            {
+                _mm256_storeu_ps(tmp.as_mut_ptr(), accs.0);
+                _mm256_storeu_ps(tmp.as_mut_ptr().add(8), accs.1);
+                for tt in 0..16 {
+                    *out_ptr.add((t + tt) * out_n + o + r) = tmp[tt];
+                }
+            }
+            t += 16;
+        }
+        // Token remainder for these four rows, through the decode kernel.
+        if t < nt {
+            let rows = &wh[o * in_n..(o + 4) * in_n];
+            let mut xrow = vec![0f32; in_n];
+            for tt in t..nt {
+                for k in 0..in_n {
+                    xrow[k] = *xt.get_unchecked(k * nt + tt);
+                }
+                matvec(
+                    &xrow,
+                    &[],
+                    Some(rows),
+                    4,
+                    in_n,
+                    &mut std::slice::from_raw_parts_mut(out_ptr.add(tt * out_n + o), 4),
+                );
+            }
+        }
+        o += 4;
+    }
+    // Fewer than four rows left: decode kernel, one gathered row per token.
+    if o < o_hi {
+        let rows = o_hi - o;
+        let mut xrow = vec![0f32; in_n];
+        for tt in 0..nt {
+            for k in 0..in_n {
+                xrow[k] = *xt.get_unchecked(k * nt + tt);
+            }
+            matvec(
+                &xrow,
+                &[],
+                Some(&wh[o * in_n..o_hi * in_n]),
+                rows,
+                in_n,
+                &mut std::slice::from_raw_parts_mut(out_ptr.add(tt * out_n + o), rows),
+            );
         }
     }
 }

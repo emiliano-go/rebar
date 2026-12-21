@@ -180,3 +180,56 @@ fn f16_step_all_matches_f32() {
     assert!(worst < 1e-4, "step vs step_all last row drifted {worst}");
 }
 
+/// The precision policy is a group list: global, embedding-only (the
+/// priority tensor), trunk-only without the embedding, or explicit groups.
+#[test]
+fn f16_scope_parses_every_mode() {
+    use super::load::F16Cfg;
+    let off = F16Cfg::parse("", false);
+    assert_eq!(off, F16Cfg::OFF);
+    assert!(!off.any());
+    assert_eq!(F16Cfg::parse("0", false), F16Cfg::OFF);
+    assert_eq!(F16Cfg::parse("1", false), F16Cfg::all(false));
+    assert_eq!(F16Cfg::parse("true", true), F16Cfg::all(true));
+    assert_eq!(F16Cfg::parse("all", false), F16Cfg::all(false));
+    let priority = F16Cfg::parse("mixed", false);
+    assert!(priority.emb && !priority.blocks && !priority.pool && !priority.slow);
+    let trunk = F16Cfg::parse("blocks", false);
+    assert!(!trunk.emb && trunk.blocks && trunk.pool && trunk.slow);
+    let explicit = F16Cfg::parse("emb, pool", false);
+    assert!(explicit.emb && explicit.pool);
+    assert!(!explicit.blocks && !explicit.slow);
+    assert!(F16Cfg::parse("mixed", true).keep_masters);
+}
+
+/// The pool-dispatched f16 tile writes the same rows as the inline one:
+/// the job carries row ranges, so a wrong split would leave gaps.
+#[test]
+fn f16_matmat_pool_matches_inline() {
+    let Some(pool) = WorkerPool::new_capped() else {
+        return;
+    };
+    if pool.workers() <= 1 {
+        return;
+    }
+    let (out_n, in_n, nt) = (96usize, 128usize, 17usize);
+    let mut seed = 0x5eed_1234u32;
+    let w: Vec<f32> = (0..out_n * in_n).map(|_| rng(&mut seed)).collect();
+    let x: Vec<f32> = (0..nt * in_n).map(|_| rng(&mut seed)).collect();
+    let wh = to_half(&w);
+    let mut inline = vec![0f32; nt * out_n];
+    let mut pooled = vec![0f32; nt * out_n];
+    matmat_rows(&x, nt, &[], Some(&wh), out_n, in_n, &mut inline, None, false);
+    matmat_rows(
+        &x,
+        nt,
+        &[],
+        Some(&wh),
+        out_n,
+        in_n,
+        &mut pooled,
+        Some(&pool),
+        false,
+    );
+    assert_eq!(inline, pooled, "pool split changed the f16 tile result");
+}
