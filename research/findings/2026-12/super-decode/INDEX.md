@@ -1226,3 +1226,13 @@ Fresh ingestion: recorded (6 recent). Citation follow: 2612.26350: 20 references
 - Rule: KEEP if >=0.05 better AND outside spread. dense_cos is **0.2575 better** with a smaller spread -> **KEEP**. This is comparable to mtp_hier3's -0.2029 and comes from a pure optimization axis.
 - The two are orthogonal (schedule x architecture) and should be combined in the next campaign (predicted additive or super-additive, to be measured).
 - Fresh ingestion: recorded (12 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 111: combination campaign (running)
+
+- Arms in ONE run: dense / mtp_hier3 / dense_cos / mtp_hier3_cos, 7 seeds, 2,400 steps; launched pid 421486 (combine.json, combine.log). Commands: py_compile exit 0; nohup launch.
+- Pre-registered: KEEP the combination if it beats the BETTER single arm (mtp_hier3 3.3458 or dense_cos 3.2921) by >=0.05 AND outside the spread.
+- Fresh ingestion: not recorded (network blocked). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+- No duplicate job.
