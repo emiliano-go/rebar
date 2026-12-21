@@ -1,0 +1,529 @@
+{
+ "summary": {
+  "n": 45,
+  "flat_em": 0.1778,
+  "verb": {
+   "exact": 0.0222,
+   "within5": 0.5333,
+   "mae": 37.29
+  },
+  "verb_obj": {
+   "exact": 0.0222,
+   "within5": 0.6444,
+   "mae": 37.16
+  },
+  "verb_obj_rec": {
+   "exact": 0.0222,
+   "within5": 0.6444,
+   "mae": 37.33
+  },
+  "survive": {
+   "verb": false,
+   "verb_obj": false,
+   "verb_obj_rec": false
+  },
+  "kill": {
+   "verb": true,
+   "verb_obj": true,
+   "verb_obj_rec": true
+  }
+ },
+ "rows": [
+  {
+   "qid": "0a995998",
+   "gold": 3,
+   "em": 0,
+   "verb": 20,
+   "verb_obj": 7,
+   "verb_obj_rec": 7,
+   "n_frames": 262,
+   "q_verbs": [
+    "pick",
+    "return"
+   ]
+  },
+  {
+   "qid": "6d550036",
+   "gold": 2,
+   "em": 1,
+   "verb": 5,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 247,
+   "q_verbs": [
+    "lead"
+   ]
+  },
+  {
+   "qid": "3a704032",
+   "gold": 3,
+   "em": 1,
+   "verb": 0,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 217,
+   "q_verbs": []
+  },
+  {
+   "qid": "c4a1ceb8",
+   "gold": 3,
+   "em": 1,
+   "verb": 22,
+   "verb_obj": 2,
+   "verb_obj_rec": 0,
+   "n_frames": 127,
+   "q_verbs": [
+    "use"
+   ]
+  },
+  {
+   "qid": "46a3abf7",
+   "gold": 3,
+   "em": 0,
+   "verb": 0,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 160,
+   "q_verbs": []
+  },
+  {
+   "qid": "2e6d26dc",
+   "gold": 5,
+   "em": 0,
+   "verb": 0,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 216,
+   "q_verbs": []
+  },
+  {
+   "qid": "gpt4_15e38248",
+   "gold": 4,
+   "em": 0,
+   "verb": 5,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 156,
+   "q_verbs": [
+    "buy",
+    "fix",
+    "sell"
+   ]
+  },
+  {
+   "qid": "88432d0a",
+   "gold": 4,
+   "em": 0,
+   "verb": 0,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 212,
+   "q_verbs": []
+  },
+  {
+   "qid": "80ec1f4f",
+   "gold": 2,
+   "em": 0,
+   "verb": 3,
+   "verb_obj": 2,
+   "verb_obj_rec": 2,
+   "n_frames": 105,
+   "q_verbs": [
+    "visit"
+   ]
+  },
+  {
+   "qid": "d23cf73b",
+   "gold": 4,
+   "em": 0,
+   "verb": 21,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 242,
+   "q_verbs": [
+    "cook"
+   ]
+  },
+  {
+   "qid": "d682f1a2",
+   "gold": 3,
+   "em": 0,
+   "verb": 18,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 149,
+   "q_verbs": [
+    "use"
+   ]
+  },
+  {
+   "qid": "2ce6a0f2",
+   "gold": 4,
+   "em": 1,
+   "verb": 4,
+   "verb_obj": 2,
+   "verb_obj_rec": 1,
+   "n_frames": 150,
+   "q_verbs": [
+    "attend"
+   ]
+  },
+  {
+   "qid": "00ca467f",
+   "gold": 2,
+   "em": 0,
+   "verb": 1,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 131,
+   "q_verbs": [
+    "go"
+   ]
+  },
+  {
+   "qid": "gpt4_31ff4165",
+   "gold": 4,
+   "em": 0,
+   "verb": 49,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 335,
+   "q_verbs": [
+    "use"
+   ]
+  },
+  {
+   "qid": "eeda8a6d",
+   "gold": 17,
+   "em": 0,
+   "verb": 0,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 148,
+   "q_verbs": []
+  },
+  {
+   "qid": "2788b940",
+   "gold": 5,
+   "em": 1,
+   "verb": 1,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 229,
+   "q_verbs": [
+    "attend"
+   ]
+  },
+  {
+   "qid": "9d25d4e0",
+   "gold": 3,
+   "em": 0,
+   "verb": 0,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 255,
+   "q_verbs": []
+  },
+  {
+   "qid": "60472f9c",
+   "gold": 2,
+   "em": 0,
+   "verb": 0,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 143,
+   "q_verbs": []
+  },
+  {
+   "qid": "a9f6b44c",
+   "gold": 2,
+   "em": 0,
+   "verb": 0,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 98,
+   "q_verbs": []
+  },
+  {
+   "qid": "e3038f8c",
+   "gold": 99,
+   "em": 0,
+   "verb": 0,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 141,
+   "q_verbs": []
+  },
+  {
+   "qid": "1a8a66a6",
+   "gold": 2,
+   "em": 1,
+   "verb": 0,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 237,
+   "q_verbs": []
+  },
+  {
+   "qid": "c2ac3c61",
+   "gold": 5,
+   "em": 0,
+   "verb": 0,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 62,
+   "q_verbs": []
+  },
+  {
+   "qid": "bf659f65",
+   "gold": 3,
+   "em": 0,
+   "verb": 0,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 125,
+   "q_verbs": []
+  },
+  {
+   "qid": "gpt4_2f91af09",
+   "gold": 23,
+   "em": 0,
+   "verb": 18,
+   "verb_obj": 2,
+   "verb_obj_rec": 0,
+   "n_frames": 267,
+   "q_verbs": [
+    "start"
+   ]
+  },
+  {
+   "qid": "81507db6",
+   "gold": 3,
+   "em": 0,
+   "verb": 4,
+   "verb_obj": 1,
+   "verb_obj_rec": 0,
+   "n_frames": 158,
+   "q_verbs": [
+    "attend"
+   ]
+  },
+  {
+   "qid": "2311e44b",
+   "gold": 190,
+   "em": 0,
+   "verb": 48,
+   "verb_obj": 1,
+   "verb_obj_rec": 0,
+   "n_frames": 126,
+   "q_verbs": [
+    "leave",
+    "read"
+   ]
+  },
+  {
+   "qid": "a11281a2",
+   "gold": 100,
+   "em": 0,
+   "verb": 0,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 198,
+   "q_verbs": []
+  },
+  {
+   "qid": "4f54b7c9",
+   "gold": 5,
+   "em": 0,
+   "verb": 0,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 121,
+   "q_verbs": []
+  },
+  {
+   "qid": "f35224e0",
+   "gold": 27,
+   "em": 0,
+   "verb": 15,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 48,
+   "q_verbs": [
+    "build"
+   ]
+  },
+  {
+   "qid": "6456829e",
+   "gold": 8,
+   "em": 0,
+   "verb": 2,
+   "verb_obj": 1,
+   "verb_obj_rec": 0,
+   "n_frames": 97,
+   "q_verbs": [
+    "plant"
+   ]
+  },
+  {
+   "qid": "a4996e51",
+   "gold": 50,
+   "em": 0,
+   "verb": 23,
+   "verb_obj": 6,
+   "verb_obj_rec": 6,
+   "n_frames": 128,
+   "q_verbs": [
+    "work"
+   ]
+  },
+  {
+   "qid": "681a1674",
+   "gold": 2,
+   "em": 1,
+   "verb": 5,
+   "verb_obj": 1,
+   "verb_obj_rec": 1,
+   "n_frames": 55,
+   "q_verbs": [
+    "watch"
+   ]
+  },
+  {
+   "qid": "4adc0475",
+   "gold": 5,
+   "em": 1,
+   "verb": 0,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 128,
+   "q_verbs": []
+  },
+  {
+   "qid": "a1cc6108",
+   "gold": 11,
+   "em": 0,
+   "verb": 0,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 83,
+   "q_verbs": []
+  },
+  {
+   "qid": "9ee3ecd6",
+   "gold": 100,
+   "em": 0,
+   "verb": 0,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 61,
+   "q_verbs": []
+  },
+  {
+   "qid": "0ea62687",
+   "gold": 2,
+   "em": 0,
+   "verb": 0,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 123,
+   "q_verbs": []
+  },
+  {
+   "qid": "67e0d0f2",
+   "gold": 20,
+   "em": 0,
+   "verb": 0,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 128,
+   "q_verbs": []
+  },
+  {
+   "qid": "ba358f49",
+   "gold": 33,
+   "em": 0,
+   "verb": 0,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 89,
+   "q_verbs": []
+  },
+  {
+   "qid": "157a136e",
+   "gold": 43,
+   "em": 0,
+   "verb": 0,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 115,
+   "q_verbs": []
+  },
+  {
+   "qid": "c18a7dc8",
+   "gold": 7,
+   "em": 0,
+   "verb": 0,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 58,
+   "q_verbs": []
+  },
+  {
+   "qid": "55241a1f",
+   "gold": 33,
+   "em": 0,
+   "verb": 51,
+   "verb_obj": 38,
+   "verb_obj_rec": 37,
+   "n_frames": 170,
+   "q_verbs": [
+    "live"
+   ]
+  },
+  {
+   "qid": "a346bb18",
+   "gold": 12,
+   "em": 0,
+   "verb": 0,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 96,
+   "q_verbs": []
+  },
+  {
+   "qid": "37f165cf",
+   "gold": 856,
+   "em": 0,
+   "verb": 7,
+   "verb_obj": 3,
+   "verb_obj_rec": 2,
+   "n_frames": 78,
+   "q_verbs": [
+    "finish"
+   ]
+  },
+  {
+   "qid": "8e91e7d9",
+   "gold": 4,
+   "em": 0,
+   "verb": 0,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 78,
+   "q_verbs": []
+  },
+  {
+   "qid": "21d02d0d",
+   "gold": 2,
+   "em": 0,
+   "verb": 4,
+   "verb_obj": 0,
+   "verb_obj_rec": 0,
+   "n_frames": 115,
+   "q_verbs": [
+    "work"
+   ]
+  }
+ ]
+}

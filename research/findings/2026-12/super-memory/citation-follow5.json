@@ -1,0 +1,62 @@
+[
+ {
+  "seed": "2612.10029",
+  "id": "2605.24703",
+  "title": "TS-Skill: A Benchmark for Evaluating Analytical Skills in Time-Series Question Answering",
+  "date": "2026-05-23"
+ },
+ {
+  "seed": "2612.10029",
+  "id": "2402.13446",
+  "title": "Large Language Models for Data Annotation and Synthesis: A Survey",
+  "date": "2024-02-21"
+ },
+ {
+  "seed": "2612.10029",
+  "id": "2401.01883",
+  "title": "Mining temporal attack patterns from cyberthreat intelligence reports",
+  "date": "2024-01-03"
+ },
+ {
+  "seed": "2612.10029",
+  "id": "2306.05685",
+  "title": "Judging LLM-as-a-judge with MT-Bench and Chatbot Arena",
+  "date": "2023-06-09"
+ },
+ {
+  "seed": "2612.10029",
+  "id": "2303.15056",
+  "title": "ChatGPT outperforms crowd workers for text-annotation tasks",
+  "date": "2023-03-27"
+ },
+ {
+  "seed": "2612.10029",
+  "id": "2212.10560",
+  "title": "Self-Instruct: Aligning Language Models with Self-Generated Instructions",
+  "date": "2022-12-20"
+ },
+ {
+  "seed": "2612.10029",
+  "id": "2212.10450",
+  "title": "Is GPT-3 a Good Data Annotator?",
+  "date": "2022-12-20"
+ },
+ {
+  "seed": "2612.10029",
+  "id": "2212.08620",
+  "title": "POTATO: The Portable Text Annotation Tool",
+  "date": "2022-12-16"
+ },
+ {
+  "seed": "2612.10029",
+  "id": "2108.13487",
+  "title": "Want To Reduce Labeling Cost? GPT-3 Can Help",
+  "date": "2021-08-30"
+ },
+ {
+  "seed": "2612.10029",
+  "id": "1803.09010",
+  "title": "Datasheets for datasets",
+  "date": "2018-03-23"
+ }
+]
