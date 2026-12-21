@@ -3221,3 +3221,31 @@ Query: cs.LG optimization. IDs and titles; abstracts in `data/arxiv-cycle114.jso
 | 2612.30696 | 2026-12-18 | The information cost of depth in random ReLU networks |
 | 2612.30693 | 2026-12-18 | Learning Dynamics for Feedback-Aware Recursive Self-Improvement |
 | 2612.30689 | 2026-12-18 | Quantum Algorithms for Risk-Sensitive Bandits: Matching Upper and Lower Bounds for Quantum CVaR Estimation |
+
+
+## Cycle 115 fresh ingestion (20 recent, 0 background)
+
+Query: cs.LG weight decay. IDs and titles; abstracts in `data/arxiv-cycle115.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.30934 | 2026-12-18 | GLOO: Hyperparameter-Free Regularization via Geometric Leave-One-Out and Layer-Wise Renormalization Group |
+| 2612.29615 | 2026-12-17 | Selecting Weight Decay Parameters in a Single Pass |
+| 2612.25545 | 2026-12-15 | Count the Books, Not the Words: Scaling Laws for Neural PDE Surrogates in Physics |
+| 2612.24452 | 2026-12-15 | Coupled Weight Decay Inflates Forgetting in Continual Learning |
+| 2612.23664 | 2026-12-15 | InDIM: Compact Encoders for Indian Languages |
+| 2612.21198 | 2026-12-13 | Practical Implications of Softmax and Cross-Entropy Numerical Issues |
+| 2612.15423 | 2026-12-09 | One-Step Feature Learning in Two-Layer Networks: Polynomial Features |
+| 2612.13412 | 2026-12-08 | Order, Exposure, or Support? Disentangling Curriculum Effects on Grokking |
+| 2612.12720 | 2026-12-08 | VESPER: Variable-Specific Regularization for Enhancing Predictive Performance in Tabular Deep Learning |
+| 2612.12218 | 2026-12-07 | Backpropagation-Free Local Unsupervised Learning on Recurrent Neural Circuits |
+| 2612.10452 | 2026-12-07 | The Structural Bias of $\ell_2$-Regularized Cross-Entropy Heads in Class-Incremental Learning: Characterization, Limits, |
+| 2612.09583 | 2026-12-06 | The Role of Weight Decay in Training Data Reconstruction from Feature-Learning Networks |
+| 2612.09576 | 2026-12-06 | Residence and Escape in Stochastic AdamW |
+| 2612.05505 | 2026-12-03 | Language Model Circuits Use Fewer Neurons at Higher Learning Rates |
+| 2612.03180 | 2026-12-02 | Algebraic Generalization through Coherent Bridges: Grokking as a Delayed Regime |
+| 2612.01711 | 2026-12-01 | Noise Effects of CD-1 Training near the Mode-Learning Transition in Restricted Boltzmann Machines |
+| 2611.40743 | 2026-11-30 | Selective Weight Decay Opens Two Mismatches Between a Language Model and Its Embedding Table |
+| 2611.37201 | 2026-11-27 | Stochastic Gradient Descent Dynamics in Neural Networks with Exponential Spline Activations |
+| 2611.35176 | 2026-11-25 | Predicting Pulse Responses in Water Radiolysis with Compact World Models |
+| 2611.30005 | 2026-11-23 | Training Dynamics of Large State-Transition Models |
