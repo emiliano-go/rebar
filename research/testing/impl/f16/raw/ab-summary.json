@@ -1,0 +1,92 @@
+{
+ "f32": {
+  "1": {
+   "prefill_tok_s": 4236.0,
+   "decode_tok_s": 1179.0,
+   "prefill_ratio": 1.0,
+   "decode_ratio": 1.0,
+   "rss_mb": 19.9
+  },
+  "4": {
+   "prefill_tok_s": 4878.0,
+   "decode_tok_s": 3614.0,
+   "prefill_ratio": 1.0,
+   "decode_ratio": 1.0,
+   "rss_mb": 20.5
+  },
+  "8": {
+   "prefill_tok_s": 2688.0,
+   "decode_tok_s": 392.0,
+   "prefill_ratio": 1.0,
+   "decode_ratio": 1.0,
+   "rss_mb": 20.7
+  },
+  "16": {
+   "prefill_tok_s": 4788.0,
+   "decode_tok_s": 1349.0,
+   "prefill_ratio": 1.0,
+   "decode_ratio": 1.0,
+   "rss_mb": 20.8
+  }
+ },
+ "f16-all": {
+  "1": {
+   "prefill_tok_s": 2996.0,
+   "decode_tok_s": 3201.0,
+   "prefill_ratio": 0.7072710103871577,
+   "decode_ratio": 2.7150127226463106,
+   "rss_mb": 14.2
+  },
+  "4": {
+   "prefill_tok_s": 3691.0,
+   "decode_tok_s": 3893.0,
+   "prefill_ratio": 0.7566625666256662,
+   "decode_ratio": 1.0771997786386276,
+   "rss_mb": 14.2
+  },
+  "8": {
+   "prefill_tok_s": 1779.0,
+   "decode_tok_s": 387.0,
+   "prefill_ratio": 0.6618303571428571,
+   "decode_ratio": 0.9872448979591837,
+   "rss_mb": 14.3
+  },
+  "16": {
+   "prefill_tok_s": 2687.0,
+   "decode_tok_s": 1458.0,
+   "prefill_ratio": 0.5611946532999165,
+   "decode_ratio": 1.0808005930318754,
+   "rss_mb": 14.3
+  }
+ },
+ "f16-matvec": {
+  "1": {
+   "prefill_tok_s": 3389.0,
+   "decode_tok_s": 3036.0,
+   "prefill_ratio": 0.8000472143531634,
+   "decode_ratio": 2.5750636132315523,
+   "rss_mb": 14.1
+  },
+  "4": {
+   "prefill_tok_s": 1878.0,
+   "decode_tok_s": 4299.0,
+   "prefill_ratio": 0.3849938499384994,
+   "decode_ratio": 1.189540675152186,
+   "rss_mb": 14.1
+  },
+  "8": {
+   "prefill_tok_s": 1430.0,
+   "decode_tok_s": 600.0,
+   "prefill_ratio": 0.5319940476190477,
+   "decode_ratio": 1.530612244897959,
+   "rss_mb": 14.1
+  },
+  "16": {
+   "prefill_tok_s": 1774.0,
+   "decode_tok_s": 1506.0,
+   "prefill_ratio": 0.3705096073517126,
+   "decode_ratio": 1.1163825055596739,
+   "rss_mb": 14.2
+  }
+ }
+}

@@ -39,7 +39,7 @@
 //! dispatched to 16 logical threads measured slower than the same band on 8
 //! (each sibling's spin loop steals issue slots from the thread doing real
 //! work).
-use super::{attend_one, gemm_call, matmat_range, matvec, Job};
+use super::{attend_one, gemm_call, matmat_range, matmat_range_f16, matvec, Job};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 
@@ -59,6 +59,22 @@ impl Job {
                 let xt = unsafe { std::slice::from_raw_parts(xt as *const f32, nt * in_n) };
                 let w = unsafe { std::slice::from_raw_parts(w as *const f32, out_n * in_n) };
                 unsafe { matmat_range(&xt, nt, &w, out_n, in_n, out as *mut f32, lo, hi) };
+            }
+            Job::MatmatF16 {
+                xt,
+                nt,
+                wh,
+                out_n,
+                in_n,
+                out,
+                lo,
+                hi,
+            } => {
+                let xt = unsafe { std::slice::from_raw_parts(xt as *const f32, nt * in_n) };
+                let wh = unsafe { std::slice::from_raw_parts(wh as *const u16, out_n * in_n) };
+                unsafe {
+                    matmat_range_f16(&xt, nt, &wh, out_n, in_n, out as *mut f32, lo, hi)
+                };
             }
             Job::Gemm {
                 x,

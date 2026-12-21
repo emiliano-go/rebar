@@ -1,0 +1,53 @@
+REBAR_RS_F16=blocks RB_POOL=
+baseline       live     0.005 MB  peak     0.005 MB  RSS    2.8 MB  HWM    2.8 MB  [anon   0.2 pdir   0.2 pcln  0.4 shared  2.3] MB
+after-load     live     8.863 MB  peak     8.884 MB  RSS   11.9 MB  HWM   11.9 MB  [anon   8.8 pdir   8.8 pcln  0.8 shared  2.4] MB
+after-prefill  live     9.001 MB  peak     9.018 MB  RSS   12.7 MB  HWM   12.7 MB  [anon   9.2 pdir   9.2 pcln  0.8 shared  2.7] MB
+after-decode   live     9.018 MB  peak     9.034 MB  RSS   12.7 MB  HWM   12.7 MB  [anon   9.2 pdir   9.2 pcln  0.8 shared  2.7] MB
+
+phase totals (allocations >= 0 bytes, live may drop via frees):
+  pre        allocs       23  bytes      0.005 MB
+  load       allocs     1074  bytes     20.814 MB
+  post-load  allocs       18  bytes      0.003 MB
+  prefill    allocs   237517  bytes    782.312 MB
+  decode     allocs    14722  bytes     48.921 MB
+  end        allocs       13  bytes      0.003 MB
+
+allocations >= 1 KB, grouped by (phase, size), top 40 by bytes:
+        size  count    phase   total MB
+        9408   3404  prefill    32.0248
+       18816   1135  prefill    21.3562
+        4704   4539  prefill    21.3515
+        2352   6964  prefill    16.3793
+      262144     24     load     6.2915
+      131072     24     load     3.1457
+      135168     16     load     2.1627
+     1048576      2     load     2.0972
+     2097152      1     load     2.0972
+      196608      8     load     1.5729
+       65536     20     load     1.3107
+       98304      8     load     0.7864
+      524288      1     load     0.5243
+       32768     14     load     0.4588
+        1040    142  prefill     0.1477
+        4096     33     load     0.1352
+      133120      1     load     0.1331
+       65536      1  prefill     0.0655
+        2048     24     load     0.0492
+       10752      2  prefill     0.0215
+        5376      2  prefill     0.0108
+        8640      1     load     0.0086
+        8192      1  prefill     0.0082
+        2048      2  prefill     0.0041
+        4096      1  prefill     0.0041
+        3904      1     load     0.0039
+        1024      3      pre     0.0031
+        2688      1  prefill     0.0027
+        2048      1      pre     0.0020
+        1024      2 post-load     0.0020
+        2048      1 post-load     0.0020
+        1024      2  prefill     0.0020
+        2016      1  prefill     0.0020
+        1952      1     load     0.0020
+        1536      1  prefill     0.0015
+
+decode-phase allocations >= 1 KB: 0 (total 0 B)
