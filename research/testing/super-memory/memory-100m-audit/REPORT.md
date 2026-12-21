@@ -130,3 +130,19 @@ tokens (4x the 1.64M of the 50M run).
   the Chinchilla 20 t/p point.
 - Dense seed 1 was unfinished at audit time (step 800, 2.317): not audited, no
   verdict from it.
+
+## Provenance check on ckpt_ple_s0_tok.pt (closed)
+
+Independent verification of ddbb's reload diagnosis. With the run's own config
+(`gate_scalar=True`) the checkpoint reloads with **0 missing keys** and scores
+**val bpc 2.2681** (empty tables, as saved) / 2.2823 (tables rebuilt from the
+corpus), against the recorded 2.2713 - the difference is eval-window noise, not
+a provenance failure. The 5.81 figure comes from reloading with
+`gate_scalar=False`: the checkpoint's gate weights are `[1, 640]` (scalar)
+while a channel-gate model expects `[640, 640]`, so a reload that filters
+mismatched keys leaves 10 layers of gates at random init. In torch 2.15
+`strict=False` raises on that size mismatch rather than silently skipping
+(observed), so the 5.81 path must have filtered the keys. Fixed in commit
+`ada4c6e8` ("Reload scalar-gate checkpoints correctly in eval_recall"). The
+checkpoint also stores `tables: {}` - host tables are not saved and must be
+rebuilt for any evaluation that wants the memory read.
