@@ -87,6 +87,8 @@ sys.path.insert(0, HERE)
 os.environ["REBAR_TOTEM"] = "0"
 os.environ.setdefault("REBAR_DECODER", "0")
 
+import ptr_memory as PM  # noqa: E402
+
 MODEL_NAME = "rebar"
 
 #: The frozen abstention/veto organ, when this checkout has it.  Opt-in:
@@ -637,6 +639,64 @@ def _missing_required(calls, specs):
     return missing
 
 
+def _ptrmem_store(query, specs):
+    """The memory a BFCL instance's own material supplies: never the gold.
+
+    The user turn plus the offered functions' names, descriptions and
+    argument names.  The expected answer (``possible``) is not part of it.
+    """
+    docs = [query]
+    for name, (spec, arg_map, _dropped) in specs.items():
+        docs.append(str(name))
+        docs.append(str(spec.get("description") or ""))
+        params = spec.get("parameters")
+        if isinstance(params, dict):
+            for arg, decl in (params.get("properties") or {}).items():
+                docs.append("%s %s" % (
+                    arg, (decl or {}).get("description")
+                    if isinstance(decl, dict) else ""))
+        docs.extend(str(a) for a in arg_map)
+    return docs
+
+
+def _apply_ptrmem_calls(raw_calls, query, specs):
+    """Opt-in pointer-copy completion of string arguments.
+
+    Only a string argument is touched, only when the pointer's guard held on
+    a suffix of the value, and only with bytes attested in this instance's
+    own store.  The call structure (function name, argument names, non-string
+    values) is never changed, so the official checker sees the same shape.
+    """
+    cfg = PM.config_from_env()
+    mem = PM.PointerMemory(_ptrmem_store(query, specs), k=cfg["k"])
+    meta = {"args": 0, "changed": 0,
+            "oov_warning": mem.oov_warning(query),
+            "coverage": len(mem.recall(query.encode("utf-8"))),
+            "items": mem.n_items, "fired": 0, "match": 0, "share": 0.0,
+            "votes": 0}
+    out = []
+    for call in raw_calls:
+        new = {}
+        for name, args in call.items():
+            na = dict(args)
+            for arg, val in args.items():
+                if not isinstance(val, str) or len(val) < 3:
+                    continue
+                meta["args"] += 1
+                text, m = mem.complete(val.encode("utf-8"), guard=cfg["guard"],
+                                       max_bytes=cfg["max_bytes"])
+                if m.get("prefix_changed"):
+                    meta["changed"] += 1
+                    meta["fired"] += m["fired"]
+                    meta["match"] = max(meta["match"], m.get("match", 0))
+                    meta["share"] = max(meta["share"], m.get("share", 0.0))
+                    meta["votes"] = max(meta["votes"], m.get("votes", 0))
+                    na[arg] = text.decode("utf-8", "replace")
+            new[name] = na
+        out.append(new)
+    return out, PM.summarise(meta)
+
+
 def run_single_turn(category, instances, possible, data_dir, limit=0):
     """Official AST / relevance / irrelevance pass for one category."""
     import bfcl_run as _bf
@@ -652,6 +712,7 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
     rows = []
     for idx, inst in enumerate(instances):
         veto = None
+        ptrmeta = {}
         try:
             specs = _bf._instance_specs(inst["function"])
             ctl = _bf.tool_ctl.ToolCtl(
@@ -705,6 +766,9 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                         if retried \
                                 and _missing_required(retried, specs) < missing:
                             result, raw_calls = retry, retried
+            if raw_calls and PM.enabled("REBAR_BFCL_PTRMEM"):
+                raw_calls, ptrmeta = _apply_ptrmem_calls(
+                    raw_calls, query, specs)
             veto = None
             if raw_calls and ABSTAIN is not None and ABSTAIN.tools_enabled():
                 decision = ABSTAIN.decide_tools(
@@ -753,6 +817,7 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
             errors[error_type] = errors.get(error_type, 0) + 1
         rows.append({"id": inst["id"], "valid": bool(ok),
                      "error_type": error_type, "calls": calls,
+                     "ptrmem": ptrmeta,
                      "status": status, "vetoed": veto})
     return {"category": category,
             "accuracy": correct / max(1, len(instances)),
