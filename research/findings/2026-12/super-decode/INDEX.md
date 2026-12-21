@@ -717,3 +717,13 @@ OpenAlex promoted cited work W222053410: 'Statistical Significance Tests for Mac
 - Fresh recent ingestion: 12 papers on multi-token prediction inference (12 within 6 months), recorded in papers-read.
 - Citation-graph promotion: W2101105183 = 'BLEU: a method for automatic evaluation of machine translation' (2001-01-01).
 - No new mechanism probe this cycle: the session's remaining budget did not fit a comparable looped-depth or MTP run, and I did not report a non-comparable number. The ternary doc-split result stands (dense 4.6000 vs ternary 4.5651, gap -0.0349 inside seed spread).
+
+
+---
+
+# Cycle 68: looped-depth probe attempted, failed
+
+- Fresh recent ingestion: 10 papers on looped-transformer inference, 10/10 within 6 months (papers-read, data/arxiv-cycle68.json).
+- Looped-depth probe: attempted by re-applying the tiny MLP block twice with a residual. It FAILED with exit 1 (dimensional mismatch: after `fc2` the tensor is vocabulary-width and cannot re-enter `fc1`). No BPB number is claimed.
+- Citation follow: not recorded this cycle because the recording script aborted on the empty probe output.
+- This is a closed dead end for that loop formulation; a valid loop needs a same-width hidden block (e.g. loop only a 96->96 map), which is the next attempt.

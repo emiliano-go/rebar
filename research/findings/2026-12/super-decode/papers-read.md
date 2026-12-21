@@ -2494,3 +2494,21 @@ Query: multi-token prediction inference. IDs, dates, titles; abstracts in `data/
 | 2610.28998 | 2026-10-20 | FlashNext-RL: A System Optimization Study for Long-Horizon Agentic RL of Qwen3.8-Flash-Next |
 | 2610.28559 | 2026-10-20 | Large Flow Language Models |
 | 2610.24766 | 2026-10-17 | ECHO: Efficient Causal Self-Recursion Beyond Auxiliary Multi-Token Prediction |
+
+
+## Cycle 68 fresh ingestion (10 papers)
+
+Query: looped transformer inference. IDs, dates, titles; abstracts in `data/arxiv-cycle68.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.24410 | 2026-12-15 | Orthogonal Looped Transformer |
+| 2612.21644 | 2026-12-14 | Looped Transformers: From Parameter Efficiency to Inference-Time Scaling |
+| 2612.19950 | 2026-12-12 | Autonomous Self-Optimization of a Variable-Loop Transformer |
+| 2612.14519 | 2026-12-09 | LoopChem: Addressing Representation Alignment and Derivation-State Decay across Loops in Molecular String Generation |
+| 2612.12889 | 2026-12-08 | Depth Is Not Enough: Compositional Generalization in Looped Transformers |
+| 2612.11715 | 2026-12-07 | LoopViM: Looped Visual Memory Transformer |
+| 2612.07574 | 2026-12-04 | Contradictions Live in Cohomology |
+| 2612.07005 | 2026-12-04 | CED-Loop: Depth Looping for Memory-Bound Decoder Inference |
+| 2612.06316 | 2026-12-03 | LoopDrive: Compact End-to-End Autonomous Driving with Selectively Looped Transformers |
+| 2611.41582 | 2026-11-30 | Mixture of Looped Modalities |
