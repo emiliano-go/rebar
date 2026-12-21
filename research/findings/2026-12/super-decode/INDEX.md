@@ -870,3 +870,14 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - Reference means at 2,400 steps: dense 3.5332, mtp 3.4509.
 - Partial log at write time: dense 0 3.5184 None.
 - Fresh recent ingestion: 8 papers, 8 within 6 months. No dose-response re-test.
+
+
+---
+
+# Cycle 80: hierarchical MTP (still running) + citation follow
+
+- pid 152480 still running; mtp_hier arm has not printed. Available means: dense 3.5332, mtp 3.4509 (unchanged from the dose campaign - same seeds/config, which is a useful reproducibility check).
+- Pre-registered rule pending: KEEP mtp_hier if it beats mtp by >=0.05 BPB; KILL if worse by >0.1 or inside the seed spread.
+- Fresh recent ingestion: 8 papers, 8 within 6 months (data/arxiv-cycle80.json).
+- Citation follow (Semantic Scholar, the step missed in cycle 79): 2612.22688: 20 references, 19 arXiv IDs (2610.24206 2607.05147 2606.30560 2606.29537 2605.17613 2602.07223).
+- No duplicate job launched.
