@@ -1635,3 +1635,12 @@ Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 refe
 - Reopen training only for a paradigm that changes the learning signal or data in a way not yet tried (e.g., distillation from a stronger teacher, cross-view consistency), with a pre-registered same-run comparator and the conditional caveat first.
 - Real-arm LR transfer: relayed through the parent to e4ebebfd (not reachable from this session).
 - Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 146: transfer support, no new run
+
+- Real-arm LR transfer support is limited to the relayed package (cycle 137 synthesis: decay vs constant at matched average LR, 7 seeds, shape-vs-average decomposition). The real arm and its training entry are outside this worktree, and e4ebebfd is not reachable from this session.
+- Next credible learning-signal paradigm if training reopens: cross-view consistency (two augmented views of the same window, KL between their next-byte distributions), pre-registered against dense_cos. It is designed but NOT run.
+- Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.19421: 20 references, 20 arXiv IDs (2612.03418 2611.33896 2611.30205 2611.19896 2611.19649).
