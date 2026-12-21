@@ -1711,3 +1711,12 @@ Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 refe
 - Prepared comparison: the decision rule is arithmetic on the probe's own numbers - KEEP if refinement at <=K/2 steps has BPB <= AR BPB and the grammar FSM accepts every intermediate state; KILL if BPB > AR + 0.2 or any intermediate state is rejected. A tie within 0.05 is not a KEEP.
 - Supporting evidence I can add: the Lean commit invariant (Refine.lean, exit 0) and the measured AR reference (mtp_hier3 3.3458 / dense_cos 3.2912 BPB are training numbers, not the serving AR reference - the probe must use its own AR baseline).
 - Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 153: monitor, no duplicate
+
+- 5213eb29's refinement probe has not reported; no duplicate launched.
+- Fresh ingestion: 20 recent diffusion-LM decoding papers recorded (data/arxiv-cycle153.json).
+- No non-duplicative measurable artifact remains in this worktree for the refinement direction: the harness needs the decoder test path, and the training space is closed. The next in-scope measurable action is reading the probe's numbers when they land.
