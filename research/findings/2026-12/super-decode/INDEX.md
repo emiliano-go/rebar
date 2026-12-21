@@ -301,3 +301,26 @@ New conclusions:
 New conclusions:
 - **R1 The f16 slope is 1.7x the f32 slope** (0.2105 vs 0.1244 ms/row), which explains the crossover: f16 wins only when the intercept dominates.
 - **R2 The decisive shards are n=8 and n=24.** A measured crossover outside (16, 32) would falsify the linear cost model used across 24/26/27.
+
+---
+
+# Cycle 18: evidence ledger (measured vs modeled vs open)
+
+servegate binary still unavailable, so no n=8/n=24 shards were run; 28/29/30 measurements remain unclaimed.
+
+**Established by measurement on the real decoder**
+1. f16 weights: 2.45x at 1 thread, 3.0-3.5x decode in the per-band test, 0.89-0.91x prefill; it does not compose with multi-row (0.71x saturation at cap 64).
+2. Serving path: 353 rows/s at cap 64 vs 6,333 rows/s in the 64-row kernel; <=1.29 rows/step; J1-J3 all fail.
+3. Multi-row kernel: T(n)=4.70+0.185n ms, 2.0-2.9x cheaper per row at 64 than one-at-a-time.
+4. Layer skip: 1.54x/2.42x at 25%/50% with top-1 19%/6.4%; routed 6.9-12.3x, quality destroyed.
+5. Outcome-credited prefix eviction: value-preserved 0.979 vs LRU 0.473 at 2000 pages.
+6. Prefix restore is 1,991-5,363x cheaper than the prefill it replaces; tenant isolation costs 4.76x bytes.
+7. Integer-dot int8 kernel 2.05x at 128 rows; i8->f32 AVX2 1.00x.
+8. Pool ~56% of decode CPU in torch, but elision/distillation loses (KL 0.013-0.364); the fused grouped path already ships.
+9. Grammar branchpoint bytes 60.1% of emitted bytes with exact tree parity, but tree verify is 0.76-0.81x (best projected 1.29x).
+
+**Falsified as speed levers:** dispatch fusion, prefetch schedules, qualified speculation, per-band budgets, provenance FSM, f16+multi-row composition, L2-resident int8 shards, pool elision.
+
+**Modeled or interpolated (not measured):** decode cost model envelopes (24/26/27), precision crossover 26.8 rows with a 20.4-39.2 row fragility range (30), idle-prefix TTFT (20, qualified by 21).
+
+**Open measurements:** real batched-loop J1-J3 with end-to-end histograms; n=8/n=24 f16/f32 shards; quality/flip battery for f16; bg_cap sweep at saturation (28).
