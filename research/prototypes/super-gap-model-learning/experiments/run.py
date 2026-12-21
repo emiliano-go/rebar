@@ -33,6 +33,18 @@ RES = os.path.join(HERE, "..", "results")
 CORPUS = "/data/ornith-byte/corpus"
 
 
+def _load_prev(name):
+    """Merge new results into the existing JSON so a killed run keeps old ones."""
+    import json
+    path = os.path.join(RES, name)
+    if os.path.exists(path):
+        try:
+            return json.load(open(path))
+        except ValueError:
+            return {}
+    return {}
+
+
 def rpn_tensors(items, seq=64):
     X, A = tasks.pack_rpn(items, seq=seq)
     return X, A
@@ -307,7 +319,7 @@ def exp_engram(args):
     seeds = [int(s) for s in args.seeds.split(",")]
     tr = load_bytes(os.path.join(CORPUS, "train.bin"), 8_000_000)
     va = load_bytes(os.path.join(CORPUS, "val.bin"))
-    out = {}
+    out = _load_prev("engram.json")
     configs = [("dense", {}), ("engram", {"engram": 1, "engram_buckets": 1 << 15}),
                ("dense-big", {"big": 1})]
     want = getattr(args, "configs", "dense,engram,dense-big").split(",")
@@ -453,7 +465,7 @@ def eval_trace_tf(model, items, seq=128):
     mask = torch.zeros(len(texts), seq, dtype=torch.bool)
     for i, t in enumerate(texts):
         b = t.encode()[:seq + 1]
-        X[i, :len(b)] = torch.tensor(b)
+        X[i, :len(b)] = torch.tensor(list(b))
         j = t.encode().find(b" => ")
         mask[i, j + 3:len(b) - 1] = True
     model.eval()
@@ -465,7 +477,7 @@ def eval_trace_tf(model, items, seq=128):
 
 def exp_stack_trace(args):
     seeds = [int(s) for s in args.seeds.split(",")]
-    out = {}
+    out = _load_prev("stack-trace.json")
     for seed in seeds:
         ind = make_rpn_pool(150, 900 + seed, 4, 10)
         ood = make_rpn_pool(150, 950 + seed, 7, 14)
@@ -588,7 +600,7 @@ def train_trace_masked(model, pool, steps, batch=32, seed=0, lr=1e-3):
 
 def exp_trace_masked(args):
     seeds = [int(s) for s in args.seeds.split(",")]
-    out = {}
+    out = _load_prev("trace-masked.json")
     for seed in seeds:
         set_seed(seed)
         pool = make_rpn_pool(12000, 100 + seed, 4, 10)
