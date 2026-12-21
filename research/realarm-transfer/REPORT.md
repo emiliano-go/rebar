@@ -132,7 +132,47 @@ input (not fetched here): NVIDIA Nemotron Cascade-3
 (https://developer.nvidia.com/blog/introducing-nemotron-3-super-an-open-hybrid-mamba-transformer-moe-for-agentic-reasoning/).
 
 
-## 4. Sources
+## 4. Memory/PLE contradiction: controlled A/B (measured)
+
+After the first POC (memory worse than dense), a coordinating-agent sweep reported
+scalar-gated memory at BPB 0.4701 vs dense 0.7110. The exact config of that sweep
+is not in my context or workspace (searched /data/agent-work for its numbers,
+nothing found), so I controlled the factors I could: same harness, same corpus,
+same tokens, same seed, scalar gate, orders, gate init.
+
+d192/4L/4h/ffn384, seq128, batch8, 800 steps (819k tokens), seed 0, CPU:
+
+| arm | gate | orders | val bpb |
+|---|---|---|---|
+| dense | - | - | **2.3011** |
+| memory | scalar, init -2 | 2,3,4,5 | 4.1308 |
+| memory | scalar, init -2 | 2,3,4 | 4.0522 |
+| memory | scalar, init 0 | 2,3,4,5 | 4.3722 |
+
+Every memory arm loses by ~1.75-2.07 bpb; a zero gate init is worse than -2,
+and dropping the noisy order 5 helps slightly. This is consistent with the
+resolved explanation from the other POC: the copy/count readout pays a text-BPB
+tax, while its gain is on exact recall, not on text modelling.
+
+Hash-order check (the bug class reported in the other POC): this count store
+packs histories oldest-low and looks them up with the same function. Verified
+on a toy string: after `the quick brown f` the only next-byte entry is `o`
+(weight 0.5). No reversed-order bug here.
+
+Planted-fact recall (n=8, code planted in context, exact 4-digit match): dense
+0.000 and memory 0.000 at 256/512/1024 context. At this scale every arm is at
+the floor, so recall neither supports nor rejects the memory readout - it is
+unmeasurable here, not a negative. Two harness bugs found while rerunning it
+are fixed: checkpoints now carry unique per-arm paths (the earlier run loaded a
+checkpoint another run had overwritten), and the per-prompt count store is
+built with the model's own orders (the s234 arm crashed with
+`IndexError: index 3 is out of bounds for dimension 0 with size 3`).
+
+The real 3M-arm pointer-copy win (+12.6/+13.4 EM) stands as the retrieval
+result; the memory readout is not bpc-neutral yet, so no 10-20M/100M or hybrid
+Mamba run is attempted.
+
+## 5. Sources
 
 `research/realarm-transfer/SOURCES.md` lists the fresh scan and the Semantic
 Scholar citation follow with ids and dates. Primary reads (2026-12-21):
