@@ -364,6 +364,7 @@ impl Decoder {
                 .unwrap_or(0),
             rope_shared,
             debug: std::env::var("RB_DEBUG").is_ok(),
+            bi_block: false,
             trace: Vec::new(),
             st,
             exec: WorkerPool::new_capped(),

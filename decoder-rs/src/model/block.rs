@@ -299,7 +299,7 @@ impl Decoder {
         let att = sized(&mut s.att, n * h * hd);
         let blk = &self.blocks[li];
         let acc = sized(&mut s.acc, hd);
-        if n >= 16 {
+        if n >= 16 && !self.bi_block {
             if let Some(pool) = self.exec.as_ref() {
                 let q_ptr = q.as_ptr() as usize;
                 let kk_ptr = kk.as_ptr() as usize;
@@ -370,7 +370,7 @@ impl Decoder {
                             hd,
                             h,
                             hh,
-                            i,
+                            if self.bi_block { n - 1 } else { i },
                             scale,
                             use_exp,
                             acc,
@@ -399,7 +399,7 @@ impl Decoder {
                         hd,
                         h,
                         hh,
-                        i,
+                        if self.bi_block { n - 1 } else { i },
                         scale,
                         use_exp,
                         acc,
