@@ -1817,3 +1817,15 @@ READING: the LR-decay direction transfers (cosine > constant) but the magnitude 
 - Cross-check: the probe's softmax step (2.42 ms) matches the real attention segment measured in the decoder (2.41-3.08 ms), so the probe is not a toy outlier.
 - QUALITY IS THE OPEN BLOCKER: a fixed linear state loses exact windowed recall. The next test must be a hybrid (linear state + local window) on the battery, pre-registered: KEEP only if the battery is unchanged and the step gain stays >=5%; KILL on any recall regression.
 - Fresh ingestion: 20 recent linear-attention decode papers recorded (data/arxiv-cycle160.json). Citation follow (2612.26350): 20 references, 20 arXiv IDs.
+
+
+---
+
+# Cycle 161: hybrid (local window + linear state) recall probe - KILL on quality
+
+- Probe (hybrid-attn, R=64 H=4 W=128 D=32 L=32, one query equals one earlier key, target is its value): full softmax cosine 1.0000 at 3,433 us; pure linear state 0.4594 at 28,380 us; hybrid (32 local + linear for the rest) 0.4086 at 23,088 us.
+- Pre-registered: KEEP if hybrid recall is within 0.02 of softmax AND >=2x faster; KILL if recall drops >0.05. Measured recall gap 0.5914 -> **KILL**.
+- Interpretation: a 32-byte local window does not recover exact recall when the query key lies outside it; linear state interference dominates at D=32 with 128 keys.
+- Speed caveat: this harness rebuilds the state from the full context per call, so it is NOT the incremental cost model. Cycle 160's incremental probe (7.41x) remains the valid speed result; this cycle's slow numbers are not a speed claim against it.
+- Net: the hybrid direction is killed on quality, while the pure incremental speed result stays open only if a quality-preserving state representation is found.
+- Fresh ingestion: 16 recent hybrid/linear attention papers recorded (data/arxiv-cycle161.json). Citation follow (2612.26350): 20 references, 20 arXiv IDs.

@@ -1,0 +1,82 @@
+[
+ {
+  "id": "2612.31011",
+  "title": "FAHA-SR: A Frequency-Aware Hybrid Attention Framework For Efficient Image Super-Resolution",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2611.24809",
+  "title": "On-Policy Morphing into Hybrid Attention Models",
+  "published": "2026-11-18"
+ },
+ {
+  "id": "2611.16517",
+  "title": "UniSpark: Exploring Hybrid Attention for Multimodal Understanding and Generation",
+  "published": "2026-11-12"
+ },
+ {
+  "id": "2611.12062",
+  "title": "Translating KV Caches Between Hybrid-Attention Language Models: MLA Latents, Linear-Attention States and Sparse-Attention Indexers",
+  "published": "2026-11-09"
+ },
+ {
+  "id": "2610.25877",
+  "title": "DeltaTrace: Efficient Signed Attribution for Reasoning Language Models",
+  "published": "2026-10-19"
+ },
+ {
+  "id": "2610.10114",
+  "title": "Mechanics of Long-Context Hybrid Models Part 1.1: From Hybrid Attention to Hybrid Position",
+  "published": "2026-10-07"
+ },
+ {
+  "id": "2609.33051",
+  "title": "SketchSSM: Write to the Full State, Read from a Compact Sketch",
+  "published": "2026-09-27"
+ },
+ {
+  "id": "2609.32114",
+  "title": "Empowering Hybrid Attention Models on NPUs",
+  "published": "2026-09-26"
+ },
+ {
+  "id": "2609.31947",
+  "title": "On-Policy Attention Linearization",
+  "published": "2026-09-25"
+ },
+ {
+  "id": "2609.20744",
+  "title": "Video DeltaNet: A Video-Native Hybrid Attention for Livestream Video Generation",
+  "published": "2026-09-17"
+ },
+ {
+  "id": "2608.28158",
+  "title": "HARTS: A Prefix-Sharing Training System for Agentic RL with Hybrid-Attention Models",
+  "published": "2026-08-28"
+ },
+ {
+  "id": "2608.06628",
+  "title": "Retrofitting Linear Attention into Diffusion Language Models",
+  "published": "2026-08-06"
+ },
+ {
+  "id": "2608.01651",
+  "title": "Twig: Parallel and Memory-Efficient Tree Speculative Decoding for Hybrid-Attention LLMs",
+  "published": "2026-08-03"
+ },
+ {
+  "id": "2607.20062",
+  "title": "Solar Open 2 Technical Report",
+  "published": "2026-07-22"
+ },
+ {
+  "id": "2607.01299",
+  "title": "HYPIC: Position-Independent Caching for Hybrid-Attention LLM Serving",
+  "published": "2026-07-01"
+ },
+ {
+  "id": "2606.30562",
+  "title": "Morphing into Hybrid Attention Models",
+  "published": "2026-06-29"
+ }
+]
