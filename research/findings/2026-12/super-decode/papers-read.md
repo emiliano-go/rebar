@@ -2662,3 +2662,19 @@ Query: multi-token prediction verification. IDs, dates, titles; abstracts in `da
 | 2611.25813 | 2026-11-19 | Efficient and Robust Drafting with Multi-Token Prediction |
 | 2610.28619 | 2026-10-20 | Adaptive Multi-Token Prediction: How far should we go? |
 | 2610.20865 | 2026-10-14 | Long-Context Drafting Does Not Require Long-Context Drafters |
+
+
+## Cycle 80 fresh ingestion (8 papers)
+
+Query: hierarchical speculative decoding. IDs, dates, titles; abstracts in `data/arxiv-cycle80.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.22688 | 2026-12-14 | Coda: Efficient Long-Context LLM Serving via Lossless KV Cache Offloading |
+| 2612.15798 | 2026-12-09 | Beyond the Homogeneity Wall: A System-Level Perspective on Emerging Accelerators for Heterogeneous Agent Serving Clusters |
+| 2612.14420 | 2026-12-09 | HiDraft: Long Context Speculative Decoding with Hierarchical Drafter KV |
+| 2611.38629 | 2026-11-28 | JS$^2$: Joint Scheduling and Speculative Decoding for Efficient Agentic LLM Inference |
+| 2611.33985 | 2026-11-25 | MolGPAO: Molecular Generative Pre-trained Autoregressive Octrees with Seamless Speculative Decoding |
+| 2611.33004 | 2026-11-24 | LEGOSpec: A Composable and Efficient Framework for Speculative Draft Design and Training |
+| 2610.13708 | 2026-10-09 | Adaptive DHiSparse: Speculative Decoding over a Load-Adaptive KV Hierarchy |
+| 2610.13506 | 2026-10-09 | Lossless Inference Acceleration for ASR via EAGLE-Style Speculative Decoding |
