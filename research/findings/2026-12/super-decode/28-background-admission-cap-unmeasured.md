@@ -30,3 +30,7 @@ Admission caps are standard; the specific claim is that on a shared-weight CPU d
 
 ## Residual
 The four-configuration run did not complete within the tool budget on the loaded shared host (load average high from other agents), so this cycle reports the mechanism and the test, not the result. Rerun `deadline_floor.py` with `bg_cap` when the host is quiet; the patch is in `prototypes/super-decode/serving-sched/deadline_floor.py`.
+
+### Partial measurement (cycle 14)
+
+The full sweep did not return under host load. One tiny shard did: bg_cap=10, 120 interactive + 30 background requests (low load) -> rows/step 1.2, 583 rows/s, interactive e2e p99 29.6 ms, background e2e p99 100.6 ms. This is the low-load regime where the cap is unobservable (prediction 4), not evidence for or against the U-shape. No saturating-load numbers are claimed.

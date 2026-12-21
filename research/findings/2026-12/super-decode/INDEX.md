@@ -272,8 +272,20 @@ New conclusions:
 
 | # | Item | Result |
 |---|---|---|
-| [28](28-background-admission-cap-unmeasured.md) | Background admission cap | Prototype extended with `bg_cap`; the measurement run did not complete within the tool budget on the loaded host, so no numbers are claimed. Predictions: background e2e p99 is U-shaped in `bg_cap`, interactive p99 moves <10%, rows/s falls as the cap tightens. |
+| [28](28-background-admission-cap-unmeasured.md) | Background admission cap | Prototype extended with `bg_cap`; the measurement run did not complete within the tool budget on the loaded host, so no numbers are claimed. Predictions: background e2e p99 is U-shaped in `bg_cap`, interactive p99 moves <10%, rows/s falls as the cap tightens. Partial: one low-load shard at bg_cap=10 (583 rows/s, interactive e2e p99 29.6 ms, background 100.6 ms); no saturating-load numbers. |
 
 New conclusions:
 - **P1 The background tail needs its own admission**, not class priority (from 27).
 - **P2 A blocked measurement is reported as blocked.** No numbers were fabricated; the rerun is the residual.
+
+---
+
+# Cycle 15
+
+| # | Item | Result |
+|---|---|---|
+| [29](29-row-count-adaptive-precision.md) | Row-count-adaptive precision | Synthesis of measured f16 ratios (1.27x/0.94x/0.76x at 16/32/64 rows): switch to f16 only below the crossover. Predicts ~1.27x at cap 16, no loss at 64. Not yet run. |
+
+New conclusions:
+- **Q1 Precision is a scheduling decision, not a global setting.** The measured crossover between 16 and 32 rows is the switch point.
+- **Q2 The f16 parity risk stands.** A non-bit-exact path needs the battery at every cap where it is used.
