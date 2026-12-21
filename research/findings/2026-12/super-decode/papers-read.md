@@ -3117,3 +3117,23 @@ Query: learning rate small language model. IDs and titles; abstracts in `data/ar
 | 2611.26084 | 2026-11-19 | RL Can Only Reinforce What It Sees Succeed |
 | 2611.23832 | 2026-11-18 | A System 1 Decision Model for Medical Multiple-Choice Questions Built on Frozen Language Models |
 | 2611.13545 | 2026-11-10 | Closing the BF16-FP16 Convergence Speed Gap in RL Post-Training with Stochastic Rounding |
+
+
+## Cycle 109 fresh ingestion (12 recent, 0 background)
+
+Query: learning rate decay transformer. IDs and titles; abstracts in `data/arxiv-cycle109.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.25545 | 2026-12-15 | Count the Books, Not the Words: Scaling Laws for Neural PDE Surrogates in Physics |
+| 2612.08132 | 2026-11-30 | Beyond Vision-Language Pretraining: Distilling Longitudinal ECGs into Chest X-Ray Models |
+| 2611.26201 | 2026-11-19 | Learn, Freeze, and Transfer an Activation Function Across Architectures |
+| 2611.13297 | 2026-11-09 | Domain adaptation of a video Foundation model for Heart Failure Diagnosis from Echocardiography |
+| 2610.37062 | 2026-10-27 | EnergyCal: Taming Loss Spikes in Muon-Family Optimizers for Sparse MoE Training |
+| 2610.21993 | 2026-10-15 | Data-Efficient ConvNeXt Pretraining for High-Resolution Sentinel-1 GRD SAR Representation Learning |
+| 2610.00423 | 2026-09-30 | The Life Cycle of a Massive Activation: Stochastic Birth, Weight-Decay-Driven Growth, and Competitive Consolidation |
+| 2609.35392 | 2026-09-28 | The Hidden Ratio in Adam: Stable Structure, Compression, and Sign Dynamics |
+| 2609.26679 | 2026-09-22 | A Spectral Theory of Grokking: Weight Decay induces Feature Learning |
+| 2609.09863 | 2026-09-09 | Pretraining and Distillation Matter More Than Architecture Family for Label-Free Single-Cell Classification |
+| 2608.16958 | 2026-08-16 | ORViT-DR: Ordinally-Robust Hybrid ViT for Low-Resolution Diabetic Retinopathy Grading |
+| 2608.09417 | 2026-08-10 | Why Post-Norm Transformers Collapse: Attention Amplification and Gradient Repair Failure |
