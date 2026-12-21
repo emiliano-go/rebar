@@ -165,6 +165,7 @@ class PoolVariants:
         self.pool = pool
         self.full = pool.forward
         self.linear_maps = {}   # layer -> (d, d) applied as x @ W.T
+        self.residual_maps = {} # layer -> (d, d) correction on top of the top-1 expert
         self.student_nets = {}    # layer -> (A, B, C) SwiGLU
         self.linear_kl_maps = {}   # the same shapes, fitted by final-logit KL
         self.student_kl_nets = {}
@@ -256,6 +257,21 @@ class PoolVariants:
             out[mask] = out[mask] + 0.5 * self._expert(xg, e)
         return out
 
+    def _top1_rows(self, X, layer):
+        p = self.pool
+        probs = torch.softmax(p.routers[layer](X.float()), dim=-1)
+        topi = probs.topk(p.k, dim=-1).indices[..., 0]
+        out = torch.zeros_like(X)
+        for e in range(p.e):
+            mask = (topi == e)
+            if bool(mask.any()):
+                out[mask] = self._expert(X[mask], e)
+        return out
+
+    def top1_residual(self, x, layer):
+        """One routed expert plus a linear correction fitted to the full pool."""
+        return self._top1_rows(x, layer) + x @ self.residual_maps[layer].T
+
     def fixed_expert(self, x, layer, e):
         """One fixed expert for every token: the router removed entirely."""
         return self._expert(x, e)
@@ -293,6 +309,17 @@ class PoolVariants:
             lam = ridge * (torch.trace(XtX) / d).clamp_min(1e-8)
             W = torch.linalg.solve(XtX + lam * torch.eye(d), X.T @ Y)
             self.linear_maps[layer] = W.T  # out = x @ W.T
+
+    def fit_residual(self, caps, ridge=1e-4):
+        for layer, (X, Y) in caps.items():
+            X = X.float(); Y = Y.float()
+            base = self._top1_rows(X, layer)
+            R = Y - base
+            n, d = X.shape
+            XtX = X.T @ X
+            lam = ridge * (torch.trace(XtX) / d).clamp_min(1e-8)
+            W = torch.linalg.solve(XtX + lam * torch.eye(d), X.T @ R)
+            self.residual_maps[layer] = W.T
 
     def fit_student(self, caps, hidden=64, steps=1200, lr=3e-3):
         torch.manual_seed(0)
@@ -412,6 +439,7 @@ def quality_section(model, variants):
     out = {}
     for name in ("pool_off", "single_top1", "mean_all4", "mean_routed2",
                  "linear", "student", "grouped_exact", "grouped_mean_routed2",
+                 "top1_residual",
                  "linear_kl", "student_kl"):
         model.pool.forward = getattr(variants, name)
         got = eval_texts(model, TEXTS_TEST)
@@ -491,7 +519,7 @@ def speed_section(model, variants, caps):
 
     pool_ms = {}
     names = ["full", "grouped_exact", "grouped_mean_routed2", "single_top1",
-             "mean_all4", "mean_routed2", "linear", "student", "pool_off"]
+             "top1_residual", "mean_all4", "mean_routed2", "linear", "student", "pool_off"]
     # interleaved rounds: the box is shared, so a variant's absolute time in
     # one round is meaningless; the ratio inside a round is not.
     rounds = {n: [] for n in names}
@@ -557,6 +585,7 @@ def main():
     print("[fit] capturing train activations")
     caps_train = capture(model, TEXTS_TRAIN)
     variants.fit_linear(caps_train)
+    variants.fit_residual(caps_train)
     final_mse = variants.fit_student(caps_train)
     res["student_final_train_mse"] = final_mse
     print("  student final train MSE %.6f" % final_mse)
