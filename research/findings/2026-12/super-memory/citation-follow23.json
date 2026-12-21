@@ -1,0 +1,170 @@
+[
+ {
+  "seed": "2608.21265",
+  "id": "2603.00578",
+  "title": "Draft-Thinking: Learning Efficient Reasoning in Long Chain-of-Thought LLMs",
+  "date": "2026-02-28"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2602.10048",
+  "title": "Long Chain-of-Thought Compression via Fine-Grained Group Policy Optimization",
+  "date": "2026-02-10"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2602.08324",
+  "title": "Towards Efficient Large Language Reasoning Models via Extreme-Ratio Chain-of-Thought Compression",
+  "date": "2026-02-09"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2602.01472",
+  "title": "ConPress: Learning Efficient Reasoning from Multi-Question Contextual Pressure",
+  "date": "2026-02-01"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2601.20467",
+  "title": "CtrlCoT: Dual-Granularity Chain-of-Thought Compression for Controllable Reasoning",
+  "date": "2026-01-28"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2509.21743",
+  "title": "Retrieval-of-Thought: Efficient Reasoning via Reusing Thoughts",
+  "date": "2025-09-26"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2509.13237",
+  "title": "Metacognitive Reuse: Turning Recurring LLM Reasoning Into Concise Behaviors",
+  "date": "2025-09-16"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2505.16122",
+  "title": "Plan and Budget: Effective and Efficient Test-Time Scaling on Large Language Model Reasoning",
+  "date": "2025-05-22"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2505.13866",
+  "title": "Reasoning Path Compression: Compressing Generation Trajectories for Efficient LLM Reasoning",
+  "date": "2025-05-20"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2505.04881",
+  "title": "ConCISE: Confidence-guided Compression in Step-by-step Efficient Reasoning",
+  "date": "2025-05-08"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2502.18600",
+  "title": "Chain of Draft: Thinking Faster by Writing Less",
+  "date": "2025-02-25"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2502.12067",
+  "title": "TokenSkip: Controllable Chain-of-Thought Compression in LLMs",
+  "date": "2025-02-17"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2409.12122",
+  "title": "Qwen2.5-Math Technical Report: Toward Mathematical Expert Model via Self-Improvement",
+  "date": "2024-09-18"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2407.21783",
+  "title": "The Llama 3 Herd of Models",
+  "date": "2024-07-31"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2402.02057",
+  "title": "Break the Sequential Dependency of LLM Inference Using Lookahead Decoding",
+  "date": "2024-02-03"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2401.15077",
+  "title": "EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty",
+  "date": "2024-01-26"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2401.10774",
+  "title": "Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads",
+  "date": "2024-01-19"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2401.03462",
+  "title": "Long Context Compression with Activation Beacon",
+  "date": "2024-01-07"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2310.06839",
+  "title": "LongLLMLingua: Accelerating and Enhancing LLMs in Long Context Scenarios via Prompt Compression",
+  "date": "2023-10-10"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2310.04408",
+  "title": "RECOMP: Improving Retrieval-Augmented LMs with Compression and Selective Augmentation",
+  "date": "2023-10-06"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2309.06180",
+  "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+  "date": "2023-09-12"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2301.00774",
+  "title": "SparseGPT: Massive Language Models Can Be Accurately Pruned in One-Shot",
+  "date": "2023-01-02"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2211.17192",
+  "title": "Fast Inference from Transformers via Speculative Decoding",
+  "date": "2022-11-30"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2210.09261",
+  "title": "Challenging BIG-Bench Tasks and Whether Chain-of-Thought Can Solve Them",
+  "date": "2022-10-17"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2110.14168",
+  "title": "Training Verifiers to Solve Math Word Problems",
+  "date": "2021-10-27"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2103.03874",
+  "title": "Measuring Mathematical Problem Solving With the MATH Dataset",
+  "date": "2021-03-05"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2101.06804",
+  "title": "What Makes Good In-Context Examples for GPT-3?",
+  "date": "2021-01-17"
+ },
+ {
+  "seed": "2608.21265",
+  "id": "2009.03300",
+  "title": "Measuring Massive Multitask Language Understanding",
+  "date": "2020-09-07"
+ }
+]
