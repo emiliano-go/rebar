@@ -1743,3 +1743,13 @@ Cycle 153 citation follow (2612.26350): 20 references, 20 arXiv IDs (2612.11533 
 - No duplicate launched.
 - Fresh ingestion: 20 recent diffusion/inference papers recorded (data/arxiv-cycle155.json). Citation follow (2612.26350): 20 references, 20 arXiv IDs.
 - Pre-registered comparison unchanged: KEEP if <=K/2 steps BPB<=same-harness AR with the FSM accepting all intermediates; KILL if BPB>AR+0.2 or any intermediate rejected.
+
+
+---
+
+# Cycle 156
+
+- Refinement probe: no results visible yet (worktree has no testing output); no duplicate launched.
+- Fresh ingestion: 20 recent diffusion-serving papers recorded (data/arxiv-cycle156.json).
+- Citation follow (2612.26350): 20 references, 20 arXiv IDs.
+- Comparison rule unchanged.
