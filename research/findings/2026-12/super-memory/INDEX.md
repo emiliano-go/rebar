@@ -1392,3 +1392,42 @@ The control cannot share the signal, and the method still loses: r@10 .021 is fa
 - Slot extraction is a hand-written noun/verb heuristic; a parser could change coverage.
 - One control seed, 240 rows with slots.
 - The table stores surface object phrases; no normalization beyond stemming.
+
+---
+
+# Cycle 30 - learned slot tagger: synthetic perfection does not transfer
+
+Date 2026-12-21.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan21.py`, exit 0: 26 new records, all submitted 2026-06-21..2026-12-21 (semantic parsing, slot filling, event extraction, certified views) in `fresh-ingest21.json`.
+- `follow_refs21.py`, exit 0: 10 references from cross-domain event extraction (2608.23261); 0 recent (`citation-follow21.json`).
+
+## Measured: hashed n-gram slot tagger
+
+Command: `python3 learned_slot_probe.py`, exit 0, 45.5 s. 4-class token tagger (other/entity/attribute/value) over hashed n-gram features (2,048 buckets), trained on 2,000 synthetic template sentences and applied to LME evidence.
+
+| Metric | Value |
+|---|---|
+| synthetic held-out macro-F1 | **1.0000** |
+| LME rows with a table | 499 |
+| r@1 / r@5 / r@10 | .0120 / .0120 / .0140 |
+| cross-entity control r@10 | .0040 |
+| margin | .0100 |
+| survive (F1 >= .80, r@10 >= .20, margin >= .10) | false |
+| kill (F1 < .60 or margin < .05) | **true** |
+
+## Reading
+
+The synthetic tagger is perfect because the templates are too easy, and that perfection does not transfer: LME r@10 is .014 against a control .004. Improving the parser with synthetic supervision is killed. The extraction wall needs the real distribution (or a much stronger semantic model), not another synthetic labeler. This is the same conclusion as the four extraction substrates, now with a learned tagger.
+
+## Lean
+
+`~/.elan/bin/lean SlotKey.lean`, Lean 4.37.1 core, exit 0 (lookup invariant rechecked). No new theorem applies to the learned tagger: its result is empirical, not a mathematical identity. No Lean GUI.
+
+## Residual
+
+- Synthetic templates are narrow; a harder generator might reduce synthetic F1 and change the story, but the LME transfer is the decisive number.
+- Hashed features 2,048 buckets, one seed, 4-class scheme.
+- The LME table uses surface spans from the tagger; no normalization beyond lowercasing.

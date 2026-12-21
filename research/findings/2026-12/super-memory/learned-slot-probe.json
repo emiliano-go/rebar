@@ -1,0 +1,11 @@
+{
+ "synthetic_macro_f1": 1.0,
+ "lme_n": 499,
+ "r1": 0.012,
+ "r5": 0.012,
+ "r10": 0.014,
+ "control_r10": 0.004,
+ "margin": 0.01,
+ "survive": false,
+ "kill": true
+}

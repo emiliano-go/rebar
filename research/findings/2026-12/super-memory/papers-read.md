@@ -2076,3 +2076,53 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 2310.08560 | MemGPT: Towards LLMs as Operating Systems | 2023-10-12 | C | 2611.25123 |
 | 2309.06180 | Efficient Memory Management for Large Language Model Serving with PagedAttention | 2023-09-12 | C | 2611.25123 |
 | 2307.03172 | Lost in the Middle: How Language Models Use Long Contexts | 2023-07-06 | C | 2611.25123 |
+
+## Cycle 30 fresh arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+26 new records from recent-only queries on semantic parsing/slot filling/event extraction plus certified views. Depth **A** = abstract screened.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2612.23664 | InDIM: Compact Encoders for Indian Languages | 2026-12-15 | A | https://arxiv.org/abs/2612.23664 |
+| 2612.17493 | DAG-KBQA: Generating and Retrieving Logical Forms for Knowledge Base Question Answering via Directed Acyclic Graph Topology | 2026-12-09 | A | https://arxiv.org/abs/2612.17493 |
+| 2611.36385 | Falcon: Fast, Lightweight, and Robust Cascade for Oracle-Efficient Semantic Filtering | 2026-11-26 | A | https://arxiv.org/abs/2611.36385 |
+| 2611.15463 | Right Answers, Inconsistent Evidence: Source-Level Counterfactual Auditing of Large Audio-Language Models | 2026-11-11 | A | https://arxiv.org/abs/2611.15463 |
+| 2611.07464 | FINCOSMOS: An Open-World Evaluation Paradigm for Agents in Finance | 2026-11-05 | A | https://arxiv.org/abs/2611.07464 |
+| 2611.05612 | Whiel: A Neurosymbolic Platform for Certified Relational Program Verification | 2026-11-03 | A | https://arxiv.org/abs/2611.05612 |
+| 2612.27248 | Compile-on-Read or Compile-on-Write? A Hybrid Context Graph for Agentic Retrieval | 2026-10-27 | A | https://arxiv.org/abs/2612.27248 |
+| 2610.37982 | Revision-Bound Evidence Cuts: Authenticated Queries and Contextual Witness Capacity | 2026-10-27 | A | https://arxiv.org/abs/2610.37982 |
+| 2610.37055 | Blindfold: Keeping the Audit Coin Secret from LLM Agents | 2026-10-27 | A | https://arxiv.org/abs/2610.37055 |
+| 2610.34343 | Xing USP: A Cross-Family Semantic Contract for Information Extraction and Intent-Slot Parsing | 2026-10-25 | A | https://arxiv.org/abs/2610.34343 |
+| 2610.19474 | When Agent Memory Needs to Compute: Evidence Access and Executable Aggregation | 2026-10-14 | A | https://arxiv.org/abs/2610.19474 |
+| 2610.18060 | A Benchmark for Bangla Task-Oriented Dialogue Understanding | 2026-10-13 | A | https://arxiv.org/abs/2610.18060 |
+| 2610.12768 | Semantic Views: Certified Reuse of LLM Labels Across Semantic Queries | 2026-10-08 | A | https://arxiv.org/abs/2610.12768 |
+| 2609.34584 | In-game Toxic Detection: Bi-directional Representations with Attention Residuals | 2026-09-28 | A | https://arxiv.org/abs/2609.34584 |
+| 2609.32456 | Seeing Parts, Reasoning about Worlds: Visual Inference under Partial Observation | 2026-09-26 | A | https://arxiv.org/abs/2609.32456 |
+| 2609.29230 | EAGER: Enhancing Generative Event Extraction via Reinforcement Learning with Verifiable Rewards | 2026-09-24 | A | https://arxiv.org/abs/2609.29230 |
+| 2609.30017 | Canopy: Exploiting Piecewise Smooth Tree Priors for Multi-Fidelity Bandits | 2026-09-24 | A | https://arxiv.org/abs/2609.30017 |
+| 2609.28693 | Progressive Skill Discovery as Access Control for Tool-Using LLM Agents: Structural Governance through Role-Scoped Capability Delivery | 2026-09-23 | A | https://arxiv.org/abs/2609.28693 |
+| 2609.01466 | Parsing the Stream: A Live Trace Model for Long-Horizon Agents and Their Observers | 2026-09-01 | A | https://arxiv.org/abs/2609.01466 |
+| 2608.23261 | A Scalable Cross-Domain Event Extraction System via a Unified Generative Training Framework | 2026-08-24 | A | https://arxiv.org/abs/2608.23261 |
+| 2608.23235 | A Multi-Domain and Multi-Task Generative Framework with Explicit Task and Domain Conditioning for Cross-Domain Event Extraction | 2026-08-24 | A | https://arxiv.org/abs/2608.23235 |
+| 2608.21927 | Bi-EZP: LLM-Guided Bilevel Program Evolution for Ensemble Zero-Cost Proxy Discovery | 2026-08-22 | A | https://arxiv.org/abs/2608.21927 |
+| 2608.18689 | Aslema at NADI 2026: Data Augmentation for Intent Recognition and Slot Filling | 2026-08-19 | A | https://arxiv.org/abs/2608.18689 |
+| 2608.11181 | How to Verify Probabilistic Consistency of Predictive Models | 2026-08-11 | A | https://arxiv.org/abs/2608.11181 |
+| 2607.04735 | Identifiability of Relational Queries in Multi-View Pretraining | 2026-07-06 | A | https://arxiv.org/abs/2607.04735 |
+| 2606.26775 | Evaluation Pitfalls and Challenges in Multimedia Event Extraction | 2026-06-25 | A | https://arxiv.org/abs/2606.26775 |
+
+### Citation follow from cycle-30 seed (2608.23261 cross-domain event extraction)
+
+10 references via Semantic Scholar; 0 recent. Depth **C** = metadata screened.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2311.09562 | TextEE: Benchmark, Reevaluation, Reflections, and Future Challenges in Event Extraction | 2023-11-16 | C | 2608.23261 |
+| 2310.03668 | GoLLIE: Annotation Guidelines improve Zero-Shot Information-Extraction | 2023-10-05 | C | 2608.23261 |
+| 2305.16734 | AMPERE: AMR-Aware Prefix for Generation-Based Event Argument Extraction Model | 2023-05-26 | C | 2608.23261 |
+| 2304.08085 | InstructUIE: Multi-task Instruction Tuning for Unified Information Extraction | 2023-04-17 | C | 2608.23261 |
+| 2303.09093 | GLEN: General-Purpose Event Detection for Thousands of Types | 2023-03-16 | C | 2608.23261 |
+| 2205.12585 | TAGPRIME: A Unified Framework for Relational Structure Extraction | 2023 | C | 2608.23261 |
+| 2108.12724 | DEGREE: A Data-Efficient Generation-Based Event Extraction Model | 2021-08-29 | C | 2608.23261 |
+| 2104.05919 | Document-Level Event Argument Extraction by Conditional Generation | 2021-04-13 | C | 2608.23261 |
+| 1911.03766 | Multi-Sentence Argument Linking | 2019-11-09 | C | 2608.23261 |
+| 1910.10683 | Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer | 2019-10-23 | C | 2608.23261 |

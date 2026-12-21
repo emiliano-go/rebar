@@ -1,0 +1,62 @@
+[
+ {
+  "seed": "2608.23261",
+  "id": "2311.09562",
+  "title": "TextEE: Benchmark, Reevaluation, Reflections, and Future Challenges in Event Extraction",
+  "date": "2023-11-16"
+ },
+ {
+  "seed": "2608.23261",
+  "id": "2310.03668",
+  "title": "GoLLIE: Annotation Guidelines improve Zero-Shot Information-Extraction",
+  "date": "2023-10-05"
+ },
+ {
+  "seed": "2608.23261",
+  "id": "2305.16734",
+  "title": "AMPERE: AMR-Aware Prefix for Generation-Based Event Argument Extraction Model",
+  "date": "2023-05-26"
+ },
+ {
+  "seed": "2608.23261",
+  "id": "2304.08085",
+  "title": "InstructUIE: Multi-task Instruction Tuning for Unified Information Extraction",
+  "date": "2023-04-17"
+ },
+ {
+  "seed": "2608.23261",
+  "id": "2303.09093",
+  "title": "GLEN: General-Purpose Event Detection for Thousands of Types",
+  "date": "2023-03-16"
+ },
+ {
+  "seed": "2608.23261",
+  "id": "2205.12585",
+  "title": "TAGPRIME: A Unified Framework for Relational Structure Extraction",
+  "date": "2023"
+ },
+ {
+  "seed": "2608.23261",
+  "id": "2108.12724",
+  "title": "DEGREE: A Data-Efficient Generation-Based Event Extraction Model",
+  "date": "2021-08-29"
+ },
+ {
+  "seed": "2608.23261",
+  "id": "2104.05919",
+  "title": "Document-Level Event Argument Extraction by Conditional Generation",
+  "date": "2021-04-13"
+ },
+ {
+  "seed": "2608.23261",
+  "id": "1911.03766",
+  "title": "Multi-Sentence Argument Linking",
+  "date": "2019-11-09"
+ },
+ {
+  "seed": "2608.23261",
+  "id": "1910.10683",
+  "title": "Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer",
+  "date": "2019-10-23"
+ }
+]
