@@ -1,0 +1,291 @@
+{
+ "before": "/data/agent-work/wt-test-bfcl-fusion/research/testing/bfcl/fusion/before.json",
+ "after": "/data/agent-work/wt-test-bfcl-fusion/research/testing/bfcl/fusion/after.json",
+ "sections": {
+  "simple_ast_non_live": {
+   "before": 0.33666666666666667,
+   "after": 0.3441666666666667,
+   "delta_pp": 0.7500000000000007
+  },
+  "non_live": {
+   "before": 0.37666666666666665,
+   "after": 0.38116666666666665,
+   "delta_pp": 0.4500000000000004
+  },
+  "live": {
+   "before": 0.4629053753887161,
+   "after": 0.4646823633940471,
+   "delta_pp": 0.17769880053309928
+  },
+  "multi_turn": {
+   "before": 0.0325,
+   "after": 0.0325,
+   "delta_pp": 0.0
+  },
+  "overall": {
+   "before": 0.2906906806851276,
+   "after": 0.29278301002023793,
+   "delta_pp": 0.20923293351103323
+  }
+ },
+ "categories": {
+  "simple": {
+   "n": 400,
+   "before_correct": 236,
+   "after_correct": 245,
+   "delta_pp": 2.2500000000000075,
+   "gained": 9,
+   "lost": 0,
+   "mcnemar_p": 0.00390625,
+   "calls_before": 401,
+   "calls_after": 375,
+   "rows_with_changed_calls": 23,
+   "gained_ids": [
+    "simple_0",
+    "simple_179",
+    "simple_187",
+    "simple_191",
+    "simple_217",
+    "simple_250",
+    "simple_36",
+    "simple_397",
+    "simple_86"
+   ],
+   "lost_ids": []
+  },
+  "multiple": {
+   "n": 200,
+   "before_correct": 96,
+   "after_correct": 99,
+   "delta_pp": 1.5000000000000013,
+   "gained": 3,
+   "lost": 0,
+   "mcnemar_p": 0.25,
+   "calls_before": 195,
+   "calls_after": 181,
+   "rows_with_changed_calls": 14,
+   "gained_ids": [
+    "multiple_104",
+    "multiple_62",
+    "multiple_79"
+   ],
+   "lost_ids": []
+  },
+  "parallel": {
+   "n": 200,
+   "before_correct": 15,
+   "after_correct": 15,
+   "delta_pp": 0.0,
+   "gained": 0,
+   "lost": 0,
+   "mcnemar_p": null,
+   "calls_before": 374,
+   "calls_after": 374,
+   "rows_with_changed_calls": 0,
+   "gained_ids": [],
+   "lost_ids": []
+  },
+  "parallel_multiple": {
+   "n": 200,
+   "before_correct": 10,
+   "after_correct": 10,
+   "delta_pp": 0.0,
+   "gained": 0,
+   "lost": 0,
+   "mcnemar_p": null,
+   "calls_before": 459,
+   "calls_after": 459,
+   "rows_with_changed_calls": 0,
+   "gained_ids": [],
+   "lost_ids": []
+  },
+  "java": {
+   "n": 100,
+   "before_correct": 16,
+   "after_correct": 16,
+   "delta_pp": 0.0,
+   "gained": 0,
+   "lost": 0,
+   "mcnemar_p": null,
+   "calls_before": 107,
+   "calls_after": 105,
+   "rows_with_changed_calls": 2,
+   "gained_ids": [],
+   "lost_ids": []
+  },
+  "javascript": {
+   "n": 50,
+   "before_correct": 13,
+   "after_correct": 13,
+   "delta_pp": 0.0,
+   "gained": 0,
+   "lost": 0,
+   "mcnemar_p": null,
+   "calls_before": 53,
+   "calls_after": 50,
+   "rows_with_changed_calls": 3,
+   "gained_ids": [],
+   "lost_ids": []
+  },
+  "irrelevance": {
+   "n": 240,
+   "before_correct": 226,
+   "after_correct": 226,
+   "delta_pp": 0.0,
+   "gained": 0,
+   "lost": 0,
+   "mcnemar_p": null,
+   "calls_before": 14,
+   "calls_after": 14,
+   "rows_with_changed_calls": 0,
+   "gained_ids": [],
+   "lost_ids": []
+  },
+  "live_simple": {
+   "n": 258,
+   "before_correct": 47,
+   "after_correct": 48,
+   "delta_pp": 0.3875968992248069,
+   "gained": 1,
+   "lost": 0,
+   "mcnemar_p": 1.0,
+   "calls_before": 223,
+   "calls_after": 209,
+   "rows_with_changed_calls": 13,
+   "gained_ids": [
+    "live_simple_199-116-7"
+   ],
+   "lost_ids": []
+  },
+  "live_multiple": {
+   "n": 1053,
+   "before_correct": 193,
+   "after_correct": 196,
+   "delta_pp": 0.28490028490028574,
+   "gained": 3,
+   "lost": 0,
+   "mcnemar_p": 0.25,
+   "calls_before": 1035,
+   "calls_after": 965,
+   "rows_with_changed_calls": 55,
+   "gained_ids": [
+    "live_multiple_1004-233-0",
+    "live_multiple_542-152-4",
+    "live_multiple_740-168-2"
+   ],
+   "lost_ids": []
+  },
+  "live_parallel": {
+   "n": 16,
+   "before_correct": 0,
+   "after_correct": 0,
+   "delta_pp": 0.0,
+   "gained": 0,
+   "lost": 0,
+   "mcnemar_p": null,
+   "calls_before": 19,
+   "calls_after": 19,
+   "rows_with_changed_calls": 0,
+   "gained_ids": [],
+   "lost_ids": []
+  },
+  "live_parallel_multiple": {
+   "n": 24,
+   "before_correct": 1,
+   "after_correct": 1,
+   "delta_pp": 0.0,
+   "gained": 0,
+   "lost": 0,
+   "mcnemar_p": null,
+   "calls_before": 29,
+   "calls_after": 29,
+   "rows_with_changed_calls": 0,
+   "gained_ids": [],
+   "lost_ids": []
+  },
+  "live_irrelevance": {
+   "n": 882,
+   "before_correct": 796,
+   "after_correct": 796,
+   "delta_pp": 0.0,
+   "gained": 0,
+   "lost": 0,
+   "mcnemar_p": null,
+   "calls_before": 99,
+   "calls_after": 99,
+   "rows_with_changed_calls": 0,
+   "gained_ids": [],
+   "lost_ids": []
+  },
+  "live_relevance": {
+   "n": 17,
+   "before_correct": 5,
+   "after_correct": 5,
+   "delta_pp": 0.0,
+   "gained": 0,
+   "lost": 0,
+   "mcnemar_p": null,
+   "calls_before": 5,
+   "calls_after": 5,
+   "rows_with_changed_calls": 0,
+   "gained_ids": [],
+   "lost_ids": []
+  },
+  "multi_turn_base": {
+   "n": 200,
+   "before_correct": 9,
+   "after_correct": 9,
+   "delta_pp": 0.0,
+   "gained": 0,
+   "lost": 0,
+   "mcnemar_p": null,
+   "calls_before": 745,
+   "calls_after": 745,
+   "rows_with_changed_calls": 0,
+   "gained_ids": [],
+   "lost_ids": []
+  },
+  "multi_turn_miss_func": {
+   "n": 200,
+   "before_correct": 3,
+   "after_correct": 3,
+   "delta_pp": 0.0,
+   "gained": 0,
+   "lost": 0,
+   "mcnemar_p": null,
+   "calls_before": 945,
+   "calls_after": 945,
+   "rows_with_changed_calls": 0,
+   "gained_ids": [],
+   "lost_ids": []
+  },
+  "multi_turn_miss_param": {
+   "n": 200,
+   "before_correct": 5,
+   "after_correct": 5,
+   "delta_pp": 0.0,
+   "gained": 0,
+   "lost": 0,
+   "mcnemar_p": null,
+   "calls_before": 945,
+   "calls_after": 945,
+   "rows_with_changed_calls": 0,
+   "gained_ids": [],
+   "lost_ids": []
+  },
+  "multi_turn_long_context": {
+   "n": 200,
+   "before_correct": 9,
+   "after_correct": 9,
+   "delta_pp": 0.0,
+   "gained": 0,
+   "lost": 0,
+   "mcnemar_p": null,
+   "calls_before": 745,
+   "calls_after": 745,
+   "rows_with_changed_calls": 0,
+   "gained_ids": [],
+   "lost_ids": []
+  }
+ }
+}
