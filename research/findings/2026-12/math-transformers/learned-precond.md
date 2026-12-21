@@ -55,8 +55,8 @@ The error-correcting carry is now closed on both sides:
 - the full inverse covariance attains the capacity bound (measured 1.00),
 - every cheap structure fails (block-diagonal up to 64, truncated low-rank
   plus diagonal at 64 and 128, diagonal, and a learned rank-6 plus diagonal),
-- and the full object is 278,784 floats per head, an order of magnitude larger
-  than the arm.
+- and the full object is 1,048,576 floats per head (134 MB across 4 heads and
+  8 layers), two orders of magnitude larger than the arm.
 
 It remains an exact-capacity result, not an arm mechanism.
 

@@ -31,7 +31,7 @@ covariance.
 
 ## Measured
 
-`probe_delta_psd.py`, `d = d_v = 32`, PSD features `M = 528`, keys/values
+`probe_delta_psd.py`, `d = d_v = 32`, PSD features (stored entries `d^2 = 1024`, effective rank `528`), keys/values
 optimised as in the earlier cycles, 10 random value reassignments:
 
 | write | N=512 perm-full / item | N=768 perm-full / item |
@@ -48,12 +48,13 @@ capacity; cheap approximations land at the normalized-LMS level.
 
 ## The obstruction
 
-The full covariance is `M x M = 528 x 528 = 278,784` floats per head, i.e.
-about 36 MB for 4 heads x 8 layers at `d = 32` - an order of magnitude larger
-than the 3.08M-parameter arm itself, and the per-token update is `O(M^2)`.
+The full covariance is `1024 x 1024 = 1,048,576` floats per head, i.e.
+about 134 MB for 4 heads x 8 layers at `d = 32` - two orders of magnitude
+larger than the 3.08M-parameter arm itself, and the per-token update is
+`O(M^2)` with `M = 1024`.
 The measured block-diagonal results show that shrinking it to `O(M b)` loses
 the entire benefit at `b <= 64`. So the mechanism is exact and capacity-
-optimal but not deployable at `M = 528` without a preconditioner that is
+optimal but not deployable at `M = 1024` without a preconditioner that is
 cheap *and* close to the inverse covariance.
 
 ## Falsifiable prediction and kill criterion
@@ -75,8 +76,9 @@ not as an arm mechanism otherwise.
   the same protocol as before.
 - The RLS run is exact but the `C` initialisation (`1e-3 I`) is a ridge choice;
   results are stable across the 10 permutations.
-- The features are the rank-one PSD lift of unit keys, so `M = 528` and
-  `N <= M` is the interpolation regime.
+- The features are the rank-one PSD lift of unit keys: `d^2 = 1024` stored
+  entries with effective rank `d(d+1)/2 = 528`, so the exact bound is
+  `N <= 1024` while interpolation already holds for `N <= 528`.
 
 ## Measured / modeled / open
 
