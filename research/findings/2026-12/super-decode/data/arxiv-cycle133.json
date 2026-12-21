@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.31360",
+  "title": "WEAVE: Warp Every Angle via 3D Geometry for Reference-Guided Image Completion",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.31356",
+  "title": "Optimal Sequential Calibration",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.31324",
+  "title": "A Multi-Compartment Pickup and Delivery Problem: Parallel and Reinforcement Learning-Guided ALNS Approach",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.31191",
+  "title": "Paper2ALE: Synthesizing Verifiable Long-Horizon Agents' Last Exam-Style Tasks from Research Papers",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.31135",
+  "title": "CLASP: Elastic Shape Clustering of Closed Curves",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.31108",
+  "title": "Learning EEG Structure in Its Native Coordinates: Operator-Preconditioned Multi-View Pretraining",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.31107",
+  "title": "SAE-Locked LoRA: Edit-Specific Sparse-Feature Gradient Routing for Low-Interference Knowledge Editing",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.31103",
+  "title": "Joint Runtime Optimization of Expert Count and Precision for Efficient On-Device MoE Inference",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.31042",
+  "title": "Robust neural inference for gravitational waves through test-time adaptation",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.31040",
+  "title": "Convergence-theory-aligned learning for multigrid smoothers: generalization from minimal data",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30987",
+  "title": "One Calibration, Many Requests: Amortized Black-Box Multimodal Jailbreaking via Cross-Model Refusal Coordinates",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30943",
+  "title": "Likelihood Learning via Measurement Plug-and-Play for Inverse Problems",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30934",
+  "title": "GLOO: Hyperparameter-Free Regularization via Geometric Leave-One-Out and Layer-Wise Renormalization Group",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30914",
+  "title": "Toward LLM-PROMs: Reconstructing Standardized Vision Health Questionnaire Scores from Open-Ended Human-AI Dialogues",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30871",
+  "title": "Shallow-Wide Fine-Tuning for Continual Learning with Pre-Trained Models",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30845",
+  "title": "The Cluster Count Conundrum: A Systematic Benchmark and Best Practices Guide for Determining the Number of Clusters",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30808",
+  "title": "Minimum Information for Bounded Regret: Greedy Maximum-Likelihood Learning with Deterministic Feedback",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30696",
+  "title": "The information cost of depth in random ReLU networks",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30693",
+  "title": "Learning Dynamics for Feedback-Aware Recursive Self-Improvement",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30689",
+  "title": "Quantum Algorithms for Risk-Sensitive Bandits: Matching Upper and Lower Bounds for Quantum CVaR Estimation",
+  "published": "2026-12-18"
+ }
+]
