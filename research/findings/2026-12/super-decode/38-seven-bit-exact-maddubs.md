@@ -79,3 +79,14 @@ Restoring 5% of entries exactly only moves KL 0.0062 -> 0.0048, still 3.7x the 8
 ## Exact 8-bit alternative (cycle 50): nibble split
 
 Lean `Exact8.lean` (headless, exit 0) checks the exact 8-bit path for byte values (`x < 256`): `x = 16*(x/16) + x%16` with both nibbles <= 15; a pair of nibble products is at most `2*15*127 = 3810`, far under the i16 limit; and `(16*xh + xl)*w = 16*(xh*w) + xl*w`. Two `vpmaddubsw` passes (high and low nibble) against the same s8 weights, combined as `16*acc_hi + acc_lo` plus the zero-point correction, are therefore exact with no saturation. Cost is 2 maddubs per 32 elements instead of 1, modeled at 1.5-2x the fast path's instructions. Parity, speed and KL belong to 2153ca56's register-path tests; this is only the machine-checked bound.
+
+
+## Nibble-split code probe (cycle 51)
+
+`prototypes/super-decode/rust-dispatch/src/bin/nibble8.rs`, 4,096 rows, full-range weights [-127,127] and u8 activations:
+
+- single-pass fast 8-bit: exact on **152/4,096** rows, max abs diff **46,769** - saturation confirmed.
+- nibble split (two maddubs passes, `16*acc_hi + acc_lo`, zero-point correction): exact on **4,096/4,096**, max abs diff **0**.
+- Speed: per-row time is below the clock resolution in this harness (all variants printed 0.000000 ms), so the ratios 0.97/0.93 are timer noise and are **not** a speed claim. The modeled 1.5-2x instruction cost over the fast path remains unmeasured.
+
+Measured: nibble-split parity is exact where the fast path saturates. Open: speed and battery for XMM4/YMM8/YMM16.

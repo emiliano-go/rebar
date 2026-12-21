@@ -1,0 +1,2 @@
+{"fast_exact":152/4096,"fast_max_diff":46769,"nibble_exact":4096/4096,"nibble_max_diff":0}
+{"scalar_ms":0.000000,"fast_ms":0.000000,"nibble_ms":0.000000,"nibble_vs_scalar":0.97,"nibble_vs_fast":0.93}
