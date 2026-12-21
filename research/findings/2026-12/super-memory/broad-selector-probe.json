@@ -1,0 +1,17 @@
+{
+ "n": 261,
+ "candidates": 556988,
+ "candidate_recall": 0.7241,
+ "baseline_overall_em": 0.2617,
+ "overall_em": 0.1213,
+ "delta": -0.1404,
+ "subset_top1_em": 0.1533,
+ "subset_baseline": 0.4061,
+ "override_coverage": 0.7433,
+ "override_precision": 0.0825,
+ "abstention": 0.2567,
+ "elapsed_s": 229.9,
+ "survive": false,
+ "partial": false,
+ "kill": true
+}

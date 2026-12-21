@@ -1631,3 +1631,47 @@ The generator line is no longer closed: recall rose .5402 -> .7241 by broadening
 - Candidate recall uses normalized exact match; a semantic match could be higher.
 - Mean candidates 2,134 makes selection much harder and raises token cost.
 - No end-to-end EM was measured; the .4383 is a ceiling, not a result.
+
+---
+
+# Cycle 36 - compact nonlinear reranker over 2k candidates: KILLED
+
+Date 2026-12-21.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan26.py`, exit 0: 26 new records, all submitted 2026-06-21..2026-12-21 (listwise/candidate/passage reranking, certified views) in `fresh-ingest26.json`.
+- `follow_refs26.py`, exit 0: 25 references from multi-hop bridge reranking (2612.06892); 1 recent (`citation-follow26.json`).
+
+## Measured: RandomForest reranker over the broad pool
+
+Command: `.venv/bin/python broad_selector_probe.py`, exit 0, 229.9 s. 12 typed features, balanced class weights, 5-fold CV by row, in-fold threshold for EM with fallback. Not the failed logistic.
+
+| Quantity | Value |
+|---|---|
+| rows / candidates / positives | 261 / 556,988 / 496 |
+| candidate recall | .7241 |
+| baseline overall EM | .2617 |
+| reranked overall EM | **.1213** |
+| delta | **-.1404** |
+| subset top-1 EM | **.1533** (subset baseline .4061) |
+| override coverage | .7433 |
+| override precision | **.0825** |
+| abstention | .2567 |
+| survive (>=.3617, precision >=.5) / partial (>=.3117) / kill | false / false / **true** |
+
+The nonlinear reranker is far worse than the baseline: it overrides 74% of rows at 8.3% precision. No HGB attempt was run: the RF subset top-1 is already 25 points below the subset baseline, so the timebox closes.
+
+## Reading
+
+The broad pool's recall (.7241) cannot be converted by a compact feature-based reranker. Selection at 2k candidates is a harder problem than at 308, and this selector's precision is below the baseline it overrides. The +.10 end-to-end target is not met. If this line continues, it needs a trained reader/pointer with abstention (not a feature-based ranker) or a much smaller, higher-precision candidate set.
+
+## Lean
+
+`~/.elan/bin/lean Selector.lean`, Lean 4.37.1 core, exit 0. Proves `override_harm`: if override precision is no better than baseline accuracy, overriding cannot raise the correct count at any coverage. A concrete instance with coverage 194/261, precision .0825, baseline .4061 is checked.
+
+## Residual
+
+- One RF configuration; features hand-chosen; 5-fold CV; threshold tuned in-fold.
+- Extreme imbalance (496 positives in 556,988 candidates).
+- The .1213 is a measured reranker result, not a ceiling; a stronger selector is open, but it is a new capability.
