@@ -325,3 +325,18 @@ servegate binary still unavailable, so no n=8/n=24 shards were run; 28/29/30 mea
 **Modeled or interpolated (not measured):** decode cost model envelopes (24/26/27) - now superseded for cap advice by the quadratic fit `T(n)=2.863+0.07532n+0.000599n^2`, whose throughput peak is n*=69.2, matching the measured peak at 64 (6,314 vs 6,337 rows/s; 5,736 at 128 matches measurement); precision crossover 26.8 rows with a 20.4-39.2 row fragility range (30); idle-prefix TTFT (20, qualified by 21).
 
 **Open measurements:** real batched-loop J1-J3 with end-to-end histograms; n=8/n=24 f16/f32 shards; quality/flip battery for f16; bg_cap sweep at saturation (28).
+
+
+---
+
+# Cycle 21: standing shortlist
+
+After 30 findings and four test rounds, the only candidates still standing on measured evidence:
+
+1. **18 Unified row stream / multi-row serving.** Real serving is 353 rows/s at cap 64 against 6,333 rows/s in the kernel; the loop packs <=1.29 rows/step. This is the largest measured gap and the only one that justifies a larger test.
+2. **f16 weights as a serving option (global).** Measured 2.45x at 1 thread and 3.0-3.5x decode in the per-band test, 0.89-0.91x prefill - but 0.71x saturation with multi-row, so it is a low-concurrency lever.
+3. **Outcome-credited prefix eviction.** Value-preserved 0.979 vs LRU 0.473 at 2000 pages; a prefill/TTFT lever.
+
+Everything else is falsified, unmeasured, or modeled only: 28 (bg_cap), 29/30 (adaptive precision and crossover), 20/21 (idle-time prefix speculation, qualified), and the kernel-side int8 integer-dot 2.05x (19) which is real but not massive.
+
+The decisive next measurement is unchanged: an instrumented batched serving loop reporting rows/step, per-token and end-to-end p99 (J1-J3).
