@@ -802,3 +802,13 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - The pre-registered KEEP rule (>=0.05 better) is met, and the gain (0.2755) exceeds the seed spread (0.0973) - unlike the loop arm. The gain also grew with training (from -0.0823 at 2,400 steps to -0.2755 at 5,000) while the spread shrank.
 - Fresh recent ingestion: 8 papers, 8/8 within 6 months (papers-read, data/arxiv-cycle73.json). Citation follow not run this cycle.
 - This is the strongest training-time result of the program and matches super-transformers' MBP-Byte ranking.
+
+
+---
+
+# Cycle 74: second-byte head signal analysis
+
+- One MTP model, 2,400 steps, doc-held-out val (n=4127): first-byte acc 0.3181, second-byte acc 0.1919, second-byte acc given first correct 0.2818 vs given first wrong 0.15; second-byte top-2 recall when the first byte is wrong 0.2502; BPB first 4.4217, second 5.3418.
+- Reading: the second head carries conditional signal (2x accuracy when the first is right) but rarely rescues a first-byte error (top-2 recall 25%). The 7-seed MTP KEEP is therefore a training-regularization effect, not a verifier/rescue mechanism.
+- Citation follow: citation follow failed: Expecting value: line 1 column 1 (char 0).
+- Fresh recent ingestion: 8 papers, 8 within 6 months.

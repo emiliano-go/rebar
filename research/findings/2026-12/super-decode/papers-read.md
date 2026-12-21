@@ -2562,3 +2562,19 @@ Query: multi-token prediction draft. IDs, dates, titles; abstracts in `data/arxi
 | 2611.34092 | 2026-11-25 | Improving Tail-Augmented Speculative Drafting with Hidden State Mixing and Gradient Detach |
 | 2611.28227 | 2026-11-20 | Feedback Shortcut: Speculative Decoding for Latent Feedback Transformers |
 | 2611.25813 | 2026-11-19 | Efficient and Robust Drafting with Multi-Token Prediction |
+
+
+## Cycle 74 fresh ingestion (8 papers)
+
+Query: multi-token prediction head. IDs, dates, titles; abstracts in `data/arxiv-cycle74.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.17856 | 2026-12-11 | Qwen4-35B-A3B on One H100: A Deployment-Centric Analysis of a Hybrid Linear/Sparse-Attention Mixture-of-Experts Model |
+| 2612.12987 | 2026-12-08 | ForeAct: Training Autoregressive LLM Agents to Look Ahead, Not by Searching |
+| 2612.06192 | 2026-12-03 | Fast Training, Faster Inference: Mask-Driven Multi-Token Prediction for Speech LLMs |
+| 2612.05507 | 2026-12-03 | VAI-1.3: Sovereign Vietnamese LLMs through Frontier-Scale Post-Training |
+| 2611.31966 | 2026-11-24 | On the Information Loss of Multi-Token Prediction: Origin and Solution |
+| 2611.28227 | 2026-11-20 | Feedback Shortcut: Speculative Decoding for Latent Feedback Transformers |
+| 2611.25813 | 2026-11-19 | Efficient and Robust Drafting with Multi-Token Prediction |
+| 2611.02780 | 2026-11-02 | Breaking Temporal Evidence Myopia: Lookahead Prediction-Guided Adaptive Visual Refocusing for Interleaved Multimodal Reasoning |
