@@ -63,3 +63,15 @@ Kill criteria: weight-only KL > 0.01 -> **triggered for all-7-bit (0.01313)**; n
 Battery: **not run** (product quality gate, outside this worktree's scope).
 
 Residual: the epilogue result from 2153ca56 still decides the integrated speed, and the battery decides whether 0.0062 is acceptable. Without both, 7-bit stays a kernel-only option, not a recommendation.
+
+## Sparse residual correction (cycle 49): marginal, not a rescue
+
+`q7_sparse.py`: 7-bit weights + exact restoration of the top-k residual entries per row (embedding/head f32), 6 texts:
+
+| variant | KL mean | KL max | top-1 |
+|---|---|---|---|
+| 7-bit, no correction (cycle 48) | 0.00620 | 0.0095 | 0.9764 |
+| + 1% sparse correction | 0.00609 | 0.00984 | 0.9776 |
+| + 5% sparse correction | 0.00481 | 0.00831 | 0.9836 |
+
+Restoring 5% of entries exactly only moves KL 0.0062 -> 0.0048, still 3.7x the 8-bit exact-scalar KL (0.00131). The residual is spread, not concentrated, so sparse correction is not a rescue. Decision: park the 7-bit direction until the 16-row epilogue and the battery land; no further 7-bit investment.
