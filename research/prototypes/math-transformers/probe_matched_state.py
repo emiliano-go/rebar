@@ -28,19 +28,28 @@ STEPS = 300
 PERMS = 10
 
 
+def parse_kind(kind):
+    """'rff528' -> ('rff528', 2.0); 'rff528@1' -> ('rff528', 1.0)."""
+    if "@" in kind:
+        base, b = kind.split("@")
+        return base, float(b)
+    return kind, 2.0
+
+
 def make_W(kind, seed):
-    if not kind.startswith("rff"):
+    base, _ = parse_kind(kind)
+    if not base.startswith("rff"):
         return None
-    M = int(kind[3:])
+    M = int(base[3:])
     g = torch.Generator().manual_seed(seed + 99)
     return torch.randn(M, D, generator=g)
 
 
 def features(K, kind, W):
-    if kind == "psd":
+    base, beta = parse_kind(kind)
+    if base == "psd":
         return torch.einsum("ia,ib->iab", K, K).reshape(K.shape[0], -1)
-    if kind.startswith("rff"):
-        beta = 2.0
+    if base.startswith("rff"):
         Z = beta * (K @ W.T) - beta * 0.5 * (K * K).sum(1, keepdim=True)
         F = torch.exp(Z)
         return F / F.norm(dim=1, keepdim=True)
