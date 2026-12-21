@@ -1,0 +1,29 @@
+{
+ "meta": {
+  "checkpoint": "convaiinnovations/laya@ed6524f5ce8961e6b8dbd25004fa9b8ac8e80ec5",
+  "grouped": true,
+  "python": "3.14.10",
+  "torch": "2.16.0+cpu"
+ },
+ "probe_meanpool_grouped": {
+  "acc": 0.7882,
+  "macro_recall": 0.4242,
+  "per_class": {
+   "books": 0.0,
+   "expenses": 0.875,
+   "facts": 0.0,
+   "meds": 0.0,
+   "meetings": 0.833,
+   "shopping": 0.837
+  },
+  "n_groups": 24,
+  "n": 170,
+  "fold_sizes": [
+   20,
+   24,
+   36,
+   74,
+   16
+  ]
+ }
+}

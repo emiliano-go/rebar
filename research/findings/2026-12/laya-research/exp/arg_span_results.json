@@ -1,0 +1,1763 @@
+{
+ "meta": {
+  "checkpoint": "convaiinnovations/laya@ed6524f5ce8961e6b8dbd25004fa9b8ac8e80ec5",
+  "laya_commit": "9b405a99f7b0de710d5bb27ff2621a7f86ef7db6",
+  "n": 112,
+  "python": "3.14.10",
+  "torch": "2.16.0+cpu",
+  "transformers": "5.27.1"
+ },
+ "metrics": {
+  "choice_top1": 1.0,
+  "noul_top1": 1.0,
+  "noul_pairwise": 1.0,
+  "by_field": {
+   "amount": {
+    "n": 28,
+    "choice_top1": 1.0,
+    "noul_top1": 1.0
+   },
+   "item": {
+    "n": 52,
+    "choice_top1": 1.0,
+    "noul_top1": 1.0
+   },
+   "title": {
+    "n": 12,
+    "choice_top1": 1.0,
+    "noul_top1": 1.0
+   },
+   "who": {
+    "n": 20,
+    "choice_top1": 1.0,
+    "noul_top1": 1.0
+   }
+  }
+ },
+ "rows": [
+  {
+   "id": "R001",
+   "field": "item",
+   "gold": "milk",
+   "cands": [
+    "lunch",
+    "milk",
+    "bread",
+    "soap"
+   ],
+   "choice": "milk",
+   "p_choice_gold": 0.9863,
+   "noul_top1": "milk",
+   "p_noul_gold": 0.4644,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R002",
+   "field": "item",
+   "gold": "milk",
+   "cands": [
+    "juice",
+    "coffee",
+    "milk",
+    "eggs"
+   ],
+   "choice": "milk",
+   "p_choice_gold": 0.9861,
+   "noul_top1": "milk",
+   "p_noul_gold": 0.3811,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R003",
+   "field": "item",
+   "gold": "milk",
+   "cands": [
+    "milk",
+    "apples",
+    "taxi",
+    "dinner"
+   ],
+   "choice": "milk",
+   "p_choice_gold": 0.9995,
+   "noul_top1": "milk",
+   "p_noul_gold": 0.7813,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R004",
+   "field": "item",
+   "gold": "milk",
+   "cands": [
+    "bus",
+    "dinner",
+    "milk",
+    "bread"
+   ],
+   "choice": "milk",
+   "p_choice_gold": 0.9898,
+   "noul_top1": "milk",
+   "p_noul_gold": 0.5197,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R017",
+   "field": "item",
+   "gold": "bread",
+   "cands": [
+    "bread",
+    "juice",
+    "apples",
+    "coffee"
+   ],
+   "choice": "bread",
+   "p_choice_gold": 0.9997,
+   "noul_top1": "bread",
+   "p_noul_gold": 0.3749,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R018",
+   "field": "item",
+   "gold": "bread",
+   "cands": [
+    "dinner",
+    "bread",
+    "taxi",
+    "lunch"
+   ],
+   "choice": "bread",
+   "p_choice_gold": 0.8217,
+   "noul_top1": "bread",
+   "p_noul_gold": 0.2154,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R019",
+   "field": "item",
+   "gold": "bread",
+   "cands": [
+    "apples",
+    "dinner",
+    "soap",
+    "bread"
+   ],
+   "choice": "bread",
+   "p_choice_gold": 0.9979,
+   "noul_top1": "bread",
+   "p_noul_gold": 0.7022,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R020",
+   "field": "item",
+   "gold": "bread",
+   "cands": [
+    "coffee",
+    "bread",
+    "dinner",
+    "eggs"
+   ],
+   "choice": "bread",
+   "p_choice_gold": 0.9925,
+   "noul_top1": "bread",
+   "p_noul_gold": 0.6377,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R032",
+   "field": "item",
+   "gold": "eggs",
+   "cands": [
+    "eggs",
+    "milk",
+    "juice",
+    "bread"
+   ],
+   "choice": "eggs",
+   "p_choice_gold": 0.9577,
+   "noul_top1": "eggs",
+   "p_noul_gold": 0.4142,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R033",
+   "field": "item",
+   "gold": "eggs",
+   "cands": [
+    "soap",
+    "eggs",
+    "lunch",
+    "dinner"
+   ],
+   "choice": "eggs",
+   "p_choice_gold": 0.9782,
+   "noul_top1": "eggs",
+   "p_noul_gold": 0.3541,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R034",
+   "field": "item",
+   "gold": "eggs",
+   "cands": [
+    "milk",
+    "eggs",
+    "soap",
+    "taxi"
+   ],
+   "choice": "eggs",
+   "p_choice_gold": 0.9976,
+   "noul_top1": "eggs",
+   "p_noul_gold": 0.734,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R035",
+   "field": "item",
+   "gold": "eggs",
+   "cands": [
+    "bus",
+    "coffee",
+    "soap",
+    "eggs"
+   ],
+   "choice": "eggs",
+   "p_choice_gold": 0.9886,
+   "noul_top1": "eggs",
+   "p_noul_gold": 0.749,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R046",
+   "field": "item",
+   "gold": "soap",
+   "cands": [
+    "soap",
+    "coffee",
+    "bread",
+    "lunch"
+   ],
+   "choice": "soap",
+   "p_choice_gold": 0.9835,
+   "noul_top1": "soap",
+   "p_noul_gold": 0.3167,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R047",
+   "field": "item",
+   "gold": "soap",
+   "cands": [
+    "soap",
+    "taxi",
+    "eggs",
+    "bread"
+   ],
+   "choice": "soap",
+   "p_choice_gold": 0.9888,
+   "noul_top1": "soap",
+   "p_noul_gold": 0.3348,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R048",
+   "field": "item",
+   "gold": "soap",
+   "cands": [
+    "lunch",
+    "eggs",
+    "milk",
+    "soap"
+   ],
+   "choice": "soap",
+   "p_choice_gold": 0.9328,
+   "noul_top1": "soap",
+   "p_noul_gold": 0.3049,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R049",
+   "field": "item",
+   "gold": "soap",
+   "cands": [
+    "soap",
+    "milk",
+    "bread",
+    "juice"
+   ],
+   "choice": "soap",
+   "p_choice_gold": 0.9932,
+   "noul_top1": "soap",
+   "p_noul_gold": 0.7052,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R059",
+   "field": "item",
+   "gold": "juice",
+   "cands": [
+    "bread",
+    "lunch",
+    "juice",
+    "dinner"
+   ],
+   "choice": "juice",
+   "p_choice_gold": 0.9452,
+   "noul_top1": "juice",
+   "p_noul_gold": 0.6308,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R060",
+   "field": "item",
+   "gold": "juice",
+   "cands": [
+    "juice",
+    "apples",
+    "coffee",
+    "lunch"
+   ],
+   "choice": "juice",
+   "p_choice_gold": 0.9823,
+   "noul_top1": "juice",
+   "p_noul_gold": 0.6186,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R061",
+   "field": "item",
+   "gold": "juice",
+   "cands": [
+    "juice",
+    "lunch",
+    "milk",
+    "soap"
+   ],
+   "choice": "juice",
+   "p_choice_gold": 0.9934,
+   "noul_top1": "juice",
+   "p_noul_gold": 0.5071,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R062",
+   "field": "item",
+   "gold": "juice",
+   "cands": [
+    "bus",
+    "juice",
+    "coffee",
+    "dinner"
+   ],
+   "choice": "juice",
+   "p_choice_gold": 0.9256,
+   "noul_top1": "juice",
+   "p_noul_gold": 0.6566,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R073",
+   "field": "item",
+   "gold": "apples",
+   "cands": [
+    "bus",
+    "apples",
+    "dinner",
+    "coffee"
+   ],
+   "choice": "apples",
+   "p_choice_gold": 0.9992,
+   "noul_top1": "apples",
+   "p_noul_gold": 0.5708,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R074",
+   "field": "item",
+   "gold": "apples",
+   "cands": [
+    "soap",
+    "eggs",
+    "apples",
+    "coffee"
+   ],
+   "choice": "apples",
+   "p_choice_gold": 0.9983,
+   "noul_top1": "apples",
+   "p_noul_gold": 0.6274,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R075",
+   "field": "item",
+   "gold": "apples",
+   "cands": [
+    "coffee",
+    "dinner",
+    "apples",
+    "juice"
+   ],
+   "choice": "apples",
+   "p_choice_gold": 0.9941,
+   "noul_top1": "apples",
+   "p_noul_gold": 0.664,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R076",
+   "field": "item",
+   "gold": "apples",
+   "cands": [
+    "soap",
+    "juice",
+    "eggs",
+    "apples"
+   ],
+   "choice": "apples",
+   "p_choice_gold": 0.9936,
+   "noul_top1": "apples",
+   "p_noul_gold": 0.6931,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R087",
+   "field": "item",
+   "gold": "lunch",
+   "cands": [
+    "lunch",
+    "coffee",
+    "milk",
+    "juice"
+   ],
+   "choice": "lunch",
+   "p_choice_gold": 0.9881,
+   "noul_top1": "lunch",
+   "p_noul_gold": 0.9563,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R087",
+   "field": "amount",
+   "gold": "25.0",
+   "cands": [
+    "25.0",
+    "40.0"
+   ],
+   "choice": "25.0",
+   "p_choice_gold": 0.9874,
+   "noul_top1": "25.0",
+   "p_noul_gold": 0.5338,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R088",
+   "field": "item",
+   "gold": "lunch",
+   "cands": [
+    "lunch",
+    "taxi",
+    "apples",
+    "juice"
+   ],
+   "choice": "lunch",
+   "p_choice_gold": 0.9414,
+   "noul_top1": "lunch",
+   "p_noul_gold": 0.8561,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R088",
+   "field": "amount",
+   "gold": "25.0",
+   "cands": [
+    "25.0",
+    "40.0"
+   ],
+   "choice": "25.0",
+   "p_choice_gold": 0.99,
+   "noul_top1": "25.0",
+   "p_noul_gold": 0.7867,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R089",
+   "field": "item",
+   "gold": "lunch",
+   "cands": [
+    "lunch",
+    "soap",
+    "coffee",
+    "bus"
+   ],
+   "choice": "lunch",
+   "p_choice_gold": 0.9991,
+   "noul_top1": "lunch",
+   "p_noul_gold": 0.9031,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R089",
+   "field": "amount",
+   "gold": "25.0",
+   "cands": [
+    "25.0",
+    "40.0"
+   ],
+   "choice": "25.0",
+   "p_choice_gold": 0.9929,
+   "noul_top1": "25.0",
+   "p_noul_gold": 0.6447,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R090",
+   "field": "item",
+   "gold": "lunch",
+   "cands": [
+    "eggs",
+    "lunch",
+    "dinner",
+    "taxi"
+   ],
+   "choice": "lunch",
+   "p_choice_gold": 0.9939,
+   "noul_top1": "lunch",
+   "p_noul_gold": 0.8573,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R090",
+   "field": "amount",
+   "gold": "25.0",
+   "cands": [
+    "25.0",
+    "40.0"
+   ],
+   "choice": "25.0",
+   "p_choice_gold": 0.9609,
+   "noul_top1": "25.0",
+   "p_noul_gold": 0.3547,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R095",
+   "field": "item",
+   "gold": "coffee",
+   "cands": [
+    "bread",
+    "milk",
+    "coffee",
+    "bus"
+   ],
+   "choice": "coffee",
+   "p_choice_gold": 0.9939,
+   "noul_top1": "coffee",
+   "p_noul_gold": 0.8337,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R095",
+   "field": "amount",
+   "gold": "25.0",
+   "cands": [
+    "40.0",
+    "25.0"
+   ],
+   "choice": "25.0",
+   "p_choice_gold": 0.9731,
+   "noul_top1": "25.0",
+   "p_noul_gold": 0.5579,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R096",
+   "field": "item",
+   "gold": "coffee",
+   "cands": [
+    "taxi",
+    "dinner",
+    "juice",
+    "coffee"
+   ],
+   "choice": "coffee",
+   "p_choice_gold": 0.9935,
+   "noul_top1": "coffee",
+   "p_noul_gold": 0.8661,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R096",
+   "field": "amount",
+   "gold": "25.0",
+   "cands": [
+    "40.0",
+    "25.0"
+   ],
+   "choice": "25.0",
+   "p_choice_gold": 0.975,
+   "noul_top1": "25.0",
+   "p_noul_gold": 0.3245,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R097",
+   "field": "item",
+   "gold": "coffee",
+   "cands": [
+    "eggs",
+    "coffee",
+    "bread",
+    "juice"
+   ],
+   "choice": "coffee",
+   "p_choice_gold": 0.9992,
+   "noul_top1": "coffee",
+   "p_noul_gold": 0.8584,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R097",
+   "field": "amount",
+   "gold": "25.0",
+   "cands": [
+    "25.0",
+    "40.0"
+   ],
+   "choice": "25.0",
+   "p_choice_gold": 0.9905,
+   "noul_top1": "25.0",
+   "p_noul_gold": 0.7828,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R098",
+   "field": "item",
+   "gold": "coffee",
+   "cands": [
+    "juice",
+    "coffee",
+    "soap",
+    "lunch"
+   ],
+   "choice": "coffee",
+   "p_choice_gold": 0.9998,
+   "noul_top1": "coffee",
+   "p_noul_gold": 0.8517,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R098",
+   "field": "amount",
+   "gold": "25.0",
+   "cands": [
+    "40.0",
+    "25.0"
+   ],
+   "choice": "25.0",
+   "p_choice_gold": 0.9808,
+   "noul_top1": "25.0",
+   "p_noul_gold": 0.5223,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R103",
+   "field": "item",
+   "gold": "taxi",
+   "cands": [
+    "soap",
+    "coffee",
+    "bus",
+    "taxi"
+   ],
+   "choice": "taxi",
+   "p_choice_gold": 0.9919,
+   "noul_top1": "taxi",
+   "p_noul_gold": 0.839,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R103",
+   "field": "amount",
+   "gold": "25.0",
+   "cands": [
+    "25.0",
+    "40.0"
+   ],
+   "choice": "25.0",
+   "p_choice_gold": 0.9784,
+   "noul_top1": "25.0",
+   "p_noul_gold": 0.7783,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R104",
+   "field": "item",
+   "gold": "taxi",
+   "cands": [
+    "taxi",
+    "juice",
+    "soap",
+    "lunch"
+   ],
+   "choice": "taxi",
+   "p_choice_gold": 0.9992,
+   "noul_top1": "taxi",
+   "p_noul_gold": 0.8787,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R104",
+   "field": "amount",
+   "gold": "25.0",
+   "cands": [
+    "25.0",
+    "40.0"
+   ],
+   "choice": "25.0",
+   "p_choice_gold": 0.991,
+   "noul_top1": "25.0",
+   "p_noul_gold": 0.8278,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R105",
+   "field": "item",
+   "gold": "taxi",
+   "cands": [
+    "milk",
+    "eggs",
+    "taxi",
+    "bus"
+   ],
+   "choice": "taxi",
+   "p_choice_gold": 0.9899,
+   "noul_top1": "taxi",
+   "p_noul_gold": 0.7626,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R105",
+   "field": "amount",
+   "gold": "25.0",
+   "cands": [
+    "25.0",
+    "40.0"
+   ],
+   "choice": "25.0",
+   "p_choice_gold": 0.9807,
+   "noul_top1": "25.0",
+   "p_noul_gold": 0.7414,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R106",
+   "field": "item",
+   "gold": "taxi",
+   "cands": [
+    "bread",
+    "eggs",
+    "lunch",
+    "taxi"
+   ],
+   "choice": "taxi",
+   "p_choice_gold": 0.965,
+   "noul_top1": "taxi",
+   "p_noul_gold": 0.8454,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R106",
+   "field": "amount",
+   "gold": "25.0",
+   "cands": [
+    "40.0",
+    "25.0"
+   ],
+   "choice": "25.0",
+   "p_choice_gold": 0.9574,
+   "noul_top1": "25.0",
+   "p_noul_gold": 0.7494,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R111",
+   "field": "item",
+   "gold": "dinner",
+   "cands": [
+    "soap",
+    "taxi",
+    "lunch",
+    "dinner"
+   ],
+   "choice": "dinner",
+   "p_choice_gold": 0.9826,
+   "noul_top1": "dinner",
+   "p_noul_gold": 0.8687,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R111",
+   "field": "amount",
+   "gold": "25.0",
+   "cands": [
+    "40.0",
+    "25.0"
+   ],
+   "choice": "25.0",
+   "p_choice_gold": 0.9806,
+   "noul_top1": "25.0",
+   "p_noul_gold": 0.7747,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R112",
+   "field": "item",
+   "gold": "dinner",
+   "cands": [
+    "bus",
+    "bread",
+    "apples",
+    "dinner"
+   ],
+   "choice": "dinner",
+   "p_choice_gold": 0.9684,
+   "noul_top1": "dinner",
+   "p_noul_gold": 0.8289,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R112",
+   "field": "amount",
+   "gold": "25.0",
+   "cands": [
+    "40.0",
+    "25.0"
+   ],
+   "choice": "25.0",
+   "p_choice_gold": 0.9874,
+   "noul_top1": "25.0",
+   "p_noul_gold": 0.7849,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R113",
+   "field": "item",
+   "gold": "dinner",
+   "cands": [
+    "milk",
+    "dinner",
+    "juice",
+    "bread"
+   ],
+   "choice": "dinner",
+   "p_choice_gold": 0.9924,
+   "noul_top1": "dinner",
+   "p_noul_gold": 0.8225,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R113",
+   "field": "amount",
+   "gold": "25.0",
+   "cands": [
+    "40.0",
+    "25.0"
+   ],
+   "choice": "25.0",
+   "p_choice_gold": 0.9851,
+   "noul_top1": "25.0",
+   "p_noul_gold": 0.5585,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R114",
+   "field": "item",
+   "gold": "dinner",
+   "cands": [
+    "lunch",
+    "dinner",
+    "bread",
+    "soap"
+   ],
+   "choice": "dinner",
+   "p_choice_gold": 0.9797,
+   "noul_top1": "dinner",
+   "p_noul_gold": 0.8846,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R114",
+   "field": "amount",
+   "gold": "25.0",
+   "cands": [
+    "40.0",
+    "25.0"
+   ],
+   "choice": "25.0",
+   "p_choice_gold": 0.9767,
+   "noul_top1": "25.0",
+   "p_noul_gold": 0.8051,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R119",
+   "field": "item",
+   "gold": "bus",
+   "cands": [
+    "bread",
+    "coffee",
+    "bus",
+    "milk"
+   ],
+   "choice": "bus",
+   "p_choice_gold": 0.9969,
+   "noul_top1": "bus",
+   "p_noul_gold": 0.883,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R119",
+   "field": "amount",
+   "gold": "25.0",
+   "cands": [
+    "40.0",
+    "25.0"
+   ],
+   "choice": "25.0",
+   "p_choice_gold": 0.9542,
+   "noul_top1": "25.0",
+   "p_noul_gold": 0.8421,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R120",
+   "field": "item",
+   "gold": "bus",
+   "cands": [
+    "dinner",
+    "bread",
+    "bus",
+    "lunch"
+   ],
+   "choice": "bus",
+   "p_choice_gold": 0.9977,
+   "noul_top1": "bus",
+   "p_noul_gold": 0.884,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R120",
+   "field": "amount",
+   "gold": "25.0",
+   "cands": [
+    "25.0",
+    "40.0"
+   ],
+   "choice": "25.0",
+   "p_choice_gold": 0.9888,
+   "noul_top1": "25.0",
+   "p_noul_gold": 0.7522,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R121",
+   "field": "item",
+   "gold": "bus",
+   "cands": [
+    "dinner",
+    "bus",
+    "apples",
+    "milk"
+   ],
+   "choice": "bus",
+   "p_choice_gold": 0.9997,
+   "noul_top1": "bus",
+   "p_noul_gold": 0.903,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R121",
+   "field": "amount",
+   "gold": "25.0",
+   "cands": [
+    "40.0",
+    "25.0"
+   ],
+   "choice": "25.0",
+   "p_choice_gold": 0.9601,
+   "noul_top1": "25.0",
+   "p_noul_gold": 0.6914,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R122",
+   "field": "item",
+   "gold": "bus",
+   "cands": [
+    "taxi",
+    "juice",
+    "eggs",
+    "bus"
+   ],
+   "choice": "bus",
+   "p_choice_gold": 0.9947,
+   "noul_top1": "bus",
+   "p_noul_gold": 0.9232,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R122",
+   "field": "amount",
+   "gold": "25.0",
+   "cands": [
+    "25.0",
+    "40.0"
+   ],
+   "choice": "25.0",
+   "p_choice_gold": 0.9538,
+   "noul_top1": "25.0",
+   "p_noul_gold": 0.5612,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R127",
+   "field": "who",
+   "gold": "Leo",
+   "cands": [
+    "Sam",
+    "Nina",
+    "Leo",
+    "Marco"
+   ],
+   "choice": "Leo",
+   "p_choice_gold": 0.9972,
+   "noul_top1": "Leo",
+   "p_noul_gold": 0.7308,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R128",
+   "field": "who",
+   "gold": "Leo",
+   "cands": [
+    "Leo",
+    "Marco",
+    "Sam",
+    "Ana"
+   ],
+   "choice": "Leo",
+   "p_choice_gold": 0.9938,
+   "noul_top1": "Leo",
+   "p_noul_gold": 0.8078,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R129",
+   "field": "who",
+   "gold": "Leo",
+   "cands": [
+    "Marco",
+    "Nina",
+    "Sam",
+    "Leo"
+   ],
+   "choice": "Leo",
+   "p_choice_gold": 0.9644,
+   "noul_top1": "Leo",
+   "p_noul_gold": 0.7965,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R130",
+   "field": "who",
+   "gold": "Leo",
+   "cands": [
+    "Leo",
+    "Ana",
+    "Sam",
+    "Nina"
+   ],
+   "choice": "Leo",
+   "p_choice_gold": 0.9983,
+   "noul_top1": "Leo",
+   "p_noul_gold": 0.7167,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R131",
+   "field": "who",
+   "gold": "Sam",
+   "cands": [
+    "Leo",
+    "Nina",
+    "Sam",
+    "Marco"
+   ],
+   "choice": "Sam",
+   "p_choice_gold": 0.9935,
+   "noul_top1": "Sam",
+   "p_noul_gold": 0.871,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R132",
+   "field": "who",
+   "gold": "Sam",
+   "cands": [
+    "Nina",
+    "Leo",
+    "Marco",
+    "Sam"
+   ],
+   "choice": "Sam",
+   "p_choice_gold": 0.984,
+   "noul_top1": "Sam",
+   "p_noul_gold": 0.9118,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R133",
+   "field": "who",
+   "gold": "Sam",
+   "cands": [
+    "Nina",
+    "Ana",
+    "Sam",
+    "Marco"
+   ],
+   "choice": "Sam",
+   "p_choice_gold": 0.9909,
+   "noul_top1": "Sam",
+   "p_noul_gold": 0.8696,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R134",
+   "field": "who",
+   "gold": "Sam",
+   "cands": [
+    "Nina",
+    "Ana",
+    "Marco",
+    "Sam"
+   ],
+   "choice": "Sam",
+   "p_choice_gold": 0.9736,
+   "noul_top1": "Sam",
+   "p_noul_gold": 0.8519,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R135",
+   "field": "who",
+   "gold": "Ana",
+   "cands": [
+    "Marco",
+    "Leo",
+    "Ana",
+    "Sam"
+   ],
+   "choice": "Ana",
+   "p_choice_gold": 0.9989,
+   "noul_top1": "Ana",
+   "p_noul_gold": 0.8973,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R136",
+   "field": "who",
+   "gold": "Ana",
+   "cands": [
+    "Ana",
+    "Nina",
+    "Leo",
+    "Marco"
+   ],
+   "choice": "Ana",
+   "p_choice_gold": 0.9997,
+   "noul_top1": "Ana",
+   "p_noul_gold": 0.9434,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R137",
+   "field": "who",
+   "gold": "Ana",
+   "cands": [
+    "Ana",
+    "Leo",
+    "Sam",
+    "Nina"
+   ],
+   "choice": "Ana",
+   "p_choice_gold": 0.9997,
+   "noul_top1": "Ana",
+   "p_noul_gold": 0.9158,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R138",
+   "field": "who",
+   "gold": "Ana",
+   "cands": [
+    "Marco",
+    "Ana",
+    "Sam",
+    "Leo"
+   ],
+   "choice": "Ana",
+   "p_choice_gold": 0.9988,
+   "noul_top1": "Ana",
+   "p_noul_gold": 0.8905,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R139",
+   "field": "who",
+   "gold": "Nina",
+   "cands": [
+    "Leo",
+    "Nina",
+    "Marco",
+    "Sam"
+   ],
+   "choice": "Nina",
+   "p_choice_gold": 0.9952,
+   "noul_top1": "Nina",
+   "p_noul_gold": 0.8456,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R140",
+   "field": "who",
+   "gold": "Nina",
+   "cands": [
+    "Ana",
+    "Sam",
+    "Nina",
+    "Marco"
+   ],
+   "choice": "Nina",
+   "p_choice_gold": 0.9971,
+   "noul_top1": "Nina",
+   "p_noul_gold": 0.9034,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R141",
+   "field": "who",
+   "gold": "Nina",
+   "cands": [
+    "Ana",
+    "Sam",
+    "Leo",
+    "Nina"
+   ],
+   "choice": "Nina",
+   "p_choice_gold": 0.8834,
+   "noul_top1": "Nina",
+   "p_noul_gold": 0.8275,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R142",
+   "field": "who",
+   "gold": "Nina",
+   "cands": [
+    "Nina",
+    "Marco",
+    "Ana",
+    "Leo"
+   ],
+   "choice": "Nina",
+   "p_choice_gold": 0.9945,
+   "noul_top1": "Nina",
+   "p_noul_gold": 0.852,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R143",
+   "field": "who",
+   "gold": "Marco",
+   "cands": [
+    "Marco",
+    "Ana",
+    "Leo",
+    "Nina"
+   ],
+   "choice": "Marco",
+   "p_choice_gold": 0.9933,
+   "noul_top1": "Marco",
+   "p_noul_gold": 0.7834,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R144",
+   "field": "who",
+   "gold": "Marco",
+   "cands": [
+    "Nina",
+    "Marco",
+    "Sam",
+    "Leo"
+   ],
+   "choice": "Marco",
+   "p_choice_gold": 0.9895,
+   "noul_top1": "Marco",
+   "p_noul_gold": 0.8058,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R145",
+   "field": "who",
+   "gold": "Marco",
+   "cands": [
+    "Marco",
+    "Nina",
+    "Ana",
+    "Leo"
+   ],
+   "choice": "Marco",
+   "p_choice_gold": 0.9907,
+   "noul_top1": "Marco",
+   "p_noul_gold": 0.8147,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R146",
+   "field": "who",
+   "gold": "Marco",
+   "cands": [
+    "Ana",
+    "Marco",
+    "Nina",
+    "Leo"
+   ],
+   "choice": "Marco",
+   "p_choice_gold": 0.9591,
+   "noul_top1": "Marco",
+   "p_noul_gold": 0.7818,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R151",
+   "field": "title",
+   "gold": "amoxicillin",
+   "cands": [
+    "dune",
+    "wifi",
+    "amoxicillin"
+   ],
+   "choice": "amoxicillin",
+   "p_choice_gold": 0.9867,
+   "noul_top1": "amoxicillin",
+   "p_noul_gold": 0.8232,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R152",
+   "field": "title",
+   "gold": "amoxicillin",
+   "cands": [
+    "wifi",
+    "amoxicillin",
+    "dune"
+   ],
+   "choice": "amoxicillin",
+   "p_choice_gold": 0.9675,
+   "noul_top1": "amoxicillin",
+   "p_noul_gold": 0.7564,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R153",
+   "field": "title",
+   "gold": "amoxicillin",
+   "cands": [
+    "wifi",
+    "amoxicillin",
+    "dune"
+   ],
+   "choice": "amoxicillin",
+   "p_choice_gold": 0.8443,
+   "noul_top1": "amoxicillin",
+   "p_noul_gold": 0.7099,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R154",
+   "field": "title",
+   "gold": "amoxicillin",
+   "cands": [
+    "wifi",
+    "amoxicillin",
+    "dune"
+   ],
+   "choice": "amoxicillin",
+   "p_choice_gold": 0.8182,
+   "noul_top1": "amoxicillin",
+   "p_noul_gold": 0.782,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R155",
+   "field": "title",
+   "gold": "dune",
+   "cands": [
+    "dune",
+    "amoxicillin",
+    "wifi"
+   ],
+   "choice": "dune",
+   "p_choice_gold": 0.9961,
+   "noul_top1": "dune",
+   "p_noul_gold": 0.3519,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R156",
+   "field": "title",
+   "gold": "dune",
+   "cands": [
+    "dune",
+    "amoxicillin",
+    "wifi"
+   ],
+   "choice": "dune",
+   "p_choice_gold": 0.9958,
+   "noul_top1": "dune",
+   "p_noul_gold": 0.2791,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R157",
+   "field": "title",
+   "gold": "dune",
+   "cands": [
+    "amoxicillin",
+    "dune",
+    "wifi"
+   ],
+   "choice": "dune",
+   "p_choice_gold": 0.9945,
+   "noul_top1": "dune",
+   "p_noul_gold": 0.38,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R158",
+   "field": "title",
+   "gold": "dune",
+   "cands": [
+    "wifi",
+    "amoxicillin",
+    "dune"
+   ],
+   "choice": "dune",
+   "p_choice_gold": 0.9873,
+   "noul_top1": "dune",
+   "p_noul_gold": 0.5624,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R159",
+   "field": "title",
+   "gold": "wifi",
+   "cands": [
+    "amoxicillin",
+    "dune",
+    "wifi"
+   ],
+   "choice": "wifi",
+   "p_choice_gold": 0.9918,
+   "noul_top1": "wifi",
+   "p_noul_gold": 0.891,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R160",
+   "field": "title",
+   "gold": "wifi",
+   "cands": [
+    "dune",
+    "amoxicillin",
+    "wifi"
+   ],
+   "choice": "wifi",
+   "p_choice_gold": 0.9924,
+   "noul_top1": "wifi",
+   "p_noul_gold": 0.888,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R161",
+   "field": "title",
+   "gold": "wifi",
+   "cands": [
+    "wifi",
+    "amoxicillin",
+    "dune"
+   ],
+   "choice": "wifi",
+   "p_choice_gold": 0.9985,
+   "noul_top1": "wifi",
+   "p_noul_gold": 0.8555,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R162",
+   "field": "title",
+   "gold": "wifi",
+   "cands": [
+    "wifi",
+    "dune",
+    "amoxicillin"
+   ],
+   "choice": "wifi",
+   "p_choice_gold": 0.9991,
+   "noul_top1": "wifi",
+   "p_noul_gold": 0.9299,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R163",
+   "field": "item",
+   "gold": "lunch",
+   "cands": [
+    "bread",
+    "taxi",
+    "milk",
+    "lunch"
+   ],
+   "choice": "lunch",
+   "p_choice_gold": 0.4174,
+   "noul_top1": "lunch",
+   "p_noul_gold": 0.268,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R163",
+   "field": "amount",
+   "gold": "25.0",
+   "cands": [
+    "25.0",
+    "40.0"
+   ],
+   "choice": "25.0",
+   "p_choice_gold": 0.976,
+   "noul_top1": "25.0",
+   "p_noul_gold": 0.787,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R164",
+   "field": "item",
+   "gold": "lunch",
+   "cands": [
+    "lunch",
+    "coffee",
+    "taxi",
+    "eggs"
+   ],
+   "choice": "lunch",
+   "p_choice_gold": 0.9925,
+   "noul_top1": "lunch",
+   "p_noul_gold": 0.6866,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R164",
+   "field": "amount",
+   "gold": "25.0",
+   "cands": [
+    "40.0",
+    "25.0"
+   ],
+   "choice": "25.0",
+   "p_choice_gold": 0.9611,
+   "noul_top1": "25.0",
+   "p_noul_gold": 0.3908,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R165",
+   "field": "item",
+   "gold": "lunch",
+   "cands": [
+    "eggs",
+    "lunch",
+    "juice",
+    "bread"
+   ],
+   "choice": "lunch",
+   "p_choice_gold": 0.9909,
+   "noul_top1": "lunch",
+   "p_noul_gold": 0.6958,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R165",
+   "field": "amount",
+   "gold": "25.0",
+   "cands": [
+    "25.0",
+    "40.0"
+   ],
+   "choice": "25.0",
+   "p_choice_gold": 0.9786,
+   "noul_top1": "25.0",
+   "p_noul_gold": 0.6149,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R166",
+   "field": "item",
+   "gold": "lunch",
+   "cands": [
+    "apples",
+    "milk",
+    "eggs",
+    "lunch"
+   ],
+   "choice": "lunch",
+   "p_choice_gold": 0.9025,
+   "noul_top1": "lunch",
+   "p_noul_gold": 0.804,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R166",
+   "field": "amount",
+   "gold": "25.0",
+   "cands": [
+    "25.0",
+    "40.0"
+   ],
+   "choice": "25.0",
+   "p_choice_gold": 0.9664,
+   "noul_top1": "25.0",
+   "p_noul_gold": 0.6582,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R167",
+   "field": "item",
+   "gold": "dinner",
+   "cands": [
+    "dinner",
+    "lunch",
+    "bread",
+    "apples"
+   ],
+   "choice": "dinner",
+   "p_choice_gold": 0.964,
+   "noul_top1": "dinner",
+   "p_noul_gold": 0.8041,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R167",
+   "field": "amount",
+   "gold": "40.0",
+   "cands": [
+    "40.0",
+    "25.0"
+   ],
+   "choice": "40.0",
+   "p_choice_gold": 0.9714,
+   "noul_top1": "40.0",
+   "p_noul_gold": 0.3646,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R168",
+   "field": "item",
+   "gold": "dinner",
+   "cands": [
+    "bus",
+    "soap",
+    "lunch",
+    "dinner"
+   ],
+   "choice": "dinner",
+   "p_choice_gold": 0.9585,
+   "noul_top1": "dinner",
+   "p_noul_gold": 0.7995,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R168",
+   "field": "amount",
+   "gold": "40.0",
+   "cands": [
+    "40.0",
+    "25.0"
+   ],
+   "choice": "40.0",
+   "p_choice_gold": 0.9729,
+   "noul_top1": "40.0",
+   "p_noul_gold": 0.5411,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R169",
+   "field": "item",
+   "gold": "dinner",
+   "cands": [
+    "bus",
+    "milk",
+    "eggs",
+    "dinner"
+   ],
+   "choice": "dinner",
+   "p_choice_gold": 0.9879,
+   "noul_top1": "dinner",
+   "p_noul_gold": 0.8352,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R169",
+   "field": "amount",
+   "gold": "40.0",
+   "cands": [
+    "40.0",
+    "25.0"
+   ],
+   "choice": "40.0",
+   "p_choice_gold": 0.9725,
+   "noul_top1": "40.0",
+   "p_noul_gold": 0.4432,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R170",
+   "field": "item",
+   "gold": "dinner",
+   "cands": [
+    "dinner",
+    "juice",
+    "soap",
+    "apples"
+   ],
+   "choice": "dinner",
+   "p_choice_gold": 0.9889,
+   "noul_top1": "dinner",
+   "p_noul_gold": 0.8375,
+   "noul_pairwise": 1.0
+  },
+  {
+   "id": "R170",
+   "field": "amount",
+   "gold": "40.0",
+   "cands": [
+    "40.0",
+    "25.0"
+   ],
+   "choice": "40.0",
+   "p_choice_gold": 0.9629,
+   "noul_top1": "40.0",
+   "p_noul_gold": 0.4898,
+   "noul_pairwise": 1.0
+  }
+ ]
+}

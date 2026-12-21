@@ -1,0 +1,45 @@
+{
+ "meta": {
+  "checkpoint": "convaiinnovations/laya@ed6524f5ce8961e6b8dbd25004fa9b8ac8e80ec5",
+  "n": 188,
+  "classes": [
+   "books",
+   "expenses",
+   "facts",
+   "meds",
+   "meetings",
+   "none",
+   "shopping"
+  ],
+  "python": "3.14.10",
+  "torch": "2.16.0+cpu"
+ },
+ "probe": {
+  "cls": {
+   "acc": 0.7553,
+   "macro_recall": 0.6956,
+   "per_class": {
+    "books": 0.75,
+    "expenses": 0.979,
+    "facts": 1.0,
+    "meds": 0.25,
+    "meetings": 0.792,
+    "none": 0.389,
+    "shopping": 0.709
+   }
+  },
+  "mean": {
+   "acc": 0.984,
+   "macro_recall": 0.9887,
+   "per_class": {
+    "books": 1.0,
+    "expenses": 1.0,
+    "facts": 1.0,
+    "meds": 1.0,
+    "meetings": 1.0,
+    "none": 0.944,
+    "shopping": 0.977
+   }
+  }
+ }
+}
