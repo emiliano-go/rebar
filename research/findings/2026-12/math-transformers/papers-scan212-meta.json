@@ -1,0 +1,12 @@
+{
+ "queries": {
+  "precond-attn": "all:\"preconditioner\" AND all:\"attention\"",
+  "fast-weight": "all:\"fast weight\" AND all:\"memory\""
+ },
+ "counts": {
+  "precond-attn": 9,
+  "fast-weight": 25
+ },
+ "cited": 4,
+ "recent_unique": 34
+}
