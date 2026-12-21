@@ -254,7 +254,7 @@ Depth key: `full` = method and results read from the paper text (digest of the f
 | 182 | 2610.04959 | 2026-10 | AlphaPADI: Formulaic Alpha Discovery via Pool-Aware Hierarchical Discrete Diffusion | rl,objective,organ | scan |
 | 183 | 2609.39869 | 2026-09 | GrammarRL: Effective Grammar-Constrained Decoding via Reinforcement Learning | rl,objective,organ | scan |
 
-## Citation graph followed (34 recent references)
+## Citation graph followed (40 recent references)
 
 References of selected recent papers, fetched from Semantic Scholar and filtered to those posted after 2026-06-21 with a matching theme. Depth: reference metadata; abstracts of the most relevant were read.
 
@@ -294,6 +294,12 @@ References of selected recent papers, fetched from Semantic Scholar and filtered
 | 2612.10980 | 2607.19608 | 2026-07-21 | Task Competence Is Not Instruction Following: Evaluating Instruction-Conflicting Behavior in Small Language Models |
 | 2610.18162 | 2608.05872 | 2026-08-06 | MACRO: Markov Chain Routing of Transformer Layers |
 | 2609.39494 | 2608.05219 | 2026-08-05 | When Privileged Guidance Misaligns: State-Matched Routing and Contextualized Self-Distillation for Multi-Turn Agents |
+| 2612.26865 | 2612.12385 | 2026-12-08 | LoopDistill: Student-Aware Knowledge Distillation for Looped Language Models |
+| 2612.26865 | 2610.40325 | 2026-10-29 | How to Loop Your Transformer: Loop Scaling, Specialization, and Parallel Inference |
+| 2612.26865 | 2610.26030 | 2026-10-19 | Truncate or Not? A Scaling Study of Looped Transformers with Truncated Backpropagation |
+| 2612.26865 | 2610.18162 | 2026-10-13 | LoOPSD: On-Policy Self-Distillation with Looped Teachers |
+| 2612.26865 | 2609.01343 | 2026-09-01 | SMELT: Scaling Laws for Compute-Matched MoE Looped Transformers |
+| 2612.23876 | 2609.11917 | 2026-09-10 | Data Scarcity and Model Sparsity: Mixtures-of-Experts Overfit More to Repeated Data |
 
 ## Metadata triage only (3250)
 
