@@ -3389,3 +3389,31 @@ Query: cs.LG optimizer. IDs and titles; abstracts in `data/arxiv-cycle120.json`.
 | 2612.30696 | 2026-12-18 | The information cost of depth in random ReLU networks |
 | 2612.30693 | 2026-12-18 | Learning Dynamics for Feedback-Aware Recursive Self-Improvement |
 | 2612.30689 | 2026-12-18 | Quantum Algorithms for Risk-Sensitive Bandits: Matching Upper and Lower Bounds for Quantum CVaR Estimation |
+
+
+## Cycle 121 fresh ingestion (20 recent, 0 background)
+
+Query: cs.LG training dynamics. IDs and titles; abstracts in `data/arxiv-cycle121.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.30415 | 2026-12-18 | From Generalization to Memorization: Training Regimes of Diffusion Models for Scientific Datasets |
+| 2612.29835 | 2026-12-18 | Understanding Edge of Stability in Rank-1 Linear Models for Binary Classification |
+| 2612.29385 | 2026-12-17 | Understanding Deep One-Class Classification: A Training-Dynamics Viewpoint |
+| 2612.25563 | 2026-12-15 | Dual-Null LoRA: Decoupling Fine-Tuning Updates from Safety Alignment |
+| 2612.22409 | 2026-12-14 | No Forgetting to Recover: A Calibration Battery Dissolves the Apparent Training Dynamics of Iterating Judge-Label DPO |
+| 2612.20740 | 2026-12-13 | Test-Time Training for Pretrained LLMs: An Empirical Study of Limited Fast-Weight Utilization |
+| 2612.20275 | 2026-12-12 | A Frozen Gaussian Comparison for High-Dimensional Training Dynamics |
+| 2612.20162 | 2026-12-12 | The Harder-Narasimhan Filtration of Training Dynamics |
+| 2612.13817 | 2026-12-08 | Law of Large Numbers and Central Limit Theorem for Trained Compositional Networks |
+| 2612.05267 | 2026-12-03 | Understanding Gradient Dynamics of Restricted Boltzmann Machines for Variational Inference |
+| 2612.04189 | 2026-12-02 | Infinite Fourier Features: A Harmonic Generalization of Fourier Feature Networks |
+| 2611.41539 | 2026-11-30 | LensLapse: In-Browser Logit Lens for Interactive Exploration of Language Model Training Dynamics |
+| 2611.39758 | 2026-11-29 | Steepest Paths First: The Initial Fisher Geometry of Reasoning RL |
+| 2611.37934 | 2026-11-27 | A Quantum Duality for Grokking Transformers |
+| 2611.37193 | 2026-11-27 | Hierarchical Permutation Consistency Learning for Self-Conditioned End-to-End Speaker Diarization |
+| 2611.34452 | 2026-11-25 | Global Convergence of Second-Order Methods for Physics-Informed Neural Networks in the Overparameterized Limit |
+| 2611.33825 | 2026-11-25 | On Grokking and the Dynamics of Generalization |
+| 2611.32515 | 2026-11-24 | Branch and Consolidate: A Unified Recipe for Multi-Teacher On-Policy Distillation |
+| 2611.30141 | 2026-11-23 | Reading the Tea Leaves, Again: Can Large Language Models Predict Language Model Training Runs? |
+| 2611.30005 | 2026-11-23 | Training Dynamics of Large State-Transition Models |
