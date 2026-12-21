@@ -257,9 +257,61 @@ Sources for the hybrid numbers: [Nemotron 3 Super](https://developer.nvidia.com/
 and the [Cascade-3 architecture gallery](https://sebastianraschka.com/llm-architecture-gallery/models/nemotron-cascade-3-30b-a3b/)
 (6 GQA + 23 Mamba-2 + 23 MoE, 52 layers, 1M context, 2026-12-18).
 
+## 6. Serving budget for the 12L d768 hybrid design
+
+Design as specified: 12 layers, d=768, hybrid 2 attention (NoPE) + 10 Mamba-2,
+per-layer scalar n-gram reads; 96.4M active parameters; host tables 8 GiB
+embedding rows + 4 GiB pointer-copy rows; 400 B of embedding reads per token;
+KV 2 KiB/token + 3.93 MB Mamba state per sequence; 0.193 GFLOPs/token at 2k
+context.
+
+### Active vs table bytes, separately
+
+| item | bytes | note |
+|---|---|---|
+| active weights, f32 | 385.6 MB | 96.4M x 4 |
+| active weights, f16 | 192.8 MB | |
+| active weights, int8 | 96.4 MB | |
+| embedding rows (host) | 8 GiB | read-only, shared |
+| pointer-copy rows (host) | 4 GiB | read-only, shared |
+| KV, 2k context, 8 seqs | 32 MiB | 2 KiB/token |
+| Mamba-2 state, 8 seqs | 31.4 MB | 3.93 MB per sequence |
+| **tables / active** | **31.9x (f32), 63.7x (f16), 127.5x (int8)** | |
+| **total host budget** | **~12.8 GiB** | 12 GiB tables + 0.39 GB weights + KV/state + runtime |
+
+The 0.193 GFLOPs/token is exactly one matvec pass over the active weights
+(2 x 96.4M = 0.1928 GFLOP) plus a small attention term at 2k, so the active
+side is compute-bound and the table side is capacity-bound.
+
+### Measured at the quietest window of this session (load ~8-10, not zero)
+
+| item | p50 | p99 | rate |
+|---|---|---|---|
+| one token's table bundle: 400 B rows + 3 copy lookups, prefetched | 200 ns | 561 ns | 5.0M tokens/s, 2.12 GB/s |
+| Mamba-2 state step (Rebar geometry) | 4.73 us | 8.06 us | 211,461 tokens/s |
+| attention step over a 128 window | 184 us | 220 us | 5,432 tokens/s |
+| decode, 9.93M active | 5.06 ms | 6.22 ms | 196 tokens/s |
+| decode, 19.8M active | 9.79 ms | 11.9 ms | 101 tokens/s |
+| decode, 50.5M active | 25.9 ms | 37.2 ms | 38 tokens/s |
+
+- The 400 B/token table read is **200 ns**, i.e. ~0.4% of a 0.193 GFLOP step at
+  the measured ~3.9 GFLOPS/thread - the tables are five orders of magnitude
+  away from being the per-token bottleneck. Their 12 GiB is a capacity cost.
+- Weight traffic, not table traffic, is the bandwidth limit: 385.6 MB per
+  token in f32 is ~7.7 GB/s at 20 tokens/s and ~31 GB/s at 80 tokens/s, so f32
+  weights cap near 80 tokens/s on a DRAM-limited host and f16 near 160.
+
+### Modeled 96.4M path
+
+- ~3.9 GFLOPS per thread measured across the prototype: **~20 tokens/s on one
+  thread, ~70-80 on four** (scaling is not measured at this size), p50 step
+  ~49 ms.
+- 12 GiB of tables fits the 31 GB host with room for the weights; the SSD
+  tier is only needed beyond that, at ~110 us/token if fully paged (section 4).
+
 ## Ledger
 
-**Measured (this worktree):** copy-store lookup 19-37 ns at 64 MB-2 GB;
+**Measured (this worktree):** design token bundle 200 ns p50 / 561 ns p99 for 400 B + 3 copy lookups (load ~8); quiet-window decode 196 / 101 / 38 tokens/s at 9.93M / 19.8M / 50.5M active; Mamba-2 state 4.73 us vs attention 184 us (38.9x); copy-store lookup 19-37 ns at 64 MB-2 GB;
 prefetch 1.1-1.6x; 14-72 Mlookup/s shared across 1-8 threads; O(1) version-bump
 invalidation with 0/2,000,000 stale serves; count-first embedding read 5-8x;
 row-width curve; attention 4,390 tokens/s vs Mamba-2 state 115,260 at p50 with 8 KiB vs 80 KiB per session; decode 126-145 / 63-75 / 25-32 tokens/s at 10 / 20 / 50M active
@@ -271,8 +323,8 @@ parity (prefill rows 2,400 -> 864).
 path (~12-16 tokens/s single thread, ~35-50 on 4 threads); 64 GB table budget
 via SSD paging.
 
-**Open / blocker:** every timing is under host load 30-50, not the requested
-unloaded host - the ratios are paired and the row counts exact, but the absolute
+**Open / blocker:** timings span host load 8-50, not the requested
+unloaded host (the quietest window was load ~8, used for section 6) - the ratios are paired and the row counts exact, but the absolute
 tokens/s are a floor, not a clean number. A quiet-host rerun of
 `servebench memrun` and `copystore` is the only remaining measurement. The
 50-100M path is an extrapolation from the measured 50.5M point, not a
