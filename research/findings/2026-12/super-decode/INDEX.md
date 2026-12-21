@@ -299,6 +299,7 @@ New conclusions:
 | [30](30-precision-crossover-interpolated.md) | Precision crossover | Interpolated from measured points: 26.8 rows; predicted f16/f32 ratio 2.09 (n=8), 1.29 (16), 1.05 (24), 0.93 (32), 0.76 (64). Not measured; slope sensitivity puts the crossover at 20.4-39.2 rows, so the switch point is not trustworthy from interpolation. |
 
 New conclusions:
+- **R0 The linear T(n) model fails at the throughput peak** (cycle 19): measured n/T(n) peaks at 64 (6,337 rows/s) and falls to 5,735 at 128, while the linear fit predicts a monotone rise to 5,405. Cap advice above 64 and the exact crossover are therefore unsupported by the model; the e2e optimum at 64 is measured, not modeled.
 - **R1 The f16 slope is 1.7x the f32 slope** (0.2105 vs 0.1244 ms/row), which explains the crossover: f16 wins only when the intercept dominates.
 - **R2 The decisive shards are n=8 and n=24.** A measured crossover outside (16, 32) would falsify the linear cost model used across 24/26/27.
 

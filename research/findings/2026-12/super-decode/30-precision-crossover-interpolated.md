@@ -33,3 +33,11 @@ No new run in this cycle: the host is loaded and each shard needs the real decod
 ### Sensitivity (cycle 17)
 
 The crossover is fragile to slope error. With the f32 slope perturbed +/-5% and the f16 slope +/-10%, it ranges **20.4 to 39.2 rows** (nominal 26.8). A 10% error in the f16 slope alone moves it to 35.5, outside the predicted (16, 32) interval. The linear cost model is therefore only qualitative for the switch point: do not set the precision switch from interpolation, and treat the exact envelopes in 24/26/27 as ordering claims, not calibrated times. The n=8 and n=24 shards remain decisive.
+
+### Linear-model check against the measured throughput (cycle 19)
+
+The linear fit `T(n)=4.70+0.185n` used across 24/26/27 predicts throughput `n/T(n)` rising monotonically toward `1/c` (5,405 rows/s). The measured points do not: 3,828 (16), 5,369 (32), 6,337 (64), 5,735 (128) rows/s - a peak at 64, not a monotone rise. The fit also underestimates 16-64 (predicts 3,230/4,516/5,933) and overestimates 128 (predicts 6,934 vs 5,735 measured). The cost curve is concave, so:
+
+- cap recommendations above 64 from the linear model are unsupported;
+- the e2e optimum at 64 (26/27) is a measured fact, not a model output;
+- the crossover (30) inherits this error, which is a second reason to treat 26.8 rows as nominal only.
