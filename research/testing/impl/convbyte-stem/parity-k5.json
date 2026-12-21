@@ -1,0 +1,61 @@
+{
+  "kernel": 5,
+  "dilation": 1,
+  "tokens": [
+    37,
+    90,
+    143,
+    196,
+    249,
+    46,
+    99,
+    152,
+    205,
+    2,
+    55,
+    108,
+    161,
+    214,
+    11,
+    64
+  ],
+  "conv_dump": "/data/agent-work/tmp/convstem-parity-k5-d1.rs.bin",
+  "python": {
+    "identity_vs_base": {
+      "max_abs": 0.0,
+      "mean_abs": 0.0,
+      "top1_agree": 1.0
+    },
+    "conv_vs_identity": {
+      "max_abs": 1.377628,
+      "mean_abs": 0.176284,
+      "top1_agree": 1.0
+    },
+    "conv_delta_max_abs": 1.377628
+  },
+  "rust": {
+    "conv_vs_base": {
+      "max_abs": 1.377626,
+      "mean_abs": 0.176284,
+      "top1_agree": 1.0
+    },
+    "conv_delta_max_abs": 1.377626
+  },
+  "cross": {
+    "base_rust_vs_python": {
+      "max_abs": 1.6e-05,
+      "mean_abs": 2e-06,
+      "top1_agree": 1.0
+    },
+    "conv_rust_vs_python": {
+      "max_abs": 1.7e-05,
+      "mean_abs": 2e-06,
+      "top1_agree": 1.0
+    },
+    "stem_delta_rust_vs_python": {
+      "max_abs": 2.1e-05,
+      "mean_abs": 3e-06,
+      "top1_agree": 1.0
+    }
+  }
+}
