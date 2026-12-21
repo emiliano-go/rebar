@@ -1,0 +1,9 @@
+{
+ "label": "after-3",
+ "rc": 0,
+ "wall_s": 25.09,
+ "cpu_s": 98.82,
+ "user_s": 92.72,
+ "sys_s": 6.1,
+ "maxrss_mb": 75.4
+}
