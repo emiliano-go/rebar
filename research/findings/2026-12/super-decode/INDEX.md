@@ -475,3 +475,12 @@ From the measured loop: 2,680 rows/s at 48.3 rows/step -> **step = 18.0 ms**. Th
 - New mechanism (finding 38): exact `maddubs` via **7-bit weights** + folded per-row scale + zero-point correction. Lean `WeightMath.lean` checked headless (exit 0): `fold_scale` exactness and the 7-bit pair bound 2*255*63 = 32,130 < 32,767 (no i16 saturation). Combined with `KernelMath.lean`'s zero-point identity, the fast instruction class has an exact contract.
 - Pre-registered: bit-identical to the f32 dequant reference (KL 0, 16/16); weight-only KL 0.002-0.006; kernel within 10% of the 8-bit fast path; kill if KL > 0.01 or kernel <1.5x exact scalar.
 - Open: the YMM8 7-bit code probe, and the 16-row epilogue result from 2153ca56.
+
+
+---
+
+# Cycle 47: 7-bit maddubs probe
+
+- `maddubs7.rs` built (exit 0) and run: exact parity vs the integer reference 4,096/4,096 rows, max abs diff 0; fast path 10.07x the exact scalar loop (0.000008 vs 0.000082 ms/row).
+- Kill criteria: kernel <1.5x not triggered; weight-only KL not measured (needs real weights + battery).
+- Caveat: the 10x excludes the epilogue, which is what made the integrated 8-bit path 0.40x e2e. The epilogue result from 2153ca56 still decides.

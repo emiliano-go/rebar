@@ -1,0 +1,2 @@
+{"exact_rows":4096/4096,"max_abs_diff":0,"sum_w":302}
+{"scalar_ms_per_row":0.000082,"fast_ms_per_row":0.000008,"speedup":10.07,"sink":-944404800}
