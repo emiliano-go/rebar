@@ -32,6 +32,8 @@ class Tiny(nn.Module):
         super().__init__(); self.emb = nn.Embedding(v, 24)
         self.fc1 = nn.Linear(W * 24, 96); self.fc2 = nn.Linear(96, v)
         self.head2 = nn.Linear(96, v) if mtp else None
+        self.tied = tied
+        self.gate = nn.Parameter(torch.ones(1)) if tied else None
     def hidden(self, x):
         return F.relu(self.fc1(self.emb(x).flatten(1)))
     def forward(self, x, loop=False):
