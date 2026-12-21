@@ -1,0 +1,3255 @@
+{
+ "instances": 400,
+ "policies": {
+  "contract": {
+   "total": 400,
+   "executed": 400,
+   "args_ok": 47
+  },
+  "contract_merge": {
+   "total": 400,
+   "executed": 400,
+   "args_ok": 47
+  },
+  "baseline": {
+   "total": 400,
+   "executed": 133,
+   "args_ok": 24
+  }
+ },
+ "certificate_calibration": {
+  "C0": {
+   "hit": 209,
+   "miss": 335
+  },
+  "C1": {
+   "hit": 145,
+   "miss": 198
+  },
+  "C2": {
+   "hit": 47,
+   "miss": 30
+  },
+  "C3": {
+   "hit": 18,
+   "miss": 174
+  }
+ },
+ "field_stats": {
+  "base": {
+   "hit": 5,
+   "miss": 1
+  },
+  "height": {
+   "hit": 7,
+   "miss": 6
+  },
+  "unit": {
+   "hit": 6,
+   "miss": 8
+  },
+  "number": {
+   "hit": 7,
+   "miss": 2
+  },
+  "x": {
+   "hit": 1
+  },
+  "y": {
+   "hit": 1
+  },
+  "z": {
+   "hit": 1
+  },
+  "a": {
+   "hit": 4
+  },
+  "b": {
+   "hit": 4
+  },
+  "c": {
+   "hit": 4
+  },
+  "root_type": {
+   "miss": 1
+  },
+  "radius": {
+   "hit": 10
+  },
+  "units": {
+   "miss": 3
+  },
+  "function": {
+   "miss": 4
+  },
+  "interval": {
+   "miss": 1
+  },
+  "method": {
+   "miss": 2
+  },
+  "x_value": {
+   "miss": 1
+  },
+  "start_x": {
+   "hit": 1
+  },
+  "end_x": {
+   "hit": 1
+  },
+  "value": {
+   "miss": 1,
+   "hit": 1
+  },
+  "function_variable": {
+   "miss": 1
+  },
+  "formatted": {
+   "hit": 1
+  },
+  "num1": {
+   "hit": 3
+  },
+  "num2": {
+   "hit": 3
+  },
+  "number1": {
+   "hit": 2
+  },
+  "number2": {
+   "hit": 2
+  },
+  "return_type": {
+   "miss": 1
+  },
+  "initial_velocity": {
+   "miss": 4,
+   "hit": 2
+  },
+  "gravity": {
+   "miss": 3
+  },
+  "distance": {
+   "hit": 8,
+   "miss": 1
+  },
+  "duration": {
+   "hit": 6,
+   "miss": 1
+  },
+  "acceleration": {
+   "hit": 3,
+   "miss": 1
+  },
+  "time": {
+   "hit": 9,
+   "miss": 3
+  },
+  "initial_speed": {
+   "hit": 1
+  },
+  "start_location": {
+   "hit": 4,
+   "miss": 3
+  },
+  "end_location": {
+   "miss": 6,
+   "hit": 1
+  },
+  "route_type": {
+   "hit": 1
+  },
+  "destination": {
+   "miss": 3
+  },
+  "days": {
+   "hit": 8,
+   "miss": 1
+  },
+  "daily_budget": {
+   "hit": 1
+  },
+  "exploration_type": {
+   "hit": 1
+  },
+  "location": {
+   "miss": 37,
+   "hit": 29
+  },
+  "operating_hours": {
+   "miss": 1
+  },
+  "origin": {
+   "miss": 2
+  },
+  "stops": {
+   "miss": 1
+  },
+  "charge1": {
+   "miss": 2
+  },
+  "charge2": {
+   "miss": 2
+  },
+  "constant": {
+   "miss": 1
+  },
+  "charge": {
+   "hit": 2
+  },
+  "permitivity": {
+   "hit": 1
+  },
+  "current": {
+   "hit": 2
+  },
+  "permeability": {
+   "miss": 2
+  },
+  "medium_permittivity": {
+   "miss": 1
+  },
+  "inductance": {
+   "miss": 1
+  },
+  "capacitance": {
+   "miss": 1
+  },
+  "round_off": {
+   "miss": 1
+  },
+  "medium": {
+   "miss": 2
+  },
+  "mass": {
+   "hit": 3
+  },
+  "phase_transition": {
+   "miss": 1
+  },
+  "substance": {
+   "miss": 3
+  },
+  "mass1": {
+   "miss": 1
+  },
+  "temperature1": {
+   "hit": 1
+  },
+  "mass2": {
+   "miss": 1
+  },
+  "temperature2": {
+   "hit": 1
+  },
+  "specific_heat_capacity": {
+   "miss": 1
+  },
+  "sea_level": {
+   "hit": 1
+  },
+  "volume": {
+   "hit": 1,
+   "miss": 1
+  },
+  "atm_pressure": {
+   "hit": 1
+  },
+  "gauge_pressure": {
+   "hit": 1
+  },
+  "initial_temperature": {
+   "hit": 1
+  },
+  "final_temperature": {
+   "hit": 1
+  },
+  "pressure": {
+   "hit": 1
+  },
+  "initial_temp": {
+   "miss": 1
+  },
+  "final_temp": {
+   "miss": 1
+  },
+  "heat_capacity": {
+   "hit": 1
+  },
+  "isothermal": {
+   "miss": 1
+  },
+  "temp": {
+   "miss": 1
+  },
+  "gas": {
+   "hit": 1
+  },
+  "DNA_id": {
+   "miss": 1
+  },
+  "format": {
+   "miss": 3,
+   "hit": 2
+  },
+  "upstream": {
+   "hit": 1
+  },
+  "gene": {
+   "miss": 1
+  },
+  "species": {
+   "miss": 3,
+   "hit": 2
+  },
+  "cell_type": {
+   "miss": 1
+  },
+  "detailed": {
+   "miss": 1,
+   "hit": 2
+  },
+  "cell_compartment": {
+   "miss": 1
+  },
+  "include_description": {
+   "hit": 1
+  },
+  "optical_density": {
+   "miss": 1
+  },
+  "dilution": {
+   "hit": 1
+  },
+  "calibration_factor": {
+   "miss": 1
+  },
+  "molecule": {
+   "miss": 1
+  },
+  "organelle": {
+   "miss": 1
+  },
+  "specific_function": {
+   "miss": 1
+  },
+  "compound": {
+   "miss": 1
+  },
+  "to_unit": {
+   "miss": 4
+  },
+  "snp_id": {
+   "miss": 1
+  },
+  "weight": {
+   "hit": 3,
+   "miss": 3
+  },
+  "activity_level": {
+   "hit": 1,
+   "miss": 1
+  },
+  "sequence": {
+   "miss": 1
+  },
+  "reference_sequence": {
+   "miss": 1
+  },
+  "mutation_type": {
+   "hit": 1
+  },
+  "species1": {
+   "miss": 1
+  },
+  "species2": {
+   "miss": 1
+  },
+  "allele_frequency": {
+   "hit": 1
+  },
+  "genotype": {
+   "hit": 1
+  },
+  "country": {
+   "miss": 11,
+   "hit": 2
+  },
+  "year": {
+   "hit": 17,
+   "miss": 5
+  },
+  "population": {
+   "miss": 1
+  },
+  "land_area": {
+   "miss": 1
+  },
+  "time_frame": {
+   "hit": 1,
+   "miss": 1
+  },
+  "color": {
+   "miss": 3
+  },
+  "habitat": {
+   "miss": 1
+  },
+  "size": {
+   "hit": 1,
+   "miss": 1
+  },
+  "years": {
+   "hit": 11,
+   "miss": 2
+  },
+  "include_human_impact": {
+   "miss": 1
+  },
+  "vehicle_type": {
+   "miss": 1
+  },
+  "miles_driven": {
+   "hit": 1
+  },
+  "emission_factor": {
+   "miss": 1
+  },
+  "length": {
+   "hit": 2,
+   "miss": 1
+  },
+  "preferences": {
+   "miss": 2
+  },
+  "trait_values": {
+   "miss": 1
+  },
+  "trait_contributions": {
+   "miss": 1
+  },
+  "growth_rate": {
+   "miss": 1,
+   "hit": 1
+  },
+  "start_population": {
+   "miss": 1
+  },
+  "duplication_frequency": {
+   "miss": 1
+  },
+  "generation_time": {
+   "miss": 1
+  },
+  "current_population": {
+   "hit": 1
+  },
+  "model": {
+   "miss": 3
+  },
+  "dietary_preference": {
+   "miss": 1
+  },
+  "temp_unit": {
+   "miss": 1
+  },
+  "data": {
+   "miss": 1,
+   "hit": 1
+  },
+  "bins": {
+   "hit": 1
+  },
+  "food_type": {
+   "miss": 1
+  },
+  "dietary_requirements": {
+   "miss": 1
+  },
+  "avoid_tolls": {
+   "hit": 1
+  },
+  "numbers": {
+   "miss": 1
+  },
+  "coord1": {
+   "miss": 1
+  },
+  "coord2": {
+   "miss": 1
+  },
+  "start_city": {
+   "miss": 1
+  },
+  "end_city": {
+   "miss": 1
+  },
+  "transportation": {
+   "miss": 1
+  },
+  "allow_transfer": {
+   "miss": 1
+  },
+  "list": {
+   "miss": 1
+  },
+  "order": {
+   "hit": 1
+  },
+  "weight_kg": {
+   "miss": 1,
+   "hit": 1
+  },
+  "height_m": {
+   "miss": 1
+  },
+  "database_name": {
+   "miss": 1
+  },
+  "table_name": {
+   "miss": 1
+  },
+  "conditions": {
+   "miss": 2
+  },
+  "fetch_limit": {
+   "hit": 1
+  },
+  "company_name": {
+   "miss": 5,
+   "hit": 1
+  },
+  "employee_id": {
+   "hit": 1
+  },
+  "data_field": {
+   "miss": 1
+  },
+  "cuisine": {
+   "miss": 4
+  },
+  "condition": {
+   "miss": 1,
+   "hit": 2
+  },
+  "actor_name": {
+   "miss": 1
+  },
+  "category": {
+   "miss": 3,
+   "hit": 1
+  },
+  "timeframe": {
+   "miss": 1
+  },
+  "user_id": {
+   "hit": 1
+  },
+  "update_info": {
+   "miss": 1
+  },
+  "database": {
+   "miss": 1
+  },
+  "table": {
+   "miss": 2
+  },
+  "hours": {
+   "hit": 1
+  },
+  "minutes": {
+   "hit": 1
+  },
+  "round_to": {
+   "miss": 2
+  },
+  "start_range": {
+   "hit": 1
+  },
+  "end_range": {
+   "miss": 1
+  },
+  "frequency": {
+   "hit": 1
+  },
+  "amplitude": {
+   "miss": 1
+  },
+  "phase_shift": {
+   "miss": 1
+  },
+  "distance_in_light_years": {
+   "hit": 1
+  },
+  "speed_of_light": {
+   "miss": 1
+  },
+  "body1": {
+   "miss": 1
+  },
+  "body2": {
+   "miss": 1
+  },
+  "polynomial": {
+   "miss": 1
+  },
+  "limits": {
+   "miss": 1
+  },
+  "exponent": {
+   "hit": 1
+  },
+  "mod": {
+   "miss": 1
+  },
+  "dataset": {
+   "hit": 1
+  },
+  "max_depth": {
+   "hit": 2
+  },
+  "n_estimators": {
+   "hit": 2
+  },
+  "system": {
+   "hit": 1
+  },
+  "predictors": {
+   "miss": 1
+  },
+  "target": {
+   "miss": 1
+  },
+  "standardize": {
+   "hit": 1
+  },
+  "bedrooms": {
+   "hit": 1
+  },
+  "bathrooms": {
+   "hit": 1
+  },
+  "area": {
+   "hit": 2,
+   "miss": 1
+  },
+  "mu": {
+   "hit": 1
+  },
+  "sigma": {
+   "hit": 1
+  },
+  "total_outcomes": {
+   "miss": 2,
+   "hit": 1
+  },
+  "favorable_outcomes": {
+   "miss": 1
+  },
+  "desired_number": {
+   "miss": 1
+  },
+  "number_of_rolls": {
+   "miss": 1
+  },
+  "die_sides": {
+   "miss": 1
+  },
+  "trials": {
+   "hit": 1
+  },
+  "successes": {
+   "miss": 1
+  },
+  "p": {
+   "miss": 1
+  },
+  "number_of_trials": {
+   "hit": 1
+  },
+  "number_of_successes": {
+   "miss": 1
+  },
+  "probability_of_success": {
+   "miss": 1
+  },
+  "event_outcomes": {
+   "miss": 1
+  },
+  "round": {
+   "miss": 1
+  },
+  "success_outcomes": {
+   "miss": 1
+  },
+  "format_as_ratio": {
+   "miss": 1
+  },
+  "array_1": {
+   "miss": 1
+  },
+  "array_2": {
+   "miss": 1
+  },
+  "alpha": {
+   "miss": 3,
+   "hit": 1
+  },
+  "sample1": {
+   "miss": 1
+  },
+  "sample2": {
+   "miss": 1
+  },
+  "significance_level": {
+   "hit": 1
+  },
+  "group1": {
+   "miss": 2
+  },
+  "group2": {
+   "miss": 2
+  },
+  "equal_variance": {
+   "miss": 1
+  },
+  "num_trials": {
+   "miss": 1
+  },
+  "num_success": {
+   "miss": 1
+  },
+  "prob_success": {
+   "miss": 1
+  },
+  "dataset_A": {
+   "miss": 1
+  },
+  "dataset_B": {
+   "miss": 1
+  },
+  "rooms": {
+   "miss": 2
+  },
+  "dataset_path": {
+   "miss": 1
+  },
+  "independent_variables": {
+   "miss": 1
+  },
+  "dependent_variable": {
+   "hit": 1
+  },
+  "cash_flows": {
+   "miss": 2
+  },
+  "discount_rate": {
+   "miss": 3
+  },
+  "initial_investment": {
+   "hit": 1,
+   "miss": 2
+  },
+  "total_payout": {
+   "miss": 1
+  },
+  "outstanding_shares": {
+   "miss": 1
+  },
+  "coupon_payment": {
+   "hit": 1
+  },
+  "period": {
+   "hit": 2
+  },
+  "face_value": {
+   "miss": 1
+  },
+  "principal": {
+   "hit": 3,
+   "miss": 1
+  },
+  "rate": {
+   "miss": 3
+  },
+  "n": {
+   "miss": 2
+  },
+  "net_income": {
+   "miss": 1
+  },
+  "shareholder_equity": {
+   "miss": 1
+  },
+  "dividends_paid": {
+   "miss": 1
+  },
+  "present_value": {
+   "miss": 1,
+   "hit": 1
+  },
+  "annual_interest_rate": {
+   "miss": 3
+  },
+  "compounding_periods_per_year": {
+   "miss": 1
+  },
+  "time_years": {
+   "hit": 1
+  },
+  "investment_amount": {
+   "miss": 2,
+   "hit": 2
+  },
+  "annual_return": {
+   "miss": 1
+  },
+  "purchase_price": {
+   "miss": 1
+  },
+  "sale_price": {
+   "miss": 1
+  },
+  "dividend": {
+   "miss": 1
+  },
+  "annual_rate": {
+   "miss": 1
+  },
+  "compounding_freq": {
+   "hit": 1
+  },
+  "time_in_years": {
+   "hit": 1
+  },
+  "annual_growth_rate": {
+   "miss": 1
+  },
+  "holding_period": {
+   "hit": 1
+  },
+  "dividends": {
+   "hit": 1
+  },
+  "stock": {
+   "miss": 1
+  },
+  "invested_amount": {
+   "hit": 1
+  },
+  "expected_annual_return": {
+   "miss": 1
+  },
+  "yearly_yield": {
+   "miss": 1
+  },
+  "initial_value": {
+   "miss": 1
+  },
+  "final_value": {
+   "miss": 1
+  },
+  "period_in_years": {
+   "miss": 1
+  },
+  "metal": {
+   "miss": 1
+  },
+  "measure": {
+   "miss": 1
+  },
+  "date": {
+   "miss": 7,
+   "hit": 3
+  },
+  "exchange": {
+   "miss": 2
+  },
+  "company": {
+   "miss": 3
+  },
+  "indexes": {
+   "miss": 1
+  },
+  "interest_rate": {
+   "miss": 3
+  },
+  "compounding_frequency": {
+   "miss": 1
+  },
+  "data_type": {
+   "miss": 1
+  },
+  "companies": {
+   "miss": 1
+  },
+  "rate_of_return": {
+   "miss": 1
+  },
+  "contribution": {
+   "hit": 1
+  },
+  "company_names": {
+   "miss": 1
+  },
+  "deposit": {
+   "hit": 1
+  },
+  "top_n": {
+   "miss": 1
+  },
+  "annual_yield": {
+   "miss": 1
+  },
+  "compounds_per_year": {
+   "miss": 2
+  },
+  "compounded": {
+   "miss": 1
+  },
+  "case_number": {
+   "miss": 3,
+   "hit": 2
+  },
+  "county": {
+   "miss": 3
+  },
+  "details": {
+   "miss": 3,
+   "hit": 1
+  },
+  "full_name": {
+   "miss": 2
+  },
+  "birth_date": {
+   "miss": 1
+  },
+  "state": {
+   "miss": 3
+  },
+  "name": {
+   "miss": 7,
+   "hit": 1
+  },
+  "from_year": {
+   "hit": 1,
+   "miss": 1
+  },
+  "to_year": {
+   "hit": 1,
+   "miss": 1
+  },
+  "act_name": {
+   "miss": 1
+  },
+  "amendment_year": {
+   "hit": 1
+  },
+  "docket": {
+   "miss": 1
+  },
+  "court": {
+   "miss": 2
+  },
+  "info_type": {
+   "miss": 2
+  },
+  "jurisdiction": {
+   "miss": 1
+  },
+  "crime": {
+   "hit": 1
+  },
+  "detail_level": {
+   "miss": 3
+  },
+  "parties": {
+   "miss": 1
+  },
+  "contract_type": {
+   "miss": 1
+  },
+  "address": {
+   "miss": 1
+  },
+  "parcel_number": {
+   "hit": 1
+  },
+  "include_owner": {
+   "hit": 1
+  },
+  "city": {
+   "miss": 4,
+   "hit": 5
+  },
+  "type": {
+   "miss": 6,
+   "hit": 2
+  },
+  "crime_type": {
+   "miss": 1
+  },
+  "specialty": {
+   "miss": 1
+  },
+  "fee": {
+   "hit": 2
+  },
+  "case_title": {
+   "miss": 1
+  },
+  "include_dissent": {
+   "hit": 1
+  },
+  "start_date": {
+   "hit": 3,
+   "miss": 2
+  },
+  "status": {
+   "hit": 3
+  },
+  "docket_number": {
+   "hit": 1
+  },
+  "full_text": {
+   "hit": 1
+  },
+  "subject": {
+   "miss": 2
+  },
+  "case_id": {
+   "miss": 1,
+   "hit": 1
+  },
+  "topic": {
+   "miss": 3
+  },
+  "year_range": {
+   "miss": 1
+  },
+  "judicial_system": {
+   "miss": 1
+  },
+  "field_of_law": {
+   "miss": 1
+  },
+  "top_number": {
+   "hit": 1
+  },
+  "law_type": {
+   "miss": 1
+  },
+  "case_type": {
+   "miss": 1,
+   "hit": 1
+  },
+  "court_location": {
+   "miss": 1,
+   "hit": 1
+  },
+  "additional_details": {
+   "miss": 1
+  },
+  "company1": {
+   "miss": 1
+  },
+  "company2": {
+   "miss": 1
+  },
+  "with_verdict": {
+   "hit": 1
+  },
+  "entity": {
+   "miss": 1
+  },
+  "closed_status": {
+   "hit": 1
+  },
+  "include_precipitation": {
+   "miss": 1
+  },
+  "measurement": {
+   "miss": 1
+  },
+  "include_temperature": {
+   "miss": 1
+  },
+  "include_humidity": {
+   "miss": 1
+  },
+  "min_humidity": {
+   "hit": 1
+  },
+  "park_name": {
+   "hit": 1
+  },
+  "information": {
+   "miss": 3
+  },
+  "amount": {
+   "hit": 5,
+   "miss": 1
+  },
+  "point1": {
+   "miss": 1
+  },
+  "point2": {
+   "miss": 1
+  },
+  "plant_types": {
+   "miss": 1
+  },
+  "slope_type": {
+   "miss": 1
+  },
+  "num_results": {
+   "miss": 1
+  },
+  "daily_miles": {
+   "hit": 1
+  },
+  "meat_meals_per_week": {
+   "hit": 1
+  },
+  "annual_trash_weight": {
+   "hit": 1
+  },
+  "flights_per_year": {
+   "hit": 1
+  },
+  "climate": {
+   "miss": 1
+  },
+  "fuel_type": {
+   "miss": 1
+  },
+  "fuel_efficiency": {
+   "miss": 1
+  },
+  "efficiency_reduction": {
+   "miss": 1
+  },
+  "energy_type": {
+   "miss": 1
+  },
+  "usage_duration": {
+   "hit": 1
+  },
+  "region": {
+   "hit": 1,
+   "miss": 4
+  },
+  "detail": {
+   "miss": 3,
+   "hit": 1
+  },
+  "max_distance": {
+   "hit": 1
+  },
+  "mode": {
+   "hit": 1,
+   "miss": 1
+  },
+  "amenities": {
+   "miss": 1
+  },
+  "route_preference": {
+   "hit": 1
+  },
+  "start": {
+   "miss": 1
+  },
+  "end": {
+   "miss": 1
+  },
+  "avoid": {
+   "miss": 1
+  },
+  "facilities": {
+   "miss": 1
+  },
+  "quantity": {
+   "hit": 2,
+   "miss": 1
+  },
+  "to": {
+   "miss": 1
+  },
+  "body": {
+   "miss": 1
+  },
+  "cc": {
+   "miss": 1
+  },
+  "bcc": {
+   "miss": 1
+  },
+  "market": {
+   "hit": 1
+  },
+  "departure_location": {
+   "hit": 1
+  },
+  "destination_location": {
+   "miss": 1
+  },
+  "direct_flight": {
+   "miss": 1
+  },
+  "genre": {
+   "miss": 4,
+   "hit": 2
+  },
+  "days_ahead": {
+   "miss": 1
+  },
+  "title": {
+   "miss": 3
+  },
+  "extra_info": {
+   "hit": 1
+  },
+  "text": {
+   "miss": 1
+  },
+  "language": {
+   "miss": 2
+  },
+  "data_source": {
+   "miss": 1
+  },
+  "sequence_type": {
+   "miss": 1
+  },
+  "smooth": {
+   "hit": 1
+  },
+  "voxel_size": {
+   "hit": 1
+  },
+  "patient_id": {
+   "hit": 1
+  },
+  "mri_type": {
+   "hit": 1
+  },
+  "neuron_type": {
+   "miss": 1
+  },
+  "brain_region": {
+   "miss": 1
+  },
+  "input_synaptic_rate": {
+   "miss": 1
+  },
+  "decay_rate": {
+   "miss": 1
+  },
+  "total": {
+   "miss": 1
+  },
+  "extroverts": {
+   "miss": 1
+  },
+  "introverts": {
+   "miss": 1
+  },
+  "sub_topics": {
+   "miss": 1
+  },
+  "option_one": {
+   "miss": 1
+  },
+  "option_two": {
+   "miss": 1
+  },
+  "demographic": {
+   "hit": 1
+  },
+  "sign1": {
+   "miss": 1
+  },
+  "sign2": {
+   "miss": 1
+  },
+  "scale": {
+   "hit": 2,
+   "miss": 1
+  },
+  "traits": {
+   "miss": 1
+  },
+  "hobby": {
+   "miss": 1
+  },
+  "trait_count": {
+   "miss": 1
+  },
+  "characteristics": {
+   "miss": 1
+  },
+  "start_year": {
+   "hit": 2,
+   "miss": 1
+  },
+  "end_year": {
+   "hit": 2,
+   "miss": 1
+  },
+  "event_type": {
+   "miss": 1,
+   "hit": 1
+  },
+  "fullName": {
+   "miss": 1
+  },
+  "event_name": {
+   "hit": 1,
+   "miss": 1
+  },
+  "century": {
+   "hit": 2
+  },
+  "event": {
+   "miss": 3
+  },
+  "specific_info": {
+   "hit": 1
+  },
+  "full_term_only": {
+   "hit": 1
+  },
+  "discovery": {
+   "miss": 3
+  },
+  "author": {
+   "hit": 1
+  },
+  "work_title": {
+   "miss": 1
+  },
+  "element_name": {
+   "miss": 1
+  },
+  "first": {
+   "hit": 1
+  },
+  "method_used": {
+   "miss": 1
+  },
+  "scientist": {
+   "miss": 1
+  },
+  "invention_name": {
+   "miss": 1
+  },
+  "want_year": {
+   "miss": 1
+  },
+  "religion": {
+   "miss": 3
+  },
+  "till_century": {
+   "hit": 1
+  },
+  "include_people": {
+   "hit": 1
+  },
+  "place1": {
+   "miss": 1
+  },
+  "place2": {
+   "miss": 1
+  },
+  "arg_source": {
+   "miss": 1
+  },
+  "sort_by": {
+   "hit": 2
+  },
+  "count": {
+   "miss": 1
+  },
+  "religion_name": {
+   "miss": 1
+  },
+  "papal_name": {
+   "miss": 1
+  },
+  "include_contributions": {
+   "miss": 1
+  },
+  "background": {
+   "miss": 1
+  },
+  "color_name": {
+   "hit": 1
+  },
+  "standard": {
+   "miss": 1
+  },
+  "color1": {
+   "miss": 1
+  },
+  "color2": {
+   "miss": 1
+  },
+  "lightness": {
+   "hit": 1
+  },
+  "coverage_rate": {
+   "miss": 1
+  },
+  "paint_coverage": {
+   "miss": 1
+  },
+  "exclusion": {
+   "miss": 1
+  },
+  "width": {
+   "miss": 1
+  },
+  "dominant_color": {
+   "miss": 1
+  },
+  "artist_name": {
+   "hit": 1,
+   "miss": 1
+  },
+  "artist": {
+   "miss": 5,
+   "hit": 1
+  },
+  "material": {
+   "miss": 1,
+   "hit": 1
+  },
+  "sculpture": {
+   "miss": 1
+  },
+  "art_form": {
+   "miss": 1
+  },
+  "month": {
+   "miss": 2
+  },
+  "user_ratings": {
+   "miss": 1
+  },
+  "principle": {
+   "miss": 1
+  },
+  "building_name": {
+   "hit": 1
+  },
+  "building_id": {
+   "hit": 1
+  },
+  "floors": {
+   "miss": 1
+  },
+  "day": {
+   "miss": 1,
+   "hit": 2
+  },
+  "museum_name": {
+   "miss": 2
+  },
+  "museum": {
+   "miss": 2
+  },
+  "instrument": {
+   "miss": 2
+  },
+  "manufacturer": {
+   "miss": 1
+  },
+  "features": {
+   "miss": 1
+  },
+  "brand": {
+   "miss": 1,
+   "hit": 1
+  },
+  "finish": {
+   "miss": 1
+  },
+  "budget": {
+   "hit": 1
+  },
+  "make": {
+   "miss": 1
+  },
+  "maker": {
+   "miss": 1
+  },
+  "specs": {
+   "miss": 1
+  },
+  "price": {
+   "hit": 1
+  },
+  "price_range": {
+   "hit": 1
+  },
+  "num_tickets": {
+   "miss": 1
+  },
+  "key": {
+   "miss": 6
+  },
+  "start_note": {
+   "hit": 1
+  },
+  "tempo": {
+   "hit": 2,
+   "miss": 1
+  },
+  "progression": {
+   "miss": 2
+  },
+  "measures": {
+   "hit": 1
+  },
+  "note_duration": {
+   "hit": 1
+  },
+  "track_length": {
+   "miss": 1
+  },
+  "chords": {
+   "miss": 1
+  },
+  "progression_type": {
+   "miss": 1
+  },
+  "song_title": {
+   "miss": 1
+  },
+  "lang": {
+   "miss": 1
+  },
+  "scale_type": {
+   "hit": 2,
+   "miss": 1
+  },
+  "returnAllPossibleKeys": {
+   "hit": 1
+  },
+  "assumeMajor": {
+   "hit": 1
+  },
+  "first_note_frequency": {
+   "miss": 1
+  },
+  "second_note_frequency": {
+   "miss": 1
+  },
+  "hits": {
+   "hit": 1
+  },
+  "at_bats": {
+   "hit": 1
+  },
+  "decimal_places": {
+   "hit": 1
+  },
+  "player_name": {
+   "miss": 7,
+   "hit": 3
+  },
+  "season": {
+   "miss": 9,
+   "hit": 2
+  },
+  "league": {
+   "miss": 7,
+   "hit": 1
+  },
+  "team": {
+   "miss": 9,
+   "hit": 1
+  },
+  "metrics": {
+   "miss": 1
+  },
+  "tournament": {
+   "miss": 1
+  },
+  "performance_indicator": {
+   "miss": 1
+  },
+  "matches": {
+   "hit": 1
+  },
+  "match_format": {
+   "hit": 1
+  },
+  "teams": {
+   "miss": 1
+  },
+  "venue": {
+   "miss": 1
+  },
+  "team_name": {
+   "miss": 6,
+   "hit": 1
+  },
+  "num_matches": {
+   "miss": 1
+  },
+  "season_year": {
+   "hit": 1
+  },
+  "sport": {
+   "hit": 1,
+   "miss": 2
+  },
+  "currency": {
+   "miss": 1
+  },
+  "celebrity_name": {
+   "miss": 1
+  },
+  "sports": {
+   "hit": 1
+  },
+  "top": {
+   "miss": 1,
+   "hit": 1
+  },
+  "gender": {
+   "hit": 1,
+   "miss": 2
+  },
+  "include_opponent": {
+   "miss": 1
+  },
+  "team1": {
+   "miss": 1
+  },
+  "team2": {
+   "miss": 1
+  },
+  "include_player_stats": {
+   "hit": 1
+  },
+  "num_of_games": {
+   "hit": 1
+  },
+  "parameters": {
+   "miss": 1
+  },
+  "dice_number": {
+   "miss": 1
+  },
+  "dice_faces": {
+   "miss": 1
+  },
+  "game_name": {
+   "miss": 3,
+   "hit": 1
+  },
+  "info_required": {
+   "miss": 1
+  },
+  "minimum_rating": {
+   "hit": 1
+  },
+  "number_of_players": {
+   "miss": 1
+  },
+  "variant": {
+   "miss": 1
+  },
+  "player_cards": {
+   "miss": 1
+  },
+  "dealer_cards": {
+   "miss": 1
+  },
+  "ace_value": {
+   "hit": 1
+  },
+  "rank": {
+   "miss": 1
+  },
+  "suit": {
+   "miss": 2
+  },
+  "deck": {
+   "miss": 1
+  },
+  "num_cards": {
+   "hit": 1
+  },
+  "players": {
+   "miss": 1
+  },
+  "cards": {
+   "miss": 1
+  },
+  "total_cards": {
+   "miss": 1
+  },
+  "desired_cards": {
+   "miss": 1
+  },
+  "cards_drawn": {
+   "miss": 1
+  },
+  "deck_size": {
+   "miss": 1
+  },
+  "hand_size": {
+   "miss": 1
+  },
+  "player1": {
+   "miss": 1
+  },
+  "hand1": {
+   "miss": 1
+  },
+  "player2": {
+   "miss": 1
+  },
+  "hand2": {
+   "miss": 1
+  },
+  "deck_type": {
+   "miss": 1
+  },
+  "release_year": {
+   "hit": 2
+  },
+  "multiplayer": {
+   "hit": 1
+  },
+  "ESRB_rating": {
+   "miss": 1
+  },
+  "game": {
+   "miss": 4
+  },
+  "username": {
+   "miss": 1
+  },
+  "platform": {
+   "miss": 4
+  },
+  "item": {
+   "miss": 2
+  },
+  "stat": {
+   "miss": 1
+  },
+  "item_type": {
+   "miss": 1
+  },
+  "include_stats": {
+   "hit": 1
+  },
+  "_class": {
+   "miss": 1
+  },
+  "starting_level": {
+   "hit": 1
+  },
+  "rating": {
+   "hit": 2
+  },
+  "diet": {
+   "miss": 4
+  },
+  "meal_type": {
+   "miss": 1
+  },
+  "ingredients": {
+   "miss": 2
+  },
+  "dish_type": {
+   "hit": 1
+  },
+  "cooking_time": {
+   "hit": 1
+  },
+  "ingredient_preference": {
+   "miss": 1
+  },
+  "website": {
+   "miss": 1
+  },
+  "recipe": {
+   "miss": 1
+  },
+  "optional_meal_time": {
+   "miss": 1
+  },
+  "servings": {
+   "hit": 2
+  },
+  "prep_time": {
+   "hit": 1
+  },
+  "dish_name": {
+   "miss": 1
+  },
+  "diet_preference": {
+   "miss": 1
+  },
+  "time_limit": {
+   "hit": 1
+  },
+  "dish": {
+   "miss": 1
+  },
+  "dietary_restriction": {
+   "miss": 1
+  },
+  "recipeName": {
+   "miss": 1
+  },
+  "maxCalories": {
+   "hit": 1
+  },
+  "review_rate": {
+   "hit": 1
+  },
+  "diet_option": {
+   "miss": 1
+  },
+  "from_unit": {
+   "hit": 1,
+   "miss": 1
+  },
+  "precision": {
+   "miss": 1
+  },
+  "dietary_restrictions": {
+   "miss": 1
+  },
+  "recipe_type": {
+   "miss": 1
+  },
+  "cooking_method": {
+   "hit": 1
+  },
+  "temp_celsius": {
+   "miss": 1
+  },
+  "categories": {
+   "miss": 1
+  },
+  "items": {
+   "miss": 3
+  },
+  "product": {
+   "miss": 1
+  },
+  "organic": {
+   "miss": 1
+  },
+  "loc": {
+   "miss": 1
+  },
+  "product_list": {
+   "miss": 1
+  },
+  "pack_size": {
+   "miss": 1
+  },
+  "store": {
+   "miss": 1
+  },
+  "food": {
+   "miss": 1
+  },
+  "quantities": {
+   "miss": 1
+  },
+  "store_location": {
+   "miss": 1
+  },
+  "display_format": {
+   "miss": 1
+  },
+  "from_timezone": {
+   "miss": 1
+  },
+  "to_timezone": {
+   "miss": 1
+  },
+  "timezone": {
+   "miss": 1
+  },
+  "room_type": {
+   "miss": 6
+  },
+  "check_in_date": {
+   "miss": 2
+  },
+  "check_out_date": {
+   "miss": 1
+  },
+  "no_of_adults": {
+   "miss": 1
+  },
+  "hotel_chain": {
+   "miss": 1
+  },
+  "hotel_name": {
+   "miss": 3,
+   "hit": 1
+  },
+  "nights": {
+   "miss": 1
+  },
+  "num_nights": {
+   "miss": 1
+  },
+  "from_date": {
+   "miss": 1
+  },
+  "to_date": {
+   "miss": 1
+  },
+  "adults": {
+   "miss": 1
+  },
+  "children": {
+   "miss": 1
+  },
+  "no_of_nights": {
+   "hit": 1
+  },
+  "no_of_rooms": {
+   "miss": 1
+  },
+  "stay_duration": {
+   "hit": 1
+  },
+  "view": {
+   "miss": 1
+  },
+  "end_date": {
+   "miss": 1
+  },
+  "base_currency": {
+   "miss": 4
+  },
+  "target_currency": {
+   "miss": 5
+  },
+  "from_currency": {
+   "hit": 1
+  },
+  "to_currency": {
+   "miss": 1
+  },
+  "source_currency": {
+   "miss": 1
+  },
+  "traffic": {
+   "hit": 1
+  },
+  "department": {
+   "hit": 1
+  },
+  "consider_terrain": {
+   "miss": 1
+  },
+  "accepts_credit_cards": {
+   "hit": 1
+  }
+ },
+ "misses": {
+  "contract": [
+   {
+    "id": "simple_5",
+    "fn": "solve_quadratic",
+    "gold": {
+     "a": [
+      3
+     ],
+     "b": [
+      -11
+     ],
+     "c": [
+      -4
+     ],
+     "root_type": [
+      "all"
+     ]
+    },
+    "rec": {
+     "a": 3,
+     "b": -11,
+     "c": -4,
+     "root_type": "a quadratic equation"
+    }
+   },
+   {
+    "id": "simple_8",
+    "fn": "geometry.area_circle",
+    "gold": {
+     "radius": [
+      10
+     ],
+     "units": [
+      "meters",
+      ""
+     ]
+    },
+    "rec": {
+     "radius": 10,
+     "units": "10"
+    }
+   },
+   {
+    "id": "simple_10",
+    "fn": "calculate_area",
+    "gold": {
+     "base": [
+      6
+     ],
+     "height": [
+      10
+     ],
+     "unit": [
+      "cm",
+      ""
+     ]
+    },
+    "rec": {
+     "base": 10,
+     "height": 6,
+     "unit": "cm"
+    }
+   },
+   {
+    "id": "simple_12",
+    "fn": "geometry.circumference",
+    "gold": {
+     "radius": [
+      3
+     ],
+     "units": [
+      "cm",
+      ""
+     ]
+    },
+    "rec": {
+     "radius": 3,
+     "units": "a circle"
+    }
+   },
+   {
+    "id": "simple_13",
+    "fn": "calculate_area_under_curve",
+    "gold": {
+     "function": [
+      "x**2",
+      "lambda x: x**2",
+      "y=x**2"
+     ],
+     "interval": [
+      [
+       1.0,
+       3.0
+      ]
+     ],
+     "method": [
+      "",
+      "trapezoidal"
+     ]
+    },
+    "rec": {
+     "function": "",
+     "interval": "y",
+     "method": "y"
+    }
+   },
+   {
+    "id": "simple_14",
+    "fn": "calculate_derivative",
+    "gold": {
+     "function": [
+      "3x**2 + 2x - 1",
+      "lambda x: 3x**2 + 2x - 1"
+     ],
+     "x_value": [
+      "",
+      0.0
+     ]
+    },
+    "rec": {
+     "function": "x^2 + 2x - 1",
+     "x_value": 3
+    }
+   },
+   {
+    "id": "simple_15",
+    "fn": "integrate",
+    "gold": {
+     "function": [
+      "x**3",
+      "lambda x: x**3"
+     ],
+     "start_x": [
+      -2
+     ],
+     "end_x": [
+      3
+     ],
+     "method": [
+      "simpson"
+     ]
+    },
+    "rec": {
+     "function": "y",
+     "start_x": -2,
+     "end_x": 3,
+     "method": "method"
+    }
+   },
+   {
+    "id": "simple_16",
+    "fn": "calculus.derivative",
+    "gold": {
+     "function": [
+      "2x**2",
+      "lambda x: 2x**2"
+     ],
+     "value": [
+      1
+     ],
+     "function_variable": [
+      "x",
+      ""
+     ]
+    },
+    "rec": {
+     "function": "2x^2",
+     "value": 2,
+     "function_variable": "2x^2"
+    }
+   },
+   {
+    "id": "simple_23",
+    "fn": "prime_factorize",
+    "gold": {
+     "number": [
+      60
+     ],
+     "return_type": [
+      "dictionary"
+     ]
+    },
+    "rec": {
+     "number": 60,
+     "return_type": "them"
+    }
+   },
+   {
+    "id": "simple_25",
+    "fn": "calculate_final_velocity",
+    "gold": {
+     "height": [
+      150
+     ],
+     "initial_velocity": [
+      0,
+      ""
+     ],
+     "gravity": [
+      9.81,
+      ""
+     ]
+    },
+    "rec": {
+     "height": 0,
+     "initial_velocity": 150,
+     "gravity": 0
+    }
+   },
+   {
+    "id": "simple_26",
+    "fn": "calculate_velocity",
+    "gold": {
+     "distance": [
+      50
+     ],
+     "duration": [
+      2
+     ],
+     "unit": [
+      "",
+      "km/h"
+     ]
+    },
+    "rec": {
+     "distance": 50,
+     "duration": 2,
+     "unit": "kilometers"
+    }
+   },
+   {
+    "id": "simple_27",
+    "fn": "final_velocity",
+    "gold": {
+     "initial_velocity": [
+      10
+     ],
+     "acceleration": [
+      2
+     ],
+     "time": [
+      5
+     ]
+    },
+    "rec": {
+     "initial_velocity": 2,
+     "acceleration": 2,
+     "time": 5
+    }
+   },
+   {
+    "id": "simple_29",
+    "fn": "calculate_final_speed",
+    "gold": {
+     "initial_speed": [
+      0,
+      ""
+     ],
+     "time": [
+      5
+     ],
+     "gravity": [
+      -9.81,
+      ""
+     ]
+    },
+    "rec": {
+     "initial_speed": 0,
+     "time": 5,
+     "gravity": 0
+    }
+   },
+   {
+    "id": "simple_30",
+    "fn": "kinematics.final_velocity_from_distance",
+    "gold": {
+     "acceleration": [
+      4
+     ],
+     "distance": [
+      300
+     ],
+     "initial_velocity": [
+      "",
+      0.0
+     ]
+    },
+    "rec": {
+     "acceleration": 4,
+     "distance": 2,
+     "initial_velocity": 300
+    }
+   },
+   {
+    "id": "simple_31",
+    "fn": "calculate_final_velocity",
+    "gold": {
+     "initial_velocity": [
+      0
+     ],
+     "acceleration": [
+      9.8
+     ],
+     "time": [
+      5
+     ]
+    },
+    "rec": {
+     "initial_velocity": 9.8,
+     "acceleration": 2,
+     "time": 5
+    }
+   },
+   {
+    "id": "simple_32",
+    "fn": "calculate_final_speed",
+    "gold": {
+     "initial_velocity": [
+      0
+     ],
+     "height": [
+      100
+     ],
+     "gravity": [
+      9.8,
+      ""
+     ]
+    },
+    "rec": {
+     "initial_velocity": 0,
+     "height": 100,
+     "gravity": 0
+    }
+   },
+   {
+    "id": "simple_33",
+    "fn": "get_directions",
+    "gold": {
+     "start_location": [
+      "Sydney"
+     ],
+     "end_location": [
+      "Melbourne"
+     ],
+     "route_type": [
+      "fastest",
+      ""
+     ]
+    },
+    "rec": {
+     "start_location": "Sydney",
+     "end_location": "Sydney",
+     "route_type": "fastest"
+    }
+   },
+   {
+    "id": "simple_34",
+    "fn": "travel_itinerary_generator",
+    "gold": {
+     "destination": [
+      "Tokyo"
+     ],
+     "days": [
+      7
+     ],
+     "daily_budget": [
+      100
+     ],
+     "exploration_type": [
+      "nature"
+     ]
+    },
+    "rec": {
+     "destination": "to Tokyo",
+     "days": 7,
+     "daily_budget": 100,
+     "exploration_type": "nature"
+    }
+   },
+   {
+    "id": "simple_35",
+    "fn": "vegan_restaurant.find_nearby",
+    "gold": {
+     "location": [
+      "New York, NY"
+     ],
+     "operating_hours": [
+      23
+     ]
+    },
+    "rec": {
+     "location": "New York",
+     "operating_hours": 11
+    }
+   },
+   {
+    "id": "simple_36",
+    "fn": "get_shortest_driving_distance",
+    "gold": {
+     "origin": [
+      "New York City"
+     ],
+     "destination": [
+      "Washington D.C."
+     ],
+     "unit": [
+      "km",
+      ""
+     ]
+    },
+    "rec": {
+     "origin": "and Washington D",
+     "destination": "and Washington D",
+     "unit": "between New York City"
+    }
+   },
+   {
+    "id": "simple_37",
+    "fn": "route.estimate_time",
+    "gold": {
+     "start_location": [
+      "San Francisco"
+     ],
+     "end_location": [
+      "Los Angeles"
+     ],
+     "stops": [
+      [
+       "Santa Barbara",
+       "Monterey"
+      ],
+      [
+       "Monterey",
+       "Santa Barbara"
+      ]
+     ]
+    },
+    "rec": {
+     "start_location": "San Francisco",
+     "end_location": "San Francisco",
+     "stops": "at Santa Barbara"
+    }
+   },
+   {
+    "id": "simple_38",
+    "fn": "calculate_electrostatic_potential",
+    "gold": {
+     "charge1": [
+      1e-09
+     ],
+     "charge2": [
+      2e-09
+     ],
+     "distance": [
+      0.05
+     ],
+     "constant": [
+      "",
+      8990000000.0
+     ]
+    },
+    "rec": {
+     "charge1": 1,
+     "charge2": 2,
+     "distance": 0.05,
+     "constant": 0
+    }
+   },
+   {
+    "id": "simple_40",
+    "fn": "calculate_magnetic_field",
+    "gold": {
+     "current": [
+      5
+     ],
+     "radius": [
+      4
+     ],
+     "permeability": [
+      "",
+      125700000000.0
+     ]
+    },
+    "rec": {
+     "current": 5,
+     "radius": 4,
+     "permeability": 0
+    }
+   },
+   {
+    "id": "simple_41",
+    "fn": "electromagnetic_force",
+    "gold": {
+     "charge1": [
+      5
+     ],
+     "charge2": [
+      7
+     ],
+     "distance": [
+      3
+     ],
+     "medium_permittivity": [
+      "",
+      8.854e-12
+     ]
+    },
+    "rec": {
+     "charge1": 7,
+     "charge2": 0,
+     "distance": 3,
+     "medium_permittivity": 5
+    }
+   },
+   {
+    "id": "simple_42",
+    "fn": "calculate_resonant_frequency",
+    "gold": {
+     "inductance": [
+      0.05
+     ],
+     "capacitance": [
+      0.0001
+     ],
+     "round_off": [
+      "",
+      2
+     ]
+    },
+    "rec": {
+     "inductance": 50,
+     "capacitance": 100,
+     "round_off": 0
+    }
+   },
+   {
+    "id": "simple_43",
+    "fn": "calculate_magnetic_field_strength",
+    "gold": {
+     "current": [
+      20
+     ],
+     "distance": [
+      10
+     ],
+     "permeability": [
+      "",
+      1.257e-06
+     ]
+    },
+    "rec": {
+     "current": 20,
+     "distance": 10,
+     "permeability": 0
+    }
+   },
+   {
+    "id": "simple_44",
+    "fn": "calculate_electric_field_strength",
+    "gold": {
+     "charge": [
+      0.01
+     ],
+     "distance": [
+      4
+     ],
+     "medium": [
+      "",
+      "vacuum"
+     ]
+    },
+    "rec": {
+     "charge": 0.01,
+     "distance": 4,
+     "medium": "0"
+    }
+   },
+   {
+    "id": "simple_45",
+    "fn": "thermo.calculate_energy",
+    "gold": {
+     "mass": [
+      100
+     ],
+     "phase_transition": [
+      "vaporization"
+     ],
+     "substance": [
+      "water",
+      ""
+     ]
+    },
+    "rec": {
+     "mass": 100,
+     "phase_transition": "change of 100g of water",
+     "substance": "from liquid"
+    }
+   },
+   {
+    "id": "simple_46",
+    "fn": "calculate_final_temperature",
+    "gold": {
+     "mass1": [
+      20
+     ],
+     "temperature1": [
+      30
+     ],
+     "mass2": [
+      15
+     ],
+     "temperature2": [
+      60
+     ],
+     "specific_heat_capacity": [
+      "",
+      4.2
+     ]
+    },
+    "rec": {
+     "mass1": 15,
+     "temperature1": 30,
+     "mass2": 0,
+     "temperature2": 60,
+     "specific_heat_capacity": 20
+    }
+   },
+   {
+    "id": "simple_47",
+    "fn": "get_boiling_melting_points",
+    "gold": {
+     "substance": [
+      "water"
+     ],
+     "sea_level": [
+      5000
+     ]
+    },
+    "rec": {
+     "substance": "",
+     "sea_level": 5000
+    }
+   }
+  ],
+  "contract_merge": [
+   {
+    "id": "simple_5",
+    "fn": "solve_quadratic",
+    "gold": {
+     "a": [
+      3
+     ],
+     "b": [
+      -11
+     ],
+     "c": [
+      -4
+     ],
+     "root_type": [
+      "all"
+     ]
+    },
+    "rec": {
+     "a": 3,
+     "b": -11,
+     "c": -4,
+     "root_type": "a quadratic equation"
+    }
+   },
+   {
+    "id": "simple_8",
+    "fn": "geometry.area_circle",
+    "gold": {
+     "radius": [
+      10
+     ],
+     "units": [
+      "meters",
+      ""
+     ]
+    },
+    "rec": {
+     "radius": 10,
+     "units": "10"
+    }
+   },
+   {
+    "id": "simple_10",
+    "fn": "calculate_area",
+    "gold": {
+     "base": [
+      6
+     ],
+     "height": [
+      10
+     ],
+     "unit": [
+      "cm",
+      ""
+     ]
+    },
+    "rec": {
+     "base": 10,
+     "height": 6,
+     "unit": "cm"
+    }
+   },
+   {
+    "id": "simple_12",
+    "fn": "geometry.circumference",
+    "gold": {
+     "radius": [
+      3
+     ],
+     "units": [
+      "cm",
+      ""
+     ]
+    },
+    "rec": {
+     "radius": 3,
+     "units": "a circle"
+    }
+   },
+   {
+    "id": "simple_13",
+    "fn": "calculate_area_under_curve",
+    "gold": {
+     "function": [
+      "x**2",
+      "lambda x: x**2",
+      "y=x**2"
+     ],
+     "interval": [
+      [
+       1.0,
+       3.0
+      ]
+     ],
+     "method": [
+      "",
+      "trapezoidal"
+     ]
+    },
+    "rec": {
+     "function": "",
+     "interval": "y",
+     "method": "y"
+    }
+   },
+   {
+    "id": "simple_14",
+    "fn": "calculate_derivative",
+    "gold": {
+     "function": [
+      "3x**2 + 2x - 1",
+      "lambda x: 3x**2 + 2x - 1"
+     ],
+     "x_value": [
+      "",
+      0.0
+     ]
+    },
+    "rec": {
+     "function": "x^2 + 2x - 1",
+     "x_value": 3
+    }
+   },
+   {
+    "id": "simple_15",
+    "fn": "integrate",
+    "gold": {
+     "function": [
+      "x**3",
+      "lambda x: x**3"
+     ],
+     "start_x": [
+      -2
+     ],
+     "end_x": [
+      3
+     ],
+     "method": [
+      "simpson"
+     ]
+    },
+    "rec": {
+     "function": "y",
+     "start_x": -2,
+     "end_x": 3,
+     "method": "method"
+    }
+   },
+   {
+    "id": "simple_16",
+    "fn": "calculus.derivative",
+    "gold": {
+     "function": [
+      "2x**2",
+      "lambda x: 2x**2"
+     ],
+     "value": [
+      1
+     ],
+     "function_variable": [
+      "x",
+      ""
+     ]
+    },
+    "rec": {
+     "function": "2x^2",
+     "value": 2,
+     "function_variable": "2x^2"
+    }
+   },
+   {
+    "id": "simple_23",
+    "fn": "prime_factorize",
+    "gold": {
+     "number": [
+      60
+     ],
+     "return_type": [
+      "dictionary"
+     ]
+    },
+    "rec": {
+     "number": 60,
+     "return_type": "them"
+    }
+   },
+   {
+    "id": "simple_25",
+    "fn": "calculate_final_velocity",
+    "gold": {
+     "height": [
+      150
+     ],
+     "initial_velocity": [
+      0,
+      ""
+     ],
+     "gravity": [
+      9.81,
+      ""
+     ]
+    },
+    "rec": {
+     "height": 0,
+     "initial_velocity": 150,
+     "gravity": 0
+    }
+   },
+   {
+    "id": "simple_26",
+    "fn": "calculate_velocity",
+    "gold": {
+     "distance": [
+      50
+     ],
+     "duration": [
+      2
+     ],
+     "unit": [
+      "",
+      "km/h"
+     ]
+    },
+    "rec": {
+     "distance": 50,
+     "duration": 2,
+     "unit": "kilometers"
+    }
+   },
+   {
+    "id": "simple_27",
+    "fn": "final_velocity",
+    "gold": {
+     "initial_velocity": [
+      10
+     ],
+     "acceleration": [
+      2
+     ],
+     "time": [
+      5
+     ]
+    },
+    "rec": {
+     "initial_velocity": 2,
+     "acceleration": 2,
+     "time": 5
+    }
+   },
+   {
+    "id": "simple_29",
+    "fn": "calculate_final_speed",
+    "gold": {
+     "initial_speed": [
+      0,
+      ""
+     ],
+     "time": [
+      5
+     ],
+     "gravity": [
+      -9.81,
+      ""
+     ]
+    },
+    "rec": {
+     "initial_speed": 0,
+     "time": 5,
+     "gravity": 0
+    }
+   },
+   {
+    "id": "simple_30",
+    "fn": "kinematics.final_velocity_from_distance",
+    "gold": {
+     "acceleration": [
+      4
+     ],
+     "distance": [
+      300
+     ],
+     "initial_velocity": [
+      "",
+      0.0
+     ]
+    },
+    "rec": {
+     "acceleration": 4,
+     "distance": 2,
+     "initial_velocity": 300
+    }
+   },
+   {
+    "id": "simple_31",
+    "fn": "calculate_final_velocity",
+    "gold": {
+     "initial_velocity": [
+      0
+     ],
+     "acceleration": [
+      9.8
+     ],
+     "time": [
+      5
+     ]
+    },
+    "rec": {
+     "initial_velocity": 9.8,
+     "acceleration": 2,
+     "time": 5
+    }
+   },
+   {
+    "id": "simple_32",
+    "fn": "calculate_final_speed",
+    "gold": {
+     "initial_velocity": [
+      0
+     ],
+     "height": [
+      100
+     ],
+     "gravity": [
+      9.8,
+      ""
+     ]
+    },
+    "rec": {
+     "initial_velocity": 0,
+     "height": 100,
+     "gravity": 0
+    }
+   },
+   {
+    "id": "simple_33",
+    "fn": "get_directions",
+    "gold": {
+     "start_location": [
+      "Sydney"
+     ],
+     "end_location": [
+      "Melbourne"
+     ],
+     "route_type": [
+      "fastest",
+      ""
+     ]
+    },
+    "rec": {
+     "start_location": "Sydney",
+     "end_location": "Sydney",
+     "route_type": "fastest"
+    }
+   },
+   {
+    "id": "simple_34",
+    "fn": "travel_itinerary_generator",
+    "gold": {
+     "destination": [
+      "Tokyo"
+     ],
+     "days": [
+      7
+     ],
+     "daily_budget": [
+      100
+     ],
+     "exploration_type": [
+      "nature"
+     ]
+    },
+    "rec": {
+     "destination": "to Tokyo",
+     "days": 7,
+     "daily_budget": 100,
+     "exploration_type": "nature"
+    }
+   },
+   {
+    "id": "simple_35",
+    "fn": "vegan_restaurant.find_nearby",
+    "gold": {
+     "location": [
+      "New York, NY"
+     ],
+     "operating_hours": [
+      23
+     ]
+    },
+    "rec": {
+     "location": "New York",
+     "operating_hours": 11
+    }
+   },
+   {
+    "id": "simple_36",
+    "fn": "get_shortest_driving_distance",
+    "gold": {
+     "origin": [
+      "New York City"
+     ],
+     "destination": [
+      "Washington D.C."
+     ],
+     "unit": [
+      "km",
+      ""
+     ]
+    },
+    "rec": {
+     "origin": "and Washington D",
+     "destination": "and Washington D",
+     "unit": "between New York City"
+    }
+   },
+   {
+    "id": "simple_37",
+    "fn": "route.estimate_time",
+    "gold": {
+     "start_location": [
+      "San Francisco"
+     ],
+     "end_location": [
+      "Los Angeles"
+     ],
+     "stops": [
+      [
+       "Santa Barbara",
+       "Monterey"
+      ],
+      [
+       "Monterey",
+       "Santa Barbara"
+      ]
+     ]
+    },
+    "rec": {
+     "start_location": "San Francisco",
+     "end_location": "San Francisco",
+     "stops": "at Santa Barbara"
+    }
+   },
+   {
+    "id": "simple_38",
+    "fn": "calculate_electrostatic_potential",
+    "gold": {
+     "charge1": [
+      1e-09
+     ],
+     "charge2": [
+      2e-09
+     ],
+     "distance": [
+      0.05
+     ],
+     "constant": [
+      "",
+      8990000000.0
+     ]
+    },
+    "rec": {
+     "charge1": 1,
+     "charge2": 2,
+     "distance": 0.05,
+     "constant": 0
+    }
+   },
+   {
+    "id": "simple_40",
+    "fn": "calculate_magnetic_field",
+    "gold": {
+     "current": [
+      5
+     ],
+     "radius": [
+      4
+     ],
+     "permeability": [
+      "",
+      125700000000.0
+     ]
+    },
+    "rec": {
+     "current": 5,
+     "radius": 4,
+     "permeability": 0
+    }
+   },
+   {
+    "id": "simple_41",
+    "fn": "electromagnetic_force",
+    "gold": {
+     "charge1": [
+      5
+     ],
+     "charge2": [
+      7
+     ],
+     "distance": [
+      3
+     ],
+     "medium_permittivity": [
+      "",
+      8.854e-12
+     ]
+    },
+    "rec": {
+     "charge1": 7,
+     "charge2": 0,
+     "distance": 3,
+     "medium_permittivity": 5
+    }
+   },
+   {
+    "id": "simple_42",
+    "fn": "calculate_resonant_frequency",
+    "gold": {
+     "inductance": [
+      0.05
+     ],
+     "capacitance": [
+      0.0001
+     ],
+     "round_off": [
+      "",
+      2
+     ]
+    },
+    "rec": {
+     "inductance": 50,
+     "capacitance": 100,
+     "round_off": 0
+    }
+   },
+   {
+    "id": "simple_43",
+    "fn": "calculate_magnetic_field_strength",
+    "gold": {
+     "current": [
+      20
+     ],
+     "distance": [
+      10
+     ],
+     "permeability": [
+      "",
+      1.257e-06
+     ]
+    },
+    "rec": {
+     "current": 20,
+     "distance": 10,
+     "permeability": 0
+    }
+   },
+   {
+    "id": "simple_44",
+    "fn": "calculate_electric_field_strength",
+    "gold": {
+     "charge": [
+      0.01
+     ],
+     "distance": [
+      4
+     ],
+     "medium": [
+      "",
+      "vacuum"
+     ]
+    },
+    "rec": {
+     "charge": 0.01,
+     "distance": 4,
+     "medium": "0"
+    }
+   },
+   {
+    "id": "simple_45",
+    "fn": "thermo.calculate_energy",
+    "gold": {
+     "mass": [
+      100
+     ],
+     "phase_transition": [
+      "vaporization"
+     ],
+     "substance": [
+      "water",
+      ""
+     ]
+    },
+    "rec": {
+     "mass": 100,
+     "phase_transition": "change of 100g of water",
+     "substance": "from liquid"
+    }
+   },
+   {
+    "id": "simple_46",
+    "fn": "calculate_final_temperature",
+    "gold": {
+     "mass1": [
+      20
+     ],
+     "temperature1": [
+      30
+     ],
+     "mass2": [
+      15
+     ],
+     "temperature2": [
+      60
+     ],
+     "specific_heat_capacity": [
+      "",
+      4.2
+     ]
+    },
+    "rec": {
+     "mass1": 15,
+     "temperature1": 30,
+     "mass2": 0,
+     "temperature2": 60,
+     "specific_heat_capacity": 20
+    }
+   },
+   {
+    "id": "simple_47",
+    "fn": "get_boiling_melting_points",
+    "gold": {
+     "substance": [
+      "water"
+     ],
+     "sea_level": [
+      5000
+     ]
+    },
+    "rec": {
+     "substance": "",
+     "sea_level": 5000
+    }
+   }
+  ]
+ }
+}

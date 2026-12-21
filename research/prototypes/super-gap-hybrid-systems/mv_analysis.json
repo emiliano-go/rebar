@@ -1,0 +1,81 @@
+{
+ "joined": 426,
+ "counts": {
+  "n": 426,
+  "pool": 163,
+  "verified_pool": 156,
+  "base_ok": 133,
+  "chosen_ok": 122,
+  "selection_loss": 41,
+  "verified_selection_loss": 41,
+  "no_candidates": 60
+ },
+ "views": {
+  "planned": {
+   "n": 60,
+   "gold": 15,
+   "verified": 60,
+   "verified_gold": 15
+  },
+  "ledger": {
+   "n": 189,
+   "gold": 8,
+   "verified": 184,
+   "verified_gold": 7
+  },
+  "reader": {
+   "n": 259,
+   "gold": 116,
+   "verified": 236,
+   "verified_gold": 107
+  },
+  "synthesis": {
+   "n": 11,
+   "gold": 9,
+   "verified": 11,
+   "verified_gold": 9
+  },
+  "aggregate": {
+   "n": 34,
+   "gold": 6,
+   "verified": 34,
+   "verified_gold": 6
+  },
+  "state": {
+   "n": 71,
+   "gold": 20,
+   "verified": 71,
+   "verified_gold": 20
+  },
+  "elapsed": {
+   "n": 34,
+   "gold": 5,
+   "verified": 34,
+   "verified_gold": 5
+  },
+  "episodic": {
+   "n": 15,
+   "gold": 1,
+   "verified": 10,
+   "verified_gold": 1
+  },
+  "consensus": {
+   "n": 3,
+   "gold": 0,
+   "verified": 3,
+   "verified_gold": 0
+  },
+  "role": {
+   "n": 94,
+   "gold": 17,
+   "verified": 94,
+   "verified_gold": 17
+  }
+ },
+ "counterfactual_em": {
+  "max_authority": 0.16666666666666666,
+  "max_verified": 0.16666666666666666,
+  "max_support": 0.20422535211267606,
+  "reader_only": 0.31220657276995306
+ }
+}

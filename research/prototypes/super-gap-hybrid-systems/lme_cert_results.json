@@ -1,0 +1,147 @@
+{
+ "tiers": {
+  "T1": {
+   "n": 153,
+   "em": 62,
+   "judge_n": 39,
+   "judge": 23
+  },
+  "T2": {
+   "n": 45,
+   "em": 6,
+   "judge_n": 19,
+   "judge": 14
+  },
+  "T0": {
+   "n": 57,
+   "em": 20,
+   "judge_n": 5,
+   "judge": 2
+  },
+  "T3": {
+   "n": 215,
+   "em": 24,
+   "judge_n": 50,
+   "judge": 20
+  }
+ },
+ "independence": {
+  "T1:independent": {
+   "n": 153,
+   "em": 62,
+   "judge_n": 39,
+   "judge": 23
+  },
+  "T0:independent": {
+   "n": 57,
+   "em": 20,
+   "judge_n": 5,
+   "judge": 2
+  },
+  "T3:independent": {
+   "n": 64,
+   "em": 16,
+   "judge_n": 21,
+   "judge": 9
+  }
+ },
+ "demand_kind": {
+  "entity->entity": {
+   "n": 149,
+   "em": 49,
+   "judge_n": 43,
+   "judge": 27
+  },
+  "date->number": {
+   "n": 37,
+   "em": 4,
+   "judge_n": 6,
+   "judge": 4
+  },
+  "number->number": {
+   "n": 96,
+   "em": 37,
+   "judge_n": 21,
+   "judge": 10
+  },
+  "number->empty": {
+   "n": 20,
+   "em": 0,
+   "judge_n": 3,
+   "judge": 0
+  },
+  "date->entity": {
+   "n": 28,
+   "em": 3,
+   "judge_n": 9,
+   "judge": 5
+  },
+  "number->entity": {
+   "n": 24,
+   "em": 11,
+   "judge_n": 6,
+   "judge": 4
+  },
+  "entity->empty": {
+   "n": 42,
+   "em": 0,
+   "judge_n": 9,
+   "judge": 0
+  },
+  "date->empty": {
+   "n": 16,
+   "em": 0,
+   "judge_n": 1,
+   "judge": 0
+  },
+  "place->entity": {
+   "n": 16,
+   "em": 5,
+   "judge_n": 3,
+   "judge": 1
+  },
+  "boolean->entity": {
+   "n": 13,
+   "em": 1,
+   "judge_n": 8,
+   "judge": 7
+  },
+  "boolean->empty": {
+   "n": 2,
+   "em": 0,
+   "judge_n": 1,
+   "judge": 0
+  },
+  "entity->number": {
+   "n": 15,
+   "em": 2,
+   "judge_n": 3,
+   "judge": 1
+  },
+  "entity->date": {
+   "n": 6,
+   "em": 0,
+   "judge_n": 0,
+   "judge": 0
+  },
+  "place->empty": {
+   "n": 5,
+   "em": 0,
+   "judge_n": 0,
+   "judge": 0
+  },
+  "place->number": {
+   "n": 1,
+   "em": 0,
+   "judge_n": 0,
+   "judge": 0
+  }
+ },
+ "features": {
+  "rows": {
+   "n": 470,
+   "supported": 274,
+   "multi_support": 76
+  }
+ }
+}
