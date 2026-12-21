@@ -22,6 +22,13 @@ backed by two local probes: 99.7% of target bytes are copy-or-template coverable
 pointer head on frozen hidden states recovers the copy source at 94% top-1 while the arm's own attention
 is at chance.
 
+**Cycle 3 (after the second round of tests): [pass3/README.md](pass3/README.md).** SpanDecode's pointer
+head reproduces (94.3% top-1) but the learned template trie transfers badly (fallback 48.7% BFCL / 36.9%
+LME against a 5% prediction); BlockDiffuse's forward amortization is measured (10.6x at B=16) while its
+quality needs training. Four new candidates: SelectorFirst (cross-encoder selection), SchemaSpanDecode
+(schema-derived templates), BlockRefine (train only the refinement head), PrefixLedger (typed multi-turn
+state).
+
 ## Measured facts about the shipped arm (new this scan)
 
 | Measurement | Value | What it implies |
