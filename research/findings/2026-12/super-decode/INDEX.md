@@ -252,3 +252,16 @@ New conclusions:
 - **N1 Define J2 end-to-end.** Per-token p99 inverts the ranking of caps; end-to-end p99 picks the throughput knee.
 - **N2 Admission targets the knee** of n/T(n) (25-64 rows), with a floor for interactive rows.
 - **N3 Class priority must be judged end-to-end.** Background e2e p99 is ~7x worse than interactive at cap 64 even when per-token times are equal.
+
+---
+
+# Cycle 12
+
+| # | Item | Result |
+|---|---|---|
+| [27](27-knee-admission-class-priority.md) | Knee admission + class priority end-to-end | Int e2e p99: 4.52 s (cap 48), 3.56 s (64, floor 0 or 8), 5.40 s (96); bg e2e p99 24.8-27.8 s, ~7x worse at every setting |
+
+New conclusions:
+- **O1 Cap at the knee (64).** Both smaller and larger caps raise end-to-end p99 by 27-52%.
+- **O2 The floor is not a tail lever.** Floor 0 and 8 are identical on interactive e2e p99.
+- **O3 Background needs its own admission.** Class priority does not fix its 7x tail.
