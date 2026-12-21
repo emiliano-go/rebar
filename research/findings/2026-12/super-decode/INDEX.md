@@ -1192,3 +1192,13 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 **Decode context:** strongest measured levers remain multi-row serving (7.0x, implemented) and f16 at low concurrency (2.45-3.5x, 0.71x saturation with multi-row).
 
 Fresh ingestion: recorded (6 recent). Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 107: cosine LR schedule (running)
+
+- New axis outside MTP/hierarchy: `dense_cos` uses a linear-to-zero LR decay from 3e-3 over the run; `dense` keeps a constant 3e-3. Arms dense / dense_cos in ONE run, 7 seeds, 2,400 steps; launched pid 395028 (lr-schedule.json, lr-schedule.log). Commands: py_compile exit 0; nohup launch.
+- Pre-registered same-run rule: KEEP if dense_cos is >=0.05 BPB better AND outside the spread; KILL if worse by >0.1 or inside the spread.
+- Fresh ingestion: recorded (12 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+- No duplicate job.
