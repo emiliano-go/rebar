@@ -607,6 +607,13 @@ pub struct Decoder {
     index: Option<PersistentIndex>,
     /// Whether f16 mode kept the f32 masters it converted (opt-in).
     masters_kept: bool,
+    /// Serve a row batch's attention sweep through the worker pool instead of
+    /// one row at a time (`RB_ATTN_ROWS`). Off by default: it only pays when
+    /// there is a pool, and the serial sweep is the reference it is checked
+    /// against.
+    pub attn_rows: bool,
+    /// Print the per-step attention share to stderr (`RB_PROFILE_ROWS`).
+    pub rows_profile: bool,
     scratch: Scratch,
 }
 
