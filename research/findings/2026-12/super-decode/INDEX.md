@@ -200,3 +200,16 @@ New conclusions:
 - **J1 Occupancy, not cap, is the batching variable.** Today's loop is at ~2% of its cap, so "increase batch size" is not the fix; "serve the rows you admitted" is.
 - **J2 The tail is queueing, not step time.** p99 is ~460 steps while a step is ~2.8 ms; admission and prefill policy own the tail.
 - **J3 A batched loop that does not move occupancy falsifies the loop hypothesis.** Instrument rows/step before claiming a serving win.
+
+---
+
+# Cycle 8
+
+| # | Item | Result |
+|---|---|---|
+| [23](23-mixed-packer-j1j3.md) | Band-major mixed prefill/decode packer + J1-J3 | Prototype `mixed_packer.py`; two starvation/clocks deadlocks found and fixed; on measured serving data J1 (rows/step <=1.29 vs >=16), J2 (p99/step ~460 vs <=5) and J3 (353 vs >=3,000 rows/s) all fail today |
+
+New conclusions:
+- **K1 The mixed packer has a starvation mode.** Admitting prefill waiters into the row cap leaves no decode row and a zero prefill budget; budget prefill against `cap - decode rows`.
+- **K2 J1-J3 fail on measured data, and only J1/J3 are kernel-addressable.** J2 is a queueing property and needs admission control.
+- **K3 A simulator ranks policies; the counters decide.** The acceptance verdict must come from the instrumented serving loop.
