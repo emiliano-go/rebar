@@ -1012,3 +1012,13 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - Recommendation: one confirmation run (7 seeds) before banking; do not close the hierarchy line on this.
 - Fresh ingestion: 12 recent (all within 6 months), recorded in papers-read (data/arxiv-cycle91.json).
 - Citation follow (Semantic Scholar): 2612.28261, 20 references, 19 arXiv IDs (2505.24196 2503.01840 2412.15204 2410.06916 2410.03804 2408.15766).
+
+
+---
+
+# Cycle 92: 7-seed confirmation of the 3-byte chain (running)
+
+- Launched pid 275833: dense / mtp_hier / mtp_hier3 in ONE run, 7 seeds, 2,400 steps (mtp-3byte-confirm.json, mtp-3byte-confirm.log). Commands: py_compile exit 0; nohup launch; the cycle-91 process (256608) had finished, so no duplicate.
+- Pre-registered comparator is the SAME-RUN mtp_hier: KEEP if >=0.05 better AND outside the spread; KILL if worse by >0.1 or inside the spread; the banked 3.3735 is reported alongside.
+- Fresh ingestion this cycle: recorded (10 recent).
+- Citation follow: 2612.26615: 20 references, 20 arXiv IDs (2610.10929 2610.08678 2609.38706 2609.11799 2608.09225).
