@@ -240,3 +240,42 @@ formula overshoots), so the parameter match is imperfect; PLE also carries 67.1M
 tables. The 50M PLE bpc (2.3663) is statistically indistinguishable from the 12.5M PLE
 (2.3646): at 1.64M tokens the extra width buys nothing, so this is a compute-efficiency
 result, not a scaling result.
+
+## 13. CORRECTION: the "PLE" table is inert; 4x-token test closes PLE scaling
+
+Audit (relayed from 5fc3f059, confirmed here): in the rewritten `memlib.py` the
+per-order hashed tables `self.ple` are allocated and counted but `memory()` never
+reads them. Randomizing every PLE table weight leaves the logits bit-identical
+(max |diff| = 0.0, reproduced locally). The arm labelled PLE is therefore a
+**table-inert gated embedding-memory**: the count-weighted next-byte embedding
+memory (when tables are present), per-layer gates and `mem_out`. It is not N-gram
+PLE and the name was wrong.
+
+Table accounting for the 2^20 runs: 67.1MB of allocated PLE table (inert, fp16,
+2 x 2^20 x 16) + 3.8MB of measured count store in the `both` arm = 70.9MB
+allocated. If both tables are charged at full bucket width the audit's 134.2MB
+figure applies; the on-disk/measured allocation is 70.9MB.
+
+4x-token test (1600 steps, 6.56M tokens, 2^20 buckets, scalar gate, matched dense
+53.54M active within +0.01%):
+
+| arm | active | table bytes | bpc (s0, s1) | mean | sd |
+|---|---|---|---|---|---|
+| table-inert PLE arm | 53.53M | 67.1MB (inert) | 2.2713, 2.2505 | 2.2609 | .0147 |
+| matched dense | 53.54M | 0 | 2.2715, 2.2445 | 2.2580 | .0191 |
+
+The PLE arm improves over its own 1.64M-token result (2.3663 -> 2.2609, -4.45%),
+but against the matched dense it is **+0.13% worse** on both seeds (0.47% using
+dense s0 only). Pre-registered rule (`PRE_REG_TOKENS.md`): gap < 1% -> **KILL PLE
+scaling**. Scaling is closed. Tokens/parameter .122 is still ~163x below
+Chinchilla; the 50M vs 12.5M difference (.0017) is inside the seed noise.
+
+Attribution of the earlier bpc wins: they belong to the per-layer gated bias
+adapter (table-inert arm), not to any hashed n-gram table. The count-embedding
+memory (`copy`/`both`) did not beat dense on text bpc (2.4533/2.4772 vs 2.4115 at
+2^16; 2.4375 vs 2.4063 at 2^20). Pointer-copy long-context recall
+(1.00/.95/.85 exact at 128/192/256, controls 0) stands as a separate
+inference-time retrieval organ and is unaffected by this correction.
+
+Checkpoints kept for the distillation agent: `results/ckpt_ple_s0_tok.pt`,
+`results/ckpt_ple_s1_tok.pt` (50M table-inert arm, 348MB each including the inert PLE rows).
