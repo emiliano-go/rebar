@@ -32,10 +32,15 @@ gap?):
 | Depth | cosine | constant | gap |
 |---|---|---|---|
 | 1 layer (172,320 params, 2 seeds) | 2.1981 | 2.1333 | **-0.0648** |
-| 3 layers (467,616 params, 2 seeds at 2,400) | 1.7238 (5 seeds) | 1.7739 | **+0.0501** |
+| 3 layers (467,616 params) | 1.7238 (5 seeds) | 1.7739 (2 seeds) | **+0.0501** |
+| 6 layers (910,560 params, 2 seeds) | 1.6196 (1.6229/1.6163) | 1.6738 (1.6673/1.6803) | **+0.0542** |
 
-The sign flips: at 1 layer constant LR is better by 0.065 (3-4 seed spreads), at 3 layers
-cosine is better by 0.050. The LR-schedule effect is not a property of the optimizer but of
+The gap is negative at 1 layer, then positive and roughly flat at ~+0.05 for 3 and 6
+layers - it does not keep growing with depth. The sign flip is the real effect; the
+magnitude at depth >= 3 matches the 3-layer number within the seed spread.
+
+The sign flips: at 1 layer constant LR is better by 0.065 (3-4 seed spreads), at 3 and 6
+layers cosine is better by 0.050-0.054. The LR-schedule effect is not a property of the optimizer but of
 the model's depth/capacity: a shallow model is still in its fast-improvement regime at the
 end of a fixed budget and benefits from keeping the LR up, while a deeper model benefits
 from the final anneal. This is a concrete answer to "why is the gap smaller on the

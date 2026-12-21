@@ -786,7 +786,7 @@ def exp_ternary_campaign(args):
     seeds = [int(s) for s in args.seeds.split(",")]
     tr = load_bytes(os.path.join(CORPUS, "train.bin"))
     va = load_bytes(os.path.join(CORPUS, "val.bin"))
-    resname = "ternary-campaign-%s-%dsteps.json" % (args.configs.replace(",", "-"), args.steps)
+    resname = "ternary-campaign-%s-%dsteps-L%d.json" % (args.configs.replace(",", "-"), args.steps, args.layers)
     out = _load_prev(resname)
     want = args.configs.split(",")
     for mode in ("dense", "ternary", "dense-const"):
