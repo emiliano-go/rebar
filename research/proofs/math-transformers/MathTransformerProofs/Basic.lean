@@ -95,4 +95,24 @@ theorem exact_capacity_le_feature_dim {N M dv : ℕ}
   exact (Matrix.rank_mul_le_left F W).trans (by
     simpa using Matrix.rank_le_card_width F)
 
+
+
+/-- The orthant random feature `exp(beta x - beta c / 2)` tends to the
+constant `1` as the inverse bandwidth `beta` tends to zero: at zero bandwidth
+the kernel is rank one and stores nothing. -/
+theorem orthant_feature_tendsto_one (x c : ℝ) :
+    Filter.Tendsto (fun β : ℝ => Real.exp (β * x - β * c / 2)) (nhds 0) (nhds 1) := by
+  have hfun : (fun β : ℝ => Real.exp (β * x - β * c / 2))
+      = fun β => Real.exp (β * (x - c / 2)) := by
+    funext β
+    ring_nf
+  rw [hfun]
+  have h : Filter.Tendsto (fun β : ℝ => β * (x - c / 2)) (nhds 0) (nhds 0) := by
+    have hc : Filter.Tendsto (fun β : ℝ => β * (x - c / 2)) (nhds 0)
+        (nhds (0 * (x - c / 2))) :=
+      (continuous_id.mul continuous_const).tendsto 0
+    simpa using hc
+  have h2 := Real.continuous_exp.continuousAt.tendsto.comp h
+  simpa [Function.comp_def] using h2
+
 end MathTransformerProofs
