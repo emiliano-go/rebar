@@ -1,0 +1,42 @@
+[
+ {
+  "id": "2611.38402",
+  "title": "Direct access attention: associative recall at a fraction of the compute of softmax, linear attention and state-space models",
+  "published": "2026-11-28"
+ },
+ {
+  "id": "2611.32969",
+  "title": "Eliciting the Recall Capacity of Linear Attention",
+  "published": "2026-11-24"
+ },
+ {
+  "id": "2611.18974",
+  "title": "Bilateral Log-Linear Attention",
+  "published": "2026-11-13"
+ },
+ {
+  "id": "2609.39034",
+  "title": "Switching Linear Attention",
+  "published": "2026-09-30"
+ },
+ {
+  "id": "2609.16183",
+  "title": "Anatomy of Associative Recall in Fixed-State Recurrences: A Matched-State Decomposition, an Interference Wall, and a Curriculum That Breaks It",
+  "published": "2026-09-14"
+ },
+ {
+  "id": "2609.12814",
+  "title": "RunningTensor: Generalizing Linear Attention to Higher-Order Recurrent States",
+  "published": "2026-09-11"
+ },
+ {
+  "id": "2608.02032",
+  "title": "DART: Decoded Attention over Recurrent States for Efficient Long-Context Sequence Modeling",
+  "published": "2026-08-03"
+ },
+ {
+  "id": "2607.17419",
+  "title": "Kernelized Linear Attention: Breaking the Capacity Wall with Symmetric Cones",
+  "published": "2026-07-19"
+ }
+]
