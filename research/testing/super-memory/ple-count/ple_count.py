@@ -64,13 +64,14 @@ class CountMemory(nn.Module):
 
 
 class PLELayer(nn.Module):
-    """Per-layer, channel-wise gated read of the fixed n-gram tables."""
+    """Per-layer gated read of the fixed n-gram tables (scalar or channel gate)."""
 
-    def __init__(self, d, mem):
+    def __init__(self, d, mem, gate="channel"):
         super().__init__()
         self.mem = mem
+        self.gate_mode = gate
         e = mem.dim * len(mem.orders)
-        self.gate = nn.Linear(d, e)
+        self.gate = nn.Linear(d, 1 if gate == "scalar" else e)
         self.proj = nn.Linear(e, d)
         nn.init.zeros_(self.proj.weight)
         nn.init.zeros_(self.proj.bias)
@@ -106,7 +107,7 @@ class Block(nn.Module):
 
 class ByteLM(nn.Module):
     def __init__(self, d=384, layers=6, heads=4, ffn=1536, ctx=192, use_ple=False,
-                 orders=(2, 3, 4), ple_dim=8, buckets=1 << 17):
+                 orders=(2, 3, 4), ple_dim=8, buckets=1 << 17, gate="channel"):
         super().__init__()
         self.ctx = ctx
         self.tok = nn.Embedding(256, d)
@@ -118,7 +119,7 @@ class ByteLM(nn.Module):
             if use_ple:
                 mem = CountMemory(orders, ple_dim, buckets)
                 self.mems.append(mem)
-                ple = PLELayer(d, mem)
+                ple = PLELayer(d, mem, gate=gate)
             blocks.append(Block(d, heads, ffn, ple))
         self.blocks = nn.ModuleList(blocks)
         self.ln_f = nn.LayerNorm(d)
@@ -233,7 +234,7 @@ def probe(model, val, trials=100, dists=(32, 96, 144), beta=8.0, seed=7):
             biased = logits.clone()
             for t in range(start, len(seq)):
                 if cand[t] is not None:
-                    biased[t, cand[t]] += beta
+                    biased[t - 1, cand[t]] += beta
             lp2 = F.log_softmax(biased[start - 1:-1], dim=-1)
             cp = -float(sum(lp2[i, int(seq[start + i])] for i in range(8))) / 8
             pred = biased[start:start + 8].argmax(-1)

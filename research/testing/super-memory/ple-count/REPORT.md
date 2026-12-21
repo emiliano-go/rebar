@@ -100,3 +100,35 @@ channel-wise gates (the N-gram PLE paper's choice); a scalar-gate variant is
 a one-line change to `PLELayer.gate` output width, but it was not run: the
 host CPU block above still stands. Those numbers are the parent's measurement,
 not mine.
+
+## Table construction and gating validation (no training)
+
+`validate_tables.py` (exit 0, `validate_results.json`), 2 MB corpus slice,
+orders 2/3/4, dim 8.
+
+| Buckets | Order-4 load | Order-4 collision frac. | Order-3 | Order-2 |
+|---|---|---|---|---|
+| 2^17 | .923 | **.347** | .140 | .021 |
+| 2^20 | .115 | .056 | .019 | .003 |
+| 2^22 | .029 | .014 | .005 | .001 |
+
+2^17 buckets is too small for order 4 (35% of 4-grams share a bucket); 2^20 is
+the smallest defensible size, 2^22 is comfortable.
+
+Table bytes at d 768, 3 orders, dim 8: 12 layers = 151.0 MB (2^17), 1.208 GB
+(2^20), **4.832 GB (2^22)** - the last fits the 8 GiB host-row budget. 8 layers
+= 3.222 GB at 2^22; 4 layers = 1.611 GB.
+
+Gating latency (0.47M model, batch 8 x 192, CPU, 4 threads, forward only):
+scalar gate **50.5 ms** vs channel gate **62.1 ms** - the scalar gate is 18.8%
+faster, a measured point for the scalar-gate recommendation.
+
+Training-free pointer copy on planted 8-byte facts (random model, 20 trials,
+distances 32/96/144): NLL of the repeated fact 5.559 / 5.568 / 5.547 without
+copy vs **0.0847 / 0.0853 / 0.0839** with copy - a ~98.5% NLL reduction that
+is flat in distance. The exact-copy-rate field has an off-by-one index in the
+probe and is not reported.
+
+Gates: table bytes and latency measured; the >=5-10% bpc gain needs training
+and is **not evaluated** on this host; the recall gain of pointer copy is
+measured and large. Scalar vs channel bpc cannot be re-measured here.
