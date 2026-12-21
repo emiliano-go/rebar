@@ -785,3 +785,20 @@ Commands: `python3 -m py_compile campaign.py` (exit 0); `nohup .venv/bin/python 
 Command: `nohup .venv/bin/python mtp_confirm.py` (pid 22055, running; artifact mtp-confirm.json, log mtp-confirm.log). Corpus unchanged (37,163 bytes, doc-held-out val 3,169). Pre-registered: KEEP MTP if >=0.05 BPB better than dense; KILL if >0.1 worse or if the gain is inside the seed spread.
 
 Partial at collection time: dense seeds 2-6 = 3.8431, 3.7515, 3.9270, 3.8883, 3.8887; mtp seed 0 = 3.6190 (second-position BPB 4.5735). The MTP arm is still running (seeds 1-6). No verdict yet.
+
+
+---
+
+# Cycle 73: MTP confirmation VERDICT (7 seeds, 5,000 steps)
+
+pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
+
+| arm | mean BPB | spread | delta vs dense | verdict |
+|---|---|---|---|---|
+| dense | 3.8587 | 0.1755 | 0 | - |
+| **mtp** | **3.5832** | **0.0973** | **-0.2755** | **KEEP** |
+
+- Per-seed MTP: 3.6190, 3.6000, 3.6227, 3.5430, 3.5537, 3.5254, 3.6187; second-position BPB 4.5173-4.5900.
+- The pre-registered KEEP rule (>=0.05 better) is met, and the gain (0.2755) exceeds the seed spread (0.0973) - unlike the loop arm. The gain also grew with training (from -0.0823 at 2,400 steps to -0.2755 at 5,000) while the spread shrank.
+- Fresh recent ingestion: 8 papers, 8/8 within 6 months (papers-read, data/arxiv-cycle73.json). Citation follow not run this cycle.
+- This is the strongest training-time result of the program and matches super-transformers' MBP-Byte ranking.

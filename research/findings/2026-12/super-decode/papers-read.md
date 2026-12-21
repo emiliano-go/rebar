@@ -2546,3 +2546,19 @@ Query: recurrent depth language model. IDs, dates, titles; abstracts in `data/ar
 | 2612.15467 | 2026-12-09 | MixLoop: Mixed-Depth Serving of Looped Language Models via Model-System Co-Design |
 | 2612.15005 | 2026-12-09 | LoopDAS: Delta-Guided Activation Sparsity for Efficient Inference in Looped Language Models |
 | 2612.12385 | 2026-12-08 | LoopDistill: Student-Aware Knowledge Distillation for Looped Language Models |
+
+
+## Cycle 73 fresh ingestion (8 papers)
+
+Query: multi-token prediction draft. IDs, dates, titles; abstracts in `data/arxiv-cycle73.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.19421 | 2026-12-11 | Coherent Parallel Drafting for Speculative Decoding in Looped Language Models |
+| 2612.17856 | 2026-12-11 | Qwen4-35B-A3B on One H100: A Deployment-Centric Analysis of a Hybrid Linear/Sparse-Attention Mixture-of-Experts Model |
+| 2612.15161 | 2026-12-09 | Expert Tiering on Unified Memory: Running a 188 GB Mixture-of-Experts Model on a 128 GB GPU Workstation |
+| 2612.06192 | 2026-12-03 | Fast Training, Faster Inference: Mask-Driven Multi-Token Prediction for Speech LLMs |
+| 2611.37561 | 2026-11-27 | DMTP: A Better First Token for Block Drafting via MTP |
+| 2611.34092 | 2026-11-25 | Improving Tail-Augmented Speculative Drafting with Hidden State Mixing and Gradient Detach |
+| 2611.28227 | 2026-11-20 | Feedback Shortcut: Speculative Decoding for Latent Feedback Transformers |
+| 2611.25813 | 2026-11-19 | Efficient and Robust Drafting with Multi-Token Prediction |
