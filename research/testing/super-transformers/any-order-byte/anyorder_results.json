@@ -1,0 +1,290 @@
+[
+ {
+  "arm": "baseline",
+  "seed": 0,
+  "steps": 400,
+  "length": 96,
+  "batch": 6,
+  "lr": 0.0003,
+  "mix": {
+   "causal": 1.0,
+   "span": 0.0,
+   "anyorder": 0.0
+  },
+  "finetune_start": 360,
+  "run": "baseline-s0",
+  "initial": {
+   "nats_per_byte": 11.652104829487048,
+   "bpb": 16.810433853419305,
+   "ppl": 114933.02305782703,
+   "bytes": 12160
+  },
+  "final": {
+   "nats_per_byte": 1.2938898789255242,
+   "bpb": 1.8666885117822751,
+   "ppl": 3.646945175422071,
+   "bytes": 12160,
+   "step": 400,
+   "train_loss": 1.7106797695159912,
+   "seconds": 598.5
+  },
+  "inference_bytes_per_second": 1334.6,
+  "inference_forward_seconds_b8_l128": 0.5755,
+  "train_seconds": 598.5,
+  "params": 3079826,
+  "val_windows": 128,
+  "_path": "runs/baseline-s0.json"
+ },
+ {
+  "arm": "baseline",
+  "seed": 1,
+  "steps": 400,
+  "length": 96,
+  "batch": 6,
+  "lr": 0.0003,
+  "mix": {
+   "causal": 1.0,
+   "span": 0.0,
+   "anyorder": 0.0
+  },
+  "finetune_start": 360,
+  "run": "baseline-s1",
+  "initial": {
+   "nats_per_byte": 11.652104829487048,
+   "bpb": 16.810433853419305,
+   "ppl": 114933.02305782703,
+   "bytes": 12160
+  },
+  "final": {
+   "nats_per_byte": 1.2780688336021022,
+   "bpb": 1.8438635681524946,
+   "ppl": 3.589700718131447,
+   "bytes": 12160,
+   "step": 400,
+   "train_loss": 1.6877285242080688,
+   "seconds": 272.7
+  },
+  "inference_bytes_per_second": 2824.8,
+  "inference_forward_seconds_b8_l128": 0.2719,
+  "train_seconds": 272.7,
+  "params": 3079826,
+  "val_windows": 128,
+  "_path": "runs/baseline-s1.json"
+ },
+ {
+  "arm": "bidironly",
+  "seed": 0,
+  "steps": 400,
+  "length": 96,
+  "batch": 6,
+  "lr": 0.0003,
+  "mix": {
+   "causal": 0.0,
+   "span": 0.5,
+   "anyorder": 0.5
+  },
+  "finetune_start": 360,
+  "run": "bidironly-s0",
+  "initial": {
+   "nats_per_byte": 11.652104829487048,
+   "bpb": 16.810433853419305,
+   "ppl": 114933.02305782703,
+   "bytes": 12160
+  },
+  "final": {
+   "nats_per_byte": 1.8241789566843134,
+   "bpb": 2.631733934502462,
+   "ppl": 6.1977043458334595,
+   "bytes": 12160,
+   "step": 400,
+   "train_loss": 2.299194574356079,
+   "seconds": 550.0
+  },
+  "inference_bytes_per_second": 1472.7,
+  "inference_forward_seconds_b8_l128": 0.5215,
+  "train_seconds": 550.0,
+  "params": 3079826,
+  "val_windows": 128,
+  "_path": "runs/bidironly-s0.json"
+ },
+ {
+  "arm": "mild",
+  "seed": 0,
+  "steps": 400,
+  "length": 96,
+  "batch": 6,
+  "lr": 0.0003,
+  "mix": {
+   "causal": 0.75,
+   "span": 0.125,
+   "anyorder": 0.125
+  },
+  "finetune_start": 360,
+  "run": "mild-s0",
+  "initial": {
+   "nats_per_byte": 11.652104829487048,
+   "bpb": 16.810433853419305,
+   "ppl": 114933.02305782703,
+   "bytes": 12160
+  },
+  "final": {
+   "nats_per_byte": 1.36247020520662,
+   "bpb": 1.965629008410559,
+   "ppl": 3.9058295956869933,
+   "bytes": 12160,
+   "step": 400,
+   "train_loss": 1.0839965343475342,
+   "seconds": 482.1
+  },
+  "inference_bytes_per_second": 2283.7,
+  "inference_forward_seconds_b8_l128": 0.3363,
+  "train_seconds": 482.1,
+  "params": 3079826,
+  "val_windows": 128,
+  "_path": "runs/mild-s0.json"
+ },
+ {
+  "arm": "mixed",
+  "seed": 0,
+  "steps": 400,
+  "length": 96,
+  "batch": 6,
+  "lr": 0.0003,
+  "mix": {
+   "causal": 0.5,
+   "span": 0.25,
+   "anyorder": 0.25
+  },
+  "finetune_start": 280,
+  "run": "mixed-ft30-s0",
+  "initial": {
+   "nats_per_byte": 11.652104829487048,
+   "bpb": 16.810433853419305,
+   "ppl": 114933.02305782703,
+   "bytes": 12160
+  },
+  "final": {
+   "nats_per_byte": 1.421873604623895,
+   "bpb": 2.051329998161808,
+   "ppl": 4.144879034236998,
+   "bytes": 12160,
+   "step": 400,
+   "train_loss": 1.8979454040527344,
+   "seconds": 245.2
+  },
+  "inference_bytes_per_second": 2875.6,
+  "inference_forward_seconds_b8_l128": 0.2671,
+  "train_seconds": 245.2,
+  "params": 3079826,
+  "val_windows": 128,
+  "_path": "runs/mixed-ft30-s0.json"
+ },
+ {
+  "arm": "mixed",
+  "seed": 0,
+  "steps": 400,
+  "length": 96,
+  "batch": 6,
+  "lr": 0.0003,
+  "mix": {
+   "causal": 0.5,
+   "span": 0.25,
+   "anyorder": 0.25
+  },
+  "finetune_start": 360,
+  "run": "mixed-s0",
+  "initial": {
+   "nats_per_byte": 11.652104829487048,
+   "bpb": 16.810433853419305,
+   "ppl": 114933.02305782703,
+   "bytes": 12160
+  },
+  "final": {
+   "nats_per_byte": 1.4759259274131373,
+   "bpb": 2.1293110161983773,
+   "ppl": 4.375084909089511,
+   "bytes": 12160,
+   "step": 400,
+   "train_loss": 2.1409859657287598,
+   "seconds": 536.8
+  },
+  "inference_bytes_per_second": 2351.4,
+  "inference_forward_seconds_b8_l128": 0.3266,
+  "train_seconds": 536.8,
+  "params": 3079826,
+  "val_windows": 128,
+  "_path": "runs/mixed-s0.json"
+ },
+ {
+  "arm": "mixed",
+  "seed": 1,
+  "steps": 400,
+  "length": 96,
+  "batch": 6,
+  "lr": 0.0003,
+  "mix": {
+   "causal": 0.5,
+   "span": 0.25,
+   "anyorder": 0.25
+  },
+  "finetune_start": 360,
+  "run": "mixed-s1",
+  "initial": {
+   "nats_per_byte": 11.652104829487048,
+   "bpb": 16.810433853419305,
+   "ppl": 114933.02305782703,
+   "bytes": 12160
+  },
+  "final": {
+   "nats_per_byte": 1.485137919375771,
+   "bpb": 2.142601111319578,
+   "ppl": 4.415574364044483,
+   "bytes": 12160,
+   "step": 400,
+   "train_loss": 1.5686572790145874,
+   "seconds": 522.1
+  },
+  "inference_bytes_per_second": 938.6,
+  "inference_forward_seconds_b8_l128": 0.8182,
+  "train_seconds": 522.1,
+  "params": 3079826,
+  "val_windows": 128,
+  "_path": "runs/mixed-s1.json"
+ },
+ {
+  "arm": "nofinetune",
+  "seed": 0,
+  "steps": 400,
+  "length": 96,
+  "batch": 6,
+  "lr": 0.0003,
+  "mix": {
+   "causal": 0.5,
+   "span": 0.25,
+   "anyorder": 0.25
+  },
+  "finetune_start": 400,
+  "run": "nofinetune-s0",
+  "initial": {
+   "nats_per_byte": 11.652104829487048,
+   "bpb": 16.810433853419305,
+   "ppl": 114933.02305782703,
+   "bytes": 12160
+  },
+  "final": {
+   "nats_per_byte": 1.5158585698981033,
+   "bpb": 2.18692164148103,
+   "ppl": 4.553328800144241,
+   "bytes": 12160,
+   "step": 400,
+   "train_loss": 2.472170352935791,
+   "seconds": 508.1
+  },
+  "inference_bytes_per_second": 2128.5,
+  "inference_forward_seconds_b8_l128": 0.3608,
+  "train_seconds": 508.1,
+  "params": 3079826,
+  "val_windows": 128,
+  "_path": "runs/nofinetune-s0.json"
+ }
+]

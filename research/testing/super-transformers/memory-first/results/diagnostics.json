@@ -1,0 +1,40 @@
+{
+ "bits": 20,
+ "table_bytes": 20971520,
+ "read_overhead": {
+  "base_s": 0.0588,
+  "forward_ms_per_byte": 0.4597,
+  "sites": {
+   "sites1": {
+    "s": 0.0567,
+    "ratio": 0.9634
+   },
+   "sites4": {
+    "s": 0.0776,
+    "ratio": 1.3187
+   },
+   "sites8": {
+    "s": 0.0524,
+    "ratio": 0.8897
+   }
+  }
+ },
+ "battery_oracle": {
+  "battery_baseline_bpb": 1.20189,
+  "oracle_gates": [
+   0.8597,
+   0.814,
+   -1.0783,
+   -0.0163,
+   0.8352
+  ],
+  "oracle_bpb": 1.187804,
+  "single_order_bpb": {
+   "2": 1.19046,
+   "3": 1.193572,
+   "4": 1.198779,
+   "5": 1.198168,
+   "6": 1.197674
+  }
+ }
+}

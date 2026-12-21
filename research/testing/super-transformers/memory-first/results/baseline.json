@@ -1,0 +1,12 @@
+{
+ "ckpt": "/home/eclipse/Documents/GitHub/rebar/models/rebar-intent-v3d.pt",
+ "corpus": "/data/agent-work/tmp/intent-corpus",
+ "params": 3079826,
+ "train_bytes": 278928,
+ "val_bytes": 17330,
+ "torch": "2.15.0+cpu",
+ "threads": 1,
+ "forward_b2t128_s": 0.12116253399290144,
+ "bpb_train": 11.309006665217048,
+ "bpb_val": 10.06685163785752
+}

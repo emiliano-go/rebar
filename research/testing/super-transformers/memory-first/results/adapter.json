@@ -1,0 +1,21 @@
+{
+ "steps": 100,
+ "batch": 4,
+ "baseline_test_bpb": 1.6174134682894492,
+ "arms": [
+  {
+   "rank": 16,
+   "params": 32768,
+   "train_loss": 0.293082,
+   "test_bpb": 0.907009,
+   "delta_vs_base": -0.710404
+  },
+  {
+   "rank": 160,
+   "params": 327680,
+   "train_loss": 0.286921,
+   "test_bpb": 1.030536,
+   "delta_vs_base": -0.586877
+  }
+ ]
+}

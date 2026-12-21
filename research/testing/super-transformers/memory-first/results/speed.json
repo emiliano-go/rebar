@@ -1,0 +1,83 @@
+{
+ "orders": [
+  2,
+  3,
+  4,
+  5,
+  6
+ ],
+ "bits": [
+  16,
+  18,
+  20,
+  22,
+  24
+ ],
+ "seq": 128,
+ "threads": 1,
+ "lookup": [
+  {
+   "bits": 16,
+   "table_bytes": 1310720,
+   "us_per_byte": 0.436,
+   "rows_per_s": 11469597.8
+  },
+  {
+   "bits": 18,
+   "table_bytes": 5242880,
+   "us_per_byte": 0.438,
+   "rows_per_s": 11411200.0
+  },
+  {
+   "bits": 20,
+   "table_bytes": 20971520,
+   "us_per_byte": 0.459,
+   "rows_per_s": 10904729.7
+  },
+  {
+   "bits": 22,
+   "table_bytes": 83886080,
+   "us_per_byte": 0.406,
+   "rows_per_s": 12312131.1
+  },
+  {
+   "bits": 24,
+   "table_bytes": 335544320,
+   "us_per_byte": 2.094,
+   "rows_per_s": 2387671.0
+  }
+ ],
+ "write": [
+  {
+   "bits": 16,
+   "table_bytes": 1310720,
+   "bytes_per_s": 1538016.0
+  },
+  {
+   "bits": 18,
+   "table_bytes": 5242880,
+   "bytes_per_s": 1359614.0
+  },
+  {
+   "bits": 20,
+   "table_bytes": 20971520,
+   "bytes_per_s": 763741.0
+  },
+  {
+   "bits": 22,
+   "table_bytes": 83886080,
+   "bytes_per_s": 552866.3
+  },
+  {
+   "bits": 24,
+   "table_bytes": 335544320,
+   "bytes_per_s": 155754.5
+  }
+ ],
+ "forward": {
+  "model_ms_per_byte": 1.043,
+  "model_bytes_per_s": 958.7,
+  "residual8_ms_per_byte": 0.8606,
+  "residual8_ratio": 0.8251
+ }
+}

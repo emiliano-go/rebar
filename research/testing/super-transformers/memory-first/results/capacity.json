@@ -1,0 +1,490 @@
+{
+ "orders": [
+  2,
+  3,
+  4,
+  5,
+  6
+ ],
+ "bits": [
+  16,
+  18,
+  20,
+  22,
+  24
+ ],
+ "write_positions": 7423322,
+ "intent_write": 222968,
+ "repo_write": 7200354,
+ "repo_holdout": 800040,
+ "test_positions": 28505,
+ "oracle_intent": {
+  "2": {
+   "positions": 28504,
+   "hit_rate": 0.999649,
+   "coverage": 0.588689
+  },
+  "3": {
+   "positions": 28504,
+   "hit_rate": 0.996316,
+   "coverage": 0.757508
+  },
+  "4": {
+   "positions": 28504,
+   "hit_rate": 0.987616,
+   "coverage": 0.810307
+  },
+  "5": {
+   "positions": 28504,
+   "hit_rate": 0.976109,
+   "coverage": 0.825288
+  },
+  "6": {
+   "positions": 28504,
+   "hit_rate": 0.961128,
+   "coverage": 0.820131
+  }
+ },
+ "sweep": [
+  {
+   "bits": 16,
+   "orders": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "table_bytes": 1310720,
+   "per_order": {
+    "2": {
+     "positions": 28504,
+     "hit_rate": 0.987546,
+     "top1_given_hit": 0.59146,
+     "coverage": 0.584093,
+     "mean_conf_on_hit": 0.968753
+    },
+    "3": {
+     "positions": 28504,
+     "hit_rate": 0.945201,
+     "top1_given_hit": 0.771955,
+     "coverage": 0.729652,
+     "mean_conf_on_hit": 0.894398
+    },
+    "4": {
+     "positions": 28504,
+     "hit_rate": 0.906539,
+     "top1_given_hit": 0.834133,
+     "coverage": 0.756175,
+     "mean_conf_on_hit": 0.816865
+    },
+    "5": {
+     "positions": 28504,
+     "hit_rate": 0.865142,
+     "top1_given_hit": 0.852474,
+     "coverage": 0.737511,
+     "mean_conf_on_hit": 0.773097
+    },
+    "6": {
+     "positions": 28504,
+     "hit_rate": 0.818061,
+     "top1_given_hit": 0.864783,
+     "coverage": 0.707445,
+     "mean_conf_on_hit": 0.744961
+    }
+   },
+   "hit_rate": 0.904498,
+   "top1_given_hit": 0.777199,
+   "coverage": 0.702975,
+   "write_s": 28.01,
+   "lookup_s_intent": 0.011,
+   "occupancy": [
+    0.125,
+    0.5625,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "disk_bytes": 446955520,
+   "battery_text": {
+    "2": {
+     "hit_rate": 0.99651,
+     "coverage": 0.58458
+    },
+    "3": {
+     "hit_rate": 0.933533,
+     "coverage": 0.669492
+    },
+    "4": {
+     "hit_rate": 0.816883,
+     "coverage": 0.656198
+    },
+    "5": {
+     "hit_rate": 0.756564,
+     "coverage": 0.614324
+    },
+    "6": {
+     "hit_rate": 0.634264,
+     "coverage": 0.549186
+    }
+   },
+   "repo_holdout": {
+    "hit_rate": 0.808079,
+    "top1_given_hit": 0.552362,
+    "coverage": 0.446352
+   }
+  },
+  {
+   "bits": 18,
+   "orders": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "table_bytes": 5242880,
+   "per_order": {
+    "2": {
+     "positions": 28504,
+     "hit_rate": 0.995685,
+     "top1_given_hit": 0.587048,
+     "coverage": 0.584514,
+     "mean_conf_on_hit": 0.964879
+    },
+    "3": {
+     "positions": 28504,
+     "hit_rate": 0.956322,
+     "top1_given_hit": 0.769471,
+     "coverage": 0.735862,
+     "mean_conf_on_hit": 0.878291
+    },
+    "4": {
+     "positions": 28504,
+     "hit_rate": 0.95134,
+     "top1_given_hit": 0.823948,
+     "coverage": 0.783855,
+     "mean_conf_on_hit": 0.785312
+    },
+    "5": {
+     "positions": 28504,
+     "hit_rate": 0.920958,
+     "top1_given_hit": 0.85071,
+     "coverage": 0.783469,
+     "mean_conf_on_hit": 0.728618
+    },
+    "6": {
+     "positions": 28504,
+     "hit_rate": 0.884297,
+     "top1_given_hit": 0.865984,
+     "coverage": 0.765787,
+     "mean_conf_on_hit": 0.6904
+    }
+   },
+   "hit_rate": 0.94172,
+   "top1_given_hit": 0.775918,
+   "coverage": 0.730697,
+   "write_s": 25.489,
+   "lookup_s_intent": 0.019,
+   "occupancy": [
+    0.03125,
+    0.21875,
+    0.59375,
+    0.9375,
+    0.984375
+   ],
+   "disk_bytes": 446955520,
+   "battery_text": {
+    "2": {
+     "hit_rate": 1.0,
+     "coverage": 0.584912
+    },
+    "3": {
+     "hit_rate": 0.944167,
+     "coverage": 0.674975
+    },
+    "4": {
+     "hit_rate": 0.871054,
+     "coverage": 0.699069
+    },
+    "5": {
+     "hit_rate": 0.833998,
+     "coverage": 0.669492
+    },
+    "6": {
+     "hit_rate": 0.735959,
+     "coverage": 0.631938
+    }
+   },
+   "repo_holdout": {
+    "hit_rate": 0.884316,
+    "top1_given_hit": 0.552286,
+    "coverage": 0.488395
+   }
+  },
+  {
+   "bits": 20,
+   "orders": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "table_bytes": 20971520,
+   "per_order": {
+    "2": {
+     "positions": 28504,
+     "hit_rate": 0.98937,
+     "top1_given_hit": 0.590795,
+     "coverage": 0.584514,
+     "mean_conf_on_hit": 0.964567
+    },
+    "3": {
+     "positions": 28504,
+     "hit_rate": 0.979091,
+     "top1_given_hit": 0.768346,
+     "coverage": 0.75228,
+     "mean_conf_on_hit": 0.871974
+    },
+    "4": {
+     "positions": 28504,
+     "hit_rate": 0.980248,
+     "top1_given_hit": 0.819226,
+     "coverage": 0.803045,
+     "mean_conf_on_hit": 0.776798
+    },
+    "5": {
+     "positions": 28504,
+     "hit_rate": 0.955971,
+     "top1_given_hit": 0.845682,
+     "coverage": 0.808448,
+     "mean_conf_on_hit": 0.716453
+    },
+    "6": {
+     "positions": 28504,
+     "hit_rate": 0.929554,
+     "top1_given_hit": 0.860394,
+     "coverage": 0.799782,
+     "mean_conf_on_hit": 0.673196
+    }
+   },
+   "hit_rate": 0.966847,
+   "top1_given_hit": 0.775318,
+   "coverage": 0.749614,
+   "write_s": 25.816,
+   "lookup_s_intent": 0.019,
+   "occupancy": [
+    0.007812,
+    0.066406,
+    0.214844,
+    0.429688,
+    0.613281
+   ],
+   "disk_bytes": 446955520,
+   "battery_text": {
+    "2": {
+     "hit_rate": 1.0,
+     "coverage": 0.584912
+    },
+    "3": {
+     "hit_rate": 0.964108,
+     "coverage": 0.688601
+    },
+    "4": {
+     "hit_rate": 0.927883,
+     "coverage": 0.719674
+    },
+    "5": {
+     "hit_rate": 0.875042,
+     "coverage": 0.701562
+    },
+    "6": {
+     "hit_rate": 0.792124,
+     "coverage": 0.672316
+    }
+   },
+   "repo_holdout": {
+    "hit_rate": 0.928505,
+    "top1_given_hit": 0.550514,
+    "coverage": 0.511155
+   }
+  },
+  {
+   "bits": 22,
+   "orders": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "table_bytes": 83886080,
+   "per_order": {
+    "2": {
+     "positions": 28504,
+     "hit_rate": 0.998807,
+     "top1_given_hit": 0.585213,
+     "coverage": 0.584514,
+     "mean_conf_on_hit": 0.964772
+    },
+    "3": {
+     "positions": 28504,
+     "hit_rate": 0.985651,
+     "top1_given_hit": 0.766756,
+     "coverage": 0.755754,
+     "mean_conf_on_hit": 0.870789
+    },
+    "4": {
+     "positions": 28504,
+     "hit_rate": 0.985335,
+     "top1_given_hit": 0.81845,
+     "coverage": 0.806448,
+     "mean_conf_on_hit": 0.775281
+    },
+    "5": {
+     "positions": 28504,
+     "hit_rate": 0.964742,
+     "top1_given_hit": 0.848213,
+     "coverage": 0.818306,
+     "mean_conf_on_hit": 0.710767
+    },
+    "6": {
+     "positions": 28504,
+     "hit_rate": 0.947656,
+     "top1_given_hit": 0.857989,
+     "coverage": 0.813079,
+     "mean_conf_on_hit": 0.667173
+    }
+   },
+   "hit_rate": 0.976438,
+   "top1_given_hit": 0.773853,
+   "coverage": 0.75562,
+   "write_s": 29.09,
+   "lookup_s_intent": 0.016,
+   "occupancy": [
+    0.001953,
+    0.021484,
+    0.057617,
+    0.12793,
+    0.209961
+   ],
+   "disk_bytes": 446955520,
+   "battery_text": {
+    "2": {
+     "hit_rate": 1.0,
+     "coverage": 0.584912
+    },
+    "3": {
+     "hit_rate": 0.969924,
+     "coverage": 0.691924
+    },
+    "4": {
+     "hit_rate": 0.93453,
+     "coverage": 0.72549
+    },
+    "5": {
+     "hit_rate": 0.888169,
+     "coverage": 0.712529
+    },
+    "6": {
+     "hit_rate": 0.812562,
+     "coverage": 0.686607
+    }
+   },
+   "repo_holdout": {
+    "hit_rate": 0.945635,
+    "top1_given_hit": 0.549826,
+    "coverage": 0.519935
+   }
+  },
+  {
+   "bits": 24,
+   "orders": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "table_bytes": 335544320,
+   "per_order": {
+    "2": {
+     "positions": 28504,
+     "hit_rate": 0.98523,
+     "top1_given_hit": 0.593277,
+     "coverage": 0.584514,
+     "mean_conf_on_hit": 0.964686
+    },
+    "3": {
+     "positions": 28504,
+     "hit_rate": 0.996632,
+     "top1_given_hit": 0.758308,
+     "coverage": 0.755754,
+     "mean_conf_on_hit": 0.870897
+    },
+    "4": {
+     "positions": 28504,
+     "hit_rate": 0.973758,
+     "top1_given_hit": 0.829767,
+     "coverage": 0.807992,
+     "mean_conf_on_hit": 0.774282
+    },
+    "5": {
+     "positions": 28504,
+     "hit_rate": 0.973512,
+     "top1_given_hit": 0.842445,
+     "coverage": 0.820131,
+     "mean_conf_on_hit": 0.711698
+    },
+    "6": {
+     "positions": 28504,
+     "hit_rate": 0.949972,
+     "top1_given_hit": 0.858704,
+     "coverage": 0.815745,
+     "mean_conf_on_hit": 0.665448
+    }
+   },
+   "hit_rate": 0.975821,
+   "top1_given_hit": 0.77558,
+   "coverage": 0.756827,
+   "write_s": 24.856,
+   "lookup_s_intent": 0.028,
+   "occupancy": [
+    0.000488,
+    0.005371,
+    0.014404,
+    0.032959,
+    0.056396
+   ],
+   "disk_bytes": 446955520,
+   "battery_text": {
+    "2": {
+     "hit_rate": 1.0,
+     "coverage": 0.584912
+    },
+    "3": {
+     "hit_rate": 0.969924,
+     "coverage": 0.691924
+    },
+    "4": {
+     "hit_rate": 0.936191,
+     "coverage": 0.726653
+    },
+    "5": {
+     "hit_rate": 0.894649,
+     "coverage": 0.715022
+    },
+    "6": {
+     "hit_rate": 0.848621,
+     "coverage": 0.691758
+    }
+   },
+   "repo_holdout": {
+    "hit_rate": 0.95016,
+    "top1_given_hit": 0.549888,
+    "coverage": 0.522482
+   }
+  }
+ ]
+}
