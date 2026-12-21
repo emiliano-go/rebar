@@ -322,6 +322,6 @@ servegate binary still unavailable, so no n=8/n=24 shards were run; 28/29/30 mea
 
 **Falsified as speed levers:** dispatch fusion, prefetch schedules, qualified speculation, per-band budgets, provenance FSM, f16+multi-row composition, L2-resident int8 shards, pool elision.
 
-**Modeled or interpolated (not measured):** decode cost model envelopes (24/26/27), precision crossover 26.8 rows with a 20.4-39.2 row fragility range (30), idle-prefix TTFT (20, qualified by 21).
+**Modeled or interpolated (not measured):** decode cost model envelopes (24/26/27) - now superseded for cap advice by the quadratic fit `T(n)=2.863+0.07532n+0.000599n^2`, whose throughput peak is n*=69.2, matching the measured peak at 64 (6,314 vs 6,337 rows/s; 5,736 at 128 matches measurement); precision crossover 26.8 rows with a 20.4-39.2 row fragility range (30); idle-prefix TTFT (20, qualified by 21).
 
 **Open measurements:** real batched-loop J1-J3 with end-to-end histograms; n=8/n=24 f16/f32 shards; quality/flip battery for f16; bg_cap sweep at saturation (28).

@@ -41,3 +41,7 @@ The linear fit `T(n)=4.70+0.185n` used across 24/26/27 predicts throughput `n/T(
 - cap recommendations above 64 from the linear model are unsupported;
 - the e2e optimum at 64 (26/27) is a measured fact, not a model output;
 - the crossover (30) inherits this error, which is a second reason to treat 26.8 rows as nominal only.
+
+### Quadratic row-cost model (cycle 20)
+
+A quadratic `T(n)=a+b n+d n^2` fits the four measured points almost exactly: a=2.863 ms, b=0.07532, d=0.000599 (predictions 4.22/5.89/10.14/22.31 vs measured 4.18/5.96/10.10/22.32). Throughput `n/T(n)` peaks at `n*=sqrt(a/d)=69.2` rows, which reproduces the measured peak at 64 (6,314 predicted vs 6,337 measured rows/s). It also predicts 5,736 at 128 (measured 5,736) and 4,873 at 192. This replaces the linear model for cap advice: the optimal cap is the measured peak, and the model now agrees with it instead of contradicting it. The crossover result still inherits slope uncertainty, so the precision switch stays nominal.
