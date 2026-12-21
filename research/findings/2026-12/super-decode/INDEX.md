@@ -1610,3 +1610,17 @@ Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 refe
 - dense_cos_aux 3 seeds: 3.6163 3.5672 3.5947 -> mean 3.5927, about 0.30 WORSE.
 - Strong indication: the input-reconstruction auxiliary signal hurts. No verdict until all 7, but the remaining seeds would need to average <3.07 to reverse it.
 - Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 144: input-reconstruction aux FINAL - KILL
+
+| arm | mean BPB | spread |
+|---|---|---|
+| dense_cos | 3.2912 | 0.0628 |
+| dense_cos_aux | 3.6080 | 0.1187 |
+
+- Rule: KEEP if >=0.05 better AND outside spread. The aux head is 0.3159 WORSE -> **KILL**. Reconstructing the input from the hidden state distracts from next-byte prediction.
+- Standing: the training search is closed around LR decay (conditional). Auxiliary-signal, loss-shape, optimizer, and MTP/hierarchy variants are all killed.
+- Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
