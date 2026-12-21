@@ -1,0 +1,110 @@
+[
+ {
+  "seed": "2608.08237",
+  "id": "2510.14337",
+  "title": "Stop-RAG: Value-Based Retrieval Control for Iterative RAG",
+  "date": "2025-10-16"
+ },
+ {
+  "seed": "2608.08237",
+  "id": "2506.08479",
+  "title": "Efficient Context Selection for Long-Context QA: No Tuning, No Iteration, Just Adaptive-k",
+  "date": "2025-06-10"
+ },
+ {
+  "seed": "2608.08237",
+  "id": "2504.20068",
+  "title": "JITServe: SLO-aware LLM Serving with Imprecise Request Information",
+  "date": "2025-04-24"
+ },
+ {
+  "seed": "2608.08237",
+  "id": "2407.03525",
+  "title": "UnSeenTimeQA: Time-Sensitive Question-Answering Beyond LLMs' Memorization",
+  "date": "2024-07-03"
+ },
+ {
+  "seed": "2608.08237",
+  "id": "2406.19215",
+  "title": "SeaKR: Self-aware Knowledge Retrieval for Adaptive Retrieval Augmented Generation",
+  "date": "2024-06-27"
+ },
+ {
+  "seed": "2608.08237",
+  "id": "2402.03216",
+  "title": "M3-Embedding: Multi-Linguality, Multi-Functionality, Multi-Granularity Text Embeddings Through Self-Knowledge Distillation",
+  "date": "2024-02-05"
+ },
+ {
+  "seed": "2608.08237",
+  "id": "2312.10997",
+  "title": "Retrieval-Augmented Generation for Large Language Models: A Survey",
+  "date": "2023-12-18"
+ },
+ {
+  "seed": "2608.08237",
+  "id": "2310.11511",
+  "title": "Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection",
+  "date": "2023-10-17"
+ },
+ {
+  "seed": "2608.08237",
+  "id": "2309.06180",
+  "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+  "date": "2023-09-12"
+ },
+ {
+  "seed": "2608.08237",
+  "id": "2305.06983",
+  "title": "Active Retrieval Augmented Generation",
+  "date": "2023-05-11"
+ },
+ {
+  "seed": "2608.08237",
+  "id": "2212.10509",
+  "title": "Interleaving Retrieval with Chain-of-Thought Reasoning for Knowledge-Intensive Multi-Step Questions",
+  "date": "2022-12-20"
+ },
+ {
+  "seed": "2608.08237",
+  "id": "2212.08153",
+  "title": "FiDO: Fusion-in-Decoder optimized for stronger performance and faster inference",
+  "date": "2022-12-15"
+ },
+ {
+  "seed": "2608.08237",
+  "id": "2007.01282",
+  "title": "Leveraging Passage Retrieval with Generative Models for Open Domain Question Answering",
+  "date": "2020-07-02"
+ },
+ {
+  "seed": "2608.08237",
+  "id": "2005.11401",
+  "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+  "date": "2020-05-22"
+ },
+ {
+  "seed": "2608.08237",
+  "id": "2004.04906",
+  "title": "Dense Passage Retrieval for Open-Domain Question Answering",
+  "date": "2020-04-10"
+ },
+ {
+  "seed": "2608.08237",
+  "id": "2002.08909",
+  "title": "REALM: Retrieval-Augmented Language Model Pre-Training",
+  "date": "2020-02-10"
+ },
+ {
+  "seed": "2608.08237",
+  "id": "1809.09600",
+  "title": "HotpotQA: A Dataset for Diverse, Explainable Multi-hop Question Answering",
+  "date": "2018-09-25"
+ },
+ {
+  "seed": "2608.08237",
+  "id": "1011.0686",
+  "title": "A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning",
+  "date": "2010-11-02"
+ }
+]

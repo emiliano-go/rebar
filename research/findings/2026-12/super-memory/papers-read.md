@@ -1750,3 +1750,61 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 1608.01511 | On maximal agreement couplings | 2016-08-04 | C | 2609.16617 |
 | 1506.03099 | Scheduled Sampling for Sequence Prediction with Recurrent Neural Networks | 2015-06-09 | C | 2609.16617 |
 | 1011.0686 | A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning | 2010-11-02 | C | 2609.16617 |
+
+## Cycle 25 fresh arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+26 new records from recent-only queries on tail latency/SLO/p99 plus certified views. Depth **A** = abstract screened.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2612.26123 | Hybrid Inference: Serving LLMs on Local GPUs with SLO-Aware Remote Offloading | 2026-12-16 | A | https://arxiv.org/abs/2612.26123 |
+| 2611.36385 | Falcon: Fast, Lightweight, and Robust Cascade for Oracle-Efficient Semantic Filtering | 2026-11-26 | A | https://arxiv.org/abs/2611.36385 |
+| 2611.15463 | Right Answers, Inconsistent Evidence: Source-Level Counterfactual Auditing of Large Audio-Language Models | 2026-11-11 | A | https://arxiv.org/abs/2611.15463 |
+| 2611.07464 | FINCOSMOS: An Open-World Evaluation Paradigm for Agents in Finance | 2026-11-05 | A | https://arxiv.org/abs/2611.07464 |
+| 2611.05612 | Whiel: A Neurosymbolic Platform for Certified Relational Program Verification | 2026-11-03 | A | https://arxiv.org/abs/2611.05612 |
+| 2612.27248 | Compile-on-Read or Compile-on-Write? A Hybrid Context Graph for Agentic Retrieval | 2026-10-27 | A | https://arxiv.org/abs/2612.27248 |
+| 2610.37982 | Revision-Bound Evidence Cuts: Authenticated Queries and Contextual Witness Capacity | 2026-10-27 | A | https://arxiv.org/abs/2610.37982 |
+| 2610.37055 | Blindfold: Keeping the Audit Coin Secret from LLM Agents | 2026-10-27 | A | https://arxiv.org/abs/2610.37055 |
+| 2610.26960 | VS-Flash: Harnessing Vector Search with Computational Memory-Semantic Flash | 2026-10-18 | A | https://arxiv.org/abs/2610.26960 |
+| 2610.19474 | When Agent Memory Needs to Compute: Evidence Access and Executable Aggregation | 2026-10-14 | A | https://arxiv.org/abs/2610.19474 |
+| 2610.12768 | Semantic Views: Certified Reuse of LLM Labels Across Semantic Queries | 2026-10-08 | A | https://arxiv.org/abs/2610.12768 |
+| 2610.07504 | Mosaic: GPU Sharing with Latency Guarantees through Kernel-Level Interference Prediction | 2026-10-05 | A | https://arxiv.org/abs/2610.07504 |
+| 2609.32456 | Seeing Parts, Reasoning about Worlds: Visual Inference under Partial Observation | 2026-09-26 | A | https://arxiv.org/abs/2609.32456 |
+| 2609.29160 | Cross-Model Autoscaling for Shared LLM Serving | 2026-09-24 | A | https://arxiv.org/abs/2609.29160 |
+| 2609.30017 | Canopy: Exploiting Piecewise Smooth Tree Priors for Multi-Fidelity Bandits | 2026-09-24 | A | https://arxiv.org/abs/2609.30017 |
+| 2609.28693 | Progressive Skill Discovery as Access Control for Tool-Using LLM Agents: Structural Governance through Role-Scoped Capability Delivery | 2026-09-23 | A | https://arxiv.org/abs/2609.28693 |
+| 2609.06691 | Gutenberg: Taming Latency-Critical Online Datacenter Services with Near-Data-Processing | 2026-09-06 | A | https://arxiv.org/abs/2609.06691 |
+| 2609.01466 | Parsing the Stream: A Live Trace Model for Long-Horizon Agents and Their Observers | 2026-09-01 | A | https://arxiv.org/abs/2609.01466 |
+| 2608.21927 | Bi-EZP: LLM-Guided Bilevel Program Evolution for Ensemble Zero-Cost Proxy Discovery | 2026-08-22 | A | https://arxiv.org/abs/2608.21927 |
+| 2608.19659 | FleetSieve: Decision-Critical Profiling for SLO-Aware LLM Fleet Configuration | 2026-08-20 | A | https://arxiv.org/abs/2608.19659 |
+| 2608.18390 | SLO-Scaler: Uncertainty-Aware SLO-Driven Autoscaling for Microservices | 2026-08-18 | A | https://arxiv.org/abs/2608.18390 |
+| 2608.16336 | Beyond Binary Priorities: Multi-Tier SLA Scheduling for Large Language Model Serving | 2026-08-17 | A | https://arxiv.org/abs/2608.16336 |
+| 2608.11181 | How to Verify Probabilistic Consistency of Predictive Models | 2026-08-11 | A | https://arxiv.org/abs/2608.11181 |
+| 2608.08237 | SAGE: SLO-Aware Adaptive Retrieval for Production RAG Systems | 2026-08-08 | A | https://arxiv.org/abs/2608.08237 |
+| 2607.04735 | Identifiability of Relational Queries in Multi-View Pretraining | 2026-07-06 | A | https://arxiv.org/abs/2607.04735 |
+| 2606.30391 | Energy-Aware Scheduling for Serverless LLM Serving on Shared GPUs | 2026-06-29 | A | https://arxiv.org/abs/2606.30391 |
+
+### Citation follow from cycle-25 seed (2608.08237 SLO-aware retrieval)
+
+18 references via Semantic Scholar; 0 recent, all cited background. Depth **C** = metadata screened.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2510.14337 | Stop-RAG: Value-Based Retrieval Control for Iterative RAG | 2025-10-16 | C | 2608.08237 |
+| 2506.08479 | Efficient Context Selection for Long-Context QA: No Tuning, No Iteration, Just Adaptive-k | 2025-06-10 | C | 2608.08237 |
+| 2504.20068 | JITServe: SLO-aware LLM Serving with Imprecise Request Information | 2025-04-24 | C | 2608.08237 |
+| 2407.03525 | UnSeenTimeQA: Time-Sensitive Question-Answering Beyond LLMs' Memorization | 2024-07-03 | C | 2608.08237 |
+| 2406.19215 | SeaKR: Self-aware Knowledge Retrieval for Adaptive Retrieval Augmented Generation | 2024-06-27 | C | 2608.08237 |
+| 2402.03216 | M3-Embedding: Multi-Linguality, Multi-Functionality, Multi-Granularity Text Embeddings Through Self-Knowledge Distillation | 2024-02-05 | C | 2608.08237 |
+| 2312.10997 | Retrieval-Augmented Generation for Large Language Models: A Survey | 2023-12-18 | C | 2608.08237 |
+| 2310.11511 | Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection | 2023-10-17 | C | 2608.08237 |
+| 2309.06180 | Efficient Memory Management for Large Language Model Serving with PagedAttention | 2023-09-12 | C | 2608.08237 |
+| 2305.06983 | Active Retrieval Augmented Generation | 2023-05-11 | C | 2608.08237 |
+| 2212.10509 | Interleaving Retrieval with Chain-of-Thought Reasoning for Knowledge-Intensive Multi-Step Questions | 2022-12-20 | C | 2608.08237 |
+| 2212.08153 | FiDO: Fusion-in-Decoder optimized for stronger performance and faster inference | 2022-12-15 | C | 2608.08237 |
+| 2007.01282 | Leveraging Passage Retrieval with Generative Models for Open Domain Question Answering | 2020-07-02 | C | 2608.08237 |
+| 2005.11401 | Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks | 2020-05-22 | C | 2608.08237 |
+| 2004.04906 | Dense Passage Retrieval for Open-Domain Question Answering | 2020-04-10 | C | 2608.08237 |
+| 2002.08909 | REALM: Retrieval-Augmented Language Model Pre-Training | 2020-02-10 | C | 2608.08237 |
+| 1809.09600 | HotpotQA: A Dataset for Diverse, Explainable Multi-hop Question Answering | 2018-09-25 | C | 2608.08237 |
+| 1011.0686 | A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning | 2010-11-02 | C | 2608.08237 |

@@ -1188,3 +1188,48 @@ Predictor accuracy is the whole game. A Markov predictor retains most of the ora
 - One run per predictor, shared host; p99 is noisy and dominated by a few misses.
 - Synthetic timeline, 72 measured requests.
 - Version-match rate on real traces is unknown.
+
+---
+
+# Cycle 25 - confidence-gated prefetch: tail responds, pre-registered point misses
+
+Date 2026-12-21.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan16.py`, exit 0: 26 new records, all submitted 2026-06-21..2026-12-21 (tail latency, SLO, p99, certified views) in `fresh-ingest16.json`.
+- `follow_refs16.py`, exit 0: 18 references from SLO-aware retrieval (2608.08237); 0 recent (`citation-follow16.json`).
+
+## Measured: confidence-gated Markov
+
+`clockbench --idle-spec --gap-ms 1000 --predictor markov --conf-threshold {0,0.5,0.75,1.0}`, 6 MiB, tagged-consumer, 72 measured requests; build and all four runs exit 0.
+
+| Threshold | Hit rate | Prefills | Match | Stale | p50 | p99 |
+|---|---|---|---|---|---|---|
+| 0.0 | 73.6% | 71 | 48/71 | 0 | 2.63 | 413.99 |
+| 0.5 (pre-registered) | 73.6% | 60 | 48/60 | 0 | 2.38 | **505.10** |
+| 0.75 (exploratory) | 63.9% | 52 | 48/52 | 0 | **1.93** | **240.24** |
+| 1.0 (exploratory) | 63.9% | 50 | 48/50 | 0 | **1.98** | **253.13** |
+| baseline | 50.0% | - | - | 0 | 3.56 | 413.16 |
+
+Pre-registered at .5: p99 <= 489.7, p50 <= 2.97, stale 0. p50 passes; **p99 fails narrowly (505.10)**. Not confirmed. At .75 and 1.0 (post-hoc sweep) both p50 and p99 improve (1.84x / 1.72x baseline at .75), hit rate falls to 63.9%, stale 0, parity 0.
+
+## Reading
+
+Confidence gating is a real tail lever but the operating point is not yet confirmed: .5 is too permissive, .75 is where wrong prefetches are removed. The hit-rate loss is the price. A confirmatory run at .75 on a held-out seed is required before promotion.
+
+## Lean
+
+`~/.elan/bin/lean ConfidenceGate.lean`, Lean 4.37.1 core, exit 0. Proves `count_ge_mono`: raising the threshold can only reduce the prefetch count, which is why the hit/tail trade exists. No Lean GUI.
+
+## Next
+
+- Confirm .75 on a held-out seed/timeline; pre-register p50 >= 1.5x and p99 >= 1.5x baseline, stale 0.
+- Page cap and eviction protection (not implemented).
+- Real agent traces.
+
+## Residual
+
+- One run per threshold, shared host; p99 noisy.
+- .75/1.0 are post-hoc from a sweep; multiple comparisons apply.
+- Hit rate drops 10 points; a hit-sensitive workload may prefer .5 or ungated.
