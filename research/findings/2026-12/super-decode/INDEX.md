@@ -1022,3 +1022,14 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - Pre-registered comparator is the SAME-RUN mtp_hier: KEEP if >=0.05 better AND outside the spread; KILL if worse by >0.1 or inside the spread; the banked 3.3735 is reported alongside.
 - Fresh ingestion this cycle: recorded (10 recent).
 - Citation follow: 2612.26615: 20 references, 20 arXiv IDs (2610.10929 2610.08678 2609.38706 2609.11799 2608.09225).
+
+
+---
+
+# Cycle 93: 7-seed confirmation PARTIAL (pid 275833 running)
+
+- dense 7 seeds complete: mean 3.5487 (3.5174, 3.5167, 3.5545, 3.4794, 3.5938, 3.6048, 3.5744).
+- mtp_hier 7 seeds complete: mean 3.4550 (3.4561, 3.4671, 3.4587, 3.4094, 3.4606, 3.4204, 3.5128).
+- mtp_hier3: 1 seed so far (3.3402) - NO verdict until all 7.
+- Pre-registered same-run rule: KEEP if >=0.05 better than mtp_hier AND outside the spread; KILL if worse by >0.1 or inside the spread. Banked mtp_hier 3.3735 reported alongside.
+- Fresh ingestion: not recorded (network blocked). Citation follow: ingestion/citation blocked: The read operation timed out.
