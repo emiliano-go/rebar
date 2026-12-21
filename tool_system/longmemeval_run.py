@@ -741,9 +741,15 @@ def run_case(index, q, work, timeout=None):
             # answer after three one-file ingests).  The date is the first
             # session's; the documents carry their own dates in the header.
             expected = len(docs)
+            # REBAR_LME_SINGLE_DATE pins every turn of a case to the question
+            # date, so one tool server serves the whole case instead of one per
+            # session date.  The documents keep their own session dates in
+            # their headers; only the base date of the turns changes.
+            _single = os.environ.get("REBAR_LME_SINGLE_DATE", "1") != "0"
             if expected:
-                ctl = _ctl_for(session_date(q, 0) or row["question_date"],
-                               data_dir)
+                ctl = _ctl_for(row["question_date"] if _single
+                               else (session_date(q, 0)
+                                     or row["question_date"]), data_dir)
                 ing = ctl._docs_ingest(docs_dir)
                 row["ingests"].append(
                     ing if isinstance(ing, dict) else {"status": str(ing)})
@@ -756,7 +762,8 @@ def run_case(index, q, work, timeout=None):
             for si, sess in enumerate(q["haystack_sessions"]):
                 date = session_date(q, si)
                 row["session_dates"].append(date)
-                ctl = _ctl_for(date, data_dir)
+                ctl = _ctl_for(row["question_date"] if _single else date,
+                               data_dir)
                 for turn in sess:
                     row["taught"] += teach_from_text(
                         ctl, turn.get("content", ""), taught,
