@@ -1,0 +1,268 @@
+{
+ "bidi_pass_max_dlogit": 0.0,
+ "bidi_pass_argmax_equal": true,
+ "commit_state_equal": true,
+ "commit_next_max_dlogit": 0.0,
+ "head_deterministic": true,
+ "answer_visible_commits": 0,
+ "snapshot_state_equal": true,
+ "snapshot_next_max_dlogit": 0.0,
+ "stream_max_dlogit": 5.817413330078125e-05,
+ "stream_argmax_equal": true,
+ "stream64_max_dlogit": 0.0,
+ "chain_state_equal": true,
+ "chain_next_max_dlogit": 9.5367431640625e-06,
+ "chain_bytes": 64
+}
+{
+ "ar_tf": {
+  "acc": 0.1796875,
+  "ce": 10.060969915939214,
+  "ms_per_byte": 0.7234597793512876,
+  "fallback": 0.0,
+  "forwards_per_byte": 0.015625,
+  "exact": 0.0,
+  "pass_acc": {},
+  "bytes_per_s": 1382.246848465689,
+  "tokens_per_s": 1382.246848465689,
+  "ppl": 23411.2109375,
+  "speedup_vs_ar_greedy": 18.58744728672313
+ },
+ "ar_greedy": {
+  "acc": 0.0400390625,
+  "ce": 22.987805461952355,
+  "ms_per_byte": 13.447270512756404,
+  "fallback": 0.0,
+  "forwards_per_byte": 1.0,
+  "exact": 0.0,
+  "pass_acc": {},
+  "bytes_per_s": 74.36453360935782,
+  "tokens_per_s": 74.36453360935782,
+  "ppl": 9626699776.0,
+  "speedup_vs_ar_greedy": 1.0
+ },
+ "blk_raw_R1": {
+  "acc": 0.015625,
+  "ce": 6.539780018561942,
+  "ms_per_byte": 3.375016745735593,
+  "fallback": 0.0,
+  "forwards_per_byte": 0.125,
+  "exact": 0.0,
+  "pass_acc": {},
+  "bytes_per_s": 296.2948261704247,
+  "tokens_per_s": 296.2948261704247,
+  "ppl": 692.1343994140625,
+  "speedup_vs_ar_greedy": 3.9843566790438367
+ },
+ "blk_raw_R2": {
+  "acc": 0.0244140625,
+  "ce": 7.313205794752406,
+  "ms_per_byte": 4.611558774058722,
+  "fallback": 0.0,
+  "forwards_per_byte": 0.1875,
+  "exact": 0.0,
+  "pass_acc": {},
+  "bytes_per_s": 216.84641766364842,
+  "tokens_per_s": 216.84641766364842,
+  "ppl": 1499.97802734375,
+  "speedup_vs_ar_greedy": 2.915992438045239
+ },
+ "blk_head_R1": {
+  "acc": 0.0859375,
+  "ce": 4.457206957042217,
+  "ms_per_byte": 3.0463341093991403,
+  "fallback": 0.0,
+  "forwards_per_byte": 0.125,
+  "exact": 0.0,
+  "pass_acc": {
+   "0": 0.0859375
+  },
+  "bytes_per_s": 328.2634025317861,
+  "tokens_per_s": 328.2634025317861,
+  "ppl": 86.24626159667969,
+  "speedup_vs_ar_greedy": 4.414246773282772
+ },
+ "blk_head_R2": {
+  "acc": 0.0869140625,
+  "ce": 4.604725407378282,
+  "ms_per_byte": 4.63144433274465,
+  "fallback": 0.0,
+  "forwards_per_byte": 0.1875,
+  "exact": 0.0,
+  "pass_acc": {
+   "0": 0.087890625,
+   "1": 0.0859375
+  },
+  "bytes_per_s": 215.9153663858004,
+  "tokens_per_s": 215.9153663858004,
+  "ppl": 99.95552825927734,
+  "speedup_vs_ar_greedy": 2.903472339650769
+ },
+ "blk_head_R4": {
+  "acc": 0.083984375,
+  "ce": 5.057524911389919,
+  "ms_per_byte": 8.738542995274656,
+  "fallback": 0.0,
+  "forwards_per_byte": 0.3125,
+  "exact": 0.0,
+  "pass_acc": {
+   "0": 0.0859375,
+   "3": 0.05078125,
+   "2": 0.09375,
+   "1": 0.10546875
+  },
+  "bytes_per_s": 114.43555299101318,
+  "tokens_per_s": 114.43555299101318,
+  "ppl": 157.20091247558594,
+  "speedup_vs_ar_greedy": 1.5388458373470244
+ },
+ "blk_conf_R2": {
+  "acc": 0.025390625,
+  "ce": 7.343082750316853,
+  "ms_per_byte": 5.990967966795324,
+  "fallback": 0.0,
+  "forwards_per_byte": 0.1875,
+  "exact": 0.0,
+  "pass_acc": {
+   "0": 0.01953125,
+   "1": 0.03125
+  },
+  "bytes_per_s": 166.9179347214767,
+  "tokens_per_s": 166.9179347214767,
+  "ppl": 1545.4693603515625,
+  "speedup_vs_ar_greedy": 2.244590621630312
+ },
+ "blk_bytes_R2": {
+  "acc": 0.0986328125,
+  "ce": 4.584467894281261,
+  "ms_per_byte": 5.263128594947375,
+  "fallback": 0.0,
+  "forwards_per_byte": 0.1875,
+  "exact": 0.0,
+  "pass_acc": {
+   "0": 0.095703125,
+   "1": 0.1015625
+  },
+  "bytes_per_s": 190.0010577282881,
+  "tokens_per_s": 190.0010577282881,
+  "ppl": 97.9510498046875,
+  "speedup_vs_ar_greedy": 2.554995620982136
+ }
+}
+{
+ "n": 19,
+ "n_fsm": 19,
+ "raw_valid_rate": 0.0,
+ "raw_out_valid_rate": 0.0,
+ "raw_out_ok_mean": 0.2631578947368421,
+ "fsm1_valid_rate": 1.0,
+ "fsm2_valid_rate": 1.0,
+ "fsm2_constrained_mean": 16.0,
+ "fsm2_dead": 0,
+ "fsm2_terminated": 0,
+ "fsm2_ok_mean": 16.0,
+ "fsm1_replaced_mean": 11.631578947368421,
+ "fsm2_replaced_mean": 13.0,
+ "repair_valid_rate": 1.0,
+ "repairs_mean": 9.263157894736842,
+ "raw_ms_mean": 80.26062489462723,
+ "fsm1_ms_mean": 54.288389363424166,
+ "fsm2_ms_mean": 88.80907675177839
+}
+{
+ "head_tf_acc": 0.07407407407407407,
+ "head_free_acc": 0.03125,
+ "ar_tf_true_prefix_acc": 0.359375,
+ "ar_tf_block_prefix_acc": 0.109375
+}
+{
+ "head_tf_acc": 0.0,
+ "head_free_acc": 0.078125,
+ "ar_tf_true_prefix_acc": 0.21875,
+ "ar_tf_block_prefix_acc": 0.03125
+}
+{
+ "head_tf_acc": 0.04,
+ "head_free_acc": 0.125,
+ "ar_tf_true_prefix_acc": 0.21875,
+ "ar_tf_block_prefix_acc": 0.0625
+}
+{
+ "head_tf_acc": 0.037037037037037035,
+ "head_free_acc": 0.078125,
+ "ar_tf_true_prefix_acc": 0.1875,
+ "ar_tf_block_prefix_acc": 0.0625
+}
+{
+ "head_tf_acc": 0.08,
+ "head_free_acc": 0.09375,
+ "ar_tf_true_prefix_acc": 0.1875,
+ "ar_tf_block_prefix_acc": 0.0625
+}
+{
+ "head_tf_acc": 0.0,
+ "head_free_acc": 0.0625,
+ "ar_tf_true_prefix_acc": 0.125,
+ "ar_tf_block_prefix_acc": 0.078125
+}
+{
+ "head_tf_acc": 0.038461538461538464,
+ "head_free_acc": 0.109375,
+ "ar_tf_true_prefix_acc": 0.203125,
+ "ar_tf_block_prefix_acc": 0.015625
+}
+{
+ "head_tf_acc": 0.14285714285714285,
+ "head_free_acc": 0.046875,
+ "ar_tf_true_prefix_acc": 0.171875,
+ "ar_tf_block_prefix_acc": 0.03125
+}
+{
+ "head_tf_acc": 0.125,
+ "head_free_acc": 0.09375,
+ "ar_tf_true_prefix_acc": 0.234375,
+ "ar_tf_block_prefix_acc": 0.046875
+}
+{
+ "head_tf_acc": 0.10714285714285714,
+ "head_free_acc": 0.046875,
+ "ar_tf_true_prefix_acc": 0.1875,
+ "ar_tf_block_prefix_acc": 0.15625
+}
+{
+ "head_tf_acc": 0.07692307692307693,
+ "head_free_acc": 0.0625,
+ "ar_tf_true_prefix_acc": 0.203125,
+ "ar_tf_block_prefix_acc": 0.015625
+}
+{
+ "head_tf_acc": 0.038461538461538464,
+ "head_free_acc": 0.046875,
+ "ar_tf_true_prefix_acc": 0.140625,
+ "ar_tf_block_prefix_acc": 0.078125
+}
+{
+ "head_tf_acc": 0.0,
+ "head_free_acc": 0.0625,
+ "ar_tf_true_prefix_acc": 0.125,
+ "ar_tf_block_prefix_acc": 0.046875
+}
+{
+ "head_tf_acc": 0.16129032258064516,
+ "head_free_acc": 0.234375,
+ "ar_tf_true_prefix_acc": 0.09375,
+ "ar_tf_block_prefix_acc": 0.015625
+}
+{
+ "head_tf_acc": 0.0,
+ "head_free_acc": 0.09375,
+ "ar_tf_true_prefix_acc": 0.03125,
+ "ar_tf_block_prefix_acc": 0.015625
+}
+{
+ "head_tf_acc": 0.12,
+ "head_free_acc": 0.125,
+ "ar_tf_true_prefix_acc": 0.1875,
+ "ar_tf_block_prefix_acc": 0.03125
+}
+wrote /data/agent-work/wt-test-supertrans-blockrefine2/research/testing/super-transformers/block-refine2/results/eval_ss4k.json
