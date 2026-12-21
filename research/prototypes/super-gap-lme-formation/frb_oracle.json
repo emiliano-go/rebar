@@ -1,0 +1,332 @@
+{
+ "arm": "oracle",
+ "n": 500,
+ "mean_cands": 1481.546,
+ "any": 0.464,
+ "r@1": 0.032,
+ "r@3": 0.04,
+ "r@5": 0.05,
+ "r@10": 0.064,
+ "r@25": 0.112,
+ "first_view": {
+  "temporal": 31,
+  "span": 59,
+  "numeric": 106,
+  "render": 36
+ },
+ "first_op": {
+  "last": 8,
+  "entity": 57,
+  "first": 6,
+  "atom": 83,
+  "strip": 36,
+  "sumu_user": 7,
+  "n_all": 2,
+  "diff_user": 3,
+  "sumu_all": 1,
+  "clause": 1,
+  "listitem": 1,
+  "diff": 7,
+  "since": 10,
+  "mean_all": 2,
+  "nu_all": 1,
+  "diff_all": 3,
+  "sum_utop": 1,
+  "nu_user": 1,
+  "diff_utop": 1,
+  "sum_user": 1
+ },
+ "per_type": {
+  "temporal-reasoning": {
+   "n": 133,
+   "any": 0.43609022556390975,
+   "r@5": 0.05263157894736842,
+   "r@10": 0.09022556390977443,
+   "r@25": 0.17293233082706766,
+   "r@1": 0.03759398496240601,
+   "r@3": 0.03759398496240601
+  },
+  "multi-session": {
+   "n": 133,
+   "any": 0.5639097744360902,
+   "r@25": 0.12781954887218044,
+   "r@10": 0.03759398496240601,
+   "r@1": 0.015037593984962405,
+   "r@3": 0.022556390977443608,
+   "r@5": 0.022556390977443608
+  },
+  "knowledge-update": {
+   "n": 78,
+   "any": 0.48717948717948717,
+   "r@3": 0.0641025641025641,
+   "r@5": 0.08974358974358974,
+   "r@10": 0.08974358974358974,
+   "r@25": 0.08974358974358974,
+   "r@1": 0.038461538461538464
+  },
+  "single-session-preference": {
+   "n": 30,
+   "any": 0.0
+  },
+  "single-session-assistant": {
+   "n": 56,
+   "any": 0.4642857142857143,
+   "r@1": 0.017857142857142856,
+   "r@3": 0.017857142857142856,
+   "r@5": 0.017857142857142856,
+   "r@10": 0.017857142857142856,
+   "r@25": 0.017857142857142856
+  },
+  "single-session-user": {
+   "n": 70,
+   "any": 0.5,
+   "r@3": 0.08571428571428572,
+   "r@5": 0.1,
+   "r@10": 0.1,
+   "r@25": 0.11428571428571428,
+   "r@1": 0.07142857142857142
+  }
+ },
+ "misses": [
+  [
+   "gpt4_2655b836",
+   "temporal-reasoning",
+   "What was the first issue I had with my new car after its first service?",
+   "GPS system not functioning correctly"
+  ],
+  [
+   "gpt4_76048e76",
+   "temporal-reasoning",
+   "Which vehicle did I take care of first in February, the bike or the car?",
+   "bike"
+  ],
+  [
+   "gpt4_2312f94c",
+   "temporal-reasoning",
+   "Which device did I got first, the Samsung Galaxy S22 or the Dell XPS 13?",
+   "Samsung Galaxy S22"
+  ],
+  [
+   "0bb5a684",
+   "temporal-reasoning",
+   "How many days before the team meeting I was preparing for did I attend the workshop on 'Ef",
+   "7 days. 8 days (including the last day) is also acceptable."
+  ],
+  [
+   "08f4fc43",
+   "temporal-reasoning",
+   "How many days had passed between the Sunday mass at St. Mary's Church and the Ash Wednesda",
+   "30 days. 31 days (including the last day) is also acceptable."
+  ],
+  [
+   "2c63a862",
+   "temporal-reasoning",
+   "How many days did it take for me to find a house I loved after starting to work with Rache",
+   "14 days. 15 days (including the last day) is also acceptable."
+  ],
+  [
+   "2a1811e2",
+   "temporal-reasoning",
+   "How many days had passed between the Hindu festival of Holi and the Sunday mass at St. Mar",
+   "21 days. 22 days (including the last day) is also acceptable."
+  ],
+  [
+   "bbf86515",
+   "temporal-reasoning",
+   "How many days before the 'Rack Fest' did I participate in the 'Turbocharged Tuesdays' even",
+   "4 days."
+  ],
+  [
+   "gpt4_5dcc0aab",
+   "temporal-reasoning",
+   "Which pair of shoes did I clean last month?",
+   "white Adidas sneakers"
+  ],
+  [
+   "f0853d11",
+   "temporal-reasoning",
+   "How many days had passed between the 'Walk for Hunger' event and the 'Coastal Cleanup' eve",
+   "14 days. 8 days (including the last day) is also acceptable."
+  ],
+  [
+   "982b5123",
+   "temporal-reasoning",
+   "How many months ago did I book the Airbnb in San Francisco?",
+   "Five months ago"
+  ],
+  [
+   "gpt4_4edbafa2",
+   "temporal-reasoning",
+   "What was the date on which I attended the first BBQ event in June?",
+   "June 3rd"
+  ],
+  [
+   "c8090214",
+   "temporal-reasoning",
+   "How many days before I bought the iPhone 13 Pro did I attend the Holiday Market?",
+   "7 days. 8 days (including the last day) is also acceptable."
+  ],
+  [
+   "e4e14d04",
+   "temporal-reasoning",
+   "How long had I been a member of 'Book Lovers Unite' when I attended the meetup?",
+   "Two weeks"
+  ],
+  [
+   "c9f37c46",
+   "temporal-reasoning",
+   "How long had I been watching stand-up comedy specials regularly when I attended the open m",
+   "2 months"
+  ],
+  [
+   "gpt4_2c50253f",
+   "temporal-reasoning",
+   "What time do I wake up on Tuesdays and Thursdays?",
+   "6:45 AM"
+  ],
+  [
+   "dcfa8644",
+   "temporal-reasoning",
+   "How many days had passed since I bought my Adidas running shoes when I realized one of the",
+   "14 days. 15 days (including the last day) is also acceptable."
+  ],
+  [
+   "cc6d1ec1",
+   "temporal-reasoning",
+   "How long had I been bird watching when I attended the bird watching workshop?",
+   "Two months"
+  ],
+  [
+   "gpt4_d9af6064",
+   "temporal-reasoning",
+   "Which device did I set up first, the smart thermostat or the new router?",
+   "new router"
+  ],
+  [
+   "d01c6aa8",
+   "temporal-reasoning",
+   "How old was I when I moved to the United States?",
+   "27"
+  ],
+  [
+   "a3045048",
+   "temporal-reasoning",
+   "How many days before my best friend's birthday party did I order her gift?",
+   "7 days. 8 days (including the last day) is also acceptable."
+  ],
+  [
+   "gpt4_cd90e484",
+   "temporal-reasoning",
+   "How long did I use my new binoculars before I saw the American goldfinches returning to th",
+   "Two weeks"
+  ],
+  [
+   "gpt4_4cd9eba1",
+   "temporal-reasoning",
+   "How many weeks have I been accepted into the exchange program when I started attending the",
+   "one week"
+  ],
+  [
+   "b29f3365",
+   "temporal-reasoning",
+   "How long had I been taking guitar lessons when I bought the new guitar amp?",
+   "Four weeks"
+  ],
+  [
+   "gpt4_78cf46a3",
+   "temporal-reasoning",
+   "Which event happened first, the narrator losing their phone charger or the narrator receiv",
+   "Receiving the new phone case"
+  ],
+  [
+   "gpt4_1a1dc16d",
+   "temporal-reasoning",
+   "Which event happened first, the meeting with Rachel or the pride parade?",
+   "The meeting with Rachel"
+  ],
+  [
+   "gpt4_5438fa52",
+   "temporal-reasoning",
+   "Which event happened first, my attendance at a cultural festival or the start of my Spanis",
+   "Spanish classes"
+  ],
+  [
+   "8c18457d",
+   "temporal-reasoning",
+   "How many days had passed between the day I bought a gift for my brother's graduation cerem",
+   "7 days. 8 days (including the last day) is also acceptable."
+  ],
+  [
+   "gpt4_70e84552_abs",
+   "temporal-reasoning",
+   "Which task did I complete first, fixing the fence or purchasing three cows from Peter?",
+   "The information provided is not enough. You mentioned fixing the fence but did not mention"
+  ],
+  [
+   "gpt4_93159ced_abs",
+   "temporal-reasoning",
+   "How long have I been working before I started my current job at Google?",
+   "The information provided is not enough. From the information provided, You haven't started"
+  ],
+  [
+   "982b5123_abs",
+   "temporal-reasoning",
+   "When did I book the Airbnb in Sacramento?",
+   "The information provided is not enough. You only mentioned booking Airbnb in San Francisco"
+  ],
+  [
+   "c8090214_abs",
+   "temporal-reasoning",
+   "How many days before I bought my iPad did I attend the Holiday Market?",
+   "The information provided is not enough. You mentioned getting the iPhone 13 Pro and attend"
+  ],
+  [
+   "gpt4_c27434e8_abs",
+   "temporal-reasoning",
+   "Which project did I start first, the Ferrari model or the Porsche 991 Turbo S model?",
+   "The information provided is not enough. You did not mention starting the Porsche 991 Turbo"
+  ],
+  [
+   "gpt4_fe651585_abs",
+   "temporal-reasoning",
+   "Who became a parent first, Tom or Alex?",
+   "The information provided is not enough. You mentioned Alex becoming a parent in January, b"
+  ],
+  [
+   "gpt4_59c863d7",
+   "multi-session",
+   "How many model kits have I worked on or bought?",
+   "I have worked on or bought five model kits. The scales of the models are: Revell F-15 Eagl"
+  ],
+  [
+   "b5ef892d",
+   "multi-session",
+   "How many days did I spend on camping trips in the United States this year?",
+   "8 days."
+  ],
+  [
+   "e831120c",
+   "multi-session",
+   "How many weeks did it take me to watch all the Marvel Cinematic Universe movies and the ma",
+   "3.5 weeks"
+  ],
+  [
+   "aae3761f",
+   "multi-session",
+   "How many hours in total did I spend driving to my three road trip destinations combined?",
+   "15 hours for getting to the three destinations (or 30 hours for the round trip)"
+  ],
+  [
+   "gpt4_f2262a51",
+   "multi-session",
+   "How many different doctors did I visit?",
+   "I visited three different doctors: a primary care physician, an ENT specialist, and a derm"
+  ],
+  [
+   "dd2973ad",
+   "multi-session",
+   "What time did I go to bed on the day before I had a doctor's appointment?",
+   "2 AM"
+  ]
+ ]
+}

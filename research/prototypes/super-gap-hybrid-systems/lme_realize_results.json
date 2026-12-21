@@ -1,0 +1,240 @@
+{
+ "aggregate": {
+  "before": {
+   "em": 133,
+   "f1": 171.08224281124123,
+   "n": 470
+  },
+  "after": {
+   "em": 126,
+   "f1": 168.72649597201558,
+   "n": 470
+  }
+ },
+ "by_type": {
+  "temporal-reasoning": {
+   "n": 127,
+   "em0": 44,
+   "em1": 38
+  },
+  "multi-session": {
+   "n": 121,
+   "em0": 13,
+   "em1": 13
+  },
+  "knowledge-update": {
+   "n": 72,
+   "em0": 29,
+   "em1": 29
+  },
+  "single-session-preference": {
+   "n": 30,
+   "em0": 0,
+   "em1": 0
+  },
+  "single-session-assistant": {
+   "n": 56,
+   "em0": 14,
+   "em1": 14
+  },
+  "single-session-user": {
+   "n": 64,
+   "em0": 33,
+   "em1": 32
+  }
+ },
+ "judge_subset": {
+  "before": {
+   "em": 0,
+   "n": 0
+  },
+  "after": {
+   "em": 0,
+   "n": 0
+  }
+ },
+ "changed": [
+  {
+   "qid": "71315a70",
+   "type": "knowledge-update",
+   "question": "How many hours have I spent on my abstract ocean sculpture?",
+   "pred": "10-12 hours",
+   "new": "10",
+   "gold": "10-12 hours",
+   "ops": [
+    "R1"
+   ],
+   "em0": 1,
+   "em1": 0,
+   "judge": null
+  },
+  {
+   "qid": "eace081b",
+   "type": "knowledge-update",
+   "question": "Where am I planning to stay for my birthday trip to Hawaii?",
+   "pred": "stay on Oahu",
+   "new": "Oahu",
+   "gold": "Oahu",
+   "ops": [
+    "R2"
+   ],
+   "em0": 0,
+   "em1": 1,
+   "judge": null
+  },
+  {
+   "qid": "118b2229",
+   "type": "single-session-user",
+   "question": "How long is my daily commute to work?",
+   "pred": "45 minutes each way",
+   "new": "45 minutes",
+   "gold": "45 minutes each way",
+   "ops": [
+    "R1"
+   ],
+   "em0": 1,
+   "em1": 0,
+   "judge": null
+  },
+  {
+   "qid": "gpt4_b5700ca9",
+   "type": "temporal-reasoning",
+   "question": "How many days ago did I attend the Maundy Thursday service at the Episcopal Church?",
+   "pred": "4 days ago",
+   "new": "4 days",
+   "gold": "4 days.",
+   "ops": [
+    "R1"
+   ],
+   "em0": 0,
+   "em1": 1,
+   "judge": null
+  },
+  {
+   "qid": "gpt4_6dc9b45b",
+   "type": "temporal-reasoning",
+   "question": "How many months ago did I attend the Seattle International Film Festival?",
+   "pred": "4 months ago",
+   "new": "4 months",
+   "gold": "4 months ago",
+   "ops": [
+    "R1"
+   ],
+   "em0": 1,
+   "em1": 0,
+   "judge": null
+  },
+  {
+   "qid": "gpt4_8279ba02",
+   "type": "temporal-reasoning",
+   "question": "How many days ago did I buy a smoker?",
+   "pred": "10 days ago",
+   "new": "10 days",
+   "gold": "10 days ago. 11 days (including the last day) is also acceptable.",
+   "ops": [
+    "R1"
+   ],
+   "em0": 1,
+   "em1": 0,
+   "judge": null
+  },
+  {
+   "qid": "gpt4_468eb063",
+   "type": "temporal-reasoning",
+   "question": "How many days ago did I meet Emma?",
+   "pred": "9 days ago",
+   "new": "9 days",
+   "gold": "9 days ago. 10 days (including the last day) is also acceptable.",
+   "ops": [
+    "R1"
+   ],
+   "em0": 1,
+   "em1": 0,
+   "judge": null
+  },
+  {
+   "qid": "8077ef71",
+   "type": "temporal-reasoning",
+   "question": "How many days ago did I attend a networking event?",
+   "pred": "26 days ago",
+   "new": "26 days",
+   "gold": "26 days. 27 days (including the last day) is also acceptable.",
+   "ops": [
+    "R1"
+   ],
+   "em0": 0,
+   "em1": 1,
+   "judge": null
+  },
+  {
+   "qid": "gpt4_af6db32f",
+   "type": "temporal-reasoning",
+   "question": "How many days ago did I watch the Super Bowl?",
+   "pred": "17 days ago",
+   "new": "17 days",
+   "gold": "17 days ago. 18 days (including the last day) is also acceptable.",
+   "ops": [
+    "R1"
+   ],
+   "em0": 1,
+   "em1": 0,
+   "judge": null
+  },
+  {
+   "qid": "gpt4_7ddcf75f",
+   "type": "temporal-reasoning",
+   "question": "How many days ago did I go on a whitewater rafting trip in the Oregon mountains?",
+   "pred": "3 days ago",
+   "new": "3 days",
+   "gold": "3 days ago. 4 days (including the last day) is also acceptable.",
+   "ops": [
+    "R1"
+   ],
+   "em0": 1,
+   "em1": 0,
+   "judge": null
+  },
+  {
+   "qid": "gpt4_a2d1d1f6",
+   "type": "temporal-reasoning",
+   "question": "How many days ago did I harvest my first batch of fresh herbs from the herb garden kit?",
+   "pred": "3 days ago",
+   "new": "3 days",
+   "gold": "3 days ago. 4 days (including the last day) is also acceptable.",
+   "ops": [
+    "R1"
+   ],
+   "em0": 1,
+   "em1": 0,
+   "judge": null
+  },
+  {
+   "qid": "gpt4_85da3956",
+   "type": "temporal-reasoning",
+   "question": "How many weeks ago did I attend the 'Summer Nights' festival at Universal Studios Hollywood?",
+   "pred": "3 weeks ago",
+   "new": "3 weeks",
+   "gold": "3 weeks ago",
+   "ops": [
+    "R1"
+   ],
+   "em0": 1,
+   "em1": 0,
+   "judge": null
+  },
+  {
+   "qid": "gpt4_b0863698",
+   "type": "temporal-reasoning",
+   "question": "How many days ago did I participate in the 5K charity run?",
+   "pred": "7 days ago",
+   "new": "7 days",
+   "gold": "7 days ago. 8 days (including the last day) is also acceptable.",
+   "ops": [
+    "R1"
+   ],
+   "em0": 1,
+   "em1": 0,
+   "judge": null
+  }
+ ]
+}
