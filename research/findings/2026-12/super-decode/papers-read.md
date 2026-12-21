@@ -2199,3 +2199,12 @@ Query: register blocking / SIMD matmul CPU. IDs and titles; abstracts in `data/a
 | 2005.12414 | 2020-05-25 | On Optimal Partitioning For Sparse Matrices In Variable Block Row Format |
 | 1904.05012 | 2019-04-10 | KEY-SSD: Access-Control Drive to Protect Files from Ransomware Attacks |
 | 1710.09745 | 2017-10-26 | Pushing Memory Bandwidth Limitations Through Efficient Implementations of Block-Krylov Space Solvers on GPUs |
+
+
+## Cycle 52 fresh ingestion (1 papers)
+
+Query: matmul microkernel / GEMM CPU. IDs and titles; abstracts in `data/arxiv-cycle52.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2511.13764 | 2025-11-14 | Library Liberation: Competitive Performance Matmul Through Compiler-composed Nanokernels |
