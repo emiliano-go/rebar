@@ -1202,3 +1202,13 @@ Fresh ingestion: recorded (6 recent). Citation follow: 2612.26350: 20 references
 - Pre-registered same-run rule: KEEP if dense_cos is >=0.05 BPB better AND outside the spread; KILL if worse by >0.1 or inside the spread.
 - Fresh ingestion: recorded (12 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
 - No duplicate job.
+
+
+---
+
+# Cycle 109: LR schedule PARTIAL (pid 403437 running, 4 cos seeds left)
+
+- dense 7 seeds: 3.5184 3.5178 3.556 3.4797 3.5943 3.606 3.5752 -> mean 3.5493
+- dense_cos 3 seeds so far: 3.314 3.2796 3.2669 -> mean 3.2868, about 0.26 BETTER than dense and outside any observed spread.
+- Rule (pending all 7): KEEP if >=0.05 better AND outside spread. The partial already suggests a clear win, but no verdict is claimed until the run completes.
+- Fresh ingestion: recorded (12 recent). Citation follow (older indexed source): citation follow failed.
