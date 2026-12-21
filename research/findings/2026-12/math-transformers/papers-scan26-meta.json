@@ -1,0 +1,16 @@
+{
+ "queries": {
+  "rff-attn": "all:\"random features\" AND all:\"attention\"",
+  "kernel-approx": "all:\"kernel approximation\" AND all:\"softmax\"",
+  "feature-map": "all:\"feature map\" AND all:\"linear attention\"",
+  "positive-rff": "all:\"positive random features\""
+ },
+ "counts": {
+  "rff-attn": 9,
+  "kernel-approx": 3,
+  "feature-map": 10,
+  "positive-rff": 2
+ },
+ "cited": 8,
+ "recent_unique": 20
+}

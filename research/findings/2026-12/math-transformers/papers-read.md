@@ -115,3 +115,17 @@ Recent-only window kept (2026-06-21 .. 2026-12-21). Citation following from the 
 | 3 | 2612.31363 | 2026-12-18 | Delta3R: Delta Memory for Streaming 3D Reconstruction | abstract | delta-rule memory for streaming reconstruction under bounded memory |
 | 4 | 2612.24497 | 2026-12-15 | HelixLoop: Scaling Looped Transformers with Loop Transition Blocks | abstract | looped transformers with linear recurrent mixers, scaling effective depth |
 
+
+## Sixth pass, same day: matched-state features
+
+Recent-only window kept (2026-06-21 .. 2026-12-21). Four narrow queries (random features + attention, kernel approximation + softmax, feature maps + linear attention, positive random features) gave 20 unique recent records (papers-scan26.tsv), 8 cited works followed (citation-follow6.tsv). Citation graph also followed through the Semantic Scholar API for 2612.03155: 44 references returned, 19 with arXiv ids, the 2026 ones being 2605.10795 and 2605.05189 (recorded in citation-follow6.tsv); older references are background.
+
+### Recent papers read this pass (abstract)
+
+| # | arXiv | Date | Title | Depth | Why |
+|---|---|---|---|---|---|
+| 1 | 2610.08578 | 2026-10-06 | Random Feature Gaussian Process Attention: Linear-Time Probabilistic Attention with Calibrated Uncertainty | abstract | random-feature GP attention, calibrated uncertainty at linear cost |
+| 2 | 2610.01712 | 2026-10-01 | In-context Learning of Single-index Targets: Comparing Kernel and Feature Learners | abstract | in-context learning of single-index targets, kernel vs feature learners |
+| 3 | 2607.00479 | 2026-07-01 | Ghost in the Kernel: In-Context Learning with Efficient Transformers via Domain Generalization | abstract | in-context learning of efficient transformers through domain generalisation |
+| 4 | 2608.09307 | 2026-08-10 | Linearized 2-Simplicial Attention | abstract | linearised 2-simplicial attention via positive random features |
+
