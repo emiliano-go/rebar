@@ -225,6 +225,33 @@ per-row recall; measured 196-544 ms/row on a shared host and dominated by host
 load, so the memory overhead is not separable from noise here (**measured,
 noisy**). No Lean: the guard is an empirical threshold, not a theorem.
 
+
+### OOV detector round (pre-registered in PRE-REGISTER-OOV.md): NEGATIVE
+
+Detectors tested on DEV [0,100) only, k=2 default: A = pointer's 3-byte
+continuation must be attested in the prompt; B = row-level fallback to the plain
+arm when a prompt word is absent from the store's target vocabulary;
+C = A+B; D = A plus pointer byte in the model's top-5.
+
+| detector | DEV EM | DEV WV | OOV WV |
+|---|---|---|---|
+| k2 unguarded | .700 | .120 | .444 |
+| A attest | .670 | .130 | .450 |
+| B word fallback | .600 | .160 | (falls back on 96% of rows) |
+| C A+B | .600 | .160 | - |
+| D A + top-5 | .680 | .150 | .450 |
+
+Baseline OOV WV is .413; no detector reaches it, and every detector loses DEV
+EM (B and C lose 10 points because 96% of prompts contain a word the store's
+targets never use). Attestation does not discriminate: the pointer's proposed
+3-grams are template words that do appear in the prompt, so it keeps firing on
+95.6% of OOV rows. The pre-registered target (TEST/REST EM >= +10 and OOV WV
+<= .413) is **not met by any detector**.
+
+Recommendation: ship unguarded k=2 (TEST EM .734, WV .122; REST EM .6936,
+WV .131, both better than baseline .592/.148 and .558/.150) with an explicit
+OOV caveat; the value-level OOV
+detector (entity/slot consistency, not template attestation) remains open.
 ## 5. Sources
 
 `research/realarm-transfer/SOURCES.md` lists the fresh scan and the Semantic

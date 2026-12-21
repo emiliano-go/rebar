@@ -11,6 +11,7 @@ Subcommands (each writes one JSON, so a killed run keeps finished arms):
 """
 import argparse
 import json
+import re
 import math
 import os
 import pickle
@@ -97,7 +98,7 @@ class Memory:
                     cnt[n][t[j - n:j]][t[j]] += 1
             for n in PTR_ORDERS:
                 for j in range(n, len(t)):
-                    ptr[t[j - n:j]][t[j]] += 1
+                    ptr[t[j - n:j]][tuple(t[j:j + 3])] += 1
         return cnt, ptr
 
     @staticmethod
@@ -113,23 +114,23 @@ class Memory:
 
     @staticmethod
     def ptr_next(ptr, prefix):
-        """Longest suffix match: (next byte, match length, vote share, votes)."""
+        """Longest suffix match: (continuation, match length, vote share, votes)."""
         for n in reversed(PTR_ORDERS):
             if len(prefix) < n:
                 continue
             c = ptr.get(bytes(prefix[-n:]))
             if c:
-                b, v = c.most_common(1)[0]
-                return b, n, v / sum(c.values()), v
+                cont, v = c.most_common(1)[0]
+                return cont, n, v / sum(c.values()), v
         return None
 
 
-def apply_mem(logits, counts, ptr, prefix, alpha, beta, guard=None):
+def apply_mem(logits, counts, ptr, prefix, alpha, beta, guard=None, prompt=b""):
     """Add the count prior and/or the guarded pointer copy.
 
-    guard = (min_len, min_share, min_votes, topm). The pointer fires only when
-    every enabled condition holds; otherwise the organ abstains and the model's
-    own logits are unchanged.
+    guard keys: min_len, min_share, min_votes, topm, attest. The pointer fires
+    only when every enabled condition holds; otherwise the organ abstains and
+    the model's own logits are unchanged.
     """
     z = logits.clone()
     fired = False
@@ -139,15 +140,17 @@ def apply_mem(logits, counts, ptr, prefix, alpha, beta, guard=None):
     if beta:
         prop = Memory.ptr_next(ptr, prefix)
         if prop is not None:
-            nxt, mlen, share, votes = prop
+            cont, mlen, share, votes = prop
+            nxt = cont[0]
             ok = True
             if guard is not None:
-                min_len, min_share, min_votes, topm = guard
-                ok = (mlen >= min_len and share >= min_share
-                      and votes >= min_votes)
-                if ok and topm > 0:
-                    rank = int((z > z[nxt]).sum())
-                    ok = rank < topm
+                ok = (mlen >= guard["min_len"]
+                      and share >= guard["min_share"]
+                      and votes >= guard["min_votes"])
+                if ok and guard.get("attest") and len(cont) >= 2:
+                    ok = bytes(cont) in prompt
+                if ok and guard.get("topm", 0) > 0:
+                    ok = int((z > z[nxt]).sum()) < guard["topm"]
             if ok:
                 z[nxt] += beta
                 fired = True
@@ -173,7 +176,7 @@ def decode(model, stepper, text, mem=None, alpha=0.0, beta=0.0, max_new=200,
             z = logits[0, -1]
             if counts is not None:
                 z, fired = apply_mem(z, counts, ptr, mem_prefix + out, alpha,
-                                     beta, guard)
+                                     beta, guard, prompt=bytes(mem_prefix))
                 fired_any = fired_any or fired
             nxt = int(z.argmax())
             if nxt == EOT or nxt == 10 or nxt >= 256:
@@ -219,6 +222,8 @@ def main():
     ap.add_argument("--min-share", type=float, default=0.0, dest="min_share")
     ap.add_argument("--min-votes", type=int, default=1, dest="min_votes")
     ap.add_argument("--topm", type=int, default=0)
+    ap.add_argument("--attest", type=int, default=0)
+    ap.add_argument("--oov-fallback", type=int, default=0, dest="oov_fallback")
     ap.add_argument("--out", default="")
     a = ap.parse_args()
 
@@ -260,16 +265,26 @@ def main():
     print("loaded %.1fs; %d rows; mode %s alpha %.1f beta %.1f k %d"
           % (time.time() - t0, len(rows), a.mode, alpha, beta, a.k), flush=True)
 
-    exact = wrong_valid = fired = covered = 0
+    exact = wrong_valid = fired = covered = fallback = 0
     ce_sum = 0.0
     dec_secs = 0.0
     nbytes = 0
     per_row = []
-    guard = (a.min_len, a.min_share, a.min_votes, a.topm)
+    guard = {"min_len": a.min_len, "min_share": a.min_share,
+             "min_votes": a.min_votes, "topm": a.topm, "attest": a.attest,
+           "oov_fallback": a.oov_fallback, "fallback_rate": fallback / len(rows), "attest": a.attest}
+    store_words = set(re.findall(
+        r"[a-z0-9]+", " ".join(r["target"] for r in train_rows).lower()))
     for j, row in enumerate(rows):
+        prompt_words = [w for w in re.findall(r"[a-z0-9]+", row["text"].lower())
+                        if len(w) >= 3]
+        fb = bool(a.oov_fallback) and any(w not in store_words
+                                         for w in prompt_words)
+        fallback += fb
         t_dec = time.time()
-        got, fired_any, n_recall = decode(model, stepper, row["text"], mem,
-                                         alpha, beta, guard=guard)
+        got, fired_any, n_recall = decode(
+            model, stepper, row["text"], None if fb else mem,
+            alpha, beta, guard=guard)
         dec_secs += time.time() - t_dec
         fired += bool(fired_any)
         covered += bool(n_recall)
@@ -292,7 +307,8 @@ def main():
     res = {"mode": a.mode, "split": a.split, "path": path, "rows": len(rows),
            "alpha": alpha, "beta": beta, "k": a.k,
            "min_len": a.min_len, "min_share": a.min_share,
-           "min_votes": a.min_votes, "topm": a.topm,
+           "min_votes": a.min_votes, "topm": a.topm, "attest": a.attest,
+           "oov_fallback": a.oov_fallback, "fallback_rate": fallback / len(rows),
            "coverage": covered / len(rows), "fired_rate": fired / len(rows),
            "decode_ms_per_row": 1000.0 * dec_secs / len(rows),
            "em": exact / len(rows), "wrong_valid": wrong_valid / len(rows),
