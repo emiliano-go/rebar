@@ -19,6 +19,37 @@ from core_py.voice import choose as _voice_choose
 _REBAR_CODE = None
 _REBAR_PR = None
 
+_DOC_QUERY_STOP = {
+    "the", "a", "an", "my", "our", "your", "their", "its", "this", "that",
+    "these", "those", "what", "who", "when", "where", "which", "why", "how",
+    "much", "many", "do", "does", "did", "is", "are", "was", "were", "be",
+    "list", "show", "give", "me", "please", "all", "any", "of", "in", "on",
+    "at", "to", "for", "and", "or", "with", "from", "about", "have", "has",
+    "i", "we", "you", "it", "can", "could", "would", "should", "there",
+}
+
+
+def _docs_answer_relevant(text, answer):
+    """Whether a docs result shares any content word with the question.
+
+    The consumer ranks overlapping prose even for record-shaped turns such
+    as "list all the issues", which then returns an unrelated collections
+    snippet instead of the issues table. If the question has content words
+    and none appears in the cited value/source, leave the turn to the record
+    route. Generic interrogatives and list/show verbs are ignored so a real
+    docs question still matches on its subject.
+    """
+    if not isinstance(answer, dict) or answer.get("status") != "done":
+        return True
+    terms = [w for w in re.findall(r"[a-z0-9]+", (text or "").lower())
+             if len(w) >= 2 and w not in _DOC_QUERY_STOP]
+    if not terms:
+        return True
+    hay = " ".join(str(answer.get(k) or "") for k in
+                   ("value", "source", "source_text")).lower()
+    return any(re.search(r"(?<![a-z0-9])%s(?![a-z0-9])" % re.escape(w), hay)
+               for w in terms)
+
 _PICK_ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4,
                   "fifth": 5}
 
@@ -883,7 +914,7 @@ class HandleGatesMixin:
                 if dg is not None:
                     return dg
                 d = self._docs_answer(text)
-                if d is not None:
+                if d is not None and _docs_answer_relevant(text, d):
                     return d
 
         # 3.5b registry API: "create a tool called ..." / "remove the X

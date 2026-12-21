@@ -17,6 +17,7 @@ class QueryMixin:
                 user = str(getattr(self, "user", "") or "").strip()
                 if user:
                     fields["assignee"] = user
+                    fields["_owner_filter"] = True
         early, dim = None, None
         # A span ("between Monday and Wednesday") is a filter over days, not
         # a day: the single date the extractor reads from it is its first
@@ -196,6 +197,9 @@ class QueryMixin:
                             ident_text, target_text, since):
         mode, cands, near = self._query_state
         if mode == "none":
+            if fields.get("_owner_filter"):
+                return {"status": "abstain", "reason": "nonexistent",
+                        "tool": tool, "filter": "assignee"}
             if fields.get("_span"):
                 lo, hi = fields["_span"]
                 return {"status": "abstain", "reason": "nonexistent",
