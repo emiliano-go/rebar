@@ -6,6 +6,7 @@ is enough for the turn reader, the ledger sidecar and the state chain, so a
 failure names a rule - demand typing, dedupe, authority, admission - rather
 than a tool-server round trip.  No Rust organ and no network are needed.
 """
+import json
 import os
 import sys
 import unittest
@@ -63,6 +64,10 @@ class SettingsTest(unittest.TestCase):
 
     def test_on_enables_all_views(self):
         os.environ[MV.ENV] = "1"
+        self.assertEqual(MV.settings()["views"], frozenset(MV.DEFAULT_VIEWS))
+
+    def test_all_enables_every_view(self):
+        os.environ[MV.ENV] = "all"
         self.assertEqual(MV.settings()["views"], frozenset(MV.VIEWS))
 
     def test_named_and_removed_views(self):
@@ -245,6 +250,7 @@ class SelectionTest(unittest.TestCase):
         strong = MV._mk("3", "aggregate", ("three", "s0.md"),
                         slots={"count", "aggregate"})
         strong.ok = True
+        strong.detail.update({"op": "sum", "complete": True})
         pool = self._pool(base, [strong])
         self.assertEqual(MV.select(pool, "How many bikes do I have?",
                                    {})[1], "3")
@@ -253,7 +259,7 @@ class SelectionTest(unittest.TestCase):
         base = ("answer", "2", ("window", "s0.md"))
         agg = MV._mk("5", "aggregate", ("whole archive", "s0.md"),
                      slots={"count", "aggregate"},
-                     detail={"op": "count"})
+                     detail={"op": "count", "complete": True})
         agg.ok = True
         pool = self._pool(base, [agg])
         pool.views = {"consensus": 0}
@@ -284,7 +290,8 @@ class SelectionTest(unittest.TestCase):
     def test_computed_view_can_override_an_answer(self):
         base = ("answer", "2", ("window", "s0.md"))
         cand = MV._mk("5", "aggregate", ("whole archive", "s0.md"),
-                      slots={"count", "aggregate"})
+                      slots={"count", "aggregate"},
+                      detail={"op": "sum", "complete": True})
         cand.ok = True
         pool = self._pool(base, [cand])
         self.assertEqual(MV.select(pool, "How many bikes did I buy?",
@@ -342,6 +349,116 @@ class PoolTest(unittest.TestCase):
         base = ("answer", "two bikes", None)
         got = MV.maybe_answer("How many bikes do I have?", None, {}, base)
         self.assertEqual(got, base)
+
+
+class TeachingTest(unittest.TestCase):
+    def test_teaching_and_confirmation_shapes(self):
+        for q in ("remember that my sister is Maria",
+                  "Remember that my favorite color is blue.",
+                  "note that the meeting moved",
+                  "keep in mind that the door is locked",
+                  "yes", "OK.", "confirm"):
+            self.assertTrue(MV.is_teaching(q), q)
+
+    def test_real_questions_are_not_teaching(self):
+        for q in ("How many bikes do I have?",
+                  "Where did I go on my most recent family trip?",
+                  "What did you suggest for my sciatica?",
+                  "Did I remember to buy milk?",
+                  "yes or no: did I buy the road bike?"):
+            self.assertFalse(MV.is_teaching(q), q)
+
+    def tearDown(self):
+        os.environ.pop(MV.ENV, None)
+
+    def test_teaching_skips_every_view(self):
+        os.environ[MV.ENV] = "1"
+        ctx = fake_ctx()
+        base = ("answer", "noted", None)
+        got = MV.maybe_answer("remember that my sister is Maria", None, ctx,
+                              base)
+        self.assertEqual(got, base)
+        self.assertNotIn("_multiview_trace", ctx)
+
+    def test_question_still_runs_views(self):
+        os.environ[MV.ENV] = "only:aggregate"
+        ctx = fake_ctx()
+        MV.maybe_answer("How many road bikes did I buy?", None, ctx,
+                        ("abstain", "", None))
+        self.assertIn("_multiview_trace", ctx)
+
+
+class CorroborationTest(unittest.TestCase):
+    def _pool(self, base, cands):
+        pool = MV.Pool(base=base)
+        pool.candidates = MV._dedupe(cands)
+        return pool
+
+    def test_dedupe_unions_the_views_that_agree(self):
+        a = MV._mk("2 bikes", "reader", slots={"count"})
+        b = MV._mk("2 bikes", "aggregate", slots={"sum"})
+        merged = MV._dedupe([a, b])
+        self.assertEqual(merged[0].views, frozenset({"reader", "aggregate"}))
+
+    def test_rejected_single_reading_cannot_override(self):
+        base = ("answer", "2", ("stated", "s0.md"))
+        cand = MV._mk("5", "aggregate", slots={"count", "aggregate"},
+                      detail={"op": "sum"})
+        cand.ok = True
+        cand.verdict = "reject"
+        pool = self._pool(base, [cand])
+        self.assertEqual(MV.select(pool, "How many bikes did I buy?",
+                                   {})[1], "2")
+
+    def test_corroborated_candidate_can_override(self):
+        base = ("answer", "2", ("stated", "s0.md"))
+        cand = MV._mk("5", "synthesis", slots={"count"},
+                      detail={"derived": True})
+        cand.ok = True
+        cand.views = frozenset({"synthesis", "ledger"})
+        pool = self._pool(base, [cand])
+        self.assertEqual(MV.select(pool, "How many bikes did I buy?",
+                                   {})[1], "5")
+
+    def test_wrong_shaped_base_is_replaced_by_right_type(self):
+        q = "How many days between the move and the new job?"
+        base = ("answer", "around the corner somewhere", ("window", "s0.md"))
+        cand = MV._mk("14 days", "synthesis", slots={"date", "temporal"},
+                      detail={"derived": True})
+        cand.ok = True
+        pool = self._pool(base, [cand])
+        self.assertEqual(MV.select(pool, q, {})[1], "14 days")
+
+
+class LatencyTest(unittest.TestCase):
+    def tearDown(self):
+        os.environ.pop(MV.ENV, None)
+
+    def test_aggregate_is_computed_once_per_question(self):
+        os.environ[MV.ENV] = "aggregate,consensus"
+        ctx = fake_ctx()
+        q = "How many road bikes did I buy?"
+        MV.build_pool(q, None, ctx, ("abstain", "", None))
+        self.assertEqual(list(ctx.get("_mv_aggregate") or {}), [q])
+
+    def test_trace_carries_per_view_timing(self):
+        os.environ[MV.ENV] = "only:aggregate"
+        ctx = fake_ctx()
+        MV.maybe_answer("How many road bikes did I buy?", None, ctx,
+                        ("abstain", "", None))
+        trace = ctx["_multiview_trace"]
+        self.assertIn("aggregate", trace["timing_ms"])
+        self.assertGreaterEqual(trace["total_ms"], 0)
+
+    def test_pool_is_deterministic(self):
+        os.environ[MV.ENV] = "1"
+        q = "How much did I spend on road bikes in total?"
+        first = MV.build_pool(q, None, fake_ctx(), ("abstain", "", None))
+        second = MV.build_pool(q, None, fake_ctx(), ("abstain", "", None))
+        for pool in (first, second):
+            pool.timing = {}  # wall time is the one field that may differ
+        self.assertEqual(json.dumps(first.trace(), sort_keys=True),
+                         json.dumps(second.trace(), sort_keys=True))
 
 
 if __name__ == "__main__":
