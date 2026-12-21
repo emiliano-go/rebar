@@ -40,7 +40,7 @@ edits, no restarts.
 
 ## New candidates (cycle 3)
 
-### 14. SelectorFirst - make the 3M arm a cross-encoder, not a generator
+### 14. [SelectorFirst](14-selector-first.md) - make the 3M arm a cross-encoder, not a generator
 
 **Claim.** For LME the binding computation is selection, not generation: pool recall is 51.4% while the
 ranking prior reaches 9.8%. A 3M cross-encoder that scores (question, evidence, candidate answer) triples can
@@ -52,7 +52,8 @@ pooled bilinear head over the concatenation; output a ranking. Generation is the
 candidate clears a margin. Rust: batch the K candidates through the existing forced-run batching.
 
 **Expected.** LME EM from .2617 toward the presence ceiling: if the selector reaches r@25 0.3-0.4, EM
-0.35-0.45. Prototype running now on the intent corpus as a proxy (rank gold among 25 distractors).
+0.35-0.45. **Proxy measured:** gold among 25 candidates ranked r@1 0.9125 (random pool) / 0.8625 (hard
+nearest-string pool), r@5 0.95, mean rank 2.19 vs 13.0 random; absence detection AUC only 0.6375.
 
 **Falsifiable.** (1) On the proxy, r@5 >= 0.5 and r@1 >= 0.25 (random r@1 = 0.04). (2) On saved LME rows,
 cross-encoder r@25 >= 0.25 vs the 0.098 rule prior. (3) EM improvement >= 3pp. Kill if r@25 < 0.15.
@@ -108,5 +109,5 @@ super-decode's prefix admission is the serving mechanism.
 
 - Memory-First, AnyOrderByte, StructuredDepth: test runs in progress; no results in this worktree yet.
 - BlockDiffuse quality (training running) and ConvByte implementation (running).
-- SelectorFirst: proxy probe in flight (80 rows x 25 candidates); no LME-side run yet.
+- SelectorFirst: proxy done (r@1 .86 hard / .91 random); no LME-side run yet.
 - SchemaSpanDecode, BlockRefine, PrefixLedger: not tested.
