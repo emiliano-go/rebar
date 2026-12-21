@@ -2812,3 +2812,23 @@ Query: multi-token prediction chain. Only recent ones are fresh; older are backg
 | 2610.21436 | 2026-10-15 | fresh | HyCo: Hybrid Drafting for Cost-Efficient Mobile-Cloud Speculative Decoding |
 | 2610.00888 | 2026-10-01 | fresh | Match the Distribution, Not the Compute: Post-Training Multi-Token Prediction Heads |
 | 2608.14011 | 2026-08-14 | fresh | EchoRec: Multi-Item Prediction-Empowered Generative Recommendation via Cycle-Consistent Preference Alignment |
+
+
+## Cycle 91 fresh ingestion (12 recent, 0 background)
+
+Query: speculative decoding tree draft. All recorded entries are recent (<=6 months); older hits are count-only background. IDs and titles; abstracts in `data/arxiv-cycle91.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.31111 | 2026-12-18 | Frequencies Rank, Probabilities Allocate: Calibrated Draft Trees for Drafter-Free Speculative Decoding |
+| 2612.28261 | 2026-12-17 | LEAP: Zone-Aware MCTS for LLM Self-Speculative Decoding |
+| 2612.26162 | 2026-12-16 | Ocyroe: Learning and Verifying Draft Trees for Long-Horizon Speculative Decoding |
+| 2612.26034 | 2026-12-16 | ReTree: Reusing Target-Scored Branches for Training-Free Speculative Decoding to Accelerate LLM Inference |
+| 2612.25909 | 2026-12-16 | DSpruce: Shortlist-Restricted Serial Correction for Parallel Block Speculative Decoding |
+| 2612.25280 | 2026-12-15 | Zero Entropy Speculative Decoding |
+| 2612.23924 | 2026-12-15 | DraftBridge: Bridging Neural Drafts and Context Reuse for Speculative Decoding |
+| 2612.21876 | 2026-12-14 | WETAP: Width-Entropy-Aware Token Tree with Probability-Depth Pruning for LLM Speculative Decoding |
+| 2612.18604 | 2026-12-11 | How Far Can Draft Trees Go? Establishing and Approaching the Throughput Oracle in Speculative Decoding |
+| 2612.18073 | 2026-12-11 | PivotDraft: Redrafting Beyond the First Tree in Speculative Decoding |
+| 2612.10513 | 2026-12-07 | LoopSeer: Budgeted Forest Verification for Looped Mixture-of-Experts Language Models |
+| 2612.05048 | 2026-12-03 | Native Draft Architectures for Speculative Decoding in the Coding Era |

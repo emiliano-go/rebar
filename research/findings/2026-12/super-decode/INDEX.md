@@ -995,3 +995,20 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - Fresh ingestion: 4 recent (all within 6 months) and 6 background recorded (data/arxiv-cycle90.json).
 - Citation follow (Semantic Scholar, indexed source): 2611.02780, 20 references, 16 arXiv IDs (2607.02770 2603.21754 2602.21497 2602.02004 2512.12623 2512.03043).
 - No duplicate job.
+
+
+---
+
+# Cycle 91: 3-byte hierarchical chain - best mean, but UNRESOLVED by the strict comparator
+
+| arm | mean BPB | spread | vs dense |
+|---|---|---|---|
+| dense | 3.5324 | 0.1144 | 0 |
+| mtp_hier (same run) | 3.4504 | 0.0577 | -0.0820 |
+| mtp_hier3 | 3.3451 | 0.0739 | -0.1873 |
+
+- Against the SAME-RUN mtp_hier, the 3-byte chain is 0.1053 better (outside spread) - a clear win under identical conditions.
+- Against the pre-registered historical comparator 3.3735 it is only 0.0284 better, which is inside the spread and above the 3.3235 keep line -> strict verdict **UNRESOLVED**, not KEEP. The discrepancy is run-to-run variance: this run's mtp_hier was 3.4504, 0.0769 worse than the banked 3.3735.
+- Recommendation: one confirmation run (7 seeds) before banking; do not close the hierarchy line on this.
+- Fresh ingestion: 12 recent (all within 6 months), recorded in papers-read (data/arxiv-cycle91.json).
+- Citation follow (Semantic Scholar): 2612.28261, 20 references, 19 arXiv IDs (2505.24196 2503.01840 2412.15204 2410.06916 2410.03804 2408.15766).
