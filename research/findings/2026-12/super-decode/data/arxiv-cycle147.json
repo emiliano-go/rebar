@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.31360",
+  "title": "WEAVE: Warp Every Angle via 3D Geometry for Reference-Guided Image Completion",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.31348",
+  "title": "Modeling Unseen Data with Structural Curvature Decomposition Generates Accurate Predictions of Gene Expression in Diverse Contexts",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.31335",
+  "title": "One Bond Away: In Silico Training Spectra Turn De Novo Structure Elucidation Into Analog Recall",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.31324",
+  "title": "A Multi-Compartment Pickup and Delivery Problem: Parallel and Reinforcement Learning-Guided ALNS Approach",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.31105",
+  "title": "Padding-Aware Adaptive Speculative Decoding for Efficient Deterministic LLM Serving",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.31084",
+  "title": "One Model, Two Speeds: Self-Distilling Reasoning Marginals into Calibrated Decision Modes",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.31040",
+  "title": "Convergence-theory-aligned learning for multigrid smoothers: generalization from minimal data",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30995",
+  "title": "Beyond Weight Reconstruction: Layer-Wise Compression Sensitivity in Large Language Models",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30936",
+  "title": "Probabilistic Reconstruction of Cosmic Fields from Galaxy Point-Cloud Data",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30868",
+  "title": "The Principal-Agent Problem in Language Models: Small White-Box LMs Audit Black-Box LMs",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30736",
+  "title": "Bayesian Inference for Block-Regularized Cross-Validation: Model Evaluation and Selection in Text Learning",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30632",
+  "title": "Physics-informed neural networks for Gibbs energy minimization: From single-phase, fixed-feed to multiphase equilibrium",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30616",
+  "title": "THIRD-ARC: Diagnosing Perceptual Bottlenecks of LLM Agents in Interactive Games with Unknown Rules",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30612",
+  "title": "Edge-Aware Constrained Graph Hamiltonian Networks for Chaotic Dynamics Prediction",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30599",
+  "title": "Representational Similarity Across AI Weather Models",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30572",
+  "title": "Learning with Small Data by Transferring Marginal Effects from Large Data",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30508",
+  "title": "Sample the Order, Not the Token: Test-Time Scaling for Masked Diffusion Language Models",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30490",
+  "title": "Testing the Platonic Representation Hypothesis with Life-Event Models",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30441",
+  "title": "FALQON-AMP: Noise Injection for Automatic MXFP8/NVFP4 Mixed-Precision in Fused LoRA",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30402",
+  "title": "Consistent Hub Community Detection in Ultra-sparse Preferential-Attachment Networks",
+  "published": "2026-12-18"
+ }
+]
