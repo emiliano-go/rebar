@@ -3,7 +3,8 @@
 Scan date 2026-12-20. Window 2025-12-01 to 2026-12-20 plus foundational work.
 **591 papers recorded, 38 read in depth, 10 new cross-paper conclusions,
 7 candidate methods, 4 CPU simulations. Second pass: 5 more cross-domain
-candidates (08-12), 12 total.** Full synthesis:
+candidates (08-12), 12 total. Third pass: 4 findings (13-16), 2 more candidates
+and 1 rejection, 14 candidates total.** Full synthesis:
 [README.md](README.md). Paper table: [papers-read.md](papers-read.md).
 Simulation tables: [simulations.md](simulations.md).
 
@@ -124,3 +125,81 @@ Priority order is cheapest-first and measurement-before-build.
   Their confidence is lower than the first-pass candidates that have simulations.
 - The stack in S6 is a hypothesis about composition; each pairwise link needs its own
   test, and the whole stack may cost more than the sum of its parts in tokens.
+
+---
+
+# Third pass - from selection to pool manufacturing (13-16)
+
+Date 2026-12-20. Inputs: all test results under `research/testing/` (super-memory,
+super-decode, super-transformers), the `super-decode` and `super-transformers`
+findings, this scan's first two passes, and the earlier `novel-*` scans.
+
+## The measured turn
+
+On the saved 500 LongMemEval rows, answer selection is essentially perfect once
+gold is in the pool: `EM | pool = 1.000` for multi-session and
+`judge | pool = 1.000` for every answerable type. Multi-session has
+`EM = judge = pool recall = .0977` exactly. The earlier null cluster (CAG, TCEA,
+VSR, PCR, AAP, OCM, CEA, IIMT, OCMC, ASC, BAES) is coherent: they all act after
+the pool. The bottleneck is pool manufacturing, not answer formation. Details:
+[13-pool-is-the-bottleneck.md](13-pool-is-the-bottleneck.md).
+
+| # | Finding | One-line claim | Status | Promise | Confidence |
+|---|---|---|---|---|---|
+| 13 | [Pool is the bottleneck](13-pool-is-the-bottleneck.md) | Selection given pool is .82-1.00 EM; pool recall is the whole MS gap | measured | - | High |
+| 14 | [Answer-space completion + band verification](14-answer-space-completion-band-verification.md) | Complete the pool from the answer schema, verify candidates as batched decode rows; `ceil(M/8)` sweeps instead of `M` | likelihood verifier failed; pairwise next | High | Medium |
+| 15 | [Band-fused memory scoring](15-band-fused-memory-scoring.md) | Retrieval rides the weight sweep as one extra row; the index costs no extra weight traffic | cost model positive, accuracy unproven | Medium | Low-medium |
+| 16 | [Dormant capacity bank](16-rejected-dormant-capacity-bank.md) | The redundant pool is not memory-addressable without training | rejected by probe | - | High (negative) |
+
+## Third-pass conclusions
+
+1. **T1 Pool, not selection.** `EM|pool` is 1.000 on multi-session and
+   `judge|pool` is 1.000 on every answerable type. Stop building selectors.
+2. **T2 Enumeration solves supply but not selection.** A count space 0..N
+   guarantees gold is a candidate, but the shipped arm's first-byte likelihood
+   ranked the gold digit first in 0/27 rows (MRR .221 with evidence vs .255
+   without, chance ~.27). The missing organ is a verifier, not more candidates.
+3. **T3 Verification is 8x cheaper than generation in weight traffic.** With
+   row packing, 16 candidates are 2 band sweeps; 16 token-major steps are 16.
+   Compute is not the constraint on enumeration.
+4. **T4 Dormant capacity is not free memory.** Memory-style prompts leave pool
+   routing entropy essentially unchanged (L7 .880 vs .785 ordinary; all other
+   layers within .05). Using the pool as memory needs training.
+5. **T5 Preference is not an EM target.** Gold is a rubric statement, the system
+   emits advice: EM is structurally 0 while judge is .70. Optimize the judge or
+   change the answer form, not EM.
+
+## Third-pass contradictions
+
+| Contradiction | Side A | Side B | Resolution |
+|---|---|---|---|
+| Answer formation/reader is the bottleneck | brief framing, AAP/JAME/OCMC focus | 13: pool recall is the gap; selection given pool is perfect | The reader is fine on the rows it can see; it cannot select what is absent |
+| More candidates help | pool oracle +3 points, enumeration covers gold | verify probe: top-1 0, MRR below chance | More candidates need a verifier; otherwise dilution |
+| Free capacity in the pool | 790k redundant params, dormant slow path | 16: routing unchanged on memory prompts | Capacity is not addressable without training |
+| Decode is the bottleneck | row packing 4.49x, BAES 28% modeled | memory accuracy is pool-bound | Different regimes: decode for latency, pool for LME accuracy |
+
+## Cycle log and next larger test
+
+| Cycle | Mechanism | Quick test | Result |
+|---|---|---|---|
+| 1 | World-table solver over raw evidence | `world_table_probe.py` | Negative: .155 gold-in-set vs .140 one-session control |
+| 2 | Enumerate counts, verify by LM likelihood | `verify_probe.py` | Negative: top-1 0/27, MRR .221 vs .255 no-evidence |
+| 3 | Operator-conditioned ASC portfolio | ASC `mechanism_by_type` | Synthetic positive (.464 vs .340 flat at budget 128) but real LME questions null |
+| 4 | Dormant pool as memory bank | `dormant_probe.py` | Negative: routing entropy unchanged |
+| 5 | Band-batched verification | cost arithmetic | Positive on compute (8x at 16 candidates), pending a verifier |
+
+**Next larger test (one candidate):** train/evaluate a *pairwise* verifier for
+count candidates on synthetic count tasks generated from event logs, then inject
+enumerated candidates into the saved multi-session pool. This is the only path
+that attacks the measured pool gap with a compute argument. If pairwise top-1 is
+at chance, the enumeration branch is closed and the next loop should target
+event extraction or the reader's semantic capacity instead.
+
+## Third-pass residual
+
+- The pool-conditional table is one saved run; `contains_gold` is lexical.
+- The verify probe used one prompt template, first-byte scoring and 27 rows.
+- The band-fused cost claim is arithmetic plus the super-decode rowblock measurement,
+  not a new benchmark.
+- The dormant probe used five prompts per condition.
+- No Rebar model was trained or served; no product code was edited.

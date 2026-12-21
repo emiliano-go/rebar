@@ -618,3 +618,21 @@ findings, read for cross-domain synthesis:
 
 Depth legend as above: **F** = read in depth (full text or full finding), **A** =
 screened at abstract/metadata level.
+
+## Third pass (2026-12-20): test results and sibling super outputs
+
+No new arXiv records. The sources were the executed test reports and the sibling
+super scans:
+
+| Source | Depth | What was taken |
+|---|---|---|
+| `research/testing/super-memory/{asc,tcea,vsr,cag,pcr,aap,ocm,cea,iimt,ocmc,jame,baes}/` reports and result summaries | F | verdicts and measured numbers for every first/second-pass candidate |
+| `research/testing/super-decode/` (13 test dirs: dispatch, fill-blocks, grammar, measured-structure, negative, outcome-eviction, per-band-budgets, prefetch, prefix, provenance-fsm, qualified-speculation, speculation, three-clock-kv) | F (reports) | row packing 4.49x, speculation refuted, prefetch negative, prefix prefill lever, KV compression negative |
+| `research/testing/super-transformers/` (8 test dirs: convbyte-stem, copyspec, ffn-profile, looprebar, mbp-byte, rope-budget, sgat-pool, sinkgate-precision) | F (reports) | LoopReBar no PPL gain, SGAT pool fails, FFN sensitivity front-loaded, RoPE L2 dominates, CopySpec negative |
+| `super-decode/INDEX.md`, findings 01 and 05 | F | row-packed band sweeps, prefix admission |
+| `super-transformers/INDEX.md`, `synthesis.md` | F | measured pool redundancy, 128-byte window saturation, middle-heavy capacity, quantization sensitivity |
+| `novel-{reasoning,eval,storage}-systems/INDEX.md` | F (index) | certificates, equivalence tiers, judge-error regions, AFI/CPQI |
+| This scan's first and second pass (`README.md`, `INDEX.md`, 08-12) | F | candidate definitions and prior novelty claims |
+
+Depth legend as above. `super-transformers/` became available in the main checkout
+during this pass; it was absent from the worktree in the second pass.
