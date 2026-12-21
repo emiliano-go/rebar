@@ -236,6 +236,28 @@ ENV_MEANING = {
     "REBAR_SERVE_BATCH": "1 lets decode_many use the unified multi-row Rust "
                          "serving path; unset (0) keeps the serialized path. "
                          "Any refusal falls back to serial.",
+    "REBAR_PTRMEM": "1 enables the opt-in pointer-copy memory prior in the "
+                    "LME/BFCL harnesses; unset keeps it off. The measured "
+                    "LME/BFCL wiring did not transfer (see "
+                    "research/wire-memory/REPORT.md).",
+    "REBAR_PTRMEM_K": "Recall budget for the pointer-copy memory prior; "
+                      "default 2.",
+    "REBAR_PTRMEM_BETA": "Copy weight for the pointer-copy logit prior; "
+                         "default 3.0.",
+    "REBAR_PTRMEM_MIN_LEN": "Shortest accepted suffix match for the "
+                            "pointer-copy guard; default 8 bytes.",
+    "REBAR_PTRMEM_MIN_SHARE": "Top continuation vote-share threshold for the "
+                              "pointer-copy guard; default 0.5.",
+    "REBAR_PTRMEM_MIN_VOTES": "Minimum votes behind the top continuation for "
+                              "the pointer-copy guard; default 2.",
+    "REBAR_PTRMEM_MAX_BYTES": "Maximum bytes completed by pointer-copy "
+                              "`complete()`; default 24.",
+    "REBAR_PTRMEM_FALLBACK": "Pointer-copy fallback mode; `off` reports only, "
+                             "`warn` is the opt-in override. Default off.",
+    "REBAR_LME_PTRMEM": "1 enables pointer-copy memory on the LongMemEval "
+                        "harness; default off (measured no transfer).",
+    "REBAR_BFCL_PTRMEM": "1 enables pointer-copy memory on the BFCL harness; "
+                         "default off (measured regression).",
     "REBAR_LME_POOL": "LME benchmark worker pool mode: reuse (default) keeps "
                       "worker interpreters across cases; spawn or forkserver "
                       "select strict per-case isolation.",
