@@ -1396,3 +1396,14 @@ Fresh ingestion: recorded (6 recent). Citation follow: 2612.26350: 20 references
 - Pre-registered same-run comparator dense_cos (3.2912): KEEP if >=0.05 better AND outside the spread; KILL if worse by >0.1 or inside the spread. Training claims stay conditional on this corpus/MLP.
 - Fresh ingestion: recorded (20 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
 - No duplicate job.
+
+
+---
+
+# Cycle 126: batch-order FINAL from log lines (summary aggregation crashed)
+
+- Per-seed means from the log: {'dense_cos': 3.2849, 'dense_cos_seq': 3.3978} (counts {'dense_cos': 7, 'dense_cos_seq': 7}).
+- Comparator dense_cos: 3.2912.
+- Aggregation crashed again with KeyError 'dense' (this script was derived from lr_schedule.py, which predates the fix applied to warmup_axis.py) - so the numbers above are computed from per-seed log lines, not from a summary file.
+- Rule: KEEP if >=0.05 better AND outside spread; KILL if worse by >0.1 or inside.
+- Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
