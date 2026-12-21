@@ -758,3 +758,21 @@ OpenAlex promoted cited work W222053410: 'Statistical Significance Tests for Mac
 - Pre-registered rule: keep as a ternary-regime effect if the 9-seed ternary gain is >=0.05 BPB and dense stays worse. Numerically the ternary gain is 0.0638 and dense is +0.0393 worse, so the condition is met - BUT the per-seed spread (~0.5 BPB) is far larger than the effect, so the honest verdict is UNRESOLVED, leaning negative for a reliable gain.
 - Citation follow: W2758950307 promoted with its date.
 - Fresh recent ingestion: 8 papers, 8 within 6 months.
+
+
+---
+
+# Cycle 71: substantive 5-arm x 5-seed campaign (2,400 steps, 37 KB doc-held-out corpus)
+
+Commands: `python3 -m py_compile campaign.py` (exit 0); `nohup .venv/bin/python campaign.py` (background, completed). Artifact: prototypes/super-decode/ternary-qat/campaign-results.json, log campaign.log. Corpus 37,163 bytes, train 33,985, val 3,169 (document-level held out), vocab 92. Pre-registered: KEEP if >=0.05 BPB better than dense, KILL if >0.1 worse, else UNRESOLVED.
+
+| arm | mean BPB | seed spread | delta vs dense | verdict |
+|---|---|---|---|---|
+| dense | 3.5332 | 0.1146 | 0 | - |
+| loop | 3.5145 | 0.1115 | -0.0187 | UNRESOLVED |
+| ternary | 3.7889 | 0.1534 | +0.2556 | **KILL** |
+| ternary+loop | 3.7652 | 0.1173 | +0.2319 | **KILL** |
+| **mtp** | **3.4509** | **0.0586** | **-0.0823** | **KEEP** |
+
+- The multi-token-prediction head is the only arm that clears the keep bar, with the smallest spread; ternary is killed on a realistic corpus (the earlier toy ternary advantage was an artifact, as 66 predicted). Looped depth is unresolved and small.
+- This matches super-transformers' ranking of MBP-Byte first. Next: scale the MTP arm (more seeds, longer, second-byte accuracy) before any product claim.

@@ -1,0 +1,79 @@
+# The decoder
+
+The decoder is the byte model used as a repair loop, never as an authority. The rules answer everything they can; the network sees only refusals, and even then it may only propose a canonical rephrasing of what the user already said. Every stage below runs in `core_py/fallback.py` (`_intent_fallback`) unless noted; the decision events ride back as `fallback_trace`, so the path is inspectable from the response itself.
+
+## Gate order (the funnel)
+
+1. **Eligibility.** Only abstentions with reasons `no_tool`, `no_action`, `no_subject`, `no_value`, `action_not_allowed`, `ambiguous`, or `unsupported_field` enter (and, after a long wrapper is stripped, `no_record` and `nonexistent`). (`ambiguous` here means a noun that resolved ambiguously or not at all; a true ambiguity proposes the input verbatim and is skipped downstream.)
+2. **Learned repair first.** If these exact words were repaired and accepted before, the stored repair is replayed against the store as it stands now. If it no longer answers, it is forgotten and the decoder is asked. Skipped entirely when the user has corrected routing for these words: an owner's instruction outranks a learned lesson.
+3. **Availability.**    `REBAR_DECODER` must be `1` and a checkpoint must load (`intent_decoder.available()`). Otherwise the turn may end in a **guess prompt**: for `no_subject`/`ambiguous`, if the words are one slip from exactly one known name, the answer becomes a question ("did you mean...") instead of a refusal.
+4. **Templates and family gate.** Constrained decoding uses battery templates plus registry-derived canonical templates, cached on the controller under a fingerprint of (tool name, version, phrasing hash, fields hash) so a registry change rebuilds them. `organ/contract.py` narrows the shortlist to the deterministic tool/action family before decoding; a secret request or unknown family abstains without calling the decoder. An explicit-prompt path (`decode_prompt`, specs plus facts rendered by `organ/render.py`) exists for callers that build their own prompt, but it is not selected by an environment switch.
+5. **Confidence floor.** The proposal's mean token probability is compared against `REBAR_DECODER_MIN_CONFIDENCE` (default 0.98; a malformed value falls back to the default floor rather than disabling it). Below floor, or no proposal, or a proposal identical to the input: the funnel counts it (`low_conf` / `no_proposal`), capture records `no_proposal`, and the guess prompt may still fire.
+6. **Hook rewrite.** With hooks installed, `on_repair` may rewrite the proposal. A rewritten proposal is judged as written by the copy gate and is explicitly not hybrid-rescued (see below).
+7. **Hybrid slot repair** (default on, `REBAR_HYBRID=0` disables; skipped for hook-rewritten proposals): a slot value the model generated but the person never wrote is re-picked as a verbatim span of the person's words, scored by the template literal that follows the slot and by proximity to the model's value (`organ/hybrid.py`). Failure here passes the proposal through untouched for the copy gate to judge.
+8. **Semantic contract and copy gate** (`organ/contract.py` then `_copy_ok`): the final proposal must align uniquely to an allowed-family template, preserve numeric/time/date tokens and contain only grounded slot values (typo tolerance is shared with hybrid repair through `organ/grounding.py`); failures count `contract_rejected` and return the original refusal. The copy gate then checks numeric tokens exactly and alpha tokens within edit distance 1 (length under 6) or 2 (length 6+), both directions (substitute allowed, drop not allowed); adjacent transpositions count as one edit in both directions (`_swap_within`), and the drop direction exempts stop words, grammar tokens, and learned phrasing words (`_COPY_STOP`, `_phrasing_keep()`). Rejection counts `gate_rejected`, captures `copy_rejected`.
+9. **Near-name disagreement.** Before replay, if the words are one slip from exactly on<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/rebar-logo-dark.svg">
+    <img src="docs/rebar-logo.svg" alt="Rebar" width="380" height="152">
+  </picture>
+</p>
+
+<p align="center">
+  <em>A model that learns at runtime.</em>
+</p>
+
+<p align="center">
+  <sub>The weights stay fixed; what grows is the runtime. Taught names, accepted repairs,
+  routines, records, documents and memories are stored as data and read on the next turn,
+  so the system gets more specific with use without retraining, while staying fast on
+  ordinary hardware.
+  <a href="docs/start-here/learns-at-runtime.md">What that means</a>.</sub>
+</p>
+
+<p align="center">
+  <a href="https://rebar.emiliano-go.com/">
+    <img src="https://img.shields.io/badge/Docs-rebar.emiliano-go.com-2C7BE5?style=for-the-badge&logo=readthedocs&logoColor=white" alt="Documentation">
+  </a>
+  <a href="https://www.python.org/downloads/">
+    <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white&style=for-the-badge" alt="Python">
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-10AC84?style=for-the-badge" alt="License">
+  </a>
+</p>
+
+<p align="center">
+  <strong><a href="https://rebar.emiliano-go.com/">Full documentation</a></strong>
+  &nbsp;|&nbsp;
+  <strong><a href="https://github.com/emiliano-go/rebar">Source Code</a></strong>
+</p>
+
+---
+
+Rebar answers questions about what you actually have on file: what you spent, who you met, what you were told, which pages you kept. It runs on your own computer, against your own files, with no account to sign into and no service holding a copy.
+
+The answers are computed rather than guessed. A deterministic rules layer routes each request by grammar and vocabulary, validates it against typed record tools, and writes a value only when that value appears in your own words. A <!--m:model.parameters-->3,079,826<!--/m-->-parameter byte-level network repairs only the requests the rules cannot parse, and never answers in their place. The retrieval organ and the decoder both have Rust implementations; records and rules run without Rust, document questions need the organ. The weights are <!--m:model.weights_mb-->11.8<!--/m--> MiB (<!--m:model.checkpoint_bytes-->12,364,092<!--/m--> bytes), CPU only, MIT.
+
+When it cannot answer, it names the step that stopped it instead of producing something plausible. That is what owning the layer rather than renting it buys you: you can read what it did, and every claim behind the answer is enforced by a gate that can fail.
+
+---
+
+## Why own the layer?
+
+A rented assistant holds a copy of your records, answers from a context window you cannot inspect, and fills gaps fluently when the evidence runs out. Rebar inverts each of those: the corpus stays on disk, retrieval returns exact spans with provenance, values are copied rather than generated, and a refusal is a named reason (`no_value`, `tool_ambiguous`, `access_denied`) instead of a plaus# 18 - Unified row stream: prefill and decode in one band sweep
+
+**Cycle 4. Rank 1 - justifies a larger test. Expected 10-18x serving throughput and p99 from 1.29 s to tens of ms.**
+
+## Claim
+The decoder's measured multi-row cost is far ahead of the serving path: 353 rows/s served at 64 in-flight sessions versus 6,333 rows/s in the band-chunked 64-row kernel at one thread (multirow test). Raising the serving cap from 16 to 64 bought only 1.18x throughput (48.3 -> 57.0 req/s) while p99 rose 2.5x (511 -> 1,292 ms), so the path is per-request-overhead bound, not batch-size bound. The fix is a batched serving loop that treats prefill and decode as one row stream per band, with prefill sliced at band boundaries.
+
+## Cross-domain evidence
+- multirow-serving REPORT: 5.59k tok/s is the 128-row kernel figure (128/22.9 ms), not serving; real serving is 353 rows/s at cap 64, p99 1.29 s; multi-row is 2.0-2.9x cheaper than the same rows one at a time; f16 does *not* compose (0.76x at 64 rows, saturation 4,884 vs 6,847 rows/s).
+- prefix test: the Rust CPU serving path serializes under `_DECODE_LOCK`; no multi-row step in `decode_many`.
+- Write, Return, Reserve (2612.02487): extra concurrency helps only below CPU saturation.
+- Premix (2612.17776) and Mark Now, Sweep Later (2612.28038): agent traces are 96% reusable prefix and 1K new tokens per call, so prefill is mostly cache lookup; the remaining new-token prefill is what must interleave.
+- PDScope (2610.39216) and Two Birds (2612.14893): prefill and decode want different resources on a GPU; on a CPU they are the same rows through the same weights, which is why unification is the natural CPU design.
+
+## Novelty vs prior work
+Chunked prefill and continuous batching exist in GPU serving (Orca, vLLM, Sarathi-style chunking). The novelty here is CPU-specific: (a) the band is already the scheduling quantum, so prefill is sliced at band edges and a decode never waits more than one band; (b) prefill and decode share the same weight stre
