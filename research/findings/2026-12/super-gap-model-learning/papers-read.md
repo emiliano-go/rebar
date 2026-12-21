@@ -254,7 +254,7 @@ Depth key: `full` = method and results read from the paper text (digest of the f
 | 182 | 2610.04959 | 2026-10 | AlphaPADI: Formulaic Alpha Discovery via Pool-Aware Hierarchical Discrete Diffusion | rl,objective,organ | scan |
 | 183 | 2609.39869 | 2026-09 | GrammarRL: Effective Grammar-Constrained Decoding via Reinforcement Learning | rl,objective,organ | scan |
 
-## Citation graph followed (45 recent references)
+## Citation graph followed (53 recent references)
 
 References of selected recent papers, fetched from Semantic Scholar and filtered to those posted after 2026-06-21 with a matching theme. Depth: reference metadata; abstracts of the most relevant were read.
 
@@ -305,6 +305,14 @@ References of selected recent papers, fetched from Semantic Scholar and filtered
 | 2612.12385 | 2610.00673 | 2026-09-30 | Closing the Loop: Practical Training Recipes for Looped Language Models |
 | 2612.12385 | 2608.18171 | 2026-08-17 | Looped Language Models Improve Compositional Tool Calling |
 | 2612.12385 | 2606.31779 | 2026-06-30 | Bridging the Gap Between Latent and Explicit Reasoning with Looped Transformers |
+| 2612.27703 | 2611.24578 | 2026-11-18 | BaseRSI: Recursive Self-Improvement of a Base Vision-Language Model via Training-Free Harness Internalization |
+| 2612.27703 | 2610.07816 | 2026-10-06 | Do I Need the Cloud? Uncertainty-Aware Step-Level Handoff for Small Language Model Agents |
+| 2612.27703 | 2610.09021 | 2026-10-06 | Not Every Call Needs a Frontier Model: Per-Call-Site Evaluation of Small Language Models in a Deployed Agentic Home-Automation System |
+| 2612.27703 | 2610.02858 | 2026-10-02 | Harness-Aware Distillation for Small Language Model Agents |
+| 2612.27703 | 2610.02142 | 2026-10-01 | Keyword Harnesses Fail Open: A Cheap Diagnostic Ladder for Tool-Use Claims in Small Language Models |
+| 2612.27703 | 2609.21341 | 2026-09-18 | What Stops a Small Language Model From Driving a Database Agent |
+| 2612.27703 | 2607.08938 | 2026-07-09 | Better Harnesses, Smaller Models: Building 90% Cheaper Agents via Automated Harness Adaptation |
+| 2612.28930 | 2611.16714 | 2026-11-12 | Towards Green Text Generation: Memory-Based Speculative Decoding |
 
 ## Metadata triage only (3308)
 
