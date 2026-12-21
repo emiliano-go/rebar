@@ -98,7 +98,7 @@ class Memory:
                     cnt[n][t[j - n:j]][t[j]] += 1
             for n in PTR_ORDERS:
                 for j in range(n, len(t)):
-                    ptr[t[j - n:j]][tuple(t[j:j + 3])] += 1
+                    ptr[t[j - n:j]][tuple(t[j:j + 8])] += 1
         return cnt, ptr
 
     @staticmethod
@@ -125,7 +125,30 @@ class Memory:
         return None
 
 
-def apply_mem(logits, counts, ptr, prefix, alpha, beta, guard=None, prompt=b""):
+def _word(cont):
+    w = []
+    for b in cont:
+        if 97 <= b <= 122 or 48 <= b <= 57:
+            w.append(b)
+        else:
+            break
+    return bytes(w).decode("latin-1")
+
+
+def _max_ratio(word, prompt_words):
+    import difflib
+    best = 0.0
+    for w in prompt_words:
+        if abs(len(w) - len(word)) > 4:
+            continue
+        best = max(best, difflib.SequenceMatcher(None, word, w).ratio())
+        if best >= 0.999:
+            break
+    return best
+
+
+def apply_mem(logits, counts, ptr, prefix, alpha, beta, guard=None, prompt=b"",
+              at_word_start=False, prompt_words=()):
     """Add the count prior and/or the guarded pointer copy.
 
     guard keys: min_len, min_share, min_votes, topm, attest. The pointer fires
@@ -149,6 +172,10 @@ def apply_mem(logits, counts, ptr, prefix, alpha, beta, guard=None, prompt=b""):
                       and votes >= guard["min_votes"])
                 if ok and guard.get("attest") and len(cont) >= 2:
                     ok = bytes(cont) in prompt
+                if ok and guard.get("value_consistency") and at_word_start:
+                    word = _word(cont)
+                    ok = len(word) < 2 or _max_ratio(
+                        word, prompt_words) >= guard["min_ratio"]
                 if ok and guard.get("topm", 0) > 0:
                     ok = int((z > z[nxt]).sum()) < guard["topm"]
             if ok:
@@ -165,6 +192,8 @@ def decode(model, stepper, text, mem=None, alpha=0.0, beta=0.0, max_new=200,
     n_recall = 0
     fired_any = False
     mem_prefix = list(bytes(text, "utf-8")) + list(TOOL_PREFIX)
+    prompt_words = [w for w in re.findall(r"[a-z0-9]+", text.lower())
+                    if len(w) >= 3]
     if mem is not None:
         ids = mem.recall(bytes(mem_prefix))
         n_recall = len(ids)
@@ -175,8 +204,12 @@ def decode(model, stepper, text, mem=None, alpha=0.0, beta=0.0, max_new=200,
         for _ in range(max_new):
             z = logits[0, -1]
             if counts is not None:
-                z, fired = apply_mem(z, counts, ptr, mem_prefix + out, alpha,
-                                     beta, guard, prompt=bytes(mem_prefix))
+                seq_so_far = mem_prefix + out
+                at_ws = (not out) or seq_so_far[-1] == 32
+                z, fired = apply_mem(z, counts, ptr, seq_so_far, alpha,
+                                     beta, guard, prompt=bytes(mem_prefix),
+                                     at_word_start=at_ws,
+                                     prompt_words=prompt_words)
                 fired_any = fired_any or fired
             nxt = int(z.argmax())
             if nxt == EOT or nxt == 10 or nxt >= 256:
@@ -223,6 +256,9 @@ def main():
     ap.add_argument("--min-votes", type=int, default=1, dest="min_votes")
     ap.add_argument("--topm", type=int, default=0)
     ap.add_argument("--attest", type=int, default=0)
+    ap.add_argument("--value-consistency", type=int, default=0,
+                    dest="value_consistency")
+    ap.add_argument("--min-ratio", type=float, default=0.6, dest="min_ratio")
     ap.add_argument("--oov-fallback", type=int, default=0, dest="oov_fallback")
     ap.add_argument("--out", default="")
     a = ap.parse_args()
@@ -272,6 +308,8 @@ def main():
     per_row = []
     guard = {"min_len": a.min_len, "min_share": a.min_share,
              "min_votes": a.min_votes, "topm": a.topm, "attest": a.attest,
+             "value_consistency": a.value_consistency,
+             "min_ratio": a.min_ratio,
            "oov_fallback": a.oov_fallback, "fallback_rate": fallback / len(rows), "attest": a.attest}
     store_words = set(re.findall(
         r"[a-z0-9]+", " ".join(r["target"] for r in train_rows).lower()))

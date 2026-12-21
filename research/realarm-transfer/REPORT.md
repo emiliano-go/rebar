@@ -248,6 +248,12 @@ targets never use). Attestation does not discriminate: the pointer's proposed
 95.6% of OOV rows. The pre-registered target (TEST/REST EM >= +10 and OOV WV
 <= .413) is **not met by any detector**.
 
+Detector E (value-level, pre-registered in the addendum): at word-start
+firings the proposed word must have difflib ratio >= 0.6 to a prompt word.
+Measured: DEV EM .700 / WV .120, OOV WV .450, fired rate .79 / .981 - identical
+to unguarded, i.e. the detector does not abstain where it was meant to. The
+prediction (OOV WV <= .413) failed, so the OOV detector line is **closed**.
+
 Recommendation: ship unguarded k=2 (TEST EM .734, WV .122; REST EM .6936,
 WV .131, both better than baseline .592/.148 and .558/.150) with an explicit
 OOV caveat; the value-level OOV
