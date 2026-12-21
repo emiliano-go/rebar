@@ -2208,3 +2208,62 @@ Query: matmul microkernel / GEMM CPU. IDs and titles; abstracts in `data/arxiv-c
 | ID | Date | Title |
 |---|---|---|
 | 2511.13764 | 2025-11-14 | Library Liberation: Competitive Performance Matmul Through Compiler-composed Nanokernels |
+
+
+## Cycle 53 widened ingestion (51 papers, 4 queries)
+
+Queries: CPU LLM kernel; quantization CPU inference; register blocking/microkernel; SIMD attention CPU. IDs and titles; abstracts in `data/arxiv-cycle53.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.28884 | 2026-12-17 | SieveTok: Stateless, Exact GPU Tokenization for Batch and Online Workloads |
+| 2612.27039 | 2026-12-16 | ExpertFetch: An Autonomous Engine for Predictive Prefetching and Deterministic Caching in LLMs |
+| 2612.25912 | 2026-12-16 | RetroInferV2: A Faster and More Accurate Sparse Attention Engine via Second-Order Estimation and GPU-Centric Fused Execution |
+| 2612.25731 | 2026-12-16 | O-MoE: Oblivious Mixture-of-Experts in Confidential LLM Inference |
+| 2612.25381 | 2026-12-15 | Tailor: Compiling Triton and PyTorch for a Configurable Open GPU |
+| 2612.25365 | 2026-12-15 | Exploring Hardware Support for Ternary LLMs in CPUs |
+| 2612.24197 | 2026-12-15 | CNMSearch: Residency-Preserving Whole-Program Compilation for Compute-Near-Memory Systems |
+| 2612.18163 | 2026-12-11 | RedRSI-Serve: A Trustworthy, High-Efficiency, and Self-Evolving Multi-Agent RSI System for Production LLM Serving |
+| 2612.14014 | 2026-12-08 | BitExact LLM: Cross-Hardware Bit-Identical BF16 Inference with Cryptographic Execution Receipts |
+| 2612.12960 | 2026-12-08 | Architecture-aware Kimi Delta Attention Inference on AMX CPUs |
+| 2612.12769 | 2026-12-08 | AUTOPERF: Automated Construction of Attributable Cycle-Level CPU Performance Models from RTL |
+| 2612.12029 | 2026-12-07 | Rearchitecting the KV Cache for On-CPU LLM Serving |
+| 2612.09625 | 2026-12-06 | AscendLLM: Agentic Post-Training for Ascend Kernel Generation and Optimization |
+| 2612.08817 | 2026-12-05 | RegLUT: Register-Blocked Lookup for Batched Ternary LLM Inference on Edge CPUs |
+| 2611.41820 | 2026-11-30 | A Self-Hosted, Time-Budgeted Agent for Lean Proof Refactoring with an Open-Weight Model |
+| 2612.13627 | 2026-12-08 | Blaze: Portable ML Compilation From Plain Loops for Humans and Agents |
+| 2612.13263 | 2026-12-08 | VoxNexus-MT-0.6B: Compact Multilingual Translation from Structural Compression to Ultra-Low Bits |
+| 2612.11281 | 2026-12-07 | Where the Weights Are: Embedding-Aware Pruning, Distillation, and Quantization of BiLSTM Sentiment Classifiers for CPU Deployment |
+| 2612.05714 | 2026-12-03 | Optimizing LLM Inference on Heterogeneous Edge SoCs with Operator-Level Controls |
+| 2611.40182 | 2026-11-30 | Characterizing Energy Consumption in Large Language Models through Design Space Exploration on CPU--GPU Platforms for AI Infrastru |
+| 2611.32345 | 2026-11-24 | LRQ-Cache: Compressing Feature Caches in Video Diffusion via Low-Rank Approximation and Quantization |
+| 2611.25569 | 2026-11-19 | UMelCodec: An Ultra-Low-Bitrate and Lightweight Mel-Domain Neural Speech Codec |
+| 2611.17605 | 2026-11-13 | Choosing Quantized Code LLMs by File Size and Energy per Solved Task |
+| 2611.14083 | 2026-11-10 | Sable: A Small-Field Sumcheck Argument for Bit-Exact Inference of Large Language Models |
+| 2611.13730 | 2026-11-10 | Deterministic, Reproducible Inference in Exact Integer Arithmetic, and Verifiable Distributed Inference as Its Consequence |
+| 2611.11533 | 2026-11-08 | Ostinato: Low-Latency CPU-GPU MoE Inference for Local Agents |
+| 2611.06710 | 2026-11-04 | Where Is VLA Inference Time Spent? Bottlenecks and Optimization Interactions Across GPUs |
+| 2611.06323 | 2026-11-04 | Generative Retrieval under Real-Time Supply Constraints in Local Commerce |
+| 2611.01704 | 2026-11-01 | MatMoE: Matryoshka Mixture-of-Experts with Dynamic Mixed-Precision Quantization for Efficient Inference |
+| 2612.20556 | 2026-12-13 | vHarness: Formally Verifying AI Agent Harnesses via a Microkernel Architecture |
+| 2612.18536 | 2026-12-11 | κProf: A Lightweight, Fast Microkernel Benchmarking Library with Systematic Overhead Assessment |
+| 2612.15415 | 2026-12-09 | Gluttony: Safely Feeding the Hubris Embedded Kernel a Second Core |
+| 2612.14674 | 2026-12-08 | FTCertQOS - A verified operating system for fault-tolerant quantum computers |
+| 2612.05815 | 2026-12-03 | RSInfer: Rethinking Inference Infrastructure When AI Agents Become the Systems Engineers |
+| 2611.40661 | 2026-11-30 | CoreFi: A Core Calculus for Embedded Systems with Bounded Shared-Memory Channels |
+| 2611.38113 | 2026-11-27 | Taming AI Agents with seL4 |
+| 2611.30250 | 2026-11-23 | What Field Enumeration Costs to Compile in C++26: Native Reflection, Structured-Binding Packs, Reflection Libraries and Hand-Writt |
+| 2611.13036 | 2026-11-09 | CapBuddy: Efficient Physical Memory Management for Capability-based Resource-controlling Microkernel |
+| 2611.01904 | 2026-11-01 | Superscalar Loop Processors |
+| 2611.01045 | 2026-10-31 | Investigating ET-SoC-1 Vector and Parallel Performance with sGEMM |
+| 2610.35999 | 2026-10-26 | safeL4: Rethinking Safe-Language-Based Single Address Space Microkernels |
+| 2609.28519 | 2026-09-22 | BRiDCT: Fast Two-Dimensional DCTs Using SIMD: SIMD Organization, Register Blocking, and Numerical Verification |
+| 2609.12488 | 2026-09-11 | Access Control as Verified Parse Constraints |
+| 2607.24669 | 2026-07-27 | A Heterogeneous Neural Network Accelerator for End-to-End Multitask RF Signal Recognition |
+| 2606.24031 | 2026-06-23 | A 35B Hybrid-Attention Mixture-of-Experts Model on a 6GB 2011 GPU: Hand-Written 4-bit CUDA Inference for Fermi |
+| 2502.02142 | 2025-02-04 | Towards Efficient LUT-based PIM: A Scalable and Low-Power Approach for Modern Workloads |
+| 2403.01273 | 2024-03-02 | NoMAD-Attention: Efficient LLM Inference on CPUs Through Multiply-add-free Attention |
+| 2312.05639 | 2023-12-09 | JITSPMM: Just-in-Time Instruction Generation for Accelerated Sparse Matrix-Matrix Multiplication |
+| 2201.02460 | 2022-01-07 | A SIMD algorithm for the detection of epistatic interactions of any order |
+| 1903.01521 | 2019-03-04 | Efficient Winograd or Cook-Toom Convolution Kernel Implementation on Widely Used Mobile CPUs |
+| 1902.09046 | 2019-02-25 | Vector operations for accelerating expensive Bayesian computations -- a tutorial guide |
