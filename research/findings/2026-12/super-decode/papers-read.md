@@ -3137,3 +3137,31 @@ Query: learning rate decay transformer. IDs and titles; abstracts in `data/arxiv
 | 2609.09863 | 2026-09-09 | Pretraining and Distillation Matter More Than Architecture Family for Label-Free Single-Cell Classification |
 | 2608.16958 | 2026-08-16 | ORViT-DR: Ordinally-Robust Hybrid ViT for Low-Resolution Diabetic Retinopathy Grading |
 | 2608.09417 | 2026-08-10 | Why Post-Norm Transformers Collapse: Attention Amplification and Gradient Repair Failure |
+
+
+## Cycle 112 fresh ingestion (20 recent, 0 background)
+
+Query: cs.LG inference (broad, to guarantee recent hits). IDs and titles; abstracts in `data/arxiv-cycle112.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.31335 | 2026-12-18 | One Bond Away: In Silico Training Spectra Turn De Novo Structure Elucidation Into Analog Recall |
+| 2612.31333 | 2026-12-18 | FrameSig-MMD: an SE(3) signature kernel distributional metric for protein backbones |
+| 2612.31265 | 2026-12-18 | Decentralized Agent Swarms: How Do Agents Communicate and Coordinate? |
+| 2612.31103 | 2026-12-18 | Joint Runtime Optimization of Expert Count and Precision for Efficient On-Device MoE Inference |
+| 2612.31082 | 2026-12-18 | Physiological world models need an explicit model of observation |
+| 2612.31047 | 2026-12-18 | Machine-learning-based thunderstorm guidance from NWP: Quantification of the benefit of convection-permitting simulation |
+| 2612.31042 | 2026-12-18 | Robust neural inference for gravitational waves through test-time adaptation |
+| 2612.30997 | 2026-12-18 | iPFN: Prior-Fitted Networks for Individualized and Average Causal Effect Estimation under Network Interference |
+| 2612.30995 | 2026-12-18 | Beyond Weight Reconstruction: Layer-Wise Compression Sensitivity in Large Language Models |
+| 2612.30937 | 2026-12-18 | Propagation-Aware Roll-in Training for Long-Horizon World Model Prediction |
+| 2612.30890 | 2026-12-18 | A four-branch contrastive learning framework for metabolite identification from tandem mass spectra |
+| 2612.30880 | 2026-12-18 | MAGI v1.0: Fast multi-stage Monte Carlo particle simulations via a conditional variational autoencoder |
+| 2612.30871 | 2026-12-18 | Shallow-Wide Fine-Tuning for Continual Learning with Pre-Trained Models |
+| 2612.30845 | 2026-12-18 | The Cluster Count Conundrum: A Systematic Benchmark and Best Practices Guide for Determining the Number of Clusters |
+| 2612.30823 | 2026-12-18 | Quantifying the Divergence Between Operation-Based Complexity Metrics and Measured Energy Consumption in Edge Inference |
+| 2612.30736 | 2026-12-18 | Bayesian Inference for Block-Regularized Cross-Validation: Model Evaluation and Selection in Text Learning |
+| 2612.30670 | 2026-12-18 | Learning to Resist Poisoned Memories: An Empirical Analysis |
+| 2612.30663 | 2026-12-18 | Gated Task Arithmetic: Controlling Task-Specific Input Information Flow in Model Merging |
+| 2612.30534 | 2026-12-18 | When to KISS Machine Learning Goodbye? An Experimental Comparison of Alarm-Based Prescriptive Process Monitoring Techniq |
+| 2612.30508 | 2026-12-18 | Sample the Order, Not the Token: Test-Time Scaling for Masked Diffusion Language Models |
