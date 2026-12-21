@@ -1161,3 +1161,17 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - mtp_hier3_lr 5 seeds: 3.3402 3.3123 3.3829 3.3279 3.3905 -> mean 3.3508
 - Difference so far: +0.0050 (a tie within noise). Rule: KEEP needs >=0.05 better and outside spread; a tie is informative for parameter budget (4x fewer head params at equal BPB) but is NOT a KEEP.
 - Fresh ingestion: recorded (12 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 105: low-rank third head FINAL - tie/marginal loss; mtp_hier3 banked
+
+| arm | mean BPB | spread |
+|---|---|---|
+| mtp_hier3 | 3.3458 | 0.0739 |
+| mtp_hier3_lr | 3.3634 | 0.1229 |
+
+- Rule: KEEP needs >=0.05 better and outside spread. lr is 0.0176 WORSE -> not a KEEP. With ~4x fewer head parameters at a near-equal BPB, this is a parameter-budget observation only.
+- **mtp_hier3 (3.3458, -0.2029 vs dense) is banked as the best training-time mechanism.** The hierarchy line now has one banked mechanism and five killed/tied variants (gate, concat, delta, weight 0.5, low-rank head).
+- Fresh ingestion: recorded (12 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).

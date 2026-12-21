@@ -3063,3 +3063,23 @@ Query: speculative decoding latency. IDs and titles; abstracts in `data/arxiv-cy
 | 2612.23918 | 2026-12-15 | SpeCo: Unifying Draft Model Training for Speculative Decoding |
 | 2612.22688 | 2026-12-14 | Coda: Efficient Long-Context LLM Serving via Lossless KV Cache Offloading |
 | 2612.22271 | 2026-12-14 | Plan Before You Deploy: Simulating KV-Cache Management in LLM Serving |
+
+
+## Cycle 105 fresh ingestion (12 recent, 0 background)
+
+Query: speculative decoding verifier. IDs and titles; abstracts in `data/arxiv-cycle105.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.31275 | 2026-12-18 | QuotaAccept: Exact and Optimal Sequential Verification for Multi-Candidate Speculative Decoding |
+| 2612.26615 | 2026-12-16 | Beyond KV Isolation: Cross-Tenant Leakage from Shared Speculative Corpora in LLM Serving |
+| 2612.26350 | 2026-12-16 | LoopFlash: Multi-Token Self-Drafting and History Reuse for Looped Language Models |
+| 2612.26162 | 2026-12-16 | Ocyroe: Learning and Verifying Draft Trees for Long-Horizon Speculative Decoding |
+| 2612.26034 | 2026-12-16 | ReTree: Reusing Target-Scored Branches for Training-Free Speculative Decoding to Accelerate LLM Inference |
+| 2612.25280 | 2026-12-15 | Zero Entropy Speculative Decoding |
+| 2612.23924 | 2026-12-15 | DraftBridge: Bridging Neural Drafts and Context Reuse for Speculative Decoding |
+| 2612.23699 | 2026-12-15 | Feeding Draft Models Richer Target Features: Sparse Feature Fusion and Slot Mixing for Speculative Decoding |
+| 2612.22688 | 2026-12-14 | Coda: Efficient Long-Context LLM Serving via Lossless KV Cache Offloading |
+| 2612.21876 | 2026-12-14 | WETAP: Width-Entropy-Aware Token Tree with Probability-Depth Pruning for LLM Speculative Decoding |
+| 2612.19820 | 2026-12-12 | SpecSched: A Coordinated Speculative Decoding Control Plane for Multi-Agent Workflows on Edge GPUs |
+| 2612.19754 | 2026-12-12 | When Step-Level Gains Vanish: Serving Limits of Self-Speculative Decoding and Conditional Recurrence in a Hybrid Block-D |
