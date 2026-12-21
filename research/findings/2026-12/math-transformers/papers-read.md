@@ -101,3 +101,17 @@ Recent-only window kept (2026-06-21 .. 2026-12-21). Citation following from the 
 | 5 | 2610.19373 | 2026-10-14 | Evaluating Compressed Memory: Dependence, Utility, and Content Benefit | abstract | what compressed memory actually contributes, with trained no-memory controls |
 | 6 | 2612.10052 | 2026-12-06 | Training at Long Context via an Adaptive-Size Refreshable Memory | abstract | adaptive-size refreshable memory for long-context training |
 
+
+## Fifth pass, same day: recall and capacity at d=32
+
+Recent-only window kept (2026-06-21 .. 2026-12-21). Citation following from the two cycle-4 papers with fetched HTML: 14 cited works with metadata (citation-follow5.tsv). Six queries (in-context retrieval, associative recall, memory capacity, delta rule, state size, long sequences) gave 110 unique recent records (papers-scan25.tsv).
+
+### Recent papers read this pass (abstract)
+
+| # | arXiv | Date | Title | Depth | Why |
+|---|---|---|---|---|---|
+| 1 | 2612.28909 | 2026-12-17 | EnergyGradMem: Learning an Energy Function for Test-Time Memory Writing | abstract | learned energy for test-time memory writing into a compact state |
+| 2 | 2612.24945 | 2026-12-15 | ENGRAM: Associative Recall for Prolonged Test-Time Adaptation | abstract | associative memory for test-time adaptation without overwriting |
+| 3 | 2612.31363 | 2026-12-18 | Delta3R: Delta Memory for Streaming 3D Reconstruction | abstract | delta-rule memory for streaming reconstruction under bounded memory |
+| 4 | 2612.24497 | 2026-12-15 | HelixLoop: Scaling Looped Transformers with Loop Transition Blocks | abstract | looped transformers with linear recurrent mixers, scaling effective depth |
+
