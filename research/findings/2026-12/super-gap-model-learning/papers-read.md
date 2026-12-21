@@ -1,6 +1,6 @@
 # Papers read: learning and capacity at 3.08M byte-level parameters
 
-3194 unique arXiv records harvested or reused; depth: 30 full-text, 21 targeted abstract, 183 ranked scan, 2960 metadata/title triage.
+3413 unique arXiv records harvested or reused; depth: 30 full-text, 21 targeted abstract, 183 ranked scan, 3179 metadata/title triage.
 
 Depth key: `full` = method and results read from the paper text (digest of the full text); `targeted` = abstract read with a specific question; `scan` = ranked abstract scan; `metadata` = title/date/category triaged only.
 
@@ -254,6 +254,25 @@ Depth key: `full` = method and results read from the paper text (digest of the f
 | 182 | 2610.04959 | 2026-10 | AlphaPADI: Formulaic Alpha Discovery via Pool-Aware Hierarchical Discrete Diffusion | rl,objective,organ | scan |
 | 183 | 2609.39869 | 2026-09 | GrammarRL: Effective Grammar-Constrained Decoding via Reinforcement Learning | rl,objective,organ | scan |
 
-## Metadata triage only (2960)
+## Citation graph followed (12 recent references)
+
+References of selected recent papers, fetched from Semantic Scholar and filtered to those posted after 2026-06-21 with a matching theme. Depth: reference metadata; abstracts of the most relevant were read.
+
+| Citing paper | Cited arXiv | Date | Title |
+|---|---|---|---|
+| 2612.29096 | 2609.21208 | 2026-09-18 | Information-Gain Rewards over Diversity-Pruned Tests: GT-Anchored Verifier Co-Training for Reliable Code Generation |
+| 2612.29096 | 2607.11022 | 2026-07-13 | When the Reward Suite Is Leaky: A Preregistered Causal Contrast of Natural Verifier False Positives in RLVR |
+| 2612.25461 | 2612.12553 | 2026-12-08 | Match While Alive: A Survival View of On-Policy Trajectory Distillation |
+| 2612.25461 | 2609.37326 | 2026-09-29 | Solving Without Stopping: On-Policy Distillation at Small Scale |
+| 2612.25461 | 2609.37044 | 2026-09-29 | Learning from Think-Mode Advantage via On-Policy Distillation |
+| 2612.25461 | 2608.20256 | 2026-08-20 | Learning When to Think: Adaptive Reasoning for Test-Time Compute Allocation |
+| 2612.25461 | 2607.10805 | 2026-07-12 | Diagnosing and Mitigating Thinking Collapse in On-Policy Self-Distillation |
+| 2612.25461 | 2607.05184 | 2026-07-06 | Rethinking On-Policy Self-Distillation for Thinking Models |
+| 2612.25461 | 2606.23181 | 2026-06-22 | DART: Draft-Agreement Routing for Training-Free Adaptive Thinking Budgets in Hybrid Reasoning Models |
+| 2612.17319 | 2607.10805 | 2026-07-12 | Diagnosing and Mitigating Thinking Collapse in On-Policy Self-Distillation |
+| 2612.17319 | 2607.05184 | 2026-07-06 | Rethinking On-Policy Self-Distillation for Thinking Models |
+| 2612.17319 | 2606.26091 | 2026-06-24 | On-Policy Self-Distillation with Sampled Demonstrations Reduces Output Diversity |
+
+## Metadata triage only (3179)
 
 The remaining records were harvested and ranked by theme score but not read; they are kept in `research/prototypes/super-gap-model-learning/data/papers.json` so a later scan can pick them up without re-querying arXiv.

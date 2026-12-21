@@ -95,6 +95,21 @@ def main():
             lines.append("| %d | %s | %s | %s | %s | %s |" % (
                 n, i, p["published"][:7], p["title"].replace("|", "/"),
                 ",".join(themes(p)) or "-", depth))
+    cit_path = os.path.join(DATA, "citations.json")
+    if os.path.exists(cit_path):
+        cit = json.load(open(cit_path))
+        rows = []
+        for src, refs in cit.items():
+            for r in refs:
+                rows.append((src, r))
+        lines.append("\n## Citation graph followed (%d recent references)\n" % len(rows))
+        lines.append("References of selected recent papers, fetched from Semantic Scholar and "
+                     "filtered to those posted after 2026-06-21 with a matching theme. "
+                     "Depth: reference metadata; abstracts of the most relevant were read.\n")
+        lines.append("| Citing paper | Cited arXiv | Date | Title |")
+        lines.append("|---|---|---|---|")
+        for src, r in rows:
+            lines.append("| %s | %s | %s | %s |" % (src, r["id"], r["date"], r["title"].replace("|", "/")))
     lines.append("\n## Metadata triage only (%d)\n" % len(rest))
     lines.append("The remaining records were harvested and ranked by theme score but not read; "
                  "they are kept in `research/prototypes/super-gap-model-learning/data/papers.json` "

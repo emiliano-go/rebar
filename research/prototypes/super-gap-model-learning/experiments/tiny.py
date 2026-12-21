@@ -31,6 +31,34 @@ except RuntimeError:
     pass
 
 
+class TLinear(nn.Linear):
+    """Linear layer whose weight is ternary during the forward pass (QAT).
+
+    Per-tensor absmean scale, round-to-nearest with clamping to {-1,0,1}, and a
+    straight-through estimator so gradients reach the latent full-precision
+    weight. Bias and all non-Linear parameters stay in full precision.
+    """
+
+    def forward(self, x):
+        w = self.weight
+        a = w.abs().mean().clamp_min(1e-8)
+        wq = a * torch.clamp(torch.round(w / a), -1.0, 1.0)
+        return F.linear(x, w + (wq - w).detach(), self.bias)
+
+
+def ternarize(module):
+    """Replace every nn.Linear below `module` with TLinear, sharing weights."""
+    for name, child in list(module.named_children()):
+        if isinstance(child, nn.Linear) and not isinstance(child, TLinear):
+            lin = TLinear(child.in_features, child.out_features, bias=child.bias is not None)
+            lin.weight = child.weight
+            if child.bias is not None:
+                lin.bias = child.bias
+            setattr(module, name, lin)
+        else:
+            ternarize(child)
+
+
 def set_seed(seed):
     torch.manual_seed(seed)
     torch.use_deterministic_algorithms(False)
@@ -106,17 +134,26 @@ class Engram(nn.Module):
     the baseline at step 0.
     """
 
-    def __init__(self, d, order=4, buckets=1 << 15, base=131):
+    def __init__(self, d, order=4, buckets=1 << 15, base=131, kind="hash", slots=256):
         super().__init__()
+        self.kind = kind
         self.order = order
         self.buckets = buckets
         # Base must exceed the largest digit (256) for the polynomial key to
         # be injective; 131 was the original and collides at every order.
         self.base = base
-        self.tab1 = nn.Embedding(buckets, d)
-        self.tab2 = nn.Embedding(buckets, d)
-        nn.init.normal_(self.tab1.weight, std=0.02)
-        nn.init.normal_(self.tab2.weight, std=0.02)
+        if kind == "pkm":
+            # Product-key memory: two learned codebooks, addressed by the two
+            # halves of the hidden state, read as the elementwise product of
+            # the selected (soft) rows. S^2 addressable slots from 2*S*d
+            # stored values.
+            self.code1 = nn.Parameter(torch.randn(slots, d) * 0.02)
+            self.code2 = nn.Parameter(torch.randn(slots, d) * 0.02)
+        else:
+            self.tab1 = nn.Embedding(buckets, d)
+            self.tab2 = nn.Embedding(buckets, d)
+            nn.init.normal_(self.tab1.weight, std=0.02)
+            nn.init.normal_(self.tab2.weight, std=0.02)
         self.gate = nn.Linear(d, d)
         nn.init.zeros_(self.gate.weight)
         nn.init.constant_(self.gate.bias, -2.0)
@@ -132,10 +169,16 @@ class Engram(nn.Module):
         return k
 
     def forward(self, x, ids):
-        k = self.keys(ids)
-        h1 = (k * 2654435761) % self.buckets
-        h2 = ((k >> 16) * 40503 + 17) % self.buckets
-        mem = self.tab1(h1) * self.tab2(h2)
+        if self.kind == "pkm":
+            scale = x.shape[-1] ** -0.5
+            w1 = (x @ self.code1.T * scale).softmax(-1)
+            w2 = (x @ self.code2.T * scale).softmax(-1)
+            mem = (w1 @ self.code1) * (w2 @ self.code2)
+        else:
+            k = self.keys(ids)
+            h1 = (k * 2654435761) % self.buckets
+            h2 = ((k >> 16) * 40503 + 17) % self.buckets
+            mem = self.tab1(h1) * self.tab2(h2)
         return x + torch.sigmoid(self.gate(x)) * mem
 
 
@@ -168,15 +211,19 @@ class Block(nn.Module):
 class ByteLM(nn.Module):
     def __init__(self, d=128, layers=4, heads=4, ffn=512, window=0,
                  engram=0, engram_buckets=1 << 15, engram_order=4, engram_base=131,
-                 depth_gate=0, aux_state=0, mtp=1, seq=256):
+                 engram_kind="hash", engram_slots=256,
+                 depth_gate=0, aux_state=0, mtp=1, seq=256, ternary=0, mtp_hier=0):
         super().__init__()
         self.d = d
         self.seq = seq
         self.emb = nn.Embedding(VOCAB, d)
         self.blocks = nn.ModuleList([
             Block(d, heads, ffn, window, depth_gate=bool(depth_gate)) for _ in range(layers)])
+        if ternary:
+            ternarize(self.blocks)
         self.mem = nn.ModuleList([
-            Engram(d, engram_order, engram_buckets, engram_base) for _ in range(layers)]) if engram else None
+            Engram(d, engram_order, engram_buckets, engram_base, engram_kind, engram_slots)
+            for _ in range(layers)]) if engram else None
         self.nf = RMSNorm(d)
         self.head = nn.Linear(d, VOCAB, bias=False)
         self.head.weight = self.emb.weight
@@ -184,6 +231,7 @@ class ByteLM(nn.Module):
         if aux_state:
             self.aux_head = nn.Linear(d, aux_state, bias=False)
         self.mtp = mtp
+        self.mtp_hier = bool(mtp_hier)
         if mtp > 1:
             self.mtp_heads = nn.ModuleList([nn.Linear(d, VOCAB, bias=False) for _ in range(mtp - 1)])
         self.apply(self._init)
@@ -214,7 +262,12 @@ class ByteLM(nn.Module):
         if self.aux_state:
             out["aux_logits"] = self.aux_head(h)
         if self.mtp > 1:
-            out["mtp_logits"] = [mh(h) for mh in self.mtp_heads]
+            if self.mtp_hier:
+                # hierarchical MTP: the k-th head predicts its byte as a
+                # correction to the first-byte logits at the same position
+                out["mtp_logits"] = [mh(h) + logits for mh in self.mtp_heads]
+            else:
+                out["mtp_logits"] = [mh(h) for mh in self.mtp_heads]
         return out
 
 
@@ -223,7 +276,7 @@ def n_params(m):
 
 
 def lm_loss(out, ids, mtp=1, aux=None, aux_weight=0.0, aux_ignore=-100,
-            gate_penalty=0.0):
+            gate_penalty=0.0, mtp_weight=0.5):
     logits = out["logits"]
     tgt = ids[:, 1:]
     loss = F.cross_entropy(logits.reshape(-1, VOCAB), tgt.reshape(-1))
@@ -235,7 +288,7 @@ def lm_loss(out, ids, mtp=1, aux=None, aux_weight=0.0, aux_ignore=-100,
                 t = ids[:, k:]
                 lg = mh[:, :t.shape[1]]
                 l = F.cross_entropy(lg.reshape(-1, VOCAB), t.reshape(-1))
-                loss = loss + 0.5 * l
+                loss = loss + mtp_weight * l
                 parts["mtp%d" % k] = float(l)
     if aux_weight and aux is not None and "aux_logits" in out:
         lg = out["aux_logits"]
@@ -277,7 +330,8 @@ def load_bytes(path, limit=None):
 
 def train(model, data, steps=1500, batch=32, seq=256, lr=1e-3, warmup=100, seed=0,
           aux_fn=None, aux_weight=0.0, gate_penalty=0.0, log_every=0, val=None,
-          val_every=0, val_batches=6, mtp=1, weight_decay=0.01, clip=1.0):
+          val_every=0, val_batches=6, mtp=1, weight_decay=0.01, clip=1.0,
+          mtp_weight=0.5):
     set_seed(seed)
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay, betas=(0.9, 0.95))
     g = torch.Generator().manual_seed(seed + 1)
@@ -293,7 +347,7 @@ def train(model, data, steps=1500, batch=32, seq=256, lr=1e-3, warmup=100, seed=
         aux = aux_fn(ids) if aux_fn is not None else None
         out = model(inp)
         loss, parts = lm_loss(out, ids, mtp=mtp, aux=aux, aux_weight=aux_weight,
-                              gate_penalty=gate_penalty)
+                              gate_penalty=gate_penalty, mtp_weight=mtp_weight)
         opt.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), clip)

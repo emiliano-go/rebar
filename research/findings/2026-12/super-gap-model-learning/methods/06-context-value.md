@@ -1,6 +1,6 @@
 # 06 - Context value saturates early, so context distillation has nothing to teach
 
-**Confidence:** medium (one seed, one corpus, 800 steps) - but the ordering is monotone and
+**Confidence:** medium-high (two seeds agree, one corpus, 800 steps) - but the ordering is monotone and
 agrees with the shipped arm's window curve.
 **Promise for Rebar:** medium as a *closure*: it removes a whole family of proposals
 (long-window teachers, context distillation, window growth) from the budget.
@@ -42,7 +42,11 @@ TORCH_THREADS=2 python run.py window --steps 800 --seeds 0
 
 | Window | 32 | 64 | 128 | full (192) |
 |---|---|---|---|---|
-| val BPB | **2.2321** | 2.2479 | 2.2778 | 2.2855 |
+| val BPB, seed 0 | **2.2321** | 2.2479 | 2.2778 | 2.2855 |
+| val BPB, seed 1 | **2.1651** | 2.1832 | 2.1931 | 2.1961 |
+| mean | **2.1986** | 2.2156 | 2.2355 | 2.2408 |
+
+Two seeds agree on the full ordering (the seed-0 to full gap is 0.053, seed 1 is 0.031).
 
 Shorter is *better* at fixed steps, monotonically. That is either a real statement about
 this corpus and model (local statistics dominate) or an optimization artifact (a longer
@@ -67,6 +71,6 @@ context distillation would exploit is not measured to exist.
 
 ## Residual
 
-- One seed, 800 steps, one corpus, one shape. A 3-seed, 3,000-step confirmation is the
+- Two seeds, 800 steps, one corpus, one shape. A 3-seed, 3,000-step confirmation is the
   minimum before treating the ordering as a law.
 - The corpus is documentation text (HTML/GLib docs), not general prose.
