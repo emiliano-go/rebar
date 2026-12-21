@@ -254,7 +254,7 @@ Depth key: `full` = method and results read from the paper text (digest of the f
 | 182 | 2610.04959 | 2026-10 | AlphaPADI: Formulaic Alpha Discovery via Pool-Aware Hierarchical Discrete Diffusion | rl,objective,organ | scan |
 | 183 | 2609.39869 | 2026-09 | GrammarRL: Effective Grammar-Constrained Decoding via Reinforcement Learning | rl,objective,organ | scan |
 
-## Citation graph followed (41 recent references)
+## Citation graph followed (45 recent references)
 
 References of selected recent papers, fetched from Semantic Scholar and filtered to those posted after 2026-06-21 with a matching theme. Depth: reference metadata; abstracts of the most relevant were read.
 
@@ -301,6 +301,10 @@ References of selected recent papers, fetched from Semantic Scholar and filtered
 | 2612.26865 | 2609.01343 | 2026-09-01 | SMELT: Scaling Laws for Compute-Matched MoE Looped Transformers |
 | 2612.23876 | 2609.11917 | 2026-09-10 | Data Scarcity and Model Sparsity: Mixtures-of-Experts Overfit More to Repeated Data |
 | 2609.11917 | 2606.24998 | 2026-06-23 | Internal Data Repetition Destroys Language Models |
+| 2612.12385 | 2611.05234 | 2026-11-03 | ARLoop: Fully-Open Pre-trained Looped Transformers with Attention Residuals |
+| 2612.12385 | 2610.00673 | 2026-09-30 | Closing the Loop: Practical Training Recipes for Looped Language Models |
+| 2612.12385 | 2608.18171 | 2026-08-17 | Looped Language Models Improve Compositional Tool Calling |
+| 2612.12385 | 2606.31779 | 2026-06-30 | Bridging the Gap Between Latent and Explicit Reasoning with Looped Transformers |
 
 ## Metadata triage only (3256)
 
