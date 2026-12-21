@@ -67,4 +67,20 @@ theorem welch_algebra {d T : ℕ} {M : ℝ} (hd : 0 < d) (hT : 1 < T)
   rw [div_le_iff₀ (by positivity)]
   nlinarith
 
+
+
+/-- The degree-two PSD kernel Gram `G_ij = (k_i . k_j)^2` is positive
+semidefinite: it is the Gram matrix of the rank-one features `k_i k_i^T`. -/
+theorem psd_kernel_posSemidef {N d : ℕ} (K : Fin N → Fin d → ℝ) :
+    Matrix.PosSemidef (Matrix.of fun i j => (∑ a, K i a * K j a) ^ 2) := by
+  have h : (Matrix.of fun i j => (∑ a, K i a * K j a) ^ 2)
+      = (Matrix.of fun (i : Fin N) (p : Fin d × Fin d) => K i p.1 * K i p.2) *
+        Matrix.conjTranspose
+          (Matrix.of fun (i : Fin N) (p : Fin d × Fin d) => K i p.1 * K i p.2) := by
+    ext i j
+    simp only [Matrix.mul_apply, Matrix.of_apply, Matrix.conjTranspose_apply,
+      star_trivial, Fintype.sum_prod_type, psd_feature_identity]
+  rw [h]
+  exact Matrix.posSemidef_self_mul_conjTranspose _
+
 end MathTransformerProofs
