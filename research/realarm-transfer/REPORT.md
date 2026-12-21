@@ -258,6 +258,38 @@ Recommendation: ship unguarded k=2 (TEST EM .734, WV .122; REST EM .6936,
 WV .131, both better than baseline .592/.148 and .558/.150) with an explicit
 OOV caveat; the value-level OOV
 detector (entity/slot consistency, not template attestation) remains open.
+## 7. Serving integration (adapter only, measured policy table)
+
+`research/realarm-transfer/serving_organ.py` keeps the product contract
+`decode(text) -> command` and returns the organ's command plus
+`fallback_command`, `oov_warning`, `fired`, `coverage`, `latency_ms`. It does
+not edit `organ/decoder.py` or any product file (the no-product-edits rule);
+the product hook point is a call beside the existing decoder.
+
+Warning rule (the only OOV heuristic left, used as a warning and not as a
+detector): a prompt word (len >= 3) is absent from the store's target
+vocabulary. Offline policy table from the saved per-row results (no model
+runs, `serving_organ.py policy`):
+
+| split | rows | warn rate | EM memory | EM auto-fallback | EM always-fallback | WV memory | WV auto-fallback | WV fallback |
+|---|---|---|---|---|---|---|---|---|
+| TEST | 500 | .966 | **.734** | .608 | .592 | .122 | .146 | .148 |
+| REST | 878 | .969 | **.694** | .564 | .558 | .131 | .150 | .150 |
+| OOV | 160 | .906 | .006 | .006 | .000 | .444 | **.413** | .413 |
+
+Reading: the warning has high recall and low precision - it fires on 90.6% of
+OOV rows but also 96.6-96.9% of normal rows, so **auto-fallback destroys the EM
+gain** (+14.2 -> +1.6 on TEST). It is usable as a UI caveat ("value may be
+outside the memory") and, if a caller chooses, as a WV-safe fallback: on OOV
+that restores WV exactly to baseline .413. End-to-end latency measured on the
+shared host: memory decode 0.68-0.74 s/row, with fallback 1.2-2.0 s/row
+(second full decode). Coverage 1.0, fired .79-.98.
+
+Coordination: no f367 serving worktree was visible in this workspace's
+worktree list; the adapter touches no serving file, so it cannot duplicate or
+conflict with service changes. Status: policy table and latency **measured**,
+product hook **modeled**, specific OOV detector **open**.
+
 ## 5. Sources
 
 `research/realarm-transfer/SOURCES.md` lists the fresh scan and the Semantic
