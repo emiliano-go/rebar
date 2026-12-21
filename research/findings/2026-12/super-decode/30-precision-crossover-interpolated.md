@@ -49,3 +49,7 @@ A quadratic `T(n)=a+b n+d n^2` fits the four measured points almost exactly: a=2
 ### servegate run (cycle 23, reps=1, loaded host)
 
 The binary's cost table starts at n=16 with step 16, so n=8 and n=24 cannot be run with the relayed CLI. Rows/s (CPU) f32 vs f16: 1,229 vs 1,925 at 16 (1.57x), 1,760 vs 2,444 at 32 (1.39x), 3,101 vs 2,312 at 64 (0.75x). Linear interpolation puts the crossover at ~46 rows - **outside the predicted (16, 32) interval**, so the linear cost model is flagged wrong for the switch point. But this is one non-interleaved run under heavy load (absolute costs ~3x the earlier test), so the crossover is only bounded to (32, 64); the switch remains nominal and unresolved. Files: `prototypes/super-decode/serving-sched/servegate-{f32,f16}.txt`.
+
+### Cycle 24 reconciliation (no rerun: host loaded, n=48 unsupported)
+
+servegate's table is n=16/32/64/96/128. Rows/s f32 vs f16 across the two runs: 1,229/1,925 (16), 1,760/2,444 (32), 3,101/2,312 (64), 2,225/2,378 (96), 2,465/2,169 (128). The f16/f32 ratios are non-monotone - 1.57, 1.39, 0.75, 1.07, 0.88 - so single-run ratios are noise-dominated and cannot resolve the crossover. The multirow test gave 1.27/0.94/0.76 at 16/32/64. The two runs agree only that f16 wins at 16 and loses at 64; at 32 they disagree (0.94 vs 1.39). Robust bound: crossover in **(16, 64)**, unresolved; no quiet interleaved rerun was possible on the loaded host. The linear-model flag stands: the switch point is not established.
