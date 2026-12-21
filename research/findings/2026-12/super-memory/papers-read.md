@@ -1948,3 +1948,67 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 1804.07461 | GLUE: A Multi-Task Benchmark and Analysis Platform for Natural Language Understanding | 2018-04-20 | C | 2610.10533 |
 | 1706.04115 | Zero-Shot Relation Extraction via Reading Comprehension | 2017-06-13 | C | 2610.10533 |
 | 1701.06538 | Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer | 2017-01-23 | C | 2610.10533 |
+
+## Cycle 28 fresh arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+26 new records from recent-only queries on slot/entity-centric/key-value memory plus certified views. Depth **A** = abstract screened.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2611.36385 | Falcon: Fast, Lightweight, and Robust Cascade for Oracle-Efficient Semantic Filtering | 2026-11-26 | A | https://arxiv.org/abs/2611.36385 |
+| 2611.16384 | Beyond Compressing Everything: Contrastive Memory Learning for Selective Context Compression | 2026-11-12 | A | https://arxiv.org/abs/2611.16384 |
+| 2611.15463 | Right Answers, Inconsistent Evidence: Source-Level Counterfactual Auditing of Large Audio-Language Models | 2026-11-11 | A | https://arxiv.org/abs/2611.15463 |
+| 2611.07464 | FINCOSMOS: An Open-World Evaluation Paradigm for Agents in Finance | 2026-11-05 | A | https://arxiv.org/abs/2611.07464 |
+| 2611.05612 | Whiel: A Neurosymbolic Platform for Certified Relational Program Verification | 2026-11-03 | A | https://arxiv.org/abs/2611.05612 |
+| 2612.27248 | Compile-on-Read or Compile-on-Write? A Hybrid Context Graph for Agentic Retrieval | 2026-10-27 | A | https://arxiv.org/abs/2612.27248 |
+| 2610.37982 | Revision-Bound Evidence Cuts: Authenticated Queries and Contextual Witness Capacity | 2026-10-27 | A | https://arxiv.org/abs/2610.37982 |
+| 2610.37055 | Blindfold: Keeping the Audit Coin Secret from LLM Agents | 2026-10-27 | A | https://arxiv.org/abs/2610.37055 |
+| 2610.19683 | MemWM: Associative Memory-Enhanced Latent World Models for Long-Horizon Planning | 2026-10-14 | A | https://arxiv.org/abs/2610.19683 |
+| 2610.19474 | When Agent Memory Needs to Compute: Evidence Access and Executable Aggregation | 2026-10-14 | A | https://arxiv.org/abs/2610.19474 |
+| 2610.12768 | Semantic Views: Certified Reuse of LLM Labels Across Semantic Queries | 2026-10-08 | A | https://arxiv.org/abs/2610.12768 |
+| 2609.32456 | Seeing Parts, Reasoning about Worlds: Visual Inference under Partial Observation | 2026-09-26 | A | https://arxiv.org/abs/2609.32456 |
+| 2609.30517 | Seeing Speech: Learning Visible Articulatory Dynamics for Speech-Driven 3D Facial Animation | 2026-09-24 | A | https://arxiv.org/abs/2609.30517 |
+| 2609.30017 | Canopy: Exploiting Piecewise Smooth Tree Priors for Multi-Fidelity Bandits | 2026-09-24 | A | https://arxiv.org/abs/2609.30017 |
+| 2609.28693 | Progressive Skill Discovery as Access Control for Tool-Using LLM Agents: Structural Governance through Role-Scoped Capability Delivery | 2026-09-23 | A | https://arxiv.org/abs/2609.28693 |
+| 2609.24417 | ARM: Attention with Routed-Memory for Learnable Sparse Control | 2026-09-21 | A | https://arxiv.org/abs/2609.24417 |
+| 2609.15126 | MoME: Mixture-of-Memory Embeddings for Context-Aware Sparse Lookup | 2026-09-14 | A | https://arxiv.org/abs/2609.15126 |
+| 2609.01466 | Parsing the Stream: A Live Trace Model for Long-Horizon Agents and Their Observers | 2026-09-01 | A | https://arxiv.org/abs/2609.01466 |
+| 2608.21927 | Bi-EZP: LLM-Guided Bilevel Program Evolution for Ensemble Zero-Cost Proxy Discovery | 2026-08-22 | A | https://arxiv.org/abs/2608.21927 |
+| 2608.20927 | MentorPulse: Refreshing Cross-Model Latent Guidance for Long-Form Generation | 2026-08-21 | A | https://arxiv.org/abs/2608.20927 |
+| 2608.12419 | LoKiFormer: Locality-aware Attention with Decoupled Knowledge Memory for Efficient Large Language Model Pretraining | 2026-08-12 | A | https://arxiv.org/abs/2608.12419 |
+| 2608.11701 | Consolidator: Learning Persistent Routed Memory Across Context Boundaries | 2026-08-12 | A | https://arxiv.org/abs/2608.11701 |
+| 2608.11181 | How to Verify Probabilistic Consistency of Predictive Models | 2026-08-11 | A | https://arxiv.org/abs/2608.11181 |
+| 2608.00311 | SeDeM: Selective Decompression of Hidden-State Memories for Long-Context Question Answering | 2026-07-31 | A | https://arxiv.org/abs/2608.00311 |
+| 2607.25357 | Raven: High-Recall Sequence Modeling with Sparse Memory Routing | 2026-07-28 | A | https://arxiv.org/abs/2607.25357 |
+| 2607.04735 | Identifiability of Relational Queries in Multi-View Pretraining | 2026-07-06 | A | https://arxiv.org/abs/2607.04735 |
+
+### Citation follow from cycle-28 seed (2608.00311 SeDeM)
+
+24 references via Semantic Scholar; 0 recent, all cited background. Depth **C** = metadata screened.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2603.14303 | SemantiCache: Efficient KV Cache Compression via Semantic Chunking and Clustered Merging | 2026-03-15 | C | 2608.00311 |
+| 2602.03784 | Fix the Structural Bottleneck: Context Compression via Explicit Information Transmission | 2026-02-03 | C | 2608.00311 |
+| 2509.19228 | CompLLM: Compression for Long Context Q&A | 2025-09-23 | C | 2608.00311 |
+| 2506.06266 | Cartridges: Lightweight and general-purpose long context representations via self-study | 2025-06-06 | C | 2608.00311 |
+| 2502.00299 | ChunkKV: Semantic-Preserving KV Cache Compression for Efficient Long-Context LLM Inference | 2025-02-01 | C | 2608.00311 |
+| 2411.05787 | RefreshKV: Updating Small KV Cache During Long-form Generation | 2024-11-08 | C | 2608.00311 |
+| 2406.02069 | PyramidKV: Dynamic KV Cache Compression based on Pyramidal Information Funneling | 2024-06-04 | C | 2608.00311 |
+| 2405.06067 | HMT: Hierarchical Memory Transformer for Efficient Long Context Language Processing | 2024-05-09 | C | 2608.00311 |
+| 2404.14469 | SnapKV: LLM Knows What You are Looking for Before Generation | 2024-04-22 | C | 2608.00311 |
+| 2404.06654 | RULER: What's the Real Context Size of Your Long-Context Language Models? | 2024-04-09 | C | 2608.00311 |
+| 2403.12968 | LLMLingua-2: Data Distillation for Efficient and Faithful Task-Agnostic Prompt Compression | 2024-03-19 | C | 2608.00311 |
+| 2402.02750 | KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache | 2024-02-05 | C | 2608.00311 |
+| 2401.03462 | Long Context Compression with Activation Beacon | 2024-01-07 | C | 2608.00311 |
+| 2310.07240 | CacheGen: KV Cache Compression and Streaming for Fast Large Language Model Serving | 2023-10-11 | C | 2608.00311 |
+| 2310.06839 | LongLLMLingua: Accelerating and Enhancing LLMs in Long Context Scenarios via Prompt Compression | 2023-10-10 | C | 2608.00311 |
+| 2309.17453 | Efficient Streaming Language Models with Attention Sinks | 2023-09-29 | C | 2608.00311 |
+| 2307.03172 | Lost in the Middle: How Language Models Use Long Contexts | 2023-07-06 | C | 2608.00311 |
+| 2305.14788 | Adapting Language Models to Compress Contexts | 2023-05-24 | C | 2608.00311 |
+| 2304.08467 | Learning to Compress Prompts with Gist Tokens | 2023-04-17 | C | 2608.00311 |
+| 2107.14795 | Perceiver IO: A General Architecture for Structured Inputs & Outputs | 2021-07-30 | C | 2608.00311 |
+| 2011.01060 | Constructing A Multi-hop QA Dataset for Comprehensive Evaluation of Reasoning Steps | 2020-11-02 | C | 2608.00311 |
+| 2005.11401 | Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks | 2020-05-22 | C | 2608.00311 |
+| 2004.12832 | ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT | 2020-04-27 | C | 2608.00311 |
+| 1809.09600 | HotpotQA: A Dataset for Diverse, Explainable Multi-hop Question Answering | 2018-09-25 | C | 2608.00311 |

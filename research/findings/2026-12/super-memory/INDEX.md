@@ -1314,3 +1314,41 @@ The numeric bar passes, but the shuffled control is identical (.430 vs .428): th
 - One saved run; `contains_gold` is lexical; the n-gram extractor is heuristic and the control is one shuffle seed.
 - The pool-conditional table should be re-measured before being treated as a law.
 - Most decode gains are substitutes in one bandwidth/KV budget; no serving candidate is promoted end-to-end.
+
+---
+
+# Cycle 28 - typed question conditioning: KILLED
+
+Date 2026-12-21.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan19.py`, exit 0: 26 new records, all submitted 2026-06-21..2026-12-21 (slot/entity-centric/key-value memory, certified views) in `fresh-ingest19.json`.
+- `follow_refs19.py`, exit 0: 24 references from SeDeM (2608.00311); 0 recent (`citation-follow19.json`).
+
+## Measured: typed n-gram conditioning
+
+Command: `python3 typed_engram_probe.py`, exit 0, 7.1 s, 500 rows. Score = n-gram overlap + answer-type match + question-verb match; the control keeps the type filter and shuffles content tokens.
+
+| Metric | Value |
+|---|---|
+| r@1 / r@5 / r@10 | .144 / .376 / .500 |
+| shuffled-content r@10 | .498 |
+| margin | .002 |
+| survive (margin >= .10) / kill (margin < .05) | false / **true** |
+
+Absolute r@10 rises from .428 (untyped) to .500, but the control rises from .430 to .498. The boosts encode the answer-type prior, not content conditioning. **KILLED**; no larger test.
+
+## Reading
+
+Question-conditioned conditional memory is killed for both raw n-gram and typed n-gram keying: the shuffled control shares the signal. The broad pool (r@10 ~.5) is not evidence of a question-conditioned mechanism. A future attempt needs a keying scheme whose control cannot share the signal (exact entity-attribute slots) and must clear the same .10 margin.
+
+## Lean
+
+`~/.elan/bin/lean Speculation.lean` and `ConfidenceGate.lean`, Lean 4.37.1 core, both exit 0. No Lean GUI.
+
+## Residual
+
+- One candidate extractor, one shuffle seed, 500 rows.
+- The type prior is kept in the control by design; a stricter control that also shuffles the type would test less.
+- No model was run.

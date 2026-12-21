@@ -1,0 +1,146 @@
+[
+ {
+  "seed": "2608.00311",
+  "id": "2603.14303",
+  "title": "SemantiCache: Efficient KV Cache Compression via Semantic Chunking and Clustered Merging",
+  "date": "2026-03-15"
+ },
+ {
+  "seed": "2608.00311",
+  "id": "2602.03784",
+  "title": "Fix the Structural Bottleneck: Context Compression via Explicit Information Transmission",
+  "date": "2026-02-03"
+ },
+ {
+  "seed": "2608.00311",
+  "id": "2509.19228",
+  "title": "CompLLM: Compression for Long Context Q&A",
+  "date": "2025-09-23"
+ },
+ {
+  "seed": "2608.00311",
+  "id": "2506.06266",
+  "title": "Cartridges: Lightweight and general-purpose long context representations via self-study",
+  "date": "2025-06-06"
+ },
+ {
+  "seed": "2608.00311",
+  "id": "2502.00299",
+  "title": "ChunkKV: Semantic-Preserving KV Cache Compression for Efficient Long-Context LLM Inference",
+  "date": "2025-02-01"
+ },
+ {
+  "seed": "2608.00311",
+  "id": "2411.05787",
+  "title": "RefreshKV: Updating Small KV Cache During Long-form Generation",
+  "date": "2024-11-08"
+ },
+ {
+  "seed": "2608.00311",
+  "id": "2406.02069",
+  "title": "PyramidKV: Dynamic KV Cache Compression based on Pyramidal Information Funneling",
+  "date": "2024-06-04"
+ },
+ {
+  "seed": "2608.00311",
+  "id": "2405.06067",
+  "title": "HMT: Hierarchical Memory Transformer for Efficient Long Context Language Processing",
+  "date": "2024-05-09"
+ },
+ {
+  "seed": "2608.00311",
+  "id": "2404.14469",
+  "title": "SnapKV: LLM Knows What You are Looking for Before Generation",
+  "date": "2024-04-22"
+ },
+ {
+  "seed": "2608.00311",
+  "id": "2404.06654",
+  "title": "RULER: What's the Real Context Size of Your Long-Context Language Models?",
+  "date": "2024-04-09"
+ },
+ {
+  "seed": "2608.00311",
+  "id": "2403.12968",
+  "title": "LLMLingua-2: Data Distillation for Efficient and Faithful Task-Agnostic Prompt Compression",
+  "date": "2024-03-19"
+ },
+ {
+  "seed": "2608.00311",
+  "id": "2402.02750",
+  "title": "KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache",
+  "date": "2024-02-05"
+ },
+ {
+  "seed": "2608.00311",
+  "id": "2401.03462",
+  "title": "Long Context Compression with Activation Beacon",
+  "date": "2024-01-07"
+ },
+ {
+  "seed": "2608.00311",
+  "id": "2310.07240",
+  "title": "CacheGen: KV Cache Compression and Streaming for Fast Large Language Model Serving",
+  "date": "2023-10-11"
+ },
+ {
+  "seed": "2608.00311",
+  "id": "2310.06839",
+  "title": "LongLLMLingua: Accelerating and Enhancing LLMs in Long Context Scenarios via Prompt Compression",
+  "date": "2023-10-10"
+ },
+ {
+  "seed": "2608.00311",
+  "id": "2309.17453",
+  "title": "Efficient Streaming Language Models with Attention Sinks",
+  "date": "2023-09-29"
+ },
+ {
+  "seed": "2608.00311",
+  "id": "2307.03172",
+  "title": "Lost in the Middle: How Language Models Use Long Contexts",
+  "date": "2023-07-06"
+ },
+ {
+  "seed": "2608.00311",
+  "id": "2305.14788",
+  "title": "Adapting Language Models to Compress Contexts",
+  "date": "2023-05-24"
+ },
+ {
+  "seed": "2608.00311",
+  "id": "2304.08467",
+  "title": "Learning to Compress Prompts with Gist Tokens",
+  "date": "2023-04-17"
+ },
+ {
+  "seed": "2608.00311",
+  "id": "2107.14795",
+  "title": "Perceiver IO: A General Architecture for Structured Inputs & Outputs",
+  "date": "2021-07-30"
+ },
+ {
+  "seed": "2608.00311",
+  "id": "2011.01060",
+  "title": "Constructing A Multi-hop QA Dataset for Comprehensive Evaluation of Reasoning Steps",
+  "date": "2020-11-02"
+ },
+ {
+  "seed": "2608.00311",
+  "id": "2005.11401",
+  "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+  "date": "2020-05-22"
+ },
+ {
+  "seed": "2608.00311",
+  "id": "2004.12832",
+  "title": "ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT",
+  "date": "2020-04-27"
+ },
+ {
+  "seed": "2608.00311",
+  "id": "1809.09600",
+  "title": "HotpotQA: A Dataset for Diverse, Explainable Multi-hop Question Answering",
+  "date": "2018-09-25"
+ }
+]
