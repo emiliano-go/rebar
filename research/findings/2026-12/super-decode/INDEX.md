@@ -1351,3 +1351,24 @@ Fresh ingestion: recorded (6 recent). Citation follow: 2612.26350: 20 references
 - Pre-registered same-run rule: KEEP if dense_cos is >=0.05 BPB better AND outside the spread (against the 2,400-step result 3.2912); KILL if the gain shrinks below 0.05 at 4,800 steps.
 - Fresh ingestion: recorded (20 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
 - No duplicate job.
+
+
+---
+
+# Cycle 122: longer LR confirmation PARTIAL (pid 500190, 5 cos seeds left)
+
+- dense 7 seeds complete: 3.849 3.7925 3.8553 3.7371 3.8158 3.897 3.9256 -> mean 3.8389
+- dense_cos 2 seeds: 3.4129 3.4317 -> mean 3.4223, a gain of ~0.42 so far - LARGER than the 0.2575 at 2,400 steps, not smaller.
+- Both arms overfit more at 4,800 steps (higher BPB), but the gap grows, so the pre-registered KILL condition ("gain shrinks below 0.05") is not met so far. No verdict until all 7.
+- Fresh ingestion: recorded (20 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 123: cross-agent negative - MTP/hierarchy/LR do NOT transfer to the realistic tiny setup
+
+- Tiny-model realistic campaign (d96/3L, 2,400 steps, doc-heldout, corpus2604), relayed: dense baseline already uses cosine LR decay; ternary QAT mean BPB 1.9864 vs dense 1.7267 (1.1504 ratio, +0.2597, ~15% tax); MTP w0.5 1.7732, w1 1.8407, hierarchical 1.8804 - ALL KILLED locally (+0.05..+0.15 on prefix-0 BPB); position-2 BPB 2.49-2.58 vs 1.77 at position 0.
+- Implication: my MTP KEEP (3.5832 vs 3.8587), hierarchy KEEP (3.3458) and LR-decay KEEP (3.2921) were on a small MLP and a 37 KB corpus. On a realistic tiny transformer they fail or shrink. Treat them as corpus/scale-sensitive, NOT general mechanisms.
+- What remains robust: the decode/serving measurements (multi-row 7.0x real loop, f16 low-concurrency, kernel T(n)). Those are hardware measurements, not toy-training effects.
+- The 4,800-step LR-long confirmation (pid 500190) still runs; it is a horizon check, not a cross-corpus check.
+- Fresh ingestion: recorded (20 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).

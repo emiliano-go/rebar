@@ -3417,3 +3417,59 @@ Query: cs.LG training dynamics. IDs and titles; abstracts in `data/arxiv-cycle12
 | 2611.32515 | 2026-11-24 | Branch and Consolidate: A Unified Recipe for Multi-Teacher On-Policy Distillation |
 | 2611.30141 | 2026-11-23 | Reading the Tea Leaves, Again: Can Large Language Models Predict Language Model Training Runs? |
 | 2611.30005 | 2026-11-23 | Training Dynamics of Large State-Transition Models |
+
+
+## Cycle 122 fresh ingestion (20 recent, 0 background)
+
+Query: cs.LG generalization. IDs and titles; abstracts in `data/arxiv-cycle122.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.31348 | 2026-12-18 | Modeling Unseen Data with Structural Curvature Decomposition Generates Accurate Predictions of Gene Expression in Divers |
+| 2612.31335 | 2026-12-18 | One Bond Away: In Silico Training Spectra Turn De Novo Structure Elucidation Into Analog Recall |
+| 2612.31333 | 2026-12-18 | FrameSig-MMD: an SE(3) signature kernel distributional metric for protein backbones |
+| 2612.31328 | 2026-12-18 | SOLO: Self-Supervised On-Policy RL from Offline Agent Interactions |
+| 2612.31309 | 2026-12-18 | Can Misalignment Spiral out of Control in AI Agent Teams? |
+| 2612.31306 | 2026-12-18 | IWCAE: Importance-Weighted Conditional Autoencoders for Domain-Adaptive Generative Modeling |
+| 2612.31191 | 2026-12-18 | Paper2ALE: Synthesizing Verifiable Long-Horizon Agents' Last Exam-Style Tasks from Research Papers |
+| 2612.31173 | 2026-12-18 | Same Explanations, Opposite Effects: How Data Construction Shapes WebPRM Judgment |
+| 2612.31163 | 2026-12-18 | ALP-FINEv1.0: Investigating kilometre-scale super-resolution for bias-corrected climate projections over Switzerland |
+| 2612.31122 | 2026-12-18 | External Knowledge Augmented Anomaly Detection |
+| 2612.31108 | 2026-12-18 | Learning EEG Structure in Its Native Coordinates: Operator-Preconditioned Multi-View Pretraining |
+| 2612.31103 | 2026-12-18 | Joint Runtime Optimization of Expert Count and Precision for Efficient On-Device MoE Inference |
+| 2612.31040 | 2026-12-18 | Convergence-theory-aligned learning for multigrid smoothers: generalization from minimal data |
+| 2612.31029 | 2026-12-18 | A Competitive Mean Absolute Error Does Not Demonstrate Localization: Control Protocol and Benchmarks for Sensor-Agnostic |
+| 2612.31026 | 2026-12-18 | A Neuron Is Not a Feature, and a Feature Has No Edge: Building Elements in One Block of FLUX.2 |
+| 2612.30999 | 2026-12-18 | Defending Against a Diverse Attack Vector with Low-Rank Adaptation (LoRA) Adapters |
+| 2612.30997 | 2026-12-18 | iPFN: Prior-Fitted Networks for Individualized and Average Causal Effect Estimation under Network Interference |
+| 2612.30987 | 2026-12-18 | One Calibration, Many Requests: Amortized Black-Box Multimodal Jailbreaking via Cross-Model Refusal Coordinates |
+| 2612.30953 | 2026-12-18 | Lagrangian Neural Fields: Mesh-Agnostic Riemannian Learning of Infinite-Dimensional Lagrangian Dynamics |
+| 2612.30947 | 2026-12-18 | Inspectable Control for Structure-Preserving Software Regeneration |
+
+
+## Cycle 123 fresh ingestion (20 recent, 0 background)
+
+Query: cs.LG scaling. IDs and titles; abstracts in `data/arxiv-cycle123.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.31335 | 2026-12-18 | One Bond Away: In Silico Training Spectra Turn De Novo Structure Elucidation Into Analog Recall |
+| 2612.31333 | 2026-12-18 | FrameSig-MMD: an SE(3) signature kernel distributional metric for protein backbones |
+| 2612.31324 | 2026-12-18 | A Multi-Compartment Pickup and Delivery Problem: Parallel and Reinforcement Learning-Guided ALNS Approach |
+| 2612.31290 | 2026-12-18 | Polynomial-Time Handovers from Strict and Degenerate Saddles to Local Polyak-Lojasiewicz Basins in Deep Learning |
+| 2612.31265 | 2026-12-18 | Decentralized Agent Swarms: How Do Agents Communicate and Coordinate? |
+| 2612.31170 | 2026-12-18 | Easy Scaling with Batched Transformers |
+| 2612.31163 | 2026-12-18 | ALP-FINEv1.0: Investigating kilometre-scale super-resolution for bias-corrected climate projections over Switzerland |
+| 2612.31146 | 2026-12-18 | FlashTransducer: Memory-Efficient RNN-T with IO Awareness |
+| 2612.31122 | 2026-12-18 | External Knowledge Augmented Anomaly Detection |
+| 2612.31084 | 2026-12-18 | One Model, Two Speeds: Self-Distilling Reasoning Marginals into Calibrated Decision Modes |
+| 2612.31051 | 2026-12-18 | State-Space, Attention or Hybrid? PRIMA: A Family of Foundation Models for Protein-Protein Interactions |
+| 2612.30995 | 2026-12-18 | Beyond Weight Reconstruction: Layer-Wise Compression Sensitivity in Large Language Models |
+| 2612.30936 | 2026-12-18 | Probabilistic Reconstruction of Cosmic Fields from Galaxy Point-Cloud Data |
+| 2612.30934 | 2026-12-18 | GLOO: Hyperparameter-Free Regularization via Geometric Leave-One-Out and Layer-Wise Renormalization Group |
+| 2612.30914 | 2026-12-18 | Toward LLM-PROMs: Reconstructing Standardized Vision Health Questionnaire Scores from Open-Ended Human-AI Dialogues |
+| 2612.30823 | 2026-12-18 | Quantifying the Divergence Between Operation-Based Complexity Metrics and Measured Energy Consumption in Edge Inference |
+| 2612.30820 | 2026-12-18 | CorticAll: A Universal Intracortical Decoder For Communication BCIs |
+| 2612.30777 | 2026-12-18 | Pl@ntDINO: Learning from Crowdsourced Plant Images at Global Scale |
+| 2612.30727 | 2026-12-18 | Multiscale Localised Hodge Energy Signatures: Quantifying Topology and Geometry in Networks |
+| 2612.30694 | 2026-12-18 | Adaptive Data Analysis Beyond the Privacy Barrier |
