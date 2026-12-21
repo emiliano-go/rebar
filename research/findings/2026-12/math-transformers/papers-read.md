@@ -39,3 +39,26 @@ Depth key: `full` = theorem statements and results read from the paper HTML; `ab
 
 All entries: `https://arxiv.org/abs/<arXiv id>`.
 
+
+## Second pass, same day: citation following + recent-only queries
+
+All 983 first-pass reads excluded. Topic batch restricted to the last six months (2026-06-21 .. 2026-12-21): 9 queries, 115 unique recent records (papers-scan2.tsv). For the four full-text papers, the arXiv ids in their bibliographies were extracted from the HTML and followed: 20 cited works with metadata (citation-follow.tsv); older ones are background only.
+
+### Citation edges followed
+
+- **2607.17419** -> 2312.04927, 2402.18668, 2501.00663 (2024-12-31), 2510.05554 (2025-10-07), 2307.08691, 2502.13685, 1504.00253 (2015-04-01), 2402.01032 (2024-02-01), 2507.06211 (2025-07-08), 2505.23666 (2025-05-29), 2605.26494, 2307.08621 (2023-07-17), 2503.19786, 2505.09388, 2401.02385, 2505.19488 (2025-05-26), 2510.01450
+- **2612.03155** -> 2509.22840 (2025-09-26), 2605.05189 (2026-05-06), 2605.10795 (2026-05-11), 2407.04620, 2505.19488 (2025-05-26)
+- **2612.02459** -> 2610.08592 (2026-10-06), 2609.22415 (2026-09-18), 2608.14691 (2026-08-07), 2610.14219 (2026-10-09), 2608.11173 (2026-08-11), 2312.06635 (2023-12-11), 2510.27258 (2025-10-31)
+- **2602.04852** -> 2402.18668, 2501.12352 (2025-01-21), 2405.21060, 2312.00752, 2312.06635 (2023-12-11), 2504.19561, 2008.02217, 2503.04992
+
+### Recent papers read this pass (abstract)
+
+| # | arXiv | Date | Title | Depth | Why |
+|---|---|---|---|---|---|
+| 1 | 2612.18354 | 2026-12-11 | Thermodynamic Approach and Saddle-Dominated Capacity of the LSE Dense Associative Memory | abstract | LSE dense associative memory capacity = softmax capacity at finite temperature |
+| 2 | 2608.25034 | 2026-08-25 | On the Representational Geometry of Dynamic Programs | abstract | min-plus DP = tropical polynomial; Newton polyhedron decides path winners |
+| 3 | 2610.09056 | 2026-10-06 | A Geometry-Based Capacity Theory for Finite-Feature Associative Memory | abstract | geometry-based capacity theory for finite-feature Hebbian memory |
+| 4 | 2609.16183 | 2026-09-14 | Anatomy of Associative Recall in Fixed-State Recurrences: A Matched-State Decomposition, an Interference Wall, and a Curriculum That Breaks It | abstract | matched-state decomposition of associative recall; interference wall |
+| 5 | 2609.33093 | 2026-09-27 | How Linear Attention Remembers | abstract | how the linear-attention recurrent state stores and updates memory |
+| 6 | 2612.00075 | 2026-11-30 | Above the Critical Load: Maximizing Factual Recall in a Saturated Linear Associative Memory | abstract | what remains recallable above the critical load of a linear associative memory |
+

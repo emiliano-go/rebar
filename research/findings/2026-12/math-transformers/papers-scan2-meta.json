@@ -1,0 +1,26 @@
+{
+ "queries": {
+  "maxplus-memory": "all:\"max-plus\" AND all:\"memory\"",
+  "tropical-nn": "all:\"tropical\" AND all:\"neural\"",
+  "convex-hull": "all:\"convex hull\" AND all:\"attention\"",
+  "support-fn": "all:\"support function\" AND all:\"learning\"",
+  "logsumexp": "all:\"log-sum-exp\" AND all:\"attention\"",
+  "entropic-ot": "all:\"entropic\" AND all:\"optimal transport\" AND all:\"attention\"",
+  "assoc-capacity": "all:\"associative memory\" AND all:\"capacity\"",
+  "kernel-reg": "all:\"kernel regression\" AND all:\"attention\"",
+  "linear-recall": "all:\"linear attention\" AND all:\"recall\""
+ },
+ "counts": {
+  "maxplus-memory": 0,
+  "tropical-nn": 23,
+  "convex-hull": 9,
+  "support-fn": 21,
+  "logsumexp": 7,
+  "entropic-ot": 6,
+  "assoc-capacity": 25,
+  "kernel-reg": 1,
+  "linear-recall": 25
+ },
+ "cited": 20,
+ "recent_unique": 115
+}
