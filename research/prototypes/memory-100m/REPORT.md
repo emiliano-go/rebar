@@ -200,3 +200,23 @@ pointer copy is a recall-time mechanism.
 Sparse routing (relayed assessment): no MoE yet; sparse memory routing (per-layer n-gram
 top-k, scalar gates) is the first sparse axis, and a latent/fine-grained MoE arm is only
 tested after PLE-only beats dense in a controlled harness.
+
+## 11. PLE-only scale-up (pre-registered in `PRE_REG_SCALE.md`)
+
+12.53M active, d=384 L=6 H=8, ctx 128, 4096 tokens/step, 600 steps, 2^20 buckets, 2 seeds,
+scalar gate. Same tokens for every arm.
+
+| arm | active | table bytes | FLOPs/step | bpc mean (s0, s1) | vs dense |
+|---|---|---|---|---|---|
+| dense | 12.54M | 0 | 308G | 2.4177 (2.4063, 2.4292) | - |
+| PLE, channel gate | 12.53M | 67.1MB | 315G | 2.3806 (2.3640, 2.3972) | -1.54% |
+| PLE, **scalar gate** | 12.53M | 67.1MB | 315G | **2.3646** (2.3562, 2.3730) | **-2.20%** |
+| dense2x | 21.39M | 0 | 526G | 2.4009 (2.3930, 2.4088) | -0.70% |
+
+- Criterion 1 (>= 3% vs dense): **not met** (2.20%, inside-seed direction but below the bar).
+- Criterion 2 (<= dense2x at <= 60% FLOPs): **met** (2.3646 <= 2.4009 at 0.600 of the FLOPs).
+- Scalar is better than channel here (2.3646 vs 2.3806), consistent with the relayed note,
+  though the gap is about one seed spread.
+
+Verdict: PLE-only passes on the compute-match branch, not on the 3% branch. It is the
+compute-efficient arm; pointer copy remains an inference-time recall organ only.
