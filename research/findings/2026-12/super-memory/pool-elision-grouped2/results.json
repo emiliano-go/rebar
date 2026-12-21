@@ -1,0 +1,82 @@
+{
+ "ckpt": "/home/eclipse/Documents/GitHub/rebar/models/rebar-intent-v3d.pt",
+ "threads": 1,
+ "torch": "2.15.0+cpu",
+ "test_texts": 11,
+ "train_texts": 10,
+ "loadavg": [
+  "45.23",
+  "41.23",
+  "38.11"
+ ],
+ "param_counts": {
+  "linear_per_layer": 16384,
+  "linear_total": 131072,
+  "student_per_layer": 24576,
+  "student_total": 196608
+ },
+ "student_final_train_mse": 0.0017890832386910915,
+ "kl_fit_cpu_s": 95.351175761,
+ "speed": {
+  "pool_ms": {
+   "full": 96.00458100000253,
+   "grouped_exact": 79.83313399999759,
+   "grouped_mean_routed2": 77.90660800000637,
+   "single_top1": 37.43071099999895,
+   "mean_all4": 79.74225200000262,
+   "mean_routed2": 77.58165900000336,
+   "linear": 1.5137190000018563,
+   "student": 3.5351129999980913,
+   "pool_off": 0.09843499999817595,
+   "full_speedup": 1.0,
+   "grouped_exact_speedup": 1.2025656039008243,
+   "grouped_mean_routed2_speedup": 1.232303439523316,
+   "single_top1_speedup": 2.56486127127014,
+   "mean_all4_speedup": 1.203936164230719,
+   "mean_routed2_speedup": 1.237464914226678,
+   "linear_speedup": 63.42298735755104,
+   "student_speedup": 27.157429196762415,
+   "pool_off_speedup": 975.3094021616452
+  },
+  "pool_calls": 32,
+  "pool_rows_per_call": 64,
+  "e2e_decode": {
+   "full": {
+    "ms_per_tile_cpu": 51.308398500005126,
+    "tok_s_cpu": 1247.3591433572733,
+    "speedup": 1.0
+   },
+   "grouped_exact": {
+    "ms_per_tile_cpu": 42.48481249999969,
+    "tok_s_cpu": 1506.4206768006911,
+    "speedup": 1.2076880061552702
+   },
+   "grouped_mean_routed2": {
+    "ms_per_tile_cpu": 40.25276400000166,
+    "tok_s_cpu": 1589.9529284497671,
+    "speedup": 1.274655288267981
+   },
+   "single_top1": {
+    "ms_per_tile_cpu": 31.401009500001464,
+    "tok_s_cpu": 2038.1510346027892,
+    "speedup": 1.6339728982280883
+   },
+   "mean_routed2": {
+    "ms_per_tile_cpu": 41.19621250000449,
+    "tok_s_cpu": 1553.5408746615485,
+    "speedup": 1.245463973174707
+   },
+   "student": {
+    "ms_per_tile_cpu": 20.218640499997775,
+    "tok_s_cpu": 3165.3958138286816,
+    "speedup": 2.5376779660339066
+   },
+   "pool_off": {
+    "ms_per_tile_cpu": 15.507347000003335,
+    "tok_s_cpu": 4127.076024028239,
+    "speedup": 3.308650957510275
+   }
+  },
+  "threads": 1
+ }
+}
