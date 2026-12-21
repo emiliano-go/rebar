@@ -2124,3 +2124,31 @@ Query: CPU kernel quantization. IDs and titles; abstracts in `data/arxiv-cycle45
 | 2608.08910 | 2026-08-09 | Tied Trit-Planes: Constraining PTQTP to a Uniform Nine-Level Quantizer, with a Persistent Folded Format for Disk-Streamed Mixture- |
 | 2607.23227 | 2026-07-25 | INT8 Quantization Makes ARM Edge Inference Dispatch-Invariant |
 | 2607.21075 | 2026-07-23 | VibeVoice-ASR-BitNet Technical Report |
+
+
+## Cycle 46 fresh ingestion (20 papers)
+
+Query: weight-only quantization inference. IDs and titles; abstracts in `data/arxiv-cycle46.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.24385 | 2026-12-15 | SALTQ: Saliency-Allocated Low-Bit Trainability for Quantized LLM Fine-Tuning |
+| 2612.19368 | 2026-12-11 | ReCast: Error-Compensating Weight Shaping for Ultra-Low-Bit Quantization |
+| 2611.25971 | 2026-11-19 | Kameleo: In-Situ Activation-Precision Selection for Bit-Serial LLM Accelerators |
+| 2611.21974 | 2026-11-16 | Beyond Bitwidth: Deployment-Constrained Mixed-Precision Quantization for Multilingual LLM Inference on NVIDIA Blackwell |
+| 2610.38210 | 2026-10-28 | GAAC: Lossless KV Compression for Bandwidth-Efficient LLM Inference on Personal Devices |
+| 2610.17531 | 2026-10-13 | Towards Green AI: Evaluating Energy Efficiency for Quantized LLM Inference |
+| 2610.11226 | 2026-10-08 | When Lower Reconstruction Loss Hurts: Distributionally Robust Refinement for Low-Bit LLM Quantization |
+| 2610.07443 | 2026-10-05 | A Shape-Adaptive Architecture with Disaggregated Quantization for Efficient LLM Serving |
+| 2610.00465 | 2026-09-30 | AIR-LLM: Broadcasting AI Weights over Radio for Memory-Free Edge LLM Inference via RF Computing |
+| 2609.26333 | 2026-09-22 | Disaggregated Quantization: Specializing LLM Prefill and Decode |
+| 2609.06473 | 2026-09-06 | Steering Under Compression: Dose-Response, Capability Cost, and Failure Asymmetry in Quantized LLMs |
+| 2609.01962 | 2026-09-02 | Post-Training Ternarization of Qwen3-4B Capability, Effective Bit Budget, Storage Compression, and Deployment |
+| 2609.00450 | 2026-08-31 | HBQ: Hierarchical Scaling Block Quantization with Hardware-Efficiency-Aware Design for Accurate LLM Inference |
+| 2608.12259 | 2026-08-12 | Calibration Bets on the Past: Post-Training Quantization for Financial Time-Series Forecasting |
+| 2608.01653 | 2026-08-03 | Hadamard-Domain Model Quantization for Learned Image Coding |
+| 2607.21076 | 2026-07-23 | C-PTQ: Fisher-weighted Channel-wise Sensitivity for Post-training Quantization of MLLMs |
+| 2607.08993 | 2026-07-09 | StreamDQ: Near-Memory Weight DeQuantization in Custom HBM for Scalable AI Inference Acceleration |
+| 2607.01607 | 2026-07-02 | MxGLUT: A Reconfigurable LUT-Centric Broadcast Dataflow Accelerator for Mixed-Precision GEMM |
+| 2606.23419 | 2026-06-22 | GRINQH: Graded Input-based Quantization Hierarchy for Efficient LLM Generation |
+| 2606.07819 | 2026-06-05 | Joint Structural Pruning and Mixed-Precision Quantization for LLM Compression |

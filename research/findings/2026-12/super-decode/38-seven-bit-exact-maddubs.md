@@ -1,0 +1,39 @@
+# 38 - Exact `maddubs` via 7-bit weights, folded scales and a zero-point correction
+
+**Cycle 46. Kernel-path mechanism. Lean-checked bounds; code probe pending.**
+
+## Claim
+The fast 8-bit `vpmaddubsw` path is inexact because raw u8 x s8 pairs saturate i16. Three Lean-checked facts give an exact fast path: (1) a 7-bit weight (|w| <= 63) with a full u8 activation cannot saturate (2 * 255 * 63 = 32,130 < 32,767); (2) folding a per-row scale out of the inner loop is exact; (3) the zero-point correction `sum (x-128)*w = sum x*w - 128*sum w` is exact. So 7-bit weights + u8 activations + folded scale + correction is an exact integer contract on the same instruction class.
+
+## Fresh ingestion (cycle 46, 20 papers recorded in papers-read)
+Query: weight-only quantization inference. Relevant reads: 2612.19368 ReCast (error-compensating weight shaping for ultra-low-bit), 2611.25971 Kameleo (in-situ activation-precision selection), 2611.21974 Beyond Bitwidth (deployment-constrained mixed precision), 2610.38210 GAAC (lossless KV compression on personal devices), 2610.17531 energy of quantized inference.
+
+## Novelty vs prior work
+RegLUT/FairyFuse block registers for ternary kernels; the int8-shard test used full 8-bit `maddubs` and hit saturation (KL 0.054, 13/16). This is the first proposal to make the *fast* instruction exact by shrinking the weight to 7 bits and proving the pair bound, instead of falling back to the scalar exact path (KL 0.00131 but slow) or accepting the 7-bit fast path's 0.00695.
+
+## Mechanism
+- Weights per output row: s7 in [-63, 63] with one f32 scale.
+- Activations: u8 with zero point 128.
+- Inner loop: `vpmaddubsw` (u8 x s7), `vpmaddwd` with ones, i32 accumulate.
+- Epilogue: `y = scale * (acc - 128 * sum_w)`; `sum_w` is precomputed per output row, and `scale` is folded once (exact by `fold_scale`).
+
+## Expected effects
+- Exactness: KL 0 by construction against the dequantized integer reference (weight quantization error remains, expected 0.002-0.006 from 7-bit).
+- Speed: same instruction count as the fast 8-bit path, so the kernel ratio should stay near YMM8/YMM16's 3.33-3.45x at 1t; the integrated epilogue cost is unchanged.
+- Bytes: 7-bit packing is 12.5% smaller than int8 if packed; otherwise same 1 byte.
+
+## Falsifiable predictions (pre-registered)
+1. The 7-bit `maddubs` output is bit-identical to an f32 dequantized reference of the same 7-bit weights (KL 0, 16/16).
+2. Its weight-only KL is between the measured 8-bit exact (0.00131) and 7-bit fast (0.00695), i.e. 0.002-0.006.
+3. Kernel speed is within 10% of the 8-bit `maddubs` fast path (same instruction count).
+4. Integrated e2e stays below 1.5x unless the epilogue is fixed; this mechanism fixes exactness, not the epilogue.
+
+**Kill criteria:** weight-only KL > 0.01; kernel <1.5x exact scalar; battery regression.
+
+## Lean validation (headless, `lean WeightMath.lean`, exit 0)
+- `fold_scale`: `sum ((w*s)*x) = s * sum (w*x)`.
+- `pair_bound_7bit`: `a*b + c*d <= 32767` for `a,c <= 255`, `b,d <= 63`.
+- `KernelMath.lean` (exit 0) has the zero-point identity and the centered pair bound.
+
+## Residual
+No code probe yet: the next step is a YMM8 7-bit `maddubs` variant in the standalone kernel harness, comparing parity and speed against the 8-bit fast and exact scalar paths. The epilogue result from 2153ca56 still decides the integrated path.
