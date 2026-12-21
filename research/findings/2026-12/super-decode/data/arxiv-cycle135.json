@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.31026",
+  "title": "A Neuron Is Not a Feature, and a Feature Has No Edge: Building Elements in One Block of FLUX.2",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30943",
+  "title": "Likelihood Learning via Measurement Plug-and-Play for Inverse Problems",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30829",
+  "title": "Score Learning for Riemannian Diffusion Models via Malliavin Calculus",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30701",
+  "title": "A Bias-Variance Perspective on Diffusion Models and Flow Matching",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30119",
+  "title": "Personalized Federated Diffusion for Client-Specific Distribution Estimation",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30083",
+  "title": "One Advantage, Many Denoising Steps: Credit Assignment in Flow-VLA Reinforcement Learning",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30031",
+  "title": "ChronoSync: Recovering Long-Horizon Coupled Dynamics via Cross-Field Synchronization of Decoupled Diffusion Models",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29864",
+  "title": "KDDM:Kuramoto Decision Diffusion Models",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29437",
+  "title": "Joint Discrete Diffusion",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29191",
+  "title": "DualWM: Feature-Space Planning and Video Generation from a Single Diffusion Network",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29037",
+  "title": "DirectAct: Action Experts Can Just Predict the Action Chunk without Denoising",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28815",
+  "title": "Denoising L\u00e9vy Scores for Generative Modeling",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28745",
+  "title": "Two-Stage Hidden-State Safety Monitoring for Masked Diffusion Language Models",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28196",
+  "title": "Query-Structured Diffusion for Irregular Multivariate Time Series Forecasting",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.27924",
+  "title": "What Limits Few-Step Diffusion Bridge Sampling?",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.27657",
+  "title": "Phase-MoE: A Co-Design to Bound the Expert Explosion in Block Diffusion Language Models",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.26556",
+  "title": "Conditioning Placement and Inter-Agent Propagation in Joint Diffusion Models",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.26420",
+  "title": "Mean-teacher-guided iterative data refinement for self-supervised distributed acoustic sensing data denoising",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.26392",
+  "title": "Draft the Gap: Faster Diffusion Sampling by Predicting the Response to Noise",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.26156",
+  "title": "DiffuSchEd: Encoder-only Diffusion for Job Shop Scheduling in Latent Solution Space",
+  "published": "2026-12-16"
+ }
+]
