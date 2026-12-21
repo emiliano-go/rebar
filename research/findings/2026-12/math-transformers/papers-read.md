@@ -85,3 +85,19 @@ Recent-only window kept (2026-06-21 .. 2026-12-21). Citation following from the 
 | 5 | 2610.22923 | 2026-10-16 | Asymmetric multiscalar fixed points from equiangular tight frames | abstract | equiangular tight frames as fixed points |
 | 6 | 2609.16827 | 2026-09-15 | Information Geometric Self-Organization at the Edge of Stability in High-Capacity Kernel Associative Memories | abstract | information geometry of high-capacity kernel associative memories |
 
+
+## Fourth pass, same day: carry / needle / streaming
+
+Recent-only window kept (2026-06-21 .. 2026-12-21). Citation following from the cycle-3 reads: 12 cited works with metadata (citation-follow4.tsv). Eight new queries (needle in a haystack, long-context recall, KV-cache compression, streaming attention, compressive memory, recurrent memory, copying, induction heads) gave 187 unique recent records (papers-scan24.tsv).
+
+### Recent papers read this pass (abstract)
+
+| # | arXiv | Date | Title | Depth | Why |
+|---|---|---|---|---|---|
+| 1 | 2612.23871 | 2026-12-15 | Which Evicted Tokens Should a Constant-Memory Model Keep? Heavy-Hitter Guarantees for Streaming Attention | abstract | heavy-hitter guarantees for evicted KV in constant-memory streaming attention |
+| 2 | 2610.41850 | 2026-10-30 | Dynamical Memory Transformer: Selective Recurrent Memories with Constant Cost Attention | abstract | selective recurrent memories at constant attention cost |
+| 3 | 2610.26722 | 2026-10-19 | Copying Under Repetition: From Prefix Matching to Position Hashing | abstract | two-layer transformer copying under repetition, prefix matching vs position hashing |
+| 4 | 2611.17162 | 2026-11-12 | Symmetry in Time: A Representation Theory of Linear Recurrent Memory | abstract | representation theory of linear recurrent memory (commuting diagonal recurrences) |
+| 5 | 2610.19373 | 2026-10-14 | Evaluating Compressed Memory: Dependence, Utility, and Content Benefit | abstract | what compressed memory actually contributes, with trained no-memory controls |
+| 6 | 2612.10052 | 2026-12-06 | Training at Long Context via an Adaptive-Size Refreshable Memory | abstract | adaptive-size refreshable memory for long-context training |
+
