@@ -1600,3 +1600,89 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 1911.02150 | Fast Transformer Decoding: One Write-Head is All You Need | 2019-11-06 | C | 2609.28870 |
 | 1706.03762 | Attention is All you Need | 2017-06-12 | C | 2609.28870 |
 | 1512.00727 | TinyLFU: A Highly Efficient Cache Admission Policy | 2014-02-12 | C | 2609.28870 |
+
+## Cycle 23 fresh arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+26 new records from recent-only queries on prefill scheduling/admission/idle serving plus certified views. Depth **A** = abstract screened.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2612.26085 | EvoDP: Capacity- and Prefix-Aware Decode Rank Scheduling for Disaggregated LLM Serving | 2026-12-16 | A | https://arxiv.org/abs/2612.26085 |
+| 2612.14381 | CARTA: Coordinating Session Admission, Context Compaction, and Cache Eviction for Memory-Constrained LLM Agent Serving | 2026-12-09 | A | https://arxiv.org/abs/2612.14381 |
+| 2612.03838 | MiniMesh: Breaking Interconnect, DVFS, and Routing Walls for Distributed LLM Inference on Commodity Apple Silicon Clusters | 2026-12-02 | A | https://arxiv.org/abs/2612.03838 |
+| 2611.36385 | Falcon: Fast, Lightweight, and Robust Cascade for Oracle-Efficient Semantic Filtering | 2026-11-26 | A | https://arxiv.org/abs/2611.36385 |
+| 2611.18459 | Callo: Serving Cache-Miss Requests with Speculative Decoding on Invalidated KV under Prefill-Decode Disaggregation | 2026-11-13 | A | https://arxiv.org/abs/2611.18459 |
+| 2611.15463 | Right Answers, Inconsistent Evidence: Source-Level Counterfactual Auditing of Large Audio-Language Models | 2026-11-11 | A | https://arxiv.org/abs/2611.15463 |
+| 2611.07464 | FINCOSMOS: An Open-World Evaluation Paradigm for Agents in Finance | 2026-11-05 | A | https://arxiv.org/abs/2611.07464 |
+| 2612.30744 | Caesura: SLO-Aware Prefill Scheduling with Release-Aware Rollout for Bursty Traffic | 2026-11-04 | A | https://arxiv.org/abs/2612.30744 |
+| 2611.05612 | Whiel: A Neurosymbolic Platform for Certified Relational Program Verification | 2026-11-03 | A | https://arxiv.org/abs/2611.05612 |
+| 2610.39852 | DWISE: Denoising Workload-Informed Scheduling Engine | 2026-10-29 | A | https://arxiv.org/abs/2610.39852 |
+| 2612.27248 | Compile-on-Read or Compile-on-Write? A Hybrid Context Graph for Agentic Retrieval | 2026-10-27 | A | https://arxiv.org/abs/2612.27248 |
+| 2610.37982 | Revision-Bound Evidence Cuts: Authenticated Queries and Contextual Witness Capacity | 2026-10-27 | A | https://arxiv.org/abs/2610.37982 |
+| 2610.37055 | Blindfold: Keeping the Audit Coin Secret from LLM Agents | 2026-10-27 | A | https://arxiv.org/abs/2610.37055 |
+| 2610.29229 | Cache Locally, Recompute Selectively for Streaming Video Understanding | 2026-10-21 | A | https://arxiv.org/abs/2610.29229 |
+| 2610.19474 | When Agent Memory Needs to Compute: Evidence Access and Executable Aggregation | 2026-10-14 | A | https://arxiv.org/abs/2610.19474 |
+| 2610.14255 | Simulate Before You Scale: High-Fidelity LLM Inference Planning Without GPUs | 2026-10-09 | A | https://arxiv.org/abs/2610.14255 |
+| 2610.12768 | Semantic Views: Certified Reuse of LLM Labels Across Semantic Queries | 2026-10-08 | A | https://arxiv.org/abs/2610.12768 |
+| 2609.32456 | Seeing Parts, Reasoning about Worlds: Visual Inference under Partial Observation | 2026-09-26 | A | https://arxiv.org/abs/2609.32456 |
+| 2609.30017 | Canopy: Exploiting Piecewise Smooth Tree Priors for Multi-Fidelity Bandits | 2026-09-24 | A | https://arxiv.org/abs/2609.30017 |
+| 2609.28693 | Progressive Skill Discovery as Access Control for Tool-Using LLM Agents: Structural Governance through Role-Scoped Capability Delivery | 2026-09-23 | A | https://arxiv.org/abs/2609.28693 |
+| 2609.01466 | Parsing the Stream: A Live Trace Model for Long-Horizon Agents and Their Observers | 2026-09-01 | A | https://arxiv.org/abs/2609.01466 |
+| 2608.21927 | Bi-EZP: LLM-Guided Bilevel Program Evolution for Ensemble Zero-Cost Proxy Discovery | 2026-08-22 | A | https://arxiv.org/abs/2608.21927 |
+| 2608.11181 | How to Verify Probabilistic Consistency of Predictive Models | 2026-08-11 | A | https://arxiv.org/abs/2608.11181 |
+| 2607.28848 | DeltaServe: Host-Agnostic Co-Serving of Inference and Fine-Tuning for LLMs | 2026-07-30 | A | https://arxiv.org/abs/2607.28848 |
+| 2607.04735 | Identifiability of Relational Queries in Multi-View Pretraining | 2026-07-06 | A | https://arxiv.org/abs/2607.04735 |
+| 2606.29565 | Speculative Pre-Positioning: Decoding Stateful Sessions to the Next Decision Point Off the Critical Path | 2026-06-28 | A | https://arxiv.org/abs/2606.29565 |
+
+### Citation follow from cycle-23 seed (2611.18459 speculative cache-miss serving)
+
+46 references via Semantic Scholar; 4 recent. Depth **C** = metadata screened.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2609.26779 | CliffCompaction: Cost-Efficient Compaction for Long-Horizon Coding Agents | 2026-09-22 | C* | 2611.18459 |
+| 2609.17983 | Contiguity, Not Importance: Budgeted Repair of Stale KV Caches After Document Edits | 2026-09-16 | C* | 2611.18459 |
+| 2609.26219 | PatchKV: Efficient KV Cache Recovery for Dynamically Edited LLM Contexts | 2026-08-18 | C* | 2611.18459 |
+| 2607.01831 | Lynx: Progressive Speculative Quantization for accelerating KV Transfer in Long-Context Inference | 2026-07-02 | C* | 2611.18459 |
+| 2606.17016 | TokenPilot: Cache-Efficient Context Management for LLM Agents | 2026-06-15 | C | 2611.18459 |
+| 2605.21312 | Frontier: Towards Comprehensive and Accurate LLM Inference Simulation | 2026-05-20 | C | 2611.18459 |
+| 2605.17613 | VeriCache: Turning Lossy KV Cache into Lossless LLM Inference | 2026-05-17 | C | 2611.18459 |
+| 2607.21604 | AgentKVShift: Efficient KV Cache Reuse for Agentic Memory Systems | 2026-05-15 | C | 2611.18459 |
+| 2604.20779 | SWE-chat: Coding Agent Interactions From Real Users in the Wild | 2026-04-22 | C | 2611.18459 |
+| 2603.13358 | Not All Prefills Are Equal: PPD Disaggregation for Multi-turn LLM Serving | 2026-03-09 | C | 2611.18459 |
+| 2602.23036 | LLMServingSim 2.0: A Unified Simulator for Heterogeneous and Disaggregated LLM Serving Infrastructure | 2026-02-26 | C | 2611.18459 |
+| 2602.14516 | Efficient Multi-round LLM Inference over Disaggregated Serving | 2026-02-16 | C | 2611.18459 |
+| 2512.01278 | Accelerating Large-Scale Reasoning Model Inference with Sparse Self-Speculative Decoding | 2025-12-01 | C | 2611.18459 |
+| 2511.03475 | ContextPilot: Fast Long-Context Inference via Context Reuse | 2025-11-05 | C | 2611.18459 |
+| 2511.02230 | Continuum: Efficient and Robust Multi-Turn LLM Agent Scheduling with KV Cache Time-to-Live | 2025-11-04 | C | 2611.18459 |
+| 2509.23586 | Reducing Cost of LLM Agents with Trajectory Reduction | 2025-09-28 | C | 2611.18459 |
+| 2509.09677 | The Illusion of Diminishing Returns: Measuring Long Horizon Execution in LLMs | 2025-09-11 | C | 2611.18459 |
+| 2508.21433 | The Complexity Trap: Simple Observation Masking Is as Efficient as LLM Summarization for Agent Context Management | 2025-08-29 | C | 2611.18459 |
+| 2507.07400 | KVFlow: Efficient Prefix Caching for Accelerating LLM-Based Multi-Agent Workflows | 2025-07-09 | C | 2611.18459 |
+| 2505.06120 | LLMs Get Lost In Multi-Turn Conversation | 2025-05-09 | C | 2611.18459 |
+| 2502.10424 | QuantSpec: Self-Speculative Decoding with Hierarchical Quantized KV Cache | 2025-02-05 | C | 2611.18459 |
+| 2412.10319 | SCBench: A KV Cache-Centric Analysis of Long-Context Methods | 2024-12-13 | C | 2611.18459 |
+| 2410.15332 | EPIC: Efficient Position-Independent Caching for Serving Large Language Models | 2024-10-20 | C | 2611.18459 |
+| 2408.11049 | MagicDec: Breaking the Latency-Throughput Tradeoff for Long Context Generation with Speculative Decoding | 2024-08-20 | C | 2611.18459 |
+| 2408.00741 | DynamoLLM: Designing LLM Inference Clusters for Performance and Energy Efficiency | 2024-08-01 | C | 2611.18459 |
+| 2406.16858 | EAGLE-2: Faster Inference of Language Models with Dynamic Draft Trees | 2024-06-24 | C | 2611.18459 |
+| 2405.16444 | CacheBlend: Fast Large Language Model Serving for RAG with Cached Knowledge Fusion | 2024-05-26 | C | 2611.18459 |
+| 2405.05465 | Vidur: A Large-Scale Simulation Framework For LLM Inference | 2024-05-08 | C | 2611.18459 |
+| 2405.15793 | SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering | 2024-05-06 | C | 2611.18459 |
+| 2404.11912 | TriForce: Lossless Acceleration of Long Sequence Generation with Hierarchical Speculative Decoding | 2024-04-18 | C | 2611.18459 |
+| 2403.19708 | Cost-Efficient Large Language Model Serving for Multi-turn Conversations with CachedAttention | 2024-03-23 | C | 2611.18459 |
+| 2403.02310 | Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve | 2024-03-04 | C | 2611.18459 |
+| 2402.01869 | InferCept: Efficient Intercept Support for Augmented Large Language Model Inference | 2024-02-02 | C | 2611.18459 |
+| 2401.15077 | EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty | 2024-01-26 | C | 2611.18459 |
+| 2401.10774 | Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads | 2024-01-19 | C | 2611.18459 |
+| 2401.09670 | DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving | 2024-01-18 | C | 2611.18459 |
+| 2312.07104 | SGLang: Efficient Execution of Structured Language Model Programs | 2023-12-12 | C | 2611.18459 |
+| 2311.18677 | Splitwise: Efficient Generative LLM Inference Using Phase Splitting | 2023-11-30 | C | 2611.18459 |
+| 2311.04934 | Prompt Cache: Modular Attention Reuse for Low-Latency Inference | 2023-11-07 | C | 2611.18459 |
+| 2310.08560 | MemGPT: Towards LLMs as Operating Systems | 2023-10-12 | C | 2611.18459 |
+| 2310.06770 | SWE-bench: Can Language Models Resolve Real-World GitHub Issues? | 2023-10-10 | C | 2611.18459 |
+| 2309.06180 | Efficient Memory Management for Large Language Model Serving with PagedAttention | 2023-09-12 | C | 2611.18459 |
+| 2307.03172 | Lost in the Middle: How Language Models Use Long Contexts | 2023-07-06 | C | 2611.18459 |
+| 2302.01318 | Accelerating Large Language Model Decoding with Speculative Sampling | 2023-02-02 | C | 2611.18459 |
+| 2211.17192 | Fast Inference from Transformers via Speculative Decoding | 2022-11-30 | C | 2611.18459 |
+| 1207.5625 | Rerandomization to improve covariate balance in experiments | 2012-04-01 | C | 2611.18459 |

@@ -1,0 +1,278 @@
+[
+ {
+  "seed": "2611.18459",
+  "id": "2609.26779",
+  "title": "CliffCompaction: Cost-Efficient Compaction for Long-Horizon Coding Agents",
+  "date": "2026-09-22"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2609.17983",
+  "title": "Contiguity, Not Importance: Budgeted Repair of Stale KV Caches After Document Edits",
+  "date": "2026-09-16"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2609.26219",
+  "title": "PatchKV: Efficient KV Cache Recovery for Dynamically Edited LLM Contexts",
+  "date": "2026-08-18"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2607.01831",
+  "title": "Lynx: Progressive Speculative Quantization for accelerating KV Transfer in Long-Context Inference",
+  "date": "2026-07-02"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2606.17016",
+  "title": "TokenPilot: Cache-Efficient Context Management for LLM Agents",
+  "date": "2026-06-15"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2605.21312",
+  "title": "Frontier: Towards Comprehensive and Accurate LLM Inference Simulation",
+  "date": "2026-05-20"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2605.17613",
+  "title": "VeriCache: Turning Lossy KV Cache into Lossless LLM Inference",
+  "date": "2026-05-17"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2607.21604",
+  "title": "AgentKVShift: Efficient KV Cache Reuse for Agentic Memory Systems",
+  "date": "2026-05-15"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2604.20779",
+  "title": "SWE-chat: Coding Agent Interactions From Real Users in the Wild",
+  "date": "2026-04-22"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2603.13358",
+  "title": "Not All Prefills Are Equal: PPD Disaggregation for Multi-turn LLM Serving",
+  "date": "2026-03-09"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2602.23036",
+  "title": "LLMServingSim 2.0: A Unified Simulator for Heterogeneous and Disaggregated LLM Serving Infrastructure",
+  "date": "2026-02-26"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2602.14516",
+  "title": "Efficient Multi-round LLM Inference over Disaggregated Serving",
+  "date": "2026-02-16"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2512.01278",
+  "title": "Accelerating Large-Scale Reasoning Model Inference with Sparse Self-Speculative Decoding",
+  "date": "2025-12-01"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2511.03475",
+  "title": "ContextPilot: Fast Long-Context Inference via Context Reuse",
+  "date": "2025-11-05"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2511.02230",
+  "title": "Continuum: Efficient and Robust Multi-Turn LLM Agent Scheduling with KV Cache Time-to-Live",
+  "date": "2025-11-04"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2509.23586",
+  "title": "Reducing Cost of LLM Agents with Trajectory Reduction",
+  "date": "2025-09-28"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2509.09677",
+  "title": "The Illusion of Diminishing Returns: Measuring Long Horizon Execution in LLMs",
+  "date": "2025-09-11"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2508.21433",
+  "title": "The Complexity Trap: Simple Observation Masking Is as Efficient as LLM Summarization for Agent Context Management",
+  "date": "2025-08-29"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2507.07400",
+  "title": "KVFlow: Efficient Prefix Caching for Accelerating LLM-Based Multi-Agent Workflows",
+  "date": "2025-07-09"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2505.06120",
+  "title": "LLMs Get Lost In Multi-Turn Conversation",
+  "date": "2025-05-09"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2502.10424",
+  "title": "QuantSpec: Self-Speculative Decoding with Hierarchical Quantized KV Cache",
+  "date": "2025-02-05"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2412.10319",
+  "title": "SCBench: A KV Cache-Centric Analysis of Long-Context Methods",
+  "date": "2024-12-13"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2410.15332",
+  "title": "EPIC: Efficient Position-Independent Caching for Serving Large Language Models",
+  "date": "2024-10-20"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2408.11049",
+  "title": "MagicDec: Breaking the Latency-Throughput Tradeoff for Long Context Generation with Speculative Decoding",
+  "date": "2024-08-20"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2408.00741",
+  "title": "DynamoLLM: Designing LLM Inference Clusters for Performance and Energy Efficiency",
+  "date": "2024-08-01"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2406.16858",
+  "title": "EAGLE-2: Faster Inference of Language Models with Dynamic Draft Trees",
+  "date": "2024-06-24"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2405.16444",
+  "title": "CacheBlend: Fast Large Language Model Serving for RAG with Cached Knowledge Fusion",
+  "date": "2024-05-26"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2405.05465",
+  "title": "Vidur: A Large-Scale Simulation Framework For LLM Inference",
+  "date": "2024-05-08"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2405.15793",
+  "title": "SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering",
+  "date": "2024-05-06"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2404.11912",
+  "title": "TriForce: Lossless Acceleration of Long Sequence Generation with Hierarchical Speculative Decoding",
+  "date": "2024-04-18"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2403.19708",
+  "title": "Cost-Efficient Large Language Model Serving for Multi-turn Conversations with CachedAttention",
+  "date": "2024-03-23"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2403.02310",
+  "title": "Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve",
+  "date": "2024-03-04"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2402.01869",
+  "title": "InferCept: Efficient Intercept Support for Augmented Large Language Model Inference",
+  "date": "2024-02-02"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2401.15077",
+  "title": "EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty",
+  "date": "2024-01-26"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2401.10774",
+  "title": "Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads",
+  "date": "2024-01-19"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2401.09670",
+  "title": "DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving",
+  "date": "2024-01-18"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2312.07104",
+  "title": "SGLang: Efficient Execution of Structured Language Model Programs",
+  "date": "2023-12-12"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2311.18677",
+  "title": "Splitwise: Efficient Generative LLM Inference Using Phase Splitting",
+  "date": "2023-11-30"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2311.04934",
+  "title": "Prompt Cache: Modular Attention Reuse for Low-Latency Inference",
+  "date": "2023-11-07"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2310.08560",
+  "title": "MemGPT: Towards LLMs as Operating Systems",
+  "date": "2023-10-12"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2310.06770",
+  "title": "SWE-bench: Can Language Models Resolve Real-World GitHub Issues?",
+  "date": "2023-10-10"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2309.06180",
+  "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+  "date": "2023-09-12"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2307.03172",
+  "title": "Lost in the Middle: How Language Models Use Long Contexts",
+  "date": "2023-07-06"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2302.01318",
+  "title": "Accelerating Large Language Model Decoding with Speculative Sampling",
+  "date": "2023-02-02"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "2211.17192",
+  "title": "Fast Inference from Transformers via Speculative Decoding",
+  "date": "2022-11-30"
+ },
+ {
+  "seed": "2611.18459",
+  "id": "1207.5625",
+  "title": "Rerandomization to improve covariate balance in experiments",
+  "date": "2012-04-01"
+ }
+]

@@ -1096,3 +1096,50 @@ Versioned idle speculation: nospec p50 7.2 ms; unversioned 1.3 ms (5.54x) with 5
 - The real version-gate numbers are from one checkpoint and one host.
 - The synthetic timeline is 80 requests (72 measured); p99 is always a prefill, so p99 cannot separate policies at this granularity.
 - Fresh ingestion is abstract-level; citation follow is reference-metadata level.
+
+---
+
+# Cycle 23 - real idle-time speculation: p50 survives, p99 does not
+
+Date 2026-12-21.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan14.py`, exit 0: 26 new records, all submitted 2026-06-21..2026-12-21 (prefill scheduling, admission, idle serving, certified views) in `fresh-ingest14.json`.
+- `follow_refs14.py`, exit 0: 46 references from speculative cache-miss serving (2611.18459); 4 recent (`citation-follow14.json`).
+
+## Measured: oracle idle prefetch on the real clockbench
+
+Test-code worktree `/data/agent-work/wt-super-memory/clocks-idle` at clock commit `a00b7dd9`; `clockbench` extended with `--idle-spec` and `--gap-ms`. Before each request, the oracle prefills that request's own prompt into the scoped cache during the preceding gap.
+
+Commands/exits: worktree add 0; `cargo build --release --bin clockbench` 0 (1m05s); three clockbench runs 0.
+
+Tagged-consumer, 6 MiB, 72 measured requests:
+
+| Run | Hit rate | Stale | Parity fail | p50 | p99 | Overflow |
+|---|---|---|---|---|---|---|
+| baseline | 50.0% | 0 | 0 | 3.56 | 413.16 | - |
+| idle, gap 20 ms | 91.7% | 0 | 0 | **1.77** (2.01x) | 236.55 (1.75x) | **79/79** |
+| idle, gap 1000 ms | **94.4%** | **0** | **0** | **2.04** (1.75x) | 476.45 (0.87x) | **0** |
+
+Pre-registered gate: survive if p50 >= 1.3x and stale = 0; kill otherwise. **p50 survives (1.75x, 0 stale)**. p99 is **not** demonstrated (0.87x). The gap-20 p99 gain is invalid because every speculative prefill (~400 ms average) overflowed the 20 ms gap; at a 1000 ms gap, overflow is 0.
+
+## Reading
+
+The mechanism works on real hardware for the median: oracle idle prefetch converts most misses into hits with byte-parity restores. It does not fix the tail, because p99 is a prefill on the remaining misses; admission control, not speculation, is the tail lever. The practical constraint is the gap: idle speculation is free only when the agent is idle for hundreds of milliseconds, which tool calls and thinking pauses can provide but a tight loop cannot. The oracle predictor is an upper bound.
+
+## Lean
+
+`~/.elan/bin/lean Speculation.lean`, Lean 4.37.1 core, exit 0. Proves a hit never costs more TTFT than a miss (`hit_le_miss`), zero overflow when the gap covers the prefill (`no_overflow`), and positive overflow otherwise (`overflow_positive`). No Lean GUI.
+
+## Next
+
+- Measure a real predictor's hit rate and version-match rate on agent traces.
+- Tail: admission/eviction, not speculation.
+- Outcome-credited retention remains modeled.
+
+## Residual
+
+- One checkpoint, shared host; baseline p50 3.56 vs the earlier saved 1.44 is host variance, so only within-run ratios are used.
+- The 1 s gap is artificial; the workload is not real.
+- Oracle prefetch uses the exact next scope, so stale = 0 by construction: this measures the harness and the ceiling, not a predictor.
