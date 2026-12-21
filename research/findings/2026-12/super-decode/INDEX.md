@@ -680,3 +680,31 @@ Fresh ingestion this cycle: see papers-read (small language model inference CPU 
 ```
 
 OpenAlex citation follow for 2612.13263: matched work https://openalex.org/W7249967650, 31 referenced works (e.g. W222053410 W2101105183 W2119727789 W2550821151 W2758950307).
+
+
+# Cycle 66: document-level held-out split (ternary)
+
+```json
+{
+ "dense": [
+  4.796,
+  4.7225,
+  4.3457,
+  4.6179,
+  4.5181
+ ],
+ "ternary": [
+  4.6186,
+  4.6752,
+  4.4104,
+  4.6506,
+  4.4705
+ ],
+ "dense_mean": 4.6,
+ "ternary_mean": 4.5651,
+ "gap_bpb": -0.0349,
+ "verdict": "keep"
+}
+```
+
+OpenAlex promoted cited work W222053410: 'Statistical Significance Tests for Machine Translation Evaluation.' (2004-07-01).
