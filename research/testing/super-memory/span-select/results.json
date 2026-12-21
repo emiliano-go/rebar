@@ -1,0 +1,15 @@
+{
+ "n": 261,
+ "candidate_recall": 0.5402298850574713,
+ "mean_candidates": 308.0191570881226,
+ "subset_base_em": 0.4061302681992337,
+ "selector_top1_em": 0.04980842911877394,
+ "override_em_subset": 0.4061302681992337,
+ "coverage_override": 0.0,
+ "overall_base_em": 0.26170212765957446,
+ "overall_override_em": 0.26170212765957446,
+ "judge_base": 0.3574468085106383,
+ "judge_override": 0.3574468085106383,
+ "answered_base": 384,
+ "answered_override": 384
+}
