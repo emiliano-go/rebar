@@ -943,3 +943,18 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - Fresh ingestion after one timeout retry: 10 recent (all within 6 months; 0 older background) recorded in papers-read (data/arxiv-cycle86.json).
 - Citation follow (Semantic Scholar): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649 2610.38822).
 - No duplicate job.
+
+
+---
+
+# Cycle 87: concatenated hierarchical head - no improvement (closed)
+
+| arm | mean BPB | spread | vs dense |
+|---|---|---|---|
+| dense | 3.5332 | 0.1146 | 0 |
+| mtp_hier | 3.3735 | 0.0469 | -0.1598 |
+| mtp_hier_cat | 3.3946 | 0.0560 | -0.1386 |
+
+- Pre-registered comparator was mtp_hier (KEEP <=3.3235, KILL >=3.4235 or inside spread). mtp_hier_cat is 0.0211 WORSE than mtp_hier and the difference is inside both spreads -> no improvement; the concatenation variant is closed. mtp_hier (3.3735) remains the best mechanism.
+- Fresh ingestion after one timeout retry: 10 recent (all within 6 months; 0 older background), recorded in papers-read (data/arxiv-cycle87.json).
+- Citation follow (Semantic Scholar): 2612.19421, 20 references, 20 arXiv IDs (2612.03418 2611.33896 2611.30205 2611.19896 2611.19649 2610.38822).
