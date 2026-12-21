@@ -1,0 +1,62 @@
+{
+ "hebb/N32": {
+  "diag_acc": 1.0,
+  "perm_full": 1.0,
+  "perm_item_acc": 1.0
+ },
+ "hebb/N64": {
+  "diag_acc": 1.0,
+  "perm_full": 0.84,
+  "perm_item_acc": 0.9975
+ },
+ "hebb/N128": {
+  "diag_acc": 1.0,
+  "perm_full": 0.0,
+  "perm_item_acc": 0.6584375
+ },
+ "hebb/N256": {
+  "diag_acc": 1.0,
+  "perm_full": 0.0,
+  "perm_item_acc": 0.209375
+ },
+ "psd/N32": {
+  "diag_acc": 1.0,
+  "perm_full": 1.0,
+  "perm_item_acc": 1.0
+ },
+ "psd/N64": {
+  "diag_acc": 1.0,
+  "perm_full": 1.0,
+  "perm_item_acc": 1.0
+ },
+ "psd/N128": {
+  "diag_acc": 1.0,
+  "perm_full": 1.0,
+  "perm_item_acc": 1.0
+ },
+ "psd/N256": {
+  "diag_acc": 1.0,
+  "perm_full": 1.0,
+  "perm_item_acc": 1.0
+ },
+ "ls/N32": {
+  "diag_acc": 1.0,
+  "perm_full": 1.0,
+  "perm_item_acc": 1.0
+ },
+ "ls/N64": {
+  "diag_acc": 1.0,
+  "perm_full": 0.96,
+  "perm_item_acc": 0.999375
+ },
+ "ls/N128": {
+  "diag_acc": 1.0,
+  "perm_full": 0.0,
+  "perm_item_acc": 0.654375
+ },
+ "ls/N256": {
+  "diag_acc": 1.0,
+  "perm_full": 0.0,
+  "perm_item_acc": 0.21109375
+ }
+}

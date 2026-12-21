@@ -1,0 +1,12 @@
+{
+ "queries": {
+  "ple": "all:\"per-layer\" AND all:\"n-gram\"",
+  "mem-scaling": "all:\"memory\" AND all:\"scaling law\""
+ },
+ "counts": {
+  "ple": 3,
+  "mem-scaling": 25
+ },
+ "cited": 4,
+ "recent_unique": 28
+}

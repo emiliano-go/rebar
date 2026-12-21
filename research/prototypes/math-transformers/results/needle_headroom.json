@@ -1,0 +1,26 @@
+{
+ "marker/local": {
+  "ce": 13.826382637023926,
+  "needle_mass_last_block": 0.0051537915132939816
+ },
+ "marker/far": {
+  "ce": 14.973824501037598,
+  "needle_mass_last_block": 0.0
+ },
+ "marker/absent": {
+  "ce": 14.956238746643066,
+  "needle_mass_last_block": 0.0
+ },
+ "phrase/local": {
+  "ce": 24.098346710205078,
+  "needle_mass_last_block": 0.08658504486083984
+ },
+ "phrase/far": {
+  "ce": 23.013134002685547,
+  "needle_mass_last_block": 0.0
+ },
+ "phrase/absent": {
+  "ce": 22.96887969970703,
+  "needle_mass_last_block": 0.0
+ }
+}

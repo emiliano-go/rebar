@@ -1,0 +1,39 @@
+{
+ "learnedb/N512/s555": {
+  "perm_full": 0.4,
+  "perm_item": 0.9970703125,
+  "beta_mean": 2.8592422008514404,
+  "beta_min": 1.5376044511795044,
+  "beta_max": 6.379626750946045
+ },
+ "psd/N512/s101": {
+  "diag": 1.0,
+  "perm_full": 0.3,
+  "perm_item": 0.99765625
+ },
+ "psd/N512/s102": {
+  "diag": 1.0,
+  "perm_full": 0.4,
+  "perm_item": 0.99765625
+ },
+ "psd/N512/s103": {
+  "diag": 1.0,
+  "perm_full": 0.2,
+  "perm_item": 0.9970703125
+ },
+ "psd/N512/s104": {
+  "diag": 1.0,
+  "perm_full": 0.2,
+  "perm_item": 0.9966796875
+ },
+ "psd/N512/s105": {
+  "diag": 1.0,
+  "perm_full": 0.5,
+  "perm_item": 0.9986328125
+ },
+ "psd/N512/s106": {
+  "diag": 1.0,
+  "perm_full": 0.2,
+  "perm_item": 0.998046875
+ }
+}

@@ -1,0 +1,57 @@
+{
+ "rff528@0.5/N256": {
+  "diag": 1.0,
+  "perm_full": 0.0,
+  "perm_item": 0.201171875
+ },
+ "rff528@0.5/N512": {
+  "diag": 1.0,
+  "perm_full": 0.0,
+  "perm_item": 0.0568359375
+ },
+ "rff528@1/N256": {
+  "diag": 1.0,
+  "perm_full": 0.0,
+  "perm_item": 0.3328125
+ },
+ "rff528@1/N512": {
+  "diag": 1.0,
+  "perm_full": 0.0,
+  "perm_item": 0.0765625
+ },
+ "rff528@2/N256": {
+  "diag": 1.0,
+  "perm_full": 1.0,
+  "perm_item": 1.0
+ },
+ "rff528@2/N512": {
+  "diag": 1.0,
+  "perm_full": 0.0,
+  "perm_item": 0.958203125
+ },
+ "rff528@4/N256": {
+  "diag": 1.0,
+  "perm_full": 1.0,
+  "perm_item": 1.0
+ },
+ "rff528@4/N512": {
+  "diag": 1.0,
+  "perm_full": 0.0,
+  "perm_item": 0.9724609375
+ },
+ "psd/N512/s11": {
+  "diag": 1.0,
+  "perm_full": 0.4,
+  "perm_item": 0.99765625
+ },
+ "psd/N512/s22": {
+  "diag": 1.0,
+  "perm_full": 0.1,
+  "perm_item": 0.996875
+ },
+ "psd/N512/s33": {
+  "diag": 1.0,
+  "perm_full": 0.2,
+  "perm_item": 0.9978515625
+ }
+}
