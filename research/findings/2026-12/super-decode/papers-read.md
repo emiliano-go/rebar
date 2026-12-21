@@ -2943,3 +2943,23 @@ Query: speculative decoding / multi-token prediction (expanded). IDs and titles;
 | 2612.23940 | 2026-12-15 | Neighbors Share Challengers: Group Screening and Rent-or-Buy Anchors for Relayed Sparse Attention Routing |
 | 2612.23924 | 2026-12-15 | DraftBridge: Bridging Neural Drafts and Context Reuse for Speculative Decoding |
 | 2612.23918 | 2026-12-15 | SpeCo: Unifying Draft Model Training for Speculative Decoding |
+
+
+## Cycle 99 fresh ingestion (12 recent, 0 background)
+
+Query: speculative decoding sampling. IDs and titles; abstracts in `data/arxiv-cycle99.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.31275 | 2026-12-18 | QuotaAccept: Exact and Optimal Sequential Verification for Multi-Candidate Speculative Decoding |
+| 2612.25280 | 2026-12-15 | Zero Entropy Speculative Decoding |
+| 2612.19421 | 2026-12-11 | Coherent Parallel Drafting for Speculative Decoding in Looped Language Models |
+| 2612.18073 | 2026-12-11 | PivotDraft: Redrafting Beyond the First Tree in Speculative Decoding |
+| 2612.17739 | 2026-12-10 | Reducing Verification and Drafting Costs in Lossless Speculative Decoding |
+| 2612.16914 | 2026-12-10 | StackEvolve: How Much Faster Can AI Make State-of-the-Art LLM Systems? |
+| 2612.16102 | 2026-12-10 | Don't Waste Tokens: Relaxed Resampling Speculative Decoding (RRSD) for Autoregressive Image Generation |
+| 2612.04869 | 2026-12-03 | The Budget Decides the Drafter: Cross-Entropy Rates for Speculative Decoding |
+| 2612.00644 | 2026-12-01 | SpecRouter: Reusable Payoff Prediction for Cost-Aware Speculative Decoding |
+| 2611.34092 | 2026-11-25 | Improving Tail-Augmented Speculative Drafting with Hidden State Mixing and Gradient Detach |
+| 2611.34010 | 2026-11-25 | Asymmetric Speculative Decoding: Unlocking In-Context Learning in Draft Models |
+| 2611.33896 | 2026-11-25 | Looped Models are Fast Multi-Token Predictors |

@@ -1096,3 +1096,14 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - Expanded fresh ingestion: 20 recent (all within 6 months; 0 older background) recorded in papers-read (data/arxiv-cycle98.json).
 - Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
 - No duplicate job.
+
+
+---
+
+# Cycle 99: per-position weighting PARTIAL (pid 327607 running)
+
+- dense seeds printed so far: 3.5167 3.5545 3.4794 3.5938 3.6048 3.5744
+- mtp_hier3 seeds printed so far: 3.3402 3.3355 3.3517 3.3121 (mean 3.3349 over 4)
+- mtp_hier3_w05: no seed printed yet -> NO verdict.
+- Pre-registered same-run rule: KEEP if >=0.05 better than mtp_hier3 AND outside the spread; KILL if worse by >0.1 or inside the spread.
+- Fresh ingestion: recorded (12 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
