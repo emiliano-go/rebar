@@ -89,3 +89,14 @@ independent copy number to add.
   scale (implemented, not trained); Mamba-2 hybrid backbone and sparse
   attention (steered to but not attempted); SSD-resident tables; a learned
   pointer gate.
+
+## Gate design follow-up (parent-supplied, 2026-12-21)
+
+The parent reports an 8-layer scalar-gated n-gram memory on the 3.08M arm at
+BPB .4701 vs dense .7110 (-33.9%), with channel-wise gating worse (.5047) but
+confounded by initialisation, many layers winning (~L^0.37), a shared single
+table losing 3.2%, and 2x table bytes flat. The prototype here used
+channel-wise gates (the N-gram PLE paper's choice); a scalar-gate variant is
+a one-line change to `PLELayer.gate` output width, but it was not run: the
+host CPU block above still stands. Those numbers are the parent's measurement,
+not mine.
