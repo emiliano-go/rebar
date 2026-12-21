@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.31335",
+  "title": "One Bond Away: In Silico Training Spectra Turn De Novo Structure Elucidation Into Analog Recall",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.31122",
+  "title": "External Knowledge Augmented Anomaly Detection",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30937",
+  "title": "Propagation-Aware Roll-in Training for Long-Horizon World Model Prediction",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30929",
+  "title": "Role-GAD: Role-Aware Graph Anomaly Detection via Dual-Codebook Vector Quantization",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30777",
+  "title": "Pl@ntDINO: Learning from Crowdsourced Plant Images at Global Scale",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30632",
+  "title": "Physics-informed neural networks for Gibbs energy minimization: From single-phase, fixed-feed to multiphase equilibrium",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30538",
+  "title": "Retrieval-Augmented Modular Prompt Tuning for Low-Resource Data-to-Text Generation",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30534",
+  "title": "When to KISS Machine Learning Goodbye? An Experimental Comparison of Alarm-Based Prescriptive Process Monitoring Techniques",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30415",
+  "title": "From Generalization to Memorization: Training Regimes of Diffusion Models for Scientific Datasets",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30132",
+  "title": "FedQuota: Budgeted Private Selective Voting for Heterogeneous Federated Distillation",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29920",
+  "title": "Decision-Aware Bayesian Active Learning with Strictly Proper Scores",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29864",
+  "title": "KDDM:Kuramoto Decision Diffusion Models",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.28650",
+  "title": "Noise Robustness of Deep-Learning-Based Stress Concentration Factor Estimation from Weld Bead Point Clouds",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28483",
+  "title": "DUET: Dual-Axis View Differentiation for Deep Graph Clustering (Full Paper)",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28242",
+  "title": "Spherical Prototype-Guided Graph Clustering with Hard-Node Awareness",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28017",
+  "title": "Do Wide Neural Networks Prefer the Same Training Data?",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.27954",
+  "title": "Multiple Shooting for Gradient-Based Planning with World Models",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.27910",
+  "title": "Accelerated-JKO: Discretizing Wasserstein Accelerated-Information Gradient Flow",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.27491",
+  "title": "Randomized Block and Parallel Proximal Linearization without Mandatory Sweeps",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.26806",
+  "title": "Joint Image and Segmentation Mask Generation via Layout-Conditioned Diffusion Transformers for Low-Data Segmentation Dataset Augmentation",
+  "published": "2026-12-16"
+ }
+]

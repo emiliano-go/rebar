@@ -1654,3 +1654,13 @@ Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 refe
 - Pre-registered same-run comparator dense_cos (3.2912): KEEP if >=0.05 better AND outside the spread; KILL if worse by >0.1 or inside the spread. Conditional caveat applies.
 - Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
 - No duplicate job.
+
+
+---
+
+# Cycle 148: cross-view consistency PARTIAL (pid 722742, 2 seeds left)
+
+- dense_cos 7 seeds complete: mean 3.2912.
+- dense_cos_cv 5 seeds: 3.3097 3.378 3.3942 3.366 3.3832 -> mean 3.3662, about 0.075 WORSE (inside the >0.1 kill? no, but above the 0.05 no-keep line).
+- No verdict until all 7; the likely outcome is not-KEEP and possibly KILL if the last two seeds average >3.37.
+- Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
