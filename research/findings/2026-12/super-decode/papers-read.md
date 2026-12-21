@@ -2578,3 +2578,21 @@ Query: multi-token prediction head. IDs, dates, titles; abstracts in `data/arxiv
 | 2611.28227 | 2026-11-20 | Feedback Shortcut: Speculative Decoding for Latent Feedback Transformers |
 | 2611.25813 | 2026-11-19 | Efficient and Robust Drafting with Multi-Token Prediction |
 | 2611.02780 | 2026-11-02 | Breaking Temporal Evidence Myopia: Lookahead Prediction-Guided Adaptive Visual Refocusing for Interleaved Multimodal Reasoning |
+
+
+## Cycle 75 fresh ingestion (8 papers)
+
+Query: multi-token/regularization. IDs, dates, titles; abstracts in `data/arxiv-cycle75.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.12987 | 2026-12-08 | ForeAct: Training Autoregressive LLM Agents to Look Ahead, Not by Searching |
+| 2612.12290 | 2026-12-08 | textGrain: Entropy-Calibrated Watermarking for Language Model Text |
+| 2612.06298 | 2026-12-03 | DDMD-V: Distilling Uniform Discrete Diffusion Models into a One-Step Video Generator |
+| 2611.38774 | 2026-11-28 | A Time-Fractional Free Boundary Problem for Financial Speculative Bubbles |
+| 2611.34092 | 2026-11-25 | Improving Tail-Augmented Speculative Drafting with Hidden State Mixing and Gradient Detach |
+| 2611.33004 | 2026-11-24 | LEGOSpec: A Composable and Efficient Framework for Speculative Draft Design and Training |
+| 2611.28349 | 2026-11-20 | Grammar-as-a-Drafter: More Tokens per Speculative Decoding Step on Grammar-Constrained Structured Outputs |
+| 2611.23562 | 2026-11-17 | An $O(n\log n)$ Algorithm for Uncapacitated Single-Item Lot Sizing with a One-Breakpoint All-Units Discount and Arbitrary Prices |
+
+Citation follow (Semantic Scholar) for 2612.13263: 20 references, 19 with arXiv IDs as background: 2609.40181(2026) 2605.22064(2026) 2602.11961(2026) 2506.17080(2025) 2503.14476(2025) 2502.12404(2025) 2502.02481(2025) 2410.03983(2024) 2402.10631(2024) 2402.03300(2024).
