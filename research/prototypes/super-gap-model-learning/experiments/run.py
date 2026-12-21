@@ -745,7 +745,8 @@ def exp_ternary(args):
             m = ByteLM(d=args.d, layers=args.layers, heads=4, ffn=4 * args.d, window=128,
                        seq=192, ternary=(mode == "ternary"))
             t = time.time()
-            train(m, tr, steps=args.steps, batch=16, seq=192, lr=1e-3, seed=seed)
+            train(m, tr, steps=args.steps, batch=16, seq=192, lr=1e-3, seed=seed,
+                  schedule=("constant" if mode == "dense-const" else "cosine"))
             b = eval_bpb(m, va, seq=192, batches=10, batch=16, seed=seed)
             out["%s_seed%d" % (mode, seed)] = {"params": n_params(m), "val_bpb": b,
                                               "seconds": round(time.time() - t, 1)}
@@ -788,7 +789,7 @@ def exp_ternary_campaign(args):
     resname = "ternary-campaign-%s.json" % args.configs.replace(",", "-")
     out = _load_prev(resname)
     want = args.configs.split(",")
-    for mode in ("dense", "ternary"):
+    for mode in ("dense", "ternary", "dense-const"):
         if mode not in want:
             continue
         for seed in seeds:
@@ -799,7 +800,8 @@ def exp_ternary_campaign(args):
             m = ByteLM(d=args.d, layers=args.layers, heads=4, ffn=4 * args.d, window=128,
                        seq=192, ternary=(mode == "ternary"))
             t = time.time()
-            train(m, tr, steps=args.steps, batch=16, seq=192, lr=1e-3, seed=seed)
+            train(m, tr, steps=args.steps, batch=16, seq=192, lr=1e-3, seed=seed,
+                  schedule=("constant" if mode == "dense-const" else "cosine"))
             b = eval_docs_bpb(m, va, seq=192)
             out[key] = {"params": n_params(m), "val_bpb": b, "steps": args.steps,
                         "seconds": round(time.time() - t, 1)}

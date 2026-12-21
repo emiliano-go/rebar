@@ -254,7 +254,7 @@ Depth key: `full` = method and results read from the paper text (digest of the f
 | 182 | 2610.04959 | 2026-10 | AlphaPADI: Formulaic Alpha Discovery via Pool-Aware Hierarchical Discrete Diffusion | rl,objective,organ | scan |
 | 183 | 2609.39869 | 2026-09 | GrammarRL: Effective Grammar-Constrained Decoding via Reinforcement Learning | rl,objective,organ | scan |
 
-## Citation graph followed (12 recent references)
+## Citation graph followed (26 recent references)
 
 References of selected recent papers, fetched from Semantic Scholar and filtered to those posted after 2026-06-21 with a matching theme. Depth: reference metadata; abstracts of the most relevant were read.
 
@@ -272,6 +272,20 @@ References of selected recent papers, fetched from Semantic Scholar and filtered
 | 2612.17319 | 2607.10805 | 2026-07-12 | Diagnosing and Mitigating Thinking Collapse in On-Policy Self-Distillation |
 | 2612.17319 | 2607.05184 | 2026-07-06 | Rethinking On-Policy Self-Distillation for Thinking Models |
 | 2612.17319 | 2606.26091 | 2026-06-24 | On-Policy Self-Distillation with Sampled Demonstrations Reduces Output Diversity |
+| 2612.13575 | 2610.35985 | 2026-10-26 | Let the Gate Decide: Per-Lookup Precision for Quantized Conditional Memory in LLMs |
+| 2612.13575 | 2610.31309 | 2026-10-22 | Extreme Compression of Per-Layer Embeddings via Cross-Layer Latent Vector Quantization |
+| 2612.13575 | 2610.31646 | 2026-10-22 | Low-Bit N-Gram Embeddings for Language Models |
+| 2612.13575 | 2610.21810 | 2026-10-15 | N-Gram Memories at Two Bits: Quantizing Lookup Tables in Large Language Models |
+| 2612.13575 | 2610.20456 | 2026-10-14 | The COUNT: Counting N-grams Unlocks Scaling on Host Memory and Training-Free Adaptation |
+| 2612.13575 | 2610.14921 | 2026-10-10 | Representation Drift in Continual Learning: LoRA versus N-gram Memory |
+| 2612.13575 | 2610.12599 | 2026-10-08 | STAPLE: Static Sparse Upcycling of Pretrained Checkpoints via Embedding Modules |
+| 2612.13575 | 2610.10533 | 2026-10-07 | EngramEdit: Decoupled Knowledge Updates in LLMs through Conditional Memory |
+| 2612.13575 | 2609.35578 | 2026-09-28 | FactorEngram: Factorized N-gram Memory with Basis-Level Gating for Language Models |
+| 2612.13575 | 2609.28399 | 2026-09-23 | Memory Attention |
+| 2612.13575 | 2609.15126 | 2026-09-14 | MoME: Mixture-of-Memory Embeddings for Context-Aware Sparse Lookup |
+| 2612.13575 | 2609.13478 | 2026-09-11 | BadEngram: Backdoor Attack on Gated Memory Components in LLMs |
+| 2612.13575 | 2608.30320 | 2026-08-31 | On the Design of Qwen3.8-Next Architecture: Evaluation, Efficiency, and Training Stability |
+| 2612.13575 | 2607.07388 | 2026-07-08 | TF-Engram: A Train-Free Engram with SSD-Backed Memory for Large Language Models |
 
 ## Metadata triage only (3179)
 

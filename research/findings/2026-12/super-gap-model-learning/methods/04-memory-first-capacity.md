@@ -50,6 +50,16 @@ capacity that can be updated without a training run.
 - **Going deeper with memories (2611.05255)** - fast-weight memory blocks along a byte
   hierarchy beat a matched byte transformer.
 
+Recent citation-followed work sharpens the design space: FactorEngram (2609.35578) argues
+that Engram-style reads should be factorized with basis-level gating rather than treated as
+monolithic embeddings; MoME (2609.15126) shows deterministic surface-form addressing
+collapses distinct contexts and routes lookups through a mixture instead; EngramEdit
+(2610.10533) uses conditional memory for decoupled knowledge updates; Representation Drift
+(2610.14921) measures that n-gram memory absorbs continual updates with less representation
+drift than LoRA; and BadEngram (2609.13478) shows gated memory is a backdoor surface. The
+first two are direct improvements to the mechanism measured here; the last three are
+reasons Rebar's memory should be forward-writable and audited.
+
 ## Prototype
 
 `experiments/run.py engram` on the repository's 20 MB byte corpus: d96/3L/4H byte-level

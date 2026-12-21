@@ -48,10 +48,10 @@ Pre-registered: **keep** if MTP position-0 mean `<=` dense mean - 0.05 BPB; **ki
 
 | Arm | seeds | pos0 BPB | pos2 BPB |
 |---|---|---|---|
-| dense | 3 | 1.7289 (mean; 1.7369/1.7335/1.7164) | - |
+| dense | 5 | 1.7238 (mean; 1.7369/1.7335/1.7164/1.7198/1.7123) | - |
 | MTP k=2, w=0.5 | 2 | 1.7732 (1.7742/1.7722) | 2.5737 |
-| MTP k=2, w=1.0 | 2 | 1.8459 (1.8610/1.8308) | 2.4951 |
-| MTP k=2 hierarchical, w=1.0 | 1 | 1.8804 | 2.4996 |
+| MTP k=2, w=1.0 | 3 | 1.8407 (1.8610/1.8308/1.8304) | 2.4900 |
+| MTP k=2 hierarchical, w=1.0 | 3 | 1.8681 (1.8804/1.8626/1.8613) | 2.4871 |
 
 Pre-registered kill (`>=` dense mean) fires for every MTP arm: the auxiliary heads *hurt*
 position-0 BPB on this corpus and model by +0.04 to +0.15, while the k=2 head is 0.7-0.8 BPB
