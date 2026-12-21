@@ -3043,3 +3043,23 @@ Query: speculative decoding model. IDs and titles; abstracts in `data/arxiv-cycl
 | 2612.26350 | 2026-12-16 | LoopFlash: Multi-Token Self-Drafting and History Reuse for Looped Language Models |
 | 2612.26162 | 2026-12-16 | Ocyroe: Learning and Verifying Draft Trees for Long-Horizon Speculative Decoding |
 | 2612.26034 | 2026-12-16 | ReTree: Reusing Target-Scored Branches for Training-Free Speculative Decoding to Accelerate LLM Inference |
+
+
+## Cycle 104 fresh ingestion (12 recent, 0 background)
+
+Query: speculative decoding latency. IDs and titles; abstracts in `data/arxiv-cycle104.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.31105 | 2026-12-18 | Padding-Aware Adaptive Speculative Decoding for Efficient Deterministic LLM Serving |
+| 2612.30452 | 2026-12-18 | Spec-MK: Fusing the Draft and Target Models of Speculative Decoding in One Persistent MegaKernel |
+| 2612.27335 | 2026-12-16 | Model Compression and Inference Acceleration for Large Language Models: A Survey |
+| 2612.26615 | 2026-12-16 | Beyond KV Isolation: Cross-Tenant Leakage from Shared Speculative Corpora in LLM Serving |
+| 2612.26350 | 2026-12-16 | LoopFlash: Multi-Token Self-Drafting and History Reuse for Looped Language Models |
+| 2612.26162 | 2026-12-16 | Ocyroe: Learning and Verifying Draft Trees for Long-Horizon Speculative Decoding |
+| 2612.25599 | 2026-12-15 | Do Loops Count as Reasoning Steps? On the Nature of Recurrence in Pretrained Looped Language Models |
+| 2612.24012 | 2026-12-15 | Where the Interconnect Time Goes in MoE Decode - from System-on-Wafer to Scale-Out Clusters |
+| 2612.23924 | 2026-12-15 | DraftBridge: Bridging Neural Drafts and Context Reuse for Speculative Decoding |
+| 2612.23918 | 2026-12-15 | SpeCo: Unifying Draft Model Training for Speculative Decoding |
+| 2612.22688 | 2026-12-14 | Coda: Efficient Long-Context LLM Serving via Lossless KV Cache Offloading |
+| 2612.22271 | 2026-12-14 | Plan Before You Deploy: Simulating KV-Cache Management in LLM Serving |
