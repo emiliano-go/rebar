@@ -1,0 +1,31 @@
+# 30 - Precision crossover located at ~27 rows by interpolation (not yet measured)
+
+**Cycle 16. Interpolation from measured f16 ratios. Expected: switch at 24 rows; decisive shards are n=8 and n=24.**
+
+## Claim
+Fitting lines through the measured multi-row costs (f32: 16:4.18, 32:5.96, 64:10.11 ms; f16 derived from the measured ratios 1.27/0.94/0.76) puts the f16/f32 crossover at **26.8 rows**, with predicted ratios 2.09 at 8 rows, 1.29 at 16, 1.05 at 24, 0.93 at 32, 0.76 at 64. The switch belongs at 24 rows, and the two decisive validation shards are n=8 (largest predicted win) and n=24 (predicted tie).
+
+## Cross-domain evidence
+- multirow-serving REPORT: measured f16 vs f32 at 16/32/64 rows (1.27x/0.94x/0.76x), saturation 4,884 vs 6,847 rows/s; f16 has one argmax flip in 64 rows.
+- super-decode 29: precision as a per-step scheduling decision.
+- super-decode 26/27: the serving optimum sits at the throughput knee, so the low-row f16 win applies at low concurrency only.
+
+## Novelty vs prior work
+A crossover from two measured curves is a standard envelope; the contribution is the concrete switch point for this decoder and the explicit statement that it is interpolation, not measurement, until the n=8/n=24 shards run.
+
+## Mechanism
+Least-squares lines through the three measured points per precision; solve for equality. The linear model is the same `T(n)=a+c n` used throughout these findings; the f16 slope (0.2105 ms/row) is 1.7x the f32 slope (0.1244), which is why f16 loses at large rows despite a lower intercept.
+
+## Expected effects
+- At n<=24: f16 faster (1.05-2.09x interpolated).
+- At n>=32: f32 faster.
+- No memory or quality effect beyond 29.
+
+## Falsifiable predictions
+1. The n=8 shard shows f16 >= 1.5x (interpolated 2.09x).
+2. The n=24 shard is within +/-10% of a tie (interpolated 1.05x).
+3. The n=32 shard shows f32 faster (interpolated 0.93x for f16).
+4. If the measured crossover is outside (16, 32), the linear cost model is wrong and the whole T(n) envelope in 24/26/27 must be revisited.
+
+## Residual
+No new run in this cycle: the host is loaded and each shard needs the real decoder. The n=8 and n=24 shards (f16 and f32, one config per invocation) are the decisive measurements; the quality/flip battery is still unrun, and f16 is not bit-exact.

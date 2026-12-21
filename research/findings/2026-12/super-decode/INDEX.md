@@ -289,3 +289,15 @@ New conclusions:
 New conclusions:
 - **Q1 Precision is a scheduling decision, not a global setting.** The measured crossover between 16 and 32 rows is the switch point.
 - **Q2 The f16 parity risk stands.** A non-bit-exact path needs the battery at every cap where it is used.
+
+---
+
+# Cycle 16
+
+| # | Item | Result |
+|---|---|---|
+| [30](30-precision-crossover-interpolated.md) | Precision crossover | Interpolated from measured points: 26.8 rows; predicted f16/f32 ratio 2.09 (n=8), 1.29 (16), 1.05 (24), 0.93 (32), 0.76 (64). Not measured. |
+
+New conclusions:
+- **R1 The f16 slope is 1.7x the f32 slope** (0.2105 vs 0.1244 ms/row), which explains the crossover: f16 wins only when the intercept dominates.
+- **R2 The decisive shards are n=8 and n=24.** A measured crossover outside (16, 32) would falsify the linear cost model used across 24/26/27.
