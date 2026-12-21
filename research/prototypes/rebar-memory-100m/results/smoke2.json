@@ -1,0 +1,22 @@
+{
+ "L8-shared-chan": [
+  {
+   "seed": 0,
+   "bpb": 0.9799286922364815,
+   "ce": 0.6792348101735115,
+   "table_floats": 786432,
+   "mem_params": 800768,
+   "seconds": 46.1
+  }
+ ],
+ "L8-chan-orderprop": [
+  {
+   "seed": 0,
+   "bpb": 0.9799457722634953,
+   "ce": 0.67924664914608,
+   "table_floats": 786432,
+   "mem_params": 800768,
+   "seconds": 78.4
+  }
+ ]
+}
