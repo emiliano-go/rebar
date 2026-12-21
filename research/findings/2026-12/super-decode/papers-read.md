@@ -2800,3 +2800,15 @@ Query: speculative decoding acceptance. IDs and titles; abstracts in `data/arxiv
 | 2612.26034 | 2026-12-16 | ReTree: Reusing Target-Scored Branches for Training-Free Speculative Decoding to Accelerate LLM Inference |
 | 2612.25909 | 2026-12-16 | DSpruce: Shortlist-Restricted Serial Correction for Parallel Block Speculative Decoding |
 | 2612.24012 | 2026-12-15 | Where the Interconnect Time Goes in MoE Decode - from System-on-Wafer to Scale-Out Clusters |
+
+
+## Cycle 90 fresh ingestion (4 recent, 6 background)
+
+Query: multi-token prediction chain. Only recent ones are fresh; older are background. IDs and titles; abstracts in `data/arxiv-cycle90.json`.
+
+| ID | Date | Role | Title |
+|---|---|---|---|
+| 2611.02780 | 2026-11-02 | fresh | Breaking Temporal Evidence Myopia: Lookahead Prediction-Guided Adaptive Visual Refocusing for Interleaved Multimodal Rea |
+| 2610.21436 | 2026-10-15 | fresh | HyCo: Hybrid Drafting for Cost-Efficient Mobile-Cloud Speculative Decoding |
+| 2610.00888 | 2026-10-01 | fresh | Match the Distribution, Not the Compute: Post-Training Multi-Token Prediction Heads |
+| 2608.14011 | 2026-08-14 | fresh | EchoRec: Multi-Item Prediction-Empowered Generative Recommendation via Cycle-Consistent Preference Alignment |

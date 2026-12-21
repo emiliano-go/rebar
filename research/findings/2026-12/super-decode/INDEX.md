@@ -984,3 +984,14 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - Pre-registered comparator mtp_hier: KEEP <=3.3235, KILL >=3.4235 or inside spread. 3.4315 >= 3.4235 -> **KILL**. The delta target is 0.0580 worse than the additive hierarchical head. Axis closed.
 - Three mechanism variants (gate, concat, delta) have now failed against mtp_hier; the additive hierarchical coupling remains the best measured training-time mechanism.
 - Fresh ingestion: 10 recent (all within 6 months; 0 background). Citation follow: citation follow failed.
+
+
+---
+
+# Cycle 90: 3-byte hierarchical chain (running)
+
+- Mechanism `mtp_hier3`: three heads, `o2 = head2(h) + o1`, `o3 = head3(h) + o2`, trained on y1/y2/y3 jointly; arms dense / mtp_hier / mtp_hier3 in one run, 5 seeds, 2,400 steps. Launched pid 256608 (mtp-3byte.json, mtp-3byte.log). Commands: py_compile exit 0; nohup launch.
+- Pre-registered comparator mtp_hier (3.3735): KEEP if <=3.3235, KILL if >=3.4235 or inside the seed spread. If KILL, the hierarchy line is closed and mtp_hier is banked.
+- Fresh ingestion: 4 recent (all within 6 months) and 6 background recorded (data/arxiv-cycle90.json).
+- Citation follow (Semantic Scholar, indexed source): 2611.02780, 20 references, 16 arXiv IDs (2607.02770 2603.21754 2602.21497 2602.02004 2512.12623 2512.03043).
+- No duplicate job.
