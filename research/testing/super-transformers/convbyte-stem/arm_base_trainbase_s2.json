@@ -1,0 +1,41 @@
+{
+  "arm": "base",
+  "train_base": true,
+  "conv_diag": {},
+  "spec": {
+    "placement": null,
+    "kernel": 0,
+    "dilations": []
+  },
+  "fixed_kernel": null,
+  "seed": 2,
+  "steps": 200,
+  "B": 4,
+  "T": 128,
+  "lr_base": 1e-05,
+  "lr_conv": 0.01,
+  "base_params": 3079826,
+  "stem_params": 0,
+  "total_params": 3079826,
+  "seconds": 232.88,
+  "curve": [
+    {
+      "step": 0,
+      "val_ce": 11.151343,
+      "val_ppl": 69657.335938,
+      "elapsed_s": 15.76
+    },
+    {
+      "step": 100,
+      "val_ce": 2.426777,
+      "val_ppl": 11.322332,
+      "elapsed_s": 129.46
+    },
+    {
+      "step": 200,
+      "val_ce": 2.173965,
+      "val_ppl": 8.793077,
+      "elapsed_s": 232.88
+    }
+  ]
+}

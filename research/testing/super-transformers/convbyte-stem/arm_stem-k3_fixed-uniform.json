@@ -1,0 +1,37 @@
+{
+  "arm": "stem-k3",
+  "train_base": false,
+  "conv_diag": {
+    "stem": {
+      "scale_abs_mean": 1.0,
+      "scale_abs_max": 1.0,
+      "weight_l2": 6.531973
+    }
+  },
+  "spec": {
+    "placement": "stem",
+    "kernel": 3,
+    "dilations": [
+      1
+    ]
+  },
+  "fixed_kernel": "uniform",
+  "seed": 0,
+  "steps": 0,
+  "B": 4,
+  "T": 128,
+  "lr_base": 1e-05,
+  "lr_conv": 0.01,
+  "base_params": 3079826,
+  "stem_params": 512,
+  "total_params": 3080338,
+  "seconds": 42.79,
+  "curve": [
+    {
+      "step": 0,
+      "val_ce": 9.66711,
+      "val_ppl": 15789.658203,
+      "elapsed_s": 42.78
+    }
+  ]
+}

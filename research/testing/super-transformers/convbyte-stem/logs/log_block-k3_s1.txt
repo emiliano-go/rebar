@@ -1,0 +1,5 @@
+[block-k3] step 0: val CE 11.15134 PPL 69657.3359
+[block-k3] step 100: val CE 2.48895 PPL 12.0486
+[block-k3] step 200: val CE 2.38022 PPL 10.8073
+{"arm": "block-k3", "stem_params": 4096, "total_params": 3083922, "seconds": 401.38}
+wrote arm_block-k3_s1.json

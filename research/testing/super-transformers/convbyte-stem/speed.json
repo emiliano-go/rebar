@@ -1,0 +1,131 @@
+{
+  "variants": {
+    "base": {
+      "stem_params": 0,
+      "total_params": 3079826,
+      "prefill_bytes_s": {
+        "64": 2298.0,
+        "128": 2373.0,
+        "256": 2251.3,
+        "512": 2178.7
+      },
+      "one_byte_decode": {
+        "byte_at_tile_boundary": "ok",
+        "byte_after_boundary": "ValueError: state of a tile-keyed graft must be tile-aligned: t=129 tile=64"
+      },
+      "decode_bytes_s": 2434.9
+    },
+    "stem-k3": {
+      "stem_params": 512,
+      "total_params": 3080338,
+      "prefill_bytes_s": {
+        "64": 2431.0,
+        "128": 2507.5,
+        "256": 2445.6,
+        "512": 2350.9
+      },
+      "one_byte_decode": {
+        "byte_at_tile_boundary": "ok",
+        "byte_after_boundary": "ValueError: state of a tile-keyed graft must be tile-aligned: t=129 tile=64"
+      },
+      "decode_bytes_s": 2277.7
+    },
+    "stem-k5": {
+      "stem_params": 768,
+      "total_params": 3080594,
+      "prefill_bytes_s": {
+        "64": 2332.4,
+        "128": 2286.0,
+        "256": 2184.0,
+        "512": 2180.9
+      },
+      "one_byte_decode": {
+        "byte_at_tile_boundary": "ok",
+        "byte_after_boundary": "ValueError: state of a tile-keyed graft must be tile-aligned: t=129 tile=64"
+      },
+      "decode_bytes_s": 2179.4
+    },
+    "stem-k3-par": {
+      "stem_params": 1280,
+      "total_params": 3081106,
+      "prefill_bytes_s": {
+        "64": 2555.8,
+        "128": 2106.5,
+        "256": 2210.5,
+        "512": 2166.7
+      },
+      "one_byte_decode": {
+        "byte_at_tile_boundary": "ok",
+        "byte_after_boundary": "ValueError: state of a tile-keyed graft must be tile-aligned: t=129 tile=64"
+      },
+      "decode_bytes_s": 2064.1
+    },
+    "block-k3": {
+      "stem_params": 4096,
+      "total_params": 3083922,
+      "prefill_bytes_s": {
+        "64": 1775.8,
+        "128": 1873.3,
+        "256": 1554.3,
+        "512": 2086.3
+      },
+      "one_byte_decode": {
+        "byte_at_tile_boundary": "ok",
+        "byte_after_boundary": "ValueError: state of a tile-keyed graft must be tile-aligned: t=129 tile=64"
+      },
+      "decode_bytes_s": 1976.8
+    }
+  },
+  "decode_chunk": 64,
+  "decode_prefill": 128,
+  "decode_bytes": 256,
+  "prefill_ts": [
+    64,
+    128,
+    256,
+    512
+  ],
+  "repeats": 9,
+  "overhead_pct": {
+    "stem-k3": {
+      "prefill": {
+        "64": 5.79,
+        "128": 5.67,
+        "256": 8.63,
+        "512": 7.9
+      },
+      "decode": -6.46,
+      "params": 512
+    },
+    "stem-k5": {
+      "prefill": {
+        "64": 1.5,
+        "128": -3.67,
+        "256": -2.99,
+        "512": 0.1
+      },
+      "decode": -10.49,
+      "params": 768
+    },
+    "stem-k3-par": {
+      "prefill": {
+        "64": 11.22,
+        "128": -11.23,
+        "256": -1.81,
+        "512": -0.55
+      },
+      "decode": -15.23,
+      "params": 1280
+    },
+    "block-k3": {
+      "prefill": {
+        "64": -22.72,
+        "128": -21.06,
+        "256": -30.96,
+        "512": -4.24
+      },
+      "decode": -18.81,
+      "params": 4096
+    }
+  }
+}

@@ -1,0 +1,5 @@
+[stem-k5] step 0: val CE 11.15134 PPL 69657.3359
+[stem-k5] step 100: val CE 3.39037 PPL 29.6770
+[stem-k5] step 200: val CE 3.18696 PPL 24.2147
+{"arm": "stem-k5", "stem_params": 768, "total_params": 3080594, "seconds": 394.22}
+wrote arm_stem-k5_s2.json
