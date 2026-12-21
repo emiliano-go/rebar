@@ -1538,3 +1538,20 @@ Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 refe
 - Rule: KEEP if >=0.05 better AND outside spread. Denoising is 0.1469 WORSE -> **KILL**.
 - Standing: the training search remains: LR decay survives (conditional), everything else around it killed (weight decay, warmup, orthogonal init, batch order, label smoothing, denoising, plus the MTP/hierarchy variants).
 - Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 137: final training-search synthesis
+
+**BANKED (conditional):** LR decay to zero. At 2,400 steps 3.2912 (-0.2575 vs dense); at 4,800 steps 3.4405 (-0.3984). Equal-average constant LR (1.5e-3) is 0.0830 worse at 4,800 and 0.0970 worse at 2,400, so ~20-38% of the gain is schedule shape and the rest is lower average LR; the shape effect is horizon-stable. CONDITIONAL: a realistic tiny-transformer campaign (d96/3L, corpus2604) did not reproduce the training-time positives, so this is not a general mechanism claim.
+
+**Also banked (conditional, does not combine with LR decay):** 3-byte additive hierarchical chain, 3.3458 (-0.2029), 7 seeds.
+
+**KILLED around them:** weight decay (+.8179), warmup (+.2575), orthogonal init (+.2527), batch order (+.1129), label smoothing (+.1118), byte denoising (+.1469), learned gate, concat, delta target, third-byte weight 0.5, low-rank head, 4-byte chain.
+
+**ROBUST (decode/serving, measured on the real decoder, independent of the training search):** multi-row serving 7.0x in the real loop (384 -> 2,680 rows/s, p99 13.96 s -> 1.91 s; mixed 6.8x); kernel T(n) 4.18/5.96/10.10/22.32 ms at 16/32/64/128; f16 2.45-3.5x decode but 0.71x saturation with multi-row; integer-dot kernel 2.05x but integrated 0.40x (closed); row-parallel attention killed; prefix restore 1,991-5,363x cheaper than prefill.
+
+**Reopen training only for a genuinely new paradigm** with a pre-registered same-run comparator and the conditional caveat stated first.
+
+Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
