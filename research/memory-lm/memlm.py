@@ -44,9 +44,10 @@ def pack_hist(ids, order):
 class CountStore:
     """Exact n-gram counts in host memory: sorted (history, next) occurrences."""
 
-    def __init__(self, keys, nexts):
+    def __init__(self, keys, nexts, orders=ORDERS):
         self.keys = keys          # list of int64 arrays, one per order
         self.nexts = nexts        # list of uint8 arrays
+        self.orders = tuple(orders)
 
     @classmethod
     def from_bytes(cls, data, orders=ORDERS, max_positions=None):
@@ -63,19 +64,21 @@ class CountStore:
             order = np.argsort(key, kind="stable")
             keys.append(np.ascontiguousarray(key[order]))
             nexts.append(np.ascontiguousarray(nxt[order]))
-        return cls(keys, nexts)
+        return cls(keys, nexts, orders)
 
     def save(self, path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         np.savez(path, **{"k%d" % i: k for i, k in enumerate(self.keys)},
-                 **{"n%d" % i: n for i, n in enumerate(self.nexts)})
+                 **{"n%d" % i: n for i, n in enumerate(self.nexts)},
+                 orders=np.array(self.orders))
 
     @classmethod
     def load(cls, path):
         z = np.load(path)
         o = len([k for k in z.files if k.startswith("k")])
+        orders = tuple(int(x) for x in z["orders"]) if "orders" in z.files else ORDERS
         return cls([z["k%d" % i] for i in range(o)],
-                   [z["n%d" % i] for i in range(o)])
+                   [z["n%d" % i] for i in range(o)], orders)
 
     def table_bytes(self):
         return sum(k.nbytes for k in self.keys) + sum(n.nbytes for n in self.nexts)
@@ -89,7 +92,7 @@ class CountStore:
         ids = np.asarray(ids, dtype=np.int64)
         T = len(ids)
         P, B, W, O = [], [], [], []
-        for oi, o in enumerate(ORDERS):
+        for oi, o in enumerate(self.orders):
             if T < o + 1:
                 continue
             pos = np.arange(o - 1, T)          # predict ids[pos+1]
@@ -120,10 +123,10 @@ class CountStore:
 class MemReadScalar(nn.Module):
     """One layer's read with a single scalar gate (small-scale recommendation)."""
 
-    def __init__(self, d):
+    def __init__(self, d, gate_init=-2.0):
         super().__init__()
         self.proj = nn.Linear(d, d, bias=False)
-        self.gate = nn.Parameter(torch.tensor(-2.0))
+        self.gate = nn.Parameter(torch.tensor(float(gate_init)))
         nn.init.normal_(self.proj.weight, std=0.02)
 
     def forward(self, x, mem):
@@ -133,12 +136,12 @@ class MemReadScalar(nn.Module):
 class MemRead(nn.Module):
     """One layer's read of the count memory: channel gate times a projection."""
 
-    def __init__(self, d):
+    def __init__(self, d, gate_init=-2.0):
         super().__init__()
         self.proj = nn.Linear(d, d, bias=False)
         self.gate = nn.Linear(d, d)
         nn.init.zeros_(self.gate.weight)
-        nn.init.constant_(self.gate.bias, -2.0)
+        nn.init.constant_(self.gate.bias, float(gate_init))
         nn.init.normal_(self.proj.weight, std=0.02)
 
     def forward(self, x, mem):
@@ -147,7 +150,7 @@ class MemRead(nn.Module):
 
 class MemByteLM(ByteLM):
     def __init__(self, d=128, layers=4, heads=4, ffn=512, orders=ORDERS,
-                 mem_layers=-1, scalar_gate=0, **kw):
+                 mem_layers=-1, scalar_gate=0, gate_init=-2.0, **kw):
         super().__init__(d=d, layers=layers, heads=heads, ffn=ffn, **kw)
         self.orders = tuple(orders)
         self.order_w = nn.Parameter(torch.zeros(len(self.orders)))
@@ -158,7 +161,7 @@ class MemByteLM(ByteLM):
             sel = range(layers) if int(mem_layers) < 0 else [int(mem_layers)]
         self.mem_at = set(sel)
         cls = MemReadScalar if int(scalar_gate) else MemRead
-        self.mem = nn.ModuleDict({str(i): cls(d) for i in self.mem_at})
+        self.mem = nn.ModuleDict({str(i): cls(d, gate_init) for i in self.mem_at})
 
     def mem_vec(self, entries, emb, n):
         pos, byte, w, order = entries
@@ -215,20 +218,23 @@ def train_one(a):
     # Counts come from a disjoint half so the memory never counts the tokens
     # the model is trained on (that would be a lookup of the answer).
     half = len(data) // 2
-    counts_path = os.path.join(HERE, "counts-%d.npz" % (half // 1000))
+    orders = tuple(int(x) for x in a.orders.split(","))
+    counts_path = os.path.join(HERE, "counts-%d-o%s.npz" % (
+        half // 1000, "".join(str(o) for o in orders)))
     if os.path.exists(counts_path):
         store = CountStore.load(counts_path)
     else:
         t0 = time.time()
-        store = CountStore.from_bytes(data[:half].numpy())
+        store = CountStore.from_bytes(data[:half].numpy(), orders=orders)
         store.save(counts_path)
         print("counts built %.1fs table %.1f MB" % (
             time.time() - t0, store.table_bytes() / 1e6), flush=True)
     train_data = data[half:]
     if a.arch == "mem":
         model = MemByteLM(d=a.d, layers=a.layers, heads=a.heads, ffn=a.ffn,
-                          mem_layers=a.mem_layers,
-                          scalar_gate=a.scalar_gate)
+                          mem_layers=a.mem_layers, orders=orders,
+                          scalar_gate=a.scalar_gate,
+                          gate_init=a.gate_init)
     else:
         model = ByteLM(d=a.d, layers=a.layers, heads=a.heads, ffn=a.ffn)
     print("arch %s params %d (mem %d)" % (
@@ -264,12 +270,14 @@ def train_one(a):
             print("step %4d val_bpb %.4f" % (step, b), flush=True)
             torch.save({"model": model.state_dict(), "arch": a.arch,
                         "cfg": vars(a), "val_bpb": b, "curve": curve},
-                       os.path.join(RESULTS, "model-%s-d%d-L%d-s%d-step%d.pt"
-                                    % (a.arch, a.d, a.layers, a.seed, step)))
+                       os.path.join(RESULTS,
+                                    "model-%s-%s-d%d-L%d-s%d-step%d.pt"
+                                    % (a.arch, a.tag or "base", a.d, a.layers,
+                                       a.seed, step)))
     b = eval_bpb(model, val, seq=a.seq, batches=8)
     curve.append((a.steps, b))
-    out_path = os.path.join(RESULTS, "model-%s-d%d-L%d-s%d.pt" % (
-        a.arch, a.d, a.layers, a.seed))
+    out_path = os.path.join(RESULTS, "model-%s-%s-d%d-L%d-s%d.pt" % (
+        a.arch, a.tag or "base", a.d, a.layers, a.seed))
     os.makedirs(RESULTS, exist_ok=True)
     torch.save({"model": model.state_dict(), "arch": a.arch,
                 "cfg": vars(a), "val_bpb": b, "curve": curve}, out_path)
@@ -285,12 +293,17 @@ def recall_eval(a):
     val = load_bytes(os.path.join(CORPUS, "val.bin")).numpy()
     model = ByteLM(d=a.d, layers=a.layers, heads=a.heads, ffn=a.ffn)
     ck = torch.load(os.path.join(
-        RESULTS, "model-%s-d%d-L%d-s%d.pt" % (a.arch, a.d, a.layers, a.seed)),
+        RESULTS, "model-%s-%s-d%d-L%d-s%d.pt" % (
+            a.arch, a.tag or "base", a.d, a.layers, a.seed)),
         map_location="cpu", weights_only=False)
     cfg = ck["cfg"]
     if a.arch == "mem":
         model = MemByteLM(d=cfg["d"], layers=cfg["layers"], heads=cfg["heads"],
-                          ffn=cfg["ffn"], mem_layers=cfg["mem_layers"])
+                          ffn=cfg["ffn"], mem_layers=cfg["mem_layers"],
+                          orders=tuple(int(x) for x in
+                                       str(cfg.get("orders", "2,3,4,5")).split(",")),
+                          scalar_gate=cfg.get("scalar_gate", 0),
+                          gate_init=cfg.get("gate_init", -2.0))
     model.load_state_dict(ck["model"])
     model.eval()
     rng = np.random.default_rng(a.seed)
@@ -309,7 +322,9 @@ def recall_eval(a):
             query = (" the secret code for %s is" % name).encode()
             ids = np.concatenate([context, np.frombuffer(query, dtype=np.uint8)])
             t = torch.tensor(ids, dtype=torch.long)[None]
-            store = CountStore.from_bytes(context)
+            store = CountStore.from_bytes(
+                context, orders=tuple(int(x) for x in
+                                      str(cfg.get("orders", "2,3,4,5")).split(",")))
             for mode in ("plain", "mem"):
                 got = _gen(model, t, store if mode == "mem" else None, 4)
                 if got == code:
@@ -354,6 +369,9 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--val-every", type=int, default=500, dest="val_every")
     ap.add_argument("--scalar-gate", type=int, default=0, dest="scalar_gate")
+    ap.add_argument("--gate-init", type=float, default=-2.0, dest="gate_init")
+    ap.add_argument("--orders", default="2,3,4,5", help="count orders, e.g. 2,3,4")
+    ap.add_argument("--tag", default="")
     ap.add_argument("--n", type=int, default=24)
     a = ap.parse_args()
     if a.cmd == "train":
