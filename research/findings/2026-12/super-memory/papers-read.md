@@ -1876,3 +1876,75 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 2312.00752 | Mamba: Linear-Time Sequence Modeling with Selective State Spaces | 2023-12-01 | C | 2610.41508 |
 | 2309.06180 | Efficient Memory Management for Large Language Model Serving with PagedAttention | 2023-09-12 | C | 2610.41508 |
 | 2006.16236 | Transformers are RNNs: Fast Autoregressive Transformers with Linear Attention | 2020-06-29 | C | 2610.41508 |
+
+## Cycle 27 fresh arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+26 new records from recent-only queries on n-gram/engram/conditional memory plus certified views. Depth **A** = abstract screened.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2612.13575 | Many Sites, Rich Gates: Scaling LLMs with Per-Layer N-gram Embeddings | 2026-12-08 | A | https://arxiv.org/abs/2612.13575 |
+| 2611.36385 | Falcon: Fast, Lightweight, and Robust Cascade for Oracle-Efficient Semantic Filtering | 2026-11-26 | A | https://arxiv.org/abs/2611.36385 |
+| 2611.23386 | Chorus: Shared N-gram Embeddings with Layer-wise Adaptation | 2026-11-17 | A | https://arxiv.org/abs/2611.23386 |
+| 2611.15463 | Right Answers, Inconsistent Evidence: Source-Level Counterfactual Auditing of Large Audio-Language Models | 2026-11-11 | A | https://arxiv.org/abs/2611.15463 |
+| 2611.07464 | FINCOSMOS: An Open-World Evaluation Paradigm for Agents in Finance | 2026-11-05 | A | https://arxiv.org/abs/2611.07464 |
+| 2611.05612 | Whiel: A Neurosymbolic Platform for Certified Relational Program Verification | 2026-11-03 | A | https://arxiv.org/abs/2611.05612 |
+| 2612.27248 | Compile-on-Read or Compile-on-Write? A Hybrid Context Graph for Agentic Retrieval | 2026-10-27 | A | https://arxiv.org/abs/2612.27248 |
+| 2610.37982 | Revision-Bound Evidence Cuts: Authenticated Queries and Contextual Witness Capacity | 2026-10-27 | A | https://arxiv.org/abs/2610.37982 |
+| 2610.37055 | Blindfold: Keeping the Audit Coin Secret from LLM Agents | 2026-10-27 | A | https://arxiv.org/abs/2610.37055 |
+| 2610.35985 | Let the Gate Decide: Per-Lookup Precision for Quantized Conditional Memory in LLMs | 2026-10-26 | A | https://arxiv.org/abs/2610.35985 |
+| 2610.31646 | Low-Bit N-Gram Embeddings for Language Models | 2026-10-22 | A | https://arxiv.org/abs/2610.31646 |
+| 2610.19474 | When Agent Memory Needs to Compute: Evidence Access and Executable Aggregation | 2026-10-14 | A | https://arxiv.org/abs/2610.19474 |
+| 2610.12768 | Semantic Views: Certified Reuse of LLM Labels Across Semantic Queries | 2026-10-08 | A | https://arxiv.org/abs/2610.12768 |
+| 2610.10533 | EngramEdit: Decoupled Knowledge Updates in LLMs through Conditional Memory | 2026-10-07 | A | https://arxiv.org/abs/2610.10533 |
+| 2610.00394 | Forking: Sudden Overfitting Under Replay | 2026-09-30 | A | https://arxiv.org/abs/2610.00394 |
+| 2609.35578 | FactorEngram: Factorized N-gram Memory with Basis-Level Gating for Language Models | 2026-09-28 | A | https://arxiv.org/abs/2609.35578 |
+| 2609.32456 | Seeing Parts, Reasoning about Worlds: Visual Inference under Partial Observation | 2026-09-26 | A | https://arxiv.org/abs/2609.32456 |
+| 2609.30017 | Canopy: Exploiting Piecewise Smooth Tree Priors for Multi-Fidelity Bandits | 2026-09-24 | A | https://arxiv.org/abs/2609.30017 |
+| 2609.28693 | Progressive Skill Discovery as Access Control for Tool-Using LLM Agents: Structural Governance through Role-Scoped Capability Delivery | 2026-09-23 | A | https://arxiv.org/abs/2609.28693 |
+| 2609.01466 | Parsing the Stream: A Live Trace Model for Long-Horizon Agents and Their Observers | 2026-09-01 | A | https://arxiv.org/abs/2609.01466 |
+| 2608.29327 | When to Adapt: Conditional Memory Adapters for Retention-Preserving Domain Specialization | 2026-08-29 | A | https://arxiv.org/abs/2608.29327 |
+| 2608.21927 | Bi-EZP: LLM-Guided Bilevel Program Evolution for Ensemble Zero-Cost Proxy Discovery | 2026-08-22 | A | https://arxiv.org/abs/2608.21927 |
+| 2608.11181 | How to Verify Probabilistic Consistency of Predictive Models | 2026-08-11 | A | https://arxiv.org/abs/2608.11181 |
+| 2607.29065 | Tokenizer-Agnostic Engram Module | 2026-07-31 | A | https://arxiv.org/abs/2607.29065 |
+| 2607.07388 | TF-Engram: A Train-Free Engram with SSD-Backed Memory for Large Language Models | 2026-07-08 | A | https://arxiv.org/abs/2607.07388 |
+| 2607.04735 | Identifiability of Relational Queries in Multi-View Pretraining | 2026-07-06 | A | https://arxiv.org/abs/2607.04735 |
+
+### Citation follow from cycle-27 seed (2610.10533 EngramEdit)
+
+32 references via Semantic Scholar; 3 recent. Depth **C** = metadata screened.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2609.19969 | DeepSeek-V4.1-Flash: Pushing the Limits of KV Cache Compression | 2026-09-17 | C* | 2610.10533 |
+| 2608.30320 | On the Design of Qwen3.8-Next Architecture: Evaluation, Efficiency, and Training Stability | 2026-08-31 | C* | 2610.10533 |
+| 2608.29327 | When to Adapt: Conditional Memory Adapters for Retention-Preserving Domain Specialization | 2026-08-29 | C* | 2610.10533 |
+| 2606.19172 | User as Engram: Internalizing Per-User Memory as Local Parametric Edits | 2026-06-17 | C | 2610.10533 |
+| 2605.20948 | Memory Grafting: Scaling Language Model Pre-training via Offline Conditional Memory | 2026-05-20 | C | 2610.10533 |
+| 2602.10965 | MoEEdit: Efficient and Routing-Stable Knowledge Editing for Mixture-of-Experts LLMs | 2026-02-11 | C | 2610.10533 |
+| 2601.21204 | Scaling Embeddings Outperforms Scaling Experts in Language Models | 2026-01-29 | C | 2610.10533 |
+| 2601.10639 | STEM: Scaling Transformers with Embedding Modules | 2026-01-15 | C | 2610.10533 |
+| 2601.07372 | Conditional Memory via Scalable Lookup: A New Axis of Sparsity for Large Language Models | 2026-01-12 | C | 2610.10533 |
+| 2507.18028 | NeuralDB: Scaling Knowledge Editing in LLMs to 100,000 Facts with Neural KV Database | 2025-07-24 | C | 2610.10533 |
+| 2502.01637 | Scaling Embedding Layers in Language Models | 2025-02-03 | C | 2610.10533 |
+| 2501.16975 | Over-Tokenized Transformer: Vocabulary is Generally Worth Scaling | 2025-01-28 | C | 2610.10533 |
+| 2412.09871 | Byte Latent Transformer: Patches Scale Better Than Tokens | 2024-12-13 | C | 2610.10533 |
+| 2412.09764 | Memory Layers at Scale | 2024-12-12 | C | 2610.10533 |
+| 2410.02355 | AlphaEdit: Null-Space Constrained Knowledge Editing for Language Models | 2024-10-03 | C | 2610.10533 |
+| 2405.15349 | Everything is Editable: Extend Knowledge Editing to Unstructured Data in Large Language Models | 2024-05-24 | C | 2610.10533 |
+| 2405.14768 | WISE: Rethinking the Knowledge Memory for Lifelong Model Editing of Large Language Models | 2024-05-23 | C | 2610.10533 |
+| 2403.11901 | Larimar: Large Language Models with Episodic Memory Control | 2024-03-18 | C | 2610.10533 |
+| 2305.14795 | MQuAKE: Assessing Knowledge Editing in Language Models via Multi-Hop Questions | 2023-05-24 | C | 2610.10533 |
+| 2305.12740 | Can We Edit Factual Knowledge by In-Context Learning? | 2023-05-22 | C | 2610.10533 |
+| 2210.07229 | Mass-Editing Memory in a Transformer | 2022-10-13 | C | 2610.10533 |
+| 2206.06520 | Memory-Based Model Editing at Scale | 2022-06-13 | C | 2610.10533 |
+| 2202.05262 | Locating and Editing Factual Associations in GPT | 2022-02-10 | C | 2610.10533 |
+| 2110.11309 | Fast Model Editing at Scale | 2021-10-21 | C | 2610.10533 |
+| 2012.00363 | Modifying Memories in Transformer Models | 2020-12-01 | C | 2610.10533 |
+| 2009.03300 | Measuring Massive Multitask Language Understanding | 2020-09-07 | C | 2610.10533 |
+| 2006.16668 | GShard: Scaling Giant Models with Conditional Computation and Automatic Sharding | 2020-06-30 | C | 2610.10533 |
+| 1907.05242 | Large Memory Layers with Product Keys | 2019-07-10 | C | 2610.10533 |
+| 1805.12471 | Neural Network Acceptability Judgments | 2018-05-31 | C | 2610.10533 |
+| 1804.07461 | GLUE: A Multi-Task Benchmark and Analysis Platform for Natural Language Understanding | 2018-04-20 | C | 2610.10533 |
+| 1706.04115 | Zero-Shot Relation Extraction via Reading Comprehension | 2017-06-13 | C | 2610.10533 |
+| 1701.06538 | Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer | 2017-01-23 | C | 2610.10533 |

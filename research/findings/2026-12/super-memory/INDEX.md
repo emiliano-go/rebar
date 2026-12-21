@@ -1270,3 +1270,47 @@ The .75 result was not robust. A likely reason is that the harness has no real i
 - One held-out seed, one run; host load differs from the exploratory run (baseline p50 1.81 vs 3.56).
 - p99 is noisy, but p50 also fails, so the verdict does not rest on the tail alone.
 - No real agent trace; the gap is virtual.
+
+---
+
+# Cycle 27 - n-gram answer pool: broad but not question-conditioned; closing synthesis
+
+Date 2026-12-21.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan18.py`, exit 0: 26 new records, all submitted 2026-06-21..2026-12-21 (n-gram/engram/conditional memory, certified views) in `fresh-ingest18.json`.
+- `follow_refs18.py`, exit 0: 32 references from EngramEdit (2610.10533); 3 recent (`citation-follow18.json`).
+
+## Measured: hashed n-gram answer pool
+
+Command: `python3 engram_answer_probe.py`, exit 0, 2m19s, 500 rows. Pre-registered: survive if gold r@10 >= .20; kill if < .12.
+
+| Metric | Value |
+|---|---|
+| r@1 / r@5 / r@10 | .130 / .314 / **.428** |
+| shuffled-question control r@10 | **.430** |
+| saved fused-pool gold recall | .178 |
+| saved contains_gold | .256 |
+| survive / kill | true / false (numeric bar) |
+
+The numeric bar passes, but the shuffled control is identical (.430 vs .428): the pool is broad, not question-conditioned. Extracting many values from many sentences contains gold regardless of the query. The query-conditioned mechanism is **not established**; the pre-registered margin test (`r@10 - shuffled >= .10`) fails at -.002.
+
+## New super outputs read
+
+- `super-gap-model-learning/INDEX.md`: memory-first hashed n-gram capacity is the one positive learning lever (heldout BPB 1.7805 vs dense 1.9975 at equal compute, +5% FLOPs); trace supervision is promising with the organ in the loop; expert iteration, organ-state supervision, product-key addressing, ternary QAT and MTP heads are negative; exact-match at 1M is not identified across runs.
+- `super-transformers/pass20/README.md`: grammar-masked verification in the Rust path is 1.157x with parity 40/40 (plain 1.287x); Lean `15_maskgain.lean` exit 0.
+
+## Closing synthesis
+
+[29-closing-synthesis-three-walls.md](29-closing-synthesis-three-walls.md) records the three walls (presence/substrate, binding, verification), the measured survivors (row packing, TSR shortlist, memory-first capacity, versioned prefix restore, call fusion), and the closed families. Next direction is pre-registered: question-conditioned conditional memory must beat the shuffled control by >=.10 r@10; kill if the margin is <.05. The alternative is a true idle-wall-time trace before more speculation work.
+
+## Lean
+
+`~/.elan/bin/lean Speculation.lean` and `ConfidenceGate.lean`, Lean 4.37.1 core, both exit 0. No Lean GUI.
+
+## Residual
+
+- One saved run; `contains_gold` is lexical; the n-gram extractor is heuristic and the control is one shuffle seed.
+- The pool-conditional table should be re-measured before being treated as a law.
+- Most decode gains are substitutes in one bandwidth/KV budget; no serving candidate is promoted end-to-end.

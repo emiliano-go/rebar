@@ -1,0 +1,194 @@
+[
+ {
+  "seed": "2610.10533",
+  "id": "2609.19969",
+  "title": "DeepSeek-V4.1-Flash: Pushing the Limits of KV Cache Compression",
+  "date": "2026-09-17"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2608.30320",
+  "title": "On the Design of Qwen3.8-Next Architecture: Evaluation, Efficiency, and Training Stability",
+  "date": "2026-08-31"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2608.29327",
+  "title": "When to Adapt: Conditional Memory Adapters for Retention-Preserving Domain Specialization",
+  "date": "2026-08-29"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2606.19172",
+  "title": "User as Engram: Internalizing Per-User Memory as Local Parametric Edits",
+  "date": "2026-06-17"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2605.20948",
+  "title": "Memory Grafting: Scaling Language Model Pre-training via Offline Conditional Memory",
+  "date": "2026-05-20"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2602.10965",
+  "title": "MoEEdit: Efficient and Routing-Stable Knowledge Editing for Mixture-of-Experts LLMs",
+  "date": "2026-02-11"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2601.21204",
+  "title": "Scaling Embeddings Outperforms Scaling Experts in Language Models",
+  "date": "2026-01-29"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2601.10639",
+  "title": "STEM: Scaling Transformers with Embedding Modules",
+  "date": "2026-01-15"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2601.07372",
+  "title": "Conditional Memory via Scalable Lookup: A New Axis of Sparsity for Large Language Models",
+  "date": "2026-01-12"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2507.18028",
+  "title": "NeuralDB: Scaling Knowledge Editing in LLMs to 100,000 Facts with Neural KV Database",
+  "date": "2025-07-24"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2502.01637",
+  "title": "Scaling Embedding Layers in Language Models",
+  "date": "2025-02-03"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2501.16975",
+  "title": "Over-Tokenized Transformer: Vocabulary is Generally Worth Scaling",
+  "date": "2025-01-28"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2412.09871",
+  "title": "Byte Latent Transformer: Patches Scale Better Than Tokens",
+  "date": "2024-12-13"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2412.09764",
+  "title": "Memory Layers at Scale",
+  "date": "2024-12-12"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2410.02355",
+  "title": "AlphaEdit: Null-Space Constrained Knowledge Editing for Language Models",
+  "date": "2024-10-03"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2405.15349",
+  "title": "Everything is Editable: Extend Knowledge Editing to Unstructured Data in Large Language Models",
+  "date": "2024-05-24"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2405.14768",
+  "title": "WISE: Rethinking the Knowledge Memory for Lifelong Model Editing of Large Language Models",
+  "date": "2024-05-23"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2403.11901",
+  "title": "Larimar: Large Language Models with Episodic Memory Control",
+  "date": "2024-03-18"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2305.14795",
+  "title": "MQuAKE: Assessing Knowledge Editing in Language Models via Multi-Hop Questions",
+  "date": "2023-05-24"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2305.12740",
+  "title": "Can We Edit Factual Knowledge by In-Context Learning?",
+  "date": "2023-05-22"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2210.07229",
+  "title": "Mass-Editing Memory in a Transformer",
+  "date": "2022-10-13"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2206.06520",
+  "title": "Memory-Based Model Editing at Scale",
+  "date": "2022-06-13"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2202.05262",
+  "title": "Locating and Editing Factual Associations in GPT",
+  "date": "2022-02-10"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2110.11309",
+  "title": "Fast Model Editing at Scale",
+  "date": "2021-10-21"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2012.00363",
+  "title": "Modifying Memories in Transformer Models",
+  "date": "2020-12-01"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2009.03300",
+  "title": "Measuring Massive Multitask Language Understanding",
+  "date": "2020-09-07"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "2006.16668",
+  "title": "GShard: Scaling Giant Models with Conditional Computation and Automatic Sharding",
+  "date": "2020-06-30"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "1907.05242",
+  "title": "Large Memory Layers with Product Keys",
+  "date": "2019-07-10"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "1805.12471",
+  "title": "Neural Network Acceptability Judgments",
+  "date": "2018-05-31"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "1804.07461",
+  "title": "GLUE: A Multi-Task Benchmark and Analysis Platform for Natural Language Understanding",
+  "date": "2018-04-20"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "1706.04115",
+  "title": "Zero-Shot Relation Extraction via Reading Comprehension",
+  "date": "2017-06-13"
+ },
+ {
+  "seed": "2610.10533",
+  "id": "1701.06538",
+  "title": "Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer",
+  "date": "2017-01-23"
+ }
+]
