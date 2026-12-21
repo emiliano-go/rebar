@@ -64,10 +64,12 @@ def run(kind, T, seed):
     S1 = K.T @ V                                    # (D, DV)
     S2 = np.einsum("ia,ib,ic->abc", K, K, V)         # (D, D, DV)
     S2w = np.einsum("ia,ib,ic->abc", Kwr, Kwr, V)
+    SMP = (K[:, None, :] + V[:, :, None]).max(0)      # (D, DV): max_i k_i[a] + v_i[b]
     for name, read in [
         ("d1", lambda q: q @ S1),
         ("d2", lambda q: np.einsum("a,b,abc->c", q, q, S2)),
         ("d2wn", lambda q: np.einsum("a,b,abc->c", unit(q @ W), unit(q @ W), S2w)),
+        ("mp", lambda q: (q[:, None] + SMP).max(0)),
     ]:
         acc, mse = [], []
         for j in range(T):
@@ -90,13 +92,13 @@ def main():
                                      for k in runs[0]}
     with open(os.path.join(RESULTS, "capacity.json"), "w") as f:
         json.dump(report, f, indent=1)
-    hdr = f"{'keys':5s} {'T':>4s} | {'d1acc':>5s} {'d2acc':>5s} {'d2wnacc':>7s} | " \
+    hdr = f"{'keys':5s} {'T':>4s} | {'d1acc':>5s} {'d2acc':>5s} {'d2wnacc':>7s} {'mpacc':>5s} | " \
           f"{'d1mse':>6s} {'d2mse':>6s} {'d2wnmse':>7s} | {'coh':>5s} {'cohw':>5s}"
     print(hdr)
     for kind in ["iso", "pow1", "pow2"]:
         for T in TLIST:
             r = report[f"{kind}/T{T}"]
-            print(f"{kind:5s} {T:4d} | {r['d1_acc']:.3f} {r['d2_acc']:.3f} {r['d2wn_acc']:.3f} | "
+            print(f"{kind:5s} {T:4d} | {r['d1_acc']:.3f} {r['d2_acc']:.3f} {r['d2wn_acc']:.3f} {r['mp_acc']:.3f} | "
                   f"{r['d1_mse']:.3f} {r['d2_mse']:.3f} {r['d2wn_mse']:.3f} | "
                   f"{r['coh_avg']:.4f} {r['coh_avg_w']:.4f}")
 
