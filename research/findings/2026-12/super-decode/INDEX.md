@@ -1691,3 +1691,13 @@ Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 refe
 - This needs code in the decoder test path (masked multi-token forward already exists as `step_all`), so it is a larger test, not a cheap probe.
 - Real-arm LR transfer: still relayed through the parent to e4ebebfd.
 - Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 151: refinement invariant Lean-checked; real harness blocked
+
+- Fresh ingestion: 20 recent diffusion-LM decoding papers recorded (papers-read, data/arxiv-cycle151.json).
+- Lean `Refine.lean` checked headless (exit 0): for a commit-only refinement loop the committed count `foldl max d` is monotone (`d ≤ foldl max d`) and bounded by the best candidate (`≤ M` when every candidate and the initial value are ≤ M). This is the invariant a re-masking harness relies on.
+- EXACT BLOCKER for the real probe: it needs the decoder test path (`step_all` plus a mask token and a bidirectional mask over the block), which lives in a decoder test worktree, not this one; my write scope here is findings/prototypes/proofs only and product edits are forbidden. Minimal runnable shape: in a test worktree, add a bin that (a) builds a K-byte block with mask id, (b) calls step_all with a block-causal mask, (c) re-masks the lowest-confidence positions, (d) compares to AR decode at equal steps. Pre-registered rule unchanged: KEEP if <=K/2 steps matches/beats AR BPB with exact grammar validity; KILL if BPB >0.2 worse or the FSM rejects intermediate states.
+- No numbers are claimed for the refinement probe.
