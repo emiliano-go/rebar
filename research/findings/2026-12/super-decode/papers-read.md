@@ -2832,3 +2832,21 @@ Query: speculative decoding tree draft. All recorded entries are recent (<=6 mon
 | 2612.18073 | 2026-12-11 | PivotDraft: Redrafting Beyond the First Tree in Speculative Decoding |
 | 2612.10513 | 2026-12-07 | LoopSeer: Budgeted Forest Verification for Looped Mixture-of-Experts Language Models |
 | 2612.05048 | 2026-12-03 | Native Draft Architectures for Speculative Decoding in the Coding Era |
+
+
+## Cycle 92 fresh ingestion (10 recent, 0 background)
+
+Query: speculative decoding acceptance. IDs and titles; abstracts in `data/arxiv-cycle92.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.31275 | 2026-12-18 | QuotaAccept: Exact and Optimal Sequential Verification for Multi-Candidate Speculative Decoding |
+| 2612.31111 | 2026-12-18 | Frequencies Rank, Probabilities Allocate: Calibrated Draft Trees for Drafter-Free Speculative Decoding |
+| 2612.31105 | 2026-12-18 | Padding-Aware Adaptive Speculative Decoding for Efficient Deterministic LLM Serving |
+| 2612.30452 | 2026-12-18 | Spec-MK: Fusing the Draft and Target Models of Speculative Decoding in One Persistent MegaKernel |
+| 2612.29567 | 2026-12-17 | TriAD: A Tri-Mode Autoregressive-Diffusion Language Model |
+| 2612.26615 | 2026-12-16 | Beyond KV Isolation: Cross-Tenant Leakage from Shared Speculative Corpora in LLM Serving |
+| 2612.26162 | 2026-12-16 | Ocyroe: Learning and Verifying Draft Trees for Long-Horizon Speculative Decoding |
+| 2612.26034 | 2026-12-16 | ReTree: Reusing Target-Scored Branches for Training-Free Speculative Decoding to Accelerate LLM Inference |
+| 2612.25909 | 2026-12-16 | DSpruce: Shortlist-Restricted Serial Correction for Parallel Block Speculative Decoding |
+| 2612.24012 | 2026-12-15 | Where the Interconnect Time Goes in MoE Decode - from System-on-Wafer to Scale-Out Clusters |
