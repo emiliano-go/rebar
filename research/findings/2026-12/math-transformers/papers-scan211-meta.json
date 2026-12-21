@@ -1,0 +1,12 @@
+{
+ "queries": {
+  "rls-attn": "all:\"recursive least squares\" AND all:\"attention\"",
+  "delta-mem": "all:\"delta rule\" AND all:\"memory\""
+ },
+ "counts": {
+  "rls-attn": 1,
+  "delta-mem": 25
+ },
+ "cited": 4,
+ "recent_unique": 26
+}
