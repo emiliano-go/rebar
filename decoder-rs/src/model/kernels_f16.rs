@@ -89,3 +89,37 @@ pub(crate) fn f32_to_f16_bits(f: f32) -> u16 {
     }
     sign | ((exp as u16) << 10) | kept as u16
 }
+
+/// Widen a run of halves into f32, eight at a time when f16c is available.
+///
+/// The batched kernel converts one weight panel once and then reuses it for
+/// every token of the tile; converting per weight per token was what made the
+/// first f16 tile slower than the per-token matvec it replaced.
+pub(crate) fn half_to_f32(h: &[u16], out: &mut [f32]) {
+    assert_eq!(h.len(), out.len());
+    #[cfg(target_arch = "x86_64")]
+    if std::is_x86_feature_detected!("f16c") {
+        // SAFETY: f16c was asked.
+        unsafe { half_to_f32_f16c(h, out) };
+        return;
+    }
+    for (o, &v) in out.iter_mut().zip(h.iter()) {
+        *o = f16_bits_to_f32(v);
+    }
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "f16c")]
+unsafe fn half_to_f32_f16c(h: &[u16], out: &mut [f32]) {
+    use std::arch::x86_64::*;
+    let mut i = 0usize;
+    while i + 8 <= h.len() {
+        let v = _mm_loadu_si128(h.as_ptr().add(i) as *const __m128i);
+        _mm256_storeu_ps(out.as_mut_ptr().add(i), _mm256_cvtph_ps(v));
+        i += 8;
+    }
+    while i < h.len() {
+        out[i] = f16_bits_to_f32(h[i]);
+        i += 1;
+    }
+}
