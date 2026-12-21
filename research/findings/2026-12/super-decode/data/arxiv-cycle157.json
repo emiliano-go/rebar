@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.30508",
+  "title": "Sample the Order, Not the Token: Test-Time Scaling for Masked Diffusion Language Models",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30417",
+  "title": "DiffAR: Intra-Block Autoregressive Decoding for Efficient Diffusion Language Models",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.28745",
+  "title": "Two-Stage Hidden-State Safety Monitoring for Masked Diffusion Language Models",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.26031",
+  "title": "Raster or Random? Let the Data Decide",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.23085",
+  "title": "Reasoning Without Generation: Constraint Solving with a Frozen Decision Model and a Symbolic Controller",
+  "published": "2026-12-13"
+ },
+ {
+  "id": "2612.20394",
+  "title": "SHORE: Parallel Decoding of Masked Diffusion LLMs under Spatial Uncertainty",
+  "published": "2026-12-13"
+ },
+ {
+  "id": "2612.18366",
+  "title": "DADR: Dependence-Aware Drafting and Revision for Sampling Text from Masked Diffusion Language Models",
+  "published": "2026-12-11"
+ },
+ {
+  "id": "2612.14222",
+  "title": "From Coupling to Adaptation: Proxy Guided Test-Time Decoding for Masked Diffusion Language Models",
+  "published": "2026-12-09"
+ },
+ {
+  "id": "2612.09434",
+  "title": "RIPPLE: Exploiting Token Stability Propagation for Efficient Diffusion LLM Decoding",
+  "published": "2026-12-06"
+ },
+ {
+  "id": "2612.08794",
+  "title": "The Canvas Reads the Tail: Diagnosing and Fixing Stopping in Masked-Diffusion VLMs for Table-to-LaTeX",
+  "published": "2026-12-05"
+ },
+ {
+  "id": "2612.08309",
+  "title": "Training-Free Correlation-Aware Parallel Decoding for Diffusion Language Models",
+  "published": "2026-12-04"
+ },
+ {
+  "id": "2612.06620",
+  "title": "Safe Tool Calls under Hidden Facts and Uncertain Intent",
+  "published": "2026-12-03"
+ },
+ {
+  "id": "2612.06029",
+  "title": "Multi-Hop Attention Graph Sampling for Masked Diffusion LLMs",
+  "published": "2026-12-03"
+ },
+ {
+  "id": "2611.40991",
+  "title": "GlycoGen: Glycan Structure Prediction with Crystallizing Flows",
+  "published": "2026-11-30"
+ },
+ {
+  "id": "2611.39463",
+  "title": "Sampler Drift and Learning Error in Self-Distilled Masked Diffusion Language Models",
+  "published": "2026-11-29"
+ },
+ {
+  "id": "2611.36479",
+  "title": "A Minimal Masked Diffusion Language Model as an Associative Memory",
+  "published": "2026-11-26"
+ },
+ {
+  "id": "2611.33823",
+  "title": "Pitfalls of Dependency-Ready Decoding for Masked Diffusion Language Models",
+  "published": "2026-11-25"
+ },
+ {
+  "id": "2611.31990",
+  "title": "How Much Dependency Can a Marginal Rule See? Total Correlation in Diffusion LM Parallel Decoding",
+  "published": "2026-11-24"
+ },
+ {
+  "id": "2611.24240",
+  "title": "ViLFlow: Parallel Vision-Language Generation with Continuous Latent Flows",
+  "published": "2026-11-18"
+ },
+ {
+  "id": "2611.23211",
+  "title": "Multimodal Masked Diffusion Autoencoder for Modeling Impaired Driving",
+  "published": "2026-11-17"
+ }
+]
