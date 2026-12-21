@@ -2449,3 +2449,28 @@ Query: ternary scale. IDs and titles; abstracts in `data/arxiv-cycle63.json`.
 | 2611.36328 | 2026-11-26 | Ternary Vision Encoders Without the Straight-Through Estimator: Toward Onboard Robot Perception |
 | 2611.25944 | 2026-11-19 | Alloying effects on the interface cohesion of grain boundaries in the Ni--Fe--Cr system |
 | 2611.18430 | 2026-11-13 | Validating Graph Neural Network Feature Attribution Through Local Perturbations: A Study on CoMoFeNiCu Decomposition Enthalpy |
+
+
+## Cycle 64 fresh ingestion (10 papers)
+
+Query: ternary quantization-aware training. IDs and titles; abstracts in `data/arxiv-cycle64.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.13263 | 2026-12-08 | VoxNexus-MT-0.6B: Compact Multilingual Translation from Structural Compression to Ultra-Low Bits |
+| 2611.11223 | 2026-11-08 | SGA-Sparse: Training Native SwiGLU Gates for Activation-Sparse and Low-Bit LLMs |
+| 2612.06337 | 2026-11-07 | BitECG: Ultra-Compact 1.58-bit Ternary Neural Networks for Real-Time Edge ECG Biometrics |
+| 2610.34886 | 2026-10-26 | ThinkBit: Search Codewords, Recalibrate Scales, Select by Reasoning |
+| 2610.29617 | 2026-10-21 | TernScope: Model-Hardware Co-Design for Efficient Ternary Endoscopic Segmentation |
+| 2610.22621 | 2026-10-15 | Noise-shaped Sampling and Annealing for Scalable On-the-edge Training of Binary and Ternary AI Models |
+| 2607.21075 | 2026-07-23 | VibeVoice-ASR-BitNet Technical Report |
+| 2606.26650 | 2026-06-25 | CAT-Q: Cost-efficient and Accurate Ternary Quantization for LLMs |
+| 2606.18114 | 2026-06-16 | Ternary Mamba: Grouped Quantization-Aware Training of W1.58A16 State Space Models |
+| 2601.20745 | 2026-01-28 | HESTIA: A Hessian-Guided Differentiable Quantization-Aware Training Framework for Extremely Low-Bit LLMs |
+
+
+## Citation-graph follow (cycle 64)
+
+Source 2612.13263 (2026-12-08). Cited arXiv IDs recorded as background (dates via the arXiv API when promoted): 2612.13263.
+
+Citation-graph follow (cycle 64, corrected parse): source 2612.13263 (2026-12-08); cited arXiv IDs as background: none parsed.

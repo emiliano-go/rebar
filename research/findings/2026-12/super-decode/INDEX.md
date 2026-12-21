@@ -641,3 +641,14 @@ Fresh ingestion this cycle: see papers-read (small language model inference CPU 
 - 5 seeds, 600 steps, same pairs as cycle 62. mean-abs scale: ternary mean 0.0559 (gap +0.0240). max/2 scale: ternary mean 0.0554 (gap +0.0235).
 - Pre-registered: revisit if the alternative reduces the gap by >=25%; measured reduction 2.1% -> not a lever. Seed spread (range ~0.049) exceeds the difference.
 - Measured = the BPB means; modeled = none new; open = larger toy/corpus and the real arm, now relayed to e4ebebfd.
+
+
+---
+
+# Cycle 64: larger corpus flips the ternary gap (with a big caveat)
+
+- Corpus: ~6 KB of real repo documentation instead of the repeated toy sentence; same tiny MLP, 5 seeds, 600 steps.
+- dense held-out BPB mean 5.6166 (5.5368-5.6966); ternary QAT mean 5.0441 (5.0008-5.1064); gap **-0.5725 BPB (ternary better)**, verdict keep.
+- CAVEAT: both models are near chance (uniform over the vocabulary is ~5.9 BPB), the validation split is from the same small corpus, and the dense model may simply overfit faster. This is not evidence that ternary improves quality; it may be a regularization/conditioning effect.
+- Pre-registered follow-up: keep only if the sign holds at 2x steps and on a held-out corpus split; kill if it flips.
+- Measured = the BPB means; modeled = none; open = whether the sign survives more training and a real split.
