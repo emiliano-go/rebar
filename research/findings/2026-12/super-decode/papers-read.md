@@ -3493,3 +3493,31 @@ Query: cs.LG learning rate decay. IDs and titles; abstracts in `data/arxiv-cycle
 | 2608.01284 | 2026-08-02 | Training nGPT |
 | 2607.22444 | 2026-07-24 | Hyperball May Not Be a Free Lunch |
 | 2606.25086 | 2026-06-23 | Training for the Model You Return: Improving Optimization for Iterate-Averaged Language Models |
+
+
+## Cycle 125 fresh ingestion (20 recent, 0 background)
+
+Query: cs.LG batch size. IDs and titles; abstracts in `data/arxiv-cycle125.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.31146 | 2026-12-18 | FlashTransducer: Memory-Efficient RNN-T with IO Awareness |
+| 2612.30315 | 2026-12-18 | MappedAttention: Grouping Similar Keys into Virtual Pages for Sparse Attention |
+| 2612.28739 | 2026-12-17 | FastRebase: Online Low-Rank State Compression for Linear-Attention Decoding |
+| 2612.28329 | 2026-12-17 | Hiding the MoE All-Reduce Behind the CPU Experts: Early Reduction for Multi-GPU Tensor-Parallel Hybrid Inference |
+| 2612.28181 | 2026-12-17 | Graft: Scaling Gaussian Splatting Training through Gradient Factorization |
+| 2612.27335 | 2026-12-16 | Model Compression and Inference Acceleration for Large Language Models: A Survey |
+| 2612.26987 | 2026-12-16 | Why JEPA and LeJEPA Can Fail at Every Global Optimum: A Mathematical Impossibility Result for Predictive Representation  |
+| 2612.26706 | 2026-12-16 | Filtered Gumbel Sampling: Accelerating Reproducible Token Selection in Large Language Models |
+| 2612.24408 | 2026-12-15 | Critical Batch Size and the Single-Sample Rule for Zeroth-Order SGD under Interpolation |
+| 2612.23255 | 2026-12-14 | HIVE-FL: Interactive System-Level Design-Space Exploration for Federated Vision on Heterogeneous Edge Cluster |
+| 2612.23239 | 2026-12-14 | SoloSpec: Turning Any LLM into Its Own Diffusion Drafter |
+| 2612.22800 | 2026-12-14 | Does PROF Fix What It Claims? A Diagnostic Evaluation of Process Consistency Filtering in RLVR |
+| 2612.21267 | 2026-12-14 | Drift and Distance: When Is Score Centering Enough in Asynchronous RL? |
+| 2612.20651 | 2026-12-13 | Mitigating Min-Backup Bias in Bellman-Learned Heuristics via Double and Topology-Aware Backup |
+| 2612.20552 | 2026-12-13 | Stage-Wise Deterministic Inference for Vision-Language-Action Models |
+| 2612.20490 | 2026-12-13 | S-SURE: Recovering Multiple Forgotten Samples from Noisy Machine Unlearning |
+| 2612.17260 | 2026-12-10 | PipeTempo: Stagewise Accumulation for Asynchronous Pipeline-Parallel Training |
+| 2612.16802 | 2026-12-10 | SPOT: Feature Presence Guided Gradient Inversion Attacks on Healthcare Data |
+| 2612.14885 | 2026-12-09 | Ferry: Coordinated Expert Movement in Lossless Batched MoE Offloading |
+| 2612.14014 | 2026-12-08 | BitExact LLM: Cross-Hardware Bit-Identical BF16 Inference with Cryptographic Execution Receipts |
