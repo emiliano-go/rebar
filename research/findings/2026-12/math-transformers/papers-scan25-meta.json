@@ -1,0 +1,20 @@
+{
+ "queries": {
+  "in-context-retrieval": "all:\"in-context retrieval\"",
+  "assoc-recall": "all:\"associative recall\"",
+  "memory-capacity": "all:\"memory capacity\" AND all:\"attention\"",
+  "delta-rule": "all:\"delta rule\"",
+  "state-size": "all:\"state size\" AND all:\"sequence model\"",
+  "long-sequence": "all:\"long sequence\" AND all:\"linear attention\""
+ },
+ "counts": {
+  "in-context-retrieval": 25,
+  "assoc-recall": 25,
+  "memory-capacity": 25,
+  "delta-rule": 25,
+  "state-size": 3,
+  "long-sequence": 16
+ },
+ "cited": 14,
+ "recent_unique": 110
+}
