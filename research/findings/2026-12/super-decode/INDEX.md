@@ -1590,3 +1590,13 @@ Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 refe
 - What would reopen training: a paradigm that changes the *learning signal or data*, not the optimizer or a head - e.g., a copy/induction auxiliary task, cross-view consistency, or distillation from a stronger teacher - each with a pre-registered same-run comparator and the conditional caveat first.
 - Real-arm LR transfer: e4ebebfd is not reachable from this session; the transfer package is the synthesis in cycle 137 (decay vs constant at matched average LR, 7 seeds, shape-vs-average decomposition), relayed through the parent.
 - Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 141: input-reconstruction auxiliary task (running)
+
+- New learning-signal paradigm (not MTP: it predicts the PAST/input, not the future): `dense_cos_aux` adds a head that reconstructs the 8 input bytes from the hidden state, with loss 0.1 * CE(aux, input bytes) on top of next-byte CE. Arms dense_cos / dense_cos_aux in ONE run, 7 seeds, 2,400 steps; launched pid 670821 (aux-copy.json, aux-copy.log). Commands: py_compile exit 0; nohup launch.
+- Pre-registered same-run comparator dense_cos (3.2912): KEEP if >=0.05 better AND outside the spread; KILL if worse by >0.1 or inside the spread. Conditional caveat applies.
+- Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+- No duplicate job.

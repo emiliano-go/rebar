@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.27577",
+  "title": "FlowGuide: Future Motion-Aware Attention with Hazard Anticipation for Monocular End-to-End Driving",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.26432",
+  "title": "Auxiliary Tasks for Mitigating Shortcut Learning in Autoregressive and Diffusion Language Models",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.23917",
+  "title": "IG-FM: Imputation-Guided Flow Matching for Multivariate Time-Series Generation",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.22287",
+  "title": "Task-State-Free Class-Incremental Learning via Structured Core Evolution",
+  "published": "2026-12-14"
+ },
+ {
+  "id": "2612.16455",
+  "title": "Post-hoc refinement of multi-task jet flavour tagging with auxiliary readouts",
+  "published": "2026-12-10"
+ },
+ {
+  "id": "2612.15876",
+  "title": "RoLGaL: Robust Learning for CVR Prediction via Guardrail-Guided Labeling",
+  "published": "2026-12-09"
+ },
+ {
+  "id": "2611.31495",
+  "title": "ModernELECTRA: Replaced-Token Detection with Boundary-Window Reconstruction for Compact Encoders that Classify and Embed",
+  "published": "2026-11-23"
+ },
+ {
+  "id": "2611.30648",
+  "title": "MTL-MHOL: Predicting Online Conversions under Delayed Feedback and Data Sparsity",
+  "published": "2026-11-23"
+ },
+ {
+  "id": "2610.38915",
+  "title": "Lev-3B: A Data Recipe for Compact Probabilistic Log Decision Models",
+  "published": "2026-10-28"
+ },
+ {
+  "id": "2610.12009",
+  "title": "Ghost tasking for parametrized Gaussian Processes solving linear differential equations",
+  "published": "2026-10-08"
+ },
+ {
+  "id": "2610.02302",
+  "title": "Intent-Hiding Jailbreaks: An Information-Theoretic Framework for Compositional Attacks",
+  "published": "2026-10-01"
+ },
+ {
+  "id": "2610.01892",
+  "title": "Selection-Based Structured Reasoning: Toward Efficient Multimodal Search Agents",
+  "published": "2026-10-01"
+ },
+ {
+  "id": "2609.38632",
+  "title": "Proper Scoring Rule-based Diffusion for Probabilistic Weather Forecasting",
+  "published": "2026-09-29"
+ },
+ {
+  "id": "2609.38577",
+  "title": "Conditional Generation of Creative Chess Puzzles with Diffusion Models",
+  "published": "2026-09-29"
+ },
+ {
+  "id": "2609.29774",
+  "title": "An Analytical Theory of Auxiliary Learning",
+  "published": "2026-09-24"
+ },
+ {
+  "id": "2608.28926",
+  "title": "Leveraging Turn-taking Dynamics for Intent Recognition in Multi-party Conversations",
+  "published": "2026-08-28"
+ },
+ {
+  "id": "2609.22177",
+  "title": "OpenBlock: Constructive and Verified Content Generation for Adaptive Tile-Matching Games",
+  "published": "2026-08-27"
+ },
+ {
+  "id": "2608.15841",
+  "title": "Self-Supervised Auxiliary Task Discovery for Stable Reinforcement Learning in Stock Trading",
+  "published": "2026-08-16"
+ },
+ {
+  "id": "2607.26094",
+  "title": "Meta-Learned Reward Shaping for Reinforcement Learning from Human Feedback",
+  "published": "2026-07-28"
+ },
+ {
+  "id": "2607.09042",
+  "title": "Learning from Hindsight for VLA Reinforcement Learning",
+  "published": "2026-07-10"
+ }
+]
