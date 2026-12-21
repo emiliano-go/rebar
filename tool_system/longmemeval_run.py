@@ -45,6 +45,7 @@ os.environ["REBAR_DECODER"] = os.environ.get("REBAR_LME_DECODER") or "0"
 
 from rebartools.tool_ctl import ToolCtl  # noqa: E402
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
+import ptr_memory as PM  # noqa: E402
 
 DATA = os.environ.get(
     "REBAR_LME_DATA", "/data/longmemeval/data/longmemeval_oracle.json")
@@ -683,6 +684,44 @@ def print_generalization(report, stream=sys.stdout):
 
 
 
+def _apply_ptrmem(row, q):
+    """Opt-in external pointer-copy memory over this case's own sessions.
+
+    The store is the case's session documents - the same text the tool server
+    ingested - so the organ can only ever copy what the case supplied: the
+    question, the gold and the answer field are never read here.  The copied
+    answer replaces the plain one only when the pointer's guard held, and the
+    OOV warning is recorded beside the decision instead of overriding it
+    (``REBAR_PTRMEM_FALLBACK=warn`` is the opt-in override, off by default).
+    """
+    cfg = PM.config_from_env()
+    docs = session_docs(q)
+    mem = PM.PointerMemory(docs, k=cfg["k"])
+    base = str(row.get("pred") or "")
+    question = str(q.get("question") or "")
+    coverage = len(mem.recall(question.encode("utf-8")))
+    warn = mem.oov_warning(question + " " + base)
+    text, meta = mem.complete(base.encode("utf-8"), guard=cfg["guard"],
+                             max_bytes=cfg["max_bytes"])
+    mem_pred = text.decode("utf-8", "replace")
+    fallback = cfg["fallback"] == "warn" and warn
+    applied = bool(meta["prefix_changed"]) and not fallback
+    row["ptrmem"] = PM.summarise({
+        "applied": applied, "fallback": fallback, "oov_warning": warn,
+        "coverage": coverage, "items": mem.n_items,
+        "fired": meta["fired"], "match": meta.get("match", 0),
+        "share": meta.get("share", 0.0), "votes": meta.get("votes", 0),
+        "base_pred": base[:120], "mem_pred": mem_pred[:120],
+    })
+    if not applied:
+        return
+    row["pred"] = mem_pred
+    row["em"], row["f1"] = em_f1(mem_pred, [q["answer"]])
+    row["em_alt"], row["f1_alt"] = em_f1(mem_pred, gold_refs(q["answer"]))
+    row["contains_gold"] = int(contains_gold(mem_pred, q["answer"]))
+    row["correct"] = int(row["em"] == 1)
+
+
 def run_case(index, q, work, timeout=None):
     """Run one LongMemEval case in this process and return its row.
 
@@ -719,7 +758,7 @@ def run_case(index, q, work, timeout=None):
         "session_dates": [], "question_date": question_date(q),
         "answer_session_ids": q.get("answer_session_ids") or [],
         "latency_s": 0.0, "error": None, "result": None,
-        "fusion": {}, "invented_numbers": [],
+        "fusion": {}, "invented_numbers": [], "ptrmem": {},
         "rss_kb": 0, "child_rss_kb": 0,
     }
     started = time.time()
@@ -791,6 +830,8 @@ def run_case(index, q, work, timeout=None):
                     row["contains_gold"] = int(
                         contains_gold(row["pred"], q["answer"]))
                 row["correct"] = int(row["em"] == 1)
+            if not row["abst"] and PM.enabled("REBAR_LME_PTRMEM"):
+                _apply_ptrmem(row, q)
     except TimeoutError:
         row["status"] = "timeout"
         row["error"] = "timeout after %ss" % timeout
