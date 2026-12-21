@@ -220,3 +220,23 @@ scalar gate. Same tokens for every arm.
 
 Verdict: PLE-only passes on the compute-match branch, not on the 3% branch. It is the
 compute-efficient arm; pointer copy remains an inference-time recall organ only.
+
+## 12. PLE-only at ~50M active (pre-registered in `PRE_REG_SCALE50.md`)
+
+d=640 L=10 H=10, ctx 128, 4096 tokens/step, 400 steps (1.64M tokens, same for every
+arm), 2^20 buckets, scalar gate, 3 seeds.
+
+| arm | active | table bytes | FLOPs/step | bpc (3 seeds) | mean | sd |
+|---|---|---|---|---|---|---|
+| PLE-only | 53.53M | 67.1MB | 1449.8G | 2.3793, 2.3643, 2.3552 | **2.3663** | .0122 |
+| dense | 57.64M | 0 | 1416.5G | 2.4521, 2.4505, 2.4502 | 2.4510 | .0010 |
+| dense2x | 98.64M | 0 | 2424.1G | 2.4827, 2.4889, 2.4737 | 2.4817 | .0076 |
+
+- Criterion 1: **met** - 3.45% bpc gain vs dense with 3 seeds (bar 3%).
+- Criterion 2: **met** - 2.3663 <= 2.4817 at 0.598 of dense2x FLOPs (bar 60%).
+
+Caveat: the dense control ended at 57.6M active, 7.7% above PLE's 53.5M (the matching
+formula overshoots), so the parameter match is imperfect; PLE also carries 67.1MB of host
+tables. The 50M PLE bpc (2.3663) is statistically indistinguishable from the 12.5M PLE
+(2.3646): at 1.64M tokens the extra width buys nothing, so this is a compute-efficiency
+result, not a scaling result.
