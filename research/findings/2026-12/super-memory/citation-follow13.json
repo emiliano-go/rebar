@@ -1,0 +1,224 @@
+[
+ {
+  "seed": "2609.28870",
+  "id": "2608.27975",
+  "title": "Learning-Augmented Heuristics: Simple, yet Smart, Robust and Interpretable Cache Eviction",
+  "date": "2026-08-28"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2607.08964",
+  "title": "Long-Horizon-Terminal-Bench: Testing the Limits of Agents on Long-Horizon Terminal Tasks with Dense Reward-Based Grading",
+  "date": "2026-07-09"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2607.22648",
+  "title": "PTStore (Prefix Tensor Store): Distributed Prefix Caching and Replication for High Throughput Inference Serving",
+  "date": "2026-06-25"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2606.16824",
+  "title": "CacheWise: Understanding Workloads and Optimizing KVCache Management for Efficiently Serving LLM Coding Agents",
+  "date": "2026-06-15"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2606.02964",
+  "title": "Multi-Segment Attention: Enabling Efficient KV-Cache Management for Faster Large Language Model Serving",
+  "date": "2026-06-01"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2605.18825",
+  "title": "Not All Tokens Are Worth Caching: Learning Semantic-Aware Eviction for LLM Prefix Caches",
+  "date": "2026-05-12"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2601.10088",
+  "title": "State of AI: An Empirical 100 Trillion Token Study with OpenRouter",
+  "date": "2026-01-15"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2511.02230",
+  "title": "Continuum: Efficient and Robust Multi-Turn LLM Agent Scheduling with KV Cache Time-to-Live",
+  "date": "2025-11-04"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2510.09665",
+  "title": "LMCache: An Efficient KV Cache Layer for Enterprise-Scale LLM Inference",
+  "date": "2025-10-08"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2508.18572",
+  "title": "Strata: Hierarchical Context Caching for Long Context Language Model Serving",
+  "date": "2025-08-26"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2507.07400",
+  "title": "KVFlow: Efficient Prefix Caching for Accelerating LLM-Based Multi-Agent Workflows",
+  "date": "2025-07-09"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2506.02634",
+  "title": "KVCache Cache in the Wild: Characterizing and Optimizing KVCache Cache at a Large Cloud Provider",
+  "date": "2025-06-03"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2411.19379",
+  "title": "Marconi: Prefix Caching for the Era of Hybrid LLMs",
+  "date": "2024-11-28"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2406.19707",
+  "title": "InfiniGen: Efficient Generative Inference of Large Language Models with Dynamic KV Cache Management",
+  "date": "2024-06-28"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2406.10774",
+  "title": "Quest: Query-Aware Sparsity for Efficient Long-Context LLM Inference",
+  "date": "2024-06-16"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2405.12981",
+  "title": "Reducing Transformer Key-Value Cache Size with Cross-Layer Attention",
+  "date": "2024-05-21"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2405.04434",
+  "title": "DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model",
+  "date": "2024-05-07"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2404.14469",
+  "title": "SnapKV: LLM Knows What You are Looking for Before Generation",
+  "date": "2024-04-22"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2403.19708",
+  "title": "Cost-Efficient Large Language Model Serving for Multi-turn Conversations with CachedAttention",
+  "date": "2024-03-23"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2402.02750",
+  "title": "KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache",
+  "date": "2024-02-05"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2402.01869",
+  "title": "InferCept: Efficient Intercept Support for Augmented Large Language Model Inference",
+  "date": "2024-02-02"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2312.07104",
+  "title": "SGLang: Efficient Execution of Structured Language Model Programs",
+  "date": "2023-12-12"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2309.17453",
+  "title": "Efficient Streaming Language Models with Attention Sinks",
+  "date": "2023-09-29"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2309.06180",
+  "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+  "date": "2023-09-12"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2308.14508",
+  "title": "LongBench: A Bilingual, Multitask Benchmark for Long Context Understanding",
+  "date": "2023-08-28"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2307.03172",
+  "title": "Lost in the Middle: How Language Models Use Long Contexts",
+  "date": "2023-07-06"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2306.14048",
+  "title": "H2O: Heavy-Hitter Oracle for Efficient Generative Inference of Large Language Models",
+  "date": "2023-06-24"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2305.17118",
+  "title": "Scissorhands: Exploiting the Persistence of Importance Hypothesis for LLM KV Cache Compression at Test Time",
+  "date": "2023-05-26"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2305.14705",
+  "title": "Mixture-of-Experts Meets Instruction Tuning: A Winning Combination for Large Language Models",
+  "date": "2023-05-24"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2305.13245",
+  "title": "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints",
+  "date": "2023-05-22"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2304.03442",
+  "title": "Generative Agents: Interactive Simulacra of Human Behavior",
+  "date": "2023-04-07"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2202.09368",
+  "title": "Mixture-of-Experts with Expert Choice Routing",
+  "date": "2022-02-18"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2005.14165",
+  "title": "Language Models are Few-Shot Learners",
+  "date": "2020-05-28"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "2001.08361",
+  "title": "Scaling Laws for Neural Language Models",
+  "date": "2020-01-23"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "1911.02150",
+  "title": "Fast Transformer Decoding: One Write-Head is All You Need",
+  "date": "2019-11-06"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "1706.03762",
+  "title": "Attention is All you Need",
+  "date": "2017-06-12"
+ },
+ {
+  "seed": "2609.28870",
+  "id": "1512.00727",
+  "title": "TinyLFU: A Highly Efficient Cache Admission Policy",
+  "date": "2014-02-12"
+ }
+]

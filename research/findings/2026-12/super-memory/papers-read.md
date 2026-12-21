@@ -1523,3 +1523,80 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 2312.07104 | SGLang: Efficient Execution of Structured Language Model Programs | 2023-12-12 | C | 2611.13412 |
 | 2309.16181 | MSF-Model: Queuing-Based Analysis and Prediction of Metastable Failures in Replicated Storage Systems | 2023-09-28 | C | 2611.13412 |
 | 2309.06180 | Efficient Memory Management for Large Language Model Serving with PagedAttention | 2023-09-12 | C | 2611.13412 |
+
+## Cycle 22 fresh arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+26 new records from recent-only queries on prefix/KV cache eviction and reuse plus certified views. Depth **A** = abstract screened.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2612.17776 | Premix: Towards Optimal Caching for Hybrid LLM Serving | 2026-12-10 | A | https://arxiv.org/abs/2612.17776 |
+| 2611.40264 | PrefixChain: Compact Prefix Caching for Hybrid LLMs | 2026-11-30 | A | https://arxiv.org/abs/2611.40264 |
+| 2611.36893 | WEAVE: Compressing State Changes Along Native Evolution in Linear Attention LLMs | 2026-11-27 | A | https://arxiv.org/abs/2611.36893 |
+| 2611.36385 | Falcon: Fast, Lightweight, and Robust Cascade for Oracle-Efficient Semantic Filtering | 2026-11-26 | A | https://arxiv.org/abs/2611.36385 |
+| 2611.15463 | Right Answers, Inconsistent Evidence: Source-Level Counterfactual Auditing of Large Audio-Language Models | 2026-11-11 | A | https://arxiv.org/abs/2611.15463 |
+| 2611.07464 | FINCOSMOS: An Open-World Evaluation Paradigm for Agents in Finance | 2026-11-05 | A | https://arxiv.org/abs/2611.07464 |
+| 2611.05612 | Whiel: A Neurosymbolic Platform for Certified Relational Program Verification | 2026-11-03 | A | https://arxiv.org/abs/2611.05612 |
+| 2612.27248 | Compile-on-Read or Compile-on-Write? A Hybrid Context Graph for Agentic Retrieval | 2026-10-27 | A | https://arxiv.org/abs/2612.27248 |
+| 2610.37982 | Revision-Bound Evidence Cuts: Authenticated Queries and Contextual Witness Capacity | 2026-10-27 | A | https://arxiv.org/abs/2610.37982 |
+| 2610.37055 | Blindfold: Keeping the Audit Coin Secret from LLM Agents | 2026-10-27 | A | https://arxiv.org/abs/2610.37055 |
+| 2610.19474 | When Agent Memory Needs to Compute: Evidence Access and Executable Aggregation | 2026-10-14 | A | https://arxiv.org/abs/2610.19474 |
+| 2610.12768 | Semantic Views: Certified Reuse of LLM Labels Across Semantic Queries | 2026-10-08 | A | https://arxiv.org/abs/2610.12768 |
+| 2610.05833 | Request Order Matters: Cache-History Sensitivity in Selective KV-Cache Reuse for Rolling Agents | 2026-10-05 | A | https://arxiv.org/abs/2610.05833 |
+| 2609.39068 | SparseEngine: Sparse-First Inference Engine | 2026-09-30 | A | https://arxiv.org/abs/2609.39068 |
+| 2609.32456 | Seeing Parts, Reasoning about Worlds: Visual Inference under Partial Observation | 2026-09-26 | A | https://arxiv.org/abs/2609.32456 |
+| 2609.30854 | The KV Cache Is the New Memory Wall | 2026-09-25 | A | https://arxiv.org/abs/2609.30854 |
+| 2609.31415 | Evaluating the accuracy of KV cache reuse techniques | 2026-09-25 | A | https://arxiv.org/abs/2609.31415 |
+| 2609.28870 | When Fancy Eviction Fails: Rethinking Cache Replacement For LLM Prefix Reuse | 2026-09-24 | A | https://arxiv.org/abs/2609.28870 |
+| 2609.30017 | Canopy: Exploiting Piecewise Smooth Tree Priors for Multi-Fidelity Bandits | 2026-09-24 | A | https://arxiv.org/abs/2609.30017 |
+| 2609.28693 | Progressive Skill Discovery as Access Control for Tool-Using LLM Agents: Structural Governance through Role-Scoped Capability Delivery | 2026-09-23 | A | https://arxiv.org/abs/2609.28693 |
+| 2609.10790 | Composable CXL Memory as a Kubernetes-Native Shared Memory for LLM Serving | 2026-09-09 | A | https://arxiv.org/abs/2609.10790 |
+| 2609.01466 | Parsing the Stream: A Live Trace Model for Long-Horizon Agents and Their Observers | 2026-09-01 | A | https://arxiv.org/abs/2609.01466 |
+| 2608.21927 | Bi-EZP: LLM-Guided Bilevel Program Evolution for Ensemble Zero-Cost Proxy Discovery | 2026-08-22 | A | https://arxiv.org/abs/2608.21927 |
+| 2608.11181 | How to Verify Probabilistic Consistency of Predictive Models | 2026-08-11 | A | https://arxiv.org/abs/2608.11181 |
+| 2607.27600 | Back from the Future: Key-Value Cache Management by Counter-Causal Surprise | 2026-07-30 | A | https://arxiv.org/abs/2607.27600 |
+| 2607.04735 | Identifiability of Relational Queries in Multi-View Pretraining | 2026-07-06 | A | https://arxiv.org/abs/2607.04735 |
+
+### Citation follow from cycle-22 seed (2609.28870 prefix eviction)
+
+37 references via Semantic Scholar; 3 recent. Depth **C** = metadata screened.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2608.27975 | Learning-Augmented Heuristics: Simple, yet Smart, Robust and Interpretable Cache Eviction | 2026-08-28 | C* | 2609.28870 |
+| 2607.08964 | Long-Horizon-Terminal-Bench: Testing the Limits of Agents on Long-Horizon Terminal Tasks with Dense Reward-Based Grading | 2026-07-09 | C* | 2609.28870 |
+| 2607.22648 | PTStore (Prefix Tensor Store): Distributed Prefix Caching and Replication for High Throughput Inference Serving | 2026-06-25 | C* | 2609.28870 |
+| 2606.16824 | CacheWise: Understanding Workloads and Optimizing KVCache Management for Efficiently Serving LLM Coding Agents | 2026-06-15 | C | 2609.28870 |
+| 2606.02964 | Multi-Segment Attention: Enabling Efficient KV-Cache Management for Faster Large Language Model Serving | 2026-06-01 | C | 2609.28870 |
+| 2605.18825 | Not All Tokens Are Worth Caching: Learning Semantic-Aware Eviction for LLM Prefix Caches | 2026-05-12 | C | 2609.28870 |
+| 2601.10088 | State of AI: An Empirical 100 Trillion Token Study with OpenRouter | 2026-01-15 | C | 2609.28870 |
+| 2511.02230 | Continuum: Efficient and Robust Multi-Turn LLM Agent Scheduling with KV Cache Time-to-Live | 2025-11-04 | C | 2609.28870 |
+| 2510.09665 | LMCache: An Efficient KV Cache Layer for Enterprise-Scale LLM Inference | 2025-10-08 | C | 2609.28870 |
+| 2508.18572 | Strata: Hierarchical Context Caching for Long Context Language Model Serving | 2025-08-26 | C | 2609.28870 |
+| 2507.07400 | KVFlow: Efficient Prefix Caching for Accelerating LLM-Based Multi-Agent Workflows | 2025-07-09 | C | 2609.28870 |
+| 2506.02634 | KVCache Cache in the Wild: Characterizing and Optimizing KVCache Cache at a Large Cloud Provider | 2025-06-03 | C | 2609.28870 |
+| 2411.19379 | Marconi: Prefix Caching for the Era of Hybrid LLMs | 2024-11-28 | C | 2609.28870 |
+| 2406.19707 | InfiniGen: Efficient Generative Inference of Large Language Models with Dynamic KV Cache Management | 2024-06-28 | C | 2609.28870 |
+| 2406.10774 | Quest: Query-Aware Sparsity for Efficient Long-Context LLM Inference | 2024-06-16 | C | 2609.28870 |
+| 2405.12981 | Reducing Transformer Key-Value Cache Size with Cross-Layer Attention | 2024-05-21 | C | 2609.28870 |
+| 2405.04434 | DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model | 2024-05-07 | C | 2609.28870 |
+| 2404.14469 | SnapKV: LLM Knows What You are Looking for Before Generation | 2024-04-22 | C | 2609.28870 |
+| 2403.19708 | Cost-Efficient Large Language Model Serving for Multi-turn Conversations with CachedAttention | 2024-03-23 | C | 2609.28870 |
+| 2402.02750 | KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache | 2024-02-05 | C | 2609.28870 |
+| 2402.01869 | InferCept: Efficient Intercept Support for Augmented Large Language Model Inference | 2024-02-02 | C | 2609.28870 |
+| 2312.07104 | SGLang: Efficient Execution of Structured Language Model Programs | 2023-12-12 | C | 2609.28870 |
+| 2309.17453 | Efficient Streaming Language Models with Attention Sinks | 2023-09-29 | C | 2609.28870 |
+| 2309.06180 | Efficient Memory Management for Large Language Model Serving with PagedAttention | 2023-09-12 | C | 2609.28870 |
+| 2308.14508 | LongBench: A Bilingual, Multitask Benchmark for Long Context Understanding | 2023-08-28 | C | 2609.28870 |
+| 2307.03172 | Lost in the Middle: How Language Models Use Long Contexts | 2023-07-06 | C | 2609.28870 |
+| 2306.14048 | H2O: Heavy-Hitter Oracle for Efficient Generative Inference of Large Language Models | 2023-06-24 | C | 2609.28870 |
+| 2305.17118 | Scissorhands: Exploiting the Persistence of Importance Hypothesis for LLM KV Cache Compression at Test Time | 2023-05-26 | C | 2609.28870 |
+| 2305.14705 | Mixture-of-Experts Meets Instruction Tuning: A Winning Combination for Large Language Models | 2023-05-24 | C | 2609.28870 |
+| 2305.13245 | GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints | 2023-05-22 | C | 2609.28870 |
+| 2304.03442 | Generative Agents: Interactive Simulacra of Human Behavior | 2023-04-07 | C | 2609.28870 |
+| 2202.09368 | Mixture-of-Experts with Expert Choice Routing | 2022-02-18 | C | 2609.28870 |
+| 2005.14165 | Language Models are Few-Shot Learners | 2020-05-28 | C | 2609.28870 |
+| 2001.08361 | Scaling Laws for Neural Language Models | 2020-01-23 | C | 2609.28870 |
+| 1911.02150 | Fast Transformer Decoding: One Write-Head is All You Need | 2019-11-06 | C | 2609.28870 |
+| 1706.03762 | Attention is All you Need | 2017-06-12 | C | 2609.28870 |
+| 1512.00727 | TinyLFU: A Highly Efficient Cache Admission Policy | 2014-02-12 | C | 2609.28870 |
