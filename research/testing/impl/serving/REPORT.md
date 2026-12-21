@@ -190,3 +190,30 @@ The Python layer keeps 1.95x, not the Rust loop's 7x, because the per-row sampli
 | 15 | `TMPDIR=/data/agent-work/tmp cargo build --release --bin servegate` in `/data/agent-work/wt-test-superdecode-serving` (relayed request) | 0 |
 
 Raw output is in `raw/`: `runs1_caps_closed_loop.txt`, `runs2_matrix.txt`, `runs3_mixed_oversubscribed.txt`, `runs4_long_decode.txt`, `runs5_f16.txt`, `runs6_pairs_and_cost.txt`, `parity16.txt`, `parity64.txt`, `api_bench.txt`, `cost_loaded.txt`, and the two Python drivers.
+
+## Follow-up: row-parallel attention sweep (killed)
+
+The next lever named for this loop was attention: "serial per row (~0.6 ms/step); batch the sweep across rows band-major". Implemented behind `RB_ATTN_ROWS=1` (`Decoder::attn_rows`, off by default): one pool item per `(row, head)` in `block_attend_rows`, each writing only its own attention row and accumulator, so it is the same sweep the single-sequence path already parallelizes.
+
+Measured on 64 rows with a full carried window, alternating off/on/off/on in one process (`servebench <dump> attn 64 5`):
+
+| threads | attn_rows=off rows/s (CPU) | attn_rows=on rows/s (CPU) | effect |
+|---|---:|---:|---|
+| 1 (no pool) | 2,565 / 2,613 | 2,570 / 2,380 | none within noise |
+| 8 | 385 / 410 | 377 / 376 | 2-9% slower, more CPU |
+
+Attention share of a 64-row step at one thread (`RB_PROFILE_ROWS=1`): **2.41-3.08 ms of 23.7-29.9 ms, 8-12%**. The "~0.6 ms" premise is 4-5x low; even a free sweep would cap the gain at ~12%, and the parallel version costs more than it saves because 8 layers x 256 short jobs is dispatch-bound. Parity with the flag on at 8 threads: 16/16 exact sequences, max logit diff 4.10e-5, 0 argmax flips. **Killed per the <2% rule**; the flag stays off and the code stays for reproducibility.
+
+## Step counters (finding 36)
+
+`raw/step_counters.py` is the delivered env-gated timer, attached to the Python serving loop through an optional `_SERVE_PROBE` hook (product code sets nothing; the harness installs `StepTimer`). `raw/serving_bench.py` drives `decode_many` in 8-second request-churn windows. Matrix: 8/24/64 sessions x 3 repeats, cap 64, `RB_THREADS=1` (`raw/steps-n*-r*.jsonl`, summary in `raw/step_counters_summary.txt`).
+
+| sessions | rows/step | kernel p50/p95/p99 ms | py p50/p95/p99 ms | unattributed p50/p95/p99 ms | kernel share (p50) |
+|---:|---:|---|---|---|---:|
+| 8 | 14.6 | 7.48-10.24 / 17.66-21.83 / 19.03-26.12 | 0.12-0.14 / 0.20-0.28 / 0.30-0.41 | 0.06-0.08 / 0.11-0.15 / 0.14-0.17 | 97.1-97.8% |
+| 24 | 33.6 | 16.45-17.09 / 23.27-26.43 / 26.47-28.01 | 0.29-0.31 / 0.56-0.58 / 0.70-0.79 | 0.08-0.09 / 0.15-0.17 / 0.19-0.20 | 97.0-97.5% |
+| 64 | 54.0 | 25.83-27.30 / 34.78-35.48 / 36.66-38.07 | 0.30-0.31 / 1.04-1.13 / 1.24-1.34 | 0.08-0.09 / 0.15-0.17 / 0.18-0.21 | 97.6-98.5% |
+
+- **Pre-registered rule fired: kernel-bound** (`kernel >= 70%` -> "attention batching + integer-dot only"). The measured kernel share is 97-98% at every session count.
+- The finding-36 expectation that Python >= 3 ms and KV >= 2 ms at cap 64 is **not** reproduced: Python is ~0.3 ms p50 (1.1-1.8%), and KV append/gather is inside the Rust kernel, not a separable Python segment here, so it is counted in `kernel`.
+- `queue` is ~0 in these runs: requests are submitted all at once and waiting happens inside the Rust admission, which the kernel segment covers. That is why the share table lists kernel/py/unattributed only.

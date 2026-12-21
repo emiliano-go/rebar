@@ -298,6 +298,8 @@ impl Decoder {
             summary,
             index,
             masters_kept: f16_mode && keep_masters,
+            attn_rows: std::env::var("RB_ATTN_ROWS").map(|v| v != "0").unwrap_or(false),
+            rows_profile: std::env::var_os("RB_PROFILE_ROWS").is_some(),
             scratch: Scratch::default(),
         };
         dec.reset();
