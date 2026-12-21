@@ -350,6 +350,48 @@ def _container_hit(v, got):
     return False
 
 
+def _value_key(value):
+    """Identity of one bound argument value across JSON types."""
+    return json.dumps(value, sort_keys=True, default=str)
+
+
+def fuse_calls(calls, query):
+    """Fuse the partial calls of one request into a single call.
+
+    A small model often answers one request with several calls that each
+    carry a subset of the arguments ("f(base=10)" then "f(base=10,
+    height=5)").  When the caller already knows the request states one call,
+    those parts are one call, not several: union the arguments and, for an
+    argument bound twice with different values, keep the value that is a
+    literal mention of the turn (the grounded reading) over one that is not.
+    Ties keep the first reading, the order the turn stated them in.
+
+    Only calls that all name the same function are fused.  Different names
+    mean different requests, and merging them would invent a call nobody
+    asked for.  Returns ``(calls, fused)``.
+    """
+    if len(calls) < 2:
+        return calls, False
+    names = [name for call in calls for name in call]
+    if len(set(names)) != 1:
+        return calls, False
+    name = names[0]
+    low = (query or "").lower()
+    merged = {}
+    for call in calls:
+        for arg, value in (call.get(name) or {}).items():
+            if value in (None, "", [], {}):
+                continue
+            current = merged.get(arg)
+            if current is None:
+                merged[arg] = value
+            elif _value_key(current) == _value_key(value):
+                continue
+            elif str(value).lower() in low and str(current).lower() not in low:
+                merged[arg] = value
+    return [{name: merged}], True
+
+
 #: Declared parameter type names, folded to the family the field grammar
 #: understands.  BFCL instances come from many languages' tool surfaces, so a
 #: type may be spelled as a JSON type ("integer"), a Java type ("int",
