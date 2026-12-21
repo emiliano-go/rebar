@@ -484,3 +484,13 @@ From the measured loop: 2,680 rows/s at 48.3 rows/step -> **step = 18.0 ms**. Th
 - `maddubs7.rs` built (exit 0) and run: exact parity vs the integer reference 4,096/4,096 rows, max abs diff 0; fast path 10.07x the exact scalar loop (0.000008 vs 0.000082 ms/row).
 - Kill criteria: kernel <1.5x not triggered; weight-only KL not measured (needs real weights + battery).
 - Caveat: the 10x excludes the epilogue, which is what made the integrated 8-bit path 0.40x e2e. The epilogue result from 2153ca56 still decides.
+
+
+---
+
+# Cycle 48: real-weight 7-bit quality
+
+- Per-row symmetric 7-bit on the real arm: all weights KL 0.01313 (top-1 0.9672) -> **KL kill (>0.01) triggered**; embedding/head f32 KL 0.00620 (top-1 0.9764), below the kill but 5x the 8-bit exact-scalar KL (0.00131) and 2.7x all-int8 (0.00353).
+- Arithmetic is exact (cycle 47); the loss is representation error.
+- Battery not run (product gate, out of scope). Epilogue result from 2153ca56 still decides speed.
+- Verdict: 7-bit is a kernel-only option with emb f32; not a recommendation until the battery and epilogue land.
