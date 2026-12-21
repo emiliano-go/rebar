@@ -2268,3 +2268,68 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 2103.03874 | Measuring Mathematical Problem Solving With the MATH Dataset | 2021-03-05 | C | 2608.21265 |
 | 2101.06804 | What Makes Good In-Context Examples for GPT-3? | 2021-01-17 | C | 2608.21265 |
 | 2009.03300 | Measuring Massive Multitask Language Understanding | 2020-09-07 | C | 2608.21265 |
+
+## Cycle 33 fresh arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+26 new records from recent-only queries on memory management/control plus certified views. Depth **A** = abstract screened.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2612.08451 | EffiMem: Efficient Multimodal Agent Memory through Joint Fidelity and Cache Optimization | 2026-12-05 | A | https://arxiv.org/abs/2612.08451 |
+| 2612.06827 | Beyond Source Records: Benchmarking Memory Control in LLM Agents | 2026-12-04 | A | https://arxiv.org/abs/2612.06827 |
+| 2611.36706 | MemRSI: Learning Self-Improving Memory Agents via Recursive Policy-Harness Evolution | 2026-11-26 | A | https://arxiv.org/abs/2611.36706 |
+| 2611.36385 | Falcon: Fast, Lightweight, and Robust Cascade for Oracle-Efficient Semantic Filtering | 2026-11-26 | A | https://arxiv.org/abs/2611.36385 |
+| 2611.24422 | Resolution as Attention for Efficient Agent Memory Perception | 2026-11-18 | A | https://arxiv.org/abs/2611.24422 |
+| 2611.15463 | Right Answers, Inconsistent Evidence: Source-Level Counterfactual Auditing of Large Audio-Language Models | 2026-11-11 | A | https://arxiv.org/abs/2611.15463 |
+| 2611.07464 | FINCOSMOS: An Open-World Evaluation Paradigm for Agents in Finance | 2026-11-05 | A | https://arxiv.org/abs/2611.07464 |
+| 2611.05612 | Whiel: A Neurosymbolic Platform for Certified Relational Program Verification | 2026-11-03 | A | https://arxiv.org/abs/2611.05612 |
+| 2612.27248 | Compile-on-Read or Compile-on-Write? A Hybrid Context Graph for Agentic Retrieval | 2026-10-27 | A | https://arxiv.org/abs/2612.27248 |
+| 2610.37982 | Revision-Bound Evidence Cuts: Authenticated Queries and Contextual Witness Capacity | 2026-10-27 | A | https://arxiv.org/abs/2610.37982 |
+| 2610.37055 | Blindfold: Keeping the Audit Coin Secret from LLM Agents | 2026-10-27 | A | https://arxiv.org/abs/2610.37055 |
+| 2610.21165 | From Long Context to Selective Memory:A Survey of Memory-Centric Compression for Large Language Models | 2026-10-15 | A | https://arxiv.org/abs/2610.21165 |
+| 2610.19366 | Seeing, Maintaining, and Learning: The Evolution of Multimodal Agent Memory | 2026-10-14 | A | https://arxiv.org/abs/2610.19366 |
+| 2610.19474 | When Agent Memory Needs to Compute: Evidence Access and Executable Aggregation | 2026-10-14 | A | https://arxiv.org/abs/2610.19474 |
+| 2610.12768 | Semantic Views: Certified Reuse of LLM Labels Across Semantic Queries | 2026-10-08 | A | https://arxiv.org/abs/2610.12768 |
+| 2609.32456 | Seeing Parts, Reasoning about Worlds: Visual Inference under Partial Observation | 2026-09-26 | A | https://arxiv.org/abs/2609.32456 |
+| 2609.30017 | Canopy: Exploiting Piecewise Smooth Tree Priors for Multi-Fidelity Bandits | 2026-09-24 | A | https://arxiv.org/abs/2609.30017 |
+| 2609.28693 | Progressive Skill Discovery as Access Control for Tool-Using LLM Agents: Structural Governance through Role-Scoped Capability Delivery | 2026-09-23 | A | https://arxiv.org/abs/2609.28693 |
+| 2609.01466 | Parsing the Stream: A Live Trace Model for Long-Horizon Agents and Their Observers | 2026-09-01 | A | https://arxiv.org/abs/2609.01466 |
+| 2608.31057 | Measure Before You Manage: Evaluating Agent Working Memory in Coding Agents | 2026-08-31 | A | https://arxiv.org/abs/2608.31057 |
+| 2608.21927 | Bi-EZP: LLM-Guided Bilevel Program Evolution for Ensemble Zero-Cost Proxy Discovery | 2026-08-22 | A | https://arxiv.org/abs/2608.21927 |
+| 2608.11181 | How to Verify Probabilistic Consistency of Predictive Models | 2026-08-11 | A | https://arxiv.org/abs/2608.11181 |
+| 2607.25992 | MemLens: A Value-Aware Memory Management System with Interactive Analytics for LLM-based Agents | 2026-07-28 | A | https://arxiv.org/abs/2607.25992 |
+| 2607.26017 | UniMem: Complementary Episodic-to-Parametric Memory for Boundary-Agnostic Task Streams | 2026-07-28 | A | https://arxiv.org/abs/2607.26017 |
+| 2607.04735 | Identifiability of Relational Queries in Multi-View Pretraining | 2026-07-06 | A | https://arxiv.org/abs/2607.04735 |
+| 2606.28434 | SWE-MeM: Learning Adaptive Memory Management for Long-Horizon Coding Agents | 2026-06-26 | A | https://arxiv.org/abs/2606.28434 |
+
+### Citation follow from cycle-33 seed (2612.06827 memory control benchmark)
+
+25 references via Semantic Scholar; 3 recent. Depth **C** = metadata screened.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2610.21405 | MemCut: Every Secret Leaves a Trail in the Long-Term Memory of LLM Agents | 2026-10-15 | C* | 2612.06827 |
+| 2610.18052 | Can Agents Forget When Asked? A Benchmark for Memory Unlearning in LLM Agents | 2026-10-13 | C* | 2612.06827 |
+| 2607.05318 | PiSAs: Benchmarking Contextual Integrity in Multi-User Agentic Systems | 2026-07-06 | C* | 2612.06827 |
+| 2606.18829 | GateMem: Benchmarking Memory Governance in Multi-Principal Shared-Memory Agents | 2026-06-17 | C | 2612.06827 |
+| 2604.21308 | CI-Work: Benchmarking Contextual Integrity in Enterprise LLM Agents | 2026-04-23 | C | 2612.06827 |
+| 2604.20006 | From Recall to Forgetting: Benchmarking Long-Term Memory for Personalized Agents | 2026-04-21 | C | 2612.06827 |
+| 2602.01146 | PersistBench: When Should Long-Term Memories Be Forgotten by LLMs? | 2026-02-01 | C | 2612.06827 |
+| 2511.03506 | HaluMem: Evaluating Hallucinations in Memory Systems of Agents | 2025-11-05 | C | 2612.06827 |
+| 2507.05257 | Evaluating Memory in LLM Agents via Incremental Multi-Turn Interactions | 2025-07-07 | C | 2612.06827 |
+| 2507.00343 | Meaningful Data Erasure in the Presence of Dependencies | 2025-06-01 | C | 2612.06827 |
+| 2504.14225 | Know Me, Respond to Me: Benchmarking LLMs for Dynamic User Profiling and Personalized Responses at Scale | 2025-04-19 | C | 2612.06827 |
+| 2503.15289 | TROVE: A Challenge for Fine-Grained Text Provenance via Source Sentence Tracing and Relationship Classification | 2025-03-19 | C | 2612.06827 |
+| 2503.08026 | In Prospect and Retrospect: Reflective Memory Management for Long-term Personalized Dialogue Agents | 2025-03-11 | C | 2612.06827 |
+| 2502.12110 | A-MEM: Agentic Memory for LLM Agents | 2025-02-17 | C | 2612.06827 |
+| 2410.10813 | LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory | 2024-10-14 | C | 2612.06827 |
+| 2406.12045 | τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains | 2024-06-17 | C | 2612.06827 |
+| 2402.17753 | Evaluating Very Long-Term Conversational Memory of LLM Agents | 2024-02-27 | C | 2612.06827 |
+| 2401.18059 | RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval | 2024-01-31 | C | 2612.06827 |
+| 2401.06121 | TOFU: A Task of Fictitious Unlearning for LLMs | 2024-01-11 | C | 2612.06827 |
+| 2310.08560 | MemGPT: Towards LLMs as Operating Systems | 2023-10-12 | C | 2612.06827 |
+| 2309.06180 | Efficient Memory Management for Large Language Model Serving with PagedAttention | 2023-09-12 | C | 2612.06827 |
+| 2306.05685 | Judging LLM-as-a-judge with MT-Bench and Chatbot Arena | 2023-06-09 | C | 2612.06827 |
+| 2203.16684 | DBSP: Automatic Incremental View Maintenance for Rich Query Languages | 2022-03-30 | C | 2612.06827 |
+| 1910.00728 | Understanding and benchmarking the impact of GDPR on database systems | 2019-10-02 | C | 2612.06827 |
+| 1801.07237 | Smoke: Fine-grained Lineage at Interactive Speed | 2018-01-22 | C | 2612.06827 |

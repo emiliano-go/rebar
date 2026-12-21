@@ -1,0 +1,152 @@
+[
+ {
+  "seed": "2612.06827",
+  "id": "2610.21405",
+  "title": "MemCut: Every Secret Leaves a Trail in the Long-Term Memory of LLM Agents",
+  "date": "2026-10-15"
+ },
+ {
+  "seed": "2612.06827",
+  "id": "2610.18052",
+  "title": "Can Agents Forget When Asked? A Benchmark for Memory Unlearning in LLM Agents",
+  "date": "2026-10-13"
+ },
+ {
+  "seed": "2612.06827",
+  "id": "2607.05318",
+  "title": "PiSAs: Benchmarking Contextual Integrity in Multi-User Agentic Systems",
+  "date": "2026-07-06"
+ },
+ {
+  "seed": "2612.06827",
+  "id": "2606.18829",
+  "title": "GateMem: Benchmarking Memory Governance in Multi-Principal Shared-Memory Agents",
+  "date": "2026-06-17"
+ },
+ {
+  "seed": "2612.06827",
+  "id": "2604.21308",
+  "title": "CI-Work: Benchmarking Contextual Integrity in Enterprise LLM Agents",
+  "date": "2026-04-23"
+ },
+ {
+  "seed": "2612.06827",
+  "id": "2604.20006",
+  "title": "From Recall to Forgetting: Benchmarking Long-Term Memory for Personalized Agents",
+  "date": "2026-04-21"
+ },
+ {
+  "seed": "2612.06827",
+  "id": "2602.01146",
+  "title": "PersistBench: When Should Long-Term Memories Be Forgotten by LLMs?",
+  "date": "2026-02-01"
+ },
+ {
+  "seed": "2612.06827",
+  "id": "2511.03506",
+  "title": "HaluMem: Evaluating Hallucinations in Memory Systems of Agents",
+  "date": "2025-11-05"
+ },
+ {
+  "seed": "2612.06827",
+  "id": "2507.05257",
+  "title": "Evaluating Memory in LLM Agents via Incremental Multi-Turn Interactions",
+  "date": "2025-07-07"
+ },
+ {
+  "seed": "2612.06827",
+  "id": "2507.00343",
+  "title": "Meaningful Data Erasure in the Presence of Dependencies",
+  "date": "2025-06-01"
+ },
+ {
+  "seed": "2612.06827",
+  "id": "2504.14225",
+  "title": "Know Me, Respond to Me: Benchmarking LLMs for Dynamic User Profiling and Personalized Responses at Scale",
+  "date": "2025-04-19"
+ },
+ {
+  "seed": "2612.06827",
+  "id": "2503.15289",
+  "title": "TROVE: A Challenge for Fine-Grained Text Provenance via Source Sentence Tracing and Relationship Classification",
+  "date": "2025-03-19"
+ },
+ {
+  "seed": "2612.06827",
+  "id": "2503.08026",
+  "title": "In Prospect and Retrospect: Reflective Memory Management for Long-term Personalized Dialogue Agents",
+  "date": "2025-03-11"
+ },
+ {
+  "seed": "2612.06827",
+  "id": "2502.12110",
+  "title": "A-MEM: Agentic Memory for LLM Agents",
+  "date": "2025-02-17"
+ },
+ {
+  "seed": "2612.06827",
+  "id": "2410.10813",
+  "title": "LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory",
+  "date": "2024-10-14"
+ },
+ {
+  "seed": "2612.06827",
+  "id": "2406.12045",
+  "title": "\u03c4-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains",
+  "date": "2024-06-17"
+ },
+ {
+  "seed": "2612.06827",
+  "id": "2402.17753",
+  "title": "Evaluating Very Long-Term Conversational Memory of LLM Agents",
+  "date": "2024-02-27"
+ },
+ {
+  "seed": "2612.06827",
+  "id": "2401.18059",
+  "title": "RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval",
+  "date": "2024-01-31"
+ },
+ {
+  "seed": "2612.06827",
+  "id": "2401.06121",
+  "title": "TOFU: A Task of Fictitious Unlearning for LLMs",
+  "date": "2024-01-11"
+ },
+ {
+  "seed": "2612.06827",
+  "id": "2310.08560",
+  "title": "MemGPT: Towards LLMs as Operating Systems",
+  "date": "2023-10-12"
+ },
+ {
+  "seed": "2612.06827",
+  "id": "2309.06180",
+  "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+  "date": "2023-09-12"
+ },
+ {
+  "seed": "2612.06827",
+  "id": "2306.05685",
+  "title": "Judging LLM-as-a-judge with MT-Bench and Chatbot Arena",
+  "date": "2023-06-09"
+ },
+ {
+  "seed": "2612.06827",
+  "id": "2203.16684",
+  "title": "DBSP: Automatic Incremental View Maintenance for Rich Query Languages",
+  "date": "2022-03-30"
+ },
+ {
+  "seed": "2612.06827",
+  "id": "1910.00728",
+  "title": "Understanding and benchmarking the impact of GDPR on database systems",
+  "date": "2019-10-02"
+ },
+ {
+  "seed": "2612.06827",
+  "id": "1801.07237",
+  "title": "Smoke: Fine-grained Lineage at Interactive Speed",
+  "date": "2018-01-22"
+ }
+]
