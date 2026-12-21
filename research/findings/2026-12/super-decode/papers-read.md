@@ -2035,3 +2035,36 @@ These are sibling research artifacts read for cross-domain synthesis on 2026-12-
 ## Cycle 3 note
 
 The bold-mechanism cycle read no new arXiv papers: it re-read the test results under `research/testing/super-decode/` (dispatch, fill-blocks, grammar, measured-structure, negative, outcome-eviction, per-band, prefetch, prefix, provenance-fsm, qualified-speculation, speculation, three-clock) and the sibling `super-memory` / `super-transformers` outputs, then ran local CPU prototypes (`pool-elision`, `l2shard`, `serving_queue`). No paper counts were added.
+
+
+## Cycle 43 fresh ingestion (25 papers)
+
+Query: attention batching / PIM / compiler-runtime. IDs and titles; abstracts in `data/arxiv-cycle43.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.30315 | 2026-12-18 | MappedAttention: Grouping Similar Keys into Virtual Pages for Sparse Attention |
+| 2612.29983 | 2026-12-18 | Ask Once, Answer Many: Rethinking Shared Memory for Multi-User Agents Across Organizational Silos |
+| 2612.28739 | 2026-12-17 | FastRebase: Online Low-Rank State Compression for Linear-Attention Decoding |
+| 2612.29461 | 2026-12-17 | Reinforcement Learning for Adaptive Dispatch Timing and Order Consolidation in Drone Delivery Fleets |
+| 2612.27979 | 2026-12-17 | Tracking Evolving Subspaces: Online Low-Rank Recurrent State Compression for Hybrid LLMs |
+| 2612.27663 | 2026-12-16 | Streaming Contextual Biasing for On-Device Speech LLMs |
+| 2612.27657 | 2026-12-16 | Phase-MoE: A Co-Design to Bound the Expert Explosion in Block Diffusion Language Models |
+| 2612.26243 | 2026-12-16 | Multi-Head Signed-Palette Attention: O(T * K) Decayed Linear Sequence Mixing That Outperforms RoPE + FlashAttention with Zero-Shot |
+| 2612.25078 | 2026-12-15 | Estimating LLM Serving Latency Near and Beyond the Training Data |
+| 2612.24686 | 2026-12-15 | Asymmetric Optical Broadcast Memory: Slow Fiber for Fast Prefill |
+| 2612.23239 | 2026-12-14 | SoloSpec: Turning Any LLM into Its Own Diffusion Drafter |
+| 2612.22802 | 2026-12-14 | KV-Cheese: Proactive Learned KV Eviction for Long-Horizon Agents |
+| 2612.22714 | 2026-12-14 | DEFECT: Query-Calibrated Mixed-Precision KV Cache Compression for Long-Context LLM Serving |
+| 2612.22039 | 2026-12-14 | When to Remember: Working-Set Scheduling for Agentic RL Rollouts |
+| 2612.21735 | 2026-12-14 | Virtualizing Long-Context KV Caches with Multipole Far-Field Approximations: Zero-Sync GPU-LRU Offloading Beyond VRAM Limits |
+| 2612.20701 | 2026-12-13 | Synthesizing Extreme Computing Workload Scenarios for Grid-Interactive Data Center Studies |
+| 2612.23076 | 2026-12-13 | Deep Latent State Propagation for Autoregressive Transformers |
+| 2612.19852 | 2026-12-12 | DSparse: A Block Diffusion Drafter with Block-Shared Sparse Attention |
+| 2612.18060 | 2026-12-11 | Downshift: Workload-Adaptive LLM Serving with Dynamic KV Precision |
+| 2612.17076 | 2026-12-10 | Accurate Battery Health Estimation with Uncertainty Awareness |
+| 2612.16925 | 2026-12-10 | Accessible History, Execution Strategy, and Training Energy of Recurrent Attention |
+| 2612.16864 | 2026-12-10 | Tree-MSA: Eliminating Prefix Recomputation in Production-Scale Agent RL with MiniMax Sparse Attention |
+| 2612.19180 | 2026-12-10 | CoQMoE-FS: Towards Full-Stack Acceleration of Mixture-of-Experts Vision Transformers on FPGA via Deep Algorithm-Hardware Co-Design |
+| 2612.14543 | 2026-12-09 | Jumpin' Jack Flash: Enabling Long-context Decoding at Scale with ASU |
+| 2612.12939 | 2026-12-08 | Beyond the Calibration Window: Memory-Length-Aware State Pruning for Linear Attention |

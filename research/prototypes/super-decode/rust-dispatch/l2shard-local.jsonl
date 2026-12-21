@@ -1,0 +1,8 @@
+{"variant":"f32_shard_l3","rows":1,"ms":0.96,"rows_per_s":1040,"checksum":13914.4}
+{"variant":"int8_shard_l2","rows":1,"ms":0.41,"rows_per_s":2437,"checksum":13914.4}
+{"variant":"f32_shard_l3","rows":8,"ms":2.17,"rows_per_s":3681,"checksum":10966.7}
+{"variant":"int8_shard_l2","rows":8,"ms":2.24,"rows_per_s":3579,"checksum":10966.7}
+{"variant":"f32_shard_l3","rows":32,"ms":10.25,"rows_per_s":3121,"checksum":10016.5}
+{"variant":"int8_shard_l2","rows":32,"ms":8.54,"rows_per_s":3749,"checksum":10016.5}
+{"variant":"f32_shard_l3","rows":128,"ms":41.95,"rows_per_s":3051,"checksum":1244.3}
+{"variant":"int8_shard_l2","rows":128,"ms":34.22,"rows_per_s":3741,"checksum":1244.3}

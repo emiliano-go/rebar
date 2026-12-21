@@ -45,7 +45,8 @@ unsafe fn matmat8_avx2(w: &[f32], xt: &[f32], outt: &mut [f32], n_out: usize, n_
 }
 
 fn main() {
-    let n_out = 2048usize; let n_in = 1536usize; let rows = 128usize;
+    let n_out = 2048usize; let n_in = 1536usize;
+    let rows: usize = std::env::args().nth(1).and_then(|s| s.parse().ok()).unwrap_or(128);
     let w: Vec<f32> = (0..n_out * n_in).map(|i| ((i % 251) as f32 - 125.0) / 251.0).collect();
     let x: Vec<f32> = (0..rows * n_in).map(|i| ((i % 97) as f32 - 48.0) / 97.0).collect();
     let mut out = vec![0f32; rows * n_out];
@@ -61,7 +62,14 @@ fn main() {
                 0 => for r in 0..rows { matvec(&w, &x[r * n_in..(r + 1) * n_in], &mut out[r * n_out..(r + 1) * n_out], n_out, n_in); },
                 2 => matmat_block::<2>(&w, &x, &mut out, n_out, n_in, rows),
                 4 => matmat_block::<4>(&w, &x, &mut out, n_out, n_in, rows),
-                8 => matmat_block::<8>(&w, &x, &mut out, n_out, n_in, rows),
+                8 => {
+                    let padded = rows.div_ceil(8) * 8;
+                    let mut xp = vec![0f32; padded * n_in];
+                    xp[..rows * n_in].copy_from_slice(&x[..rows * n_in]);
+                    let mut op = vec![0f32; padded * n_out];
+                    matmat_block::<8>(&w, &xp, &mut op, n_out, n_in, padded);
+                    out.copy_from_slice(&op[..rows * n_out]);
+                }
                 _ => matmat_block::<16>(&w, &x, &mut out, n_out, n_in, rows),
             }
         }
@@ -74,8 +82,8 @@ fn main() {
             blocks * wbytes / (ms * 1e6),
             blocks);
     }
-    // AVX2 8-row kernel over transposed inputs
-    {
+    // AVX2 8-row kernel over transposed inputs (row tail is not masked; run multiples of 8)
+    if rows % 8 == 0 {
         let mut xt = vec![0f32; n_in * rows];
         for r in 0..rows { for i in 0..n_in { xt[i * rows + r] = x[r * n_in + i]; } }
         let mut outt = vec![0f32; n_out * rows];

@@ -1,0 +1,9 @@
+{"mode":"f32","rows":16,"ms":44.74,"rows_per_s":358}
+{"mode":"i8","rows":16,"ms":34.50,"rows_per_s":464}
+{"mode":"intdot","rows":16,"ms":5.42,"rows_per_s":2954}
+{"mode":"f32","rows":64,"ms":152.75,"rows_per_s":419}
+{"mode":"i8","rows":64,"ms":80.40,"rows_per_s":796}
+{"mode":"intdot","rows":64,"ms":8.81,"rows_per_s":7263}
+{"mode":"f32","rows":128,"ms":181.33,"rows_per_s":706}
+{"mode":"i8","rows":128,"ms":194.77,"rows_per_s":657}
+{"mode":"intdot","rows":128,"ms":17.53,"rows_per_s":7300}

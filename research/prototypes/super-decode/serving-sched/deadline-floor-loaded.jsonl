@@ -1,0 +1,4 @@
+{"policy": "fifo", "floor": 0, "rows_per_step": 61.8, "rows_per_s": 6281.0, "int_p99_ms": 10.67, "bg_p99_ms": 10.29, "int_mean_ms": 10.31, "bg_mean_ms": 9.97}
+{"policy": "floor", "floor": 8, "rows_per_step": 58.3, "rows_per_s": 6218.0, "int_p99_ms": 10.67, "bg_p99_ms": 10.29, "int_mean_ms": 10.31, "bg_mean_ms": 8.99}
+{"policy": "floor", "floor": 16, "rows_per_step": 53.9, "rows_per_s": 6124.0, "int_p99_ms": 10.67, "bg_p99_ms": 10.29, "int_mean_ms": 10.3, "bg_mean_ms": 8.0}
+{"policy": "floor", "floor": 32, "rows_per_step": 43.2, "rows_per_s": 5824.0, "int_p99_ms": 10.67, "bg_p99_ms": 10.29, "int_mean_ms": 10.3, "bg_mean_ms": 6.01}
