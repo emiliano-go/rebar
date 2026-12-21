@@ -13,6 +13,7 @@ Usage: python run.py <command> [--seeds 0,1] [--steps N]
 """
 import argparse
 import json
+import math
 import re
 import os
 import sys
@@ -322,6 +323,7 @@ def exp_engram(args):
     out = _load_prev("engram.json")
     configs = [("dense", {}), ("engram", {"engram": 1, "engram_buckets": 1 << 15}),
                ("engram-base257", {"engram": 1, "engram_buckets": 1 << 15, "engram_base": 257}),
+               ("engram-pkm", {"engram": 1, "engram_kind": "pkm"}),
                ("dense-big", {"big": 1})]
     want = getattr(args, "configs", "dense,engram,dense-big").split(",")
     for cfg, kw in configs:
@@ -727,17 +729,150 @@ def exp_trace_masked(args):
         save_json(os.path.join(RES, "trace-masked.json"), out)
 
 
+
+def exp_ternary(args):
+    """Ternary QAT from scratch on the byte corpus vs dense.
+
+    Pre-registered: keep if ternary BPB <= dense * 1.05, kill if > dense * 1.15.
+    """
+    seeds = [int(s) for s in args.seeds.split(",")]
+    tr = load_bytes(os.path.join(CORPUS, "train.bin"), 8_000_000)
+    va = load_bytes(os.path.join(CORPUS, "val.bin"))
+    out = _load_prev("ternary.json")
+    for mode in ("dense", "ternary"):
+        for seed in seeds:
+            set_seed(seed)
+            m = ByteLM(d=args.d, layers=args.layers, heads=4, ffn=4 * args.d, window=128,
+                       seq=192, ternary=(mode == "ternary"))
+            t = time.time()
+            train(m, tr, steps=args.steps, batch=16, seq=192, lr=1e-3, seed=seed)
+            b = eval_bpb(m, va, seq=192, batches=10, batch=16, seed=seed)
+            out["%s_seed%d" % (mode, seed)] = {"params": n_params(m), "val_bpb": b,
+                                              "seconds": round(time.time() - t, 1)}
+            print(out["%s_seed%d" % (mode, seed)], flush=True)
+            save_json(os.path.join(RES, "ternary.json"), out)
+
+
+
+@torch.no_grad()
+def eval_docs_bpb(model, data, seq=192, batch=16):
+    """BPB over every contiguous seq-byte chunk of the held-out stream.
+
+    Document-level and exhaustive (no random crops), so runs are directly
+    comparable across seeds and arms.
+    """
+    model.eval()
+    n = (len(data) - 1) // seq
+    total, cnt = 0.0, 0
+    for s in range(0, n, batch):
+        chunks = [data[(s + j) * seq:(s + j + 1) * seq + 1]
+                  for j in range(batch) if (s + j) < n]
+        ids = torch.stack(chunks)
+        logits = model(ids[:, :-1])["logits"]
+        loss = F.cross_entropy(logits.reshape(-1, 256), ids[:, 1:].reshape(-1), reduction="sum")
+        total += float(loss)
+        cnt += ids[:, 1:].numel()
+    model.train()
+    return total / cnt / math.log(2)
+
+
+def exp_ternary_campaign(args):
+    """5-seed, 2,400-step ternary-QAT vs dense campaign on the byte corpus.
+
+    Pre-registered: keep if ternary mean <= dense mean x 1.05, kill if > x 1.15.
+    """
+    import math  # noqa: F401
+    seeds = [int(s) for s in args.seeds.split(",")]
+    tr = load_bytes(os.path.join(CORPUS, "train.bin"))
+    va = load_bytes(os.path.join(CORPUS, "val.bin"))
+    resname = "ternary-campaign-%s.json" % args.configs.replace(",", "-")
+    out = _load_prev(resname)
+    want = args.configs.split(",")
+    for mode in ("dense", "ternary"):
+        if mode not in want:
+            continue
+        for seed in seeds:
+            key = "%s_seed%d" % (mode, seed)
+            if key in out:
+                continue
+            set_seed(seed)
+            m = ByteLM(d=args.d, layers=args.layers, heads=4, ffn=4 * args.d, window=128,
+                       seq=192, ternary=(mode == "ternary"))
+            t = time.time()
+            train(m, tr, steps=args.steps, batch=16, seq=192, lr=1e-3, seed=seed)
+            b = eval_docs_bpb(m, va, seq=192)
+            out[key] = {"params": n_params(m), "val_bpb": b, "steps": args.steps,
+                        "seconds": round(time.time() - t, 1)}
+            print(out[key], flush=True)
+            save_json(os.path.join(RES, resname), out)
+
+
+
+@torch.no_grad()
+def eval_docs_bpb_mtp(model, data, seq=192, batch=16, k=2):
+    """Position-0 BPB and k-th-position BPB over all held-out chunks."""
+    model.eval()
+    n = (len(data) - 1) // seq
+    t0 = tk = c0 = ck = 0.0
+    for s in range(0, n, batch):
+        chunks = [data[(s + j) * seq:(s + j + 1) * seq + 1]
+                  for j in range(batch) if (s + j) < n]
+        ids = torch.stack(chunks)
+        out = model(ids[:, :-1])
+        lg = out["logits"]
+        t0 += float(F.cross_entropy(lg.reshape(-1, 256), ids[:, 1:].reshape(-1), reduction="sum"))
+        c0 += ids[:, 1:].numel()
+        mh = out["mtp_logits"][k - 2]
+        tt = ids[:, k:]
+        lgk = mh[:, :tt.shape[1]]
+        tk += float(F.cross_entropy(lgk.reshape(-1, 256), tt.reshape(-1), reduction="sum"))
+        ck += tt.numel()
+    model.train()
+    return t0 / c0 / math.log(2), tk / ck / math.log(2)
+
+
+def exp_mtp_campaign(args):
+    """Multi-token prediction vs dense, 2,400 steps, doc-level held-out.
+
+    Pre-registered: keep if MTP position-0 BPB <= dense mean - 0.05, kill if >= dense mean.
+    """
+    seeds = [int(s) for s in args.seeds.split(",")]
+    tr = load_bytes(os.path.join(CORPUS, "train.bin"))
+    va = load_bytes(os.path.join(CORPUS, "val.bin"))
+    resname = "mtp-campaign-%d-w%s%s.json" % (args.mtp, str(args.mtp_weight).replace(".", ""),
+                                              "-hier" if args.mtp_hier else "")
+    out = _load_prev(resname)
+    for seed in seeds:
+        key = "seed%d" % seed
+        if key in out:
+            continue
+        set_seed(seed)
+        m = ByteLM(d=args.d, layers=args.layers, heads=4, ffn=4 * args.d, window=128,
+                   seq=192, mtp=args.mtp, mtp_hier=args.mtp_hier)
+        t = time.time()
+        train(m, tr, steps=args.steps, batch=16, seq=192, lr=1e-3, seed=seed, mtp=args.mtp,
+              mtp_weight=args.mtp_weight)
+        b0, bk = eval_docs_bpb_mtp(m, va, seq=192, k=args.mtp)
+        out[key] = {"params": n_params(m), "pos0_bpb": b0, "pos%d_bpb" % args.mtp: bk,
+                    "steps": args.steps, "seconds": round(time.time() - t, 1)}
+        print(out[key], flush=True)
+        save_json(os.path.join(RES, resname), out)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["stack-aux", "stack-ei", "stack-mtp", "stack-trace", "trace-masked", "stack-cov", "window", "engram", "ctx-distill", "halting"])
+    ap.add_argument("cmd", choices=["stack-aux", "stack-ei", "stack-mtp", "stack-trace", "trace-masked", "stack-cov", "window", "ternary", "ternary-campaign", "mtp-campaign", "engram", "ctx-distill", "halting"])
     ap.add_argument("--seeds", default="0")
     ap.add_argument("--steps", type=int, default=600)
     ap.add_argument("--d", type=int, default=96)
     ap.add_argument("--layers", type=int, default=3)
     ap.add_argument("--configs", default="dense,engram,dense-big")
+    ap.add_argument("--mtp", type=int, default=2)
+    ap.add_argument("--mtp-weight", type=float, default=0.5, dest="mtp_weight")
+    ap.add_argument("--mtp-hier", type=int, default=0, dest="mtp_hier")
     args = ap.parse_args()
     {"stack-aux": exp_stack_aux, "stack-ei": exp_stack_ei, "engram": exp_engram,
-     "ctx-distill": exp_ctx_distill, "halting": exp_halting, "stack-mtp": exp_stack_mtp, "stack-trace": exp_stack_trace, "stack-cov": exp_stack_cov, "window": exp_window, "trace-masked": exp_trace_masked}[args.cmd](args)
+     "ctx-distill": exp_ctx_distill, "halting": exp_halting, "stack-mtp": exp_stack_mtp, "stack-trace": exp_stack_trace, "stack-cov": exp_stack_cov, "window": exp_window, "trace-masked": exp_trace_masked, "ternary": exp_ternary, "ternary-campaign": exp_ternary_campaign, "mtp-campaign": exp_mtp_campaign}[args.cmd](args)
 
 
 if __name__ == "__main__":
