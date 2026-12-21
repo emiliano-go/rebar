@@ -26,6 +26,8 @@ ConvByte, SinkGate, CopySpec) were mostly null or weak.
 | 3 | [Verifier-grounded expert iteration](methods/03-verifier-expert-iteration.md) | Sample, keep only verifier-accepted solutions, retrain | **Negative**: in-dist 5.5% -> 5.0% -> 1.0%, OOD 2.5% -> 2.0% -> 0.0% across rounds; only 176 and 193 of 1,500 samples verified | +5-15 points if the sampler reaches the frontier | low |
 | 4 | [Organ-state supervision](methods/01-organ-state-supervision.md) | Auxiliary head predicts exact organ state at every byte | **Negative**: depth-aux 0.5% exact / 28.5% TF vs baseline 3.5-5.5% exact / 34.4-35.8% TF | +3-8 points OOD if the target is hard state | medium (negative) |
 | 5 | [Organ-state curriculum](methods/05-organ-state-curriculum.md) | Let the organ generate data by uniform state coverage, not difficulty | **Unresolved**: in-dist 5.0% -> 7.5%, OOD exact 1% -> 2%, OOD TF 32.6% -> 29.4% | same OOD accuracy with less data | low |
+| 6 | [Context value](methods/06-context-value.md) | Measure whether a longer window lowers heldout loss before distilling context | **Closed (1 seed)**: BPB 2.2321 / 2.2479 / 2.2778 / 2.2855 at window 32 / 64 / 128 / full - shorter is better, so a long-context teacher has nothing to teach | avoids a training run and a teacher | medium |
+| 7 | [Hash-key integrity](methods/07-key-integrity.md) | Check whether the n-gram key fold is injective and fits int64 | **Killed**: base-131 order-2 collisions 48.6% (proved in Lean), but injective base 257 gives BPB 1.8254 vs 1.8080 - no gain. Lean also proves the product's base-261 order-8 key exceeds int64 | capacity, not collisions, is the engram gain | high (audit) |
 
 ## What the prototypes actually measured
 

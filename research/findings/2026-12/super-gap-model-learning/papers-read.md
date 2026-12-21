@@ -1,6 +1,6 @@
 # Papers read: learning and capacity at 3.08M byte-level parameters
 
-3000 unique arXiv records harvested or reused; depth: 30 full-text, 21 targeted abstract, 183 ranked scan, 2766 metadata/title triage.
+3194 unique arXiv records harvested or reused; depth: 30 full-text, 21 targeted abstract, 183 ranked scan, 2960 metadata/title triage.
 
 Depth key: `full` = method and results read from the paper text (digest of the full text); `targeted` = abstract read with a specific question; `scan` = ranked abstract scan; `metadata` = title/date/category triaged only.
 
@@ -254,6 +254,6 @@ Depth key: `full` = method and results read from the paper text (digest of the f
 | 182 | 2610.04959 | 2026-10 | AlphaPADI: Formulaic Alpha Discovery via Pool-Aware Hierarchical Discrete Diffusion | rl,objective,organ | scan |
 | 183 | 2609.39869 | 2026-09 | GrammarRL: Effective Grammar-Constrained Decoding via Reinforcement Learning | rl,objective,organ | scan |
 
-## Metadata triage only (2766)
+## Metadata triage only (2960)
 
 The remaining records were harvested and ranked by theme score but not read; they are kept in `research/prototypes/super-gap-model-learning/data/papers.json` so a later scan can pick them up without re-querying arXiv.

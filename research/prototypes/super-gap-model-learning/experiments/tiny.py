@@ -106,10 +106,13 @@ class Engram(nn.Module):
     the baseline at step 0.
     """
 
-    def __init__(self, d, order=4, buckets=1 << 15):
+    def __init__(self, d, order=4, buckets=1 << 15, base=131):
         super().__init__()
         self.order = order
         self.buckets = buckets
+        # Base must exceed the largest digit (256) for the polynomial key to
+        # be injective; 131 was the original and collides at every order.
+        self.base = base
         self.tab1 = nn.Embedding(buckets, d)
         self.tab2 = nn.Embedding(buckets, d)
         nn.init.normal_(self.tab1.weight, std=0.02)
@@ -125,7 +128,7 @@ class Engram(nn.Module):
             prev = torch.zeros_like(ids)
             if j < T:
                 prev[:, j:] = ids[:, :T - j]
-            k = k * 131 + (prev + 1)
+            k = k * self.base + (prev + 1)
         return k
 
     def forward(self, x, ids):
@@ -164,7 +167,7 @@ class Block(nn.Module):
 
 class ByteLM(nn.Module):
     def __init__(self, d=128, layers=4, heads=4, ffn=512, window=0,
-                 engram=0, engram_buckets=1 << 15, engram_order=4,
+                 engram=0, engram_buckets=1 << 15, engram_order=4, engram_base=131,
                  depth_gate=0, aux_state=0, mtp=1, seq=256):
         super().__init__()
         self.d = d
@@ -173,7 +176,7 @@ class ByteLM(nn.Module):
         self.blocks = nn.ModuleList([
             Block(d, heads, ffn, window, depth_gate=bool(depth_gate)) for _ in range(layers)])
         self.mem = nn.ModuleList([
-            Engram(d, engram_order, engram_buckets) for _ in range(layers)]) if engram else None
+            Engram(d, engram_order, engram_buckets, engram_base) for _ in range(layers)]) if engram else None
         self.nf = RMSNorm(d)
         self.head = nn.Linear(d, VOCAB, bias=False)
         self.head.weight = self.emb.weight
