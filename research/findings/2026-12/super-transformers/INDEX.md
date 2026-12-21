@@ -15,6 +15,13 @@ Companion artifacts: prototypes and probe scripts in
 `research/prototypes/super-transformers/` (README there lists the commands), and the
 MBP factorization proof plus its numeric check in `research/proofs/super-transformers/`.
 
+**Pass 2 (after the first round of tests): [pass2/README.md](pass2/README.md).** Seven of the eight
+first-pass candidates came back null or weak; the one that justifies a larger test is
+[SpanDecode](pass2/09-span-decode.md) - an extractive output space over spans plus a template grammar,
+backed by two local probes: 99.7% of target bytes are copy-or-template coverable, and a 32k-parameter
+pointer head on frozen hidden states recovers the copy source at 94% top-1 while the arm's own attention
+is at chance.
+
 ## Measured facts about the shipped arm (new this scan)
 
 | Measurement | Value | What it implies |
