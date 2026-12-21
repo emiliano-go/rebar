@@ -635,6 +635,8 @@ mod grafts;
 mod handle;
 mod index_ops;
 mod load;
+pub mod serving;
+pub mod serving_sched;
 mod snapshot_ops;
 mod step;
 mod conv;

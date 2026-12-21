@@ -20,6 +20,7 @@ mod abi_handle;
 mod abi_mask;
 mod abi_prefix;
 mod abi_sample;
+mod abi_serving;
 
 pub use abi_core::*;
 pub use abi_handle::*;
