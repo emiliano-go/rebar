@@ -413,3 +413,15 @@ From the measured loop: 2,680 rows/s at 48.3 rows/step -> **step = 18.0 ms**. Th
 | # | Item | Result |
 |---|---|---|
 | [36](36-step-instrumentation-spec.md) | Step instrumentation spec | Counters (kernel, Python, KV, queue, prefill rows, unattributed) and pre-registered rules: kernel >=70% -> kernel-bound; Python/KV/prefill >=20% -> that lever; unattributed >=20% -> add band timers first. Predicts Python >=3 ms, KV >=2 ms, prefill >=2 ms at cap64; if they sum <4 ms the step is kernel-bound. |
+
+
+---
+
+# Cycle 42: idle-prefix speculation tested and dropped
+
+- Multi-turn DSH traces (1,707 sessions, 314,617 calls): next-prefix reuse 98.03% aggregate, p50 99.86% - q=0.85 holds there, unlike BFCL's 2.9%.
+- But speculative prefill is not a lever: 16 MB saves 2.2 KB/call (1.9% prefill) with 45% wasted; 64 MB+ saves <=56 B/call.
+- Plain prefix caching dominates: 16 MB -> 95.8% residency (cold 20.4%), 3.12 evictions/call, 113 KB re-prefill; 64 MB+ -> 99.4%, 0.08-0.18, 16.9 KB.
+- Queue empty 62.7% of the time, but benefit and eviction risk are anti-correlated.
+- **Decision: drop speculative prefill (20), keep plain prefix caching.** 21 is confirmed on multi-turn traces. No decoder prototype run (TTFT proxies only).
+- Standby: attention-batching and integer-dot results not yet reported.

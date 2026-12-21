@@ -51,3 +51,7 @@ A prefix predictor per session, a speculative prefill queue with TTL and a page 
 ## Update after cycle 6
 
 Finding 21 measured the predictor on 400 real BFCL queries: the incremental user bytes are only ~15% predictable (oracle nearest neighbour), so q=0.85 holds only for append-only sessions whose history is already cached. The mechanism's marginal value is therefore concentrated in **cold resumes** (prefix evicted), not in ordinary calls. The simulation in this finding remains valid for q=0.85; the gate is the measured reuse-vs-residency, not accuracy alone.
+
+## Final status: tested and dropped (cycle 42)
+
+On 1,707 DSH sessions and 314,617 calls, next-prefix reuse is 98.03% aggregate (p50 99.86%): q=0.85 does hold for append-only multi-turn sessions, unlike the 2.9% on single-turn BFCL queries. But idle speculation is not a lever: a 16 MB speculative cache saves 2.2 KB per call (1.9% of prefill) with 45% wasted prefill, and 64 MB+ saves <=56 B per call. Plain prefix caching dominates: 16 MB residency gives 95.8% hits (cold 20.4%) with 3.12 evictions/call and 113 KB re-prefill; 64 MB+ gives 99.4% (cold 19.0%), 0.08-0.18 evictions and 16.9 KB. The queue is empty 62.7% of the time, but benefit and eviction risk are anti-correlated. Decision: **drop speculative prefill, keep plain prefix caching**. No decoder prototype was run; these are TTFT proxies.
