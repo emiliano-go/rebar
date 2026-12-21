@@ -154,3 +154,8 @@ No new full abstracts were read this pass: the 28 records were triaged by title 
 
 Recent-only window kept (2026-06-21 .. 2026-12-21). Two queries (learned bandwidth + attention, kernel eigenvalue + attention) gave 28 unique recent records (papers-scan29.tsv); 5 cited works followed (citation-follow9.tsv). Semantic Scholar reference graph for 2610.09056 returned 70 references, 46 with arXiv ids (s2-citation-follow9.tsv); all are background (random features, kernel quadrature, memory networks), none from 2026.
 
+
+## Eleventh pass, same day: error-correcting writes
+
+Recent-only window kept (2026-06-21 .. 2026-12-21). Two queries (recursive least squares + attention, delta rule + memory) gave 26 unique recent records (papers-scan211.tsv); 4 cited works followed (citation-follow11.tsv).
+
