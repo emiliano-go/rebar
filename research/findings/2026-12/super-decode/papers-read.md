@@ -2712,3 +2712,19 @@ Query: multi-token prediction speculative decoding. Only the recent ones count a
 | 2611.02780 | 2026-11-02 | fresh | Breaking Temporal Evidence Myopia: Lookahead Prediction-Guided Adaptive Visual Refocusing for Interleaved Multimodal Rea |
 | 2610.38331 | 2026-10-28 | fresh | Multi-Token Prediction Done Right |
 | 2610.28559 | 2026-10-20 | fresh | Large Flow Language Models |
+
+
+## Cycle 83 fresh ingestion (8 recent, 0 background)
+
+Query: adaptive speculative decoding. Only recent ones are fresh; older are background. IDs and titles; abstracts in `data/arxiv-cycle83b.json`.
+
+| ID | Date | Role | Title |
+|---|---|---|---|
+| 2612.31105 | 2026-12-18 | fresh | Padding-Aware Adaptive Speculative Decoding for Efficient Deterministic LLM Serving |
+| 2612.29567 | 2026-12-17 | fresh | TriAD: A Tri-Mode Autoregressive-Diffusion Language Model |
+| 2612.27335 | 2026-12-16 | fresh | Model Compression and Inference Acceleration for Large Language Models: A Survey |
+| 2612.26615 | 2026-12-16 | fresh | Beyond KV Isolation: Cross-Tenant Leakage from Shared Speculative Corpora in LLM Serving |
+| 2612.26350 | 2026-12-16 | fresh | LoopFlash: Multi-Token Self-Drafting and History Reuse for Looped Language Models |
+| 2612.23918 | 2026-12-15 | fresh | SpeCo: Unifying Draft Model Training for Speculative Decoding |
+| 2612.21876 | 2026-12-14 | fresh | WETAP: Width-Entropy-Aware Token Tree with Probability-Depth Pruning for LLM Speculative Decoding |
+| 2612.19754 | 2026-12-12 | fresh | When Step-Level Gains Vanish: Serving Limits of Self-Speculative Decoding and Conditional Recurrence in a Hybrid Block-D |

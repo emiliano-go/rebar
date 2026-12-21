@@ -28,7 +28,7 @@ va_x, va_y1, va_y2 = xs[~tr], y1[~tr], y2[~tr]
 print(f"corpus {len(TEXT)} bytes, train {len(tr_x)}, val {len(va_x)}, vocab {v}", flush=True)
 
 class Tiny(nn.Module):
-    def __init__(self, mtp=False):
+    def __init__(self, mtp=False, tied=False):
         super().__init__(); self.emb = nn.Embedding(v, 24)
         self.fc1 = nn.Linear(W * 24, 96); self.fc2 = nn.Linear(96, v)
         self.head2 = nn.Linear(96, v) if mtp else None

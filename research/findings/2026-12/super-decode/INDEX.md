@@ -908,3 +908,13 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - Fresh ingestion: 10 recent (all within 6 months) and 0 background papers recorded (data/arxiv-cycle82.json).
 - Citation follow (Semantic Scholar): 2612.19421: 20 references, 20 arXiv IDs (2612.03418 2611.33896 2611.30205 2611.19896 2611.19649 2610.38822).
 - No duplicate job.
+
+
+---
+
+# Cycle 83: gated hierarchical head relaunched
+
+- The first gated run crashed (TypeError: Tiny.__init__() got an unexpected keyword argument 'tied') because the signature patch was missing. Fixed, py_compile exit 0, relaunched pid 187797 (mtp-hier-g.json, mtp-hier-g.log). No duplicate of a running job - the crashed one had exited.
+- Pre-registered rule unchanged: KEEP if <=3.3235 (beats mtp_hier 3.3735 by >=0.05); KILL if >=3.4235 or inside the seed spread. No verdict yet.
+- Fresh ingestion: 8 recent (all within 6 months) and 0 background recorded (data/arxiv-cycle83b.json).
+- Citation follow (Semantic Scholar): citation follow failed: HTTP Error 404: Not Found.
