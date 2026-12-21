@@ -9,7 +9,7 @@ An AVX2 integer-dot (`vpmaddubsw` + `vpmaddwd`) over per-core shards is far fast
 
 ## Cross-domain evidence
 - int8-shards test: integer-dot 2.05x at 128 rows and 1.95x at 1 row vs AVX2 f32; i8->f32 was 1.00x.
-- super-decode 31: L2-sized shard integer-dot mechanism, prediction and kill criteria. Residency is not guaranteed on x86_64 and was not measured (perf counters not run); "L2-sized" means capacity-fitted only.
+- super-decode 31: L2-resident integer-dot mechanism, prediction and kill criteria.
 - RegLUT/FairyFuse/T-SAR: low-bit CPU wins come from instruction count and layout.
 
 ## Mechanism

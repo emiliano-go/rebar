@@ -33,3 +33,11 @@ One step = up to `cap` rows. Rows are: every active session's next decode token,
 
 ## Implementation sketch and risks
 A batched decoder handle with per-session KV slices, a row list per band, a prefill queue sliced at band edges, and an admission cap from the measured curve. Risks: per-session KV refcounts and rollback, fairness, head-of-line blocking from very long prompts, and the 8-thread CPU-efficiency loss. The queue simulation in `prototypes/super-decode/serving-sched` is suggestive only (it models prefill as rows and assumes FIFO); the measured serving data, not the sim, is the evidence here.
+
+## Update: measured on the real serving loop (impl/serving-unified-rows, 53a4337c)
+
+The loop now packs rows end to end. Measured: 64 sessions cap64 serial 384 -> **2,680 rows/s (7.0x)**, rows/step 1.00 -> **48.3**; cap64 64-request e2e p99 **1.91 s vs 13.96 s serial**. Scaling: 24 sessions 749 -> 3,164 (4.2x); 8 sessions 719 -> 2,092 (2.9x); 16 sessions cap16 720 -> 1,796 (2.5x). Mixed 48 interactive + 48 background cap64: 235 -> **1,605 rows/s (6.8x)**, e2e p99 25.5 s -> 3.73 s interactive / 3.63 s background, with max_int_sessions=25 enforced. API decode_many 20.5 -> 39.9 req/s (1.95x), 32/32 identical. Parity 8/8..64/64, **0 argmax flips in 2,048**, max logit diff ~5e-5. J1 and J2 pass; J3 >= 3,000 at n >= 24 under load (2,680 at cap64 is just below 3,000); idle 0 rows. f16 at n=8 is 2.2x, at n=24 1.3x.
+
+Against the predictions in this finding: the 10-18x projection was too high (7.0x measured), rows/step 48.3 vs a cap of 64, and the p99 gain (7.3x) is smaller than the throughput gain. The mechanism is confirmed, the magnitude was not.
+
+Residual named by the test: attention is serial per row (~0.6 ms/step is the next win); the Python hook covers only decode_many, not concurrent single decode; only the base checkpoint path batches.

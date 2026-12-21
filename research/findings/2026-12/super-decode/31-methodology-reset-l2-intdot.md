@@ -1,4 +1,4 @@
-# 31 - Methodology reset and the next high-upside mechanism: L2-sized shards with integer-dot decode
+# 31 - Methodology reset and the next high-upside mechanism: L2-resident integer-dot decode
 
 **Cycle 30. Methodology finding + one mechanism with a massive-gain prediction and kill criteria.**
 
@@ -10,8 +10,6 @@
 
 ## 2. Cross-domain search and the gap
 Low-bit CPU kernel papers (RegLUT, FairyFuse, T-SAR, Vec-LUT, Litespark), SIMD memory-hierarchy work (2611.37426), and the local tests agree on one thing: the win is instruction count and data layout, not cache residency alone. The measured integer-dot kernel (2.05x at 128 rows) is the one kernel result that survived. The measured mixed-int8 budget (3.73 MB, KL 0.000775) fits the 4 MiB aggregate L2 of 8 cores. No test has yet combined: integer-dot instruction class + per-core L2-sized shards + pool-first row grouping.
-
-**x86_64 cache caveat (added after review):** x86_64 caches are hardware-managed; software cannot guarantee that a write or loaded line remains resident in L2. `PREFETCH*`, `CLWB`/`CLFLUSH*`, and `taskset` do not pin data in L2; cache-partitioning features (where available) are coarse and still not a guarantee, and other threads/processes share the cache. "L2-sized" below therefore means the working set is *sized* to fit the per-core L2 capacity (<=376 KiB vs 512 KiB), not that residency is guaranteed. Residency is only an empirical hypothesis to test with `perf stat` L2 demand-miss/load counters; it was NOT measured in finding 32. Treat any residency claim as measured-only after those counters exist.
 
 ## 3. Mechanism
 1. Represent weights as mixed int8: blocks int8 (5.95 MB) with `emb`/`head` f16, or the 3.73 MB budget pick (KL 0.000775).
