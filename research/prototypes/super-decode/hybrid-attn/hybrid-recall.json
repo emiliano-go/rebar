@@ -1,0 +1,17 @@
+{
+ "softmax_full": {
+  "cosine": 1.0,
+  "us": 3433.3
+ },
+ "linear_pure": {
+  "cosine": 0.4594,
+  "us": 28380.5
+ },
+ "hybrid": {
+  "cosine": 0.4086,
+  "us": 23088.1
+ },
+ "hybrid_speedup": 0.15,
+ "hybrid_recall_gap": 0.5914,
+ "verdict": "KILL"
+}
