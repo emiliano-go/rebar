@@ -321,6 +321,7 @@ def exp_engram(args):
     va = load_bytes(os.path.join(CORPUS, "val.bin"))
     out = _load_prev("engram.json")
     configs = [("dense", {}), ("engram", {"engram": 1, "engram_buckets": 1 << 15}),
+               ("engram-base257", {"engram": 1, "engram_buckets": 1 << 15, "engram_base": 257}),
                ("dense-big", {"big": 1})]
     want = getattr(args, "configs", "dense,engram,dense-big").split(",")
     for cfg, kw in configs:
@@ -475,6 +476,108 @@ def eval_trace_tf(model, items, seq=128):
     model.train()
     return float(acc)
 
+
+DIGITS = set(range(48, 58))
+
+
+@torch.no_grad()
+def _constrained_trace(model, prompts, max_new=90):
+    """Greedy decode under the trace FSM: `step <int>; ` repeated then `ans <int>\n`.
+
+    The grammar removes format errors but not step-count or value errors: the
+    model still chooses when to stop and which number to emit.
+    """
+    model.eval()
+    rows = [[b for b in p.encode()] for p in prompts]
+    lens = [len(r) for r in rows]
+    L = max(lens)
+    ids = torch.zeros(len(rows), L, dtype=torch.long)
+    for i, r in enumerate(rows):
+        ids[i, :len(r)] = torch.tensor(r)
+    st = ["seg"] * len(rows)
+    lit = [""] * len(rows)
+    li = [0] * len(rows)
+    nd = [0] * len(rows)
+    gen = [[] for _ in rows]
+    done = torch.zeros(len(rows), dtype=torch.bool)
+    pos = torch.tensor(lens) - 1
+    for _ in range(max_new):
+        logits = model(ids)["logits"][torch.arange(len(rows)), pos]
+        allow = torch.zeros(len(rows), 256, dtype=torch.bool)
+        for i in range(len(rows)):
+            if done[i]:
+                allow[i, 10] = True
+                continue
+            if st[i] == "seg":
+                allow[i, list(b"sa")] = True
+            elif st[i] == "lit":
+                allow[i, ord(lit[i][li[i]])] = True
+            elif st[i] == "num":
+                if nd[i] == 0:
+                    allow[i, list(DIGITS) + [45]] = True
+                else:
+                    allow[i, list(DIGITS) + [59]] = True
+            elif st[i] == "semi":
+                allow[i, 32] = True
+            elif st[i] == "ansnum":
+                if nd[i] == 0:
+                    allow[i, list(DIGITS) + [45]] = True
+                else:
+                    allow[i, list(DIGITS) + [10]] = True
+        nxt = logits.masked_fill(~allow, float("-inf")).argmax(-1)
+        for i, b in enumerate(nxt.tolist()):
+            if done[i]:
+                continue
+            gen[i].append(b)
+            c = chr(b)
+            if st[i] == "seg":
+                lit[i] = "tep " if c == "s" else "ns "
+                li[i] = 0
+                st[i] = "lit"
+            elif st[i] == "lit":
+                li[i] += 1
+                if li[i] == len(lit[i]):
+                    st[i] = "num" if lit[i].startswith("tep") else "ansnum"
+                    nd[i] = 0
+            elif st[i] == "num":
+                if c == ";":
+                    st[i] = "semi"
+                elif c.isdigit() or c == "-":
+                    nd[i] += 1
+            elif st[i] == "semi":
+                st[i] = "seg"
+            elif st[i] == "ansnum":
+                if c == "\n":
+                    done[i] = True
+                else:
+                    nd[i] += 1
+        ids = torch.cat([ids, nxt[:, None]], dim=1)
+        pos = torch.full((len(rows),), ids.shape[1] - 1, dtype=torch.long)
+        if bool(done.all()):
+            break
+    model.train()
+    return [bytes(g).decode("latin-1") for g in gen]
+
+
+@torch.no_grad()
+def eval_trace_constrained(model, items, max_new=90):
+    prompts = [text.split(" = ")[0] + " => " for text, _, _ in items]
+    gens = _constrained_trace(model, prompts, max_new=max_new)
+    ok = corr = struct = 0
+    val_num = val_den = 0
+    for (text, _, res), gen in zip(items, gens):
+        true = [int(v) for v in re.findall(r"step (-?\d+);", rpn_trace(text))]
+        steps = [int(v) for v in re.findall(r"step (-?\d+);", gen)]
+        struct += len(steps) == len(true)
+        for a, b in zip(steps, true):
+            val_num += a == b
+            val_den += 1
+        ok += len(steps) == len(true) and bool(steps) and steps[-1] == res
+        corr += bool(steps) and len(steps) >= len(true)
+    n = len(items)
+    return {"exact": ok / n, "corrected": corr / n, "struct": struct / n,
+            "value_acc": val_num / max(1, val_den)}
+
 def exp_stack_trace(args):
     seeds = [int(s) for s in args.seeds.split(",")]
     out = _load_prev("stack-trace.json")
@@ -495,6 +598,8 @@ def exp_stack_trace(args):
                 em_i, cor_i, st_i = eval_rpn_trace(m, ind)
                 em_o, cor_o, st_o = eval_rpn_trace(m, ood)
                 tf_i, tf_o = eval_trace_tf(m, ind), eval_trace_tf(m, ood)
+                con_i = eval_trace_constrained(m, ind)
+                con_o = eval_trace_constrained(m, ood)
             else:
                 em_i, _ = eval_rpn(m, ind)
                 em_o, _ = eval_rpn(m, ood)
@@ -502,7 +607,8 @@ def exp_stack_trace(args):
             rec = {"ind_em": em_i, "ood_em": em_o, "ind_tf": tf_i, "ood_tf": tf_o}
             if mode == "trace":
                 rec.update({"ind_corrected": cor_i, "ood_corrected": cor_o,
-                            "ind_struct": st_i, "ood_struct": st_o})
+                            "ind_struct": st_i, "ood_struct": st_o,
+                            "ind_con": con_i, "ood_con": con_o})
             out["%s_seed%d" % (mode, seed)] = rec
             print(out["%s_seed%d" % (mode, seed)], flush=True)
             save_json(os.path.join(RES, "stack-trace.json"), out)
