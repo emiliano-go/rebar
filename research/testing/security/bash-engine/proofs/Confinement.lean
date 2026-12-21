@@ -91,4 +91,77 @@ example : norm ["ws"] ["..", "outside", "secret.txt"] = none := by
 example : norm ["ws"] ["data", ".", "rows.csv"] = some ["ws", "data", "rows.csv"] := by
   simp [norm, step]
 
+/-- Resolve a whole plan: every command's path is normalized; one failure
+    fails the plan. This is the lexical shape of a multi-step JSON plan. -/
+def normPlan (root : List String) :
+    List (List String) → Option (List (List String))
+  | [] => some []
+  | p :: ps =>
+      match norm root p, normPlan root ps with
+      | some r, some rs => some (r :: rs)
+      | _, _ => none
+
+/-- Plan confinement: every path of a normalized plan is below the root. -/
+theorem normPlan_prefix (root : List String) (ps : List (List String))
+    (out : List (List String)) (h : normPlan root ps = some out) :
+    ∀ p ∈ out, root <+: p := by
+  induction ps generalizing out with
+  | nil =>
+      simp only [normPlan, Option.some.injEq] at h
+      subst h
+      intro p hp
+      simp at hp
+  | cons q qs ih =>
+      simp only [normPlan] at h
+      cases hq : norm root q with
+      | none => simp [hq] at h
+      | some r =>
+          cases hrs : normPlan root qs with
+          | none => simp [hq, hrs] at h
+          | some rs =>
+              simp only [hq, hrs, Option.some.injEq] at h
+              subst h
+              intro p hp
+              simp only [List.mem_cons] at hp
+              rcases hp with rfl | hp
+              · exact norm_prefix root q p hq
+              · exact ih rs hrs p hp
+
+/-- Plan cleanliness: no path of a normalized plan contains `..`. -/
+theorem normPlan_no_dotdot (root : List String) (ps : List (List String))
+    (out : List (List String)) (hroot : ".." ∉ root)
+    (h : normPlan root ps = some out) : ∀ p ∈ out, ".." ∉ p := by
+  induction ps generalizing out with
+  | nil =>
+      simp only [normPlan, Option.some.injEq] at h
+      subst h
+      intro p hp
+      simp at hp
+  | cons q qs ih =>
+      simp only [normPlan] at h
+      cases hq : norm root q with
+      | none => simp [hq] at h
+      | some r =>
+          cases hrs : normPlan root qs with
+          | none => simp [hq, hrs] at h
+          | some rs =>
+              simp only [hq, hrs, Option.some.injEq] at h
+              subst h
+              intro p hp
+              simp only [List.mem_cons] at hp
+              rcases hp with rfl | hp
+              · exact norm_no_dotdot root q p hroot hq
+              · exact ih rs hrs p hp
+
+/-- Worked example: a plan mixing a clean path and an escape is refused. -/
+example :
+    normPlan ["ws"] [["data", "rows.csv"], ["..", "outside"]] = none := by
+  simp [normPlan, norm, step]
+
+/-- Worked example: a clean two-step plan keeps both paths under the root. -/
+example :
+    normPlan ["ws"] [["notes.txt"], ["data", "rows.csv"]] =
+      some [["ws", "notes.txt"], ["ws", "data", "rows.csv"]] := by
+  simp [normPlan, norm, step]
+
 end BashEngine

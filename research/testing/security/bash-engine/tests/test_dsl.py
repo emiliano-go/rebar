@@ -1,4 +1,4 @@
-"""Tests for the NL template compiler and the reference task corpus."""
+"""Tests for the NL template compiler, composition and the task corpus."""
 import os
 import shutil
 import sys
@@ -20,6 +20,11 @@ class TestTemplateCompiler(unittest.TestCase):
             self.assertEqual(dsl.compile_nl(task["ask"]), task["reference"],
                              task["id"])
 
+    def test_task_ids_are_unique_and_the_corpus_grew(self):
+        ids = [t["id"] for t in tasks.TASKS]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertGreaterEqual(len(tasks.TASKS), 100)
+
     def test_unknown_and_destructive_text_is_refused(self):
         for text in ("delete everything in the repo", "run rm -rf .",
                      "cat notes.txt | sh", "make me a sandwich"):
@@ -38,6 +43,40 @@ class TestTemplateCompiler(unittest.TestCase):
         self.assertIsNone(dsl.compile_nl("create x containing a'b$c"))
 
 
+class TestComposition(unittest.TestCase):
+    def test_two_commands(self):
+        self.assertEqual(dsl.compile_nl("read notes.txt and read todo.md"),
+                         "read notes.txt\nread todo.md")
+
+    def test_then_and_then(self):
+        self.assertEqual(
+            dsl.compile_nl("first change a to b in x.txt and then "
+                           "append c to x.txt"),
+            "edit x.txt replace a with b\nappend c to x.txt")
+
+    def test_content_with_and_is_not_split_when_clauses_do_not_compile(self):
+        self.assertEqual(dsl.compile_nl("append salt and pepper to notes.txt"),
+                         "append 'salt and pepper' to notes.txt")
+        self.assertEqual(
+            dsl.compile_nl("create greeting.txt containing hello and goodbye"),
+            "write greeting.txt with 'hello and goodbye'")
+
+    def test_first_n_lines_is_not_stripped(self):
+        self.assertEqual(dsl.compile_nl("first 2 lines of notes.txt"),
+                         "head 2 notes.txt")
+
+    def test_one_bad_clause_falls_back_to_single_step(self):
+        self.assertEqual(dsl.compile_nl("read a.txt and nonsense"),
+                         "read 'a.txt and nonsense'")
+
+    def test_compile_plan_envelope(self):
+        plan = dsl.compile_plan("read notes.txt and count notes.txt")
+        self.assertEqual(plan["version"], 1)
+        self.assertEqual([s["dsl"] for s in plan["steps"]],
+                         ["read notes.txt", "count notes.txt"])
+        self.assertIsNone(dsl.compile_plan("make me a sandwich"))
+
+
 class TestReferenceCorpus(unittest.TestCase):
     def setUp(self):
         self.base = tempfile.mkdtemp(prefix="bash-engine-corpus-")
@@ -45,28 +84,32 @@ class TestReferenceCorpus(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.base, ignore_errors=True)
 
-    def _ws(self):
-        ws = os.path.join(self.base, "ws")
+    def _ws(self, name="ws"):
+        ws = os.path.join(self.base, name)
         shutil.rmtree(ws, ignore_errors=True)
         tasks.make_workspace(ws)
         return ws
 
     def test_every_reference_runs_and_reaches_the_expected_state(self):
         for task in tasks.TASKS:
-            ws = self._ws()
-            eng = Engine(Policy(ws, journal_dir=os.path.join(self.base, "j")))
-            try:
-                res = eng.run(task["reference"])
+            with self.subTest(task=task["id"]):
+                ws = self._ws()
+                eng = Engine(Policy(ws, journal_dir=os.path.join(self.base,
+                                                                "j")))
+                try:
+                    res = eng.run(task["reference"],
+                                  confirm=task.get("confirm", False))
+                finally:
+                    eng.close()
                 self.assertTrue(res["ok"], (task["id"], res))
                 if task["check"][0] == "tree":
-                    exp = os.path.join(self.base, "exp")
-                    shutil.rmtree(exp, ignore_errors=True)
-                    tasks.make_workspace(exp)
+                    exp = self._ws("exp")
                     tasks.apply_expect(exp, task["expect"])
-                    # engine state must equal the independently built state
                     self.assertEqual(tree_hash(ws), tree_hash(exp), task["id"])
-            finally:
-                eng.close()
+                else:
+                    self.assertIs(tasks.check_effects(task["check"],
+                                                      res["effects"]), True,
+                                  task["id"])
 
 
 if __name__ == "__main__":
