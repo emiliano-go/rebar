@@ -1753,3 +1753,25 @@ Cycle 153 citation follow (2612.26350): 20 references, 20 arXiv IDs (2612.11533 
 - Fresh ingestion: 20 recent diffusion-serving papers recorded (data/arxiv-cycle156.json).
 - Citation follow (2612.26350): 20 references, 20 arXiv IDs.
 - Comparison rule unchanged.
+
+
+---
+
+# Cycle 157
+
+- Refinement probe: no refinement output found in the test worktree yet; no duplicate launched.
+- Fresh ingestion: 20 recent masked-diffusion decoding papers recorded (data/arxiv-cycle157.json).
+- Citation follow (2612.26350): 20 references, 20 arXiv IDs.
+- Comparison rule unchanged.
+
+
+---
+
+# Cycle 158: cross-agent transfer update (realistic tiny transformer)
+
+- 5 seeds, d96/3L, 2,400 steps, doc-heldout: dense cosine mean BPB 1.7238.
+- Ternary QAT 1.9884 (ratio 1.1535 > 1.15) -> KILL, ~15.4% tax.
+- MTP w0.5 1.7732, w1 1.8407, hierarchical 1.8681 -> all KILLED.
+- Constant LR 1.7739 vs cosine 1.7238 -> cosine better by 0.0501.
+
+READING: the LR-decay direction transfers (cosine > constant) but the magnitude does not - 0.0501 here vs 0.26-0.40 on my MLP, 5-8x smaller. MTP and ternary do not transfer. This strengthens the conditional framing: LR decay is the only training result with a reproduced sign elsewhere, and even it is small on the realistic model. My decode/serving measurements are unaffected.
