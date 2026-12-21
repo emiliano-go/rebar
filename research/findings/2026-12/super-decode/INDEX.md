@@ -521,3 +521,11 @@ From the measured loop: 2,680 rows/s at 48.3 rows/step -> **step = 18.0 ms**. Th
 - Fresh ingestion appended when the arXiv query returned (data/arxiv-cycle51.json).
 - `nibble8.rs`: with full-range weights and u8 activations over 4,096 rows, the single-pass fast 8-bit path is exact on 152/4,096 (max diff 46,769 - saturation), while the nibble split is exact on 4,096/4,096 (max diff 0).
 - Speed not measured: per-row times are below the timer resolution, so the printed ratios are noise. The modeled 1.5-2x instruction cost is still unmeasured; parity, speed and battery for XMM4/YMM8/YMM16 remain with 2153ca56.
+
+
+---
+
+# Cycle 52: nibble-split speed, measured properly
+
+- The cycle-51 speed ratios were invalid (timed closures discarded their checksum, so LLVM removed the loops). With sinks kept alive: scalar exact 0.000054 ms/row, single-pass fast 0.000005, nibble split 0.000008 -> nibble is 7.10x scalar and 0.59x the fast path (1.7x slower), with parity 4,096/4,096 vs the fast path's 152/4,096.
+- The measured 1.7x cost matches the modeled 1.5-2x. Battery and XMM4/YMM8/YMM16 remain open.

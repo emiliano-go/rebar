@@ -78,13 +78,14 @@ fn main() {
         for _ in 0..reps { s += f(); }
         (t.elapsed().as_secs_f64() * 1e3 / (reps * rows) as f64, s)
     };
-    let (scalar_ms, _) = time(&|| { let mut s = 0i64; for r in 0..rows {
+    let (scalar_ms, s1) = time(&|| { let mut s = 0i64; for r in 0..rows {
         let x = &xs[r * N..(r + 1) * N]; let mut e = 0i32;
         for i in 0..N { e += ((x[i] as i32) - 128) * (w[i] as i32); } s += e as i64; } s });
-    let (fast_ms, _) = time(&|| { let mut s = 0i64; for r in 0..rows {
+    let (fast_ms, s2) = time(&|| { let mut s = 0i64; for r in 0..rows {
         let x = &xs[r * N..(r + 1) * N]; s += unsafe { maddubs(w.as_ptr(), x.as_ptr()) } as i64; } s });
-    let (nib_ms, _) = time(&|| { let mut s = 0i64; for r in 0..rows {
+    let (nib_ms, s3) = time(&|| { let mut s = 0i64; for r in 0..rows {
         let x = &xs[r * N..(r + 1) * N]; s += unsafe { nibble(w.as_ptr(), x.as_ptr()) } as i64; } s });
     println!("{{\"scalar_ms\":{:.6},\"fast_ms\":{:.6},\"nibble_ms\":{:.6},\"nibble_vs_scalar\":{:.2},\"nibble_vs_fast\":{:.2}}}",
              scalar_ms, fast_ms, nib_ms, scalar_ms / nib_ms, fast_ms / nib_ms);
+    println!("sinks {} {} {}", s1, s2, s3);
 }

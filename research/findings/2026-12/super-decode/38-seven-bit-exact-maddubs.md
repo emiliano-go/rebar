@@ -90,3 +90,16 @@ Lean `Exact8.lean` (headless, exit 0) checks the exact 8-bit path for byte value
 - Speed: per-row time is below the clock resolution in this harness (all variants printed 0.000000 ms), so the ratios 0.97/0.93 are timer noise and are **not** a speed claim. The modeled 1.5-2x instruction cost over the fast path remains unmeasured.
 
 Measured: nibble-split parity is exact where the fast path saturates. Open: speed and battery for XMM4/YMM8/YMM16.
+
+
+## Speed probe, second attempt (cycle 52)
+
+The first speed numbers were invalid: the timed closures returned a checksum that was discarded, so LLVM removed the loops. Keeping the sinks alive (printed) gives, per row over 4,096 rows, 100 reps:
+
+| kernel | ms/row | vs scalar exact | vs single-pass fast | parity |
+|---|---|---|---|---|
+| scalar exact | 0.000054 | 1.00x | 0.09x | exact by definition |
+| single-pass fast 8-bit | 0.000005 | 10.8x | 1.00x | 152/4,096 (saturates) |
+| nibble split exact | 0.000008 | **7.10x** | **0.59x** (1.7x slower) | **4,096/4,096** |
+
+The measured 1.7x cost against the single-pass fast path lands inside the modeled 1.5-2x instruction estimate, and the nibble split is 7.1x faster than the exact scalar loop while staying exact. Battery and the XMM4/YMM8/YMM16 comparison remain open (2153ca56).
