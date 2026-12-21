@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.31108",
+  "title": "Learning EEG Structure in Its Native Coordinates: Operator-Preconditioned Multi-View Pretraining",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30001",
+  "title": "Quotients Beyond Explicit Group Actions: Learning Variable Equivalence with Local Geometry",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29929",
+  "title": "Learning Beyond the Endpoints: Benchmarking and Learning Transition-State-Informed Reaction Representations",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29373",
+  "title": "CARDIO: An Echocardiography Foundation Model through Decoupled Self-supervised Learning of Cardiac Structure and Motion",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29308",
+  "title": "Comparing approaches to screening for cognitive impairment during sleep studies in the George B. Moody PhysioNet Challenge 2026",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29133",
+  "title": "Iditarod: What Makes a Good Distributed Trace Representation?",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28869",
+  "title": "Learning Self-Explainable Edge Representations via Compositional Geometry",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.27694",
+  "title": "Stem Fission: Source Separation Using Pre-learned Embeddings",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.26987",
+  "title": "Why JEPA and LeJEPA Can Fail at Every Global Optimum: A Mathematical Impossibility Result for Predictive Representation Learning",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.26729",
+  "title": "Compress the Observation, Not the Representation: Context-Level Information Bottleneck for JEPA",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.26624",
+  "title": "Fundamentals of Topological Deep Learning: Domains, Operators, and Architectures",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.26055",
+  "title": "Beyond Stability: Attention-to-MLP Interaction in Infinite-Depth Transformers",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.25860",
+  "title": "Shared Representation Learning for Contrastive and Ranking Objectives: Population Targets and Minimax-Optimal Transfer",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.25743",
+  "title": "Numeral Base Determines the Fourier Features of Language Models",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.25694",
+  "title": "Property-Aware Molecular Representation Learning for Inverse Molecular Design via Conditional Diffusion Prior VAEs",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.24072",
+  "title": "MIND-EEG: Scaling EEG Foundation Models with 800k Hours of Heterogeneous Data",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.23883",
+  "title": "Control First, Robustness Next: Decoupled Representation Learning for Visual RL Generalization",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.23671",
+  "title": "StrWAEs to Invariant Representations",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.23249",
+  "title": "Semantics from Structure: Unsupervised Representation Learning from Multi-View Images via Distillation with Feature Fields",
+  "published": "2026-12-14"
+ },
+ {
+  "id": "2612.22609",
+  "title": "Learning Deep Sufficient Representation with Privacy Guarantee",
+  "published": "2026-12-14"
+ }
+]
