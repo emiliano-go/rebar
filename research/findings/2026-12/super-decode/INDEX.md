@@ -1236,3 +1236,12 @@ Fresh ingestion: recorded (6 recent). Citation follow: 2612.26350: 20 references
 - Pre-registered: KEEP the combination if it beats the BETTER single arm (mtp_hier3 3.3458 or dense_cos 3.2921) by >=0.05 AND outside the spread.
 - Fresh ingestion: not recorded (network blocked). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
 - No duplicate job.
+
+
+---
+
+# Cycle 112: combination PARTIAL (pid 421486 running)
+
+- dense 7 seeds complete (mean 3.5494); mtp_hier3 4 seeds printed (3.3402 3.3355 3.3517 3.3121); dense_cos and mtp_hier3_cos not started -> NO verdict.
+- Rule (pending): KEEP the combination if it beats the better single arm (dense_cos 3.2921) by >=0.05 AND outside the spread.
+- Fresh ingestion: recorded (20 recent), using a broad cs.LG query to guarantee recent hits. Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
