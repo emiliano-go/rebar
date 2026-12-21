@@ -35,14 +35,14 @@ gap?):
 | 1 layer, 4,800 steps (2 seeds) | 1.9720 (1.9813/1.9627) | 1.9651 (1.9759/1.9542) | **-0.0069** |
 | 3 layers (467,616 params) | 1.7238 (5 seeds) | 1.7739 (2 seeds) | **+0.0501** |
 | 6 layers (910,560 params, 2 seeds) | 1.6196 (1.6229/1.6163) | 1.6738 (1.6673/1.6803) | **+0.0542** |
-| 8 layers (1,205,856 params, 1 seed) | 1.5815 | 1.6390 | **+0.0574** |
+| 8 layers (1,205,856 params, 2 seeds) | 1.5852 (1.5815/1.5888) | 1.6494 (1.6390/1.6598) | **+0.0642** |
 
 The 1-layer reversal shrinks from -0.0648 at 2,400 steps to -0.0069 at 4,800 (a change of
 0.058, many spreads): it is a convergence-speed artifact - a 1-layer model is simply not
 converged at 2,400 steps, so annealing the LR to zero freezes it early. At 4,800 steps the
 schedule effect is ~0 at 1 layer and +0.05 at 3-6 layers. The stable statement is: cosine
 helps once depth >= 3 and is neutral at depth 1; it never grows with depth past 3
-(3L +0.0501, 6L +0.0542, 8L +0.0574 - each increment is inside the seed spread).
+(3L +0.0501, 6L +0.0542, 8L +0.0642 - each increment is inside the seed spread).
 
 The sign flips: at 1 layer constant LR is better by 0.065 (3-4 seed spreads), at 3 and 6
 layers cosine is better by 0.050-0.054. The LR-schedule effect is not a property of the optimizer but of
