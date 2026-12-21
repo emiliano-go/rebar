@@ -1,0 +1,6 @@
+requests=32 max_new=16 cap=64
+serial_s=1.561 serial_req_s=20.5
+batch_s=0.802 batch_req_s=39.9 speedup=1.95x
+stats {'steps': 41, 'rows': 1896, 'decode_rows': 512, 'prefill_rows': 1384, 'admitted': 32, 'finished': 32, 'emitted': 512, 'max_rows': 64}
+rows_per_step=46.24 rows_per_s=2363.8
+exact_proposals=32/32

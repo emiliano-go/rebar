@@ -6,11 +6,11 @@ except ImportError:  # loaded flat
 import os as _os
 import sys as _sys
 try:
-    from .decoder_rust import _PREFIX_STATS, _pick, accepts  # noqa: F401
+    from .decoder_rust import _PREFIX_STATS, _pick, _trace_handoff, accepts  # noqa: F401
     from .decoder_ckpt import _UTF8Chunks, _ckpt_has_index, _ckpt_id, _ckpt_is_trace, _ckpt_is_v7, _fsm, _keep_mask, _load_key, _note_np, _pick_np_raw, _proposal, _rust_refusal, _rust_required_bits, _sample_temp, _templates_key  # noqa: F401
     from .decoder_meta import EOT, OrderedDict, TOOL_PREFIX, _CACHE, _CACHE_MAX, _DECODE_LOCK, _LOGPROBS, _MISSING, _STATS, _ckpt, _effective_think, _grammar_key, _infer, _lru_get, _lru_put, _rust_only, _think_key, _torch_allowed, _trace_env, os, sys, time  # noqa: F401
 except ImportError:  # loaded flat (script/test path)
-    from decoder_rust import _PREFIX_STATS, _pick, accepts  # noqa: F401
+    from decoder_rust import _PREFIX_STATS, _pick, _trace_handoff, accepts  # noqa: F401
     from decoder_ckpt import _UTF8Chunks, _ckpt_has_index, _ckpt_id, _ckpt_is_trace, _ckpt_is_v7, _fsm, _keep_mask, _load_key, _note_np, _pick_np_raw, _proposal, _rust_refusal, _rust_required_bits, _sample_temp, _templates_key  # noqa: F401
     from decoder_meta import EOT, OrderedDict, TOOL_PREFIX, _CACHE, _CACHE_MAX, _DECODE_LOCK, _LOGPROBS, _MISSING, _STATS, _ckpt, _effective_think, _grammar_key, _infer, _lru_get, _lru_put, _rust_only, _think_key, _torch_allowed, _trace_env, os, sys, time  # noqa: F401
 
@@ -295,6 +295,91 @@ def _model_on(device):
     _lru_put(_BY_DEVICE, _key, hit, _BY_DEVICE_MAX)
     return hit
 
+_SERVE_STATS = {}
+
+
+def _pick_row(lg, fsm):
+    """Argmax over the grammar-allowed entries of one logits row.
+
+    The same choice `_pick_raw` makes with torch: masked entries sit at -1e9,
+    so the winner is the allowed entry with the largest logit, ties going to
+    the lowest id (sorted ids make max() return the first of equal maxima).
+    """
+    if fsm is None:
+        return max(range(len(lg)), key=lg.__getitem__)
+    allow, term = fsm.allowed()
+    ids = sorted(c for c in allow if c < len(lg))
+    if term:
+        ids = sorted(set(ids) | {c for c in (10, EOT) if c < len(lg)})
+    if not ids:
+        return EOT
+    return max(ids, key=lambda c: lg[c])
+
+
+def _serve_many(texts, max_new, constrain, templates):
+    """texts -> proposals through the Rust unified row stream, or None.
+
+    Same contract as one `_dec.decode` per text - same prompt, same grammar,
+    same stop bytes, same proposal tail - with the rows of every request in
+    one band pass instead of one request at a time under _DECODE_LOCK. The
+    per-row grammar and sampling stay here; only the band is Rust's.
+
+    Returns None when this checkpoint or configuration cannot be served that
+    way (feature grafts, think, sampling, a library without the entry
+    points), and the caller keeps the per-request path.
+    """
+    st = _dec._rust()
+    if st is None or _dec._sample_temp() > 0 \
+            or _dec._effective_think() is not None:
+        return None
+    pool = st.serving()
+    if pool is None or not pool.can_batch():
+        return None
+    texts = [t.strip() for t in texts]
+    if any(not accepts(t) for t in texts):
+        return None
+    if constrain is None:
+        constrain = os.environ.get("REBAR_CONSTRAIN", "1") == "1"
+    fsms = [_fsm(constrain, templates, source=t) for t in texts]
+    # A trace-trained arm emits a free derivation before the grammar takes
+    # over at " >> "; the hand-off is the same Python rule the per-request
+    # loop uses, stepped once per produced row.
+    handles = [_trace_handoff(f, _dec._ckpt_is_trace()) for f in fsms]
+    ids = [pool.request([EOT] + list(bytes(t, "utf-8")) + list(TOOL_PREFIX),
+                        max_new)
+           for t in texts]
+    outs = [bytearray() for _ in texts]
+    live = {rid: i for i, rid in enumerate(ids)}
+    while live:
+        rows = pool.step()
+        # An empty result is not an empty loop: a step can run a prefill slice
+        # that completes no request. Only no in-flight and no waiting work is
+        # the end - breaking on the first empty step would abandon every
+        # request whose prompt had not finished in that band.
+        if not rows and pool.in_flight() == 0 and pool.waiting() == 0:
+            break
+        for rid, lg in rows:
+            i = live.get(rid)
+            if i is None:
+                continue
+            now, note = handles[i]
+            tok = _pick_row(lg, now())
+            if tok == EOT or tok == 10 or tok >= 256 or len(outs[i]) >= max_new:
+                pool.finish(rid)
+                live.pop(rid, None)
+                continue
+            outs[i].append(tok)
+            pool.feed(rid, tok)
+            if fsms[i] is not None and note(tok) and not fsms[i].step(tok):
+                pool.finish(rid)
+                live.pop(rid, None)
+    for rid in list(live):
+        pool.finish(rid)
+    _SERVE_STATS.clear()
+    _SERVE_STATS.update(pool.stats())
+    return [_proposal(o) for o in outs]
+
+
 def decode_many(texts, max_new=200, constrain=None, batch=32, device=None,
                 templates=None):
     """texts -> proposals, several rows per forward pass.
@@ -331,7 +416,11 @@ def decode_many(texts, max_new=200, constrain=None, batch=32, device=None,
               else os.environ.get("REBAR_DECODER_DEVICE", "") or "cpu")
     cpu = device in ("", "cpu", None)
     need = _rust_required_bits()
-    if _dec._ckpt_is_trace() or _dec._sample_temp() > 0 or _dec._ckpt_has_index() \
+    # The unified row stream handles the trace hand-off itself, so the flag
+    # keeps a trace arm on the Rust path; without it the old rule stands.
+    _trace_bail = _dec._ckpt_is_trace() \
+        and os.environ.get("REBAR_SERVE_BATCH", "0") != "1"
+    if _trace_bail or _dec._sample_temp() > 0 or _dec._ckpt_has_index() \
             or (need and (_dec.backend() != "rust" or not cpu)):
         return [_dec.decode(t, max_new=max_new, constrain=constrain,
                        templates=templates) for t in texts]
@@ -340,7 +429,12 @@ def decode_many(texts, max_new=200, constrain=None, batch=32, device=None,
         # re-forwarding the padded row per byte. Per-row Rust _dec.decode is
         # therefore the same bytes _dec.decode() serves and the fast regime for
         # this checkpoint (the torch chunk path measured 0.06x it), so the
-        # batch machinery is only for the torch fallback.
+        # batch machinery is only for the torch fallback - unless the unified
+        # row stream is switched on, which batches the same rows in Rust.
+        if os.environ.get("REBAR_SERVE_BATCH", "0") == "1":
+            served = _serve_many(texts, max_new, constrain, templates)
+            if served is not None:
+                return served
         return [_dec.decode(t, max_new=max_new, constrain=constrain,
                        templates=templates)
                 for t in texts]

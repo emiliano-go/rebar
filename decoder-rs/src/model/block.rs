@@ -18,13 +18,21 @@ impl Decoder {
     ) {
         let cfg = self.cfg;
         let d = cfg.d;
-        let hd = cfg.hd;
         let use_exp = !self.noexp;
         let use_gemm = self.gemm;
         let dbg = self.debug;
         let mut tseg = std::time::Instant::now();
 
-        let cut = self.block_qkv(li, x, n, t0, s, trace);
+        // The mask anchor is constant inside one band, so the first row's
+        // position gives the whole call's cut.
+        let lo = self.visible_from(t0);
+        let cut = if self.st.n == 0 {
+            0
+        } else {
+            lo.saturating_sub(self.st.k0).min(self.st.n)
+        };
+        let pos: Vec<usize> = (t0..t0 + n).collect();
+        self.block_qkv(li, x, n, &pos, s, trace);
         segs.pre += tseg.elapsed();
         tseg = std::time::Instant::now();
 
@@ -32,78 +40,14 @@ impl Decoder {
         segs.attn += tseg.elapsed();
         tseg = std::time::Instant::now();
 
-        {
-            let att = sized(&mut s.att, n * cfg.heads * hd);
-            let blk = &self.blocks[li];
-            let oall = sized(&mut s.oall, n * d);
-            matmat_rows(
-                &att,
-                n,
-                &blk.out,
-                blk.out_h.as_deref(),
-                d,
-                cfg.heads * hd,
-                oall,
-                self.exec.as_ref(),
-                use_gemm,
-            );
-            let o_addr = oall.as_ptr() as usize;
-            let x_addr = x.as_mut_ptr() as usize;
-            par_rows(self.exec.as_ref(), n, |i| {
-                // SAFETY: job i adds row i of oall into row i of x.
-                let oall = unsafe { std::slice::from_raw_parts(o_addr as *const f32, n * d) };
-                let x = unsafe { std::slice::from_raw_parts_mut(x_addr as *mut f32, n * d) };
-                axpy(1.0, &oall[i * d..i * d + d], &mut x[i * d..i * d + d]);
-            });
+        self.block_out(li, x, n, s, use_gemm, trace);
+        segs.out += tseg.elapsed();
+        tseg = std::time::Instant::now();
 
-            if dbg && li == 0 {
-                trace.push(("l0.out".to_string(), x[..d].to_vec()));
-            }
-            segs.out += tseg.elapsed();
-            tseg = std::time::Instant::now();
-            if let Some(sq) = if self.skip & 4 == 0 {
-                blk.sq.as_ref()
-            } else {
-                None
-            } {
-                let nbank = self.st.bank.len() / d;
-                if nbank > 0 {
-                    let qs_all = sized(&mut s.qs_all, n * d);
-                    matmat_rows(
-                        &x,
-                        n,
-                        sq,
-                        blk.sq_h.as_deref(),
-                        d,
-                        d,
-                        qs_all,
-                        self.exec.as_ref(),
-                        use_gemm,
-                    );
-                    for i in 0..n {
-                        let qs = &qs_all[i * d..i * d + d];
-                        let sc = sized(&mut s.bank_sc, nbank);
-                        for si in 0..nbank {
-                            sc[si] = dot(qs, &self.st.bank[si * d..si * d + d], d);
-                        }
-                        softmax_inplace(sc, use_exp);
-                        let sgv =
-                            dot(&x[i * d..i * d + d], blk.sg_w.as_ref().unwrap(), d) + blk.sg_b;
-                        let gate = self.g_bank * sigmoid(sgv);
-                        for si in 0..nbank {
-                            let w = gate * sc[si];
-                            axpy(
-                                w,
-                                &self.st.bank[si * d..si * d + d],
-                                &mut x[i * d..i * d + d],
-                            );
-                        }
-                    }
-                }
-            }
-            segs.bank += tseg.elapsed();
-            tseg = std::time::Instant::now();
-        }
+        let banks: Vec<&[f32]> = vec![&self.st.bank; n];
+        self.block_bank(li, x, n, &banks, s, use_exp);
+        segs.bank += tseg.elapsed();
+        tseg = std::time::Instant::now();
 
         self.block_mlp(li, x, n, s, use_exp, use_gemm, trace);
         segs.ffn += tseg.elapsed();
@@ -119,15 +63,113 @@ impl Decoder {
         }
     }
 
-    fn block_qkv(
+    /// The output projection and residual add of one block pass.
+    pub(super) fn block_out(
+        &self,
+        li: usize,
+        x: &mut [f32],
+        n: usize,
+        s: &mut Scratch,
+        use_gemm: bool,
+        trace: &mut Vec<(String, Vec<f32>)>,
+    ) {
+        let cfg = self.cfg;
+        let d = cfg.d;
+        let hd = cfg.hd;
+        let dbg = self.debug;
+        let att = sized(&mut s.att, n * cfg.heads * hd);
+        let blk = &self.blocks[li];
+        let oall = sized(&mut s.oall, n * d);
+        matmat_rows(
+            att,
+            n,
+            &blk.out,
+            blk.out_h.as_deref(),
+            d,
+            cfg.heads * hd,
+            oall,
+            self.exec.as_ref(),
+            use_gemm,
+        );
+        let o_addr = oall.as_ptr() as usize;
+        let x_addr = x.as_mut_ptr() as usize;
+        par_rows(self.exec.as_ref(), n, |i| {
+            // SAFETY: job i adds row i of oall into row i of x.
+            let oall = unsafe { std::slice::from_raw_parts(o_addr as *const f32, n * d) };
+            let x = unsafe { std::slice::from_raw_parts_mut(x_addr as *mut f32, n * d) };
+            axpy(1.0, &oall[i * d..i * d + d], &mut x[i * d..i * d + d]);
+        });
+        if dbg && li == 0 {
+            trace.push(("l0.out".to_string(), x[..d].to_vec()));
+        }
+    }
+
+    /// The exact bank cross-attention of one block pass. `banks[i]` is row
+    /// i's bank, so a row batch over sessions reads each row's own bank.
+    pub(super) fn block_bank(
+        &self,
+        li: usize,
+        x: &mut [f32],
+        n: usize,
+        banks: &[&[f32]],
+        s: &mut Scratch,
+        use_exp: bool,
+    ) {
+        let cfg = self.cfg;
+        let d = cfg.d;
+        let use_gemm = self.gemm;
+        let blk = &self.blocks[li];
+        let sq = if self.skip & 4 == 0 {
+            blk.sq.as_ref()
+        } else {
+            None
+        };
+        let Some(sq) = sq else { return };
+        if banks.iter().all(|b| b.is_empty()) {
+            return;
+        }
+        let qs_all = sized(&mut s.qs_all, n * d);
+        matmat_rows(
+            x,
+            n,
+            sq,
+            blk.sq_h.as_deref(),
+            d,
+            d,
+            qs_all,
+            self.exec.as_ref(),
+            use_gemm,
+        );
+        for i in 0..n {
+            let bank = banks[i];
+            let nbank = bank.len() / d;
+            if nbank == 0 {
+                continue;
+            }
+            let qs = &qs_all[i * d..i * d + d];
+            let sc = sized(&mut s.bank_sc, nbank);
+            for si in 0..nbank {
+                sc[si] = dot(qs, &bank[si * d..si * d + d], d);
+            }
+            softmax_inplace(sc, use_exp);
+            let sgv = dot(&x[i * d..i * d + d], blk.sg_w.as_ref().unwrap(), d) + blk.sg_b;
+            let gate = self.g_bank * sigmoid(sgv);
+            for si in 0..nbank {
+                let w = gate * sc[si];
+                axpy(w, &bank[si * d..si * d + d], &mut x[i * d..i * d + d]);
+            }
+        }
+    }
+
+    pub(super) fn block_qkv(
         &mut self,
         li: usize,
         x: &[f32],
         n: usize,
-        t0: usize,
+        pos: &[usize],
         s: &mut Scratch,
         trace: &mut Vec<(String, Vec<f32>)>,
-    ) -> usize {
+    ) {
         let cfg = self.cfg;
         let d = cfg.d;
         let h = cfg.heads;
@@ -142,12 +184,6 @@ impl Decoder {
         let vv = sized(&mut s.vv, n * h * hd);
         let sin_t = sized(&mut s.sin_t, n * half_h0);
         let cos_t = sized(&mut s.cos_t, n * half_h0);
-        let lo = self.visible_from(t0);
-        let cut = if self.st.n == 0 {
-            0
-        } else {
-            lo.saturating_sub(self.st.k0).min(self.st.n)
-        };
         let blk = &self.blocks[li];
         let xn_addr = xn.as_mut_ptr() as usize;
         let x_addr = x.as_ptr() as usize;
@@ -177,8 +213,11 @@ impl Decoder {
             let sin_addr = sin_t.as_mut_ptr() as usize;
             let cos_addr = cos_t.as_mut_ptr() as usize;
             let rope_inv = &blk.rope_inv;
+            let pos_addr = pos.as_ptr() as usize;
             par_rows(self.exec.as_ref(), n, |i| {
-                let pos = (t0 + i) as f64;
+                // SAFETY: pos has n entries and job i reads only entry i.
+                let pos_t = unsafe { std::slice::from_raw_parts(pos_addr as *const usize, n) };
+                let pos = pos_t[i] as f64;
                 // SAFETY: job i writes only row i of each table.
                 let sin_t = unsafe { std::slice::from_raw_parts_mut(sin_addr as *mut f32, n * half_h) };
                 let cos_t = unsafe { std::slice::from_raw_parts_mut(cos_addr as *mut f32, n * half_h) };
@@ -238,7 +277,6 @@ impl Decoder {
             trace.push(("l0.q0".to_string(), q[..hd].to_vec()));
             trace.push(("l0.k0".to_string(), kk[..hd].to_vec()));
         }
-        cut
     }
 
     fn block_attend(
@@ -375,7 +413,7 @@ impl Decoder {
         }
     }
 
-    fn block_mlp(
+    pub(super) fn block_mlp(
         &mut self,
         li: usize,
         x: &mut [f32],
@@ -490,7 +528,7 @@ impl Decoder {
         }
     }
 
-    fn block_moe(
+    pub(super) fn block_moe(
         &mut self,
         li: usize,
         x: &mut [f32],

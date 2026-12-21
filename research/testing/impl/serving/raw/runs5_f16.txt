@@ -1,0 +1,79 @@
+### f16 n=8
+== batch sessions=8 cap=64 floor=8 fill=16
+requests=8 steps=23 rows=484 decode_rows=120 prefill_rows=364 admitted=8 finished=8 emitted=128
+rows_per_step=21.04 rows_per_s=1680 decode_per_step=5.22 max_rows=59
+wall_s=0.288 cpu_s=0.251 cores=0.87 tokens_per_s=444.4
+rows_hist 1:1 3:1 5:1 6:1 8:11 10:1 30:1 56:4 58:1 59:1
+decode_hist 0:4 1:1 2:1 3:2 5:2 6:1 7:1 8:11
+max_waiting=0 steps_with_queue=0 max_int_sessions=0 max_bg_sessions=8
+step_us n=23 p50=7106 p90=25705 p99=28414 max=28414
+token_us n=120 p50=5197 p90=14697 p99=25712 max=25713
+token_int_us n=0 p50=0 p90=0 p99=0 max=0
+token_bg_us n=120 p50=5197 p90=14697 p99=25712 max=25713
+ttft_us n=8 p50=166871 p90=179909 p99=191238 max=191238
+e2e_us n=8 p50=282305 p90=285896 p99=287974 max=287974
+ttft_int_us n=0 p50=0 p90=0 p99=0 max=0
+e2e_int_us n=0 p50=0 p90=0 p99=0 max=0
+ttft_bg_us n=8 p50=166871 p90=179909 p99=191238 max=191238
+e2e_bg_us n=8 p50=282305 p90=285896 p99=287974 max=287974
+rss_peak_kb 33456
+== serial sessions=8 cap=64 floor=8 fill=16
+requests=8 steps=484 rows=484 decode_rows=120 prefill_rows=364 admitted=8 finished=8 emitted=128
+rows_per_step=1.00 rows_per_s=762 decode_per_step=0.25 max_rows=1
+wall_s=0.635 cpu_s=0.452 cores=0.71 tokens_per_s=201.6
+rows_hist 1:484
+decode_hist 0:364 1:120
+max_waiting=0 steps_with_queue=0 max_int_sessions=0 max_bg_sessions=8
+step_us n=484 p50=602 p90=3660 p99=5619 max=8322
+token_us n=120 p50=2295 p90=8110 p99=19735 max=22962
+token_int_us n=0 p50=0 p90=0 p99=0 max=0
+token_bg_us n=120 p50=2295 p90=8110 p99=19735 max=22962
+ttft_us n=8 p50=586509 p90=610412 p99=619928 max=619928
+e2e_us n=8 p50=617267 p90=632539 p99=634841 max=634841
+ttft_int_us n=0 p50=0 p90=0 p99=0 max=0
+e2e_int_us n=0 p50=0 p90=0 p99=0 max=0
+ttft_bg_us n=8 p50=586509 p90=610412 p99=619928 max=619928
+e2e_bg_us n=8 p50=617267 p90=632539 p99=634841 max=634841
+rss_peak_kb 31184
+### f16 n=24
+== batch sessions=24 cap=64 floor=8 fill=16
+requests=24 steps=37 rows=1500 decode_rows=360 prefill_rows=1140 admitted=24 finished=24 emitted=384
+rows_per_step=40.54 rows_per_s=1403 decode_per_step=9.73 max_rows=64
+wall_s=1.069 cpu_s=0.640 cores=0.60 tokens_per_s=359.3
+rows_hist 3:1 6:1 8:1 12:1 13:1 15:1 18:1 19:1 20:2 24:5 36:1 39:1 56:12 60:2 61:1 62:1 64:4
+decode_hist 0:12 3:1 4:2 5:1 6:2 8:1 9:1 11:1 12:2 13:1 15:1 16:1 18:2 19:1 20:2 21:1 24:5
+max_waiting=0 steps_with_queue=0 max_int_sessions=0 max_bg_sessions=24
+step_us n=37 p50=24912 p90=45858 p99=56345 max=56345
+token_us n=360 p50=22244 p90=42401 p99=56361 max=56362
+token_int_us n=0 p50=0 p90=0 p99=0 max=0
+token_bg_us n=360 p50=22244 p90=42401 p99=56361 max=56362
+ttft_us n=24 p50=738815 p90=857733 p99=857733 max=857733
+e2e_us n=24 p50=1056620 p90=1068662 p99=1068781 max=1068781
+ttft_int_us n=0 p50=0 p90=0 p99=0 max=0
+e2e_int_us n=0 p50=0 p90=0 p99=0 max=0
+ttft_bg_us n=24 p50=738815 p90=857733 p99=857733 max=857733
+e2e_bg_us n=24 p50=1056620 p90=1068662 p99=1068781 max=1068781
+rss_peak_kb 71060
+== serial sessions=24 cap=64 floor=8 fill=16
+requests=24 steps=1500 rows=1500 decode_rows=360 prefill_rows=1140 admitted=24 finished=24 emitted=384
+rows_per_step=1.00 rows_per_s=1078 decode_per_step=0.24 max_rows=1
+wall_s=1.391 cpu_s=0.924 cores=0.66 tokens_per_s=276.1
+rows_hist 1:1500
+decode_hist 0:1140 1:360
+max_waiting=0 steps_with_queue=0 max_int_sessions=0 max_bg_sessions=24
+step_us n=1500 p50=437 p90=2056 p99=5418 max=12099
+token_us n=360 p50=7736 p90=47115 p99=66299 max=90634
+token_int_us n=0 p50=0 p90=0 p99=0 max=0
+token_bg_us n=360 p50=7736 p90=47115 p99=66299 max=90634
+ttft_us n=24 p50=1193588 p90=1317771 p99=1341189 max=1341189
+e2e_us n=24 p50=1305086 p90=1386800 p99=1390772 max=1390772
+ttft_int_us n=0 p50=0 p90=0 p99=0 max=0
+e2e_int_us n=0 p50=0 p90=0 p99=0 max=0
+ttft_bg_us n=24 p50=1193588 p90=1317771 p99=1341189 max=1341189
+e2e_bg_us n=24 p50=1305086 p90=1386800 p99=1390772 max=1390772
+rss_peak_kb 68952
+### f16 parity 16
+== parity sessions=16 cap=64 max_new=16
+requests=16 rows=256 exact_sequences=16 differing=0
+max_logit_diff=2.336502e-5 argmax_flips=0
+serial_rows_per_s=1055 batch_rows_per_s=1902
