@@ -254,7 +254,7 @@ Depth key: `full` = method and results read from the paper text (digest of the f
 | 182 | 2610.04959 | 2026-10 | AlphaPADI: Formulaic Alpha Discovery via Pool-Aware Hierarchical Discrete Diffusion | rl,objective,organ | scan |
 | 183 | 2609.39869 | 2026-09 | GrammarRL: Effective Grammar-Constrained Decoding via Reinforcement Learning | rl,objective,organ | scan |
 
-## Citation graph followed (26 recent references)
+## Citation graph followed (32 recent references)
 
 References of selected recent papers, fetched from Semantic Scholar and filtered to those posted after 2026-06-21 with a matching theme. Depth: reference metadata; abstracts of the most relevant were read.
 
@@ -286,6 +286,12 @@ References of selected recent papers, fetched from Semantic Scholar and filtered
 | 2612.13575 | 2609.13478 | 2026-09-11 | BadEngram: Backdoor Attack on Gated Memory Components in LLMs |
 | 2612.13575 | 2608.30320 | 2026-08-31 | On the Design of Qwen3.8-Next Architecture: Evaluation, Efficiency, and Training Stability |
 | 2612.13575 | 2607.07388 | 2026-07-08 | TF-Engram: A Train-Free Engram with SSD-Backed Memory for Large Language Models |
+| 2612.25962 | 2608.27448 | 2026-08-27 | TTPO: Test-Time Policy Optimization |
+| 2612.25962 | 2608.13040 | 2026-08-13 | Latent On-Policy Self-Distillation |
+| 2612.25962 | 2608.06296 | 2026-08-06 | On-Policy Self-Distillation without Any Supervision |
+| 2612.10980 | 2610.18162 | 2026-10-13 | LoOPSD: On-Policy Self-Distillation with Looped Teachers |
+| 2612.10980 | 2609.39494 | 2026-09-30 | Disentangling Self-Distillation: Measuring and Modeling Acquisition and Retention |
+| 2612.10980 | 2607.19608 | 2026-07-21 | Task Competence Is Not Instruction Following: Evaluating Instruction-Conflicting Behavior in Small Language Models |
 
 ## Metadata triage only (3250)
 
