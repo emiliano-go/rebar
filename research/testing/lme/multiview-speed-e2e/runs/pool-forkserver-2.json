@@ -1,0 +1,9 @@
+{
+ "label": "forkserver-2",
+ "rc": 0,
+ "wall_s": 31.08,
+ "cpu_s": 0.48,
+ "user_s": 0.37,
+ "sys_s": 0.11,
+ "maxrss_mb": 75.8
+}

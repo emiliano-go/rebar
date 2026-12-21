@@ -1,0 +1,9 @@
+{
+ "label": "before-2",
+ "rc": 0,
+ "wall_s": 55.11,
+ "cpu_s": 206.36,
+ "user_s": 192.5,
+ "sys_s": 13.86,
+ "maxrss_mb": 76.0
+}

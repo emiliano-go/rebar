@@ -1,0 +1,9 @@
+{
+ "label": "single0-1",
+ "rc": 0,
+ "wall_s": 40.08,
+ "cpu_s": 223.57,
+ "user_s": 208.16,
+ "sys_s": 15.41,
+ "maxrss_mb": 76.1
+}

@@ -1,0 +1,9 @@
+{
+ "label": "spawn-2",
+ "rc": 0,
+ "wall_s": 34.02,
+ "cpu_s": 228.24,
+ "user_s": 212.62,
+ "sys_s": 15.62,
+ "maxrss_mb": 76.1
+}
