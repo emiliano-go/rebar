@@ -18,6 +18,7 @@ impl Decoder {
         self.st.ptr_ids.clear();
         self.copy_state.reset();
         self.eng_hist.clear();
+        self.st.conv_buf.iter_mut().for_each(|x| *x = 0.0);
         if let Some(ix) = self.index.as_mut() {
             // The table is trained state: a reset puts back what was loaded,
             // not an empty index, or the first decode would run blind.
@@ -62,9 +63,9 @@ impl Decoder {
     /// RoPE, 64 packed GEMM, 128 grouped MoE, 256 pointer head loaded,
     /// 512 inference-time thinking supported, 1024 copy gate loaded,
     /// 2048 persistent index loaded, 4096 engram loaded, 8192 summarised
-    /// carry configured. Capability is not activation: see
-    /// `copy_active`/`index_active`/`engram_active` for what the caller
-    /// switched on.
+    /// carry configured, 16384 ConvByte-Stem loaded. Capability is not
+    /// activation: see `copy_active`/`index_active`/`engram_active`/
+    /// `conv_stem_active` for what the caller switched on.
     pub fn features(&self) -> u32 {
         let mut f = 0u32;
         if lanes() {
@@ -105,6 +106,9 @@ impl Decoder {
         }
         if self.cfg.summary_tiles > 0 {
             f |= FEATURE_SUMMARIES;
+        }
+        if self.conv_stem.is_some() {
+            f |= FEATURE_CONV_STEM;
         }
         f |= FEATURE_THINK;
         f
@@ -152,6 +156,11 @@ impl Decoder {
         self.active_features & FEATURE_SUMMARIES != 0 && self.cfg.summary_tiles > 0
     }
 
+    /// Whether the ConvByte-Stem is loaded and switched on.
+    pub fn conv_stem_active(&self) -> bool {
+        self.active_features & FEATURE_CONV_STEM != 0 && self.conv_stem.is_some()
+    }
+
     /// The index table's slot count, for the ABI's geometry tag.
     pub fn index_table_size(&self) -> usize {
         self.index.as_ref().map(|ix| ix.size).unwrap_or(0)
@@ -179,7 +188,8 @@ impl Decoder {
     /// A feature that changes state is reset with its bit, so a stream that
     /// was paused while it was off resumes clean instead of reading the stale
     /// history it kept. Applied in a fixed order (summaries, pointer, copy,
-    /// index, engram); the think configuration and the mask itself survive.
+    /// index, engram, conv stem); the think configuration and the mask itself
+    /// survive.
     pub fn set_features(&mut self, mask: u32) {
         let new = mask & 0xffff_ff00;
         let changed = self.active_features ^ new;
@@ -213,6 +223,9 @@ impl Decoder {
         }
         if changed & FEATURE_ENGRAM != 0 {
             self.eng_hist.clear();
+        }
+        if changed & FEATURE_CONV_STEM != 0 {
+            self.st.conv_buf.iter_mut().for_each(|x| *x = 0.0);
         }
     }
 

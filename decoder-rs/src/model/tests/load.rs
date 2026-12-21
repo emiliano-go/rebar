@@ -58,37 +58,42 @@ fn key_order_geometry_accepts_only_8_and_16() {
 #[test]
 fn default_feature_mask_is_every_loaded_feature() {
     assert_eq!(
-        default_active_features(false, false, false, false, false),
+        default_active_features(false, false, false, false, false, false),
         FEATURE_THINK
     );
     assert_eq!(
-        default_active_features(true, false, false, false, false),
+        default_active_features(true, false, false, false, false, false),
         FEATURE_POINTER | FEATURE_THINK
     );
     assert_eq!(
-        default_active_features(false, true, false, false, false),
+        default_active_features(false, true, false, false, false, false),
         FEATURE_COPY_GATE | FEATURE_THINK
     );
     assert_eq!(
-        default_active_features(false, false, true, false, false),
+        default_active_features(false, false, true, false, false, false),
         FEATURE_INDEX | FEATURE_THINK
     );
     assert_eq!(
-        default_active_features(false, false, false, true, false),
+        default_active_features(false, false, false, true, false, false),
         FEATURE_ENGRAM | FEATURE_THINK
     );
     assert_eq!(
-        default_active_features(false, false, false, false, true),
+        default_active_features(false, false, false, false, true, false),
         FEATURE_SUMMARIES | FEATURE_THINK
     );
     assert_eq!(
-        default_active_features(true, true, true, true, true),
+        default_active_features(false, false, false, false, false, true),
+        FEATURE_CONV_STEM | FEATURE_THINK
+    );
+    assert_eq!(
+        default_active_features(true, true, true, true, true, true),
         FEATURE_POINTER
             | FEATURE_THINK
             | FEATURE_COPY_GATE
             | FEATURE_INDEX
             | FEATURE_ENGRAM
             | FEATURE_SUMMARIES
+            | FEATURE_CONV_STEM
     );
 }
 
