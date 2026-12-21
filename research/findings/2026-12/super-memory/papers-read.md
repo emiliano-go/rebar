@@ -636,3 +636,22 @@ super scans:
 
 Depth legend as above. `super-transformers/` became available in the main checkout
 during this pass; it was absent from the worktree in the second pass.
+
+## Cycle 4/5 (2026-12-21): new test results and super outputs
+
+No new arXiv records were harvested. Sources read:
+
+| Source | Depth | What was taken |
+|---|---|---|
+| `research/testing/super-memory/{s6,asc-bv}` reports | F | certificate stack cancels; ASC-BV verifier proxy .25 real MS top-1, injection -1 row, oracle +.188 |
+| `research/testing/super-memory/{aap,asc,baes,cag,cea,iimt,jame,ocm,ocmc,pcr,tcea,vsr}` reports | F (from cycle 3, re-checked) | the null/weak cluster and its pool-bound explanation |
+| `research/testing/super-transformers/{blockdiffuse,structured-depth}` reports | F | block diffusion 2.4x speed but quality loss; structured depth +140% PPL, slower |
+| `research/testing/super-decode/{pool-elision,int8-shards,multirow-serving}` reports | F | pool 38-42% of Rust decode and ~2x removable; int8 memory holds but no speed; multirow 2-2.9x real, f16 .76x at 64 rows |
+| `research/testing/bfcl/fusion` README and paired analysis | F | call fusion +0.21 pp overall (simple +2.25 pp) |
+| `super-gap-lme-formation` 01-06 | F | CAP/TSR/AAC/AWA, pool .514 vs r@25 .098, six negatives |
+| `super-gap-hybrid-systems/INDEX.md` and `synthesis.md` | F | five hybrid candidates, measured landscape |
+| `super-gap-bfcl-args-live` README/measurements; `super-gap-bfcl-multiturn` README | F | argument residual, count ceiling +1 pp, joint-prefix multiplication |
+| `super-transformers/pass2` 09-13 | F | span decode pointer 94% top-1, memory-first, block diffuse, any-order byte, structured depth |
+| `super-decode` findings 15-17, 20 | F | pool elision, int8 shards, multirow serving, idle-time prefix speculation |
+
+Depth legend as above.

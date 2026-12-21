@@ -4,7 +4,8 @@ Scan date 2026-12-20. Window 2025-12-01 to 2026-12-20 plus foundational work.
 **591 papers recorded, 38 read in depth, 10 new cross-paper conclusions,
 7 candidate methods, 4 CPU simulations. Second pass: 5 more cross-domain
 candidates (08-12), 12 total. Third pass: 4 findings (13-16), 2 more candidates
-and 1 rejection, 14 candidates total.** Full synthesis:
+and 1 rejection, 14 candidates total. Cycle 4/5: 3 more candidates (17-19),
+17 total.** Full synthesis:
 [README.md](README.md). Paper table: [papers-read.md](papers-read.md).
 Simulation tables: [simulations.md](simulations.md).
 
@@ -203,3 +204,83 @@ event extraction or the reader's semantic capacity instead.
   not a new benchmark.
 - The dormant probe used five prompts per condition.
 - No Rebar model was trained or served; no product code was edited.
+
+---
+
+# Cycle 4 - after the S6 stack, ASC-BV, block-diffuse and the new gap findings
+
+Date 2026-12-20. New results read: `research/testing/super-memory/{s6,asc-bv}`,
+`super-transformers/blockdiffuse`, `super-decode/{pool-elision,int8-shards,multirow-serving}`,
+the four `super-gap-*` findings, `super-transformers/pass2` 09-13 and
+`super-decode` 15-17.
+
+## What the new tests closed
+
+| Result | Measurement | Consequence |
+|---|---|---|
+| ASC-BV | verifier proxy top-1 .25 on real MS rows (chance .077); injection MS EM .1053 vs .1128; oracle ceiling +.188 on 56 rows | Enumeration is closed with the verifier available here. The prize is real but needs a learned verifier. |
+| S6 stack | stack_4: 3.4% coverage, 52.9% judge precision; no stack beats the best single component; IIMT AUROC .634 at 73.8% coverage; CEA-full precise but definitional | Do not stack certificates. One policy, not four gates. |
+| BlockDiffuse | B=16,R=2 is 2.4x AR in bytes/s, but committed accuracy 3.2% vs 6.3% AR; grammar valid 0/20 without repair | Speed premise is real; untrained refinement loses more quality than it buys. |
+| Pool elision | pool is 38-42% of the Rust decode step; removing it ~2x; equal-mean 2-expert map KL .0155, top-1 .957; h64 student KL .115 | Pool compute can be recovered cheaply, but not without a quality budget. |
+| int8 shards | weights shrink 4x and fit L2, but ns/weight is flat across shard sizes; no throughput gain without an integer-dot kernel | Memory claim holds, speed claim does not. |
+| Multirow serving | multi-row 2-2.9x cheaper than row-at-a-time; real serving path 353 rows/s at 64 sessions; f16 is .76x at 64 rows | Rows are real, but f16 and the serialized serving path do not compose. |
+| Super-gap LME | CAP/TSR pool .514 exact but r@25 .098; AAC zero independent gain; AWA absence/preference witnesses; counterfactual stability, surface typing, object binding and dedupe all fail | Operand binding is the wall; more supply without typed selection is negative. |
+
+## New candidates
+
+| # | Finding | One-line claim | Combines | Promise | Confidence | Next test |
+|---|---|---|---|---|---|---|
+| 17 | [Pointer-program decoder](17-pointer-program-decoder.md) | Emit `{operator, pointer*}` over evidence, execute deterministically, certify the value; binding is a learned pointer, not lexical extraction | SpanDecode pointer head + CAP program + TSR certificate + executor | Very high | Medium | Train the 32k pointer head on synthetic operand tasks; >=.70 top-1 justifies the engine work |
+| 18 | [Outcome-credited versioned prefix memory](18-outcome-credited-versioned-prefix-memory.md) | Allocate prefix/KV memory by preserved answer value under a version key, not by hit rate | three-clock restore + outcome eviction + prefix admission + multirow serving | Medium-high | Medium | Replay the serving trace with LRU/LFU/outcome policies at 6 MiB |
+
+## Cycle-4 conclusions
+
+1. **U1 Operand binding is the wall.** Lexical binding to raw documents matches
+   gold exactly on 9.8% (sentences) and 19.5% (sessions) of multi-session count
+   rows; binding to imprint entries matches 2.4% with MAE 17. The only measured
+   binding circuit is the pointer head (94% top-1 for copy). More views do not
+   help; a learned pointer does.
+2. **U2 Certificate conjunction cancels.** S6's four-level stack has the highest
+   precision and the lowest coverage, and no stack beats its best single
+   component. Compose one policy with one clock scope, not four gates.
+3. **U3 Enumeration is verifier-bound.** The answer space is cheap to complete
+   (8x weight-traffic amortization), but the available verifier tops out at .25
+   on real MS rows. The oracle ceiling (+.188 MS EM on 56 rows) is the size of
+   the prize if a verifier exists.
+4. **U4 Decode wins are real but do not compose.** Multirow 2-2.9x, pool elision
+   ~2x and f16 3x each hold alone, but f16 is .76x at 64 rows and the serving
+   path is serialized. Spend one budget once.
+5. **U5 The remaining massive-gain path is a learned binder plus an exact
+   executor.** Not more memory views, not more certificates, not more context.
+
+## Cycle-4 test assignments
+
+| Priority | Candidate | Test | Pass condition | Agent capability |
+|---|---|---|---|---|
+| 1 | 17 PPD | Train the 32k pointer head on synthetic operand-selection tasks, evaluate held-out operand top-1 | >= .70 top-1; then executor EM >= .8 with oracle operator | Load shipped arm, train a tiny head, CPU |
+| 2 | 18 OCVPM | Replay the serving trace with LRU/LFU/outcome policies at 6 MiB | >= 50% hit, 0 stale restores, >= .9 value preserved, MS +2 at fixed p95 | Rust prefix bench + Python queue sim |
+
+## Cycle-4 residual
+
+- The pointer head's 94% is for literal copy spans; semantic operand spans are the untested transfer.
+- The ASC-BV verifier was a static-embedding proxy; a real 3M verifier remains untested (and the branch is closed only for the available proxy).
+- Pool-elision and multirow numbers are from different worktrees and do not share a host-load correction.
+- OCVPM's value estimate uses the small judge sample and may overfit.
+
+## Late cycle-4 results (2026-12-21)
+
+New reports read after the cycle-4 section was written:
+
+| Result | Measurement | Consequence |
+|---|---|---|
+| Idle-time prefix speculation (`super-decode/20`) | simulated TTFT p50 7.1 -> 1.2 ms at prediction accuracy .9, p99 17.6 -> 11.6 ms, throughput unchanged (175.9 tok/s) | New candidate 19 combines it with version validity and outcome credit |
+| BFCL call fusion | overall 29.07% -> 29.28% (+0.21 pp); simple +2.25 pp (McNemar p=.0039); 16 gained, 0 lost | Real but small; argument extraction, not call count, is the residual |
+| BFCL multi-turn | 26/800 = 3.25%; gold prefix through k turns gives 33.5% (k=1), 59.0% (k=2), 77.0% (k=3); per-turn certificate +19.8% turn exact but 0 episodes | Joint-prefix state, not per-turn exactness, is the unit |
+| StructuredDepth | rejected: +140% held-out PPL, 0.92x prefill; 11-layer structured arm PPL 2.383 vs 1.571 dense after 200 steps | Close the structured-depth line |
+| BlockDiffuse | 2.4x bytes/s at B=16,R=2 but committed accuracy 3.2% vs 6.3% AR; grammar 0/20 valid without repair | Speed premise real, quality premise not |
+
+| # | Finding | One-line claim | Combines | Promise | Confidence | Next test |
+|---|---|---|---|---|---|---|
+| 19 | [Idle-time versioned speculation](19-idle-time-versioned-speculation.md) | Prefill the predicted next prefix in idle time, but scope it by version and retain it by answer value | idle speculation + three-clock restore + outcome eviction + prefix admission | Medium-high (serving) | Medium | Replay the trace with LRU/LFU/outcome at 6 MiB |
+
+**Late conclusion.** The decode/serving side keeps producing real wins (multirow 2-2.9x, pool elision ~2x, idle speculation 3-6x TTFT in simulation), but they are substitutes inside one bandwidth/KV budget and none has yet been shown to raise LME accuracy. The accuracy side keeps producing the same wall: operand binding. Candidate 17 is still the only LME path that justifies a larger test.

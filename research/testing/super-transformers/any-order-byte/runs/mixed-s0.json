@@ -1,0 +1,74 @@
+{
+ "arm": "mixed",
+ "seed": 0,
+ "steps": 400,
+ "batch": 6,
+ "length": 96,
+ "lr": 0.0003,
+ "mix": {
+  "causal": 0.5,
+  "span": 0.25,
+  "anyorder": 0.25
+ },
+ "finetune_start": 360,
+ "chunk": 4,
+ "params": 3079826,
+ "corpus_bytes": 19595917,
+ "val_windows": 128,
+ "initial": {
+  "nats_per_byte": 11.652104829487048,
+  "bpb": 16.810433853419305,
+  "ppl": 114933.02305782703,
+  "bytes": 12160
+ },
+ "curve": [
+  {
+   "nats_per_byte": 1.902841608147872,
+   "bpb": 2.745220151672115,
+   "ppl": 6.704920153407844,
+   "bytes": 12160,
+   "step": 100,
+   "train_loss": 3.2113044261932373,
+   "seconds": 154.9
+  },
+  {
+   "nats_per_byte": 1.6744566365292197,
+   "bpb": 2.415730285704319,
+   "ppl": 5.335895030791712,
+   "bytes": 12160,
+   "step": 200,
+   "train_loss": 2.0699408054351807,
+   "seconds": 279.1
+  },
+  {
+   "nats_per_byte": 1.562001569647538,
+   "bpb": 2.25349191839128,
+   "ppl": 4.768355896251108,
+   "bytes": 12160,
+   "step": 300,
+   "train_loss": 2.294934034347534,
+   "seconds": 406.4
+  },
+  {
+   "nats_per_byte": 1.4759259274131373,
+   "bpb": 2.1293110161983773,
+   "ppl": 4.375084909089511,
+   "bytes": 12160,
+   "step": 400,
+   "train_loss": 2.1409859657287598,
+   "seconds": 536.8
+  }
+ ],
+ "final": {
+  "nats_per_byte": 1.4759259274131373,
+  "bpb": 2.1293110161983773,
+  "ppl": 4.375084909089511,
+  "bytes": 12160,
+  "step": 400,
+  "train_loss": 2.1409859657287598,
+  "seconds": 536.8
+ },
+ "train_seconds": 536.8,
+ "inference_forward_seconds_b8_l128": 0.3266,
+ "inference_bytes_per_second": 2351.4
+}
