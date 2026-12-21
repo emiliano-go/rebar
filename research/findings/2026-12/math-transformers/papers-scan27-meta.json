@@ -1,0 +1,14 @@
+{
+ "queries": {
+  "perm-cap": "all:\"permutation\" AND all:\"capacity\"",
+  "assoc-kernel": "all:\"associative memory\" AND all:\"kernel\"",
+  "rff-capacity": "all:\"random features\" AND all:\"capacity\""
+ },
+ "counts": {
+  "perm-cap": 25,
+  "assoc-kernel": 6,
+  "rff-capacity": 10
+ },
+ "cited": 6,
+ "recent_unique": 41
+}
