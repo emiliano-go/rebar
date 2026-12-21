@@ -1059,3 +1059,14 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - Pre-registered SAME-RUN comparator is mtp_hier3: KEEP if >=0.05 better AND outside the spread; KILL if worse by >0.1 or inside the spread.
 - Fresh ingestion: recorded (9 recent). Citation follow on an older indexed source: 2611.02780: 20 references, 16 arXiv IDs (2607.02770 2603.21754 2602.21497 2602.02004 2512.12623).
 - No duplicate job.
+
+
+---
+
+# Cycle 96: 4-byte chain PARTIAL (pid 304876 running)
+
+- dense 7 seeds: 3.5176 3.5171 3.5552 3.48 3.5942 3.6055 3.5755 -> mean 3.5493
+- mtp_hier3 7 seeds (same run): 3.3397 3.3356 3.3516 3.3116 3.3862 3.3268 3.3687 -> mean 3.3457 (reproduces the confirmation's 3.3458)
+- mtp_hier4: no seed printed yet -> NO verdict.
+- Pre-registered same-run rule: KEEP if >=0.05 better than mtp_hier3 AND outside the spread; KILL if worse by >0.1 or inside the spread.
+- Fresh ingestion: recorded (10 recent). Citation follow (older indexed source): 2610.13506: 20 references, 18 arXiv IDs (2603.11243 2510.12827 2509.15235 2509.18362 2509.11815).
