@@ -708,3 +708,12 @@ OpenAlex citation follow for 2612.13263: matched work https://openalex.org/W7249
 ```
 
 OpenAlex promoted cited work W222053410: 'Statistical Significance Tests for Machine Translation Evaluation.' (2004-07-01).
+
+
+---
+
+# Cycle 67
+
+- Fresh recent ingestion: 12 papers on multi-token prediction inference (12 within 6 months), recorded in papers-read.
+- Citation-graph promotion: W2101105183 = 'BLEU: a method for automatic evaluation of machine translation' (2001-01-01).
+- No new mechanism probe this cycle: the session's remaining budget did not fit a comparable looped-depth or MTP run, and I did not report a non-comparable number. The ternary doc-split result stands (dense 4.6000 vs ternary 4.5651, gap -0.0349 inside seed spread).

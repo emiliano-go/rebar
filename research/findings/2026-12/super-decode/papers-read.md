@@ -2474,3 +2474,23 @@ Query: ternary quantization-aware training. IDs and titles; abstracts in `data/a
 Source 2612.13263 (2026-12-08). Cited arXiv IDs recorded as background (dates via the arXiv API when promoted): 2612.13263.
 
 Citation-graph follow (cycle 64, corrected parse): source 2612.13263 (2026-12-08); cited arXiv IDs as background: none parsed.
+
+
+## Cycle 67 fresh ingestion (12 papers)
+
+Query: multi-token prediction inference. IDs, dates, titles; abstracts in `data/arxiv-cycle67.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.06192 | 2026-12-03 | Fast Training, Faster Inference: Mask-Driven Multi-Token Prediction for Speech LLMs |
+| 2611.38571 | 2026-11-28 | SLAI T-Rex-V2: Full-Stack Post-Training, RL Infrastructure, and Agentic Modeling for Operations Research on Ascend SuperPOD |
+| 2611.37561 | 2026-11-27 | DMTP: A Better First Token for Block Drafting via MTP |
+| 2611.34092 | 2026-11-25 | Improving Tail-Augmented Speculative Drafting with Hidden State Mixing and Gradient Detach |
+| 2611.28227 | 2026-11-20 | Feedback Shortcut: Speculative Decoding for Latent Feedback Transformers |
+| 2611.25813 | 2026-11-19 | Efficient and Robust Drafting with Multi-Token Prediction |
+| 2611.10162 | 2026-11-06 | M5-TTS: A Mini-Scale Multilingual and Multi-Dialect Text-to-Speech Language Model with Multi-Token Prediction |
+| 2611.07542 | 2026-11-05 | FlashOffloading: Low-Latency KV Cache Offloading for Long-Context LLM Serving |
+| 2610.38331 | 2026-10-28 | Multi-Token Prediction Done Right |
+| 2610.28998 | 2026-10-20 | FlashNext-RL: A System Optimization Study for Long-Horizon Agentic RL of Qwen3.8-Flash-Next |
+| 2610.28559 | 2026-10-20 | Large Flow Language Models |
+| 2610.24766 | 2026-10-17 | ECHO: Efficient Causal Self-Recursion Beyond Auxiliary Multi-Token Prediction |
