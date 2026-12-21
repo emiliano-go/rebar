@@ -1317,3 +1317,13 @@ Fresh ingestion: recorded (6 recent). Citation follow: 2612.26350: 20 references
 - Rule: KEEP if >=0.05 better AND outside spread. Warmup is 0.2575 WORSE -> **KILL**. On a 2,400-step run, 10% warmup wastes 240 steps at low LR and compresses the decay.
 - Standing: LR decay (3.2921, -0.2575 vs dense) is the best single optimization axis; weight decay (+.8179) and warmup (+.2575) are killed.
 - Fresh ingestion: recorded (20 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 119: orthogonal-init axis (running)
+
+- `dense_cos_orth`: orthogonal initialization of fc1 instead of the default. Arms dense_cos / dense_cos_orth in ONE run, 7 seeds, 2,400 steps; launched pid 483344 (init-axis.json, init-axis.log). Commands: py_compile exit 0; nohup launch.
+- Pre-registered same-run comparator dense_cos (3.2912): KEEP if >=0.05 better AND outside the spread; KILL if worse by >0.1 or inside the spread.
+- Fresh ingestion: recorded (20 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+- No duplicate job.
