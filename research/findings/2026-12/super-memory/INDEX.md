@@ -1513,3 +1513,30 @@ The stack-task result that tracing is easier than concluding does not transfer t
 - 8 rows, 32-byte budget, one prompt template, greedy decoding.
 - A different prompt or a forced-prefix trace could start generation, but that would be a new mechanism.
 - The special-token head is part of the arm's behavior; a decoding constraint could override it, but that is delivery, not content.
+
+---
+
+# Cycle 33 - closing synthesis and next directions
+
+Date 2026-12-21.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan24.py`, exit 0: 26 new records, all submitted 2026-06-21..2026-12-21 (memory management/control, certified views) in `fresh-ingest24.json`.
+- `follow_refs24.py`, exit 0: 25 references from the memory-control benchmark (2612.06827); 3 recent (`citation-follow24.json`).
+
+## Deliverable
+
+[30-final-synthesis-and-next-directions.md](30-final-synthesis-and-next-directions.md) consolidates the measured family ledger, the four constraining facts (selection is not the problem; more views can lower selection; the arm cannot verify; decode is where the large wins are), the closed list, the survivors, and three next investments: a stronger semantic extractor, finishing the serving composition, or fixing the measurement (judge calibration, intrinsic/extrinsic triple, non-lexical pool recall).
+
+The recommendation is not to start another LME-accuracy micro-mechanism without a stronger extractor. If the goal is capability, invest there; if a shippable win, finish the serving composition; if trustworthy numbers, calibrate the judge first.
+
+## Lean
+
+All nine proof files re-run headless with Lean 4.37.1 (core only), every one exit 0: DeltaView, Bracket, Pattern, Amdahl, Speculation, ConfidenceGate, SlotKey, VersionGate, QualityGate. No Lean GUI.
+
+## Residual
+
+- The synthesis is an interpretation of one saved LME run plus the test reports; the pool-conditional table should be re-measured.
+- Most probes are small-sample; ASC-BV and confidence gating were close to their bars, the rest far.
+- No model was trained or served in this line.
