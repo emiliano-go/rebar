@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.31084",
+  "title": "One Model, Two Speeds: Self-Distilling Reasoning Marginals into Calibrated Decision Modes",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30389",
+  "title": "Profile, Adapt, Lock: Row-Sparse Fine-Tuning for Continual and Test-Time Adaptation",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30374",
+  "title": "COGENT: Co-Evolving a Privileged Information Generator with Student Feedback for On-Policy Self-Distillation",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30186",
+  "title": "Learning from What Users Do Not Say: Self-Evolving Assistants by Internalizing Latent Thoughts",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30145",
+  "title": "NuFormer 2.0: The next generation of finance foundation models",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30132",
+  "title": "FedQuota: Budgeted Private Selective Voting for Heterogeneous Federated Distillation",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29900",
+  "title": "ViRaD: Learning 4D Radar Semantics from Vision Foundation Model with Geometric Consistency",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29871",
+  "title": "Thinking Fast When You Have No Time: Training Reasoning LLMs Under Time Constraints",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29692",
+  "title": "Auditing VLM-Written Novelty Labels Behind an Agent's Tool-Reuse Measurement",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29214",
+  "title": "Logical Distillation of Transformer Encoders",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29037",
+  "title": "DirectAct: Action Experts Can Just Predict the Action Chunk without Denoising",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29026",
+  "title": "What Does Logit Distillation Preserve in Pre-Trained Class-Incremental Learning?",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28819",
+  "title": "Geometric Decomposition of Reasoning Logic in Latent Spaces",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28714",
+  "title": "Don't Drop the Weak Pairs: Alignment-Aware Distillation of Vision-Language Models",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28478",
+  "title": "Merge Once, Then Distill: Rethinking When to Use Expert Weights in Multi-Teacher On-Policy Distillation",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28435",
+  "title": "GFM-UIB: Unlearning for Graph Foundation Models via Information Bottleneck",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28294",
+  "title": "TSpot: A Simple Ensemble Sets the One-Frame State of the Art in Tennis Event Spotting",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28253",
+  "title": "Teach What the Student Can Execute: Executable Privileged Distillation for Multi-Turn Whole-Slide Agents",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28168",
+  "title": "Spike-guided Distillation Enables Energy-Efficient Multimodal Reasoning",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.27420",
+  "title": "VLM-Guided Cross-Encoders for Scalable Search Relevance",
+  "published": "2026-12-16"
+ }
+]
