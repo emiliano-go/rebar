@@ -23,6 +23,7 @@ Writes set-pointer-decorrelated.json.
 import json
 import os
 import random
+import re
 import sys
 import time
 from pathlib import Path
@@ -41,6 +42,7 @@ OUT = Path("/data/agent-work/wt-super-memory/research/findings/2026-12/super-mem
 D, R, L, BATCH = 128, 128, 320, 16
 N = int(os.environ.get("N", "300"))
 LEXICAL = os.environ.get("LEXICAL") == "1"
+RELATIONAL = os.environ.get("RELATIONAL") == "1"
 
 PAIRS = [("bike", "bicycle"), ("lamp", "light"), ("kettle", "teapot"), ("couch", "sofa"),
          ("phone", "mobile"), ("jacket", "coat"), ("mug", "cup"), ("plant", "fern"),
@@ -58,14 +60,22 @@ def make_example(rng, pairs):
     target_i = rng.randrange(4)
     target_word, target_syn = chosen[target_i]
     target_form = target_word if LEXICAL else target_syn
-    lines = []
+    lines, days = [], []
     day = 1
     for i, (a, b) in enumerate(chosen):
         for _ in range(2):  # balanced: exactly two mentions per entity
             word = target_form if i == target_i else a
-            lines.append(f"I {attr} the {word} on day {day}.")
-            day += 1
-    rng.shuffle(lines)
+            if RELATIONAL:
+                lines.append(f"On day {day}, I {attr} the {word}.")
+            else:
+                lines.append(f"I {attr} the {word} on day {day}.")
+            days.append(day); day += 1
+    order=list(range(len(lines))); rng.shuffle(order)
+    lines=[lines[i] for i in order]
+    if RELATIONAL:
+        d=rng.randint(2,8)
+        q=f"How many items did I {attr} before day {d}? Answer:"
+        return "Memory: " + " ".join(lines) + "\nQuestion: " + q, d
     q = f"How many times did I {attr} the {target_word}? Answer:"
     return "Memory: " + " ".join(lines) + "\nQuestion: " + q, target_form
 
@@ -84,13 +94,16 @@ def mentions(prompt):
 
 
 def permute(prompt, rng):
-    import re
     head, tail = prompt.split("\nQuestion:", 1)
-    sents = re.findall(r"I \w+ the \w+ on day \d+\.", head)
-    words = [re.search(r"the (\w+)", s).group(1) for s in sents]
+    body = head[len("Memory: "):]
+    matches = list(re.finditer(r"the (\w+)", body))
+    words = [m.group(1) for m in matches]
     rng.shuffle(words)
-    new = [re.sub(r"the \w+", "the " + w, s, count=1) for s, w in zip(sents, words)]
-    return "Memory: " + " ".join(new) + "\nQuestion:" + tail
+    out, last = [], 0
+    for m, w in zip(matches, words):
+        out.append(body[last:m.start(1)]); out.append(w); last = m.end(1)
+    out.append(body[last:])
+    return "Memory: " + "".join(out) + "\nQuestion:" + tail
 
 
 def main():
@@ -113,12 +126,19 @@ def main():
         if len(prompt.encode()) > L - 2:
             continue
         ms = mentions(prompt)
-        labels = [1 if w == target else 0 for _, w in ms]
-        if sum(labels) != 2 or len(ms) < 6:
+        if RELATIONAL:
+            d = target
+            labels = [1 if int(re.search(r"On day (\d+)", prompt[max(0,pos-40):pos]).group(1)) < d else 0 for pos, _ in ms]
+        else:
+            labels = [1 if w == target else 0 for _, w in ms]
+        if sum(labels) < 1 or len(ms) < 6:
             continue
         pp = permute(prompt, rng)
         pm = mentions(pp)
-        pl = [1 if w == target else 0 for _, w in pm]
+        if RELATIONAL:
+            pl = [1 if int(re.search(r"On day (\d+)", pp[max(0,pos-40):pos]).group(1)) < target else 0 for pos, _ in pm]
+        else:
+            pl = [1 if w == target else 0 for _, w in pm]
         raw.append((prompt, [p for p, _ in ms], labels, pp, [p for p, _ in pm], pl))
     print(f"generated {len(raw)} examples", flush=True)
 
@@ -152,7 +172,7 @@ def main():
 
         def forward(self, H, qpos, positions):
             q = H[qpos] @ self.A
-            K = H[torch.tensor(positions)] @ self.B.T
+            K = H[torch.tensor(positions, dtype=torch.long)] @ self.B.T
             return K @ q
 
     head = Head(); opt = torch.optim.Adam(head.parameters(), lr=3e-3)

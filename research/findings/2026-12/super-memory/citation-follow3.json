@@ -1,0 +1,182 @@
+[
+ {
+  "seed": "2610.19474",
+  "id": "2605.20833",
+  "title": "MemGym: a Long-Horizon Memory Environment for LLM Agents",
+  "date": "2026-05-20"
+ },
+ {
+  "seed": "2610.19474",
+  "id": "2605.18565",
+  "title": "MINTEval: Evaluating Memory under Multi-Target Interference in Long-Horizon Agent Systems",
+  "date": "2026-05-18"
+ },
+ {
+  "seed": "2610.19474",
+  "id": "2605.02028",
+  "title": "A minimal probe of task modeling in language models",
+  "date": "2026-05-03"
+ },
+ {
+  "seed": "2610.19474",
+  "id": "2604.17265",
+  "title": "MemSearch-o1: Empowering Large Language Models with Reasoning-Aligned Memory Growth in Agentic Search",
+  "date": "2026-04-19"
+ },
+ {
+  "seed": "2610.19474",
+  "id": "2603.22608",
+  "title": "Understanding LLM Performance Degradation in Multi-Instance Processing: The Roles of Instance Count and Context Length",
+  "date": "2026-03-23"
+ },
+ {
+  "seed": "2610.19474",
+  "id": "2602.22769",
+  "title": "AMA-Bench: Evaluating Long-Horizon Memory for Agentic Applications",
+  "date": "2026-02-26"
+ },
+ {
+  "seed": "2610.19474",
+  "id": "2602.16313",
+  "title": "MemoryArena: Benchmarking Agent Memory in Interdependent Multi-Session Agentic Tasks",
+  "date": "2026-02-18"
+ },
+ {
+  "seed": "2610.19474",
+  "id": "2601.10011",
+  "title": "Memo-SQL: Structured Decomposition and Experience-Driven Self-Correction for Training-Free NL2SQL",
+  "date": "2026-01-15"
+ },
+ {
+  "seed": "2610.19474",
+  "id": "2511.02817",
+  "title": "Oolong: Evaluating Long Context Reasoning and Aggregation Capabilities",
+  "date": "2025-11-04"
+ },
+ {
+  "seed": "2610.19474",
+  "id": "2505.09388",
+  "title": "Qwen3 Technical Report",
+  "date": "2025-05-14"
+ },
+ {
+  "seed": "2610.19474",
+  "id": "2502.12110",
+  "title": "A-MEM: Agentic Memory for LLM Agents",
+  "date": "2025-02-17"
+ },
+ {
+  "seed": "2610.19474",
+  "id": "2410.10813",
+  "title": "LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory",
+  "date": "2024-10-14"
+ },
+ {
+  "seed": "2610.19474",
+  "id": "2407.16741",
+  "title": "OpenHands: An Open Platform for AI Software Developers as Generalist Agents",
+  "date": "2024-07-23"
+ },
+ {
+  "seed": "2607.04089",
+  "id": "2406.00025",
+  "title": "SCALM: Towards Semantic Caching for Automated Chat Services with Large Language Models",
+  "date": "2024-05-24"
+ },
+ {
+  "seed": "2610.19474",
+  "id": "2404.06654",
+  "title": "RULER: What's the Real Context Size of Your Long-Context Language Models?",
+  "date": "2024-04-09"
+ },
+ {
+  "seed": "2610.19474",
+  "id": "2403.14403",
+  "title": "Adaptive-RAG: Learning to Adapt Retrieval-Augmented Large Language Models through Question Complexity",
+  "date": "2024-03-21"
+ },
+ {
+  "seed": "2610.19474",
+  "id": "2402.01030",
+  "title": "Executable Code Actions Elicit Better LLM Agents",
+  "date": "2024-02-01"
+ },
+ {
+  "seed": "2610.19474",
+  "id": "2311.17311",
+  "title": "Universal Self-Consistency for Large Language Model Generation",
+  "date": "2023-11-29"
+ },
+ {
+  "seed": "2610.19474",
+  "id": "2310.08560",
+  "title": "MemGPT: Towards LLMs as Operating Systems",
+  "date": "2023-10-12"
+ },
+ {
+  "seed": "2607.04089",
+  "id": "2309.06180",
+  "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+  "date": "2023-09-12"
+ },
+ {
+  "seed": "2610.19474",
+  "id": "2307.03172",
+  "title": "Lost in the Middle: How Language Models Use Long Contexts",
+  "date": "2023-07-06"
+ },
+ {
+  "seed": "2610.19474",
+  "id": "2306.03901",
+  "title": "ChatDB: Augmenting LLMs with Databases as Their Symbolic Memory",
+  "date": "2023-06-06"
+ },
+ {
+  "seed": "2610.19474",
+  "id": "2305.12295",
+  "title": "Logic-LM: Empowering Large Language Models with Symbolic Solvers for Faithful Logical Reasoning",
+  "date": "2023-05-20"
+ },
+ {
+  "seed": "2610.19474",
+  "id": "2304.09433",
+  "title": "Language Models Enable Simple Systems for Generating Structured Views of Heterogeneous Data Lakes",
+  "date": "2023-04-19"
+ },
+ {
+  "seed": "2607.04089",
+  "id": "2304.03442",
+  "title": "Generative Agents: Interactive Simulacra of Human Behavior",
+  "date": "2023-04-07"
+ },
+ {
+  "seed": "2607.04089",
+  "id": "2303.11366",
+  "title": "Reflexion: language agents with verbal reinforcement learning",
+  "date": "2023-03-20"
+ },
+ {
+  "seed": "2610.19474",
+  "id": "2302.00093",
+  "title": "Large Language Models Can Be Easily Distracted by Irrelevant Context",
+  "date": "2023-01-31"
+ },
+ {
+  "seed": "2610.19474",
+  "id": "2210.02875",
+  "title": "Binding Language Models in Symbolic Languages",
+  "date": "2022-10-06"
+ },
+ {
+  "seed": "2610.19474",
+  "id": "2005.11401",
+  "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+  "date": "2020-05-22"
+ },
+ {
+  "seed": "2610.19474",
+  "id": "1911.00068",
+  "title": "Confident Learning: Estimating Uncertainty in Dataset Labels",
+  "date": "2019-10-31"
+ }
+]

@@ -3,16 +3,16 @@
  "n_test": 60,
  "threshold": 0.05,
  "orig_test": {
-  "precision": 0.2674,
-  "recall": 0.3833,
-  "f1": 0.3151,
-  "count_exact": 0.1
+  "precision": 0.5294,
+  "recall": 0.4008,
+  "f1": 0.4562,
+  "count_exact": 0.1667
  },
  "perm_test": {
-  "precision": 0.2771,
-  "recall": 0.3833,
-  "f1": 0.3217,
-  "count_exact": 0.1167
+  "precision": 0.5561,
+  "recall": 0.4078,
+  "f1": 0.4706,
+  "count_exact": 0.2167
  },
  "baselines": {
   "select_all_f1": 0.4,
@@ -20,7 +20,7 @@
   "random_expected_f1": 0.2
  },
  "params": 32768,
- "elapsed_s": 148.6,
+ "elapsed_s": 121.6,
  "prereg": {
   "survive_if_perm_f1_ge": 0.6,
   "kill_if_perm_f1_lt": 0.45

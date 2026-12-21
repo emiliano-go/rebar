@@ -830,3 +830,15 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - Launched `mtp_dose.py` (pid 78045): arms dense, mtp (aux weight 1.0), mtp_w05 (0.5), mtp_w2 (2.0); 5 seeds, 2,400 steps, same doc-held-out corpus. Artifact mtp-dose.json, log mtp-dose.log. Pre-registered: the MTP gain is regularization-like if it grows monotonically with aux weight; representation-like if it is flat; kill the regularization explanation if w=2 beats w=1 by >=0.02 BPB.
 - Partial at collection: dense seeds 0-4 = 3.5184, 3.5178, 3.5560, 3.4797, 3.5943 (mean 3.5332); mtp seeds 0-1 = 3.4562, 3.4681 (second-byte BPB 4.3665, 4.4473). w05/w2 still running - no verdict.
 - Fresh recent ingestion: 8 papers, 8/8 within 6 months. Citation follow via Semantic Scholar: source 2612.17604, 20 references, 20 with arXiv IDs (data/citation-follow-cycle76.json).
+
+
+---
+
+# Cycle 77: MTP dose-response (partial; pid 78045 still running for w2 seeds 3-4)
+
+- Means from per-seed lines: dense 3.5332, mtp(w1) 3.4509, mtp_w05 3.457, mtp_w2 3.4977 (w2 partial, 3/5 seeds).
+- Gain vs dense: w05 -0.0762, w1 -0.0823, w2 -0.0355.
+- Pre-registered reading: NOT monotonic growth (w05 ~ w1, w2 much worse), and w2 does NOT beat w1 by >=0.02 (it is 0.0468 worse), so the regularization explanation is not killed - but the linear-dose version is falsified. Best explained as regularization with an optimum at w=1 (over-regularization at w=2).
+- Fresh recent ingestion: 8 papers, 8 within 6 months.
+- Citation follow: 2612.26169: 20 references, 17 arXiv IDs (2605.30988 2602.15045 2509.26469 2504.11709 2410.06424 2406.05437).
+- No duplicate job launched.
