@@ -1,0 +1,5 @@
+# hot2 f32 n=128 reps=10 cpu_ms_per_step=230.1884 wall_ms_min=40.1767 rows_per_s=556.1 x_vs_f32=1.000
+# hot2 f16 n=128 reps=10 cpu_ms_per_step=160.0042 wall_ms_min=72.4245 rows_per_s=800.0 x_vs_f32=1.439
+# hot2 int8 n=128 reps=10 cpu_ms_per_step=215.4361 wall_ms_min=54.9180 rows_per_s=594.1 x_vs_f32=1.068
+# hot2 int8w n=128 reps=10 cpu_ms_per_step=210.3902 wall_ms_min=62.0558 rows_per_s=608.4 x_vs_f32=1.094
+# hot2 f32hand n=128 reps=10 cpu_ms_per_step=193.7833 wall_ms_min=76.9846 rows_per_s=660.5 x_vs_f32=1.188
