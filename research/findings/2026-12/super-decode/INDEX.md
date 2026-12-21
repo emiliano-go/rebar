@@ -578,3 +578,13 @@ From the measured loop: 2,680 rows/s at 48.3 rows/step -> **step = 18.0 ms**. Th
 - Lean `Prescale.lean` headless exit 0: a power-of-two row scale is exactly invertible ((k * 2^e) / 2^e = k), so the epilogue can be an integer shift.
 - Rust `epilogue.rs` probe: f32 scale+offset 0.04836 ms vs integer shift 0.04783 ms per 65,536 elements = 1.01x, against the pre-registered >=2x. Both autovectorize and are load-bound. Mechanism closed; no e2e claim.
 - intdot stays closed; no re-testing.
+
+
+---
+
+# Cycle 58: pool layout probe
+
+- 15 fresh papers ingested (MoE CPU), appended to papers-read.
+- Probe (pool-layout, R=48 rows, d=128, hidden=512, 4 experts, top-2, numpy 1 thread): skipped-expert gather (the CPU path) 817.9 us vs dense all-expert compute (the GPU-style path) 1,363.7 us - dense is **1.67x slower**. The CPU skip path is already the better layout, so there is no layout lever in the pool.
+- This is a negative, not a massive-gain candidate. The pool's 56% torch share is FLOP-bound in this probe, and cutting FLOPs means fewer experts, which the elision probes already rejected on quality (KL 0.013-0.364).
+- Measured = the 1.67x; modeled = none; open = nothing for this mechanism (closed).

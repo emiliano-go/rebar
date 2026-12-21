@@ -2326,3 +2326,26 @@ Query: low-bit CPU. IDs and titles; abstracts in `data/arxiv-cycle57.json`.
 | 2607.07144 | 2026-07-08 | Fractal KV-Cache Archives: Lossless Symbolic Storage with In-Place Retrieval for Long-Context LLM Inference |
 | 2605.25203 | 2026-05-24 | Influence-Inspired Spectral Rotations for Extreme Low-Bit LLM Quantization |
 | 2603.27462 | 2026-03-29 | RSR-core: A High-Performance Engine for Low-Bit Matrix-Vector Multiplication |
+
+
+## Cycle 58 fresh ingestion (15 papers)
+
+Query: mixture of experts CPU. IDs and titles; abstracts in `data/arxiv-cycle58.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.28716 | 2026-12-17 | TwinCore: Native-Exact Heterogeneous CPU-GPU Serving for Memory-Constrained MoE Models |
+| 2612.28329 | 2026-12-17 | Hiding the MoE All-Reduce Behind the CPU Experts: Early Reduction for Multi-GPU Tensor-Parallel Hybrid Inference |
+| 2612.27039 | 2026-12-16 | ExpertFetch: An Autonomous Engine for Predictive Prefetching and Deterministic Caching in LLMs |
+| 2612.25731 | 2026-12-16 | O-MoE: Oblivious Mixture-of-Experts in Confidential LLM Inference |
+| 2612.16137 | 2026-12-10 | Glial-MoE: Learnable expert maintenance for continual mixture-of-experts |
+| 2612.16088 | 2026-12-10 | Alcor: CPU-Assisted Hot-Expert Load Balancing for Distributed MoE Inference |
+| 2612.16084 | 2026-12-10 | APRO-MoE: Adaptive Precision Offloading for Efficient SSD-backed MoE Serving |
+| 2612.15161 | 2026-12-09 | Expert Tiering on Unified Memory: Running a 188 GB Mixture-of-Experts Model on a 128 GB GPU Workstation |
+| 2612.14951 | 2026-12-09 | SmartNIC-Accelerated Object Access for Distributed NVMe Storage |
+| 2612.13878 | 2026-12-08 | Myla: Maximizing Yield on Lean Hardware for Resource-Constrained MoE Inference |
+| 2612.13444 | 2026-12-08 | DoZero: Tiny Portuguese Embedding Models Trained from Scratch |
+| 2612.10247 | 2026-12-07 | GPU-Initiated CPU Expert Offload on Intel GPUs: Device-Side Hand-off Pitfalls and the Exposed CPU Step |
+| 2611.40668 | 2026-11-30 | Activation-Aware Balancing of Fused CPU and GPU Expert Execution for Offline MoE Inference |
+| 2611.36634 | 2026-11-26 | Temporal Expert Caching for Accelerating Inference in MoE Diffusion Language Models |
+| 2611.31869 | 2026-11-24 | RankServe: Rank-Aware CPU-GPU Scheduling for Memory-Constrained MoE Serving |
