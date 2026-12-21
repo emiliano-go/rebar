@@ -1,0 +1,14 @@
+== w8a8-sat
+# int8 shadow 2.96 MiB (blocks+pool+slow), emb/head f16
+# intdot n=32 vocab=260 max_abs_logit_diff=3.286973 argmax_agree=30/32 kl_mean=0.06266180 logit_scale=36.831 relative=8.92e-2
+== w8a8-exact-scalar
+# int8 shadow 2.96 MiB (blocks+pool+slow), emb/head f16
+# intdot n=32 vocab=260 max_abs_logit_diff=0.702945 argmax_agree=31/32 kl_mean=0.00244395 logit_scale=36.831 relative=1.91e-2
+== w8a7-fast
+# int8 shadow 2.96 MiB (blocks+pool+slow), emb/head f16
+# intdot n=32 vocab=260 max_abs_logit_diff=1.400562 argmax_agree=30/32 kl_mean=0.00769166 logit_scale=36.831 relative=3.80e-2
+== w7a8-fast
+# int8 shadow 2.96 MiB (blocks+pool+slow), emb/head f16
+# intdot n=32 vocab=260 max_abs_logit_diff=0.700806 argmax_agree=31/32 kl_mean=0.00357228 logit_scale=36.831 relative=1.90e-2
+== weight-only
+# weight-only n=32 vocab=260 max_abs_logit_diff=0.324153 argmax_agree=32/32 kl_mean=0.00054426 logit_scale=36.831 relative=8.80e-3
