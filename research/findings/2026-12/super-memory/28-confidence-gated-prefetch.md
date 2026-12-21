@@ -61,3 +61,35 @@ counts by `native_decide`.
 - The .75/.1.0 results are post-hoc from a sweep; multiple comparisons apply.
 - Hit rate falls 10 points; a workload that needs every hit may prefer .5 or
   ungated.
+
+## Cycle-26 confirmatory run on a held-out seed: FAILED
+
+Pre-registered before the run: at threshold .75, p50 >= 1.5x baseline, p99 >=
+1.5x baseline, stale = 0. Kill if either ratio is < 1.5x or stale > 0.
+
+Command (test-code worktree `clocks-idle`, held-out seed 12345, 6 MiB,
+tagged-consumer, 72 measured requests, gap 1000 ms):
+
+```
+./target/release/clockbench $DUMP --capacity-mb 6 --json --seed 12345
+./target/release/clockbench $DUMP --capacity-mb 6 --json --seed 12345 --idle-spec --gap-ms 1000 --predictor markov --conf-threshold 0.75
+```
+
+Both exit 0.
+
+| Run | Hit rate | Stale | Parity fail | p50 | p99 |
+|---|---|---|---|---|---|
+| baseline, seed 12345 | 50.0% | 0 | 0 | 1.81 | 140.68 |
+| markov conf .75, seed 12345 | 65.3% | 0 | 0 | 2.47 | 512.09 |
+| ratio (baseline / gated) | - | - | - | **0.73x** | **0.275x** |
+
+Both pre-registered ratios fail: p50 is 27% worse and p99 is 3.6x worse than
+baseline, despite a higher hit rate. The .75 exploratory win did **not**
+replicate. Verdict: **KILLED**, no promotion.
+
+Why it can fail while hit rate rises: the harness has no real idle CPU. The
+prefetch work is executed before the request and consumes the same core, cache
+and host capacity; TTFT excludes it, but the subsequent request inherits its
+cache eviction and contention. A true idle-time test needs actual idle wall time
+(no other work) and a workload trace with real gaps. That is the open condition,
+not a threshold tweak.

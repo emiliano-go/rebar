@@ -1,0 +1,170 @@
+[
+ {
+  "seed": "2610.41508",
+  "id": "2609.32283",
+  "title": "AgentReplay: Token-Wise Trace Replay Is Essential for Fair Serving System Performance Benchmarking",
+  "date": "2026-09-26"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2609.32278",
+  "title": "RR-Evict: Fine-Grained Prefix Cache Eviction beyond LRU for Agentic LLM Serving",
+  "date": "2026-09-26"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2607.00151",
+  "title": "SmoothAgent: Efficient Long-Horizon LLM-Based Agent Serving with Lookahead Context Engineering",
+  "date": "2026-06-30"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2606.30560",
+  "title": "TraceLab: Characterizing Coding Agent Workloads for LLM Serving",
+  "date": "2026-06-29"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2606.00866",
+  "title": "Idleness is Relative: Exploiting Tool-Call Idle Windows for Offloading in Agentic Systems with MORI",
+  "date": "2026-05-30"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2605.05219",
+  "title": "Sparse Prefix Caching for Hybrid and Recurrent LLM Serving",
+  "date": "2026-04-17"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2602.13692",
+  "title": "ThunderAgent: A Simple, Fast and Program-Aware Agentic Inference System",
+  "date": "2026-02-14"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2601.22705",
+  "title": "CONCUR: High-Throughput Agentic Batch Inference of LLM via Congestion-Based Concurrency Control",
+  "date": "2026-01-30"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2601.21473",
+  "title": "ScaleSim: Serving Large-Scale Multi-Agent Simulation with Invocation Distance-Based Memory Management",
+  "date": "2026-01-29"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2511.02230",
+  "title": "Continuum: Efficient and Robust Multi-Turn LLM Agent Scheduling with KV Cache Time-to-Live",
+  "date": "2025-11-04"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2510.26692",
+  "title": "Kimi Linear: An Expressive, Efficient Attention Architecture",
+  "date": "2025-10-30"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2510.09665",
+  "title": "LMCache: An Efficient KV Cache Layer for Enterprise-Scale LLM Inference",
+  "date": "2025-10-08"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2508.18572",
+  "title": "Strata: Hierarchical Context Caching for Long Context Language Model Serving",
+  "date": "2025-08-26"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2507.07400",
+  "title": "KVFlow: Efficient Prefix Caching for Accelerating LLM-Based Multi-Agent Workflows",
+  "date": "2025-07-09"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2502.13965",
+  "title": "Autellix: An Efficient Serving Engine for LLM Agents as General Programs",
+  "date": "2025-02-19"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2411.19379",
+  "title": "Marconi: Prefix Caching for the Era of Hybrid LLMs",
+  "date": "2024-11-28"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2406.07887",
+  "title": "An Empirical Study of Mamba-based Language Models",
+  "date": "2024-06-12"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2405.19888",
+  "title": "Parrot: Efficient Serving of LLM-based Applications with Semantic Variable",
+  "date": "2024-05-30"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2405.16712",
+  "title": "Zamba: A Compact 7B SSM Hybrid Model",
+  "date": "2024-05-26"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2405.15793",
+  "title": "SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering",
+  "date": "2024-05-06"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2403.19887",
+  "title": "Jamba: A Hybrid Transformer-Mamba Language Model",
+  "date": "2024-03-28"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2403.19708",
+  "title": "Cost-Efficient Large Language Model Serving for Multi-turn Conversations with CachedAttention",
+  "date": "2024-03-23"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2402.01869",
+  "title": "InferCept: Efficient Intercept Support for Augmented Large Language Model Inference",
+  "date": "2024-02-02"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2312.07104",
+  "title": "SGLang: Efficient Execution of Structured Language Model Programs",
+  "date": "2023-12-12"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2312.05516",
+  "title": "Stateful Large Language Model Serving with Pensieve",
+  "date": "2023-12-09"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2312.00752",
+  "title": "Mamba: Linear-Time Sequence Modeling with Selective State Spaces",
+  "date": "2023-12-01"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2309.06180",
+  "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+  "date": "2023-09-12"
+ },
+ {
+  "seed": "2610.41508",
+  "id": "2006.16236",
+  "title": "Transformers are RNNs: Fast Autoregressive Transformers with Linear Attention",
+  "date": "2020-06-29"
+ }
+]

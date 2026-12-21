@@ -1808,3 +1808,71 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 2002.08909 | REALM: Retrieval-Augmented Language Model Pre-Training | 2020-02-10 | C | 2608.08237 |
 | 1809.09600 | HotpotQA: A Dataset for Diverse, Explainable Multi-hop Question Answering | 2018-09-25 | C | 2608.08237 |
 | 1011.0686 | A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning | 2010-11-02 | C | 2608.08237 |
+
+## Cycle 26 fresh arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+26 new records from recent-only queries on agent workload/serving traces plus certified views. Depth **A** = abstract screened.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2612.29155 | Building Agentic Inference Platforms: The Case for Storage | 2026-12-17 | A | https://arxiv.org/abs/2612.29155 |
+| 2612.17776 | Premix: Towards Optimal Caching for Hybrid LLM Serving | 2026-12-10 | A | https://arxiv.org/abs/2612.17776 |
+| 2611.38220 | TesseraKV: KV Paging via Co-retrieval | 2026-11-27 | A | https://arxiv.org/abs/2611.38220 |
+| 2611.36385 | Falcon: Fast, Lightweight, and Robust Cascade for Oracle-Efficient Semantic Filtering | 2026-11-26 | A | https://arxiv.org/abs/2611.36385 |
+| 2611.15463 | Right Answers, Inconsistent Evidence: Source-Level Counterfactual Auditing of Large Audio-Language Models | 2026-11-11 | A | https://arxiv.org/abs/2611.15463 |
+| 2611.12304 | Evolving Infra: Agent-Adaptive LLM Serving at Scale | 2026-11-09 | A | https://arxiv.org/abs/2611.12304 |
+| 2611.07464 | FINCOSMOS: An Open-World Evaluation Paradigm for Agents in Finance | 2026-11-05 | A | https://arxiv.org/abs/2611.07464 |
+| 2611.05991 | A Controlled Experimental Evaluation of Configuration and Cache Architecture in LLM Serving Engines | 2026-11-04 | A | https://arxiv.org/abs/2611.05991 |
+| 2611.05612 | Whiel: A Neurosymbolic Platform for Certified Relational Program Verification | 2026-11-03 | A | https://arxiv.org/abs/2611.05612 |
+| 2610.41508 | HiState: Hierarchical Prefix Cache Management for Hybrid LLM Serving in Agentic Workloads | 2026-10-30 | A | https://arxiv.org/abs/2610.41508 |
+| 2612.27248 | Compile-on-Read or Compile-on-Write? A Hybrid Context Graph for Agentic Retrieval | 2026-10-27 | A | https://arxiv.org/abs/2612.27248 |
+| 2610.37982 | Revision-Bound Evidence Cuts: Authenticated Queries and Contextual Witness Capacity | 2026-10-27 | A | https://arxiv.org/abs/2610.37982 |
+| 2610.37055 | Blindfold: Keeping the Audit Coin Secret from LLM Agents | 2026-10-27 | A | https://arxiv.org/abs/2610.37055 |
+| 2610.19474 | When Agent Memory Needs to Compute: Evidence Access and Executable Aggregation | 2026-10-14 | A | https://arxiv.org/abs/2610.19474 |
+| 2610.12768 | Semantic Views: Certified Reuse of LLM Labels Across Semantic Queries | 2026-10-08 | A | https://arxiv.org/abs/2610.12768 |
+| 2610.05833 | Request Order Matters: Cache-History Sensitivity in Selective KV-Cache Reuse for Rolling Agents | 2026-10-05 | A | https://arxiv.org/abs/2610.05833 |
+| 2610.03394 | EdgeAgent: Orchestrating On-Device LLM inference for End-User Multi-Agent Systems on CPU-GPU Unified Memory Architectures | 2026-10-02 | A | https://arxiv.org/abs/2610.03394 |
+| 2609.32456 | Seeing Parts, Reasoning about Worlds: Visual Inference under Partial Observation | 2026-09-26 | A | https://arxiv.org/abs/2609.32456 |
+| 2609.31047 | DynBranch: Speculative Subgraph Reuse for Dynamic Agentic LLM Serving | 2026-09-25 | A | https://arxiv.org/abs/2609.31047 |
+| 2609.30017 | Canopy: Exploiting Piecewise Smooth Tree Priors for Multi-Fidelity Bandits | 2026-09-24 | A | https://arxiv.org/abs/2609.30017 |
+| 2609.28693 | Progressive Skill Discovery as Access Control for Tool-Using LLM Agents: Structural Governance through Role-Scoped Capability Delivery | 2026-09-23 | A | https://arxiv.org/abs/2609.28693 |
+| 2609.01466 | Parsing the Stream: A Live Trace Model for Long-Horizon Agents and Their Observers | 2026-09-01 | A | https://arxiv.org/abs/2609.01466 |
+| 2608.21927 | Bi-EZP: LLM-Guided Bilevel Program Evolution for Ensemble Zero-Cost Proxy Discovery | 2026-08-22 | A | https://arxiv.org/abs/2608.21927 |
+| 2608.10402 | TideRL: Boosting Agentic RL Goodput with Readiness-Aware Scheduling | 2026-08-11 | A | https://arxiv.org/abs/2608.10402 |
+| 2608.11181 | How to Verify Probabilistic Consistency of Predictive Models | 2026-08-11 | A | https://arxiv.org/abs/2608.11181 |
+| 2607.04735 | Identifiability of Relational Queries in Multi-View Pretraining | 2026-07-06 | A | https://arxiv.org/abs/2607.04735 |
+
+### Citation follow from cycle-26 seed (2610.41508 HiState hierarchical prefix cache)
+
+28 references via Semantic Scholar; 4 recent. Depth **C** = metadata screened.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2609.32283 | AgentReplay: Token-Wise Trace Replay Is Essential for Fair Serving System Performance Benchmarking | 2026-09-26 | C* | 2610.41508 |
+| 2609.32278 | RR-Evict: Fine-Grained Prefix Cache Eviction beyond LRU for Agentic LLM Serving | 2026-09-26 | C* | 2610.41508 |
+| 2607.00151 | SmoothAgent: Efficient Long-Horizon LLM-Based Agent Serving with Lookahead Context Engineering | 2026-06-30 | C* | 2610.41508 |
+| 2606.30560 | TraceLab: Characterizing Coding Agent Workloads for LLM Serving | 2026-06-29 | C* | 2610.41508 |
+| 2606.00866 | Idleness is Relative: Exploiting Tool-Call Idle Windows for Offloading in Agentic Systems with MORI | 2026-05-30 | C | 2610.41508 |
+| 2605.05219 | Sparse Prefix Caching for Hybrid and Recurrent LLM Serving | 2026-04-17 | C | 2610.41508 |
+| 2602.13692 | ThunderAgent: A Simple, Fast and Program-Aware Agentic Inference System | 2026-02-14 | C | 2610.41508 |
+| 2601.22705 | CONCUR: High-Throughput Agentic Batch Inference of LLM via Congestion-Based Concurrency Control | 2026-01-30 | C | 2610.41508 |
+| 2601.21473 | ScaleSim: Serving Large-Scale Multi-Agent Simulation with Invocation Distance-Based Memory Management | 2026-01-29 | C | 2610.41508 |
+| 2511.02230 | Continuum: Efficient and Robust Multi-Turn LLM Agent Scheduling with KV Cache Time-to-Live | 2025-11-04 | C | 2610.41508 |
+| 2510.26692 | Kimi Linear: An Expressive, Efficient Attention Architecture | 2025-10-30 | C | 2610.41508 |
+| 2510.09665 | LMCache: An Efficient KV Cache Layer for Enterprise-Scale LLM Inference | 2025-10-08 | C | 2610.41508 |
+| 2508.18572 | Strata: Hierarchical Context Caching for Long Context Language Model Serving | 2025-08-26 | C | 2610.41508 |
+| 2507.07400 | KVFlow: Efficient Prefix Caching for Accelerating LLM-Based Multi-Agent Workflows | 2025-07-09 | C | 2610.41508 |
+| 2502.13965 | Autellix: An Efficient Serving Engine for LLM Agents as General Programs | 2025-02-19 | C | 2610.41508 |
+| 2411.19379 | Marconi: Prefix Caching for the Era of Hybrid LLMs | 2024-11-28 | C | 2610.41508 |
+| 2406.07887 | An Empirical Study of Mamba-based Language Models | 2024-06-12 | C | 2610.41508 |
+| 2405.19888 | Parrot: Efficient Serving of LLM-based Applications with Semantic Variable | 2024-05-30 | C | 2610.41508 |
+| 2405.16712 | Zamba: A Compact 7B SSM Hybrid Model | 2024-05-26 | C | 2610.41508 |
+| 2405.15793 | SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering | 2024-05-06 | C | 2610.41508 |
+| 2403.19887 | Jamba: A Hybrid Transformer-Mamba Language Model | 2024-03-28 | C | 2610.41508 |
+| 2403.19708 | Cost-Efficient Large Language Model Serving for Multi-turn Conversations with CachedAttention | 2024-03-23 | C | 2610.41508 |
+| 2402.01869 | InferCept: Efficient Intercept Support for Augmented Large Language Model Inference | 2024-02-02 | C | 2610.41508 |
+| 2312.07104 | SGLang: Efficient Execution of Structured Language Model Programs | 2023-12-12 | C | 2610.41508 |
+| 2312.05516 | Stateful Large Language Model Serving with Pensieve | 2023-12-09 | C | 2610.41508 |
+| 2312.00752 | Mamba: Linear-Time Sequence Modeling with Selective State Spaces | 2023-12-01 | C | 2610.41508 |
+| 2309.06180 | Efficient Memory Management for Large Language Model Serving with PagedAttention | 2023-09-12 | C | 2610.41508 |
+| 2006.16236 | Transformers are RNNs: Fast Autoregressive Transformers with Linear Attention | 2020-06-29 | C | 2610.41508 |

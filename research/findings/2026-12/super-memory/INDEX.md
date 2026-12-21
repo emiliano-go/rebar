@@ -1233,3 +1233,40 @@ Confidence gating is a real tail lever but the operating point is not yet confir
 - One run per threshold, shared host; p99 noisy.
 - .75/1.0 are post-hoc from a sweep; multiple comparisons apply.
 - Hit rate drops 10 points; a hit-sensitive workload may prefer .5 or ungated.
+
+---
+
+# Cycle 26 - confirmatory held-out seed: confidence-gated prefetch KILLED
+
+Date 2026-12-21.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan17.py`, exit 0: 26 new records, all submitted 2026-06-21..2026-12-21 (agent workload, serving traces, prefix cache, certified views) in `fresh-ingest17.json`.
+- `follow_refs17.py`, exit 0: 28 references from HiState hierarchical prefix cache (2610.41508); 4 recent (`citation-follow17.json`).
+
+## Measured: held-out seed 12345, threshold .75
+
+Pre-registered: p50 >= 1.5x baseline, p99 >= 1.5x baseline, stale 0. Kill if either ratio < 1.5x or stale > 0.
+
+| Run | Hit rate | Stale | Parity fail | p50 | p99 |
+|---|---|---|---|---|---|
+| baseline | 50.0% | 0 | 0 | 1.81 | 140.68 |
+| markov conf .75 | 65.3% | 0 | 0 | 2.47 | 512.09 |
+| ratio | - | - | - | **0.73x** | **0.275x** |
+
+Both ratios fail: p50 is 27% worse and p99 is 3.6x worse than baseline, despite the higher hit rate. **KILLED**, no promotion. The .75 exploratory win did not replicate.
+
+## Reading
+
+The .75 result was not robust. A likely reason is that the harness has no real idle CPU: the prefetch work runs on the same core and cache before the request, so TTFT excludes it but the request inherits eviction and contention. A true idle-time test needs actual idle wall time and a workload trace with real gaps. Until then the confidence-gated branch is closed; a threshold tweak would be a retest.
+
+## Lean
+
+`~/.elan/bin/lean ConfidenceGate.lean`, Lean 4.37.1 core, exit 0 (count_ge_mono rechecked). No Lean GUI.
+
+## Residual
+
+- One held-out seed, one run; host load differs from the exploratory run (baseline p50 1.81 vs 3.56).
+- p99 is noisy, but p50 also fails, so the verdict does not rest on the tail alone.
+- No real agent trace; the gap is virtual.
