@@ -1675,3 +1675,51 @@ The broad pool's recall (.7241) cannot be converted by a compact feature-based r
 - One RF configuration; features hand-chosen; 5-fold CV; threshold tuned in-fold.
 - Extreme imbalance (496 positives in 556,988 candidates).
 - The .1213 is a measured reranker result, not a ceiling; a stronger selector is open, but it is a new capability.
+
+---
+
+# Cycle 37 - selective pruning: KILLED; LME accuracy line CLOSED
+
+Date 2026-12-21.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan27.py`, exit 0: 26 new records, all submitted 2026-06-21..2026-12-21 (abstention, selective prediction, calibrated readouts, certified views) in `fresh-ingest27.json`.
+- `follow_refs27.py`, exit 0: 26 references from structural abstention (2608.13926); 0 recent (`citation-follow27.json`).
+
+## Measured: precision-first top-N pruning
+
+Command: `.venv/bin/python prune_probe.py`, exit 0, 261 gold-in-store rows. Deterministic score: type match, question-word support, idf overlap, brevity, window score. No training.
+
+| N | Recall@N | Mean pool |
+|---|---|---|
+| 5 | .0077 | 5.0 |
+| 10 | .0230 | 10.0 |
+| 20 | **.0383** | 20.0 |
+| 50 | .0766 | 50.0 |
+
+Pre-registered: survive if recall@20 >= .60; kill if < .45. **KILLED (.0383)**. At most 10 of 261 rows keep gold in the top 20, so the best possible EM is (17+10)/470 = .0574, far below the .3617 target.
+
+## LME accuracy line: CLOSED
+
+The mandate closes the line if no candidate clears +10 EM. Across the measured selector/generator attempts:
+
+| Attempt | Best measured | Target |
+|---|---|---|
+| broad pool + RandomForest | overall EM .1213 | .3617 |
+| broad pool + top-20 pruning | best possible EM .0574 | .3617 |
+| pointer heads (single/set/relational/residual) | .6625 /.3217 /.4706 / .0280 on their probes | their bars |
+| certificate TSR | r@25 .268, r@10 .190 | +10 EM |
+| dynamic engram exact copy | override EM .1830 | .3617 |
+
+No candidate clears +10. The LME accuracy line is **closed**. Reopening requires a new capability - a stronger semantic model or a trained reader with abstention - not another matching rule, view, certificate or feature ranker.
+
+## Lean
+
+`~/.elan/bin/lean Prune.lean`, Lean 4.37.1 core, exit 0. Proves the unreachable-target lemma, that recall@20 = .0383 corresponds to 10 of 261 rows, that 17+10=27 < 170, and that the full broad pool's 17+189=206 does reach the target.
+
+## Residual
+
+- Pruning score is deterministic and untrained; a trained high-precision pruner is a new capability, not a retest.
+- Recall uses normalized exact match.
+- The line closure is about LME accuracy; decode/serving and capacity work are separate and remain open.

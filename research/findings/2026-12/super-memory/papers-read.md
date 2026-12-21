@@ -2465,3 +2465,69 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 1901.04085 | Passage Re-ranking with BERT | 2019-01-13 | C | 2612.06892 |
 | 1809.09600 | HotpotQA: A Dataset for Diverse, Explainable Multi-hop Question Answering | 2018-09-25 | C | 2612.06892 |
 | 1805.07591 | Entity-Duet Neural Ranking: Understanding the Role of Knowledge Graph Semantics in Neural Information Retrieval | 2018-05-19 | C | 2612.06892 |
+
+## Cycle 37 fresh arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+26 new records from recent-only queries on abstention/selective prediction plus certified views. Depth **A** = abstract screened.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2611.35741 | Abstention is not Refusal, But It Affects Safety of Large Language Models | 2026-11-26 | A | https://arxiv.org/abs/2611.35741 |
+| 2611.36385 | Falcon: Fast, Lightweight, and Robust Cascade for Oracle-Efficient Semantic Filtering | 2026-11-26 | A | https://arxiv.org/abs/2611.36385 |
+| 2611.20441 | Abstention Direction in Large Language Models: Mechanistic Interpretability of Abstention Across Query Ambiguity, Knowledge Limits, and Safety Alignment | 2026-11-16 | A | https://arxiv.org/abs/2611.20441 |
+| 2611.15463 | Right Answers, Inconsistent Evidence: Source-Level Counterfactual Auditing of Large Audio-Language Models | 2026-11-11 | A | https://arxiv.org/abs/2611.15463 |
+| 2611.14311 | Multimodal Abstention That Preserves Acquired Correct Answers | 2026-11-10 | A | https://arxiv.org/abs/2611.14311 |
+| 2611.07464 | FINCOSMOS: An Open-World Evaluation Paradigm for Agents in Finance | 2026-11-05 | A | https://arxiv.org/abs/2611.07464 |
+| 2611.05612 | Whiel: A Neurosymbolic Platform for Certified Relational Program Verification | 2026-11-03 | A | https://arxiv.org/abs/2611.05612 |
+| 2612.27248 | Compile-on-Read or Compile-on-Write? A Hybrid Context Graph for Agentic Retrieval | 2026-10-27 | A | https://arxiv.org/abs/2612.27248 |
+| 2610.37982 | Revision-Bound Evidence Cuts: Authenticated Queries and Contextual Witness Capacity | 2026-10-27 | A | https://arxiv.org/abs/2610.37982 |
+| 2610.37055 | Blindfold: Keeping the Audit Coin Secret from LLM Agents | 2026-10-27 | A | https://arxiv.org/abs/2610.37055 |
+| 2610.32193 | Evidence-Grounded SLM Behavioral Prediction Architecture for Future Assistance Use | 2026-10-23 | A | https://arxiv.org/abs/2610.32193 |
+| 2610.19474 | When Agent Memory Needs to Compute: Evidence Access and Executable Aggregation | 2026-10-14 | A | https://arxiv.org/abs/2610.19474 |
+| 2610.12768 | Semantic Views: Certified Reuse of LLM Labels Across Semantic Queries | 2026-10-08 | A | https://arxiv.org/abs/2610.12768 |
+| 2610.09446 | Arctic Questions, Missing Answers: A Dataset and Benchmark for LLM Abstention in Arctic Science | 2026-10-07 | A | https://arxiv.org/abs/2610.09446 |
+| 2609.34857 | Beyond Verbalized Confidence: Calibrating Reasoners with Differentiable Readouts | 2026-09-28 | A | https://arxiv.org/abs/2609.34857 |
+| 2609.32456 | Seeing Parts, Reasoning about Worlds: Visual Inference under Partial Observation | 2026-09-26 | A | https://arxiv.org/abs/2609.32456 |
+| 2609.30017 | Canopy: Exploiting Piecewise Smooth Tree Priors for Multi-Fidelity Bandits | 2026-09-24 | A | https://arxiv.org/abs/2609.30017 |
+| 2609.28693 | Progressive Skill Discovery as Access Control for Tool-Using LLM Agents: Structural Governance through Role-Scoped Capability Delivery | 2026-09-23 | A | https://arxiv.org/abs/2609.28693 |
+| 2609.01466 | Parsing the Stream: A Live Trace Model for Long-Horizon Agents and Their Observers | 2026-09-01 | A | https://arxiv.org/abs/2609.01466 |
+| 2608.22839 | Hierarchy-Aware Supervised Uncertainty Estimation for Black-box LLM Taxonomic Reasoning | 2026-08-24 | A | https://arxiv.org/abs/2608.22839 |
+| 2608.21927 | Bi-EZP: LLM-Guided Bilevel Program Evolution for Ensemble Zero-Cost Proxy Discovery | 2026-08-22 | A | https://arxiv.org/abs/2608.21927 |
+| 2608.19558 | Reliable Financial Named Entity Recognition Under Domain Shift: Confidence Estimation and Selective Prediction | 2026-08-20 | A | https://arxiv.org/abs/2608.19558 |
+| 2608.13926 | Never the Number: Structural Abstention for AI Systems Whose Answers Are Consumed as Fact | 2026-08-14 | A | https://arxiv.org/abs/2608.13926 |
+| 2608.11181 | How to Verify Probabilistic Consistency of Predictive Models | 2026-08-11 | A | https://arxiv.org/abs/2608.11181 |
+| 2607.06327 | Estimating Uncertainty from Reasoning: A Large-Scale Study of Multi- and Crosslingual MCQA Performance in LLMs | 2026-07-07 | A | https://arxiv.org/abs/2607.06327 |
+| 2607.04735 | Identifiability of Relational Queries in Multi-View Pretraining | 2026-07-06 | A | https://arxiv.org/abs/2607.04735 |
+
+### Citation follow from cycle-37 seed (2608.13926 structural abstention)
+
+26 references via Semantic Scholar; 0 recent. Depth **C** = metadata screened.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2501.10858 | Reliable Text-to-SQL with Adaptive Abstention | 2025-01-18 | C | 2608.13926 |
+| 2501.09527 | Confidence Estimation for Error Detection in Text-to-SQL Systems | 2025-01-16 | C | 2608.13926 |
+| 2411.07763 | Spider 2.0: Evaluating Language Models on Real-World Enterprise Text-to-SQL Workflows | 2024-11-12 | C | 2608.13926 |
+| 2409.02038 | BEAVER: An Enterprise Benchmark for Text-to-SQL | 2024-09-03 | C | 2608.13926 |
+| 2403.15879 | TrustSQL: Benchmarking Text-to-SQL Reliability with Penalty-Based Scoring | 2024-03-23 | C | 2608.13926 |
+| 2305.03111 | Can LLM Already Serve as A Database Interface? A BIg Bench for Large-Scale Database Grounded Text-to-SQLs | 2023-05-04 | C | 2608.13926 |
+| 2304.11015 | DIN-SQL: Decomposed In-Context Learning of Text-to-SQL with Self-Correction | 2023-04-21 | C | 2608.13926 |
+| 2302.04761 | Toolformer: Language Models Can Teach Themselves to Use Tools | 2023-02-09 | C | 2608.13926 |
+| 2207.05221 | Language Models (Mostly) Know What They Know | 2022-07-11 | C | 2608.13926 |
+| 2202.03629 | Survey of Hallucination in Natural Language Generation | 2022-02-08 | C | 2608.13926 |
+| 2201.11903 | Chain of Thought Prompting Elicits Reasoning in Large Language Models | 2022-01-28 | C | 2608.13926 |
+| 2110.14168 | Training Verifiers to Solve Math Word Problems | 2021-10-27 | C | 2608.13926 |
+| 2109.05093 | PICARD: Parsing Incrementally for Constrained Auto-Regressive Decoding from Language Models | 2021-09-10 | C | 2608.13926 |
+| 2103.03874 | Measuring Mathematical Problem Solving With the MATH Dataset | 2021-03-05 | C | 2608.13926 |
+| 2005.11401 | Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks | 2020-05-22 | C | 2608.13926 |
+| 1911.04942 | RAT-SQL: Relation-Aware Schema Encoding and Linking for Text-to-SQL Parsers | 2019-11-10 | C | 2608.13926 |
+| 1909.05378 | CoSQL: A Conversational Text-to-SQL Challenge Towards Cross-Domain Natural Language Interfaces to Databases | 2019-09-11 | C | 2608.13926 |
+| 1906.02285 | SParC: Cross-Domain Semantic Parsing in Context | 2019-06-01 | C | 2608.13926 |
+| 1905.08743 | Transferable Multi-Domain State Generator for Task-Oriented Dialogue Systems | 2019-05-21 | C | 2608.13926 |
+| 1809.08887 | Spider: A Large-Scale Human-Labeled Dataset for Complex and Cross-Domain Semantic Parsing and Text-to-SQL Task | 2018-09-24 | C | 2608.13926 |
+| 1810.00278 | MultiWOZ - A Large-Scale Multi-Domain Wizard-of-Oz Dataset for Task-Oriented Dialogue Modelling | 2018-09-01 | C | 2608.13926 |
+| 1805.02023 | Chinese NER Using Lattice LSTM | 2018-05-05 | C | 2608.13926 |
+| 1706.03762 | Attention is All you Need | 2017-06-12 | C | 2608.13926 |
+| 1606.03777 | Neural Belief Tracker: Data-Driven Dialogue State Tracking | 2016-06-12 | C | 2608.13926 |
+| 1603.01360 | Neural Architectures for Named Entity Recognition | 2016-03-04 | C | 2608.13926 |
+| cmp-lg/9503016 | Natural language interfaces to databases – an introduction | 1995-03-01 | C | 2608.13926 |
