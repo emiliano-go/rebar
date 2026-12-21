@@ -3277,3 +3277,31 @@ Query: cs.LG regularization. IDs and titles; abstracts in `data/arxiv-cycle116.j
 | 2612.29209 | 2026-12-17 | Attention Regulates Resolution, Not Sharpness: A Diffraction Limit for the Softmax Scale |
 | 2612.29158 | 2026-12-17 | Curvilinear search via constraint curvature |
 | 2612.29033 | 2026-12-17 | HyperBeam: Codebook-based beamforming for NextG networks |
+
+
+## Cycle 117 fresh ingestion (20 recent, 0 background)
+
+Query: cs.LG warmup. IDs and titles; abstracts in `data/arxiv-cycle117.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.30414 | 2026-12-18 | Curriculum scheduled multi objective reinforcement learning with physical plausibility terms for structure based ligand  |
+| 2612.22775 | 2026-12-14 | FLEX-Edit: Constraint-Adaptive Molecular Editing with Mode-Aware Reward Optimization |
+| 2612.14880 | 2026-12-09 | Alfa 1: Efficient Pretraining of a Small Bilingual Spanish/English Model |
+| 2612.12855 | 2026-12-08 | When Early Gains Mislead: Distributional Warmup, Checkpoints, and the Risk of Choosing a Training Regime |
+| 2611.29579 | 2026-11-22 | From Learning Rates to Rotational Schedules: Finite-Horizon Theory on the Sphere |
+| 2611.28502 | 2026-11-21 | Shoonya: Zero-Socket In-Process Small Language Models for Graph Databases with Schema-Epoch KV Caching, Live Catalog Log |
+| 2612.27688 | 2026-11-19 | StruJEPA for Elastic AI-RAN Inference: Structure-Masked Predictive Learning and Budget-Aware Deployment |
+| 2611.20995 | 2026-11-16 | CONGA: Compiling Gaussian Fiber Geometry for Structured Bayesian Inference |
+| 2611.20334 | 2026-11-15 | Residual-Tail-Informed Flow Matching for Time Series Anomaly Detection |
+| 2611.12728 | 2026-11-09 | Safe Reinforcement Learning for Multi-Turn Clinical Agents: When Dense Rewards Beat Outcome Rewards |
+| 2611.00452 | 2026-10-30 | Compositional Self-Improvement: Promises and Pitfalls |
+| 2610.37914 | 2026-10-27 | Muon Makes the First Mixture-of-Experts Layer Harder to Balance |
+| 2610.27714 | 2026-10-20 | When Does Experience Memory Help Closed-Loop LLM Driving Agents? A Controlled Evaluation with Resampled Warmup Pools, To |
+| 2610.22230 | 2026-10-15 | Architecting for Hardware Diversity: Meta's End-to-End Co-Design for High-Performance AI Training on AMD GPUs |
+| 2610.22099 | 2026-10-15 | TIPS: A Tiny Inference-time Policy for Scaling in Diffusion Language Models |
+| 2610.20669 | 2026-10-14 | Value-Informed Schedule Trimming for Accelerated Sequential Monte Carlo Guidance in Discrete Diffusion |
+| 2610.19302 | 2026-10-13 | DTDD: Divergence-Triggered Dynamic Distillation for Reliable On-Policy Supervision |
+| 2610.17285 | 2026-10-12 | Which Geometry on Which Layer? Measured Sign-Spectral Assignment in Mixed-Optimizer Training |
+| 2610.16518 | 2026-10-12 | Asymptotic Risk of Learning-Rate Schedules for Least-Squares Regression with Discretely Distributed Features |
+| 2610.11146 | 2026-10-08 | What Transfers from Training-Only Priors? Separating Knowledge, Ordinal Targets, and Optimization |

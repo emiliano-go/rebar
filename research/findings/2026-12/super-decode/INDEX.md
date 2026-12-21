@@ -1292,3 +1292,14 @@ Fresh ingestion: recorded (6 recent). Citation follow: 2612.26350: 20 references
 - Difference: +0.8179 WORSE -> KILL by any reading (worse by >0.1).
 - The summary JSON was not written: wd_axis.py crashed at the aggregation with KeyError 'dense' (the arm list had no "dense"). The per-seed numbers above are read from the log, not from a summary file - reported as such.
 - Fresh ingestion: recorded (20 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 117: warmup axis (running)
+
+- Aggregation bug fixed: the baseline arm is `dense` if present, else the first arm.
+- `dense_cos_warm`: 10% linear warmup to 3e-3 then linear decay to 0. Arms dense_cos / dense_cos_warm in ONE run, 7 seeds, 2,400 steps; launched pid 464144 (warmup-axis.json, warmup-axis.log). Commands: py_compile exit 0; nohup launch.
+- Pre-registered same-run comparator dense_cos (3.2912): KEEP if >=0.05 better AND outside the spread; KILL if worse by >0.1 or inside the spread.
+- Fresh ingestion: recorded (20 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+- No duplicate job.
