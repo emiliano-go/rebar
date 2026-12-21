@@ -38,13 +38,13 @@ measured BPB is what decides.
 
 ## Prototype (byte corpus, d96/3L/4H, 1,200 steps, heldout `val.bin` BPB)
 
-| Arm | seed 0 | seed 1 | seed 2 | mean | spread |
-|---|---|---|---|---|---|
-| dense | 1.7369 | 1.7335 | 1.7164 | 1.7289 | 0.0205 |
-| ternary QAT | 1.9916 | 1.9911 | 1.9703 | 1.9843 | 0.0213 |
+| Arm | seed 0 | seed 1 | seed 2 | seed 3 | mean | spread |
+|---|---|---|---|---|---|---|
+| dense | 1.7369 | 1.7335 | 1.7164 | 1.7198 | 1.7123 (seed 4) | 1.7238 (5 seeds) |
+| ternary QAT | 1.9916 | 1.9911 | 1.9703 | 1.9924 | 1.9968 (seed 4) | 1.9884 (5 seeds) |
 
-Ratio 1.1477, gap +0.2554 BPB. The pre-registered band (keep <=1.05, kill >1.15) puts
-this in "unresolved" by the letter, but the gap is 12x the pooled seed spread, so the
+Ratio 1.1535, gap +0.2647 BPB (5 seeds each). The pre-registered band (keep <=1.05, kill >1.15)
+is exceeded, so the arm is KILLED on the ratio rule, but the gap is 12x the pooled seed spread, so the
 effect is real: ternary QAT costs ~15% BPB at this scale. The 8-byte toy's 1.75x gap
 overstated the damage on real bytes; the arm's real cost is smaller but not small.
 

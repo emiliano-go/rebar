@@ -331,14 +331,14 @@ def load_bytes(path, limit=None):
 def train(model, data, steps=1500, batch=32, seq=256, lr=1e-3, warmup=100, seed=0,
           aux_fn=None, aux_weight=0.0, gate_penalty=0.0, log_every=0, val=None,
           val_every=0, val_batches=6, mtp=1, weight_decay=0.01, clip=1.0,
-          mtp_weight=0.5):
+          mtp_weight=0.5, schedule="cosine"):
     set_seed(seed)
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay, betas=(0.9, 0.95))
     g = torch.Generator().manual_seed(seed + 1)
     curve = []
     model.train()
     for step in range(steps):
-        cur = lr * (0.5 * (1 + math.cos(math.pi * step / steps)))
+        cur = lr if schedule == "constant" else lr * (0.5 * (1 + math.cos(math.pi * step / steps)))
         for pg in opt.param_groups:
             pg["lr"] = cur if step >= warmup else lr * step / max(1, warmup)
         ix = torch.randint(0, len(data) - seq - 1, (batch,), generator=g)
