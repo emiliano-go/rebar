@@ -3521,3 +3521,31 @@ Query: cs.LG batch size. IDs and titles; abstracts in `data/arxiv-cycle125.json`
 | 2612.16802 | 2026-12-10 | SPOT: Feature Presence Guided Gradient Inversion Attacks on Healthcare Data |
 | 2612.14885 | 2026-12-09 | Ferry: Coordinated Expert Movement in Lossless Batched MoE Offloading |
 | 2612.14014 | 2026-12-08 | BitExact LLM: Cross-Hardware Bit-Identical BF16 Inference with Cryptographic Execution Receipts |
+
+
+## Cycle 151 fresh ingestion (20 papers)
+
+Query: diffusion language model decoding. IDs, dates, titles; abstracts in `data/arxiv-cycle151.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.30508 | 2026-12-18 | Sample the Order, Not the Token: Test-Time Scaling for Masked Diffusion Language Models |
+| 2612.30417 | 2026-12-18 | DiffAR: Intra-Block Autoregressive Decoding for Efficient Diffusion Language Models |
+| 2612.29567 | 2026-12-17 | TriAD: A Tri-Mode Autoregressive-Diffusion Language Model |
+| 2612.29437 | 2026-12-17 | Joint Discrete Diffusion |
+| 2612.29041 | 2026-12-17 | When One Sequence Stops: Stopping Semantics and Batched Expert Computation in Diffusion Language Model Serving |
+| 2612.28946 | 2026-12-17 | Hallucination Detection in Diffusion Language Models via Sparse Token Informativeness |
+| 2612.28745 | 2026-12-17 | Two-Stage Hidden-State Safety Monitoring for Masked Diffusion Language Models |
+| 2612.27657 | 2026-12-16 | Phase-MoE: A Co-Design to Bound the Expert Explosion in Block Diffusion Language Models |
+| 2612.26899 | 2026-12-16 | Fast Block Diffusion Training via Multi-Mask Context Sharing |
+| 2612.18366 | 2026-12-11 | DADR: Dependence-Aware Drafting and Revision for Sampling Text from Masked Diffusion Language Models |
+| 2612.16437 | 2026-12-10 | Lost in the Canvas: Suppress-Release Decoding Against Length-Induced Degeneration in Diffusion Language Models |
+| 2612.14222 | 2026-12-09 | From Coupling to Adaptation: Proxy Guided Test-Time Decoding for Masked Diffusion Language Models |
+| 2612.13531 | 2026-12-08 | The Block Boundary Curse: How Block Diffusion Language Models Bring Back the Reversal Curse |
+| 2612.12987 | 2026-12-08 | ForeAct: Training Autoregressive LLM Agents to Look Ahead, Not by Searching |
+| 2612.11920 | 2026-12-07 | Remember, but Drop the Clocks: Training-Free Denoising Residuals for Multimodal Diffusion Language Models |
+| 2612.11346 | 2026-12-07 | cd1: Reinforcing Causal Diffusion Language Models with Exact Likelihood Policy Optimization over Contiguous Parallel Dec |
+| 2612.09773 | 2026-12-06 | Finite-Round Theory of Discrete Diffusion: Dependency Depth and Space-Time Information Bounds |
+| 2612.08555 | 2026-12-05 | Representing Text for Continuous Diffusion Language Models |
+| 2612.08309 | 2026-12-04 | Training-Free Correlation-Aware Parallel Decoding for Diffusion Language Models |
+| 2612.07680 | 2026-12-04 | Rider: Effective Acceleration of Rollback-Capable Diffusion Language Models |

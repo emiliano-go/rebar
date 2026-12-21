@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.30508",
+  "title": "Sample the Order, Not the Token: Test-Time Scaling for Masked Diffusion Language Models",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30417",
+  "title": "DiffAR: Intra-Block Autoregressive Decoding for Efficient Diffusion Language Models",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29567",
+  "title": "TriAD: A Tri-Mode Autoregressive-Diffusion Language Model",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29437",
+  "title": "Joint Discrete Diffusion",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29041",
+  "title": "When One Sequence Stops: Stopping Semantics and Batched Expert Computation in Diffusion Language Model Serving",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28946",
+  "title": "Hallucination Detection in Diffusion Language Models via Sparse Token Informativeness",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28745",
+  "title": "Two-Stage Hidden-State Safety Monitoring for Masked Diffusion Language Models",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.27657",
+  "title": "Phase-MoE: A Co-Design to Bound the Expert Explosion in Block Diffusion Language Models",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.26899",
+  "title": "Fast Block Diffusion Training via Multi-Mask Context Sharing",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.18366",
+  "title": "DADR: Dependence-Aware Drafting and Revision for Sampling Text from Masked Diffusion Language Models",
+  "published": "2026-12-11"
+ },
+ {
+  "id": "2612.16437",
+  "title": "Lost in the Canvas: Suppress-Release Decoding Against Length-Induced Degeneration in Diffusion Language Models",
+  "published": "2026-12-10"
+ },
+ {
+  "id": "2612.14222",
+  "title": "From Coupling to Adaptation: Proxy Guided Test-Time Decoding for Masked Diffusion Language Models",
+  "published": "2026-12-09"
+ },
+ {
+  "id": "2612.13531",
+  "title": "The Block Boundary Curse: How Block Diffusion Language Models Bring Back the Reversal Curse",
+  "published": "2026-12-08"
+ },
+ {
+  "id": "2612.12987",
+  "title": "ForeAct: Training Autoregressive LLM Agents to Look Ahead, Not by Searching",
+  "published": "2026-12-08"
+ },
+ {
+  "id": "2612.11920",
+  "title": "Remember, but Drop the Clocks: Training-Free Denoising Residuals for Multimodal Diffusion Language Models",
+  "published": "2026-12-07"
+ },
+ {
+  "id": "2612.11346",
+  "title": "cd1: Reinforcing Causal Diffusion Language Models with Exact Likelihood Policy Optimization over Contiguous Parallel Decoding",
+  "published": "2026-12-07"
+ },
+ {
+  "id": "2612.09773",
+  "title": "Finite-Round Theory of Discrete Diffusion: Dependency Depth and Space-Time Information Bounds",
+  "published": "2026-12-06"
+ },
+ {
+  "id": "2612.08555",
+  "title": "Representing Text for Continuous Diffusion Language Models",
+  "published": "2026-12-05"
+ },
+ {
+  "id": "2612.08309",
+  "title": "Training-Free Correlation-Aware Parallel Decoding for Diffusion Language Models",
+  "published": "2026-12-04"
+ },
+ {
+  "id": "2612.07680",
+  "title": "Rider: Effective Acceleration of Rollback-Capable Diffusion Language Models",
+  "published": "2026-12-04"
+ }
+]
