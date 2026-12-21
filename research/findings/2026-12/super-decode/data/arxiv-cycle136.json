@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.31308",
+  "title": "IoTAuth: A Secure and Scalable Framework for Decentralized IoT Authentication",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30947",
+  "title": "Inspectable Control for Structure-Preserving Software Regeneration",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30508",
+  "title": "Sample the Order, Not the Token: Test-Time Scaling for Masked Diffusion Language Models",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30467",
+  "title": "Weight Averaging Silently Drops Exclusive Knowledge: Retention and Allocation in Language Model Merging",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30224",
+  "title": "Small Coding Agents Fail at the Edit, Not the Search: An Error Budget for Gemma 4 on Grader-Faithful Software Tasks",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30136",
+  "title": "Before the Target Is Made: Reducing Mask-Induced Target-Coordinate Mismatch in Time-Series Pretraining",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30132",
+  "title": "FedQuota: Budgeted Private Selective Voting for Heterogeneous Federated Distillation",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29951",
+  "title": "Speckle, Looks, and Coherent Nuisance: The Sample Complexity of Learning from Coherent Wireless Measurements",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29946",
+  "title": "Machine Learning-Based Physics-Guided Spectral Fusion for Glacier Detection Using Landsat-8 Imagery",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29844",
+  "title": "Masked Pretrained CNN for Few-Shot High-Fidelity Fluid Dynamics Prediction",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29664",
+  "title": "Optimum-Path Forest-Guided Initialization for Dynamic Sparse Restricted Boltzmann Machines",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29580",
+  "title": "Cannot Forget, Cannot Stop: Rounding to Nearest Stalls the Recurrent State of Hybrid Reasoning Models",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29026",
+  "title": "What Does Logit Distillation Preserve in Pre-Trained Class-Incremental Learning?",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28884",
+  "title": "SieveTok: Stateless, Exact GPU Tokenization for Batch and Online Workloads",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28866",
+  "title": "Approximation Theory for Transformers",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28745",
+  "title": "Two-Stage Hidden-State Safety Monitoring for Masked Diffusion Language Models",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28628",
+  "title": "TRACE: Temporal Relevance Attribution for Clinical Explanations",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28608",
+  "title": "How Hybrid Language Models Use Attention and Recurrent State for In-Context Memory",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28530",
+  "title": "Injecting Flashback-Style Spatio-Temporal Signals into Self-Attention for POI Recommendation",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28504",
+  "title": "One prediction, many explanations: evolutionary multi-objective evidence search over discourse units for suicide-risk detection",
+  "published": "2026-12-17"
+ }
+]
