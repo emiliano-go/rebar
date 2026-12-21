@@ -1,0 +1,110 @@
+date=2026-12-21T04:50:05-03:00
+host=equinox
+kernel=Linux equinox 7.3.5-arch1-1 #1 SMP PREEMPT_DYNAMIC Tue, 17 Nov 2026 22:28:33 +0000 x86_64 GNU/Linux
+nproc=16
+page_size=4096
+
+$ lsblk -o NAME,TYPE,SIZE,ROTA,MODEL
+NAME          TYPE    SIZE ROTA MODEL
+zram0         disk   31.3G    0 
+nvme1n1       disk  476.9G    0 HS-SSD-WAVE_P_ 512G
+├─nvme1n1p1   part      2G    0 
+└─nvme1n1p2   part  474.9G    0 
+  └─root      crypt 474.9G    0 
+nvme0n1       disk  953.9G    0 HS-SSD-FUTURE Lite 1024G
+├─nvme0n1p1   part      2G    0 
+└─nvme0n1p2   part  951.9G    0 
+  └─nvme_data crypt 951.9G    0 
+exit=0
+
+$ findmnt -T /data -o TARGET,SOURCE,FSTYPE,OPTIONS
+TARGET SOURCE                        FSTYPE OPTIONS
+/data  /dev/mapper/nvme_data[/@data] btrfs  rw,noatime,compress=zstd:3,ssd,space_cache=v2,subvolid=256,subvol=/@data
+exit=0
+
+$ findmnt -T /home -o TARGET,SOURCE,FSTYPE,OPTIONS
+TARGET SOURCE                   FSTYPE OPTIONS
+/home  /dev/mapper/root[/@home] btrfs  rw,relatime,compress=zstd:3,ssd,space_cache=v2,subvolid=257,subvol=/@home
+exit=0
+
+$ stat -f -c statvfs: block_size=%S fundamental=%s /data
+statvfs: block_size=4096 fundamental=4096
+exit=0
+
+/sys/block/dm-0/queue/logical_block_size = 512
+/sys/block/dm-1/queue/logical_block_size = 512
+/sys/block/nvme0n1/queue/logical_block_size = 512
+/sys/block/nvme1n1/queue/logical_block_size = 512
+/sys/block/zram0/queue/logical_block_size = 4096
+/sys/block/dm-0/queue/physical_block_size = 512
+/sys/block/dm-1/queue/physical_block_size = 512
+/sys/block/nvme0n1/queue/physical_block_size = 512
+/sys/block/nvme1n1/queue/physical_block_size = 512
+/sys/block/zram0/queue/physical_block_size = 4096
+/sys/block/dm-0/queue/optimal_io_size = 0
+/sys/block/dm-1/queue/optimal_io_size = 0
+/sys/block/nvme0n1/queue/optimal_io_size = 0
+/sys/block/nvme1n1/queue/optimal_io_size = 0
+/sys/block/zram0/queue/optimal_io_size = 4096
+/sys/block/dm-0/queue/minimum_io_size = 512
+/sys/block/dm-1/queue/minimum_io_size = 512
+/sys/block/nvme0n1/queue/minimum_io_size = 512
+/sys/block/nvme1n1/queue/minimum_io_size = 512
+/sys/block/zram0/queue/minimum_io_size = 4096
+/sys/block/dm-0/queue/rotational = 0
+/sys/block/dm-1/queue/rotational = 0
+/sys/block/nvme0n1/queue/rotational = 0
+/sys/block/nvme1n1/queue/rotational = 0
+/sys/block/zram0/queue/rotational = 0
+/sys/block/nvme0n1/queue/nr_requests = 1023
+/sys/block/nvme1n1/queue/nr_requests = 1023
+
+$ blockdev --getss /dev/nvme0n1
+blockdev: cannot open /dev/nvme0n1: Permission denied
+exit=1
+
+$ blockdev --getpbsz /dev/nvme0n1
+blockdev: cannot open /dev/nvme0n1: Permission denied
+exit=1
+
+$ blockdev --getbsz /dev/nvme0n1
+blockdev: cannot open /dev/nvme0n1: Permission denied
+exit=1
+
+$ blockdev --getss /dev/mapper/nvme_data
+blockdev: cannot open /dev/mapper/nvme_data: Permission denied
+exit=1
+
+$ blockdev --getpbsz /dev/mapper/nvme_data
+blockdev: cannot open /dev/mapper/nvme_data: Permission denied
+exit=1
+
+$ nvme list
+nvme: command not found (exit 127)
+
+$ cryptsetup status nvme_data
+Cannot initialize device-mapper, running as non-root user.
+exit=1
+
+$ cat /sys/class/nvme/nvme0/model
+HS-SSD-FUTURE Lite 1024G
+exit=0
+
+$ cat /sys/class/nvme/nvme0/firmware_rev
+HS25314 
+exit=0
+
+$ cat /sys/class/nvme/nvme0/serial
+30161654048
+exit=0
+
+$ cat /proc/loadavg
+42.84 39.08 33.82 30/1469 118483
+exit=0
+
+$ free -h
+               total        used        free      shared  buff/cache   available
+Mem:            31Gi        22Gi       2.1Gi       368Mi       9.1Gi       9.0Gi
+Swap:           47Gi        20Gi        27Gi
+exit=0
+
