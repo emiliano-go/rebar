@@ -969,3 +969,18 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - Fresh ingestion: 10 recent (all within 6 months; 0 older background) recorded in papers-read (data/arxiv-cycle88.json).
 - Citation follow (Semantic Scholar): 2611.31966, 20 references, 20 arXiv IDs (2610.20675 2606.07950 2603.18859 2603.20215 2601.02780 2510.06261).
 - No duplicate job.
+
+
+---
+
+# Cycle 89: delta-target head FINAL - KILLED
+
+| arm | mean BPB | spread | vs dense |
+|---|---|---|---|
+| dense | 3.5332 | 0.1146 | 0 |
+| mtp_hier | 3.3735 | 0.0469 | -0.1598 |
+| mtp_hier_delta | 3.4315 | 0.1016 | -0.1018 |
+
+- Pre-registered comparator mtp_hier: KEEP <=3.3235, KILL >=3.4235 or inside spread. 3.4315 >= 3.4235 -> **KILL**. The delta target is 0.0580 worse than the additive hierarchical head. Axis closed.
+- Three mechanism variants (gate, concat, delta) have now failed against mtp_hier; the additive hierarchical coupling remains the best measured training-time mechanism.
+- Fresh ingestion: 10 recent (all within 6 months; 0 background). Citation follow: citation follow failed.
