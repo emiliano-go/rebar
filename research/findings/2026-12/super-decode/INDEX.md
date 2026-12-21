@@ -1142,3 +1142,12 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - Pre-registered SAME-RUN comparator is mtp_hier3: KEEP if >=0.05 better AND outside the spread; KILL if worse by >0.1 or inside the spread. A tie is still informative for parameter budget but does not count as a KEEP.
 - Fresh ingestion: recorded (12 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
 - No duplicate job.
+
+
+---
+
+# Cycle 103: low-rank head PARTIAL (pid 356076 running)
+
+- dense 7 seeds complete; mtp_hier3 4 seeds printed (3.3402 3.3355 3.3517 3.3121); mtp_hier3_lr no seed yet -> NO verdict.
+- Pre-registered same-run rule: KEEP if >=0.05 better than mtp_hier3 AND outside the spread; KILL if worse by >0.1 or inside; a tie is informative for parameter budget but not a KEEP.
+- Fresh ingestion: recorded (12 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).

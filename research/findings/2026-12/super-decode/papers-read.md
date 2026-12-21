@@ -3023,3 +3023,23 @@ Query: speculative decoding head. IDs and titles; abstracts in `data/arxiv-cycle
 | 2611.28227 | 2026-11-20 | Feedback Shortcut: Speculative Decoding for Latent Feedback Transformers |
 | 2611.25813 | 2026-11-19 | Efficient and Robust Drafting with Multi-Token Prediction |
 | 2611.21839 | 2026-11-16 | VisHead-Spec: Head-Routed Visual Attention for Multimodal Speculative Decoding |
+
+
+## Cycle 103 fresh ingestion (12 recent, 0 background)
+
+Query: speculative decoding model. IDs and titles; abstracts in `data/arxiv-cycle103.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.31275 | 2026-12-18 | QuotaAccept: Exact and Optimal Sequential Verification for Multi-Candidate Speculative Decoding |
+| 2612.31111 | 2026-12-18 | Frequencies Rank, Probabilities Allocate: Calibrated Draft Trees for Drafter-Free Speculative Decoding |
+| 2612.31105 | 2026-12-18 | Padding-Aware Adaptive Speculative Decoding for Efficient Deterministic LLM Serving |
+| 2612.30452 | 2026-12-18 | Spec-MK: Fusing the Draft and Target Models of Speculative Decoding in One Persistent MegaKernel |
+| 2612.30324 | 2026-12-18 | SparseDFlash: Dynamic Context Retrieval for Long-Video Speculative Decoding |
+| 2612.29567 | 2026-12-17 | TriAD: A Tri-Mode Autoregressive-Diffusion Language Model |
+| 2612.28261 | 2026-12-17 | LEAP: Zone-Aware MCTS for LLM Self-Speculative Decoding |
+| 2612.27335 | 2026-12-16 | Model Compression and Inference Acceleration for Large Language Models: A Survey |
+| 2612.26615 | 2026-12-16 | Beyond KV Isolation: Cross-Tenant Leakage from Shared Speculative Corpora in LLM Serving |
+| 2612.26350 | 2026-12-16 | LoopFlash: Multi-Token Self-Drafting and History Reuse for Looped Language Models |
+| 2612.26162 | 2026-12-16 | Ocyroe: Learning and Verifying Draft Trees for Long-Horizon Speculative Decoding |
+| 2612.26034 | 2026-12-16 | ReTree: Reusing Target-Scored Branches for Training-Free Speculative Decoding to Accelerate LLM Inference |
