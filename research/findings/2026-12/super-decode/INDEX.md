@@ -1049,3 +1049,13 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - Banked comparator: 0.0277 better than the banked 3.3735, still inside the banked spread; the same-run rule is the one pre-registered for this confirmation.
 - The 3-byte hierarchical chain is the best training-time mechanism measured: -0.2029 BPB vs dense.
 - Fresh ingestion: recorded (10 recent). Citation follow: citation follow not run.
+
+
+---
+
+# Cycle 95: 4-byte hierarchical chain (running)
+
+- `mtp_hier4`: a fourth head `o4 = head4(h) + o3`, trained jointly with y1..y4. Arms dense / mtp_hier3 / mtp_hier4 in ONE run, 7 seeds, 2,400 steps; launched pid 304876 (mtp-4byte.json, mtp-4byte.log). Commands: py_compile exit 0; nohup launch.
+- Pre-registered SAME-RUN comparator is mtp_hier3: KEEP if >=0.05 better AND outside the spread; KILL if worse by >0.1 or inside the spread.
+- Fresh ingestion: recorded (9 recent). Citation follow on an older indexed source: 2611.02780: 20 references, 16 arXiv IDs (2607.02770 2603.21754 2602.21497 2602.02004 2512.12623).
+- No duplicate job.
