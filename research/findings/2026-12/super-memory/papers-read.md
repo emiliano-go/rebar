@@ -1245,3 +1245,83 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 2205.14135 | FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness | 2022-05-27 | C | 2608.15584 |
 | 2005.11401 | Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks | 2020-05-22 | C | 2608.15584 |
 | 1706.03762 | Attention is All you Need | 2017-06-12 | C | 2608.15584 |
+
+## Cycle 18 fresh arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+26 new records from recent-only queries on expert routing/specialization plus certified views. Depth **A** = abstract screened.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2612.27681 | NuXS: Efficient Execution of Adaptive-Compute MoEs | 2026-12-17 | A | https://arxiv.org/abs/2612.27681 |
+| 2612.23584 | A Gated MLP Is a Mixture of Rank-1 Experts | 2026-12-15 | A | https://arxiv.org/abs/2612.23584 |
+| 2611.36385 | Falcon: Fast, Lightweight, and Robust Cascade for Oracle-Efficient Semantic Filtering | 2026-11-26 | A | https://arxiv.org/abs/2611.36385 |
+| 2611.33952 | DuoMI: Dual Mutual Information Regularization for Expert Reuse in Looped Transformers | 2026-11-25 | A | https://arxiv.org/abs/2611.33952 |
+| 2611.15463 | Right Answers, Inconsistent Evidence: Source-Level Counterfactual Auditing of Large Audio-Language Models | 2026-11-11 | A | https://arxiv.org/abs/2611.15463 |
+| 2611.07464 | FINCOSMOS: An Open-World Evaluation Paradigm for Agents in Finance | 2026-11-05 | A | https://arxiv.org/abs/2611.07464 |
+| 2611.05612 | Whiel: A Neurosymbolic Platform for Certified Relational Program Verification | 2026-11-03 | A | https://arxiv.org/abs/2611.05612 |
+| 2612.27248 | Compile-on-Read or Compile-on-Write? A Hybrid Context Graph for Agentic Retrieval | 2026-10-27 | A | https://arxiv.org/abs/2612.27248 |
+| 2610.37982 | Revision-Bound Evidence Cuts: Authenticated Queries and Contextual Witness Capacity | 2026-10-27 | A | https://arxiv.org/abs/2610.37982 |
+| 2610.37055 | Blindfold: Keeping the Audit Coin Secret from LLM Agents | 2026-10-27 | A | https://arxiv.org/abs/2610.37055 |
+| 2610.19474 | When Agent Memory Needs to Compute: Evidence Access and Executable Aggregation | 2026-10-14 | A | https://arxiv.org/abs/2610.19474 |
+| 2610.12768 | Semantic Views: Certified Reuse of LLM Labels Across Semantic Queries | 2026-10-08 | A | https://arxiv.org/abs/2610.12768 |
+| 2609.32456 | Seeing Parts, Reasoning about Worlds: Visual Inference under Partial Observation | 2026-09-26 | A | https://arxiv.org/abs/2609.32456 |
+| 2609.30017 | Canopy: Exploiting Piecewise Smooth Tree Priors for Multi-Fidelity Bandits | 2026-09-24 | A | https://arxiv.org/abs/2609.30017 |
+| 2609.28693 | Progressive Skill Discovery as Access Control for Tool-Using LLM Agents: Structural Governance through Role-Scoped Capability Delivery | 2026-09-23 | A | https://arxiv.org/abs/2609.28693 |
+| 2609.13395 | Task-Aware Federated Fine-Tuning for MoE-based Large Language Models | 2026-09-11 | A | https://arxiv.org/abs/2609.13395 |
+| 2609.09241 | Distribution-Consistent Inference for Dynamic Sparse Mixture-of-Experts | 2026-09-08 | A | https://arxiv.org/abs/2609.09241 |
+| 2609.03501 | Towards a Statistical Understanding of Mixture-of-Experts | 2026-09-03 | A | https://arxiv.org/abs/2609.03501 |
+| 2609.01466 | Parsing the Stream: A Live Trace Model for Long-Horizon Agents and Their Observers | 2026-09-01 | A | https://arxiv.org/abs/2609.01466 |
+| 2608.25773 | Drift-Aware Multimodal User Representation Learning via Multi-Scale Temporal Modeling and Sparse Mixture-of-Experts | 2026-08-26 | A | https://arxiv.org/abs/2608.25773 |
+| 2608.21927 | Bi-EZP: LLM-Guided Bilevel Program Evolution for Ensemble Zero-Cost Proxy Discovery | 2026-08-22 | A | https://arxiv.org/abs/2608.21927 |
+| 2608.13911 | MedMix: Specialization-Consistent Federated Sparse MoEs under Modality Heterogeneity | 2026-08-14 | A | https://arxiv.org/abs/2608.13911 |
+| 2608.11181 | How to Verify Probabilistic Consistency of Predictive Models | 2026-08-11 | A | https://arxiv.org/abs/2608.11181 |
+| 2607.20771 | Emergent Compositional Skills in Mixture-of-Experts VLAs | 2026-07-22 | A | https://arxiv.org/abs/2607.20771 |
+| 2607.16427 | Multi-level context Modeling for consistent expert selection in Mixture-of-Experts | 2026-07-17 | A | https://arxiv.org/abs/2607.16427 |
+| 2607.04735 | Identifiability of Relational Queries in Multi-View Pretraining | 2026-07-06 | A | https://arxiv.org/abs/2607.04735 |
+
+### Citation follow from cycle-18 seed (2612.27681 NuXS)
+
+40 references via Semantic Scholar; 2 recent, the rest cited background. Depth **C** = metadata screened.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2611.18956 | Supercharging Olmo-core for Efficient and Scalable MoE Training | 2026-11-13 | C* | 2612.27681 |
+| 2607.24653 | Kimi K3: Open Frontier Intelligence | 2026-07-27 | C* | 2612.27681 |
+| 2604.19835 | Expert Upcycling: Shifting the Compute-Efficient Frontier of Mixture-of-Experts | 2026-04-21 | C | 2612.27681 |
+| 2604.13508 | Enhancing Mixture-of-Experts Specialization via Cluster-Aware Upcycling | 2026-04-15 | C | 2612.27681 |
+| 2603.11535 | Expert Threshold Routing for Autoregressive Language Modeling with Dynamic Computation Allocation and Load Balancing | 2026-03-12 | C | 2612.27681 |
+| 2603.07685 | Scalable Training of Mixture-of-Experts Models with Megatron Core | 2026-03-08 | C | 2612.27681 |
+| 2601.15370 | Improving MoE Compute Efficiency by Composing Weight and Data Sparsity | 2026-01-21 | C | 2612.27681 |
+| 2512.14080 | SonicMoE: Accelerating MoE with IO and Tile-aware Optimizations | 2025-12-16 | C | 2612.27681 |
+| 2512.13996 | DTop-p MoE: Sparsity-Controlled Dynamic Top-p MoE for Foundation Model Pre-training | 2025-12-16 | C | 2612.27681 |
+| 2509.01322 | LongCat-Flash Technical Report | 2025-09-01 | C | 2612.27681 |
+| 2509.00679 | Router Upcycling: Leveraging Mixture-of-Routers in Mixture-of-Experts Upcycling | 2025-08-31 | C | 2612.27681 |
+| 2502.19261 | Drop-Upcycling: Training Sparse Mixture of Experts with Partial Re-initialization | 2025-02-26 | C | 2612.27681 |
+| 2501.11873 | Demons in the Detail: On Implementing Load Balancing Loss for Training Specialized Mixture-of-Expert Models | 2025-01-21 | C | 2612.27681 |
+| 2412.14711 | ReMoE: Fully Differentiable Mixture-of-Experts with ReLU Routing | 2024-12-19 | C | 2612.27681 |
+| 2410.07524 | Upcycling Large Language Models into Mixture of Experts | 2024-10-10 | C | 2612.27681 |
+| 2410.07348 | MoE++: Accelerating Mixture-of-Experts Methods with Zero-Computation Experts | 2024-10-09 | C | 2612.27681 |
+| 2410.01610 | Upcycling Instruction Tuning from Dense to Mixture-of-Experts via Parameter Merging | 2024-10-02 | C | 2612.27681 |
+| 2408.15664 | Auxiliary-Loss-Free Load Balancing Strategy for Mixture-of-Experts | 2024-08-28 | C | 2612.27681 |
+| 2408.10681 | HMoE: Heterogeneous Mixture of Experts for Language Modeling | 2024-08-20 | C | 2612.27681 |
+| 2406.13233 | AdaMoE: Token-Adaptive Routing with Null Experts for Mixture-of-Experts Language Models | 2024-06-19 | C | 2612.27681 |
+| 2405.14297 | Dynamic Mixture of Experts: An Auto-Tuning Approach for Efficient Transformer Models | 2024-05-23 | C | 2612.27681 |
+| 2404.02258 | Mixture-of-Depths: Dynamically allocating compute in transformer-based language models | 2024-04-02 | C | 2612.27681 |
+| 2403.08245 | Scattered Mixture-of-Experts Implementation | 2024-03-13 | C | 2612.27681 |
+| 2403.07652 | Harder Tasks Need More Experts: Dynamic Routing in MoE Models | 2024-03-12 | C | 2612.27681 |
+| 2403.18926 | XMoE: Sparse Models with Fine-grained and Adaptive Expert Selection | 2024-02-27 | C | 2612.27681 |
+| 2401.04088 | Mixtral of Experts | 2024-01-08 | C | 2612.27681 |
+| 2310.07188 | Adaptive Gating in Mixture-of-Experts based Language Models | 2023-10-11 | C | 2612.27681 |
+| 2310.04361 | Exploiting Activation Sparsity with Dense to Dynamic-k Mixture-of-Experts Conversion | 2023-10-06 | C | 2612.27681 |
+| 2309.06180 | Efficient Memory Management for Large Language Model Serving with PagedAttention | 2023-09-12 | C | 2612.27681 |
+| 2212.05055 | Sparse Upcycling: Training Mixture-of-Experts from Dense Checkpoints | 2022-12-09 | C | 2612.27681 |
+| 2209.05433 | FP8 Formats for Deep Learning | 2022-09-12 | C | 2612.27681 |
+| 2202.09368 | Mixture-of-Experts with Expert Choice Routing | 2022-02-18 | C | 2612.27681 |
+| 2202.08906 | ST-MoE: Designing Stable and Transferable Sparse Expert Models | 2022-02-17 | C | 2612.27681 |
+| 2202.01169 | Unified Scaling Laws for Routed Language Models | 2022-02-02 | C | 2612.27681 |
+| 2112.06905 | GLaM: Efficient Scaling of Language Models with Mixture-of-Experts | 2021-12-13 | C | 2612.27681 |
+| 2110.01786 | MoEfication: Transformer Feed-forward Layers are Mixtures of Experts | 2021-10-05 | C | 2612.27681 |
+| 2101.03961 | Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity | 2021-01-11 | C | 2612.27681 |
+| 2006.16668 | GShard: Scaling Giant Models with Conditional Computation and Automatic Sharding | 2020-06-30 | C | 2612.27681 |
+| 1701.06538 | Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer | 2017-01-23 | C | 2612.27681 |
+| 1511.05641 | Net2Net: Accelerating Learning via Knowledge Transfer | 2015-11-18 | C | 2612.27681 |

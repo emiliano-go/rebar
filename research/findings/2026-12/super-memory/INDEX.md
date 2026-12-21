@@ -875,3 +875,46 @@ Quality-gated top-1: measure the task battery (or saved-row replay) at KL .0161.
 - Torch 64-byte-tile e2e loop, not full serving.
 - One arm and one top-1 map; a better 1-expert approximation is the obvious follow-up.
 - Equal-mean over packing was 1.106x in the first grouped run and 1.055x in the second; both below 1.2x, the difference is host noise.
+
+---
+
+# Cycle 18 - larger quality test: top-1 elision passes the practical gate, fails the .001 gate
+
+Date 2026-12-21.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan9.py`, exit 0: 26 new records, all submitted 2026-06-21..2026-12-21 (expert routing/specialization, adaptive-compute MoE, certified views) in `fresh-ingest9.json`.
+- `python3 follow_refs9.py`, exit 0: 40 references from NuXS (2612.27681); 2 recent (`citation-follow9.json`).
+
+## Measured: extended held-out quality
+
+Command: `pool_elision_grouped.py --sections quality --threads 1 --out .../pool-elision-quality-large`, exit 0. 19 held-out texts (original 11 + 8 repo files capped at 500 bytes), never fitted on.
+
+| Variant | KL | top-1 |
+|---|---|---|
+| row-packed exact | **0** | **1.0000** |
+| top-1 routed expert | **.016885** | **.9437** |
+| row-packed equal mean routed 2 | .019377 | .9495 |
+| distilled student h64 | .149507 | .8613 |
+| pool off | .207041 | .8132 |
+
+Pre-registered practical gate: KL <= .02 and top-1 >= .93 -> top-1 **passes**.
+Mandatory repo gate: KL <= .001 -> **fails by 16.9x -> CLOSED, no promotion**.
+
+Neither variant dominates: top-1 has lower KL, equal-mean has higher top-1.
+
+## Code/Lean
+
+- Code: extended harness run, exit 0; `py_compile` on the new scan scripts exit 0.
+- Lean: `~/.elan/bin/lean QualityGate.lean`, Lean 4.37.1 core, exit 0. Proves dominance reflexivity and transitivity, and that neither measured variant dominates the other. `Amdahl.lean` also exit 0. No Lean GUI.
+
+## Reading
+
+The larger set confirms the top-1 trade is stable (KL .0169 vs .0161, top-1 .9437 vs .9482), so it is not small-sample noise. But the repo's mandatory .001 quality gate is not negotiable, and top-1 misses it by 16.9x. The branch is closed for promotion; the measured 1.353x-over-packing speed result stands as a documented trade, not a shippable default.
+
+## Residual
+
+- Extended texts are 8 repo files plus the original 11; still a small set.
+- Shared host; absolute e2e ms not used here.
+- One arm, one top-1 map; a better 1-expert approximation remains possible but is a new mechanism.

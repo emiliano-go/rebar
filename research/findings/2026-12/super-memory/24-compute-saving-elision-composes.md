@@ -83,3 +83,36 @@ serving candidate; if the .001 gate is mandatory, this branch is closed.
   lower KL at the same speed and is the obvious follow-up.
 - The second run's equal-mean 1.055x vs the first run's 1.106x is host noise;
   both are below the 1.2x bar.
+
+## Cycle-18 larger quality test: practical gate passes, mandatory .001 gate closes it
+
+Pre-registered before the run: a *practical* gate of KL <= .02 and top-1 >= .93;
+the repo's *mandatory* gate is KL <= .001. Both are reported; the mandatory gate
+decides promotion.
+
+Command (extended held-out set: the original 11 texts plus 8 repo documents/code files
+capped at 500 bytes, never fitted on):
+
+```
+TMPDIR=/data/agent-work/tmp .venv/bin/python pool_elision_grouped.py \
+  --sections quality --threads 1 --out .../pool-elision-quality-large
+# exit 0
+```
+
+| Variant | KL | top-1 |
+|---|---|---|
+| row-packed exact | **0** | **1.0000** |
+| top-1 routed expert | **.016885** | **.9437** |
+| row-packed equal mean routed 2 | .019377 | .9495 |
+| distilled student h64 | .149507 | .8613 |
+| pool off | .207041 | .8132 |
+
+- Practical gate: top-1 passes (KL .0169 <= .02, top-1 .9437 >= .93).
+- Mandatory .001 gate: **fails** by 16.9x. Under the established gate the branch is
+  **closed**; no promotion.
+- Neither top-1 nor equal-mean dominates: top-1 has lower KL but lower top-1 agreement.
+  `QualityGate.lean` proves dominance is transitive and that neither variant dominates
+  the other on these numbers.
+- The larger set confirms the trade is stable (KL .0169 vs .0161, top-1 .9437 vs .9482
+  on the original set), so the result is not a small-sample artifact; it is simply not
+  good enough for the .001 gate.

@@ -73,6 +73,15 @@ TEXTS_TEST = [
     "create a calendar event for next tuesday at 9:30 called sync with the "
     "platform team, invite the whole team, and add the meeting notes link",
 ]
+# Extended held-out texts for the cycle-18 larger quality test. Never fitted on.
+_EXTRA = ["README.md", "docs/architecture/decoder.md", "docs/architecture/model.md",
+          "organ/fused_core.py", "core-rs/src/reason.rs", "tool_system/bfcl_official.py",
+          "organ/consumer/claims.py", "model/carry.py"]
+for _p in _EXTRA:
+    try:
+        TEXTS_TEST.append(open(os.path.join(REPO, _p), errors="ignore").read()[:500])
+    except OSError:
+        pass
 # TRAIN texts: disjoint from TEST, used only to fit the linear map and the
 # student.  Different domains from the test set where possible.
 TEXTS_TRAIN = [

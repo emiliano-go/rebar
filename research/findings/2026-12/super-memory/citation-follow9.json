@@ -1,0 +1,242 @@
+[
+ {
+  "seed": "2612.27681",
+  "id": "2611.18956",
+  "title": "Supercharging Olmo-core for Efficient and Scalable MoE Training",
+  "date": "2026-11-13"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2607.24653",
+  "title": "Kimi K3: Open Frontier Intelligence",
+  "date": "2026-07-27"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2604.19835",
+  "title": "Expert Upcycling: Shifting the Compute-Efficient Frontier of Mixture-of-Experts",
+  "date": "2026-04-21"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2604.13508",
+  "title": "Enhancing Mixture-of-Experts Specialization via Cluster-Aware Upcycling",
+  "date": "2026-04-15"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2603.11535",
+  "title": "Expert Threshold Routing for Autoregressive Language Modeling with Dynamic Computation Allocation and Load Balancing",
+  "date": "2026-03-12"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2603.07685",
+  "title": "Scalable Training of Mixture-of-Experts Models with Megatron Core",
+  "date": "2026-03-08"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2601.15370",
+  "title": "Improving MoE Compute Efficiency by Composing Weight and Data Sparsity",
+  "date": "2026-01-21"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2512.14080",
+  "title": "SonicMoE: Accelerating MoE with IO and Tile-aware Optimizations",
+  "date": "2025-12-16"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2512.13996",
+  "title": "DTop-p MoE: Sparsity-Controlled Dynamic Top-p MoE for Foundation Model Pre-training",
+  "date": "2025-12-16"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2509.01322",
+  "title": "LongCat-Flash Technical Report",
+  "date": "2025-09-01"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2509.00679",
+  "title": "Router Upcycling: Leveraging Mixture-of-Routers in Mixture-of-Experts Upcycling",
+  "date": "2025-08-31"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2502.19261",
+  "title": "Drop-Upcycling: Training Sparse Mixture of Experts with Partial Re-initialization",
+  "date": "2025-02-26"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2501.11873",
+  "title": "Demons in the Detail: On Implementing Load Balancing Loss for Training Specialized Mixture-of-Expert Models",
+  "date": "2025-01-21"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2412.14711",
+  "title": "ReMoE: Fully Differentiable Mixture-of-Experts with ReLU Routing",
+  "date": "2024-12-19"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2410.07524",
+  "title": "Upcycling Large Language Models into Mixture of Experts",
+  "date": "2024-10-10"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2410.07348",
+  "title": "MoE++: Accelerating Mixture-of-Experts Methods with Zero-Computation Experts",
+  "date": "2024-10-09"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2410.01610",
+  "title": "Upcycling Instruction Tuning from Dense to Mixture-of-Experts via Parameter Merging",
+  "date": "2024-10-02"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2408.15664",
+  "title": "Auxiliary-Loss-Free Load Balancing Strategy for Mixture-of-Experts",
+  "date": "2024-08-28"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2408.10681",
+  "title": "HMoE: Heterogeneous Mixture of Experts for Language Modeling",
+  "date": "2024-08-20"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2406.13233",
+  "title": "AdaMoE: Token-Adaptive Routing with Null Experts for Mixture-of-Experts Language Models",
+  "date": "2024-06-19"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2405.14297",
+  "title": "Dynamic Mixture of Experts: An Auto-Tuning Approach for Efficient Transformer Models",
+  "date": "2024-05-23"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2404.02258",
+  "title": "Mixture-of-Depths: Dynamically allocating compute in transformer-based language models",
+  "date": "2024-04-02"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2403.08245",
+  "title": "Scattered Mixture-of-Experts Implementation",
+  "date": "2024-03-13"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2403.07652",
+  "title": "Harder Tasks Need More Experts: Dynamic Routing in MoE Models",
+  "date": "2024-03-12"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2403.18926",
+  "title": "XMoE: Sparse Models with Fine-grained and Adaptive Expert Selection",
+  "date": "2024-02-27"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2401.04088",
+  "title": "Mixtral of Experts",
+  "date": "2024-01-08"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2310.07188",
+  "title": "Adaptive Gating in Mixture-of-Experts based Language Models",
+  "date": "2023-10-11"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2310.04361",
+  "title": "Exploiting Activation Sparsity with Dense to Dynamic-k Mixture-of-Experts Conversion",
+  "date": "2023-10-06"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2309.06180",
+  "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+  "date": "2023-09-12"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2212.05055",
+  "title": "Sparse Upcycling: Training Mixture-of-Experts from Dense Checkpoints",
+  "date": "2022-12-09"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2209.05433",
+  "title": "FP8 Formats for Deep Learning",
+  "date": "2022-09-12"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2202.09368",
+  "title": "Mixture-of-Experts with Expert Choice Routing",
+  "date": "2022-02-18"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2202.08906",
+  "title": "ST-MoE: Designing Stable and Transferable Sparse Expert Models",
+  "date": "2022-02-17"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2202.01169",
+  "title": "Unified Scaling Laws for Routed Language Models",
+  "date": "2022-02-02"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2112.06905",
+  "title": "GLaM: Efficient Scaling of Language Models with Mixture-of-Experts",
+  "date": "2021-12-13"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2110.01786",
+  "title": "MoEfication: Transformer Feed-forward Layers are Mixtures of Experts",
+  "date": "2021-10-05"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2101.03961",
+  "title": "Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity",
+  "date": "2021-01-11"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "2006.16668",
+  "title": "GShard: Scaling Giant Models with Conditional Computation and Automatic Sharding",
+  "date": "2020-06-30"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "1701.06538",
+  "title": "Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer",
+  "date": "2017-01-23"
+ },
+ {
+  "seed": "2612.27681",
+  "id": "1511.05641",
+  "title": "Net2Net: Accelerating Learning via Knowledge Transfer",
+  "date": "2015-11-18"
+ }
+]
