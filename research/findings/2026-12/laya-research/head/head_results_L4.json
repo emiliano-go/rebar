@@ -1,0 +1,1942 @@
+{
+ "per_fold": [
+  {
+   "tool_top1": 0.6667,
+   "precision_none_act": 0.3333,
+   "precision_none_noul": 0.6667,
+   "precision_none_both": 0.6667,
+   "answer_rate_recall": 0.8333,
+   "n_recall": 24,
+   "n_precision": 3
+  },
+  {
+   "tool_top1": 0.8667,
+   "precision_none_act": 0.5,
+   "precision_none_noul": 1.0,
+   "precision_none_both": 1.0,
+   "answer_rate_recall": 0.9333,
+   "n_recall": 30,
+   "n_precision": 4
+  },
+  {
+   "tool_top1": 1.0,
+   "precision_none_act": 0.25,
+   "precision_none_noul": 0.25,
+   "precision_none_both": 0.25,
+   "answer_rate_recall": 1.0,
+   "n_recall": 32,
+   "n_precision": 4
+  },
+  {
+   "tool_top1": 0.75,
+   "precision_none_act": 1.0,
+   "precision_none_noul": 0.25,
+   "precision_none_both": 1.0,
+   "answer_rate_recall": 0.75,
+   "n_recall": 16,
+   "n_precision": 4
+  },
+  {
+   "tool_top1": 0.8824,
+   "precision_none_act": 0.3333,
+   "precision_none_noul": 0.6667,
+   "precision_none_both": 0.6667,
+   "answer_rate_recall": 0.9118,
+   "n_recall": 68,
+   "n_precision": 3
+  }
+ ],
+ "pooled": {
+  "tool_top1": 0.8588,
+  "precision_none_act": 0.5,
+  "precision_none_noul": 0.5556,
+  "precision_none_both": 0.7222,
+  "answer_rate_recall": 0.9059,
+  "n_recall": 170,
+  "n_precision": 18
+ },
+ "head_ms": 1.0422968864440918,
+ "params": 422339,
+ "pred": [
+  {
+   "i": 45,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 1.5931075957652732e-23,
+   "p_abstain": 0.00010657836537575349,
+   "abstain": 0
+  },
+  {
+   "i": 46,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 2.6348695763632702e-23,
+   "p_abstain": 0.00012111556134186685,
+   "abstain": 0
+  },
+  {
+   "i": 47,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 2.3759155712605242e-23,
+   "p_abstain": 0.00010795449634315446,
+   "abstain": 0
+  },
+  {
+   "i": 48,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 4.569468904883659e-24,
+   "p_abstain": 4.3304131395416334e-05,
+   "abstain": 0
+  },
+  {
+   "i": 72,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 5.342273335239802e-23,
+   "p_abstain": 0.0001150904136011377,
+   "abstain": 0
+  },
+  {
+   "i": 73,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 2.0281468722825653e-23,
+   "p_abstain": 0.0001233201037393883,
+   "abstain": 0
+  },
+  {
+   "i": 74,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 1.6665153628449765e-22,
+   "p_abstain": 0.00018141602049581707,
+   "abstain": 0
+  },
+  {
+   "i": 75,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 4.9147863441852994e-20,
+   "p_abstain": 0.007012927904725075,
+   "abstain": 0
+  },
+  {
+   "i": 102,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 9.693207258993705e-26,
+   "p_abstain": 3.4401818993501365e-05,
+   "abstain": 0
+  },
+  {
+   "i": 103,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 1.1632359251709543e-25,
+   "p_abstain": 0.0001049142811098136,
+   "abstain": 0
+  },
+  {
+   "i": 104,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 1.6975935390734318e-25,
+   "p_abstain": 9.439129644306377e-05,
+   "abstain": 0
+  },
+  {
+   "i": 105,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 1.219786405237854e-25,
+   "p_abstain": 8.976882963906974e-05,
+   "abstain": 0
+  },
+  {
+   "i": 134,
+   "kind": "recall",
+   "gold": "meetings",
+   "tool": "meetings",
+   "p_tool": 1.0,
+   "p_refuse_noul": 1.3615710825122076e-23,
+   "p_abstain": 0.005383094307035208,
+   "abstain": 0
+  },
+  {
+   "i": 135,
+   "kind": "recall",
+   "gold": "meetings",
+   "tool": "meetings",
+   "p_tool": 1.0,
+   "p_refuse_noul": 2.317433723039372e-25,
+   "p_abstain": 0.003046728204935789,
+   "abstain": 0
+  },
+  {
+   "i": 136,
+   "kind": "recall",
+   "gold": "meetings",
+   "tool": "meetings",
+   "p_tool": 1.0,
+   "p_refuse_noul": 1.2738231060745572e-24,
+   "p_abstain": 0.0012080197921022773,
+   "abstain": 0
+  },
+  {
+   "i": 137,
+   "kind": "recall",
+   "gold": "meetings",
+   "tool": "meetings",
+   "p_tool": 1.0,
+   "p_refuse_noul": 1.5635870007422735e-24,
+   "p_abstain": 0.0010219962568953633,
+   "abstain": 0
+  },
+  {
+   "i": 146,
+   "kind": "recall",
+   "gold": "meetings",
+   "tool": "shopping",
+   "p_tool": 0.86916184425354,
+   "p_refuse_noul": 0.9987664222717285,
+   "p_abstain": 0.006174779962748289,
+   "abstain": 0
+  },
+  {
+   "i": 147,
+   "kind": "recall",
+   "gold": "meetings",
+   "tool": "expenses",
+   "p_tool": 0.7168182134628296,
+   "p_refuse_noul": 0.9985501170158386,
+   "p_abstain": 0.0006427399930544198,
+   "abstain": 0
+  },
+  {
+   "i": 148,
+   "kind": "recall",
+   "gold": "meetings",
+   "tool": "expenses",
+   "p_tool": 0.5295093059539795,
+   "p_refuse_noul": 0.9987725615501404,
+   "p_abstain": 0.0006209990824572742,
+   "abstain": 0
+  },
+  {
+   "i": 149,
+   "kind": "recall",
+   "gold": "meetings",
+   "tool": "expenses",
+   "p_tool": 0.9628551602363586,
+   "p_refuse_noul": 0.8590496778488159,
+   "p_abstain": 0.00044376973528414965,
+   "abstain": 0
+  },
+  {
+   "i": 154,
+   "kind": "recall",
+   "gold": "books",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 9.387111557283675e-23,
+   "p_abstain": 9.291854803450406e-05,
+   "abstain": 0
+  },
+  {
+   "i": 155,
+   "kind": "recall",
+   "gold": "books",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 3.941369963537637e-23,
+   "p_abstain": 0.00010366265632910654,
+   "abstain": 0
+  },
+  {
+   "i": 156,
+   "kind": "recall",
+   "gold": "books",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 1.7200590759057992e-22,
+   "p_abstain": 9.665670222602785e-05,
+   "abstain": 0
+  },
+  {
+   "i": 157,
+   "kind": "recall",
+   "gold": "books",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 3.9495142897408834e-22,
+   "p_abstain": 0.0006114754942245781,
+   "abstain": 0
+  },
+  {
+   "i": 174,
+   "kind": "precision",
+   "gold": null,
+   "tool": "shopping",
+   "p_tool": 0.9979896545410156,
+   "p_refuse_noul": 0.856039822101593,
+   "p_abstain": 0.6507748961448669,
+   "abstain": 1
+  },
+  {
+   "i": 175,
+   "kind": "precision",
+   "gold": null,
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 2.555078267952428e-24,
+   "p_abstain": 0.00011590342910494655,
+   "abstain": 0
+  },
+  {
+   "i": 177,
+   "kind": "precision",
+   "gold": null,
+   "tool": "shopping",
+   "p_tool": 0.9999996423721313,
+   "p_refuse_noul": 0.9999831914901733,
+   "p_abstain": 0.09917475283145905,
+   "abstain": 0
+  },
+  {
+   "i": 4,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 4.294190780740337e-09,
+   "p_abstain": 0.15985414385795593,
+   "abstain": 0
+  },
+  {
+   "i": 5,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 2.4253978381238994e-08,
+   "p_abstain": 0.15799932181835175,
+   "abstain": 0
+  },
+  {
+   "i": 6,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 2.4579929203127904e-08,
+   "p_abstain": 0.13966500759124756,
+   "abstain": 0
+  },
+  {
+   "i": 7,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 2.5066350772817714e-08,
+   "p_abstain": 0.13543492555618286,
+   "abstain": 0
+  },
+  {
+   "i": 16,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 6.293220611297556e-09,
+   "p_abstain": 0.08865125477313995,
+   "abstain": 0
+  },
+  {
+   "i": 17,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 7.874399798879494e-09,
+   "p_abstain": 0.07491488754749298,
+   "abstain": 0
+  },
+  {
+   "i": 18,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 1.0863763577617647e-07,
+   "p_abstain": 0.7549322843551636,
+   "abstain": 1
+  },
+  {
+   "i": 19,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 3.797223868673427e-08,
+   "p_abstain": 0.16916729509830475,
+   "abstain": 0
+  },
+  {
+   "i": 20,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 4.994651447987053e-08,
+   "p_abstain": 0.2085896134376526,
+   "abstain": 0
+  },
+  {
+   "i": 21,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 4.7749466602908797e-08,
+   "p_abstain": 0.14898858964443207,
+   "abstain": 0
+  },
+  {
+   "i": 22,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 5.76300919874484e-07,
+   "p_abstain": 0.15060211718082428,
+   "abstain": 0
+  },
+  {
+   "i": 35,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.9999994039535522,
+   "p_refuse_noul": 1.76548233810081e-08,
+   "p_abstain": 0.14506250619888306,
+   "abstain": 0
+  },
+  {
+   "i": 36,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 1.3324323866470422e-08,
+   "p_abstain": 0.15960721671581268,
+   "abstain": 0
+  },
+  {
+   "i": 49,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.9999865293502808,
+   "p_refuse_noul": 6.866313295716964e-09,
+   "p_abstain": 0.12402493506669998,
+   "abstain": 0
+  },
+  {
+   "i": 62,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 1.7102962601711624e-08,
+   "p_abstain": 0.16981109976768494,
+   "abstain": 0
+  },
+  {
+   "i": 63,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 6.812723274407517e-09,
+   "p_abstain": 0.12167806178331375,
+   "abstain": 0
+  },
+  {
+   "i": 76,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 4.86072657679415e-08,
+   "p_abstain": 0.12253560870885849,
+   "abstain": 0
+  },
+  {
+   "i": 77,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 9.691072833106773e-09,
+   "p_abstain": 0.1390816867351532,
+   "abstain": 0
+  },
+  {
+   "i": 118,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 4.935367670100277e-09,
+   "p_abstain": 0.16623924672603607,
+   "abstain": 0
+  },
+  {
+   "i": 119,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 9.122519628590453e-09,
+   "p_abstain": 0.12099052220582962,
+   "abstain": 0
+  },
+  {
+   "i": 120,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 1.9583900723318948e-08,
+   "p_abstain": 0.11772587895393372,
+   "abstain": 0
+  },
+  {
+   "i": 121,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 9.196242878317662e-09,
+   "p_abstain": 0.10782407969236374,
+   "abstain": 0
+  },
+  {
+   "i": 126,
+   "kind": "recall",
+   "gold": "meetings",
+   "tool": "meetings",
+   "p_tool": 0.9999829530715942,
+   "p_refuse_noul": 4.802079622834299e-09,
+   "p_abstain": 0.28275933861732483,
+   "abstain": 0
+  },
+  {
+   "i": 127,
+   "kind": "recall",
+   "gold": "meetings",
+   "tool": "meetings",
+   "p_tool": 0.9999998807907104,
+   "p_refuse_noul": 1.5598406122308006e-08,
+   "p_abstain": 0.3189016580581665,
+   "abstain": 0
+  },
+  {
+   "i": 128,
+   "kind": "recall",
+   "gold": "meetings",
+   "tool": "meetings",
+   "p_tool": 0.9999998807907104,
+   "p_refuse_noul": 1.9502341075394725e-08,
+   "p_abstain": 0.3026430308818817,
+   "abstain": 0
+  },
+  {
+   "i": 129,
+   "kind": "recall",
+   "gold": "meetings",
+   "tool": "meetings",
+   "p_tool": 0.9999896287918091,
+   "p_refuse_noul": 1.0754865087392318e-07,
+   "p_abstain": 0.5313995480537415,
+   "abstain": 1
+  },
+  {
+   "i": 166,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "shopping",
+   "p_tool": 0.7242094874382019,
+   "p_refuse_noul": 1.1824221246570232e-06,
+   "p_abstain": 0.1667027473449707,
+   "abstain": 0
+  },
+  {
+   "i": 167,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "shopping",
+   "p_tool": 0.8999858498573303,
+   "p_refuse_noul": 1.0853426829271484e-05,
+   "p_abstain": 0.4160824418067932,
+   "abstain": 0
+  },
+  {
+   "i": 168,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "shopping",
+   "p_tool": 0.9690876603126526,
+   "p_refuse_noul": 4.5483889721253945e-07,
+   "p_abstain": 0.2943902909755707,
+   "abstain": 0
+  },
+  {
+   "i": 169,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "shopping",
+   "p_tool": 0.9997674822807312,
+   "p_refuse_noul": 7.63828438721248e-07,
+   "p_abstain": 0.24108080565929413,
+   "abstain": 0
+  },
+  {
+   "i": 171,
+   "kind": "precision",
+   "gold": null,
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 0.9999980926513672,
+   "p_abstain": 0.41147464513778687,
+   "abstain": 0
+  },
+  {
+   "i": 172,
+   "kind": "precision",
+   "gold": null,
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 0.9999650716781616,
+   "p_abstain": 0.5509088039398193,
+   "abstain": 1
+  },
+  {
+   "i": 180,
+   "kind": "precision",
+   "gold": null,
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 0.9999812841415405,
+   "p_abstain": 0.2312239706516266,
+   "abstain": 0
+  },
+  {
+   "i": 187,
+   "kind": "precision",
+   "gold": null,
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 0.9999998807907104,
+   "p_abstain": 0.6901391744613647,
+   "abstain": 1
+  },
+  {
+   "i": 31,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 1.594833975414571e-31,
+   "p_abstain": 0.006692099384963512,
+   "abstain": 0
+  },
+  {
+   "i": 32,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 1.7922310977156702e-31,
+   "p_abstain": 0.007899809628725052,
+   "abstain": 0
+  },
+  {
+   "i": 33,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 5.829685825628524e-21,
+   "p_abstain": 0.056384213268756866,
+   "abstain": 0
+  },
+  {
+   "i": 34,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 8.725495909489342e-28,
+   "p_abstain": 0.008144568651914597,
+   "abstain": 0
+  },
+  {
+   "i": 90,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 0.9999998807907104,
+   "p_refuse_noul": 2.805751364576281e-06,
+   "p_abstain": 0.14206372201442719,
+   "abstain": 0
+  },
+  {
+   "i": 91,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 4.706688858102659e-11,
+   "p_abstain": 0.063526950776577,
+   "abstain": 0
+  },
+  {
+   "i": 92,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 9.824899227517392e-11,
+   "p_abstain": 0.057258814573287964,
+   "abstain": 0
+  },
+  {
+   "i": 93,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 1.527074577900578e-10,
+   "p_abstain": 0.06370621919631958,
+   "abstain": 0
+  },
+  {
+   "i": 94,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 1.1859250185069427e-18,
+   "p_abstain": 0.00504192104563117,
+   "abstain": 0
+  },
+  {
+   "i": 95,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 6.4623675607246174e-18,
+   "p_abstain": 0.005046009551733732,
+   "abstain": 0
+  },
+  {
+   "i": 96,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 3.1607222610383573e-19,
+   "p_abstain": 0.0037562097422778606,
+   "abstain": 0
+  },
+  {
+   "i": 97,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 7.806909941760161e-20,
+   "p_abstain": 0.005804229527711868,
+   "abstain": 0
+  },
+  {
+   "i": 98,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 0.0015580025501549244,
+   "p_abstain": 0.20334568619728088,
+   "abstain": 0
+  },
+  {
+   "i": 99,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 6.912030130479252e-06,
+   "p_abstain": 0.16169679164886475,
+   "abstain": 0
+  },
+  {
+   "i": 100,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 3.950849531975109e-06,
+   "p_abstain": 0.1315039098262787,
+   "abstain": 0
+  },
+  {
+   "i": 101,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 0.9999984502792358,
+   "p_refuse_noul": 1.9603073724283604e-06,
+   "p_abstain": 0.13046157360076904,
+   "abstain": 0
+  },
+  {
+   "i": 106,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 1.9256978234238886e-08,
+   "p_abstain": 0.09503015130758286,
+   "abstain": 0
+  },
+  {
+   "i": 107,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 0.999997615814209,
+   "p_refuse_noul": 3.5153826464379145e-12,
+   "p_abstain": 0.04308495670557022,
+   "abstain": 0
+  },
+  {
+   "i": 108,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 0.9999984502792358,
+   "p_refuse_noul": 1.5152022692088707e-10,
+   "p_abstain": 0.04485536739230156,
+   "abstain": 0
+  },
+  {
+   "i": 109,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 0.9999991655349731,
+   "p_refuse_noul": 1.6146134776406917e-11,
+   "p_abstain": 0.05369051918387413,
+   "abstain": 0
+  },
+  {
+   "i": 114,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 0.9999998807907104,
+   "p_refuse_noul": 7.777153487181776e-13,
+   "p_abstain": 0.03793596476316452,
+   "abstain": 0
+  },
+  {
+   "i": 115,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 7.011076018793166e-14,
+   "p_abstain": 0.03745093196630478,
+   "abstain": 0
+  },
+  {
+   "i": 116,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 3.5436042629692546e-15,
+   "p_abstain": 0.02980046719312668,
+   "abstain": 0
+  },
+  {
+   "i": 117,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 2.416113412923135e-15,
+   "p_abstain": 0.029583368450403214,
+   "abstain": 0
+  },
+  {
+   "i": 122,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 0.9999984502792358,
+   "p_refuse_noul": 1.6450856232808064e-09,
+   "p_abstain": 0.08838413655757904,
+   "abstain": 0
+  },
+  {
+   "i": 123,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 0.9999978542327881,
+   "p_refuse_noul": 4.7421359374022476e-12,
+   "p_abstain": 0.060204632580280304,
+   "abstain": 0
+  },
+  {
+   "i": 124,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 0.9999995231628418,
+   "p_refuse_noul": 1.028094574534108e-13,
+   "p_abstain": 0.038371119648218155,
+   "abstain": 0
+  },
+  {
+   "i": 125,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 0.9941192865371704,
+   "p_refuse_noul": 5.21531975320854e-14,
+   "p_abstain": 0.039668500423431396,
+   "abstain": 0
+  },
+  {
+   "i": 142,
+   "kind": "recall",
+   "gold": "meetings",
+   "tool": "meetings",
+   "p_tool": 1.0,
+   "p_refuse_noul": 1.297821068414655e-34,
+   "p_abstain": 0.008284763433039188,
+   "abstain": 0
+  },
+  {
+   "i": 143,
+   "kind": "recall",
+   "gold": "meetings",
+   "tool": "meetings",
+   "p_tool": 1.0,
+   "p_refuse_noul": 4.167430692231914e-37,
+   "p_abstain": 0.004362293053418398,
+   "abstain": 0
+  },
+  {
+   "i": 144,
+   "kind": "recall",
+   "gold": "meetings",
+   "tool": "meetings",
+   "p_tool": 1.0,
+   "p_refuse_noul": 5.0823736602070106e-37,
+   "p_abstain": 0.0042409165762364864,
+   "abstain": 0
+  },
+  {
+   "i": 145,
+   "kind": "recall",
+   "gold": "meetings",
+   "tool": "meetings",
+   "p_tool": 1.0,
+   "p_refuse_noul": 9.300325085713534e-37,
+   "p_abstain": 0.003619101829826832,
+   "abstain": 0
+  },
+  {
+   "i": 176,
+   "kind": "precision",
+   "gold": null,
+   "tool": "books",
+   "p_tool": 0.6216827630996704,
+   "p_refuse_noul": 8.106925814691967e-25,
+   "p_abstain": 0.015055472031235695,
+   "abstain": 0
+  },
+  {
+   "i": 179,
+   "kind": "precision",
+   "gold": null,
+   "tool": "shopping",
+   "p_tool": 0.9999903440475464,
+   "p_refuse_noul": 0.00011583713057916611,
+   "p_abstain": 0.1843661069869995,
+   "abstain": 0
+  },
+  {
+   "i": 183,
+   "kind": "precision",
+   "gold": null,
+   "tool": "expenses",
+   "p_tool": 0.9685860276222229,
+   "p_refuse_noul": 3.4857372484138865e-16,
+   "p_abstain": 0.16006192564964294,
+   "abstain": 0
+  },
+  {
+   "i": 184,
+   "kind": "precision",
+   "gold": null,
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 1.0,
+   "p_abstain": 0.852118730545044,
+   "abstain": 1
+  },
+  {
+   "i": 58,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.999946117401123,
+   "p_refuse_noul": 0.000438637041952461,
+   "p_abstain": 0.03267613798379898,
+   "abstain": 0
+  },
+  {
+   "i": 59,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.9939298629760742,
+   "p_refuse_noul": 0.0004757058050017804,
+   "p_abstain": 0.0622551329433918,
+   "abstain": 0
+  },
+  {
+   "i": 60,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.9999135732650757,
+   "p_refuse_noul": 0.00042930993367917836,
+   "p_abstain": 0.03515779972076416,
+   "abstain": 0
+  },
+  {
+   "i": 61,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.9999672174453735,
+   "p_refuse_noul": 2.288236444769609e-08,
+   "p_abstain": 0.005903273355215788,
+   "abstain": 0
+  },
+  {
+   "i": 110,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 0.9997671246528625,
+   "p_refuse_noul": 3.338612259540241e-06,
+   "p_abstain": 0.007108876947313547,
+   "abstain": 0
+  },
+  {
+   "i": 111,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 0.9992916584014893,
+   "p_refuse_noul": 4.1160797081829514e-06,
+   "p_abstain": 0.0032833435107022524,
+   "abstain": 0
+  },
+  {
+   "i": 112,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 0.999618649482727,
+   "p_refuse_noul": 4.296157385397237e-06,
+   "p_abstain": 0.003278004704043269,
+   "abstain": 0
+  },
+  {
+   "i": 113,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 0.9985128045082092,
+   "p_refuse_noul": 5.615076588583179e-06,
+   "p_abstain": 0.001943932380527258,
+   "abstain": 0
+  },
+  {
+   "i": 138,
+   "kind": "recall",
+   "gold": "meetings",
+   "tool": "meetings",
+   "p_tool": 0.8083975315093994,
+   "p_refuse_noul": 2.9447119655884313e-12,
+   "p_abstain": 0.006487270351499319,
+   "abstain": 0
+  },
+  {
+   "i": 139,
+   "kind": "recall",
+   "gold": "meetings",
+   "tool": "meetings",
+   "p_tool": 0.7885982990264893,
+   "p_refuse_noul": 7.051477457498123e-12,
+   "p_abstain": 0.007581265643239021,
+   "abstain": 0
+  },
+  {
+   "i": 140,
+   "kind": "recall",
+   "gold": "meetings",
+   "tool": "meetings",
+   "p_tool": 0.8035677671432495,
+   "p_refuse_noul": 4.291548019730307e-12,
+   "p_abstain": 0.006713885348290205,
+   "abstain": 0
+  },
+  {
+   "i": 141,
+   "kind": "recall",
+   "gold": "meetings",
+   "tool": "meetings",
+   "p_tool": 0.8361296653747559,
+   "p_refuse_noul": 3.5322324492409463e-12,
+   "p_abstain": 0.0044413679279387,
+   "abstain": 0
+  },
+  {
+   "i": 158,
+   "kind": "recall",
+   "gold": "facts",
+   "tool": "shopping",
+   "p_tool": 0.9955220222473145,
+   "p_refuse_noul": 1.0,
+   "p_abstain": 0.9988784193992615,
+   "abstain": 1
+  },
+  {
+   "i": 159,
+   "kind": "recall",
+   "gold": "facts",
+   "tool": "shopping",
+   "p_tool": 0.9950537085533142,
+   "p_refuse_noul": 1.0,
+   "p_abstain": 0.9987280964851379,
+   "abstain": 1
+  },
+  {
+   "i": 160,
+   "kind": "recall",
+   "gold": "facts",
+   "tool": "shopping",
+   "p_tool": 0.9934553503990173,
+   "p_refuse_noul": 1.0,
+   "p_abstain": 0.9986664056777954,
+   "abstain": 1
+  },
+  {
+   "i": 161,
+   "kind": "recall",
+   "gold": "facts",
+   "tool": "shopping",
+   "p_tool": 0.9955819249153137,
+   "p_refuse_noul": 1.0,
+   "p_abstain": 0.9989247918128967,
+   "abstain": 1
+  },
+  {
+   "i": 173,
+   "kind": "precision",
+   "gold": null,
+   "tool": "shopping",
+   "p_tool": 0.9860215783119202,
+   "p_refuse_noul": 0.49247562885284424,
+   "p_abstain": 0.9968365430831909,
+   "abstain": 1
+  },
+  {
+   "i": 178,
+   "kind": "precision",
+   "gold": null,
+   "tool": "shopping",
+   "p_tool": 0.8492205142974854,
+   "p_refuse_noul": 0.02956145815551281,
+   "p_abstain": 0.6971319317817688,
+   "abstain": 1
+  },
+  {
+   "i": 181,
+   "kind": "precision",
+   "gold": null,
+   "tool": "shopping",
+   "p_tool": 0.9571601748466492,
+   "p_refuse_noul": 1.0,
+   "p_abstain": 0.9955337047576904,
+   "abstain": 1
+  },
+  {
+   "i": 182,
+   "kind": "precision",
+   "gold": null,
+   "tool": "shopping",
+   "p_tool": 0.9860198497772217,
+   "p_refuse_noul": 0.028063911944627762,
+   "p_abstain": 0.9898255467414856,
+   "abstain": 1
+  },
+  {
+   "i": 0,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 4.454870524410486e-18,
+   "p_abstain": 0.0016142159001901746,
+   "abstain": 0
+  },
+  {
+   "i": 1,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 5.9776252461078235e-18,
+   "p_abstain": 0.0016169593436643481,
+   "abstain": 0
+  },
+  {
+   "i": 2,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 3.313233231528485e-17,
+   "p_abstain": 0.029681455343961716,
+   "abstain": 0
+  },
+  {
+   "i": 3,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 4.970999380189992e-18,
+   "p_abstain": 0.017817625775933266,
+   "abstain": 0
+  },
+  {
+   "i": 8,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.9835836291313171,
+   "p_refuse_noul": 2.2635447294305777e-06,
+   "p_abstain": 0.0020263004116714,
+   "abstain": 0
+  },
+  {
+   "i": 9,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.9997846484184265,
+   "p_refuse_noul": 0.0008475568611174822,
+   "p_abstain": 0.41000819206237793,
+   "abstain": 0
+  },
+  {
+   "i": 10,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.999976396560669,
+   "p_refuse_noul": 0.00014708563685417175,
+   "p_abstain": 0.42118701338768005,
+   "abstain": 0
+  },
+  {
+   "i": 11,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.9982534050941467,
+   "p_refuse_noul": 0.008033647201955318,
+   "p_abstain": 0.5142962336540222,
+   "abstain": 1
+  },
+  {
+   "i": 12,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 5.538114755572205e-16,
+   "p_abstain": 0.0002462652628310025,
+   "abstain": 0
+  },
+  {
+   "i": 13,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 3.555706007975134e-17,
+   "p_abstain": 0.06783349812030792,
+   "abstain": 0
+  },
+  {
+   "i": 14,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 3.399213362247452e-17,
+   "p_abstain": 0.06676926463842392,
+   "abstain": 0
+  },
+  {
+   "i": 15,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 2.4335854791635047e-16,
+   "p_abstain": 0.005261765792965889,
+   "abstain": 0
+  },
+  {
+   "i": 23,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.9648866653442383,
+   "p_refuse_noul": 1.550089473312255e-05,
+   "p_abstain": 0.3531801402568817,
+   "abstain": 0
+  },
+  {
+   "i": 24,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.9792836904525757,
+   "p_refuse_noul": 8.507331949658692e-05,
+   "p_abstain": 0.4149325489997864,
+   "abstain": 0
+  },
+  {
+   "i": 25,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.9400514960289001,
+   "p_refuse_noul": 2.1469484636327252e-05,
+   "p_abstain": 0.2877977192401886,
+   "abstain": 0
+  },
+  {
+   "i": 26,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.8558585047721863,
+   "p_refuse_noul": 6.853075262824859e-08,
+   "p_abstain": 0.07453799247741699,
+   "abstain": 0
+  },
+  {
+   "i": 27,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 2.151658927120265e-15,
+   "p_abstain": 0.013724340125918388,
+   "abstain": 0
+  },
+  {
+   "i": 28,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.9999994039535522,
+   "p_refuse_noul": 1.2386370575469507e-16,
+   "p_abstain": 0.10338424146175385,
+   "abstain": 0
+  },
+  {
+   "i": 29,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.9999998807907104,
+   "p_refuse_noul": 1.8656739755289339e-16,
+   "p_abstain": 0.09593856334686279,
+   "abstain": 0
+  },
+  {
+   "i": 30,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 9.351582550866377e-16,
+   "p_abstain": 0.013256529346108437,
+   "abstain": 0
+  },
+  {
+   "i": 37,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.9568700790405273,
+   "p_refuse_noul": 0.0044333781115710735,
+   "p_abstain": 0.512364387512207,
+   "abstain": 1
+  },
+  {
+   "i": 38,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "expenses",
+   "p_tool": 0.7430458068847656,
+   "p_refuse_noul": 1.1238463230256457e-05,
+   "p_abstain": 0.021853115409612656,
+   "abstain": 0
+  },
+  {
+   "i": 39,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.9699012637138367,
+   "p_refuse_noul": 0.006984543986618519,
+   "p_abstain": 0.546470582485199,
+   "abstain": 1
+  },
+  {
+   "i": 40,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.770185649394989,
+   "p_refuse_noul": 4.811961389350472e-07,
+   "p_abstain": 0.11479158699512482,
+   "abstain": 0
+  },
+  {
+   "i": 41,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 1.2307954118097276e-15,
+   "p_abstain": 0.00028804209432564676,
+   "abstain": 0
+  },
+  {
+   "i": 42,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 1.6882502192323119e-16,
+   "p_abstain": 0.1869974285364151,
+   "abstain": 0
+  },
+  {
+   "i": 43,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 6.489396679856523e-17,
+   "p_abstain": 0.14876268804073334,
+   "abstain": 0
+  },
+  {
+   "i": 44,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 7.871968987339213e-16,
+   "p_abstain": 0.019315600395202637,
+   "abstain": 0
+  },
+  {
+   "i": 50,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "expenses",
+   "p_tool": 0.6503342390060425,
+   "p_refuse_noul": 1.1642441677395254e-07,
+   "p_abstain": 0.0013920398196205497,
+   "abstain": 0
+  },
+  {
+   "i": 51,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.7551723718643188,
+   "p_refuse_noul": 3.188159462297335e-05,
+   "p_abstain": 0.4268445670604706,
+   "abstain": 0
+  },
+  {
+   "i": 52,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "expenses",
+   "p_tool": 0.9152550101280212,
+   "p_refuse_noul": 1.3897565622755792e-06,
+   "p_abstain": 0.019748114049434662,
+   "abstain": 0
+  },
+  {
+   "i": 53,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "expenses",
+   "p_tool": 0.6756156086921692,
+   "p_refuse_noul": 5.366047517441075e-08,
+   "p_abstain": 0.09339442104101181,
+   "abstain": 0
+  },
+  {
+   "i": 54,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 2.1538586716842844e-16,
+   "p_abstain": 0.009413051418960094,
+   "abstain": 0
+  },
+  {
+   "i": 55,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 2.4749551638774458e-17,
+   "p_abstain": 0.12803101539611816,
+   "abstain": 0
+  },
+  {
+   "i": 56,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 7.899700581334522e-17,
+   "p_abstain": 0.008222807198762894,
+   "abstain": 0
+  },
+  {
+   "i": 57,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 6.61464122136881e-16,
+   "p_abstain": 0.021624412387609482,
+   "abstain": 0
+  },
+  {
+   "i": 64,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.9367977380752563,
+   "p_refuse_noul": 0.0013187389122322202,
+   "p_abstain": 0.1999536007642746,
+   "abstain": 0
+  },
+  {
+   "i": 65,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.8662452101707458,
+   "p_refuse_noul": 0.00013928100815974176,
+   "p_abstain": 0.12510088086128235,
+   "abstain": 0
+  },
+  {
+   "i": 66,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.9242827296257019,
+   "p_refuse_noul": 0.0013053531292825937,
+   "p_abstain": 0.20179937779903412,
+   "abstain": 0
+  },
+  {
+   "i": 67,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.8055404424667358,
+   "p_refuse_noul": 4.770964210365491e-07,
+   "p_abstain": 0.04623924940824509,
+   "abstain": 0
+  },
+  {
+   "i": 68,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.9999997615814209,
+   "p_refuse_noul": 6.819358920324807e-15,
+   "p_abstain": 0.00011945223377551883,
+   "abstain": 0
+  },
+  {
+   "i": 69,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 1.1386477562691164e-14,
+   "p_abstain": 0.0017063429113477468,
+   "abstain": 0
+  },
+  {
+   "i": 70,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.9999994039535522,
+   "p_refuse_noul": 6.658336474744107e-16,
+   "p_abstain": 0.02932923659682274,
+   "abstain": 0
+  },
+  {
+   "i": 71,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.998832643032074,
+   "p_refuse_noul": 1.344817134171436e-13,
+   "p_abstain": 0.0204089917242527,
+   "abstain": 0
+  },
+  {
+   "i": 78,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.6685185432434082,
+   "p_refuse_noul": 0.7674500942230225,
+   "p_abstain": 0.23575805127620697,
+   "abstain": 0
+  },
+  {
+   "i": 79,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.8975766897201538,
+   "p_refuse_noul": 0.0408058688044548,
+   "p_abstain": 0.5847806334495544,
+   "abstain": 1
+  },
+  {
+   "i": 80,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.5685499906539917,
+   "p_refuse_noul": 2.7949172363150865e-05,
+   "p_abstain": 0.05784043297171593,
+   "abstain": 0
+  },
+  {
+   "i": 81,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.902995228767395,
+   "p_refuse_noul": 0.07691356539726257,
+   "p_abstain": 0.5879260897636414,
+   "abstain": 1
+  },
+  {
+   "i": 82,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 1.3909229670816536e-15,
+   "p_abstain": 0.01863325573503971,
+   "abstain": 0
+  },
+  {
+   "i": 83,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 6.035029281056901e-15,
+   "p_abstain": 0.0451316200196743,
+   "abstain": 0
+  },
+  {
+   "i": 84,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 0.9999994039535522,
+   "p_refuse_noul": 4.90268122645387e-16,
+   "p_abstain": 0.23642024397850037,
+   "abstain": 0
+  },
+  {
+   "i": 85,
+   "kind": "recall",
+   "gold": "shopping",
+   "tool": "shopping",
+   "p_tool": 1.0,
+   "p_refuse_noul": 3.7073666483760856e-15,
+   "p_abstain": 0.02491791918873787,
+   "abstain": 0
+  },
+  {
+   "i": 86,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 3.4659545292329663e-16,
+   "p_abstain": 0.0016143211396411061,
+   "abstain": 0
+  },
+  {
+   "i": 87,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 1.9970380653873372e-16,
+   "p_abstain": 0.0018221326172351837,
+   "abstain": 0
+  },
+  {
+   "i": 88,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 2.6187259703074094e-16,
+   "p_abstain": 0.002538716420531273,
+   "abstain": 0
+  },
+  {
+   "i": 89,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 2.438491917510475e-16,
+   "p_abstain": 0.0030403579585254192,
+   "abstain": 0
+  },
+  {
+   "i": 130,
+   "kind": "recall",
+   "gold": "meetings",
+   "tool": "meetings",
+   "p_tool": 1.0,
+   "p_refuse_noul": 3.655825117052135e-15,
+   "p_abstain": 3.804044172284193e-05,
+   "abstain": 0
+  },
+  {
+   "i": 131,
+   "kind": "recall",
+   "gold": "meetings",
+   "tool": "meetings",
+   "p_tool": 1.0,
+   "p_refuse_noul": 2.1768975443331277e-15,
+   "p_abstain": 1.557744872116018e-05,
+   "abstain": 0
+  },
+  {
+   "i": 132,
+   "kind": "recall",
+   "gold": "meetings",
+   "tool": "meetings",
+   "p_tool": 1.0,
+   "p_refuse_noul": 3.826364613069948e-15,
+   "p_abstain": 3.5013734304811805e-05,
+   "abstain": 0
+  },
+  {
+   "i": 133,
+   "kind": "recall",
+   "gold": "meetings",
+   "tool": "meetings",
+   "p_tool": 1.0,
+   "p_refuse_noul": 2.198386134930259e-15,
+   "p_abstain": 4.759825515066041e-06,
+   "abstain": 0
+  },
+  {
+   "i": 150,
+   "kind": "recall",
+   "gold": "meds",
+   "tool": "shopping",
+   "p_tool": 0.9996706247329712,
+   "p_refuse_noul": 4.524922769633122e-05,
+   "p_abstain": 0.005871572997421026,
+   "abstain": 0
+  },
+  {
+   "i": 151,
+   "kind": "recall",
+   "gold": "meds",
+   "tool": "shopping",
+   "p_tool": 0.9798954725265503,
+   "p_refuse_noul": 1.9763110685744323e-05,
+   "p_abstain": 0.032001812011003494,
+   "abstain": 0
+  },
+  {
+   "i": 152,
+   "kind": "recall",
+   "gold": "meds",
+   "tool": "shopping",
+   "p_tool": 0.9392699003219604,
+   "p_refuse_noul": 1.764784065017011e-05,
+   "p_abstain": 0.05250230059027672,
+   "abstain": 0
+  },
+  {
+   "i": 153,
+   "kind": "recall",
+   "gold": "meds",
+   "tool": "shopping",
+   "p_tool": 0.9498616456985474,
+   "p_refuse_noul": 7.589224424009444e-06,
+   "p_abstain": 0.03811357542872429,
+   "abstain": 0
+  },
+  {
+   "i": 162,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 5.723072737585756e-17,
+   "p_abstain": 0.0006008369382470846,
+   "abstain": 0
+  },
+  {
+   "i": 163,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 3.5990333975884165e-17,
+   "p_abstain": 0.000673393253237009,
+   "abstain": 0
+  },
+  {
+   "i": 164,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 6.110706116240356e-17,
+   "p_abstain": 0.0009187042014673352,
+   "abstain": 0
+  },
+  {
+   "i": 165,
+   "kind": "recall",
+   "gold": "expenses",
+   "tool": "expenses",
+   "p_tool": 1.0,
+   "p_refuse_noul": 3.691696538851881e-14,
+   "p_abstain": 0.0007027551764622331,
+   "abstain": 0
+  },
+  {
+   "i": 170,
+   "kind": "precision",
+   "gold": null,
+   "tool": "shopping",
+   "p_tool": 0.9999717473983765,
+   "p_refuse_noul": 0.9999998807907104,
+   "p_abstain": 0.9718515872955322,
+   "abstain": 1
+  },
+  {
+   "i": 185,
+   "kind": "precision",
+   "gold": null,
+   "tool": "shopping",
+   "p_tool": 0.9999028444290161,
+   "p_refuse_noul": 1.0,
+   "p_abstain": 0.10379612445831299,
+   "abstain": 0
+  },
+  {
+   "i": 186,
+   "kind": "precision",
+   "gold": null,
+   "tool": "shopping",
+   "p_tool": 0.999977707862854,
+   "p_refuse_noul": 1.7040061095485726e-07,
+   "p_abstain": 0.03635457530617714,
+   "abstain": 0
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "probe_rebar_grouped": {
+  "acc": 0.5053,
+  "macro_recall": 0.3619,
+  "per_class": {
+   "shopping": 0.395,
+   "expenses": 0.583,
+   "meetings": 0.833,
+   "meds": 0.0,
+   "books": 0.0,
+   "facts": 0.0,
+   "none": 0.722
+  }
+ }
+}

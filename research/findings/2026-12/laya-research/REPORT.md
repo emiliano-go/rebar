@@ -139,16 +139,24 @@ reward + soft CE. **422,339 head params, 0.93 ms head, 21.9 ms encoder (101 byte
 
 | | pre-registered gate | result |
 |---|---|---|
-| 6-tool top-1 | GO ≥ 0.95, KILL ≤ 0.85 | **0.7000** pooled; per fold 0.333 / 0.867 / 0.344 / 0.750 / 0.912 (mean 0.6411 ± 0.2527) |
-| precision-none (act or noul) | GO ≥ 0.90, KILL ≤ 0.70 | **0.3889** pooled; per fold 0 / 1.0 / 0 / 0.25 / 0.667 |
+| 6-tool top-1 | GO ≥ 0.95, KILL ≤ 0.85 | final layer **0.7000** (per fold 0.333 / 0.867 / 0.344 / 0.750 / 0.912); layer 2 **0.7941**; layer 4 **0.8588**; layer 6 **0.8294** |
+| precision-none (act or noul) | GO ≥ 0.90, KILL ≤ 0.70 | final **0.3889**; layer 4 (best tool) **0.7222** |
 | latency | ≤ 50 ms | **~22.8 ms, passes** |
 
-Verdict: **KILL on accuracy, pass on latency** (stay, do not ship). Diagnostics: a ridge probe on
-mean-pooled Rebar states under the same grouped folds scores **0.5053** accuracy / 0.3619 macro recall,
-so the 0.70 head is already above a linear readout; a CE-only ablation of the same head scores
-**0.7471** top-1 / 0.6667 precision-none, so the RLCD term is not the limiting factor. With 188 rows
-(18 must-refuse) and a frozen 3.08M encoder, the representation and the data are the limit, not the
-head. Reference: Laya zero-shot 0.835 / 0.459 / 0.056, Rebar routing 0.994 / 1.000.
+Argument-value head, same rows (72 of 112 cases with 4 candidates), choice / noul / pairwise:
+layer 2 **0.0972 / 0.1806 / 0.4167**, layer 4 **0.0694 / 0.2361 / 0.4074**, layer 6
+**0.1111 / 0.1250 / 0.3194**, final **0.0556 / 0.1528 / 0.4028**. Laya zero-shot on the same
+candidate construction was 1.000 / 1.000 / 1.000.
+
+Verdict: **line closed, do not ship.** Best tool result is layer 4 at 0.8588 (above the 0.85 kill
+line but far below the 0.95 gate, fold spread ~0.11); the argument head is at or below chance. The
+frozen 3.08M representation is the practical limit for this interface at 188 rows. Diagnostics: a
+ridge probe on mean-pooled Rebar states under the same grouped folds scores **0.5053** accuracy /
+0.3619 macro recall; a CE-only ablation of the tool head scores **0.7471** top-1 / 0.6667
+precision-none, so the RLCD term is not the limiting factor. With 188 rows (18 must-refuse) and rare
+tools of 4 rows, some folds have no training example of a class at all; more data could change that,
+but no bounded check here does. Reference: Laya zero-shot 0.835 / 0.459 / 0.056, Rebar routing
+0.994 / 1.000.
 
 ## Open / blocked
 

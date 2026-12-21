@@ -1,0 +1,30 @@
+{
+ "2": {
+  "choice_top1": 0.0972,
+  "noul_top1": 0.1806,
+  "noul_pairwise": 0.4167,
+  "n": 72,
+  "wall_s": 46.3
+ },
+ "4": {
+  "choice_top1": 0.0694,
+  "noul_top1": 0.2361,
+  "noul_pairwise": 0.4074,
+  "n": 72,
+  "wall_s": 71.9
+ },
+ "6": {
+  "choice_top1": 0.1111,
+  "noul_top1": 0.125,
+  "noul_pairwise": 0.3194,
+  "n": 72,
+  "wall_s": 69.7
+ },
+ "final": {
+  "choice_top1": 0.0556,
+  "noul_top1": 0.1528,
+  "noul_pairwise": 0.4028,
+  "n": 72,
+  "wall_s": 57.0
+ }
+}
