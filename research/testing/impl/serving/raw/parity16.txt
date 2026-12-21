@@ -1,0 +1,4 @@
+== parity sessions=16 cap=64 max_new=16
+requests=16 rows=256 exact_sequences=16 differing=0
+max_logit_diff=5.531311e-5 argmax_flips=0
+serial_rows_per_s=207 batch_rows_per_s=1421

@@ -1,0 +1,27 @@
+### paired f32 n=8
+== parity sessions=8 cap=64 max_new=16
+requests=8 rows=128 exact_sequences=8 differing=0
+max_logit_diff=3.8146973e-5 argmax_flips=0
+serial_rows_per_s=719 batch_rows_per_s=2092
+### paired f32 n=16 cap16
+== parity sessions=16 cap=16 max_new=16
+requests=16 rows=256 exact_sequences=16 differing=0
+max_logit_diff=4.696846e-5 argmax_flips=0
+serial_rows_per_s=720 batch_rows_per_s=1796
+### paired f32 n=24
+== parity sessions=24 cap=64 max_new=16
+requests=24 rows=384 exact_sequences=24 differing=0
+max_logit_diff=5.722046e-5 argmax_flips=0
+serial_rows_per_s=749 batch_rows_per_s=3164
+### cost curve
+n wall_ms cpu_ms ms_per_row rows_per_s_cpu
+1 0.56 0.56 0.557 1795
+2 2.24 2.23 1.115 897
+4 3.31 3.30 0.824 1214
+8 4.38 4.35 0.543 1841
+16 6.17 6.12 0.383 2612
+24 6.88 6.83 0.285 3511
+32 9.15 9.09 0.284 3519
+48 10.71 10.64 0.222 4512
+64 14.17 14.08 0.220 4546
+rss_peak_kb 165464

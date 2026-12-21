@@ -333,4 +333,5 @@ fn tiny_index(order: usize, ways: usize, size: usize, vw: usize, val: IndexVal) 
 mod infer;
 mod kernels;
 mod load;
+mod serving;
 mod summary_index;

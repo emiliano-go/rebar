@@ -136,6 +136,8 @@ class RustDecoder:
         if int(self.lib.rb_vocab()) != VOCAB:
             raise RuntimeError("the library serves %d tokens, not %d"
                                % (int(self.lib.rb_vocab()), VOCAB))
+        self.weights_path = weights_path
+        self._serving = None
         self.geometry = dict(geometry or {"window": DEFAULT_WINDOW,
                                           "tile": DEFAULT_TILE,
                                           "band": DEFAULT_BAND})
@@ -189,6 +191,21 @@ class RustDecoder:
 
     def reset(self):
         self.lib.rb_reset(self.h)
+
+    def serving(self, **kw):
+        """The unified row-stream serving loop over this model's weights.
+
+        None when the library predates the `rb_serve_*` entry points; the
+        caller then keeps the serialized per-request path. The loop owns its
+        own decoder loaded from the same dump, so it never aliases this
+        handle's state - it costs one more copy of the weights, and only when
+        the serving path is actually requested.
+        """
+        if getattr(self.lib, "rb_serve_open", None) is None:
+            return None
+        if self._serving is None:
+            self._serving = ServingPool(self.lib, self.weights_path, **kw)
+        return self._serving
 
     def position(self):
         return int(self.lib.rb_position(self.h))
@@ -748,6 +765,10 @@ class Stepper:
     def configure(self, **kw):
         return self.dec.configure(**kw)
 
+    def serving(self, **kw):
+        """The unified row-stream loop, or None when the library has none."""
+        return self.dec.serving(**kw)
+
     def pick(self, token, mask=None):
         """Advance one byte and return (token, logprob) under `mask`."""
         return self.dec.step_pick([token], mask)
@@ -977,3 +998,141 @@ class PrefixCache:
         except Exception:
             pass
 
+
+
+class ServingPool:
+    """Many sessions, one band pass: the Rust unified row stream.
+
+    A step packs up to `cap` rows - the next decode byte of every admitted
+    session plus prefill tokens of queued ones, sliced at band edges - and
+    runs one forward for all of them, so the weights stream once per band
+    instead of once per byte. The loop schedules in Rust; this class only
+    moves requests in, logits rows out, and sampled bytes back.
+
+    It loads its own decoder from `weights_path` (the caller's handle is a
+    separate session), which is the price of not aliasing a raw pointer
+    across the FFI.
+    """
+
+    def __init__(self, lib, weights_path, cap=64, cap_interactive=25,
+                 cap_background=None, floor=8, fill=16):
+        self.lib = lib
+        self._open = _bind(lib, "rb_serve_open", [ctypes.c_char_p],
+                           ctypes.c_void_p)
+        if self._open is None:
+            raise RuntimeError("this Rust library has no row-stream serving")
+        self._free = _bind(lib, "rb_serve_free", [ctypes.c_void_p], None)
+        self._configure = _bind(
+            lib, "rb_serve_configure",
+            [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_uint32,
+             ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32], ctypes.c_int)
+        self._can_batch = _bind(lib, "rb_serve_can_batch", [ctypes.c_void_p],
+                               ctypes.c_int)
+        self._request = _bind(
+            lib, "rb_serve_request",
+            [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint16),
+             ctypes.c_size_t, ctypes.c_size_t, ctypes.c_int], ctypes.c_uint64)
+        self._feed = _bind(
+            lib, "rb_serve_feed",
+            [ctypes.c_void_p, ctypes.c_uint64, ctypes.c_uint16], ctypes.c_int)
+        self._finish = _bind(
+            lib, "rb_serve_finish", [ctypes.c_void_p, ctypes.c_uint64],
+            ctypes.c_int)
+        self._step = _bind(
+            lib, "rb_serve_step",
+            [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint64),
+             ctypes.POINTER(ctypes.c_float), ctypes.c_size_t], ctypes.c_int)
+        self._in_flight = _bind(lib, "rb_serve_in_flight", [ctypes.c_void_p],
+                               ctypes.c_uint32)
+        self._waiting = _bind(lib, "rb_serve_waiting", [ctypes.c_void_p],
+                             ctypes.c_uint32)
+        self._stats = _bind(
+            lib, "rb_serve_stats",
+            [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint64), ctypes.c_size_t],
+            ctypes.c_int)
+        self.h = self._open(weights_path.encode())
+        if not self.h:
+            raise RuntimeError("rb_serve_open refused %s" % weights_path)
+        self.cap = int(cap)
+        self.configure(cap=cap, cap_interactive=cap_interactive,
+                       cap_background=(cap_background
+                                       if cap_background is not None else cap),
+                       floor=floor, fill=fill)
+        self.vocab = VOCAB
+        self._ids = (ctypes.c_uint64 * self.cap)()
+        self._logits = (ctypes.c_float * (self.cap * self.vocab))()
+
+    def configure(self, cap=None, cap_interactive=None, cap_background=None,
+                  floor=None, fill=None):
+        """Set the loop's knobs; None keeps the current value."""
+        self.cap = int(cap if cap is not None else self.cap)
+        self._cap_i = int(cap_interactive if cap_interactive is not None
+                         else getattr(self, "_cap_i", min(25, self.cap)))
+        self._cap_b = int(cap_background if cap_background is not None
+                         else getattr(self, "_cap_b", self.cap))
+        self._floor = int(floor if floor is not None
+                         else getattr(self, "_floor", 8))
+        self._fill = int(fill if fill is not None
+                         else getattr(self, "_fill", 16))
+        rc = self._configure(self.h, self.cap, self._cap_i, self._cap_b,
+                             self._floor, self._fill)
+        if rc != 0:
+            raise RuntimeError("rb_serve_configure returned %d" % rc)
+
+    def can_batch(self):
+        return bool(self._can_batch(self.h)) if self._can_batch else False
+
+    def request(self, prompt, max_new=200, interactive=False):
+        """Enqueue one request; returns its id. `prompt` is the whole token
+        stream to prefill (EOT + text bytes + tool prefix for a chat turn)."""
+        ids = list(prompt)
+        buf = (ctypes.c_uint16 * len(ids))(*ids)
+        rid = int(self._request(self.h, buf, len(ids), int(max_new),
+                                1 if interactive else 0))
+        if rid == 0:
+            raise RuntimeError("rb_serve_request refused the prompt")
+        return rid
+
+    def feed(self, rid, tok):
+        if self._feed(self.h, int(rid), int(tok)) != 0:
+            raise RuntimeError("rb_serve_feed refused request %d" % rid)
+
+    def finish(self, rid):
+        return int(self._finish(self.h, int(rid)))
+
+    def step(self):
+        """One band pass: [(request id, logits row)] for every request that
+        finished a token or a prompt."""
+        n = int(self._step(self.h, self._ids, self._logits, self.cap))
+        if n < 0:
+            raise RuntimeError("rb_serve_step failed")
+        v = self.vocab
+        return [(int(self._ids[k]), self._logits[k * v:(k + 1) * v])
+                for k in range(n)]
+
+    def in_flight(self):
+        return int(self._in_flight(self.h)) if self._in_flight else 0
+
+    def waiting(self):
+        return int(self._waiting(self.h)) if self._waiting else 0
+
+    def stats(self):
+        """steps, rows, decode rows, prefill rows, admitted, finished,
+        emitted, max rows in one step."""
+        out = (ctypes.c_uint64 * 8)()
+        if self._stats is None or self._stats(self.h, out, 8) != 0:
+            return {}
+        keys = ("steps", "rows", "decode_rows", "prefill_rows", "admitted",
+                "finished", "emitted", "max_rows")
+        return dict(zip(keys, (int(v) for v in out)))
+
+    def close(self):
+        if getattr(self, "h", None):
+            self._free(self.h)
+            self.h = None
+
+    def __del__(self):
+        try:
+            self.close()
+        except Exception:
+            pass
