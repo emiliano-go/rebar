@@ -258,6 +258,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/procedural_answer_test.py` | changed since it was recorded: PROCEDURAL-ANSWER-DONE fails=0 | - |
 | `tool_system/procedural_memory_test.py` | changed since it was recorded: FAILS: 0 | Procedural memory: a named set of steps, related to the tools it uses. |
 | `tool_system/provenance_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): PROVENANCE-OK | Opt-in Provenance tags on ToolCtl results. |
+| `tool_system/ptr_memory_test.py` | not recorded | Unit tests for the external pointer-copy memory (no model, no data). |
 | `tool_system/qa_aggregate_test.py` | not recorded | Cross-session aggregation: each case names the general mechanism it pins. |
 | `tool_system/qa_bench_test.py` | not recorded | qa_bench gates: scoring math, protocol rules, isolation, determinism. |
 | `tool_system/qa_memory_test.py` | changed since it was recorded: QA-MEMORY-OK | Personal-memory reader: grounded spans, dated reasoning, abstention. |
@@ -443,7 +444,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-428 files: 18 clean, 0 not clean, 0 skipped, 190 changed since recorded, 160 never recorded, 60 recorded by the sibling package.
+429 files: 18 clean, 0 not clean, 0 skipped, 190 changed since recorded, 161 never recorded, 60 recorded by the sibling package.
 
 4 of the 18 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

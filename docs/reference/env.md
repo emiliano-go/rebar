@@ -38,6 +38,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_BASE_DATE` | `-` | `organ/answer_plan.py` | The day relative dates resolve against (today, tomorrow, weekday names). Unset is the real today; the suite runner pins it so date arithmetic is deterministic under test. |
 | `REBAR_BENCH_DIR` | `-` | `tool_system/bench.py` | Scratch directory the benchmark families write their archives into. Unset is a fresh temporary directory. |
 | `REBAR_BFCL_PLAN_STATE` | `0` | `tool_system/bfcl_official.py` | 1 enables capability-aligned clause decomposition in BFCL multi-turn (default 0). |
+| `REBAR_BFCL_PTRMEM` | `-` | `tool_system/bfcl_official.py` | 1 enables pointer-copy memory on the BFCL harness; default off (measured regression). |
 | `REBAR_BIND_HOST` | `-` | `tool_system/server_mode.py` | Alias for REBAR_API_HOST. |
 | `REBAR_BOOKS` | `-` | `tool_system/mathbooks_test.py` | Directory of real books the mathbooks battery reads. Unset is ~/Documents/Books; absent, those cases defer. |
 | `REBAR_CANONICAL_TEMPLATES` | `-` | `organ/decoder_meta.py` | Path to a JSON list (or {templates:[...]}) overriding the canonical templates read from training/intent_data.py; a path that does not exist falls back to that file. |
@@ -163,6 +164,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_LME_JUDGE_RETRIES` | `2` | `tool_system/lme_judge.py` | Retries on a judge transport error (default 2). |
 | `REBAR_LME_JUDGE_TIMEOUT` | `60` | `tool_system/lme_judge.py` | Judge request timeout in seconds (default 60). |
 | `REBAR_LME_POOL` | `reuse` | `tool_system/qa_bench.py` | LME benchmark worker pool mode: reuse (default) keeps worker interpreters across cases; spawn or forkserver select strict per-case isolation. |
+| `REBAR_LME_PTRMEM` | `-` | `tool_system/longmemeval_run.py` | 1 enables pointer-copy memory on the LongMemEval harness; default off (measured no transfer). |
 | `REBAR_LME_SINGLE_DATE` | `1` | `tool_system/longmemeval_run.py` | 1 (default) runs the LME tool server against one base date per case; 0 restores a server restart per session date. |
 | `REBAR_LME_TRACE_OUT` | `-` | `tool_system/lme_evidence_probe.py` | Path where the LME evidence probe's trace hook writes per-turn context-package rows; set by the probe, unset disables tracing. |
 | `REBAR_LME_WORK` | `-` | `tool_system/longmemeval_run.py` | Scratch root for LongMemEval case workspaces; unset uses a unique TMPDIR subdirectory. |
@@ -280,6 +282,14 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_PROCESS_EXPLAIN` | `1` | `organ/consumer/consumer_extract.py` | 0 turns off the consumer's process route (a walk-through plus diagram for 'how does X work'); unset leaves it on. |
 | `REBAR_PROVENANCE` | `-` | `tool_system/bfcl_run.py` | 1 tags a ToolCtl result with a `provenance` map naming the stage that decided the route, action, fields and gate, and attaches the provenance record to an answer; unset leaves results unchanged, and the tag never changes the answer. |
 | `REBAR_PROXY_TOKEN` | `-` | `tool_system/api_core.py` | Shared secret the dashboard proxy presents to assert a browser user's identity (X-Rebar-User). Unset means only Authorization headers identify a caller, and the assertion is read only from a peer in REBAR_TRUSTED_PROXIES. |
+| `REBAR_PTRMEM` | `-` | `tool_system/ptr_memory.py` | 1 enables the opt-in pointer-copy memory prior in the LME/BFCL harnesses; unset keeps it off. The measured LME/BFCL wiring did not transfer (see research/wire-memory/REPORT.md). |
+| `REBAR_PTRMEM_BETA` | `-` | `tool_system/ptr_memory.py` | Copy weight for the pointer-copy logit prior; default 3.0. |
+| `REBAR_PTRMEM_FALLBACK` | `-` | `tool_system/longmemeval_run.py` | Pointer-copy fallback mode; `off` reports only, `warn` is the opt-in override. Default off. |
+| `REBAR_PTRMEM_K` | `-` | `tool_system/ptr_memory.py` | Recall budget for the pointer-copy memory prior; default 2. |
+| `REBAR_PTRMEM_MAX_BYTES` | `-` | `tool_system/ptr_memory.py` | Maximum bytes completed by pointer-copy `complete()`; default 24. |
+| `REBAR_PTRMEM_MIN_LEN` | `-` | `tool_system/ptr_memory.py` | Shortest accepted suffix match for the pointer-copy guard; default 8 bytes. |
+| `REBAR_PTRMEM_MIN_SHARE` | `-` | `tool_system/ptr_memory.py` | Top continuation vote-share threshold for the pointer-copy guard; default 0.5. |
+| `REBAR_PTRMEM_MIN_VOTES` | `-` | `tool_system/ptr_memory.py` | Minimum votes behind the top continuation for the pointer-copy guard; default 2. |
 | `REBAR_RATE_BURST` | `60` | `tool_system/api_core.py` | Burst allowance for the rate limiter. |
 | `REBAR_RATE_PER_MIN` | `240` | `tool_system/api_core.py` | Sustained requests per minute per key. |
 | `REBAR_REASON` | `-` | `tools/learn_cmd_reason.py` | 1 lets a trace-trained decoder arm reason over the whole turn before splitting (tools/learn_cmd.py _reason_split/_reason_single): compound tails split into canonical parts, same-tool tails stay whole for the plan layer, singles intercept only when unrouted or negation-cued, echo-guarded. Needs REBAR_CONSTRAIN=0 and a trace arm (research/THINK.md). |
@@ -411,4 +421,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-402 variables.
+412 variables.
