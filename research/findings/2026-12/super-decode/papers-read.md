@@ -2678,3 +2678,19 @@ Query: hierarchical speculative decoding. IDs, dates, titles; abstracts in `data
 | 2611.33004 | 2026-11-24 | LEGOSpec: A Composable and Efficient Framework for Speculative Draft Design and Training |
 | 2610.13708 | 2026-10-09 | Adaptive DHiSparse: Speculative Decoding over a Load-Adaptive KV Hierarchy |
 | 2610.13506 | 2026-10-09 | Lossless Inference Acceleration for ASR via EAGLE-Style Speculative Decoding |
+
+
+## Cycle 81 fresh ingestion (8 papers, 3 within 6 months)
+
+Query: tree attention speculative. The older ones are cited background only; abstracts in `data/arxiv-cycle81.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.26162 | 2026-12-16 | Ocyroe: Learning and Verifying Draft Trees for Long-Horizon Speculative Decoding |
+| 2611.32855 | 2026-11-24 | Speculative Decoding for Semantic-ID-Based Generative Recommendations |
+| 2609.02897 | 2026-07-03 | Margins, Not Windows: Training-Free Per-Step Lossy Speculative Decoding |
+| 2604.14682 | 2026-04-16 | Acceptance Dynamics Across Cognitive Domains in Speculative Decoding |
+| 2508.08192 | 2025-08-11 | Efficient Speculative Decoding for Llama at Scale: Challenges and Solutions |
+| 2505.20776 | 2025-05-27 | SpecExtend: A Drop-in Enhancement for Speculative Decoding of Long Sequences |
+| 2502.17421 | 2025-02-24 | LongSpec: Long-Context Lossless Speculative Decoding with Efficient Drafting and Verification |
+| 2409.10644 | 2024-09-16 | Improving Multi-candidate Speculative Decoding |
