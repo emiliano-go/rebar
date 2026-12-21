@@ -2694,3 +2694,21 @@ Query: tree attention speculative. The older ones are cited background only; abs
 | 2505.20776 | 2025-05-27 | SpecExtend: A Drop-in Enhancement for Speculative Decoding of Long Sequences |
 | 2502.17421 | 2025-02-24 | LongSpec: Long-Context Lossless Speculative Decoding with Efficient Drafting and Verification |
 | 2409.10644 | 2024-09-16 | Improving Multi-candidate Speculative Decoding |
+
+
+## Cycle 82 fresh ingestion (10 recent, 0 background)
+
+Query: multi-token prediction speculative decoding. Only the recent ones count as fresh; older are cited background. IDs and titles; abstracts in `data/arxiv-cycle82.json`.
+
+| ID | Date | Role | Title |
+|---|---|---|---|
+| 2612.19421 | 2026-12-11 | fresh | Coherent Parallel Drafting for Speculative Decoding in Looped Language Models |
+| 2612.05507 | 2026-12-03 | fresh | VAI-1.3: Sovereign Vietnamese LLMs through Frontier-Scale Post-Training |
+| 2611.37561 | 2026-11-27 | fresh | DMTP: A Better First Token for Block Drafting via MTP |
+| 2611.34092 | 2026-11-25 | fresh | Improving Tail-Augmented Speculative Drafting with Hidden State Mixing and Gradient Detach |
+| 2611.28227 | 2026-11-20 | fresh | Feedback Shortcut: Speculative Decoding for Latent Feedback Transformers |
+| 2611.25813 | 2026-11-19 | fresh | Efficient and Robust Drafting with Multi-Token Prediction |
+| 2611.07542 | 2026-11-05 | fresh | FlashOffloading: Low-Latency KV Cache Offloading for Long-Context LLM Serving |
+| 2611.02780 | 2026-11-02 | fresh | Breaking Temporal Evidence Myopia: Lookahead Prediction-Guided Adaptive Visual Refocusing for Interleaved Multimodal Rea |
+| 2610.38331 | 2026-10-28 | fresh | Multi-Token Prediction Done Right |
+| 2610.28559 | 2026-10-20 | fresh | Large Flow Language Models |
