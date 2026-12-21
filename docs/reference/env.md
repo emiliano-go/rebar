@@ -162,6 +162,8 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_LME_JUDGE_MODEL` | `OFFICIAL_MODEL_ZOO["gpt-4o"][0]` | `tool_system/lme_judge.py` | Judge model id for the api backend; default is the official gpt-4o-2024-08-06. |
 | `REBAR_LME_JUDGE_RETRIES` | `2` | `tool_system/lme_judge.py` | Retries on a judge transport error (default 2). |
 | `REBAR_LME_JUDGE_TIMEOUT` | `60` | `tool_system/lme_judge.py` | Judge request timeout in seconds (default 60). |
+| `REBAR_LME_POOL` | `reuse` | `tool_system/qa_bench.py` | LME benchmark worker pool mode: reuse (default) keeps worker interpreters across cases; spawn or forkserver select strict per-case isolation. |
+| `REBAR_LME_SINGLE_DATE` | `1` | `tool_system/longmemeval_run.py` | 1 (default) runs the LME tool server against one base date per case; 0 restores a server restart per session date. |
 | `REBAR_LME_TRACE_OUT` | `-` | `tool_system/lme_evidence_probe.py` | Path where the LME evidence probe's trace hook writes per-turn context-package rows; set by the probe, unset disables tracing. |
 | `REBAR_LME_WORK` | `-` | `tool_system/longmemeval_run.py` | Scratch root for LongMemEval case workspaces; unset uses a unique TMPDIR subdirectory. |
 | `REBAR_LOCAL_AUTH` | `-` | `tool_system/api_post.py` | 1 enables the passwordless local login (POST /v1/rebar/auth/local) from the loopback hop; off by default. |
@@ -409,4 +411,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-400 variables.
+402 variables.
