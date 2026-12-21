@@ -397,3 +397,10 @@ Cycle 35: ranked the integer-dot outcomes by decision value (finding 35). e2e ga
 - J1 and J2 pass. J3 >= 3,000 at n >= 24 under load; 2,680 at cap64 sits just below.
 - Magnitude correction: the 10-18x projection was too high; measured 7.0x.
 - Next high-upside step named by the test: **attention is serial per row (~0.6 ms/step)** - batch the attention sweep across rows (band-major), then the remaining residuals: the Python hook covers only decode_many, and only the base checkpoint path batches.
+
+
+---
+
+# Cycle 39: residual arithmetic of the validated serving loop
+
+From the measured loop: 2,680 rows/s at 48.3 rows/step -> **step = 18.0 ms**. The 64-row kernel is 10.1 ms, so **7.9 ms (44%) of the step is outside the kernel**. Implication for the attention-batching test: to move rows/s by >=5% it must remove >=0.9 ms/step. If attention is only ~0.6 ms/step, the expected gain is ~3.3% and the >=5% bar would fail - so the test's own numbers already bracket the outcome. The larger residual (the ~8 ms outside the kernel) is the next target after attention, and it needs step-level instrumentation (Python hook, KV handling, prefill mixing) to decompose. No new claims beyond this arithmetic.
