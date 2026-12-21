@@ -1,0 +1,12 @@
+f32         T= 1  prefill     4236 tok/s (1.00x)  decode     1179 tok/s (1.00x)  RSS 19.9 MB
+f16-all     T= 1  prefill     2996 tok/s (0.71x)  decode     3201 tok/s (2.72x)  RSS 14.2 MB
+f16-matvec  T= 1  prefill     3389 tok/s (0.80x)  decode     3036 tok/s (2.58x)  RSS 14.1 MB
+f32         T= 4  prefill     4878 tok/s (1.00x)  decode     3614 tok/s (1.00x)  RSS 20.5 MB
+f16-all     T= 4  prefill     3691 tok/s (0.76x)  decode     3893 tok/s (1.08x)  RSS 14.2 MB
+f16-matvec  T= 4  prefill     1878 tok/s (0.38x)  decode     4299 tok/s (1.19x)  RSS 14.1 MB
+f32         T= 8  prefill     2688 tok/s (1.00x)  decode      392 tok/s (1.00x)  RSS 20.7 MB
+f16-all     T= 8  prefill     1779 tok/s (0.66x)  decode      387 tok/s (0.99x)  RSS 14.3 MB
+f16-matvec  T= 8  prefill     1430 tok/s (0.53x)  decode      600 tok/s (1.53x)  RSS 14.1 MB
+f32         T=16  prefill     4788 tok/s (1.00x)  decode     1349 tok/s (1.00x)  RSS 20.8 MB
+f16-all     T=16  prefill     2687 tok/s (0.56x)  decode     1458 tok/s (1.08x)  RSS 14.3 MB
+f16-matvec  T=16  prefill     1774 tok/s (0.37x)  decode     1506 tok/s (1.12x)  RSS 14.2 MB

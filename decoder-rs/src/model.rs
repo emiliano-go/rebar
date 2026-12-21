@@ -335,6 +335,18 @@ pub enum Job {
         lo: usize,
         hi: usize,
     },
+    /// The same row range of a matrix product, with the weights stored as
+    /// halves: `wh` is the f16 copy the job reads.
+    MatmatF16 {
+        xt: usize,
+        nt: usize,
+        wh: usize,
+        out_n: usize,
+        in_n: usize,
+        out: usize,
+        lo: usize,
+        hi: usize,
+    },
     Gemm {
         x: usize,
         nt: usize,

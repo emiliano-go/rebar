@@ -17,15 +17,102 @@ struct Geometry {
     index_ways: usize,
 }
 
-impl Decoder {
-    pub fn load(path: &str) -> Result<Decoder, String> {
-        let f16_mode = std::env::var("REBAR_RS_F16")
-            .map(|v| v == "1" || v == "true")
-            .unwrap_or(false);
+/// Which weight groups a load narrows to f16, and whether the f32 masters
+/// survive alongside them.
+///
+/// The groups exist so the precision choice can be mixed instead of
+/// all-or-nothing: the embedding (the lookup table and the tied output head)
+/// is the most quality-sensitive tensor, so it can be narrowed on its own
+/// while the trunk stays f32, or the trunk can be narrowed while the
+/// embedding keeps its exact master.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct F16Cfg {
+    pub emb: bool,
+    pub blocks: bool,
+    pub pool: bool,
+    pub slow: bool,
+    pub keep_masters: bool,
+}
+
+impl F16Cfg {
+    pub(super) const OFF: F16Cfg = F16Cfg {
+        emb: false,
+        blocks: false,
+        pool: false,
+        slow: false,
+        keep_masters: false,
+    };
+
+    #[allow(dead_code)]
+    pub(super) fn all(keep_masters: bool) -> F16Cfg {
+        F16Cfg {
+            emb: true,
+            blocks: true,
+            pool: true,
+            slow: true,
+            keep_masters,
+        }
+    }
+
+    pub(super) fn any(&self) -> bool {
+        self.emb || self.blocks || self.pool || self.slow
+    }
+
+    /// `REBAR_RS_F16` selects the groups, `REBAR_RS_F16_KEEP_MASTERS` keeps
+    /// the f32 copies. `1`/`true`/`all` is the global mode; `mixed` narrows
+    /// only the embedding (the priority tensor); `blocks` narrows the trunk
+    /// and leaves the embedding exact; a comma list (`emb,pool`) picks groups
+    /// by name for measurement.
+    fn from_env() -> F16Cfg {
         let keep_masters = std::env::var("REBAR_RS_F16_KEEP_MASTERS")
             .map(|v| v == "1" || v == "true")
             .unwrap_or(false);
-        Decoder::load_with_masters(path, f16_mode, keep_masters)
+        let raw = std::env::var("REBAR_RS_F16").unwrap_or_default();
+        F16Cfg::parse(&raw, keep_masters)
+    }
+
+    /// The group list `REBAR_RS_F16` names, without touching the environment.
+    pub(super) fn parse(raw: &str, keep_masters: bool) -> F16Cfg {
+        let mut cfg = F16Cfg {
+            keep_masters,
+            ..F16Cfg::OFF
+        };
+        for part in raw.split(',').map(|p| p.trim().to_ascii_lowercase()) {
+            match part.as_str() {
+                "" | "0" | "false" | "off" => {}
+                "1" | "true" | "all" | "global" => {
+                    cfg.emb = true;
+                    cfg.blocks = true;
+                    cfg.pool = true;
+                    cfg.slow = true;
+                }
+                // Row-count-adaptive: every group in halves, masters kept so
+                // a call past the crossover can still run the f32 kernels.
+                "auto" | "adaptive" => {
+                    cfg.emb = true;
+                    cfg.blocks = true;
+                    cfg.pool = true;
+                    cfg.slow = true;
+                    cfg.keep_masters = true;
+                }
+                "mixed" | "priority" | "emb" | "embedding" => cfg.emb = true,
+                "blocks" | "trunk" => {
+                    cfg.blocks = true;
+                    cfg.pool = true;
+                    cfg.slow = true;
+                }
+                "pool" => cfg.pool = true,
+                "slow" => cfg.slow = true,
+                _ => {}
+            }
+        }
+        cfg
+    }
+}
+
+impl Decoder {
+    pub fn load(path: &str) -> Result<Decoder, String> {
+        Decoder::load_with_cfg(path, F16Cfg::from_env())
     }
 
     /// `load` with the f16 choice explicit. The environment is process-wide
@@ -36,7 +123,7 @@ impl Decoder {
         let keep_masters = std::env::var("REBAR_RS_F16_KEEP_MASTERS")
             .map(|v| v == "1" || v == "true")
             .unwrap_or(false);
-        Decoder::load_with_masters(path, f16_mode, keep_masters)
+        Decoder::load_with_cfg(path, if f16_mode { F16Cfg::all(keep_masters) } else { F16Cfg::OFF })
     }
 
     /// [`load_with`](Self::load_with) plus the f16 master choice: when
@@ -44,11 +131,9 @@ impl Decoder {
     /// instead of dropped, so a caller can materialize effective weights. The
     /// arithmetic path is unchanged either way - f16 kernels still read the
     /// f16 copies - so this trades memory for inspectability, not accuracy.
-    pub(super) fn load_with_masters(
-        path: &str,
-        f16_mode: bool,
-        keep_masters: bool,
-    ) -> Result<Decoder, String> {
+    pub(super) fn load_with_cfg(path: &str, f16: F16Cfg) -> Result<Decoder, String> {
+        let f16_mode = f16.any();
+        let keep_masters = f16.keep_masters;
         let mut w = Weights::load(path)?;
         let d = w.find("emb.weight").map(|t| t.dims[1]).ok_or("no emb")?;
         let vocab = w.find("emb.weight").map(|t| t.dims[0]).ok_or("no emb")?;
@@ -64,7 +149,7 @@ impl Decoder {
         // Tensors are moved, not copied: copying them left the parsed dump
         // and the decoder's own weights alive together, which was the peak.
         let emb = w.take_owned("emb.weight");
-        let emb_h = if f16_mode { Some(to_half(&emb)) } else { None };
+        let emb_h = if f16.emb { Some(to_half(&emb)) } else { None };
         let mut blocks = Vec::new();
         let mut li = 0;
         while w.has(&format!("blocks.{li}.qkv.weight")) {
@@ -105,7 +190,7 @@ impl Decoder {
                     0.0
                 },
             };
-            if f16_mode {
+            if f16.blocks {
                 b.qkv_h = Some(to_half(&b.qkv));
                 b.out_h = Some(to_half(&b.out));
                 b.w1_h = Some(to_half(&b.w1));
@@ -140,8 +225,8 @@ impl Decoder {
         if heads * hd != d {
             return Err(format!("{heads} heads of {hd} do not make {d}"));
         }
-        let pool = Decoder::load_pool(&mut w, f16_mode, layers)?;
-        let slow = Decoder::load_slow(&mut w, f16_mode)?;
+        let pool = Decoder::load_pool(&mut w, f16.pool, layers)?;
+        let slow = Decoder::load_slow(&mut w, f16.slow)?;
         let ptr = Decoder::load_pointer(&mut w, d)?;
         let copy_gate = Decoder::load_copy_gate(&mut w, d)?;
         let (engram, res_engram) = Decoder::load_engrams(&mut w, d)?;

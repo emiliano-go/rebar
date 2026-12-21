@@ -1,0 +1,7 @@
+window           128
+load             13.1 ms
+prefill          2048 bytes  683.6 ms  = 0.334 ms/byte  (2996 tok/s, batched, warm)
+prefill cold     2048 bytes  670.0 ms  = 0.327 ms/byte
+decode           128 bytes  54.6 ms  = 0.427 ms/byte  (2342 tok/s)
+resident         14.0 MB (VmHWM)
+prefill/decode   1.28x per byte
