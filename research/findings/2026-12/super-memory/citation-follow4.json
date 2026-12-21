@@ -1,0 +1,110 @@
+[
+ {
+  "seed": "2610.16035",
+  "id": "2606.07923",
+  "title": "Larch: Learned Query Optimization for Semantic Predicates",
+  "date": "2026-06-06"
+ },
+ {
+  "seed": "2610.16035",
+  "id": "2509.02896",
+  "title": "Cut Costs, Not Accuracy: LLM-Powered Data Processing with Guarantees",
+  "date": "2025-09-02"
+ },
+ {
+  "seed": "2610.16035",
+  "id": "2508.07675",
+  "title": "Semantic Caching for Low-Cost LLM Serving: From Offline Learning to Online Adaptation",
+  "date": "2025-08-11"
+ },
+ {
+  "seed": "2610.16035",
+  "id": "2507.06515",
+  "title": "QUEST: Query Optimization in Unstructured Document Analysis",
+  "date": "2025-07-01"
+ },
+ {
+  "seed": "2610.16035",
+  "id": "2503.19786",
+  "title": "Gemma 3 Technical Report",
+  "date": "2025-03-25"
+ },
+ {
+  "seed": "2610.16035",
+  "id": "2408.14717",
+  "title": "Text2SQL is Not Enough: Unifying AI and Databases with TAG",
+  "date": "2024-08-27"
+ },
+ {
+  "seed": "2610.16035",
+  "id": "2407.21783",
+  "title": "The Llama 3 Herd of Models",
+  "date": "2024-07-31"
+ },
+ {
+  "seed": "2610.16035",
+  "id": "2407.09522",
+  "title": "UQE: A Query Engine for Unstructured Databases",
+  "date": "2024-06-23"
+ },
+ {
+  "seed": "2610.16035",
+  "id": "2308.03424",
+  "title": "CAESURA: Language Models as Multi-Modal Query Planners",
+  "date": "2023-08-07"
+ },
+ {
+  "seed": "2610.16035",
+  "id": "2304.09433",
+  "title": "Language Models Enable Simple Systems for Generating Structured Views of Heterogeneous Data Lakes",
+  "date": "2023-04-19"
+ },
+ {
+  "seed": "2610.16035",
+  "id": "2111.09543",
+  "title": "DeBERTaV3: Improving DeBERTa using ELECTRA-Style Pre-Training with Gradient-Disentangled Embedding Sharing",
+  "date": "2021-11-18"
+ },
+ {
+  "seed": "2610.16035",
+  "id": "2006.03654",
+  "title": "DeBERTa: Decoding-enhanced BERT with Disentangled Attention",
+  "date": "2020-06-05"
+ },
+ {
+  "seed": "2610.16035",
+  "id": "2004.00827",
+  "title": "Approximate selection with guarantees using proxies",
+  "date": "2020-04-02"
+ },
+ {
+  "seed": "2610.16035",
+  "id": "1908.10084",
+  "title": "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",
+  "date": "2019-08-14"
+ },
+ {
+  "seed": "2610.16035",
+  "id": "1706.04599",
+  "title": "On Calibration of Modern Neural Networks",
+  "date": "2017-06-14"
+ },
+ {
+  "seed": "2610.16035",
+  "id": "1704.05426",
+  "title": "A Broad-Coverage Challenge Corpus for Sentence Understanding through Inference",
+  "date": "2017-04-18"
+ },
+ {
+  "seed": "2610.16035",
+  "id": "1509.01626",
+  "title": "Character-level Convolutional Networks for Text Classification",
+  "date": "2015-09-04"
+ },
+ {
+  "seed": "2610.16035",
+  "id": "1508.05326",
+  "title": "A large annotated corpus for learning natural language inference",
+  "date": "2015-08-21"
+ }
+]
