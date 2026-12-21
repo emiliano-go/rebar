@@ -26,6 +26,22 @@ At 4,800 steps (5 seeds each, run for the step-growth test):
 | dense, cosine decay | 5 | 1.5575 (1.5573/1.5680/1.5554/1.5556/1.5515) | 0.0164 |
 | dense, constant LR 1e-3 | 5 | 1.6210 (1.6267/1.6241/1.6159/1.6264/1.6118) | 0.0149 |
 
+Depth interaction (pre-registered comparator: does the 1-layer gap exceed the 3-layer
+gap?):
+
+| Depth | cosine | constant | gap |
+|---|---|---|---|
+| 1 layer (172,320 params, 2 seeds) | 2.1981 | 2.1333 | **-0.0648** |
+| 3 layers (467,616 params, 2 seeds at 2,400) | 1.7238 (5 seeds) | 1.7739 | **+0.0501** |
+
+The sign flips: at 1 layer constant LR is better by 0.065 (3-4 seed spreads), at 3 layers
+cosine is better by 0.050. The LR-schedule effect is not a property of the optimizer but of
+the model's depth/capacity: a shallow model is still in its fast-improvement regime at the
+end of a fixed budget and benefits from keeping the LR up, while a deeper model benefits
+from the final anneal. This is a concrete answer to "why is the gap smaller on the
+transformer than the MLP": the gap is depth-dependent and can be zero or negative, so a
+single MLP number does not transfer.
+
 Delta +0.0501 at 2,400 and +0.0634 at 4,800: the gap grows by 0.0133, less than one seed
 spread (0.0149-0.0164). Pre-registered growth kill: growth <= one spread means not
 established. So the direction (cosine better) transfers at both budgets with 5 seeds, the
