@@ -918,3 +918,17 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - Pre-registered rule unchanged: KEEP if <=3.3235 (beats mtp_hier 3.3735 by >=0.05); KILL if >=3.4235 or inside the seed spread. No verdict yet.
 - Fresh ingestion: 8 recent (all within 6 months) and 0 background recorded (data/arxiv-cycle83b.json).
 - Citation follow (Semantic Scholar): citation follow failed: HTTP Error 404: Not Found.
+
+
+---
+
+# Cycle 85: gated hierarchical head FINAL - KILLED by the pre-registered rule
+
+| arm | mean BPB | spread | delta vs dense |
+|---|---|---|---|
+| dense | 3.5332 | 0.1146 | 0 |
+| mtp_hier | 3.3735 | 0.0469 | -0.1598 |
+| mtp_hier_g | 3.4269 | 0.0681 | -0.1063 |
+
+- The script's generic verdict says KEEP vs dense, but the PRE-REGISTERED rule for this variant was against mtp_hier: KEEP if <=3.3235, KILL if >=3.4235 or inside the spread. 3.4269 >= 3.4235 -> **KILL**. The learned gate is 0.0534 BPB worse than the plain hierarchical coupling, so the gate variant is closed and mtp_hier (3.3735) remains the best training-time mechanism.
+- Fresh ingestion: the arXiv query timed out this cycle, so no new papers were recorded (residual). Citation follow could not run without a fresh source.
