@@ -1,0 +1,8 @@
+{
+ "softmax_us": 2422.5,
+ "linear_us": 327.1,
+ "speedup": 7.41,
+ "attention_share": "8-12%",
+ "step_gain_at_speedup": "6.9-10.4%",
+ "verdict": "KEEP"
+}

@@ -1806,3 +1806,14 @@ READING: the LR-decay direction transfers (cosine > constant) but the magnitude 
 
 - Fresh ingestion for a new direction: 20 recent state-space-model inference papers recorded (data/arxiv-cycle159.json). Citation follow (2612.26350): 20 references, 20 arXiv IDs.
 - No new runnable pre-registered test is opened this cycle; the SSM direction is recorded for a future scan, not designed-only filler.
+
+
+---
+
+# Cycle 160: linear-attention decode-step probe (speed KEEP, quality open)
+
+- Probe (prototypes/super-decode/linear-attn, R=48 H=4 W=128 D=32, numpy 1 thread, median of 500): window-128 softmax step 2,422.5 us vs incremental linear state (update + read) 327.1 us -> **7.41x** faster.
+- Modeled step gain with the measured attention share (8-12%): **6.9-10.4%**, above the pre-registered 5% bar -> speed verdict KEEP.
+- Cross-check: the probe's softmax step (2.42 ms) matches the real attention segment measured in the decoder (2.41-3.08 ms), so the probe is not a toy outlier.
+- QUALITY IS THE OPEN BLOCKER: a fixed linear state loses exact windowed recall. The next test must be a hybrid (linear state + local window) on the battery, pre-registered: KEEP only if the battery is unchanged and the step gain stays >=5%; KILL on any recall regression.
+- Fresh ingestion: 20 recent linear-attention decode papers recorded (data/arxiv-cycle160.json). Citation follow (2612.26350): 20 references, 20 arXiv IDs.
