@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.30508",
+  "title": "Sample the Order, Not the Token: Test-Time Scaling for Masked Diffusion Language Models",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30417",
+  "title": "DiffAR: Intra-Block Autoregressive Decoding for Efficient Diffusion Language Models",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.28745",
+  "title": "Two-Stage Hidden-State Safety Monitoring for Masked Diffusion Language Models",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.26721",
+  "title": "Remask to Repair: Efficient Test-Gated Edit-First Code Repair for Diffusion and Autoregressive Models",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.26432",
+  "title": "Auxiliary Tasks for Mitigating Shortcut Learning in Autoregressive and Diffusion Language Models",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.24815",
+  "title": "Don't Restart the Loop: Carrying State in Looped Diffusion Language Models",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.23085",
+  "title": "Reasoning Without Generation: Constraint Solving with a Frozen Decision Model and a Symbolic Controller",
+  "published": "2026-12-13"
+ },
+ {
+  "id": "2612.20394",
+  "title": "SHORE: Parallel Decoding of Masked Diffusion LLMs under Spatial Uncertainty",
+  "published": "2026-12-13"
+ },
+ {
+  "id": "2612.18366",
+  "title": "DADR: Dependence-Aware Drafting and Revision for Sampling Text from Masked Diffusion Language Models",
+  "published": "2026-12-11"
+ },
+ {
+  "id": "2612.16095",
+  "title": "Teaching Masked Diffusion Language Models to Say Nothing",
+  "published": "2026-12-10"
+ },
+ {
+  "id": "2612.14222",
+  "title": "From Coupling to Adaptation: Proxy Guided Test-Time Decoding for Masked Diffusion Language Models",
+  "published": "2026-12-09"
+ },
+ {
+  "id": "2612.09434",
+  "title": "RIPPLE: Exploiting Token Stability Propagation for Efficient Diffusion LLM Decoding",
+  "published": "2026-12-06"
+ },
+ {
+  "id": "2612.08794",
+  "title": "The Canvas Reads the Tail: Diagnosing and Fixing Stopping in Masked-Diffusion VLMs for Table-to-LaTeX",
+  "published": "2026-12-05"
+ },
+ {
+  "id": "2612.08309",
+  "title": "Training-Free Correlation-Aware Parallel Decoding for Diffusion Language Models",
+  "published": "2026-12-04"
+ },
+ {
+  "id": "2612.07723",
+  "title": "Separating Rate from Signal in Per-Token Masking Schedules in Diffusion Language Models",
+  "published": "2026-12-04"
+ },
+ {
+  "id": "2612.05484",
+  "title": "Can LLM Agents Program Model Safety? Exploring Autonomous Safety Control in Weight Space",
+  "published": "2026-12-03"
+ },
+ {
+  "id": "2612.05460",
+  "title": "Solving One Problem with Another: Linear-Cost Diffusion for Long-Context Language Modeling",
+  "published": "2026-12-03"
+ },
+ {
+  "id": "2612.02199",
+  "title": "STORK: STeps Or Reduced-precision Kernels?",
+  "published": "2026-12-01"
+ },
+ {
+  "id": "2612.02055",
+  "title": "Looking Back to Forget: Self-Anchored Unlearning Along the Generation Trajectory of Diffusion Language Models",
+  "published": "2026-12-01"
+ },
+ {
+  "id": "2611.39463",
+  "title": "Sampler Drift and Learning Error in Self-Distilled Masked Diffusion Language Models",
+  "published": "2026-11-29"
+ }
+]
