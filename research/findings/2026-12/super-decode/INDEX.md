@@ -340,3 +340,5 @@ After 30 findings and four test rounds, the only candidates still standing on me
 Everything else is falsified, unmeasured, or modeled only: 28 (bg_cap), 29/30 (adaptive precision and crossover), 20/21 (idle-time prefix speculation, qualified), and the kernel-side int8 integer-dot 2.05x (19) which is real but not massive.
 
 The decisive next measurement is unchanged: an instrumented batched serving loop reporting rows/step, per-token and end-to-end p99 (J1-J3).
+
+Cycle 23: servegate ran (reps=1, loaded). Its table starts at n=16 step 16, so n=8/n=24 are unavailable. Rows/s f32 vs f16: 1,229/1,925 (16), 1,760/2,444 (32), 3,101/2,312 (64) -> crossover ~46 rows, OUTSIDE the predicted (16,32): the linear cost model is flagged wrong for the switch point. One noisy non-interleaved run, so the crossover is only bounded to (32,64) and remains unresolved.
