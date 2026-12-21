@@ -213,3 +213,16 @@ New conclusions:
 - **K1 The mixed packer has a starvation mode.** Admitting prefill waiters into the row cap leaves no decode row and a zero prefill budget; budget prefill against `cap - decode rows`.
 - **K2 J1-J3 fail on measured data, and only J1/J3 are kernel-addressable.** J2 is a queueing property and needs admission control.
 - **K3 A simulator ranks policies; the counters decide.** The acceptance verdict must come from the instrumented serving loop.
+
+---
+
+# Cycle 9
+
+| # | Item | Result |
+|---|---|---|
+| [24](24-j1j3-envelope-decode-floor.md) | J1-J3 feasibility envelope + decode floor | Any cap >= 16 already satisfies J1-J3 on measured T(n) (16 rows -> 3,828 rows/s); today's failure is <=1.29 rows/step, i.e. serialization. Decode-floor invariant prevents the packer starvation. |
+
+New conclusions:
+- **L1 The acceptance test is a packing test.** Capacity already passes; rows/step is the only variable.
+- **L2 Reserve a decode floor in admission.** Prefill must never occupy the cap such that decode cannot advance.
+- **L3 Blocked instrumentation should be named, not faked.** The real row counts need the serving implementation; this cycle states the envelope instead.
