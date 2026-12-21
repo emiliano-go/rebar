@@ -44,10 +44,21 @@ TORCH_THREADS=2 python run.py stack-loop --steps 1000 --seeds 0,1
 | plain 4 blocks, R=1 | 1,082,496 | 33.8 / 33.6% | **33.2 / 28.5%** | 6.5 / 1.5% | 2.0 / 1.0% |
 | looped 4 blocks, R=2 | 1,082,624 | 28.5 / 32.3% | **28.0 / 24.4%** | 0.5 / 2.0% | 0.0 / 0.5% |
 | plain 8 blocks, R=1 | 2,132,096 | 32.4 / 33.3% | **30.2 / 27.7%** | 0.5 / 4.0% | 0.0 / 0.5% |
+| looped 4 blocks, R=2 + prefix workspace (16 slots) | 1,135,872 | 27.7% | **22.6%** | 0.0% | 0.5% |
+| plain 4 blocks + prefix workspace | 1,135,744 | 33.5% | **30.7%** | 5.0% | 0.0% |
 
 Means: OOD TF 30.8 (plain4) > 29.0 (plain8) > 26.2 (loop4x2). Neither extra compute via
 looping nor extra parameters via depth buys OOD composition here; looping is worst, and
 its in-distribution TF is also lower.
+
+The workspace arm tests the explanation that loops fail because they lack external state
+(2610.22796). A causal prefix workspace of 16 latent slots - a running linear-attention
+summary of the prefix, read between passes, proved causal in `lean/workspace_causal.lean`
+- does not rescue looping: loop+workspace is 22.6% OOD TF, the worst arm, while the
+workspace without looping is neutral (30.7% vs 30.8% for plain 4 blocks). Pre-registered
+kill: loop+workspace must beat both loop and plain by more than one spread; it does not.
+So at 1M, neither recurrence nor external state is the missing ingredient for
+compositional depth.
 
 ## Falsifiable predictions
 

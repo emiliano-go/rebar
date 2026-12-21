@@ -1,6 +1,6 @@
 # Papers read: learning and capacity at 3.08M byte-level parameters
 
-3520 unique arXiv records harvested or reused; depth: 30 full-text, 21 targeted abstract, 183 ranked scan, 3286 metadata/title triage.
+3542 unique arXiv records harvested or reused; depth: 30 full-text, 21 targeted abstract, 183 ranked scan, 3308 metadata/title triage.
 
 Depth key: `full` = method and results read from the paper text (digest of the full text); `targeted` = abstract read with a specific question; `scan` = ranked abstract scan; `metadata` = title/date/category triaged only.
 
@@ -306,6 +306,6 @@ References of selected recent papers, fetched from Semantic Scholar and filtered
 | 2612.12385 | 2608.18171 | 2026-08-17 | Looped Language Models Improve Compositional Tool Calling |
 | 2612.12385 | 2606.31779 | 2026-06-30 | Bridging the Gap Between Latent and Explicit Reasoning with Looped Transformers |
 
-## Metadata triage only (3286)
+## Metadata triage only (3308)
 
 The remaining records were harvested and ranked by theme score but not read; they are kept in `research/prototypes/super-gap-model-learning/data/papers.json` so a later scan can pick them up without re-querying arXiv.
