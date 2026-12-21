@@ -1580,3 +1580,13 @@ Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 refe
 - Rule: KEEP if >=0.05 better AND outside spread. Entropy penalty is 0.2478 WORSE -> **KILL**. Penalizing confidence hurts on this corpus.
 - Standing: LR decay (conditional) is still the only surviving training axis; every paradigm tried around it is killed.
 - Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 140: openings update (training line closed around LR decay)
+
+- No new training run this cycle; the LR-adjacent search is closed.
+- What would reopen training: a paradigm that changes the *learning signal or data*, not the optimizer or a head - e.g., a copy/induction auxiliary task, cross-view consistency, or distillation from a stronger teacher - each with a pre-registered same-run comparator and the conditional caveat first.
+- Real-arm LR transfer: e4ebebfd is not reachable from this session; the transfer package is the synthesis in cycle 137 (decay vs constant at matched average LR, 7 seeds, shape-vs-average decomposition), relayed through the parent.
+- Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).

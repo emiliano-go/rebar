@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.31328",
+  "title": "SOLO: Self-Supervised On-Policy RL from Offline Agent Interactions",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.31306",
+  "title": "IWCAE: Importance-Weighted Conditional Autoencoders for Domain-Adaptive Generative Modeling",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.31292",
+  "title": "A comprehensive benchmark for water with foundation machine learned interatomic potentials",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.31265",
+  "title": "Decentralized Agent Swarms: How Do Agents Communicate and Coordinate?",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.31237",
+  "title": "Discovery of Adversarial Endgame Chess Positions",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.31170",
+  "title": "Easy Scaling with Batched Transformers",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.31040",
+  "title": "Convergence-theory-aligned learning for multigrid smoothers: generalization from minimal data",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30987",
+  "title": "One Calibration, Many Requests: Amortized Black-Box Multimodal Jailbreaking via Cross-Model Refusal Coordinates",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30572",
+  "title": "Learning with Small Data by Transferring Marginal Effects from Large Data",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30374",
+  "title": "COGENT: Co-Evolving a Privileged Information Generator with Student Feedback for On-Policy Self-Distillation",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30317",
+  "title": "Accounting for Seed Noise in Language Model Pretraining: From Checkpoint Spread to Proxy Recipe Rankings",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30279",
+  "title": "Vision-Language Reward Models Confuse Near-Misses with Successes in Robot Manipulation",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30221",
+  "title": "FOCO: Test-Time Refinement for PDE Surrogates via Flow Corrector",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30136",
+  "title": "Before the Target Is Made: Reducing Mask-Induced Target-Coordinate Mismatch in Time-Series Pretraining",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29929",
+  "title": "Learning Beyond the Endpoints: Benchmarking and Learning Transition-State-Informed Reaction Representations",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29900",
+  "title": "ViRaD: Learning 4D Radar Semantics from Vision Foundation Model with Geometric Consistency",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29888",
+  "title": "Clustering based Pseudo Labeling Strategy for Class Incremental Unsupervised Domain Adaptation",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29861",
+  "title": "Orbital Chaos Maps as a Test of Transferability in Continuum-Dynamics Foundation Models",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29857",
+  "title": "An Efficient Fairness Analysis and Optimization-Aware Heat Stress Risk Forecasting System Using RSDML and EST-SATRON",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29828",
+  "title": "Contrastive Robustness for Genome Language Models",
+  "published": "2026-12-18"
+ }
+]
