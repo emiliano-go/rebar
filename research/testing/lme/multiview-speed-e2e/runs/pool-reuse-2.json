@@ -1,0 +1,9 @@
+{
+ "label": "reuse-2",
+ "rc": 0,
+ "wall_s": 29.4,
+ "cpu_s": 192.51,
+ "user_s": 179.78,
+ "sys_s": 12.73,
+ "maxrss_mb": 76.1
+}
