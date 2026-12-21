@@ -35,3 +35,7 @@ LCP over all query pairs (oracle nearest neighbour), over arrival-adjacent pairs
 
 ## Implementation sketch and risks
 Before any speculative prefill, measure per-trace: next-prefix reuse vs previous prompt, cache residency at arrival, and eviction rate. Gate the mechanism on the cold-resume fraction. Risks: overfitting to a trace where history happens to be resident; memory held by predictions that never arrive; the BFCL query set is not an agent session trace.
+
+## Update: multi-turn sessions (cycle 42)
+
+On 1,707 DSH sessions / 314,617 calls, next-prefix reuse is 98.03% aggregate (p50 99.86%), versus 15.1% oracle on 400 single-turn BFCL queries. The workload distinction in this finding is confirmed: predictability is high for append-only multi-turn sessions and low for independent single-turn queries. It did not rescue finding 20, because plain prefix caching captures the same reuse more cheaply (see 20's final status).
