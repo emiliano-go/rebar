@@ -1720,3 +1720,5 @@ Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 refe
 - 5213eb29's refinement probe has not reported; no duplicate launched.
 - Fresh ingestion: 20 recent diffusion-LM decoding papers recorded (data/arxiv-cycle153.json).
 - No non-duplicative measurable artifact remains in this worktree for the refinement direction: the harness needs the decoder test path, and the training space is closed. The next in-scope measurable action is reading the probe's numbers when they land.
+
+Cycle 153 citation follow (2612.26350): 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
