@@ -1,0 +1,5 @@
+[base] step 0: val CE 11.15134 PPL 69657.3359
+[base] step 100: val CE 2.42678 PPL 11.3223
+[base] step 200: val CE 2.17396 PPL 8.7931
+{"arm": "base", "stem_params": 0, "total_params": 3079826, "seconds": 232.88}
+wrote arm_base_trainbase_s2.json

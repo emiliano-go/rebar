@@ -1,0 +1,49 @@
+{
+  "arm": "stem-k5",
+  "train_base": false,
+  "conv_diag": {
+    "stem": {
+      "scale_abs_mean": 1.425274,
+      "scale_abs_max": 2.289492,
+      "weight_l2": 6.934952
+    }
+  },
+  "spec": {
+    "placement": "stem",
+    "kernel": 5,
+    "dilations": [
+      1
+    ]
+  },
+  "fixed_kernel": null,
+  "seed": 2,
+  "steps": 200,
+  "B": 4,
+  "T": 128,
+  "lr_base": 1e-05,
+  "lr_conv": 0.01,
+  "base_params": 3079826,
+  "stem_params": 768,
+  "total_params": 3080594,
+  "seconds": 394.22,
+  "curve": [
+    {
+      "step": 0,
+      "val_ce": 11.151343,
+      "val_ppl": 69657.335938,
+      "elapsed_s": 44.37
+    },
+    {
+      "step": 100,
+      "val_ce": 3.390372,
+      "val_ppl": 29.676991,
+      "elapsed_s": 225.65
+    },
+    {
+      "step": 200,
+      "val_ce": 3.18696,
+      "val_ppl": 24.214691,
+      "elapsed_s": 394.21
+    }
+  ]
+}

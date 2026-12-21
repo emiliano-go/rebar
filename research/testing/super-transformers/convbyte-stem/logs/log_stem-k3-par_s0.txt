@@ -1,0 +1,5 @@
+[stem-k3-par] step 0: val CE 11.15134 PPL 69657.3359
+[stem-k3-par] step 100: val CE 3.26126 PPL 26.0823
+[stem-k3-par] step 200: val CE 3.10366 PPL 22.2793
+{"arm": "stem-k3-par", "stem_params": 1280, "total_params": 3081106, "seconds": 387.61}
+wrote arm_stem-k3-par_s0.json

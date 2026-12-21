@@ -1,0 +1,5 @@
+[stem-k1] step 0: val CE 11.15134 PPL 69657.3359
+[stem-k1] step 100: val CE 3.70930 PPL 40.8254
+[stem-k1] step 200: val CE 3.49153 PPL 32.8360
+{"arm": "stem-k1", "stem_params": 256, "total_params": 3080082, "seconds": 406.47}
+wrote arm_stem-k1_s1.json

@@ -1,0 +1,107 @@
+{
+  "prefill_T": 512,
+  "decode_chunk": 64,
+  "rounds": 25,
+  "variants": {
+    "base": {
+      "stem_params": 0,
+      "total_params": 3079826,
+      "prefill": {
+        "min_s": 0.19418,
+        "median_s": 0.209142
+      },
+      "decode_chunk": {
+        "min_s": 0.023453,
+        "median_s": 0.027219
+      },
+      "stem_chunk": null
+    },
+    "stem-k3": {
+      "stem_params": 512,
+      "total_params": 3080338,
+      "prefill": {
+        "min_s": 0.198114,
+        "median_s": 0.208287
+      },
+      "decode_chunk": {
+        "min_s": 0.024206,
+        "median_s": 0.026692
+      },
+      "stem_chunk": {
+        "min_s": 0.000262,
+        "median_s": 0.000315
+      }
+    },
+    "stem-k5": {
+      "stem_params": 768,
+      "total_params": 3080594,
+      "prefill": {
+        "min_s": 0.19643,
+        "median_s": 0.209536
+      },
+      "decode_chunk": {
+        "min_s": 0.0244,
+        "median_s": 0.026736
+      },
+      "stem_chunk": {
+        "min_s": 0.000274,
+        "median_s": 0.000341
+      }
+    },
+    "stem-k3-par": {
+      "stem_params": 1280,
+      "total_params": 3081106,
+      "prefill": {
+        "min_s": 0.20236,
+        "median_s": 0.216326
+      },
+      "decode_chunk": {
+        "min_s": 0.025256,
+        "median_s": 0.026593
+      },
+      "stem_chunk": {
+        "min_s": 0.000581,
+        "median_s": 0.000657
+      }
+    },
+    "block-k3": {
+      "stem_params": 4096,
+      "total_params": 3083922,
+      "prefill": {
+        "min_s": 0.21563,
+        "median_s": 0.230252
+      },
+      "decode_chunk": {
+        "min_s": 0.027163,
+        "median_s": 0.029354
+      },
+      "stem_chunk": null
+    }
+  },
+  "overhead_pct_min": {
+    "stem-k3": {
+      "prefill_ratio_of_min": 2.03,
+      "decode_ratio_of_min": 3.21,
+      "prefill_paired_median": 1.85,
+      "decode_paired_median": -0.14
+    },
+    "stem-k5": {
+      "prefill_ratio_of_min": 1.16,
+      "decode_ratio_of_min": 4.04,
+      "prefill_paired_median": 1.07,
+      "decode_paired_median": -0.7
+    },
+    "stem-k3-par": {
+      "prefill_ratio_of_min": 4.21,
+      "decode_ratio_of_min": 7.69,
+      "prefill_paired_median": 3.05,
+      "decode_paired_median": 3.34
+    },
+    "block-k3": {
+      "prefill_ratio_of_min": 11.05,
+      "decode_ratio_of_min": 15.82,
+      "prefill_paired_median": 9.5,
+      "decode_paired_median": 7.67
+    }
+  }
+}
