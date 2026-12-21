@@ -999,3 +999,48 @@ The residual between the full pool and top-1 is not recoverable by any cheap lin
 - Pair maps are fitted only for pairs with >= 48 rows; rare pairs get no correction.
 - One ridge strength, one arm, 19 held-out texts.
 - Shared host; quality deterministic, speed not used alone.
+
+---
+
+# Cycle 21 - versioned idle-time speculation: first candidate since 17 to clear its gates
+
+Date 2026-12-21.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan12.py`, exit 0: 26 new records, all submitted 2026-06-21..2026-12-21 (prefix caching, speculative prefill, idle-time serving, certified views) in `fresh-ingest12.json`.
+- `python3 follow_refs12.py`, exit 0: 22 references from prefix-cached agent serving (2611.13412); 12 recent (`citation-follow12.json`).
+
+## Simulated: idle-time speculation with a version gate
+
+Extends the idle-prefill simulation: predicted prefixes carry a version; `spec` (unversioned) reuses on content match and can restore stale versions; `spec_versioned` discards on version mismatch. Pre-registered: survive if p50 TTFT at acc=.9, vmatch=.95 is >= 2x lower than nospec with 0 stale restores; kill if < 1.3x or any stale restore.
+
+Command: `python3 idle_versioned_sim.py`, exit 0 (CPU, stdlib; 60 s horizon per cell).
+
+| Policy | acc | vmatch | TTFT p50 ms | vs nospec | stale restores |
+|---|---|---|---|---|---|
+| nospec | - | - | 7.2 | 1.00x | 0 |
+| spec (unversioned) | .9 | .95 | 1.3 | 5.54x | **57** |
+| spec_versioned | .9 | .95 | **1.4** | **5.14x** | **0** |
+| spec_versioned | .6 | .95 | 3.0 | 2.40x | 0 |
+| spec_versioned | .9 | .8 | 1.7 | 4.24x | 0 |
+
+Survive **true**, kill **false**. Versioning costs ~7% of the p50 TTFT gain (5.14x vs 5.54x) and removes every stale restore.
+
+## Reading
+
+This is the first candidate since finding 17 to clear a pre-registered bar. It is *simulated*, not hardware-measured: the TTFT numbers are a queue simulation on the super-decode cost curve. The mechanism is sound (a version gate cannot reuse stale pages), and the real three-clock restore test already measured 0 stale restores and 50% hit rate at 6 MiB. What remains is the idle-time speculation half on real hardware.
+
+## Lean
+
+`~/.elan/bin/lean VersionGate.lean`, Lean 4.37.1 core, exit 0. Proves: versioned reuse requires content AND version; stale pages are never reused by the versioned policy (`versioned_never_reuses_stale`); unversioned can reuse stale (`unversioned_can_reuse_stale`); versioned is exactly the conjunction (`versioned_eq_and`) and is never more permissive than unversioned (`versioned_implies_content`). No Lean GUI.
+
+## Next larger test
+
+Real prefix bench with idle-time speculation and version tags: reuse the measured three-clock restore harness, add a predicted-next-prefix prefill during idle gaps, and measure TTFT p50/p99, hit rate, stale/tainted restores. Kill if p50 improvement < 1.3x or stale > 0.
+
+## Residual
+
+- Simulation: Poisson sessions, one speculative prefix at a time, no page-cap eviction; outcome-credited retention is still modeled/open, not tested.
+- The predictor accuracy and version-match probability are parameters, not measured on real traces.
+- Shared host; the simulation is deterministic per seed.
