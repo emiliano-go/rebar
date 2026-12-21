@@ -117,6 +117,21 @@ impl Decoder {
         // adds what it finds to the input residual, exactly where v6's
         // `_tile_embed` does: after the embedding and the slow read.
         self.index_observe(tokens, &mut x, &mut s);
+        // The ConvByte-Stem sits at the same byte boundary as the reference
+        // graft: after the embedding, the slow read and the index, before
+        // block 0. Its history is continuous across tiles and calls.
+        if self.conv_stem_active() {
+            let cin = sized(&mut s.conv_in, n * d);
+            cin.copy_from_slice(&x);
+            super::conv::conv_stem_apply(
+                self.conv_stem.as_ref().unwrap(),
+                &mut self.st.conv_buf,
+                cin,
+                &mut x,
+                n,
+                d,
+            );
+        }
         let dbg = self.debug;
         let mut trace: Vec<(String, Vec<f32>)> = Vec::new();
         if dbg {

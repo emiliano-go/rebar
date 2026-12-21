@@ -64,6 +64,7 @@ pub const FEATURE_COPY_GATE: u32 = 1024;
 pub const FEATURE_INDEX: u32 = 2048;
 pub const FEATURE_ENGRAM: u32 = 4096;
 pub const FEATURE_SUMMARIES: u32 = 8192;
+pub const FEATURE_CONV_STEM: u32 = 16384;
 
 /// One `__geometry.<name>` entry, or the shipped default when the dump has
 /// none. A recorded zero is refused: a zero tile or band would divide by zero
@@ -110,6 +111,31 @@ struct SummaryConv {
     weight: Vec<f32>,
     /// (hd,)
     bias: Vec<f32>,
+}
+
+/// One depthwise causal convolution branch of the byte stem. The weight is
+/// PyTorch's Conv1d layout `(d, 1, kernel)` flattened: `w[c * kernel + j]`
+/// multiplies channel `c` at lag `(kernel - 1 - j) * dilation`.
+struct ConvBranch {
+    kernel: usize,
+    dilation: usize,
+    weight: Vec<f32>,
+}
+
+/// A graftable ConvByte-Stem: depthwise causal convolutions over the byte
+/// embeddings, summed, activated with SiLU and added back through a learned
+/// per-channel scale. Zero-initialised weights make the graft an exact
+/// identity while leaving the gradient path open.
+///
+/// The streaming history is `history` input vectors (`history` bytes of
+/// context) carried in [`State::conv_buf`]; a call that starts mid-stream
+/// therefore sees exactly the context a single pass over the whole sequence
+/// would have seen.
+struct ConvStem {
+    branches: Vec<ConvBranch>,
+    scale: Vec<f32>,
+    /// Longest look-back over all branches, in byte positions.
+    history: usize,
 }
 /// Slots per copy-on-write page of a persistent index. A store touches one
 /// page per written slot; a snapshot shares every untouched page with the
@@ -289,6 +315,8 @@ pub struct State {
     /// is the same sequence and makes a snapshot one clone.
     ptr_keys: Vec<f32>,
     ptr_ids: Vec<u16>,
+    /// ConvByte-Stem history: `history * d` floats, oldest first.
+    conv_buf: Vec<f32>,
 }
 /// One unit of tile-parallel work. A closed enum instead of a boxed
 /// closure, so no job is boxed: the prefill loops hand these to the pool,
@@ -365,7 +393,7 @@ pub enum Job {
 /// Versioned container for [`SpecSnapshot::encode`]. A decode refuses any
 /// other magic or version rather than reinterpreting an older layout.
 pub const SNAPSHOT_MAGIC: &[u8; 4] = b"RBSS";
-pub const SNAPSHOT_VERSION: u32 = 1;
+pub const SNAPSHOT_VERSION: u32 = 2;
 
 #[derive(Clone)]
 pub struct SpecSnapshot {
@@ -386,6 +414,8 @@ pub struct SpecSnapshot {
     kv: Vec<(usize, usize, usize, Vec<f32>, Vec<f32>)>,
     ptr_keys: Vec<f32>,
     ptr_ids: Vec<u16>,
+    /// ConvByte-Stem history at the snapshotted position.
+    conv_buf: Vec<f32>,
     copy: CopyState,
     eng_hist: Vec<u16>,
     /// The persistent index's mutable state, when the chunk may write it (or
@@ -463,6 +493,10 @@ struct Scratch {
     ix_byte: Vec<i64>,
     ix_w: Vec<f32>,
     ix_logit: Vec<f32>,
+    /// A copy of the step's input for the conv stem: the conv reads the
+    /// unmodified residual stream while the stem's output is accumulated
+    /// into `x` in place.
+    conv_in: Vec<f32>,
 }
 
 /// Resize in place and hand out the first `len` elements. Values are not
@@ -554,6 +588,8 @@ pub struct Decoder {
     eng_hist: Vec<u16>,
     /// The learned carry compressor, when the dump carries one.
     summary: Option<SummaryConv>,
+    /// The optional ConvByte-Stem at the byte boundary.
+    conv_stem: Option<ConvStem>,
     /// The persistent index, when the dump carries both its projections and
     /// its table.
     index: Option<PersistentIndex>,
@@ -589,6 +625,7 @@ mod index_ops;
 mod load;
 mod snapshot_ops;
 mod step;
+mod conv;
 
 pub(super) use geometry::*;
 pub(super) use kernels_activation::*;

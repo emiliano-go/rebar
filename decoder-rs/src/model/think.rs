@@ -65,6 +65,7 @@ pub fn default_active_features(
     index: bool,
     engram: bool,
     summaries: bool,
+    conv_stem: bool,
 ) -> u32 {
     FEATURE_THINK
         | if pointer { FEATURE_POINTER } else { 0 }
@@ -72,4 +73,5 @@ pub fn default_active_features(
         | if index { FEATURE_INDEX } else { 0 }
         | if engram { FEATURE_ENGRAM } else { 0 }
         | if summaries { FEATURE_SUMMARIES } else { 0 }
+        | if conv_stem { FEATURE_CONV_STEM } else { 0 }
 }

@@ -334,3 +334,4 @@ mod infer;
 mod kernels;
 mod load;
 mod summary_index;
+mod conv;

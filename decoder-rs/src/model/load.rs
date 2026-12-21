@@ -160,6 +160,7 @@ impl Decoder {
             index_ways,
         } = Decoder::load_geometry(&mut w)?;
         let summary = Decoder::load_summary(&mut w, hd, summary_rate)?;
+        let conv_stem = Decoder::load_conv_stem(&mut w, d)?;
         let index = Decoder::load_index(
             &mut w, d, key_order, index_val, index_w, index_ways, index_tick,
         )?;
@@ -172,6 +173,7 @@ impl Decoder {
             index.is_some(),
             engram.is_some() || res_engram.is_some(),
             summary_tiles > 0,
+            conv_stem.is_some(),
         );
 
         let (keep, cap) = if summary_tiles > 0 {
@@ -249,6 +251,13 @@ impl Decoder {
             tile_n: 0,
             ptr_keys: Vec::new(),
             ptr_ids: Vec::new(),
+            conv_buf: vec![
+                0f32;
+                conv_stem
+                    .as_ref()
+                    .map(|c| c.history * d)
+                    .unwrap_or(0)
+            ],
         };
 
         let mut dec = Decoder {
@@ -296,6 +305,7 @@ impl Decoder {
             res_engram,
             eng_hist: Vec::new(),
             summary,
+            conv_stem,
             index,
             masters_kept: f16_mode && keep_masters,
             scratch: Scratch::default(),
@@ -858,6 +868,88 @@ impl Decoder {
             None
         };
         Ok(summary)
+    }
+
+    fn load_conv_stem(w: &mut Weights, d: usize) -> Result<Option<ConvStem>, String> {
+        // The ConvByte-Stem is optional: branches are contiguous from
+        // `conv_stem.convs.0.weight`, each PyTorch's depthwise Conv1d layout
+        // (d, 1, kernel). `conv_stem.scale` is the per-channel residual scale.
+        // A branch's dilation is not part of its weight shape, so the dump
+        // records it as `__geometry.conv_dilations` (one entry per branch);
+        // without it every branch is dilation 1.
+        let mut branches = Vec::new();
+        loop {
+            let name = format!("conv_stem.convs.{}.weight", branches.len());
+            let Some(info) = w.find(&name) else { break };
+            let dims = info.dims.clone();
+            if dims.len() != 3 || dims[0] != d || dims[1] != 1 || dims[2] == 0 {
+                return Err(format!(
+                    "{name} is {dims:?}, expected [{d}, 1, kernel] with a positive kernel"
+                ));
+            }
+            branches.push(ConvBranch {
+                kernel: dims[2],
+                dilation: 1,
+                weight: w.take_owned(&name),
+            });
+        }
+        if branches.is_empty() {
+            if w.has("conv_stem.scale") {
+                return Err("conv_stem.scale without conv_stem.convs.0.weight".into());
+            }
+            return Ok(None);
+        }
+        let stray = w.index.iter().find(|(name, _)| {
+            match name
+                .strip_prefix("conv_stem.convs.")
+                .and_then(|rest| rest.strip_suffix(".weight"))
+            {
+                Some(k) => k.parse::<usize>().map_or(true, |j| j >= branches.len()),
+                None => false,
+            }
+        });
+        if let Some((stray, _)) = stray {
+            return Err(format!(
+                "{stray}: conv stem branches must be contiguous from conv_stem.convs.0.weight"
+            ));
+        }
+        if let Some(info) = w.find("__geometry.conv_dilations") {
+            let len: usize = info.dims.iter().product();
+            if len != branches.len() {
+                return Err(format!(
+                    "__geometry.conv_dilations has {len} entries, expected one per \
+                     conv stem branch ({})",
+                    branches.len()
+                ));
+            }
+            let recorded = w.take_owned("__geometry.conv_dilations");
+            for (j, &v) in recorded.iter().enumerate() {
+                if v < 1.0 || v.fract() != 0.0 {
+                    return Err(format!(
+                        "__geometry.conv_dilations[{j}] is {v}, expected a positive integer"
+                    ));
+                }
+                branches[j].dilation = v as usize;
+            }
+        }
+        let sd = w
+            .find("conv_stem.scale")
+            .map(|t| t.dims.clone())
+            .ok_or("conv_stem.convs.0.weight without conv_stem.scale")?;
+        if sd != [d] {
+            return Err(format!("conv_stem.scale is {sd:?}, expected [{d}]"));
+        }
+        let scale = w.need("conv_stem.scale");
+        let history = branches
+            .iter()
+            .map(|b| (b.kernel - 1) * b.dilation)
+            .max()
+            .unwrap_or(0);
+        Ok(Some(ConvStem {
+            branches,
+            scale,
+            history,
+        }))
     }
 
     fn load_index(

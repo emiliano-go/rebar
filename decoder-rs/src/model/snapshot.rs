@@ -93,6 +93,7 @@ impl SpecSnapshot {
         w.opt_vec_vec_f32(self.mems.as_deref());
         w.vec_f32(&self.ptr_keys);
         w.vec_u16(&self.ptr_ids);
+        w.vec_f32(&self.conv_buf);
         let copy = self.copy.encode();
         w.usize(copy.len());
         w.raw(&copy);
@@ -143,6 +144,7 @@ impl SpecSnapshot {
         let mems = r.opt_vec_vec_f32()?;
         let ptr_keys = r.vec_f32()?;
         let ptr_ids = r.vec_u16()?;
+        let conv_buf = r.vec_f32()?;
         let copy_len = r.usize()?;
         let copy = CopyState::decode(r.raw(copy_len)?)?;
         let eng_hist = r.vec_u16()?;
@@ -180,6 +182,7 @@ impl SpecSnapshot {
             kv,
             ptr_keys,
             ptr_ids,
+            conv_buf,
             copy,
             eng_hist,
             index,
