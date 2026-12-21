@@ -129,3 +129,16 @@ Recent-only window kept (2026-06-21 .. 2026-12-21). Four narrow queries (random 
 | 3 | 2607.00479 | 2026-07-01 | Ghost in the Kernel: In-Context Learning with Efficient Transformers via Domain Generalization | abstract | in-context learning of efficient transformers through domain generalisation |
 | 4 | 2608.09307 | 2026-08-10 | Linearized 2-Simplicial Attention | abstract | linearised 2-simplicial attention via positive random features |
 
+
+## Seventh pass, same day: matched state at N=512
+
+Recent-only window kept (2026-06-21 .. 2026-12-21). Six cited works followed from the cycle-6 batch (citation-follow7.tsv); three queries (permutation + capacity, associative memory + kernel, random features + capacity) gave 41 unique recent records (papers-scan27.tsv). Semantic Scholar reference graphs for 2610.08578 and 2608.09307 returned 52 arXiv-referenced works (s2-citation-follow7.tsv); all are older than 2026 and are background only.
+
+### Recent papers read this pass (abstract)
+
+| # | arXiv | Date | Title | Depth | Why |
+|---|---|---|---|---|---|
+| 1 | 2612.00269 | 2026-11-30 | Decoupling Temporal Memory from Representational Width in Vector-Symbolic Computing via Legendre Memory | abstract | decoupling temporal memory from representational width in vector-symbolic computing |
+| 2 | 2610.27255 | 2026-10-19 | Is sophistication a panacea? The learning capacity of random feature models for financial forecasting | abstract | learning capacity of random-feature ridge regression |
+| 3 | 2609.15047 | 2026-09-14 | Structured Features Overfit Where Random Features Grok | abstract | structured features overfit where random features grok |
+
