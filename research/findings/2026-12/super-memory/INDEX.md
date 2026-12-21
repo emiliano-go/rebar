@@ -5,7 +5,7 @@ Scan date 2026-12-20. Window 2025-12-01 to 2026-12-20 plus foundational work.
 7 candidate methods, 4 CPU simulations. Second pass: 5 more cross-domain
 candidates (08-12), 12 total. Third pass: 4 findings (13-16), 2 more candidates
 and 1 rejection, 14 candidates total. Cycle 4/5: 3 more candidates (17-19),
-17 total.** Full synthesis:
+18 total with 20.** Full synthesis:
 [README.md](README.md). Paper table: [papers-read.md](papers-read.md).
 Simulation tables: [simulations.md](simulations.md).
 
@@ -282,5 +282,74 @@ New reports read after the cycle-4 section was written:
 | # | Finding | One-line claim | Combines | Promise | Confidence | Next test |
 |---|---|---|---|---|---|---|
 | 19 | [Idle-time versioned speculation](19-idle-time-versioned-speculation.md) | Prefill the predicted next prefix in idle time, but scope it by version and retain it by answer value | idle speculation + three-clock restore + outcome eviction + prefix admission | Medium-high (serving) | Medium | Replay the trace with LRU/LFU/outcome at 6 MiB |
+| 20 | [Set-pointer cardinality](20-set-pointer-cardinality.md) | Select a set of pointed mentions and count it; set F1 .8978, count exact .75 on held-out synthetic tasks | SpanDecode pointer + CAP program + count answer space | Very high (LME count) | Medium | Shortcut control, then real MS rows with oracle evidence |
 
 **Late conclusion.** The decode/serving side keeps producing real wins (multirow 2-2.9x, pool elision ~2x, idle speculation 3-6x TTFT in simulation), but they are substitutes inside one bandwidth/KV budget and none has yet been shown to raise LME accuracy. The accuracy side keeps producing the same wall: operand binding. Candidate 17 is still the only LME path that justifies a larger test.
+
+---
+
+# Cycle 6 - pointer probes: one closed branch, one surviving mechanism
+
+Date 2026-12-21. Question: can a 32k pointer head over frozen hidden states bind
+operands well enough to justify engine work?
+
+## Measured (commands, exits, numbers)
+
+| Probe | Command | Exit | Result |
+|---|---|---|---|
+| Single pointer (PPD) | `.venv/bin/python pointer_head_probe.py` | 0 | held-out top-1 **.6625** vs .70 bar; first-mention .20; chance .168; 32k params; 640/160 train/test; 187.8 s |
+| Set pointer (cardinality) | `.venv/bin/python set_pointer_probe.py` | 0 | set F1 **.8978**, count exact **.75**, precision .9295, recall .8683; 32k params; 640/160; 111.6 s |
+| Certain-answer memory | `python3 certain_answer_probe.py` | 0 | gold in certain **.106**, possible **.110**, possible-not-certain .004, baseline EM .224; 500 rows; 1.5 s |
+
+## Verdicts
+
+- **PPD single-pointer: closed.** .6625 < .70. It is a mechanism win (3.9x
+  chance, 3.3x first-mention) but fails the pre-registered bar. Do not add
+  epochs; the objective is the problem.
+- **Set-pointer cardinality: survives.** The pre-registered bar was set F1 >= .75
+  and count exact >= .50; measured .8978 and .75. This is the new candidate 20
+  ([20-set-pointer-cardinality.md](20-set-pointer-cardinality.md)). The set
+  objective, not the head, is what changed: selecting all positives with a
+  threshold beats forcing one winner.
+- **Certain-answer memory: closed.** Consistency-based certain answers cannot
+  recover gold that the memory never stored: .106 certain vs .224 baseline EM.
+  The bottleneck is presence, not conflict resolution.
+
+## Methodology adjustment (per owner request)
+
+1. **Measured bottleneck first.** Multi-session `EM = judge = pool recall`;
+   manufacture reaches .514 with oracle evidence; selection of that pool is
+   .098. Existing methods fail because they act after the pool or add untyped
+   views.
+2. **Cross-domain read.** super-decode (row packing, prefix/serving), 
+   super-transformers (span decode pointer, measured capacity), super-gap
+   (CAP/TSR/AWA), novel-{reasoning,eval,storage} (certificates, equivalence,
+   interval indexes).
+3. **Pre-register before testing.** Each probe above states its bar and kill
+   criterion in its finding before the run; results are reported against it,
+   not reframed after.
+4. **Cheap probes first.** Three probes, each <= 3 minutes of compute except the
+   pointer encoding (about 2 minutes at one thread); no engine work until a bar
+   clears.
+5. **Every cycle yields a finding or a closed dead end.** This cycle: one
+   surviving mechanism (20), one narrow miss closed (PPD single), one dead end
+   closed (CAM).
+
+## Next larger test (only one)
+
+Set-pointer on real multi-session count rows with oracle evidence sessions.
+Shortcut control first: shuffle entity words across sentences; if set F1 stays
+above .80, the head is not binding entities and the result is void. Kill
+criterion: set F1 < .60 or count exact < .40. If it clears, inject selected-set
+counts into the saved pool and measure EM.
+
+## Residual
+
+- The set-pointer result is one synthetic template family, one layer, one query
+  position, threshold tuned on train, 160 test rows (95% interval on count
+  exact roughly .68-.81).
+- The certain-answer probe selects entries lexically and uses preferred repairs
+  (max-weight independent sets); it is exact for components <= 14 nodes and
+  greedy beyond.
+- Thread contention was measured at 48x (8 threads 18.8 s vs 1 thread .39 s per
+  forward); all probes run at one thread.
