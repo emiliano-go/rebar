@@ -95,3 +95,38 @@ Dynamic Engram (Zenodo 23803703), MobileMoE (2605.27358). A fresh Semantic
 Scholar citation follow on 2612.13575 was attempted and returned HTTP 429
 (rate limited) at audit time; the earlier follow on 2606.00093 succeeded and is
 recorded in `jcal/REPORT.md`.
+
+## Re-audit: the 4x-token runs (ddbb logs)
+
+Artifacts in `/data/agent-work/wt-memory-100m/research/prototypes/memory-100m/results/`
+(`train_ple_s{0,1}_tok.json`, `train_dense_s0_tok.json`, `train_dense_s0_tok4.json`,
+logs `log_*_tok*.txt`, checkpoints). All arms 1600 steps x 4096 tokens = 6.55M
+tokens (4x the 1.64M of the 50M run).
+
+| arm | seed | active | table params | bpc |
+|---|---|---|---|---|
+| PLE (tok) | 0 | 53,530,890 | 33,554,432 | 2.271317 |
+| PLE (tok) | 1 | 53,530,890 | 33,554,432 | 2.250490 |
+| dense (tok4, matched) | 0 | 53,537,950 | 0 | 2.271466 |
+| dense (tok, earlier) | 0 | 82,193,920 | 0 | 2.257275 |
+
+- PLE mean 2.260903 (sd .014735). Matched dense 2.271466. Gain **0.47%**, bar
+  3%: **NOT met**. PLE seed 0 vs matched dense is 2.271317 vs 2.271466, a tie
+  (-0.007%). The earlier dense at 82.19M is better (2.257275) but at 53% more
+  active parameters and 1.53x FLOPs (2019.998G vs 1449.793G per step), so it is
+  not a matched control.
+- Dense matching is good here: 53,537,950 vs 53,530,890 = +0.0132% (the 50M
+  run's was +7.7%).
+- **Table params are unused in these runs too.** Loading `ckpt_ple_s0_tok.pt`
+  into the worktree's `MemoryLM` (all keys matched) and randomising every PLE
+  table weight leaves logits unchanged: **max logit diff 0.0**. The arm is
+  table-inert: its memory path is the probability-weighted token-embedding
+  read + per-layer scalar gate + `mem_out`, not per-order n-gram tables. It is
+  not strictly "gate-only" (the embedding read `m` is non-zero), but the
+  33.55M table parameters contribute nothing.
+- Table-byte correction: 67.1MB PLE (fp16, inert) + 67.1MB counter store =
+  **134.2MB** host, not 67.1MB.
+- Token budget: 6.55M tokens / 53.53M = 0.122 tokens/param, still 163x below
+  the Chinchilla 20 t/p point.
+- Dense seed 1 was unfinished at audit time (step 800, 2.317): not audited, no
+  verdict from it.
