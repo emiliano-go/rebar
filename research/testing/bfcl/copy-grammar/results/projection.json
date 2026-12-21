@@ -1,0 +1,77 @@
+{
+ "coverage": {
+  "args": 5202,
+  "spanish": 4454,
+  "template": 270,
+  "free": 471,
+  "covered": 4724
+ },
+ "pointer": {
+  "best_rank": 1,
+  "top1": 0.3333333333333333,
+  "top5": 0.7222222222222222,
+  "span_em": 0.4444444444444444,
+  "n_test": 18,
+  "n_train": 24,
+  "params": 9216
+ },
+ "arm": {
+  "args": 4813,
+  "correct": 2167,
+  "arg_em": 0.4502389362144193
+ },
+ "projection": [
+  {
+   "p_span": 0.4444444444444444,
+   "p_template": 0.9,
+   "projected_arg_em": 0.42725020291340937
+  },
+  {
+   "p_span": 0.5,
+   "p_template": 0.9,
+   "projected_arg_em": 0.4748173779315648
+  },
+  {
+   "p_span": 0.6,
+   "p_template": 0.9,
+   "projected_arg_em": 0.5604382929642445
+  },
+  {
+   "p_span": 0.8,
+   "p_template": 0.9,
+   "projected_arg_em": 0.7316801230296041
+  },
+  {
+   "p_span": 1.0,
+   "p_template": 0.9,
+   "projected_arg_em": 0.9029219530949635
+  },
+  {
+   "p_span": 0.4444444444444444,
+   "p_template": 1.0,
+   "projected_arg_em": 0.4324405143320945
+  },
+  {
+   "p_span": 0.5,
+   "p_template": 1.0,
+   "projected_arg_em": 0.4800076893502499
+  },
+  {
+   "p_span": 0.6,
+   "p_template": 1.0,
+   "projected_arg_em": 0.5656286043829296
+  },
+  {
+   "p_span": 0.8,
+   "p_template": 1.0,
+   "projected_arg_em": 0.7368704344482891
+  },
+  {
+   "p_span": 1.0,
+   "p_template": 1.0,
+   "projected_arg_em": 0.9081122645136486
+  }
+ ],
+ "breakeven_p_span_at_template_1": 0.46523191427647265,
+ "oracle_arg_em": 0.9081122645136486
+}

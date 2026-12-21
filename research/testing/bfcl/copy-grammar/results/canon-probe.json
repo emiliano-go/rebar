@@ -1,0 +1,82 @@
+[
+ {
+  "transform": "bool_word",
+  "args_with_candidates": 26,
+  "good": 1,
+  "bad": 27,
+  "arg_hit": 1,
+  "arg_useful": 0,
+  "cand": 28,
+  "precision": 0.03571428571428571
+ },
+ {
+  "transform": "currency",
+  "args_with_candidates": 173,
+  "good": 29,
+  "bad": 200,
+  "arg_hit": 29,
+  "arg_useful": 6,
+  "cand": 229,
+  "precision": 0.12663755458515283
+ },
+ {
+  "transform": "date",
+  "args_with_candidates": 205,
+  "good": 45,
+  "bad": 278,
+  "arg_hit": 45,
+  "arg_useful": 17,
+  "cand": 323,
+  "precision": 0.1393188854489164
+ },
+ {
+  "transform": "math",
+  "args_with_candidates": 29,
+  "good": 1,
+  "bad": 28,
+  "arg_hit": 1,
+  "arg_useful": 0,
+  "cand": 29,
+  "precision": 0.034482758620689655
+ },
+ {
+  "transform": "number_word",
+  "args_with_candidates": 3833,
+  "good": 111,
+  "bad": 4549,
+  "arg_hit": 111,
+  "arg_useful": 34,
+  "cand": 4660,
+  "precision": 0.023819742489270386
+ },
+ {
+  "transform": "percent",
+  "args_with_candidates": 17,
+  "good": 1,
+  "bad": 23,
+  "arg_hit": 1,
+  "arg_useful": 1,
+  "cand": 24,
+  "precision": 0.041666666666666664
+ },
+ {
+  "transform": "time24",
+  "args_with_candidates": 26,
+  "good": 0,
+  "bad": 26,
+  "arg_hit": 0,
+  "arg_useful": 0,
+  "cand": 26,
+  "precision": 0.0
+ },
+ {
+  "transform": "weak:city",
+  "args_with_candidates": 781,
+  "good": 88,
+  "bad": 988,
+  "arg_hit": 88,
+  "arg_useful": 8,
+  "cand": 1076,
+  "precision": 0.08178438661710037
+ }
+]
