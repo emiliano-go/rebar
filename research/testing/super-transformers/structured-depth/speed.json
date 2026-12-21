@@ -1,0 +1,37 @@
+{
+  "ffn": {
+    "b16_s2": {
+      "ffn_ms_dense": 0.6607306585647166,
+      "ffn_ms_structured": 0.7591677806340158,
+      "ffn_speedup": 0.8703354850134842,
+      "ffn_params": 30720,
+      "ffn_macs": 30720
+    },
+    "b32_s2": {
+      "ffn_ms_dense": 0.6487956782802939,
+      "ffn_ms_structured": 0.7617285987362266,
+      "ffn_speedup": 0.8517412623823,
+      "ffn_params": 61440,
+      "ffn_macs": 61440
+    },
+    "b64_s2": {
+      "ffn_ms_dense": 0.6647055200301111,
+      "ffn_ms_structured": 0.9097720007412136,
+      "ffn_speedup": 0.7306286844270424,
+      "ffn_params": 122880,
+      "ffn_macs": 122880
+    },
+    "b32_s3": {
+      "ffn_ms_dense": 0.6631095404736698,
+      "ffn_ms_structured": 1.2306152610108256,
+      "ffn_speedup": 0.5388439112391573,
+      "ffn_params": 86016,
+      "ffn_macs": 86016
+    }
+  },
+  "full_arm_ms": {
+    "base": 69.47647880297154,
+    "structured_b64_s2": 75.59205878060311,
+    "speedup": 0.9190975867533744
+  }
+}

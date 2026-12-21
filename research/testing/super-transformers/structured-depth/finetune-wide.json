@@ -1,0 +1,37 @@
+{
+  "config": {
+    "checkpoint": "/home/eclipse/Documents/GitHub/rebar/models/rebar-intent-v3d.pt",
+    "steps": 200,
+    "batch": 4,
+    "seq": 128,
+    "seed": 1234,
+    "block": 64,
+    "stages": 2,
+    "wide_ffn": 704
+  },
+  "arms": {
+    "wide8": {
+      "arm": "wide8",
+      "params": 3669650,
+      "steps": 200,
+      "train_seconds": 124.0,
+      "train_loss_first": 2.0811617374420166,
+      "train_loss_last": 0.5398902297019958,
+      "zero_shot": {
+        "ce": 2.3757602870464325,
+        "ppl": 10.759190559387207,
+        "bytes": 6144
+      },
+      "after": {
+        "ce": 0.4750582293296854,
+        "ppl": 1.6081078052520752,
+        "bytes": 6144
+      },
+      "speed": {
+        "ms_per_128_bytes": 75.02493469510227,
+        "bytes_per_second": 1706.0994524045352
+      },
+      "peak_rss_mb": 701.0
+    }
+  }
+}

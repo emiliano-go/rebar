@@ -1,0 +1,111 @@
+{
+  "config": {
+    "checkpoint": "/home/eclipse/Documents/GitHub/rebar/models/rebar-intent-v3d.pt",
+    "steps": 200,
+    "batch": 4,
+    "seq": 128,
+    "seed": 1234,
+    "block": 64,
+    "stages": 2,
+    "wide_ffn": 704
+  },
+  "arms": {
+    "base": {
+      "arm": "base",
+      "params": 3079826,
+      "steps": 200,
+      "train_seconds": 221.0,
+      "train_loss_first": 1.7405043840408325,
+      "train_loss_last": 0.5027300119400024,
+      "zero_shot": {
+        "ce": 1.9746078128616016,
+        "ppl": 7.203794002532959,
+        "bytes": 6144
+      },
+      "after": {
+        "ce": 0.4515270162373781,
+        "ppl": 1.5707088708877563,
+        "bytes": 6144
+      },
+      "speed": {
+        "ms_per_128_bytes": 121.58070899313316,
+        "bytes_per_second": 1052.7985982318085
+      },
+      "peak_rss_mb": 702.8
+    },
+    "st8": {
+      "arm": "st8",
+      "params": 2490002,
+      "steps": 200,
+      "train_seconds": 266.9,
+      "train_loss_first": 4.408730983734131,
+      "train_loss_last": 1.0324201583862305,
+      "zero_shot": {
+        "ce": 4.185938730835915,
+        "ppl": 65.75520324707031,
+        "bytes": 6144
+      },
+      "after": {
+        "ce": 0.8684098596374193,
+        "ppl": 2.3831183910369873,
+        "bytes": 6144
+      },
+      "speed": {
+        "ms_per_128_bytes": 167.11699940497056,
+        "bytes_per_second": 765.9304586352746
+      },
+      "peak_rss_mb": 702.8
+    },
+    "st11": {
+      "arm": "st11",
+      "params": 3060824,
+      "steps": 200,
+      "train_seconds": 157.1,
+      "train_loss_first": 4.408730983734131,
+      "train_loss_last": 1.0323833227157593,
+      "zero_shot": {
+        "ce": 4.185938730835915,
+        "ppl": 65.75520324707031,
+        "bytes": 6144
+      },
+      "after": {
+        "ce": 0.868151867762208,
+        "ppl": 2.3825035095214844,
+        "bytes": 6144
+      },
+      "speed": {
+        "ms_per_128_bytes": 62.93623170349746,
+        "bytes_per_second": 2033.8046390039403
+      },
+      "peak_rss_mb": 756.1,
+      "residual_alphas": [
+        0.008233507163822651,
+        0.00822954997420311,
+        0.008225609548389912
+      ]
+    },
+    "wide8": {
+      "arm": "wide8",
+      "params": 3669650,
+      "steps": 200,
+      "train_seconds": 102.0,
+      "train_loss_first": 1.7405043840408325,
+      "train_loss_last": 0.5027300119400024,
+      "zero_shot": {
+        "ce": 1.9746078128616016,
+        "ppl": 7.203794002532959,
+        "bytes": 6144
+      },
+      "after": {
+        "ce": 0.4515270162373781,
+        "ppl": 1.5707088708877563,
+        "bytes": 6144
+      },
+      "speed": {
+        "ms_per_128_bytes": 78.22114930022508,
+        "bytes_per_second": 1636.3860815789837
+      },
+      "peak_rss_mb": 756.1
+    }
+  }
+}
