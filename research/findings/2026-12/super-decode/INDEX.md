@@ -610,3 +610,14 @@ Fresh ingestion this cycle: see papers-read (small language model inference CPU 
 - Pre-registered massive-gain prediction for a ternary training arm: ternary CPU kernels can give >=2x decode at ~4x fewer weight bytes (FairyFuse/T-SAR evidence), IF a QAT/distillation run recovers quality.
 - Kill criterion: if ternary QAT from this checkpoint cannot reach KL <= 0.05 and top-1 >= 0.90 in a short CPU run, the arm is not viable from this checkpoint. Measured PTQ KL is 100x above that line, so this needs training from scratch or a full distillation, not fine-tuning.
 - No training was run (no LME/BFCL training, no product edits). This is a precursor measurement that sets the bar.
+
+
+---
+
+# Cycle 61: from-scratch ternary QAT probe
+
+- Probe (ternary-qat/qat_probe.py, CPU 1 thread, tiny MLP, 400 steps, 2 seeds, same init/order per pair): held-out BPB dense 0.0438/0.0278 (mean 0.0358) vs ternary QAT 0.0838/0.0642 (mean 0.0740); gap +0.0382 BPB.
+- Pre-registered: keep if <=0.1 BPB, kill if >0.3. Verdict: **keep** - ternary QAT is viable from scratch at a 2x relative BPB cost on this toy task.
+- This contrasts with post-training ternary on the real arm (KL 30.9): the representation is trainable, not convertible.
+- Caveats: toy corpus, 2 seeds, near-memorization BPBs; not evidence for the real arm.
+- Fresh ingestion: QAT-small query appended when it returned.

@@ -2395,3 +2395,21 @@ Query: ternary training language model. IDs and titles; abstracts in `data/arxiv
 | 2609.01962 | 2026-09-02 | Post-Training Ternarization of Qwen3-4B Capability, Effective Bit Budget, Storage Compression, and Deployment |
 | 2609.00224 | 2026-08-31 | QTEA: Ternary LLMs with Sparse Residual Salient Weight and By-Column Optimization |
 | 2608.28809 | 2026-08-28 | Capability-Stratified Degradation in Ternary Language Models |
+
+
+## Cycle 61 fresh ingestion (10 papers)
+
+Query: quantization-aware training small. IDs and titles; abstracts in `data/arxiv-cycle61.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2611.31436 | 2026-11-23 | Is 4 Bits Enough for EEG Sleep Staging? A Subject-Level Benchmark of MXFP4, NVFP4 and FP8 |
+| 2611.10991 | 2026-11-07 | Sensitivity-Gated Accumulator Caching for On-Device Learning of Low-Bit Hand Networks |
+| 2611.08216 | 2026-11-05 | ProQuant: Progressive Quantization-aware Training for Edge MLLMs |
+| 2610.37480 | 2026-10-27 | Keeping Inference in the Radio: Design and Measurement of a Spiking Accelerator for mmWave ISAC Activity Recognition |
+| 2610.29617 | 2026-10-21 | TernScope: Model-Hardware Co-Design for Efficient Ternary Endoscopic Segmentation |
+| 2610.21825 | 2026-10-15 | Compiling Multi-Threshold Operators for Quantized Non-Monotonic and Fine-Granular Activations in Custom-Tailored DNN Accelerators |
+| 2609.35260 | 2026-09-28 | Latency and accuracy tradeoffs in Spiking Neural Networks |
+| 2609.24757 | 2026-09-21 | NPU Accelerator: Quantized Real-Time Vehicle Detection on PYNQ-Z1 Using FINN |
+| 2608.13966 | 2026-08-14 | QUASAR: Lowering the Loss Floor of Quantization-Aware Training with Loss-Aware Reconstruction |
+| 2607.06600 | 2026-07-07 | MiLSD: A Micro Line-Segment Detector for Resource-Constrained Devices |
