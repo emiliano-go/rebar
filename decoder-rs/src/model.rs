@@ -297,6 +297,7 @@ struct Slow {
     levels: usize,
 }
 
+#[derive(Clone)]
 pub struct State {
     t: usize,
     k: Vec<Vec<f32>>,
