@@ -824,3 +824,54 @@ Measured cheap elision buys 1.16x end to end, not 2x, and does not stack with ex
 - Torch 64-byte-tile e2e loop, not the full serving path.
 - One cheap map; other maps have worse KL and no better speed.
 - Band packing x pool elision remains untested with the stated blocker.
+
+---
+
+# Cycle 17 - compute-saving elision composes, weight-saving does not
+
+Date 2026-12-21.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan8.py`, exit 0: 26 new records, all submitted 2026-06-21..2026-12-21 (grouped GEMM, expert parallelism, batched GEMM, certified views) in `fresh-ingest8.json`.
+- `python3 follow_refs8.py`, exit 0: 13 references from GraniKV (2608.15584); 0 recent (`citation-follow8.json`).
+
+## Measured: one configuration, four pool variants
+
+Commands (repo venv, one torch thread, CPU only; harness copied and extended with a grouped equal-mean variant):
+
+```
+TMPDIR=/data/agent-work/tmp .venv/bin/python pool_elision_grouped.py --sections quality,speed --threads 1 --out .../pool-elision-grouped    # exit 0
+TMPDIR=/data/agent-work/tmp .venv/bin/python pool_elision_grouped.py --sections speed --threads 1 --out .../pool-elision-grouped2          # exit 0
+```
+
+| Variant | KL | top-1 | e2e ms | Speedup vs full | Over packing |
+|---|---|---|---|---|---|
+| full pool | - | - | 51.31 | 1.00x | - |
+| row-packed exact | **0** | **1.0000** | 42.48 | 1.21x | 1.000x |
+| row-packed equal mean routed 2 | .015462 | .9569 | 40.25 | 1.27x | **1.055x** (not survived) |
+| top-1 routed expert | .016142 | .9482 | **31.40** | **1.63x** | **1.353x** (survived) |
+| distilled student h64 | .126441 | .8719 | 20.22 | 2.54x | 2.10x |
+| pool off | .191001 | .8200 | 15.51 | 3.31x | 2.74x |
+
+Pre-registered: survive if >= 1.2x over packing, kill if < 1.1x. Equal-mean is **not survived**; top-1 is **survived**, but its KL .0161 misses the .001 gate by 15x.
+
+## Reading
+
+The elision's *kind* decides composition. Equal-mean saves weight traffic that row packing already amortized (1.055x). Top-1 saves expert compute, a different resource, and composes (1.353x). Top-1 also has essentially the same KL as equal-mean, so it dominates equal-mean on speed/quality. This corrects the cycle-16 framing: "cheap elision does not compose" is true for weight-saving maps, false for compute-saving ones.
+
+## Code/Lean
+
+- Code: `pool_elision_grouped.py` (extended harness), two runs exit 0; `py_compile` on fresh scan scripts exit 0.
+- Lean: `~/.elan/bin/lean Amdahl.lean`, Lean 4.37.1 core, exit 0 (one unused-variable warning). `substitute_composition` bounds same-component speedups by `T / max s1 s2`; row packing and top-1 act on different components, so its hypothesis does not apply. No Lean GUI.
+
+## Next larger test
+
+Quality-gated top-1: measure the task battery (or saved-row replay) at KL .0161. If the score drop is acceptable, promote; if the .001 gate is mandatory, close the branch.
+
+## Residual
+
+- Shared host; absolute ms move up to 2x, ratios within-run.
+- Torch 64-byte-tile e2e loop, not full serving.
+- One arm and one top-1 map; a better 1-expert approximation is the obvious follow-up.
+- Equal-mean over packing was 1.106x in the first grouped run and 1.055x in the second; both below 1.2x, the difference is host noise.

@@ -1192,3 +1192,56 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 2405.21060 | Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality | 2024-05-31 | C | 2611.12240 |
 | 2310.01334 | Merge, Then Compress: Demystify Efficient SMoE with Hints from Its Routing Policy | 2023-10-02 | C | 2611.12240 |
 | 2309.06180 | Efficient Memory Management for Large Language Model Serving with PagedAttention | 2023-09-12 | C | 2611.12240 |
+
+## Cycle 17 fresh arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+26 new records from recent-only queries on grouped GEMM/expert parallelism/batched GEMM plus certified views. Depth **A** = abstract screened.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2612.27830 | PostSim: An Operator-Level Simulation Framework for Reinforcement Learning Post-Training | 2026-12-17 | A | https://arxiv.org/abs/2612.27830 |
+| 2612.15311 | Cotangent Caching: Fast and Certified Many-Cotangent Differentiation for Recurrent Language Models | 2026-12-09 | A | https://arxiv.org/abs/2612.15311 |
+| 2611.36385 | Falcon: Fast, Lightweight, and Robust Cascade for Oracle-Efficient Semantic Filtering | 2026-11-26 | A | https://arxiv.org/abs/2611.36385 |
+| 2611.18956 | Supercharging Olmo-core for Efficient and Scalable MoE Training | 2026-11-13 | A | https://arxiv.org/abs/2611.18956 |
+| 2611.16219 | GC-MoE on SM120: Overlapping Expert-Parallel Token Dispatch with Warp-Level FP8xFP4 Block-Scaled MMA on Consumer Blackwell | 2026-11-12 | A | https://arxiv.org/abs/2611.16219 |
+| 2611.15463 | Right Answers, Inconsistent Evidence: Source-Level Counterfactual Auditing of Large Audio-Language Models | 2026-11-11 | A | https://arxiv.org/abs/2611.15463 |
+| 2611.13188 | One-Sided Expert-Parallel All-to-All for Mixture-of-Experts Inference over NVLink | 2026-11-09 | A | https://arxiv.org/abs/2611.13188 |
+| 2611.07477 | KOSMOS: Self-scheduling Persistent Kernels for Communication-Compute Overlap | 2026-11-05 | A | https://arxiv.org/abs/2611.07477 |
+| 2611.07464 | FINCOSMOS: An Open-World Evaluation Paradigm for Agents in Finance | 2026-11-05 | A | https://arxiv.org/abs/2611.07464 |
+| 2611.05612 | Whiel: A Neurosymbolic Platform for Certified Relational Program Verification | 2026-11-03 | A | https://arxiv.org/abs/2611.05612 |
+| 2612.27248 | Compile-on-Read or Compile-on-Write? A Hybrid Context Graph for Agentic Retrieval | 2026-10-27 | A | https://arxiv.org/abs/2612.27248 |
+| 2610.37982 | Revision-Bound Evidence Cuts: Authenticated Queries and Contextual Witness Capacity | 2026-10-27 | A | https://arxiv.org/abs/2610.37982 |
+| 2610.37055 | Blindfold: Keeping the Audit Coin Secret from LLM Agents | 2026-10-27 | A | https://arxiv.org/abs/2610.37055 |
+| 2610.19474 | When Agent Memory Needs to Compute: Evidence Access and Executable Aggregation | 2026-10-14 | A | https://arxiv.org/abs/2610.19474 |
+| 2610.12768 | Semantic Views: Certified Reuse of LLM Labels Across Semantic Queries | 2026-10-08 | A | https://arxiv.org/abs/2610.12768 |
+| 2609.35481 | TopoEP: Topology-Aware Load Balancing for Expert-Parallel MoE Training | 2026-09-28 | A | https://arxiv.org/abs/2609.35481 |
+| 2609.32456 | Seeing Parts, Reasoning about Worlds: Visual Inference under Partial Observation | 2026-09-26 | A | https://arxiv.org/abs/2609.32456 |
+| 2609.30017 | Canopy: Exploiting Piecewise Smooth Tree Priors for Multi-Fidelity Bandits | 2026-09-24 | A | https://arxiv.org/abs/2609.30017 |
+| 2609.28693 | Progressive Skill Discovery as Access Control for Tool-Using LLM Agents: Structural Governance through Role-Scoped Capability Delivery | 2026-09-23 | A | https://arxiv.org/abs/2609.28693 |
+| 2609.01466 | Parsing the Stream: A Live Trace Model for Long-Horizon Agents and Their Observers | 2026-09-01 | A | https://arxiv.org/abs/2609.01466 |
+| 2608.21927 | Bi-EZP: LLM-Guided Bilevel Program Evolution for Ensemble Zero-Cost Proxy Discovery | 2026-08-22 | A | https://arxiv.org/abs/2608.21927 |
+| 2608.15584 | GraniKV: Asymmetric Granularity KV-Cache Paging for Multi-Agent Systems with Long Shared Prefix | 2026-08-16 | A | https://arxiv.org/abs/2608.15584 |
+| 2608.11181 | How to Verify Probabilistic Consistency of Predictive Models | 2026-08-11 | A | https://arxiv.org/abs/2608.11181 |
+| 2612.13720 | LigerMoE: Efficient Expert Parallelism via Warp-Specialized Communication-Compute Fusion | 2026-08-06 | A | https://arxiv.org/abs/2612.13720 |
+| 2608.00916 | Tevatron Meets Megatron: Expert-Parallel LLM Reranker Training on an Academic Budget | 2026-08-02 | A | https://arxiv.org/abs/2608.00916 |
+| 2607.04735 | Identifiability of Relational Queries in Multi-View Pretraining | 2026-07-06 | A | https://arxiv.org/abs/2607.04735 |
+
+### Citation follow from cycle-17 seed (2608.15584 GraniKV)
+
+13 references via Semantic Scholar; 0 recent, all cited background. Depth **C** = metadata screened.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2511.07422 | From Attention to Disaggregation: Tracing the Evolution of LLM Inference | 2025-10-16 | C | 2608.15584 |
+| 2501.01005 | FlashInfer: Efficient and Customizable Attention Engine for LLM Inference Serving | 2025-01-02 | C | 2608.15584 |
+| 2407.21783 | The Llama 3 Herd of Models | 2024-07-31 | C | 2608.15584 |
+| 2407.00079 | Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving | 2024-06-24 | C | 2608.15584 |
+| 2407.00023 | Preble: Efficient Distributed Prompt Scheduling for LLM Serving | 2024-05-08 | C | 2608.15584 |
+| 2402.15220 | ChunkAttention: Efficient Self-Attention with Prefix-Aware KV Cache and Two-Phase Partition | 2024-02-23 | C | 2608.15584 |
+| 2402.05099 | Hydragen: High-Throughput LLM Inference with Shared Prefixes | 2024-02-07 | C | 2608.15584 |
+| 2312.07104 | SGLang: Efficient Execution of Structured Language Model Programs | 2023-12-12 | C | 2608.15584 |
+| 2309.06180 | Efficient Memory Management for Large Language Model Serving with PagedAttention | 2023-09-12 | C | 2608.15584 |
+| 2307.08691 | FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning | 2023-07-17 | C | 2608.15584 |
+| 2205.14135 | FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness | 2022-05-27 | C | 2608.15584 |
+| 2005.11401 | Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks | 2020-05-22 | C | 2608.15584 |
+| 1706.03762 | Attention is All you Need | 2017-06-12 | C | 2608.15584 |
