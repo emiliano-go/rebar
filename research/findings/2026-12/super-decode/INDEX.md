@@ -226,3 +226,16 @@ New conclusions:
 - **L1 The acceptance test is a packing test.** Capacity already passes; rows/step is the only variable.
 - **L2 Reserve a decode floor in admission.** Prefill must never occupy the cap such that decode cannot advance.
 - **L3 Blocked instrumentation should be named, not faked.** The real row counts need the serving implementation; this cycle states the envelope instead.
+
+---
+
+# Cycle 10
+
+| # | Item | Result |
+|---|---|---|
+| [25](25-deadline-floor-admission.md) | Deadline-class admission + decode floor | At saturation: rows/step 61.8/58.3/53.9/43.2 and rows/s 6,281/6,218/6,124/5,824 for F=0/8/16/32; interactive p99 unchanged at 10.67 ms; floor is a progress/fairness invariant, not a p99 lever |
+
+New conclusions:
+- **M1 The floor protects progress, not the tail.** p99 per token is the step time for every row in a step; only smaller steps or fewer rows lower it.
+- **M2 Measure end-to-end, not per-token.** Background per-token time improves with the floor while its end-to-end latency must worsen; the per-token metric hides the trade.
+- **M3 J2 needs admission or a smaller cap**, not class priority, at saturation.
