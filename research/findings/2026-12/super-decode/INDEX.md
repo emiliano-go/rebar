@@ -378,3 +378,22 @@ Cycle 35: ranked the integer-dot outcomes by decision value (finding 35). e2e ga
 - `mixed_packer.py` still does not terminate on a small run (10 req/s, 4 s horizon, 3 policies; timeout 45 s, exit 124). This is a closed dead end for the *simulator*, not for the mechanism: the row-mixing evidence remains the real serving counters (353 rows/s at cap 64 vs 6,333 rows/s in the kernel), and the simulator is no longer cited for any number.
 - Serving-first (18) status unchanged: the largest measured gap in the program; waiting on the instrumented real loop from 5213eb29.
 - Integer-dot stays a multiplier pending 2153ca56's larger test.
+
+
+---
+
+# Cycle 37
+
+- No new serving-loop instrumentation from 5213eb29 appeared under `research/testing/super-decode/`, and 2153ca56's integer-dot larger test has not reported.
+- Analysis-only cycles are now paused: every remaining mechanism claim needs one of those two measurements. No new simulator claims, no new number.
+- Standing measured levers: (a) multi-row serving reachability (353 vs 6,333 rows/s), (b) integer-dot pending battery, (c) f16 at low concurrency (2.45-3.5x decode but 0.71x saturation with multi-row).
+
+
+---
+
+# Cycle 38: the real serving loop landed (merged)
+
+- 18 is **validated**: 64 sessions cap64 384 -> 2,680 rows/s (7.0x), rows/step 1.00 -> 48.3, p99 13.96 s -> 1.91 s; 24 sessions 4.2x, 8 sessions 2.9x, 16 sessions cap16 2.5x; mixed 48+48 cap64 6.8x with p99 25.5 s -> 3.7 s; decode_many API 1.95x, 32/32 identical; parity 0 argmax flips in 2,048.
+- J1 and J2 pass. J3 >= 3,000 at n >= 24 under load; 2,680 at cap64 sits just below.
+- Magnitude correction: the 10-18x projection was too high; measured 7.0x.
+- Next high-upside step named by the test: **attention is serial per row (~0.6 ms/step)** - batch the attention sweep across rows (band-major), then the remaining residuals: the Python hook covers only decode_many, and only the base checkpoint path batches.
