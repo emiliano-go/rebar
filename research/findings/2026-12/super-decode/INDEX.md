@@ -1788,3 +1788,21 @@ READING: the LR-decay direction transfers (cosine > constant) but the magnitude 
 - The self-scored BPB of 0.0-2.39 is a baseline trap (scoring yourself against your own distribution) and is not evidence.
 - VERDICT: both pre-registered kill conditions fired. Diffusion/iterative-refinement direction CLOSED. (The master decoder-rs build bug from b5e70e10 was fixed by the merge; cargo check exit 0.)
 - Fresh ingestion: 20 recent diffusion-parallel papers recorded (data/arxiv-cycle158.json). Citation follow (2612.26350): 20 references, 20 arXiv IDs.
+
+
+---
+
+# Cycle 159: final robust decode/serving synthesis
+
+**Measured on the real decoder and loop (the durable output of this program):**
+- Multi-row serving in the real loop: 384 -> 2,680 rows/s (7.0x), rows/step 1.0 -> 48.3, p99 13.96 s -> 1.91 s; mixed 48 interactive + 48 background 6.8x; API decode_many 1.95x with 32/32 identical outputs; parity 8/8..64/64 and 0 argmax flips in 2,048.
+- Kernel row curve (1 thread, f32): 16:4.18, 32:5.96, 64:10.10, 128:22.32 ms. Throughput peak measured at 64 rows; a quadratic fit peaks at ~69.
+- f16 weights: 2.45x at 1 thread and 3.0-3.5x decode in the per-band test, 0.89-0.91x prefill - but 0.71x saturation with multi-row, so it is a low-concurrency lever only.
+- Prefix restore is 1,991-5,363x cheaper than the prefill it replaces; tenant isolation costs 4.76x cache bytes.
+- Grammar: AR decode is 48/48 grammar-valid in the probe; branch-tree verify is exact but 0.76-0.81x (best 1.29x).
+- After batching, the step is kernel-bound (97-98.5%); p99 is queueing.
+
+**Closed directions:** intdot integration, row-parallel attention, diffusion/iterative refinement, dispatch fusion, prefetch, qualified speculation, per-band budgets, provenance FSM, pool elision/dense layout, f16+multi-row composition, and every training variant except conditional LR decay.
+
+- Fresh ingestion for a new direction: 20 recent state-space-model inference papers recorded (data/arxiv-cycle159.json). Citation follow (2612.26350): 20 references, 20 arXiv IDs.
+- No new runnable pre-registered test is opened this cycle; the SSM direction is recorded for a future scan, not designed-only filler.
