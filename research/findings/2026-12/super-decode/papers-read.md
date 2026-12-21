@@ -2180,3 +2180,22 @@ Query: SIMD x quantization x inference. IDs and titles; abstracts in `data/arxiv
 | 2403.01273 | 2024-03-02 | NoMAD-Attention: Efficient LLM Inference on CPUs Through Multiply-add-free Attention |
 | 2312.05693 | 2023-12-09 | Agile-Quant: Activation-Guided Quantization for Faster Inference of LLMs on the Edge |
 | 2304.09049 | 2023-04-18 | DeepGEMM: Accelerated Ultra Low-Precision Inference on CPU Architectures using Lookup Tables |
+
+
+## Cycle 51 fresh ingestion (11 papers)
+
+Query: register blocking / SIMD matmul CPU. IDs and titles; abstracts in `data/arxiv-cycle51.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.08817 | 2026-12-05 | RegLUT: Register-Blocked Lookup for Batched Ternary LLM Inference on Edge CPUs |
+| 2611.30250 | 2026-11-23 | What Field Enumeration Costs to Compile in C++26: Native Reflection, Structured-Binding Packs, Reflection Libraries and Hand-Writt |
+| 2611.01045 | 2026-10-31 | Investigating ET-SoC-1 Vector and Parallel Performance with sGEMM |
+| 2609.28519 | 2026-09-22 | BRiDCT: Fast Two-Dimensional DCTs Using SIMD: SIMD Organization, Register Blocking, and Numerical Verification |
+| 2604.04311 | 2026-04-05 | Shortest-Path FFT: Optimal SIMD Instruction Scheduling via Graph Search |
+| 2410.15479 | 2024-10-20 | Automated Formal Verification of a Highly-Configurable Register Generator |
+| 2409.15468 | 2024-09-23 | FRSZ2 for In-Register Block Compression Inside GMRES on GPUs |
+| 2106.12321 | 2021-06-23 | EC P-256: Successful Simple Power Analysis |
+| 2005.12414 | 2020-05-25 | On Optimal Partitioning For Sparse Matrices In Variable Block Row Format |
+| 1904.05012 | 2019-04-10 | KEY-SSD: Access-Control Drive to Protect Files from Ransomware Attacks |
+| 1710.09745 | 2017-10-26 | Pushing Memory Bandwidth Limitations Through Efficient Implementations of Block-Krylov Space Solvers on GPUs |

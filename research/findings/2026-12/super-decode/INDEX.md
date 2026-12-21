@@ -512,3 +512,12 @@ From the measured loop: 2,680 rows/s at 48.3 rows/step -> **step = 18.0 ms**. Th
 - Lean `Exact8.lean` headless exit 0: for byte values, x = 16*(x/16) + x%16, nibbles <= 15, pair bound 2*15*127 = 3810 < 32767, and (16*xh + xl)*w = 16*(xh*w) + xl*w.
 - Mechanism: two maddubs passes (high/low nibble), combine 16*acc_hi + acc_lo, zero-point correction -> exact 8-bit on YMM8. Modeled 1.5-2x the fast path's instructions; parity/speed/KL are for 2153ca56.
 - The Lean check caught a real bug first: the nibble bound is false without the byte hypothesis x < 256.
+
+
+---
+
+# Cycle 51: nibble-split code probe
+
+- Fresh ingestion appended when the arXiv query returned (data/arxiv-cycle51.json).
+- `nibble8.rs`: with full-range weights and u8 activations over 4,096 rows, the single-pass fast 8-bit path is exact on 152/4,096 (max diff 46,769 - saturation), while the nibble split is exact on 4,096/4,096 (max diff 0).
+- Speed not measured: per-row times are below the timer resolution, so the printed ratios are noise. The modeled 1.5-2x instruction cost is still unmeasured; parity, speed and battery for XMM4/YMM8/YMM16 remain with 2153ca56.
