@@ -1,0 +1,30 @@
+{
+ "hebb_psd/N512/s11": {
+  "perm_full": 0.5,
+  "perm_item": 0.9986328125
+ },
+ "delta_psd/N512/s11": {
+  "perm_full": 0.0,
+  "perm_item": 0.89375
+ },
+ "ls_psd/N512/s11": {
+  "perm_full": 1.0,
+  "perm_item": 1.0
+ },
+ "rls_psd/N512/s11": {
+  "perm_full": 0.0,
+  "perm_item": 0.001953125
+ },
+ "delta_lin/N512/s11": {
+  "perm_full": 0.0,
+  "perm_item": 0.0517578125
+ },
+ "hebb_psd/N768/s11": {
+  "perm_full": 0.0,
+  "perm_item": 0.9395833373069763
+ },
+ "ls_psd/N768/s11": {
+  "perm_full": 0.8,
+  "perm_item": 0.9997395873069763
+ }
+}
