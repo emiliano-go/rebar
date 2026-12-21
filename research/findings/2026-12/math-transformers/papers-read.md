@@ -159,3 +159,7 @@ Recent-only window kept (2026-06-21 .. 2026-12-21). Two queries (learned bandwid
 
 Recent-only window kept (2026-06-21 .. 2026-12-21). Two queries (recursive least squares + attention, delta rule + memory) gave 26 unique recent records (papers-scan211.tsv); 4 cited works followed (citation-follow11.tsv).
 
+
+## Twelfth pass, same day: preconditioners
+
+Recent-only window kept (2026-06-21 .. 2026-12-21). Two queries (preconditioner + attention, fast weight + memory) gave 34 unique recent records (papers-scan212.tsv); 4 cited works followed (citation-follow12.tsv).
