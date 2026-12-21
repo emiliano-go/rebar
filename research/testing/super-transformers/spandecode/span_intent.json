@@ -1,0 +1,37 @@
+{
+ "checkpoint": "/home/eclipse/Documents/GitHub/rebar/models/rebar-intent-v3d.pt",
+ "params": 3079826,
+ "head_params": 39417,
+ "template_entries": 2005,
+ "train_rows": 400,
+ "val_rows": 200,
+ "epochs": 40,
+ "train_seconds": 32.609745502471924,
+ "intent": {
+  "pointer": {
+   "n": 3297,
+   "top1": 0.9545040946314831,
+   "top5": 0.9963603275705186,
+   "chance": 0.024741768298487392
+  },
+  "type_acc": 0.8635072772452964,
+  "length_acc": 0.30514705882352944,
+  "length_n": 272,
+  "template_acc": 0.03208556149732621,
+  "template_n": 748,
+  "teacher_forced_exact": 0.12,
+  "teacher_forced_byte_coverage": 0.192403265885694,
+  "teacher_forced_steps": 21.385
+ },
+ "grammar": {
+  "target_bytes": 5634,
+  "steps": 1031,
+  "bytes_per_step": 5.464597478176528,
+  "template_bytes": 2992,
+  "pointer_bytes": 2631,
+  "fallback_bytes": 11,
+  "fallback_rate": 0.0019524316648917288
+ },
+ "pointer_head_params": 32768,
+ "kill": null
+}

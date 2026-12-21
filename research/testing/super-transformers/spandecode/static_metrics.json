@@ -1,0 +1,98 @@
+{
+ "template_entries": 2005,
+ "bfcl": {
+  "rows": 20,
+  "baseline_arg_matched": 18,
+  "baseline_arg_total": 20,
+  "intent_trie_greedy": {
+   "target_bytes": 57.25,
+   "steps": 30.4,
+   "bytes_per_step": 1.9325281133924481,
+   "fallback_bytes": 27.7,
+   "fallback_rate": 0.48742672582483404
+  },
+  "intent_trie_optimal": {
+   "target_bytes": 57.25,
+   "steps": 30.4,
+   "bytes_per_step": 1.9325281133924481,
+   "fallback_bytes": 27.7,
+   "fallback_rate": 0.48742672582483404
+  },
+  "prompt_trie_greedy": {
+   "target_bytes": 57.25,
+   "steps": 28.75,
+   "bytes_per_step": 2.0383521046263797,
+   "fallback_bytes": 25.5,
+   "fallback_rate": 0.45481347086428947
+  },
+  "prompt_trie_optimal": {
+   "target_bytes": 57.25,
+   "steps": 28.75,
+   "bytes_per_step": 2.0383521046263797,
+   "fallback_bytes": 25.5,
+   "fallback_rate": 0.45481347086428947
+  },
+  "baseline_arg_em": 0.9
+ },
+ "lme": {
+  "rows": 244,
+  "pred_intent_trie_greedy": {
+   "target_bytes": 94.30737704918033,
+   "steps": 55.77049180327869,
+   "bytes_per_step": 6.57036401673516,
+   "fallback_bytes": 48.30327868852459,
+   "fallback_rate": 0.3051674111567818
+  },
+  "pred_intent_trie_optimal": {
+   "target_bytes": 94.30737704918033,
+   "steps": 55.295081967213115,
+   "bytes_per_step": 6.580049117485795,
+   "fallback_bytes": 47.59016393442623,
+   "fallback_rate": 0.30053267134384304
+  },
+  "pred_prompt_trie_greedy": {
+   "target_bytes": 94.30737704918033,
+   "steps": 47.14754098360656,
+   "bytes_per_step": 6.638143151202501,
+   "fallback_bytes": 36.868852459016395,
+   "fallback_rate": 0.2809552563403104
+  },
+  "pred_prompt_trie_optimal": {
+   "target_bytes": 94.30737704918033,
+   "steps": 46.59836065573771,
+   "bytes_per_step": 6.650262071233875,
+   "fallback_bytes": 36.06967213114754,
+   "fallback_rate": 0.2763073460101106
+  },
+  "gold_intent_trie_greedy": {
+   "target_bytes": 69.22950819672131,
+   "steps": 41.98360655737705,
+   "bytes_per_step": 3.8419931890706285,
+   "fallback_bytes": 35.24180327868852,
+   "fallback_rate": 0.4235837199426824
+  },
+  "gold_intent_trie_optimal": {
+   "target_bytes": 69.22950819672131,
+   "steps": 41.51639344262295,
+   "bytes_per_step": 3.859837808098551,
+   "fallback_bytes": 34.540983606557376,
+   "fallback_rate": 0.41755606061702094
+  },
+  "gold_prompt_trie_greedy": {
+   "target_bytes": 69.22950819672131,
+   "steps": 37.02049180327869,
+   "bytes_per_step": 3.9159080405597355,
+   "fallback_bytes": 28.62295081967213,
+   "fallback_rate": 0.39941494099011376
+  },
+  "gold_prompt_trie_optimal": {
+   "target_bytes": 69.22950819672131,
+   "steps": 36.46311475409836,
+   "bytes_per_step": 3.9464264239601943,
+   "fallback_bytes": 27.7827868852459,
+   "fallback_rate": 0.39185599151752576
+  },
+  "baseline_em_rows": 0.19672131147540983,
+  "baseline_em_all500": 0.196
+ }
+}

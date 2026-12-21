@@ -1,0 +1,68 @@
+{
+ "checkpoint": "/home/eclipse/Documents/GitHub/rebar/models/rebar-intent-v3d.pt",
+ "params": 3079826,
+ "intent_dir": "/data/ornith-byte/intent_v3d",
+ "train_rows": 400,
+ "val_rows": 200,
+ "template_entries": 1420,
+ "template_entries_full_train": 2005,
+ "template_ngram": 4,
+ "coverage": {
+  "val_sample": {
+   "rows": 200,
+   "target_bytes": 5634,
+   "verbatim_pair_coverage": 0.6652467163649273,
+   "greedy_cover": 1.0,
+   "greedy_template_bytes": 2432,
+   "greedy_pointer_bytes": 3105,
+   "greedy_fallback_bytes": 97,
+   "greedy_steps": 1104
+  },
+  "val_sample_non_none": {
+   "rows": 176,
+   "target_bytes": 5538,
+   "verbatim_pair_coverage": 0.6738894907908992,
+   "greedy_cover": 1.0,
+   "greedy_template_bytes": 2352,
+   "greedy_pointer_bytes": 3097,
+   "greedy_fallback_bytes": 89,
+   "greedy_steps": 1072
+  },
+  "val_full": {
+   "rows": 1497,
+   "target_bytes": 42147,
+   "verbatim_pair_coverage": 0.6767978741072912,
+   "greedy_cover": 1.0,
+   "greedy_template_bytes": 17616,
+   "greedy_pointer_bytes": 23889,
+   "greedy_fallback_bytes": 642,
+   "greedy_steps": 7963
+  },
+  "val_full_non_none": {
+   "rows": 1324,
+   "target_bytes": 41455,
+   "verbatim_pair_coverage": 0.6855144132191533,
+   "greedy_cover": 1.0,
+   "greedy_template_bytes": 17008,
+   "greedy_pointer_bytes": 23847,
+   "greedy_fallback_bytes": 600,
+   "greedy_steps": 7748
+  }
+ },
+ "pointer_probe": {
+  "n": 3297,
+  "top1": 0.9429784652714589,
+  "top5": 0.9963603275705186,
+  "chance": 0.024741768298487166,
+  "params": 32769
+ },
+ "seconds": {
+  "extract": 0.11309599876403809,
+  "probe_train": 7.948750972747803
+ },
+ "load_report": {
+  "missing": [],
+  "unexpected": [],
+  "ignored_arm_kw": []
+ }
+}
