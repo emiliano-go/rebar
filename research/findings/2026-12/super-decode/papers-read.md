@@ -3249,3 +3249,31 @@ Query: cs.LG weight decay. IDs and titles; abstracts in `data/arxiv-cycle115.jso
 | 2611.37201 | 2026-11-27 | Stochastic Gradient Descent Dynamics in Neural Networks with Exponential Spline Activations |
 | 2611.35176 | 2026-11-25 | Predicting Pulse Responses in Water Radiolysis with Compact World Models |
 | 2611.30005 | 2026-11-23 | Training Dynamics of Large State-Transition Models |
+
+
+## Cycle 116 fresh ingestion (20 recent, 0 background)
+
+Query: cs.LG regularization. IDs and titles; abstracts in `data/arxiv-cycle116.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.31348 | 2026-12-18 | Modeling Unseen Data with Structural Curvature Decomposition Generates Accurate Predictions of Gene Expression in Divers |
+| 2612.30943 | 2026-12-18 | Likelihood Learning via Measurement Plug-and-Play for Inverse Problems |
+| 2612.30934 | 2026-12-18 | GLOO: Hyperparameter-Free Regularization via Geometric Leave-One-Out and Layer-Wise Renormalization Group |
+| 2612.30871 | 2026-12-18 | Shallow-Wide Fine-Tuning for Continual Learning with Pre-Trained Models |
+| 2612.30736 | 2026-12-18 | Bayesian Inference for Block-Regularized Cross-Validation: Model Evaluation and Selection in Text Learning |
+| 2612.30612 | 2026-12-18 | Edge-Aware Constrained Graph Hamiltonian Networks for Chaotic Dynamics Prediction |
+| 2612.30443 | 2026-12-18 | BRAID: Weaving Multiple Solution Branches in Multi-Modal PDEs |
+| 2612.30292 | 2026-12-18 | Joint learning of observation weights and directional penalties in physics-guided few-shot regression |
+| 2612.30242 | 2026-12-18 | Echo states, synchronization, and universality for continuous-time recurrent neural networks |
+| 2612.30238 | 2026-12-18 | BBQ: Regularizing Binary Scalar Quantization via Batch Normalization |
+| 2612.30058 | 2026-12-18 | Reflected Fenchel-Young Conformal Calibration for Decision-Aware Contextual Robust Optimization |
+| 2612.29898 | 2026-12-18 | Fair-LoRA: A Unified LoRA Framework for Fairness-Aware Medical Vision-Language Model Fine-Tuning |
+| 2612.29727 | 2026-12-17 | Defense Against Latent Adversarial Behaviors In Open-Weight LLMs |
+| 2612.29687 | 2026-12-17 | L1-Regularized Logistic Regression and Conditional Mutual Information for Candidate Parent Selection in the K2 Algorithm |
+| 2612.29615 | 2026-12-17 | Selecting Weight Decay Parameters in a Single Pass |
+| 2612.29573 | 2026-12-17 | Time Series Foundation Models Can Be Effective Forecasters for Irregular Time Series |
+| 2612.29415 | 2026-12-17 | DuplexKV: Understanding and Learning KV Cache Eviction in Full-Duplex Speech Models |
+| 2612.29209 | 2026-12-17 | Attention Regulates Resolution, Not Sharpness: A Diffraction Limit for the Softmax Scale |
+| 2612.29158 | 2026-12-17 | Curvilinear search via constraint curvature |
+| 2612.29033 | 2026-12-17 | HyperBeam: Codebook-based beamforming for NextG networks |

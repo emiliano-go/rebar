@@ -1281,3 +1281,14 @@ Fresh ingestion: recorded (6 recent). Citation follow: 2612.26350: 20 references
 - Pre-registered same-run comparator is dense_cos (3.2912): KEEP if >=0.05 better AND outside the spread; KILL if worse by >0.1 or inside the spread.
 - Fresh ingestion: recorded (20 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
 - No duplicate job.
+
+
+---
+
+# Cycle 116: weight-decay axis FINAL - KILL
+
+- Per-seed dense_cos_wd from the log: 4.1181 4.0956 4.109 4.1302 4.1008 4.1088 4.1015 -> mean 4.1091.
+- Comparator dense_cos (same run family): 3.2912.
+- Difference: +0.8179 WORSE -> KILL by any reading (worse by >0.1).
+- The summary JSON was not written: wd_axis.py crashed at the aggregation with KeyError 'dense' (the arm list had no "dense"). The per-seed numbers above are read from the log, not from a summary file - reported as such.
+- Fresh ingestion: recorded (20 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
