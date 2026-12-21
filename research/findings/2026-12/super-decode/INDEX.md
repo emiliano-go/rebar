@@ -812,3 +812,12 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - Reading: the second head carries conditional signal (2x accuracy when the first is right) but rarely rescues a first-byte error (top-2 recall 25%). The 7-seed MTP KEEP is therefore a training-regularization effect, not a verifier/rescue mechanism.
 - Citation follow: citation follow failed: Expecting value: line 1 column 1 (char 0).
 - Fresh recent ingestion: 8 papers, 8 within 6 months.
+
+
+---
+
+# Cycle 75: citation follow works via Semantic Scholar
+
+- Semantic Scholar references for 2612.13263: 20 references, 19 with arXiv IDs (e.g. 2609.40181(2026) 2605.22064(2026) 2602.11961(2026) 2506.17080(2025) 2503.14476(2025) 2502.12404(2025)). Saved in data/citation-follow-cycle75.json; recorded in papers-read as background.
+- Fresh recent ingestion: 8 papers, 8 within 6 months (data/arxiv-cycle75.json).
+- MTP regularization hypothesis: NOT re-run this cycle (no run budget). The second-byte analysis (28.2% vs 15.0% conditional accuracy, 25.0% top-2 rescue) remains the explanation; a transfer test is relayed to e4ebebfd.
