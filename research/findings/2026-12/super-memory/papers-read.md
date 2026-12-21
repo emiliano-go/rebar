@@ -655,3 +655,107 @@ No new arXiv records were harvested. Sources read:
 | `super-decode` findings 15-17, 20 | F | pool elision, int8 shards, multirow serving, idle-time prefix speculation |
 
 Depth legend as above.
+
+## Cycle 9 fresh arXiv ingestion (2026-12-21)
+
+43 new records from targeted arXiv API queries (binding, associative memory, reranking, copy/pointer); none were in `scan.json`. Depth **A** = abstract/metadata screened; 10 abstracts were read closely and are marked **A\***.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2606.04474 | Entity Binding Failures in Speech LLM Reasoning: Diagnosis and Chain-of-Thought Intervention | 2026-06-03 | A | https://arxiv.org/abs/2606.04474 |
+| 2609.17804 | A Four-Stage Decomposition of Word-Problem Solving and Mechanistic Fragility in LLM Math Reasoning | 2026-09-15 | A | https://arxiv.org/abs/2609.17804 |
+| 2612.16362 | Revision-Ready Memory: What a Note Must Keep So That a Changed Premise Can Be Recomputed | 2026-12-10 | A* | https://arxiv.org/abs/2612.16362 |
+| 2606.30531 | Entity Binding Failures in Tool-Augmented Agents | 2026-06-29 | A* | https://arxiv.org/abs/2606.30531 |
+| 2607.18316 | Binding Drift in Multi-Step Tool-Augmented Agents | 2026-07-17 | A* | https://arxiv.org/abs/2607.18316 |
+| 2606.31796 | CHERRY: Compressed Hierarchical Experts with Recurrent Representational Yield | 2026-06-30 | A | https://arxiv.org/abs/2606.31796 |
+| 2606.16407 | A Mechanistic Understanding of Pronoun Fidelity in LLMs | 2026-06-15 | A | https://arxiv.org/abs/2606.16407 |
+| 2605.30233 | Do Language Models Track Entities Across State Changes? | 2026-05-28 | A* | https://arxiv.org/abs/2605.30233 |
+| 2603.09341 | TaSR-RAG: Taxonomy-guided Structured Reasoning for Retrieval-Augmented Generation | 2026-03-10 | A | https://arxiv.org/abs/2603.09341 |
+| 2602.08548 | How Do Language Models Understand Tables? A Mechanistic Analysis of Cell Location | 2026-02-09 | A | https://arxiv.org/abs/2602.08548 |
+| 2611.01809 | Shared relations, specific choices: conditional sensitivity and competing pathways in language models | 2026-11-01 | A | https://arxiv.org/abs/2611.01809 |
+| 2612.20492 | Policy-Gated Verifiable Inference for GraphRAG | 2026-12-13 | A | https://arxiv.org/abs/2612.20492 |
+| 2608.16805 | Diagnosing Dense Same-Class Attribute Misbinding in Large Vision-Language Models | 2026-08-17 | A | https://arxiv.org/abs/2608.16805 |
+| 2608.06057 | When History Lies: Evaluating and Improving Tool Use under Misleading Multi-Turn Histories | 2026-08-06 | A | https://arxiv.org/abs/2608.06057 |
+| 2609.34879 | One Readout, Many Repairs: Diffusion-Guided Hierarchical Search for Tool-Agent Repair | 2026-09-28 | A | https://arxiv.org/abs/2609.34879 |
+| 2606.10238 | Hyperbolic Neural Population Geometry Benefits Computation | 2026-06-08 | A | https://arxiv.org/abs/2606.10238 |
+| 2606.23382 | Energy-Based Transformers as Predictors of Reading Difficulty | 2026-06-22 | A | https://arxiv.org/abs/2606.23382 |
+| 2605.10970 | Context-Gated Associative Retrieval: From Theory to Transformers | 2026-05-08 | A* | https://arxiv.org/abs/2605.10970 |
+| 2612.25084 | Pattern Storage and Retrieval in CA3-Inspired Spiking Neural Networks at Reduced Scales | 2026-12-15 | A | https://arxiv.org/abs/2612.25084 |
+| 2604.05030 | Phase-Associative Memory: Sequence Modeling in Complex Hilbert Space | 2026-04-06 | A* | https://arxiv.org/abs/2604.05030 |
+| 2609.32453 | DRAM: Delta-rule Recurrent Associative Memory for Robot Manipulation Policies | 2026-09-26 | A | https://arxiv.org/abs/2609.32453 |
+| 2606.20666 | Robust Auto-associative Memory via Convolutional Restricted Hopfield Networks | 2026-06-11 | A | https://arxiv.org/abs/2606.20666 |
+| 2609.35948 | Intrinsic Associative Memory on Riemannian Manifolds: Curvature, Capacity, and Emergent Modes | 2026-09-28 | A | https://arxiv.org/abs/2609.35948 |
+| 2601.12771 | Who Does This Name Remind You of ? Nationality Prediction via Large Language Model Associative Memory | 2026-01-19 | A | https://arxiv.org/abs/2601.12771 |
+| 2604.09734 | Unsupervised Local Plasticity in a Multi-Frequency VisNet Hierarchy | 2026-04-09 | A | https://arxiv.org/abs/2604.09734 |
+| 2611.10646 | On the Geometric Bottlenecks of Cross-Lingual Knowledge Editing | 2026-11-07 | A | https://arxiv.org/abs/2611.10646 |
+| 2603.03464 | Graph Hopfield Networks: Energy-Based Node Classification with Associative Memory | 2026-03-03 | A | https://arxiv.org/abs/2603.03464 |
+| 2607.19195 | Free energy landscape of Dense Associative Memory | 2026-07-21 | A | https://arxiv.org/abs/2607.19195 |
+| 2605.05097 | Continual Knowledge Updating in LLM Systems: Learning Through Multi-Timescale Memory Dynamics | 2026-05-06 | A | https://arxiv.org/abs/2605.05097 |
+| 2603.21096 | Mixture of Chapters: Scaling Learnt Memory in Transformers | 2026-03-22 | A* | https://arxiv.org/abs/2603.21096 |
+| 2609.01456 | AutoConcept: Training-Free Concept-Guided Reranking for Metadata-Available Composed Image Retrieval | 2026-09-01 | A | https://arxiv.org/abs/2609.01456 |
+| 2605.06132 | MemReranker: Reasoning-Aware Reranking for Agent Memory Retrieval | 2026-05-07 | A* | https://arxiv.org/abs/2605.06132 |
+| 2610.25282 | MEMORA: A Memory-Enhanced Multimodal Committee Reranking Agent for Reasoning-Intensive Retrieval | 2026-10-18 | A | https://arxiv.org/abs/2610.25282 |
+| 2601.15518 | DS@GT at TREC TOT 2025: Bridging Vague Recollection with Fusion Retrieval and Learned Reranking | 2026-01-21 | A | https://arxiv.org/abs/2601.15518 |
+| 2609.05760 | RAGMark: A Comprehensive Framework for Benchmarking Retrieval-Augmented Generation Systems | 2026-09-04 | A | https://arxiv.org/abs/2609.05760 |
+| 2608.00916 | Tevatron Meets Megatron: Expert-Parallel LLM Reranker Training on an Academic Budget | 2026-08-02 | A | https://arxiv.org/abs/2608.00916 |
+| 2608.19998 | SCoRD: Semantic-Assisted Continual Retriever-Reranker Distillation for LLM-Based Recommendation | 2026-08-20 | A | https://arxiv.org/abs/2608.19998 |
+| 2601.00821 | Fidelity Before Structure: Verbatim Chunks Beat Lossy Artifact Extraction in Long-Conversation LLM Memory | 2025-12-23 | A* | https://arxiv.org/abs/2601.00821 |
+| 2601.07861 | EmbeddingRWKV: State-Centric Retrieval with Reusable States | 2026-01-10 | A | https://arxiv.org/abs/2601.07861 |
+| 2608.01147 | UniHEAR: Unified Heterogeneous-Source Attentive Retrieval for Knowledge-Based Visual Question Answering | 2026-08-02 | A | https://arxiv.org/abs/2608.01147 |
+| 2601.17692 | LegalMALR:Multi-Agent Query Understanding and LLM-Based Reranking for Chinese Statute Retrieval | 2026-01-25 | A | https://arxiv.org/abs/2601.17692 |
+| 2611.11197 | Dhara: Evidence-Oriented Retrieval for Indian Knowledge Systems | 2026-11-08 | A | https://arxiv.org/abs/2611.11197 |
+| 2610.40454 | Glance: The Generator Is Its Own Reranker | 2026-10-29 | A* | https://arxiv.org/abs/2610.40454 |
+
+### Citation-graph follow from cycle-9 seeds (2612.16362, 2610.40454, 2612.20492)
+
+References via Semantic Scholar. Depth **C** = cited background (metadata screened); **C\*** = recent (after 2026-06-21) and read at abstract level.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2612.15367 | CATCH: Counterfactual Assessment of Trajectory Context Handling for Long-Horizon Agents | 2026-12-09 | C* | 2612.16362 |
+| 2611.40585 | When Nothing Announces the Change: Derivation-Certificate Memory under Silent Environment Drift | 2026-11-30 | C* | 2612.16362 |
+| 2611.02338 | MemShift: Separating Detection from Repair in LLM-Derived Personal Memory | 2026-11-02 | C* | 2612.16362 |
+| 2611.02912 | A State Change Is Local, Its Consequences Are Not: Dependency-Aware State Revision for Long-Term Agent Memory | 2026-11-02 | C* | 2612.16362 |
+| 2610.12124 | Use and Disuse: Intent-Structured Experience Consolidation for Memory and Learning in LLM Agents | 2026-10-08 | C* | 2612.16362 |
+| 2610.05732 | PACMI: Provenance-Aware Cascading Memory Invalidation for Long-Term LLM Agents | 2026-10-05 | C* | 2612.16362 |
+| 2607.05844 | StateFuse: Deterministic Conflict-Preserving Memory for Multi-Agent Systems | 2026-07-07 | C* | 2612.16362 |
+| 2605.20946 | Thinking-while-speaking: A Controlled, Interleaved Reasoning Method for Real-Time Speech Generation | 2026-05-20 | C | 2612.16362 |
+| 2605.12460 | Multi-Stream LLMs: Unblocking Language Models with Parallel Streams of Thoughts, Inputs and Outputs | 2026-05-12 | C | 2612.16362 |
+| 2506.05176 | Qwen3 Embedding: Advancing Text Embedding and Reranking Through Foundation Models | 2025-06-05 | C | 2610.40454 |
+| 2504.19413 | Mem0: Building Production-Ready AI Agents with Scalable Long-Term Memory | 2025-04-28 | C | 2612.16362 |
+| 2504.12397 | Activated LoRA: Fine-tuned LLMs for Intrinsics | 2025-04-16 | C | 2610.40454 |
+| 2504.02921 | HyperRAG: Enhancing Quality-Efficiency Tradeoffs in Retrieval-Augmented Generation with Reranker KV-Cache Reuse | 2025-04-03 | C | 2610.40454 |
+| 2503.22573 | A Framework for Cryptographic Verifiability of End-to-End AI Pipelines | 2025-03-28 | C | 2612.20492 |
+| 2502.20640 | LexRAG: Benchmarking Retrieval-Augmented Generation in Multi-Turn Legal Consultation Conversation | 2025-02-28 | C | 2612.20492 |
+| 2501.00663 | Titans: Learning to Memorize at Test Time | 2024-12-31 | C | 2612.16362 |
+| 2412.06464 | Gated Delta Networks: Improving Mamba2 with Delta Rule | 2024-12-09 | C | 2610.40454 |
+| 2410.21306 | Natural Language Processing for the Legal Domain: A Survey of Tasks, Datasets, Models, and Challenges | 2024-10-25 | C | 2612.20492 |
+| 2410.07590 | TurboRAG: Accelerating Retrieval-Augmented Generation with Precomputed KV Caches for Chunked Text | 2024-10-10 | C | 2610.40454 |
+| 2410.02642 | Attention in Large Language Models Yields Efficient Zero-Shot Re-Rankers | 2024-10-03 | C | 2610.40454 |
+| 2409.09046 | HyPA-RAG: A Hybrid Parameter Adaptive Retrieval-Augmented Generation System for AI Legal and Policy Applications | 2024-08-29 | C | 2612.20492 |
+| 2406.15657 | FIRST: Faster Improved Listwise Reranking with Single Token Decoding | 2024-06-21 | C | 2610.40454 |
+| 2405.16444 | CacheBlend: Fast Large Language Model Serving for RAG with Cached Knowledge Fusion | 2024-05-26 | C | 2610.40454 |
+| 2405.14831 | HippoRAG: Neurobiologically Inspired Long-Term Memory for Large Language Models | 2024-05-23 | C | 2612.20492 |
+| 2404.16109 | zkLLM: Zero Knowledge Proofs for Large Language Models | 2024-04-24 | C | 2612.20492 |
+| 2404.16130 | From Local to Global: A Graph RAG Approach to Query-Focused Summarization | 2024-04-24 | C | 2612.20492 |
+| 2402.03216 | M3-Embedding: Multi-Linguality, Multi-Functionality, Multi-Granularity Text Embeddings Through Self-Knowledge Distillation | 2024-02-05 | C | 2610.40454 |
+| 2401.00396 | RAGTruth: A Hallucination Corpus for Developing Trustworthy Retrieval-Augmented Language Models | 2023-12-31 | C | 2612.20492 |
+| 2312.02724 | RankZephyr: Effective and Robust Zero-Shot Listwise Reranking is a Breeze! | 2023-12-05 | C | 2610.40454 |
+| 2311.05232 | A Survey on Hallucination in Large Language Models: Principles, Taxonomy, Challenges, and Open Questions | 2023-11-09 | C | 2612.20492 |
+| 2310.11511 | Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection | 2023-10-17 | C | 2610.40454 |
+| 2309.15217 | RAGAs: Automated Evaluation of Retrieval Augmented Generation | 2023-09-26 | C | 2612.20492 |
+| 2309.06180 | Efficient Memory Management for Large Language Model Serving with PagedAttention | 2023-09-12 | C | 2610.40454 |
+| 2307.03172 | Lost in the Middle: How Language Models Use Long Contexts | 2023-07-06 | C | 2610.40454 |
+| 2305.10250 | MemoryBank: Enhancing Large Language Models with Long-Term Memory | 2023-05-17 | C | 2612.16362 |
+| 2304.09542 | Is ChatGPT Good at Search? Investigating Large Language Models as Re-Ranking Agent | 2023-04-19 | C | 2610.40454 |
+| 2301.12652 | REPLUG: Retrieval-Augmented Black-Box Language Models | 2023-01-30 | C | 2610.40454 |
+| 2212.10947 | Parallel Context Windows for Large Language Models | 2022-12-21 | C | 2610.40454 |
+| 2210.11702 | TAP: Transparent and Privacy-Preserving Data Services | 2022-10-21 | C | 2612.20492 |
+| 2104.08663 | BEIR: A Heterogenous Benchmark for Zero-shot Evaluation of Information Retrieval Models | 2021-04-17 | C | 2610.40454 |
+| 2005.11401 | Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks | 2020-05-22 | C | 2612.20492 |
+| 2004.14974 | Fact or Fiction: Verifying Scientific Claims | 2020-04-30 | C | 2610.40454 |
+| 2004.04906 | Dense Passage Retrieval for Open-Domain Question Answering | 2020-04-10 | C | 2612.20492 |
+| 2003.06713 | Document Ranking with a Pretrained Sequence-to-Sequence Model | 2020-03-14 | C | 2610.40454 |
+| 2001.00973 | Closing the AI accountability gap: defining an end-to-end framework for internal algorithmic auditing | 2020-01-03 | C | 2612.20492 |
+| 1809.09600 | HotpotQA: A Dataset for Diverse, Explainable Multi-hop Question Answering | 2018-09-25 | C | 2610.40454 |
+| 1611.09268 | MS MARCO: A Human Generated MAchine Reading COmprehension Dataset | 2016-11-04 | C | 2610.40454 |

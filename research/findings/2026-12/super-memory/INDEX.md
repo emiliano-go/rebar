@@ -457,3 +457,45 @@ not used in this cycle.
 - One layer, one query position, one head family.
 - Held-out synonym pairs may simply be unknown to a 3M byte model, so this is a
   statement about the arm's semantic knowledge as much as about the head.
+
+---
+
+# Cycle 9 - fresh ingestion + delta-maintained answer views (code and Lean)
+
+Date 2026-12-21.
+
+## Fresh ingestion and citation follow
+
+- 43 new arXiv records from targeted queries on binding, associative memory, reranking and copy/pointer (`fresh-ingest.json`); 10 abstracts read closely (A* in `papers-read.md`).
+- 47 references followed from three recent seeds (2612.16362, 2610.40454, 2612.20492) via Semantic Scholar (`citation-follow.json`); 7 are recent (after 2026-06-21) and read at abstract level, 40 are older cited background.
+- Most relevant recent reads: 2612.16362 Revision-Ready Memory (recall 98% but revision 91% -> 57%; labeled operands 58% -> 98%); 2601.00821 verbatim chunks beat extracted artifacts by 15.9 LoCoMo / 22.0 LME-S; 2605.30233 LMs aggregate at the last token rather than tracking state; 2606.30531 / 2607.18316 entity binding failures and drift; 2611.02912 dependency-aware state revision; 2610.05732 cascading memory invalidation; 2611.40585 derivation-certificate memory.
+
+## New candidate
+
+[22 DMAV](22-delta-maintained-answer-views.md): materialize aggregate answer views (count, sum, distinct, min/max, latest) over the event ledger and update them by deltas at write time, versioned by ingest time, with a certificate per delta. This is incremental view maintenance applied to memory: the answer is maintained, not re-read.
+
+## Measured validation
+
+| Check | Command | Exit | Result |
+|---|---|---|---|
+| DMAV code probe | `python3 deltaview_probe.py` | 0 | 20,000 ops, 0 view/batch mismatches, 200 versioned queries, 0 mismatches, 60,000 maintained updates vs 25,639,688 batch visits = 427.33x, 2.0 s |
+| DMAV Lean proof | `~/.elan/bin/lean DeltaView.lean` | 0 | Lean 4.37.1, core only, `count_cons_self`, `sum_delete`, `count_delete` + 3 `native_decide` ledger checks |
+| Lexical held-out arm | `LEXICAL=1 set_pointer_decorrelated.py` | timeout | >11 min at 93% CPU with no first batch under decoder contention; no number. Branch remains open. |
+
+## Reading
+
+- DMAV is the first cycle-9 mechanism with both an executable correctness check and a machine-checked proof of its maintenance identities. It turns a revision into a delta and keeps the aggregate exact, which is the multi-session failure mode.
+- The wall is unchanged: a delta is only as good as the ledger event it comes from. ASC's real-question null is the warning.
+- The lexical arm did not measure; a timeout is not evidence for either side.
+
+## Next
+
+1. DMAV LME transfer: reconstruct the event ledger for 120 saved multi-session count rows, maintain count views, compare with the flat reader. Kill if not better than flat.
+2. Retry the lexical arm when decoder contention is low (RB_THREADS=1, one thread), or drop it if the branch is not worth another run.
+3. Reranker ac7b7cb7 landed: under leave-one-type-out it does **not** beat the ranker that built its shortlist (primary cell base/EM/certificate K=25: generator r@1 .044 / r@10 .176 / r@25 .264 vs pairwise r@1 .034-.048 / r@10 .134-.168; r@10 falls in every variant). The case-level heldout split is positive (cross_raw_pair .108 / .226 vs generator .044 / .176), but the shuffled-label control matches the K=5 gains (.078 vs .078), and top-decile top-1 precision is .04 at base rate .64 - no calibration at the top. Verdict: no reliable reranker gain under the stricter protocol; do not ship.
+
+## Residual
+
+- DMAV probe is synthetic (random insert/update/delete), not LongMemEval; the versioned queries replay from 1,000-op snapshots.
+- Lean proves the maintenance identities, not the full view registry or the versioned query.
+- Fresh ingestion is metadata/abstract level except the 10 A* abstracts; citation follow is reference-metadata level.
