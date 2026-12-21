@@ -17,19 +17,18 @@ import xml.etree.ElementTree as ET
 
 API = "https://export.arxiv.org/api/query"
 NS = {"a": "http://www.w3.org/2005/Atom"}
-CITED = ["2603.13350", "2604.07401", "2601.01253", "2505.23666", "2607.17419",
-         "2605.05189", "2607.10034", "2605.25969", "2508.19029", "2503.14456",
-         "2507.02782", "2411.12537", "2404.08819", "2210.10749", "2104.08315",
-         "1909.03368", "2403.06963", "2406.14528", "2410.07145", "2510.26692"]
+CITED = ["2606.04651", "2311.18097", "2311.18092", "2312.00070", "2311.18106",
+         "2403.01907", "2312.08244", "1504.00253", "2610.09056", "2612.18354",
+         "2609.16183", "2608.25034"]
 QUERIES = [
-    ("welch", 'all:"Welch bound"'),
-    ("etf", 'all:"equiangular tight frame"'),
-    ("sphere-code", 'all:"spherical code" AND all:"packing"'),
-    ("assoc-cap2", 'all:"associative memory" AND all:"capacity"'),
-    ("la-cap", 'all:"linear attention" AND all:"capacity"'),
-    ("mha-cap", 'all:"multi-head attention" AND all:"capacity"'),
-    ("kernel-ridge", 'all:"kernel ridge" AND all:"regression"'),
-    ("packing", 'all:"packing" AND all:"embedding dimension"'),
+    ("needle", 'all:"needle in a haystack"'),
+    ("long-recall", 'all:"long-context" AND all:"recall"'),
+    ("kv-compress", 'all:"KV cache" AND all:"compression"'),
+    ("streaming", 'all:"streaming" AND all:"attention"'),
+    ("compressive", 'all:"compressive memory"'),
+    ("recurrent-mem", 'all:"recurrent memory" AND all:"transformer"'),
+    ("copying", 'all:"copying" AND all:"transformer"'),
+    ("induction", 'all:"induction head"'),
 ]
 DATE = "submittedDate:[202606210000 TO 202612212359]"
 

@@ -1,0 +1,24 @@
+{
+ "queries": {
+  "needle": "all:\"needle in a haystack\"",
+  "long-recall": "all:\"long-context\" AND all:\"recall\"",
+  "kv-compress": "all:\"KV cache\" AND all:\"compression\"",
+  "streaming": "all:\"streaming\" AND all:\"attention\"",
+  "compressive": "all:\"compressive memory\"",
+  "recurrent-mem": "all:\"recurrent memory\" AND all:\"transformer\"",
+  "copying": "all:\"copying\" AND all:\"transformer\"",
+  "induction": "all:\"induction head\""
+ },
+ "counts": {
+  "needle": 25,
+  "long-recall": 25,
+  "kv-compress": 25,
+  "streaming": 25,
+  "compressive": 25,
+  "recurrent-mem": 24,
+  "copying": 25,
+  "induction": 16
+ },
+ "cited": 12,
+ "recent_unique": 187
+}
