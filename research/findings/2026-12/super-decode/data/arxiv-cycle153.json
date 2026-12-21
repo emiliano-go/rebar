@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.26899",
+  "title": "Fast Block Diffusion Training via Multi-Mask Context Sharing",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.11346",
+  "title": "cd1: Reinforcing Causal Diffusion Language Models with Exact Likelihood Policy Optimization over Contiguous Parallel Decoding",
+  "published": "2026-12-07"
+ },
+ {
+  "id": "2612.08309",
+  "title": "Training-Free Correlation-Aware Parallel Decoding for Diffusion Language Models",
+  "published": "2026-12-04"
+ },
+ {
+  "id": "2612.06600",
+  "title": "Coordination or Conditioning? What Parallel Decoding Loses in Diffusion Language Models",
+  "published": "2026-12-03"
+ },
+ {
+  "id": "2611.36634",
+  "title": "Temporal Expert Caching for Accelerating Inference in MoE Diffusion Language Models",
+  "published": "2026-11-26"
+ },
+ {
+  "id": "2611.31990",
+  "title": "How Much Dependency Can a Marginal Rule See? Total Correlation in Diffusion LM Parallel Decoding",
+  "published": "2026-11-24"
+ },
+ {
+  "id": "2611.19560",
+  "title": "SemMask: Semantic-Prioritized Progressive Masking for Diffusion Language Models",
+  "published": "2026-11-14"
+ },
+ {
+  "id": "2611.11551",
+  "title": "When Should Diffusion Language Models Reconsider Their Commitments?",
+  "published": "2026-11-08"
+ },
+ {
+  "id": "2611.08362",
+  "title": "SpecCTMC: Exact Speculative Simulation of Diffusion Language Model Continuous-Time Markov Chains",
+  "published": "2026-11-05"
+ },
+ {
+  "id": "2611.08307",
+  "title": "Measured Coupling for Parallel Decoding in Diffusion Language Models",
+  "published": "2026-11-05"
+ },
+ {
+  "id": "2611.04152",
+  "title": "PACT: Certifying What Is Written in Parallel Decoding of Diffusion Language Models",
+  "published": "2026-11-03"
+ },
+ {
+  "id": "2610.27600",
+  "title": "Self-Decomposing Diffusion for Code Generation",
+  "published": "2026-10-20"
+ },
+ {
+  "id": "2610.24795",
+  "title": "Who Gets Unmasked? Sampler-Induced Bias in Diffusion Language Models",
+  "published": "2026-10-17"
+ },
+ {
+  "id": "2610.23122",
+  "title": "LED: Improving Masked Diffusion Language Models by Lookahead Editing",
+  "published": "2026-10-16"
+ },
+ {
+  "id": "2610.17590",
+  "title": "Revisiting the 16x Pretraining Compute Gap between Diffusion and Autoregressive Language Models",
+  "published": "2026-10-13"
+ },
+ {
+  "id": "2610.17375",
+  "title": "PIG: Parallel Inconsistency Guidance for Accelerating Diffusion Language Models",
+  "published": "2026-10-12"
+ },
+ {
+  "id": "2610.16516",
+  "title": "Intent-Triggered Anchoring for Multi-Token Format Units in Parallel Decoding of Diffusion Language Models",
+  "published": "2026-10-12"
+ },
+ {
+  "id": "2610.08108",
+  "title": "Enhancing Diffusion Language Models with Autoregressive Post-Training Weights",
+  "published": "2026-10-06"
+ },
+ {
+  "id": "2610.04198",
+  "title": "ALoDLM: Adaptively Looped Diffusion Language Models",
+  "published": "2026-10-03"
+ },
+ {
+  "id": "2610.02665",
+  "title": "Large Language Continuous Diffusion Models",
+  "published": "2026-10-02"
+ }
+]
