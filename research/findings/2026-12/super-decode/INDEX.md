@@ -897,3 +897,14 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - Fresh ingestion: 8 papers, only 3 within 6 months; the older ones are recorded as background (data/arxiv-cycle81.json).
 - Citation follow: 2612.26162: 20 references, 20 arXiv IDs (2607.08642 2607.05147 2605.29707 2606.19348 2604.12989 2602.06036).
 - No duplicate job.
+
+
+---
+
+# Cycle 82: gated hierarchical head (running)
+
+- Next hierarchical variant `mtp_hier_g`: the second head adds `gate * first-byte logits` with a learned scalar gate initialized at 1 (the zero-parameter coupling of 81 becomes trainable). Arms dense / mtp_hier_g, 5 seeds, 2,400 steps; launched pid 178897 (mtp-hier-g.json, mtp-hier-g.log). Commands: py_compile exit 0; nohup launch.
+- Pre-registered: KEEP if it beats mtp_hier (3.3735 BPB) by >=0.05, i.e. <=3.3235; KILL if >=3.4235 or inside the seed spread.
+- Fresh ingestion: 10 recent (all within 6 months) and 0 background papers recorded (data/arxiv-cycle82.json).
+- Citation follow (Semantic Scholar): 2612.19421: 20 references, 20 arXiv IDs (2612.03418 2611.33896 2611.30205 2611.19896 2611.19649 2610.38822).
+- No duplicate job.
