@@ -529,3 +529,12 @@ From the measured loop: 2,680 rows/s at 48.3 rows/step -> **step = 18.0 ms**. Th
 
 - The cycle-51 speed ratios were invalid (timed closures discarded their checksum, so LLVM removed the loops). With sinks kept alive: scalar exact 0.000054 ms/row, single-pass fast 0.000005, nibble split 0.000008 -> nibble is 7.10x scalar and 0.59x the fast path (1.7x slower), with parity 4,096/4,096 vs the fast path's 152/4,096.
 - The measured 1.7x cost matches the modeled 1.5-2x. Battery and XMM4/YMM8/YMM16 remain open.
+
+
+---
+
+# Cycle 53: widened ingestion, no new kernel claim
+
+- 51 unique papers from 4 queries appended to papers-read (data/arxiv-cycle53.json). Not thin.
+- 2153ca56 battery/register-path results: still pending, nothing to report.
+- Nibble-split integrated/epilogue test: outside this worktree's scope (needs the decoder product path). Battery proxy is stated as a proxy, not a measurement: the nibble arithmetic is exact (Lean `Exact8.lean` exit 0 and parity 4,096/4,096), so its quality equals that of exact 8-bit weights, whose measured mixed-int8 budget is KL 0.000775. The real battery is open.
