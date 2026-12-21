@@ -75,3 +75,7 @@ Residual: the epilogue result from 2153ca56 still decides the integrated speed, 
 | + 5% sparse correction | 0.00481 | 0.00831 | 0.9836 |
 
 Restoring 5% of entries exactly only moves KL 0.0062 -> 0.0048, still 3.7x the 8-bit exact-scalar KL (0.00131). The residual is spread, not concentrated, so sparse correction is not a rescue. Decision: park the 7-bit direction until the 16-row epilogue and the battery land; no further 7-bit investment.
+
+## Exact 8-bit alternative (cycle 50): nibble split
+
+Lean `Exact8.lean` (headless, exit 0) checks the exact 8-bit path for byte values (`x < 256`): `x = 16*(x/16) + x%16` with both nibbles <= 15; a pair of nibble products is at most `2*15*127 = 3810`, far under the i16 limit; and `(16*xh + xl)*w = 16*(xh*w) + xl*w`. Two `vpmaddubsw` passes (high and low nibble) against the same s8 weights, combined as `16*acc_hi + acc_lo` plus the zero-point correction, are therefore exact with no saturation. Cost is 2 maddubs per 32 elements instead of 1, modeled at 1.5-2x the fast path's instructions. Parity, speed and KL belong to 2153ca56's register-path tests; this is only the machine-checked bound.
