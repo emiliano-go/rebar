@@ -127,3 +127,46 @@ New conclusions:
 - **F5 Quality-destroying speedups are not levers.** Layer skip gives 1.5-2.4x with top-1 falling to 19%/6.4%; only a quality-recovery mechanism would make it real.
 
 Next test to run: end-to-end multi-row serving at cap 64 with f16 weights on the real decoder (17), then the AVX2 int8 shard kernel (16).
+
+---
+
+# Cycle 4: after the second test round
+
+New tests read: multirow-serving (17), int8-shards (16), pool-elision (15).
+
+| Test | Outcome |
+|---|---|
+| 17 multi-row + f16 | Batching mechanism supported; f16 composition **falsified** (1.27x at 16 rows, 0.94x at 32, 0.76x at 64; saturation 4,884 vs 6,847 rows/s). The quoted 5.59k tok/s is the 128-row kernel figure, not serving. Real serving: **353 rows/s** at cap 64 (p99 1.29 s), 18x below the kernel. |
+| 16 int8 L2 shards | Memory claim holds; L2 residency does not gate throughput; i8->f32 AVX2 is 1.00x vs f32; **integer-dot int8 is 2.05x** at 128 rows; mixed int8 KL 0.00056-0.00225. |
+| 15 pool elision | Fused 2-expert kernel is bit-identical but only 1.15x in torch and the Rust grouped path already ships; h64 student KL 0.115. Pool elision not justified. |
+
+New candidates:
+
+| # | Candidate | Evidence | Verdict |
+|---|---|---|---|
+| [18](18-unified-row-stream-serving.md) | Unified row stream (prefill + decode per band, band-sliced preemption) | Serving is 353 rows/s vs 6,333 kernel rows/s; cap 16->64 gives 1.18x throughput for 2.5x p99 | **Justifies a larger test** |
+| [19](19-integer-dot-int8-kernel.md) | Integer-dot int8 kernel + f16 embedding | 2.05x kernel at 128 rows; KL 0.00056-0.00225 | Kernel test |
+
+New conclusions:
+- **G1 The serving loop, not the kernel, is now the bottleneck.** 353 vs 6,333 rows/s is an 18x reachability gap; no new kernel is needed to get most of it.
+- **G2 f16 and multi-row do not compose.** f16 saturates at 0.71x of f32 throughput at cap 64, so precision must be chosen per row count, not globally.
+- **G3 Low-bit wins come from instruction count, not cache residency.** The int8 shard fit L2 and changed nothing; the integer-dot instruction sequence gave 2x.
+- **G4 The pool is a kernel target, not an architecture target.** Fusion is already shipped; elision costs quality.
+- **G5 Measure the serving path before optimizing it.** The reported 5.59k tok/s was a kernel number; the path users see was 16x lower.
+
+Next larger test: a batched serving loop with the unified row stream at cap 64, one thread, measured on the real decoder; then the integer-dot kernel end to end.
+
+---
+
+# Cycle 5
+
+No new test results appeared after cycle 4, so this cycle built a new mechanism from the existing evidence.
+
+| # | Candidate | Prototype | Verdict |
+|---|---|---|---|
+| [20](20-idle-time-prefix-speculation.md) | Idle-time prefix speculation: prefill the predicted next prefix during idle CPU, verify on arrival | Poisson sim on measured prefill/decode costs: TTFT p50 7.1 -> 1.2-2.1 ms at accuracy 0.6-0.9, p99 17.6 -> 11.6-16.8 ms, throughput unchanged; wasted prefill 0.3-3.5 s | **Promising; needs a real-trace predictor hit rate** |
+
+New conclusions:
+- **H1 Idle time is a real resource.** In agent serving the CPU waits between calls; spending that on predicted prefix prefill lowers TTFT without touching throughput, unlike every decode-side optimization.
+- **H2 The predictor's hit rate is the whole bet.** At accuracy 0.3 the wasted prefill exceeds the savings; at 0.6+ the p50 gain is 3-4x. Measure it on real traces before building.
+- **H3 Speculation is a burst tool, not a steady-state tool.** p99 improves much less than p50 because queueing dominates; admission control is still needed for the tail.
