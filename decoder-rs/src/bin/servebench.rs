@@ -100,6 +100,24 @@ fn workload(sessions: usize, max_new: usize) -> Vec<(Vec<u16>, usize)> {
         .collect()
 }
 
+/// Memory-injected request stream: every request carries the SAME injected
+/// memory block (the shared prefix) followed by a distinct tail, the shape a
+/// retrieval/engram context produces when many questions are asked against
+/// one recalled memory.
+fn workload_mem(sessions: usize, max_new: usize, prefix_len: usize) -> Vec<(Vec<u16>, usize)> {
+    let prefix: Vec<u16> = (0..prefix_len)
+        .map(|j| ((j * 37 + 11) % 250 + 1) as u16)
+        .collect();
+    (0..sessions)
+        .map(|i| {
+            let tail_len = 16 + (i * 13) % 24;
+            let mut p = prefix.clone();
+            p.extend((0..tail_len).map(|j| ((i * 31 + j * 7 + 200) % 250 + 1) as u16));
+            (p, max_new)
+        })
+        .collect()
+}
+
 fn open_all(sd: &mut ServingDecoder, work: &[(Vec<u16>, usize)]) -> Vec<u64> {
     work.iter()
         .map(|(p, m)| sd.open(p.clone(), *m, false))
@@ -283,6 +301,50 @@ fn run_one(
     );
     let (_, peak) = rss_kb();
     println!("rss_peak_kb {peak}");
+}
+
+/// Memory-injected serving: `plain` re-prefills the shared memory block for
+/// every request, `template` prefills it once and seeds each session from the
+/// saved state. Same requests, same decoder, so the token digest must match.
+fn run_mem(
+    dump: &str,
+    sessions: usize,
+    cap: usize,
+    max_new: usize,
+    prefix_len: usize,
+    template: bool,
+) {
+    let dec = Decoder::load(dump).unwrap();
+    let mut cfg = ServeCfg::new(cap);
+    cfg.memory_prefix = if template { prefix_len } else { 0 };
+    let mut sd = ServingDecoder::new(dec, cfg);
+    let work = workload_mem(sessions, max_new, prefix_len);
+    open_all(&mut sd, &work);
+    let stop = [256u16];
+    let r = drive(&mut sd, &stop);
+    print_run(
+        &format!(
+            "mem {} sessions={sessions} cap={cap} prefix={prefix_len}",
+            if template { "template" } else { "plain" }
+        ),
+        &r,
+        sessions,
+    );
+    let mut digest: u64 = 1469598103934665603;
+    for (id, toks) in &r.gen {
+        digest ^= *id;
+        for &t in toks {
+            digest = (digest ^ t as u64).wrapping_mul(1099511628211);
+        }
+    }
+    println!(
+        "digest={digest:016x} template_builds={} hits={} misses={} build_us={} clone_us={}",
+        sd.template_builds,
+        sd.template_hits,
+        sd.template_misses,
+        sd.template_build_us,
+        sd.template_clone_us
+    );
 }
 
 fn parity(dump: &str, sessions: usize, cap: usize, max_new: usize) {
@@ -470,6 +532,14 @@ fn main() {
             let cap: usize = args.get(3).map(|v| v.parse().unwrap()).unwrap_or(64);
             let max_new: usize = args.get(4).map(|v| v.parse().unwrap()).unwrap_or(16);
             fill(dump, cap, max_new);
+        }
+        "memrun" => {
+            let sessions: usize = args[3].parse().unwrap();
+            let cap: usize = args.get(4).map(|v| v.parse().unwrap()).unwrap_or(64);
+            let max_new: usize = args.get(5).map(|v| v.parse().unwrap()).unwrap_or(8);
+            let prefix_len: usize = args.get(6).map(|v| v.parse().unwrap()).unwrap_or(48);
+            let template = args.get(7).map(|v| v == "template").unwrap_or(false);
+            run_mem(dump, sessions, cap, max_new, prefix_len, template);
         }
         other => {
             eprintln!("unknown mode {other}");

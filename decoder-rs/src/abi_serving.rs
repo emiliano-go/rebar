@@ -72,6 +72,7 @@ pub extern "C" fn rb_serve_configure(
         floor: (floor as usize).min(cap),
         fill: (fill as usize).min(cap),
         serial: false,
+        memory_prefix: 0,
     };
     0
 }

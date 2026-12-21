@@ -43,6 +43,12 @@ pub struct ServeCfg {
     /// Before-path model: one row per step, the way the serving path runs
     /// under its decode lock. Same requests, same decoder, one row at a time.
     pub serial: bool,
+    /// Memory-injection prefix length: when > 0, the first admitted request
+    /// prefills this prefix once and every later request whose prompt starts
+    /// with it is seeded from the saved session state instead of re-prefilling
+    /// it. This is the memory block an injected retrieval/engram context
+    /// contributes, shared by every question asked against it.
+    pub memory_prefix: usize,
 }
 
 impl ServeCfg {
@@ -54,6 +60,7 @@ impl ServeCfg {
             floor: 8,
             fill: 16,
             serial: false,
+            memory_prefix: 0,
         }
     }
 }
@@ -176,6 +183,17 @@ pub struct ServingDecoder {
     rr_prefill: usize,
     rr_decode: usize,
     pub stats: ServeStats,
+    /// Session state after the shared memory prefix, built by the first
+    /// admitted request and cloned into every later one that shares it.
+    template: Option<State>,
+    template_prefix: Vec<u16>,
+    pub template_builds: u64,
+    pub template_hits: u64,
+    pub template_misses: u64,
+    /// Microseconds spent building the template and cloning it into sessions,
+    /// so the memory-injection copy cost is measured, not assumed.
+    pub template_build_us: u64,
+    pub template_clone_us: u64,
 }
 
 impl ServingDecoder {
@@ -192,6 +210,13 @@ impl ServingDecoder {
             rr_prefill: 0,
             rr_decode: 0,
             stats: ServeStats::default(),
+            template: None,
+            template_prefix: Vec::new(),
+            template_builds: 0,
+            template_hits: 0,
+            template_misses: 0,
+            template_build_us: 0,
+            template_clone_us: 0,
         }
     }
 
@@ -284,6 +309,64 @@ impl ServingDecoder {
         self.stats.finished += 1;
     }
 
+    /// Seed an admitted session from the shared memory prefix.
+    ///
+    /// The first request that carries the prefix builds it: its prefix rows
+    /// are run through the same band pass, sliced at band and tile edges
+    /// exactly as the scheduler slices a prompt, and the resulting session
+    /// state is kept. A later request is a hit only when its prompt really
+    /// starts with the saved prefix bytes; anything else is a miss and keeps
+    /// the ordinary full prefill. Seeding is exact by construction (it is the
+    /// same state the row stream would have built), so answers cannot change.
+    fn seed_memory_prefix(&mut self, slot: usize, id: u64) {
+        let want = self.cfg.memory_prefix.min(self.reqs[&id].prompt.len());
+        if want == 0 {
+            return;
+        }
+        if self.template.is_none() {
+            let t0 = Instant::now();
+            let cfg = self.dec.cfg;
+            let prompt = self.reqs[&id].prompt.clone();
+            let mut ts = vec![State::fresh(&cfg)];
+            let mut i = 0;
+            while i < want {
+                let st = &ts[0];
+                let room = (cfg.band - st.t % cfg.band)
+                    .min(cfg.tile - st.t % cfg.tile)
+                    .min(want - i);
+                if room == 0 {
+                    break;
+                }
+                let rows: Vec<(u32, u16)> =
+                    (i..i + room).map(|j| (0u32, prompt[j])).collect();
+                self.dec.step_rows(&mut ts, &rows);
+                i += room;
+            }
+            if ts[0].t == want {
+                self.template = ts.pop();
+                self.template_prefix = prompt[..want].to_vec();
+                self.template_builds += 1;
+                self.template_build_us += t0.elapsed().as_micros() as u64;
+            } else {
+                self.template_misses += 1;
+                return;
+            }
+        }
+        let Some(tmpl) = self.template.as_ref() else {
+            return;
+        };
+        let n = want.min(self.template_prefix.len());
+        if self.reqs[&id].prompt[..n] == self.template_prefix[..n] {
+            let t0 = Instant::now();
+            self.sessions[slot] = tmpl.clone();
+            self.template_clone_us += t0.elapsed().as_micros() as u64;
+            self.reqs.get_mut(&id).unwrap().prefill_pos = n;
+            self.template_hits += 1;
+        } else {
+            self.template_misses += 1;
+        }
+    }
+
     /// Admit queued requests up to the per-class caps.
     fn admit(&mut self) -> usize {
         let mut admitted = 0;
@@ -324,6 +407,9 @@ impl ServingDecoder {
                 int_active += 1;
             } else {
                 bg_active += 1;
+            }
+            if self.cfg.memory_prefix > 0 {
+                self.seed_memory_prefix(slot, id);
             }
             admitted += 1;
         }
