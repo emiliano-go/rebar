@@ -218,7 +218,13 @@ python3 -u row_ab.py --bin $B/rowgate --weights $W --out $R/raw/rows-t1-3way \
 taskset -c 0 env REBAR_RS_F16=auto RB_F16_MAX_ROWS=16 RB_THREADS=1 \
   $B/rowgate $W 8 10 $R/raw/rows-adaptive/logits-auto-n8.f32                          # exit 0
 cmp $R/raw/rows-adaptive/logits-auto-n8.f32 $R/raw/rows-adaptive/logits-f16-n8.f32      # equal
+cd $WT/decoder-rs && cargo test --release -- --test-threads=4                          # exit 0
 ```
+
+The full decoder suite was rerun after the adaptive commit (`4e608e63`): **exit 0,
+111 passed, 0 failed, 0 ignored** (108 library tests including the six f16 ones,
+plus the integration binaries). The default stays `RB_F16_MAX_ROWS=16`, and the
+n=24 contradiction above is the reason it is not raised to the fitted point.
 
 ### Warm CPU p50 per step (ms), T=1, reps 60
 
