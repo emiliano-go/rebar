@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.31290",
+  "title": "Polynomial-Time Handovers from Strict and Degenerate Saddles to Local Polyak-Lojasiewicz Basins in Deep Learning",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30515",
+  "title": "Averaging Principles for Central Flows at the Edge of Stability",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30184",
+  "title": "Dendritic gating and persistent activity enable effective local learning in model recurrent networks",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29835",
+  "title": "Understanding Edge of Stability in Rank-1 Linear Models for Binary Classification",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29615",
+  "title": "Selecting Weight Decay Parameters in a Single Pass",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29385",
+  "title": "Understanding Deep One-Class Classification: A Training-Dynamics Viewpoint",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28764",
+  "title": "Order-Invariant Online Learning Forces an Exponential Family",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28269",
+  "title": "Demystifying Black-box Models with Symbolic Metamodels",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.27937",
+  "title": "HMS: Bounded Harmonic-Mean Parameter Perturbations for Stochastic Regression Optimization",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.27731",
+  "title": "Why can SGD prefer flatter minima? A pedagogical toy model",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.27450",
+  "title": "On Target Update Schedules in Q-learning Under Independent and Markovian Sampling",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.26234",
+  "title": "Knowledge or Memorisation? Weight-Space Programming on Post-Cutoff Tabular Data",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.26055",
+  "title": "Beyond Stability: Attention-to-MLP Interaction in Infinite-Depth Transformers",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.23851",
+  "title": "Multi-Step Data Forging and Sequential Auditing for Machine Unlearning",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.23798",
+  "title": "Understanding and Enhancing the Phase-Dependent Acceleration of SAM",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.23764",
+  "title": "Last-iterate convergence of non-convex online SGD with dependent data",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.22491",
+  "title": "Divergence of Learning Dynamics and Compactification on Quiver Moduli",
+  "published": "2026-12-14"
+ },
+ {
+  "id": "2612.21818",
+  "title": "Terminal and Periodic Extrapolation in Gradient Descent",
+  "published": "2026-12-14"
+ },
+ {
+  "id": "2612.20657",
+  "title": "Sharpness-Regularized Gradient Descent: A Framework that Explicitly Promotes Flatness --- at No Additional Cost",
+  "published": "2026-12-13"
+ },
+ {
+  "id": "2612.20290",
+  "title": "Learning Dissipative Particle Dynamics without gradient descent",
+  "published": "2026-12-12"
+ }
+]

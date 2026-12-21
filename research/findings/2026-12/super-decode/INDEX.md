@@ -1500,3 +1500,17 @@ Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 refe
 - dense_half 2 seeds: 3.4982 3.5365 -> mean 3.5174.
 - Gap so far ~0.072, still >=0.05 -> the shape effect does not yet look like a horizon artifact; no verdict until all 7.
 - Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.19421: 20 references, 20 arXiv IDs (2612.03418 2611.33896 2611.30205 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 134: LR-shape horizon FINAL (4,800 steps) - shape effect is NOT a horizon artifact
+
+| arm | mean BPB | spread |
+|---|---|---|
+| dense_cos (decay) | 3.4405 | 0.0692 |
+| dense_half (constant 1.5e-3) | 3.5235 | 0.1066 |
+
+- Rule: artifact if gap <0.05; not artifact if >=0.05. Gap is **0.0830** -> the shape effect persists at 4,800 steps (it was 0.0970 at 2,400). NOT a horizon artifact.
+- Combined LR picture: total decay gain 0.3984 at 4,800; of it, ~0.083 is schedule shape at equal average LR and ~0.315 is the lower average LR. CONDITIONAL on this MLP/corpus.
+- Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
