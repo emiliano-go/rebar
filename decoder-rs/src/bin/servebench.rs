@@ -355,6 +355,43 @@ fn mixed(dump: &str, int: usize, bg: usize, cap: usize, max_new: usize, serial: 
     );
 }
 
+/// Attention-sweep cost with the row-parallel sweep off and on, alternated in
+/// one process so host drift cannot be mistaken for the flag's effect.
+fn attn(dump: &str, rows: usize, reps: usize) {
+    let dec = Decoder::load(dump).unwrap();
+    let cfg = dec.cfg;
+    let mut sd = ServingDecoder::new(dec, ServeCfg::new(cfg.band));
+    let mut sess: Vec<State> = (0..rows).map(|_| State::fresh(&cfg)).collect();
+    // Warm to a full carried window: attention cost scales with the ring.
+    for _ in 0..3 {
+        let r: Vec<(u32, u16)> = (0..rows)
+            .map(|i| (i as u32, ((i * 7) % 90 + 1) as u16))
+            .collect();
+        sd.dec.step_rows(&mut sess, &r);
+    }
+    for pooled in [false, true, false, true] {
+        sd.dec.attn_rows = pooled;
+        let mut wall = Vec::new();
+        let mut cpu = Vec::new();
+        for _ in 0..reps {
+            let r: Vec<(u32, u16)> = (0..rows)
+                .map(|i| (i as u32, ((i * 11) % 90 + 1) as u16))
+                .collect();
+            let w0 = Instant::now();
+            let c0 = cpu_time();
+            sd.dec.step_rows(&mut sess, &r);
+            wall.push(w0.elapsed().as_micros() as u64);
+            cpu.push((cpu_time() - c0).as_micros() as u64);
+        }
+        let w = median(&mut wall) as f64 / 1000.0;
+        let c = median(&mut cpu) as f64 / 1000.0;
+        println!(
+            "attn_rows={pooled} n={rows} wall_ms={w:.2} cpu_ms={c:.2} rows_per_s_cpu={:.0}",
+            rows as f64 / (c / 1000.0)
+        );
+    }
+}
+
 fn idle(dump: &str) {
     let dec = Decoder::load(dump).unwrap();
     let mut sd = ServingDecoder::new(dec, ServeCfg::new(64));
@@ -423,6 +460,11 @@ fn main() {
             mixed(dump, int, bg, cap, max_new, serial);
         }
         "idle" => idle(dump),
+        "attn" => {
+            let rows: usize = args.get(3).and_then(|v| v.parse().ok()).unwrap_or(64);
+            let reps: usize = args.get(4).and_then(|v| v.parse().ok()).unwrap_or(5);
+            attn(dump, rows, reps);
+        }
         "sweep" => sweep(dump, args.get(3).and_then(|v| v.parse().ok()).unwrap_or(16)),
         "fill" => {
             let cap: usize = args.get(3).map(|v| v.parse().unwrap()).unwrap_or(64);

@@ -1,0 +1,72 @@
+### n=8 r=1
+steps 683  rows/step 14.6
+segment            p50     p95     p99 share_p50
+kernel            7.48   17.66   19.03     97.1%
+py                0.12    0.20    0.30      1.6%
+unattributed      0.06    0.11    0.14      0.8%
+step              7.71   17.80   19.14    100.0%
+RULE: kernel-bound -> attention batching + integer-dot only
+### n=8 r=2
+steps 721  rows/step 14.6
+segment            p50     p95     p99 share_p50
+kernel            7.94   18.26   20.49     97.3%
+py                0.14    0.22    0.35      1.7%
+unattributed      0.07    0.11    0.15      0.8%
+step              8.16   18.35   20.57    100.0%
+RULE: kernel-bound -> attention batching + integer-dot only
+### n=8 r=3
+steps 607  rows/step 14.5
+segment            p50     p95     p99 share_p50
+kernel           10.24   21.83   26.12     97.8%
+py                0.14    0.28    0.41      1.3%
+unattributed      0.08    0.15    0.17      0.8%
+step             10.48   21.91   26.22    100.0%
+RULE: kernel-bound -> attention batching + integer-dot only
+### n=24 r=1
+steps 437  rows/step 33.6
+segment            p50     p95     p99 share_p50
+kernel           16.45   23.27   28.01     97.0%
+py                0.29    0.58    0.70      1.7%
+unattributed      0.08    0.16    0.19      0.5%
+step             16.95   23.41   28.25    100.0%
+RULE: kernel-bound -> attention batching + integer-dot only
+### n=24 r=2
+steps 437  rows/step 33.6
+segment            p50     p95     p99 share_p50
+kernel           16.65   24.76   26.47     97.5%
+py                0.31    0.58    0.71      1.8%
+unattributed      0.09    0.17    0.20      0.5%
+step             17.08   25.05   26.60    100.0%
+RULE: kernel-bound -> attention batching + integer-dot only
+### n=24 r=3
+steps 437  rows/step 33.6
+segment            p50     p95     p99 share_p50
+kernel           17.09   26.43   27.90     97.2%
+py                0.31    0.56    0.79      1.8%
+unattributed      0.08    0.15    0.19      0.5%
+step             17.57   26.58   28.27    100.0%
+RULE: kernel-bound -> attention batching + integer-dot only
+### n=64 r=1
+steps 323  rows/step 54.0
+segment            p50     p95     p99 share_p50
+kernel           25.83   34.78   36.66     97.6%
+py                0.31    1.13    1.34      1.2%
+unattributed      0.09    0.17    0.21      0.3%
+step             26.46   35.61   37.78    100.0%
+RULE: kernel-bound -> attention batching + integer-dot only
+### n=64 r=2
+steps 323  rows/step 54.0
+segment            p50     p95     p99 share_p50
+kernel           26.96   35.48   37.61     98.5%
+py                0.31    1.05    1.24      1.1%
+unattributed      0.09    0.15    0.19      0.3%
+step             27.39   36.45   38.68    100.0%
+RULE: kernel-bound -> attention batching + integer-dot only
+### n=64 r=3
+steps 323  rows/step 54.0
+segment            p50     p95     p99 share_p50
+kernel           27.30   34.83   38.07     98.1%
+py                0.30    1.04    1.28      1.1%
+unattributed      0.08    0.16    0.18      0.3%
+step             27.82   35.63   38.98    100.0%
+RULE: kernel-bound -> attention batching + integer-dot only

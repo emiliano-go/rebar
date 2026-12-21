@@ -95,6 +95,7 @@ impl Decoder {
     /// one logits row per input row (`n * VOCAB`), which is what a scheduler
     /// needs to sample every request that finishes a token in this step.
     pub fn step_rows(&mut self, sess: &mut [State], rows: &[(u32, u16)]) -> Vec<f32> {
+        let t_all = std::time::Instant::now();
         assert!(self.can_batch(), "this decoder cannot serve a row batch");
         let cfg = self.cfg;
         let d = cfg.d;
@@ -178,8 +179,10 @@ impl Decoder {
 
         let use_exp = !self.noexp;
         let use_gemm = self.gemm;
+        let mut attn_us = 0u128;
         for li in 0..cfg.layers {
             self.block_qkv(li, x, n, &pos, &mut s, &mut trace);
+            let t_attn = std::time::Instant::now();
             self.block_attend_rows(
                 li,
                 n,
@@ -191,6 +194,7 @@ impl Decoder {
                 use_exp,
                 &mut trace,
             );
+            attn_us += t_attn.elapsed().as_micros();
             self.block_out(li, x, n, &mut s, use_gemm, &mut trace);
             let banks: Vec<&[f32]> = (0..n).map(|i| &sess[row_sess[i]].bank[..]).collect();
             self.block_bank(li, x, n, &banks, &mut s, use_exp);
@@ -256,6 +260,12 @@ impl Decoder {
 
         s.x = xv;
         self.scratch = s;
+        if self.rows_profile {
+            eprintln!(
+                "ROWS n={n} attn_us={attn_us} total_us={}",
+                t_all.elapsed().as_micros()
+            );
+        }
         out
     }
 
@@ -291,9 +301,86 @@ impl Decoder {
             vv,
             att,
             acc,
+            attn_acc,
             ..
         } = s;
         let att = sized(att, n * h * hd);
+        if self.attn_rows && self.exec.is_some() {
+            // Band-major sweep: one pool item per (row, head) instead of one
+            // row at a time. The items are independent - each writes only its
+            // own attention row and accumulator - so the pool can spread them
+            // across cores the way the single-sequence path already does.
+            let accs = sized(attn_acc, n * h * hd);
+            let q_addr = q.as_ptr() as usize;
+            let kk_addr = kk.as_ptr() as usize;
+            let vv_addr = vv.as_ptr() as usize;
+            let att_addr = att.as_mut_ptr() as usize;
+            let acc_addr = accs.as_mut_ptr() as usize;
+            let cuts_addr = cuts.as_ptr() as usize;
+            let row_sess_addr = row_sess.as_ptr() as usize;
+            let row_off_addr = row_off.as_ptr() as usize;
+            let sess_addr = sess.as_ptr() as usize;
+            let sess_len = sess.len();
+            let sk_addr = blk.sink_k.as_ptr() as usize;
+            let sv_addr = blk.sink_v.as_ptr() as usize;
+            let items = n * h;
+            par_rows(self.exec.as_ref(), items, move |item| {
+                let i = item / h;
+                let hh = item % h;
+                // SAFETY: par_rows drains before returning, so every slice
+                // reconstructed here outlives the dispatch. Item (i, hh)
+                // reads row i of q/cuts and session state, and writes only
+                // attention row i, head hh, and its own accumulator.
+                let cuts = unsafe { std::slice::from_raw_parts(cuts_addr as *const usize, n) };
+                let row_sess =
+                    unsafe { std::slice::from_raw_parts(row_sess_addr as *const usize, n) };
+                let row_off =
+                    unsafe { std::slice::from_raw_parts(row_off_addr as *const usize, n) };
+                let sess =
+                    unsafe { std::slice::from_raw_parts(sess_addr as *const State, sess_len) };
+                let q = unsafe { std::slice::from_raw_parts(q_addr as *const f32, n * h * hd) };
+                let kk = unsafe { std::slice::from_raw_parts(kk_addr as *const f32, n * h * hd) };
+                let vv = unsafe { std::slice::from_raw_parts(vv_addr as *const f32, n * h * hd) };
+                let att =
+                    unsafe { std::slice::from_raw_parts_mut(att_addr as *mut f32, n * h * hd) };
+                let accs =
+                    unsafe { std::slice::from_raw_parts_mut(acc_addr as *mut f32, n * h * hd) };
+                let sk =
+                    unsafe { std::slice::from_raw_parts(sk_addr as *const f32, h * sinks * hd) };
+                let sv =
+                    unsafe { std::slice::from_raw_parts(sv_addr as *const f32, h * sinks * hd) };
+                let st = &sess[row_sess[i]];
+                let a = i - row_off[i];
+                let qi = row_off[i];
+                let qd = (i * h + hh) * hd;
+                attend_one(
+                    &q[qd..qd + hd],
+                    &kk[a * h * hd..],
+                    &vv[a * h * hd..],
+                    &sk[hh * sinks * hd..(hh + 1) * sinks * hd],
+                    &sv[hh * sinks * hd..(hh + 1) * sinks * hd],
+                    &st.k[li][hh * cap * hd..(hh + 1) * cap * hd],
+                    &st.v[li][hh * cap * hd..(hh + 1) * cap * hd],
+                    cuts[i],
+                    st.n,
+                    st.ring0,
+                    cap,
+                    sinks,
+                    hd,
+                    h,
+                    hh,
+                    qi,
+                    scale,
+                    use_exp,
+                    &mut accs[item * hd..(item + 1) * hd],
+                    &mut att[qd..qd + hd],
+                );
+            });
+            if self.debug && li == 0 {
+                trace.push(("l0.att0".to_string(), att[..hd].to_vec()));
+            }
+            return;
+        }
         let acc = sized(acc, hd);
         for i in 0..n {
             let st = &sess[row_sess[i]];

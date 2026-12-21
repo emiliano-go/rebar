@@ -297,6 +297,27 @@ def _model_on(device):
 
 _SERVE_STATS = {}
 
+#: Optional per-step probe (finding 36 counters). A test harness installs a
+#: callable returning a context manager with a `seg(name)` method; product
+#: code never sets it, so the loop pays one global lookup per step.
+_SERVE_PROBE = None
+
+
+class _NullProbe:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def seg(self, name):
+        return self
+
+
+def _serve_probe(**kw):
+    fn = _SERVE_PROBE
+    return fn(**kw) if fn is not None else _NullProbe()
+
 
 def _pick_row(lg, fsm):
     """Argmax over the grammar-allowed entries of one logits row.
@@ -350,29 +371,40 @@ def _serve_many(texts, max_new, constrain, templates):
            for t in texts]
     outs = [bytearray() for _ in texts]
     live = {rid: i for i, rid in enumerate(ids)}
+    prev = pool.stats()
     while live:
-        rows = pool.step()
-        # An empty result is not an empty loop: a step can run a prefill slice
-        # that completes no request. Only no in-flight and no waiting work is
-        # the end - breaking on the first empty step would abandon every
-        # request whose prompt had not finished in that band.
-        if not rows and pool.in_flight() == 0 and pool.waiting() == 0:
-            break
-        for rid, lg in rows:
-            i = live.get(rid)
-            if i is None:
-                continue
-            now, note = handles[i]
-            tok = _pick_row(lg, now())
-            if tok == EOT or tok == 10 or tok >= 256 or len(outs[i]) >= max_new:
-                pool.finish(rid)
-                live.pop(rid, None)
-                continue
-            outs[i].append(tok)
-            pool.feed(rid, tok)
-            if fsms[i] is not None and note(tok) and not fsms[i].step(tok):
-                pool.finish(rid)
-                live.pop(rid, None)
+        with _serve_probe(rows_dec=0, rows_pf=0) as st:
+            with st.seg("kernel"):
+                rows = pool.step()
+            now = pool.stats()
+            st.rows_dec = now.get("decode_rows", 0) - prev.get("decode_rows", 0)
+            st.rows_pf = now.get("prefill_rows", 0) - prev.get("prefill_rows", 0)
+            prev = now
+            with st.seg("py"):
+                # An empty result is not an empty loop: a step can run a
+                # prefill slice that completes no request. Only no in-flight
+                # and no waiting work is the end - breaking on the first empty
+                # step would abandon every request whose prompt had not
+                # finished in that band.
+                if not rows and pool.in_flight() == 0 and pool.waiting() == 0:
+                    break
+                for rid, lg in rows:
+                    i = live.get(rid)
+                    if i is None:
+                        continue
+                    now, note = handles[i]
+                    tok = _pick_row(lg, now())
+                    if tok == EOT or tok == 10 or tok >= 256 \
+                            or len(outs[i]) >= max_new:
+                        pool.finish(rid)
+                        live.pop(rid, None)
+                        continue
+                    outs[i].append(tok)
+                    pool.feed(rid, tok)
+                    if fsms[i] is not None and note(tok) \
+                            and not fsms[i].step(tok):
+                        pool.finish(rid)
+                        live.pop(rid, None)
     for rid in list(live):
         pool.finish(rid)
     _SERVE_STATS.clear()
