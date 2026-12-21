@@ -2915,3 +2915,31 @@ Query: multi-token prediction chain. IDs and titles; abstracts in `data/arxiv-cy
 | 2610.21436 | 2026-10-15 | HyCo: Hybrid Drafting for Cost-Efficient Mobile-Cloud Speculative Decoding |
 | 2610.00888 | 2026-10-01 | Match the Distribution, Not the Compute: Post-Training Multi-Token Prediction Heads |
 | 2608.14011 | 2026-08-14 | EchoRec: Multi-Item Prediction-Empowered Generative Recommendation via Cycle-Consistent Preference Alignment |
+
+
+## Cycle 98 fresh ingestion (20 recent, 0 background)
+
+Query: speculative decoding / multi-token prediction (expanded). IDs and titles; abstracts in `data/arxiv-cycle98.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.31275 | 2026-12-18 | QuotaAccept: Exact and Optimal Sequential Verification for Multi-Candidate Speculative Decoding |
+| 2612.31111 | 2026-12-18 | Frequencies Rank, Probabilities Allocate: Calibrated Draft Trees for Drafter-Free Speculative Decoding |
+| 2612.31105 | 2026-12-18 | Padding-Aware Adaptive Speculative Decoding for Efficient Deterministic LLM Serving |
+| 2612.30452 | 2026-12-18 | Spec-MK: Fusing the Draft and Target Models of Speculative Decoding in One Persistent MegaKernel |
+| 2612.30324 | 2026-12-18 | SparseDFlash: Dynamic Context Retrieval for Long-Video Speculative Decoding |
+| 2612.29567 | 2026-12-17 | TriAD: A Tri-Mode Autoregressive-Diffusion Language Model |
+| 2612.28261 | 2026-12-17 | LEAP: Zone-Aware MCTS for LLM Self-Speculative Decoding |
+| 2612.28142 | 2026-12-17 | Audio-NSP: Data-Centric Semi-Autoregressive Generation for Large Audio-Language Models |
+| 2612.27335 | 2026-12-16 | Model Compression and Inference Acceleration for Large Language Models: A Survey |
+| 2612.26615 | 2026-12-16 | Beyond KV Isolation: Cross-Tenant Leakage from Shared Speculative Corpora in LLM Serving |
+| 2612.26350 | 2026-12-16 | LoopFlash: Multi-Token Self-Drafting and History Reuse for Looped Language Models |
+| 2612.26162 | 2026-12-16 | Ocyroe: Learning and Verifying Draft Trees for Long-Horizon Speculative Decoding |
+| 2612.26034 | 2026-12-16 | ReTree: Reusing Target-Scored Branches for Training-Free Speculative Decoding to Accelerate LLM Inference |
+| 2612.25909 | 2026-12-16 | DSpruce: Shortlist-Restricted Serial Correction for Parallel Block Speculative Decoding |
+| 2612.25599 | 2026-12-15 | Do Loops Count as Reasoning Steps? On the Nature of Recurrence in Pretrained Looped Language Models |
+| 2612.25280 | 2026-12-15 | Zero Entropy Speculative Decoding |
+| 2612.24012 | 2026-12-15 | Where the Interconnect Time Goes in MoE Decode - from System-on-Wafer to Scale-Out Clusters |
+| 2612.23940 | 2026-12-15 | Neighbors Share Challengers: Group Screening and Rent-or-Buy Anchors for Relayed Sparse Attention Routing |
+| 2612.23924 | 2026-12-15 | DraftBridge: Bridging Neural Drafts and Context Reuse for Speculative Decoding |
+| 2612.23918 | 2026-12-15 | SpeCo: Unifying Draft Model Training for Speculative Decoding |

@@ -1085,3 +1085,14 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - Same-run rule: KEEP if >=0.05 better than mtp_hier3 AND outside the spread; KILL if worse by >0.1 or inside the spread. mtp_hier4 is 0.0265 WORSE and the gap is inside the spreads -> not a keep; the 4-byte extension is closed.
 - mtp_hier3 remains the best training-time mechanism: 3.3458 (7-seed confirmation), -0.2029 BPB vs dense.
 - Fresh ingestion: recorded (4 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 98: per-position loss weighting on the 3-byte chain (running)
+
+- `mtp_hier3_w05`: same 3-head chain but the third-byte loss is weighted 0.5. Arms dense / mtp_hier3 / mtp_hier3_w05 in ONE run, 7 seeds, 2,400 steps; launched pid 327607 (mtp-posw.json, mtp-posw.log). Commands: py_compile exit 0; nohup launch.
+- Pre-registered SAME-RUN comparator is mtp_hier3: KEEP if >=0.05 better AND outside the spread; KILL if worse by >0.1 or inside the spread.
+- Expanded fresh ingestion: 20 recent (all within 6 months; 0 older background) recorded in papers-read (data/arxiv-cycle98.json).
+- Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+- No duplicate job.
