@@ -1,0 +1,10 @@
+[package]
+name = "rustspec"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+rebar_decoder = { path = "../../../../decoder-rs" }
+
+[profile.release]
+opt-level = 3
