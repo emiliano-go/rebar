@@ -1583,3 +1583,51 @@ The verifier is not the binding constraint on this population; candidate generat
 - Candidate recall .5402 is from the span-select generator; a different generator could change it, but that is the new capability being requested.
 - Normalization: 261 rows under the SQuAD normaliser vs 258 under the stricter one; the ceiling uses 261.
 - The +7.0 ceiling is arithmetic given the measured inputs, not an end-to-end run of a perfect selector.
+
+---
+
+# Cycle 35 - broader candidate generator: recall gate PASSED (.7241)
+
+Date 2026-12-21.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan25.py`, exit 0: 25 new records, all submitted 2026-06-21..2026-12-21 (verified/pointer/extractive memory, certified views) in `fresh-ingest25.json`.
+- `follow_refs25.py`, exit 0: 28 references from selection-vs-extraction (2609.34227); 7 recent (`citation-follow25.json`).
+
+## Measured: broad exact-copy generator
+
+Command: `python3 broad_candidate_probe.py`, exit 0, 9.2 s, 261 gold-in-store rows, numpy only. Multi-scale windows (16/32/64), top-8 per scale, spans 1-12 tokens, plus question-anchored spans anywhere in the store.
+
+| Quantity | Value |
+|---|---|
+| candidate recall | **.7241** (189/261) |
+| mean candidates/row | 2,134.1 (was 308.0) |
+| baseline EM inside the 261 | .4061 |
+| baseline correct overall (answerable) | 123 |
+| outside correct | 17 |
+| best possible correct | 206 |
+| best possible EM | **.4383** |
+| gain over .2617 | **+.1766** |
+| candidate recall needed for +.10 | .5862 |
+| survive (>= .60) / kill (< .55) | **true / false** |
+
+The candidate-recall gate passes: the generator now covers enough gold rows that a perfect selector could clear +10 EM (.4383 vs .3617 target).
+
+## End-to-end target: OPEN, not measured
+
+The +.10 end-to-end target still requires a selector over **2,134 candidates per row**. The earlier logistic selector failed at 308 candidates (top-1 EM .0498 vs subset .4061), and the mandate excludes retesting that cheap selector. No selector at this scale has been measured. The bottle now is selection at scale, not candidate supply.
+
+## Lean
+
+`~/.elan/bin/lean BroadCeiling.lean`, Lean 4.37.1 core, exit 0. Checks `17 + 189 = 206`, `206 - 123 = 83`, `170 <= 206`, and proves `153 <= c` when `170 <= 17 + c` (the candidate count needed for +10 EM).
+
+## Reading
+
+The generator line is no longer closed: recall rose .5402 -> .7241 by broadening. The wall moved to selection over a 7x larger pool. The next capability must be a selector that can handle ~2k candidates with abstention - a trained pointer/reranker or a strong verifier - not another logistic.
+
+## Residual
+
+- Candidate recall uses normalized exact match; a semantic match could be higher.
+- Mean candidates 2,134 makes selection much harder and raises token cost.
+- No end-to-end EM was measured; the .4383 is a ceiling, not a result.

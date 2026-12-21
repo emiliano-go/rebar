@@ -1,0 +1,14 @@
+{
+ "n": 261,
+ "candidate_recall": 0.7241,
+ "mean_candidates": 2134.1,
+ "baseline_inside_em": 0.4061,
+ "baseline_total_correct": 123,
+ "outside_correct": 17,
+ "best_possible_correct": 206,
+ "best_possible_em": 0.4383,
+ "gain_over_baseline": 0.1766,
+ "survive": true,
+ "kill": false,
+ "required_recall_for_plus10": 0.5862
+}
