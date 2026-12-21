@@ -1,0 +1,2 @@
+# parity n=64 vocab=260 max_abs_logit_diff=0.012456 at_row=16 argmax_agree=63/64 logit_scale=36.831 relative=3.38e-4
+# rss_peak_mb 30.0
