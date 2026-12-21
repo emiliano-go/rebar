@@ -1,0 +1,12 @@
+{
+ "queries": {
+  "bandwidth": "all:\"bandwidth\" AND all:\"attention\"",
+  "feature-dim": "all:\"feature dimension\" AND all:\"capacity\""
+ },
+ "counts": {
+  "bandwidth": 25,
+  "feature-dim": 3
+ },
+ "cited": 4,
+ "recent_unique": 28
+}
