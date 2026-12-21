@@ -61,7 +61,8 @@ Usage::
 Environment knobs: ``BFCL_OFFICIAL_DATA`` (data directory override),
 ``BFCL_OFFICIAL_CATEGORIES`` (space/comma separated subset),
 ``BFCL_OFFICIAL_LIMIT`` (per-category instance limit), ``BFCL_OFFICIAL_JSON``
-(summary output path; default ``$WORK/summary.json``).
+(summary output path; default ``$WORK/summary.json``), ``BFCL_CALL_FUSION``
+(``1`` fuses the partial calls of a single-call request into one call).
 
 The run needs this checkout's ``core_py`` and a built Rust fastpath: from a
 worktree, put the checkout (and its ``tool_system``) on ``PYTHONPATH`` and
@@ -601,6 +602,25 @@ def _is_relevance(category):
     return "relevance" in category and "irrelevance" not in category
 
 
+def _call_fusion_on():
+    """Whether the partial calls of a single-call request are fused."""
+    return os.environ.get("BFCL_CALL_FUSION", "0").strip() == "1"
+
+
+def _expects_one_call(category):
+    """Whether the official checker for this category judges one call.
+
+    Parallel categories ask for a multiset of calls, multi-turn episodes are
+    judged turn by turn, and relevance/irrelevance judge whether anything was
+    called at all.  Fusing there could destroy a call the turn did state, so
+    fusion is limited to the categories whose answer is a single call.
+    """
+    return ("parallel" not in category
+            and "multi_turn" not in category
+            and "irrelevance" not in category
+            and "relevance" not in category)
+
+
 def _missing_required(calls, specs):
     """How many schema-required arguments the calls leave unbound.
 
@@ -645,6 +665,10 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                 raw_calls = calls_from_result(result, specs)
             else:
                 raw_calls = planned_calls(ctl, query, specs)
+                if _call_fusion_on() and _expects_one_call(category):
+                    # One request, several partial calls: the fragments are
+                    # one call (union of arguments, grounded value wins).
+                    raw_calls, _fused = _bf.fuse_calls(raw_calls, query)
                 result = {"status": "planned" if raw_calls else "empty"}
             if not raw_calls and not _is_irrelevance(category) \
                     and not _is_relevance(category):
