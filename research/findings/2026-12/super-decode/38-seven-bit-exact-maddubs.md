@@ -37,3 +37,14 @@ RegLUT/FairyFuse block registers for ternary kernels; the int8-shard test used f
 
 ## Residual
 No code probe yet: the next step is a YMM8 7-bit `maddubs` variant in the standalone kernel harness, comparing parity and speed against the 8-bit fast and exact scalar paths. The epilogue result from 2153ca56 still decides the integrated path.
+
+## Probe result (cycle 47): exact contract confirmed, speed 10.07x over exact scalar
+
+Commands: `cargo build --release --bin maddubs7` (exit 0); `taskset -c 0-7 ./target/release/maddubs7`. Artifact: `prototypes/super-decode/rust-dispatch/src/bin/maddubs7.rs`, output `maddubs7-local.jsonl`.
+
+- Exact parity against the exact integer reference `sum (x-128)*w`: **4,096/4,096 rows, max abs diff 0**, `sum_w = 302`. The 7-bit `maddubs` path with zero-point correction is exact, as the Lean bound predicted.
+- Speed: scalar exact **0.000082 ms/row** vs fast **0.000008 ms/row** = **10.07x**.
+- Kill criteria: kernel < 1.5x exact scalar -> **not triggered** (10.07x). Weight-only KL > 0.01 -> **not measured** (needs the real weights and the battery; this probe proves the instruction contract, not 7-bit quantization quality).
+- Caveat: 10.07x is over the scalar exact loop, not over the 8-bit fast path, and it excludes the epilogue that made the integrated 8-bit path 0.40x e2e.
+
+Residual: the 16-row epilogue from 2153ca56 still decides the integrated path; real-weight 7-bit KL and the battery are open.
