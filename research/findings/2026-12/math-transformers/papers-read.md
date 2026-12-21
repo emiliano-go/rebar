@@ -149,3 +149,8 @@ Recent-only window kept (2026-06-21 .. 2026-12-21). Two queries (bandwidth + att
 
 No new full abstracts were read this pass: the 28 records were triaged by title against the bandwidth/feature-dimension question, and the experiment in `matched-state-bandwidth.md` used the already-read KATA, Born and superlinear-capacity papers.
 
+
+## Ninth pass, same day: learned bandwidth
+
+Recent-only window kept (2026-06-21 .. 2026-12-21). Two queries (learned bandwidth + attention, kernel eigenvalue + attention) gave 28 unique recent records (papers-scan29.tsv); 5 cited works followed (citation-follow9.tsv). Semantic Scholar reference graph for 2610.09056 returned 70 references, 46 with arXiv ids (s2-citation-follow9.tsv); all are background (random features, kernel quadrature, memory networks), none from 2026.
+
