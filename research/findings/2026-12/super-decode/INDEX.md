@@ -1701,3 +1701,13 @@ Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 refe
 - Lean `Refine.lean` checked headless (exit 0): for a commit-only refinement loop the committed count `foldl max d` is monotone (`d ≤ foldl max d`) and bounded by the best candidate (`≤ M` when every candidate and the initial value are ≤ M). This is the invariant a re-masking harness relies on.
 - EXACT BLOCKER for the real probe: it needs the decoder test path (`step_all` plus a mask token and a bidirectional mask over the block), which lives in a decoder test worktree, not this one; my write scope here is findings/prototypes/proofs only and product edits are forbidden. Minimal runnable shape: in a test worktree, add a bin that (a) builds a K-byte block with mask id, (b) calls step_all with a block-causal mask, (c) re-masks the lowest-confidence positions, (d) compares to AR decode at equal steps. Pre-registered rule unchanged: KEEP if <=K/2 steps matches/beats AR BPB with exact grammar validity; KILL if BPB >0.2 worse or the FSM rejects intermediate states.
 - No numbers are claimed for the refinement probe.
+
+
+---
+
+# Cycle 152: relay the refinement probe, no duplicate
+
+- The real refinement probe is delegated to 5213eb29's test worktree; I did not launch a duplicate. My scope here (findings/prototypes/proofs) cannot implement it.
+- Prepared comparison: the decision rule is arithmetic on the probe's own numbers - KEEP if refinement at <=K/2 steps has BPB <= AR BPB and the grammar FSM accepts every intermediate state; KILL if BPB > AR + 0.2 or any intermediate state is rejected. A tie within 0.05 is not a KEEP.
+- Supporting evidence I can add: the Lean commit invariant (Refine.lean, exit 0) and the measured AR reference (mtp_hier3 3.3458 / dense_cos 3.2912 BPB are training numbers, not the serving AR reference - the probe must use its own AR baseline).
+- Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).

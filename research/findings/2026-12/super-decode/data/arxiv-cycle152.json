@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.30417",
+  "title": "DiffAR: Intra-Block Autoregressive Decoding for Efficient Diffusion Language Models",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29567",
+  "title": "TriAD: A Tri-Mode Autoregressive-Diffusion Language Model",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.26899",
+  "title": "Fast Block Diffusion Training via Multi-Mask Context Sharing",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.26721",
+  "title": "Remask to Repair: Efficient Test-Gated Edit-First Code Repair for Diffusion and Autoregressive Models",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.16310",
+  "title": "Into the Continuum: Efficient Semi-Continuous Diffusion LLMs",
+  "published": "2026-12-10"
+ },
+ {
+  "id": "2612.08555",
+  "title": "Representing Text for Continuous Diffusion Language Models",
+  "published": "2026-12-05"
+ },
+ {
+  "id": "2612.08309",
+  "title": "Training-Free Correlation-Aware Parallel Decoding for Diffusion Language Models",
+  "published": "2026-12-04"
+ },
+ {
+  "id": "2612.07680",
+  "title": "Rider: Effective Acceleration of Rollback-Capable Diffusion Language Models",
+  "published": "2026-12-04"
+ },
+ {
+  "id": "2612.00568",
+  "title": "Quantization Everywhere with Rotated Fourier Surrogate",
+  "published": "2026-11-30"
+ },
+ {
+  "id": "2611.40667",
+  "title": "Accelerating Inference in Diffusion and Flow-Matching Models: A Cross-Task Survey from Sampling to System Execution",
+  "published": "2026-11-30"
+ },
+ {
+  "id": "2611.38688",
+  "title": "StreamDLM: Streaming Video Understanding with Diffusion Large Language Model",
+  "published": "2026-11-28"
+ },
+ {
+  "id": "2611.33919",
+  "title": "DiCALM: Converting Autoregressive Convolution-Attention Language Models into Discrete Diffusion Language Models",
+  "published": "2026-11-25"
+ },
+ {
+  "id": "2611.32223",
+  "title": "Beyond Autoregression: Diffusion Language Model is All Analog In-Memory Computing Need",
+  "published": "2026-11-24"
+ },
+ {
+  "id": "2611.31990",
+  "title": "How Much Dependency Can a Marginal Rule See? Total Correlation in Diffusion LM Parallel Decoding",
+  "published": "2026-11-24"
+ },
+ {
+  "id": "2611.28640",
+  "title": "Mitigating Backdoors in Masked Diffusion Language Models",
+  "published": "2026-11-21"
+ },
+ {
+  "id": "2611.25643",
+  "title": "TRAC: Efficient Diffusion Language Models for Machine Translation via Length-Aware Decoding",
+  "published": "2026-11-19"
+ },
+ {
+  "id": "2611.19560",
+  "title": "SemMask: Semantic-Prioritized Progressive Masking for Diffusion Language Models",
+  "published": "2026-11-14"
+ },
+ {
+  "id": "2611.19127",
+  "title": "Empowering Masked Diffusion Models to Self-Correct with Leave-One-Out Transformers",
+  "published": "2026-11-14"
+ },
+ {
+  "id": "2611.14387",
+  "title": "Blurring the Block Boundaries: Overlapping Block Denoising for Efficient Diffusion Language Models",
+  "published": "2026-11-10"
+ },
+ {
+  "id": "2610.41574",
+  "title": "BYOD: Build Your Own DLM - Efficient Autoregressive-to-Diffusion Language Model Conversion",
+  "published": "2026-10-30"
+ }
+]
