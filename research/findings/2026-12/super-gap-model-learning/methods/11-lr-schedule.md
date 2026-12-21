@@ -1,6 +1,6 @@
 # 11 - Cosine LR decay transfers (small effect), unlike MTP and ternary
 
-**Confidence:** medium - 5+2 seeds at 2,400 steps, 3+3 at 4,800 steps.
+**Confidence:** medium-high - 5+2 seeds at 2,400 steps, 5+5 at 4,800 steps.
 **Promise for Rebar:** medium as a cheap, zero-risk default confirmation.
 
 ## Claim
@@ -19,17 +19,18 @@ At 2,400 steps (5 cosine seeds, 2 constant seeds):
 | dense, cosine decay | 5 | 1.7238 | 0.0246 |
 | dense, constant LR 1e-3 | 2 | 1.7739 | 0.0002 |
 
-At 4,800 steps (3 seeds each, run for the step-growth test):
+At 4,800 steps (5 seeds each, run for the step-growth test):
 
 | Arm | seeds | val BPB | spread |
 |---|---|---|---|
-| dense, cosine decay | 3 | 1.5602 (1.5573/1.5680/1.5554) | 0.0126 |
-| dense, constant LR 1e-3 | 3 | 1.6222 (1.6159/1.6241/1.6267) | 0.0108 |
+| dense, cosine decay | 5 | 1.5575 (1.5573/1.5680/1.5554/1.5556/1.5515) | 0.0164 |
+| dense, constant LR 1e-3 | 5 | 1.6210 (1.6267/1.6241/1.6159/1.6264/1.6118) | 0.0149 |
 
-Delta +0.0501 at 2,400 and +0.0620 at 4,800: the gap grows by 0.0119, about one seed
-spread. Pre-registered growth kill: growth <= one spread means not established. So the
-direction (cosine better) transfers at both budgets, the growth barely misses the bar, and
-the relay's +0.14 growth on MLPs is 12x larger than what the transformer shows.
+Delta +0.0501 at 2,400 and +0.0634 at 4,800: the gap grows by 0.0133, less than one seed
+spread (0.0149-0.0164). Pre-registered growth kill: growth <= one spread means not
+established. So the direction (cosine better) transfers at both budgets with 5 seeds, the
+growth is NOT established, and the relay's +0.14 growth on MLPs is ~10x larger than what
+the transformer shows.
 
 ## Falsifiable predictions
 
@@ -48,4 +49,4 @@ the relay's +0.14 growth on MLPs is 12x larger than what the transformer shows.
 
 ## Residual
 
-- The 4,800-step arms are 3 seeds each (the owner asked 5); the relay's MLP setting differs in scale.
+- The 2,400-step constant arm is 2 seeds; the relay's MLP setting differs in scale.
