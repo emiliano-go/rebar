@@ -83,4 +83,16 @@ theorem psd_kernel_posSemidef {N d : ℕ} (K : Fin N → Fin d → ℝ) :
   rw [h]
   exact Matrix.posSemidef_self_mul_conjTranspose _
 
+
+
+/-- Exact capacity is bounded by the feature dimension, not by the input
+width: if an `M`-feature linear read `F * W` stores `N` independent value
+patterns (`rank = N`), then `N <= M`. -/
+theorem exact_capacity_le_feature_dim {N M dv : ℕ}
+    (F : Matrix (Fin N) (Fin M) ℝ) (W : Matrix (Fin M) (Fin dv) ℝ)
+    (h : (F * W).rank = N) : N ≤ M := by
+  rw [← h]
+  exact (Matrix.rank_mul_le_left F W).trans (by
+    simpa using Matrix.rank_le_card_width F)
+
 end MathTransformerProofs
