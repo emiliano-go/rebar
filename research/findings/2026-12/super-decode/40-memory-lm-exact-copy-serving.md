@@ -198,12 +198,71 @@ Reported separately, as required:
   (by evaluation), and `slot_injective` concludes that equal 64-bit slots
   imply equal keys.
 
+## 5. Mamba-2 state vs attention KV: footprint and serving
+
+Geometry read from the shipped decoder (`servebench <dump> cfg`): d=128,
+layers=8, heads=4, hd=32, window=128, band=tile=64, cap=264. Measured with
+`research/prototypes/memory-lm/state.rs` (one session, 2,000 steps, p50/p99 of
+the per-step time; host loaded as above).
+
+| path | p50 step | p99 step | tokens/s |
+|---|---|---|---|
+| attention over the 128-token window | 227.8 us | 1,078 us | 4,390 |
+| Mamba-2 selective state update + read | 8.68 us | 97.6 us | 115,260 |
+
+- **26.3x at p50** for the state path at this geometry. The earlier program's
+  incremental linear-state probe measured 7.41x with a richer state read
+  (super-decode cycle 160); the spread between 7.4x and 26x is the read
+  operation, not the state model, so quote both.
+- **Quality is not reopened here.** The linear-state/hybrid direction was
+  closed on quality in this program (hybrid recall 0.4086 vs softmax 1.0000,
+  cycle 161). This section is a footprint and serving comparison only.
+
+### State bytes per token (f32 unless noted)
+
+| item | bytes |
+|---|---|
+| attention KV, per token per layer | 1,024 B (512 B bf16) |
+| attention KV, per token, 8 layers | 8,192 B (4,096 B bf16) |
+| attention KV live, window 128 | 1,024 KiB per session |
+| Mamba-2 state, d_state 16 | 80 KiB per session, O(1) in context |
+| Mamba-2 state, d_state 64 | 272 KiB per session |
+| Mamba-2 state, d_state 128 | 528 KiB per session |
+
+Carried bytes at context L:
+
+| L | attention, unwindowed | Rebar attention (window 128) | Mamba-2 state amortized |
+|---|---|---|---|
+| 128 | 1,048,576 | 1,048,576 | 640 B |
+| 1,024 | 8,388,608 | 1,048,576 | 80 B |
+| 32,768 | 268,435,456 | 1,048,576 | 2.5 B |
+| 1,048,576 | 8,589,934,592 | 1,048,576 | 0.1 B |
+
+- Rebar's window is what keeps attention affordable: at 1M context an
+  unwindowed 8-layer KV would be 8 GiB per session against 1 MiB windowed.
+- A hybrid at the Cascade-3 ratio (6 attention + 23 Mamba of 52) on an 8-layer
+  Memory-100M is 2 attention + 6 Mamba: **2 KiB/token** of KV plus **60 KiB**
+  of constant state - i.e. the KV term shrinks 4x and the state term is
+  context-free.
+- Industry reference points, for scale: Nemotron Cascade-3 (52 layers, 6 GQA +
+  23 Mamba-2 + 23 MoE, 1M context) reports 6 KiB KV/token bf16; Nano4B 16
+  KiB/token. Rebar's 4 KiB/token bf16 (8 attention layers at 2 KV heads x 32
+  head dim) is in the same per-attention-layer range (0.5 vs 1 KiB).
+- **Per-layer memory tables are separate from both**: the n-gram tables are
+  read-only, shared by every session, independent of context length, and
+  41-164x the active weight bytes - they are a capacity axis, not a KV or
+  state axis.
+
+Sources for the hybrid numbers: [Nemotron 3 Super](https://developer.nvidia.com/blog/introducing-nemotron-3-super-an-open-hybrid-mamba-transformer-moe-for-agentic-reasoning/)
+and the [Cascade-3 architecture gallery](https://sebastianraschka.com/llm-architecture-gallery/models/nemotron-cascade-3-30b-a3b/)
+(6 GQA + 23 Mamba-2 + 23 MoE, 52 layers, 1M context, 2026-12-18).
+
 ## Ledger
 
 **Measured (this worktree):** copy-store lookup 19-37 ns at 64 MB-2 GB;
 prefetch 1.1-1.6x; 14-72 Mlookup/s shared across 1-8 threads; O(1) version-bump
 invalidation with 0/2,000,000 stale serves; count-first embedding read 5-8x;
-row-width curve; decode 126-145 / 63-75 / 25-32 tokens/s at 10 / 20 / 50M active
+row-width curve; attention 4,390 tokens/s vs Mamba-2 state 115,260 at p50 with 8 KiB vs 80 KiB per session; decode 126-145 / 63-75 / 25-32 tokens/s at 10 / 20 / 50M active
 params with p50/p99; 856 MB tables cost ~0-10% of the step; real serving loop
 memory-injection prefix reuse 2.3-2.7x tokens/s and 56-63% e2e p99 cut at exact
 parity (prefill rows 2,400 -> 864).
