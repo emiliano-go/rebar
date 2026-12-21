@@ -1,0 +1,35 @@
+{
+ "recent": [
+  {
+   "id": "2610.15864",
+   "title": "Personalized LLM Recommendation with Semantic IDs: Autoregressive Beam Search vs. Multi-Token Prediction",
+   "published": "2026-10-11"
+  },
+  {
+   "id": "2610.13506",
+   "title": "Lossless Inference Acceleration for ASR via EAGLE-Style Speculative Decoding",
+   "published": "2026-10-09"
+  },
+  {
+   "id": "2609.21709",
+   "title": "SignGPT: Toward LLM-Mediated Sign Language Interaction through Gloss-Free Translation and Generation",
+   "published": "2026-09-18"
+  },
+  {
+   "id": "2608.15454",
+   "title": "Dynamic Multi-Byte Prediction With Hierarchical Language Models",
+   "published": "2026-08-16"
+  },
+  {
+   "id": "2608.05806",
+   "title": "Hierarchical Latent Prediction for Language Models",
+   "published": "2026-08-06"
+  },
+  {
+   "id": "2607.18839",
+   "title": "HPD-Parsing: Hierarchical Parallel Document Parsing",
+   "published": "2026-07-21"
+  }
+ ],
+ "background_count": 3
+}

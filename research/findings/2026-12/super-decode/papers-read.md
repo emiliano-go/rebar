@@ -3083,3 +3083,17 @@ Query: speculative decoding verifier. IDs and titles; abstracts in `data/arxiv-c
 | 2612.21876 | 2026-12-14 | WETAP: Width-Entropy-Aware Token Tree with Probability-Depth Pruning for LLM Speculative Decoding |
 | 2612.19820 | 2026-12-12 | SpecSched: A Coordinated Speculative Decoding Control Plane for Multi-Agent Workflows on Edge GPUs |
 | 2612.19754 | 2026-12-12 | When Step-Level Gains Vanish: Serving Limits of Self-Speculative Decoding and Conditional Recurrence in a Hybrid Block-D |
+
+
+## Cycle 106 fresh ingestion (6 recent, 3 background)
+
+Query: multi-token prediction hierarchical. IDs and titles; abstracts fetched as titles only in `data/arxiv-cycle106.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2610.15864 | 2026-10-11 | Personalized LLM Recommendation with Semantic IDs: Autoregressive Beam Search vs. Multi-Token Prediction |
+| 2610.13506 | 2026-10-09 | Lossless Inference Acceleration for ASR via EAGLE-Style Speculative Decoding |
+| 2609.21709 | 2026-09-18 | SignGPT: Toward LLM-Mediated Sign Language Interaction through Gloss-Free Translation and Generation |
+| 2608.15454 | 2026-08-16 | Dynamic Multi-Byte Prediction With Hierarchical Language Models |
+| 2608.05806 | 2026-08-06 | Hierarchical Latent Prediction for Language Models |
+| 2607.18839 | 2026-07-21 | HPD-Parsing: Hierarchical Parallel Document Parsing |
