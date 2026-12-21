@@ -2096,3 +2096,31 @@ Query: CPU LLM inference optimization. IDs and titles; abstracts in `data/arxiv-
 | 2610.14903 | 2026-10-10 | Conflict-Aware Autonomous Resource Orchestration for 5G Edge Slicing Using Multi-Agent Systems and LLMs |
 | 2610.07191 | 2026-10-05 | Agentic Design Space Exploration for Joint Hardware Configuration Selection and Mapping of AI Inference Workloads on Heterogeneous |
 | 2610.04951 | 2026-10-04 | LLBPE: Linked-List Based GPU-Parallel BPE Tokenizer |
+
+
+## Cycle 45 fresh ingestion (20 papers)
+
+Query: CPU kernel quantization. IDs and titles; abstracts in `data/arxiv-cycle45.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.25365 | 2026-12-15 | Exploring Hardware Support for Ternary LLMs in CPUs |
+| 2612.13627 | 2026-12-08 | Blaze: Portable ML Compilation From Plain Loops for Humans and Agents |
+| 2612.12029 | 2026-12-07 | Rearchitecting the KV Cache for On-CPU LLM Serving |
+| 2612.09186 | 2026-12-05 | Bit Flips in Edge AI: Effects of Quantization, Kernels, and Accelerators on Neural Network Fault Behavior |
+| 2612.06699 | 2026-12-04 | Vector Joins in a GPU SQL Engine |
+| 2611.40182 | 2026-11-30 | Characterizing Energy Consumption in Large Language Models through Design Space Exploration on CPU--GPU Platforms for AI Infrastru |
+| 2611.27010 | 2026-11-20 | Rethinking ANNS on Commodity PIM: PIM-Native Vector Search with Cooperative Filtering |
+| 2611.17526 | 2026-11-12 | User-Schedulable Approximations for Quantized Tensor Programs |
+| 2611.06710 | 2026-11-04 | Where Is VLA Inference Time Spent? Bottlenecks and Optimization Interactions Across GPUs |
+| 2611.05690 | 2026-11-03 | Turbocharging PiPNN for Proximity and $k$-NN Graph Building |
+| 2610.39761 | 2026-10-29 | GPU-Resident Speculative Decoding for In-Browser LLM Inference with WebGPU |
+| 2610.34566 | 2026-10-25 | Error Diffusion Replaces Latent Weights: Training Binary-Weight Language Models on a Few Bits of Dithered State |
+| 2609.37916 | 2026-09-29 | RLX: A Unified Multi-Backend Tensor Compiler and Distributed Runtime in Rust |
+| 2609.16085 | 2026-09-14 | Is INT8 Portable? A Cross-Platform Measurement Study of Quantized Inference on Embedded and Automotive Accelerators |
+| 2609.15030 | 2026-09-14 | Validating Hybrid-State Cache Recovery for GLM-5.3-Flash with vLLM and LMCache |
+| 2608.18182 | 2026-08-18 | Efficient INT8 Inference of Small NLP Models on Server CPUs with PyTorch Native Stack |
+| 2608.15383 | 2026-08-15 | Every Expert Counts: ExactMoE for Memory-Efficient W4A16 Inference |
+| 2608.08910 | 2026-08-09 | Tied Trit-Planes: Constraining PTQTP to a Uniform Nine-Level Quantizer, with a Persistent Folded Format for Disk-Streamed Mixture- |
+| 2607.23227 | 2026-07-25 | INT8 Quantization Makes ARM Edge Inference Dispatch-Invariant |
+| 2607.21075 | 2026-07-23 | VibeVoice-ASR-BitNet Technical Report |

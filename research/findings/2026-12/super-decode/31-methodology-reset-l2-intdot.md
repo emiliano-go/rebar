@@ -34,3 +34,9 @@ It changes three things at once - weight representation, instruction class, and 
 - Measured: integer-dot 2.05x; mixed-int8 KL 0.00056-0.00225; pool 56.1%; 3.73 MB budget.
 - Modeled: the >=2.5x / >=1.5x e2e prediction.
 - Open: the blocked integer-dot shard probe, L2 miss counters, the battery.
+
+## Result (cycle 45): L2 passes, integrated speed fails
+
+128-row 1t: f32 213M cycles / 6.99% L2 miss; f16 245M / 2.75%; intdot 485M cycles / 1.52B instructions / 5.10% L2 miss / 74k DRAM fills; weight-only 322M / 2.99%. The L2 bar (<=10%) passes for int8, but the integrated path is **0.40x f32 e2e at 1t**, so the pre-registered kill (<1.5x) fires. Root cause is 4.9x instructions/epilogue/scalar tail, not memory. Standalone kernel variants with exact parity: 1t YMM8 3.33x, YMM16 3.45x, XMM4 3.19x over AVX2 f32 8-row; 8t YMM8 1.95x, YMM16 1.82x, XMM4 1.59x at 128 rows; tile 8 vs 16 +4%.
+
+Epilogue rescue assessment: to reach 1.5x e2e from 0.40x the integration overhead must shrink ~4x. The epilogue (per-output dequant, scalar tail, activation quantization) is inherently comparable to the dot at n_in=128, so vectorizing it over 16 output rows and folding scales into the accumulator is the only plausible route - but even the perfect kernel is 3.33-3.45x at 1t, and the exact fast path is not available (below). Rescue is unlikely to clear 1.5x; the kill stands unless a 16-row epilogue probe shows >=2x over the current integrated path.
