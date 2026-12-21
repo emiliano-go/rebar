@@ -1,0 +1,261 @@
+{
+ "checkpoint": "/home/eclipse/Documents/GitHub/rebar/models/rebar-intent-v3d.pt",
+ "params": 3079826,
+ "head_params": 39417,
+ "template_entries": 2005,
+ "train_rows": 400,
+ "val_rows": 200,
+ "epochs": 40,
+ "train_seconds": 39.670382022857666,
+ "intent": {
+  "pointer": {
+   "n": 3297,
+   "top1": 0.9478313618441007,
+   "top5": 0.9963603275705186,
+   "chance": 0.024741768298487392
+  },
+  "type_acc": 0.8636847710330139,
+  "length_acc": 0.29411764705882354,
+  "length_n": 272,
+  "template_acc": 0.03208556149732621,
+  "template_n": 748,
+  "teacher_forced_exact": 0.12,
+  "teacher_forced_byte_coverage": 0.1853035143769968,
+  "teacher_forced_steps": 21.655
+ },
+ "grammar": {
+  "target_bytes": 5634,
+  "steps": 1031,
+  "bytes_per_step": 5.464597478176528,
+  "template_bytes": 2992,
+  "pointer_bytes": 2631,
+  "fallback_bytes": 11,
+  "fallback_rate": 0.0019524316648917288
+ },
+ "pointer_head_params": 32768,
+ "bfcl": {
+  "rows": 20,
+  "baseline_arg_em": 0.9,
+  "span_arg_em": 0.0,
+  "delta_pp": -90.0,
+  "baseline_exact_calls": 18,
+  "span_exact_calls": 0,
+  "reconstruction_exact": 0.0,
+  "reconstruction_byte_prefix": 0.0,
+  "avg_steps": 54.25,
+  "avg_target_bytes": 57.25,
+  "grammar": {
+   "target_bytes": 1145,
+   "steps": 608,
+   "bytes_per_step": 1.8832236842105263,
+   "speedup_vs_byte_decoder": 1.8832236842105263,
+   "template_bytes": 12,
+   "pointer_bytes": 579,
+   "fallback_bytes": 554,
+   "fallback_rate": 0.48384279475982533
+  },
+  "per_row": [
+   {
+    "name": "simple_0",
+    "exact": false,
+    "prefix": 0,
+    "steps": 64,
+    "target_len": 67,
+    "recon": "none ioi rmeddbnfhtmoaan\n s\nleth Flsun dan h2:dmyv\n\npt  peya",
+    "target": "[{\"calculate_triangle_area\":{\"base\":10,\"height\":5,\"unit\":\"un"
+   },
+   {
+    "name": "simple_1",
+    "exact": false,
+    "prefix": 0,
+    "steps": 30,
+    "target_len": 33,
+    "recon": "noneer s  foi cevtirsen lf f4dmln",
+    "target": "[{\"math.factorial\":{\"number\":5}}]"
+   },
+   {
+    "name": "simple_2",
+    "exact": false,
+    "prefix": 0,
+    "steps": 33,
+    "target_len": 36,
+    "recon": "noneer s  foi copeee \n \n ln hlnec\nt\n",
+    "target": "[{\"math.hypot\":{\"x\":4,\"y\":5,\"z\":0}}]"
+   },
+   {
+    "name": "simple_3",
+    "exact": false,
+    "prefix": 0,
+    "steps": 47,
+    "target_len": 50,
+    "recon": "none ioi rimue Onfhtpuitnetioshouiuuonsheth Masefe",
+    "target": "[{\"algebra.quadratic_roots\":{\"a\":1,\"b\":-3,\"c\":2}}]"
+   },
+   {
+    "name": "simple_4",
+    "exact": false,
+    "prefix": 0,
+    "steps": 47,
+    "target_len": 50,
+    "recon": "nonee cpmuin tteoudouiuuonsteeeeeys0/ ao'p aly nh'",
+    "target": "[{\"solve_quadratic_equation\":{\"a\":2,\"b\":6,\"c\":5}}]"
+   },
+   {
+    "name": "simple_5",
+    "exact": false,
+    "prefix": 0,
+    "steps": 59,
+    "target_len": 62,
+    "recon": "none i memoe cimrr unfhtmuinnetiosnouiuuonsfose\n\nphsseeeee\n\n",
+    "target": "[{\"solve_quadratic\":{\"a\":3,\"b\":-11,\"c\":-4,\"root_type\":\"all\"}"
+   },
+   {
+    "name": "simple_6",
+    "exact": false,
+    "prefix": 0,
+    "steps": 38,
+    "target_len": 41,
+    "recon": "none mme moi temre rffhhe luen\n\ny\noshruiu",
+    "target": "[{\"solve_quadratic\":{\"a\":2,\"b\":5,\"c\":3}}]"
+   },
+   {
+    "name": "simple_7",
+    "exact": false,
+    "prefix": 0,
+    "steps": 55,
+    "target_len": 58,
+    "recon": "none ms ohe cateeteo  s h snfstnmaeee\nyeth Slsedinl\nynff3d",
+    "target": "[{\"calculate_circumference\":{\"radius\":4,\"unit\":\"inches\"}}]"
+   },
+   {
+    "name": "simple_8",
+    "exact": false,
+    "prefix": 0,
+    "steps": 54,
+    "target_len": 57,
+    "recon": "none s mee spc dwn btnmreie\npeth Ilmedinl\nynfp2:?took>\n a",
+    "target": "[{\"geometry.area_circle\":{\"radius\":10,\"units\":\"meters\"}}]"
+   },
+   {
+    "name": "simple_9",
+    "exact": false,
+    "prefix": 0,
+    "steps": 61,
+    "target_len": 64,
+    "recon": "noneer s  foi cpe dbnfftnereie\naeth Ilmeeinl\ndnff:dmivi\n.too",
+    "target": "[{\"geometry.calculate_area_circle\":{\"radius\":5,\"unit\":\"units"
+   },
+   {
+    "name": "simple_10",
+    "exact": false,
+    "prefix": 0,
+    "steps": 52,
+    "target_len": 55,
+    "recon": "noneer s  foi cpe dbnfftnec\nt\n ii e  ioecn \ne\ntose\ntloe",
+    "target": "[{\"calculate_area\":{\"base\":6,\"height\":10,\"unit\":\"cm\"}}]"
+   },
+   {
+    "name": "simple_11",
+    "exact": false,
+    "prefix": 0,
+    "steps": 49,
+    "target_len": 52,
+    "recon": "none ms ohe cpe dpnfgtnoaan\n s\nleth Frn \ntnfs2:dmdc\n",
+    "target": "[{\"calculate_triangle_area\":{\"base\":10,\"height\":5}}]"
+   },
+   {
+    "name": "simple_12",
+    "exact": false,
+    "prefix": 0,
+    "steps": 51,
+    "target_len": 54,
+    "recon": "noneer s  foi celeet e  s h sn ctneaeee\naeth Seeinl\n20",
+    "target": "[{\"geometry.circumference\":{\"radius\":3,\"units\":\"cm\"}}]"
+   },
+   {
+    "name": "simple_13",
+    "exact": false,
+    "prefix": 0,
+    "steps": 90,
+    "target_len": 93,
+    "recon": "noneer s  foi cpe dbmilm\nuoe sehse fo'e, slom ma15aoola10 to",
+    "target": "[{\"calculate_area_under_curve\":{\"function\":\"x**2\",\"interval\""
+   },
+   {
+    "name": "simple_14",
+    "exact": false,
+    "prefix": 0,
+    "steps": 65,
+    "target_len": 68,
+    "recon": "noneer s  foi ceteeeeeoe in foe llndhiosss0e\n/p+h1ps1a2 tOok",
+    "target": "[{\"calculate_derivative\":{\"function\":\"3x**2 + 2x - 1\",\"x_val"
+   },
+   {
+    "name": "simple_15",
+    "exact": false,
+    "prefix": 0,
+    "steps": 74,
+    "target_len": 77,
+    "recon": "noneer s  foi cpe dbmilm\nuoe sehse foom mer3r 1aodlam3a0aar ",
+    "target": "[{\"integrate\":{\"end_x\":3,\"function\":\"x**3\",\"method\":\"simpson"
+   },
+   {
+    "name": "simple_16",
+    "exact": false,
+    "prefix": 0,
+    "steps": 81,
+    "target_len": 84,
+    "recon": "noneer s  foi ceteeeeeoe in foe llndhiosss1e,/st 1orda1.took",
+    "target": "[{\"calculus.derivative\":{\"function\":\"2x**2\",\"function_variab"
+   },
+   {
+    "name": "simple_17",
+    "exact": false,
+    "prefix": 0,
+    "steps": 52,
+    "target_len": 55,
+    "recon": "none ioi rain  yottir \ninfc65\ntoo >\n arr hlinnstote n \n",
+    "target": "[{\"get_prime_factors\":{\"formatted\":true,\"number\":450}}]"
+   },
+   {
+    "name": "simple_18",
+    "exact": false,
+    "prefix": 0,
+    "steps": 50,
+    "target_len": 53,
+    "recon": "none ioi rain  yottir \ninfche lac\ner\ns2/  \n \ntomk>  m",
+    "target": "[{\"number_analysis.prime_factors\":{\"number\":123456}}]"
+   },
+   {
+    "name": "simple_19",
+    "exact": false,
+    "prefix": 0,
+    "steps": 33,
+    "target_len": 36,
+    "recon": "noneer s  foi cuoat  \n lhoooedseee \n",
+    "target": "[{\"math.gcd\":{\"num1\":40,\"num2\":50}}]"
+   }
+  ]
+ },
+ "lme": {
+  "rows": 10,
+  "baseline_em": 0.0,
+  "span_em": 0.0,
+  "delta_pp": 0.0,
+  "reconstruction_exact": 0.0,
+  "reconstruction_byte_prefix": 0.0,
+  "avg_steps": 6.4,
+  "avg_target_bytes": 9.2,
+  "grammar": {
+   "target_bytes": 92,
+   "steps": 40,
+   "bytes_per_step": 2.3,
+   "speedup_vs_byte_decoder": 2.3,
+   "template_bytes": 4,
+   "pointer_bytes": 57,
+   "fallback_bytes": 31,
+   "fallback_rate": 0.33695652173913043
+  }
+ },
+ "kill": true
+}
