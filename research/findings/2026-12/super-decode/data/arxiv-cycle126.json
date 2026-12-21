@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.31290",
+  "title": "Polynomial-Time Handovers from Strict and Degenerate Saddles to Local Polyak-Lojasiewicz Basins in Deep Learning",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.31170",
+  "title": "Easy Scaling with Batched Transformers",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30808",
+  "title": "Minimum Information for Bounded Regret: Greedy Maximum-Likelihood Learning with Deterministic Feedback",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30515",
+  "title": "Averaging Principles for Central Flows at the Edge of Stability",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30234",
+  "title": "High-Probability Reproducibility of the Stochastic Subgradient Method",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30221",
+  "title": "FOCO: Test-Time Refinement for PDE Surrogates via Flow Corrector",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30083",
+  "title": "One Advantage, Many Denoising Steps: Credit Assignment in Flow-VLA Reinforcement Learning",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29912",
+  "title": "A Cold-Start, Regime-Aware Workflow for Time-Series Decomposition",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29905",
+  "title": "Trust-Region Interior-Point Stochastic Sequential Quadratic Programming for Expectation Constrained Optimization with Heavy-Tailed Noise",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29864",
+  "title": "KDDM:Kuramoto Decision Diffusion Models",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29810",
+  "title": "Learning-Guided Formal Abstractions for Policy Synthesis in Stochastic Systems",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29686",
+  "title": "ActivationSMC: Sequential Monte Carlo for Optimizing Activation Steering",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29580",
+  "title": "Cannot Forget, Cannot Stop: Rounding to Nearest Stalls the Recurrent State of Hybrid Reasoning Models",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29156",
+  "title": "Gated Delta Hyper-Connections: Separating Residual Mixing from State Retention",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28113",
+  "title": "A Few Experts Suffice: Near-Optimal (Private) Online Learning with Limited Subscriptions",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.27937",
+  "title": "HMS: Bounded Harmonic-Mean Parameter Perturbations for Stochastic Regression Optimization",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.27907",
+  "title": "Don't Worry About the Future, Live in the Present: FNO Is Already a Strong Baseline for Learning SPDEs",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.27732",
+  "title": "PreFira: Historical Prescaling for Subspace Optimization",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.27731",
+  "title": "Why can SGD prefer flatter minima? A pedagogical toy model",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.27491",
+  "title": "Randomized Block and Parallel Proximal Linearization without Mandatory Sweeps",
+  "published": "2026-12-16"
+ }
+]
