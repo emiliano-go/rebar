@@ -406,3 +406,54 @@ returns.
 - The permutation moves words but keeps the "the <word>" pattern and sentence
   lengths, so a head could still use word-frequency or repetition cues; that is
   exactly why the result is void rather than negative.
+
+---
+
+# Cycle 8 - decorrelated binding protocol: branch killed
+
+Date 2026-12-21.
+
+## Measured
+
+| Probe | Command | Exit | Result |
+|---|---|---|---|
+| Decorrelated set-pointer (synonym arm) | `.venv/bin/python set_pointer_decorrelated.py` | 0 | original test F1 .3151 / count .10; permuted test F1 **.3217** / count .1167; select-all baseline .40; kill line .45 -> **KILLED** |
+
+Protocol fixes all three leaks at once: every entity appears exactly twice
+(density is uninformative), every training example is also seen entity-permuted
+(position cannot be learned), and six entity pairs are held out for test (the
+synonym table cannot be memorized). Pre-registered: survive if permuted F1 >=
+.60, kill if < .45. Measured .3217, below both the kill line and the select-all
+baseline.
+
+## Reading
+
+The earlier set-pointer numbers (.8978, .8601) were pair memorization plus
+position/density, not semantic operand binding. The pointer-cardinality branch
+is closed as a *semantic binding* mechanism. It is not closed for a lexical
+binder (question and memory share the word) or for a model that already knows
+the synonym relation; both are different mechanisms.
+
+## Reranker monitor
+
+Parent job `ac7b7cb7` (pairwise shortlist reranker) is running in
+`/data/agent-work/wt-test-lme-reranker`. At 03:33 the only artifact was
+`research/testing/lme/tsr-reranker/rerank.py`; no result file yet. Its output is
+not used in this cycle.
+
+## Next
+
+- If the reranker lands, use its top-1 precision on the TSR shortlist as the new
+  LME selection number and compare with the certificate-only selector
+  (r@25 .268, r@10 .190, r@1 .066).
+- Otherwise, run the lexical held-out arm of the decorrelated protocol: same
+  protocol, question and memory share the word. That separates "the head cannot
+  bind" from "the 3M arm does not know the synonym".
+
+## Residual
+
+- N=300, 60 test rows; the F1 interval is wide (roughly .20-.44), but .45 is
+  outside it.
+- One layer, one query position, one head family.
+- Held-out synonym pairs may simply be unknown to a 3M byte model, so this is a
+  statement about the arm's semantic knowledge as much as about the head.
