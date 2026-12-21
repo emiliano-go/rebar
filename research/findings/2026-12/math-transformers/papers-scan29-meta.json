@@ -1,0 +1,12 @@
+{
+ "queries": {
+  "learned-bw": "all:\"learned\" AND all:\"bandwidth\" AND all:\"attention\"",
+  "kernel-eig": "all:\"kernel\" AND all:\"eigenvalue\" AND all:\"attention\""
+ },
+ "counts": {
+  "learned-bw": 25,
+  "kernel-eig": 3
+ },
+ "cited": 5,
+ "recent_unique": 28
+}
