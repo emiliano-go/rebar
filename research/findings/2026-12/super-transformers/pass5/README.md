@@ -107,11 +107,32 @@ in advance: held-out hard-negative r@1 > .90 and absence AUC > .75; kill if r@1 
 
 ## 5. Status by category
 
+## 6. ExactSpan probe results (P1 and P2), and ContrastiveSelector
+
+**P1 - span-in-set, no model (kill < 50%): PASS.** BFCL v3 simple gold argument slots, exact
+case-insensitive or typed match against the user text: **810/1143 = 70.9%**. By type: string .836,
+integer .825, float .266, boolean .000, array .077, dict .000. The scalar slots are manufacturable;
+booleans (gold is Python `True`/`False`, text says "yes"/"true" or nothing) and arrays/dicts are not yet.
+`probe_exactspan_p1.py`, exit 0.
+
+**P2 - CE scorer top-1 (kill < 25%, target >= 55%): SURVIVES THE KILL, MISSES THE TARGET.** Numeric slots
+on simple rows, candidates = every number substring of the text (<= 20), prompt = user text + function.arg
+prefix: **top-1 .392, top-3 .934, n = 227**. `probe_exactspan_p2.py`, exit 0. Single-shot selection is
+weak, but the right span is in the top 3 almost always, so a backtracking or 3-way branch decode is the
+natural next form - P3 (BFCL argument >= +3pp) is **not yet justified** under the pre-registered rule
+top-1 >= 55%.
+
+**ContrastiveSelector: KILL.** InfoNCE fine-tune (50 rows, 25 hard candidates, 120 steps, tau .5, AdamW
+1e-4, all parameters): held-out r@1 **.90 -> .10**, r@5 .967 -> .40, mean rank 1.23 -> 8.03, absence AUC
+.533 -> .000; the training loss oscillated 1.97 -> 0.009 -> 3.48 -> 8.66. Full-model contrastive
+fine-tuning at this budget destroys the arm. A frozen-trunk variant with a small trained scorer is the
+only rescue worth trying, and it is a different mechanism (`probe_selector_ft.py`, exit 0).
+
 **Measured:** bottleneck asymmetry (recall .514 vs r@25 .098); null capacity re-wiring; pointer non-transfer
 (94.9% -> 11.57%); schema alphabet transfer (8.71% fallback); proxy inflation (.8625 intent vs .116 BFCL);
 exact-copy transfer (.73-.91 acceptance); value-word exact coverage 63.5% on intent.
 
 **Modelled:** ExactSpan's P1-P3 above; the contrastive selector's effect on absence AUC.
 
-**Open:** ContrastiveSelector result; ExactSpan end-to-end; 15's pointer/length heads (blocked);
+**Open:** ContrastiveSelector rescue (frozen trunk + small head); ExactSpan top-3 branch decode; 15's pointer/length heads (blocked);
 16 BlockRefine; 17 PrefixLedger; SelectorFirst LME-side (blocked on saved rows). 09 is **closed** (killed).
