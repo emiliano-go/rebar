@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.24085",
+  "title": "From Label Smoothing to Label Relaxation",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.21760",
+  "title": "Bridging Generation and Ranking in Graph-Edit Retrosynthesis",
+  "published": "2026-12-14"
+ },
+ {
+  "id": "2612.21379",
+  "title": "LapTop: Reviving Laplacian Regularized Kernel Models for Large-Scale Graph Learning",
+  "published": "2026-12-14"
+ },
+ {
+  "id": "2612.21198",
+  "title": "Practical Implications of Softmax and Cross-Entropy Numerical Issues",
+  "published": "2026-12-13"
+ },
+ {
+  "id": "2611.30065",
+  "title": "Regularizing Hard Examples Improves Adversarial Robustness",
+  "published": "2026-11-23"
+ },
+ {
+  "id": "2611.23751",
+  "title": "Thinking Fast, Anywhere: One System-1 for the Decision Points of Any Agent Workflow",
+  "published": "2026-11-18"
+ },
+ {
+  "id": "2611.21766",
+  "title": "Margin Dynamics for Large Language Model Alignment",
+  "published": "2026-11-16"
+ },
+ {
+  "id": "2610.27443",
+  "title": "Using Set Learning to Improve Set-Valued Classifiers on Long-tailed Data",
+  "published": "2026-10-20"
+ },
+ {
+  "id": "2610.19020",
+  "title": "Discrete Diffusion Models are Minimax Optimal Under Sparsity",
+  "published": "2026-10-13"
+ },
+ {
+  "id": "2610.13909",
+  "title": "Revisiting Tabular Deep Regression: Objectives and the Limits of Global Early Stopping",
+  "published": "2026-10-09"
+ },
+ {
+  "id": "2610.00851",
+  "title": "SmoothOperator: Enhancing Representations for Fine-grained Open-set Recognition via Modulated Label Smoothing",
+  "published": "2026-10-01"
+ },
+ {
+  "id": "2609.34285",
+  "title": "Epistemic Learning from Imprecise Annotation",
+  "published": "2026-09-28"
+ },
+ {
+  "id": "2609.31141",
+  "title": "Unknown-Traffic Detection, Calibration and Shortcut Reliance in Distilled Encrypted-Traffic Classifiers over One Year",
+  "published": "2026-09-25"
+ },
+ {
+  "id": "2609.31785",
+  "title": "Cross-Modal Knowledge Distillation for Acoustic Pedestrian Detection",
+  "published": "2026-09-24"
+ },
+ {
+  "id": "2609.24443",
+  "title": "Horizon-Aware Early Event Prediction for Tokamak Disruption Alarms",
+  "published": "2026-09-21"
+ },
+ {
+  "id": "2609.16407",
+  "title": "Balancing Trial and Reorder: A Hybrid Sequential Transformer-GBDT Ranker for On-Demand Delivery",
+  "published": "2026-09-14"
+ },
+ {
+  "id": "2609.05988",
+  "title": "DART: Distributional Adversarial Recurrent Training for Algorithm Learning",
+  "published": "2026-09-05"
+ },
+ {
+  "id": "2607.21995",
+  "title": "QC PRISM Search: Quantum and Classical Query Methods for Finding Rare Dynamical Regimes",
+  "published": "2026-07-24"
+ },
+ {
+  "id": "2607.07773",
+  "title": "Graph-Regularized Deep Learning for EEG-Based Emotion Recognition with Psychologically-Grounded Label Structure",
+  "published": "2026-07-08"
+ },
+ {
+  "id": "2606.28654",
+  "title": "FedLAS: Feature-Modulated Bidirectional Label Smoothing for Neural Network Calibration",
+  "published": "2026-06-26"
+ }
+]
