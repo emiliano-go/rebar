@@ -95,6 +95,29 @@ student is at 1.56 BPB by 4,800 steps, ~19M bytes).
 - **Open:** whether a PLE checkpoint can be saved; whether KD helps at 50M with 25% of the
   parameters in tables.
 
+## Closure (2026-12-21)
+
+The KD line is closed at this scale because no stronger local teacher with runnable code
+exists:
+
+| Candidate teacher | Params | Heldout BPB | Verdict |
+|---|---|---|---|
+| 50M PLE checkpoint (the student itself) | 53.5M active | 2.2442 | the bar |
+| local d128/4L trained on the PLE corpus | 1.08M | 2.3429 | weaker |
+| ckpt_ple_s2_s50 (best ready PLE-family ckpt) | 53.5M active | 2.3552 recorded | peer, weaker |
+| ckpt_ple_s0_bigsc | 45.3M | 2.3562 recorded | peer, weaker |
+| dab_d384 (Loom6) | 19.15M | strong, unmeasurable | code absent |
+| sanctioned teacher server | - | - | none (the recorded server pid is dead; starting one is forbidden) |
+
+Every ready checkpoint is a peer of the student, not a teacher; distilling from any of
+them would raise the student's loss. Training a 4x-larger CPU teacher was explicitly ruled
+out as poor value.
+
+The only transferable finding of this line is the proxy objective comparison: hidden-state
+MSE is stable and improves on CE-only (2.3994 vs 2.4417), logit MSE is stable but useless
+(2.4723), logit KL diverges at every weight, and KL through a detached head is unstable
+(5.2634).
+
 ## Residual
 
 - One seed, proxy teacher and student; no PLE model was trained or touched.
