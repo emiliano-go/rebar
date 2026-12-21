@@ -1417,3 +1417,17 @@ Fresh ingestion: recorded (6 recent). Citation follow: 2612.26350: 20 references
 - Pre-registered same-run comparator dense_cos (3.2912): KEEP if >=0.05 better AND outside the spread; KILL if worse by >0.1 or inside the spread. Training claims remain conditional on this corpus/MLP.
 - Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
 - No duplicate job.
+
+
+---
+
+# Cycle 128: label-smoothing FINAL - KILL
+
+| arm | mean BPB | spread |
+|---|---|---|
+| dense_cos | 3.2912 | 0.0628 |
+| dense_cos_ls | 3.4039 | 0.0852 |
+
+- Rule: KEEP if >=0.05 better AND outside spread. Label smoothing is 0.1118 WORSE -> **KILL**.
+- Standing: LR decay (3.2912) is the only training axis that survived; weight decay, warmup, orthogonal init, batch order and label smoothing are all killed around it. All of these training-time results remain CONDITIONAL on this MLP/corpus (the realistic tiny campaign did not reproduce them).
+- Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
