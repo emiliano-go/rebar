@@ -363,3 +363,5 @@ Owner directive applied: lead with the measured bottleneck, cross-domain search,
 | [31](31-methodology-reset-l2-intdot.md) | L2-resident integer-dot decode with pool-first row grouping | decode >=2.5x at 128 rows, >=1.5x e2e, pool <=20% of step, L2 miss <=10% | int-dot <1.5x, miss >=20%, e2e <1.2x, battery regression | extend `l2shard.rs` with `vpmaddubsw`/`vpmaddwd` + 8-row blocking |
 
 Cycle 31: intdot probe (prototypes/super-decode/rust-dispatch/src/bin/intdot.rs): rows/s f32/i8/intdot = 358/464/2954 (16), 419/796/7263 (64), 706/657/7300 (128). Ratios 8.2x/17.3x/10.3x vs scalar f32, but the credible AVX2-f32 comparison is 2.05x. Kernel bar passed; L2 misses, e2e and battery not run, so 31 stays open.
+
+Cycle 33: design refinement for the integer-dot larger test (finding 33): the cycle-31 probe is throughput-only (no dequantization); correct u8 activation semantics with zero-point correction, and the larger test must report weight-only vs weight+activation KL separately. Bars unchanged; direction open-not-confirmed.
