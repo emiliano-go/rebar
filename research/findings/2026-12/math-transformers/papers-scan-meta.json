@@ -1,0 +1,39 @@
+{
+ "queries": {
+  "attn-kernel": "all:\"attention\" AND all:\"kernel\"",
+  "assoc-memory": "all:\"associative memory\" AND all:\"transformer\"",
+  "linear-attn": "all:\"linear attention\"",
+  "state-space": "all:\"state space\" AND all:\"sequence\"",
+  "tropical": "all:\"tropical\" AND all:\"attention\"",
+  "energy": "all:\"energy-based\" AND all:\"transformer\"",
+  "grokking-induction": "all:\"grokking\" OR all:\"induction head\"",
+  "feature-map": "all:\"feature map\" AND all:\"attention\"",
+  "spectral": "all:\"spectral\" AND all:\"attention\"",
+  "equivariance": "all:\"equivariance\" AND all:\"transformer\"",
+  "token-mixing": "all:\"token mixing\"",
+  "depth-width": "all:\"depth\" AND all:\"width\" AND all:\"transformer\"",
+  "low-rank-attn": "all:\"low-rank\" AND all:\"attention\"",
+  "hopfield": "all:\"Hopfield\" AND all:\"attention\"",
+  "bilinear-attn": "all:\"bilinear\" AND all:\"attention\"",
+  "permutation": "all:\"permutation\" AND all:\"transformer\""
+ },
+ "counts": {
+  "attn-kernel": 30,
+  "assoc-memory": 30,
+  "linear-attn": 30,
+  "state-space": 30,
+  "tropical": 21,
+  "energy": 30,
+  "grokking-induction": 30,
+  "feature-map": 30,
+  "spectral": 30,
+  "equivariance": 30,
+  "token-mixing": 30,
+  "depth-width": 30,
+  "low-rank-attn": 30,
+  "hopfield": 30,
+  "bilinear-attn": 30,
+  "permutation": 30
+ },
+ "unique": 447
+}
