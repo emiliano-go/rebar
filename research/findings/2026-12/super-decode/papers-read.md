@@ -2903,3 +2903,15 @@ Query: multi-token prediction loss. IDs and titles; abstracts in `data/arxiv-cyc
 | 2608.00434 | 2026-08-01 | AdaMTP: An Adaptive Training Paradigm for Multi-Token Prediction |
 | 2606.26744 | 2026-06-25 | HyperDFlash: Hyper-Connection-Aligned Block Speculative Decoding with Gated Residual Reduction |
 | 2606.24447 | 2026-06-23 | P-MTP: Efficient Document Parsing via Multi-Token Prediction with Progressive Depth Scaling |
+
+
+## Cycle 97 fresh ingestion (4 recent, 6 background)
+
+Query: multi-token prediction chain. IDs and titles; abstracts in `data/arxiv-cycle97.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2611.02780 | 2026-11-02 | Breaking Temporal Evidence Myopia: Lookahead Prediction-Guided Adaptive Visual Refocusing for Interleaved Multimodal Rea |
+| 2610.21436 | 2026-10-15 | HyCo: Hybrid Drafting for Cost-Efficient Mobile-Cloud Speculative Decoding |
+| 2610.00888 | 2026-10-01 | Match the Distribution, Not the Compute: Post-Training Multi-Token Prediction Heads |
+| 2608.14011 | 2026-08-14 | EchoRec: Multi-Item Prediction-Empowered Generative Recommendation via Cycle-Consistent Preference Alignment |

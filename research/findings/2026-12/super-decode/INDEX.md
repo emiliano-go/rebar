@@ -1070,3 +1070,18 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - mtp_hier4: no seed printed yet -> NO verdict.
 - Pre-registered same-run rule: KEEP if >=0.05 better than mtp_hier3 AND outside the spread; KILL if worse by >0.1 or inside the spread.
 - Fresh ingestion: recorded (10 recent). Citation follow (older indexed source): 2610.13506: 20 references, 18 arXiv IDs (2603.11243 2510.12827 2509.15235 2509.18362 2509.11815).
+
+
+---
+
+# Cycle 97: 4-byte chain FINAL - no gain over 3-byte (closed)
+
+| arm | mean BPB | spread |
+|---|---|---|
+| dense | 3.5493 | ~0.11 |
+| mtp_hier3 (same run) | 3.3457 | ~0.05 |
+| mtp_hier4 | 3.3722 | 0.0488 |
+
+- Same-run rule: KEEP if >=0.05 better than mtp_hier3 AND outside the spread; KILL if worse by >0.1 or inside the spread. mtp_hier4 is 0.0265 WORSE and the gap is inside the spreads -> not a keep; the 4-byte extension is closed.
+- mtp_hier3 remains the best training-time mechanism: 3.3458 (7-seed confirmation), -0.2029 BPB vs dense.
+- Fresh ingestion: recorded (4 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
