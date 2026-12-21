@@ -1679,3 +1679,15 @@ Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 refe
 - **The learning-signal backlog is now empty.** The training search is fully closed around conditional LR decay: optimizer variants, loss shapes, auxiliary signals, consistency, and MTP/hierarchy variants have all been tested and none beat the dense_cos reference.
 - BANKED, CONDITIONAL: LR decay (3.2912; shape ~0.083-0.097 of the gain) and separately the 3-byte additive chain (3.3458, non-combining).
 - Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 150: outside-program scan (no training cycle)
+
+- Fresh scan outside the saturated training/inference space: 20 recent papers on diffusion language models recorded (data/arxiv-cycle150.json). Titles include parallel/iterative byte refinement work.
+- Why this direction: Rebar's decode is strictly autoregressive and the serving/kernel/speculation space is saturated; diffusion-style iterative refinement decodes a block in parallel and is the one family not yet evaluated here.
+- Pre-registered test (NOT run): with the shipped arm, compare an iterative-refinement decode of a K-byte block (mask-init, T refinement steps, re-mask low-confidence positions) against autoregressive decode at equal step count. KEEP if it matches or beats AR BPB at <= K/2 steps and exact grammar validity; KILL if BPB is >0.2 worse or the grammar FSM rejects intermediate states.
+- This needs code in the decoder test path (masked multi-token forward already exists as `step_all`), so it is a larger test, not a cheap probe.
+- Real-arm LR transfer: still relayed through the parent to e4ebebfd.
+- Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
