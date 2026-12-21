@@ -1,0 +1,146 @@
+[
+ {
+  "seed": "2609.16617",
+  "id": "2607.19510",
+  "title": "Total Variation Distance Estimation in Autoregressive Models",
+  "date": "2026-07-21"
+ },
+ {
+  "seed": "2609.16617",
+  "id": "2606.26875",
+  "title": "Information-Aware KV Cache Compression for Long Reasoning",
+  "date": "2026-06-25"
+ },
+ {
+  "seed": "2609.16617",
+  "id": "2603.10899",
+  "title": "LookaheadKV: Fast and Accurate KV Cache Eviction by Glimpsing into the Future without Generation",
+  "date": "2026-03-11"
+ },
+ {
+  "seed": "2609.16617",
+  "id": "2503.24000",
+  "title": "Rethinking Key-Value Cache Compression Techniques for Large Language Model Serving",
+  "date": "2025-03-31"
+ },
+ {
+  "seed": "2609.16617",
+  "id": "2503.12491",
+  "title": "CAKE: Cascading and Adaptive KV Cache Eviction with Layer Preferences",
+  "date": "2025-03-16"
+ },
+ {
+  "seed": "2609.16617",
+  "id": "2502.15955",
+  "title": "Compression Barriers for Autoregressive Transformers",
+  "date": "2025-02-21"
+ },
+ {
+  "seed": "2609.16617",
+  "id": "2502.01754",
+  "title": "Evaluation of Large Language Models via Coupled Token Generation",
+  "date": "2025-02-03"
+ },
+ {
+  "seed": "2609.16617",
+  "id": "2410.19258",
+  "title": "Not All Heads Matter: A Head-Level KV Cache Compression Method with Integrated Retrieval and Reasoning",
+  "date": "2024-10-25"
+ },
+ {
+  "seed": "2609.16617",
+  "id": "2407.21118",
+  "title": "Palu: KV-Cache Compression with Low-Rank Projection",
+  "date": "2024-07-30"
+ },
+ {
+  "seed": "2609.16617",
+  "id": "2407.15891",
+  "title": "RazorAttention: Efficient KV Cache Compression Through Retrieval Heads",
+  "date": "2024-07-22"
+ },
+ {
+  "seed": "2609.16617",
+  "id": "2407.11550",
+  "title": "Ada-KV: Optimizing KV Cache Eviction by Adaptive Budget Allocation for Efficient LLM Inference",
+  "date": "2024-07-16"
+ },
+ {
+  "seed": "2609.16617",
+  "id": "2404.14469",
+  "title": "SnapKV: LLM Knows What You are Looking for Before Generation",
+  "date": "2024-04-22"
+ },
+ {
+  "seed": "2609.16617",
+  "id": "2404.06654",
+  "title": "RULER: What's the Real Context Size of Your Long-Context Language Models?",
+  "date": "2024-04-09"
+ },
+ {
+  "seed": "2609.16617",
+  "id": "2402.02750",
+  "title": "KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache",
+  "date": "2024-02-05"
+ },
+ {
+  "seed": "2609.16617",
+  "id": "2310.15141",
+  "title": "SpecTr: Fast Speculative Decoding via Optimal Transport",
+  "date": "2023-10-23"
+ },
+ {
+  "seed": "2609.16617",
+  "id": "2309.17453",
+  "title": "Efficient Streaming Language Models with Attention Sinks",
+  "date": "2023-09-29"
+ },
+ {
+  "seed": "2609.16617",
+  "id": "2306.14048",
+  "title": "H2O: Heavy-Hitter Oracle for Efficient Generative Inference of Large Language Models",
+  "date": "2023-06-24"
+ },
+ {
+  "seed": "2609.16617",
+  "id": "2211.17192",
+  "title": "Fast Inference from Transformers via Speculative Decoding",
+  "date": "2022-11-30"
+ },
+ {
+  "seed": "2609.16617",
+  "id": "2204.01171",
+  "title": "Why Exposure Bias Matters: An Imitation Learning Perspective of Error Accumulation in Language Generation",
+  "date": "2022-04-03"
+ },
+ {
+  "seed": "2609.16617",
+  "id": "1905.10617",
+  "title": "Exposure Bias versus Self-Recovery: Are Distortions Really Incremental for Autoregressive Text Generation?",
+  "date": "2019-05-25"
+ },
+ {
+  "seed": "2609.16617",
+  "id": "1702.03917",
+  "title": "MEXIT: Maximal un-coupling times for stochastic processes",
+  "date": "2017-02-13"
+ },
+ {
+  "seed": "2609.16617",
+  "id": "1608.01511",
+  "title": "On maximal agreement couplings",
+  "date": "2016-08-04"
+ },
+ {
+  "seed": "2609.16617",
+  "id": "1506.03099",
+  "title": "Scheduled Sampling for Sequence Prediction with Recurrent Neural Networks",
+  "date": "2015-06-09"
+ },
+ {
+  "seed": "2609.16617",
+  "id": "1011.0686",
+  "title": "A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning",
+  "date": "2010-11-02"
+ }
+]
