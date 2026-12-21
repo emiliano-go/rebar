@@ -652,3 +652,31 @@ Fresh ingestion this cycle: see papers-read (small language model inference CPU 
 - CAVEAT: both models are near chance (uniform over the vocabulary is ~5.9 BPB), the validation split is from the same small corpus, and the dense model may simply overfit faster. This is not evidence that ternary improves quality; it may be a regularization/conditioning effect.
 - Pre-registered follow-up: keep only if the sign holds at 2x steps and on a held-out corpus split; kill if it flips.
 - Measured = the BPB means; modeled = none; open = whether the sign survives more training and a real split.
+
+
+# Cycle 65: 2x-steps ternary sign test (corpus probe)
+
+```json
+{
+ "dense": [
+  7.9609,
+  8.2159,
+  7.9539,
+  8.0713,
+  8.0759
+ ],
+ "ternary": [
+  6.1449,
+  6.2275,
+  6.0609,
+  6.217,
+  6.4389
+ ],
+ "dense_mean": 8.0556,
+ "ternary_mean": 6.2178,
+ "gap_bpb": -1.8378,
+ "verdict": "keep"
+}
+```
+
+OpenAlex citation follow for 2612.13263: matched work https://openalex.org/W7249967650, 31 referenced works (e.g. W222053410 W2101105183 W2119727789 W2550821151 W2758950307).
