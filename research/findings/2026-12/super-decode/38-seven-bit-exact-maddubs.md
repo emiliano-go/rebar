@@ -117,3 +117,7 @@ The measured 1.7x cost against the single-pass fast path lands inside the modele
 | **i16 unpack `vpmaddwd`** | **4,096/4,096** | **0** | **0.000006** | **4.81x** | **1.04x** |
 
 The i16 path is exact and, in this run, as fast as the fast 8-bit path and 1.20x faster than nibble-split. It is the best exact kernel measured. Caveat: host load makes absolute ms/row vary 2x between runs (the previous run's scalar was 0.000054), so only within-run ratios are claimed. The Maddwd.lean bound explains why it is exact: u8 x s8 <= 32,385 fits i16 and 128 terms fit i32.
+
+## Final register-path numbers from 2153ca56 (cycle 56)
+
+1t vs AVX2 f32: exact8 widen+maddwd 1.24x, nibble 1.53x (XMM4 3.04x, YMM8 3.42x, YMM16 3.23x for the intdot tile overall). Quality: exact8 KL 0.00244 (31/32), 7-bit weight 0.00357 (31/32). Battery cargo 106 pass; run_suites 193 fail with dependencies/baseline the same; the battery does not load int8. These are 2153ca56's measurements; my nibble probe agrees in direction (exact, slower than the saturating fast path).

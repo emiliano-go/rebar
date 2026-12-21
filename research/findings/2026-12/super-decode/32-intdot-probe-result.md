@@ -37,3 +37,7 @@ No L2 counters, no end-to-end run, no battery. The next test is the blocked inte
 ## Superseded by the integrated test (cycle 45)
 
 The 8-17x scalar-baseline ratios did not transfer: the integrated integer-dot path is **0.40x** f32 e2e at 1t (kill <1.5x). Exact-parity kernel variants are 3.33x (YMM8), 3.45x (YMM16), 3.19x (XMM4) at 1t over the AVX2 f32 8-row baseline, and 1.95x/1.82x/1.59x at 8t. Quality: weight-only KL 0.00040 (16/16); 8-bit `maddubs` saturates (KL 0.054, 13/16); exact 8-bit scalar 0.00131 (16/16); 7-bit fast 0.00695 (15/16) - so the fast 8-bit `maddubs` contract is not exact.
+
+## Final register-tile and quality numbers (cycle 56)
+
+1t vs AVX2 f32: XMM4 3.04x, YMM8 3.42x, YMM16 3.23x, exact8 widen+maddwd 1.24x, nibble 1.53x; 8t YMM8 2.01x. Quality: weight-only KL 0.000544 (32/32); exact8 0.00244 (31/32); fast8 saturating 0.06266 (30/32); 7-bit weight 0.00357 (31/32). Battery: cargo 106 pass; run_suites 193 fail with deps/baseline the same; the battery does not load int8. Direction closed by the e2e speed kill.
