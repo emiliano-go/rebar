@@ -1,0 +1,167 @@
+{
+  "block_bytes": 32768,
+  "sessions": 1687,
+  "calls": 315506,
+  "queue_gate": {
+    "idle_s_total": 61155836.672999926,
+    "idle_s_queue_empty": 38366254.363000095,
+    "idle_s_queue_busy": 22789582.30999983,
+    "queue_empty_fraction": 0.6273522929323058
+  },
+  "rows": [
+    {
+      "cap_mb": 16,
+      "policy": "base",
+      "arrivals": 315506,
+      "residency": 0.9584132961528986,
+      "cold_resume_fraction": 0.20349309633897247,
+      "cold_zero_fraction": 0.0054362546563464925,
+      "evictions_per_call": 3.1196617496973116,
+      "prefill_bytes_per_call": 113022.10997572154,
+      "prefill_saved_bytes": 0.0,
+      "spec_inserted_bytes": 0.0,
+      "spec_waste_ratio": null
+    },
+    {
+      "cap_mb": 16,
+      "policy": "gated",
+      "arrivals": 315506,
+      "residency": 0.9592062947729697,
+      "cold_resume_fraction": 0.203164881667458,
+      "cold_zero_fraction": 0.0053757102023778034,
+      "evictions_per_call": 3.156180865023169,
+      "prefill_bytes_per_call": 110866.94092029946,
+      "prefill_saved_bytes": 679968768.0,
+      "spec_inserted_bytes": 1245216768.0,
+      "spec_waste_ratio": 0.45393542275203286
+    },
+    {
+      "cap_mb": 64,
+      "policy": "base",
+      "arrivals": 315506,
+      "residency": 0.9937767096634086,
+      "cold_resume_fraction": 0.1895710584763829,
+      "cold_zero_fraction": 0.00016251406065279666,
+      "evictions_per_call": 0.17868122951702978,
+      "prefill_bytes_per_call": 16913.32420619576,
+      "prefill_saved_bytes": 0.0,
+      "spec_inserted_bytes": 0.0,
+      "spec_waste_ratio": null
+    },
+    {
+      "cap_mb": 64,
+      "policy": "gated",
+      "arrivals": 315506,
+      "residency": 0.9937973457414212,
+      "cold_resume_fraction": 0.1895710584763829,
+      "cold_zero_fraction": 0.00015932751044391832,
+      "evictions_per_call": 0.17868122951702978,
+      "prefill_bytes_per_call": 16857.24058179559,
+      "prefill_saved_bytes": 17694720.0,
+      "spec_inserted_bytes": 17694720.0,
+      "spec_waste_ratio": 0.0
+    },
+    {
+      "cap_mb": 256,
+      "policy": "base",
+      "arrivals": 315506,
+      "residency": 0.9938065937615675,
+      "cold_resume_fraction": 0.18956468537596513,
+      "cold_zero_fraction": 0.00015932751044391832,
+      "evictions_per_call": 0.1567291905700684,
+      "prefill_bytes_per_call": 16832.10680937922,
+      "prefill_saved_bytes": 0.0,
+      "spec_inserted_bytes": 0.0,
+      "spec_waste_ratio": null
+    },
+    {
+      "cap_mb": 256,
+      "policy": "gated",
+      "arrivals": 315506,
+      "residency": 0.9938078166402646,
+      "cold_resume_fraction": 0.18956468537596513,
+      "cold_zero_fraction": 0.00015932751044391832,
+      "evictions_per_call": 0.1567291905700684,
+      "prefill_bytes_per_call": 16828.78333534069,
+      "prefill_saved_bytes": 1048576.0,
+      "spec_inserted_bytes": 1048576.0,
+      "spec_waste_ratio": 0.0
+    },
+    {
+      "cap_mb": 1024,
+      "policy": "base",
+      "arrivals": 315506,
+      "residency": 0.9938065937615675,
+      "cold_resume_fraction": 0.18956468537596513,
+      "cold_zero_fraction": 0.00015932751044391832,
+      "evictions_per_call": 0.07883526779205467,
+      "prefill_bytes_per_call": 16832.10680937922,
+      "prefill_saved_bytes": 0.0,
+      "spec_inserted_bytes": 0.0,
+      "spec_waste_ratio": null
+    },
+    {
+      "cap_mb": 1024,
+      "policy": "gated",
+      "arrivals": 315506,
+      "residency": 0.9938078166402646,
+      "cold_resume_fraction": 0.18956468537596513,
+      "cold_zero_fraction": 0.00015932751044391832,
+      "evictions_per_call": 0.07883526779205467,
+      "prefill_bytes_per_call": 16828.78333534069,
+      "prefill_saved_bytes": 1048576.0,
+      "spec_inserted_bytes": 1048576.0,
+      "spec_waste_ratio": 0.0
+    }
+  ],
+  "prefill_bytes_ttft_proxy": {
+    "16/base": {
+      "n": 315506,
+      "mean": 113022.10997572154,
+      "p50": 11954,
+      "p99": 1157245
+    },
+    "16/gated": {
+      "n": 315506,
+      "mean": 110866.94092029946,
+      "p50": 11947,
+      "p99": 1062305
+    },
+    "64/base": {
+      "n": 315506,
+      "mean": 16913.32420619576,
+      "p50": 11552,
+      "p99": 49466
+    },
+    "64/gated": {
+      "n": 315506,
+      "mean": 16857.24058179559,
+      "p50": 11549,
+      "p99": 49451
+    },
+    "256/base": {
+      "n": 315506,
+      "mean": 16832.10680937922,
+      "p50": 11552,
+      "p99": 49461
+    },
+    "256/gated": {
+      "n": 315506,
+      "mean": 16828.78333534069,
+      "p50": 11549,
+      "p99": 49445
+    },
+    "1024/base": {
+      "n": 315506,
+      "mean": 16832.10680937922,
+      "p50": 11552,
+      "p99": 49461
+    },
+    "1024/gated": {
+      "n": 315506,
+      "mean": 16828.78333534069,
+      "p50": 11549,
+      "p99": 49445
+    }
+  }
+}
