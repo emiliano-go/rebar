@@ -588,3 +588,14 @@ From the measured loop: 2,680 rows/s at 48.3 rows/step -> **step = 18.0 ms**. Th
 - Probe (pool-layout, R=48 rows, d=128, hidden=512, 4 experts, top-2, numpy 1 thread): skipped-expert gather (the CPU path) 817.9 us vs dense all-expert compute (the GPU-style path) 1,363.7 us - dense is **1.67x slower**. The CPU skip path is already the better layout, so there is no layout lever in the pool.
 - This is a negative, not a massive-gain candidate. The pool's 56% torch share is FLOP-bound in this probe, and cutting FLOPs means fewer experts, which the elision probes already rejected on quality (KL 0.013-0.364).
 - Measured = the 1.67x; modeled = none; open = nothing for this mechanism (closed).
+
+
+---
+
+# Cycle 59: frontier statement (closed exploration end)
+
+Every inference-only mechanism tested now has a measured ceiling: serving reachability 7.0x (done), f16 2.45-3.5x but 0.71x saturation with multi-row, intdot 0.756x e2e (closed), attention batching 2-9% slower (closed), speculation 0.43-0.52x, grammar tree 1.29x best, pool dense layout 0.60x, pre-scaled epilogue 1.01x. No untested inference-only mechanism in this worktree has a credible massive-gain ceiling left.
+
+The remaining massive-gain paths are training-time (multi-token heads, looped depth, pool redesign, ternary weights) or hardware (PIM), both outside this worktree's scope. This is a closed dead end for inference-only exploration, not a new claim.
+
+Fresh ingestion this cycle: see papers-read (small language model inference CPU query).

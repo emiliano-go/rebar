@@ -2349,3 +2349,26 @@ Query: mixture of experts CPU. IDs and titles; abstracts in `data/arxiv-cycle58.
 | 2611.40668 | 2026-11-30 | Activation-Aware Balancing of Fused CPU and GPU Expert Execution for Offline MoE Inference |
 | 2611.36634 | 2026-11-26 | Temporal Expert Caching for Accelerating Inference in MoE Diffusion Language Models |
 | 2611.31869 | 2026-11-24 | RankServe: Rank-Aware CPU-GPU Scheduling for Memory-Constrained MoE Serving |
+
+
+## Cycle 59 fresh ingestion (15 papers)
+
+Query: small language model inference CPU. IDs and titles; abstracts in `data/arxiv-cycle59.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.14284 | 2026-12-09 | Layout Complexity Does Not Predict Extraction Loss: A Pre-Registered Test of a Routing Signal for Small and Large Language Models |
+| 2611.28502 | 2026-11-21 | Shoonya: Zero-Socket In-Process Small Language Models for Graph Databases with Schema-Epoch KV Caching, Live Catalog Logit Masking |
+| 2610.25516 | 2026-10-18 | Bud ContextCompact 2.0: Context Compaction for Agent Success and Accuracy with Small Language Models and Constrained Context Windo |
+| 2608.20210 | 2026-08-20 | Daedalus-150M: A Convolution-Attention Hybrid Designed for CPU Inference |
+| 2608.18656 | 2026-08-19 | FlashAttention for Scalable Vector Architectures |
+| 2609.13153 | 2026-07-08 | DVFS for Small Language Model Inference on Mobile Edge Devices |
+| 2604.15357 | 2026-04-11 | Taming Asynchronous CPU-GPU Coupling for Frequency-aware Latency Estimation on Mobile Edge |
+| 2604.00716 | 2026-04-01 | CircuitProbe: Predicting Reasoning Circuits in Transformers via Stability Zone Detection |
+| 2602.17452 | 2026-02-19 | Jolt Atlas: Verifiable Inference via Lookup Arguments in Zero Knowledge |
+| 2602.16640 | 2026-02-18 | Quecto-V1: Empirical Analysis of 8-bit Quantized Small Language Models for On-Device Legal Retrieval |
+| 2511.22334 | 2025-11-27 | Edge Deployment of Small Language Models, a comprehensive comparison of CPU, GPU and NPU backends |
+| 2511.11624 | 2025-11-07 | Characterizing and Understanding Energy Footprint and Efficiency of Small Language Model on Edges |
+| 2510.21970 | 2025-10-24 | Performance Trade-offs of Optimizing Small Language Models for E-Commerce |
+| 2412.15441 | 2024-12-19 | Insights into resource utilization of code small language models serving with runtime engines and execution providers |
+| 2406.06282 | 2024-06-10 | PowerInfer-2: Fast Large Language Model Inference on a Smartphone |
