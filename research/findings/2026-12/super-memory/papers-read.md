@@ -2126,3 +2126,77 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 2104.05919 | Document-Level Event Argument Extraction by Conditional Generation | 2021-04-13 | C | 2608.23261 |
 | 1911.03766 | Multi-Sentence Argument Linking | 2019-11-09 | C | 2608.23261 |
 | 1910.10683 | Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer | 2019-10-23 | C | 2608.23261 |
+
+## Cycle 31 fresh arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+26 new records from recent-only queries on verifiers/evidence sufficiency/answer verification plus certified views. Depth **A** = abstract screened.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2612.01797 | SAVE-CoT: Stepwise Actionable Verification for Evidence-Grounded Chain-of-Thought | 2026-12-01 | A | https://arxiv.org/abs/2612.01797 |
+| 2611.36385 | Falcon: Fast, Lightweight, and Robust Cascade for Oracle-Efficient Semantic Filtering | 2026-11-26 | A | https://arxiv.org/abs/2611.36385 |
+| 2611.15463 | Right Answers, Inconsistent Evidence: Source-Level Counterfactual Auditing of Large Audio-Language Models | 2026-11-11 | A | https://arxiv.org/abs/2611.15463 |
+| 2611.07464 | FINCOSMOS: An Open-World Evaluation Paradigm for Agents in Finance | 2026-11-05 | A | https://arxiv.org/abs/2611.07464 |
+| 2611.05612 | Whiel: A Neurosymbolic Platform for Certified Relational Program Verification | 2026-11-03 | A | https://arxiv.org/abs/2611.05612 |
+| 2611.00515 | AStockArena: Beyond Returns, Can We Entrust Real Capital to the Decisions of Financial Agents? | 2026-10-31 | A | https://arxiv.org/abs/2611.00515 |
+| 2612.27248 | Compile-on-Read or Compile-on-Write? A Hybrid Context Graph for Agentic Retrieval | 2026-10-27 | A | https://arxiv.org/abs/2612.27248 |
+| 2610.37982 | Revision-Bound Evidence Cuts: Authenticated Queries and Contextual Witness Capacity | 2026-10-27 | A | https://arxiv.org/abs/2610.37982 |
+| 2610.37055 | Blindfold: Keeping the Audit Coin Secret from LLM Agents | 2026-10-27 | A | https://arxiv.org/abs/2610.37055 |
+| 2610.31385 | A Task-Centric Survey of Long-Document Visual Question Answering: Taxonomy, Evolution, and Future Directions | 2026-10-22 | A | https://arxiv.org/abs/2610.31385 |
+| 2610.19474 | When Agent Memory Needs to Compute: Evidence Access and Executable Aggregation | 2026-10-14 | A | https://arxiv.org/abs/2610.19474 |
+| 2610.12768 | Semantic Views: Certified Reuse of LLM Labels Across Semantic Queries | 2026-10-08 | A | https://arxiv.org/abs/2610.12768 |
+| 2610.06708 | SAFE-MR: Evidence Sufficiency Learning for Selective Multimodal Rumor Detection | 2026-10-05 | A | https://arxiv.org/abs/2610.06708 |
+| 2610.05571 | Scenario-Based Compositional Statistical Model Checking for Safety Specifications | 2026-10-04 | A | https://arxiv.org/abs/2610.05571 |
+| 2610.03056 | MOF-VERIFY: A Failure-Aware Agentic Harness for MOF Hypothesis Verification | 2026-10-02 | A | https://arxiv.org/abs/2610.03056 |
+| 2609.35627 | Can LLMs Value the Right Evidence? Evidence-Value Misalignment in Dynamic Medical Diagnosis | 2026-09-28 | A | https://arxiv.org/abs/2609.35627 |
+| 2609.32456 | Seeing Parts, Reasoning about Worlds: Visual Inference under Partial Observation | 2026-09-26 | A | https://arxiv.org/abs/2609.32456 |
+| 2609.30017 | Canopy: Exploiting Piecewise Smooth Tree Priors for Multi-Fidelity Bandits | 2026-09-24 | A | https://arxiv.org/abs/2609.30017 |
+| 2609.28693 | Progressive Skill Discovery as Access Control for Tool-Using LLM Agents: Structural Governance through Role-Scoped Capability Delivery | 2026-09-23 | A | https://arxiv.org/abs/2609.28693 |
+| 2609.01687 | Learning Evidence Sufficiency Boundaries for Selective Answering in Grounded Multi-Hop QA | 2026-09-01 | A | https://arxiv.org/abs/2609.01687 |
+| 2609.01466 | Parsing the Stream: A Live Trace Model for Long-Horizon Agents and Their Observers | 2026-09-01 | A | https://arxiv.org/abs/2609.01466 |
+| 2608.21927 | Bi-EZP: LLM-Guided Bilevel Program Evolution for Ensemble Zero-Cost Proxy Discovery | 2026-08-22 | A | https://arxiv.org/abs/2608.21927 |
+| 2608.11181 | How to Verify Probabilistic Consistency of Predictive Models | 2026-08-11 | A | https://arxiv.org/abs/2608.11181 |
+| 2608.08612 | REVEAL: A Rubric-Guided Agent for Explicit Evidence Sufficiency Verificationin Long-Video Question Answering | 2026-08-09 | A | https://arxiv.org/abs/2608.08612 |
+| 2607.04735 | Identifiability of Relational Queries in Multi-View Pretraining | 2026-07-06 | A | https://arxiv.org/abs/2607.04735 |
+| 2608.20391 | ImmigrationReason: A Structured Dataset of U.S. Immigration Appeals for Legal Reasoning Research | 2026-06-30 | A | https://arxiv.org/abs/2608.20391 |
+
+### Citation follow from cycle-31 seed (2609.01687 evidence sufficiency)
+
+34 references via Semantic Scholar; 1 recent. Depth **C** = metadata screened.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2608.21750 | FCPRAG: Fusion-Controller Parametric Retrieval-Augmented Generation for Stable Multi-Passage LoRA Injection | 2026-08-22 | C* | 2609.01687 |
+| 2605.10544 | Where Does Long-Context Supervision Actually Go? Effective-Context Exposure Balancing | 2026-05-11 | C | 2609.01687 |
+| 2605.10504 | Learning Less Is More: Premature Upper-Layer Attention Specialization Hurts Language Model Pretraining | 2026-05-11 | C | 2609.01687 |
+| 2506.09038 | AbstentionBench: Reasoning LLMs Fail on Unanswerable Questions | 2025-06-10 | C | 2609.01687 |
+| 2411.06037 | Sufficient Context: A New Lens on Retrieval Augmented Generation Systems | 2024-11-09 | C | 2609.01687 |
+| 2410.03727 | FaithEval: Can Your Language Model Stay Faithful to Context, Even If "The Moon is Made of Marshmallows" | 2024-09-30 | C | 2609.01687 |
+| 2401.00396 | RAGTruth: A Hallucination Corpus for Developing Trustworthy Retrieval-Augmented Language Models | 2023-12-31 | C | 2609.01687 |
+| 2310.17918 | Knowing What LLMs DO NOT Know: A Simple Yet Effective Self-Detection Method | 2023-10-27 | C | 2609.01687 |
+| 2310.11511 | Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection | 2023-10-17 | C | 2609.01687 |
+| 2305.14627 | Enabling Large Language Models to Generate Text with Citations | 2023-05-24 | C | 2609.01687 |
+| 2305.14251 | FActScore: Fine-grained Atomic Evaluation of Factual Precision in Long Form Text Generation | 2023-05-23 | C | 2609.01687 |
+| 2302.00083 | In-Context Retrieval-Augmented Language Models | 2023-01-31 | C | 2609.01687 |
+| 2301.12652 | REPLUG: Retrieval-Augmented Black-Box Language Models | 2023-01-30 | C | 2609.01687 |
+| 2212.10511 | When Not to Trust Language Models: Investigating Effectiveness of Parametric and Non-Parametric Memories | 2022-12-20 | C | 2609.01687 |
+| 2205.11916 | Large Language Models are Zero-Shot Reasoners | 2022-05-24 | C | 2609.01687 |
+| 2204.10757 | FaithDial: A Faithful Benchmark for Information-Seeking Dialogue | 2022-04-22 | C | 2609.01687 |
+| 2203.02155 | Training language models to follow instructions with human feedback | 2022-03-04 | C | 2609.01687 |
+| 2112.09118 | Unsupervised Dense Information Retrieval with Contrastive Learning | 2021-12-16 | C | 2609.01687 |
+| 2109.07958 | TruthfulQA: Measuring How Models Mimic Human Falsehoods | 2021-09-08 | C | 2609.01687 |
+| 2108.00573 | ♫ MuSiQue: Multihop Questions via Single-hop Question Composition | 2021-08-02 | C | 2609.01687 |
+| 2011.01060 | Constructing A Multi-hop QA Dataset for Comprehensive Evaluation of Reasoning Steps | 2020-11-02 | C | 2609.01687 |
+| 2007.01282 | Leveraging Passage Retrieval with Generative Models for Open Domain Question Answering | 2020-07-02 | C | 2609.01687 |
+| 2006.09462 | Selective Question Answering under Domain Shift | 2020-06-16 | C | 2609.01687 |
+| 2005.14165 | Language Models are Few-Shot Learners | 2020-05-28 | C | 2609.01687 |
+| 2005.11401 | Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks | 2020-05-22 | C | 2609.01687 |
+| 2004.04906 | Dense Passage Retrieval for Open-Domain Question Answering | 2020-04-10 | C | 2609.01687 |
+| 2002.08909 | REALM: Retrieval-Augmented Language Model Pre-Training | 2020-02-10 | C | 2609.01687 |
+| 1809.09600 | HotpotQA: A Dataset for Diverse, Explainable Multi-hop Question Answering | 2018-09-25 | C | 2609.01687 |
+| 1806.03822 | Know What You Don’t Know: Unanswerable Questions for SQuAD | 2018-06-11 | C | 2609.01687 |
+| 1706.04599 | On Calibration of Modern Neural Networks | 2017-06-14 | C | 2609.01687 |
+| 1705.03551 | TriviaQA: A Large Scale Distantly Supervised Challenge Dataset for Reading Comprehension | 2017-05-01 | C | 2609.01687 |
+| 1705.08500 | Selective Classification for Deep Neural Networks | 2017-05-01 | C | 2609.01687 |
+| 1610.02136 | A Baseline for Detecting Misclassified and Out-of-Distribution Examples in Neural Networks | 2016-10-07 | C | 2609.01687 |
+| 1606.05250 | SQuAD: 100,000+ Questions for Machine Comprehension of Text | 2016-06-16 | C | 2609.01687 |

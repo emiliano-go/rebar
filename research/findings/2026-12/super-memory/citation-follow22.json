@@ -1,0 +1,206 @@
+[
+ {
+  "seed": "2609.01687",
+  "id": "2608.21750",
+  "title": "FCPRAG: Fusion-Controller Parametric Retrieval-Augmented Generation for Stable Multi-Passage LoRA Injection",
+  "date": "2026-08-22"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2605.10544",
+  "title": "Where Does Long-Context Supervision Actually Go? Effective-Context Exposure Balancing",
+  "date": "2026-05-11"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2605.10504",
+  "title": "Learning Less Is More: Premature Upper-Layer Attention Specialization Hurts Language Model Pretraining",
+  "date": "2026-05-11"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2506.09038",
+  "title": "AbstentionBench: Reasoning LLMs Fail on Unanswerable Questions",
+  "date": "2025-06-10"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2411.06037",
+  "title": "Sufficient Context: A New Lens on Retrieval Augmented Generation Systems",
+  "date": "2024-11-09"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2410.03727",
+  "title": "FaithEval: Can Your Language Model Stay Faithful to Context, Even If \"The Moon is Made of Marshmallows\"",
+  "date": "2024-09-30"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2401.00396",
+  "title": "RAGTruth: A Hallucination Corpus for Developing Trustworthy Retrieval-Augmented Language Models",
+  "date": "2023-12-31"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2310.17918",
+  "title": "Knowing What LLMs DO NOT Know: A Simple Yet Effective Self-Detection Method",
+  "date": "2023-10-27"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2310.11511",
+  "title": "Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection",
+  "date": "2023-10-17"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2305.14627",
+  "title": "Enabling Large Language Models to Generate Text with Citations",
+  "date": "2023-05-24"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2305.14251",
+  "title": "FActScore: Fine-grained Atomic Evaluation of Factual Precision in Long Form Text Generation",
+  "date": "2023-05-23"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2302.00083",
+  "title": "In-Context Retrieval-Augmented Language Models",
+  "date": "2023-01-31"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2301.12652",
+  "title": "REPLUG: Retrieval-Augmented Black-Box Language Models",
+  "date": "2023-01-30"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2212.10511",
+  "title": "When Not to Trust Language Models: Investigating Effectiveness of Parametric and Non-Parametric Memories",
+  "date": "2022-12-20"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2205.11916",
+  "title": "Large Language Models are Zero-Shot Reasoners",
+  "date": "2022-05-24"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2204.10757",
+  "title": "FaithDial: A Faithful Benchmark for Information-Seeking Dialogue",
+  "date": "2022-04-22"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2203.02155",
+  "title": "Training language models to follow instructions with human feedback",
+  "date": "2022-03-04"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2112.09118",
+  "title": "Unsupervised Dense Information Retrieval with Contrastive Learning",
+  "date": "2021-12-16"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2109.07958",
+  "title": "TruthfulQA: Measuring How Models Mimic Human Falsehoods",
+  "date": "2021-09-08"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2108.00573",
+  "title": "\u266b MuSiQue: Multihop Questions via Single-hop Question Composition",
+  "date": "2021-08-02"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2011.01060",
+  "title": "Constructing A Multi-hop QA Dataset for Comprehensive Evaluation of Reasoning Steps",
+  "date": "2020-11-02"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2007.01282",
+  "title": "Leveraging Passage Retrieval with Generative Models for Open Domain Question Answering",
+  "date": "2020-07-02"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2006.09462",
+  "title": "Selective Question Answering under Domain Shift",
+  "date": "2020-06-16"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2005.14165",
+  "title": "Language Models are Few-Shot Learners",
+  "date": "2020-05-28"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2005.11401",
+  "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+  "date": "2020-05-22"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2004.04906",
+  "title": "Dense Passage Retrieval for Open-Domain Question Answering",
+  "date": "2020-04-10"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "2002.08909",
+  "title": "REALM: Retrieval-Augmented Language Model Pre-Training",
+  "date": "2020-02-10"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "1809.09600",
+  "title": "HotpotQA: A Dataset for Diverse, Explainable Multi-hop Question Answering",
+  "date": "2018-09-25"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "1806.03822",
+  "title": "Know What You Don\u2019t Know: Unanswerable Questions for SQuAD",
+  "date": "2018-06-11"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "1706.04599",
+  "title": "On Calibration of Modern Neural Networks",
+  "date": "2017-06-14"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "1705.03551",
+  "title": "TriviaQA: A Large Scale Distantly Supervised Challenge Dataset for Reading Comprehension",
+  "date": "2017-05-01"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "1705.08500",
+  "title": "Selective Classification for Deep Neural Networks",
+  "date": "2017-05-01"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "1610.02136",
+  "title": "A Baseline for Detecting Misclassified and Out-of-Distribution Examples in Neural Networks",
+  "date": "2016-10-07"
+ },
+ {
+  "seed": "2609.01687",
+  "id": "1606.05250",
+  "title": "SQuAD: 100,000+ Questions for Machine Comprehension of Text",
+  "date": "2016-06-16"
+ }
+]

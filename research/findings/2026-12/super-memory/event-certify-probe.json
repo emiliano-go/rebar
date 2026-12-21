@@ -1,0 +1,95 @@
+{
+ "rows": 12,
+ "accepted": 73,
+ "accepted_from_gold_sessions": 0,
+ "event_precision": 0.0,
+ "count_exact": 0.0,
+ "survive": false,
+ "kill": true,
+ "per_row": [
+  {
+   "qid": "0a995998",
+   "gold": 3,
+   "accepted": 6,
+   "n_cand": 6,
+   "accepted_gold_sessions": 0
+  },
+  {
+   "qid": "6d550036",
+   "gold": 2,
+   "accepted": 4,
+   "n_cand": 4,
+   "accepted_gold_sessions": 0
+  },
+  {
+   "qid": "3a704032",
+   "gold": 3,
+   "accepted": 6,
+   "n_cand": 6,
+   "accepted_gold_sessions": 0
+  },
+  {
+   "qid": "c4a1ceb8",
+   "gold": 3,
+   "accepted": 7,
+   "n_cand": 7,
+   "accepted_gold_sessions": 0
+  },
+  {
+   "qid": "46a3abf7",
+   "gold": 3,
+   "accepted": 6,
+   "n_cand": 6,
+   "accepted_gold_sessions": 0
+  },
+  {
+   "qid": "2e6d26dc",
+   "gold": 5,
+   "accepted": 7,
+   "n_cand": 7,
+   "accepted_gold_sessions": 0
+  },
+  {
+   "qid": "gpt4_15e38248",
+   "gold": 4,
+   "accepted": 6,
+   "n_cand": 6,
+   "accepted_gold_sessions": 0
+  },
+  {
+   "qid": "88432d0a",
+   "gold": 4,
+   "accepted": 5,
+   "n_cand": 5,
+   "accepted_gold_sessions": 0
+  },
+  {
+   "qid": "80ec1f4f",
+   "gold": 2,
+   "accepted": 6,
+   "n_cand": 6,
+   "accepted_gold_sessions": 0
+  },
+  {
+   "qid": "d23cf73b",
+   "gold": 4,
+   "accepted": 7,
+   "n_cand": 7,
+   "accepted_gold_sessions": 0
+  },
+  {
+   "qid": "d682f1a2",
+   "gold": 3,
+   "accepted": 6,
+   "n_cand": 6,
+   "accepted_gold_sessions": 0
+  },
+  {
+   "qid": "2ce6a0f2",
+   "gold": 4,
+   "accepted": 7,
+   "n_cand": 7,
+   "accepted_gold_sessions": 0
+  }
+ ]
+}
