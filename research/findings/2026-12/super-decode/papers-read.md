@@ -2596,3 +2596,21 @@ Query: multi-token/regularization. IDs, dates, titles; abstracts in `data/arxiv-
 | 2611.23562 | 2026-11-17 | An $O(n\log n)$ Algorithm for Uncapacitated Single-Item Lot Sizing with a One-Breakpoint All-Units Discount and Arbitrary Prices |
 
 Citation follow (Semantic Scholar) for 2612.13263: 20 references, 19 with arXiv IDs as background: 2609.40181(2026) 2605.22064(2026) 2602.11961(2026) 2506.17080(2025) 2503.14476(2025) 2502.12404(2025) 2502.02481(2025) 2410.03983(2024) 2402.10631(2024) 2402.03300(2024).
+
+
+## Cycle 76 fresh ingestion (8 papers)
+
+Query: auxiliary loss language model. IDs, dates, titles; abstracts in `data/arxiv-cycle76.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.17604 | 2026-12-10 | Starved by Attention: Mitigating Silent Expert Death in Sparse MoEs via Transient Language-Modeling Auxiliary Loss |
+| 2612.12933 | 2026-12-08 | Poisson-Kernel Attention Initialization for Sparse MoE Pretraining |
+| 2611.38504 | 2026-11-28 | Manifold Pretraining Engineering: Right Geometry, Right Time, Right Place |
+| 2611.34529 | 2026-11-25 | AliceAI-Foundation-80B-A3B-Base |
+| 2610.39649 | 2026-10-29 | Look at Where You Think: Localization-Head Alignment for Fine-Grained Perception in Thinking VLMs |
+| 2610.34582 | 2026-10-25 | HobbyLM: A Sparse Mixture-of-Experts Model Family on a Hobby Budget |
+| 2610.32220 | 2026-10-23 | Angular Supervision for Visual Object Grounding in Autoregressive Vision-Language Models |
+| 2610.31305 | 2026-10-22 | Cola2: Co-Adaptive Hierarchical Language Modeling with Continuous Semantic Compression and Balanced Discrete Generation |
+
+Citation follow (Semantic Scholar) for 2612.17604: 20 references, 20 with arXiv IDs: 2610.31945 2604.09780 2603.15389 2602.14159 2602.12556 2602.10604 2506.02285 2505.22323.

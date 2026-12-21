@@ -821,3 +821,12 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - Semantic Scholar references for 2612.13263: 20 references, 19 with arXiv IDs (e.g. 2609.40181(2026) 2605.22064(2026) 2602.11961(2026) 2506.17080(2025) 2503.14476(2025) 2502.12404(2025)). Saved in data/citation-follow-cycle75.json; recorded in papers-read as background.
 - Fresh recent ingestion: 8 papers, 8 within 6 months (data/arxiv-cycle75.json).
 - MTP regularization hypothesis: NOT re-run this cycle (no run budget). The second-byte analysis (28.2% vs 15.0% conditional accuracy, 25.0% top-2 rescue) remains the explanation; a transfer test is relayed to e4ebebfd.
+
+
+---
+
+# Cycle 76: MTP dose-response campaign (running) + citation follow
+
+- Launched `mtp_dose.py` (pid 78045): arms dense, mtp (aux weight 1.0), mtp_w05 (0.5), mtp_w2 (2.0); 5 seeds, 2,400 steps, same doc-held-out corpus. Artifact mtp-dose.json, log mtp-dose.log. Pre-registered: the MTP gain is regularization-like if it grows monotonically with aux weight; representation-like if it is flat; kill the regularization explanation if w=2 beats w=1 by >=0.02 BPB.
+- Partial at collection: dense seeds 0-4 = 3.5184, 3.5178, 3.5560, 3.4797, 3.5943 (mean 3.5332); mtp seeds 0-1 = 3.4562, 3.4681 (second-byte BPB 4.3665, 4.4473). w05/w2 still running - no verdict.
+- Fresh recent ingestion: 8 papers, 8/8 within 6 months. Citation follow via Semantic Scholar: source 2612.17604, 20 references, 20 with arXiv IDs (data/citation-follow-cycle76.json).
