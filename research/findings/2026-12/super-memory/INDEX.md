@@ -535,3 +535,52 @@ No open candidate from this cycle justifies a larger test. The remaining LME pat
 - DMAV LME ledger reconstruction is lexical (content-word overlap); a semantic extractor could change the overcount but is exactly the unsolved wall.
 - Lean proves the replay invariant and the maintenance identities, not the whole view registry.
 - Recent ingestion is abstract-level; citation follow is reference-metadata level.
+
+---
+
+# Cycle 11 - relational binding probe: inconclusive, not promoted
+
+Date 2026-12-21.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan3.py`, exit 0: 16 new records, all submitted 2026-06-21..2026-12-21, from recent-only queries on executable aggregation/answer programs/event ledgers and certified views (`fresh-ingest3.json`).
+- `python3 follow_refs3.py`, exit 0: 30 references followed from TallyMem (2610.19474) and PLACEMEM (2607.04089); 0 are recent, all cited background (`citation-follow3.json`).
+
+## Probe: relational operand binding
+
+The decorrelated probe was changed so the query binds by a *relational key* (day number) rather than a synonym: memory sentences are `On day N, I <attr> the <word>.` and the question is `How many items did I <attr> before day d?`. Every entity still appears twice (density uninformative), every training example is seen entity-permuted (position unlearnable), and entity pairs are held out. The target set is all mentions in sentences with day < d, so no synonym knowledge is required.
+
+Pre-registered: survive if permuted-test set F1 >= .60; kill if < .45.
+
+Command (from `research/prototypes/super-memory/`, `TMPDIR=/data/agent-work/tmp`, decoder threads pinned):
+
+```
+RELATIONAL=1 /home/eclipse/Documents/GitHub/rebar/.venv/bin/python set_pointer_decorrelated.py
+# exit 0, 121.6 s, one torch thread, 240 train / 60 test, 32k params
+```
+
+| View | Precision | Recall | Set F1 | Count exact |
+|---|---|---|---|---|
+| original | .5294 | .4008 | .4562 | .1667 |
+| entity-permuted | .5561 | .4078 | **.4706** | **.2167** |
+| select-all baseline | - | - | .40 | - |
+| random expected | - | - | ~.20 | - |
+
+**Verdict: INCONCLUSIVE.** .4706 is above the kill line .45 and below the survive line .60. It is only .07 above select-all and the training loss rose after epoch 10 (overfitting 240 examples with 32k params). Do not promote. Do not retest the pointer family without a new training signal or a larger balanced corpus.
+
+## Code/Lean
+
+- Code: the probe above; `py_compile` exit 0.
+- Lean: no new theorem is applicable to this probe beyond the already-proved maintenance identities; `~/.elan/bin/lean DeltaView.lean` still exits 0 (Lean 4.37.1, core only). No Lean GUI was used.
+
+## Reading
+
+The pointer-cardinality family now has: semantic held-out binding KILLED (.3217 < .45), relational binding INCONCLUSIVE (.4706), single-pointer below bar (.6625). No variant justifies engine work. The remaining LME path is not a pointer tweak; it needs a different mechanism or a much stronger training signal.
+
+## Residual
+
+- 60 test rows; the F1 interval is wide.
+- One layer, one query position, one head family; a different capacity or layer could change the result.
+- The relational key (day) is explicit in the text; real questions often require inferring the key.
+- Fresh ingestion is abstract-level; citation follow is reference-metadata level.

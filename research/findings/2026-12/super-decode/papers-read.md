@@ -2614,3 +2614,19 @@ Query: auxiliary loss language model. IDs, dates, titles; abstracts in `data/arx
 | 2610.31305 | 2026-10-22 | Cola2: Co-Adaptive Hierarchical Language Modeling with Continuous Semantic Compression and Balanced Discrete Generation |
 
 Citation follow (Semantic Scholar) for 2612.17604: 20 references, 20 with arXiv IDs: 2610.31945 2604.09780 2603.15389 2602.14159 2602.12556 2602.10604 2506.02285 2505.22323.
+
+
+## Cycle 77 fresh ingestion (8 papers)
+
+Query: straight-through estimator quantization. IDs, dates, titles; abstracts in `data/arxiv-cycle77.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.26169 | 2026-12-16 | DJSCC-DiVeQ: Differentiable Hard Quantization for Constellation-Constrained Semantic Image Transmission |
+| 2612.23087 | 2026-12-13 | Asymmetric 2D Transform-Coding Autoencoders for Low-Compute LLM Weight Compression |
+| 2612.03658 | 2026-12-02 | Adaptive Quantization in Generative Flow Networks for Probabilistic Sequential Prediction |
+| 2612.00568 | 2026-11-30 | Quantization Everywhere with Rotated Fourier Surrogate |
+| 2611.36328 | 2026-11-26 | Ternary Vision Encoders Without the Straight-Through Estimator: Toward Onboard Robot Perception |
+| 2611.22334 | 2026-11-17 | BQ-LoRA: Binary-Quantized Low-Rank Adapters as Implicit Regularizers for Parameter-Efficient Fine-Tuning |
+| 2610.41822 | 2026-10-30 | Trainable Vector Quantization for Large Language Models |
+| 2610.31412 | 2026-10-22 | SQuAT: Spherical Lattice Vector Quantization-Aware Training |

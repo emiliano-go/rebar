@@ -870,3 +870,63 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 1606.05250 | SQuAD: 100,000+ Questions for Machine Comprehension of Text | 2016-06-16 | C | 2612.03740 |
 | 1508.05326 | A large annotated corpus for learning natural language inference | 2015-08-21 | C | 2612.03740 |
 | 1207.0137 | DBToaster: higher-order delta processing for dynamic, frequently fresh views | 2012-06-01 | C | 2612.03740 |
+
+### Citation follow from cycle-11 seeds (2610.19474 TallyMem, 2607.04089 PLACEMEM)
+
+30 references via Semantic Scholar; 0 are recent (after 2026-06-21), so all are cited background. Depth **C** = metadata screened.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2605.20833 | MemGym: a Long-Horizon Memory Environment for LLM Agents | 2026-05-20 | C | 2610.19474 |
+| 2605.18565 | MINTEval: Evaluating Memory under Multi-Target Interference in Long-Horizon Agent Systems | 2026-05-18 | C | 2610.19474 |
+| 2605.02028 | A minimal probe of task modeling in language models | 2026-05-03 | C | 2610.19474 |
+| 2604.17265 | MemSearch-o1: Empowering Large Language Models with Reasoning-Aligned Memory Growth in Agentic Search | 2026-04-19 | C | 2610.19474 |
+| 2603.22608 | Understanding LLM Performance Degradation in Multi-Instance Processing: The Roles of Instance Count and Context Length | 2026-03-23 | C | 2610.19474 |
+| 2602.22769 | AMA-Bench: Evaluating Long-Horizon Memory for Agentic Applications | 2026-02-26 | C | 2610.19474 |
+| 2602.16313 | MemoryArena: Benchmarking Agent Memory in Interdependent Multi-Session Agentic Tasks | 2026-02-18 | C | 2610.19474 |
+| 2601.10011 | Memo-SQL: Structured Decomposition and Experience-Driven Self-Correction for Training-Free NL2SQL | 2026-01-15 | C | 2610.19474 |
+| 2511.02817 | Oolong: Evaluating Long Context Reasoning and Aggregation Capabilities | 2025-11-04 | C | 2610.19474 |
+| 2505.09388 | Qwen3 Technical Report | 2025-05-14 | C | 2610.19474 |
+| 2502.12110 | A-MEM: Agentic Memory for LLM Agents | 2025-02-17 | C | 2610.19474 |
+| 2410.10813 | LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory | 2024-10-14 | C | 2610.19474 |
+| 2407.16741 | OpenHands: An Open Platform for AI Software Developers as Generalist Agents | 2024-07-23 | C | 2610.19474 |
+| 2406.00025 | SCALM: Towards Semantic Caching for Automated Chat Services with Large Language Models | 2024-05-24 | C | 2607.04089 |
+| 2404.06654 | RULER: What's the Real Context Size of Your Long-Context Language Models? | 2024-04-09 | C | 2610.19474 |
+| 2403.14403 | Adaptive-RAG: Learning to Adapt Retrieval-Augmented Large Language Models through Question Complexity | 2024-03-21 | C | 2610.19474 |
+| 2402.01030 | Executable Code Actions Elicit Better LLM Agents | 2024-02-01 | C | 2610.19474 |
+| 2311.17311 | Universal Self-Consistency for Large Language Model Generation | 2023-11-29 | C | 2610.19474 |
+| 2310.08560 | MemGPT: Towards LLMs as Operating Systems | 2023-10-12 | C | 2610.19474 |
+| 2309.06180 | Efficient Memory Management for Large Language Model Serving with PagedAttention | 2023-09-12 | C | 2607.04089 |
+| 2307.03172 | Lost in the Middle: How Language Models Use Long Contexts | 2023-07-06 | C | 2610.19474 |
+| 2306.03901 | ChatDB: Augmenting LLMs with Databases as Their Symbolic Memory | 2023-06-06 | C | 2610.19474 |
+| 2305.12295 | Logic-LM: Empowering Large Language Models with Symbolic Solvers for Faithful Logical Reasoning | 2023-05-20 | C | 2610.19474 |
+| 2304.09433 | Language Models Enable Simple Systems for Generating Structured Views of Heterogeneous Data Lakes | 2023-04-19 | C | 2610.19474 |
+| 2304.03442 | Generative Agents: Interactive Simulacra of Human Behavior | 2023-04-07 | C | 2607.04089 |
+| 2303.11366 | Reflexion: language agents with verbal reinforcement learning | 2023-03-20 | C | 2607.04089 |
+| 2302.00093 | Large Language Models Can Be Easily Distracted by Irrelevant Context | 2023-01-31 | C | 2610.19474 |
+| 2210.02875 | Binding Language Models in Symbolic Languages | 2022-10-06 | C | 2610.19474 |
+| 2005.11401 | Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks | 2020-05-22 | C | 2610.19474 |
+| 1911.00068 | Confident Learning: Estimating Uncertainty in Dataset Labels | 2019-10-31 | C | 2610.19474 |
+
+## Cycle 11 fresh arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+16 new records from recent-only queries on executable aggregation/answer programs/event ledgers and certified views. Depth **A** = abstract screened.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2611.36385 | Falcon: Fast, Lightweight, and Robust Cascade for Oracle-Efficient Semantic Filtering | 2026-11-26 | A | https://arxiv.org/abs/2611.36385 |
+| 2611.15463 | Right Answers, Inconsistent Evidence: Source-Level Counterfactual Auditing of Large Audio-Language Models | 2026-11-11 | A | https://arxiv.org/abs/2611.15463 |
+| 2611.07464 | FINCOSMOS: An Open-World Evaluation Paradigm for Agents in Finance | 2026-11-05 | A | https://arxiv.org/abs/2611.07464 |
+| 2611.05612 | Whiel: A Neurosymbolic Platform for Certified Relational Program Verification | 2026-11-03 | A | https://arxiv.org/abs/2611.05612 |
+| 2612.27248 | Compile-on-Read or Compile-on-Write? A Hybrid Context Graph for Agentic Retrieval | 2026-10-27 | A | https://arxiv.org/abs/2612.27248 |
+| 2610.37982 | Revision-Bound Evidence Cuts: Authenticated Queries and Contextual Witness Capacity | 2026-10-27 | A | https://arxiv.org/abs/2610.37982 |
+| 2610.37055 | Blindfold: Keeping the Audit Coin Secret from LLM Agents | 2026-10-27 | A | https://arxiv.org/abs/2610.37055 |
+| 2610.19474 | When Agent Memory Needs to Compute: Evidence Access and Executable Aggregation | 2026-10-14 | A | https://arxiv.org/abs/2610.19474 |
+| 2610.12768 | Semantic Views: Certified Reuse of LLM Labels Across Semantic Queries | 2026-10-08 | A | https://arxiv.org/abs/2610.12768 |
+| 2609.32456 | Seeing Parts, Reasoning about Worlds: Visual Inference under Partial Observation | 2026-09-26 | A | https://arxiv.org/abs/2609.32456 |
+| 2609.30017 | Canopy: Exploiting Piecewise Smooth Tree Priors for Multi-Fidelity Bandits | 2026-09-24 | A | https://arxiv.org/abs/2609.30017 |
+| 2609.28693 | Progressive Skill Discovery as Access Control for Tool-Using LLM Agents: Structural Governance through Role-Scoped Capability Delivery | 2026-09-23 | A | https://arxiv.org/abs/2609.28693 |
+| 2609.01466 | Parsing the Stream: A Live Trace Model for Long-Horizon Agents and Their Observers | 2026-09-01 | A | https://arxiv.org/abs/2609.01466 |
+| 2608.21927 | Bi-EZP: LLM-Guided Bilevel Program Evolution for Ensemble Zero-Cost Proxy Discovery | 2026-08-22 | A | https://arxiv.org/abs/2608.21927 |
+| 2608.11181 | How to Verify Probabilistic Consistency of Predictive Models | 2026-08-11 | A | https://arxiv.org/abs/2608.11181 |
+| 2607.04735 | Identifiability of Relational Queries in Multi-View Pretraining | 2026-07-06 | A | https://arxiv.org/abs/2607.04735 |
