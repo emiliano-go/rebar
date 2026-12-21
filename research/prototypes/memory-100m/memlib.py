@@ -229,12 +229,13 @@ class MemoryLM(nn.Module):
     def __init__(self, d=192, layers=4, heads=4, ctx=128, mlp=None,
                  mem_kind="none", ns=(2, 3), order=1 << 16, topj=8, d_e=16,
                  tables=None, copy_bonus=4.0, layer_types=None, use_moe=False,
-                 n_exp=4, moe_hidden=None, gate_scalar=False):
+                 n_exp=4, moe_hidden=None, gate_scalar=False, copy_mode="always"):
         super().__init__()
         mlp = mlp or 4 * d
         self.d, self.ctx, self.mem_kind = d, ctx, mem_kind
         self.ns, self.order, self.topj, self.d_e = tuple(ns), order, topj, d_e
         self.copy_bonus = copy_bonus
+        self.copy_mode = copy_mode
         self.tables = tables or {}
         self.use_copy = mem_kind in ("copy", "both")
         self.use_ple = mem_kind in ("ple", "both")
@@ -327,7 +328,10 @@ class MemoryLM(nn.Module):
         logits = self.head(h)
         if self.use_copy:
             g = torch.sigmoid(self.copy_gate(torch.cat([h, m], -1)))     # [B,T,1]
-            bonus = g * self.copy_bonus * (prob > 0).float().unsqueeze(-1)
+            ok = (prob > 0)
+            if self.copy_mode == "verified":
+                ok = ok & (prob >= 0.5)
+            bonus = g * self.copy_bonus * ok.float().unsqueeze(-1)
             logits = logits.scatter_add(-1, tok.unsqueeze(-1), bonus)
             self.copy_aux = (g.squeeze(-1), tok, prob)
         return logits

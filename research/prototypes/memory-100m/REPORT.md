@@ -15,6 +15,9 @@ the shared CPU host was at load ~50; CPU latency measured separately. Pre-regist
 - **Pointer-copy hurts text bpc** (2.4772 vs 2.4115 dense, 2 seeds) even though it is the
   only arm that solves recall.
 - **Hybrid Mamba-2/attention: no win** at pilot scale (unmatched active params).
+- **Verified copy: FAIL.** It keeps recall (1.00/1.00/0.95 at 128/192/256) but text bpc is
+  2.4769 vs PLE 2.3806 (+4.0%, worse than always-copy). Pre-registered rule: kill the copy
+  integration in the text model and scale PLE only.
 
 ## 1. Sources (verified; recent window + citation follow)
 
@@ -134,6 +137,24 @@ The durable result is the split: **PLE is the bpc/compute arm; pointer copy is t
 arm; together they cost text bpc but are the only arm that recalls.** The earlier
 realarm-PoC conflict (memory worse than dense) is consistent with this: a copy readout on
 text pays a tax, so PLE and copy must be scored separately.
+
+## 8b. Verified-copy block (pre-registered in `PRE_REG_VERIFY.md`)
+
+2^20 buckets, 600 steps, 2 seeds. `verified` = copy only when the matched n-gram's top-1
+probability is >= 0.5, plus copy-gate BCE supervision during text training.
+
+| arm | active | bpc mean (s0, s1) |
+|---|---|---|
+| dense | 12.54M | 2.4178 (2.4063, 2.4292) |
+| PLE only | 12.53M | **2.3806** (2.3640, 2.3972) |
+| PLE + verified copy | 12.53M | 2.4769 (2.4660, 2.4878) |
+| dense2x | 21.39M | 2.3930 |
+
+Recall with the verified curriculum (injection on, 20 facts per cell): s0 = 1.00/1.00/0.95
+and s1 = 1.00/1.00/0.95 at 128/192/256. The recall condition (>=0.80 at >=192) passes; the
+bpc condition (within 1% of PLE or <= dense2x) fails by 4 points. **Verdict: kill the copy
+integration in the text model, scale PLE only; keep pointer copy only as the injected
+recall readout.**
 
 ## 9. Measured / Modeled / Open
 
