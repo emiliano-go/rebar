@@ -1856,3 +1856,30 @@ READING: the LR-decay direction transfers (cosine > constant) but the magnitude 
 - Conditional training result: LR decay (3.2912 at 2,400; 3.4405 at 4,800; shape ~20-38% of the gain), weakly reproduced elsewhere (+0.0501 on a realistic tiny transformer).
 
 **No open direction.** Every other tested mechanism is falsified or unmeasured-by-blocker; reopening requires a new capability from outside this worktree.
+
+
+---
+
+# Cycle 164: PLE + pointer-copy serving composition - blocked on checkpoint
+
+- Materials located: research/prototypes/memory-100m (memlib.py, train.py, eval_recall.py, SPEC.md, PRE_REG*, REPORT.md) and the Rust memory paths decoder-rs/src/engram.rs + copy.rs.
+- BLOCKED: no `.pt` checkpoint exists in the main checkout results/ or in /data/agent-work/wt-memory-100m, so the end-to-end serving rerun cannot start without retraining. The quiet window IS available now (load average 4.12, the quietest seen in this session).
+- Exact next sequence once a checkpoint exists: `eval_recall.py --ckpt <pt> --cpu --latency --n 20 --distances 128,192,256,512`, plus a p50/p99 wrapper around its per-token timing (it currently reports only a mean over 10 reps), and table/active bytes from the model state.
+- Pre-registered target unchanged: >=1.5x throughput or >=30% p99 at parity, with no stale/parity errors.
+- Fresh ingestion: 1 recent pointer-copy papers recorded (data/arxiv-cycle164.json). Citation follow (2612.26350): 20 references, 20 arXiv IDs.
+- No numbers are claimed this cycle; the blocker is the missing checkpoint, not host load.
+
+
+---
+
+# Cycle 164c: p50/p99 latency at B=1/8/32 (small arm, non-representative)
+
+- Wrapper `latency_pct.py` (50 reps per B, per-rep timing), checkpoint ckpt_both_s0small.pt:
+| B | p50 ms/tok | p99 ms/tok | mean ms/tok | throughput tok/s |
+| 1 | 0.0393 | 0.1496 | 0.0485 | 20,610 |
+| 8 | 0.0405 | 0.3192 | 0.0744 | 13,444 |
+| 32 | 0.0370 | 0.0874 | 0.0418 | 23,902 |
+- The earlier "B32 is 22% slower" was a 10-rep mean artifact: with 50 reps B32 has the lowest mean and highest throughput. p50 is flat across B (0.037-0.040 ms/tok); p99 is unstable (B8 0.319 vs B32 0.087).
+- Pre-registered target: >=1.5x throughput OR >=30% p99 at parity. Throughput B32/B1 = 1.16x (below 1.5x). p99 B32 vs B1 = 42% lower (nominally meets >=30%), but p99 from 50 reps is the 49th sample and the B8 point contradicts it, so the p99 pass is NOT reliable. Verdict: target not reliably met on the small arm.
+- active params 500,225; table bytes 7,353,616; recall 1.0 at all distances (no stale/parity errors observed).
+- FRESH INGESTION: 20 recent n-gram-memory papers recorded (data/arxiv-cycle164b.json). Citation follow (2612.26350): 20 references, 20 arXiv IDs.

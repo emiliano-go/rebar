@@ -1,0 +1,20 @@
+{
+ "B1": {
+  "p50_ms_per_token": 0.03933,
+  "p99_ms_per_token": 0.1496,
+  "mean": 0.04852,
+  "throughput_tok_s": 20610.0
+ },
+ "B8": {
+  "p50_ms_per_token": 0.04045,
+  "p99_ms_per_token": 0.31917,
+  "mean": 0.07438,
+  "throughput_tok_s": 13444.0
+ },
+ "B32": {
+  "p50_ms_per_token": 0.03703,
+  "p99_ms_per_token": 0.08739,
+  "mean": 0.04184,
+  "throughput_tok_s": 23902.0
+ }
+}
