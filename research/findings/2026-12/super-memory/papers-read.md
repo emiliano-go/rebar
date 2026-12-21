@@ -988,3 +988,51 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 1704.05426 | A Broad-Coverage Challenge Corpus for Sentence Understanding through Inference | 2017-04-18 | C | 2610.16035 |
 | 1509.01626 | Character-level Convolutional Networks for Text Classification | 2015-09-04 | C | 2610.16035 |
 | 1508.05326 | A large annotated corpus for learning natural language inference | 2015-08-21 | C | 2610.16035 |
+
+## Cycle 14 fresh arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+24 new records from recent-only queries on open information extraction/event extraction/schema induction and evidence-grounded process records. Depth **A** = abstract screened.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2611.20488 | EVIDENT: Evaluating Evidence Grounding in GUI Agents | 2026-11-16 | A | https://arxiv.org/abs/2611.20488 |
+| 2611.06481 | ArcRAG: Agentic Compositional Retrieval over Knowledge Graphs | 2026-11-04 | A | https://arxiv.org/abs/2611.06481 |
+| 2610.34343 | Xing USP: A Cross-Family Semantic Contract for Information Extraction and Intent-Slot Parsing | 2026-10-25 | A | https://arxiv.org/abs/2610.34343 |
+| 2610.27937 | From DQI to C-DQI: Automatic Codebook Generation and Evaluation for Measuring Computational Discourse Quality Index | 2026-10-20 | A | https://arxiv.org/abs/2610.27937 |
+| 2610.17113 | Calibrated Typed Decisions for Entity, Relation, and Event Extraction | 2026-10-12 | A | https://arxiv.org/abs/2610.17113 |
+| 2610.11610 | Beyond Report Imitation: Clinically Aware Multi-Image Ultrasound Report Generation from Visible Evidence | 2026-10-08 | A | https://arxiv.org/abs/2610.11610 |
+| 2610.02455 | FinDialogLens: Event Extraction over Multi-Party Dialogue for Missed-Trade Identification in Financial Chatrooms | 2026-10-01 | A | https://arxiv.org/abs/2610.02455 |
+| 2609.30928 | UltraG-Bench: A Multi-task Benchmark for assessing Large Vision-Language Models on Pixel-level Evidence Grounding in Ultrasound | 2026-09-25 | A | https://arxiv.org/abs/2609.30928 |
+| 2609.29230 | EAGER: Enhancing Generative Event Extraction via Reinforcement Learning with Verifiable Rewards | 2026-09-24 | A | https://arxiv.org/abs/2609.29230 |
+| 2609.23735 | ScholarStack: Layered Research Asset Orchestration and Cross-Task Reuse for Scientific Agents | 2026-09-20 | A | https://arxiv.org/abs/2609.23735 |
+| 2609.19585 | CliniCIRCA: A Modular LLM Framework for Constructing Longitudinal Mental Health Patient Journeys from Raw EHR Narratives | 2026-09-17 | A | https://arxiv.org/abs/2609.19585 |
+| 2609.11243 | Sci-MMR: Benchmarking Multi-Step Evidence-Grounded Scientific Reasoning in Multimodal Agents | 2026-09-10 | A | https://arxiv.org/abs/2609.11243 |
+| 2609.02315 | DiffIE: Diffusion-based Open Information Extraction | 2026-09-02 | A | https://arxiv.org/abs/2609.02315 |
+| 2609.00581 | Enoki: Efficient Multi-Level Hallucination Detection | 2026-09-01 | A | https://arxiv.org/abs/2609.00581 |
+| 2608.24011 | SAGE: From Direct Answering to Evidence-Grounded Inference for Chinese Ancient Document Understanding | 2026-08-25 | A | https://arxiv.org/abs/2608.24011 |
+| 2608.23261 | A Scalable Cross-Domain Event Extraction System via a Unified Generative Training Framework | 2026-08-24 | A | https://arxiv.org/abs/2608.23261 |
+| 2608.23235 | A Multi-Domain and Multi-Task Generative Framework with Explicit Task and Domain Conditioning for Cross-Domain Event Extraction | 2026-08-24 | A | https://arxiv.org/abs/2608.23235 |
+| 2608.20777 | Tree-of-Concerns: Hierarchical Multi-Agent Debate for Unstated-Limitation Extraction in Scientific Critique | 2026-08-21 | A | https://arxiv.org/abs/2608.20777 |
+| 2608.07688 | IntelliAudit: Using Large Language Models to Evaluate Audit Controls | 2026-08-07 | A | https://arxiv.org/abs/2608.07688 |
+| 2607.24348 | DeepFaith: Evidence-Grounded LLMs for Faithful Incident Reporting in Multi-Stage APT Defense | 2026-07-27 | A | https://arxiv.org/abs/2607.24348 |
+| 2607.24846 | Two Views, One Voice: Evidence-Grounded Conversational Music Recommendation | 2026-07-24 | A | https://arxiv.org/abs/2607.24846 |
+| 2607.19935 | MOF-Sleuth: Tool-Grounded Reward Alignment for Explainable Fine-Grained MOF CIF Auditing | 2026-07-22 | A | https://arxiv.org/abs/2607.19935 |
+| 2607.17122 | Scope3Trace: Evidence-Based Identification and Extraction of Scope 3 GHG Emissions from Sustainability Reports | 2026-07-19 | A | https://arxiv.org/abs/2607.17122 |
+| 2606.26775 | Evaluation Pitfalls and Challenges in Multimedia Event Extraction | 2026-06-25 | A | https://arxiv.org/abs/2606.26775 |
+
+### Citation follow from cycle-14 seed (2612.10029 evidence-grounded process-record QA)
+
+10 references via Semantic Scholar; 0 recent, all cited background. Depth **C** = metadata screened.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2605.24703 | TS-Skill: A Benchmark for Evaluating Analytical Skills in Time-Series Question Answering | 2026-05-23 | C | 2612.10029 |
+| 2402.13446 | Large Language Models for Data Annotation and Synthesis: A Survey | 2024-02-21 | C | 2612.10029 |
+| 2401.01883 | Mining temporal attack patterns from cyberthreat intelligence reports | 2024-01-03 | C | 2612.10029 |
+| 2306.05685 | Judging LLM-as-a-judge with MT-Bench and Chatbot Arena | 2023-06-09 | C | 2612.10029 |
+| 2303.15056 | ChatGPT outperforms crowd workers for text-annotation tasks | 2023-03-27 | C | 2612.10029 |
+| 2212.10560 | Self-Instruct: Aligning Language Models with Self-Generated Instructions | 2022-12-20 | C | 2612.10029 |
+| 2212.10450 | Is GPT-3 a Good Data Annotator? | 2022-12-20 | C | 2612.10029 |
+| 2212.08620 | POTATO: The Portable Text Annotation Tool | 2022-12-16 | C | 2612.10029 |
+| 2108.13487 | Want To Reduce Labeling Cost? GPT-3 Can Help | 2021-08-30 | C | 2612.10029 |
+| 1803.09010 | Datasheets for datasets | 2018-03-23 | C | 2612.10029 |

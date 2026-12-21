@@ -112,3 +112,30 @@ example : applyOps [3, 1, 4] ([Op.insert 5] ++ [Op.delete 1]) =
   native_decide
 
 end DeltaView
+
+namespace DeltaView
+
+theorem length_applyOp_le (xs : List Nat) (op : Op) :
+    (applyOp xs op).length ≤ xs.length + 1 := by
+  cases op with
+  | insert x => simp [applyOp]
+  | delete x =>
+      simp [applyOp]
+      exact Nat.le_trans (List.length_erase_le ..) (Nat.le_succ _)
+
+/-- State size grows at most one per operation: the maintained ledger cannot
+    outrun the transition log. -/
+theorem length_applyOps_le (xs : List Nat) (ops : List Op) :
+    (applyOps xs ops).length ≤ xs.length + ops.length := by
+  induction ops generalizing xs with
+  | nil => simp [applyOps]
+  | cons op ops ih =>
+      simp [applyOps]
+      have h1 := ih (applyOp xs op)
+      have h2 := length_applyOp_le xs op
+      omega
+
+example : (applyOps [3, 1, 4] [Op.insert 5, Op.delete 1]).length = 3 + 1 - 1 := by
+  native_decide
+
+end DeltaView
