@@ -154,6 +154,22 @@ and dropping the noisy order 5 helps slightly. This is consistent with the
 resolved explanation from the other POC: the copy/count readout pays a text-BPB
 tax, while its gain is on exact recall, not on text modelling.
 
+### Math sweep reproduction and metric isolation
+
+Copied `engram_alloc.py` (main, read-only source) into
+`research/memory-lm/math-repro/` and ran it unchanged: **exact reproduction**
+of the recorded sweep, same seeds and arms:
+none 0.711, L1-scalar 0.5929, L8-scalar 0.4715, L8-chan 0.5032.
+
+The dense 0.711 vs my 0.1314 is a metric difference, not a degraded trunk.
+Isolated on the same 32 val windows: math construction (tile 1024) 0.711,
+same construction with tile 64 0.6996, `intent_core.load_model` 0.6996. My
+0.1314 was target-byte-only teacher-forced CE; 0.71 is all-byte CE over the
+concatenated val stream, where the high-entropy messy prompt dominates. Both
+are correct and not comparable. Math's PLE gain is measured with a **frozen
+trunk and only the memory parameters training**; my A/B trains the whole model
+from scratch in a tiny token budget. Different question, hence different sign.
+
 Hash-order check (the bug class reported in the other POC): this count store
 packs histories oldest-low and looks them up with the same function. Verified
 on a toy string: after `the quick brown f` the only next-byte entry is `o`
