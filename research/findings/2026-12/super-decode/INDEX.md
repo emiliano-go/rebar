@@ -103,3 +103,27 @@ Second-pass sources read in full: this directory's 01-07, `super-memory` (INDEX 
 | 13 | Offline replay at 2000/3000/6000 pages | preserved answers per page, hit rate | M | saved rows + judge |
 | 12 | Per-band profile at 512 and 2048 context | time share, L2 misses, margin sensitivity | S-M | none (profiling) |
 | 14 | int8 blocks with f16 embedding/head; pool time share | KL vs all-int8, decode tok/s, pool share | S-M | profiling harness |
+
+
+---
+
+# Cycle 3: bold mechanisms after the first test round
+
+The first round's tests (research/testing/super-decode) confirmed row packing partially (block8 improves the T(n) fit; median fill gain 10.3%), falsified dispatch fusion, prefetch, qualified speculation, per-band budgets and provenance-FSM as speed levers, and supported outcome-credited eviction (value-preserved 0.979 vs LRU 0.473 at 2000 pages). Grammar branchpoints are 60.1% of emitted bytes with exact parity, but tree verify costs 2.96x for 7 rows (0.76-0.81x; best 1.29x). The strongest measured levers are f16 weights (2.45-3.5x decode), layer skip (1.5-2.4x but quality destroyed), and the row-scaling curve T(64)/T(1) = 5.5x that serving does not reach.
+
+Cycle-3 candidates, each with a local CPU prototype:
+
+| # | Candidate | Prototype result | Verdict |
+|---|---|---|---|
+| [17](17-multirow-serving-unlock.md) | Multi-row serving + f16 | Queue sim on measured T(n): 5.5-7.6x throughput, p99 s -> 10-25 ms | **Justifies a larger test** |
+| [16](16-l2-resident-int8-shards.md) | L2-resident int8 shards | 2.34x at 1 row, 1.23x at 128 rows (scalar); needs AVX2 i8 kernel | Promising, kernel-gated |
+| [15](15-pool-elision-distillation.md) | Pool elision / distillation | best cheap map KL 0.013 / top-1 .960; student 0.019/.917 at 199k params | Not justified; fuse instead |
+
+New conclusions:
+- **F1 The biggest lever is reachability, not arithmetic.** T(n) already falls 5.5x per row at n=64; the serving path does not use it. Fix that before any new kernel.
+- **F2 Precision and rows multiply; kernels substitute.** f16 halves bytes, row packing amortizes them; after both, the step is compute-bound and further speculation/precision work is <15%.
+- **F3 The pool is functional.** Cheap dense maps lose 0.013-0.048 KL; keep the router and fuse the two routed experts into one kernel.
+- **F4 L2 residency needs a vectorized kernel.** Shard sizing alone gives 1.2x at large rows because scalar i8 conversion dominates.
+- **F5 Quality-destroying speedups are not levers.** Layer skip gives 1.5-2.4x with top-1 falling to 19%/6.4%; only a quality-recovery mechanism would make it real.
+
+Next test to run: end-to-end multi-row serving at cap 64 with f16 weights on the real decoder (17), then the AVX2 int8 shard kernel (16).
