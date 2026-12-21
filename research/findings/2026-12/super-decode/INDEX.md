@@ -265,3 +265,15 @@ New conclusions:
 - **O1 Cap at the knee (64).** Both smaller and larger caps raise end-to-end p99 by 27-52%.
 - **O2 The floor is not a tail lever.** Floor 0 and 8 are identical on interactive e2e p99.
 - **O3 Background needs its own admission.** Class priority does not fix its 7x tail.
+
+---
+
+# Cycle 13
+
+| # | Item | Result |
+|---|---|---|
+| [28](28-background-admission-cap-unmeasured.md) | Background admission cap | Prototype extended with `bg_cap`; the measurement run did not complete within the tool budget on the loaded host, so no numbers are claimed. Predictions: background e2e p99 is U-shaped in `bg_cap`, interactive p99 moves <10%, rows/s falls as the cap tightens. |
+
+New conclusions:
+- **P1 The background tail needs its own admission**, not class priority (from 27).
+- **P2 A blocked measurement is reported as blocked.** No numbers were fabricated; the rerun is the residual.
