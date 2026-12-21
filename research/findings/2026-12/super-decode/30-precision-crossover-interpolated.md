@@ -45,3 +45,7 @@ The linear fit `T(n)=4.70+0.185n` used across 24/26/27 predicts throughput `n/T(
 ### Quadratic row-cost model (cycle 20)
 
 A quadratic `T(n)=a+b n+d n^2` fits the four measured points almost exactly: a=2.863 ms, b=0.07532, d=0.000599 (predictions 4.22/5.89/10.14/22.31 vs measured 4.18/5.96/10.10/22.32). Throughput `n/T(n)` peaks at `n*=sqrt(a/d)=69.2` rows, which reproduces the measured peak at 64 (6,314 predicted vs 6,337 measured rows/s). It also predicts 5,736 at 128 (measured 5,736) and 4,873 at 192. This replaces the linear model for cap advice: the optimal cap is the measured peak, and the model now agrees with it instead of contradicting it. The crossover result still inherits slope uncertainty, so the precision switch stays nominal.
+
+### servegate run (cycle 23, reps=1, loaded host)
+
+The binary's cost table starts at n=16 with step 16, so n=8 and n=24 cannot be run with the relayed CLI. Rows/s (CPU) f32 vs f16: 1,229 vs 1,925 at 16 (1.57x), 1,760 vs 2,444 at 32 (1.39x), 3,101 vs 2,312 at 64 (0.75x). Linear interpolation puts the crossover at ~46 rows - **outside the predicted (16, 32) interval**, so the linear cost model is flagged wrong for the switch point. But this is one non-interleaved run under heavy load (absolute costs ~3x the earlier test), so the crossover is only bounded to (32, 64); the switch remains nominal and unresolved. Files: `prototypes/super-decode/serving-sched/servegate-{f32,f16}.txt`.
