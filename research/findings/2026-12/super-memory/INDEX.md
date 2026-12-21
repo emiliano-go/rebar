@@ -637,3 +637,48 @@ The set-valued bracket is a genuinely different mechanism from a maintained view
 - The three specifications are highly correlated (same underlying sentences), so the bracket understates true specification uncertainty.
 - The pre-registered criteria were not tuned; the result is reported as-is.
 - Fresh ingestion is abstract-level and citation follow is reference-metadata level.
+
+---
+
+# Cycle 13 - pattern-induced extraction: KILLED
+
+Date 2026-12-21.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan5.py`, exit 0: 24 new records, all submitted 2026-06-21..2026-12-21 (open information extraction, event extraction, schema induction, evidence-grounded QA) in `fresh-ingest5.json`.
+- `python3 follow_refs5.py`, exit 0: 10 references from evidence-grounded process-record QA (2612.10029); 0 recent, all cited background (`citation-follow5.json`).
+
+## Probe: verb-object pattern induction
+
+Instead of sentence overlap, induce verb-object event frames from the evidence and count only frames whose verb (and optionally object) matches the question. Pre-registered on numeric-addressable multi-session rows: survive if exact >= flat EM + .10 and MAE < 5; kill if exact <= flat.
+
+Command (from `research/prototypes/super-memory/`, `TMPDIR=/data/agent-work/tmp`):
+
+```
+python3 pattern_probe.py     # exit 0
+```
+
+| Variant | Exact | Within 5 | MAE |
+|---|---|---|---|
+| flat reader | .1778 | - | - |
+| verb match | .0222 | .5333 | 37.29 |
+| verb + object | .0222 | .6444 | 37.16 |
+| verb + object + recurring pattern | .0222 | .6444 | 37.33 |
+
+All three variants are **KILLED** (exact <= flat). Pattern induction does not fix the overcount; it still counts dozens of frames per question against a gold mean far below.
+
+## Code/Lean
+
+- Code: `pattern_probe.py`, exit 0; `py_compile` exit 0.
+- Lean: `~/.elan/bin/lean Pattern.lean`, Lean 4.37.1 core, exit 0 (linter warnings only, no errors). Proves `count_and_le` (conjoining a condition can only shrink a count) and `count_le_or` (disjoining can only grow it), plus `native_decide` examples. No Lean GUI.
+
+## Reading
+
+Three different extraction substrates now fail on the same rows: content-word overlap (MAE 38.2), imprint entries (exact .024), and induced verb-object frames (MAE 37.2). The failure is not the matching rule; it is that the memory does not contain a clean, question-addressable event set. That is the wall, and no view/ranker/bracket/pattern mechanism in cycles 9-13 has moved it.
+
+## Residual
+
+- 45 addressable rows; the verb lexicon and object window are hand-chosen.
+- Frames are extracted from surface text, not parsed; a syntactic parser could differ.
+- Fresh ingestion is abstract-level and citation follow is reference-metadata level.
