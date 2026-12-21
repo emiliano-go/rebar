@@ -584,3 +584,56 @@ The pointer-cardinality family now has: semantic held-out binding KILLED (.3217 
 - One layer, one query position, one head family; a different capacity or layer could change the result.
 - The relational key (day) is explicit in the text; real questions often require inferring the key.
 - Fresh ingestion is abstract-level; citation follow is reference-metadata level.
+
+---
+
+# Cycle 12 - bracketed aggregation: inconclusive, not promoted
+
+Date 2026-12-21.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan4.py`, exit 0: 26 new records, all submitted 2026-06-21..2026-12-21 (set-valued answers, answer sets, aggregation uncertainty, certified views) in `fresh-ingest4.json`.
+- `python3 follow_refs4.py`, exit 0: 18 references from SemReuse (2610.16035); 0 recent, all cited background (`citation-follow4.json`).
+
+## Probe: bracketed aggregation
+
+Instead of one event specification, compute the aggregate under three (overlap >=2 all turns, >=3 all turns, >=2 user turns) and return `[count(intersection), count(union)]`. Answer only if the bracket is narrow.
+
+Pre-registered before the run: survive if coverage >= .60 and median width <= 5; kill if coverage < .40 or median width > 10.
+
+Command (from `research/prototypes/super-memory/`, `TMPDIR=/data/agent-work/tmp`):
+
+```
+python3 bracket_probe.py     # exit 0
+```
+
+| Quantity | Value |
+|---|---|
+| addressable rows (numeric gold) | 45 |
+| bracket coverage of gold | **.4889** |
+| median bracket width | **7** |
+| narrow rows (width <= 5) | 19 |
+| coverage on narrow rows | .2632 |
+| mean lower / upper end | 1.13 / 12.31 |
+| mean gold | 38.22 |
+| flat reader EM on the same rows | .1778 |
+| survive / kill | **false / false -> INCONCLUSIVE** |
+
+The bracket is both wide (median 7) and wrong half the time; when it is narrow it covers gold only .26 of the time. The mean gold is pulled up by large-count outliers, but the median-width and coverage criteria do not depend on that.
+
+## Code/Lean
+
+- Code: `bracket_probe.py`, exit 0; `py_compile` exit 0.
+- Lean: `~/.elan/bin/lean Bracket.lean`, Lean 4.37.1 core, exit 0. Proves `mem_inter`, `inter_length_le`, `inter_length_le_union`, `lower_monotone`, `upper_monotone`, `inBracket_sound`, plus `native_decide` examples `inBracket 1 12 7 = true` and `inBracket 1 12 38 = false`. No Lean GUI.
+
+## Reading
+
+The set-valued bracket is a genuinely different mechanism from a maintained view, but it does not clear its bar: the extraction specifications disagree by a median of 7 events and their intersection is too small to cover gold. It is not killed (coverage .49 > .40, width 7 <= 10), but it is not promotable. Combined with the pointer family (semantic killed, relational inconclusive), no answer-formation mechanism in cycles 9-12 has cleared its pre-registered bar.
+
+## Residual
+
+- 45 addressable rows; bracket endpoints are counts of lexical-overlap events.
+- The three specifications are highly correlated (same underlying sentences), so the bracket understates true specification uncertainty.
+- The pre-registered criteria were not tuned; the result is reported as-is.
+- Fresh ingestion is abstract-level and citation follow is reference-metadata level.

@@ -930,3 +930,61 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 2608.21927 | Bi-EZP: LLM-Guided Bilevel Program Evolution for Ensemble Zero-Cost Proxy Discovery | 2026-08-22 | A | https://arxiv.org/abs/2608.21927 |
 | 2608.11181 | How to Verify Probabilistic Consistency of Predictive Models | 2026-08-11 | A | https://arxiv.org/abs/2608.11181 |
 | 2607.04735 | Identifiability of Relational Queries in Multi-View Pretraining | 2026-07-06 | A | https://arxiv.org/abs/2607.04735 |
+
+## Cycle 12 fresh arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+26 new records from recent-only queries on set-valued answers/answer sets/aggregation uncertainty and certified views. Depth **A** = abstract screened.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2612.11051 | On Counterfactual Explanations and~Adversarial Examples for~Set-Valued Classifiers | 2026-12-07 | A | https://arxiv.org/abs/2612.11051 |
+| 2612.10029 | What questions can your data answer? Evidence-Grounded Question-Answer Datasets from Process Records | 2026-12-06 | A | https://arxiv.org/abs/2612.10029 |
+| 2612.08207 | Answer Set Programs with Intensional Functions and Aggregates | 2026-12-04 | A | https://arxiv.org/abs/2612.08207 |
+| 2612.08167 | Learning Set-Valued Generation for Language Models through Structured Deliberation and Attribution | 2026-12-03 | A | https://arxiv.org/abs/2612.08167 |
+| 2611.36385 | Falcon: Fast, Lightweight, and Robust Cascade for Oracle-Efficient Semantic Filtering | 2026-11-26 | A | https://arxiv.org/abs/2611.36385 |
+| 2611.15463 | Right Answers, Inconsistent Evidence: Source-Level Counterfactual Auditing of Large Audio-Language Models | 2026-11-11 | A | https://arxiv.org/abs/2611.15463 |
+| 2611.09022 | Optimal Probabilistic Answer Set Programming: Complexity and Implementations | 2026-11-06 | A | https://arxiv.org/abs/2611.09022 |
+| 2611.07464 | FINCOSMOS: An Open-World Evaluation Paradigm for Agents in Finance | 2026-11-05 | A | https://arxiv.org/abs/2611.07464 |
+| 2611.05612 | Whiel: A Neurosymbolic Platform for Certified Relational Program Verification | 2026-11-03 | A | https://arxiv.org/abs/2611.05612 |
+| 2612.27248 | Compile-on-Read or Compile-on-Write? A Hybrid Context Graph for Agentic Retrieval | 2026-10-27 | A | https://arxiv.org/abs/2612.27248 |
+| 2610.37982 | Revision-Bound Evidence Cuts: Authenticated Queries and Contextual Witness Capacity | 2026-10-27 | A | https://arxiv.org/abs/2610.37982 |
+| 2610.37055 | Blindfold: Keeping the Audit Coin Secret from LLM Agents | 2026-10-27 | A | https://arxiv.org/abs/2610.37055 |
+| 2610.19474 | When Agent Memory Needs to Compute: Evidence Access and Executable Aggregation | 2026-10-14 | A | https://arxiv.org/abs/2610.19474 |
+| 2610.12768 | Semantic Views: Certified Reuse of LLM Labels Across Semantic Queries | 2026-10-08 | A | https://arxiv.org/abs/2610.12768 |
+| 2610.07313 | Rule-Based Languages for Neurosymbolic AI | 2026-10-05 | A | https://arxiv.org/abs/2610.07313 |
+| 2610.01284 | Model validation in machine learning: A scenario-based guide from hold-out splits to nested group cross-validation in biomedical and applied research | 2026-10-01 | A | https://arxiv.org/abs/2610.01284 |
+| 2609.32456 | Seeing Parts, Reasoning about Worlds: Visual Inference under Partial Observation | 2026-09-26 | A | https://arxiv.org/abs/2609.32456 |
+| 2609.30017 | Canopy: Exploiting Piecewise Smooth Tree Priors for Multi-Fidelity Bandits | 2026-09-24 | A | https://arxiv.org/abs/2609.30017 |
+| 2610.08814 | Route-Verify-Vote: Procedure-Conditioned Self-Consistency for Mixed-Domain Reasoning | 2026-09-23 | A | https://arxiv.org/abs/2610.08814 |
+| 2609.28693 | Progressive Skill Discovery as Access Control for Tool-Using LLM Agents: Structural Governance through Role-Scoped Capability Delivery | 2026-09-23 | A | https://arxiv.org/abs/2609.28693 |
+| 2609.01466 | Parsing the Stream: A Live Trace Model for Long-Horizon Agents and Their Observers | 2026-09-01 | A | https://arxiv.org/abs/2609.01466 |
+| 2608.21927 | Bi-EZP: LLM-Guided Bilevel Program Evolution for Ensemble Zero-Cost Proxy Discovery | 2026-08-22 | A | https://arxiv.org/abs/2608.21927 |
+| 2608.11181 | How to Verify Probabilistic Consistency of Predictive Models | 2026-08-11 | A | https://arxiv.org/abs/2608.11181 |
+| 2607.13344 | EZSMT Version 3, Matured | 2026-07-15 | A | https://arxiv.org/abs/2607.13344 |
+| 2607.08136 | Answer Set Programming Energised! End-to-End Neurosymbolic Reasoning and Learning with ASP and Energy Based Models | 2026-07-09 | A | https://arxiv.org/abs/2607.08136 |
+| 2607.04735 | Identifiability of Relational Queries in Multi-View Pretraining | 2026-07-06 | A | https://arxiv.org/abs/2607.04735 |
+
+### Citation follow from cycle-12 seed (2610.16035 SemReuse)
+
+18 references via Semantic Scholar; 0 recent, all cited background. Depth **C** = metadata screened.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2606.07923 | Larch: Learned Query Optimization for Semantic Predicates | 2026-06-06 | C | 2610.16035 |
+| 2509.02896 | Cut Costs, Not Accuracy: LLM-Powered Data Processing with Guarantees | 2025-09-02 | C | 2610.16035 |
+| 2508.07675 | Semantic Caching for Low-Cost LLM Serving: From Offline Learning to Online Adaptation | 2025-08-11 | C | 2610.16035 |
+| 2507.06515 | QUEST: Query Optimization in Unstructured Document Analysis | 2025-07-01 | C | 2610.16035 |
+| 2503.19786 | Gemma 3 Technical Report | 2025-03-25 | C | 2610.16035 |
+| 2408.14717 | Text2SQL is Not Enough: Unifying AI and Databases with TAG | 2024-08-27 | C | 2610.16035 |
+| 2407.21783 | The Llama 3 Herd of Models | 2024-07-31 | C | 2610.16035 |
+| 2407.09522 | UQE: A Query Engine for Unstructured Databases | 2024-06-23 | C | 2610.16035 |
+| 2308.03424 | CAESURA: Language Models as Multi-Modal Query Planners | 2023-08-07 | C | 2610.16035 |
+| 2304.09433 | Language Models Enable Simple Systems for Generating Structured Views of Heterogeneous Data Lakes | 2023-04-19 | C | 2610.16035 |
+| 2111.09543 | DeBERTaV3: Improving DeBERTa using ELECTRA-Style Pre-Training with Gradient-Disentangled Embedding Sharing | 2021-11-18 | C | 2610.16035 |
+| 2006.03654 | DeBERTa: Decoding-enhanced BERT with Disentangled Attention | 2020-06-05 | C | 2610.16035 |
+| 2004.00827 | Approximate selection with guarantees using proxies | 2020-04-02 | C | 2610.16035 |
+| 1908.10084 | Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks | 2019-08-14 | C | 2610.16035 |
+| 1706.04599 | On Calibration of Modern Neural Networks | 2017-06-14 | C | 2610.16035 |
+| 1704.05426 | A Broad-Coverage Challenge Corpus for Sentence Understanding through Inference | 2017-04-18 | C | 2610.16035 |
+| 1509.01626 | Character-level Convolutional Networks for Text Classification | 2015-09-04 | C | 2610.16035 |
+| 1508.05326 | A large annotated corpus for learning natural language inference | 2015-08-21 | C | 2610.16035 |
