@@ -1,0 +1,9 @@
+{
+ "n_train": 640,
+ "n_test": 160,
+ "head_top1": 0.6625,
+ "first_mention_top1": 0.2,
+ "params": 32768,
+ "chance": 0.1679,
+ "elapsed_s": 187.8
+}
