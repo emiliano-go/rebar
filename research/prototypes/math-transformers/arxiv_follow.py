@@ -17,20 +17,19 @@ import xml.etree.ElementTree as ET
 
 API = "https://export.arxiv.org/api/query"
 NS = {"a": "http://www.w3.org/2005/Atom"}
-CITED = ["2509.22840", "2605.05189", "2605.10795", "2610.08592", "2609.22415",
-         "2608.14691", "2610.14219", "2608.11173", "2510.27258", "2501.12352",
-         "2505.19488", "2501.00663", "2510.05554", "2507.06211", "2505.23666",
-         "1504.00253", "2402.01032", "2307.08621", "2312.06635", "1705.01171"]
+CITED = ["2603.13350", "2604.07401", "2601.01253", "2505.23666", "2607.17419",
+         "2605.05189", "2607.10034", "2605.25969", "2508.19029", "2503.14456",
+         "2507.02782", "2411.12537", "2404.08819", "2210.10749", "2104.08315",
+         "1909.03368", "2403.06963", "2406.14528", "2410.07145", "2510.26692"]
 QUERIES = [
-    ("maxplus-memory", 'all:"max-plus" AND all:"memory"'),
-    ("tropical-nn", 'all:"tropical" AND all:"neural"'),
-    ("convex-hull", 'all:"convex hull" AND all:"attention"'),
-    ("support-fn", 'all:"support function" AND all:"learning"'),
-    ("logsumexp", 'all:"log-sum-exp" AND all:"attention"'),
-    ("entropic-ot", 'all:"entropic" AND all:"optimal transport" AND all:"attention"'),
-    ("assoc-capacity", 'all:"associative memory" AND all:"capacity"'),
-    ("kernel-reg", 'all:"kernel regression" AND all:"attention"'),
-    ("linear-recall", 'all:"linear attention" AND all:"recall"'),
+    ("welch", 'all:"Welch bound"'),
+    ("etf", 'all:"equiangular tight frame"'),
+    ("sphere-code", 'all:"spherical code" AND all:"packing"'),
+    ("assoc-cap2", 'all:"associative memory" AND all:"capacity"'),
+    ("la-cap", 'all:"linear attention" AND all:"capacity"'),
+    ("mha-cap", 'all:"multi-head attention" AND all:"capacity"'),
+    ("kernel-ridge", 'all:"kernel ridge" AND all:"regression"'),
+    ("packing", 'all:"packing" AND all:"embedding dimension"'),
 ]
 DATE = "submittedDate:[202606210000 TO 202612212359]"
 
@@ -61,7 +60,7 @@ def write_tsv(path, recs):
                               r["title"], r["summary"]]) + "\n")
 
 
-def main(outdir):
+def main(outdir, suffix=""):
     os.makedirs(outdir, exist_ok=True)
     # 1. citation following, batched id_list
     cited = []
@@ -72,7 +71,7 @@ def main(outdir):
             r["topics"] = ["cited"]
             cited.append(r)
         time.sleep(3)
-    write_tsv(os.path.join(outdir, "citation-follow.tsv"), cited)
+    write_tsv(os.path.join(outdir, f"citation-follow{suffix}.tsv"), cited)
     # 2. recent-only topic queries
     seen, allrec, counts = set(), [], {}
     for name, q in QUERIES:
@@ -92,8 +91,8 @@ def main(outdir):
             allrec.append(r)
         time.sleep(3)
     allrec.sort(key=lambda r: r["published"], reverse=True)
-    write_tsv(os.path.join(outdir, "papers-scan2.tsv"), allrec)
-    with open(os.path.join(outdir, "papers-scan2-meta.json"), "w") as f:
+    write_tsv(os.path.join(outdir, f"papers-scan2{suffix}.tsv"), allrec)
+    with open(os.path.join(outdir, f"papers-scan2{suffix}-meta.json"), "w") as f:
         json.dump({"queries": dict(QUERIES), "counts": counts,
                    "cited": len(cited), "recent_unique": len(allrec)}, f, indent=1)
     print(json.dumps({"cited": len(cited), "recent_unique": len(allrec),
@@ -101,4 +100,4 @@ def main(outdir):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else ".")
+    main(sys.argv[1] if len(sys.argv) > 1 else ".", sys.argv[2] if len(sys.argv) > 2 else "")

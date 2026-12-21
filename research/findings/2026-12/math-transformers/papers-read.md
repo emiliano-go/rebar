@@ -62,3 +62,26 @@ All 983 first-pass reads excluded. Topic batch restricted to the last six months
 | 5 | 2609.33093 | 2026-09-27 | How Linear Attention Remembers | abstract | how the linear-attention recurrent state stores and updates memory |
 | 6 | 2612.00075 | 2026-11-30 | Above the Critical Load: Maximizing Factual Recall in a Saturated Linear Associative Memory | abstract | what remains recallable above the critical load of a linear associative memory |
 
+
+## Third pass, same day: capacity frontier
+
+Recent-only window kept (2026-06-21 .. 2026-12-21). Citation following from the six papers newly read in the second pass: 20 cited works with metadata (citation-follow3.tsv). Eight new queries (Welch bound, equiangular tight frames, spherical codes, associative / linear / multi-head capacity, kernel ridge, packing) gave 113 unique recent records (papers-scan23.tsv).
+
+### Citation edges followed
+
+- **2612.18354** -> 2603.13350 (2026-03-07), 2604.07401 (2026-04-08), 2601.01253 (2026-01-03)
+- **2608.25034** -> (no arXiv ids in the bibliography)
+- **2610.09056** -> 2505.23666 (2025-05-29), 2607.17419 (2026-07-19), 2605.05189 (2026-05-06), 2607.10034 (2026-07-10)
+- **2609.16183** -> 2505.15105, 2312.04927, 2402.18668, 2407.05483, 2107.03006, 2403.06963 (2024-03-11), 2406.14528 (2024-06-20), 2507.02782 (2025-07-03), 2410.07145 (2024-10-09), 2405.21060, 2207.02098, 2411.12537 (2024-11-19), 2312.00752, 1909.03368 (2019-09-08), 2104.08315 (2021-04-16), 2404.06654, 2402.01032, 2006.16236, 2510.26692 (2025-10-30), 2605.25969 (2026-05-25), 2210.10749 (2022-10-19), 2404.08819 (2024-04-12), 2508.19029 (2025-08-26), 2504.19561, 2503.14456 (2025-03-18)
+
+### Recent papers read this pass (abstract)
+
+| # | arXiv | Date | Title | Depth | Why |
+|---|---|---|---|---|---|
+| 1 | 2610.38437 | 2026-10-28 | Capacity of the Hopfield-Hebbian dynamics with correlated patterns | abstract | Hopfield-Hebbian capacity with correlated patterns |
+| 2 | 2609.17477 | 2026-09-15 | Bias-Induced Crossover in Absolute Capacity of Dense Associative Memory | abstract | bias-induced crossover in absolute capacity of dense associative memory |
+| 3 | 2609.29422 | 2026-09-24 | From Sidelnikov-Welch bounds to projection constants | abstract | recursive weighted Sidelnikov-Welch inequality, projection constants |
+| 4 | 2612.07754 | 2026-12-04 | Capacity of dreaming Hopfield dynamics -- an RDT view | abstract | capacity of dreaming Hopfield dynamics |
+| 5 | 2610.22923 | 2026-10-16 | Asymmetric multiscalar fixed points from equiangular tight frames | abstract | equiangular tight frames as fixed points |
+| 6 | 2609.16827 | 2026-09-15 | Information Geometric Self-Organization at the Edge of Stability in High-Capacity Kernel Associative Memories | abstract | information geometry of high-capacity kernel associative memories |
+

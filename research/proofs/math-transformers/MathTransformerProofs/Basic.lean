@@ -34,3 +34,23 @@ theorem interference_minimised_by_isotropic {d : ℕ} (lam : Fin d → ℝ) :
   simpa [Finset.card_univ, Fintype.card_fin] using h
 
 end MathTransformerProofs
+
+namespace MathTransformerProofs
+
+/-- The trace of a finite matrix is bounded by its Frobenius norm:
+`(sum_a S_aa)^2 <= d * sum_a sum_b S_ab^2`.  This is the load-bearing
+inequality of the Welch bound on the coherence of `T` unit vectors in `R^d`:
+applied to the Gram matrix `S_ab = sum_i u_i,a u_i,b` (trace `T`, Frobenius
+square at least `T^2/d`) it gives `mu^2 >= (T-d)/(d(T-1))`. -/
+theorem trace_sq_le_card_mul_frobenius {d : ℕ} (S : Fin d → Fin d → ℝ) :
+    (∑ a, S a a) ^ 2 ≤ d * ∑ a, ∑ b, S a b ^ 2 := by
+  have h1 : (∑ a, S a a) ^ 2 ≤ d * ∑ a, S a a ^ 2 :=
+    interference_minimised_by_isotropic (fun a => S a a)
+  have h2 : ∑ a, S a a ^ 2 ≤ ∑ a, ∑ b, S a b ^ 2 := by
+    refine sum_le_sum ?_
+    intro a _
+    exact single_le_sum (fun b _ => sq_nonneg (S a b)) (mem_univ a)
+  have h3 : (0 : ℝ) ≤ (d : ℝ) := Nat.cast_nonneg d
+  exact le_trans h1 (mul_le_mul_of_nonneg_left h2 h3)
+
+end MathTransformerProofs
