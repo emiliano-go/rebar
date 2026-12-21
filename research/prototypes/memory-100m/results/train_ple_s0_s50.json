@@ -1,0 +1,53 @@
+{
+ "arm": "ple",
+ "seed": 0,
+ "d": 640,
+ "layers": 10,
+ "heads": 10,
+ "mlp": 2560,
+ "ctx": 128,
+ "batch": 32,
+ "steps": 400,
+ "lr": 0.0003,
+ "active_params": 53530890,
+ "table_params": 33554432,
+ "table_bytes": 67108864,
+ "counter_bytes": 67108864,
+ "flops_step": 1449792880640,
+ "trunk_flops_step": 1315575152640,
+ "mem_flops_step": 134217728000,
+ "mem_flops_frac": 0.10202209104562493,
+ "history": [
+  {
+   "step": 200,
+   "loss": 1.5654679536819458,
+   "val_bpc": 2.7224365372836807,
+   "elapsed_s": 46.20573711395264
+  },
+  {
+   "step": 400,
+   "loss": 1.3903411626815796,
+   "val_bpc": 2.379347538759005,
+   "elapsed_s": 92.24168181419373
+  }
+ ],
+ "final_val_bpc": 2.379347538759005,
+ "elapsed_s": 92.24173140525818,
+ "corpus_bytes": 3000000,
+ "tag": "_s50",
+ "device": "cuda",
+ "backbone": "attn",
+ "layer_types": [
+  "attn",
+  "attn",
+  "attn",
+  "attn",
+  "attn",
+  "attn",
+  "attn",
+  "attn",
+  "attn",
+  "attn"
+ ],
+ "moe": false
+}
