@@ -1,0 +1,12 @@
+{
+ "queries": {
+  "precond-learn": "all:\"learned preconditioner\"",
+  "inv-cov": "all:\"inverse covariance\" AND all:\"attention\""
+ },
+ "counts": {
+  "precond-learn": 3,
+  "inv-cov": 1
+ },
+ "cited": 4,
+ "recent_unique": 4
+}

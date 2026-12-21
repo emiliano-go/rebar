@@ -17,10 +17,10 @@ import xml.etree.ElementTree as ET
 
 API = "https://export.arxiv.org/api/query"
 NS = {"a": "http://www.w3.org/2005/Atom"}
-CITED = ["2605.05189", "2605.10795", "2509.22840", "2406.06484"]
+CITED = ["2605.05189", "2509.22840", "2406.06484", "2607.17419"]
 QUERIES = [
-    ("precond-attn", 'all:"preconditioner" AND all:"attention"'),
-    ("fast-weight", 'all:"fast weight" AND all:"memory"'),
+    ("precond-learn", 'all:"learned preconditioner"'),
+    ("inv-cov", 'all:"inverse covariance" AND all:"attention"'),
 ]
 DATE = "submittedDate:[202606210000 TO 202612212359]"
 
