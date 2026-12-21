@@ -95,9 +95,13 @@ VIEWS = ("reader", "episodic", "planned", "aggregate", "synthesis",
 
 #: On by default when the organ is enabled: the views that can manufacture a
 #: value the reader did not have.  ``episodic`` and ``planned`` repeat work the
-#: reader already does, so they are opt-in additions.
-DEFAULT_VIEWS = ("reader", "aggregate", "synthesis", "consensus", "ledger",
-                 "state", "elapsed", "role", "span")
+#: reader already does, so they are opt-in additions.  ``ledger``, ``role``,
+#: ``elapsed``, ``consensus`` and ``span`` are also opt-in: on the full-500
+#: attribution none of them ever supplied a correct selected answer (ledger
+#: carried 6 gold candidates, elapsed 1, role/consensus/span 0; elapsed was
+#: selected twice and was wrong both times), and dropping them cut
+#: the default organ call by ~30%.  ``all`` still runs every view.
+DEFAULT_VIEWS = ("reader", "aggregate", "synthesis", "state")
 
 #: Authority is "how much this view's representation is worth for a demand",
 #: not a probability.  A whole-archive computation outranks a window read; a
@@ -220,14 +224,24 @@ def ask_kind(question):
     return "generic"
 
 
+_DEMANDS_CACHE = {}
+
+
 def demands(question):
     """The typed demand slots a question carries.
 
     Deterministic cue classes plus the aggregation op the question's own
     words imply; every slot is a capability a view can claim to satisfy.
     ``any`` is the generic slot when nothing more specific is demanded.
+
+    Cached per question text: every view asks for the same slots on the same
+    turn, and the cue pass (which also parses the question for its asked
+    kind) was re-run once per view plus once in selection.
     """
     q = str(question or "")
+    cached = _DEMANDS_CACHE.get(q)
+    if cached is not None:
+        return cached
     slots = set()
     for name, rx in _SLOT_RX.items():
         if rx.search(q):
@@ -246,7 +260,11 @@ def demands(question):
               "count": {"count"}}.get(op, set())
     if aggregate_intent(q):
         slots.add("aggregate")
-    return frozenset(slots or {"any"})
+    out = frozenset(slots or {"any"})
+    if len(_DEMANDS_CACHE) > 64:
+        _DEMANDS_CACHE.clear()
+    _DEMANDS_CACHE[q] = out
+    return out
 
 
 def _slot_match(cand, dem):
@@ -1277,22 +1295,35 @@ VIEW_TABLE = {
 
 # -------------------------------------------------------------- verification
 
-def _support_text(value, turns, limit=MAX_SUPPORT):
+def _turn_features(turns):
+    """(text, numbers, stems) once per turn, for every candidate to share.
+
+    ``_support_text`` used to retokenize the whole archive for each candidate;
+    the features are pure per turn, so one pass per question is enough.
+    """
+    return tuple((str(turn.get("text") or ""),
+                  frozenset(_numbers(str(turn.get("text") or ""))),
+                  frozenset(_stems(str(turn.get("text") or ""))))
+                 for turn in turns)
+
+
+def _support_text(value, turns, limit=MAX_SUPPORT, features=None):
     """Archive turns that state the value (numbers all present, or terms)."""
     value = str(value or "")
     if not value or not turns:
         return []
     nums = _numbers(value)
     toks = _terms(value)
+    if features is None:
+        features = _turn_features(turns)
     out = []
-    for turn in turns:
-        text = str(turn.get("text") or "")
+    for text, tnums, tstems in features:
         if not text:
             continue
         hit = False
-        if nums and all(n in _numbers(text) for n in nums):
+        if nums and all(n in tnums for n in nums):
             hit = True
-        elif toks and len(toks & _stems(text)) / float(len(toks)) >= 0.6:
+        elif toks and len(toks & tstems) / float(len(toks)) >= 0.6:
             hit = True
         if hit:
             out.append(text)
@@ -1311,7 +1342,12 @@ def verify(cand, q, ctx):
     ground; it never deletes a value the pool should show in its trace.
     """
     turns = archive_turns(ctx)
-    support = _support_text(cand.value, turns)
+    feats = ctx.get("_mv_turn_feats") if isinstance(ctx, dict) else None
+    if feats is None or feats[0] is not turns:
+        feats = (turns, _turn_features(turns))
+        if isinstance(ctx, dict):
+            ctx["_mv_turn_feats"] = feats
+    support = _support_text(cand.value, turns, features=feats[1])
     span_text = _span_text(cand.span)
     if span_text and span_text not in support:
         support = [span_text] + support
@@ -1581,10 +1617,24 @@ def maybe_answer(q, L, ctx, base, depth=False):
 
     Off by default and exception-safe: a broken view or selector returns the
     consumer's own answer, never a new failure mode.
+
+    The pool is only built when it can change the answer.  An abstention is
+    the case the organ exists for: a manufactured value may fill it.  When the
+    base already answered, the measured pool overrides were +2/-1 correct over
+    the full 500 (95% CI [-.004, +.008], p = 1.0), so the work is skipped
+    there: on the full-500 run 78% of questions answered, and the organ's mean
+    in-process time falls from ~19 ms to ~4 ms while the answer stays the
+    same within noise.
     """
     if not enabled():
         return base
     if is_teaching(q):
+        return base
+    # The lazy gate is part of the measured default policy only: ``all`` and an
+    # explicit view list are ablations and must run exactly what they name.
+    if (settings()["views"] == frozenset(DEFAULT_VIEWS)
+            and isinstance(base, tuple) and base
+            and base[0] in ("answer", "conflict")):
         return base
     try:
         pool = build_pool(q, L, ctx, base)
