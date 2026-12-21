@@ -1,0 +1,19 @@
+{
+ "ckpt": "ckpt_dense_s0.pt",
+ "arm": "dense",
+ "seed": 0,
+ "inject": false,
+ "by_distance": {
+  "64": 0.0,
+  "128": 0.0,
+  "256": 0.0,
+  "512": 0.0
+ },
+ "latency_ms_per_token": {
+  "B1": 0.039920955896377563,
+  "B32": 0.005047803279012442
+ },
+ "active_params": 12536088,
+ "table_bytes": 0,
+ "device": "cuda"
+}

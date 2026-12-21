@@ -1,0 +1,18 @@
+{
+ "ckpt": "ckpt_both_s0_recall.pt",
+ "arm": "both",
+ "seed": 0,
+ "inject": false,
+ "by_distance": {
+  "32": 0.0,
+  "64": 0.0,
+  "96": 0.0
+ },
+ "latency_ms_per_token": {
+  "B1": 0.04526320844888687,
+  "B32": 0.0053462921641767025
+ },
+ "active_params": 12533761,
+ "table_bytes": 7353616,
+ "device": "cuda"
+}
