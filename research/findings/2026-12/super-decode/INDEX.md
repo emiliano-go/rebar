@@ -1327,3 +1327,17 @@ Fresh ingestion: recorded (6 recent). Citation follow: 2612.26350: 20 references
 - Pre-registered same-run comparator dense_cos (3.2912): KEEP if >=0.05 better AND outside the spread; KILL if worse by >0.1 or inside the spread.
 - Fresh ingestion: recorded (20 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
 - No duplicate job.
+
+
+---
+
+# Cycle 120: orthogonal-init axis FINAL - KILL
+
+| arm | mean BPB | spread |
+|---|---|---|
+| dense_cos | 3.2921 | 0.0628 |
+| dense_cos_orth | 3.5448 | 0.1092 |
+
+- Rule: KEEP if >=0.05 better AND outside spread. Orthogonal init is 0.2527 WORSE -> **KILL**. (The summary printed while the pid was still listed as running; the numbers are complete.)
+- Standing: LR decay (3.2921, -0.2575 vs dense) is the best single optimization axis; weight decay (+.8179), warmup (+.2575) and orthogonal init (+.2527) are all killed around it.
+- Fresh ingestion: recorded (20 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).

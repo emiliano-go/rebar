@@ -3361,3 +3361,31 @@ Query: cs.LG initialization. IDs and titles; abstracts in `data/arxiv-cycle119.j
 | 2612.29673 | 2026-12-17 | SuperFloat: A Parameter-Aware Numeric Format for Efficient Deep Learning Inference |
 | 2612.29664 | 2026-12-17 | Optimum-Path Forest-Guided Initialization for Dynamic Sparse Restricted Boltzmann Machines |
 | 2612.29617 | 2026-12-17 | Jet tagging with a single qubit |
+
+
+## Cycle 120 fresh ingestion (20 recent, 0 background)
+
+Query: cs.LG optimizer. IDs and titles; abstracts in `data/arxiv-cycle120.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.31360 | 2026-12-18 | WEAVE: Warp Every Angle via 3D Geometry for Reference-Guided Image Completion |
+| 2612.31356 | 2026-12-18 | Optimal Sequential Calibration |
+| 2612.31324 | 2026-12-18 | A Multi-Compartment Pickup and Delivery Problem: Parallel and Reinforcement Learning-Guided ALNS Approach |
+| 2612.31191 | 2026-12-18 | Paper2ALE: Synthesizing Verifiable Long-Horizon Agents' Last Exam-Style Tasks from Research Papers |
+| 2612.31135 | 2026-12-18 | CLASP: Elastic Shape Clustering of Closed Curves |
+| 2612.31108 | 2026-12-18 | Learning EEG Structure in Its Native Coordinates: Operator-Preconditioned Multi-View Pretraining |
+| 2612.31107 | 2026-12-18 | SAE-Locked LoRA: Edit-Specific Sparse-Feature Gradient Routing for Low-Interference Knowledge Editing |
+| 2612.31103 | 2026-12-18 | Joint Runtime Optimization of Expert Count and Precision for Efficient On-Device MoE Inference |
+| 2612.31042 | 2026-12-18 | Robust neural inference for gravitational waves through test-time adaptation |
+| 2612.31040 | 2026-12-18 | Convergence-theory-aligned learning for multigrid smoothers: generalization from minimal data |
+| 2612.30987 | 2026-12-18 | One Calibration, Many Requests: Amortized Black-Box Multimodal Jailbreaking via Cross-Model Refusal Coordinates |
+| 2612.30943 | 2026-12-18 | Likelihood Learning via Measurement Plug-and-Play for Inverse Problems |
+| 2612.30934 | 2026-12-18 | GLOO: Hyperparameter-Free Regularization via Geometric Leave-One-Out and Layer-Wise Renormalization Group |
+| 2612.30914 | 2026-12-18 | Toward LLM-PROMs: Reconstructing Standardized Vision Health Questionnaire Scores from Open-Ended Human-AI Dialogues |
+| 2612.30871 | 2026-12-18 | Shallow-Wide Fine-Tuning for Continual Learning with Pre-Trained Models |
+| 2612.30845 | 2026-12-18 | The Cluster Count Conundrum: A Systematic Benchmark and Best Practices Guide for Determining the Number of Clusters |
+| 2612.30808 | 2026-12-18 | Minimum Information for Bounded Regret: Greedy Maximum-Likelihood Learning with Deterministic Feedback |
+| 2612.30696 | 2026-12-18 | The information cost of depth in random ReLU networks |
+| 2612.30693 | 2026-12-18 | Learning Dynamics for Feedback-Aware Recursive Self-Improvement |
+| 2612.30689 | 2026-12-18 | Quantum Algorithms for Risk-Sensitive Bandits: Matching Upper and Lower Bounds for Quantum CVaR Estimation |
