@@ -261,4 +261,52 @@ fn main() {
             gb as f64 * 1024.0 / amb
         );
     }
+
+    // ---- the Rebar-Memory-100M serving design ------------------------------
+    // 12L d768 hybrid (2 attn + 10 Mamba-2) + per-layer scalar n-gram reads;
+    // 400 B of embedding-row reads per token, plus pointer-copy lookups.
+    // One token's table traffic is issued as one prefetch bundle, the layout
+    // the report recommends.
+    {
+        let mut big = Store::new(28); // 2 GB resident; the curve is flat to here
+        big.fill(0x4242, 0.5);
+        let lines_400b = 400 / 64 + 1; // 7 cache lines
+        let copy_lookups = 3;
+        let ntok = 200_000;
+        let mut per_tok = Vec::with_capacity(ntok);
+        let mut acc = 0u64;
+        for t in 0..ntok {
+            let base = (t as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+            let t0 = Instant::now();
+            // issue the whole token's addresses first
+            for i in 0..lines_400b {
+                let k = (base ^ (i as u64).wrapping_mul(0x1000_0001)) as u32;
+                big.prefetch(slot(k, big.bits));
+            }
+            for i in 0..copy_lookups {
+                let k = (base ^ (i as u64).wrapping_mul(0x2000_0003)) as u32;
+                big.prefetch(slot(k, big.bits));
+            }
+            for i in 0..lines_400b {
+                let k = (base ^ (i as u64).wrapping_mul(0x1000_0001)) as u32;
+                if let Some(b) = big.lookup(k, big.ver) {
+                    acc += b as u64;
+                }
+            }
+            for i in 0..copy_lookups {
+                let k = (base ^ (i as u64).wrapping_mul(0x2000_0003)) as u32;
+                if let Some(b) = big.lookup(k, big.ver) {
+                    acc += b as u64;
+                }
+            }
+            per_tok.push(t0.elapsed().as_nanos() as u64);
+        }
+        black_box(acc);
+        let p50 = med(&mut per_tok);
+        let p99 = pct(&mut per_tok, 0.99);
+        let bytes = 400.0 + copy_lookups as f64 * 8.0;
+        println!("\n# design token bundle: 400 B embedding rows + {copy_lookups} copy lookups");
+        println!("ns_per_token p50={p50} p99={p99}  table_tokens_per_s={:.0}  effective_GB_s={:.2}",
+            1e9 / p50 as f64, bytes / p50 as f64);
+    }
 }
