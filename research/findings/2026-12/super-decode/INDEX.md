@@ -1775,3 +1775,16 @@ Cycle 153 citation follow (2612.26350): 20 references, 20 arXiv IDs (2612.11533 
 - Constant LR 1.7739 vs cosine 1.7238 -> cosine better by 0.0501.
 
 READING: the LR-decay direction transfers (cosine > constant) but the magnitude does not - 0.0501 here vs 0.26-0.40 on my MLP, 5-8x smaller. MTP and ternary do not transfer. This strengthens the conditional framing: LR decay is the only training result with a reproduced sign elsewhere, and even it is small on the realistic model. My decode/serving measurements are unaffected.
+
+
+---
+
+# Cycle 158b: diffusion refinement probe RESULT - KILL, direction closed
+
+- Real checkpoint + Rust decoder, 8 prompts x K{8,16} x masks{257,258,259} = 48 cases (5213eb29, merged master).
+- AR BPB 0.006; refinement same-scorer BPB 31.590/8.984/8.726 at K=8 and 27.282/4.492/8.842 at K=16 -> delta +3.54..+39.42, far past the +0.2 kill line.
+- Exact match 0/48. AR grammar-valid 48/48; refinement final valid 0/48, intermediates 0% accepted.
+- Committed count monotone and bounded 48/48 - the Lean `Refine.lean` invariant was confirmed in the real probe.
+- The self-scored BPB of 0.0-2.39 is a baseline trap (scoring yourself against your own distribution) and is not evidence.
+- VERDICT: both pre-registered kill conditions fired. Diffusion/iterative-refinement direction CLOSED. (The master decoder-rs build bug from b5e70e10 was fixed by the merge; cargo check exit 0.)
+- Fresh ingestion: 20 recent diffusion-parallel papers recorded (data/arxiv-cycle158.json). Citation follow (2612.26350): 20 references, 20 arXiv IDs.
