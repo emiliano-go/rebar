@@ -75,7 +75,8 @@ def main():
                      ns=(2, 3), order=a["order"], topj=a["topj"], d_e=a["d_e"],
                      tables=tables, layer_types=a.get("layer_types"),
                      use_moe=a.get("moe", False), n_exp=a.get("n_exp", 4),
-                     moe_hidden=a.get("moe_hidden"))
+                     moe_hidden=a.get("moe_hidden"),
+                     copy_mode=a.get("copy_mode", "always"))
     model.load_state_dict(ck["state"])
     model.to(dev).eval()
     for t in tables.values():
