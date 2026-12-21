@@ -8,7 +8,7 @@ base `545a45a1`). Pre-registration: [`PREREGISTRATION.md`](PREREGISTRATION.md) (
 | question | verdict | one-line reason |
 |---|---|---|
 | Replace or reshape the byte LM with JEPA? | **NO** | JEPA predicts latents, not bytes; no language/code evidence that it beats next-token prediction, and the strongest text-JEPA paper measures representation alignment, not task quality. |
-| JEPA as an **image** organ? | **NOT NOW** | Credible vision result, but no image corpus or CLIP/SigLIP weights in this checkout and a new product surface is needed; untestable here. |
+| JEPA as an **image** organ? | **CONDITIONAL: NO-GO on the CPU hot path** | Measured DINOv3 ViT-S/16 retrieval top-1 0.904 vs 0.254 for raw pixels on CIFAR-10, but 249 ms/image on CPU (over the 150 ms pre-registered bar) and there is no image-to-text bridge yet; see [IMAGE_ORGAN.md](IMAGE_ORGAN.md). |
 | JEPA as a **memory/embedding** organ? | **NO-GO at this scale, do not adopt** | Pre-registered Rust test: `ar_jepa` was 3.33 pp *worse* than matched AR on heldout tool+action top-1, and the pure JEPA arm partially collapsed (participation ratio 6.9/8.8/9.8 of 48). A 4x-steps sensitivity run flipped the sign (+3.33 pp) but still collapsed and had no control arm; it is confounded by AR overfitting. |
 | JEPA as a **planning/action** organ? | **DEFER** | The available corpus is single-turn, one gold action per row; there is no candidate set or multi-step trace to plan over. |
 
@@ -146,7 +146,7 @@ most an auxiliary-head experiment at 10-100M, never a replacement of the byte he
 
 | organ | what JEPA gives | local data/weights | matched baseline | integration | verdict |
 |---|---|---|---|---|---|
-| image | latent visual encoder for search/similarity/layout | **none** in this checkout; no CLIP/SigLIP weights offline | CLIP/SigLIP (not installable offline) | new product surface, OCR/QA bridge to the text decoder | **not now** (blocked on data/weights, not on the idea) |
+| image | latent visual encoder for search/similarity/layout | none locally; obtained DINOv3 ViT-S/16 (83 MB) + CIFAR-10 in `/data/agent-work/tmp` for the follow-up | raw pixels / color histogram (CLIP not installed) | new product surface, image→text bridge to the decoder | **conditional**: retrieval quality passes, CPU latency fails, bridge missing ([IMAGE_ORGAN.md](IMAGE_ORGAN.md)) |
 | memory/embedding | non-collapsed semantic vector for docs/records/tool traces; retrieval and span linking | real intent corpus 3,064/700 rows with tool+action+args | hashed n-gram router, AR-trained encoder | one pooled vector, no new surface | **prototype** |
 | planning/action | latent intent→action operator ranking tool calls/arg plans | same corpus, but one gold action per row, no candidate set or multi-step trace | AR classifier | planner loop + serialized tool-call eval | **defer** |
 
@@ -297,8 +297,10 @@ regularized scale.
 1. **Do not adopt JEPA** as an LM replacement or as a memory organ now.
 2. **Keep the organ question open only at 10-100M**, with SADL-style encoder-side anti-collapse,
    a matched random-target control, 5+ seeds, and a real retrieval/EM metric.
-3. **Do not spend on the image organ** until an image corpus and CLIP/SigLIP baseline are available
-   locally; **do not spend on the planning organ** until multi-step tool traces exist.
+3. **The image encoder is usable for retrieval but not yet an organ**: the follow-up measured 0.904
+   top-1 on CIFAR-10 (vs 0.254 pixels) at 249 ms/image CPU, with no image→text bridge. Do not build
+   the surface until the bridge is trained and evaluated end-to-end; **do not spend on the planning
+   organ** until multi-step tool traces exist.
 4. **Best immediate use of this work**: the Rust harness (`research/jepa-rust/`) is a cheap,
    dependency-free way to test any latent-prediction objective against matched AR/control arms on
    real byte/tool rows, with gradient checks and a pre-registered decision rule.
