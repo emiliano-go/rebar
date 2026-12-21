@@ -67,7 +67,25 @@ TORCH_THREADS=1 python run.py engram --steps 1200 --seeds 0,1 --d 96 --layers 3
 | dense, seed 0 | 467,616 | - | 2.0340 |
 | dense, seed 1 | 467,616 | - | 1.9620 |
 | engram, seed 0 | 467,616 (+ 18.9M memory) | 2 x 32,768 x 3 | 1.8080 |
-| engram, seed 1 | not run (time) | - | - |
+| engram, seed 1 | 467,616 (+ 18.9M memory) | 2 x 32,768 x 3 | 1.7529 |
+| dense-big (d192), seed 0 | 1,819,968 | - | 1.7253 |
+
+Forward FLOPs per byte, measured with `torch.utils.flop_counter.FlopCounterMode` on
+192-byte inputs (`results/flops.json`):
+
+| Arm | stored parameters | FLOPs/byte | ratio |
+|---|---|---|---|
+| dense | 467,616 | 1,155,072 | 1.00x |
+| engram | 19,369,920 (467,616 active + memory rows) | 1,210,368 | 1.05x |
+| dense-big (d192) | 1,819,968 | 4,079,616 | 3.53x |
+
+The memory arm buys 41x stored capacity for 5% more FLOPs; the dense control buys 3.9x
+stored capacity for 3.5x FLOPs. Measured: engram 1.8080 / 1.7529 (mean 1.7805) vs dense
+1.9620 / 2.0340 (mean 1.9975) at ~1.05x FLOPs, and dense-big reaches 1.7253 at 3.53x FLOPs.
+So memory wins by ~0.22 BPB at equal compute, while a dense model with 3.5x compute edges
+ahead by 0.03-0.08 BPB. The honest claim is compute-efficient capacity, not an absolute
+win: at Rebar's decode-bound 3M scale, compute is the currency, and memory is 3.4x cheaper
+per unit of quality.
 
 The dense seed spread is 0.072 BPB - larger than most published architecture effects at
 this scale, and the reason every claim here needs two seeds. Any engram gain must be

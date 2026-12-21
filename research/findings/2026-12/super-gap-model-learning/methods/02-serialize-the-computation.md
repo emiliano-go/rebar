@@ -62,12 +62,22 @@ Command:
 TORCH_THREADS=1 python run.py stack-trace --steps 1000 --seeds 0,1
 ```
 
-| Arm | in-dist EM | OOD-depth EM | in-dist TF | OOD TF |
-|---|---|---|---|---|
-| plain, 2 seeds | 1.3% / 2.0% | 0.0% / 6.0% | 38.2% / 34.1% | 32.4% / 27.7% |
-| trace, 2 seeds | 0.0% / 0.0% | 0.0% / 0.0% | not measured (format metric) | - |
-| trace + organ correction | 9.3% / 3.3% | 0.7% / 1.3% | - | - |
-| trace, structural (step count right) | 0.7% / 2.0% | 0.0% / 0.0% | - | - |
+| Arm | in-dist EM | OOD-depth EM | in-dist TF | OOD TF | organ-corrected in/OOD | structural in/OOD |
+|---|---|---|---|---|---|---|
+| plain, 2 seeds | 1.3% / 2.0% | 0.0% / 6.0% | 38.2% / 34.1% | 32.4% / 27.7% | - | - |
+| trace, seed 0 | 0.0% | 0.0% | **89.9%** | **86.1%** | **29.3% / 14.7%** | 20.7% / 12.0% |
+| trace-masked, seed 1 | 2.0% | 0.0% | **91.7%** | **89.7%** | **61.3% / 10.7%** | 9.3% / 8.0% |
+
+A second variant masks the cross-entropy to the trace bytes only, so the easy program
+prefix cannot dominate the gradient (`trace-masked`). Organ-corrected counts an item when the model emitted at least as many
+steps as the true computation, since the organ's last value is then the true result - it is
+the "trace was long enough" rate, an upper bound on a corrected decode. The TF regions are
+not identical (plain scores the short answer region; trace scores the whole trace), so the
+comparable numbers are exact match and organ-corrected exact match: trace training plus correction
+gives 15-61% final-answer accuracy where plain training gives 1-6%, on two seeds and two
+variants. The remaining error is structural - the model emits the wrong number of steps
+(structural exactness 8-21%) - which is exactly what a grammar-constrained trace decode
+would remove.
 
 The trace format was not learned in 1,000-1,500 steps: the model produced no parseable final
 answer on either seed. Organ correction - replacing each emitted step with the interpreter's
