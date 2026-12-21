@@ -746,3 +746,15 @@ OpenAlex promoted cited work W222053410: 'Statistical Significance Tests for Mac
 - looped: dense 4.7222, ternary 4.5109
 - deltas: dense 0.1222, ternary -0.0542
 - Pre-registered: keep if within 0.1 BPB, kill if >0.1 worse.
+
+
+---
+
+# Cycle 70: looped-depth with 9 seeds (corrected means)
+
+- 9-seed looped: dense mean 4.6393 (range 4.3738-4.8874), ternary mean 4.5013 (range 4.3081-4.5925). The JSON mean fields were divided by 2 (the 5-seed aggregation line), so these are recomputed from the per-seed values.
+- 5-seed baseline: dense 4.6000, ternary 4.5651.
+- Deltas: dense +0.0393, ternary -0.0638.
+- Pre-registered rule: keep as a ternary-regime effect if the 9-seed ternary gain is >=0.05 BPB and dense stays worse. Numerically the ternary gain is 0.0638 and dense is +0.0393 worse, so the condition is met - BUT the per-seed spread (~0.5 BPB) is far larger than the effect, so the honest verdict is UNRESOLVED, leaning negative for a reliable gain.
+- Citation follow: W2758950307 promoted with its date.
+- Fresh recent ingestion: 8 papers, 8 within 6 months.
