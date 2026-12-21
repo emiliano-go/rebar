@@ -1,0 +1,19 @@
+# Rebar geometry d=128 layers=8 heads=4 hd=32 window=128
+attention_step_ns p50=201839 p99=5841380 tokens_per_s=4954
+mamba2_step_ns   p50=5991 p99=52929 tokens_per_s=166917
+speedup_p50=33.69x
+
+# footprint (f32 bytes unless noted)
+attention KV per token per layer: 1024 B (f32), 512 B (bf16)
+attention KV per token, 8 layers: 8192 B (f32), 4096 B (bf16)
+attention KV live, window 128: 1024 KiB per session (f32)
+mamba-2 state, d_state=16: 80 KiB per session, O(1) in context (f32)
+mamba-2 state, d_state=64: 272 KiB per session (f32)
+mamba-2 state, d_state=128: 528 KiB per session (f32)
+
+# bytes/token carried at context L (attention unwindowed vs Rebar windowed vs mamba)
+L          attn_unwindowed  attn_windowed   mamba_state_amortized
+128                1048576        1048576                  640.0
+1024               8388608        1048576                   80.0
+32768            268435456        1048576                    2.5
+1048576         8589934592        1048576                    0.1
