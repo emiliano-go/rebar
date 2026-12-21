@@ -39,3 +39,9 @@ site/
 # Python packaging metadata written by editable installs and local spikes.
 *.egg-info/
 .spike/
+
+# Local scratch written at the repository root by ad-hoc runs.
+/*.out
+/*.pid
+# Build directory of the JEPA Rust prototype.
+/research/jepa-rust/target/
