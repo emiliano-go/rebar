@@ -3097,3 +3097,23 @@ Query: multi-token prediction hierarchical. IDs and titles; abstracts fetched as
 | 2608.15454 | 2026-08-16 | Dynamic Multi-Byte Prediction With Hierarchical Language Models |
 | 2608.05806 | 2026-08-06 | Hierarchical Latent Prediction for Language Models |
 | 2607.18839 | 2026-07-21 | HPD-Parsing: Hierarchical Parallel Document Parsing |
+
+
+## Cycle 107 fresh ingestion (12 recent, 0 background)
+
+Query: learning rate small language model. IDs and titles; abstracts in `data/arxiv-cycle107.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.22587 | 2026-12-14 | Random-Token Replacement Shifts Grammatical Errors Toward Frequent Words |
+| 2612.21267 | 2026-12-14 | Drift and Distance: When Is Score Centering Enough in Asynchronous RL? |
+| 2612.18878 | 2026-12-11 | Multi-Stream Residuals Carry Their Own Bias |
+| 2612.14880 | 2026-12-09 | Alfa 1: Efficient Pretraining of a Small Bilingual Spanish/English Model |
+| 2612.09576 | 2026-12-06 | Residence and Escape in Stochastic AdamW |
+| 2612.01273 | 2026-12-01 | Distributed MoE Pretraining with DiLoCo: Routing Stability Under Infrequent Synchronization |
+| 2611.40743 | 2026-11-30 | Selective Weight Decay Opens Two Mismatches Between a Language Model and Its Embedding Table |
+| 2612.19103 | 2026-11-27 | RuqLM: What Scales in a Small Arabic Language Model? Surface Form and Lexical Diversity Saturate, Entity Persistence Sca |
+| 2611.33887 | 2026-11-25 | The Gradient Difference Induced by Detaching the Denominator in QK Normalization |
+| 2611.26084 | 2026-11-19 | RL Can Only Reinforce What It Sees Succeed |
+| 2611.23832 | 2026-11-18 | A System 1 Decision Model for Medical Multiple-Choice Questions Built on Frozen Language Models |
+| 2611.13545 | 2026-11-10 | Closing the BF16-FP16 Convergence Speed Gap in RL Post-Training with Stochastic Rounding |
