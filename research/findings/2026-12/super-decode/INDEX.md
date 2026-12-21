@@ -465,3 +465,13 @@ From the measured loop: 2,680 rows/s at 48.3 rows/step -> **step = 18.0 ms**. Th
 - Quality: weight-only KL 0.00040 (16/16); 8-bit maddubs saturates (0.054, 13/16); exact scalar 0.00131 (16/16); 7-bit fast 0.00695 (15/16).
 - Lean `KernelMath.lean` (exit 0) explains the saturation: the pair bound holds only for centered activations; raw u8 violates its hypothesis.
 - Epilogue rescue is assessed as unlikely to clear 1.5x; the kill stands unless a 16-row epilogue probe shows >=2x over the current integrated path.
+
+
+---
+
+# Cycle 46: exact fast-path mechanism
+
+- 20 fresh arXiv papers ingested on weight-only/mixed-precision quantization (2612.19368 ReCast, 2611.25971 Kameleo, 2611.21974 Beyond Bitwidth, 2610.38210 GAAC, 2610.17531 energy).
+- New mechanism (finding 38): exact `maddubs` via **7-bit weights** + folded per-row scale + zero-point correction. Lean `WeightMath.lean` checked headless (exit 0): `fold_scale` exactness and the 7-bit pair bound 2*255*63 = 32,130 < 32,767 (no i16 saturation). Combined with `KernelMath.lean`'s zero-point identity, the fast instruction class has an exact contract.
+- Pre-registered: bit-identical to the f32 dequant reference (KL 0, 16/16); weight-only KL 0.002-0.006; kernel within 10% of the 8-bit fast path; kill if KL > 0.01 or kernel <1.5x exact scalar.
+- Open: the YMM8 7-bit code probe, and the 16-row epilogue result from 2153ca56.
