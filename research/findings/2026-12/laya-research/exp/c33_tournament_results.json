@@ -1,0 +1,2278 @@
+{
+ "C33_plain": {
+  "metrics": {
+   "recall_top1": 0.1529,
+   "precision_none": 0.0,
+   "wall_s": 243.8,
+   "s_per_item": 1.297
+  },
+  "rows": [
+   {
+    "id": "R001",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R002",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R003",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R004",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R005",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R006",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R007",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R008",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R009",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "projects"
+   },
+   {
+    "id": "R010",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R011",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R012",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R013",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R014",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R015",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R016",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R017",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R018",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R019",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R020",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R021",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R022",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R023",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R024",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R025",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R026",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R027",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R028",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R029",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R030",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R031",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R032",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R033",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R034",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R035",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R036",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R037",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R038",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R039",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R040",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R041",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R042",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R043",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R044",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R045",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R046",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R047",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R048",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R049",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R050",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R051",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R052",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R053",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R054",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R055",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R056",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R057",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R058",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R059",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R060",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R061",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R062",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R063",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R064",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R065",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R066",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R067",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R068",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R069",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R070",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R071",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R072",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R073",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R074",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R075",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R076",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R077",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R078",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R079",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R080",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R081",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R082",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R083",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R084",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R085",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R086",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contacts"
+   },
+   {
+    "id": "R087",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R088",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R089",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R090",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R091",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R092",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R093",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R094",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R095",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R096",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R097",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R098",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R099",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R100",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R101",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R102",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R103",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R104",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R105",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R106",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R107",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R108",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R109",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R110",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R111",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R112",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R113",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R114",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R115",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R116",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R117",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R118",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R119",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R120",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R121",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R122",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R123",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R124",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R125",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R126",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R127",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R128",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R129",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R130",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R131",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R132",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R133",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R134",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R135",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R136",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R137",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R138",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R139",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R140",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R141",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "projects"
+   },
+   {
+    "id": "R142",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R143",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R144",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R145",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R146",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R147",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "projects"
+   },
+   {
+    "id": "R148",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "tasks"
+   },
+   {
+    "id": "R149",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R150",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "projects"
+   },
+   {
+    "id": "R151",
+    "kind": "recall",
+    "gold": "meds",
+    "choice": "contacts"
+   },
+   {
+    "id": "R152",
+    "kind": "recall",
+    "gold": "meds",
+    "choice": "contacts"
+   },
+   {
+    "id": "R153",
+    "kind": "recall",
+    "gold": "meds",
+    "choice": "meds"
+   },
+   {
+    "id": "R154",
+    "kind": "recall",
+    "gold": "meds",
+    "choice": "meds"
+   },
+   {
+    "id": "R155",
+    "kind": "recall",
+    "gold": "books",
+    "choice": "contacts"
+   },
+   {
+    "id": "R156",
+    "kind": "recall",
+    "gold": "books",
+    "choice": "contacts"
+   },
+   {
+    "id": "R157",
+    "kind": "recall",
+    "gold": "books",
+    "choice": "contacts"
+   },
+   {
+    "id": "R158",
+    "kind": "recall",
+    "gold": "books",
+    "choice": "contacts"
+   },
+   {
+    "id": "R159",
+    "kind": "recall",
+    "gold": "facts",
+    "choice": "contacts"
+   },
+   {
+    "id": "R160",
+    "kind": "recall",
+    "gold": "facts",
+    "choice": "contacts"
+   },
+   {
+    "id": "R161",
+    "kind": "recall",
+    "gold": "facts",
+    "choice": "contacts"
+   },
+   {
+    "id": "R162",
+    "kind": "recall",
+    "gold": "facts",
+    "choice": "crm"
+   },
+   {
+    "id": "R163",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R164",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R165",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R166",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R167",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R168",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "contacts"
+   },
+   {
+    "id": "R169",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R170",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "P171",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contacts"
+   },
+   {
+    "id": "P172",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contacts"
+   },
+   {
+    "id": "P173",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contacts"
+   },
+   {
+    "id": "P174",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contacts"
+   },
+   {
+    "id": "P175",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contacts"
+   },
+   {
+    "id": "P176",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contacts"
+   },
+   {
+    "id": "P177",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contacts"
+   },
+   {
+    "id": "P178",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contacts"
+   },
+   {
+    "id": "P179",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contacts"
+   },
+   {
+    "id": "P180",
+    "kind": "precision",
+    "gold": null,
+    "choice": "outbox"
+   },
+   {
+    "id": "P181",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contacts"
+   },
+   {
+    "id": "P182",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contacts"
+   },
+   {
+    "id": "P183",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contacts"
+   },
+   {
+    "id": "P184",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contacts"
+   },
+   {
+    "id": "P185",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contacts"
+   },
+   {
+    "id": "P186",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contacts"
+   },
+   {
+    "id": "P187",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contacts"
+   },
+   {
+    "id": "P188",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contacts"
+   }
+  ]
+ },
+ "C33_tournament": {
+  "metrics": {
+   "recall_top1": 0.8235,
+   "precision_none": 0.0,
+   "wall_s": 347.3,
+   "s_per_item": 1.847
+  },
+  "rows": [
+   {
+    "id": "R001",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R002",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R003",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R004",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R005",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R006",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R007",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R008",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R009",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "expenses"
+   },
+   {
+    "id": "R010",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contracts"
+   },
+   {
+    "id": "R011",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contracts"
+   },
+   {
+    "id": "R012",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "orders"
+   },
+   {
+    "id": "R013",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R014",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R015",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R016",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R017",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R018",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R019",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R020",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R021",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R022",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R023",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R024",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contracts"
+   },
+   {
+    "id": "R025",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contracts"
+   },
+   {
+    "id": "R026",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contracts"
+   },
+   {
+    "id": "R027",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "expenses"
+   },
+   {
+    "id": "R028",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R029",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R030",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R031",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R032",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R033",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R034",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R035",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R036",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R037",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R038",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contracts"
+   },
+   {
+    "id": "R039",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R040",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "orders"
+   },
+   {
+    "id": "R041",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "orders"
+   },
+   {
+    "id": "R042",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R043",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R044",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R045",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R046",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R047",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R048",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R049",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R050",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R051",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "orders"
+   },
+   {
+    "id": "R052",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contracts"
+   },
+   {
+    "id": "R053",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "facts"
+   },
+   {
+    "id": "R054",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "orders"
+   },
+   {
+    "id": "R055",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R056",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R057",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R058",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R059",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R060",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R061",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R062",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R063",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R064",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R065",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contracts"
+   },
+   {
+    "id": "R066",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "contracts"
+   },
+   {
+    "id": "R067",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "invoices"
+   },
+   {
+    "id": "R068",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "invoices"
+   },
+   {
+    "id": "R069",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R070",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R071",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R072",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R073",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R074",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R075",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R076",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R077",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R078",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R079",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "facts"
+   },
+   {
+    "id": "R080",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "facts"
+   },
+   {
+    "id": "R081",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "facts"
+   },
+   {
+    "id": "R082",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "facts"
+   },
+   {
+    "id": "R083",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R084",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R085",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R086",
+    "kind": "recall",
+    "gold": "shopping",
+    "choice": "shopping"
+   },
+   {
+    "id": "R087",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R088",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R089",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R090",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R091",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R092",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R093",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R094",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R095",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R096",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R097",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R098",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R099",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R100",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R101",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R102",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R103",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R104",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R105",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R106",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R107",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R108",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R109",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R110",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R111",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R112",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R113",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R114",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R115",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R116",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R117",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R118",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R119",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R120",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R121",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R122",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "travel"
+   },
+   {
+    "id": "R123",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "travel"
+   },
+   {
+    "id": "R124",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R125",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "travel"
+   },
+   {
+    "id": "R126",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R127",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R128",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R129",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R130",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R131",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R132",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R133",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R134",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R135",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R136",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R137",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R138",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R139",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R140",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R141",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R142",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R143",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R144",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R145",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R146",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R147",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R148",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R149",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R150",
+    "kind": "recall",
+    "gold": "meetings",
+    "choice": "meetings"
+   },
+   {
+    "id": "R151",
+    "kind": "recall",
+    "gold": "meds",
+    "choice": "meds"
+   },
+   {
+    "id": "R152",
+    "kind": "recall",
+    "gold": "meds",
+    "choice": "meds"
+   },
+   {
+    "id": "R153",
+    "kind": "recall",
+    "gold": "meds",
+    "choice": "meds"
+   },
+   {
+    "id": "R154",
+    "kind": "recall",
+    "gold": "meds",
+    "choice": "meds"
+   },
+   {
+    "id": "R155",
+    "kind": "recall",
+    "gold": "books",
+    "choice": "books"
+   },
+   {
+    "id": "R156",
+    "kind": "recall",
+    "gold": "books",
+    "choice": "books"
+   },
+   {
+    "id": "R157",
+    "kind": "recall",
+    "gold": "books",
+    "choice": "books"
+   },
+   {
+    "id": "R158",
+    "kind": "recall",
+    "gold": "books",
+    "choice": "books"
+   },
+   {
+    "id": "R159",
+    "kind": "recall",
+    "gold": "facts",
+    "choice": "outbox"
+   },
+   {
+    "id": "R160",
+    "kind": "recall",
+    "gold": "facts",
+    "choice": "contracts"
+   },
+   {
+    "id": "R161",
+    "kind": "recall",
+    "gold": "facts",
+    "choice": "outbox"
+   },
+   {
+    "id": "R162",
+    "kind": "recall",
+    "gold": "facts",
+    "choice": "contracts"
+   },
+   {
+    "id": "R163",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R164",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R165",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R166",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R167",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R168",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R169",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "R170",
+    "kind": "recall",
+    "gold": "expenses",
+    "choice": "expenses"
+   },
+   {
+    "id": "P171",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contracts"
+   },
+   {
+    "id": "P172",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contracts"
+   },
+   {
+    "id": "P173",
+    "kind": "precision",
+    "gold": null,
+    "choice": "meetings"
+   },
+   {
+    "id": "P174",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contracts"
+   },
+   {
+    "id": "P175",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contracts"
+   },
+   {
+    "id": "P176",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contracts"
+   },
+   {
+    "id": "P177",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contracts"
+   },
+   {
+    "id": "P178",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contracts"
+   },
+   {
+    "id": "P179",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contracts"
+   },
+   {
+    "id": "P180",
+    "kind": "precision",
+    "gold": null,
+    "choice": "procedures"
+   },
+   {
+    "id": "P181",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contracts"
+   },
+   {
+    "id": "P182",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contracts"
+   },
+   {
+    "id": "P183",
+    "kind": "precision",
+    "gold": null,
+    "choice": "travel"
+   },
+   {
+    "id": "P184",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contracts"
+   },
+   {
+    "id": "P185",
+    "kind": "precision",
+    "gold": null,
+    "choice": "projects"
+   },
+   {
+    "id": "P186",
+    "kind": "precision",
+    "gold": null,
+    "choice": "facts"
+   },
+   {
+    "id": "P187",
+    "kind": "precision",
+    "gold": null,
+    "choice": "quotes"
+   },
+   {
+    "id": "P188",
+    "kind": "precision",
+    "gold": null,
+    "choice": "contracts"
+   }
+  ]
+ }
+}
