@@ -132,3 +132,9 @@ probe and is not reported.
 Gates: table bytes and latency measured; the >=5-10% bpc gain needs training
 and is **not evaluated** on this host; the recall gain of pointer copy is
 measured and large. Scalar vs channel bpc cannot be re-measured here.
+
+Latency rerun (same command, exit 0): scalar 10.9 ms and channel 10.9 ms per
+forward - the earlier 50.5 vs 62.1 ms (18.8%) does not reproduce and is within
+host-load noise. No reliable latency difference between scalar and channel
+gates is measured; the scalar-gate case rests on the parent's bpc result, not
+on this timing.
