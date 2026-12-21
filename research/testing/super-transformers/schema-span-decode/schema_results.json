@@ -1,0 +1,77 @@
+{
+ "rows": 20,
+ "schema_literals_per_row": null,
+ "baseline_arg_matched": 18,
+ "baseline_arg_total": 20,
+ "baseline_arg_em": 0.9,
+ "slot_decomposition": {
+  "structure_bytes": 936,
+  "value_bytes": 169,
+  "value_in_prompt_bytes": 50,
+  "value_copy_rate": 0.2958579881656805,
+  "structure_share": 0.8470588235294118
+ },
+ "intent_trie": {
+  "target_bytes": 57.25,
+  "steps": 30.4,
+  "bytes_per_step": 1.9325281133924481,
+  "template_bytes": 0.6,
+  "pointer_bytes": 28.95,
+  "fallback_bytes": 27.7,
+  "fallback_rate": 0.48742672582483404
+ },
+ "prompt_trie": {
+  "target_bytes": 57.25,
+  "steps": 28.75,
+  "bytes_per_step": 2.0383521046263797,
+  "template_bytes": 2.8,
+  "pointer_bytes": 28.95,
+  "fallback_bytes": 25.5,
+  "fallback_rate": 0.45481347086428947
+ },
+ "schema_literals": {
+  "target_bytes": 57.25,
+  "steps": 13.15,
+  "bytes_per_step": 4.988034263175727,
+  "template_bytes": 44.65,
+  "pointer_bytes": 5.6,
+  "fallback_bytes": 7.0,
+  "fallback_rate": 0.11131135038229936
+ },
+ "schema_plus_prompt": {
+  "target_bytes": 57.25,
+  "steps": 12.0,
+  "bytes_per_step": 5.442703804347826,
+  "template_bytes": 46.2,
+  "pointer_bytes": 5.6,
+  "fallback_bytes": 5.45,
+  "fallback_rate": 0.08708030461041559
+ },
+ "schema_literals_permissive": {
+  "target_bytes": 57.25,
+  "steps": 12.4,
+  "bytes_per_step": 5.18365929090067,
+  "template_bytes": 49.7,
+  "pointer_bytes": 0.85,
+  "fallback_bytes": 6.7,
+  "fallback_rate": 0.1078045077625535
+ },
+ "schema_no_pointer": {
+  "target_bytes": 57.25,
+  "steps": 12.4,
+  "bytes_per_step": 5.18365929090067,
+  "template_bytes": 49.4,
+  "pointer_bytes": 0.0,
+  "fallback_bytes": 7.85,
+  "fallback_rate": 0.12338750648042536
+ },
+ "schema_min3": {
+  "target_bytes": 57.25,
+  "steps": 12.7,
+  "bytes_per_step": 5.140144879275314,
+  "template_bytes": 44.35,
+  "pointer_bytes": 5.3,
+  "fallback_bytes": 7.6,
+  "fallback_rate": 0.12032886366846188
+ }
+}
