@@ -1,0 +1,13 @@
+{
+ "n": 261,
+ "recall@5": 0.0077,
+ "recall@10": 0.023,
+ "recall@20": 0.0383,
+ "recall@50": 0.0766,
+ "mean_pool@5": 5.0,
+ "mean_pool@10": 10.0,
+ "mean_pool@20": 20.0,
+ "mean_pool@50": 50.0,
+ "survive": false,
+ "kill": true
+}
