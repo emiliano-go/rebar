@@ -1,0 +1,10 @@
+{
+ "n_val": 4127,
+ "acc1": 0.3181,
+ "acc2": 0.1919,
+ "acc2_given_acc1": 0.2818,
+ "acc2_given_not_acc1": 0.15,
+ "top2_recall_when_first_wrong": 0.2502,
+ "bpb1": 4.4217,
+ "bpb2": 5.3418
+}
