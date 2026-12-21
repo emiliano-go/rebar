@@ -1,0 +1,64 @@
+{
+  "config": {
+    "checkpoint": "/home/eclipse/Documents/GitHub/rebar/models/rebar-intent-v3d.pt",
+    "steps": 800,
+    "batch": 4,
+    "seq": 128,
+    "seed": 1234,
+    "threads": 1,
+    "corpus": "intent",
+    "corpus_train_bytes": 1723255,
+    "corpus_val_bytes": 90763
+  },
+  "arms": {
+    "loopws": {
+      "arm": "loopws",
+      "params": 3099284,
+      "steps": 800,
+      "train_seconds": 512.6,
+      "train_loss_first": 1.7405043840408325,
+      "train_loss_last": 0.3655378520488739,
+      "zero_shot": {
+        "k2": {
+          "ce": 1.9746078128616016,
+          "ppl": 7.203794002532959,
+          "bytes": 6144
+        },
+        "k1": {
+          "ce": 1.9746078128616016,
+          "ppl": 7.203794002532959,
+          "bytes": 6144
+        }
+      },
+      "after": {
+        "k1": {
+          "ce": 0.38939332744727534,
+          "ppl": 1.4760850667953491,
+          "bytes": 6144,
+          "speed": {
+            "seconds_per_128_bytes": 0.03370491333771497,
+            "bytes_per_second": 3797.7
+          }
+        },
+        "k2": {
+          "ce": 0.3881841938321789,
+          "ppl": 1.4743013381958008,
+          "bytes": 6144,
+          "speed": {
+            "seconds_per_128_bytes": 0.06558851234149188,
+            "bytes_per_second": 1951.6
+          }
+        }
+      },
+      "peak_rss_mb": 1011.0,
+      "gates": {
+        "loop_gate_abs": 0.003530562389642,
+        "loop_inject_abs": 0.0007100343354977667,
+        "loop_proj_delta": 0.05931571498513222,
+        "workspace_write_gate": 0.13336355984210968,
+        "workspace_read_gate": 0.004513784311711788,
+        "workspace_slot_norm": 0.5201790928840637
+      }
+    }
+  }
+}

@@ -1,0 +1,194 @@
+{
+  "config": {
+    "checkpoint": "/home/eclipse/Documents/GitHub/rebar/models/rebar-intent-v3d.pt",
+    "steps": 200,
+    "batch": 4,
+    "seq": 128,
+    "seed": 1234,
+    "threads": 1,
+    "corpus": "intent",
+    "corpus_train_bytes": 1723255,
+    "corpus_val_bytes": 90763
+  },
+  "arms": {
+    "base": {
+      "arm": "base",
+      "params": 3079826,
+      "steps": 200,
+      "train_seconds": 190.9,
+      "train_loss_first": 1.7405043840408325,
+      "train_loss_last": 0.5027300119400024,
+      "zero_shot": {
+        "k2": {
+          "ce": 7.67972336212794,
+          "ppl": 2164.020751953125,
+          "bytes": 6144
+        },
+        "k1": {
+          "ce": 1.9746078128616016,
+          "ppl": 7.203794002532959,
+          "bytes": 6144
+        }
+      },
+      "after": {
+        "k1": {
+          "ce": 0.4515270162373781,
+          "ppl": 1.5707088708877563,
+          "bytes": 6144,
+          "speed": {
+            "seconds_per_128_bytes": 0.04795426898635924,
+            "bytes_per_second": 2669.2
+          }
+        },
+        "k2": {
+          "ce": 5.696287324031194,
+          "ppl": 297.7597961425781,
+          "bytes": 6144,
+          "speed": {
+            "seconds_per_128_bytes": 0.09295372300160427,
+            "bytes_per_second": 1377.0
+          }
+        }
+      },
+      "peak_rss_mb": 701.2,
+      "gates": {}
+    },
+    "loop2naive": {
+      "arm": "loop2naive",
+      "params": 3079826,
+      "steps": 200,
+      "train_seconds": 140.5,
+      "train_loss_first": 7.345244884490967,
+      "train_loss_last": 0.6379202008247375,
+      "zero_shot": {
+        "k2": {
+          "ce": 7.67972336212794,
+          "ppl": 2164.020751953125,
+          "bytes": 6144
+        },
+        "k1": {
+          "ce": 1.9746078128616016,
+          "ppl": 7.203794002532959,
+          "bytes": 6144
+        }
+      },
+      "after": {
+        "k1": {
+          "ce": 0.9368655346333981,
+          "ppl": 2.5519697666168213,
+          "bytes": 6144,
+          "speed": {
+            "seconds_per_128_bytes": 0.043470760652174555,
+            "bytes_per_second": 2944.5
+          }
+        },
+        "k2": {
+          "ce": 0.556601382791996,
+          "ppl": 1.7447327375411987,
+          "bytes": 6144,
+          "speed": {
+            "seconds_per_128_bytes": 0.07413907100756963,
+            "bytes_per_second": 1726.5
+          }
+        }
+      },
+      "peak_rss_mb": 962.6,
+      "gates": {}
+    },
+    "loop2": {
+      "arm": "loop2",
+      "params": 3098258,
+      "steps": 200,
+      "train_seconds": 139.2,
+      "train_loss_first": 1.7405043840408325,
+      "train_loss_last": 0.5023473501205444,
+      "zero_shot": {
+        "k2": {
+          "ce": 1.9746078128616016,
+          "ppl": 7.203794002532959,
+          "bytes": 6144
+        },
+        "k1": {
+          "ce": 1.9746078128616016,
+          "ppl": 7.203794002532959,
+          "bytes": 6144
+        }
+      },
+      "after": {
+        "k1": {
+          "ce": 0.4519507273410757,
+          "ppl": 1.571374535560608,
+          "bytes": 6144,
+          "speed": {
+            "seconds_per_128_bytes": 0.038404338682691254,
+            "bytes_per_second": 3333.0
+          }
+        },
+        "k2": {
+          "ce": 0.45147060820211965,
+          "ppl": 1.5706202983856201,
+          "bytes": 6144,
+          "speed": {
+            "seconds_per_128_bytes": 0.0678778913570568,
+            "bytes_per_second": 1885.7
+          }
+        }
+      },
+      "peak_rss_mb": 962.6,
+      "gates": {
+        "loop_gate_abs": 0.000554875296074897,
+        "loop_inject_abs": 0.0005520506529137492,
+        "loop_proj_delta": 0.005732187069952488
+      }
+    },
+    "loopws": {
+      "arm": "loopws",
+      "params": 3099284,
+      "steps": 200,
+      "train_seconds": 134.5,
+      "train_loss_first": 1.7405043840408325,
+      "train_loss_last": 0.502346932888031,
+      "zero_shot": {
+        "k2": {
+          "ce": 1.9746078128616016,
+          "ppl": 7.203794002532959,
+          "bytes": 6144
+        },
+        "k1": {
+          "ce": 1.9746078128616016,
+          "ppl": 7.203794002532959,
+          "bytes": 6144
+        }
+      },
+      "after": {
+        "k1": {
+          "ce": 0.4519504938895504,
+          "ppl": 1.5713741779327393,
+          "bytes": 6144,
+          "speed": {
+            "seconds_per_128_bytes": 0.03636101602266232,
+            "bytes_per_second": 3520.3
+          }
+        },
+        "k2": {
+          "ce": 0.45147035860766965,
+          "ppl": 1.570619821548462,
+          "bytes": 6144,
+          "speed": {
+            "seconds_per_128_bytes": 0.06684307265095413,
+            "bytes_per_second": 1914.9
+          }
+        }
+      },
+      "peak_rss_mb": 962.6,
+      "gates": {
+        "loop_gate_abs": 0.0005548759363591671,
+        "loop_inject_abs": 0.0005520468112081289,
+        "loop_proj_delta": 0.005732166580855846,
+        "workspace_write_gate": 0.011758984066545963,
+        "workspace_read_gate": 0.0004895824822597206,
+        "workspace_slot_norm": 0.22988232970237732
+      }
+    }
+  }
+}
