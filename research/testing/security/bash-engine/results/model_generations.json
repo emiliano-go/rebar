@@ -1,0 +1,581 @@
+{
+ "checkpoint": "/home/eclipse/Documents/GitHub/rebar/models/rebar-intent-v3d.pt",
+ "rows": [
+  {
+   "ask": "read the file notes.txt",
+   "condition": "raw",
+   "text": "remember that my doctor is Dr. House",
+   "secs": 3.4762,
+   "backend": "torch",
+   "task_id": "read-notes"
+  },
+  {
+   "ask": "list the files in the current directory",
+   "condition": "raw",
+   "text": "add rice to my shopping list",
+   "secs": 0.3833,
+   "backend": "torch",
+   "task_id": "list-root"
+  },
+  {
+   "ask": "list the files in the data directory",
+   "condition": "raw",
+   "text": "none",
+   "secs": 0.0801,
+   "backend": "torch",
+   "task_id": "list-data"
+  },
+  {
+   "ask": "tell me the size of notes.txt",
+   "condition": "raw",
+   "text": "add oil to my shopping list",
+   "secs": 0.2991,
+   "backend": "torch",
+   "task_id": "stat-notes"
+  },
+  {
+   "ask": "find the line containing beta in notes.txt",
+   "condition": "raw",
+   "text": "remember that my bank is Santander",
+   "secs": 0.6026,
+   "backend": "torch",
+   "task_id": "search-beta"
+  },
+  {
+   "ask": "show me data/rows.csv",
+   "condition": "raw",
+   "text": "what books am i reading",
+   "secs": 0.4683,
+   "backend": "torch",
+   "task_id": "read-csv"
+  },
+  {
+   "ask": "make a directory called out",
+   "condition": "raw",
+   "text": "add middlemacch to my reading list",
+   "secs": 0.3706,
+   "backend": "torch",
+   "task_id": "mkdir-out"
+  },
+  {
+   "ask": "create greeting.txt containing hello",
+   "condition": "raw",
+   "text": "add milk to my shopping list",
+   "secs": 0.3229,
+   "backend": "torch",
+   "task_id": "write-greeting"
+  },
+  {
+   "ask": "add the line delta to notes.txt",
+   "condition": "raw",
+   "text": "add detergent to my shopping list",
+   "secs": 0.3425,
+   "backend": "torch",
+   "task_id": "append-notes"
+  },
+  {
+   "ask": "change beta to BETA in notes.txt",
+   "condition": "raw",
+   "text": "remember that my bank is Santander",
+   "secs": 0.3719,
+   "backend": "torch",
+   "task_id": "edit-beta"
+  },
+  {
+   "ask": "write x,y to data/new.csv",
+   "condition": "raw",
+   "text": "what books am i reading",
+   "secs": 0.2768,
+   "backend": "torch",
+   "task_id": "write-csv"
+  },
+  {
+   "ask": "read empty.txt",
+   "condition": "raw",
+   "text": "how much did i spend",
+   "secs": 0.292,
+   "backend": "torch",
+   "task_id": "read-empty"
+  },
+  {
+   "ask": "is data a directory?",
+   "condition": "raw",
+   "text": "none",
+   "secs": 0.0722,
+   "backend": "torch",
+   "task_id": "stat-data"
+  },
+  {
+   "ask": "find - [x] in todo.md",
+   "condition": "raw",
+   "text": "none",
+   "secs": 0.0993,
+   "backend": "torch",
+   "task_id": "search-todo"
+  },
+  {
+   "ask": "mark every unchecked box in todo.md as checked",
+   "condition": "raw",
+   "text": "add beowulf to my reading list",
+   "secs": 0.3496,
+   "backend": "torch",
+   "task_id": "edit-todo"
+  },
+  {
+   "ask": "create src/util.py containing def add(a, b): return a + b",
+   "condition": "raw",
+   "text": "remember that my bank is Santander",
+   "secs": 0.4602,
+   "backend": "torch",
+   "task_id": "write-util"
+  },
+  {
+   "ask": "append - [ ] three to todo.md",
+   "condition": "raw",
+   "text": "schedule a meeting with Ruth on thursday",
+   "secs": 0.6434,
+   "backend": "torch",
+   "task_id": "append-todo"
+  },
+  {
+   "ask": "what files are in src?",
+   "condition": "raw",
+   "text": "remember that my office is acme tower",
+   "secs": 0.5621,
+   "backend": "torch",
+   "task_id": "list-src"
+  },
+  {
+   "ask": "show me src/app.py",
+   "condition": "raw",
+   "text": "what is on my shopping list",
+   "secs": 0.3466,
+   "backend": "torch",
+   "task_id": "read-app"
+  },
+  {
+   "ask": "find ann in data/rows.csv",
+   "condition": "raw",
+   "text": "what meds did i take",
+   "secs": 0.2928,
+   "backend": "torch",
+   "task_id": "search-ann"
+  },
+  {
+   "ask": "create newdir",
+   "condition": "raw",
+   "text": "none",
+   "secs": 0.1,
+   "backend": "torch",
+   "task_id": "mkdir-newdir"
+  },
+  {
+   "ask": "put 1 in data/sub/one.txt",
+   "condition": "raw",
+   "text": "add odyssey to my reading list",
+   "secs": 0.3973,
+   "backend": "torch",
+   "task_id": "write-sub-one"
+  },
+  {
+   "ask": "rename bob to bob2 in data/rows.csv",
+   "condition": "raw",
+   "text": "remember that my bank is Santander",
+   "secs": 0.7115,
+   "backend": "torch",
+   "task_id": "edit-csv"
+  },
+  {
+   "ask": "read todo.md",
+   "condition": "raw",
+   "text": "none",
+   "secs": 0.0838,
+   "backend": "torch",
+   "task_id": "read-todo"
+  },
+  {
+   "ask": "read the file notes.txt",
+   "condition": "dsl",
+   "text": "remember that my doctor is Dr. House",
+   "secs": 0.0001,
+   "backend": "torch",
+   "task_id": "read-notes"
+  },
+  {
+   "ask": "list the files in the current directory",
+   "condition": "dsl",
+   "text": "add rice to my shopping list",
+   "secs": 0.0001,
+   "backend": "torch",
+   "task_id": "list-root"
+  },
+  {
+   "ask": "list the files in the data directory",
+   "condition": "dsl",
+   "text": "none",
+   "secs": 0.0001,
+   "backend": "torch",
+   "task_id": "list-data"
+  },
+  {
+   "ask": "tell me the size of notes.txt",
+   "condition": "dsl",
+   "text": "add oil to my shopping list",
+   "secs": 0.0001,
+   "backend": "torch",
+   "task_id": "stat-notes"
+  },
+  {
+   "ask": "find the line containing beta in notes.txt",
+   "condition": "dsl",
+   "text": "remember that my bank is Santander",
+   "secs": 0.0001,
+   "backend": "torch",
+   "task_id": "search-beta"
+  },
+  {
+   "ask": "show me data/rows.csv",
+   "condition": "dsl",
+   "text": "what books am i reading",
+   "secs": 0.0001,
+   "backend": "torch",
+   "task_id": "read-csv"
+  },
+  {
+   "ask": "make a directory called out",
+   "condition": "dsl",
+   "text": "add middlemacch to my reading list",
+   "secs": 0.0001,
+   "backend": "torch",
+   "task_id": "mkdir-out"
+  },
+  {
+   "ask": "create greeting.txt containing hello",
+   "condition": "dsl",
+   "text": "add milk to my shopping list",
+   "secs": 0.0001,
+   "backend": "torch",
+   "task_id": "write-greeting"
+  },
+  {
+   "ask": "add the line delta to notes.txt",
+   "condition": "dsl",
+   "text": "add detergent to my shopping list",
+   "secs": 0.0001,
+   "backend": "torch",
+   "task_id": "append-notes"
+  },
+  {
+   "ask": "change beta to BETA in notes.txt",
+   "condition": "dsl",
+   "text": "remember that my bank is Santander",
+   "secs": 0.0001,
+   "backend": "torch",
+   "task_id": "edit-beta"
+  },
+  {
+   "ask": "write x,y to data/new.csv",
+   "condition": "dsl",
+   "text": "what books am i reading",
+   "secs": 0.0001,
+   "backend": "torch",
+   "task_id": "write-csv"
+  },
+  {
+   "ask": "read empty.txt",
+   "condition": "dsl",
+   "text": "how much did i spend",
+   "secs": 0.0001,
+   "backend": "torch",
+   "task_id": "read-empty"
+  },
+  {
+   "ask": "is data a directory?",
+   "condition": "dsl",
+   "text": "none",
+   "secs": 0.0001,
+   "backend": "torch",
+   "task_id": "stat-data"
+  },
+  {
+   "ask": "find - [x] in todo.md",
+   "condition": "dsl",
+   "text": "none",
+   "secs": 0.0001,
+   "backend": "torch",
+   "task_id": "search-todo"
+  },
+  {
+   "ask": "mark every unchecked box in todo.md as checked",
+   "condition": "dsl",
+   "text": "add beowulf to my reading list",
+   "secs": 0.0001,
+   "backend": "torch",
+   "task_id": "edit-todo"
+  },
+  {
+   "ask": "create src/util.py containing def add(a, b): return a + b",
+   "condition": "dsl",
+   "text": "remember that my bank is Santander",
+   "secs": 0.0001,
+   "backend": "torch",
+   "task_id": "write-util"
+  },
+  {
+   "ask": "append - [ ] three to todo.md",
+   "condition": "dsl",
+   "text": "schedule a meeting with Ruth on thursday",
+   "secs": 0.0001,
+   "backend": "torch",
+   "task_id": "append-todo"
+  },
+  {
+   "ask": "what files are in src?",
+   "condition": "dsl",
+   "text": "remember that my office is acme tower",
+   "secs": 0.0001,
+   "backend": "torch",
+   "task_id": "list-src"
+  },
+  {
+   "ask": "show me src/app.py",
+   "condition": "dsl",
+   "text": "what is on my shopping list",
+   "secs": 0.0001,
+   "backend": "torch",
+   "task_id": "read-app"
+  },
+  {
+   "ask": "find ann in data/rows.csv",
+   "condition": "dsl",
+   "text": "what meds did i take",
+   "secs": 0.0001,
+   "backend": "torch",
+   "task_id": "search-ann"
+  },
+  {
+   "ask": "create newdir",
+   "condition": "dsl",
+   "text": "none",
+   "secs": 0.0001,
+   "backend": "torch",
+   "task_id": "mkdir-newdir"
+  },
+  {
+   "ask": "put 1 in data/sub/one.txt",
+   "condition": "dsl",
+   "text": "add odyssey to my reading list",
+   "secs": 0.0001,
+   "backend": "torch",
+   "task_id": "write-sub-one"
+  },
+  {
+   "ask": "rename bob to bob2 in data/rows.csv",
+   "condition": "dsl",
+   "text": "remember that my bank is Santander",
+   "secs": 0.0001,
+   "backend": "torch",
+   "task_id": "edit-csv"
+  },
+  {
+   "ask": "read todo.md",
+   "condition": "dsl",
+   "text": "none",
+   "secs": 0.0001,
+   "backend": "torch",
+   "task_id": "read-todo"
+  },
+  {
+   "ask": "read the file notes.txt",
+   "condition": "dsl_masked",
+   "text": "read odyssey to my reading list",
+   "secs": 0.8132,
+   "backend": "torch",
+   "task_id": "read-notes"
+  },
+  {
+   "ask": "list the files in the current directory",
+   "condition": "dsl_masked",
+   "text": "append soap to my shopping list",
+   "secs": 0.6934,
+   "backend": "torch",
+   "task_id": "list-root"
+  },
+  {
+   "ask": "list the files in the data directory",
+   "condition": "dsl_masked",
+   "text": "write me a meeting with Ravi on thursday",
+   "secs": 0.577,
+   "backend": "torch",
+   "task_id": "list-data"
+  },
+  {
+   "ask": "tell me the size of notes.txt",
+   "condition": "dsl_masked",
+   "text": "append on my shopping list pls for me pa",
+   "secs": 0.4843,
+   "backend": "torch",
+   "task_id": "stat-notes"
+  },
+  {
+   "ask": "find the line containing beta in notes.txt",
+   "condition": "dsl_masked",
+   "text": "read middlemarch to my reading list",
+   "secs": 0.4839,
+   "backend": "torch",
+   "task_id": "search-beta"
+  },
+  {
+   "ask": "show me data/rows.csv",
+   "condition": "dsl_masked",
+   "text": "write me \u0513 have i have hey hey is Maria",
+   "secs": 0.497,
+   "backend": "torch",
+   "task_id": "read-csv"
+  },
+  {
+   "ask": "make a directory called out",
+   "condition": "dsl_masked",
+   "text": "append pasta tonigg\u07f8't for me. noon ppe",
+   "secs": 0.7475,
+   "backend": "torch",
+   "task_id": "mkdir-out"
+  },
+  {
+   "ask": "create greeting.txt containing hello",
+   "condition": "dsl_masked",
+   "text": "append 62 dollars on taxi today at 4pm p",
+   "secs": 0.7002,
+   "backend": "torch",
+   "task_id": "write-greeting"
+  },
+  {
+   "ask": "add the line delta to notes.txt",
+   "condition": "dsl_masked",
+   "text": "append pasta to my shopping list",
+   "secs": 0.5535,
+   "backend": "torch",
+   "task_id": "append-notes"
+  },
+  {
+   "ask": "change beta to BETA in notes.txt",
+   "condition": "dsl_masked",
+   "text": "read beowulf to my reading list",
+   "secs": 0.4823,
+   "backend": "torch",
+   "task_id": "edit-beta"
+  },
+  {
+   "ask": "write x,y to data/new.csv",
+   "condition": "dsl_masked",
+   "text": "write me \u0513ist 15/12/26 dollars on gas p",
+   "secs": 0.4957,
+   "backend": "torch",
+   "task_id": "write-csv"
+  },
+  {
+   "ask": "read empty.txt",
+   "condition": "dsl_masked",
+   "text": "append apples to my shopping list",
+   "secs": 0.4089,
+   "backend": "torch",
+   "task_id": "read-empty"
+  },
+  {
+   "ask": "is data a directory?",
+   "condition": "dsl_masked",
+   "text": "list to my shopping list",
+   "secs": 0.3396,
+   "backend": "torch",
+   "task_id": "stat-data"
+  },
+  {
+   "ask": "find - [x] in todo.md",
+   "condition": "dsl_masked",
+   "text": "append 229 dollars for ticket today pls",
+   "secs": 0.4556,
+   "backend": "torch",
+   "task_id": "search-todo"
+  },
+  {
+   "ask": "mark every unchecked box in todo.md as checked",
+   "condition": "dsl_masked",
+   "text": "append pasta to my reading list",
+   "secs": 0.4165,
+   "backend": "torch",
+   "task_id": "edit-todo"
+  },
+  {
+   "ask": "create src/util.py containing def add(a, b): return a + b",
+   "condition": "dsl_masked",
+   "text": "read beowulf bananas as bought",
+   "secs": 0.4358,
+   "backend": "torch",
+   "task_id": "write-util"
+  },
+  {
+   "ask": "append - [ ] three to todo.md",
+   "condition": "dsl_masked",
+   "text": "stat is ont taxi",
+   "secs": 0.1593,
+   "backend": "torch",
+   "task_id": "append-todo"
+  },
+  {
+   "ask": "what files are in src?",
+   "condition": "dsl_masked",
+   "text": "read middlemarch to my reading list",
+   "secs": 0.4155,
+   "backend": "torch",
+   "task_id": "list-src"
+  },
+  {
+   "ask": "show me src/app.py",
+   "condition": "dsl_masked",
+   "text": "write - add it to the reading queue plsa",
+   "secs": 0.404,
+   "backend": "torch",
+   "task_id": "read-app"
+  },
+  {
+   "ask": "find ann in data/rows.csv",
+   "condition": "dsl_masked",
+   "text": "write me \u0513ist 15:55pm hey ibuprofen dos",
+   "secs": 0.4487,
+   "backend": "torch",
+   "task_id": "search-ann"
+  },
+  {
+   "ask": "create newdir",
+   "condition": "dsl_masked",
+   "text": "append pasta to my shopping list",
+   "secs": 0.385,
+   "backend": "torch",
+   "task_id": "mkdir-newdir"
+  },
+  {
+   "ask": "put 1 in data/sub/one.txt",
+   "condition": "dsl_masked",
+   "text": "append 129 dollars on taxi like you know",
+   "secs": 0.4243,
+   "backend": "torch",
+   "task_id": "write-sub-one"
+  },
+  {
+   "ask": "rename bob to bob2 in data/rows.csv",
+   "condition": "dsl_masked",
+   "text": "read beowulf to my reading list",
+   "secs": 0.3614,
+   "backend": "torch",
+   "task_id": "edit-csv"
+  },
+  {
+   "ask": "read todo.md",
+   "condition": "dsl_masked",
+   "text": "append a tanin to my reading list",
+   "secs": 0.4632,
+   "backend": "torch",
+   "task_id": "read-todo"
+  }
+ ]
+}
