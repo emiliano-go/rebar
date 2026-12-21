@@ -86,6 +86,15 @@ impl F16Cfg {
                     cfg.pool = true;
                     cfg.slow = true;
                 }
+                // Row-count-adaptive: every group in halves, masters kept so
+                // a call past the crossover can still run the f32 kernels.
+                "auto" | "adaptive" => {
+                    cfg.emb = true;
+                    cfg.blocks = true;
+                    cfg.pool = true;
+                    cfg.slow = true;
+                    cfg.keep_masters = true;
+                }
                 "mixed" | "priority" | "emb" | "embedding" => cfg.emb = true,
                 "blocks" | "trunk" => {
                     cfg.blocks = true;
