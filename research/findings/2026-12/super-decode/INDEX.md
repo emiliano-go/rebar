@@ -1514,3 +1514,13 @@ Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 refe
 - Rule: artifact if gap <0.05; not artifact if >=0.05. Gap is **0.0830** -> the shape effect persists at 4,800 steps (it was 0.0970 at 2,400). NOT a horizon artifact.
 - Combined LR picture: total decay gain 0.3984 at 4,800; of it, ~0.083 is schedule shape at equal average LR and ~0.315 is the lower average LR. CONDITIONAL on this MLP/corpus.
 - Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 135: byte-denoising paradigm (running)
+
+- New paradigm outside optimization/hierarchy: `dense_cos_noise` corrupts 10% of input bytes to id 0 during training (a denoising objective), evaluated on clean input. Arms dense_cos / dense_cos_noise in ONE run, 7 seeds, 2,400 steps; launched pid 614908 (denoise.json, denoise.log). Commands: py_compile exit 0; nohup launch.
+- Pre-registered same-run comparator dense_cos (3.2912): KEEP if >=0.05 better AND outside the spread; KILL if worse by >0.1 or inside the spread. Training claims remain conditional.
+- Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.19421: 20 references, 20 arXiv IDs (2612.03418 2611.33896 2611.30205 2611.19896 2611.19649).
+- No duplicate job.
