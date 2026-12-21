@@ -342,3 +342,5 @@ Everything else is falsified, unmeasured, or modeled only: 28 (bg_cap), 29/30 (a
 The decisive next measurement is unchanged: an instrumented batched serving loop reporting rows/step, per-token and end-to-end p99 (J1-J3).
 
 Cycle 23: servegate ran (reps=1, loaded). Its table starts at n=16 step 16, so n=8/n=24 are unavailable. Rows/s f32 vs f16: 1,229/1,925 (16), 1,760/2,444 (32), 3,101/2,312 (64) -> crossover ~46 rows, OUTSIDE the predicted (16,32): the linear cost model is flagged wrong for the switch point. One noisy non-interleaved run, so the crossover is only bounded to (32,64) and remains unresolved.
+
+Cycle 24: no rerun (host loaded; n=48 unsupported). servegate ratios f16/f32 are non-monotone (1.57, 1.39, 0.75, 1.07, 0.88 at 16/32/64/96/128), so the crossover is bounded to (16,64) and unresolved; the linear-model flag stands.
