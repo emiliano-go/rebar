@@ -533,6 +533,12 @@ fn main() {
             let max_new: usize = args.get(4).map(|v| v.parse().unwrap()).unwrap_or(16);
             fill(dump, cap, max_new);
         }
+        "cfg" => {
+            let dec = Decoder::load(dump).unwrap();
+            let c = dec.cfg;
+            println!("d={} layers={} heads={} hd={} window={} band={} tile={} cap={} levels={}",
+                c.d, c.layers, c.heads, c.hd, c.window, c.band, c.tile, c.cap, c.levels);
+        }
         "memrun" => {
             let sessions: usize = args[3].parse().unwrap();
             let cap: usize = args.get(4).map(|v| v.parse().unwrap()).unwrap_or(64);
