@@ -1,0 +1,200 @@
+[
+ {
+  "seed": "2611.12240",
+  "id": "2611.07654",
+  "title": "English Calibration Erodes Lithuanian in Expert-Pruned Mixture-of-Experts Language Models",
+  "date": "2026-11-05"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2610.41366",
+  "title": "What We Keep of What We Forget: Replacement Operators and Routing Semantics in Training-Free MoE Expert Pruning",
+  "date": "2026-10-30"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2610.38095",
+  "title": "Nemotron 3.5 Super and Lightning: Open, Efficient Mixture-of-Experts Hybrid Mamba-Transformer Models for Agentic AI",
+  "date": "2026-10-28"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2610.27913",
+  "title": "ACE-Compression: An Ability-Centric Evaluation of Compressed Large Language Models",
+  "date": "2026-10-20"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2610.15574",
+  "title": "The Fragility and Dynamics of LLM Pruning-Recovery Steps",
+  "date": "2026-10-11"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2610.15578",
+  "title": "Towards Robust Calibration Dataset for Domain-General Mixture of Experts Pruning",
+  "date": "2026-10-11"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2610.13982",
+  "title": "PRIME: Frequency-Aware Unified Pruning and Merging for MoE Compression",
+  "date": "2026-09-23"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2608.26676",
+  "title": "FOCUS & RePAIR: Mitigating Text Degeneration via Token-Level Guidance for Pruned Large Language Models",
+  "date": "2026-08-27"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2608.21693",
+  "title": "Benchmarking Composable Compression Techniques in Mixture-of-Experts LLMs",
+  "date": "2026-08-22"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2607.01444",
+  "title": "On the Utility and Factual Reliability of Pruned Mixture-of-Experts Models in the Biomedical Domain",
+  "date": "2026-07-01"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2606.17609",
+  "title": "The Benchmark Illusion: Pruned LLMs Can Pass Multiple Choice but Fail to Answer",
+  "date": "2026-06-16"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2606.03328",
+  "title": "Rethinking Calibration for High-Sparsity LLM Pruning: From Single Sources to Capability Coverage",
+  "date": "2026-06-02"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2604.04356",
+  "title": "REAM: Merging Improves Pruning of Experts in LLMs",
+  "date": "2026-04-06"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2603.02217",
+  "title": "Is Retraining-Free Enough? The Necessity of Router Calibration for Efficient MoE Compression",
+  "date": "2026-02-10"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2601.14050",
+  "title": "Understanding Multilingualism in Mixture-of-Experts LLMs: Routing Mechanism, Expert Specialization, and Layerwise Steering",
+  "date": "2026-01-20"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2512.20848",
+  "title": "Nemotron 3 Nano: Open, Efficient Mixture-of-Experts Hybrid Mamba-Transformer Model for Agentic Reasoning",
+  "date": "2025-12-23"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2512.09277",
+  "title": "Efficient MoE Serving in the Memory-Bound Regime: Balance Activated Experts, Not Tokens",
+  "date": "2025-12-10"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2510.27106",
+  "title": "Rating Roulette: Self-Inconsistency in LLM-As-A-Judge Frameworks",
+  "date": "2025-10-31"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2510.13999",
+  "title": "REAP the Experts: Why Pruning Prevails for One-Shot MoE compression",
+  "date": "2025-10-15"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2509.12464",
+  "title": "Reasoning Models Can be Accurately Pruned Via Chain-of-Thought Reconstruction",
+  "date": "2025-09-15"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2505.16538",
+  "title": "Mechanistic Understanding and Mitigation of Language Confusion in English-Centric Large Language Models",
+  "date": "2025-05-22"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2505.09388",
+  "title": "Qwen3 Technical Report",
+  "date": "2025-05-14"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2502.14305",
+  "title": "Scaling Down, Serving Fast: Compressing and Deploying Efficient LLMs for Recommendation Systems",
+  "date": "2025-02-20"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2411.15100",
+  "title": "XGrammar: Flexible and Efficient Structured Generation Engine for Large Language Models",
+  "date": "2024-11-22"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2410.17711",
+  "title": "Beware of Calibration Data for Pruning Large Language Models",
+  "date": "2024-10-23"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2410.08589",
+  "title": "Retraining-free Merging of Sparse MoE via Hierarchical Clustering",
+  "date": "2024-10-11"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2408.14398",
+  "title": "On the Limitations of Language-targeted Pruning: Investigating the Calibration Language Impact in Multilingual LLM Pruning",
+  "date": "2024-08-26"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2407.09141",
+  "title": "Accuracy is Not All You Need",
+  "date": "2024-07-12"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2407.03211",
+  "title": "How Does Quantization Affect Multilingual LLMs?",
+  "date": "2024-07-03"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2406.20052",
+  "title": "Understanding and Mitigating Language Confusion in LLMs",
+  "date": "2024-06-28"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2405.21060",
+  "title": "Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality",
+  "date": "2024-05-31"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2310.01334",
+  "title": "Merge, Then Compress: Demystify Efficient SMoE with Hints from Its Routing Policy",
+  "date": "2023-10-02"
+ },
+ {
+  "seed": "2611.12240",
+  "id": "2309.06180",
+  "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+  "date": "2023-09-12"
+ }
+]

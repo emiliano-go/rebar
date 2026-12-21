@@ -1109,3 +1109,86 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 2205.14135 | FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness | 2022-05-27 | C | 2612.16243 |
 | 2103.03874 | Measuring Mathematical Problem Solving With the MATH Dataset | 2021-03-05 | C | 2612.16243 |
 | 1706.03762 | Attention is All you Need | 2017-06-12 | C | 2612.16243 |
+
+## Cycle 16 fresh arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+36 new records from recent-only queries on MoE elision/offloading and weight streaming/bandwidth-bound inference plus certified views. Depth **A** = abstract screened.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2612.31103 | Joint Runtime Optimization of Expert Count and Precision for Efficient On-Device MoE Inference | 2026-12-18 | A | https://arxiv.org/abs/2612.31103 |
+| 2612.31146 | FlashTransducer: Memory-Efficient RNN-T with IO Awareness | 2026-12-18 | A | https://arxiv.org/abs/2612.31146 |
+| 2611.36848 | Accelerating Token-and-Duration Transducer ASR Inference: A Production Case Study of Parakeet TDT 0.6B | 2026-11-27 | A | https://arxiv.org/abs/2611.36848 |
+| 2611.36385 | Falcon: Fast, Lightweight, and Robust Cascade for Oracle-Efficient Semantic Filtering | 2026-11-26 | A | https://arxiv.org/abs/2611.36385 |
+| 2611.19101 | A predictive, per-engine energy roofline of the Apple Neural Engine | 2026-11-14 | A | https://arxiv.org/abs/2611.19101 |
+| 2611.15463 | Right Answers, Inconsistent Evidence: Source-Level Counterfactual Auditing of Large Audio-Language Models | 2026-11-11 | A | https://arxiv.org/abs/2611.15463 |
+| 2611.12240 | Prune, Don't Merge: Expert Compression of Mixture-of-Experts LLMs on Multilingual Production Tasks | 2026-11-09 | A | https://arxiv.org/abs/2611.12240 |
+| 2611.10316 | The World Model Planning Accelerator (WMPA): Hardware-Algorithm Co-Design for Embedded AI in Robotics | 2026-11-06 | A | https://arxiv.org/abs/2611.10316 |
+| 2611.07464 | FINCOSMOS: An Open-World Evaluation Paradigm for Agents in Finance | 2026-11-05 | A | https://arxiv.org/abs/2611.07464 |
+| 2611.04794 | Accelerating Offloading-Based MoE Inference by Interleaving Concurrent Requests | 2026-11-03 | A | https://arxiv.org/abs/2611.04794 |
+| 2611.05612 | Whiel: A Neurosymbolic Platform for Certified Relational Program Verification | 2026-11-03 | A | https://arxiv.org/abs/2611.05612 |
+| 2612.27248 | Compile-on-Read or Compile-on-Write? A Hybrid Context Graph for Agentic Retrieval | 2026-10-27 | A | https://arxiv.org/abs/2612.27248 |
+| 2610.37982 | Revision-Bound Evidence Cuts: Authenticated Queries and Contextual Witness Capacity | 2026-10-27 | A | https://arxiv.org/abs/2610.37982 |
+| 2610.37055 | Blindfold: Keeping the Audit Coin Secret from LLM Agents | 2026-10-27 | A | https://arxiv.org/abs/2610.37055 |
+| 2610.19474 | When Agent Memory Needs to Compute: Evidence Access and Executable Aggregation | 2026-10-14 | A | https://arxiv.org/abs/2610.19474 |
+| 2610.16484 | SLEM: Spectrum-Aware Latent Expert Merging | 2026-10-12 | A | https://arxiv.org/abs/2610.16484 |
+| 2610.15578 | Towards Robust Calibration Dataset for Domain-General Mixture of Experts Pruning | 2026-10-11 | A | https://arxiv.org/abs/2610.15578 |
+| 2610.12768 | Semantic Views: Certified Reuse of LLM Labels Across Semantic Queries | 2026-10-08 | A | https://arxiv.org/abs/2610.12768 |
+| 2610.09342 | Shared Low-rank Basis Factorization for Data-free Mixture-of-Experts Compression | 2026-10-07 | A | https://arxiv.org/abs/2610.09342 |
+| 2610.22377 | Memory Bandwidth, Not FLOPs: Profiling and Accelerating Query-Based Segmentation Decoders on Edge GPUs | 2026-09-29 | A | https://arxiv.org/abs/2610.22377 |
+| 2609.32456 | Seeing Parts, Reasoning about Worlds: Visual Inference under Partial Observation | 2026-09-26 | A | https://arxiv.org/abs/2609.32456 |
+| 2609.29067 | TileBench: A Controlled Benchmark for Performance Evaluation and Bottleneck Diagnosis of Tile-Based Programming Models | 2026-09-24 | A | https://arxiv.org/abs/2609.29067 |
+| 2609.30017 | Canopy: Exploiting Piecewise Smooth Tree Priors for Multi-Fidelity Bandits | 2026-09-24 | A | https://arxiv.org/abs/2609.30017 |
+| 2609.28693 | Progressive Skill Discovery as Access Control for Tool-Using LLM Agents: Structural Governance through Role-Scoped Capability Delivery | 2026-09-23 | A | https://arxiv.org/abs/2609.28693 |
+| 2609.01527 | Performance Characterization of SPEC CPU 2026 on AMD EPYC 9755 Processor | 2026-09-01 | A | https://arxiv.org/abs/2609.01527 |
+| 2609.01466 | Parsing the Stream: A Live Trace Model for Long-Horizon Agents and Their Observers | 2026-09-01 | A | https://arxiv.org/abs/2609.01466 |
+| 2608.21927 | Bi-EZP: LLM-Guided Bilevel Program Evolution for Ensemble Zero-Cost Proxy Discovery | 2026-08-22 | A | https://arxiv.org/abs/2608.21927 |
+| 2608.11181 | How to Verify Probabilistic Consistency of Predictive Models | 2026-08-11 | A | https://arxiv.org/abs/2608.11181 |
+| 2608.04454 | Beyond Global Routing Aggregation: Phase-Aware Expert Merging for MoE Vision-Language Models | 2026-08-05 | A | https://arxiv.org/abs/2608.04454 |
+| 2608.00860 | Kilobyte Models: Neural Networks as a Seed and a Quantized Latent | 2026-08-01 | A | https://arxiv.org/abs/2608.00860 |
+| 2607.24434 | DraftExpert: Expansion-Aware Self-Speculative Decoding for End-Device MoE Inference | 2026-07-27 | A | https://arxiv.org/abs/2607.24434 |
+| 2607.21985 | Unified Static-Dynamic Pruning for Efficient LLM Inference | 2026-07-24 | A | https://arxiv.org/abs/2607.21985 |
+| 2607.04735 | Identifiability of Relational Queries in Multi-View Pretraining | 2026-07-06 | A | https://arxiv.org/abs/2607.04735 |
+| 2607.01444 | On the Utility and Factual Reliability of Pruned Mixture-of-Experts Models in the Biomedical Domain | 2026-07-01 | A | https://arxiv.org/abs/2607.01444 |
+| 2607.00173 | TallyTrain: Communication-Efficient Federated Distillation | 2026-06-30 | A | https://arxiv.org/abs/2607.00173 |
+| 2607.24787 | SpecPrefetch: Parameter-Efficient Expert Prefetching for Sparse MoE Foundation Models | 2026-06-24 | A | https://arxiv.org/abs/2607.24787 |
+
+### Citation follow from cycle-16 seed (2611.12240 Prune, Don't Merge)
+
+33 references via Semantic Scholar; 10 recent, the rest cited background. Depth **C** = metadata screened.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2611.07654 | English Calibration Erodes Lithuanian in Expert-Pruned Mixture-of-Experts Language Models | 2026-11-05 | C* | 2611.12240 |
+| 2610.41366 | What We Keep of What We Forget: Replacement Operators and Routing Semantics in Training-Free MoE Expert Pruning | 2026-10-30 | C* | 2611.12240 |
+| 2610.38095 | Nemotron 3.5 Super and Lightning: Open, Efficient Mixture-of-Experts Hybrid Mamba-Transformer Models for Agentic AI | 2026-10-28 | C* | 2611.12240 |
+| 2610.27913 | ACE-Compression: An Ability-Centric Evaluation of Compressed Large Language Models | 2026-10-20 | C* | 2611.12240 |
+| 2610.15574 | The Fragility and Dynamics of LLM Pruning-Recovery Steps | 2026-10-11 | C* | 2611.12240 |
+| 2610.15578 | Towards Robust Calibration Dataset for Domain-General Mixture of Experts Pruning | 2026-10-11 | C* | 2611.12240 |
+| 2610.13982 | PRIME: Frequency-Aware Unified Pruning and Merging for MoE Compression | 2026-09-23 | C* | 2611.12240 |
+| 2608.26676 | FOCUS & RePAIR: Mitigating Text Degeneration via Token-Level Guidance for Pruned Large Language Models | 2026-08-27 | C* | 2611.12240 |
+| 2608.21693 | Benchmarking Composable Compression Techniques in Mixture-of-Experts LLMs | 2026-08-22 | C* | 2611.12240 |
+| 2607.01444 | On the Utility and Factual Reliability of Pruned Mixture-of-Experts Models in the Biomedical Domain | 2026-07-01 | C* | 2611.12240 |
+| 2606.17609 | The Benchmark Illusion: Pruned LLMs Can Pass Multiple Choice but Fail to Answer | 2026-06-16 | C | 2611.12240 |
+| 2606.03328 | Rethinking Calibration for High-Sparsity LLM Pruning: From Single Sources to Capability Coverage | 2026-06-02 | C | 2611.12240 |
+| 2604.04356 | REAM: Merging Improves Pruning of Experts in LLMs | 2026-04-06 | C | 2611.12240 |
+| 2603.02217 | Is Retraining-Free Enough? The Necessity of Router Calibration for Efficient MoE Compression | 2026-02-10 | C | 2611.12240 |
+| 2601.14050 | Understanding Multilingualism in Mixture-of-Experts LLMs: Routing Mechanism, Expert Specialization, and Layerwise Steering | 2026-01-20 | C | 2611.12240 |
+| 2512.20848 | Nemotron 3 Nano: Open, Efficient Mixture-of-Experts Hybrid Mamba-Transformer Model for Agentic Reasoning | 2025-12-23 | C | 2611.12240 |
+| 2512.09277 | Efficient MoE Serving in the Memory-Bound Regime: Balance Activated Experts, Not Tokens | 2025-12-10 | C | 2611.12240 |
+| 2510.27106 | Rating Roulette: Self-Inconsistency in LLM-As-A-Judge Frameworks | 2025-10-31 | C | 2611.12240 |
+| 2510.13999 | REAP the Experts: Why Pruning Prevails for One-Shot MoE compression | 2025-10-15 | C | 2611.12240 |
+| 2509.12464 | Reasoning Models Can be Accurately Pruned Via Chain-of-Thought Reconstruction | 2025-09-15 | C | 2611.12240 |
+| 2505.16538 | Mechanistic Understanding and Mitigation of Language Confusion in English-Centric Large Language Models | 2025-05-22 | C | 2611.12240 |
+| 2505.09388 | Qwen3 Technical Report | 2025-05-14 | C | 2611.12240 |
+| 2502.14305 | Scaling Down, Serving Fast: Compressing and Deploying Efficient LLMs for Recommendation Systems | 2025-02-20 | C | 2611.12240 |
+| 2411.15100 | XGrammar: Flexible and Efficient Structured Generation Engine for Large Language Models | 2024-11-22 | C | 2611.12240 |
+| 2410.17711 | Beware of Calibration Data for Pruning Large Language Models | 2024-10-23 | C | 2611.12240 |
+| 2410.08589 | Retraining-free Merging of Sparse MoE via Hierarchical Clustering | 2024-10-11 | C | 2611.12240 |
+| 2408.14398 | On the Limitations of Language-targeted Pruning: Investigating the Calibration Language Impact in Multilingual LLM Pruning | 2024-08-26 | C | 2611.12240 |
+| 2407.09141 | Accuracy is Not All You Need | 2024-07-12 | C | 2611.12240 |
+| 2407.03211 | How Does Quantization Affect Multilingual LLMs? | 2024-07-03 | C | 2611.12240 |
+| 2406.20052 | Understanding and Mitigating Language Confusion in LLMs | 2024-06-28 | C | 2611.12240 |
+| 2405.21060 | Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality | 2024-05-31 | C | 2611.12240 |
+| 2310.01334 | Merge, Then Compress: Demystify Efficient SMoE with Hints from Its Routing Policy | 2023-10-02 | C | 2611.12240 |
+| 2309.06180 | Efficient Memory Management for Large Language Model Serving with PagedAttention | 2023-09-12 | C | 2611.12240 |

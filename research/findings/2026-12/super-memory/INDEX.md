@@ -771,3 +771,56 @@ This is a MODELED serving result, not a new benchmark. It says the measured deco
 - The bottleneck form `max(...)` assumes perfect overlap; a real step may sum phases.
 - Pool elision costs quality (equal-mean KL .0155, top-1 .957), not modeled here.
 - Fresh ingestion is abstract-level and citation follow is reference-metadata level.
+
+---
+
+# Cycle 16 - same-configuration measurement: cheap pool elision does not compose
+
+Date 2026-12-21. The cycle-15 composition was modeled; this cycle re-measures the two levers in one harness.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan7.py`, exit 0: 36 new records, all submitted 2026-06-21..2026-12-21 (MoE elision/offloading, weight streaming/bandwidth-bound inference, certified views) in `fresh-ingest7.json`.
+- `python3 follow_refs7.py`, exit 0: 33 references from Prune, Don't Merge (2611.12240); 10 recent, the rest cited background (`citation-follow7.json`).
+
+## Measured: pool row packing vs pool elision, one configuration
+
+Command (repo root, one torch thread, CPU only):
+
+```
+TMPDIR=/data/agent-work/tmp .venv/bin/python \
+  research/testing/super-decode/pool-elision/pool_elision_bench.py \
+  --sections quality,speed --threads 1 \
+  --out /data/agent-work/wt-super-memory/research/findings/2026-12/super-memory/pool-elision-remeasure.json
+# exit 0
+```
+
+| Variant | KL | top-1 | e2e ms/tile | e2e speedup |
+|---|---|---|---|---|
+| full pool | - | - | 37.74 | 1.00x |
+| row-packed exact | **0** | **1.0000** | 35.97 | 1.05x |
+| equal mean routed 2 | **.015462** | **.9569** | **32.51** | **1.16x** |
+| distilled student h64 | .126441 | .8719 | 15.65 | 2.41x |
+| pool off | .191001 | .8200 | 13.93 | 2.71x |
+
+Composition of exact packing + cheap elision: 35.97 / 32.51 = **1.106x**. Pre-registered survive was >= 1.2x, kill < 1.1x. It is just above the kill line, so the strict verdict is **not survived / not promotable**; the cycle-15 modeled 1.35x is refuted.
+
+## What is still untested, and the exact blocker
+
+Band-level row packing (the 4.5x rowblock kernel) combined with pool elision in one binary is not measured. Blocker: the rowblock prototype is in `research/prototypes/super-decode/rust-dispatch` while the pool flags (`RB_POOL_GROUP`, `RB_MOE_BATCH`, `RB_SKIP`) live in the decoder build, and the equal-mean map exists only in the torch harness. Minimal code test: add `mean_routed2` to the rowblock prototype (or band packing to the torch harness), then rerun both arms in one process.
+
+## Code/Lean
+
+- Code: `pool_elision_bench.py` re-run, exit 0; `py_compile` on the new scan scripts exit 0.
+- Lean: `~/.elan/bin/lean Amdahl.lean`, Lean 4.37.1 core, exit 0 (one unused-variable warning). Adds `substitute_composition`: two speedups on the same component are bounded by `T / max s1 s2`, with the product `T / (s1*s2)` as the optimistic bound. No Lean GUI.
+
+## Reading
+
+Measured cheap elision buys 1.16x end to end, not 2x, and does not stack with exact packing. The 2.71x pool-off result is real but at KL .191 / top-1 .820, where quality is already gone. Spend the serving budget on band-level row packing and prefix admission, not pool elision. The LME-accuracy loop remains at its substrate wall (cycles 9-14); this cycle changes only the serving ranking.
+
+## Residual
+
+- Shared host; ratios within-run, absolute ms move.
+- Torch 64-byte-tile e2e loop, not the full serving path.
+- One cheap map; other maps have worse KL and no better speed.
+- Band packing x pool elision remains untested with the stated blocker.
