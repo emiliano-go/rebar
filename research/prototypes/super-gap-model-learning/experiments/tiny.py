@@ -213,7 +213,7 @@ class ByteLM(nn.Module):
                  engram=0, engram_buckets=1 << 15, engram_order=4, engram_base=131,
                  engram_kind="hash", engram_slots=256,
                  depth_gate=0, aux_state=0, mtp=1, seq=256, ternary=0, mtp_hier=0,
-                 loop=1):
+                 loop=1, workspace=0):
         super().__init__()
         self.d = d
         self.seq = seq
@@ -225,6 +225,15 @@ class ByteLM(nn.Module):
         self.loop = int(loop)
         if self.loop > 1:
             self.loop_emb = nn.Parameter(torch.zeros(d))
+        self.ws = int(workspace)
+        if self.ws:
+            # Causal prefix workspace: S latent slots hold a running linear-
+            # attention summary of the prefix; positions read it between passes.
+            self.ws_tokens = nn.Parameter(torch.randn(self.ws, d) * 0.02)
+            self.ws_k = nn.Linear(d, d, bias=False)
+            self.ws_v = nn.Linear(d, d, bias=False)
+            self.ws_q = nn.Linear(d, self.ws, bias=False)
+            self.ws_o = nn.Linear(d, d, bias=False)
         self.mem = nn.ModuleList([
             Engram(d, engram_order, engram_buckets, engram_base, engram_kind, engram_slots)
             for _ in range(layers)]) if engram else None
@@ -249,6 +258,21 @@ class ByteLM(nn.Module):
         elif isinstance(m, nn.Embedding):
             nn.init.normal_(m.weight, std=0.02)
 
+    def _workspace_read(self, x):
+        B, T, D = x.shape
+        q = self.ws_tokens[None]                      # (1,S,D)
+        k, v = self.ws_k(x), self.ws_v(x)              # (B,T,D)
+        sc = (q @ k.transpose(-1, -2)) / D ** 0.5      # (B,S,T)
+        # Causality is enforced by the prefix cumulative sum below, not by a
+        # mask on the score matrix: state_t = sum_{s<=t} u[:,:,s] v[s].
+        u = (sc - sc.max(-1, keepdim=True).values).exp()
+        kv = torch.einsum("bst,btd->btsd", u, v).cumsum(1)
+        z = u.cumsum(-1).transpose(1, 2)                # (B,T,S)
+        qr = self.ws_q(x)                              # (B,T,S)
+        num = torch.einsum("bts,btsd->btd", qr, kv)
+        den = torch.einsum("bts,bts->bt", qr, z).unsqueeze(-1) + 1e-6
+        return self.ws_o(num / den)
+
     def forward(self, ids, targets=None, aux=None):
         x = self.emb(ids)
         gates = []
@@ -259,6 +283,8 @@ class ByteLM(nn.Module):
                 if r == 0 and self.mem is not None:
                     x = self.mem[i](x, ids)
                 x = b(x)
+            if self.ws and r + 1 < self.loop:
+                x = x + self._workspace_read(x)
                 if b.depth_gate:
                     gates.append(torch.sigmoid(b.gate(x)).squeeze(-1))
         h = self.nf(x)

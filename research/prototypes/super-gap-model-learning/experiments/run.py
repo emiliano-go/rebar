@@ -873,7 +873,9 @@ def exp_stack_loop(args):
     seeds = [int(s) for s in args.seeds.split(",")]
     out = _load_prev("stack-loop.json")
     for name, kw in (("plain4", {"layers": 4}), ("loop4x2", {"layers": 4, "loop": 2}),
-                     ("plain8", {"layers": 8})):
+                     ("plain8", {"layers": 8}),
+                     ("loop4x2ws", {"layers": 4, "loop": 2, "workspace": 16}),
+                     ("plain4ws", {"layers": 4, "workspace": 16})):
         for seed in seeds:
             key = "%s_seed%d" % (name, seed)
             if key in out:
