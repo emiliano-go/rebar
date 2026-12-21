@@ -1,0 +1,735 @@
+{
+ "mode": "mixed",
+ "src": "/home/eclipse/Documents/GitHub/rebar/models/rebar-intent-v3d.pt.rs.bin",
+ "dst": "/data/agent-work/tmp/int8-work/weights-int8-mixed.rs.bin",
+ "tensors": 135,
+ "floats": 3079960,
+ "quantized_floats": 2681856,
+ "quantized_fraction": 0.8707437758931934,
+ "int8_bytes_plus_scales": 2741248,
+ "f32_bytes": 12319840,
+ "kept": [
+  "blocks.7.k_norm.weight",
+  "blocks.7.mlp.w1.weight",
+  "blocks.7.mlp.w2.weight",
+  "blocks.7.mlp.w3.weight",
+  "blocks.7.n1.weight",
+  "blocks.7.n2.weight",
+  "blocks.7.out.weight",
+  "blocks.7.q_norm.weight",
+  "blocks.7.qkv.weight",
+  "blocks.7.rope.inv",
+  "blocks.7.sg.bias",
+  "blocks.7.sg.weight",
+  "blocks.7.sink_k",
+  "blocks.7.sink_v",
+  "blocks.7.sq.weight",
+  "emb.weight",
+  "norm.weight",
+  "pc_head.weight",
+  "slow.read_proj.weight",
+  "slow.wk.weight",
+  "slow.wq.weight",
+  "slow.wv.weight"
+ ],
+ "per_tensor": [
+  {
+   "tensor": "blocks.0.mlp.w1.weight",
+   "dims": [
+    512,
+    128
+   ],
+   "rows": 512,
+   "cols": 128,
+   "amax": 0.1540081948041916,
+   "rel_l2": 0.004715178547605348
+  },
+  {
+   "tensor": "blocks.0.mlp.w2.weight",
+   "dims": [
+    128,
+    512
+   ],
+   "rows": 128,
+   "cols": 512,
+   "amax": 0.10596923530101776,
+   "rel_l2": 0.006234027089891898
+  },
+  {
+   "tensor": "blocks.0.mlp.w3.weight",
+   "dims": [
+    512,
+    128
+   ],
+   "rows": 512,
+   "cols": 128,
+   "amax": 0.14893874526023865,
+   "rel_l2": 0.00471309744550703
+  },
+  {
+   "tensor": "blocks.0.out.weight",
+   "dims": [
+    128,
+    128
+   ],
+   "rows": 128,
+   "cols": 128,
+   "amax": 0.14004014432430267,
+   "rel_l2": 0.004818256727208152
+  },
+  {
+   "tensor": "blocks.0.qkv.weight",
+   "dims": [
+    384,
+    128
+   ],
+   "rows": 384,
+   "cols": 128,
+   "amax": 0.18009330332279205,
+   "rel_l2": 0.005087920405893262
+  },
+  {
+   "tensor": "blocks.0.sink_k",
+   "dims": [
+    4,
+    4,
+    32
+   ],
+   "rows": 16,
+   "cols": 32,
+   "amax": 0.35650646686553955,
+   "rel_l2": 0.004888591096787298
+  },
+  {
+   "tensor": "blocks.0.sink_v",
+   "dims": [
+    4,
+    4,
+    32
+   ],
+   "rows": 16,
+   "cols": 32,
+   "amax": 0.17879192531108856,
+   "rel_l2": 0.004818147933098719
+  },
+  {
+   "tensor": "blocks.1.mlp.w1.weight",
+   "dims": [
+    512,
+    128
+   ],
+   "rows": 512,
+   "cols": 128,
+   "amax": 0.1640195995569229,
+   "rel_l2": 0.004888449466241002
+  },
+  {
+   "tensor": "blocks.1.mlp.w2.weight",
+   "dims": [
+    128,
+    512
+   ],
+   "rows": 128,
+   "cols": 512,
+   "amax": 0.11605105549097061,
+   "rel_l2": 0.00628680352575017
+  },
+  {
+   "tensor": "blocks.1.mlp.w3.weight",
+   "dims": [
+    512,
+    128
+   ],
+   "rows": 512,
+   "cols": 128,
+   "amax": 0.18246300518512726,
+   "rel_l2": 0.004852797292926353
+  },
+  {
+   "tensor": "blocks.1.out.weight",
+   "dims": [
+    128,
+    128
+   ],
+   "rows": 128,
+   "cols": 128,
+   "amax": 0.15385904908180237,
+   "rel_l2": 0.004987673793450105
+  },
+  {
+   "tensor": "blocks.1.qkv.weight",
+   "dims": [
+    384,
+    128
+   ],
+   "rows": 384,
+   "cols": 128,
+   "amax": 0.2066081464290619,
+   "rel_l2": 0.005213930776064566
+  },
+  {
+   "tensor": "blocks.1.sink_k",
+   "dims": [
+    4,
+    4,
+    32
+   ],
+   "rows": 16,
+   "cols": 32,
+   "amax": 0.33654698729515076,
+   "rel_l2": 0.0056905036959800795
+  },
+  {
+   "tensor": "blocks.1.sink_v",
+   "dims": [
+    4,
+    4,
+    32
+   ],
+   "rows": 16,
+   "cols": 32,
+   "amax": 0.16560231149196625,
+   "rel_l2": 0.0047288033362340364
+  },
+  {
+   "tensor": "blocks.2.mlp.w1.weight",
+   "dims": [
+    512,
+    128
+   ],
+   "rows": 512,
+   "cols": 128,
+   "amax": 0.1827513873577118,
+   "rel_l2": 0.004966231746924901
+  },
+  {
+   "tensor": "blocks.2.mlp.w2.weight",
+   "dims": [
+    128,
+    512
+   ],
+   "rows": 128,
+   "cols": 512,
+   "amax": 0.13062231242656708,
+   "rel_l2": 0.006629858232968056
+  },
+  {
+   "tensor": "blocks.2.mlp.w3.weight",
+   "dims": [
+    512,
+    128
+   ],
+   "rows": 512,
+   "cols": 128,
+   "amax": 0.1857534945011139,
+   "rel_l2": 0.004960336404005212
+  },
+  {
+   "tensor": "blocks.2.out.weight",
+   "dims": [
+    128,
+    128
+   ],
+   "rows": 128,
+   "cols": 128,
+   "amax": 0.17837896943092346,
+   "rel_l2": 0.005000150435897598
+  },
+  {
+   "tensor": "blocks.2.qkv.weight",
+   "dims": [
+    384,
+    128
+   ],
+   "rows": 384,
+   "cols": 128,
+   "amax": 0.18836772441864014,
+   "rel_l2": 0.00518111758341896
+  },
+  {
+   "tensor": "blocks.2.sink_k",
+   "dims": [
+    4,
+    4,
+    32
+   ],
+   "rows": 16,
+   "cols": 32,
+   "amax": 0.27990591526031494,
+   "rel_l2": 0.005783341477199327
+  },
+  {
+   "tensor": "blocks.2.sink_v",
+   "dims": [
+    4,
+    4,
+    32
+   ],
+   "rows": 16,
+   "cols": 32,
+   "amax": 0.13510993123054504,
+   "rel_l2": 0.004508532872492521
+  },
+  {
+   "tensor": "blocks.3.mlp.w1.weight",
+   "dims": [
+    512,
+    128
+   ],
+   "rows": 512,
+   "cols": 128,
+   "amax": 0.16792483627796173,
+   "rel_l2": 0.0049486603194164635
+  },
+  {
+   "tensor": "blocks.3.mlp.w2.weight",
+   "dims": [
+    128,
+    512
+   ],
+   "rows": 128,
+   "cols": 512,
+   "amax": 0.12482482939958572,
+   "rel_l2": 0.006520195858058062
+  },
+  {
+   "tensor": "blocks.3.mlp.w3.weight",
+   "dims": [
+    512,
+    128
+   ],
+   "rows": 512,
+   "cols": 128,
+   "amax": 0.16011638939380646,
+   "rel_l2": 0.004860716680385714
+  },
+  {
+   "tensor": "blocks.3.out.weight",
+   "dims": [
+    128,
+    128
+   ],
+   "rows": 128,
+   "cols": 128,
+   "amax": 0.16857297718524933,
+   "rel_l2": 0.004897691675087564
+  },
+  {
+   "tensor": "blocks.3.qkv.weight",
+   "dims": [
+    384,
+    128
+   ],
+   "rows": 384,
+   "cols": 128,
+   "amax": 0.21204015612602234,
+   "rel_l2": 0.005233369862647298
+  },
+  {
+   "tensor": "blocks.3.sink_k",
+   "dims": [
+    4,
+    4,
+    32
+   ],
+   "rows": 16,
+   "cols": 32,
+   "amax": 0.22543613612651825,
+   "rel_l2": 0.0053557007307611015
+  },
+  {
+   "tensor": "blocks.3.sink_v",
+   "dims": [
+    4,
+    4,
+    32
+   ],
+   "rows": 16,
+   "cols": 32,
+   "amax": 0.1396097093820572,
+   "rel_l2": 0.004235553236147144
+  },
+  {
+   "tensor": "blocks.3.sq.weight",
+   "dims": [
+    128,
+    128
+   ],
+   "rows": 128,
+   "cols": 128,
+   "amax": 0.15366804599761963,
+   "rel_l2": 0.00497246342708274
+  },
+  {
+   "tensor": "blocks.4.mlp.w1.weight",
+   "dims": [
+    512,
+    128
+   ],
+   "rows": 512,
+   "cols": 128,
+   "amax": 0.19166573882102966,
+   "rel_l2": 0.004857593220820172
+  },
+  {
+   "tensor": "blocks.4.mlp.w2.weight",
+   "dims": [
+    128,
+    512
+   ],
+   "rows": 128,
+   "cols": 512,
+   "amax": 0.11991140991449356,
+   "rel_l2": 0.00642825577359326
+  },
+  {
+   "tensor": "blocks.4.mlp.w3.weight",
+   "dims": [
+    512,
+    128
+   ],
+   "rows": 512,
+   "cols": 128,
+   "amax": 0.1613723784685135,
+   "rel_l2": 0.004840621421817443
+  },
+  {
+   "tensor": "blocks.4.out.weight",
+   "dims": [
+    128,
+    128
+   ],
+   "rows": 128,
+   "cols": 128,
+   "amax": 0.1444704681634903,
+   "rel_l2": 0.004741476411972896
+  },
+  {
+   "tensor": "blocks.4.qkv.weight",
+   "dims": [
+    384,
+    128
+   ],
+   "rows": 384,
+   "cols": 128,
+   "amax": 0.18672338128089905,
+   "rel_l2": 0.00521553740555275
+  },
+  {
+   "tensor": "blocks.4.sink_k",
+   "dims": [
+    4,
+    4,
+    32
+   ],
+   "rows": 16,
+   "cols": 32,
+   "amax": 0.13066688179969788,
+   "rel_l2": 0.005087523787258332
+  },
+  {
+   "tensor": "blocks.4.sink_v",
+   "dims": [
+    4,
+    4,
+    32
+   ],
+   "rows": 16,
+   "cols": 32,
+   "amax": 0.10980340093374252,
+   "rel_l2": 0.004490892542902289
+  },
+  {
+   "tensor": "blocks.5.mlp.w1.weight",
+   "dims": [
+    512,
+    128
+   ],
+   "rows": 512,
+   "cols": 128,
+   "amax": 0.17061789333820343,
+   "rel_l2": 0.0047865203342510165
+  },
+  {
+   "tensor": "blocks.5.mlp.w2.weight",
+   "dims": [
+    128,
+    512
+   ],
+   "rows": 128,
+   "cols": 512,
+   "amax": 0.11578567326068878,
+   "rel_l2": 0.006325178439176296
+  },
+  {
+   "tensor": "blocks.5.mlp.w3.weight",
+   "dims": [
+    512,
+    128
+   ],
+   "rows": 512,
+   "cols": 128,
+   "amax": 0.15432237088680267,
+   "rel_l2": 0.0047106158543126575
+  },
+  {
+   "tensor": "blocks.5.out.weight",
+   "dims": [
+    128,
+    128
+   ],
+   "rows": 128,
+   "cols": 128,
+   "amax": 0.1378278285264969,
+   "rel_l2": 0.004659300699503923
+  },
+  {
+   "tensor": "blocks.5.qkv.weight",
+   "dims": [
+    384,
+    128
+   ],
+   "rows": 384,
+   "cols": 128,
+   "amax": 0.18999235332012177,
+   "rel_l2": 0.00518846265630575
+  },
+  {
+   "tensor": "blocks.5.sink_k",
+   "dims": [
+    4,
+    4,
+    32
+   ],
+   "rows": 16,
+   "cols": 32,
+   "amax": 0.12930484116077423,
+   "rel_l2": 0.005196543335878614
+  },
+  {
+   "tensor": "blocks.5.sink_v",
+   "dims": [
+    4,
+    4,
+    32
+   ],
+   "rows": 16,
+   "cols": 32,
+   "amax": 0.09369555860757828,
+   "rel_l2": 0.004937666376666177
+  },
+  {
+   "tensor": "blocks.6.mlp.w1.weight",
+   "dims": [
+    512,
+    128
+   ],
+   "rows": 512,
+   "cols": 128,
+   "amax": 0.14705465734004974,
+   "rel_l2": 0.004655141158919184
+  },
+  {
+   "tensor": "blocks.6.mlp.w2.weight",
+   "dims": [
+    128,
+    512
+   ],
+   "rows": 128,
+   "cols": 512,
+   "amax": 0.09351430833339691,
+   "rel_l2": 0.005844419528476747
+  },
+  {
+   "tensor": "blocks.6.mlp.w3.weight",
+   "dims": [
+    512,
+    128
+   ],
+   "rows": 512,
+   "cols": 128,
+   "amax": 0.1426440328359604,
+   "rel_l2": 0.004571564882604266
+  },
+  {
+   "tensor": "blocks.6.out.weight",
+   "dims": [
+    128,
+    128
+   ],
+   "rows": 128,
+   "cols": 128,
+   "amax": 0.1437482386827469,
+   "rel_l2": 0.00454412614858678
+  },
+  {
+   "tensor": "blocks.6.qkv.weight",
+   "dims": [
+    384,
+    128
+   ],
+   "rows": 384,
+   "cols": 128,
+   "amax": 0.17727887630462646,
+   "rel_l2": 0.0051011695297547635
+  },
+  {
+   "tensor": "blocks.6.sink_k",
+   "dims": [
+    4,
+    4,
+    32
+   ],
+   "rows": 16,
+   "cols": 32,
+   "amax": 0.1499066948890686,
+   "rel_l2": 0.005719319813232729
+  },
+  {
+   "tensor": "blocks.6.sink_v",
+   "dims": [
+    4,
+    4,
+    32
+   ],
+   "rows": 16,
+   "cols": 32,
+   "amax": 0.10599731653928757,
+   "rel_l2": 0.004582343719637749
+  },
+  {
+   "tensor": "pool.routers.0.weight",
+   "dims": [
+    4,
+    128
+   ],
+   "rows": 4,
+   "cols": 128,
+   "amax": 0.13730597496032715,
+   "rel_l2": 0.004772933465332325
+  },
+  {
+   "tensor": "pool.routers.1.weight",
+   "dims": [
+    4,
+    128
+   ],
+   "rows": 4,
+   "cols": 128,
+   "amax": 0.13772669434547424,
+   "rel_l2": 0.005119432105130593
+  },
+  {
+   "tensor": "pool.routers.2.weight",
+   "dims": [
+    4,
+    128
+   ],
+   "rows": 4,
+   "cols": 128,
+   "amax": 0.16685877740383148,
+   "rel_l2": 0.005277952152197632
+  },
+  {
+   "tensor": "pool.routers.3.weight",
+   "dims": [
+    4,
+    128
+   ],
+   "rows": 4,
+   "cols": 128,
+   "amax": 0.17589828372001648,
+   "rel_l2": 0.005670649562328109
+  },
+  {
+   "tensor": "pool.routers.4.weight",
+   "dims": [
+    4,
+    128
+   ],
+   "rows": 4,
+   "cols": 128,
+   "amax": 0.16305199265480042,
+   "rel_l2": 0.0054490532502033595
+  },
+  {
+   "tensor": "pool.routers.5.weight",
+   "dims": [
+    4,
+    128
+   ],
+   "rows": 4,
+   "cols": 128,
+   "amax": 0.13503532111644745,
+   "rel_l2": 0.005234809316447694
+  },
+  {
+   "tensor": "pool.routers.6.weight",
+   "dims": [
+    4,
+    128
+   ],
+   "rows": 4,
+   "cols": 128,
+   "amax": 0.13925151526927948,
+   "rel_l2": 0.0052815176694692
+  },
+  {
+   "tensor": "pool.routers.7.weight",
+   "dims": [
+    4,
+    128
+   ],
+   "rows": 4,
+   "cols": 128,
+   "amax": 0.13299530744552612,
+   "rel_l2": 0.004736426856556074
+  },
+  {
+   "tensor": "pool.w1",
+   "dims": [
+    4,
+    128,
+    1024
+   ],
+   "rows": 512,
+   "cols": 1024,
+   "amax": 0.1266486495733261,
+   "rel_l2": 0.00805219885754295
+  },
+  {
+   "tensor": "pool.w2",
+   "dims": [
+    4,
+    512,
+    128
+   ],
+   "rows": 2048,
+   "cols": 128,
+   "amax": 0.06799990683794022,
+   "rel_l2": 0.0064871085992711805
+  },
+  {
+   "tensor": "slow.erase_g.weight",
+   "dims": [
+    128,
+    128
+   ],
+   "rows": 128,
+   "cols": 128,
+   "amax": 0.2468104362487793,
+   "rel_l2": 0.004770119990936469
+  },
+  {
+   "tensor": "slow.write_g.weight",
+   "dims": [
+    128,
+    128
+   ],
+   "rows": 128,
+   "cols": 128,
+   "amax": 0.2740986943244934,
+   "rel_l2": 0.005167236275684249
+  }
+ ]
+}

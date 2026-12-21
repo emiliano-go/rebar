@@ -1,0 +1,7 @@
+# load: 47.10 35.82 20.83 60/2191 1374717
+{"parity":"f32_avx2_rb8","ref":"f32_scalar","rows":1,"shard_rows":3008,"max_abs":0.000026703,"max_ulp":4352,"n_diff":2593,"n_total":3008}
+{"parity":"i8_fma_avx2_rb8","ref":"i8_scalar","rows":1,"shard_rows":3008,"max_abs":0.000004768,"max_ulp":1704,"n_diff":2546,"n_total":3008}
+{"parity":"i8_madd_avx2_rb8","ref":"i8_scalar","rows":1,"shard_rows":3008,"max_abs":0.283351898,"max_ulp":1971133145,"n_diff":3008,"n_total":3008}
+{"parity":"f32_avx2_rb8","ref":"f32_scalar","rows":128,"shard_rows":3008,"max_abs":0.000274658,"max_ulp":835584,"n_diff":335033,"n_total":385024}
+{"parity":"i8_fma_avx2_rb8","ref":"i8_scalar","rows":128,"shard_rows":3008,"max_abs":0.000122070,"max_ulp":107249,"n_diff":328803,"n_total":385024}
+{"parity":"i8_madd_avx2_rb8","ref":"i8_scalar","rows":128,"shard_rows":3008,"max_abs":1.527618408,"max_ulp":2023074145,"n_diff":385019,"n_total":385024}
