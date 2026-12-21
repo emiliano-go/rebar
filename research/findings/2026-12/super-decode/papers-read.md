@@ -2728,3 +2728,21 @@ Query: adaptive speculative decoding. Only recent ones are fresh; older are back
 | 2612.23918 | 2026-12-15 | fresh | SpeCo: Unifying Draft Model Training for Speculative Decoding |
 | 2612.21876 | 2026-12-14 | fresh | WETAP: Width-Entropy-Aware Token Tree with Probability-Depth Pruning for LLM Speculative Decoding |
 | 2612.19754 | 2026-12-12 | fresh | When Step-Level Gains Vanish: Serving Limits of Self-Speculative Decoding and Conditional Recurrence in a Hybrid Block-D |
+
+
+## Cycle 86 fresh ingestion (10 recent, 0 background)
+
+Query: speculative decoding multi-token (retried after one timeout). IDs and titles; abstracts in `data/arxiv-cycle86.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.26350 | 2026-12-16 | LoopFlash: Multi-Token Self-Drafting and History Reuse for Looped Language Models |
+| 2612.26162 | 2026-12-16 | Ocyroe: Learning and Verifying Draft Trees for Long-Horizon Speculative Decoding |
+| 2612.19421 | 2026-12-11 | Coherent Parallel Drafting for Speculative Decoding in Looped Language Models |
+| 2612.05507 | 2026-12-03 | VAI-1.3: Sovereign Vietnamese LLMs through Frontier-Scale Post-Training |
+| 2611.37561 | 2026-11-27 | DMTP: A Better First Token for Block Drafting via MTP |
+| 2611.34092 | 2026-11-25 | Improving Tail-Augmented Speculative Drafting with Hidden State Mixing and Gradient Detach |
+| 2611.33896 | 2026-11-25 | Looped Models are Fast Multi-Token Predictors |
+| 2611.28227 | 2026-11-20 | Feedback Shortcut: Speculative Decoding for Latent Feedback Transformers |
+| 2611.27554 | 2026-11-20 | Vega-Fafnir: Is Greedy Decoding the Same Decoding? Where Rounding Noise in Speculative Verification Comes From and What  |
+| 2611.25813 | 2026-11-19 | Efficient and Robust Drafting with Multi-Token Prediction |

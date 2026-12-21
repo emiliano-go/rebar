@@ -932,3 +932,14 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 
 - The script's generic verdict says KEEP vs dense, but the PRE-REGISTERED rule for this variant was against mtp_hier: KEEP if <=3.3235, KILL if >=3.4235 or inside the spread. 3.4269 >= 3.4235 -> **KILL**. The learned gate is 0.0534 BPB worse than the plain hierarchical coupling, so the gate variant is closed and mtp_hier (3.3735) remains the best training-time mechanism.
 - Fresh ingestion: the arXiv query timed out this cycle, so no new papers were recorded (residual). Citation follow could not run without a fresh source.
+
+
+---
+
+# Cycle 86: concatenated hierarchical head (running)
+
+- Mechanism `mtp_hier_cat`: the second-byte head takes `[h, first-byte logits]` instead of adding them (`Linear(96+v, v)`), so byte 2 can interact with the whole first-byte distribution rather than just its logit offset. Arms dense / mtp_hier_cat, 5 seeds, 2,400 steps; launched pid 218955 (mtp-hier-cat.json, mtp-hier-cat.log). Commands: py_compile exit 0; nohup launch.
+- Pre-registered comparator is mtp_hier (3.3735): KEEP if <=3.3235, KILL if >=3.4235 or inside the seed spread. The gate variant is not re-tested.
+- Fresh ingestion after one timeout retry: 10 recent (all within 6 months; 0 older background) recorded in papers-read (data/arxiv-cycle86.json).
+- Citation follow (Semantic Scholar): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649 2610.38822).
+- No duplicate job.
