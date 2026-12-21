@@ -1,0 +1,4 @@
+{"fast_exact":152/4096,"fast_max_diff":46769,"nibble_exact":4096/4096,"nibble_max_diff":0,"i16_exact":4096/4096,"i16_max_diff":0,"xmm_exact":4096/4096,"xmm_max_diff":0}
+{"scalar_ms":0.000025,"fast_ms":0.000002,"nibble_ms":0.000005,"i16_ms":0.000004,"nibble_vs_scalar":4.90,"nibble_vs_fast":0.44,"i16_vs_scalar":6.06,"i16_vs_fast":0.54,"i16_vs_nibble":1.24,"xmm_ms":0.000006,"xmm_vs_i16":0.73}
+sinks -135229900 33735541800 33261915700 33261915700 33261915700
+sinks -135229900 33735541800 33261915700
