@@ -599,8 +599,8 @@ _CONFIRM_HEADS_GENERIC = (
 )
 _CONFIRM_REPLIES = (
     "Reply **confirm** to go ahead, or **decline** to cancel.",
-    "Say **confirm** to do it, or **decline** to leave it.",
-    "**Confirm** to proceed - **decline** to back out.",
+    "Say **confirm** to go ahead, or **decline** to cancel.",
+    "**Confirm** to go ahead, or **decline** to cancel.",
 )
 
 
