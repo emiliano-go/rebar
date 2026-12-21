@@ -59,6 +59,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 from dataclasses import dataclass, field
 
 try:  # package import (normal)
@@ -108,6 +109,24 @@ AUTHORITY = {"reader": 3, "episodic": 3, "planned": 4, "aggregate": 5,
 MAX_VALUE = 300
 MAX_SUPPORT = 6
 
+#: Utterances that are writes, not questions: the harness teaches every mined
+#: fact through the same consumer entry point ("remember that my X is Y", then
+#: a bare "yes" when the write asks for confirmation).  Running the whole-
+#: archive views on them reads the archive to answer a statement, which cannot
+#: change the write and was 74% of the organ's answer-path invocations on the
+#: full-500 run.  They keep the base answer untouched.
+_TEACH_RE = re.compile(
+    r"^(?:remember|note|keep in mind|store|save|record|don't forget)\b", re.I)
+_CONFIRM = frozenset({"yes", "yes please", "ok", "okay", "confirm", "sure"})
+
+
+def is_teaching(question):
+    """Whether an utterance is an archive write rather than a question."""
+    q = str(question or "").strip()
+    if _TEACH_RE.match(q):
+        return True
+    return q.lower().rstrip(" .!") in _CONFIRM
+
 
 # ----------------------------------------------------------------- settings
 
@@ -121,8 +140,14 @@ def settings():
     raw = os.environ.get(ENV, "").strip().lower()
     if raw in ("", "0", "off", "none", "false"):
         return {"on": False, "views": frozenset()}
-    if raw in ("1", "on", "all", "true"):
+    if raw == "all":
         return {"on": True, "views": frozenset(VIEWS)}
+    if raw in ("1", "on", "true"):
+        # The measured default set, not every experimental view: ``episodic``
+        # and ``planned`` repeat work the reader already did and were 82% of
+        # the organ's in-process time (59+44 of 126 ms per call) while adding
+        # no selected answer on the full-500 run.  ``all`` still runs them.
+        return {"on": True, "views": frozenset(DEFAULT_VIEWS)}
     views = set()
     words = re.split(r"[,\s]+", raw)
     if words and words[0].startswith("only:"):
@@ -406,12 +431,17 @@ class Candidate:
     verdict: str = ""
     ok: bool = False
     checks: dict = field(default_factory=dict)
+    #: Every view that emitted this value (dedupe unions them).  More than
+    #: one is corroboration between decorrelated readings, which is the
+    #: signal the gate trusts when the verifier has nothing to say.
+    views: frozenset = frozenset()
 
     def key(self):
         return _key(self.value)
 
     def to_obj(self):
         return {"value": self.value, "view": self.view,
+                "views": sorted(self.views or {self.view}),
                 "confidence": round(self.confidence, 4),
                 "authority": self.authority,
                 "slots": sorted(self.slots), "support": self.support,
@@ -431,6 +461,8 @@ class Pool:
     views: dict = field(default_factory=dict)
     chosen: object = None
     reason: str = ""
+    #: Per-view wall time in milliseconds, for the trace only.
+    timing: dict = field(default_factory=dict)
 
     def base_value(self):
         if isinstance(self.base, tuple) and len(self.base) > 1:
@@ -446,6 +478,8 @@ class Pool:
                 "chosen": self.chosen.to_obj() if self.chosen else None,
                 "reason": self.reason,
                 "views": dict(self.views),
+                "timing_ms": dict(self.timing),
+                "total_ms": round(sum(self.timing.values()), 1),
                 "candidates": [c.to_obj() for c in self.candidates]}
 
 
@@ -458,7 +492,8 @@ def _mk(value, view, span=None, confidence=0.5, slots=frozenset(),
                      confidence=float(confidence),
                      authority=AUTHORITY.get(view, 1),
                      slots=frozenset(slots or {"any"}),
-                     detail=dict(detail or {}))
+                     detail=dict(detail or {}),
+                     views=frozenset({view}))
 
 
 def _span_text(span):
@@ -555,13 +590,8 @@ def _view_aggregate(q, L, ctx, base):
     """Cross-session aggregation over the whole archive, one candidate each."""
     if not _aggregate_shape(q):
         return []
-    turns = archive_turns(ctx)
+    turns, value, meta = _aggregate_once(q, ctx)
     if not turns:
-        return []
-    meta = {}
-    try:
-        value = aggregate_answer(q, turns, today=_today(), meta=meta)
-    except Exception:
         return []
     if not value or _refusal(value):
         return []
@@ -592,6 +622,34 @@ def _view_aggregate(q, L, ctx, base):
         # The agreement view (consensus) is the one that may.
         cand.authority = AUTHORITY["reader"]
     return [cand]
+
+
+def _aggregate_once(q, ctx):
+    """One whole-archive aggregate per question, shared by its consumers.
+
+    ``aggregate`` and ``consensus`` both ask the same question of the same
+    turn set, and the aggregation walks every turn several times (idf, the
+    ledger, the clusters).  The context is per case, so the cache cannot
+    carry an answer across cases.
+    """
+    cache = None
+    if isinstance(ctx, dict):
+        cache = ctx.setdefault("_mv_aggregate", {})
+        key = str(q or "")
+        if key in cache:
+            return cache[key]
+    turns = archive_turns(ctx)
+    meta = {}
+    value = None
+    if turns:
+        try:
+            value = aggregate_answer(q, turns, today=_today(), meta=meta)
+        except Exception:
+            value = None
+    out = (turns, value, meta)
+    if cache is not None:
+        cache[str(q or "")] = out
+    return out
 
 
 def _view_synthesis(q, L, ctx, base):
@@ -645,14 +703,9 @@ def _view_consensus(q, L, ctx, base):
     """
     if not _aggregate_shape(q):
         return []
-    turns = archive_turns(ctx)
+    turns, agg, meta = _aggregate_once(q, ctx)
     led = _ledger_index(ctx)
     if not turns or led is None:
-        return []
-    meta = {}
-    try:
-        agg = aggregate_answer(q, turns, today=_today(), meta=meta)
-    except Exception:
         return []
     if not agg:
         return []
@@ -1312,10 +1365,26 @@ def _score(cand, dem, base_cand):
              + 1.5 * match
              + 1.0 * (1.0 if cand.ok else 0.0)
              + 0.4 * min(cand.support, 3)
-             + 0.5 * cand.confidence)
+             + 0.5 * cand.confidence
+             + 0.6 * (1.0 if len(cand.views) >= 2 else 0.0)
+             + 0.5 * (1.0 if cand.verdict == "accept" else 0.0)
+             - 0.5 * (1.0 if cand.verdict == "reject" else 0.0))
     if base_cand is not None and cand.key() == base_cand.key():
         score += 0.6
     return score
+
+
+def _computed(cand):
+    """Whether a candidate stands on a checked computation, not a reading."""
+    return bool(cand.detail.get("verified_plan")
+                or cand.detail.get("derived")
+                or cand.detail.get("views_agree")
+                or (cand.view == "aggregate" and cand.detail.get("complete")))
+
+
+def _corroborated(cand):
+    """Two independent views emitted the same value."""
+    return len(cand.views) >= 2
 
 
 def select(pool, q, ctx):
@@ -1339,6 +1408,11 @@ def select(pool, q, ctx):
     # retrieved-window read, so only these views may displace an answer.
     # A single mention (ledger/state/role/span) can fill an abstention but
     # cannot outrank a value the reader already produced.
+    # Only whole-archive computations may displace an answer.  The verified
+    # plan was tried here and lost: on the full-500 run it was selected 62
+    # times for 13 gains and 13 losses, because a plan can be internally
+    # verified and still answer a different question than the one asked.
+    # Consensus is too rare to override on (4 selections, none correct).
     answer_overriders = {"aggregate", "synthesis"}
     fill_views = {"state", "planned", "aggregate", "synthesis", "consensus",
                   "elapsed"}
@@ -1350,6 +1424,15 @@ def select(pool, q, ctx):
             continue
         if not cand.ok:
             continue
+        match = _slot_match(cand, dem)
+        if match <= 0:
+            continue
+        # A verifier rejection is only survivable with corroboration or a
+        # checked computation behind the value: one unverified reading is
+        # exactly the kind of candidate that cost answers on the full run.
+        if (cand.verdict == "reject" and not _corroborated(cand)
+                and not _computed(cand)):
+            continue
         if (cand.view == "aggregate" and "consensus" in pool.views
                 and not pool.views.get("consensus")
                 and str(cand.detail.get("op") or "") in ("count", "sum",
@@ -1358,11 +1441,18 @@ def select(pool, q, ctx):
             # the verifier-noise crossover neither is trustworthy enough to
             # displace an answer, so the aggregate is demoted to trace only.
             continue
-        match = _slot_match(cand, dem)
         if base_status == "answer" and base_cand is not None:
             if cand.view not in answer_overriders:
                 continue
-            if not (match > 0 and cand.authority > base_cand.authority):
+            if not (cand.authority > base_cand.authority):
+                continue
+            # The right type where the base has the wrong one is a reason to
+            # replace even without corroboration; otherwise a bare reading
+            # must be corroborated or computed.
+            base_right_type = _type_match(base_value, dem)
+            if not (_corroborated(cand) or _computed(cand)
+                    or (not base_right_type
+                        and _type_match(cand.value, dem))):
                 continue
         else:
             # Filling an abstention is only worth it from a view whose value
@@ -1372,9 +1462,13 @@ def select(pool, q, ctx):
             # lost their correct refusal.
             if cand.view not in fill_views:
                 continue
-            if cand.authority < 2 or match <= 0:
+            if cand.authority < 2:
                 continue
             if not _type_match(cand.value, dem):
+                continue
+            if (cand.view in ("state", "elapsed")
+                    and not (_corroborated(cand) or _computed(cand)
+                             or cand.verdict == "accept")):
                 continue
         eligible.append(cand)
     if not eligible:
@@ -1412,11 +1506,13 @@ def _dedupe(cands):
         prev.support = max(prev.support, cand.support)
         prev.slots = frozenset(set(prev.slots) | set(cand.slots))
         prev.confidence = max(prev.confidence, cand.confidence)
+        prev.views = frozenset(set(prev.views) | set(cand.views))
         if cand.authority > prev.authority:
             # the stronger view's provenance wins, the weaker one's support
             # is retained as agreement
             cand.support = max(cand.support, prev.support)
             cand.slots = prev.slots
+            cand.views = prev.views
             by_key[key] = cand
     return list(by_key.values())
 
@@ -1437,12 +1533,17 @@ def build_pool(q, L, ctx, base=None):
         view = VIEW_TABLE.get(name)
         if view is None:
             continue
+        started = time.perf_counter()
         try:
             got = view(q, L, ctx, base) or []
             pool.views[name] = len(got)
         except Exception as why:  # one view never takes the answer path down
             pool.views[name] = "error: %s" % (str(why)[:120])
+            pool.timing[name] = round(
+                (time.perf_counter() - started) * 1000.0, 1)
             continue
+        pool.timing[name] = round(
+            (time.perf_counter() - started) * 1000.0, 1)
         cands.extend(c for c in got if c is not None)
     cands = _dedupe(cands)
     for cand in cands:
@@ -1450,6 +1551,14 @@ def build_pool(q, L, ctx, base=None):
             verify(cand, q, ctx)
         except Exception:
             cand.ok = bool(cand.support)
+        # Confidence is re-calibrated on what verification found, instead of
+        # staying the constant each view guessed for itself.
+        if cand.verdict == "accept":
+            cand.confidence = min(1.0, cand.confidence + 0.1)
+        elif cand.verdict == "reject":
+            cand.confidence = max(0.0, cand.confidence - 0.15)
+        cand.confidence = min(1.0, cand.confidence
+                              + 0.05 * (len(cand.views) - 1))
     pool.candidates = sorted(cands, key=lambda c: (-c.authority,
                                                    -c.confidence, c.view))
     return pool
@@ -1474,6 +1583,8 @@ def maybe_answer(q, L, ctx, base, depth=False):
     consumer's own answer, never a new failure mode.
     """
     if not enabled():
+        return base
+    if is_teaching(q):
         return base
     try:
         pool = build_pool(q, L, ctx, base)
