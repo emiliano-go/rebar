@@ -1245,3 +1245,13 @@ Fresh ingestion: recorded (6 recent). Citation follow: 2612.26350: 20 references
 - dense 7 seeds complete (mean 3.5494); mtp_hier3 4 seeds printed (3.3402 3.3355 3.3517 3.3121); dense_cos and mtp_hier3_cos not started -> NO verdict.
 - Rule (pending): KEEP the combination if it beats the better single arm (dense_cos 3.2921) by >=0.05 AND outside the spread.
 - Fresh ingestion: recorded (20 recent), using a broad cs.LG query to guarantee recent hits. Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 113: combination PARTIAL (pid 421486, 5 combo seeds left)
+
+- dense_cos 7 seeds complete: 3.3134 3.278 3.2659 3.2596 3.3014 3.3224 3.2979 -> mean 3.2912 (reproduces 3.2921)
+- mtp_hier3_cos 2 seeds: 3.3735 3.3354 -> mean 3.3545, currently WORSE than dense_cos by 0.063.
+- Strong indication: the two axes do NOT add - the LR schedule's gain dominates and the hierarchy does not stack on top of it. The rule (KEEP if the combination beats dense_cos 3.2921 by >=0.05 outside spread) is not met so far, but no verdict until all 7.
+- Fresh ingestion: recorded (20 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
