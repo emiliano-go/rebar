@@ -1,0 +1,175 @@
+{
+ "rows": 20,
+ "baseline_arg_matched": 18,
+ "baseline_arg_total": 20,
+ "baseline_arg_em": 0.9,
+ "span_arg_matched": 0,
+ "span_arg_total": 20,
+ "span_arg_em": 0.0,
+ "delta_pp": -90.0,
+ "reconstruction_exact": 0.0,
+ "reconstruction_byte_prefix": 0.451528384279476,
+ "avg_steps": 33.05,
+ "per_row": [
+  {
+   "name": "simple_0",
+   "exact": false,
+   "prefix": 30,
+   "target_len": 67,
+   "steps": 39,
+   "recon": "[{\"calculate_triangle_area\":{eth Flsun dan h2:dmyv\n\npt  peya\nt\npnfh"
+  },
+  {
+   "name": "simple_1",
+   "exact": false,
+   "prefix": 20,
+   "target_len": 33,
+   "steps": 14,
+   "recon": "[{\"math.factorial\":{sen lf f4dmln"
+  },
+  {
+   "name": "simple_2",
+   "exact": false,
+   "prefix": 16,
+   "target_len": 36,
+   "steps": 21,
+   "recon": "[{\"math.hypot\":{peee \n \n ln hlnec\nt\n"
+  },
+  {
+   "name": "simple_3",
+   "exact": false,
+   "prefix": 29,
+   "target_len": 50,
+   "steps": 22,
+   "recon": "[{\"algebra.quadratic_roots\":{shouiuuonsheth Masefe"
+  },
+  {
+   "name": "simple_4",
+   "exact": false,
+   "prefix": 30,
+   "target_len": 50,
+   "steps": 21,
+   "recon": "[{\"solve_quadratic_equation\":{eeeys0/ ao'p aly nh'"
+  },
+  {
+   "name": "simple_5",
+   "exact": false,
+   "prefix": 22,
+   "target_len": 62,
+   "steps": 42,
+   "recon": "[{\"solve_quadratic\":{fhtmuinnetiosnouiuuonsfose\n\nphsseeeee\n\n\n\n"
+  },
+  {
+   "name": "simple_6",
+   "exact": false,
+   "prefix": 21,
+   "target_len": 41,
+   "steps": 21,
+   "recon": "[{\"solve_quadratic\":{fhhe luen\n\ny\noshruiu"
+  },
+  {
+   "name": "simple_7",
+   "exact": false,
+   "prefix": 31,
+   "target_len": 58,
+   "steps": 30,
+   "recon": "[{\"calculate_circumference\":{stnmaeee\nyeth Slsedinl\nynff3d"
+  },
+  {
+   "name": "simple_8",
+   "exact": false,
+   "prefix": 27,
+   "target_len": 57,
+   "steps": 32,
+   "recon": "[{\"geometry.area_circle\":{e\npeth Ilmedinl\nynfp2:?took>\n a"
+  },
+  {
+   "name": "simple_9",
+   "exact": false,
+   "prefix": 36,
+   "target_len": 64,
+   "steps": 29,
+   "recon": "[{\"geometry.calculate_area_circle\":{Ilmeeinl\ndnff:dmivi\n.took>  "
+  },
+  {
+   "name": "simple_10",
+   "exact": false,
+   "prefix": 21,
+   "target_len": 55,
+   "steps": 36,
+   "recon": "[{\"calculate_area\":{nfftnec\nt\n ii e  ioecn \ne\ntose\ntloe"
+  },
+  {
+   "name": "simple_11",
+   "exact": false,
+   "prefix": 29,
+   "target_len": 52,
+   "steps": 24,
+   "recon": "[{\"calculate_triangle_area\":{s\nleth Frn \ntnfs2:dmdc\n"
+  },
+  {
+   "name": "simple_12",
+   "exact": false,
+   "prefix": 28,
+   "target_len": 54,
+   "steps": 27,
+   "recon": "[{\"geometry.circumference\":{sn ctneaeee\naeth Seeinl\n20"
+  },
+  {
+   "name": "simple_13",
+   "exact": false,
+   "prefix": 32,
+   "target_len": 93,
+   "steps": 62,
+   "recon": "[{\"calculate_area_under_curve\":{se fo'e, slom ma15aoola10 took>s ahteetes  Mru dmmiim mom e )"
+  },
+  {
+   "name": "simple_14",
+   "exact": false,
+   "prefix": 27,
+   "target_len": 68,
+   "steps": 43,
+   "recon": "[{\"calculate_derivative\":{n foe llndhiosss0e\n/p+h1ps1a2 tOok>  jhtek"
+  },
+  {
+   "name": "simple_15",
+   "exact": false,
+   "prefix": 19,
+   "target_len": 77,
+   "steps": 63,
+   "recon": "[{\"integrate\":{pe dbmilm\nuoe sehse foom mer3r 1aodlam3a0aar phe lonch\no\n\nhoad"
+  },
+  {
+   "name": "simple_16",
+   "exact": false,
+   "prefix": 26,
+   "target_len": 84,
+   "steps": 60,
+   "recon": "[{\"calculus.derivative\":{in foe llndhiosss1e,/st 1orda1.took>  jhtektem  \n\n oeo oe 1"
+  },
+  {
+   "name": "simple_17",
+   "exact": false,
+   "prefix": 24,
+   "target_len": 55,
+   "steps": 33,
+   "recon": "[{\"get_prime_factors\":{infc65\ntoo >\n arr hlinnstote n \n"
+  },
+  {
+   "name": "simple_18",
+   "exact": false,
+   "prefix": 35,
+   "target_len": 53,
+   "steps": 19,
+   "recon": "[{\"number_analysis.prime_factors\":{r\ns2/  \n \ntomk>  m"
+  },
+  {
+   "name": "simple_19",
+   "exact": false,
+   "prefix": 14,
+   "target_len": 36,
+   "steps": 23,
+   "recon": "[{\"math.gcd\":{cuoat  \n lhoooedseee \n"
+  }
+ ]
+}
