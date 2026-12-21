@@ -1,0 +1,36 @@
+### mixed 48 int + 48 bg cap 64 batch
+== mixed int=48 bg=48 cap=64 batch
+requests=96 steps=110 rows=5981 decode_rows=1421 prefill_rows=4560 admitted=96 finished=96 emitted=1517
+rows_per_step=54.37 rows_per_s=1605 decode_per_step=12.92 max_rows=64
+wall_s=3.728 cpu_s=3.401 cores=0.91 tokens_per_s=407.0
+rows_hist 1:1 2:1 5:1 6:1 9:1 11:2 14:1 15:1 16:1 18:1 19:1 21:1 22:2 27:1 40:1 56:24 57:2 58:1 59:1 60:2 61:1 62:1 64:61
+decode_hist 0:24 1:3 2:2 3:1 4:2 5:2 6:2 9:4 11:3 13:1 14:2 15:3 16:6 17:3 18:8 19:5 20:9 21:12 22:8 23:8 24:2
+max_waiting=32 steps_with_queue=85 max_int_sessions=25 max_bg_sessions=39
+step_us n=110 p50=33702 p90=41912 p99=52096 max=58910
+token_us n=1421 p50=34384 p90=43016 p99=52173 max=52361
+token_int_us n=720 p50=32220 p90=41503 p99=52356 max=52361
+token_bg_us n=701 p50=36522 p90=43379 p99=52172 max=52357
+ttft_us n=96 p50=2409146 p90=3365670 p99=3475299 max=3497871
+e2e_us n=96 p50=2941380 p90=3673595 p99=3723146 max=3727476
+ttft_int_us n=48 p50=2729970 p90=3424288 p99=3497871 max=3497871
+e2e_int_us n=48 p50=3233138 p90=3700981 p99=3727476 max=3727476
+ttft_bg_us n=48 p50=2028410 p90=2941515 p99=3265531 max=3265531
+e2e_bg_us n=48 p50=2622529 p90=3328321 p99=3629543 max=3629543
+### mixed 48 int + 48 bg cap 64 serial
+== mixed int=48 bg=48 cap=64 serial
+requests=96 steps=5981 rows=5981 decode_rows=1421 prefill_rows=4560 admitted=96 finished=96 emitted=1517
+rows_per_step=1.00 rows_per_s=235 decode_per_step=0.24 max_rows=1
+wall_s=25.502 cpu_s=23.230 cores=0.91 tokens_per_s=59.5
+rows_hist 1:5981
+decode_hist 0:4560 1:1421
+max_waiting=0 steps_with_queue=0 max_int_sessions=48 max_bg_sessions=48
+step_us n=5981 p50=3961 p90=6513 p99=9899 max=18314
+token_us n=1421 p50=300808 p90=421684 p99=763434 max=917983
+token_int_us n=720 p50=312851 p90=418523 p99=763434 max=915858
+token_bg_us n=701 p50=279478 p90=428656 p99=748632 max=917983
+ttft_us n=96 p50=18997877 p90=23835247 p99=24263479 max=24306867
+e2e_us n=96 p50=23535926 p90=25402981 p99=25491134 max=25502240
+ttft_int_us n=48 p50=18997877 p90=23745881 p99=24263479 max=24263479
+e2e_int_us n=48 p50=23535926 p90=25361756 p99=25491134 max=25491134
+ttft_bg_us n=48 p50=19208455 p90=23798981 p99=24306867 max=24306867
+e2e_bg_us n=48 p50=23585142 p90=25389443 p99=25502240 max=25502240
