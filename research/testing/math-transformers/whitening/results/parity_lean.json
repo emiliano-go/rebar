@@ -1,0 +1,16 @@
+{
+ "psd_feature_identity_max_abs_err": 1.1546319456101628e-14,
+ "psd_feature_identity_pass": true,
+ "psd_read_equals_squared_kernel_max_abs_err": 0.00054931640625,
+ "psd_read_equals_squared_kernel_pass": true,
+ "interference_bound_min_slack": 3.75739094655027,
+ "interference_bound_pass": true,
+ "A_anisotropic": 2.020991425081855,
+ "A_whitened": 1.0033609621819803,
+ "A_whitened_unridged": 1.0,
+ "A_isotropic": 1.0,
+ "anisotropy_ge_one_pass": true,
+ "whitening_attains_isotropic_pass": true,
+ "whitening_with_ridge_below_1pct_pass": true,
+ "isotropic_equals_one_pass": true
+}

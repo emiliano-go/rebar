@@ -1,0 +1,50 @@
+{
+ "arm": "base",
+ "seed": 0,
+ "steps": 1000,
+ "batch": 2,
+ "seq": 128,
+ "lr": 0.0001,
+ "temp_lr": null,
+ "layers": 8,
+ "heads": 4,
+ "head_dim": 32,
+ "params": 3079826,
+ "corpus_train_bytes": 19595917,
+ "corpus_val_bytes": 420740,
+ "eval": {
+  "val_ce": 1.5152218788862228,
+  "train_window_ce": 1.3157813102006912,
+  "final_train_loss": 1.3950595033168793,
+  "val_bpb": 2.1860030905156114,
+  "val_ppl": 4.550430659331059
+ },
+ "trajectory": [
+  {
+   "step": 0,
+   "val_ce": 11.142780661582947,
+   "train_loss": null
+  },
+  {
+   "step": 250,
+   "val_ce": 1.8146435767412186,
+   "train_loss": 1.9130326008796692
+  },
+  {
+   "step": 500,
+   "val_ce": 1.6243293434381485,
+   "train_loss": 1.871817352771759
+  },
+  {
+   "step": 750,
+   "val_ce": 1.5506370216608047,
+   "train_loss": 1.6055737566947936
+  },
+  {
+   "step": 1000,
+   "val_ce": 1.5152218788862228,
+   "train_loss": 1.3950595033168793
+  }
+ ],
+ "seconds": 409.1543517112732
+}
