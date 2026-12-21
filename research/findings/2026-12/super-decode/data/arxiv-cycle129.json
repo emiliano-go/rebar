@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.30224",
+  "title": "Small Coding Agents Fail at the Edit, Not the Search: An Error Budget for Gemma 4 on Grader-Faithful Software Tasks",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.28330",
+  "title": "FaithKV: Diagnosing and Mitigating Faithfulness Collapse in Heterogeneous KV-Cache Collaboration",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28037",
+  "title": "How Much Can Small Language Models Learn on the Job? Measuring the Learning Potential of Notes, Retrieval and LoRA for Tool Use",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.25092",
+  "title": "Tokenizer Choice and the Measured AdamW--SGD Gap in Small Language Models",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.23323",
+  "title": "Fewer Flags, More Silent Failures: Verifier-Guided Repair Shifts Risk onto the Human Reviewer of SLM-Written Clinical Workflows",
+  "published": "2026-12-14"
+ },
+ {
+  "id": "2612.22896",
+  "title": "Where Zero Coverage Stops Binding: Single-Shot Routing from 0.27B to 4.3B",
+  "published": "2026-12-14"
+ },
+ {
+  "id": "2612.21021",
+  "title": "State Tracking and Decision Reliability in Small Language Models: Evidence from Multi-Turn Graph Tasks",
+  "published": "2026-12-13"
+ },
+ {
+  "id": "2612.17860",
+  "title": "CHARMED: Coordinating Harnesses and Agentic Retrieval for Medication Recommendation",
+  "published": "2026-12-11"
+ },
+ {
+  "id": "2612.17576",
+  "title": "Lightweight Transformer Autoencoders Efficiently Compress 3D Molecular Structures",
+  "published": "2026-12-10"
+ },
+ {
+  "id": "2612.16213",
+  "title": "Early Hallucination Detection in Small Language Models via Confidence Trajectories",
+  "published": "2026-12-10"
+ },
+ {
+  "id": "2612.14239",
+  "title": "Knack: Sample-Efficient On-the-Job Learning for Fixed-Option and Ranking Tasks",
+  "published": "2026-12-09"
+ },
+ {
+  "id": "2612.12682",
+  "title": "Adaptive SLM-Based Guardrails via Hybrid Loss LoRA Fine-tuning for Adversarial Robustness",
+  "published": "2026-12-08"
+ },
+ {
+  "id": "2612.07314",
+  "title": "Watching the Forward Pass: Planted Sparse Payloads under Weight Audits, Excision and a Runtime Activation Monitor in Small Language Models",
+  "published": "2026-12-04"
+ },
+ {
+  "id": "2612.05231",
+  "title": "When Does Fine-Tuning Overtake Prompting? An Accuracy and Cost Analysis of Small Language Models on Narrow Tasks",
+  "published": "2026-12-03"
+ },
+ {
+  "id": "2612.04106",
+  "title": "Multi-Task Post-Training of Small Language Models for Industrial Job-Person Matching: From SFT Cold-Start to Reinforcement Learning",
+  "published": "2026-12-02"
+ },
+ {
+  "id": "2612.02766",
+  "title": "Predicting End-to-End Fine-Tuning Time for Generative Language Models",
+  "published": "2026-12-01"
+ },
+ {
+  "id": "2612.01303",
+  "title": "Verified Numerics from Natural Language: Teaching a Small Language Model to Write Groundwater-Flow Solvers",
+  "published": "2026-12-01"
+ },
+ {
+  "id": "2612.01130",
+  "title": "Benchmarking Small Language Models for Legal Retrieval-Augmented Generation: Structural Validity, Citation Compliance, and Inference Efficiency",
+  "published": "2026-12-01"
+ },
+ {
+  "id": "2612.00967",
+  "title": "The Slippery Slope: Dose-Controlled Measurement of Reward-Gaming Behavior in a Small Language Model",
+  "published": "2026-12-01"
+ },
+ {
+  "id": "2611.41293",
+  "title": "Knowing is not using: how training shapes the memory of a learned policy",
+  "published": "2026-11-30"
+ }
+]

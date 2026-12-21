@@ -1431,3 +1431,26 @@ Fresh ingestion: recorded (6 recent). Citation follow: 2612.26350: 20 references
 - Rule: KEEP if >=0.05 better AND outside spread. Label smoothing is 0.1118 WORSE -> **KILL**.
 - Standing: LR decay (3.2912) is the only training axis that survived; weight decay, warmup, orthogonal init, batch order and label smoothing are all killed around it. All of these training-time results remain CONDITIONAL on this MLP/corpus (the realistic tiny campaign did not reproduce them).
 - Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 129: closing synthesis of the training-time search
+
+**Surviving, CONDITIONAL results (small MLP, 37 KB doc-held-out corpus):**
+- LR decay (linear to 0): 3.2912 at 2,400 steps (-0.2575 vs dense) and 3.4405 at 4,800 (-0.3984); the gain grows with horizon.
+- 3-byte additive hierarchical chain: 3.3458 (-0.2029), 7 seeds, spread .0739.
+- They do NOT combine: mtp_hier3_cos 3.3514 is 0.0602 worse than dense_cos alone.
+- Killed around them: weight decay (+.8179), warmup (+.2575), orthogonal init (+.2527), batch order (+.1129), label smoothing (+.1118), learned gate, concat, delta target, third-byte weight 0.5, low-rank head, 4-byte chain.
+
+**Why conditional:** a realistic tiny-transformer campaign (d96/3L, corpus2604, doc-heldout) did not reproduce MTP/hierarchy gains and found ternary QAT a ~15% tax; dense already used cosine LR there. These are corpus/scale effects, not general mechanisms.
+
+**Robust decode/serving results (measured on the real decoder, independent of training):**
+- Multi-row serving in the real loop: 384 -> 2,680 rows/s (7.0x), rows/step 1.0 -> 48.3, p99 13.96 s -> 1.91 s; mixed 48+48 6.8x.
+- Kernel row curve: 16:4.18, 32:5.96, 64:10.10, 128:22.32 ms (throughput peak at 64; quadratic peak ~69).
+- f16: 2.45x at 1 thread, 3.0-3.5x decode in the per-band test, but 0.71x saturation with multi-row.
+- Integer-dot kernel 2.05x but integrated 0.40x (closed); row-parallel attention killed; prefix restore 1,991-5,363x cheaper than prefill.
+
+**Next:** support real-arm LR transfer via e4ebebfd. Reopen the training search only for a genuinely new paradigm (not another tweak around LR/MTP), with a pre-registered same-run comparator and the conditional caveat stated up front.
+
+Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
