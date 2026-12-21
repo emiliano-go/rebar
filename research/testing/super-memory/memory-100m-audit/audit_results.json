@@ -1,0 +1,82 @@
+{
+ "ple_table_inert": {
+  "max_logit_diff": 0.0,
+  "changed_rows": 65536,
+  "table_params": 65536,
+  "table_bytes": 811128,
+  "ple_used_in_forward": false
+ },
+ "collisions": {
+  "65536": {
+   "2": {
+    "unique_ngrams": 3339,
+    "unique_hashes": 3311,
+    "collision_fraction": 0.008385744234800874
+   },
+   "3": {
+    "unique_ngrams": 19343,
+    "unique_hashes": 16773,
+    "collision_fraction": 0.13286460218166773
+   }
+  },
+  "1048576": {
+   "2": {
+    "unique_ngrams": 3339,
+    "unique_hashes": 3311,
+    "collision_fraction": 0.008385744234800874
+   },
+   "3": {
+    "unique_ngrams": 19343,
+    "unique_hashes": 19140,
+    "collision_fraction": 0.010494752623688153
+   }
+  }
+ },
+ "arms": {
+  "ple": {
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "bpc": [],
+   "n": 0,
+   "mean": null,
+   "sd": null,
+   "active": 53530890,
+   "table_bytes": 67108864,
+   "flops": 1449792880640,
+   "tokens_per_seed": 1638400
+  },
+  "dense": {
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "bpc": [],
+   "n": 0,
+   "mean": null,
+   "sd": null,
+   "active": 57637150,
+   "table_bytes": 0,
+   "flops": 1416490598400.0,
+   "tokens_per_seed": 1638400
+  },
+  "dense2x": {
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "bpc": [],
+   "n": 0,
+   "mean": null,
+   "sd": null,
+   "active": 98635520,
+   "table_bytes": 0,
+   "flops": 2424066539520.0,
+   "tokens_per_seed": 1638400
+  }
+ }
+}
