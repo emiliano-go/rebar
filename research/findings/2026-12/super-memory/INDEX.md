@@ -1352,3 +1352,43 @@ Question-conditioned conditional memory is killed for both raw n-gram and typed 
 - One candidate extractor, one shuffle seed, 500 rows.
 - The type prior is kept in the control by design; a stricter control that also shuffles the type would test less.
 - No model was run.
+
+---
+
+# Cycle 29 - exact entity-attribute slot keying: KILLED
+
+Date 2026-12-21.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan20.py`, exit 0: 26 new records, all submitted 2026-06-21..2026-12-21 (relational/table/structured memory, certified views) in `fresh-ingest20.json`.
+- `follow_refs20.py`, exit 0: 24 references from index-free memory (2611.25123); 1 recent (`citation-follow20.json`).
+
+## Measured: exact slot keying
+
+Command: `python3 slot_key_probe.py`, exit 0, 6.8 s, 500 rows (240 with a parseable entity-verb slot).
+
+Table key `(subject head, verb)`, value `object phrase`. Query with the question's `(entity, verb)`. Control: same verb, entity replaced by a random subject head from the same row's table, so the control cannot share the row-specific entity signal.
+
+| Metric | Value |
+|---|---|
+| n with slots | 240 |
+| r@1 / r@5 / r@10 | .0083 / .0208 / .0208 |
+| control r@10 | .0250 |
+| margin | **-.0042** |
+| survive (r@10 >= .20 and margin >= .10) | false |
+| kill (margin < .05) | **true** |
+
+## Reading
+
+The control cannot share the signal, and the method still loses: r@10 .021 is far below the fused pool .178 and below its own control. The failure is slot extraction and coverage (only 240/500 rows parse, and the table is sparse/noisy), not control design. The keying family is closed. A future relational-memory attempt needs a reliable parser, which is the same semantic-extraction wall as the earlier event probes, not a new keying trick.
+
+## Lean
+
+`~/.elan/bin/lean SlotKey.lean`, Lean 4.37.1 core, exit 0. Proves `lookup_cons_self` and `lookup_nil_of_forall`: a query key that matches no table key retrieves nothing - the invariant the control relies on. No Lean GUI.
+
+## Residual
+
+- Slot extraction is a hand-written noun/verb heuristic; a parser could change coverage.
+- One control seed, 240 rows with slots.
+- The table stores surface object phrases; no normalization beyond stemming.

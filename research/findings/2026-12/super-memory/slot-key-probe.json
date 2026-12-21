@@ -1,0 +1,13 @@
+{
+ "summary": {
+  "n": 240,
+  "r1": 0.0083,
+  "r5": 0.0208,
+  "r10": 0.0208,
+  "control_r10": 0.025,
+  "margin": -0.0042,
+  "baseline_fused_pool": 0.178,
+  "survive": false,
+  "kill": true
+ }
+}

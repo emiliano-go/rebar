@@ -2012,3 +2012,67 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 2005.11401 | Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks | 2020-05-22 | C | 2608.00311 |
 | 2004.12832 | ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT | 2020-04-27 | C | 2608.00311 |
 | 1809.09600 | HotpotQA: A Dataset for Diverse, Explainable Multi-hop Question Answering | 2018-09-25 | C | 2608.00311 |
+
+## Cycle 29 fresh arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+26 new records from recent-only queries on relational/table/structured memory plus certified views. Depth **A** = abstract screened.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2612.00374 | Beyond Uniform Delays: Structured Memory for Nonlinear Vector Autoregressive Forecasting | 2026-11-30 | A | https://arxiv.org/abs/2612.00374 |
+| 2611.36385 | Falcon: Fast, Lightweight, and Robust Cascade for Oracle-Efficient Semantic Filtering | 2026-11-26 | A | https://arxiv.org/abs/2611.36385 |
+| 2611.25123 | Forget Freely, Grep Later: Lossless, Index-Free Memory for Long-Horizon LLM Agents | 2026-11-18 | A | https://arxiv.org/abs/2611.25123 |
+| 2611.15463 | Right Answers, Inconsistent Evidence: Source-Level Counterfactual Auditing of Large Audio-Language Models | 2026-11-11 | A | https://arxiv.org/abs/2611.15463 |
+| 2611.10683 | TransMem: Transition-Aware Retrieval for Evolving Personal Memory | 2026-11-07 | A | https://arxiv.org/abs/2611.10683 |
+| 2611.07464 | FINCOSMOS: An Open-World Evaluation Paradigm for Agents in Finance | 2026-11-05 | A | https://arxiv.org/abs/2611.07464 |
+| 2611.05612 | Whiel: A Neurosymbolic Platform for Certified Relational Program Verification | 2026-11-03 | A | https://arxiv.org/abs/2611.05612 |
+| 2612.27248 | Compile-on-Read or Compile-on-Write? A Hybrid Context Graph for Agentic Retrieval | 2026-10-27 | A | https://arxiv.org/abs/2612.27248 |
+| 2610.37982 | Revision-Bound Evidence Cuts: Authenticated Queries and Contextual Witness Capacity | 2026-10-27 | A | https://arxiv.org/abs/2610.37982 |
+| 2610.37055 | Blindfold: Keeping the Audit Coin Secret from LLM Agents | 2026-10-27 | A | https://arxiv.org/abs/2610.37055 |
+| 2610.35985 | Let the Gate Decide: Per-Lookup Precision for Quantized Conditional Memory in LLMs | 2026-10-26 | A | https://arxiv.org/abs/2610.35985 |
+| 2610.31646 | Low-Bit N-Gram Embeddings for Language Models | 2026-10-22 | A | https://arxiv.org/abs/2610.31646 |
+| 2610.19474 | When Agent Memory Needs to Compute: Evidence Access and Executable Aggregation | 2026-10-14 | A | https://arxiv.org/abs/2610.19474 |
+| 2610.12768 | Semantic Views: Certified Reuse of LLM Labels Across Semantic Queries | 2026-10-08 | A | https://arxiv.org/abs/2610.12768 |
+| 2609.36976 | AMU:Admission and Memory Update for Personalized Conversations---Structured Memory with SLM Guided Control | 2026-09-29 | A | https://arxiv.org/abs/2609.36976 |
+| 2609.32456 | Seeing Parts, Reasoning about Worlds: Visual Inference under Partial Observation | 2026-09-26 | A | https://arxiv.org/abs/2609.32456 |
+| 2609.30017 | Canopy: Exploiting Piecewise Smooth Tree Priors for Multi-Fidelity Bandits | 2026-09-24 | A | https://arxiv.org/abs/2609.30017 |
+| 2609.28693 | Progressive Skill Discovery as Access Control for Tool-Using LLM Agents: Structural Governance through Role-Scoped Capability Delivery | 2026-09-23 | A | https://arxiv.org/abs/2609.28693 |
+| 2609.23986 | Jev-Mem: System-One-Controlled Agentic Memory for Efficient AI Agents | 2026-09-21 | A | https://arxiv.org/abs/2609.23986 |
+| 2609.01466 | Parsing the Stream: A Live Trace Model for Long-Horizon Agents and Their Observers | 2026-09-01 | A | https://arxiv.org/abs/2609.01466 |
+| 2608.21927 | Bi-EZP: LLM-Guided Bilevel Program Evolution for Ensemble Zero-Cost Proxy Discovery | 2026-08-22 | A | https://arxiv.org/abs/2608.21927 |
+| 2608.19029 | Adaptive Memory and Reflection Multi-Agent System for Medical Question Answering | 2026-08-19 | A | https://arxiv.org/abs/2608.19029 |
+| 2608.11181 | How to Verify Probabilistic Consistency of Predictive Models | 2026-08-11 | A | https://arxiv.org/abs/2608.11181 |
+| 2607.17564 | ZifaMem: Structured Memory for Persona, Preference, and Emotional Continuity in AI Companions | 2026-07-20 | A | https://arxiv.org/abs/2607.17564 |
+| 2607.14512 | RetroAgent: Harnessing LLMs to Search Over Structured Memory for Agentic Retrosynthesis Planning | 2026-07-16 | A | https://arxiv.org/abs/2607.14512 |
+| 2607.04735 | Identifiability of Relational Queries in Multi-View Pretraining | 2026-07-06 | A | https://arxiv.org/abs/2607.04735 |
+
+### Citation follow from cycle-29 seed (2611.25123 index-free memory)
+
+24 references via Semantic Scholar; 1 recent. Depth **C** = metadata screened.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2608.12888 | When Your Agent Opens the Chat App: Agent-Controlled Search over Raw Chat Logs Rivals Structured Memory | 2026-08-13 | C* | 2611.25123 |
+| 2605.31509 | Skill Reuse as Compression in Agentic RL | 2026-05-29 | C | 2611.25123 |
+| 2605.15184 | Is Grep All You Need? How Agent Harnesses Reshape Agentic Search | 2026-05-14 | C | 2611.25123 |
+| 2604.11610 | Self-Evolving LLM Memory Extraction Across Heterogeneous Tasks | 2026-04-13 | C | 2611.25123 |
+| 2603.20278 | OpenResearcher: A Fully Open Pipeline for Long-Horizon Deep Research Trajectory Synthesis | 2026-03-17 | C | 2611.25123 |
+| 2602.22769 | AMA-Bench: Evaluating Long-Horizon Memory for Agentic Applications | 2026-02-26 | C | 2611.25123 |
+| 2509.13313 | ReSum: Unlocking Long-Horizon Search Intelligence via Context Summarization | 2025-09-16 | C | 2611.25123 |
+| 2508.21433 | The Complexity Trap: Simple Observation Masking Is as Efficient as LLM Summarization for Agent Context Management | 2025-08-29 | C | 2611.25123 |
+| 2508.03923 | CoAct-1: Computer-using Multi-agent System with Coding Actions | 2025-08-05 | C | 2611.25123 |
+| 2507.05257 | Evaluating Memory in LLM Agents via Incremental Multi-Turn Interactions | 2025-07-07 | C | 2611.25123 |
+| 2507.02259 | MemAgent: Reshaping Long-Context LLM with Multi-Conv RL-based Memory Agent | 2025-07-03 | C | 2611.25123 |
+| 2507.02592 | WebSailor: Navigating Super-human Reasoning for Web Agent | 2025-07-03 | C | 2611.25123 |
+| 2506.15841 | MEM1: Learning to Synergize Memory and Reasoning for Efficient Long-Horizon Agents | 2025-06-18 | C | 2611.25123 |
+| 2506.05176 | Qwen3 Embedding: Advancing Text Embedding and Reranking Through Foundation Models | 2025-06-05 | C | 2611.25123 |
+| 2505.22648 | WebDancer: Towards Autonomous Information Seeking Agency | 2025-05-28 | C | 2611.25123 |
+| 2503.09516 | Search-R1: Training LLMs to Reason and Leverage Search Engines with Reinforcement Learning | 2025-03-12 | C | 2611.25123 |
+| 2502.12110 | A-MEM: Agentic Memory for LLM Agents | 2025-02-17 | C | 2611.25123 |
+| 2501.13956 | Zep: A Temporal Knowledge Graph Architecture for Agent Memory | 2025-01-20 | C | 2611.25123 |
+| 2409.19256 | HybridFlow: A Flexible and Efficient RLHF Framework | 2024-09-28 | C | 2611.25123 |
+| 2405.15793 | SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering | 2024-05-06 | C | 2611.25123 |
+| 2402.03300 | DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models | 2024-02-05 | C | 2611.25123 |
+| 2310.08560 | MemGPT: Towards LLMs as Operating Systems | 2023-10-12 | C | 2611.25123 |
+| 2309.06180 | Efficient Memory Management for Large Language Model Serving with PagedAttention | 2023-09-12 | C | 2611.25123 |
+| 2307.03172 | Lost in the Middle: How Language Models Use Long Contexts | 2023-07-06 | C | 2611.25123 |
