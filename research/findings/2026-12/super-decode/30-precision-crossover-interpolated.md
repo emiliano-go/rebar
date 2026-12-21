@@ -53,3 +53,7 @@ The binary's cost table starts at n=16 with step 16, so n=8 and n=24 cannot be r
 ### Cycle 24 reconciliation (no rerun: host loaded, n=48 unsupported)
 
 servegate's table is n=16/32/64/96/128. Rows/s f32 vs f16 across the two runs: 1,229/1,925 (16), 1,760/2,444 (32), 3,101/2,312 (64), 2,225/2,378 (96), 2,465/2,169 (128). The f16/f32 ratios are non-monotone - 1.57, 1.39, 0.75, 1.07, 0.88 - so single-run ratios are noise-dominated and cannot resolve the crossover. The multirow test gave 1.27/0.94/0.76 at 16/32/64. The two runs agree only that f16 wins at 16 and loses at 64; at 32 they disagree (0.94 vs 1.39). Robust bound: crossover in **(16, 64)**, unresolved; no quiet interleaved rerun was possible on the loaded host. The linear-model flag stands: the switch point is not established.
+
+### Noise gating for the rerun (cycle 27)
+
+The f32 rows/s within one servegate run are 1,229 / 1,760 / 3,101 / 2,225 / 2,465 at n=16/32/64/96/128. The drop from 3,101 at 64 to 2,225 at 96 (-28%) cannot be a smooth cost effect (the quadratic model predicts -10%), so run-level noise is at least ~28%. Resolving a ratio near 1.0 at n=32 (the disputed point) with a 10% target and 2-sigma needs roughly `(0.28/0.10)^2 * 2 ~ 16` samples per precision. The 3-round interleaved script gives 3; it should run >=8 rounds (16 invocations), or wait for servebench's exact n=8/24. This is a gating result, not a crossover claim.
