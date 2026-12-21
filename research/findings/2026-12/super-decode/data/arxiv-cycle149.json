@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.23671",
+  "title": "StrWAEs to Invariant Representations",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.21379",
+  "title": "LapTop: Reviving Laplacian Regularized Kernel Models for Large-Scale Graph Learning",
+  "published": "2026-12-14"
+ },
+ {
+  "id": "2612.14137",
+  "title": "Algorithms and Applications of Quota-Benefit $f$-Edge Cover Problem",
+  "published": "2026-12-09"
+ },
+ {
+  "id": "2612.13300",
+  "title": "Structure-Aware Semi-Supervised Learning for Multiple Novel Classes",
+  "published": "2026-12-08"
+ },
+ {
+  "id": "2612.09842",
+  "title": "Grounding Foundation Priors: Trustworthy Low-Label Brain Tumour Segmentation via Target-Support Regularization",
+  "published": "2026-12-06"
+ },
+ {
+  "id": "2612.05571",
+  "title": "Diffusion Representation Learning for Semi-Supervised Nonparametric Estimation and Inference",
+  "published": "2026-12-03"
+ },
+ {
+  "id": "2612.05239",
+  "title": "Belay That Token: Free Spatial Priors for Semi-Supervised Hierarchical Multi-Label Classification",
+  "published": "2026-12-03"
+ },
+ {
+  "id": "2612.02929",
+  "title": "Where Do Scarce Labels Belong? Evaluating Contrastive Pretraining under Equal Compute and Realistic Label Budgets",
+  "published": "2026-12-02"
+ },
+ {
+  "id": "2612.02020",
+  "title": "World Action Models Are Strong Semi-Supervised Imitation Learners",
+  "published": "2026-12-01"
+ },
+ {
+  "id": "2611.40276",
+  "title": "FedBARE: Server-Side Recalibration for Federated Open-Set Semi-Supervised Learning",
+  "published": "2026-11-30"
+ },
+ {
+  "id": "2611.40119",
+  "title": "AA-OCTSeg: An Anatomy-Aware Framework for Cross-Device Optical Coherence Tomography Segmentation",
+  "published": "2026-11-29"
+ },
+ {
+  "id": "2611.39347",
+  "title": "Ultra-DPO: Reimagining LLM Alignment as a Semi-Supervised Task",
+  "published": "2026-11-29"
+ },
+ {
+  "id": "2611.27609",
+  "title": "Quantum-Informed Regularized Poisson Learning for Graph-Based Semi-Supervised Classification",
+  "published": "2026-11-20"
+ },
+ {
+  "id": "2611.27043",
+  "title": "Hypergraph Structural Entropy-Enhanced Hierarchy-Aware Semi-Supervised Graph Classification",
+  "published": "2026-11-20"
+ },
+ {
+  "id": "2611.24018",
+  "title": "Semi-Supervised GAN-Based Segmentation of CTPA Scans for Pulmonary Emboli Boundary Extraction",
+  "published": "2026-11-18"
+ },
+ {
+  "id": "2611.21079",
+  "title": "SemiNovo: Learning Beyond Search-Identified Spectra for De Novo Peptide Sequencing",
+  "published": "2026-11-16"
+ },
+ {
+  "id": "2611.17323",
+  "title": "AgentSSL: Can MLE Agents Leverage Unlabeled Data?",
+  "published": "2026-11-12"
+ },
+ {
+  "id": "2611.07356",
+  "title": "Acoustic Anomaly Detection for Early Identification of Drill Jamming",
+  "published": "2026-11-05"
+ },
+ {
+  "id": "2611.04146",
+  "title": "RGDM: Robust Graph Diffusion Model",
+  "published": "2026-11-03"
+ },
+ {
+  "id": "2611.03350",
+  "title": "Certifying Graph Neural Networks Against Label and Structure Poisoning",
+  "published": "2026-11-02"
+ }
+]

@@ -1664,3 +1664,18 @@ Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 refe
 - dense_cos_cv 5 seeds: 3.3097 3.378 3.3942 3.366 3.3832 -> mean 3.3662, about 0.075 WORSE (inside the >0.1 kill? no, but above the 0.05 no-keep line).
 - No verdict until all 7; the likely outcome is not-KEEP and possibly KILL if the last two seeds average >3.37.
 - Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 149: cross-view consistency FINAL - not KEEP; learning-signal backlog empty
+
+| arm | mean BPB | spread |
+|---|---|---|
+| dense_cos | 3.2912 | 0.0628 |
+| dense_cos_cv | 3.3776 | 0.1222 |
+
+- Rule: KEEP if >=0.05 better AND outside spread; KILL if worse by >0.1 or inside. CV is 0.0855 WORSE and the gap is inside the spread -> not a KEEP (closed).
+- **The learning-signal backlog is now empty.** The training search is fully closed around conditional LR decay: optimizer variants, loss shapes, auxiliary signals, consistency, and MTP/hierarchy variants have all been tested and none beat the dense_cos reference.
+- BANKED, CONDITIONAL: LR decay (3.2912; shape ~0.083-0.097 of the gain) and separately the 3-byte additive chain (3.3458, non-combining).
+- Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
