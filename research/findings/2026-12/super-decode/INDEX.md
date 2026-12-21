@@ -1386,3 +1386,13 @@ Fresh ingestion: recorded (6 recent). Citation follow: 2612.26350: 20 references
 - Rule: KEEP if >=0.05 better AND outside spread; KILL if the gain shrinks below 0.05 at 4,800. Gain is **0.3984**, LARGER than the 0.2575 at 2,400 steps -> **KEEP**; the KILL condition is not met.
 - CONDITIONAL: the cross-agent realistic tiny campaign found MTP/hierarchy (and a cosine baseline) not transferring, so this is "LR decay helps on this MLP/corpus and grows with horizon", not a general mechanism claim. Both arms overfit more at 4,800 steps (higher BPB), yet the gap widened.
 - Fresh ingestion: recorded (12 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 125: batch-order axis (running)
+
+- `dense_cos_seq`: batches drawn from a shuffled epoch permutation instead of random sampling with replacement (same LR decay). Arms dense_cos / dense_cos_seq in ONE run, 7 seeds, 2,400 steps; launched pid 528248 (batch-order.json, batch-order.log). Commands: py_compile exit 0; nohup launch.
+- Pre-registered same-run comparator dense_cos (3.2912): KEEP if >=0.05 better AND outside the spread; KILL if worse by >0.1 or inside the spread. Training claims stay conditional on this corpus/MLP.
+- Fresh ingestion: recorded (20 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+- No duplicate job.
