@@ -494,3 +494,11 @@ From the measured loop: 2,680 rows/s at 48.3 rows/step -> **step = 18.0 ms**. Th
 - Arithmetic is exact (cycle 47); the loss is representation error.
 - Battery not run (product gate, out of scope). Epilogue result from 2153ca56 still decides speed.
 - Verdict: 7-bit is a kernel-only option with emb f32; not a recommendation until the battery and epilogue land.
+
+
+---
+
+# Cycle 49: sparse correction does not rescue 7-bit
+
+- 7-bit + exact top-1% residual: KL 0.00609 (top-1 0.9776); + top-5%: KL 0.00481 (0.9836), vs 0.00620 uncorrected and 0.00131 for 8-bit exact scalar.
+- The residual is spread, not concentrated: 5% exact entries buys only 23% KL reduction. Direction parked until the 16-row epilogue and battery land.
