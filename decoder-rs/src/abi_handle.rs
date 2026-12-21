@@ -201,3 +201,16 @@ pub extern "C" fn rb_snap_free(snap: *mut c_void) {
     }
     unsafe { drop(Box::from_raw(snap as *mut Snap)) };
 }
+
+/// Test-only: make the rows of one call attend bidirectionally. Returns the
+/// previous setting so a probe can restore it; 0 when the handle is null.
+#[no_mangle]
+pub extern "C" fn rb_set_bidir(d: *mut Decoder, on: i32) -> i32 {
+    if d.is_null() {
+        return 0;
+    }
+    let dec = unsafe { &mut *d };
+    let was = dec.bi_block;
+    dec.bi_block = on != 0;
+    i32::from(was)
+}

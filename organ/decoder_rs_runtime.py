@@ -124,6 +124,11 @@ class RustDecoder:
         self._active_features = _bind(
             self.lib, "rb_active_features", [ctypes.c_void_p],
             ctypes.c_uint32)
+        # Test-only bidirectional attention inside one call, for the
+        # diffusion-refinement probe. Absent on a product library.
+        self._set_bidir = _bind(
+            self.lib, "rb_set_bidir",
+            [ctypes.c_void_p, ctypes.c_int], ctypes.c_int)
         self._snaps = set()   # live snapshot pointers this decoder owns
         try:
             self.lib.rb_window.argtypes = [ctypes.c_void_p]
@@ -291,6 +296,16 @@ class RustDecoder:
         else:
             mask = active & ~FEATURE_COPY_GATE
         return self.set_features(mask)
+
+    def set_bidir(self, on):
+        """Make the rows of one call attend bidirectionally (test-only).
+
+        Returns the previous setting; raises on a library without the probe
+        entry point rather than silently running causally.
+        """
+        if self._set_bidir is None:
+            raise RuntimeError("this Rust library has no rb_set_bidir")
+        return bool(self._set_bidir(self.h, 1 if on else 0))
 
     def configure(self, think=_UNSET, feature_mask=_UNSET):
         """Apply think and/or feature configuration in one call.
