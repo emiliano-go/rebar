@@ -763,6 +763,15 @@ class RoutingMixin(RouteRsMixin):
     def _cond_verdict(self, cond, rec):
         """(verdict, why) for a condition clause against a found record.
         verdict True/False, or None when the comparison cannot be made."""
+        # Presence/ownership questions are answered by the lookup itself:
+        # "if I have honey on my shopping list" or "if honey is on my
+        # shopping list" found the record, so the condition is true.
+        if re.match(r"^\s*(?:i|we)\s+have\b", cond or "", re.I) or re.search(
+                r"\b(?:on|in|at)\s+(?:my|the|your|our)\s+"
+                r"(?:shopping\s+list|list|records?|store|fridge)\b",
+                cond or "", re.I):
+            subj0 = rec.get("title", rec.get("item", rec.get("id", "it")))
+            return (True, "on record: %s" % subj0)
         m = COND_TAIL_RE.search(cond)
         tail = (m.group(1) if m else cond).strip().strip(".?!")
         low = tail.lower()
@@ -855,6 +864,10 @@ class RoutingMixin(RouteRsMixin):
         r, wrote, empty = None, False, False
         try:
             cq = COND_TAIL_RE.sub(" ", cond)
+            _have = re.match(r"^\s*(i|we)\s+have\s+(.+)$", cond or "", re.I)
+            if _have:
+                cq = ("do we have " if _have.group(1).lower() == "we"
+                      else "do i have ") + _have.group(2).strip()
             cq = re.sub(r"\s*\b(?:before|after|on|in)\s+[^,]+$", " ", cq,
                         flags=re.IGNORECASE)
             cq = " ".join(cq.split()) or cond
