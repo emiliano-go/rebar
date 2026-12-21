@@ -1,0 +1,165 @@
+{
+ "default": {
+  "n": 20,
+  "mean_ms": 30.55,
+  "views_ms": {
+   "synthesis": 8.23,
+   "aggregate": 3.08,
+   "state": 2.19,
+   "reader": 0.08
+  },
+  "changed_vs_default": 1,
+  "em": 0.45,
+  "pool_gold": 9,
+  "mean_candidates": 0.95,
+  "top_selected": [
+   [
+    "14 days",
+    2
+   ],
+   [
+    "**Meguiar's**",
+    1
+   ],
+   [
+    "Data Analysis using Python webinar",
+    1
+   ],
+   [
+    "bike",
+    1
+   ],
+   [
+    "Samsung Galaxy S22",
+    1
+   ]
+  ]
+ },
+ "all": {
+  "n": 20,
+  "mean_ms": 127.02,
+  "views_ms": {
+   "episodic": 49.71,
+   "planned": 44.0,
+   "synthesis": 7.79,
+   "aggregate": 2.96,
+   "state": 1.71,
+   "elapsed": 1.33,
+   "ledger": 0.36,
+   "span": 0.35,
+   "reader": 0.23,
+   "consensus": 0.11,
+   "role": 0.01
+  },
+  "changed_vs_default": 2,
+  "em": 0.45,
+  "pool_gold": 9,
+  "mean_candidates": 1.65,
+  "top_selected": [
+   [
+    "14 days",
+    2
+   ],
+   [
+    "2",
+    1
+   ],
+   [
+    "Data Analysis using Python webinar",
+    1
+   ],
+   [
+    "bike",
+    1
+   ],
+   [
+    "Samsung Galaxy S22",
+    1
+   ]
+  ]
+ },
+ "parallel4": {
+  "n": 20,
+  "mean_ms": 44.16,
+  "views_ms": {
+   "state": 1.5,
+   "aggregate": 0.66,
+   "role": 0.17,
+   "span": 0.12,
+   "elapsed": 0.09,
+   "reader": 0.0,
+   "synthesis": 0.0,
+   "consensus": 0.0,
+   "ledger": 0.0
+  },
+  "changed_vs_default": 1,
+  "em": 0.45,
+  "pool_gold": 9,
+  "mean_candidates": 1.6,
+  "top_selected": [
+   [
+    "14 days",
+    2
+   ],
+   [
+    "**Meguiar's**",
+    1
+   ],
+   [
+    "Data Analysis using Python webinar",
+    1
+   ],
+   [
+    "bike",
+    1
+   ],
+   [
+    "Samsung Galaxy S22",
+    1
+   ]
+  ]
+ },
+ "parallel_all": {
+  "n": 20,
+  "mean_ms": 143.55,
+  "views_ms": {
+   "episodic": 23.74,
+   "planned": 16.28,
+   "state": 0.93,
+   "span": 0.01,
+   "reader": 0.0,
+   "aggregate": 0.0,
+   "synthesis": 0.0,
+   "consensus": 0.0,
+   "ledger": 0.0,
+   "elapsed": 0.0,
+   "role": 0.0
+  },
+  "changed_vs_default": 2,
+  "em": 0.45,
+  "pool_gold": 9,
+  "mean_candidates": 1.65,
+  "top_selected": [
+   [
+    "14 days",
+    2
+   ],
+   [
+    "2",
+    1
+   ],
+   [
+    "Data Analysis using Python webinar",
+    1
+   ],
+   [
+    "bike",
+    1
+   ],
+   [
+    "Samsung Galaxy S22",
+    1
+   ]
+  ]
+ }
+}

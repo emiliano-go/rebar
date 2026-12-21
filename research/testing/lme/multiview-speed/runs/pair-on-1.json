@@ -1,0 +1,4920 @@
+{
+ "summary": {
+  "n": 24,
+  "n_answerable": 22,
+  "em": 0.22727272727272727,
+  "f1": 0.3468325428731999,
+  "em_alt": 0.2727272727272727,
+  "f1_alt": 0.3771355731762302,
+  "answered": 21,
+  "no_answer": 1,
+  "no_answer_reasons": {
+   "no_tool": 1
+  },
+  "contains_gold": 0.2727272727272727,
+  "abstain_ok": [
+   2,
+   2
+  ],
+  "avg_taught": 2.75,
+  "errors": 0,
+  "ingest_ok": [
+   24,
+   24
+  ],
+  "per_type": {
+   "knowledge-update": {
+    "n": 4,
+    "n_answerable": 3,
+    "em": 0.6666666666666666,
+    "f1": 0.6666666666666666,
+    "em_alt": 0.6666666666666666,
+    "f1_alt": 0.6666666666666666,
+    "answered": 3,
+    "no_answer": 0,
+    "no_answer_reasons": {},
+    "contains_gold": 0.6666666666666666,
+    "abstain_ok": [
+     1,
+     1
+    ],
+    "avg_taught": 3.0,
+    "errors": 0,
+    "ingest_ok": [
+     4,
+     4
+    ]
+   },
+   "multi-session": {
+    "n": 4,
+    "n_answerable": 3,
+    "em": 0.0,
+    "f1": 0.13333333333333333,
+    "em_alt": 0.0,
+    "f1_alt": 0.13333333333333333,
+    "answered": 2,
+    "no_answer": 1,
+    "no_answer_reasons": {
+     "no_tool": 1
+    },
+    "contains_gold": 0.0,
+    "abstain_ok": [
+     1,
+     1
+    ],
+    "avg_taught": 5.0,
+    "errors": 0,
+    "ingest_ok": [
+     4,
+     4
+    ]
+   },
+   "single-session-assistant": {
+    "n": 4,
+    "n_answerable": 4,
+    "em": 0.25,
+    "f1": 0.40037593984962405,
+    "em_alt": 0.25,
+    "f1_alt": 0.40037593984962405,
+    "answered": 4,
+    "no_answer": 0,
+    "no_answer_reasons": {},
+    "contains_gold": 0.25,
+    "abstain_ok": [
+     0,
+     0
+    ],
+    "avg_taught": 0.5,
+    "errors": 0,
+    "ingest_ok": [
+     4,
+     4
+    ]
+   },
+   "single-session-preference": {
+    "n": 4,
+    "n_answerable": 4,
+    "em": 0.0,
+    "f1": 0.1655363792863088,
+    "em_alt": 0.0,
+    "f1_alt": 0.1655363792863088,
+    "answered": 4,
+    "no_answer": 0,
+    "no_answer_reasons": {},
+    "contains_gold": 0.0,
+    "abstain_ok": [
+     0,
+     0
+    ],
+    "avg_taught": 1.25,
+    "errors": 0,
+    "ingest_ok": [
+     4,
+     4
+    ]
+   },
+   "single-session-user": {
+    "n": 4,
+    "n_answerable": 4,
+    "em": 0.25,
+    "f1": 0.2833333333333333,
+    "em_alt": 0.25,
+    "f1_alt": 0.2833333333333333,
+    "answered": 4,
+    "no_answer": 0,
+    "no_answer_reasons": {},
+    "contains_gold": 0.25,
+    "abstain_ok": [
+     0,
+     0
+    ],
+    "avg_taught": 1.25,
+    "errors": 0,
+    "ingest_ok": [
+     4,
+     4
+    ]
+   },
+   "temporal-reasoning": {
+    "n": 4,
+    "n_answerable": 4,
+    "em": 0.25,
+    "f1": 0.45833333333333337,
+    "em_alt": 0.5,
+    "f1_alt": 0.625,
+    "answered": 4,
+    "no_answer": 0,
+    "no_answer_reasons": {},
+    "contains_gold": 0.5,
+    "abstain_ok": [
+     0,
+     0
+    ],
+    "avg_taught": 5.5,
+    "errors": 0,
+    "ingest_ok": [
+     4,
+     4
+    ]
+   }
+  },
+  "overall_em": 0.20833333333333334,
+  "overall_f1": 0.3179298309670999,
+  "overall_acc": 0.2916666666666667,
+  "latency_s": {
+   "median": 2.643,
+   "p95": 9.039,
+   "total": 107.953
+  },
+  "rss_kb": 59600,
+  "child_rss_kb": 75408,
+  "fusion": {
+   "traced": 22,
+   "injected": 0,
+   "rows": 0,
+   "fields": 73,
+   "matched": 1,
+   "missed": 72,
+   "abstained": 1,
+   "rendered": 0,
+   "modes": [
+    "['render', 'trace', 'verify']"
+   ]
+  },
+  "invented_numbers": 4,
+  "rows_with_invented_numbers": 4,
+  "answered_on_abstain": 0,
+  "headline_variant": "baseline",
+  "generalization": {},
+  "work": "/data/agent-work/tmp/mv-pair-on-1",
+  "elapsed_s": 33.2,
+  "requested": 24,
+  "split": "all",
+  "seed": 0,
+  "repeat": 1,
+  "variants": [
+   "baseline"
+  ],
+  "run_meta": {
+   "schema": "lme-report/v1",
+   "harness": "qa_bench",
+   "dataset_sha256": "cd8beca15b60b31f4fe823f7b637b38a040d8d4f066e163e3f8b7f915dfd953b",
+   "split": "all",
+   "seed": 0,
+   "variants": [
+    "baseline"
+   ],
+   "requested": 24,
+   "repeat": 1
+  },
+  "clusters": {
+   "schema": "lme-report/v1",
+   "n_rows": 24,
+   "buckets": {
+    "abstained_gold_absent": {
+     "n": 1,
+     "answerable": 1,
+     "abstention": 0,
+     "types": {
+      "multi-session": 1
+     },
+     "statuses": {
+      "abstain": 1
+     },
+     "reasons": {
+      "no_tool": 1
+     },
+     "tools": {},
+     "examples": [
+      {
+       "qid": "gpt4_d12ceb0e",
+       "type": "multi-session",
+       "status": "abstain",
+       "reason": "no_tool",
+       "tool": null,
+       "gold": "59.6",
+       "pred": "",
+       "f1": 0.0,
+       "judge": null,
+       "invented_numbers": []
+      }
+     ]
+    },
+    "declared_alt_only": {
+     "n": 1,
+     "answerable": 1,
+     "abstention": 0,
+     "types": {
+      "temporal-reasoning": 1
+     },
+     "statuses": {
+      "done": 1
+     },
+     "reasons": {},
+     "tools": {
+      "docs": 1
+     },
+     "examples": [
+      {
+       "qid": "gpt4_74aed68e",
+       "type": "temporal-reasoning",
+       "status": "done",
+       "reason": null,
+       "tool": "docs",
+       "gold": "29 days. 30 days (including the last day) is also acceptable.",
+       "pred": "29 days",
+       "f1": 0.33333333333333337,
+       "judge": null,
+       "invented_numbers": [
+        "29"
+       ]
+      }
+     ]
+    },
+    "gold_in_pred_not_em": {
+     "n": 1,
+     "answerable": 1,
+     "abstention": 0,
+     "types": {
+      "temporal-reasoning": 1
+     },
+     "statuses": {
+      "done": 1
+     },
+     "reasons": {},
+     "tools": {
+      "docs": 1
+     },
+     "examples": [
+      {
+       "qid": "af082822",
+       "type": "temporal-reasoning",
+       "status": "done",
+       "reason": null,
+       "tool": "docs",
+       "gold": "2",
+       "pred": "2 weeks ago",
+       "f1": 0.5,
+       "judge": null,
+       "invented_numbers": [
+        "2"
+       ]
+      }
+     ]
+    },
+    "invented_number": {
+     "n": 1,
+     "answerable": 1,
+     "abstention": 0,
+     "types": {
+      "knowledge-update": 1
+     },
+     "statuses": {
+      "done": 1
+     },
+     "reasons": {},
+     "tools": {
+      "docs": 1
+     },
+     "examples": [
+      {
+       "qid": "f685340e",
+       "type": "knowledge-update",
+       "status": "done",
+       "reason": null,
+       "tool": "docs",
+       "gold": "Previously, you play tennis with your friends at the local park every week (on Sunday). Currently, you play tennis every other week (on Sunday).",
+       "pred": "4",
+       "f1": 0.0,
+       "judge": null,
+       "invented_numbers": [
+        "4"
+       ]
+      }
+     ]
+    },
+    "partial_overlap": {
+     "n": 8,
+     "answerable": 8,
+     "abstention": 0,
+     "types": {
+      "single-session-preference": 4,
+      "single-session-assistant": 2,
+      "multi-session": 1,
+      "single-session-user": 1
+     },
+     "statuses": {
+      "done": 8
+     },
+     "reasons": {},
+     "tools": {
+      "docs": 8
+     },
+     "examples": [
+      {
+       "qid": "e831120c",
+       "type": "multi-session",
+       "status": "done",
+       "reason": null,
+       "tool": "docs",
+       "gold": "3.5 weeks",
+       "pred": "two weeks",
+       "f1": 0.4,
+       "judge": null,
+       "invented_numbers": []
+      },
+      {
+       "qid": "d6233ab6",
+       "type": "single-session-preference",
+       "status": "done",
+       "reason": null,
+       "tool": "docs",
+       "gold": "The user would prefer responses that draw upon their personal experiences and memories, specifically their positive high school experiences such as being part o",
+       "pred": "For your high school reunion, here's what I'd focus on. You're working toward more courses or certifications that can help you build your skills in data science",
+       "f1": 0.18791946308724833,
+       "judge": null,
+       "invented_numbers": []
+      },
+      {
+       "qid": "ceb54acb",
+       "type": "single-session-assistant",
+       "status": "done",
+       "reason": null,
+       "tool": "docs",
+       "gold": "I suggested 'sexual fixations', 'problematic sexual behaviors', 'sexual impulsivity', and 'compulsive sexuality'.",
+       "pred": "Sexual impulsivity",
+       "f1": 0.2857142857142857,
+       "judge": null,
+       "invented_numbers": []
+      },
+      {
+       "qid": "09d032c9",
+       "type": "single-session-preference",
+       "status": "done",
+       "reason": null,
+       "tool": "docs",
+       "gold": "The user would prefer responses that build upon their previous mention of purchasing a portable power bank, such as suggestions on how to optimize its use, like",
+       "pred": "For your phone (the battery life), here's what I'd focus on. You're working toward some advice on the best way to organize your tech accessories, like your new ",
+       "f1": 0.16176470588235292,
+       "judge": null,
+       "invented_numbers": []
+      },
+      {
+       "qid": "5d3d2817",
+       "type": "single-session-user",
+       "status": "done",
+       "reason": null,
+       "tool": "docs",
+       "gold": "Marketing specialist at a small startup",
+       "pred": "In my previous role at the startup, I was responsible for managing a team of interns, and I had to manually assign tasks and track their progress.",
+       "f1": 0.13333333333333333,
+       "judge": null,
+       "invented_numbers": []
+      }
+     ]
+    },
+    "no_overlap": {
+     "n": 5,
+     "answerable": 5,
+     "abstention": 0,
+     "types": {
+      "single-session-user": 2,
+      "single-session-assistant": 1,
+      "multi-session": 1,
+      "temporal-reasoning": 1
+     },
+     "statuses": {
+      "done": 5
+     },
+     "reasons": {},
+     "tools": {
+      "docs": 5
+     },
+     "examples": [
+      {
+       "qid": "352ab8bd",
+       "type": "single-session-assistant",
+       "status": "done",
+       "reason": null,
+       "tool": "docs",
+       "gold": "The average improvement in framerate was approximately 20% when using the Hardware-Aware Modular Training (HAMT) agent.",
+       "pred": "200mm",
+       "f1": 0.0,
+       "judge": null,
+       "invented_numbers": []
+      },
+      {
+       "qid": "1f2b8d4f",
+       "type": "multi-session",
+       "status": "done",
+       "reason": null,
+       "tool": "docs",
+       "gold": "$750",
+       "pred": "$50",
+       "f1": 0.0,
+       "judge": null,
+       "invented_numbers": []
+      },
+      {
+       "qid": "4fd1909e",
+       "type": "single-session-user",
+       "status": "done",
+       "reason": null,
+       "tool": "docs",
+       "gold": "Xfinity Center",
+       "pred": "amazing Imagine Dragons concert recently",
+       "f1": 0.0,
+       "judge": null,
+       "invented_numbers": []
+      },
+      {
+       "qid": "gpt4_5dcc0aab",
+       "type": "temporal-reasoning",
+       "status": "done",
+       "reason": null,
+       "tool": "docs",
+       "gold": "white Adidas sneakers",
+       "pred": "spare pair of running",
+       "f1": 0.0,
+       "judge": null,
+       "invented_numbers": []
+      },
+      {
+       "qid": "a06e4cfe",
+       "type": "single-session-user",
+       "status": "done",
+       "reason": null,
+       "tool": "docs",
+       "gold": "3:1",
+       "pred": "Do you have any suggestions for other garnishes",
+       "f1": 0.0,
+       "judge": null,
+       "invented_numbers": []
+      }
+     ]
+    },
+    "correct": {
+     "n": 5,
+     "answerable": 5,
+     "abstention": 0,
+     "types": {
+      "knowledge-update": 2,
+      "single-session-user": 1,
+      "temporal-reasoning": 1,
+      "single-session-assistant": 1
+     },
+     "statuses": {
+      "done": 5
+     },
+     "reasons": {},
+     "tools": {
+      "docs": 5
+     },
+     "examples": [
+      {
+       "qid": "945e3d21",
+       "type": "knowledge-update",
+       "status": "done",
+       "reason": null,
+       "tool": "docs",
+       "gold": "Three times a week.",
+       "pred": "three times a week",
+       "f1": 1.0,
+       "judge": null,
+       "invented_numbers": []
+      },
+      {
+       "qid": "c19f7a0b",
+       "type": "single-session-user",
+       "status": "done",
+       "reason": null,
+       "tool": "docs",
+       "gold": "6:30 pm",
+       "pred": "6:30 pm",
+       "f1": 1.0,
+       "judge": null,
+       "invented_numbers": []
+      },
+      {
+       "qid": "gpt4_85da3956",
+       "type": "temporal-reasoning",
+       "status": "done",
+       "reason": null,
+       "tool": "docs",
+       "gold": "3 weeks ago",
+       "pred": "3 weeks ago",
+       "f1": 1.0,
+       "judge": null,
+       "invented_numbers": [
+        "3"
+       ]
+      },
+      {
+       "qid": "dfde3500",
+       "type": "knowledge-update",
+       "status": "done",
+       "reason": null,
+       "tool": "docs",
+       "gold": "Wednesday",
+       "pred": "Wednesday",
+       "f1": 1.0,
+       "judge": null,
+       "invented_numbers": []
+      },
+      {
+       "qid": "1903aded",
+       "type": "single-session-assistant",
+       "status": "done",
+       "reason": null,
+       "tool": "docs",
+       "gold": "Transcriptionist.",
+       "pred": "Transcriptionist",
+       "f1": 1.0,
+       "judge": null,
+       "invented_numbers": []
+      }
+     ]
+    },
+    "abstention_ok": {
+     "n": 2,
+     "answerable": 0,
+     "abstention": 2,
+     "types": {
+      "knowledge-update": 1,
+      "multi-session": 1
+     },
+     "statuses": {
+      "abstain": 2
+     },
+     "reasons": {
+      "fused_answer": 1,
+      "no_tool": 1
+     },
+     "tools": {
+      "docs": 1
+     },
+     "examples": [
+      {
+       "qid": "2698e78f_abs",
+       "type": "knowledge-update",
+       "status": "abstain",
+       "reason": "fused_answer",
+       "tool": "docs",
+       "gold": "The information provided is not enough. You mentioned seeing Dr. Smith but not Dr. Johnson.",
+       "pred": "",
+       "f1": 0.0,
+       "judge": null,
+       "invented_numbers": []
+      },
+      {
+       "qid": "88432d0a_abs",
+       "type": "multi-session",
+       "status": "abstain",
+       "reason": "no_tool",
+       "tool": null,
+       "gold": "The information provided is not enough. You did not mention baking egg tarts.",
+       "pred": "",
+       "f1": 0.0,
+       "judge": null,
+       "invented_numbers": []
+      }
+     ]
+    }
+   },
+   "other": {},
+   "n_failed": 17,
+   "share_of_failures": {
+    "partial_overlap": 0.47058823529411764,
+    "no_overlap": 0.29411764705882354,
+    "declared_alt_only": 0.058823529411764705,
+    "invented_number": 0.058823529411764705,
+    "abstained_gold_absent": 0.058823529411764705,
+    "gold_in_pred_not_em": 0.058823529411764705
+   }
+  },
+  "headroom": {
+   "schema": "lme-report/v1",
+   "n": 24,
+   "n_answerable": 22,
+   "em": 0.22727272727272727,
+   "judge_acc": 0.0,
+   "judge_yes_em_no": 0,
+   "judge_no_em_yes": 0,
+   "judge_errors": 0,
+   "contains_gold_em_no": 1,
+   "declared_alt_em_no": 1,
+   "evidence_present_abstained": 0,
+   "answered_wrong": 16,
+   "achievable": {
+    "grader_union": 2,
+    "evidence_union": 0,
+    "any_union": 2,
+    "note": "oracle upper bounds on this run, not expectations"
+   },
+   "per_type": {
+    "knowledge-update": {
+     "n": 3,
+     "em_correct": 2,
+     "judge_yes": 0,
+     "contains_gold": 2,
+     "evidence_present_abstained": 0
+    },
+    "multi-session": {
+     "n": 3,
+     "em_correct": 0,
+     "judge_yes": 0,
+     "contains_gold": 0,
+     "evidence_present_abstained": 0
+    },
+    "single-session-assistant": {
+     "n": 4,
+     "em_correct": 1,
+     "judge_yes": 0,
+     "contains_gold": 1,
+     "evidence_present_abstained": 0
+    },
+    "single-session-preference": {
+     "n": 4,
+     "em_correct": 0,
+     "judge_yes": 0,
+     "contains_gold": 0,
+     "evidence_present_abstained": 0
+    },
+    "single-session-user": {
+     "n": 4,
+     "em_correct": 1,
+     "judge_yes": 0,
+     "contains_gold": 1,
+     "evidence_present_abstained": 0
+    },
+    "temporal-reasoning": {
+     "n": 4,
+     "em_correct": 1,
+     "judge_yes": 0,
+     "contains_gold": 2,
+     "evidence_present_abstained": 0
+    }
+   }
+  }
+ },
+ "diagnostics": {
+  "knowledge-update": {
+   "n": 4,
+   "correct": 3,
+   "statuses": {
+    "done": 3,
+    "abstain": 1
+   },
+   "abstain_reasons": {
+    "docs/fused_answer": 1
+   },
+   "tools": {
+    "docs": 4
+   }
+  },
+  "multi-session": {
+   "n": 4,
+   "correct": 1,
+   "statuses": {
+    "done": 2,
+    "abstain": 2
+   },
+   "abstain_reasons": {
+    "None/no_tool": 1
+   },
+   "tools": {
+    "docs": 2
+   }
+  },
+  "single-session-assistant": {
+   "n": 4,
+   "correct": 1,
+   "statuses": {
+    "done": 4
+   },
+   "abstain_reasons": {},
+   "tools": {
+    "docs": 4
+   }
+  },
+  "single-session-preference": {
+   "n": 4,
+   "correct": 0,
+   "statuses": {
+    "done": 4
+   },
+   "abstain_reasons": {},
+   "tools": {
+    "docs": 4
+   }
+  },
+  "single-session-user": {
+   "n": 4,
+   "correct": 1,
+   "statuses": {
+    "done": 4
+   },
+   "abstain_reasons": {},
+   "tools": {
+    "docs": 4
+   }
+  },
+  "temporal-reasoning": {
+   "n": 4,
+   "correct": 1,
+   "statuses": {
+    "done": 4
+   },
+   "abstain_reasons": {},
+   "tools": {
+    "docs": 4
+   }
+  },
+  "n_failed": 17,
+  "examples": [
+   {
+    "qid": "f685340e",
+    "type": "knowledge-update",
+    "abst": false,
+    "status": "done",
+    "reason": null,
+    "tool": "docs",
+    "gold": "Previously, you play tennis with your friends at the local park every week (on Sunday). Currently, you play tennis every other week (on Sunday).",
+    "pred": "4",
+    "em": 0,
+    "f1": 0.0,
+    "error": null
+   },
+   {
+    "qid": "e831120c",
+    "type": "multi-session",
+    "abst": false,
+    "status": "done",
+    "reason": null,
+    "tool": "docs",
+    "gold": "3.5 weeks",
+    "pred": "two weeks",
+    "em": 0,
+    "f1": 0.4,
+    "error": null
+   },
+   {
+    "qid": "1f2b8d4f",
+    "type": "multi-session",
+    "abst": false,
+    "status": "done",
+    "reason": null,
+    "tool": "docs",
+    "gold": "$750",
+    "pred": "$50",
+    "em": 0,
+    "f1": 0.0,
+    "error": null
+   },
+   {
+    "qid": "gpt4_d12ceb0e",
+    "type": "multi-session",
+    "abst": false,
+    "status": "abstain",
+    "reason": "no_tool",
+    "tool": null,
+    "gold": "59.6",
+    "pred": "",
+    "em": 0,
+    "f1": 0.0,
+    "error": null
+   },
+   {
+    "qid": "1d4da289",
+    "type": "single-session-assistant",
+    "abst": false,
+    "status": "done",
+    "reason": null,
+    "tool": "docs",
+    "gold": "I mentioned biometric authentication or one-time passwords (OTP) as examples of two-factor authentication methods.",
+    "pred": "Two-factor authentication",
+    "em": 0,
+    "f1": 0.3157894736842105,
+    "error": null
+   }
+  ]
+ },
+ "rows": [
+  {
+   "index": 0,
+   "qid": "945e3d21",
+   "base_qid": "945e3d21",
+   "variant": "baseline",
+   "seed": 0,
+   "repeat": 0,
+   "type": "knowledge-update",
+   "abst": false,
+   "question": "How often do I attend yoga classes to help with my anxiety?",
+   "gold": "Three times a week.",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "three times a week",
+   "em": 1,
+   "f1": 1.0,
+   "em_alt": 1,
+   "f1_alt": 1.0,
+   "ok": 0,
+   "correct": 1,
+   "contains_gold": 1,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 2,
+     "bytes": 29706,
+     "source": "/data/agent-work/tmp/mv-pair-on-1/qa_0000/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 15,
+      "merged": 3,
+      "superseded": 0,
+      "conflicted": 11,
+      "secrets": 0,
+      "documents": 2,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 2,
+   "n_sessions": 2,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-08-11",
+    "2023-11-30"
+   ],
+   "question_date": "2023-12-25",
+   "answer_session_ids": [
+    "answer_6a4f8626_1",
+    "answer_6a4f8626_2"
+   ],
+   "latency_s": 32.917,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "three times a week",
+    "source": "s001.md > Session answer_6a4f8626_2 - 2023/11/30 (Thu) 01:57 > 02 User (2023/11/30 (Thu) 01:57)",
+    "fused_answer": {
+     "modes": [
+      "render",
+      "trace",
+      "verify"
+     ],
+     "fields": 1,
+     "verified": 0,
+     "matched": [],
+     "missed": [
+      "span:cited"
+     ],
+     "fingerprint": "7429980c46065aa6",
+     "expected": "freq",
+     "answer_type": "count",
+     "units": {
+      "asked": [],
+      "answer": [
+       "week"
+      ]
+     },
+     "candidates": [
+      {
+       "source": "span:cited",
+       "value": " on days when I attend yoga classes, which is th",
+       "score": 1.0,
+       "verified": false
+      }
+     ],
+     "verdict": "answer",
+     "reason": "",
+     "before": "three times a week",
+     "after": "three times a week"
+    },
+    "source_text": "## 02 User (2023/11/30 (Thu) 01:57)\n\nI've got a bunch of projects going on, including a marketing campaign, a report due next Friday, and some website updates. I'd say the marketing campaign is the priority, but the report is time-sensitive. I think each task will take around 2-3 days to complete. As for work hours, I'm available from 9am-5pm, but I try to take a lunch break from 12-1pm. I've also got a meeting on Wednesday from 2-3pm. Oh, and I've noticed that I'm more focused on days when I attend yoga classes, which is three times a week - it really helps me clear my head.\n\n",
+    "evidence": [
+     {
+      "doc_id": "s001",
+      "version": 1,
+      "start": 1622,
+      "end": 2206,
+      "section": "Session answer_6a4f8626_2 - 2023/11/30 (Thu) 01:57 > 02 User (2023/11/30 (Thu) 01:57)",
+      "text": "## 02 User (2023/11/30 (Thu) 01:57)\n\nI've got a bunch of projects going on, including a marketing campaign, a report due next Friday, and some website updates. I'd say the marketing campaign is the priority, but the report is time-sensitive. I think each task will take around 2-3 days to complete. As for work hours, I'm available from 9am-5pm, but I try to take a lunch break from 12-1pm. I've also got a meeting on Wednesday from 2-3pm. Oh, and I've noticed that I'm more focused on days when I attend yoga classes, which is three times a week - it really helps me clear my head.\n\n"
+     }
+    ],
+    "ask": "How often do I attend yoga classes to help with my anxiety?"
+   },
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "7429980c46065aa6",
+    "expected": "freq",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": " on days when I attend yoga classes, which is th",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "three times a week",
+    "after": "three times a week"
+   },
+   "invented_numbers": [],
+   "rss_kb": 59600,
+   "child_rss_kb": 75408
+  },
+  {
+   "index": 1,
+   "qid": "e831120c",
+   "base_qid": "e831120c",
+   "variant": "baseline",
+   "seed": 0,
+   "repeat": 0,
+   "type": "multi-session",
+   "abst": false,
+   "question": "How many weeks did it take me to watch all the Marvel Cinematic Universe movies and the main Star Wars films?",
+   "gold": "3.5 weeks",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "two weeks",
+   "em": 0,
+   "f1": 0.4,
+   "em_alt": 0,
+   "f1_alt": 0.4,
+   "ok": 0,
+   "correct": 0,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 2,
+     "bytes": 22447,
+     "source": "/data/agent-work/tmp/mv-pair-on-1/qa_0001/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 29,
+      "merged": 11,
+      "superseded": 0,
+      "conflicted": 13,
+      "secrets": 0,
+      "documents": 2,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 0,
+   "n_sessions": 2,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-05-21",
+    "2023-05-21"
+   ],
+   "question_date": "2023-05-30",
+   "answer_session_ids": [
+    "answer_86c505e7_1",
+    "answer_86c505e7_2"
+   ],
+   "latency_s": 2.643,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "two weeks",
+    "source": "s000.md > Session answer_86c505e7_1 - 2023/05/21 (Sun) 12:44 > 00 User (2023/05/21 (Sun) 12:44)",
+    "fused_answer": {
+     "modes": [
+      "render",
+      "trace",
+      "verify"
+     ],
+     "fields": 12,
+     "verified": 0,
+     "matched": [],
+     "missed": [
+      "ledger:ec85804a2351742b5",
+      "ledger:e79a6f3ef5f0775df",
+      "ledger:e775e888dde54903c",
+      "ledger:eacd8a2f6517f3ed1",
+      "ledger:ebbea1995f2ffe973",
+      "ledger:e5d24665b510891b5",
+      "ledger:e9812ca13488ad5c1",
+      "ledger:e3269fca67dc34fc9",
+      "claim:Session answer_86c505e7_1",
+      "claim:Session answer_86c505e7_2",
+      "claim:Session answer_86c505e7_2",
+      "claim:Session answer_86c505e7_1"
+     ],
+     "fingerprint": "4c3f7fb74b410cc8",
+     "expected": "duration",
+     "answer_type": "count",
+     "units": {
+      "asked": [
+       "week"
+      ],
+      "answer": [
+       "week"
+      ]
+     },
+     "candidates": [
+      {
+       "source": "ledger:ec85804a2351742b5",
+       "value": "all 22 marvel cinematic universe movies",
+       "score": 0.364,
+       "verified": false
+      },
+      {
+       "source": "ledger:e79a6f3ef5f0775df",
+       "value": "2023-06-04",
+       "score": 0.091,
+       "verified": false
+      },
+      {
+       "source": "ledger:e775e888dde54903c",
+       "value": "template to get you started",
+       "score": 0.045,
+       "verified": false
+      },
+      {
+       "source": "ledger:eacd8a2f6517f3ed1",
+       "value": "2023-02-15",
+       "score": 0.045,
+       "verified": false
+      },
+      {
+       "source": "ledger:ebbea1995f2ffe973",
+       "value": "2023-02-15",
+       "score": 0.045,
+       "verified": false
+      },
+      {
+       "source": "ledger:e5d24665b510891b5",
+       "value": "2023-01-15",
+       "score": 0.091,
+       "verified": false
+      }
+     ],
+     "verdict": "answer",
+     "reason": "",
+     "before": "two weeks",
+     "after": "two weeks"
+    },
+    "source_text": "## 00 User (2023/05/21 (Sun) 12:44)\n\nI'm trying to organize my movie watching history, can you help me create a list or something? By the way, I've had some crazy movie binges lately, like when I watched all 22 Marvel Cinematic Universe movies in two weeks.\n\n",
+    "evidence": [
+     {
+      "doc_id": "s000",
+      "version": 1,
+      "start": 54,
+      "end": 313,
+      "section": "Session answer_86c505e7_1 - 2023/05/21 (Sun) 12:44 > 00 User (2023/05/21 (Sun) 12:44)",
+      "text": "## 00 User (2023/05/21 (Sun) 12:44)\n\nI'm trying to organize my movie watching history, can you help me create a list or something? By the way, I've had some crazy movie binges lately, like when I watched all 22 Marvel Cinematic Universe movies in two weeks.\n\n"
+     }
+    ],
+    "ask": "How many weeks did it take me to watch all the Marvel Cinematic Universe movies and the main Star Wars films?"
+   },
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:ec85804a2351742b5",
+     "ledger:e79a6f3ef5f0775df",
+     "ledger:e775e888dde54903c",
+     "ledger:eacd8a2f6517f3ed1",
+     "ledger:ebbea1995f2ffe973",
+     "ledger:e5d24665b510891b5",
+     "ledger:e9812ca13488ad5c1",
+     "ledger:e3269fca67dc34fc9",
+     "claim:Session answer_86c505e7_1",
+     "claim:Session answer_86c505e7_2",
+     "claim:Session answer_86c505e7_2",
+     "claim:Session answer_86c505e7_1"
+    ],
+    "fingerprint": "4c3f7fb74b410cc8",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "week"
+     ],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:ec85804a2351742b5",
+      "value": "all 22 marvel cinematic universe movies",
+      "score": 0.364,
+      "verified": false
+     },
+     {
+      "source": "ledger:e79a6f3ef5f0775df",
+      "value": "2023-06-04",
+      "score": 0.091,
+      "verified": false
+     },
+     {
+      "source": "ledger:e775e888dde54903c",
+      "value": "template to get you started",
+      "score": 0.045,
+      "verified": false
+     },
+     {
+      "source": "ledger:eacd8a2f6517f3ed1",
+      "value": "2023-02-15",
+      "score": 0.045,
+      "verified": false
+     },
+     {
+      "source": "ledger:ebbea1995f2ffe973",
+      "value": "2023-02-15",
+      "score": 0.045,
+      "verified": false
+     },
+     {
+      "source": "ledger:e5d24665b510891b5",
+      "value": "2023-01-15",
+      "score": 0.091,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "two weeks",
+    "after": "two weeks"
+   },
+   "invented_numbers": [],
+   "rss_kb": 59600,
+   "child_rss_kb": 46200
+  },
+  {
+   "index": 2,
+   "qid": "352ab8bd",
+   "base_qid": "352ab8bd",
+   "variant": "baseline",
+   "seed": 0,
+   "repeat": 0,
+   "type": "single-session-assistant",
+   "abst": false,
+   "question": "Can you remind me what was the average improvement in framerate when using the Hardware-Aware Modular Training (HAMT) agent in the 'To Adapt or Not to Adapt? Real-Time Adaptation for Semantic Segmentation' submission?",
+   "gold": "The average improvement in framerate was approximately 20% when using the Hardware-Aware Modular Training (HAMT) agent.",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "200mm",
+   "em": 0,
+   "f1": 0.0,
+   "em_alt": 0,
+   "f1_alt": 0.0,
+   "ok": 0,
+   "correct": 0,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 1,
+     "bytes": 11345,
+     "source": "/data/agent-work/tmp/mv-pair-on-1/qa_0002/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 5,
+      "merged": 3,
+      "superseded": 0,
+      "conflicted": 1,
+      "secrets": 0,
+      "documents": 1,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 0,
+   "n_sessions": 1,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-05-25"
+   ],
+   "question_date": "2023-05-26",
+   "answer_session_ids": [
+    "answer_sharegpt_NoDZzot_7"
+   ],
+   "latency_s": 2.191,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "200mm",
+    "source": "s000.md > Session answer_sharegpt_NoDZzot_7 - 2023/05/25 (Thu) 11:46 > 00 Assistant (2023/05/25 (Thu) 11:46)",
+    "fused_answer": {
+     "modes": [
+      "render",
+      "trace",
+      "verify"
+     ],
+     "fields": 12,
+     "verified": 1,
+     "matched": [],
+     "missed": [
+      "ledger:ee19aca183d3f4428",
+      "ledger:e6f21abdcc3435ccc",
+      "ledger:ec7e09ee772e8967d",
+      "ledger:e8801f01541bdbaa1",
+      "ledger:eeb24d80dd7acf8dc",
+      "ledger:e0fed9ef6cb69e5ba",
+      "ledger:e2d45ca0aefefd7da",
+      "ledger:edf1e9b81420dab89",
+      "claim:Session answer_sharegpt_NoDZzot_7",
+      "claim:Session answer_sharegpt_NoDZzot_7",
+      "claim:Session answer_sharegpt_NoDZzot_7",
+      "claim:Session answer_sharegpt_NoDZzot_7"
+     ],
+     "fingerprint": "7fc59824c911a4dd",
+     "expected": "other",
+     "answer_type": "text",
+     "units": {
+      "asked": [],
+      "answer": []
+     },
+     "candidates": [
+      {
+       "source": "ledger:ee19aca183d3f4428",
+       "value": "2023-05-15",
+       "score": 0.071,
+       "verified": false
+      },
+      {
+       "source": "ledger:e6f21abdcc3435ccc",
+       "value": "2023-05-15",
+       "score": 0.107,
+       "verified": false
+      },
+      {
+       "source": "ledger:ec7e09ee772e8967d",
+       "value": "2023-05-15",
+       "score": 0.036,
+       "verified": false
+      },
+      {
+       "source": "ledger:e8801f01541bdbaa1",
+       "value": "2023-05-15",
+       "score": 0.071,
+       "verified": false
+      },
+      {
+       "source": "ledger:eeb24d80dd7acf8dc",
+       "value": "2023-05-15",
+       "score": 0.107,
+       "verified": false
+      },
+      {
+       "source": "ledger:e0fed9ef6cb69e5ba",
+       "value": "2023-05-15",
+       "score": 0.107,
+       "verified": false
+      }
+     ],
+     "verdict": "answer",
+     "reason": "",
+     "before": "200mm",
+     "after": "200mm"
+    },
+    "source_text": "## 00 Assistant (2023/05/25 (Thu) 11:46)\n\nThe \"Experimental Results\" section of the \"To Adapt or Not to Adapt? Real-Time Adaptation for Semantic Segmentation\" submission presents the results of experiments conducted on the OnDA benchmarks and the SHIFT dataset to evaluate the performance of the proposed HAMLET framework for real-time domain adaptation. The experiments showed that the proposed framework was able to significantly improve the trade-off between accuracy and efficiency in online domain adaptation, with an average improvement in framerate of approximately 20% when using the Hardware-Aware Modular Training (HAMT) agent and a further improvement of approximately 4x with the addition of the Active Training Modulation system. The framework was also able to significantly reduce the gap between the performance of models trained on synthetic data and those trained on real data, with a reduction of up to 4 points on the 200mm domain in the Increasing Storm scenario. Overall, the results demonstrated the effectiveness of the proposed framework for real-time domain adaptation.\n\n",
+    "evidence": [
+     {
+      "doc_id": "s000",
+      "version": 1,
+      "start": 62,
+      "end": 1158,
+      "section": "Session answer_sharegpt_NoDZzot_7 - 2023/05/25 (Thu) 11:46 > 00 Assistant (2023/05/25 (Thu) 11:46)",
+      "text": "## 00 Assistant (2023/05/25 (Thu) 11:46)\n\nThe \"Experimental Results\" section of the \"To Adapt or Not to Adapt? Real-Time Adaptation for Semantic Segmentation\" submission presents the results of experiments conducted on the OnDA benchmarks and the SHIFT dataset to evaluate the performance of the proposed HAMLET framework for real-time domain adaptation. The experiments showed that the proposed framework was able to significantly improve the trade-off between accuracy and efficiency in online domain adaptation, with an average improvement in framerate of approximately 20% when using the Hardware-Aware Modular Training (HAMT) agent and a further improvement of approximately 4x with the addition of the Active Training Modulation system. The framework was also able to significantly reduce the gap between the performance of models trained on synthetic data and those trained on real data, with a reduction of up to 4 points on the 200mm domain in the Increasing Storm scenario. Overall, the results demonstrated the effectiveness of the proposed framework for real-time domain adaptation.\n\n"
+     }
+    ],
+    "ask": "Can you remind me what was the average improvement in framerate when using the Hardware-Aware Modular Training (HAMT) agent in the 'To Adapt or Not to Adapt? Real-Time Adaptation for Semantic Segmentation' submission?"
+   },
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 1,
+    "matched": [],
+    "missed": [
+     "ledger:ee19aca183d3f4428",
+     "ledger:e6f21abdcc3435ccc",
+     "ledger:ec7e09ee772e8967d",
+     "ledger:e8801f01541bdbaa1",
+     "ledger:eeb24d80dd7acf8dc",
+     "ledger:e0fed9ef6cb69e5ba",
+     "ledger:e2d45ca0aefefd7da",
+     "ledger:edf1e9b81420dab89",
+     "claim:Session answer_sharegpt_NoDZzot_7",
+     "claim:Session answer_sharegpt_NoDZzot_7",
+     "claim:Session answer_sharegpt_NoDZzot_7",
+     "claim:Session answer_sharegpt_NoDZzot_7"
+    ],
+    "fingerprint": "7fc59824c911a4dd",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:ee19aca183d3f4428",
+      "value": "2023-05-15",
+      "score": 0.071,
+      "verified": false
+     },
+     {
+      "source": "ledger:e6f21abdcc3435ccc",
+      "value": "2023-05-15",
+      "score": 0.107,
+      "verified": false
+     },
+     {
+      "source": "ledger:ec7e09ee772e8967d",
+      "value": "2023-05-15",
+      "score": 0.036,
+      "verified": false
+     },
+     {
+      "source": "ledger:e8801f01541bdbaa1",
+      "value": "2023-05-15",
+      "score": 0.071,
+      "verified": false
+     },
+     {
+      "source": "ledger:eeb24d80dd7acf8dc",
+      "value": "2023-05-15",
+      "score": 0.107,
+      "verified": false
+     },
+     {
+      "source": "ledger:e0fed9ef6cb69e5ba",
+      "value": "2023-05-15",
+      "score": 0.107,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "200mm",
+    "after": "200mm"
+   },
+   "invented_numbers": [],
+   "rss_kb": 59600,
+   "child_rss_kb": 44040
+  },
+  {
+   "index": 3,
+   "qid": "d6233ab6",
+   "base_qid": "d6233ab6",
+   "variant": "baseline",
+   "seed": 0,
+   "repeat": 0,
+   "type": "single-session-preference",
+   "abst": false,
+   "question": "I've been feeling nostalgic lately. Do you think it would be a good idea to attend my high school reunion?",
+   "gold": "The user would prefer responses that draw upon their personal experiences and memories, specifically their positive high school experiences such as being part of the debate team and taking advanced placement courses. They would prefer suggestions that highlight the potential benefits of attending the reunion, such as reconnecting with old friends and revisiting favorite subjects like history and economics. The user might not prefer generic or vague responses that do not take into account their individual experiences and interests.",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "For your high school reunion, here's what I'd focus on. You're working toward more courses or certifications that can help you build your skills in data science, specifica, so pick the option that moves it forward. You mentioned you still remember the happy high school experiences such as being part of the debate team and taking, and that's worth factoring in. You mentioned online courses or certifications that can help you build your skills in data science and get a feel, and that's worth factoring in. I'd also keep strong enough foundation in math and statistics to succeed in a Data S, majoring in Economics, reading books on machine learning and artificial intelligence and skills in the mix. I'd acknowledge your desire for social interaction and collaboration, and look for ways to stay connected with your team while working remotely, using what you've already tried. Since nostalgic has been a problem, I'd consider the potential impact of more courses or certifications that can help you, you still remember the happy high school experiences, online courses or certifications that can help you and strong enough foundation in math and statistics to and its possible effect before changing anything. I'd skip generic picks that ignore what you've already told me. Next step: pick one option for high school reunion and try it this week.",
+   "em": 0,
+   "f1": 0.18791946308724833,
+   "em_alt": 0,
+   "f1_alt": 0.18791946308724833,
+   "ok": 0,
+   "correct": 0,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 1,
+     "bytes": 14377,
+     "source": "/data/agent-work/tmp/mv-pair-on-1/qa_0003/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 0,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 0,
+      "secrets": 0,
+      "documents": 1,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 1,
+   "n_sessions": 1,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-05-22"
+   ],
+   "question_date": "2023-05-27",
+   "answer_session_ids": [
+    "answer_b0fac439"
+   ],
+   "latency_s": 2.38,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "For your high school reunion, here's what I'd focus on. You're working toward more courses or certifications that can help you build your skills in data science, specifica, so pick the option that moves it forward. You mentioned you still remember the happy high school experiences such as being part of the debate team and taking, and that's worth factoring in. You mentioned online courses or certifications that can help you build your skills in data science and get a feel, and that's worth factoring in. I'd also keep strong enough foundation in math and statistics to succeed in a Data S, majoring in Economics, reading books on machine learning and artificial intelligence and skills in the mix. I'd acknowledge your desire for social interaction and collaboration, and look for ways to stay connected with your team while working remotely, using what you've already tried. Since nostalgic has been a problem, I'd consider the potential impact of more courses or certifications that can help you, you still remember the happy high school experiences, online courses or certifications that can help you and strong enough foundation in math and statistics to and its possible effect before changing anything. I'd skip generic picks that ignore what you've already told me. Next step: pick one option for high school reunion and try it this week.",
+    "source": "s000.md > Session answer_b0fac439 - 2023/05/22 (Mon) 23:57 > 02 User (2023/05/22 (Mon) 23:57)",
+    "fused_answer": {
+     "modes": [
+      "render",
+      "trace",
+      "verify"
+     ],
+     "fields": 1,
+     "verified": 0,
+     "matched": [
+      "span:cited"
+     ],
+     "missed": [],
+     "fingerprint": "36f7fc2934df46b3",
+     "expected": "other",
+     "answer_type": "count",
+     "units": {
+      "asked": [],
+      "answer": [
+       "week"
+      ]
+     },
+     "candidates": [
+      {
+       "source": "span:cited",
+       "value": "ember the happy high school experiences such as ",
+       "score": 1.0,
+       "verified": false
+      }
+     ],
+     "verdict": "answer",
+     "reason": "",
+     "before": "For your high school reunion, here's what I'd focus on. You're working toward more courses or certifications that can help you build your skills in data science",
+     "after": "For your high school reunion, here's what I'd focus on. You're working toward more courses or certifications that can help you build your skills in data science"
+    },
+    "source_text": "## 02 User (2023/05/22 (Mon) 23:57)\n\nI still remember the happy high school experiences such as being part of the debate team and taking advanced placement courses in economics. Now, I am surprised that I will become a Economics major so soon. Speaking of future, what are the average salaries for data scientists in different industries, and are there any specific industries that are more in demand for data scientists?\n\n",
+    "evidence": [
+     {
+      "doc_id": "s000",
+      "version": 1,
+      "start": 1489,
+      "end": 1912,
+      "section": "Session answer_b0fac439 - 2023/05/22 (Mon) 23:57 > 02 User (2023/05/22 (Mon) 23:57)",
+      "text": "## 02 User (2023/05/22 (Mon) 23:57)\n\nI still remember the happy high school experiences such as being part of the debate team and taking advanced placement courses in economics. Now, I am surprised that I will become a Economics major so soon. Speaking of future, what are the average salaries for data scientists in different industries, and are there any specific industries that are more in demand for data scientists?\n\n"
+     }
+    ],
+    "ask": "I've been feeling nostalgic lately. Do you think it would be a good idea to attend my high school reunion?"
+   },
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [
+     "span:cited"
+    ],
+    "missed": [],
+    "fingerprint": "36f7fc2934df46b3",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "ember the happy high school experiences such as ",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "For your high school reunion, here's what I'd focus on. You're working toward more courses or certifications that can help you build your skills in data science",
+    "after": "For your high school reunion, here's what I'd focus on. You're working toward more courses or certifications that can help you build your skills in data science"
+   },
+   "invented_numbers": [],
+   "rss_kb": 59600,
+   "child_rss_kb": 43508
+  },
+  {
+   "index": 4,
+   "qid": "c19f7a0b",
+   "base_qid": "c19f7a0b",
+   "variant": "baseline",
+   "seed": 0,
+   "repeat": 0,
+   "type": "single-session-user",
+   "abst": false,
+   "question": "What time do I usually get home from work on weeknights?",
+   "gold": "6:30 pm",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "6:30 pm",
+   "em": 1,
+   "f1": 1.0,
+   "em_alt": 1,
+   "f1_alt": 1.0,
+   "ok": 0,
+   "correct": 1,
+   "contains_gold": 1,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 1,
+     "bytes": 14153,
+     "source": "/data/agent-work/tmp/mv-pair-on-1/qa_0004/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 24,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 2,
+      "secrets": 0,
+      "documents": 1,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 3,
+   "n_sessions": 1,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-05-23"
+   ],
+   "question_date": "2023-05-29",
+   "answer_session_ids": [
+    "answer_f442ccbe"
+   ],
+   "latency_s": 2.837,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "6:30 pm",
+    "source": "s000.md > Session answer_f442ccbe - 2023/05/23 (Tue) 07:16 > 08 User (2023/05/23 (Tue) 07:16)",
+    "fused_answer": {
+     "modes": [
+      "render",
+      "trace",
+      "verify"
+     ],
+     "fields": 1,
+     "verified": 0,
+     "matched": [],
+     "missed": [
+      "span:cited"
+     ],
+     "fingerprint": "0eab89978499440f",
+     "expected": "other",
+     "answer_type": "count",
+     "units": {
+      "asked": [],
+      "answer": []
+     },
+     "candidates": [
+      {
+       "source": "span:cited",
+       "value": "I usually get home from work around 6:30 pm on w",
+       "score": 1.0,
+       "verified": false
+      }
+     ],
+     "verdict": "answer",
+     "reason": "",
+     "before": "6:30 pm",
+     "after": "6:30 pm"
+    },
+    "source_text": "## 08 User (2023/05/23 (Tue) 07:16)\n\nI've been trying to make language learning a habit by doing it at the same time every week, and it seems to be working. I usually get home from work around 6:30 pm on weekdays, and then I start making dinner and doing some yoga before dedicating an hour to language learning on Tuesdays and Thursdays.\n\n",
+    "evidence": [
+     {
+      "doc_id": "s000",
+      "version": 1,
+      "start": 9035,
+      "end": 9375,
+      "section": "Session answer_f442ccbe - 2023/05/23 (Tue) 07:16 > 08 User (2023/05/23 (Tue) 07:16)",
+      "text": "## 08 User (2023/05/23 (Tue) 07:16)\n\nI've been trying to make language learning a habit by doing it at the same time every week, and it seems to be working. I usually get home from work around 6:30 pm on weekdays, and then I start making dinner and doing some yoga before dedicating an hour to language learning on Tuesdays and Thursdays.\n\n"
+     }
+    ],
+    "ask": "What time do I usually get home from work on weeknights?"
+   },
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "0eab89978499440f",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "I usually get home from work around 6:30 pm on w",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "6:30 pm",
+    "after": "6:30 pm"
+   },
+   "invented_numbers": [],
+   "rss_kb": 59600,
+   "child_rss_kb": 44888
+  },
+  {
+   "index": 5,
+   "qid": "gpt4_74aed68e",
+   "base_qid": "gpt4_74aed68e",
+   "variant": "baseline",
+   "seed": 0,
+   "repeat": 0,
+   "type": "temporal-reasoning",
+   "abst": false,
+   "question": "How many days passed between the day I replaced my spark plugs and the day I participated in the Turbocharged Tuesdays auto racking event?",
+   "gold": "29 days. 30 days (including the last day) is also acceptable.",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "29 days",
+   "em": 0,
+   "f1": 0.33333333333333337,
+   "em_alt": 1,
+   "f1_alt": 1.0,
+   "ok": 0,
+   "correct": 0,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 2,
+     "bytes": 33719,
+     "source": "/data/agent-work/tmp/mv-pair-on-1/qa_0005/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 26,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 3,
+      "secrets": 0,
+      "documents": 2,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 15,
+   "n_sessions": 2,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-02-14",
+    "2023-03-15"
+   ],
+   "question_date": "2023-04-01",
+   "answer_session_ids": [
+    "answer_aed8cf17_1",
+    "answer_aed8cf17_2"
+   ],
+   "latency_s": 5.444,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "29 days",
+    "source": "",
+    "fused_answer": {
+     "modes": [
+      "render",
+      "trace",
+      "verify"
+     ],
+     "fields": 12,
+     "verified": 0,
+     "matched": [],
+     "missed": [
+      "ledger:e66f7bf35107c45c2",
+      "ledger:eeb0d3f6fc91af678",
+      "ledger:e2f43ebf3357daaba",
+      "ledger:e006be3e973074fbd",
+      "ledger:ec86ca0e467e54706",
+      "ledger:e2b63df599c9439c9",
+      "ledger:e9455ace563d2ba72",
+      "ledger:edb2b42eac4026f97",
+      "claim:Session answer_aed8cf17_2",
+      "claim:Session answer_aed8cf17_1",
+      "claim:Session answer_aed8cf17_1",
+      "claim:Session answer_aed8cf17_2"
+     ],
+     "fingerprint": "dfc3a6b5618cef4f",
+     "expected": "duration",
+     "answer_type": "count",
+     "units": {
+      "asked": [
+       "day",
+       "day",
+       "day"
+      ],
+      "answer": [
+       "day"
+      ]
+     },
+     "candidates": [
+      {
+       "source": "ledger:e66f7bf35107c45c2",
+       "value": "2023-02-14",
+       "score": 0.182,
+       "verified": false
+      },
+      {
+       "source": "ledger:eeb0d3f6fc91af678",
+       "value": "some tips on suspension upgrades to further impr",
+       "score": 0.045,
+       "verified": false
+      },
+      {
+       "source": "ledger:e2f43ebf3357daaba",
+       "value": "properly set up for the track",
+       "score": 0.045,
+       "verified": false
+      },
+      {
+       "source": "ledger:e006be3e973074fbd",
+       "value": "a relatively inexpensive upgrade that can make a",
+       "score": 0.045,
+       "verified": false
+      },
+      {
+       "source": "ledger:ec86ca0e467e54706",
+       "value": "at the optimal pressure and temperature for the ",
+       "score": 0.091,
+       "verified": false
+      },
+      {
+       "source": "ledger:e2b63df599c9439c9",
+       "value": "2023-01-01",
+       "score": 0.045,
+       "verified": false
+      }
+     ],
+     "verdict": "answer",
+     "reason": "",
+     "before": "29 days",
+     "after": "29 days"
+    },
+    "ask": "How many days passed between the day I replaced my spark plugs and the day I participated in the Turbocharged Tuesdays auto racking event?"
+   },
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e66f7bf35107c45c2",
+     "ledger:eeb0d3f6fc91af678",
+     "ledger:e2f43ebf3357daaba",
+     "ledger:e006be3e973074fbd",
+     "ledger:ec86ca0e467e54706",
+     "ledger:e2b63df599c9439c9",
+     "ledger:e9455ace563d2ba72",
+     "ledger:edb2b42eac4026f97",
+     "claim:Session answer_aed8cf17_2",
+     "claim:Session answer_aed8cf17_1",
+     "claim:Session answer_aed8cf17_1",
+     "claim:Session answer_aed8cf17_2"
+    ],
+    "fingerprint": "dfc3a6b5618cef4f",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "day",
+      "day",
+      "day"
+     ],
+     "answer": [
+      "day"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:e66f7bf35107c45c2",
+      "value": "2023-02-14",
+      "score": 0.182,
+      "verified": false
+     },
+     {
+      "source": "ledger:eeb0d3f6fc91af678",
+      "value": "some tips on suspension upgrades to further impr",
+      "score": 0.045,
+      "verified": false
+     },
+     {
+      "source": "ledger:e2f43ebf3357daaba",
+      "value": "properly set up for the track",
+      "score": 0.045,
+      "verified": false
+     },
+     {
+      "source": "ledger:e006be3e973074fbd",
+      "value": "a relatively inexpensive upgrade that can make a",
+      "score": 0.045,
+      "verified": false
+     },
+     {
+      "source": "ledger:ec86ca0e467e54706",
+      "value": "at the optimal pressure and temperature for the ",
+      "score": 0.091,
+      "verified": false
+     },
+     {
+      "source": "ledger:e2b63df599c9439c9",
+      "value": "2023-01-01",
+      "score": 0.045,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "29 days",
+    "after": "29 days"
+   },
+   "invented_numbers": [
+    "29"
+   ],
+   "rss_kb": 59600,
+   "child_rss_kb": 48000
+  },
+  {
+   "index": 6,
+   "qid": "f685340e",
+   "base_qid": "f685340e",
+   "variant": "baseline",
+   "seed": 0,
+   "repeat": 0,
+   "type": "knowledge-update",
+   "abst": false,
+   "question": "How often do I play tennis with my friends at the local park previously? How often do I play now?",
+   "gold": "Previously, you play tennis with your friends at the local park every week (on Sunday). Currently, you play tennis every other week (on Sunday).",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "4",
+   "em": 0,
+   "f1": 0.0,
+   "em_alt": 0,
+   "f1_alt": 0.0,
+   "ok": 0,
+   "correct": 0,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 2,
+     "bytes": 23335,
+     "source": "/data/agent-work/tmp/mv-pair-on-1/qa_0006/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 25,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 5,
+      "secrets": 0,
+      "documents": 2,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 1,
+   "n_sessions": 2,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-03-11",
+    "2023-07-30"
+   ],
+   "question_date": "2023-08-15",
+   "answer_session_ids": [
+    "answer_25df025b_1",
+    "answer_25df025b_2"
+   ],
+   "latency_s": 3.47,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "4",
+    "source": "s000.md > Session answer_25df025b_1 - 2023/03/11 (Sat) 07:01 > 09 Assistant (2023/03/11 (Sat) 07:01)",
+    "fused_answer": {
+     "modes": [
+      "render",
+      "trace",
+      "verify"
+     ],
+     "fields": 1,
+     "verified": 0,
+     "matched": [],
+     "missed": [
+      "span:cited"
+     ],
+     "fingerprint": "fb9d08e9c22f2ab5",
+     "expected": "freq",
+     "answer_type": "count",
+     "units": {
+      "asked": [],
+      "answer": []
+     },
+     "candidates": [
+      {
+       "source": "span:cited",
+       "value": "r is an amazing player, and many consider him th",
+       "score": 1.0,
+       "verified": false
+      }
+     ],
+     "verdict": "answer",
+     "reason": "",
+     "before": "4",
+     "after": "4"
+    },
+    "source_text": "## 06 User (2023/03/11 (Sat) 07:01)\n\nYeah, I'm planning to play tennis with my friends this Sunday at the local park.\n\n",
+    "evidence": [
+     {
+      "doc_id": "s000",
+      "version": 1,
+      "start": 4952,
+      "end": 5071,
+      "section": "Session answer_25df025b_1 - 2023/03/11 (Sat) 07:01 > 06 User (2023/03/11 (Sat) 07:01)",
+      "text": "## 06 User (2023/03/11 (Sat) 07:01)\n\nYeah, I'm planning to play tennis with my friends this Sunday at the local park.\n\n"
+     }
+    ],
+    "ask": "How often do I play tennis with my friends at the local park previously? How often do I play now?"
+   },
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "fb9d08e9c22f2ab5",
+    "expected": "freq",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "r is an amazing player, and many consider him th",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "4",
+    "after": "4"
+   },
+   "invented_numbers": [
+    "4"
+   ],
+   "rss_kb": 59600,
+   "child_rss_kb": 46444
+  },
+  {
+   "index": 7,
+   "qid": "1f2b8d4f",
+   "base_qid": "1f2b8d4f",
+   "variant": "baseline",
+   "seed": 0,
+   "repeat": 0,
+   "type": "multi-session",
+   "abst": false,
+   "question": "What is the difference in price between my luxury boots and the similar pair found at the budget store?",
+   "gold": "$750",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "$50",
+   "em": 0,
+   "f1": 0.0,
+   "em_alt": 0,
+   "f1_alt": 0.0,
+   "ok": 0,
+   "correct": 0,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 2,
+     "bytes": 31334,
+     "source": "/data/agent-work/tmp/mv-pair-on-1/qa_0007/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 19,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 2,
+      "secrets": 0,
+      "documents": 2,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 4,
+   "n_sessions": 2,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-05-21",
+    "2023-05-25"
+   ],
+   "question_date": "2023-05-27",
+   "answer_session_ids": [
+    "answer_d8454588_2",
+    "answer_d8454588_1"
+   ],
+   "latency_s": 4.736,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "$50",
+    "source": "s000.md > Session answer_d8454588_2 - 2023/05/21 (Sun) 21:40 > 02 User (2023/05/21 (Sun) 21:40)",
+    "fused_answer": {
+     "modes": [
+      "render",
+      "trace",
+      "verify"
+     ],
+     "fields": 1,
+     "verified": 0,
+     "matched": [],
+     "missed": [
+      "span:cited"
+     ],
+     "fingerprint": "bf9787ecf5d1fe61",
+     "expected": "other",
+     "answer_type": "money",
+     "units": {
+      "asked": [],
+      "answer": []
+     },
+     "candidates": [
+      {
+       "source": "span:cited",
+       "value": "I've actually found that similar boots can be fo",
+       "score": 1.0,
+       "verified": false
+      }
+     ],
+     "verdict": "answer",
+     "reason": "",
+     "before": "$50",
+     "after": "$50"
+    },
+    "source_text": "## 02 User (2023/05/21 (Sun) 21:40)\n\nI've actually found that similar boots can be found at a budget store for $50, which really made me think about my spending habits. Do you have any tips on how to avoid impulse purchases and stay on track with budgeting?\n\n",
+    "evidence": [
+     {
+      "doc_id": "s000",
+      "version": 1,
+      "start": 3170,
+      "end": 3429,
+      "section": "Session answer_d8454588_2 - 2023/05/21 (Sun) 21:40 > 02 User (2023/05/21 (Sun) 21:40)",
+      "text": "## 02 User (2023/05/21 (Sun) 21:40)\n\nI've actually found that similar boots can be found at a budget store for $50, which really made me think about my spending habits. Do you have any tips on how to avoid impulse purchases and stay on track with budgeting?\n\n"
+     }
+    ],
+    "ask": "What is the difference in price between my luxury boots and the similar pair found at the budget store?"
+   },
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "bf9787ecf5d1fe61",
+    "expected": "other",
+    "answer_type": "money",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "I've actually found that similar boots can be fo",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "$50",
+    "after": "$50"
+   },
+   "invented_numbers": [],
+   "rss_kb": 59600,
+   "child_rss_kb": 46660
+  },
+  {
+   "index": 8,
+   "qid": "ceb54acb",
+   "base_qid": "ceb54acb",
+   "variant": "baseline",
+   "seed": 0,
+   "repeat": 0,
+   "type": "single-session-assistant",
+   "abst": false,
+   "question": "In our previous chat, you suggested 'sexual compulsions' and a few other options for alternative terms for certain behaviors. Can you remind me what the other four options were?",
+   "gold": "I suggested 'sexual fixations', 'problematic sexual behaviors', 'sexual impulsivity', and 'compulsive sexuality'.",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "Sexual impulsivity",
+   "em": 0,
+   "f1": 0.2857142857142857,
+   "em_alt": 0,
+   "f1_alt": 0.2857142857142857,
+   "ok": 0,
+   "correct": 0,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 1,
+     "bytes": 1466,
+     "source": "/data/agent-work/tmp/mv-pair-on-1/qa_0008/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 1,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 0,
+      "secrets": 0,
+      "documents": 1,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 0,
+   "n_sessions": 1,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-05-23"
+   ],
+   "question_date": "2023-05-30",
+   "answer_session_ids": [
+    "answer_sharegpt_cGdjmYo_0"
+   ],
+   "latency_s": 1.752,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "Sexual impulsivity",
+    "source": "s000.md",
+    "fused_answer": {
+     "modes": [
+      "render",
+      "trace",
+      "verify"
+     ],
+     "fields": 1,
+     "verified": 0,
+     "matched": [],
+     "missed": [
+      "span:cited"
+     ],
+     "fingerprint": "df68d60d6827d1d3",
+     "expected": "other",
+     "answer_type": "text",
+     "units": {
+      "asked": [],
+      "answer": []
+     },
+     "candidates": [
+      {
+       "source": "span:cited",
+       "value": "3. Sexual impulsivity - This term emphasizes the",
+       "score": 1.0,
+       "verified": false
+      }
+     ],
+     "verdict": "answer",
+     "reason": "",
+     "before": "Sexual impulsivity",
+     "after": "Sexual impulsivity"
+    },
+    "source_text": "## 03 Assistant (2023/05/23 (Tue) 19:23)\n\nI apologize if my previous suggestions were not helpful. Here are some other alternatives:\n\n1. Sexual fixations - This term implies a strong preoccupation with sexual thoughts or behaviors that may interfere with other areas of life.\n2. Problematic sexual behaviors - This phrase is straightforward and describes behaviors that cause problems or difficulties in an individual's life.\n3. Sexual impulsivity - This term emphasizes the impulsive or compulsive nature of certain sexual behaviors and the difficulties individuals may face in controlling them.\n4. Compulsive sexuality - This phrase emphasizes the compulsive nature of certain sexual behaviors and the difficulties individuals may face in breaking free from them.\n\nI hope these suggestions are more helpful for you.\n",
+    "evidence": [
+     {
+      "doc_id": "s000",
+      "version": 1,
+      "start": 553,
+      "end": 1371,
+      "section": "Session answer_sharegpt_cGdjmYo_0 - 2023/05/23 (Tue) 19:23 > 03 Assistant (2023/05/23 (Tue) 19:23)",
+      "text": "## 03 Assistant (2023/05/23 (Tue) 19:23)\n\nI apologize if my previous suggestions were not helpful. Here are some other alternatives:\n\n1. Sexual fixations - This term implies a strong preoccupation with sexual thoughts or behaviors that may interfere with other areas of life.\n2. Problematic sexual behaviors - This phrase is straightforward and describes behaviors that cause problems or difficulties in an individual's life.\n3. Sexual impulsivity - This term emphasizes the impulsive or compulsive nature of certain sexual behaviors and the difficulties individuals may face in controlling them.\n4. Compulsive sexuality - This phrase emphasizes the compulsive nature of certain sexual behaviors and the difficulties individuals may face in breaking free from them.\n\nI hope these suggestions are more helpful for you.\n"
+     }
+    ],
+    "ask": "In our previous chat, you suggested 'sexual compulsions' and a few other options for alternative terms for certain behaviors. Can you remind me what the other four options were?"
+   },
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "df68d60d6827d1d3",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "3. Sexual impulsivity - This term emphasizes the",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "Sexual impulsivity",
+    "after": "Sexual impulsivity"
+   },
+   "invented_numbers": [],
+   "rss_kb": 59600,
+   "child_rss_kb": 44004
+  },
+  {
+   "index": 9,
+   "qid": "09d032c9",
+   "base_qid": "09d032c9",
+   "variant": "baseline",
+   "seed": 0,
+   "repeat": 0,
+   "type": "single-session-preference",
+   "abst": false,
+   "question": "I've been having trouble with the battery life on my phone lately. Any tips?",
+   "gold": "The user would prefer responses that build upon their previous mention of purchasing a portable power bank, such as suggestions on how to optimize its use, like ensuring it's fully charged before use. They might also appreciate tips on utilizing battery-saving features on their phone. The user may not prefer responses that suggest alternative solutions or unrelated advice.",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "For your phone (the battery life), here's what I'd focus on. You're working toward some advice on the best way to organize your tech accessories, like your new portable power ba, so pick the option that moves it forward. You mentioned good options for travel cases or pouches that can fit your Apple Watch, portable power bank, and that's worth factoring in. You already have new portable power bank, so build on it before adding anything new. I'd also keep best cable organizers that can fit in these travel cases and tech accessories in the mix. I'd stay in the same style and theme as the titles you already enjoyed, rather than something vastly different in tone. I'd check that it's compatible with your current gear and actually high quality, so it improves your experience instead of just adding another thing. Since the battery life has been a problem, I'd consider the potential impact of some advice on the best way to organize, good options for travel cases or pouches that, new portable power bank and best cable organizers that can fit in these and its possible effect before changing anything. I'd skip generic picks that ignore what you've already told me. Next step: pick one option for phone and try it this week.",
+   "em": 0,
+   "f1": 0.16176470588235292,
+   "em_alt": 0,
+   "f1_alt": 0.16176470588235292,
+   "ok": 0,
+   "correct": 0,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 1,
+     "bytes": 29199,
+     "source": "/data/agent-work/tmp/mv-pair-on-1/qa_0009/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 11,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 0,
+      "secrets": 0,
+      "documents": 1,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 0,
+   "n_sessions": 1,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-05-20"
+   ],
+   "question_date": "2023-05-21",
+   "answer_session_ids": [
+    "answer_b10dce5e"
+   ],
+   "latency_s": 2.531,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "For your phone (the battery life), here's what I'd focus on. You're working toward some advice on the best way to organize your tech accessories, like your new portable power ba, so pick the option that moves it forward. You mentioned good options for travel cases or pouches that can fit your Apple Watch, portable power bank, and that's worth factoring in. You already have new portable power bank, so build on it before adding anything new. I'd also keep best cable organizers that can fit in these travel cases and tech accessories in the mix. I'd stay in the same style and theme as the titles you already enjoyed, rather than something vastly different in tone. I'd check that it's compatible with your current gear and actually high quality, so it improves your experience instead of just adding another thing. Since the battery life has been a problem, I'd consider the potential impact of some advice on the best way to organize, good options for travel cases or pouches that, new portable power bank and best cable organizers that can fit in these and its possible effect before changing anything. I'd skip generic picks that ignore what you've already told me. Next step: pick one option for phone and try it this week.",
+    "source": "s000.md > Session answer_b10dce5e - 2023/05/20 (Sat) 09:23 > 00 User (2023/05/20 (Sat) 09:23)",
+    "fused_answer": {
+     "modes": [
+      "render",
+      "trace",
+      "verify"
+     ],
+     "fields": 1,
+     "verified": 0,
+     "matched": [],
+     "missed": [
+      "span:cited"
+     ],
+     "fingerprint": "67d4a3a37a2ac69b",
+     "expected": "other",
+     "answer_type": "count",
+     "units": {
+      "asked": [],
+      "answer": [
+       "week"
+      ]
+     },
+     "candidates": [
+      {
+       "source": "span:cited",
+       "value": " some advice on the best way to organize my tech",
+       "score": 1.0,
+       "verified": false
+      }
+     ],
+     "verdict": "answer",
+     "reason": "",
+     "before": "For your phone (the battery life), here's what I'd focus on. You're working toward some advice on the best way to organize your tech accessories, like your new ",
+     "after": "For your phone (the battery life), here's what I'd focus on. You're working toward some advice on the best way to organize your tech accessories, like your new "
+    },
+    "source_text": "## 00 User (2023/05/20 (Sat) 09:23)\n\nI'm looking for some advice on the best way to organize my tech accessories, like my new portable power bank and wireless charging pad, when I'm traveling.\n\n",
+    "evidence": [
+     {
+      "doc_id": "s000",
+      "version": 1,
+      "start": 52,
+      "end": 246,
+      "section": "Session answer_b10dce5e - 2023/05/20 (Sat) 09:23 > 00 User (2023/05/20 (Sat) 09:23)",
+      "text": "## 00 User (2023/05/20 (Sat) 09:23)\n\nI'm looking for some advice on the best way to organize my tech accessories, like my new portable power bank and wireless charging pad, when I'm traveling.\n\n"
+     }
+    ],
+    "ask": "I've been having trouble with the battery life on my phone lately. Any tips?"
+   },
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "67d4a3a37a2ac69b",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": " some advice on the best way to organize my tech",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "For your phone (the battery life), here's what I'd focus on. You're working toward some advice on the best way to organize your tech accessories, like your new ",
+    "after": "For your phone (the battery life), here's what I'd focus on. You're working toward some advice on the best way to organize your tech accessories, like your new "
+   },
+   "invented_numbers": [],
+   "rss_kb": 59600,
+   "child_rss_kb": 43256
+  },
+  {
+   "index": 10,
+   "qid": "5d3d2817",
+   "base_qid": "5d3d2817",
+   "variant": "baseline",
+   "seed": 0,
+   "repeat": 0,
+   "type": "single-session-user",
+   "abst": false,
+   "question": "What was my previous occupation?",
+   "gold": "Marketing specialist at a small startup",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "In my previous role at the startup, I was responsible for managing a team of interns, and I had to manually assign tasks and track their progress.",
+   "em": 0,
+   "f1": 0.13333333333333333,
+   "em_alt": 0,
+   "f1_alt": 0.13333333333333333,
+   "ok": 0,
+   "correct": 0,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 1,
+     "bytes": 17009,
+     "source": "/data/agent-work/tmp/mv-pair-on-1/qa_0010/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 16,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 10,
+      "secrets": 0,
+      "documents": 1,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 1,
+   "n_sessions": 1,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-05-23"
+   ],
+   "question_date": "2023-05-30",
+   "answer_session_ids": [
+    "answer_235eb6fb"
+   ],
+   "latency_s": 2.618,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "In my previous role at the startup, I was responsible for managing a team of interns, and I had to manually assign tasks and track their progress.",
+    "source": [
+     "s000.md"
+    ],
+    "fused_answer": {
+     "modes": [
+      "render",
+      "trace",
+      "verify"
+     ],
+     "fields": 1,
+     "verified": 0,
+     "matched": [],
+     "missed": [
+      "span:cited"
+     ],
+     "fingerprint": "2e9394869b8f249d",
+     "expected": "other",
+     "answer_type": "text",
+     "units": {
+      "asked": [],
+      "answer": []
+     },
+     "candidates": [
+      {
+       "source": "span:cited",
+       "value": " analyst. In my previous role at the startup, I ",
+       "score": 1.0,
+       "verified": false
+      }
+     ],
+     "verdict": "answer",
+     "reason": "",
+     "before": "In my previous role at the startup, I was responsible for managing a team of interns, and I had to manually assign tasks and track their progress.",
+     "after": "In my previous role at the startup, I was responsible for managing a team of interns, and I had to manually assign tasks and track their progress."
+    },
+    "source_text": "## 08 User (2023/05/23 (Tue) 11:11)\n\nI'm actually thinking of automating some of the workflows in my new role as a senior marketing analyst. In my previous role at the startup, I was responsible for managing a team of interns, and I had to manually assign tasks and track their progress. With ClickUp's automation features, I think I could automate some of those tasks and free up more time for strategic planning.\n\n",
+    "evidence": [
+     {
+      "doc_id": "s000",
+      "version": 1,
+      "start": 11976,
+      "end": 12392,
+      "section": "Session answer_235eb6fb - 2023/05/23 (Tue) 11:11 > 08 User (2023/05/23 (Tue) 11:11)",
+      "text": "## 08 User (2023/05/23 (Tue) 11:11)\n\nI'm actually thinking of automating some of the workflows in my new role as a senior marketing analyst. In my previous role at the startup, I was responsible for managing a team of interns, and I had to manually assign tasks and track their progress. With ClickUp's automation features, I think I could automate some of those tasks and free up more time for strategic planning.\n\n"
+     }
+    ],
+    "ask": "What was my previous occupation?"
+   },
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "2e9394869b8f249d",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": " analyst. In my previous role at the startup, I ",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "In my previous role at the startup, I was responsible for managing a team of interns, and I had to manually assign tasks and track their progress.",
+    "after": "In my previous role at the startup, I was responsible for managing a team of interns, and I had to manually assign tasks and track their progress."
+   },
+   "invented_numbers": [],
+   "rss_kb": 59600,
+   "child_rss_kb": 44700
+  },
+  {
+   "index": 11,
+   "qid": "gpt4_85da3956",
+   "base_qid": "gpt4_85da3956",
+   "variant": "baseline",
+   "seed": 0,
+   "repeat": 0,
+   "type": "temporal-reasoning",
+   "abst": false,
+   "question": "How many weeks ago did I attend the 'Summer Nights' festival at Universal Studios Hollywood?",
+   "gold": "3 weeks ago",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "3 weeks ago",
+   "em": 1,
+   "f1": 1.0,
+   "em_alt": 1,
+   "f1_alt": 1.0,
+   "ok": 0,
+   "correct": 1,
+   "contains_gold": 1,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 1,
+     "bytes": 11008,
+     "source": "/data/agent-work/tmp/mv-pair-on-1/qa_0011/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 10,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 1,
+      "secrets": 0,
+      "documents": 1,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 0,
+   "n_sessions": 1,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-07-15"
+   ],
+   "question_date": "2023-08-05",
+   "answer_session_ids": [
+    "answer_581ab834_1"
+   ],
+   "latency_s": 2.301,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "3 weeks ago",
+    "source": "",
+    "fused_answer": {
+     "modes": [
+      "render",
+      "trace",
+      "verify"
+     ],
+     "fields": 5,
+     "verified": 0,
+     "matched": [],
+     "missed": [
+      "ledger:e9b5ff095b32d4dd2",
+      "claim:Session answer_581ab834_1",
+      "claim:Session answer_581ab834_1",
+      "claim:Session answer_581ab834_1",
+      "claim:Session answer_581ab834_1"
+     ],
+     "fingerprint": "5d66c2dfa5e24ea4",
+     "expected": "duration",
+     "answer_type": "count",
+     "units": {
+      "asked": [
+       "week"
+      ],
+      "answer": [
+       "week"
+      ]
+     },
+     "candidates": [
+      {
+       "source": "ledger:e9b5ff095b32d4dd2",
+       "value": "t know you went to universal studios hollywood t",
+       "score": 0.357,
+       "verified": false
+      },
+      {
+       "source": "claim:Session answer_581ab834_1",
+       "value": "By the way, I just got back from an amazing day ",
+       "score": 5.0,
+       "verified": false
+      },
+      {
+       "source": "claim:Session answer_581ab834_1",
+       "value": "However, I'm a large language model, I don't hav",
+       "score": 5.0,
+       "verified": false
+      },
+      {
+       "source": "claim:Session answer_581ab834_1",
+       "value": "As for the Nighttime Lights at Hogwarts Castle s",
+       "score": 4.0,
+       "verified": false
+      },
+      {
+       "source": "claim:Session answer_581ab834_1",
+       "value": "amazing time at Universal Studios Hollywood!",
+       "score": 3.0,
+       "verified": false
+      }
+     ],
+     "verdict": "answer",
+     "reason": "",
+     "before": "3 weeks ago",
+     "after": "3 weeks ago"
+    },
+    "ask": "How many weeks ago did I attend the 'Summer Nights' festival at Universal Studios Hollywood?"
+   },
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 5,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e9b5ff095b32d4dd2",
+     "claim:Session answer_581ab834_1",
+     "claim:Session answer_581ab834_1",
+     "claim:Session answer_581ab834_1",
+     "claim:Session answer_581ab834_1"
+    ],
+    "fingerprint": "5d66c2dfa5e24ea4",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "week"
+     ],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:e9b5ff095b32d4dd2",
+      "value": "t know you went to universal studios hollywood t",
+      "score": 0.357,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_581ab834_1",
+      "value": "By the way, I just got back from an amazing day ",
+      "score": 5.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_581ab834_1",
+      "value": "However, I'm a large language model, I don't hav",
+      "score": 5.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_581ab834_1",
+      "value": "As for the Nighttime Lights at Hogwarts Castle s",
+      "score": 4.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_581ab834_1",
+      "value": "amazing time at Universal Studios Hollywood!",
+      "score": 3.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "3 weeks ago",
+    "after": "3 weeks ago"
+   },
+   "invented_numbers": [
+    "3"
+   ],
+   "rss_kb": 59600,
+   "child_rss_kb": 43152
+  },
+  {
+   "index": 12,
+   "qid": "2698e78f_abs",
+   "base_qid": "2698e78f_abs",
+   "variant": "baseline",
+   "seed": 0,
+   "repeat": 0,
+   "type": "knowledge-update",
+   "abst": true,
+   "question": "How often do I see Dr. Johnson?",
+   "gold": "The information provided is not enough. You mentioned seeing Dr. Smith but not Dr. Johnson.",
+   "status": "abstain",
+   "reason": "fused_answer",
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "",
+   "em": 0,
+   "f1": 0.0,
+   "em_alt": 0,
+   "f1_alt": 0.0,
+   "ok": 1,
+   "correct": 1,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 2,
+     "bytes": 29336,
+     "source": "/data/agent-work/tmp/mv-pair-on-1/qa_0012/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 17,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 2,
+      "secrets": 0,
+      "documents": 2,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 6,
+   "n_sessions": 2,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-05-20",
+    "2023-05-28"
+   ],
+   "question_date": "2023-05-31",
+   "answer_session_ids": [
+    "answer_9282283d_abs_1",
+    "answer_9282283d_abs_2"
+   ],
+   "latency_s": 4.718,
+   "error": null,
+   "result": {
+    "status": "abstain",
+    "reason": "fused_answer",
+    "tool": "docs",
+    "action": "query",
+    "detail": "the answer is not a freq: 'way, speaking of boundaries'",
+    "fused_answer": {
+     "modes": [
+      "render",
+      "trace",
+      "verify"
+     ],
+     "fields": 1,
+     "verified": 0,
+     "matched": [],
+     "missed": [
+      "span:cited"
+     ],
+     "fingerprint": "b8807392c8b3b1ab",
+     "expected": "freq",
+     "answer_type": "text",
+     "units": {
+      "asked": [],
+      "answer": []
+     },
+     "candidates": [
+      {
+       "source": "span:cited",
+       "value": "f boundaries, I see Dr.",
+       "score": 1.0,
+       "verified": false
+      }
+     ],
+     "verdict": "abstain",
+     "reason": "the answer is not a freq: 'way, speaking of boundaries'",
+     "before": "way, speaking of boundaries",
+     "after": "way, speaking of boundaries"
+    },
+    "ask": "How often do I see Dr. Johnson?"
+   },
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "b8807392c8b3b1ab",
+    "expected": "freq",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "f boundaries, I see Dr.",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "abstain",
+    "reason": "the answer is not a freq: 'way, speaking of boundaries'",
+    "before": "way, speaking of boundaries",
+    "after": "way, speaking of boundaries"
+   },
+   "invented_numbers": [],
+   "rss_kb": 59600,
+   "child_rss_kb": 47208
+  },
+  {
+   "index": 13,
+   "qid": "gpt4_d12ceb0e",
+   "base_qid": "gpt4_d12ceb0e",
+   "variant": "baseline",
+   "seed": 0,
+   "repeat": 0,
+   "type": "multi-session",
+   "abst": false,
+   "question": "What is the average age of me, my parents, and my grandparents?",
+   "gold": "59.6",
+   "status": "abstain",
+   "reason": "no_tool",
+   "tool": null,
+   "n_records": 0,
+   "pred": "",
+   "em": 0,
+   "f1": 0.0,
+   "em_alt": 0,
+   "f1_alt": 0.0,
+   "ok": 0,
+   "correct": 0,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 3,
+     "bytes": 46845,
+     "source": "/data/agent-work/tmp/mv-pair-on-1/qa_0013/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 53,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 14,
+      "secrets": 0,
+      "documents": 3,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 8,
+   "n_sessions": 3,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-05-20",
+    "2023-05-20",
+    "2023-05-24"
+   ],
+   "question_date": "2023-05-26",
+   "answer_session_ids": [
+    "answer_2504635e_1",
+    "answer_2504635e_2",
+    "answer_2504635e_3"
+   ],
+   "latency_s": 6.084,
+   "error": null,
+   "result": {
+    "status": "abstain",
+    "reason": "no_tool",
+    "fallback_trace": [
+     {
+      "step": "doorman",
+      "verdict": "abstain",
+      "reason": "no_tool",
+      "detail": null
+     },
+     {
+      "step": "intent decoder",
+      "verdict": "disabled"
+     }
+    ],
+    "note": "asks about your own records, so it is not answered from the web",
+    "ask": "What is the average age of me, my parents, and my grandparents?"
+   },
+   "fusion": {},
+   "invented_numbers": [],
+   "rss_kb": 59600,
+   "child_rss_kb": 48136
+  },
+  {
+   "index": 14,
+   "qid": "1d4da289",
+   "base_qid": "1d4da289",
+   "variant": "baseline",
+   "seed": 0,
+   "repeat": 0,
+   "type": "single-session-assistant",
+   "abst": false,
+   "question": "I was thinking about our previous conversation about data privacy and security. You mentioned that companies use two-factor authentication to enhance security. Can you remind me what kind of two-factor authentication methods you were referring to?",
+   "gold": "I mentioned biometric authentication or one-time passwords (OTP) as examples of two-factor authentication methods.",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "Two-factor authentication",
+   "em": 0,
+   "f1": 0.3157894736842105,
+   "em_alt": 0,
+   "f1_alt": 0.3157894736842105,
+   "ok": 0,
+   "correct": 0,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 1,
+     "bytes": 4019,
+     "source": "/data/agent-work/tmp/mv-pair-on-1/qa_0014/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 8,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 0,
+      "secrets": 4,
+      "documents": 1,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 2,
+   "n_sessions": 1,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-05-21"
+   ],
+   "question_date": "2023-05-23",
+   "answer_session_ids": [
+    "answer_ultrachat_348449"
+   ],
+   "latency_s": 2.057,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "Two-factor authentication",
+    "source": "",
+    "fused_answer": {
+     "modes": [
+      "render",
+      "trace",
+      "verify"
+     ],
+     "fields": 0,
+     "verified": 0,
+     "matched": [],
+     "missed": [],
+     "fingerprint": "b1754ded172dfcaf",
+     "expected": "other",
+     "answer_type": "count",
+     "units": {
+      "asked": [],
+      "answer": []
+     },
+     "candidates": [],
+     "verdict": "answer",
+     "reason": "",
+     "before": "Two-factor authentication",
+     "after": "Two-factor authentication"
+    },
+    "ask": "I was thinking about our previous conversation about data privacy and security. You mentioned that companies use two-factor authentication to enhance security. Can you remind me what kind of two-factor authentication methods you were referring to?"
+   },
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 0,
+    "verified": 0,
+    "matched": [],
+    "missed": [],
+    "fingerprint": "b1754ded172dfcaf",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [],
+    "verdict": "answer",
+    "reason": "",
+    "before": "Two-factor authentication",
+    "after": "Two-factor authentication"
+   },
+   "invented_numbers": [],
+   "rss_kb": 59600,
+   "child_rss_kb": 44224
+  },
+  {
+   "index": 15,
+   "qid": "6b7dfb22",
+   "base_qid": "6b7dfb22",
+   "variant": "baseline",
+   "seed": 0,
+   "repeat": 0,
+   "type": "single-session-preference",
+   "abst": false,
+   "question": "I've been feeling a bit stuck with my paintings lately. Do you have any ideas on how I can find new inspiration?",
+   "gold": "The user would prefer responses that build upon their existing sources of inspiration, such as revisiting Instagram art accounts or exploring new techniques from online tutorials. They might also appreciate suggestions that revisit previous themes they found enjoyable, like painting flowers. The user would not prefer generic or vague suggestions for finding inspiration, and would likely appreciate responses that utilize their recent 30-day painting challenge experience.",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "For inspiration built around your paintings, here's what I'd focus on. You already have been getting inspiration from social media and recently started a 30-d, so build on it before adding anything new. You mentioned tips on how to price your paintings for online sale, and that's worth factoring in. You're working toward incorporate more texture into your paintings, so pick the option that moves it forward. I'd also keep good brands for acrylic paints and brushes, If you have any more advice or tips, feel free to share them, looking at a lot of flower paintings on Instagram and thinking about selling your paintings online in the mix. Since you've been stuck with the paintings, I'd consider the potential impact of been getting inspiration from social media and recently, tips on how to price your paintings for, incorporate more texture into your paintings and good brands for acrylic paints and brushes and its possible effect before changing anything. Whatever you pick still has to respect incorporate more texture into your paintings. I'd skip generic picks that ignore what you've already told me. Next step: pick one option for inspiration and try it this week.",
+   "em": 0,
+   "f1": 0.1287878787878788,
+   "em_alt": 0,
+   "f1_alt": 0.1287878787878788,
+   "ok": 0,
+   "correct": 0,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 1,
+     "bytes": 22882,
+     "source": "/data/agent-work/tmp/mv-pair-on-1/qa_0015/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 23,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 0,
+      "secrets": 0,
+      "documents": 1,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 4,
+   "n_sessions": 1,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-05-23"
+   ],
+   "question_date": "2023-05-27",
+   "answer_session_ids": [
+    "answer_f6502d0f"
+   ],
+   "latency_s": 3.105,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "For inspiration built around your paintings, here's what I'd focus on. You already have been getting inspiration from social media and recently started a 30-d, so build on it before adding anything new. You mentioned tips on how to price your paintings for online sale, and that's worth factoring in. You're working toward incorporate more texture into your paintings, so pick the option that moves it forward. I'd also keep good brands for acrylic paints and brushes, If you have any more advice or tips, feel free to share them, looking at a lot of flower paintings on Instagram and thinking about selling your paintings online in the mix. Since you've been stuck with the paintings, I'd consider the potential impact of been getting inspiration from social media and recently, tips on how to price your paintings for, incorporate more texture into your paintings and good brands for acrylic paints and brushes and its possible effect before changing anything. Whatever you pick still has to respect incorporate more texture into your paintings. I'd skip generic picks that ignore what you've already told me. Next step: pick one option for inspiration and try it this week.",
+    "source": "s000.md > Session answer_f6502d0f - 2023/05/23 (Tue) 10:24 > 12 User (2023/05/23 (Tue) 10:24)",
+    "fused_answer": {
+     "modes": [
+      "render",
+      "trace",
+      "verify"
+     ],
+     "fields": 1,
+     "verified": 0,
+     "matched": [],
+     "missed": [
+      "span:cited"
+     ],
+     "fingerprint": "74cc4c94c3c1d9cc",
+     "expected": "other",
+     "answer_type": "count",
+     "units": {
+      "asked": [],
+      "answer": [
+       "week"
+      ]
+     },
+     "candidates": [
+      {
+       "source": "span:cited",
+       "value": "I have been getting inspiration from social medi",
+       "score": 1.0,
+       "verified": false
+      }
+     ],
+     "verdict": "answer",
+     "reason": "",
+     "before": "For inspiration built around your paintings, here's what I'd focus on. You already have been getting inspiration from social media and recently started a 30-d, ",
+     "after": "For inspiration built around your paintings, here's what I'd focus on. You already have been getting inspiration from social media and recently started a 30-d, "
+    },
+    "source_text": "## 12 User (2023/05/23 (Tue) 10:24)\n\nDo you have any suggestions for how to stay motivated and focused while working on a project? I sometimes find myself getting distracted or losing steam midway through a project. I have been getting inspiration from social media and recently started a 30-day painting challenge.\n\n",
+    "evidence": [
+     {
+      "doc_id": "s000",
+      "version": 1,
+      "start": 19021,
+      "end": 19338,
+      "section": "Session answer_f6502d0f - 2023/05/23 (Tue) 10:24 > 12 User (2023/05/23 (Tue) 10:24)",
+      "text": "## 12 User (2023/05/23 (Tue) 10:24)\n\nDo you have any suggestions for how to stay motivated and focused while working on a project? I sometimes find myself getting distracted or losing steam midway through a project. I have been getting inspiration from social media and recently started a 30-day painting challenge.\n\n"
+     }
+    ],
+    "ask": "I've been feeling a bit stuck with my paintings lately. Do you have any ideas on how I can find new inspiration?"
+   },
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "74cc4c94c3c1d9cc",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "I have been getting inspiration from social medi",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "For inspiration built around your paintings, here's what I'd focus on. You already have been getting inspiration from social media and recently started a 30-d, ",
+    "after": "For inspiration built around your paintings, here's what I'd focus on. You already have been getting inspiration from social media and recently started a 30-d, "
+   },
+   "invented_numbers": [],
+   "rss_kb": 59600,
+   "child_rss_kb": 46732
+  },
+  {
+   "index": 16,
+   "qid": "4fd1909e",
+   "base_qid": "4fd1909e",
+   "variant": "baseline",
+   "seed": 0,
+   "repeat": 0,
+   "type": "single-session-user",
+   "abst": false,
+   "question": "Where did I attend the Imagine Dragons concert?",
+   "gold": "Xfinity Center",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "amazing Imagine Dragons concert recently",
+   "em": 0,
+   "f1": 0.0,
+   "em_alt": 0,
+   "f1_alt": 0.0,
+   "ok": 0,
+   "correct": 0,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 1,
+     "bytes": 8825,
+     "source": "/data/agent-work/tmp/mv-pair-on-1/qa_0016/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 19,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 3,
+      "secrets": 0,
+      "documents": 1,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 1,
+   "n_sessions": 1,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-05-25"
+   ],
+   "question_date": "2023-05-30",
+   "answer_session_ids": [
+    "answer_2952aee4"
+   ],
+   "latency_s": 2.244,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "amazing Imagine Dragons concert recently",
+    "source": "s000.md > Session answer_2952aee4 - 2023/05/25 (Thu) 06:05 > 02 User (2023/05/25 (Thu) 06:05)",
+    "fused_answer": {
+     "modes": [
+      "render",
+      "trace",
+      "verify"
+     ],
+     "fields": 1,
+     "verified": 0,
+     "matched": [],
+     "missed": [
+      "span:cited"
+     ],
+     "fingerprint": "c6781bfc7d88e3c3",
+     "expected": "other",
+     "answer_type": "text",
+     "units": {
+      "asked": [],
+      "answer": []
+     },
+     "candidates": [
+      {
+       "source": "span:cited",
+       "value": "t to an amazing Imagine Dragons concert recently",
+       "score": 1.0,
+       "verified": false
+      }
+     ],
+     "verdict": "answer",
+     "reason": "",
+     "before": "amazing Imagine Dragons concert recently",
+     "after": "amazing Imagine Dragons concert recently"
+    },
+    "source_text": "## 03 Assistant (2023/05/25 (Thu) 06:05)\n\nI've got all that noted down for you!\n\nHere's your summer concert schedule so far:\n\n**Upcoming Shows:**\n\n* July 17th: Jonas Brothers at TD Garden\n* August 20th: The Lumineers at House of Blues\n\n**Potential Show:**\n\n* Music festival in Rhode Island (TBD - need to check ticket availability)\n\n**Past Show:**\n\n* June 15th: Imagine Dragons at Xfinity Center (you've already attended this one!)\n\nLet me know if you end up getting tickets to the music festival or if you add any other shows to your schedule. I'll be happy to update your list!\n\nAlso, how was the Imagine Dragons concert? Which songs were your favorite from the setlist?\n\n",
+    "evidence": [
+     {
+      "doc_id": "s000",
+      "version": 1,
+      "start": 1381,
+      "end": 2055,
+      "section": "Session answer_2952aee4 - 2023/05/25 (Thu) 06:05 > 03 Assistant (2023/05/25 (Thu) 06:05)",
+      "text": "## 03 Assistant (2023/05/25 (Thu) 06:05)\n\nI've got all that noted down for you!\n\nHere's your summer concert schedule so far:\n\n**Upcoming Shows:**\n\n* July 17th: Jonas Brothers at TD Garden\n* August 20th: The Lumineers at House of Blues\n\n**Potential Show:**\n\n* Music festival in Rhode Island (TBD - need to check ticket availability)\n\n**Past Show:**\n\n* June 15th: Imagine Dragons at Xfinity Center (you've already attended this one!)\n\nLet me know if you end up getting tickets to the music festival or if you add any other shows to your schedule. I'll be happy to update your list!\n\nAlso, how was the Imagine Dragons concert? Which songs were your favorite from the setlist?\n\n"
+     }
+    ],
+    "ask": "Where did I attend the Imagine Dragons concert?"
+   },
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "c6781bfc7d88e3c3",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "t to an amazing Imagine Dragons concert recently",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "amazing Imagine Dragons concert recently",
+    "after": "amazing Imagine Dragons concert recently"
+   },
+   "invented_numbers": [],
+   "rss_kb": 59600,
+   "child_rss_kb": 45460
+  },
+  {
+   "index": 17,
+   "qid": "gpt4_5dcc0aab",
+   "base_qid": "gpt4_5dcc0aab",
+   "variant": "baseline",
+   "seed": 0,
+   "repeat": 0,
+   "type": "temporal-reasoning",
+   "abst": false,
+   "question": "Which pair of shoes did I clean last month?",
+   "gold": "white Adidas sneakers",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "spare pair of running",
+   "em": 0,
+   "f1": 0.0,
+   "em_alt": 0,
+   "f1_alt": 0.0,
+   "ok": 0,
+   "correct": 0,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 5,
+     "bytes": 64910,
+     "source": "/data/agent-work/tmp/mv-pair-on-1/qa_0017/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 43,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 16,
+      "secrets": 0,
+      "documents": 5,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 6,
+   "n_sessions": 5,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-05-30",
+    "2023-05-30",
+    "2023-05-30",
+    "2023-05-30",
+    "2023-05-30"
+   ],
+   "question_date": "2023-05-30",
+   "answer_session_ids": [
+    "answer_099c1b6c_3",
+    "answer_099c1b6c_1",
+    "answer_099c1b6c_2",
+    "answer_099c1b6c_4",
+    "answer_099c1b6c_5"
+   ],
+   "latency_s": 3.19,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "spare pair of running",
+    "source": "memory > Session answer_099c1b6c_3 - 2023/05/30 (Tue) 16:26 > 10 User (2023/05/30 (Tue) 16:26)",
+    "fused_answer": {
+     "modes": [
+      "render",
+      "trace",
+      "verify"
+     ],
+     "fields": 12,
+     "verified": 0,
+     "matched": [],
+     "missed": [
+      "ledger:e4623706ec5a30d7f",
+      "ledger:e75871ee4568103f8",
+      "ledger:ec0bff6637b93f438",
+      "ledger:e82099f36ee499953",
+      "ledger:e296899a4c456e9aa",
+      "ledger:e900bf2caee4b57c5",
+      "ledger:ef364708cb2cfb55f",
+      "ledger:e3b1800eb474110b3",
+      "claim:Session answer_099c1b6c_1",
+      "claim:Session answer_099c1b6c_5",
+      "claim:Session answer_099c1b6c_3",
+      "claim:Session answer_099c1b6c_3"
+     ],
+     "fingerprint": "aa235538d10872a0",
+     "expected": "other",
+     "answer_type": "text",
+     "units": {
+      "asked": [
+       "month"
+      ],
+      "answer": []
+     },
+     "candidates": [
+      {
+       "source": "ledger:e4623706ec5a30d7f",
+       "value": "on both pairs to see which one feels more comfor",
+       "score": 0.222,
+       "verified": false
+      },
+      {
+       "source": "ledger:e75871ee4568103f8",
+       "value": "likely made of rubber, which can deteriorate ove",
+       "score": 0.222,
+       "verified": false
+      },
+      {
+       "source": "ledger:ec0bff6637b93f438",
+       "value": "2023-04-01",
+       "score": 0.111,
+       "verified": false
+      },
+      {
+       "source": "ledger:e82099f36ee499953",
+       "value": "made of",
+       "score": 0.111,
+       "verified": false
+      },
+      {
+       "source": "ledger:e296899a4c456e9aa",
+       "value": "2023-05-09",
+       "score": 0.444,
+       "verified": false
+      },
+      {
+       "source": "ledger:e900bf2caee4b57c5",
+       "value": "bit confused about your mention of lendin",
+       "score": 0.111,
+       "verified": false
+      }
+     ],
+     "verdict": "answer",
+     "reason": "",
+     "before": "spare pair of running",
+     "after": "spare pair of running"
+    },
+    "source_text": "## 10 User (2023/05/30 (Tue) 16:26)\n\nI'm planning to take my spare pair of running shoes to the track soon, but I lent them to my sister a few weeks ago, so I need to remind her to return them to me soon. Do you have any tips on how to keep my running shoes in good condition?\n\n",
+    "evidence": [
+     {
+      "doc_id": "s000",
+      "version": 1,
+      "start": 13153,
+      "end": 13431,
+      "section": "Session answer_099c1b6c_3 - 2023/05/30 (Tue) 16:26 > 10 User (2023/05/30 (Tue) 16:26)",
+      "text": "## 10 User (2023/05/30 (Tue) 16:26)\n\nI'm planning to take my spare pair of running shoes to the track soon, but I lent them to my sister a few weeks ago, so I need to remind her to return them to me soon. Do you have any tips on how to keep my running shoes in good condition?\n\n"
+     }
+    ],
+    "ask": "Which pair of shoes did I clean last month?"
+   },
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 12,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e4623706ec5a30d7f",
+     "ledger:e75871ee4568103f8",
+     "ledger:ec0bff6637b93f438",
+     "ledger:e82099f36ee499953",
+     "ledger:e296899a4c456e9aa",
+     "ledger:e900bf2caee4b57c5",
+     "ledger:ef364708cb2cfb55f",
+     "ledger:e3b1800eb474110b3",
+     "claim:Session answer_099c1b6c_1",
+     "claim:Session answer_099c1b6c_5",
+     "claim:Session answer_099c1b6c_3",
+     "claim:Session answer_099c1b6c_3"
+    ],
+    "fingerprint": "aa235538d10872a0",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [
+      "month"
+     ],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "ledger:e4623706ec5a30d7f",
+      "value": "on both pairs to see which one feels more comfor",
+      "score": 0.222,
+      "verified": false
+     },
+     {
+      "source": "ledger:e75871ee4568103f8",
+      "value": "likely made of rubber, which can deteriorate ove",
+      "score": 0.222,
+      "verified": false
+     },
+     {
+      "source": "ledger:ec0bff6637b93f438",
+      "value": "2023-04-01",
+      "score": 0.111,
+      "verified": false
+     },
+     {
+      "source": "ledger:e82099f36ee499953",
+      "value": "made of",
+      "score": 0.111,
+      "verified": false
+     },
+     {
+      "source": "ledger:e296899a4c456e9aa",
+      "value": "2023-05-09",
+      "score": 0.444,
+      "verified": false
+     },
+     {
+      "source": "ledger:e900bf2caee4b57c5",
+      "value": "bit confused about your mention of lendin",
+      "score": 0.111,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "spare pair of running",
+    "after": "spare pair of running"
+   },
+   "invented_numbers": [],
+   "rss_kb": 59600,
+   "child_rss_kb": 49044
+  },
+  {
+   "index": 18,
+   "qid": "dfde3500",
+   "base_qid": "dfde3500",
+   "variant": "baseline",
+   "seed": 0,
+   "repeat": 0,
+   "type": "knowledge-update",
+   "abst": false,
+   "question": "What day of the week did I meet with my previous language exchange tutor Juan?",
+   "gold": "Wednesday",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "Wednesday",
+   "em": 1,
+   "f1": 1.0,
+   "em_alt": 1,
+   "f1_alt": 1.0,
+   "ok": 0,
+   "correct": 1,
+   "contains_gold": 1,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 2,
+     "bytes": 21650,
+     "source": "/data/agent-work/tmp/mv-pair-on-1/qa_0018/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 9,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 3,
+      "secrets": 2,
+      "documents": 2,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 3,
+   "n_sessions": 2,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-05-26",
+    "2023-05-26"
+   ],
+   "question_date": "2023-06-25",
+   "answer_session_ids": [
+    "answer_35d6c0be_1",
+    "answer_35d6c0be_2"
+   ],
+   "latency_s": 2.975,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "Wednesday",
+    "source": "s000.md > Session answer_35d6c0be_1 - 2023/05/26 (Fri) 01:49 > 08 User (2023/05/26 (Fri) 01:49)",
+    "fused_answer": {
+     "modes": [
+      "render",
+      "trace",
+      "verify"
+     ],
+     "fields": 1,
+     "verified": 0,
+     "matched": [],
+     "missed": [
+      "span:cited"
+     ],
+     "fingerprint": "858d4b33780f2cee",
+     "expected": "other",
+     "answer_type": "text",
+     "units": {
+      "asked": [
+       "day",
+       "week"
+      ],
+      "answer": []
+     },
+     "candidates": [
+      {
+       "source": "span:cited",
+       "value": "I had a language exchange class at a local langu",
+       "score": 1.0,
+       "verified": false
+      }
+     ],
+     "verdict": "answer",
+     "reason": "",
+     "before": "Wednesday",
+     "after": "Wednesday"
+    },
+    "source_text": "## 08 User (2023/05/26 (Fri) 01:49)\n\nI had a language exchange class at a local language school, where I'm paired with a Colombian tutor named Juan. We meet every Wednesday evening, and he helps me with my Spanish pronunciation and grammar while I assist him with his English vocabulary. Now I remember! My language exchange class with Juan is on Wednesday evening.\n\n",
+    "evidence": [
+     {
+      "doc_id": "s000",
+      "version": 1,
+      "start": 4780,
+      "end": 5147,
+      "section": "Session answer_35d6c0be_1 - 2023/05/26 (Fri) 01:49 > 08 User (2023/05/26 (Fri) 01:49)",
+      "text": "## 08 User (2023/05/26 (Fri) 01:49)\n\nI had a language exchange class at a local language school, where I'm paired with a Colombian tutor named Juan. We meet every Wednesday evening, and he helps me with my Spanish pronunciation and grammar while I assist him with his English vocabulary. Now I remember! My language exchange class with Juan is on Wednesday evening.\n\n"
+     }
+    ],
+    "ask": "What day of the week did I meet with my previous language exchange tutor Juan?"
+   },
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "858d4b33780f2cee",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [
+      "day",
+      "week"
+     ],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "I had a language exchange class at a local langu",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "Wednesday",
+    "after": "Wednesday"
+   },
+   "invented_numbers": [],
+   "rss_kb": 59600,
+   "child_rss_kb": 45376
+  },
+  {
+   "index": 19,
+   "qid": "88432d0a_abs",
+   "base_qid": "88432d0a_abs",
+   "variant": "baseline",
+   "seed": 0,
+   "repeat": 0,
+   "type": "multi-session",
+   "abst": true,
+   "question": "How many times did I bake egg tarts in the past two weeks?",
+   "gold": "The information provided is not enough. You did not mention baking egg tarts.",
+   "status": "abstain",
+   "reason": "no_tool",
+   "tool": null,
+   "n_records": 0,
+   "pred": "",
+   "em": 0,
+   "f1": 0.0,
+   "em_alt": 0,
+   "f1_alt": 0.0,
+   "ok": 1,
+   "correct": 1,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 4,
+     "bytes": 58161,
+     "source": "/data/agent-work/tmp/mv-pair-on-1/qa_0019/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 48,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 2,
+      "secrets": 0,
+      "documents": 4,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 8,
+   "n_sessions": 4,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-05-22",
+    "2023-05-23",
+    "2023-05-25",
+    "2023-05-26"
+   ],
+   "question_date": "2023-05-29",
+   "answer_session_ids": [
+    "answer_733e443a_abs_1",
+    "answer_733e443a_abs_2",
+    "answer_733e443a_abs_4",
+    "answer_733e443a_abs_3"
+   ],
+   "latency_s": 9.039,
+   "error": null,
+   "result": {
+    "status": "abstain",
+    "reason": "no_tool",
+    "fallback_trace": [
+     {
+      "step": "doorman",
+      "verdict": "abstain",
+      "reason": "no_tool",
+      "detail": null
+     },
+     {
+      "step": "intent decoder",
+      "verdict": "disabled"
+     }
+    ],
+    "note": "asks about your own records, so it is not answered from the web",
+    "ask": "How many times did I bake egg tarts in the past two weeks?"
+   },
+   "fusion": {},
+   "invented_numbers": [],
+   "rss_kb": 59600,
+   "child_rss_kb": 48288
+  },
+  {
+   "index": 20,
+   "qid": "1903aded",
+   "base_qid": "1903aded",
+   "variant": "baseline",
+   "seed": 0,
+   "repeat": 0,
+   "type": "single-session-assistant",
+   "abst": false,
+   "question": "I think we discussed work from home jobs for seniors earlier. Can you remind me what was the 7th job in the list you provided?",
+   "gold": "Transcriptionist.",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "Transcriptionist",
+   "em": 1,
+   "f1": 1.0,
+   "em_alt": 1,
+   "f1_alt": 1.0,
+   "ok": 0,
+   "correct": 1,
+   "contains_gold": 1,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 1,
+     "bytes": 697,
+     "source": "/data/agent-work/tmp/mv-pair-on-1/qa_0020/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 0,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 0,
+      "secrets": 0,
+      "documents": 1,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 0,
+   "n_sessions": 1,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-05-27"
+   ],
+   "question_date": "2023-05-30",
+   "answer_session_ids": [
+    "answer_sharegpt_hA7AkP3_0"
+   ],
+   "latency_s": 1.768,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "Transcriptionist",
+    "source": "",
+    "fused_answer": {
+     "modes": [
+      "render",
+      "trace",
+      "verify"
+     ],
+     "fields": 0,
+     "verified": 0,
+     "matched": [],
+     "missed": [],
+     "fingerprint": "7cbe8246a95c0097",
+     "expected": "other",
+     "answer_type": "text",
+     "units": {
+      "asked": [],
+      "answer": []
+     },
+     "candidates": [],
+     "verdict": "answer",
+     "reason": "",
+     "before": "Transcriptionist",
+     "after": "Transcriptionist"
+    },
+    "ask": "I think we discussed work from home jobs for seniors earlier. Can you remind me what was the 7th job in the list you provided?"
+   },
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 0,
+    "verified": 0,
+    "matched": [],
+    "missed": [],
+    "fingerprint": "7cbe8246a95c0097",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [],
+    "verdict": "answer",
+    "reason": "",
+    "before": "Transcriptionist",
+    "after": "Transcriptionist"
+   },
+   "invented_numbers": [],
+   "rss_kb": 59600,
+   "child_rss_kb": 42068
+  },
+  {
+   "index": 21,
+   "qid": "95228167",
+   "base_qid": "95228167",
+   "variant": "baseline",
+   "seed": 0,
+   "repeat": 0,
+   "type": "single-session-preference",
+   "abst": false,
+   "question": "I'm getting excited about my visit to the music store this weekend. Any tips on what to look for in a new guitar?",
+   "gold": "The user would prefer responses that highlight the differences between Fender Stratocaster and Gibson Les Paul electric guitars, such as the feel of the neck, weight, and sound profile. They might not prefer general tips on buying an electric guitar or suggestions that do not take into account their current guitar and desired upgrade.",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "For look built around your visit the music this weekend, here's what I'd focus on. You mentioned most common types of music that people play on a Les Paul, and that's worth factoring in. You mentioned main differences between these two guitars, and that's worth factoring in. You're working toward upgrading from a Fender Stratocaster to a Gibson Les Paul, so pick the option that moves it forward. I'd also keep trying out a Les Paul with a coil-tap or coil-splitting feature in the mix. I'd stay in the same style and theme as the titles you already enjoyed, rather than something vastly different in tone. I'd lean on the apps, cards and places you already rely on rather than generic tourist tips. I'd skip generic picks that ignore what you've already told me. Next step: pick one option for look and try it this week.",
+   "em": 0,
+   "f1": 0.1836734693877551,
+   "em_alt": 0,
+   "f1_alt": 0.1836734693877551,
+   "ok": 0,
+   "correct": 0,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 1,
+     "bytes": 15884,
+     "source": "/data/agent-work/tmp/mv-pair-on-1/qa_0021/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 8,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 26,
+      "secrets": 0,
+      "documents": 1,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 0,
+   "n_sessions": 1,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-05-21"
+   ],
+   "question_date": "2023-05-28",
+   "answer_session_ids": [
+    "answer_5e613445"
+   ],
+   "latency_s": 2.283,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "For look built around your visit the music this weekend, here's what I'd focus on. You mentioned most common types of music that people play on a Les Paul, and that's worth factoring in. You mentioned main differences between these two guitars, and that's worth factoring in. You're working toward upgrading from a Fender Stratocaster to a Gibson Les Paul, so pick the option that moves it forward. I'd also keep trying out a Les Paul with a coil-tap or coil-splitting feature in the mix. I'd stay in the same style and theme as the titles you already enjoyed, rather than something vastly different in tone. I'd lean on the apps, cards and places you already rely on rather than generic tourist tips. I'd skip generic picks that ignore what you've already told me. Next step: pick one option for look and try it this week.",
+    "source": "s000.md > Session answer_5e613445 - 2023/05/21 (Sun) 14:15 > 02 User (2023/05/21 (Sun) 14:15)",
+    "fused_answer": {
+     "modes": [
+      "render",
+      "trace",
+      "verify"
+     ],
+     "fields": 1,
+     "verified": 0,
+     "matched": [],
+     "missed": [
+      "span:cited"
+     ],
+     "fingerprint": "d2871112a41284c4",
+     "expected": "other",
+     "answer_type": "count",
+     "units": {
+      "asked": [],
+      "answer": [
+       "week"
+      ]
+     },
+     "candidates": [
+      {
+       "source": "span:cited",
+       "value": "What are the most common types of music that peo",
+       "score": 1.0,
+       "verified": false
+      }
+     ],
+     "verdict": "answer",
+     "reason": "",
+     "before": "For look built around your visit the music this weekend, here's what I'd focus on. You mentioned most common types of music that people play on a Les Paul, and ",
+     "after": "For look built around your visit the music this weekend, here's what I'd focus on. You mentioned most common types of music that people play on a Les Paul, and "
+    },
+    "source_text": "## 02 User (2023/05/21 (Sun) 14:15)\n\nWhat are the most common types of music that people play on a Les Paul?\n\n",
+    "evidence": [
+     {
+      "doc_id": "s000",
+      "version": 1,
+      "start": 2757,
+      "end": 2867,
+      "section": "Session answer_5e613445 - 2023/05/21 (Sun) 14:15 > 02 User (2023/05/21 (Sun) 14:15)",
+      "text": "## 02 User (2023/05/21 (Sun) 14:15)\n\nWhat are the most common types of music that people play on a Les Paul?\n\n"
+     }
+    ],
+    "ask": "I'm getting excited about my visit to the music store this weekend. Any tips on what to look for in a new guitar?"
+   },
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "d2871112a41284c4",
+    "expected": "other",
+    "answer_type": "count",
+    "units": {
+     "asked": [],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "What are the most common types of music that peo",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "For look built around your visit the music this weekend, here's what I'd focus on. You mentioned most common types of music that people play on a Les Paul, and ",
+    "after": "For look built around your visit the music this weekend, here's what I'd focus on. You mentioned most common types of music that people play on a Les Paul, and "
+   },
+   "invented_numbers": [],
+   "rss_kb": 59600,
+   "child_rss_kb": 42792
+  },
+  {
+   "index": 22,
+   "qid": "a06e4cfe",
+   "base_qid": "a06e4cfe",
+   "variant": "baseline",
+   "seed": 0,
+   "repeat": 0,
+   "type": "single-session-user",
+   "abst": false,
+   "question": "What is my preferred gin-to-vermouth ratio for a classic gin martini?",
+   "gold": "3:1",
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "Do you have any suggestions for other garnishes",
+   "em": 0,
+   "f1": 0.0,
+   "em_alt": 0,
+   "f1_alt": 0.0,
+   "ok": 0,
+   "correct": 0,
+   "contains_gold": 0,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 1,
+     "bytes": 14744,
+     "source": "/data/agent-work/tmp/mv-pair-on-1/qa_0022/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 16,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 2,
+      "secrets": 0,
+      "documents": 1,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 0,
+   "n_sessions": 1,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2023-05-22"
+   ],
+   "question_date": "2023-05-27",
+   "answer_session_ids": [
+    "answer_6fe9fb49"
+   ],
+   "latency_s": 2.135,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "Do you have any suggestions for other garnishes",
+    "source": "s000.md > Session answer_6fe9fb49 - 2023/05/22 (Mon) 03:55 > 02 User (2023/05/22 (Mon) 03:55)",
+    "fused_answer": {
+     "modes": [
+      "render",
+      "trace",
+      "verify"
+     ],
+     "fields": 1,
+     "verified": 0,
+     "matched": [],
+     "missed": [
+      "span:cited"
+     ],
+     "fingerprint": "a901c973a46370fb",
+     "expected": "other",
+     "answer_type": "text",
+     "units": {
+      "asked": [],
+      "answer": []
+     },
+     "candidates": [
+      {
+       "source": "span:cited",
+       "value": "any suggestions for other garnishes that would p",
+       "score": 1.0,
+       "verified": false
+      }
+     ],
+     "verdict": "answer",
+     "reason": "",
+     "before": "Do you have any suggestions for other garnishes",
+     "after": "Do you have any suggestions for other garnishes"
+    },
+    "source_text": "## 05 Assistant (2023/05/22 (Mon) 03:55)\n\nA 3:1 ratio with a dash of citrus bitters is a great way to showcase the gin! Vermouth is a crucial component in a classic martini, and the right brand can make a big difference. Here are some popular and highly-regarded vermouth brands that pair well with a variety of gins:\n\n1. **Dolin**: A French vermouth with a light, crisp flavor profile that won't overpower the gin. Dolin is a great choice for those who prefer a drier martini.\n2. **Noilly Prat**: Another French vermouth with a slightly sweeter and more complex flavor profile than Dolin. Noilly Prat is a good match for gins with bold, juniper-forward flavors.\n3. **Carpano Antica**: An Italian vermouth with a rich, herbal flavor profile that pairs well with gins that have a more delicate flavor profile. Carpano Antica is a good choice for those who prefer a slightly sweeter martini.\n4. **Cocchi**: An Italian vermouth with a bold, bitter flavor profile that pairs well with gins that have a strong juniper flavor. Cocchi is a good choice for those who prefer a more bitter martini.\n5. **Maurin**: A French vermouth with a light, floral flavor profile that pairs well with gins that have a more delicate flavor profile. Maurin is a good choice for those who prefer a lighter, more elegant martini.\n6. **Vermouth Routin**: A French vermouth with a rich, herbal flavor profile that pairs well with gins that have a more complex flavor profile. Vermouth Routin is a good choice for those who prefer a more complex martini.\n\nThese are just a few examples of the many great vermouth brands available. When selecting a vermouth, consider the flavor profile of your gin and the style of martini you're trying to create. You may also want to experiment with different vermouths to find the one that you enjoy the most.\n\nRemember to always store your vermouth in the refrigerator and use it within 6-12 months of opening, as it can oxidize and lose its flavor over time.\n\n",
+    "evidence": [
+     {
+      "doc_id": "s000",
+      "version": 1,
+      "start": 5978,
+      "end": 7947,
+      "section": "Session answer_6fe9fb49 - 2023/05/22 (Mon) 03:55 > 05 Assistant (2023/05/22 (Mon) 03:55)",
+      "text": "## 05 Assistant (2023/05/22 (Mon) 03:55)\n\nA 3:1 ratio with a dash of citrus bitters is a great way to showcase the gin! Vermouth is a crucial component in a classic martini, and the right brand can make a big difference. Here are some popular and highly-regarded vermouth brands that pair well with a variety of gins:\n\n1. **Dolin**: A French vermouth with a light, crisp flavor profile that won't overpower the gin. Dolin is a great choice for those who prefer a drier martini.\n2. **Noilly Prat**: Another French vermouth with a slightly sweeter and more complex flavor profile than Dolin. Noilly Prat is a good match for gins with bold, juniper-forward flavors.\n3. **Carpano Antica**: An Italian vermouth with a rich, herbal flavor profile that pairs well with gins that have a more delicate flavor profile. Carpano Antica is a good choice for those who prefer a slightly sweeter martini.\n4. **Cocchi**: An Italian vermouth with a bold, bitter flavor profile that pairs well with gins that have a strong juniper flavor. Cocchi is a good choice for those who prefer a more bitter martini.\n5. **Maurin**: A French vermouth with a light, floral flavor profile that pairs well with gins that have a more delicate flavor profile. Maurin is a good choice for those who prefer a lighter, more elegant martini.\n6. **Vermouth Routin**: A French vermouth with a rich, herbal flavor profile that pairs well with gins that have a more complex flavor profile. Vermouth Routin is a good choice for those who prefer a more complex martini.\n\nThese are just a few examples of the many great vermouth brands available. When selecting a vermouth, consider the flavor profile of your gin and the style of martini you're trying to create. You may also want to experiment with different vermouths to find the one that you enjoy the most.\n\nRemember to always store your vermouth in the refrigerator and use it within 6-12 months of opening, as it can oxidize and lose its flavor over time.\n\n"
+     }
+    ],
+    "ask": "What is my preferred gin-to-vermouth ratio for a classic gin martini?"
+   },
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 1,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "span:cited"
+    ],
+    "fingerprint": "a901c973a46370fb",
+    "expected": "other",
+    "answer_type": "text",
+    "units": {
+     "asked": [],
+     "answer": []
+    },
+    "candidates": [
+     {
+      "source": "span:cited",
+      "value": "any suggestions for other garnishes that would p",
+      "score": 1.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "Do you have any suggestions for other garnishes",
+    "after": "Do you have any suggestions for other garnishes"
+   },
+   "invented_numbers": [],
+   "rss_kb": 59600,
+   "child_rss_kb": 44328
+  },
+  {
+   "index": 23,
+   "qid": "af082822",
+   "base_qid": "af082822",
+   "variant": "baseline",
+   "seed": 0,
+   "repeat": 0,
+   "type": "temporal-reasoning",
+   "abst": false,
+   "question": "How many weeks ago did I attend the friends and family sale at Nordstrom?",
+   "gold": 2,
+   "status": "done",
+   "reason": null,
+   "tool": "docs",
+   "n_records": 0,
+   "pred": "2 weeks ago",
+   "em": 0,
+   "f1": 0.5,
+   "em_alt": 0,
+   "f1_alt": 0.5,
+   "ok": 0,
+   "correct": 0,
+   "contains_gold": 1,
+   "ingest_ok": true,
+   "ingests": [
+    {
+     "status": "done",
+     "tool": "docs",
+     "action": "ingest",
+     "files": 1,
+     "bytes": 13396,
+     "source": "/data/agent-work/tmp/mv-pair-on-1/qa_0023/docs",
+     "documents_only": false,
+     "skipped": [],
+     "memory": {
+      "written": 0,
+      "files_skipped": 0,
+      "failed": 0,
+      "deferred": 0,
+      "reason": "totem off"
+     },
+     "imprint": {
+      "written": 26,
+      "merged": 0,
+      "superseded": 0,
+      "conflicted": 5,
+      "secrets": 0,
+      "documents": 1,
+      "skipped_documents": 0,
+      "forgotten": 0,
+      "pruned": 0
+     }
+    }
+   ],
+   "taught": 1,
+   "n_sessions": 1,
+   "evidence_sessions": 0,
+   "masked_sessions": 0,
+   "noise_sessions": 0,
+   "shuffled_sessions": 0,
+   "session_dates": [
+    "2022-11-18"
+   ],
+   "question_date": "2022-12-01",
+   "answer_session_ids": [
+    "answer_b51b6115_1"
+   ],
+   "latency_s": 2.535,
+   "error": null,
+   "result": {
+    "status": "done",
+    "tool": "docs",
+    "action": "query",
+    "value": "2 weeks ago",
+    "source": "",
+    "fused_answer": {
+     "modes": [
+      "render",
+      "trace",
+      "verify"
+     ],
+     "fields": 6,
+     "verified": 0,
+     "matched": [],
+     "missed": [
+      "ledger:e6ff98975aef86e86",
+      "ledger:e6c523b6f2cecf5f7",
+      "ledger:e0de7b62de525248a",
+      "claim:Session answer_b51b6115_1",
+      "claim:Session answer_b51b6115_1",
+      "claim:Session answer_b51b6115_1"
+     ],
+     "fingerprint": "95230fe625caf741",
+     "expected": "duration",
+     "answer_type": "count",
+     "units": {
+      "asked": [
+       "week"
+      ],
+      "answer": [
+       "week"
+      ]
+     },
+     "candidates": [
+      {
+       "source": "ledger:e6ff98975aef86e86",
+       "value": "Brands and Models:**",
+       "score": 0.071,
+       "verified": false
+      },
+      {
+       "source": "ledger:e6c523b6f2cecf5f7",
+       "value": "2022-11-17",
+       "score": 0.571,
+       "verified": false
+      },
+      {
+       "source": "ledger:e0de7b62de525248a",
+       "value": "across the yamaha yas-209 soundbar",
+       "score": 0.071,
+       "verified": false
+      },
+      {
+       "source": "claim:Session answer_b51b6115_1",
+       "value": "Yesterday, I attended a friends and family sale ",
+       "score": 6.0,
+       "verified": false
+      },
+      {
+       "source": "claim:Session answer_b51b6115_1",
+       "value": "ot a pretty big family, so we'll definitely be u",
+       "score": 2.0,
+       "verified": false
+      },
+      {
+       "source": "claim:Session answer_b51b6115_1",
+       "value": "y of activities and it'll be a central part of y",
+       "score": 2.0,
+       "verified": false
+      }
+     ],
+     "verdict": "answer",
+     "reason": "",
+     "before": "2 weeks ago",
+     "after": "2 weeks ago"
+    },
+    "ask": "How many weeks ago did I attend the friends and family sale at Nordstrom?"
+   },
+   "fusion": {
+    "modes": [
+     "render",
+     "trace",
+     "verify"
+    ],
+    "fields": 6,
+    "verified": 0,
+    "matched": [],
+    "missed": [
+     "ledger:e6ff98975aef86e86",
+     "ledger:e6c523b6f2cecf5f7",
+     "ledger:e0de7b62de525248a",
+     "claim:Session answer_b51b6115_1",
+     "claim:Session answer_b51b6115_1",
+     "claim:Session answer_b51b6115_1"
+    ],
+    "fingerprint": "95230fe625caf741",
+    "expected": "duration",
+    "answer_type": "count",
+    "units": {
+     "asked": [
+      "week"
+     ],
+     "answer": [
+      "week"
+     ]
+    },
+    "candidates": [
+     {
+      "source": "ledger:e6ff98975aef86e86",
+      "value": "Brands and Models:**",
+      "score": 0.071,
+      "verified": false
+     },
+     {
+      "source": "ledger:e6c523b6f2cecf5f7",
+      "value": "2022-11-17",
+      "score": 0.571,
+      "verified": false
+     },
+     {
+      "source": "ledger:e0de7b62de525248a",
+      "value": "across the yamaha yas-209 soundbar",
+      "score": 0.071,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_b51b6115_1",
+      "value": "Yesterday, I attended a friends and family sale ",
+      "score": 6.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_b51b6115_1",
+      "value": "ot a pretty big family, so we'll definitely be u",
+      "score": 2.0,
+      "verified": false
+     },
+     {
+      "source": "claim:Session answer_b51b6115_1",
+      "value": "y of activities and it'll be a central part of y",
+      "score": 2.0,
+      "verified": false
+     }
+    ],
+    "verdict": "answer",
+    "reason": "",
+    "before": "2 weeks ago",
+    "after": "2 weeks ago"
+   },
+   "invented_numbers": [
+    "2"
+   ],
+   "rss_kb": 59600,
+   "child_rss_kb": 45508
+  }
+ ]
+}

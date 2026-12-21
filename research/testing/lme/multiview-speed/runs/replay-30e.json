@@ -1,0 +1,117 @@
+{
+ "default": {
+  "n": 30,
+  "mean_ms": 26.34,
+  "views_ms": {
+   "synthesis": 7.62,
+   "state": 2.1,
+   "aggregate": 1.87,
+   "reader": 0.24
+  },
+  "changed_vs_default": 1,
+  "em": 0.3667,
+  "pool_gold": 11,
+  "mean_candidates": 1.0,
+  "top_selected": [
+   [
+    "14 days",
+    3
+   ],
+   [
+    "**Meguiar's**",
+    1
+   ],
+   [
+    "Data Analysis using Python webinar",
+    1
+   ],
+   [
+    "bike",
+    1
+   ],
+   [
+    "Samsung Galaxy S22",
+    1
+   ]
+  ]
+ },
+ "trim4": {
+  "n": 30,
+  "mean_ms": 26.41,
+  "views_ms": {
+   "synthesis": 7.39,
+   "state": 2.21,
+   "aggregate": 2.1,
+   "reader": 0.1
+  },
+  "changed_vs_default": 1,
+  "em": 0.3667,
+  "pool_gold": 11,
+  "mean_candidates": 1.0,
+  "top_selected": [
+   [
+    "14 days",
+    3
+   ],
+   [
+    "**Meguiar's**",
+    1
+   ],
+   [
+    "Data Analysis using Python webinar",
+    1
+   ],
+   [
+    "bike",
+    1
+   ],
+   [
+    "Samsung Galaxy S22",
+    1
+   ]
+  ]
+ },
+ "all": {
+  "n": 30,
+  "mean_ms": 135.05,
+  "views_ms": {
+   "planned": 52.85,
+   "episodic": 50.11,
+   "synthesis": 7.85,
+   "aggregate": 2.57,
+   "state": 2.05,
+   "elapsed": 0.94,
+   "ledger": 0.47,
+   "span": 0.23,
+   "reader": 0.13,
+   "consensus": 0.11,
+   "role": 0.01
+  },
+  "changed_vs_default": 2,
+  "em": 0.3667,
+  "pool_gold": 11,
+  "mean_candidates": 1.63,
+  "top_selected": [
+   [
+    "14 days",
+    3
+   ],
+   [
+    "2",
+    1
+   ],
+   [
+    "Data Analysis using Python webinar",
+    1
+   ],
+   [
+    "bike",
+    1
+   ],
+   [
+    "Samsung Galaxy S22",
+    1
+   ]
+  ]
+ }
+}
