@@ -239,3 +239,16 @@ New conclusions:
 - **M1 The floor protects progress, not the tail.** p99 per token is the step time for every row in a step; only smaller steps or fewer rows lower it.
 - **M2 Measure end-to-end, not per-token.** Background per-token time improves with the floor while its end-to-end latency must worsen; the per-token metric hides the trade.
 - **M3 J2 needs admission or a smaller cap**, not class priority, at saturation.
+
+---
+
+# Cycle 11
+
+| # | Item | Result |
+|---|---|---|
+| [26](26-end-to-end-p99-cap-optimum.md) | End-to-end p99 vs cap | Interactive e2e p99: 17.2 s (cap 16), 6.95 s (32), **3.56 s (64)**, 6.48 s (128); per-token p99 rises monotonically with cap. The tail is minimized at the throughput cap. |
+
+New conclusions:
+- **N1 Define J2 end-to-end.** Per-token p99 inverts the ranking of caps; end-to-end p99 picks the throughput knee.
+- **N2 Admission targets the knee** of n/T(n) (25-64 rows), with a floor for interactive rows.
+- **N3 Class priority must be judged end-to-end.** Background e2e p99 is ~7x worse than interactive at cap 64 even when per-token times are equal.
