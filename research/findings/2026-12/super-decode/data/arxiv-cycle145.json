@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.30868",
+  "title": "The Principal-Agent Problem in Language Models: Small White-Box LMs Audit Black-Box LMs",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.28037",
+  "title": "How Much Can Small Language Models Learn on the Job? Measuring the Learning Potential of Notes, Retrieval and LoRA for Tool Use",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.23323",
+  "title": "Fewer Flags, More Silent Failures: Verifier-Guided Repair Shifts Risk onto the Human Reviewer of SLM-Written Clinical Workflows",
+  "published": "2026-12-14"
+ },
+ {
+  "id": "2612.23208",
+  "title": "Global Fidelity Hides Queue Churn: Evaluating Compressed Tree Ensembles for Retrospective Fraud Review",
+  "published": "2026-12-14"
+ },
+ {
+  "id": "2612.23077",
+  "title": "GaussW: Momentum with Per-Weight Step Sizes from the Weight Distribution",
+  "published": "2026-12-13"
+ },
+ {
+  "id": "2612.20409",
+  "title": "Harnessing VLM for Enhanced Face Clustering on Connection Discovery",
+  "published": "2026-12-13"
+ },
+ {
+  "id": "2612.19911",
+  "title": "CG-DIS: Confidence-Gated Dynamic Inference for Energy-Efficient Large Language Models on Consumer Laptops",
+  "published": "2026-12-12"
+ },
+ {
+  "id": "2612.17911",
+  "title": "Two-Stage Manifold Condensation and Re-Expansion: A Geometric Account of Emergence in Pre-Training",
+  "published": "2026-12-11"
+ },
+ {
+  "id": "2612.17860",
+  "title": "CHARMED: Coordinating Harnesses and Agentic Retrieval for Medication Recommendation",
+  "published": "2026-12-11"
+ },
+ {
+  "id": "2612.18591",
+  "title": "Bias in Quantized MLLMs: Abstention Shifts and Output Instability",
+  "published": "2026-12-09"
+ },
+ {
+  "id": "2612.14299",
+  "title": "SpireNet: Search-Free Reinforcement Learning across Six Characters in Slay the Spire 2",
+  "published": "2026-12-09"
+ },
+ {
+  "id": "2612.13544",
+  "title": "Recovery, Transfer and Forgetting with On-Policy Distillation",
+  "published": "2026-12-08"
+ },
+ {
+  "id": "2612.12026",
+  "title": "A Small-Model Approach to Zero-Shot Perturbation Response Prediction",
+  "published": "2026-12-07"
+ },
+ {
+  "id": "2612.06620",
+  "title": "Safe Tool Calls under Hidden Facts and Uncertain Intent",
+  "published": "2026-12-03"
+ },
+ {
+  "id": "2612.04560",
+  "title": "What Standard Evaluation Misses in Small-Model RLVR: Evidence from 30 Countdown Training Runs",
+  "published": "2026-12-02"
+ },
+ {
+  "id": "2612.04106",
+  "title": "Multi-Task Post-Training of Small Language Models for Industrial Job-Person Matching: From SFT Cold-Start to Reinforcement Learning",
+  "published": "2026-12-02"
+ },
+ {
+  "id": "2612.03068",
+  "title": "Strong EEG Decoding without EEG-Specific Pretraining: A Simple Reversible Interface for Vision Backbones",
+  "published": "2026-12-02"
+ },
+ {
+  "id": "2612.02538",
+  "title": "Language models as blind estimators of real-world health data",
+  "published": "2026-12-01"
+ },
+ {
+  "id": "2612.01449",
+  "title": "On fast hyperparameter transfer across width and training horizon",
+  "published": "2026-12-01"
+ },
+ {
+  "id": "2611.41253",
+  "title": "Small Models Think Better When They Reflect Polycontexturally",
+  "published": "2026-11-30"
+ }
+]
