@@ -15,6 +15,9 @@ the shared CPU host was at load ~50; CPU latency measured separately. Pre-regist
 - **Pointer-copy hurts text bpc** (2.4772 vs 2.4115 dense, 2 seeds) even though it is the
   only arm that solves recall.
 - **Hybrid Mamba-2/attention: no win** at pilot scale (unmatched active params).
+- **Verified copy: FAIL.** It keeps recall (1.00/1.00/0.95 at 128/192/256) but text bpc is
+  2.4769 vs PLE 2.3806 (+4.0%, worse than always-copy). Pre-registered rule: kill the copy
+  integration in the text model and scale PLE only.
 
 ## 1. Sources (verified; recent window + citation follow)
 
@@ -135,6 +138,24 @@ arm; together they cost text bpc but are the only arm that recalls.** The earlie
 realarm-PoC conflict (memory worse than dense) is consistent with this: a copy readout on
 text pays a tax, so PLE and copy must be scored separately.
 
+## 8b. Verified-copy block (pre-registered in `PRE_REG_VERIFY.md`)
+
+2^20 buckets, 600 steps, 2 seeds. `verified` = copy only when the matched n-gram's top-1
+probability is >= 0.5, plus copy-gate BCE supervision during text training.
+
+| arm | active | bpc mean (s0, s1) |
+|---|---|---|
+| dense | 12.54M | 2.4178 (2.4063, 2.4292) |
+| PLE only | 12.53M | **2.3806** (2.3640, 2.3972) |
+| PLE + verified copy | 12.53M | 2.4769 (2.4660, 2.4878) |
+| dense2x | 21.39M | 2.3930 |
+
+Recall with the verified curriculum (injection on, 20 facts per cell): s0 = 1.00/1.00/0.95
+and s1 = 1.00/1.00/0.95 at 128/192/256. The recall condition (>=0.80 at >=192) passes; the
+bpc condition (within 1% of PLE or <= dense2x) fails by 4 points. **Verdict: kill the copy
+integration in the text model, scale PLE only; keep pointer copy only as the injected
+recall readout.**
+
 ## 9. Measured / Modeled / Open
 
 **Measured:** sections 4-7; the key-order bug and its effect; the recall curriculum success;
@@ -148,3 +169,34 @@ predicts a smaller bpc gain at larger width, so the 100M bpc case is not assumed
 candidates, or gate only on verified matches)? (2) parameter-matched Mamba/hybrid >=10M;
 (2) MoE-vs-memory allocation at 10M; (4) SSD prefetch and 1-2 bit PLE tables; (5) BPE
 alphabet (4-8% bpc per the Hatchling results).
+
+## 10. Cross-harness reconciliation of the memory bpc claims
+
+Three harnesses disagree; they measure different regimes.
+
+| harness | trunk | what trains | data | tables | dense | memory |
+|---|---|---|---|---|---|---|
+| math sweep (`engram_alloc.py`), replicated here | shipped 3.08M arm, **frozen** | tables + proj + gates only, 300 steps | intent val byte stream | 3 MiB, 3 orders, width 4 | bpb **.7110** (CE .4928) | L8-scalar **.4701** (.4715/.4688/.4700) |
+| realarm controlled A/B (relayed, not run here) | d192/4L | full train, 819k tokens | - | memory readouts | 2.301 | 4.05-4.37 |
+| this PoC | 12.5M from scratch | full train, 600 steps | arXiv text | 67MB, 2 orders | 2.4178 | PLE 2.3806 |
+
+Replication command (their code, unmodified; 420 s timeout, L8-scalar seed 0 finished):
+
+```
+/home/eclipse/Documents/GitHub/rebar/.venv/bin/python \
+  /home/eclipse/Documents/GitHub/rebar/research/prototypes/rebar-memory-100m/engram_alloc.py \
+  --arms none,L8-scalar --seeds 0,1,2 --steps 300 \
+  --out /data/agent-work/wt-memory-100m/research/prototypes/memory-100m/results/replicate_alloc.json
+```
+
+My L8-scalar seed 0 is bpb **.4715**, identical to theirs: the math number reproduces, it is
+not a typo. But it is a **frozen-trunk adaptation** result - only the read path trains, on a
+val stream the frozen arm already models at CE .49 - a regime that rewards memory. Joint
+training can substitute trunk capacity for memory (PLE is -1.5% here), and pointer copy can
+distort it (the realarm A/B and my copy tax agree). A number from one regime does not
+transfer to another; the shared conclusion is PLE-only is the compute-efficient arm and
+pointer copy is a recall-time mechanism.
+
+Sparse routing (relayed assessment): no MoE yet; sparse memory routing (per-layer n-gram
+top-k, scalar gates) is the first sparse axis, and a latent/fine-grained MoE arm is only
+tested after PLE-only beats dense in a controlled harness.

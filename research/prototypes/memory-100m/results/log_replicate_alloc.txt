@@ -1,0 +1,8 @@
+{"trunk_params": 3092339, "missing": []}
+{"train_bytes": 1919864, "val_bytes": 101109, "eval_windows": 32}
+{"arm": "none", "seed": 0, "bpb": 0.711}
+{"arm": "none", "seed": 1, "bpb": 0.711}
+{"arm": "none", "seed": 2, "bpb": 0.711}
+{"arm": "L8-scalar", "seed": 0, "step_s": 0.97}
+{"arm": "L8-scalar", "seed": 0, "bpb": 0.4715, "table_floats": 786432}
+{"arm": "L8-scalar", "seed": 1, "step_s": 0.66}
