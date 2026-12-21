@@ -1,0 +1,363 @@
+{
+ "checkpoint": "/home/eclipse/Documents/GitHub/rebar/models/rebar-intent-v3d.pt",
+ "params": 3079826,
+ "pool_params": 790528,
+ "corpus": {
+  "split": "val",
+  "bytes": 17330,
+  "chunks": 8
+ },
+ "baseline_ce": 6.597033977508545,
+ "routing": {
+  "L0": {
+   "selection_share": [
+    0.4956,
+    0.1641,
+    0.1787,
+    0.1616
+   ],
+   "gate_mass": [
+    0.7234,
+    0.0782,
+    0.1051,
+    0.0934
+   ],
+   "router_entropy_nats": 1.1191,
+   "router_entropy_max": 1.3863,
+   "topk_weight_entropy_nats": 0.5564,
+   "dead_experts": []
+  },
+  "L1": {
+   "selection_share": [
+    0.0107,
+    0.1675,
+    0.3672,
+    0.4546
+   ],
+   "gate_mass": [
+    0.0081,
+    0.1476,
+    0.3154,
+    0.5289
+   ],
+   "router_entropy_nats": 1.2626,
+   "router_entropy_max": 1.3863,
+   "topk_weight_entropy_nats": 0.6521,
+   "dead_experts": []
+  },
+  "L2": {
+   "selection_share": [
+    0.1084,
+    0.4272,
+    0.0952,
+    0.3691
+   ],
+   "gate_mass": [
+    0.086,
+    0.4999,
+    0.0698,
+    0.3442
+   ],
+   "router_entropy_nats": 1.171,
+   "router_entropy_max": 1.3863,
+   "topk_weight_entropy_nats": 0.6183,
+   "dead_experts": []
+  },
+  "L3": {
+   "selection_share": [
+    0.0259,
+    0.4834,
+    0.0659,
+    0.4248
+   ],
+   "gate_mass": [
+    0.0095,
+    0.5392,
+    0.0295,
+    0.4219
+   ],
+   "router_entropy_nats": 1.0225,
+   "router_entropy_max": 1.3863,
+   "topk_weight_entropy_nats": 0.5474,
+   "dead_experts": []
+  },
+  "L4": {
+   "selection_share": [
+    0.0195,
+    0.2764,
+    0.3516,
+    0.3525
+   ],
+   "gate_mass": [
+    0.0147,
+    0.2645,
+    0.2822,
+    0.4386
+   ],
+   "router_entropy_nats": 1.0993,
+   "router_entropy_max": 1.3863,
+   "topk_weight_entropy_nats": 0.5984,
+   "dead_experts": []
+  },
+  "L5": {
+   "selection_share": [
+    0.0244,
+    0.3359,
+    0.3584,
+    0.2812
+   ],
+   "gate_mass": [
+    0.0196,
+    0.2567,
+    0.4275,
+    0.2962
+   ],
+   "router_entropy_nats": 1.0906,
+   "router_entropy_max": 1.3863,
+   "topk_weight_entropy_nats": 0.594,
+   "dead_experts": []
+  },
+  "L6": {
+   "selection_share": [
+    0.02,
+    0.3784,
+    0.4858,
+    0.1157
+   ],
+   "gate_mass": [
+    0.0099,
+    0.2424,
+    0.6818,
+    0.0659
+   ],
+   "router_entropy_nats": 0.9891,
+   "router_entropy_max": 1.3863,
+   "topk_weight_entropy_nats": 0.5383,
+   "dead_experts": []
+  },
+  "L7": {
+   "selection_share": [
+    0.4644,
+    0.002,
+    0.499,
+    0.0347
+   ],
+   "gate_mass": [
+    0.4078,
+    0.001,
+    0.5692,
+    0.022
+   ],
+   "router_entropy_nats": 0.8296,
+   "router_entropy_max": 1.3863,
+   "topk_weight_entropy_nats": 0.5842,
+   "dead_experts": []
+  }
+ },
+ "pool_output_ratio": {
+  "L0": {
+   "pool_norm": 0.1811,
+   "resid_norm": 8.485,
+   "cos_pool_resid": -0.3138
+  },
+  "L1": {
+   "pool_norm": 0.1272,
+   "resid_norm": 8.0854,
+   "cos_pool_resid": -0.2123
+  },
+  "L2": {
+   "pool_norm": 0.1546,
+   "resid_norm": 8.5653,
+   "cos_pool_resid": -0.126
+  },
+  "L3": {
+   "pool_norm": 0.2869,
+   "resid_norm": 9.6605,
+   "cos_pool_resid": -0.0725
+  },
+  "L4": {
+   "pool_norm": 0.4026,
+   "resid_norm": 10.6628,
+   "cos_pool_resid": 0.0087
+  },
+  "L5": {
+   "pool_norm": 0.3963,
+   "resid_norm": 11.808,
+   "cos_pool_resid": 0.0724
+  },
+  "L6": {
+   "pool_norm": 0.3921,
+   "resid_norm": 13.6993,
+   "cos_pool_resid": 0.1284
+  },
+  "L7": {
+   "pool_norm": 0.5323,
+   "resid_norm": 21.871,
+   "cos_pool_resid": -0.1011
+  }
+ },
+ "expert_off_kl": {
+  "L0.e0": {
+   "kl_nats": 0.006765,
+   "ce": 6.619862
+  },
+  "L0.e1": {
+   "kl_nats": 0.000153,
+   "ce": 6.585467
+  },
+  "L0.e2": {
+   "kl_nats": 0.000195,
+   "ce": 6.588182
+  },
+  "L0.e3": {
+   "kl_nats": 9.5e-05,
+   "ce": 6.595252
+  },
+  "L1.e0": {
+   "kl_nats": 0.000157,
+   "ce": 6.59422
+  },
+  "L1.e1": {
+   "kl_nats": 0.000525,
+   "ce": 6.595472
+  },
+  "L1.e2": {
+   "kl_nats": 0.00023,
+   "ce": 6.588584
+  },
+  "L1.e3": {
+   "kl_nats": 0.00215,
+   "ce": 6.527311
+  },
+  "L2.e0": {
+   "kl_nats": 0.001243,
+   "ce": 6.591085
+  },
+  "L2.e1": {
+   "kl_nats": 0.001824,
+   "ce": 6.513471
+  },
+  "L2.e2": {
+   "kl_nats": 7.1e-05,
+   "ce": 6.592882
+  },
+  "L2.e3": {
+   "kl_nats": 0.002537,
+   "ce": 6.511868
+  },
+  "L3.e0": {
+   "kl_nats": 0.000263,
+   "ce": 6.590367
+  },
+  "L3.e1": {
+   "kl_nats": 0.006935,
+   "ce": 6.491289
+  },
+  "L3.e2": {
+   "kl_nats": 1.1e-05,
+   "ce": 6.594714
+  },
+  "L3.e3": {
+   "kl_nats": 0.019345,
+   "ce": 6.247855
+  },
+  "L4.e0": {
+   "kl_nats": 1e-05,
+   "ce": 6.595808
+  },
+  "L4.e1": {
+   "kl_nats": 0.001992,
+   "ce": 6.572641
+  },
+  "L4.e2": {
+   "kl_nats": 0.000635,
+   "ce": 6.581766
+  },
+  "L4.e3": {
+   "kl_nats": 0.0307,
+   "ce": 6.04589
+  },
+  "L5.e0": {
+   "kl_nats": 9e-06,
+   "ce": 6.595989
+  },
+  "L5.e1": {
+   "kl_nats": 0.002453,
+   "ce": 6.583027
+  },
+  "L5.e2": {
+   "kl_nats": 0.005349,
+   "ce": 6.542533
+  },
+  "L5.e3": {
+   "kl_nats": 0.017255,
+   "ce": 6.27588
+  },
+  "L6.e0": {
+   "kl_nats": 6e-06,
+   "ce": 6.59608
+  },
+  "L6.e1": {
+   "kl_nats": 0.002002,
+   "ce": 6.575005
+  },
+  "L6.e2": {
+   "kl_nats": 0.015737,
+   "ce": 6.501708
+  },
+  "L6.e3": {
+   "kl_nats": 0.001688,
+   "ce": 6.55519
+  },
+  "L7.e0": {
+   "kl_nats": 0.003454,
+   "ce": 6.545114
+  },
+  "L7.e1": {
+   "kl_nats": 0.0,
+   "ce": 6.597073
+  },
+  "L7.e2": {
+   "kl_nats": 0.006286,
+   "ce": 6.554959
+  },
+  "L7.e3": {
+   "kl_nats": 0.000362,
+   "ce": 6.59513
+  }
+ },
+ "pool_off_kl": {
+  "L0": {
+   "kl_nats": 0.007321,
+   "ce": 6.597148
+  },
+  "L1": {
+   "kl_nats": 0.00351,
+   "ce": 6.514783
+  },
+  "L2": {
+   "kl_nats": 0.007713,
+   "ce": 6.418713
+  },
+  "L3": {
+   "kl_nats": 0.026902,
+   "ce": 6.136023
+  },
+  "L4": {
+   "kl_nats": 0.032612,
+   "ce": 6.008186
+  },
+  "L5": {
+   "kl_nats": 0.026011,
+   "ce": 6.210932
+  },
+  "L6": {
+   "kl_nats": 0.021259,
+   "ce": 6.438974
+  },
+  "L7": {
+   "kl_nats": 0.010198,
+   "ce": 6.501112
+  }
+ }
+}

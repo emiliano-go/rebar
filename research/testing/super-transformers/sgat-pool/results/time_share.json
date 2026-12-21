@@ -1,0 +1,9 @@
+{
+ "batch": [
+  4,
+  128
+ ],
+ "median_s_live": 0.1129,
+ "median_s_pool_off": 0.0384,
+ "pool_share": 0.6598
+}
