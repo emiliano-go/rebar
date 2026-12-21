@@ -71,7 +71,7 @@ def run(arm, seed, steps=2400):
         out = m(tr_x[idx], loop="loop" in arm)
         if isinstance(out, tuple):
             if arm.endswith("aux"):
-                loss = F.cross_entropy(out[0], tr_y1[idx]) + 0.1 * F.cross_entropy(out[1].view(-1, v), xb.reshape(-1))
+                loss = F.cross_entropy(out[0], tr_y1[idx]) + 0.1 * F.cross_entropy(out[1].view(-1, v), tr_x[idx].reshape(-1))
             else:
                 loss = F.cross_entropy(out[0], tr_y1[idx]) + F.cross_entropy(out[1], tr_y2[idx])
         else:
