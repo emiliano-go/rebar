@@ -1044,3 +1044,55 @@ Real prefix bench with idle-time speculation and version tags: reuse the measure
 - Simulation: Poisson sessions, one speculative prefix at a time, no page-cap eviction; outcome-credited retention is still modeled/open, not tested.
 - The predictor accuracy and version-match probability are parameters, not measured on real traces.
 - Shared host; the simulation is deterministic per seed.
+
+---
+
+# Cycle 22 - real idle-speculation test: blocked; real version-gate components measured
+
+Date 2026-12-21.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan13.py`, exit 0: 26 new records, all submitted 2026-06-21..2026-12-21 (prefix/KV cache eviction and reuse, certified views) in `fresh-ingest13.json`.
+- `follow_refs13.py`, exit 0: 37 references from prefix eviction (2609.28870); 3 recent (`citation-follow13.json`).
+
+## Measured (existing real harness, not re-run this cycle)
+
+`research/testing/super-decode/three-clock-kv`, clockbench on the shipped Rust decoder, 72 measured requests, 6 MiB (median of 3 runs):
+
+| config | hit rate | inadmissible | stale | parity fail | TTFT mean | p50 | p99 |
+|---|---|---|---|---|---|---|---|
+| untagged-lru | 36.1% | 0 | **4** | **4** | 6.97 | 9.53 | 12.71 |
+| tagged-lru | 33.3% | 2 | 0 | 0 | 7.06 | 9.59 | 11.67 |
+| tagged-consumer | **50.0%** | 4 | **0** | **0** | **5.48** | **1.44** | 11.41 |
+
+At 8 and 10 MiB the untagged cache has 48 stale restores with 48 parity failures; every tagged config has 0 stale and 0 parity failures. This is the real half of the mechanism: the version gate eliminates stale restores and consumer eviction doubles the hit rate under pressure.
+
+## Blocked: real idle-time speculation
+
+Exact blocker: `clockbench` replays a tight loop over `timeline()` with **no arrival gaps**; there is no idle time to spend and no per-request arrival timestamp. The scoped prefix cache and clockbench live only in `/data/agent-work/wt-test-superdecode-clocks` (a test worktree), so adding idle prefill there means editing another worktree's harness.
+
+Minimal code test (not run):
+1. Add `--idle-spec` and `--gap-ms` to `clockbench`.
+2. Before request `i`, if the gap is idle, use the *oracle* next request's prefix: `dec.reset(); dec.prefill(&next_prompt); cache.put_scoped(..., next_scope)`.
+3. Advance a virtual clock by the prefill time inside the gap (it is idle), then process request `i` normally; `get_scoped` should hit.
+4. Measure TTFT p50/p99, hit rate, stale/tainted restores over the 72 measured requests, baseline vs `--idle-spec`.
+5. Pre-registered: survive if p50 improves >= 1.3x with 0 stale; kill if < 1.3x or stale > 0.
+
+An oracle predictor is an upper bound; a real predictor can only reduce the gain.
+
+## Modeled (cycle 21 simulation)
+
+Versioned idle speculation: nospec p50 7.2 ms; unversioned 1.3 ms (5.54x) with 57 stale; versioned 1.4 ms (5.14x) with 0 stale; at acc .6, 2.40x. This is a queue simulation on the measured cost curve, not the real harness.
+
+## Open
+
+- The real idle-speculation run with the patch above.
+- Predictor accuracy and version-match rate on real agent traces.
+- Outcome-credited retention (still modeled, not tested).
+
+## Residual
+
+- The real version-gate numbers are from one checkpoint and one host.
+- The synthetic timeline is 80 requests (72 measured); p99 is always a prefill, so p99 cannot separate policies at this granularity.
+- Fresh ingestion is abstract-level; citation follow is reference-metadata level.
