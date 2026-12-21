@@ -1,0 +1,19 @@
+{
+ "ckpt": "ckpt_shuffle_s0_curr.pt",
+ "arm": "shuffle",
+ "seed": 0,
+ "inject": true,
+ "by_distance": {
+  "64": 0.0,
+  "128": 0.0,
+  "192": 0.0,
+  "256": 0.0
+ },
+ "latency_ms_per_token": {
+  "B1": 0.022508203983306885,
+  "B32": 0.004572287434712052
+ },
+ "active_params": 10746625,
+ "table_bytes": 3158480,
+ "device": "cuda"
+}
