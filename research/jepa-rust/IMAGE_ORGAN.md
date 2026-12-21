@@ -22,6 +22,10 @@ offline/batch ingest. The real adoption blocker is not retrieval quality: it is
 the missing bridge from image embeddings to Rebar's text decoder (and the absent
 product surface). No OCR/QA is claimed or tested.
 
+**Follow-up (same day)**: the bridge was tested with CLIP ViT-B/32. Zero-shot
+text -> image top-1 was 0.936 at 126 ms/image (pre-registered GO), beating DINOv3
++ a supervised adapter (0.920). See [`IMAGE_TEXT_BRIDGE.md`](IMAGE_TEXT_BRIDGE.md).
+
 ## 1. Asset check (exact blocker and what was obtained)
 
 Checked before downloading:
