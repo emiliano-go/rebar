@@ -1,0 +1,14 @@
+
+ Performance counter stats for '/data/agent-work/wt-test-superdecode-bands/decoder-rs/target/release/bandprof /home/eclipse/Documents/GitHub/rebar/models/rebar-intent-v3d.pt.rs.bin 2048 8 l2 /data/agent-work/wt-test-superdecode-bands/decoder-rs/src/model.rs':
+
+         6,693,951      l2_cache_req_stat.ic_dc_miss_in_l2:u                                      
+        33,141,978      l2_cache_req_stat.ic_dc_hit_in_l2:u                                      
+     1,585,424,394      instructions:u                                                        
+     6,267,074,163      cycles:u                                                              
+
+       5.385181898 seconds time elapsed
+
+       1.513699000 seconds user
+       0.126655000 seconds sys
+
+

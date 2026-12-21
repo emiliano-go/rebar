@@ -1,0 +1,17 @@
+BASE row=0 top1=49 margin=0.4619
+BASE row=1 top1=49 margin=1.4310
+BASE row=2 top1=50 margin=4.5489
+BASE row=3 top1=65 margin=3.2108
+BASE row=4 top1=72 margin=1.0157
+BASE row=5 top1=101 margin=10.4908
+BASE row=6 top1=32 margin=8.4823
+BASE row=7 top1=76 margin=2.3270
+BASE row=8 top1=117 margin=0.5503
+PROBE ctx=2048 layer=0 mode=Skip l1=1118.8622 max=25.8148 kl=5.34358 top1_same=1/9 dmargin=2.4408
+PROBE ctx=2048 layer=1 mode=Skip l1=1094.8045 max=27.9666 kl=3.48190 top1_same=2/9 dmargin=2.8795
+PROBE ctx=2048 layer=2 mode=Skip l1=1068.1501 max=23.6319 kl=2.86190 top1_same=1/9 dmargin=3.2794
+PROBE ctx=2048 layer=3 mode=Skip l1=956.8807 max=22.8744 kl=3.06364 top1_same=1/9 dmargin=2.6306
+PROBE ctx=2048 layer=4 mode=Skip l1=643.6607 max=14.6506 kl=1.17669 top1_same=6/9 dmargin=1.9952
+PROBE ctx=2048 layer=5 mode=Skip l1=543.5264 max=16.8500 kl=0.67516 top1_same=6/9 dmargin=2.0778
+PROBE ctx=2048 layer=6 mode=Skip l1=571.3647 max=10.5092 kl=0.46991 top1_same=5/9 dmargin=1.8722
+PROBE ctx=2048 layer=7 mode=Skip l1=1033.9591 max=20.0259 kl=0.74005 top1_same=8/9 dmargin=2.5391
