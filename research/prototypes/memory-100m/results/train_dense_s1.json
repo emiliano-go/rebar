@@ -1,0 +1,61 @@
+{
+ "arm": "dense",
+ "seed": 1,
+ "d": 384,
+ "layers": 6,
+ "heads": 8,
+ "mlp": 1536,
+ "ctx": 128,
+ "batch": 32,
+ "steps": 600,
+ "lr": 0.0003,
+ "active_params": 12536088,
+ "table_params": 0,
+ "table_bytes": 0,
+ "counter_bytes": 0,
+ "flops_step": 308086898688.0,
+ "trunk_flops_step": 308086898688,
+ "mem_flops_step": 0.0,
+ "mem_flops_frac": 0.0,
+ "history": [
+  {
+   "step": 150,
+   "loss": 2.1688554286956787,
+   "val_bpc": 3.298858439826225,
+   "elapsed_s": 12.02298617362976
+  },
+  {
+   "step": 300,
+   "loss": 1.5798715353012085,
+   "val_bpc": 2.728205359940705,
+   "elapsed_s": 23.08623433113098
+  },
+  {
+   "step": 450,
+   "loss": 1.4790608882904053,
+   "val_bpc": 2.461865270397005,
+   "elapsed_s": 34.15443229675293
+  },
+  {
+   "step": 600,
+   "loss": 1.4423893690109253,
+   "val_bpc": 2.4126075817772676,
+   "elapsed_s": 45.23778176307678
+  }
+ ],
+ "final_val_bpc": 2.4126075817772676,
+ "elapsed_s": 45.28779745101929,
+ "corpus_bytes": 3000000,
+ "tag": "",
+ "device": "cuda",
+ "backbone": "attn",
+ "layer_types": [
+  "attn",
+  "attn",
+  "attn",
+  "attn",
+  "attn",
+  "attn"
+ ],
+ "moe": false
+}

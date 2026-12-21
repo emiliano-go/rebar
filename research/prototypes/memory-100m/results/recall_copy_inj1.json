@@ -1,0 +1,19 @@
+{
+ "ckpt": "ckpt_copy_s0.pt",
+ "arm": "copy",
+ "seed": 0,
+ "inject": true,
+ "by_distance": {
+  "64": 0.0,
+  "128": 0.0,
+  "256": 0.0,
+  "512": 0.0
+ },
+ "latency_ms_per_token": {
+  "B1": 0.04477296024560928,
+  "B32": 0.004522758536040783
+ },
+ "active_params": 10746625,
+ "table_bytes": 3159312,
+ "device": "cuda"
+}

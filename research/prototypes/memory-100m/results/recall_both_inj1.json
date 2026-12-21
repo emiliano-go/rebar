@@ -1,0 +1,19 @@
+{
+ "ckpt": "ckpt_both_s1_curr.pt",
+ "arm": "both",
+ "seed": 1,
+ "inject": true,
+ "by_distance": {
+  "64": 0.8,
+  "128": 1.0,
+  "192": 0.95,
+  "256": 0.85
+ },
+ "latency_ms_per_token": {
+  "B1": 0.025446712970733643,
+  "B32": 0.005301600322127342
+ },
+ "active_params": 12533761,
+ "table_bytes": 7352472,
+ "device": "cuda"
+}
