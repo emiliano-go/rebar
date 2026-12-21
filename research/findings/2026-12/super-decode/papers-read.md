@@ -2764,3 +2764,21 @@ Query: multi-token prediction draft. IDs and titles; abstracts in `data/arxiv-cy
 | 2611.25813 | 2026-11-19 | Efficient and Robust Drafting with Multi-Token Prediction |
 | 2611.02780 | 2026-11-02 | Breaking Temporal Evidence Myopia: Lookahead Prediction-Guided Adaptive Visual Refocusing for Interleaved Multimodal Rea |
 | 2610.28619 | 2026-10-20 | Adaptive Multi-Token Prediction: How far should we go? |
+
+
+## Cycle 88 fresh ingestion (10 recent, 0 background)
+
+Query: multi-token prediction loss. IDs and titles; abstracts in `data/arxiv-cycle88.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2611.31966 | 2026-11-24 | On the Information Loss of Multi-Token Prediction: Origin and Solution |
+| 2611.08804 | 2026-11-05 | Generative Search and Recommendation at Shopify |
+| 2610.24766 | 2026-10-17 | ECHO: Efficient Causal Self-Recursion Beyond Auxiliary Multi-Token Prediction |
+| 2610.15864 | 2026-10-11 | Personalized LLM Recommendation with Semantic IDs: Autoregressive Beam Search vs. Multi-Token Prediction |
+| 2610.04867 | 2026-10-04 | Greedy Local Learning for Language Model Pretraining: Gaps and Objective Design |
+| 2610.00888 | 2026-10-01 | Match the Distribution, Not the Compute: Post-Training Multi-Token Prediction Heads |
+| 2609.07129 | 2026-09-07 | Line-Coupled Language Model |
+| 2608.00434 | 2026-08-01 | AdaMTP: An Adaptive Training Paradigm for Multi-Token Prediction |
+| 2606.26744 | 2026-06-25 | HyperDFlash: Hyper-Connection-Aligned Block Speculative Decoding with Gated Residual Reduction |
+| 2606.24447 | 2026-06-23 | P-MTP: Efficient Document Parsing via Multi-Token Prediction with Progressive Depth Scaling |

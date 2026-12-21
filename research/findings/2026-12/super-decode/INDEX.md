@@ -958,3 +958,14 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - Pre-registered comparator was mtp_hier (KEEP <=3.3235, KILL >=3.4235 or inside spread). mtp_hier_cat is 0.0211 WORSE than mtp_hier and the difference is inside both spreads -> no improvement; the concatenation variant is closed. mtp_hier (3.3735) remains the best mechanism.
 - Fresh ingestion after one timeout retry: 10 recent (all within 6 months; 0 older background), recorded in papers-read (data/arxiv-cycle87.json).
 - Citation follow (Semantic Scholar): 2612.19421, 20 references, 20 arXiv IDs (2612.03418 2611.33896 2611.30205 2611.19896 2611.19649 2610.38822).
+
+
+---
+
+# Cycle 88: delta-target second head (running)
+
+- New axis (target representation, not coupling): `mtp_hier_delta` trains the second head on `(y2 - y1) mod vocab` instead of `y2`, i.e. byte 2 as a delta from byte 1. Same architecture as mtp; the cross-entropy is a bijective re-parameterization conditioned on y1, so first-byte BPB stays comparable. Arms dense / mtp_hier_delta, 5 seeds, 2,400 steps; launched pid 238475 (mtp-delta.json, mtp-delta.log). Commands: py_compile exit 0; nohup launch.
+- Pre-registered comparator is mtp_hier (3.3735): KEEP if <=3.3235, KILL if >=3.4235 or inside the seed spread.
+- Fresh ingestion: 10 recent (all within 6 months; 0 older background) recorded in papers-read (data/arxiv-cycle88.json).
+- Citation follow (Semantic Scholar): 2611.31966, 20 references, 20 arXiv IDs (2610.20675 2606.07950 2603.18859 2603.20215 2601.02780 2510.06261).
+- No duplicate job.
