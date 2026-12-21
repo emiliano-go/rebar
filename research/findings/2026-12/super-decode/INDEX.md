@@ -1465,3 +1465,18 @@ Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 refe
 - Pre-registered same-run comparator dense_cos (3.2912): KEEP the shape hypothesis if dense_half is >=0.05 WORSE (i.e. decay beats the equal-average constant); KILL the shape hypothesis if dense_half is within 0.05.
 - Fresh ingestion: 6 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
 - No duplicate job.
+
+
+---
+
+# Cycle 131: LR-shape decomposition FINAL
+
+| arm | mean BPB | spread |
+|---|---|---|
+| dense_cos (decay, avg ~1.5e-3) | 3.2912 | 0.0628 |
+| dense_half (constant 1.5e-3) | 3.3891 | 0.1147 |
+
+- Rule: KEEP the shape hypothesis if dense_half is >=0.05 worse. It is **0.0970 worse** -> the shape hypothesis SURVIVES.
+- Decomposition of the 0.2575 total decay gain: ~0.097 (38%) is schedule shape at equal average LR; ~0.16 is the lower average LR. So LR decay is not merely "less LR", but most of its gain is.
+- CONDITIONAL on this MLP/corpus, as all training results here.
+- Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
