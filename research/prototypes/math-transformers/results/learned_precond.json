@@ -1,0 +1,8 @@
+{
+ "rank": 6,
+ "floats_per_head": 7168,
+ "train_perms": 4,
+ "test_perms": 6,
+ "perm_full": 0.0,
+ "perm_item": 0.9850260416666666
+}

@@ -163,3 +163,7 @@ Recent-only window kept (2026-06-21 .. 2026-12-21). Two queries (recursive least
 ## Twelfth pass, same day: preconditioners
 
 Recent-only window kept (2026-06-21 .. 2026-12-21). Two queries (preconditioner + attention, fast weight + memory) gave 34 unique recent records (papers-scan212.tsv); 4 cited works followed (citation-follow12.tsv).
+
+## Thirteenth pass, same day: learned preconditioners
+
+Recent-only window kept (2026-06-21 .. 2026-12-21). Two queries (learned preconditioner, inverse covariance + attention) gave 4 unique recent records (papers-scan213.tsv); 4 cited works followed (citation-follow13.tsv). The Semantic Scholar reference graph for 2605.05189 returned no arXiv-referenced works (s2-citation-follow13.tsv is header-only).
