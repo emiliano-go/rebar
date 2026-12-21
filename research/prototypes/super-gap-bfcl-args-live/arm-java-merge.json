@@ -1,0 +1,1607 @@
+{
+ "category": "java",
+ "layers": [
+  "merge"
+ ],
+ "split": "",
+ "accuracy": 0.16,
+ "correct_count": 16,
+ "total_count": 100,
+ "error_types": {
+  "value_error:string": 40,
+  "simple_function_checker:wrong_count": 20,
+  "value_error:others": 10,
+  "simple_function_checker:missing_required": 8,
+  "type_error:simple": 3,
+  "value_error:list/tuple": 2,
+  "type_error:nested": 1
+ },
+ "rows": [
+  {
+   "id": "java_0",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "GeometryPresentation.createPresentation": {
+      "controller": "mapController",
+      "parent": "display the GIS data"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_1",
+   "valid": false,
+   "error_type": "type_error:simple",
+   "calls": [
+    {
+     "SQLCompletionAnalyzer.makeProposalsFromObject": {
+      "object": "Customers",
+      "useShortName": "true",
+      "params": "50"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_2",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "FireBirdUtils.getViewSourceWithHeader": {
+      "monitor": "dbMonitor",
+      "view": "EmployeeView",
+      "source": "SELECT * FROM Employee WHERE status = 'active"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_3",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "DB2Tablespace.resolveTablespaceReference": {
+      "monitor": "dbMonitor",
+      "dataSource": "object db2DataSource",
+      "reference": "USERSPACE1"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_4",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "DB2ViewBaseDepCache.prepareObjectsStatement": {
+      "session": "object jdbcSession",
+      "db2ViewBase": "EmployeeView"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_5",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "PlainTextPresentation.createPresentation": {
+      "controller": "dataController",
+      "parent": "composite UI element 'compositeParent"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_6",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "SpreadsheetPresentation.refreshData": {
+      "refreshMetadata": "true",
+      "append": "true",
+      "keepState": "true"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_7",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "EFSNIOResource.copy": {
+      "destination": "/backup/data.txt",
+      "force": "true",
+      "monitor": "progressTracker"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_8",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "EFSNIOFile.setContents": {
+      "force": "true",
+      "keepHistory": "true",
+      "monitor": "the progress"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_9",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [
+    {
+     "writeMultiPoint": {
+      "multiPoint": "(1",
+      "xyzmMode": "XyzmMode.XYZ",
+      "buffer": "using 'XyzmMode.XYZ"
+     }
+    },
+    {
+     "writeMultiPoint": {
+      "multiPoint": "2) (3",
+      "xyzmMode": "XyzmMode.XYZ",
+      "buffer": "using 'XyzmMode.XYZ"
+     }
+    },
+    {
+     "writeMultiPoint": {
+      "multiPoint": "4) (5",
+      "xyzmMode": "XyzmMode.XYZ",
+      "buffer": "using 'XyzmMode.XYZ"
+     }
+    },
+    {
+     "writeMultiPoint": {
+      "multiPoint": "6)",
+      "xyzmMode": "XyzmMode.XYZ",
+      "buffer": "using 'XyzmMode.XYZ"
+     }
+    },
+    {
+     "writeMultiPoint": {
+      "multiPoint": "(7",
+      "xyzmMode": "XyzmMode.XYZ",
+      "buffer": "using 'XyzmMode.XYZ"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_10",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "JNIBridge.setLauncherInfo": {
+      "launcher": "/usr/local/bin/dbeaver",
+      "name": "DBeaverLauncher"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_11",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "BasePolicyDataProvider.getRegistryPolicyValue": {
+      "root": "when checking the system policies",
+      "property": "EnableExtensions"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_12",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "ExasolExecutionContext.setCurrentSchema": {
+      "monitor": "the progress",
+      "schemaName": "AnalyticsDB"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_13",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "AltibaseGrantee.prepareObjectsStatement": {
+      "session": "'JohnDoe"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_14",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [
+    {
+     "FunGameBase.onFinish": {
+      "layout": "object",
+      "success": "true"
+     }
+    },
+    {
+     "FunGameBase.onFinish": {
+      "layout": "indicating that the refresh was successful",
+      "success": "true"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_15",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "Res9patchStreamDecoder.decode": {
+      "input": "9",
+      "out": "an output stream imageOutputStream"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_16",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "InsnDecoder.invokePolymorphic": {
+      "insn": "a Java decompiler",
+      "isRange": "true"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_17",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "GenericTypesVisitor.attachGenericTypesInfo": {
+      "mth": "a constructor invocation instruction newConstructorInsn within a metho",
+      "insn": "a Java decompiler analysis tool"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_18",
+   "valid": false,
+   "error_type": "value_error:others",
+   "calls": [
+    {
+     "SysRoleController.queryPageRoleCount": {
+      "pageNo": "1",
+      "pageSize": "20"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_19",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "PersonController.personal": {
+      "model": "object webModel",
+      "request": "userRequest"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_20",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "HbaseAdapter.updateConfig": {
+      "fileName": "user-mapping.yml",
+      "config": "user-mapping.yml"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_21",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "SessionHandler.exceptionCaught": {
+      "ctx": "something goes wrong with channel",
+      "e": "the message 'something goes wrong"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_22",
+   "valid": false,
+   "error_type": "type_error:nested",
+   "calls": [
+    {
+     "PmsProductServiceImpl.updateNewStatus": {
+      "ids": "new ArrayList<Object>(Arrays.asList(101, 202, 303))",
+      "newStatus": "2"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_23",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "SmsHomeNewProductServiceImpl.list": {
+      "productName": "LED TV",
+      "recommendStatus": "1",
+      "pageSize": "20"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_24",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "java_25",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "SmsHomeRecommendSubjectController.updateSort": {
+      "id": "42L",
+      "sort": "5"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_26",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "ProxyConnection.prepareCall": {}
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_27",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [
+    {
+     "TwoSum.twoSum": {
+      "nums": "new Object[]{2, 7, 11, 15}",
+      "target": "15"
+     }
+    },
+    {
+     "TwoSum.twoSum": {
+      "nums": "new Object[]{2, 7, 11, 15}",
+      "target": "9"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_28",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "java_29",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "propertyTransferredToCollectorBuilder": {
+      "property": "zipkin.collector.activemq.concurrency",
+      "value": "of '10' is correctly applied",
+      "builderExtractor": "zipkin.collector.activemq.concurrency"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_30",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "java_31",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "RedissonRx.getQueue": {
+      "name": "taskQueue",
+      "codec": "jsonCodec"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_32",
+   "valid": false,
+   "error_type": "value_error:others",
+   "calls": [
+    {
+     "RedissonPermitExpirableSemaphore.tryAcquireAsync": {
+      "waitTime": "5L",
+      "leaseTime": "2L",
+      "unit": "seconds"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_33",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "java_34",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "ServiceManager.newTimeout": {
+      "task": "run after 5 minutes using a timer"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_35",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "RedissonConnection.bitOp": {
+      "op": "user:online:today",
+      "destination": "new Object[]{\"user:online:today\", \"user:online:yesterday\", \"user:online:both\"}",
+      "keys": "new Object[]{\"user:online:today\", \"user:online:yesterday\", \"user:online:both\"}"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_36",
+   "valid": false,
+   "error_type": "value_error:list/tuple",
+   "calls": [
+    {
+     "ObjectMapEntryReplayDecoder.decode": {
+      "parts": "new ArrayList<Object>(Arrays.asList(\"userID\", 42.0, \"username\", \"johndoe\", \"isActive\", \"true\"))",
+      "state": "processing"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_37",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "ConsoleAnnotator.annotate": {
+      "context": "jenkinsBuild",
+      "text": "buildOutput"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_38",
+   "valid": false,
+   "error_type": "value_error:others",
+   "calls": [
+    {
+     "NestedValueFetcher.createSourceMapStub": {
+      "filteredSource": "name"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_39",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "NodeIdConverter.format": {
+      "event": "logEvent",
+      "toAppendTo": "the StringBuilder logBuilder"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_40",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "RoutingNodesChangedObserver.shardInitialized": {
+      "unassignedShard": "shardA is now",
+      "initializedShard": "in an Elasticsearch cluster"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_41",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "SearchHit.declareInnerHitsParseFields": {
+      "parser": "the inner hits fields"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_42",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "TermQueryBuilderTests.termQuery": {
+      "mapper": "JohnDoe",
+      "value": "'JohnDoe",
+      "caseInsensitive": "true"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_43",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [
+    {
+     "SecureMockMaker.createSpy": {
+      "settings": "mockSettings",
+      "handler": "mockHandler",
+      "object": "testObject"
+     }
+    },
+    {
+     "SecureMockMaker.createSpy": {
+      "settings": "a mock handler",
+      "handler": "mockHandler",
+      "object": "testObject"
+     }
+    },
+    {
+     "SecureMockMaker.createSpy": {
+      "settings": "and an object",
+      "handler": "mockHandler",
+      "object": "testObject"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_44",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "DesAPITest.init": {
+      "crypt": "DESede",
+      "mode": "PKCS5Padding",
+      "padding": "CBC"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_45",
+   "valid": false,
+   "error_type": "value_error:others",
+   "calls": [
+    {
+     "Basic.checkSizes": {
+      "environ": "variable map envVariables",
+      "size": "5"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_46",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "MethodInvokeTest.checkInjectedInvoker": {
+      "csm": "instance csmInstance",
+      "expected": "class is MyExpectedClass.class"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_47",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "LargeHandshakeTest.format": {
+      "name": "CERTIFICATE",
+      "value": "MIIFdTCCBF2gAwIBAgISESG"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_48",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "CookieHeaderTest.create": {
+      "sa": "testSSLContext",
+      "sslContext": "configured SSL"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_49",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "Http2TestExchangeImpl.sendResponseHeaders": {
+      "rCode": "404",
+      "responseLength": "1500L"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_50",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "TransformIndexerStateTests.doDeleteByQuery": {
+      "deleteByQueryRequest": "deleteQueryRequest",
+      "responseListener": "testListener that listens"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_51",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "CCRUsageTransportAction.masterOperation": {
+      "task": "the Cross-Cluster Replication (CCR) feature",
+      "request": "and a clusterState",
+      "state": "Elasticsearch",
+      "listener": "gather the usage statistics of the Cross-Cluster Replication (CCR) fea"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_52",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "SamlObjectSignerTests.getChildren": {
+      "node": "representing a SAML assertion SAMLAssertionNode",
+      "node_type": "Element"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_53",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "VotingOnlyNodePlugin.fullMasterWithOlderState": {
+      "localAcceptedTerm": "42",
+      "localAcceptedVersion": "7"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_54",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [
+    {
+     "AbstractTransportSearchableSnapshotsAction.shardOperation": {
+      "request": "snapshotRequest",
+      "shardRouting": "shardRouteInfo",
+      "task": "snapshotTask",
+      "listener": "operationListener"
+     }
+    },
+    {
+     "AbstractTransportSearchableSnapshotsAction.shardOperation": {
+      "request": "shard routing",
+      "shardRouting": "shardRouteInfo",
+      "task": "snapshotTask",
+      "listener": "operationListener"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_55",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "SearchableSnapshotDirectory.create": {
+      "repositories": "data/nodes",
+      "cache": "daily-snapshots",
+      "indexSettings": "the 'logs' index",
+      "shardPath": "/data/nodes/0/indices/logs/5",
+      "currentTimeNanosSupplier": "currentTimeNanos",
+      "threadPool": "logs",
+      "blobStoreCacheService": "like 'repositoriesService",
+      "sharedBlobCacheService": "necessary"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_56",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "CCSDuelIT.parseEntity": {
+      "entity": "httpResponseEntity using a specific parser function responseParser tha",
+      "entityParser": "the HTTP response body",
+      "parserConfig": "from an entity httpResponseEntity using a specific parser function res"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_57",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "Booleans.parseBooleanLenient": {
+      "value": "enableLogging",
+      "defaultValue": "true"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_58",
+   "valid": false,
+   "error_type": "value_error:others",
+   "calls": [
+    {
+     "XContentBuilder.map": {
+      "values": "name",
+      "ensureNoSelfReferences": "true",
+      "writeStartAndEndHeaders": "true"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_59",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "java_60",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "NestedQueryBuilder.doBuild": {
+      "parentSearchContext": "mainSearchContext",
+      "innerHitsContext": "hitsContext"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_61",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "ScoreFunctionBuilders.exponentialDecayFunction": {
+      "fieldName": "timestamp",
+      "origin": "point of 'now",
+      "scale": "of '10d",
+      "offset": "of '2d",
+      "decay": "0.5"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_62",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [
+    {
+     "dvRangeQuery": {
+      "field": "temperature",
+      "queryType": "FLOAT",
+      "from": "20.5",
+      "to": "30.0 degrees",
+      "includeFrom": "true",
+      "includeTo": "true"
+     }
+    },
+    {
+     "dvRangeQuery": {
+      "field": "temperature",
+      "queryType": "FLOAT",
+      "from": "including the lower bound but excluding the upper bound",
+      "to": "30.0 degrees",
+      "includeFrom": "true",
+      "includeTo": "true"
+     }
+    },
+    {
+     "dvRangeQuery": {
+      "field": "temperature",
+      "queryType": "FLOAT",
+      "from": "using the query type ' '",
+      "to": "30.0 degrees",
+      "includeFrom": "true",
+      "includeTo": "true"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_63",
+   "valid": false,
+   "error_type": "value_error:others",
+   "calls": [
+    {
+     "withinQuery": {
+      "field": "age",
+      "from": "30",
+      "to": "40",
+      "includeFrom": "true",
+      "includeTo": "true"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_64",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [
+    {
+     "DateScriptFieldType.createFieldType": {
+      "name": "timestamp",
+      "factory": "dateFactory",
+      "script": "in Elasticsearch",
+      "meta": "format",
+      "onScriptError": "handling script"
+     }
+    },
+    {
+     "DateScriptFieldType.createFieldType": {
+      "name": "timestamp",
+      "factory": "a script dateScript",
+      "script": "with the field name ' '",
+      "meta": "format",
+      "onScriptError": "with the policy 'FAIL"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_65",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "RootObjectMapper.doXContent": {
+      "builder": "dynamic date formats",
+      "params": "new ArrayList<Object>(Arrays.asList(\"dynamic date formats\", \"dynamic templates\", \"date detection\", \"numeric detection\", \"while skipping runtime fields\"))"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_66",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [
+    {
+     "CompositeRuntimeField.createChildRuntimeField": {
+      "parserContext": "mappingParserContext",
+      "parent": "compositeScriptFactory",
+      "parentScriptFactory": "compositeScriptFactory",
+      "onScriptError": "handling script"
+     }
+    },
+    {
+     "CompositeRuntimeField.createChildRuntimeField": {
+      "parserContext": "mappingParserContext",
+      "parent": "compositeScriptFactory",
+      "parentScriptFactory": "compositeScriptFactory",
+      "onScriptError": "with 'onScriptError.IGNORE"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_67",
+   "valid": false,
+   "error_type": "type_error:simple",
+   "calls": [
+    {
+     "MacDmgBundler.prepareDMGSetupScript": {
+      "appLocation": "/Applications/PhotoEditor.app",
+      "params": "/Applications/PhotoEditor.app"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_68",
+   "valid": false,
+   "error_type": "type_error:simple",
+   "calls": [
+    {
+     "MacBaseInstallerBundler.validateAppImageAndBundeler": {
+      "params": "/Applications/MyApp.app"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_69",
+   "valid": false,
+   "error_type": "value_error:others",
+   "calls": [
+    {
+     "DurationImpl.alignSigns": {
+      "buf": "new Object[]{\"the BigDecimal elements\", \"time\"}",
+      "start": "2",
+      "end": "5"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_70",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "XMLNamespaceBinder.endElement": {
+      "element": "with the qualified name {namespaceURI='http://www.example.com",
+      "augs": "http://www.example.com"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_71",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "CoroutineManager.co_exit_to": {
+      "arg_object": "resultData",
+      "thisCoroutine": "5",
+      "toCoroutine": "10"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_72",
+   "valid": false,
+   "error_type": "value_error:others",
+   "calls": [
+    {
+     "ToTextStream.characters": {
+      "ch": "new Object[]{\"characters\"}",
+      "start": "5",
+      "length": "10"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_73",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "Encodings.getEncodingInfo": {
+      "encoding": "information",
+      "allowJavaNames": "true"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_74",
+   "valid": false,
+   "error_type": "value_error:others",
+   "calls": [
+    {
+     "BaseMarkupSerializer.surrogates": {
+      "high": "56832",
+      "low": "55357",
+      "inContent": "true"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_75",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "JdkXmlFeatures.getSystemProperty": {
+      "feature": "XML_SECURITY",
+      "sysPropertyName": "enableXmlSecurityFeature"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_76",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "Intro.step": {
+      "w": "800",
+      "h": "600"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_77",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "JndiLoginModule.verifyPassword": {
+      "encryptedPassword": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "password": "P@ssw0rd!"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_78",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "OptionSpecBuilder.requiredUnless": {
+      "dependent": "output-format",
+      "otherDependents": "new Object[]{\"output-format\", \"quiet\", \"verbose\"}"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_79",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "SAXFilterFactoryImpl.resolveEntity": {
+      "publicid": "1234",
+      "sysId": "http://astro.com/stylesheets/toptemplate"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_80",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "RegexConstraint.initIRPattern": {
+      "category": "failOn",
+      "ruleIdx": "42"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_81",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "TestObjectGraphAfterGC.doTesting": {
+      "testcaseData": "humongous-test-case.json",
+      "doGC": "-analysis.log",
+      "checker": "humongous-test-case.json",
+      "gcLogName": "humongous-test-case.json",
+      "shouldContain": "new ArrayList<Object>(Arrays.asList(\"OutOfMemoryError\"))",
+      "shouldNotContain": "new ArrayList<Object>(Arrays.asList(\"OutOfMemoryError\"))"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_82",
+   "valid": false,
+   "error_type": "value_error:others",
+   "calls": [
+    {
+     "clear001a.runIt": {
+      "args": "new Object[]{\"the tested class\", \"a breakpoint\", \"a System.out stream\"}",
+      "out": "stream"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_83",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [
+    {
+     "thrcputime002.runIt": {
+      "argv": "new Object[]{\"a System.out stream\", \"2 minutes\"}",
+      "out": "stream"
+     }
+    },
+    {
+     "thrcputime002.runIt": {
+      "argv": "new Object[]{\"a System.out stream\", \"2 minutes\"}",
+      "out": "and using command-line arguments that specify a wait time of"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_84",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "checkInnerFields": {
+      "expValue": "100"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_85",
+   "valid": false,
+   "error_type": "value_error:list/tuple",
+   "calls": [
+    {
+     "classfloadhk005.runIt": {
+      "argv": "new Object[]{\"/path/to/classes\", \"60\"}",
+      "out": "/path/to/classes"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_86",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "java_87",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "java_88",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "filter_s002.setting22MethodEntryRequest": {
+      "thread": "mainThread",
+      "testedClass": "specific",
+      "property": "testProperty"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_89",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "java_90",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "java_91",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "java_92",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "ClassFileFinder.findClassFile": {
+      "name": "com.example.MyClass",
+      "classPath": "/usr/local/classes"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_93",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "AbstractJarAgent.runJarAgent": {
+      "options": "trace",
+      "inst": "trace"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_94",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "NFILibrary.isMemberReadable": {
+      "symbol": "getVersion",
+      "recursive": "the current object"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_95",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [
+    {
+     "ExportNodeTest.doGeneric": {
+      "receiver": "ExportInlinedObject1Instance",
+      "argument": "HelloWorld",
+      "node": "InlinableNodeInstance",
+      "library": "NodeLibraryInstance"
+     }
+    },
+    {
+     "ExportNodeTest.doGeneric": {
+      "receiver": "ExportInlinedObject1Instance",
+      "argument": "HelloWorld",
+      "node": "considering that the operation is bound",
+      "library": "NodeLibraryInstance"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_96",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "InstrumentableProcessor.createCallConverter": {
+      "converterMethod": "convertValue",
+      "frameParameterName": "frameVar",
+      "returnName": "'convertValue"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_97",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "FlatNodeGenFactory.generateIntrospectionInfo": {
+      "clazz": "a Truffle DSL processor"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "java_98",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "LoopConditionProfile.calculateProbability": {
+      "trueCountLocal": "150L",
+      "falseCountLocal": "50"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "java_99",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "LibraryExport.createDelegate": {
+      "factory": "object myFactory",
+      "delegate": "library instance"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  }
+ ]
+}
