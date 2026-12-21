@@ -2431,3 +2431,21 @@ Query: ternary distillation. IDs and titles; abstracts in `data/arxiv-cycle62.js
 | 2609.00256 | 2026-08-31 | NSIDDx: A Design Framework for Neuro-Symbolic, Practitioner-First Differential Diagnosis in Low-Resource Settings |
 | 2606.25674 | 2026-06-24 | BitNet Text Embeddings |
 | 2606.18114 | 2026-06-16 | Ternary Mamba: Grouped Quantization-Aware Training of W1.58A16 State Space Models |
+
+
+## Cycle 63 fresh ingestion (10 papers)
+
+Query: ternary scale. IDs and titles; abstracts in `data/arxiv-cycle63.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.19368 | 2026-12-11 | ReCast: Error-Compensating Weight Shaping for Ultra-Low-Bit Quantization |
+| 2612.18371 | 2026-12-11 | Discrete Weight Updates for Extreme Low-Bit Training without Master Weights |
+| 2612.14901 | 2026-12-09 | Reconstructing the metric from relative distance comparisons |
+| 2612.05193 | 2026-12-03 | PalmEV: Edge AI for Confined-Space Navigation on a Palm-Sized Drone Using Monocular Embedded Event-Based Vision |
+| 2612.01314 | 2026-12-01 | TriSpark: A Sparse Ternary Spiking Transformer with Event-Driven Acceleration on Edge FPGAs |
+| 2611.39818 | 2026-11-29 | Global classical solutions for ternary Darcy-Maxwell-Stefan diffusion on impermeable domains |
+| 2611.36480 | 2026-11-26 | Ternix: Learning and Deploying Ternary Language Models with Shared Scaling |
+| 2611.36328 | 2026-11-26 | Ternary Vision Encoders Without the Straight-Through Estimator: Toward Onboard Robot Perception |
+| 2611.25944 | 2026-11-19 | Alloying effects on the interface cohesion of grain boundaries in the Ni--Fe--Cr system |
+| 2611.18430 | 2026-11-13 | Validating Graph Neural Network Feature Attribution Through Local Perturbations: A Study on CoMoFeNiCu Decomposition Enthalpy |

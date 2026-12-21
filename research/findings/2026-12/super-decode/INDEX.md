@@ -632,3 +632,12 @@ Fresh ingestion this cycle: see papers-read (small language model inference CPU 
 - gap +0.0240 BPB -> pre-registered **KEEP** (<=0.1). The gap shrank from 0.0382 (2 seeds) to 0.0240; ternary is ~1.75x dense BPB.
 - Seed spread is large (ternary range 0.049), so the ranking is stable but the magnitude is not tight.
 - Measured = these BPB pairs; modeled = the >=2x decode ceiling; open = larger model/corpus and the real arm, which needs the tiny-model learning agent. No LME/BFCL training or lookup.
+
+
+---
+
+# Cycle 63: ternary scale rule is not a lever
+
+- 5 seeds, 600 steps, same pairs as cycle 62. mean-abs scale: ternary mean 0.0559 (gap +0.0240). max/2 scale: ternary mean 0.0554 (gap +0.0235).
+- Pre-registered: revisit if the alternative reduces the gap by >=25%; measured reduction 2.1% -> not a lever. Seed spread (range ~0.049) exceeds the difference.
+- Measured = the BPB means; modeled = none new; open = larger toy/corpus and the real arm, now relayed to e4ebebfd.
