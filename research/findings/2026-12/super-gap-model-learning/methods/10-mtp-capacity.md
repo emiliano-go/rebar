@@ -52,9 +52,12 @@ Pre-registered: **keep** if MTP position-0 mean `<=` dense mean - 0.05 BPB; **ki
 | MTP k=2, w=0.5 | 2 | 1.7732 (1.7742/1.7722) | 2.5737 |
 | MTP k=2, w=1.0 | 3 | 1.8407 (1.8610/1.8308/1.8304) | 2.4900 |
 | MTP k=2 hierarchical, w=1.0 | 3 | 1.8681 (1.8804/1.8626/1.8613) | 2.4871 |
+| MTP k=3 hierarchical, w=1.0 | 3 | 2.0139 (2.0179/2.0090/2.0148) | 3.0201 (pos3) |
 
 Pre-registered kill (`>=` dense mean) fires for every MTP arm: the auxiliary heads *hurt*
-position-0 BPB on this corpus and model by +0.04 to +0.15, while the k=2 head is 0.7-0.8 BPB
+position-0 BPB on this corpus and model by +0.04 to +0.29, and the 3-byte hierarchy is
+the worst of them (2.0139), so the relay's "more hierarchy is better" trend reverses at
+0.5M parameters, while the k=2 head is 0.7-0.8 BPB
 worse than position 0 (prediction 2 confirmed). This does not reproduce the relay's
 positive MTP result - the setups differ in scale, corpus and lambda, and the honest
 reading is that MTP's training benefit is not robust at 0.5M parameters on byte text.
