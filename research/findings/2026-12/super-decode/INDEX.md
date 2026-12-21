@@ -170,3 +170,18 @@ New conclusions:
 - **H1 Idle time is a real resource.** In agent serving the CPU waits between calls; spending that on predicted prefix prefill lowers TTFT without touching throughput, unlike every decode-side optimization.
 - **H2 The predictor's hit rate is the whole bet.** At accuracy 0.3 the wasted prefill exceeds the savings; at 0.6+ the p50 gain is 3-4x. Measure it on real traces before building.
 - **H3 Speculation is a burst tool, not a steady-state tool.** p99 improves much less than p50 because queueing dominates; admission control is still needed for the tail.
+
+---
+
+# Cycle 6
+
+No new test results appeared. One real measurement was added to gate finding 20.
+
+| # | Item | Measurement | Verdict |
+|---|---|---|---|
+| [21](21-prefix-predictability-measured.md) | Prefix predictability on 400 BFCL queries | previous query LCP mean 2.9%; oracle nearest-neighbour 15.1% (p50 12.8%); trie 13.7% | Qualifies 20: not promising for single-turn traffic; only cold resumes benefit |
+
+New conclusions:
+- **I1 Stable boilerplate is already cached; the new bytes are not predictable.** Trace reuse statistics overstate what idle-time speculation can add.
+- **I2 The marginal case for 20 is cold resume.** Speculate only when the previous prefix is no longer resident; otherwise it is duplicated work.
+- **I3 Measurements outrank simulations.** The q=0.85 assumption moved the p50 gain from 3-4x to ~1.1-1.3x on this workload.
