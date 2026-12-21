@@ -1624,3 +1624,14 @@ Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 refe
 - Rule: KEEP if >=0.05 better AND outside spread. The aux head is 0.3159 WORSE -> **KILL**. Reconstructing the input from the hidden state distracts from next-byte prediction.
 - Standing: the training search is closed around LR decay (conditional). Auxiliary-signal, loss-shape, optimizer, and MTP/hierarchy variants are all killed.
 - Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 145: synthesis update (aux kill)
+
+- The input-reconstruction auxiliary head is killed (3.6080 vs 3.2912, +0.3159). The auxiliary-signal family is closed alongside the loss-shape, optimizer and MTP/hierarchy variants.
+- BANKED, CONDITIONAL: LR decay (3.2912 at 2,400; 3.4405 at 4,800; shape ~0.083-0.097 of the gain) and, separately, the 3-byte additive hierarchical chain (3.3458, non-combining).
+- Reopen training only for a paradigm that changes the learning signal or data in a way not yet tried (e.g., distillation from a stronger teacher, cross-view consistency), with a pre-registered same-run comparator and the conditional caveat first.
+- Real-arm LR transfer: relayed through the parent to e4ebebfd (not reachable from this session).
+- Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
