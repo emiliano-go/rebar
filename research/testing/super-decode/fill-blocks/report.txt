@@ -1,0 +1,62 @@
+mode      T(n) fit                          rmse   R2     AIC
+baseline  lin     a=   21.43 b= 0.2733                    2.497  0.521     64.4
+baseline  block8  a=   21.45 b= 0.2774 c=-0.034+-1.581  2.497  0.521     66.4
+baseline  block16 a=   21.70 b= 0.3363 c=-0.906+-1.645  2.484  0.526     66.1
+          best period 16  eta2(8)=0.584 (p=0.0007) eta2(16)=0.942 (p=0.0002)  dT/dn at n%8==1 1.827 vs elsewhere 0.124 ms/token
+          fill gain: median 71.2%  min 60.5%  max 131.7%  (unit 16 rows)
+block8    lin     a=    2.78 b= 0.2092                    0.378  0.965    -60.2
+block8    block8  a=    2.47 b= 0.1407 c= 0.569+-0.215  0.340  0.972    -65.1
+block8    block16 a=    2.72 b= 0.1971 c= 0.175+-0.248  0.375  0.966    -58.8
+          best period 13  eta2(8)=0.243 (p=0.3699) eta2(16)=0.564 (p=0.2214)  dT/dn at n%8==1 0.338 vs elsewhere 0.187 ms/token
+          fill gain: median 10.3%  min -7.2%  max 41.4%  (unit 8 rows)
+gemm      lin     a=    3.15 b= 0.1360                    0.158  0.985   -117.9
+gemm      block8  a=    3.22 b= 0.1496 c=-0.113+-0.098  0.154  0.986   -117.4
+gemm      block16 a=    3.21 b= 0.1486 c=-0.181+-0.099  0.149  0.987   -119.5
+          best period 12  eta2(8)=0.256 (p=0.3167) eta2(16)=0.576 (p=0.1910)  dT/dn at n%8==1 0.104 vs elsewhere 0.140 ms/token
+          fill gain: median 14.5%  min -1.9%  max 58.8%  (unit 16 rows)
+
+kernel (blocks.0.w1, real weights)
+  block8 T(n) = -0.0001 + 0.0156*ceil(n/8)  rmse 0.0010 ms  R2 0.9972   (plain linear: rmse 0.0039)
+  block 1: mean 0.0158 ms  min 0.0158  max 0.0158  max/min 1.00  tok/s min at n=8
+  block 2: mean 0.0315 ms  min 0.0306  max 0.0325  max/min 1.06  tok/s min at n=9
+  block 3: mean 0.0466 ms  min 0.0459  max 0.0475  max/min 1.03  tok/s min at n=17
+  block 4: mean 0.0621 ms  min 0.0609  max 0.0633  max/min 1.04  tok/s min at n=25
+  block 5: mean 0.0785 ms  min 0.0760  max 0.0800  max/min 1.05  tok/s min at n=33
+  parity tail max_abs_diff 2.384e-07; speedup over plain kernel 0.64-13.02x
+  admission gain (fill block vs partial), median 12.4%
+
+parity block8 vs baseline: n  max_abs  max_rel  median_ulp  max_ulp  differing/total
+    8  4.768e-06  7.484e-06           2       80  219/260
+    9  5.722e-06  1.804e-05           2      240  220/260
+   10  5.722e-06  1.855e-05           2      256  214/260
+   11  5.722e-06  4.805e-05           2      640  220/260
+   12  7.153e-06  4.501e-05           3      576  232/260
+   13  6.676e-06  3.599e-05           2      368  225/260
+   14  4.768e-06  2.427e-05           2      320  217/260
+   15  5.722e-06  1.146e-05           2      144  214/260
+   16  5.245e-06  9.293e-06           2      136  213/260
+   17  1.240e-05  1.091e-05           4    65536  232/260
+   18  5.722e-06  2.457e-05           3    24576  221/260
+   19  6.676e-06  1.270e-05           2      112  233/260
+   20  9.537e-06  3.052e-04           3     3072  234/260
+   21  9.537e-06  5.096e-05           3      512  226/260
+   22  7.629e-06  6.131e-05           4      896  229/260
+   23  6.676e-06  1.800e-04           2     2048  224/260
+   24  4.768e-06  3.253e-04           2     4096  210/260
+   25  4.530e-06  1.960e-05           2      256  220/260
+   26  5.722e-06  5.201e-05           2      544  211/260
+   27  8.583e-06  8.823e-06           3       96  221/260
+   28  5.722e-06  2.116e-05           2      208  218/260
+   29  4.768e-06  4.844e-05           2      512  218/260
+   30  5.245e-06  2.587e-05           2    16384  223/260
+   31  5.007e-06  1.681e-04           2     1728  204/260
+   32  5.722e-06  3.514e-06           2       44  215/260
+   33  6.676e-06  4.091e-06           2       56  218/260
+   34  4.768e-06  1.586e-05           2      256  214/260
+   35  5.722e-06  5.801e-05           2      768  224/260
+   36  4.768e-06  6.884e-06           2      104  216/260
+   37  5.722e-06  6.215e-05           2      768  210/260
+   38  5.245e-06  1.173e-05           2      192  210/260
+   39  6.199e-06  2.569e-05           2      320  214/260
+   40  5.722e-06  5.039e-04           3     7168  232/260
+multiples of 8 with any differing logit: [8, 16, 24, 32, 40]
