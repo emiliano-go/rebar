@@ -47,3 +47,7 @@ Throughput is identical in every row (175.9 / 339.5 tokens/s): the speculative w
 
 ## Implementation sketch and risks
 A prefix predictor per session, a speculative prefill queue with TTL and a page cap, hash verification on arrival, and a gate on queue emptiness. Risks: memory held by wrong predictions, thrash with short TTLs, predictor accuracy unknown on real traces, and correctness of the KV hash/version check (finding 09's validity tags apply).
+
+## Update after cycle 6
+
+Finding 21 measured the predictor on 400 real BFCL queries: the incremental user bytes are only ~15% predictable (oracle nearest neighbour), so q=0.85 holds only for append-only sessions whose history is already cached. The mechanism's marginal value is therefore concentrated in **cold resumes** (prefix evicted), not in ordinary calls. The simulation in this finding remains valid for q=0.85; the gate is the measured reuse-vs-residency, not accuracy alone.
