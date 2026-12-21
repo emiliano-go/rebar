@@ -861,9 +861,41 @@ def exp_mtp_campaign(args):
         save_json(os.path.join(RES, resname), out)
 
 
+
+def exp_stack_loop(args):
+    """Looped depth vs plain depth on the RPN task, pre-registered.
+
+    4 blocks x 2 loops (same params, 2x compute) vs 4 blocks x 1 loop vs
+    8 blocks x 1 loop (2x params). If looping is a cheap compositional
+    capacity, R=2 beats R=1 on OOD depth TF by more than one spread and
+    approaches the 8-block arm.
+    """
+    seeds = [int(s) for s in args.seeds.split(",")]
+    out = _load_prev("stack-loop.json")
+    for name, kw in (("plain4", {"layers": 4}), ("loop4x2", {"layers": 4, "loop": 2}),
+                     ("plain8", {"layers": 8})):
+        for seed in seeds:
+            key = "%s_seed%d" % (name, seed)
+            if key in out:
+                continue
+            set_seed(seed)
+            ind = make_rpn_pool(200, 900 + seed, 4, 10)
+            ood = make_rpn_pool(200, 950 + seed, 7, 14)
+            m = ByteLM(d=128, heads=4, ffn=512, seq=64, **kw)
+            t = time.time()
+            train_stack(m, make_rpn_pool(12000, 100 + seed, 4, 10), steps=args.steps, seed=seed)
+            em_i, _ = eval_rpn(m, ind)
+            em_o, _ = eval_rpn(m, ood)
+            out[key] = {"params": n_params(m), "ind_em": em_i, "ood_em": em_o,
+                        "ind_tf": eval_rpn_tf(m, ind), "ood_tf": eval_rpn_tf(m, ood),
+                        "seconds": round(time.time() - t, 1)}
+            print(key, out[key], flush=True)
+            save_json(os.path.join(RES, "stack-loop.json"), out)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["stack-aux", "stack-ei", "stack-mtp", "stack-trace", "trace-masked", "stack-cov", "window", "ternary", "ternary-campaign", "mtp-campaign", "engram", "ctx-distill", "halting"])
+    ap.add_argument("cmd", choices=["stack-aux", "stack-ei", "stack-mtp", "stack-trace", "trace-masked", "stack-cov", "window", "ternary", "ternary-campaign", "stack-loop", "mtp-campaign", "engram", "ctx-distill", "halting"])
     ap.add_argument("--seeds", default="0")
     ap.add_argument("--steps", type=int, default=600)
     ap.add_argument("--d", type=int, default=96)
@@ -874,7 +906,7 @@ def main():
     ap.add_argument("--mtp-hier", type=int, default=0, dest="mtp_hier")
     args = ap.parse_args()
     {"stack-aux": exp_stack_aux, "stack-ei": exp_stack_ei, "engram": exp_engram,
-     "ctx-distill": exp_ctx_distill, "halting": exp_halting, "stack-mtp": exp_stack_mtp, "stack-trace": exp_stack_trace, "stack-cov": exp_stack_cov, "window": exp_window, "trace-masked": exp_trace_masked, "ternary": exp_ternary, "ternary-campaign": exp_ternary_campaign, "mtp-campaign": exp_mtp_campaign}[args.cmd](args)
+     "ctx-distill": exp_ctx_distill, "halting": exp_halting, "stack-mtp": exp_stack_mtp, "stack-trace": exp_stack_trace, "stack-cov": exp_stack_cov, "window": exp_window, "trace-masked": exp_trace_masked, "ternary": exp_ternary, "ternary-campaign": exp_ternary_campaign, "stack-loop": exp_stack_loop, "mtp-campaign": exp_mtp_campaign}[args.cmd](args)
 
 
 if __name__ == "__main__":

@@ -212,7 +212,8 @@ class ByteLM(nn.Module):
     def __init__(self, d=128, layers=4, heads=4, ffn=512, window=0,
                  engram=0, engram_buckets=1 << 15, engram_order=4, engram_base=131,
                  engram_kind="hash", engram_slots=256,
-                 depth_gate=0, aux_state=0, mtp=1, seq=256, ternary=0, mtp_hier=0):
+                 depth_gate=0, aux_state=0, mtp=1, seq=256, ternary=0, mtp_hier=0,
+                 loop=1):
         super().__init__()
         self.d = d
         self.seq = seq
@@ -221,6 +222,9 @@ class ByteLM(nn.Module):
             Block(d, heads, ffn, window, depth_gate=bool(depth_gate)) for _ in range(layers)])
         if ternary:
             ternarize(self.blocks)
+        self.loop = int(loop)
+        if self.loop > 1:
+            self.loop_emb = nn.Parameter(torch.zeros(d))
         self.mem = nn.ModuleList([
             Engram(d, engram_order, engram_buckets, engram_base, engram_kind, engram_slots)
             for _ in range(layers)]) if engram else None
@@ -248,12 +252,15 @@ class ByteLM(nn.Module):
     def forward(self, ids, targets=None, aux=None):
         x = self.emb(ids)
         gates = []
-        for i, b in enumerate(self.blocks):
-            if self.mem is not None:
-                x = self.mem[i](x, ids)
-            x = b(x)
-            if b.depth_gate:
-                gates.append(torch.sigmoid(b.gate(x)).squeeze(-1))
+        for r in range(self.loop):
+            if r:
+                x = x + self.loop_emb
+            for i, b in enumerate(self.blocks):
+                if r == 0 and self.mem is not None:
+                    x = self.mem[i](x, ids)
+                x = b(x)
+                if b.depth_gate:
+                    gates.append(torch.sigmoid(b.gate(x)).squeeze(-1))
         h = self.nf(x)
         logits = self.head(h)
         out = {"logits": logits, "h": h}
