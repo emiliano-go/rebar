@@ -502,3 +502,13 @@ From the measured loop: 2,680 rows/s at 48.3 rows/step -> **step = 18.0 ms**. Th
 
 - 7-bit + exact top-1% residual: KL 0.00609 (top-1 0.9776); + top-5%: KL 0.00481 (0.9836), vs 0.00620 uncorrected and 0.00131 for 8-bit exact scalar.
 - The residual is spread, not concentrated: 5% exact entries buys only 23% KL reduction. Direction parked until the 16-row epilogue and battery land.
+
+
+---
+
+# Cycle 50: exact 8-bit nibble split
+
+- Fresh ingestion: 20 papers (SIMD x quantization x inference), data/arxiv-cycle50.json, recorded in papers-read.
+- Lean `Exact8.lean` headless exit 0: for byte values, x = 16*(x/16) + x%16, nibbles <= 15, pair bound 2*15*127 = 3810 < 32767, and (16*xh + xl)*w = 16*(xh*w) + xl*w.
+- Mechanism: two maddubs passes (high/low nibble), combine 16*acc_hi + acc_lo, zero-point correction -> exact 8-bit on YMM8. Modeled 1.5-2x the fast path's instructions; parity/speed/KL are for 2153ca56.
+- The Lean check caught a real bug first: the nibble bound is false without the byte hypothesis x < 256.

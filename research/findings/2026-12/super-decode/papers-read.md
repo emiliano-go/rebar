@@ -2152,3 +2152,31 @@ Query: weight-only quantization inference. IDs and titles; abstracts in `data/ar
 | 2607.01607 | 2026-07-02 | MxGLUT: A Reconfigurable LUT-Centric Broadcast Dataflow Accelerator for Mixed-Precision GEMM |
 | 2606.23419 | 2026-06-22 | GRINQH: Graded Input-based Quantization Hierarchy for Efficient LLM Generation |
 | 2606.07819 | 2026-06-05 | Joint Structural Pruning and Mixed-Precision Quantization for LLM Compression |
+
+
+## Cycle 50 fresh ingestion (20 papers)
+
+Query: SIMD x quantization x inference. IDs and titles; abstracts in `data/arxiv-cycle50.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.25365 | 2026-12-15 | Exploring Hardware Support for Ternary LLMs in CPUs |
+| 2609.07276 | 2026-09-07 | Matryoshka Hash Representations for Model-Aware Compact Semantic Retrieval |
+| 2609.01683 | 2026-09-01 | FORGE: Forward-Only Test-Time Adaptation for Integer-Only Vision Models on Microcontrollers |
+| 2608.08910 | 2026-08-09 | Tied Trit-Planes: Constraining PTQTP to a Uniform Nine-Level Quantizer, with a Persistent Folded Format for Disk-Streamed Mixture- |
+| 2607.21075 | 2026-07-23 | VibeVoice-ASR-BitNet Technical Report |
+| 2607.14618 | 2026-07-16 | PolyQ: Codesigning End-to-End Quantization Framework for Scalable Edge CPU LLM Inference |
+| 2606.06528 | 2026-06-03 | Quantized AI Inference on Constrained Embedded Platforms for Small-Satellite Settings |
+| 2604.09083 | 2026-04-10 | EdgeFlow: Fast Cold Starts for LLMs on Mobile Devices |
+| 2603.22867 | 2026-03-24 | TRINE: A Token-Aware, Runtime-Adaptive FPGA Inference Engine for Multimodal AI |
+| 2512.23914 | 2025-12-30 | Hardware Acceleration for Neural Networks: A Comprehensive Survey |
+| 2511.13676 | 2025-11-17 | T-SAR: A Full-Stack Co-design for CPU-Only Ternary LLM Inference via In-Place SIMD ALU Reorganization |
+| 2509.15187 | 2025-09-18 | MaRVIn: A Cross-Layer Mixed-Precision RISC-V Framework for DNN Inference, from ISA Extension to Hardware Acceleration |
+| 2506.11728 | 2025-06-13 | The Cambrian Explosion of Mixed-Precision Matrix Multiplication for Quantized Deep Learning Inference |
+| 2506.08785 | 2025-06-10 | POLARON: Precision-aware On-device Learning and Adaptive Runtime-cONfigurable AI acceleration |
+| 2502.02142 | 2025-02-04 | Towards Efficient LUT-based PIM: A Scalable and Low-Power Approach for Modern Workloads |
+| 2411.01417 | 2024-11-03 | BF-IMNA: A Bit Fluid In-Memory Neural Architecture for Neural Network Acceleration |
+| 2407.14274 | 2024-07-19 | Mixed-precision Neural Networks on RISC-V Cores: ISA extensions for Multi-Pumped Soft SIMD Operations |
+| 2403.01273 | 2024-03-02 | NoMAD-Attention: Efficient LLM Inference on CPUs Through Multiply-add-free Attention |
+| 2312.05693 | 2023-12-09 | Agile-Quant: Activation-Guided Quantization for Faster Inference of LLMs on the Edge |
+| 2304.09049 | 2023-04-18 | DeepGEMM: Accelerated Ultra Low-Precision Inference on CPU Architectures using Lookup Tables |
