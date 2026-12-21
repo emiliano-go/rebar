@@ -1,0 +1,24 @@
+{
+ "queries": {
+  "welch": "all:\"Welch bound\"",
+  "etf": "all:\"equiangular tight frame\"",
+  "sphere-code": "all:\"spherical code\" AND all:\"packing\"",
+  "assoc-cap2": "all:\"associative memory\" AND all:\"capacity\"",
+  "la-cap": "all:\"linear attention\" AND all:\"capacity\"",
+  "mha-cap": "all:\"multi-head attention\" AND all:\"capacity\"",
+  "kernel-ridge": "all:\"kernel ridge\" AND all:\"regression\"",
+  "packing": "all:\"packing\" AND all:\"embedding dimension\""
+ },
+ "counts": {
+  "welch": 4,
+  "etf": 25,
+  "sphere-code": 7,
+  "assoc-cap2": 25,
+  "la-cap": 25,
+  "mha-cap": 5,
+  "kernel-ridge": 25,
+  "packing": 1
+ },
+ "cited": 20,
+ "recent_unique": 113
+}
