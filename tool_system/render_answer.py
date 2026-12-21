@@ -697,6 +697,8 @@ def _refusal_case(r):
     reason = str(r.get("reason") or "")
     tool = r.get("tool")
     ask = str(r.get("ask") or "").strip()
+    if r.get("filter") == "assignee":
+        return {"kind": "no_owned", "subject": tool}
     if tool == "web" and str(r.get("action") or "") == "query":
         return {"kind": "web_failed"}
     if isinstance(tool, str) and tool:
@@ -819,6 +821,10 @@ _WEB_FAILED_NEXT = (
     "A more specific phrasing may find a source.",
     "Try naming the person, place, or event explicitly.",
 )
+_NO_OWNED = (
+    "No **%s** are assigned to you.",
+    "Nothing in **%s** is assigned to you.",
+)
 _UNSUPPORTED_NEXT = (
     "Name one of those verbs - for example 'add %s' - and I'll do it.",
     "Try one of those - 'add %s', say - and I'll take it from there.",
@@ -865,6 +871,9 @@ def _render_b23(r, st):
     if kind == "off_domain":
         base = _voice(r, "refusal.off_domain", _OFF_DOMAIN)
         nxt = _voice(r, "refusal.off_domain_next", _OFF_DOMAIN_NEXT)
+    elif kind == "no_owned":
+        base = _voice(r, "refusal.no_owned", _NO_OWNED) % subject
+        nxt = "Say 'list all %s' to see every record." % subject
     elif kind == "web_failed":
         base = _voice(r, "refusal.web_failed", _WEB_FAILED)
         nxt = _voice(r, "refusal.web_failed_next", _WEB_FAILED_NEXT)
