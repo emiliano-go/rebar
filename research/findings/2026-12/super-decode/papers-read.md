@@ -2068,3 +2068,31 @@ Query: attention batching / PIM / compiler-runtime. IDs and titles; abstracts in
 | 2612.19180 | 2026-12-10 | CoQMoE-FS: Towards Full-Stack Acceleration of Mixture-of-Experts Vision Transformers on FPGA via Deep Algorithm-Hardware Co-Design |
 | 2612.14543 | 2026-12-09 | Jumpin' Jack Flash: Enabling Long-context Decoding at Scale with ASU |
 | 2612.12939 | 2026-12-08 | Beyond the Calibration Window: Memory-Length-Aware State Pruning for Linear Attention |
+
+
+## Cycle 44 fresh ingestion (20 papers)
+
+Query: CPU LLM inference optimization. IDs and titles; abstracts in `data/arxiv-cycle44.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.26115 | 2026-12-16 | Resource-Compatible Elision of Speculative Value Construction for Semantic JSON Decoding |
+| 2612.25912 | 2026-12-16 | RetroInferV2: A Faster and More Accurate Sparse Attention Engine via Second-Order Estimation and GPU-Centric Fused Execution |
+| 2612.08817 | 2026-12-05 | RegLUT: Register-Blocked Lookup for Batched Ternary LLM Inference on Edge CPUs |
+| 2612.05714 | 2026-12-03 | Optimizing LLM Inference on Heterogeneous Edge SoCs with Operator-Level Controls |
+| 2611.29590 | 2026-11-22 | KernelShift: Benchmarking Kernel Optimization Across Evolving Hardware |
+| 2611.23749 | 2026-11-18 | Modeling LLM Reasoning Dynamics with Structural Representations |
+| 2611.19461 | 2026-11-14 | Program Distillation: Transferring LLM Capability from System 2 to System 0 |
+| 2611.13325 | 2026-11-09 | F3-AGI v4.0: Bioenergetically-Gated Active Inference, Metaplastic Preconditioning, and Residual Program Synthesis for Sample-Effic |
+| 2611.01715 | 2026-11-01 | EarlySelectKV: Anticipatory KV Selection via Cross-Layer Query Proxies |
+| 2611.01393 | 2026-11-01 | Layer-wise CPU-GPU Scheduling for LLM Inference on Memory-Limited Consumer GPUs |
+| 2610.39761 | 2026-10-29 | GPU-Resident Speculative Decoding for In-Browser LLM Inference with WebGPU |
+| 2610.39216 | 2026-10-29 | PDScope: Breaking the Prefill-Decode Seesaw for Memory-Bound MoE Inference |
+| 2610.34914 | 2026-10-26 | Waypoint: Analytically Modeling GEMM for CPUs |
+| 2610.30941 | 2026-10-22 | PAIR: Preference-Aligned Intent Retrieval for Premium People Recommendation at LinkedIn |
+| 2610.30798 | 2026-10-22 | Amplifying Latency and Cost of LLM Inference via Rowhammer Attack |
+| 2610.24816 | 2026-10-17 | First-Order LoRA Training with Phone NPUs |
+| 2610.17551 | 2026-10-13 | Capacity over TFLOPS: Memory-Centric Deployment of Large Clinical Language Models on Consumer CPUs |
+| 2610.14903 | 2026-10-10 | Conflict-Aware Autonomous Resource Orchestration for 5G Edge Slicing Using Multi-Agent Systems and LLMs |
+| 2610.07191 | 2026-10-05 | Agentic Design Space Exploration for Joint Hardware Configuration Selection and Mapping of AI Inference Workloads on Heterogeneous |
+| 2610.04951 | 2026-10-04 | LLBPE: Linked-List Based GPU-Parallel BPE Tokenizer |

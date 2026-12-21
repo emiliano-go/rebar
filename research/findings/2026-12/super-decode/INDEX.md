@@ -434,3 +434,13 @@ From the measured loop: 2,680 rows/s at 48.3 rows/step -> **step = 18.0 ms**. Th
 - 25 fresh arXiv papers ingested (papers-read.md, data/arxiv-cycle43.json); relevant reads: 2612.30315 MappedAttention, 2612.25078 serving-latency extrapolation, 2612.28739/2612.27979 state traffic, 2612.24686 optical broadcast prefill.
 - New probe (finding 37, prototypes/super-decode/attention-batch): at R=48/H=4/W=128/D=32, per-row attention 3.015 ms; row-batched with private KV 0.889 ms (3.39x); row-batched with shared KV 0.846 ms (3.56x). The win is row vectorization, not KV sharing.
 - Pre-registered: attention batching clears the >=5% rows/s bar iff the attention segment is >=0.9 ms/step; kill if <=0.45 ms. Instrumentation (36) should decide.
+
+
+---
+
+# Cycle 44: real-loop follow-ups
+
+- Row-parallel attention KILLED (<2% rule): 8 threads 385->377 and 410->376 rows/s (2-9% slower); attention share 2.41-3.08 ms of 23.7-29.9 ms (8-12%), so the 0.6 ms premise was 4-5x low; parity 16/16, 0 flips. Finding 37 closed; 36 updated.
+- Step counters fired the pre-registered rule: **KERNEL-BOUND** - kernel p50 share 97.0-98.5%, Python 1.1-1.8%, unattributed 0.3-0.8%. My segment predictions (Python >=3 ms, KV >=2 ms) were falsified.
+- Rows/step 14.6/33.6/54.0; rows/s 1,046-1,240 / 1,704-1,816 / 1,812-1,889; 110 tests pass, parity 8/8.
+- Focus is now the kernel path only: integer-dot (pending 2153ca56), precision/layout. 20 fresh arXiv papers ingested for cycle 44 (papers-read.md); Lean admission invariant checked headless (Admission.lean, exit 0).
