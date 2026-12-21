@@ -34,3 +34,7 @@ The four-configuration run did not complete within the tool budget on the loaded
 ### Partial measurement (cycle 14)
 
 The full sweep did not return under host load. One tiny shard did: bg_cap=10, 120 interactive + 30 background requests (low load) -> rows/step 1.2, 583 rows/s, interactive e2e p99 29.6 ms, background e2e p99 100.6 ms. This is the low-load regime where the cap is unobservable (prediction 4), not evidence for or against the U-shape. No saturating-load numbers are claimed.
+
+### Second partial shard (cycle 22)
+
+bg_cap=10, 240 interactive + 60 background: rows/step 1.3, 1,178 rows/s, interactive e2e p99 45.5 ms, background e2e p99 155.4 ms (3.4x interactive; the 120/30 shard had the same 3.4x ratio). Still below saturation (rows/step 1.3), so this is not U-shape evidence; it only confirms that the background tail is worse than interactive even at low load. servegate still absent; no f16/f32 shards were run.
