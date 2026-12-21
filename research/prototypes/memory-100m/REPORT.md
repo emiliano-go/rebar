@@ -169,3 +169,34 @@ predicts a smaller bpc gain at larger width, so the 100M bpc case is not assumed
 candidates, or gate only on verified matches)? (2) parameter-matched Mamba/hybrid >=10M;
 (2) MoE-vs-memory allocation at 10M; (4) SSD prefetch and 1-2 bit PLE tables; (5) BPE
 alphabet (4-8% bpc per the Hatchling results).
+
+## 10. Cross-harness reconciliation of the memory bpc claims
+
+Three harnesses disagree; they measure different regimes.
+
+| harness | trunk | what trains | data | tables | dense | memory |
+|---|---|---|---|---|---|---|
+| math sweep (`engram_alloc.py`), replicated here | shipped 3.08M arm, **frozen** | tables + proj + gates only, 300 steps | intent val byte stream | 3 MiB, 3 orders, width 4 | bpb **.7110** (CE .4928) | L8-scalar **.4701** (.4715/.4688/.4700) |
+| realarm controlled A/B (relayed, not run here) | d192/4L | full train, 819k tokens | - | memory readouts | 2.301 | 4.05-4.37 |
+| this PoC | 12.5M from scratch | full train, 600 steps | arXiv text | 67MB, 2 orders | 2.4178 | PLE 2.3806 |
+
+Replication command (their code, unmodified; 420 s timeout, L8-scalar seed 0 finished):
+
+```
+/home/eclipse/Documents/GitHub/rebar/.venv/bin/python \
+  /home/eclipse/Documents/GitHub/rebar/research/prototypes/rebar-memory-100m/engram_alloc.py \
+  --arms none,L8-scalar --seeds 0,1,2 --steps 300 \
+  --out /data/agent-work/wt-memory-100m/research/prototypes/memory-100m/results/replicate_alloc.json
+```
+
+My L8-scalar seed 0 is bpb **.4715**, identical to theirs: the math number reproduces, it is
+not a typo. But it is a **frozen-trunk adaptation** result - only the read path trains, on a
+val stream the frozen arm already models at CE .49 - a regime that rewards memory. Joint
+training can substitute trunk capacity for memory (PLE is -1.5% here), and pointer copy can
+distort it (the realarm A/B and my copy tax agree). A number from one regime does not
+transfer to another; the shared conclusion is PLE-only is the compute-efficient arm and
+pointer copy is a recall-time mechanism.
+
+Sparse routing (relayed assessment): no MoE yet; sparse memory routing (per-layer n-gram
+top-k, scalar gates) is the first sparse axis, and a latent/fine-grained MoE arm is only
+tested after PLE-only beats dense in a controlled harness.
