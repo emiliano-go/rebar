@@ -1,0 +1,6383 @@
+{
+ "category": "simple",
+ "layers": [
+  "coerce",
+  "merge"
+ ],
+ "split": "",
+ "accuracy": 0.615,
+ "correct_count": 246,
+ "total_count": 400,
+ "error_types": {
+  "value_error:string": 68,
+  "simple_function_checker:missing_required": 36,
+  "simple_function_checker:wrong_count": 31,
+  "value_error:list/tuple": 12,
+  "value_error:others": 7
+ },
+ "rows": [
+  {
+   "id": "simple_0",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_triangle_area": {
+      "base": 10,
+      "height": 5,
+      "unit": "units"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_1",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "math.factorial": {
+      "number": 5
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_2",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "math.hypot": {
+      "x": 4,
+      "y": 5,
+      "z": 0
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_3",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "algebra.quadratic_roots": {
+      "a": 1,
+      "b": -3,
+      "c": 2
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_4",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "solve_quadratic_equation": {
+      "a": 2,
+      "b": 6,
+      "c": 5
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_5",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "solve_quadratic": {
+      "a": 3,
+      "b": -11,
+      "c": -4,
+      "root_type": "all"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_6",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "solve_quadratic": {
+      "a": 2,
+      "b": 5,
+      "c": 3
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_7",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_circumference": {
+      "radius": 4,
+      "unit": "inches"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_8",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "geometry.area_circle": {
+      "radius": 10,
+      "units": "meters"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_9",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "geometry.calculate_area_circle": {
+      "radius": 5,
+      "unit": "units"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_10",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "calculate_area": {
+      "base": 6,
+      "height": 10,
+      "unit": "10cm"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_11",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_triangle_area": {
+      "base": 10,
+      "height": 5
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_12",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "geometry.circumference": {
+      "radius": 3,
+      "units": "cm"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_13",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "calculate_area_under_curve": {
+      "function": "x**2",
+      "interval": [
+       1.0,
+       3.0
+      ],
+      "method": "value is"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_14",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_derivative": {
+      "function": "3x**2 + 2x - 1",
+      "x_value": 0.0
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_15",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "integrate": {
+      "function": "x**3",
+      "start_x": -2,
+      "end_x": 3,
+      "method": "simpson"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_16",
+   "valid": false,
+   "error_type": "value_error:others",
+   "calls": [
+    {
+     "calculus.derivative": {
+      "function": "2x**2",
+      "value": 2,
+      "function_variable": "2x**2"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_17",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_prime_factors": {
+      "number": 450,
+      "formatted": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_18",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "number_analysis.prime_factors": {
+      "number": 123456
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_19",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "math.gcd": {
+      "num1": 40,
+      "num2": 50
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_20",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "math.hcf": {
+      "number1": 36,
+      "number2": 24
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_21",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "number_theory.gcd": {
+      "number1": 36,
+      "number2": 48
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_22",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "math.gcd": {
+      "num1": 12,
+      "num2": 15
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_23",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "prime_factorize": {
+      "number": 60,
+      "return_type": "number 60"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_24",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "math.gcd": {
+      "num1": 12,
+      "num2": 18
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_25",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_final_velocity": {
+      "height": 150,
+      "initial_velocity": 0
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_26",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_velocity": {
+      "distance": 50,
+      "duration": 2,
+      "unit": "km/h"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_27",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "final_velocity": {
+      "initial_velocity": 10,
+      "acceleration": 2,
+      "time": 5
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_28",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_displacement": {
+      "initial_velocity": 10,
+      "time": 5,
+      "acceleration": 9.8
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_29",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_final_speed": {
+      "initial_speed": 0,
+      "time": 5
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_30",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "kinematics.final_velocity_from_distance": {
+      "acceleration": 4,
+      "distance": 300,
+      "initial_velocity": 0.0
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_31",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_final_velocity": {
+      "initial_velocity": 0,
+      "acceleration": 9.8,
+      "time": 5
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_32",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_final_speed": {
+      "initial_velocity": 0,
+      "height": 100
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_33",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_directions": {
+      "start_location": "Sydney",
+      "end_location": "Melbourne",
+      "route_type": "fastest"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_34",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "travel_itinerary_generator": {
+      "destination": "Tokyo",
+      "days": 7,
+      "daily_budget": 100,
+      "exploration_type": "nature"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_35",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "vegan_restaurant.find_nearby": {
+      "location": "new york, NY",
+      "operating_hours": 23
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_36",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_shortest_driving_distance": {
+      "origin": "New York City",
+      "destination": "Washington D.C",
+      "unit": "km"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_37",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "route.estimate_time": {
+      "start_location": "San Francisco",
+      "end_location": "Los Angeles",
+      "stops": [
+       "Santa Barbara",
+       "Monterey"
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_38",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_electrostatic_potential": {
+      "charge1": 1e-09,
+      "charge2": 2e-09,
+      "distance": 0.05,
+      "constant": 8990000000.0
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_39",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_electric_field": {
+      "charge": 2,
+      "distance": 3,
+      "permitivity": 8.854e-12
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_40",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_magnetic_field": {
+      "current": 5,
+      "radius": 4,
+      "permeability": 125700000000.0
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_41",
+   "valid": false,
+   "error_type": "value_error:others",
+   "calls": [
+    {
+     "electromagnetic_force": {
+      "charge1": 5,
+      "charge2": 7,
+      "distance": 3,
+      "medium_permittivity": 2.0
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_42",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_resonant_frequency": {
+      "inductance": 0.05,
+      "capacitance": 0.0001,
+      "round_off": 2
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_43",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_magnetic_field_strength": {
+      "current": 20,
+      "distance": 10,
+      "permeability": 1.257e-06
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_44",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_electric_field_strength": {
+      "charge": 0.01,
+      "distance": 4,
+      "medium": "vacuum"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_45",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "thermo.calculate_energy": {
+      "mass": 100,
+      "phase_transition": "vaporization",
+      "substance": "water"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_46",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_final_temperature": {
+      "mass1": 20,
+      "temperature1": 30,
+      "mass2": 15,
+      "temperature2": 60
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_47",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_boiling_melting_points": {
+      "substance": "water",
+      "sea_level": 5000
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_48",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_density": {
+      "mass": 45,
+      "volume": 15,
+      "unit": "kg/m\u00b3"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_49",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calc_absolute_pressure": {
+      "atm_pressure": 1,
+      "gauge_pressure": 2
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_50",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "entropy_change.calculate": {
+      "substance": "ice",
+      "mass": 1,
+      "initial_temperature": 0,
+      "final_temperature": 100,
+      "pressure": 1
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_51",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_entropy_change": {
+      "initial_temp": 300,
+      "final_temp": 400,
+      "heat_capacity": 5,
+      "isothermal": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_52",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calc_heat_capacity": {
+      "temp": 298,
+      "volume": 10,
+      "gas": "air"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_53",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "fetch_DNA_sequence": {
+      "DNA_id": "DNA123",
+      "format": "fasta",
+      "upstream": 0
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_54",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_protein_sequence": {
+      "gene": "BRCA1",
+      "species": "Homo sapiens"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_55",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "biology.get_cell_info": {
+      "cell_type": "human",
+      "detailed": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_56",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "simple_57",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_cell_density": {
+      "optical_density": 0.6,
+      "dilution": 5
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_58",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "cell_biology.function_lookup": {
+      "specific_function": true
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_59",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_molecular_weight": {
+      "compound": "C6H12O6",
+      "to_unit": "grams/mole"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_60",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "mutation_type.find": {
+      "snp_id": "rs6034464",
+      "species": "Homo sapiens"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_61",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "diabetes_prediction": {
+      "weight": 150,
+      "height": 70,
+      "activity_level": "lightly active"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_62",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "analyze_dna_sequence": {
+      "sequence": "AGTCGATCGAACGTACGTACG",
+      "reference_sequence": "AGTCCATCGAACGTACGTACG",
+      "mutation_type": "substitution"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_63",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "empty",
+   "vetoed": null
+  },
+  {
+   "id": "simple_64",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_genotype_frequency": {
+      "allele_frequency": 0.3,
+      "genotype": "aa"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_65",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "calculate_density": {
+      "country": "Population Density",
+      "year": "2022",
+      "population": 213000000,
+      "land_area": 8500000
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_66",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "ecology_data.precipitation_stats": {
+      "location": "amazon rainforest",
+      "time_frame": "six_months"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_67",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "identify_bird": {
+      "color": "green",
+      "habitat": "forest",
+      "size": "small"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_68",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "forest_growth_forecast": {
+      "location": "Yellowstone National Park",
+      "years": 5,
+      "include_human_impact": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_69",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "ecology.get_turtle_population": {
+      "location": "Mississippi river",
+      "year": 2020,
+      "species": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_70",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "calculate_vehicle_emission": {
+      "vehicle_type": "gas-powered",
+      "miles_driven": 1500
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_71",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "generate_DNA_sequence": {
+      "length": 100,
+      "preferences": [
+       "G",
+       "C"
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_72",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_fitness": {
+      "trait_values": [
+       0.8,
+       0.7
+      ],
+      "trait_contributions": [
+       0.4,
+       0.6
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_73",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "population_projections": {
+      "country": "United States",
+      "years": 20,
+      "growth_rate": 1.2
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_74",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "calculate_bacteria_evolution_rate": {
+      "start_population": 5000,
+      "duration": 6
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_75",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "elephant_population_estimate": {
+      "current_population": 35000,
+      "growth_rate": 0.015,
+      "years": 5
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_76",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "prediction.evolution": {
+      "species": "Homo Sapiens",
+      "years": 50,
+      "model": "Darwin"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_77",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "restaurant.find_nearby": {
+      "location": "los angeles, CA",
+      "dietary_preference": [
+       "Vegan"
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_78",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "average_temperature": {
+      "location": "Austin",
+      "days": 3,
+      "temp_unit": "celsius"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_79",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "simple_80",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "find_restaurants": {
+      "location": "nearby",
+      "food_type": "offering",
+      "number": 5,
+      "dietary_requirements": [
+       "find 5 restaurants nearby my location",
+       "Manhattan",
+       "offering Thai food",
+       "vegan menu"
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_81",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "map_routing.fastest_route": {
+      "start_location": "San Francisco",
+      "end_location": "Los Angeles",
+      "avoid_tolls": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_82",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_average": {
+      "numbers": [
+       12.0,
+       15.0,
+       18.0,
+       20.0,
+       21.0,
+       26.0,
+       30.0
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_83",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_distance": {
+      "coord1": [
+       33.4484,
+       -112.074
+      ],
+      "coord2": [
+       34.0522,
+       -118.2437
+      ],
+      "unit": "miles"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_84",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_bmi": {
+      "weight": 85,
+      "height": 180,
+      "unit": "metric"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_85",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [
+    {
+     "geo_distance.calculate": {
+      "start_location": "Boston",
+      "end_location": "Washington, D.C",
+      "units": "miles"
+     }
+    },
+    {
+     "geo_distance.calculate": {
+      "start_location": "MA",
+      "end_location": "Washington, D.C",
+      "units": "miles"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_86",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "city_distance.find_shortest": {
+      "start_city": "New York",
+      "end_city": "Los Angeles",
+      "transportation": "train",
+      "allow_transfer": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_87",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "array_sort": {
+      "list": [
+       5.0,
+       3.0,
+       4.0,
+       1.0,
+       2.0
+      ],
+      "order": "ascending"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_88",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_BMI": {
+      "weight_kg": 70,
+      "height_m": 1.75
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_89",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "db_fetch_records": {
+      "database_name": "StudentDB",
+      "table_name": "Science",
+      "conditions": {
+       "department": "Bluebird High School",
+       "school": "' from the StudentDB"
+      },
+      "fetch_limit": 0
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_90",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "employee.fetch_data": {
+      "company_name": "ABC Ltd.",
+      "employee_id": 345,
+      "data_field": [
+       "Personal Info",
+       "Job History"
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_91",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_restaurant": {
+      "cuisine": "sushi",
+      "location": "Boston",
+      "condition": "opens on Sundays"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_92",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "imdb.find_movies_by_actor": {
+      "actor_name": "Leonardo DiCaprio",
+      "year": 2010,
+      "category": "all"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_93",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_theater_movie_releases": {
+      "location": "LA",
+      "timeframe": 7,
+      "format": "imax"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_94",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "update_user_info": {
+      "user_id": 43523,
+      "update_info": {
+       "email": "johndoe@email.com",
+       "name": "John Doe"
+      },
+      "database": "email.com"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_95",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calc_area_triangle": {
+      "base": 5,
+      "height": 3
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_96",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "database.query": {
+      "table": "engineer"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_97",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "math.factorial": {
+      "number": 5
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_98",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_clock_angle": {
+      "hours": 6,
+      "minutes": 30,
+      "round_to": 2
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_99",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "plot_sine_wave": {
+      "start_range": 0.0,
+      "end_range": 6.2832,
+      "frequency": 5,
+      "amplitude": 1,
+      "phase_shift": 0
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_100",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "light_travel_time": {
+      "distance_in_light_years": 4
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_101",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_speed": {
+      "distance": 450,
+      "time": 20,
+      "to_unit": "km/h"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_102",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "simple_103",
+   "valid": false,
+   "error_type": "value_error:list/tuple",
+   "calls": [
+    {
+     "mathematics.calculate_area_under_curve": {
+      "polynomial": [
+       4.0,
+       -1.0,
+       2.0
+      ],
+      "limits": [
+       -1.0,
+       2.0
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_104",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "geometry.area_triangle": {
+      "base": 6,
+      "height": 10,
+      "unit": "square meters"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_105",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "math.power": {
+      "base": 3,
+      "exponent": 4
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_106",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "train_random_forest_classifier": {
+      "dataset": "your_dataset_name",
+      "max_depth": 5,
+      "n_estimators": 100
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_107",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_bmi": {
+      "weight": 70,
+      "height": 175,
+      "system": "metric"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_108",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "run_linear_regression": {
+      "predictors": [
+       "Age",
+       "Income",
+       "Education"
+      ],
+      "target": "Purchase_Amount",
+      "standardize": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_109",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "random_forest.train": {
+      "n_estimators": 100,
+      "max_depth": 5,
+      "data": "my_data"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_110",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "predict_house_price": {
+      "bedrooms": 3,
+      "bathrooms": 2,
+      "area": 1800,
+      "location": "San Francisco"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_111",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "random.normalvariate": {
+      "mu": 0,
+      "sigma": 1
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_112",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "calculate_probability": {
+      "round_to": 2
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_113",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "probability.dice_roll": {
+      "die_sides": 6
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_114",
+   "valid": false,
+   "error_type": "value_error:others",
+   "calls": [
+    {
+     "prob_dist.binomial": {
+      "trials": 5,
+      "successes": 10,
+      "p": 0.5
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_115",
+   "valid": false,
+   "error_type": "value_error:others",
+   "calls": [
+    {
+     "calculate_binomial_probability": {
+      "number_of_trials": 5,
+      "number_of_successes": 8,
+      "probability_of_success": 0.5
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_116",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "probabilities.calculate_single": {
+      "total_outcomes": 52,
+      "round": 2
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_117",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "probability_of_event": {
+      "success_outcomes": 52,
+      "format_as_ratio": true
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_118",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "stats.t_test": {
+      "array_1": [
+       10,
+       15,
+       12,
+       14,
+       11
+      ],
+      "array_2": [
+       18,
+       16,
+       17,
+       20,
+       22
+      ],
+      "alpha": 0.05
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_119",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "simple_120",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "run_two_sample_ttest": {
+      "group1": [
+       3,
+       4,
+       5,
+       6,
+       4
+      ],
+      "group2": [
+       7,
+       8,
+       9,
+       8,
+       7
+      ],
+      "equal_variance": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_121",
+   "valid": false,
+   "error_type": "value_error:others",
+   "calls": [
+    {
+     "calc_binomial_prob": {
+      "num_trials": 60,
+      "num_success": 100,
+      "prob_success": 0.5
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_122",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "chi_squared_test": {
+      "table": [
+       [
+        10,
+        20
+       ],
+       [
+        30,
+        40
+       ]
+      ],
+      "alpha": 0.05
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_123",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "hypothesis_testing.two_sample_t_test": {
+      "group1": [
+       12.4,
+       15.6,
+       11.2,
+       18.9
+      ],
+      "group2": [
+       10.5,
+       9.8,
+       15.2,
+       13.8
+      ],
+      "alpha": 0.05
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_124",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "t_test": {
+      "dataset_A": [
+       12,
+       24,
+       36
+      ],
+      "dataset_B": [
+       15,
+       30,
+       45
+      ],
+      "alpha": 0.05
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_125",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "predict_house_price": {
+      "area": 2500,
+      "rooms": 5,
+      "year": 1990,
+      "location": "San Francisco"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_126",
+   "valid": false,
+   "error_type": "value_error:list/tuple",
+   "calls": [
+    {
+     "linear_regression.get_r_squared": {
+      "dataset_path": "C:/data/cars.csv",
+      "independent_variables": [
+       "a model using engine size",
+       "predict car_price"
+      ],
+      "dependent_variable": "R-squared"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_127",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_NPV": {
+      "cash_flows": [
+       200,
+       300,
+       400,
+       500
+      ],
+      "discount_rate": 0.1,
+      "initial_investment": 2000
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_128",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "finance.calculate_quarterly_dividend_per_share": {
+      "total_payout": 50000000,
+      "outstanding_shares": 100000000
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_129",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_discounted_cash_flow": {
+      "coupon_payment": 100,
+      "period": 5,
+      "discount_rate": 0.04,
+      "face_value": 1000
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_130",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "simple_131",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_compound_interest": {
+      "principal": 10000,
+      "rate": 0.05,
+      "time": 10,
+      "n": 4
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_132",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_return_on_equity": {
+      "net_income": 2000000,
+      "shareholder_equity": 10000000,
+      "dividends_paid": 200000
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_133",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "finance.predict_future_value": {
+      "present_value": 5000,
+      "annual_interest_rate": 0.05,
+      "compounding_periods_per_year": 12,
+      "time_years": 3
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_134",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "investment.predictProfit": {
+      "investment_amount": 5000,
+      "annual_return": 0.07,
+      "years": 5
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_135",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_return_on_investment": {
+      "purchase_price": 20,
+      "sale_price": 25,
+      "dividend": 2
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_136",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "compound_interest": {
+      "principal": 10000,
+      "annual_rate": 5.0,
+      "compounding_freq": "monthly",
+      "time_in_years": 5
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_137",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_stock_return": {
+      "investment_amount": 5000,
+      "annual_growth_rate": 0.06,
+      "holding_period": 5,
+      "dividends": false
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_138",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "portfolio_future_value": {
+      "stock": "X",
+      "invested_amount": 5000,
+      "expected_annual_return": 0.05,
+      "years": 7
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_139",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "estimate_mutual_fund_return": {
+      "yearly_yield": 5.0,
+      "investment_amount": 2000,
+      "years": 3
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_140",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "simple_141",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_metal_price": {
+      "metal": "Gold",
+      "measure": "ounce"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_142",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_stock_price": {
+      "company_name": "Amazon",
+      "date": "2022-03-11",
+      "exchange": "nasdaq"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_143",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "get_stock_price": {
+      "company": "Apple",
+      "days": 5,
+      "exchange": "NYSE"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_144",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "market_performance.get_data": {
+      "indexes": [
+       "S&P 500",
+       "Dow Jones"
+      ],
+      "days": 5,
+      "detailed": false
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_145",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_compounded_interest": {
+      "principal": 5000,
+      "interest_rate": 0.05,
+      "period": 10,
+      "compounding_frequency": "Annually"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_146",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "stock_price": {
+      "company": "Amazon",
+      "days": 3,
+      "data_type": "Close"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_147",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "simple_148",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "finance.calculate_future_value": {
+      "initial_investment": 20000,
+      "rate_of_return": 0.08,
+      "years": 5,
+      "contribution": 0
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_149",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_stock_price": {
+      "company_names": [
+       "Apple",
+       "Microsoft"
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_150",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_roi": {
+      "deposit": 1000,
+      "annual_interest_rate": 0.03,
+      "years": 1
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_151",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "highest_grossing_banks": {
+      "year": 2020,
+      "top_n": 5
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_152",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_mutual_fund_balance": {
+      "investment_amount": 50000,
+      "annual_yield": 0.05,
+      "years": 3
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_153",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_compounded_interest": {
+      "principal": 5000,
+      "rate": 0.03,
+      "time": 5,
+      "n": 4
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_154",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_future_value": {
+      "present_value": 5000,
+      "annual_interest_rate": 0.05,
+      "years": 10,
+      "compounds_per_year": 1
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_155",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_future_value": {
+      "initial_investment": 1000,
+      "interest_rate": 0.05,
+      "duration": 2,
+      "compounded": 1
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_156",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "crime_record.get_record": {
+      "case_number": "CA123456",
+      "county": "San Diego County",
+      "details": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_157",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "criminal_history.check_felonies": {
+      "full_name": "John Doe",
+      "state": "California"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_158",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "get_criminal_records": {
+      "name": "X",
+      "location": "new york, NY",
+      "from_year": 2012,
+      "to_year": 2015
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_159",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_act_details": {
+      "act_name": "Criminal Law Amendment",
+      "amendment_year": 2013
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_160",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "get_case_info": {
+      "docket": "numbered 2022/AL2562",
+      "info_type": "California"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_161",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "crime_statute_lookup": {
+      "jurisdiction": "California",
+      "crime": "theft",
+      "detail_level": "detailed"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_162",
+   "valid": false,
+   "error_type": "value_error:list/tuple",
+   "calls": [
+    {
+     "generate_law_contract": {
+      "parties": [
+       "rental agreement"
+      ],
+      "contract_type": "customized law",
+      "location": "California"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_163",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "property_records.get": {
+      "address": "Include",
+      "parcel_number": "1234567890",
+      "county": "Santa Clara",
+      "include_owner": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_164",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "get_crime_rate": {
+      "city": "San Francisco",
+      "state": "San Francisco, CA",
+      "type": "violent",
+      "year": 2020
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_165",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "civil_cases.retrieve": {
+      "year": 2020,
+      "crime_type": "theft",
+      "location": "Los Angeles"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_166",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "lawyer.find_nearby": {
+      "city": "chicago, IL",
+      "specialty": [
+       "Divorce"
+      ],
+      "fee": 400
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_167",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "law.civil.get_case_details": {
+      "case_title": "Roe v. Wade",
+      "include_dissent": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_168",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "lawsuit_search": {
+      "company": "Google",
+      "start_date": "01-01-2021",
+      "location": "California",
+      "status": "ongoing"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_169",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "court_case.search": {
+      "docket_number": "123456",
+      "location": "texas",
+      "full_text": false
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_170",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "law_case_search.find_historical": {
+      "subject": "fraud",
+      "from_year": 2010,
+      "to_year": 2015
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_171",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "fetch_law_case_details": {
+      "case_number": 43403,
+      "court": "New York",
+      "year": 2018
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_172",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "legal_case.fetch": {
+      "case_id": "R vs Adams",
+      "details": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_173",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "law_case_search": {
+      "topic": "land disputes",
+      "year_range": [
+       2015,
+       2021
+      ],
+      "location": "New York",
+      "judicial_system": "state"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_174",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_top_cases": {
+      "field_of_law": "constitutional",
+      "top_number": 10,
+      "country": "China"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_175",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "lawyer.get_experience": {
+      "name": "Lawyer John Doe",
+      "law_type": "Bankruptcy"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_176",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "lawsuit_details.find": {
+      "company_name": "Apple Inc.",
+      "year": 2010,
+      "case_type": "patent"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_177",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_lawsuit_cases": {
+      "company_name": "Facebook",
+      "year": 2018,
+      "status": "all"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_178",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_lawsuit_details": {
+      "case_number": "LAX2019080202",
+      "court_location": "Los Angeles"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_179",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "find_latest_court_case": {
+      "company1": "Apple",
+      "company2": "Samsung",
+      "country": "USA"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_180",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "simple_181",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_lawsuit_details": {
+      "case_number": "123456-ABC",
+      "court_location": "Los Angeles",
+      "with_verdict": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_182",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "lawsuit_info": {
+      "case_number": "XYZ123",
+      "year": 2023,
+      "location": "all"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_183",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "lawsuit_search": {
+      "entity": "Apple",
+      "county": "Santa Clara County",
+      "state": "California"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_184",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "lawsuit.check_case": {
+      "case_id": 1234,
+      "closed_status": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_185",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "detailed_weather_forecast": {
+      "location": "New York",
+      "duration": 72,
+      "include_precipitation": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_186",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [
+    {
+     "current_weather_condition": {
+      "city": "celsius",
+      "country": "celsius",
+      "measurement": "celsius"
+     }
+    },
+    {
+     "current_weather_condition": {
+      "city": "humidity level of Tokyo",
+      "country": "humidity level of Tokyo",
+      "measurement": "humidity level of Tokyo"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_187",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_current_weather": {
+      "location": "Seattle",
+      "include_temperature": true,
+      "include_humidity": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_188",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "weather.humidity_forecast": {
+      "location": "Miami, Florida",
+      "days": 7,
+      "min_humidity": 0
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_189",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "weather_forecast_detailed": {
+      "location": "New York, USA",
+      "days": 3,
+      "details": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_190",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "park_information": {
+      "park_name": "Yellowstone National",
+      "information": [
+       "Elevation",
+       "Area"
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_191",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "locate_tallest_mountains": {
+      "location": "Denver",
+      "radius": 50,
+      "amount": 5
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_192",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_slope_gradient": {
+      "point1": [
+       40.7128,
+       -74.006
+      ],
+      "point2": [
+       34.0522,
+       -118.2437
+      ],
+      "unit": "degree"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_193",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "local_nursery.find": {
+      "location": "Toronto",
+      "plant_types": [
+       "Annual"
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_194",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_plants_for_slope": {
+      "slope_type": "hill",
+      "num_results": 3
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_195",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_carbon_footprint": {
+      "daily_miles": 20,
+      "meat_meals_per_week": 3,
+      "annual_trash_weight": 500,
+      "flights_per_year": 0
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_196",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "air_quality": {
+      "location": "London",
+      "date": "08-16-2022"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_197",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_air_quality_index": {
+      "location": "San Diego",
+      "time": "12pm"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_198",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_daily_water_intake": {
+      "weight": 70,
+      "activity_level": "moderate",
+      "climate": "temperate"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_199",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "environmental_data.air_quality_index": {
+      "location": "San Jose",
+      "days": 3
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_200",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "calculate_emissions": {
+      "distance": 12000,
+      "fuel_type": "that",
+      "fuel_efficiency": 25.0,
+      "efficiency_reduction": 0
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_201",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "estimate_population": {
+      "country": "China"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_202",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_emission_savings": {
+      "energy_type": "renewable",
+      "usage_duration": 3,
+      "region": "California"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_203",
+   "valid": false,
+   "error_type": "value_error:others",
+   "calls": [
+    {
+     "get_air_quality": {
+      "location": "Chicago",
+      "detail": false
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_204",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "restaurant.find_nearby": {
+      "location": "seattle, WA",
+      "cuisine": "Chinese",
+      "max_distance": 10
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_205",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_traffic_info": {
+      "start_location": "Boston",
+      "end_location": "New York",
+      "mode": "driving"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_206",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "parks.find_nearby": {
+      "location": "london",
+      "amenities": [
+       "Tennis Court"
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_207",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "calculate_shortest_distance": {
+      "start_location": "New York",
+      "end_location": "USA",
+      "route_preference": "Shortest"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_208",
+   "valid": false,
+   "error_type": "value_error:list/tuple",
+   "calls": [
+    {
+     "map_service.get_directions": {
+      "start": "New York",
+      "end": "Los Angeles",
+      "avoid": [
+       "highways"
+      ]
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_209",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "public_library.find_nearby": {
+      "location": "boston, MA",
+      "facilities": [
+       "Fiction",
+       "Wi-Fi"
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_210",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_news": {
+      "topic": "Bitcoin",
+      "quantity": 5,
+      "region": "us"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_211",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "send_email": {
+      "to": "john.doe@example.com",
+      "subject": "Meeting",
+      "body": "Let's meet at 10 AM tomorrow"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_212",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_stock_info": {
+      "company_name": "Apple Inc",
+      "detail_level": "detailed",
+      "market": "NASDAQ"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_213",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "flight.book": {
+      "departure_location": "San Francisco",
+      "destination_location": "London",
+      "date": "2022-04-27",
+      "time": "morning",
+      "direct_flight": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_214",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "event_finder.find_upcoming": {
+      "location": "new york, NY",
+      "genre": "New York",
+      "days_ahead": 7
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_215",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "movie_details.brief": {
+      "title": "movie brief",
+      "extra_info": false
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_216",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "simple_217",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "fMRI.analyze": {
+      "data_source": "~/data/myfMRI.nii",
+      "sequence_type": "multi-band",
+      "smooth": 6,
+      "voxel_size": 2
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_218",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_219",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "get_neuron_coordinates": {
+      "neuron_type": "coordinates",
+      "brain_region": "part"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_220",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_neuronal_activity": {
+      "input_synaptic_rate": 200,
+      "weight": 0.5,
+      "decay_rate": 0.1
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_221",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "population_growth_estimate": {
+      "location": "London",
+      "years": 5,
+      "rate": 1.2
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_222",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_bmi": {
+      "weight": 70,
+      "height": 180,
+      "unit": "metric"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_223",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "group_dynamics.pattern": {
+      "total": 50,
+      "extroverts": 15,
+      "introverts": 35
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_224",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "social_media_analytics.most_followed": {
+      "topic": "psychology related to behaviour",
+      "sub_topics": [
+       "behaviour",
+       "group dynamics"
+      ],
+      "region": "all"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_225",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "empty",
+   "vetoed": null
+  },
+  {
+   "id": "simple_226",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "get_zodiac_compatibility": {
+      "scale": "percentage"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_227",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_personality_traits": {
+      "type": "ENFJ",
+      "traits": [
+       "strengths",
+       "weaknesses"
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_228",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_personality_traits": {
+      "hobby": "jogging",
+      "trait_count": 3
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_229",
+   "valid": false,
+   "error_type": "value_error:list/tuple",
+   "calls": [
+    {
+     "get_bigfive_scores": {
+      "characteristics": [
+       "organized",
+       "easy going",
+       "compassionate"
+      ],
+      "scale": "medium"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_230",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "empty",
+   "vetoed": null
+  },
+  {
+   "id": "simple_231",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "history.get_key_events": {
+      "country": "German",
+      "start_year": 1871,
+      "end_year": 1945,
+      "event_type": [
+       "War"
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_232",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "monarch.getMonarchOfYear": {
+      "location": "England",
+      "year": 1800,
+      "fullName": true
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_233",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "plan_repair",
+   "vetoed": null
+  },
+  {
+   "id": "simple_234",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "history_eu.fetch_events": {
+      "century": 19,
+      "category": "Wars"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_235",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "simple_236",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "us_history.get_event_info": {
+      "event_name": "American Civil War",
+      "specific_info": "Start Date"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_237",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_historical_GDP": {
+      "country": "United States",
+      "start_year": 1960,
+      "end_year": 2000
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_238",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "us_history.get_president": {
+      "event": "American Civil War"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_239",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "US_president.in_year": {
+      "year": 1861,
+      "full_name": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_240",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "history_api.get_president_by_year": {
+      "year": 1940,
+      "full_term_only": false
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_241",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "US_President_During_Event": {
+      "event": "Civil War",
+      "country": "USA"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_242",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "get_scientist_for_discovery": {}
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_243",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "get_discoverer": {
+      "discovery": "the neutron",
+      "detail": true
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_244",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "publication_year.find": {
+      "author": "Isaac Newton",
+      "work_title": "Isaac Newton",
+      "location": "all"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_245",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "empty",
+   "vetoed": null
+  },
+  {
+   "id": "simple_246",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "science_history.get_discovery_details": {
+      "discovery": "Gravity",
+      "method_used": "value is"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_247",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "historical_contrib.get_contrib": {
+      "scientist": "Albert Einstein",
+      "date": "1915-03-17",
+      "category": "all"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_248",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "science_history.get_invention": {
+      "want_year": true
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_249",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "religion.history_info": {
+      "religion": "Christianity",
+      "till_century": 14,
+      "include_people": false
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_250",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_time_difference": {
+      "place1": "San Francisco",
+      "place2": "Sydney"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_251",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_earliest_reference": {
+      "name": "Jesus Christ",
+      "source": "historical records"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_252",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_religion_history": {
+      "religion": "Christianity",
+      "century": 16,
+      "sort_by": "importance",
+      "count": 10
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_253",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "retrieve_religion_info": {
+      "religion_name": "Buddhism",
+      "detail_level": "full"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_254",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "get_religion_history": {
+      "religion": "Christianity between year 300",
+      "start_year": 300,
+      "end_year": 400,
+      "event_type": "all"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_255",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "religious_history.get_papal_biography": {
+      "papal_name": "Pope Innocent III",
+      "include_contributions": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_256",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "generate_circle_image": {
+      "radius": 50,
+      "color": "Red",
+      "background": "white"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_257",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "identify_color_rgb": {
+      "color_name": "Sea Green",
+      "standard": "basic"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_258",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "mix_paint_color": {
+      "lightness": 60
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_259",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_paint_needed": {
+      "coverage_rate": 400,
+      "length": 30,
+      "height": 12
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_260",
+   "valid": false,
+   "error_type": "value_error:others",
+   "calls": [
+    {
+     "paint_requirement.calculate": {
+      "area": {
+       "height": 12,
+       "width": 20
+      },
+      "paint_coverage": 20,
+      "exclusion": {
+       "area": 15,
+       "type": "paint a wall"
+      }
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_261",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "draw_rectangle": {
+      "width": 20,
+      "height": 10,
+      "color": "black"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_262",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "modify_painting": {
+      "size": "12x18",
+      "medium": "oil",
+      "dominant_color": "black"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_263",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_sculpture_info": {
+      "artist_name": "James Plensa",
+      "detail": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_264",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "sculpture.get_details": {
+      "artist": "Michelangelo",
+      "title": "David",
+      "detail": "general information"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_265",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "sculpture_search": {
+      "location": "Chicago",
+      "material": "all"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_266",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_sculpture_value": {
+      "sculpture": "The Thinker",
+      "artist": "Rodin"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_267",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "find_exhibition": {
+      "location": "New York, NY",
+      "art_form": "sculpture",
+      "month": "value will return",
+      "user_ratings": "low"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_268",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "sculpture_locator.find_by_artist": {
+      "artist": "Michelangelo",
+      "material": "Marble",
+      "location": "Rome, Italy"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_269",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_compound_interest": {
+      "principle": 10000,
+      "interest_rate": 0.05,
+      "time": 10,
+      "compounds_per_year": 1
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_270",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [
+    {
+     "building.get_dimensions": {
+      "building_name": "width",
+      "unit": "feet"
+     }
+    },
+    {
+     "building.get_dimensions": {
+      "building_name": "Empire State",
+      "unit": "feet"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_271",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "analyze_structure": {
+      "building_id": "B1004",
+      "mode": "dynamic"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_272",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_circle_dimensions": {
+      "radius": 5
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_273",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "museum.get_hours": {
+      "name": "Louvre Museum",
+      "location": "Paris",
+      "day": "Monday"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_274",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "museum_info": {
+      "museum_name": "Metropolitan Museum of Art",
+      "info_type": "opening_hours"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_275",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "metropolitan_museum.get_top_artworks": {
+      "number": 5,
+      "sort_by": "popularity"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_276",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "museum_working_hours.get": {
+      "museum": "Louvre Museum",
+      "location": "Paris",
+      "day": "Monday"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_277",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "museum_info": {
+      "museum": "British Museum",
+      "date": "this weekend",
+      "information": [
+       "ticket_price"
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_278",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "get_instrument_details": {
+      "features": [
+       "price",
+       "rating"
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_279",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "instrument_price.get": {
+      "finish": "Rosewood Finish"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_280",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "find_instrument": {
+      "budget": 1000,
+      "type": "Find",
+      "make": "Find"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_281",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_instrument_info": {
+      "name": "Violin",
+      "maker": "Stradivarius",
+      "year": 1721
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_282",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "find_flute": {
+      "brand": "yamaha",
+      "specs": [
+       "open hole",
+       "C foot",
+       "silver headjoint"
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_283",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "guitar_price.find": {
+      "model": "Gibson Les Paul",
+      "condition": "Excellent",
+      "location": "excellent"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_284",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "concert_info.get": {
+      "location": "New York",
+      "date": "next month",
+      "genre": "Pop"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_285",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "find_concert": {
+      "location": "Chicago, IL",
+      "price": 100,
+      "genre": "Rock"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_286",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "concert.get_details": {
+      "artist": "Beyonce",
+      "location": "San Diego",
+      "date": "04-2022"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_287",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "concert.search": {
+      "genre": "classical",
+      "location": "Los Angeles",
+      "date": "this weekend",
+      "price_range": "cheap"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_288",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "concert_booking.book_ticket": {
+      "artist": "Eminem",
+      "city": "New York City",
+      "num_tickets": 2
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_289",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "concert.find_nearby": {
+      "location": "seattle, WA",
+      "genre": "Seattle"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_290",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "simple_291",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "music_generator.generate_melody": {
+      "start_note": "c4",
+      "length": 16,
+      "tempo": 120
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_292",
+   "valid": false,
+   "error_type": "value_error:list/tuple",
+   "calls": [
+    {
+     "compose_melody": {
+      "progression": [
+       "of C",
+       "F",
+       "G"
+      ],
+      "measures": 4,
+      "instrument": "piano"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_293",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "music_composer.create_mix": {
+      "scale": "C",
+      "note_duration": "quarter",
+      "track_length": 3
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_294",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "music_generation.create_chord_progression": {
+      "key": "C",
+      "chords": 4,
+      "progression_type": "major chord"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_295",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_song_lyrics": {
+      "song_title": "Bohemian Rhapsody",
+      "artist_name": "Queen",
+      "lang": "English"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_296",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "music_generator.generate_scale_progression": {
+      "key": "C",
+      "tempo": 80,
+      "duration": 4,
+      "scale_type": "major C"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_297",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "music.theory.chordProgression": {
+      "progression": [
+       "I",
+       "V",
+       "vi",
+       "IV"
+      ],
+      "returnAllPossibleKeys": false,
+      "assumeMajor": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_298",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "music_theory.key_signature": {
+      "key": "signature does C# major have",
+      "scale_type": "major"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_299",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "simple_300",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "music.calculate_note_duration": {
+      "first_note_frequency": 440,
+      "second_note_frequency": 880
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_301",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_third_chord": {
+      "key": "C",
+      "type": "major"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_302",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_batting_average": {
+      "hits": 180,
+      "at_bats": 600,
+      "decimal_places": 3
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_303",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "soccer_stat.get_player_stats": {
+      "player_name": "Get",
+      "season": "2019-2020",
+      "league": "Cristiano Ronaldo"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_304",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "player_stats.getLastGame": {
+      "player_name": "LeBron James",
+      "metrics": [
+       "Points",
+       "Rebounds"
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_305",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "sports_stats.get_performance": {
+      "player_name": "Messi",
+      "tournament": "assist",
+      "season": "2020-2021"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_306",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "average_batting_score": {
+      "player_name": "Virat Kohli",
+      "matches": 10,
+      "match_format": "T20"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_307",
+   "valid": false,
+   "error_type": "value_error:list/tuple",
+   "calls": [
+    {
+     "game_result.get_winner": {
+      "teams": [
+       "Jan 28",
+       "2021? (using game_result_get_winner)"
+      ],
+      "date": "2021-01-28",
+      "venue": "home"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_308",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "sports.match_schedule": {
+      "team_name": "Manchester United",
+      "num_matches": 5,
+      "league": "English Premier League"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_309",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "nfl_data.player_record": {
+      "player_name": "Tom Brady",
+      "season_year": 2020,
+      "team": "Tom Brady"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_310",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "get_career_stats": {
+      "player_name": "stats",
+      "team": "LeBron James"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_311",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "sports_db.find_athlete": {
+      "name": "Lebron James",
+      "team": "all teams",
+      "sport": "Basketball"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_312",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "player_statistic": {
+      "player_name": "Ronaldo",
+      "year": 2021,
+      "team_name": "Ronaldo"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_313",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "celebrity_net_worth.get": {
+      "name": "Messi",
+      "currency": "EUR"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_314",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "sports_celebrity.get_major_achievements": {
+      "celebrity_name": "Lionel Messi",
+      "sports": "Football",
+      "team": "all"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_315",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_defense_ranking": {
+      "season": 2021,
+      "top": 1
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_316",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "get_sport_ranking": {
+      "sport": "Serena Williams",
+      "player_name": "Tennis",
+      "gender": "Tennis"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_317",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "get_team_rank": {
+      "team_name": "LA Lakers",
+      "season": "2021",
+      "type": "regular"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_318",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_team_ranking": {
+      "team_name": "Germany",
+      "year": 2021,
+      "gender": "men"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_319",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "sports_ranking": {
+      "team": "Manchester United",
+      "league": "Premier League"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_320",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "sports_ranking.get_team_position": {
+      "team": "Golden State Warriors",
+      "season": "2022-2023",
+      "detailed": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_321",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "sports_ranking": {
+      "season": "La Liga"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_322",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "sports_ranking.get_current": {
+      "team": "Liverpool Football Club",
+      "league": "Premier League",
+      "season": "the current season"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_323",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "sports_ranking.get_top_player": {
+      "gender": "men"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_324",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "team_score.get_latest": {
+      "team": "Los Angeles Lakers",
+      "include_opponent": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_325",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "sports.match_results": {
+      "team1": "Los Angeles Lakers",
+      "season": "Chicago Bulls"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_326",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "get_team_score": {
+      "team_name": "Los Angeles Lakers",
+      "include_player_stats": false
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_327",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "sports_team.get_schedule": {
+      "team_name": "Manchester United",
+      "num_of_games": 6,
+      "league": "Premier League",
+      "location": "Manchester United"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_328",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "boardgame.get_info": {
+      "name": "Ticket to Ride",
+      "parameters": [
+       "rating",
+       "player count"
+      ],
+      "language": "English"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_329",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "monopoly_odds_calculator": {
+      "number": 7,
+      "dice_number": 2,
+      "dice_faces": 6
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_330",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "simple_331",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "board_game.chess.get_top_players": {
+      "location": "New York",
+      "minimum_rating": 2300
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_332",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "simple_333",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "detailed_weather_forecast": {
+      "days": 3,
+      "details": [
+       "high_low_temperature",
+       "humidity",
+       "precipitation"
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_334",
+   "valid": false,
+   "error_type": "value_error:list/tuple",
+   "calls": [
+    {
+     "blackjack.check_winner": {
+      "player_cards": [
+       "player having A",
+       "10"
+      ],
+      "dealer_cards": [
+       "dealer having 10",
+       "9. The"
+      ],
+      "ace_value": 11
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_335",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "find_card_in_deck": {
+      "rank": "Queen'",
+      "suit": "Hearts",
+      "deck": [
+       {}
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_336",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "cards.shuffle_and_draw": {
+      "num_cards": 3
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_337",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "poker_game_winner": {
+      "players": [
+       "A of spades",
+       "K of spades"
+      ],
+      "type": "Q of hearts"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_338",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "card_game_probability.calculate": {
+      "total_cards": 52,
+      "cards_drawn": 1
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_339",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "poker_probability.full_house": {
+      "deck_size": 52,
+      "hand_size": 5
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_340",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "card_games.poker_determine_winner": {
+      "hand1": [
+       "a Poker game",
+       "10\u2665",
+       "J\u2665",
+       "Q\u2665",
+       "K\u2665",
+       "Mike having 9\u2660",
+       "J\u2660",
+       "10\u2660",
+       "Q\u2660",
+       "K\u2660"
+      ],
+      "hand2": [
+       "a Poker game",
+       "10\u2665",
+       "J\u2665",
+       "Q\u2665",
+       "K\u2665",
+       "Mike having 9\u2660",
+       "J\u2660",
+       "10\u2660",
+       "Q\u2660",
+       "K\u2660"
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_341",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "deck_of_cards.odds": {
+      "suit": "hearts",
+      "deck_type": "card"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_342",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "game_list.get_games": {
+      "release_year": 2019,
+      "multiplayer": true,
+      "ESRB_rating": "Everyone"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_343",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "game_stats.fetch_player_statistics": {
+      "game": "Zelda",
+      "username": "Sam",
+      "platform": "Switch"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_344",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "get_game_item_stats": {
+      "game": "Legend of Zelda: Breath of the Wild",
+      "item": "game",
+      "stat": "Guardian Sword+"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_345",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "game_valuation": {
+      "game_name": "Super Mario Bros.",
+      "release_year": 1985,
+      "condition": "New"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_346",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "get_collectables_in_season": {
+      "game_name": "Animal Crossing: New Horizons",
+      "season": "Spring",
+      "item_type": "all collectable"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_347",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "soccer.get_last_match": {
+      "team_name": "Liverpool F.C",
+      "include_stats": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_348",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "create_player_profile": {
+      "player_name": "StarPlayer'",
+      "_class": "Mage",
+      "starting_level": 5
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_349",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "game_score.highest": {
+      "game": "Overwatch",
+      "platform": "pc",
+      "region": "global"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_350",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_highest_scoring_player": {
+      "game": "Valorant",
+      "season": "2022"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_351",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "multiplayer_game_finder": {
+      "platform": "windows 10",
+      "rating": 4.5,
+      "genre": "Action"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_352",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "gamespot.getAverageUserScore": {
+      "game_name": "The Legend of Zelda: Breath of the Wild",
+      "platform": "The Legend of Zelda: Breath"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_353",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "simple_354",
+   "valid": false,
+   "error_type": "value_error:list/tuple",
+   "calls": [
+    {
+     "get_vegan_recipe": {
+      "dish_type": "soup",
+      "cooking_time": 30,
+      "ingredient_preference": [
+       "make"
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_355",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "recipe_info.get_calories": {
+      "website": "Foodnetwork.com",
+      "recipe": "Beef Lasagna Recipe",
+      "optional_meal_time": "all"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_356",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "recipe_finder.find": {
+      "servings": 2,
+      "diet": "vegan",
+      "prep_time": 30
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_357",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "get_recipe": {
+      "diet_preference": "vegan"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_358",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "recipe_search": {
+      "diet": [
+       "Gluten Free"
+      ],
+      "time_limit": 30,
+      "dish": "that"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_359",
+   "valid": false,
+   "error_type": "value_error:list/tuple",
+   "calls": [
+    {
+     "recipe_search": {
+      "dietary_restriction": "vegetarian",
+      "ingredients": [
+       "a vegetarian pasta"
+      ],
+      "servings": 2
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_360",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "find_recipe": {
+      "recipeName": "Find",
+      "maxCalories": 500
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_361",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "restaurant_finder": {
+      "city": "New York",
+      "cuisine": "Italian",
+      "diet": "gluten-free"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_362",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "simple_363",
+   "valid": false,
+   "error_type": "value_error:list/tuple",
+   "calls": [
+    {
+     "restaurant_search.find_closest": {
+      "location": "Boston, MA",
+      "cuisine": "sushi",
+      "amenities": [
+       "Wi-Fi",
+       "Patio"
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_364",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "find_restaurant": {
+      "location": "Brooklyn",
+      "type": "Gluten-free",
+      "diet_option": "Italian"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_365",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "empty",
+   "vetoed": null
+  },
+  {
+   "id": "simple_366",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "recipe.unit_conversion": {
+      "value": 2,
+      "from_unit": "teaspoon",
+      "to_unit": "teaspoon",
+      "precision": 1
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_367",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "find_recipe": {
+      "dietary_restrictions": "vegan",
+      "recipe_type": "vegan",
+      "time": 30
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_368",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "calculate_cooking_time": {
+      "weight_kg": 1.5,
+      "cooking_method": "roast",
+      "temp_celsius": 180
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_369",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "grocery_store.find_nearby": {
+      "location": "houston, TX",
+      "categories": [
+       "Organic",
+       "Fruits",
+       "Vegetables"
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_370",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "safeway.order": {
+      "location": "palo alto, CA",
+      "items": [
+       "olive oil",
+       "rice"
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_371",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "whole_foods.check_price": {
+      "location": "Los Angeles",
+      "items": [
+       "tomatoes",
+       "lettuce"
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_372",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "whole_foods.find_top_brands": {
+      "product": "Whole Foods",
+      "number": 5,
+      "organic": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_373",
+   "valid": false,
+   "error_type": "value_error:list/tuple",
+   "calls": [
+    {
+     "walmart.purchase": {
+      "loc": "San Jose",
+      "product_list": [
+       "buy apples",
+       "rice",
+       "12"
+      ],
+      "pack_size": [
+       12
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_374",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "grocery_info.nutritional_info": {
+      "information": [
+       "Protein",
+       "Calories"
+      ]
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_375",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "walmart.check_price": {
+      "items": [
+       "three pumpkins",
+       "eggs"
+      ],
+      "store_location": "Walmart"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_376",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "time_zone_converter": {
+      "city": "London, UK",
+      "country": "London, UK",
+      "display_format": "24h"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_377",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "simple_378",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "timezone.convert": {
+      "time": "3pm",
+      "from_timezone": "New York",
+      "to_timezone": "London"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_379",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "abstain",
+   "vetoed": null
+  },
+  {
+   "id": "simple_380",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "hotel_booking": {
+      "location": "Manhattan, New York",
+      "room_type": "single",
+      "duration": 3,
+      "start_date": "2023-03-10",
+      "preferences": [
+       "pet_friendly"
+      ]
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_381",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "hilton_hotel.check_availability": {
+      "location": "Paris",
+      "check_in_date": "2023-04-04",
+      "check_out_date": "2023-04-08",
+      "no_of_adults": 2,
+      "hotel_chain": "Paris"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_382",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "book_hotel": {
+      "hotel_name": "Hilton",
+      "location": "Chicago",
+      "room_type": "single",
+      "start_date": "2022-12-10",
+      "nights": 2
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_383",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "book_room": {
+      "hotel_name": "The Plaza",
+      "room_type": "single",
+      "num_nights": 2
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_384",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "hotel_booking.book": {
+      "city": "Paris",
+      "from_date": "07-10-2022",
+      "to_date": "07-20-2022",
+      "adults": 2,
+      "children": 1,
+      "room_type": "hotel room for two adults"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_385",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "hotel_bookings.book_room": {
+      "location": "los angeles, CA",
+      "room_type": "hotel",
+      "check_in_date": "10-2023",
+      "no_of_nights": 2,
+      "no_of_rooms": 1
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_386",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "book_hotel": {
+      "hotel_name": "Las Vegas",
+      "location": "Hotel Paradise",
+      "room_type": "luxury",
+      "start_date": "05-12-2022",
+      "stay_duration": 3,
+      "view": "y"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_387",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "hotel_booking": {
+      "hotel_name": "Book",
+      "location": "new york, NY",
+      "start_date": "2022-06-01",
+      "end_date": "2022-06-04",
+      "rooms": 1
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_388",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "empty",
+   "vetoed": null
+  },
+  {
+   "id": "simple_389",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "currency_converter": {
+      "base_currency": "USD",
+      "target_currency": "GBP",
+      "amount": 200.0
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_390",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "simple_391",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_exchange_rate_with_fee": {
+      "base_currency": "GBP",
+      "target_currency": "JPY",
+      "fee": 0.02
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_392",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "latest_exchange_rate": {
+      "source_currency": "GBP",
+      "target_currency": "JPY"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_393",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "empty",
+   "vetoed": null
+  },
+  {
+   "id": "simple_394",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "maps.get_distance_duration": {
+      "start_location": "Eiffel Tower",
+      "end_location": "Louvre Museum",
+      "traffic": false
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_395",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "parking_lot.find_nearest": {
+      "location": "central park",
+      "radius": 2,
+      "type": "public"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_396",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "hospital.locate": {
+      "location": "Denver",
+      "radius": 5,
+      "department": "Pediatrics"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_397",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "distance_calculator.calculate": {
+      "origin": "New York",
+      "destination": "Boston",
+      "consider_terrain": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_398",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "get_museum_hours": {
+      "museum_name": "Metropolitan Museum of Art",
+      "day": "Saturday"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "simple_399",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "restaurant_search": {
+      "location": "new york city, NY",
+      "cuisine": "italian",
+      "rating": 4,
+      "accepts_credit_cards": true
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  }
+ ]
+}

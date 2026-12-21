@@ -1,0 +1,792 @@
+{
+ "category": "javascript",
+ "layers": [
+  "merge"
+ ],
+ "split": "",
+ "accuracy": 0.26,
+ "correct_count": 13,
+ "total_count": 50,
+ "error_types": {
+  "value_error:string": 14,
+  "simple_function_checker:missing_required": 8,
+  "value_error:list/tuple": 5,
+  "simple_function_checker:wrong_count": 4,
+  "value_error:others": 3,
+  "value_error:dict_value": 2,
+  "simple_function_checker:unexpected_param": 1
+ },
+ "rows": [
+  {
+   "id": "javascript_0",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "validateUserInput": {
+      "inputField": "\"userInputField\""
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_1",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "getActiveDataEntries": {
+      "listElement": "stored",
+      "attribute": "\"data-active\"",
+      "value": "false"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_2",
+   "valid": false,
+   "error_type": "value_error:list/tuple",
+   "calls": [
+    {
+     "extractLastTransactionId": {
+      "filepath": "\"/var/log/db.log\"",
+      "status": "[\"completed\", \"failed\", \"/var/log/db.log\", \"utf-8\"]",
+      "encoding": "\"/var/log/db.log\"",
+      "processFunction": "processing"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_3",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "submitAtCoordinate": {
+      "action": "\"loginForm\"",
+      "formId": "\"submit\"",
+      "coordinates": "[30.0, 60.0]"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_4",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "emailFormatValidator": {
+      "email": "\"example@domain.com\"",
+      "domain": "\"domain.com\""
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_5",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_6",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "mapTransitions": {
+      "category": "\"transition\"",
+      "limit": "4"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_7",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "getNextKeyValues": {
+      "ctx": "dataAnalysisContext",
+      "currentKey": "\"userId\""
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_8",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "doesEmailInputExist": {
+      "formElem": "emailForm",
+      "inputName": "\"emailAddress\""
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_9",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "validateApiResponse": {
+      "keyToCheck": "\"contains\"",
+      "processingCallback": "API response validation"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_10",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "fetchSalesDepartmentRecords": {
+      "databaseName": "\"employeeRecords\"",
+      "queryFunction": "in javascript using function variable getSales"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_11",
+   "valid": false,
+   "error_type": "value_error:others",
+   "calls": [
+    {
+     "prioritizeAndSort": {
+      "items": "[\"myItemList alphabetically\"]",
+      "priorityStatus": "\"name'\"",
+      "ascending": "true"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_12",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "performDataFetch": {
+      "apiEndpoint": "\"s://api.example.com/data\"",
+      "requestConfig": "{\"body\": \"dataFetch\", \"method\": \"GET\"}",
+      "handleErrors": "false"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_13",
+   "valid": false,
+   "error_type": "value_error:list/tuple",
+   "calls": [
+    {
+     "DynamicChartGenerator": {
+      "userData": "[\"userDataArray\", \"apply a\"]",
+      "scalingFactor": "3",
+      "dashboard": "dashboardElement"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_14",
+   "valid": false,
+   "error_type": "value_error:dict_value",
+   "calls": [
+    {
+     "chartDataAccessorFactory": {
+      "chart": "{\"mn\": \"BarChart\", \"nm\": \"chartModule\"}",
+      "library": "visualizationLibrary",
+      "configObject": "\"DataPoints\""
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_15",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "ChartSeriesGenerator": {
+      "labels": "[\"axisLabelsArray\"]",
+      "data": "[\"points dataPointsArray\", \"default\"]",
+      "color": "\"scheme defaultColor\""
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_16",
+   "valid": false,
+   "error_type": "value_error:list/tuple",
+   "calls": [
+    {
+     "rotateVertices": {
+      "vertices": "[20.0, 25.0]",
+      "pivot": "[10.0, 15.0]",
+      "angle": "17"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_17",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "generateNotificationHandler": {
+      "app": "that filters messages",
+      "priorityLevel": "3",
+      "messagingService": "messagingSvc",
+      "notificationType": "2"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_18",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "calculateFinalVelocity": {
+      "time": "5",
+      "initialVelocity": "0"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_19",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "configureShaderMaterial": {
+      "textures": "[\"textureList\"]",
+      "object3D": "materialProps"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_20",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "buttonAddClickHandler": {
+      "element": "myButton",
+      "callback": "click"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_21",
+   "valid": false,
+   "error_type": "value_error:list/tuple",
+   "calls": [
+    {
+     "findProductById": {
+      "products": "[\"productId\"]",
+      "id": "123"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_22",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "resetStateProperty": {
+      "stateProperty": "\"userSession\""
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_23",
+   "valid": false,
+   "error_type": "value_error:dict_value",
+   "calls": [
+    {
+     "createAuthToken": {
+      "username": "\"johndoe\"",
+      "options": "{\"algorithm\": \"johndoe\", \"issuer\": \"by 'myapp.net'\", \"role\": \"admin\"}"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_24",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "getUniqueSorted": {
+      "array": "[3, 1, 2, 1, 4, 3]"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_25",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "trackSubmitWithValidation": {
+      "obj": "submitForm",
+      "validationFlags": "[\"submitForm\", \"formHandler\"]"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_26",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "contentUpdater": {
+      "elementID": "\"contentBox\"",
+      "newContent": "\"Hello World\"",
+      "action": "\"update\""
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_27",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "validateReactProp": {
+      "obj": "s prop-type constraints for a component, specifically by checking that it is not an instance of a Promise, nor contains any methods that could lead to side effects, when passed as a prop to the component 'UserProfile",
+      "componentName": "\"UserProfile\""
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_28",
+   "valid": false,
+   "error_type": "value_error:list/tuple",
+   "calls": [
+    {
+     "filterBooksByAuthor": {
+      "library": "[\"books bookA\", \"bookB\", \"a specific\"]",
+      "author": "\"library\""
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_29",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "EventScheduler": {
+      "concurrencyLimit": "3",
+      "callback": "setupStage"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_30",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [
+    {
+     "setText": {
+      "newText": "\"Hello, World!\"",
+      "start": "5",
+      "length": "0"
+     }
+    },
+    {
+     "setText": {
+      "newText": "\"Hello, World!\"",
+      "start": "7",
+      "length": "0"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_31",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "transformAllDecoratorsOfDeclaration": {
+      "node": "myNode",
+      "container": "myContainer"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_32",
+   "valid": false,
+   "error_type": "value_error:others",
+   "calls": [
+    {
+     "pollQueue": {
+      "queue": "[\"fileWatchQueue\"]",
+      "pollingInterval": "500",
+      "pollIndex": "0",
+      "chunkSize": "10"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_33",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "emitNewLineBeforeLeadingComments": {
+      "lineMap": "tsLineMap",
+      "writer": "object named 'tsWriter",
+      "node": "42",
+      "leadingComments": "of a node"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_34",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "forEachType": {
+      "type": "in a union type object named 'unionTypeObj",
+      "f": "processType"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_35",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [],
+   "status": "plan_repair",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_36",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "updateBreak": {
+      "node": "loopEnd",
+      "label": "\"loopEnd\""
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_37",
+   "valid": false,
+   "error_type": "value_error:others",
+   "calls": [
+    {
+     "addInitializedPropertyStatements": {
+      "statements": "[\"width\", \"height\"]",
+      "property": "[\"width\", \"height\"]",
+      "receiver": "\"shape\""
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_38",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "getDirectoryToWatchFromFailedLookupLocationDirectory": {
+      "dir": "\"/projects/myApp/node_modules/react\"",
+      "dirPath": "\"/projects/myApp/node_modules/react\""
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_39",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "maybeAddJsSyntheticRestParameter": {
+      "declaration": "that already contains a variadic type",
+      "parameters": "[\"should be added\", \"given the\"]"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_40",
+   "valid": false,
+   "error_type": "simple_function_checker:missing_required",
+   "calls": [
+    {
+     "assignOwnDefaults": {
+      "objectValue": "12",
+      "sourceValue": "10"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_41",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "queue_1": {
+      "worker": "a myWorkerFunction that processes tasks",
+      "concurrency": "5",
+      "payload": "0"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_42",
+   "valid": false,
+   "error_type": "simple_function_checker:unexpected_param",
+   "calls": [
+    {
+     "B": {
+      "e": "Queue is saturated",
+      "t": "5",
+      "n": "0"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_43",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "invokeCallback": {
+      "callback": "function named 'processResult' that handles an error 'null",
+      "error": "null",
+      "value": "of 'Operation successful"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_44",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "skipThrough": {
+      "node": "currentNode",
+      "st": "nodeState",
+      "c": "processNode"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_45",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "Sde": {
+      "t": "\"https://github.com/yarnpkg/berry\"",
+      "e": "{\"startingCwd\": \"/home/user/projects\"}"
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_46",
+   "valid": false,
+   "error_type": "value_error:string",
+   "calls": [
+    {
+     "vOe": {
+      "r": "packageInfo",
+      "e": "\"packageInfo\"",
+      "t": "1.2.3"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_47",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "sTe": {
+      "r": "\"2023-04-01\"",
+      "e": "\"2023-04-15\"",
+      "t": "\"days\""
+     }
+    }
+   ],
+   "status": "planned",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_48",
+   "valid": false,
+   "error_type": "simple_function_checker:wrong_count",
+   "calls": [
+    {
+     "updateDOMListeners": {
+      "oldVnode": "a new one newVirtualNode",
+      "vnode": "be normalized"
+     }
+    },
+    {
+     "updateDOMListeners": {
+      "oldVnode": "a new one newVirtualNode",
+      "vnode": "updated? (using updatedomlisteners)"
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  },
+  {
+   "id": "javascript_49",
+   "valid": true,
+   "error_type": "",
+   "calls": [
+    {
+     "convertEnumeratedValue": {
+      "key": "\"contenteditable\"",
+      "value": "\"plaintext-only\""
+     }
+    }
+   ],
+   "status": "done",
+   "vetoed": null
+  }
+ ]
+}
