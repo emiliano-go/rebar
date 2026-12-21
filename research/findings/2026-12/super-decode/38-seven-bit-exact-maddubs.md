@@ -103,3 +103,17 @@ The first speed numbers were invalid: the timed closures returned a checksum tha
 | nibble split exact | 0.000008 | **7.10x** | **0.59x** (1.7x slower) | **4,096/4,096** |
 
 The measured 1.7x cost against the single-pass fast path lands inside the modeled 1.5-2x instruction estimate, and the nibble split is 7.1x faster than the exact scalar loop while staying exact. Battery and the XMM4/YMM8/YMM16 comparison remain open (2153ca56).
+
+
+## i16-unpack `vpmaddwd` probe (cycle 55)
+
+`nibble8.rs` extended with an unpack-to-i16 `vpmaddwd` kernel (`cvtepu8_epi16`, `cvtepi8_epi16`, `madd_epi16` into i32), 4,096 rows, full-range weights and u8 activations:
+
+| kernel | exact rows | max abs diff | ms/row (one run) | vs scalar | vs fast |
+|---|---|---|---|---|---|
+| scalar exact | by definition | 0 | 0.000027 | 1.00x | 0.22x |
+| single-pass fast 8-bit | 152/4,096 | 46,769 | 0.000006 | 4.5x | 1.00x |
+| nibble split exact | 4,096/4,096 | 0 | 0.000007 | 3.99x | 0.86x |
+| **i16 unpack `vpmaddwd`** | **4,096/4,096** | **0** | **0.000006** | **4.81x** | **1.04x** |
+
+The i16 path is exact and, in this run, as fast as the fast 8-bit path and 1.20x faster than nibble-split. It is the best exact kernel measured. Caveat: host load makes absolute ms/row vary 2x between runs (the previous run's scalar was 0.000054), so only within-run ratios are claimed. The Maddwd.lean bound explains why it is exact: u8 x s8 <= 32,385 fits i16 and 128 terms fit i32.

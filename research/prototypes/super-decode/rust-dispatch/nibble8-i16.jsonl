@@ -1,0 +1,4 @@
+{"fast_exact":152/4096,"fast_max_diff":46769,"nibble_exact":4096/4096,"nibble_max_diff":0,"i16_exact":4096/4096,"i16_max_diff":0}
+{"scalar_ms":0.000027,"fast_ms":0.000006,"nibble_ms":0.000007,"i16_ms":0.000006,"nibble_vs_scalar":3.99,"nibble_vs_fast":0.86,"i16_vs_scalar":4.81,"i16_vs_fast":1.04,"i16_vs_nibble":1.20}
+sinks -135229900 33735541800 33261915700 33261915700
+sinks -135229900 33735541800 33261915700

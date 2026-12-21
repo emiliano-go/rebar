@@ -2290,3 +2290,16 @@ Query: int8 kernel CPU. IDs and titles; abstracts in `data/arxiv-cycle54.json`.
 | 2606.03026 | 2026-06-02 | Spike-Aware INT8 Execution for Spiking Language Models on Commodity CPUs |
 | 2606.10932 | 2026-04-28 | Density Field State Space Models: 1-Bit Distillation, Efficient Inference, and Knowledge Organization in Mamba-2 |
 | 2604.04988 | 2026-04-05 | Prune-Quantize-Distill: An Ordered Pipeline for Efficient Neural Network Compression |
+
+
+## Cycle 55 fresh ingestion (5 papers)
+
+Query: AVX2 inference. IDs and titles; abstracts in `data/arxiv-cycle55.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.18491 | 2026-12-11 | Elements to Blocks: Extending RISC-V Vector Memory Operations for Efficient Indexed-Block Accesses |
+| 2610.37056 | 2026-10-27 | Quantized Edge Inference of a Self-Supervised SAR-Optical Encoder on Commodity x86 Hardware |
+| 2610.28671 | 2026-10-17 | Accelerating CPU Speculative Decoding via Unified Graph Execution and Transactional KV Isolation |
+| 2609.16338 | 2026-09-14 | Breaking the 1.58-bit Barrier for Ternary LLMs |
+| 2010.05894 | 2020-10-12 | MicroRec: Efficient Recommendation Inference by Hardware and Data Structure Solutions |
