@@ -240,7 +240,7 @@ TMPDIR=/data/agent-work/tmp python3 -m py_compile engine.py dsl.py plan.py tasks
     tests/test_plan.py                                                               # 0
 TMPDIR=/data/agent-work/tmp python3 -m unittest discover -s tests                     # 0, 106 tests OK
 TMPDIR=/data/agent-work/tmp python3 run_experiment.py --stage all --out results/summary.json  # 0
-~/.elan/bin/lean proofs/Confinement.lean                                              # 0
+(cd proofs && ~/.elan/bin/lean Confinement.lean)                                     # 0
 ```
 
 Environment: AMD Ryzen 7 5800X, 16 threads, Linux 7.3.5-arch1-1, Python
