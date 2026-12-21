@@ -1454,3 +1454,14 @@ Fresh ingestion: recorded (6 recent). Citation follow: 2612.26350: 20 references
 **Next:** support real-arm LR transfer via e4ebebfd. Reopen the training search only for a genuinely new paradigm (not another tweak around LR/MTP), with a pre-registered same-run comparator and the conditional caveat stated up front.
 
 Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 130: is LR decay just a lower average LR? (running)
+
+- Arms dense_cos (linear decay 3e-3 -> 0, average ~1.5e-3) vs dense_half (constant 1.5e-3), 7 seeds, 2,400 steps; launched pid 571904 (lr-shape.json, lr-shape.log). Commands: py_compile exit 0; nohup launch.
+- This is a genuinely new paradigm question: if constant-half matches decay, the mechanism is total step size, not schedule shape, and all "schedule" findings collapse to an LR-scale effect.
+- Pre-registered same-run comparator dense_cos (3.2912): KEEP the shape hypothesis if dense_half is >=0.05 WORSE (i.e. decay beats the equal-average constant); KILL the shape hypothesis if dense_half is within 0.05.
+- Fresh ingestion: 6 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+- No duplicate job.

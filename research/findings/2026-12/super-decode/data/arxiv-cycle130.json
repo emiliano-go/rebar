@@ -1,0 +1,32 @@
+[
+ {
+  "id": "2612.02713",
+  "title": "Attention to Quantiles: Statistical Theory for Regularized SGD",
+  "published": "2026-12-01"
+ },
+ {
+  "id": "2611.16560",
+  "title": "When and How SignSGD Outperforms SGD: A Functional Scaling Law Perspective",
+  "published": "2026-11-12"
+ },
+ {
+  "id": "2610.41074",
+  "title": "Where, When, and How Many Bits? Scaling Laws for SGD with Stochastic Rounding",
+  "published": "2026-10-29"
+ },
+ {
+  "id": "2610.35280",
+  "title": "Self-Supervised Pretraining for PHM: What Transfers, What Does Not, and What Federating It Costs",
+  "published": "2026-10-26"
+ },
+ {
+  "id": "2609.13922",
+  "title": "Minibatch persistency, eight years later: what batch reuse costs in steps and joules, and what it saves in data",
+  "published": "2026-09-12"
+ },
+ {
+  "id": "2607.08511",
+  "title": "Systematic Evaluation of Learning Rate Scheduling Strategies Across Heterogeneous Architectures",
+  "published": "2026-07-09"
+ }
+]
