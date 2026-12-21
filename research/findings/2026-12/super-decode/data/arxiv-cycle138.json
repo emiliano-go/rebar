@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.30841",
+  "title": "EmbedKV: Scalable KV Cache Compression via Embedded Transform Coding",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30827",
+  "title": "A Wrong Turn in Addition: Generation, Routing, and Correction of Arithmetic Errors in LLMs",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30443",
+  "title": "BRAID: Weaving Multiple Solution Branches in Multi-Modal PDEs",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29664",
+  "title": "Optimum-Path Forest-Guided Initialization for Dynamic Sparse Restricted Boltzmann Machines",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29437",
+  "title": "Joint Discrete Diffusion",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29372",
+  "title": "Entropy-Weighted Window Coverage for Auditing Language Model Watermarks",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29026",
+  "title": "What Does Logit Distillation Preserve in Pre-Trained Class-Incremental Learning?",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28623",
+  "title": "Tangent Geometry Structures Fine-Tuning Forgetting",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29460",
+  "title": "Quantum-Inspired Contrastive Mixture-of-Experts for Continuous Control",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.26795",
+  "title": "PhaseOT: Structural Phase-Hypothesis Optimal Transport for Multivariate Time Series Forecasting",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.26012",
+  "title": "What the block-level entropy production of language models leaves out: the reversal-symmetric part of arrangement profiles",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.25509",
+  "title": "Induced Correlation Mixture-of-Experts in Federated Fusion",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.25461",
+  "title": "SkipStop: Self-Distilling Whether and How Long to Think without a Verifier",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.25280",
+  "title": "Zero Entropy Speculative Decoding",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.24395",
+  "title": "Two Roads, One Ruler: A Fisher-Information Perspective on Statistical and Learning-Based Approaches to Image Recognition",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.24153",
+  "title": "On Data-Regularized Entropic Optimal Transport and Exponentially-Tilted Joint Diffusion Models",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.24085",
+  "title": "From Label Smoothing to Label Relaxation",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.23542",
+  "title": "NLS: Native Local Search for Asymmetric Routing via Learned Guidance",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.22800",
+  "title": "Does PROF Fix What It Claims? A Diagnostic Evaluation of Process Consistency Filtering in RLVR",
+  "published": "2026-12-14"
+ },
+ {
+  "id": "2612.22708",
+  "title": "Inverse Folding with Assignment Flow Matching",
+  "published": "2026-12-14"
+ }
+]

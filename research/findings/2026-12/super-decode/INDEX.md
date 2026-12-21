@@ -1555,3 +1555,14 @@ Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 refe
 **Reopen training only for a genuinely new paradigm** with a pre-registered same-run comparator and the conditional caveat stated first.
 
 Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 138: entropy regularization paradigm (running)
+
+- New loss-shape paradigm (not an optimizer tweak): `dense_cos_ent` adds +0.01 * mean entropy of the output distribution to the loss (penalizes over-confidence). Arms dense_cos / dense_cos_ent in ONE run, 7 seeds, 2,400 steps; launched pid 641958 (entropy-reg.json, entropy-reg.log). Commands: py_compile exit 0; nohup launch.
+- Pre-registered same-run comparator dense_cos (3.2912): KEEP if >=0.05 better AND outside the spread; KILL if worse by >0.1 or inside the spread. Training claims remain conditional.
+- e4ebebfd is not reachable from this session (not a child), so real-arm LR transfer support stays relayed through the parent.
+- Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+- No duplicate job.
