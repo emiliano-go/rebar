@@ -1722,3 +1722,24 @@ Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 refe
 - No non-duplicative measurable artifact remains in this worktree for the refinement direction: the harness needs the decoder test path, and the training space is closed. The next in-scope measurable action is reading the probe's numbers when they land.
 
 Cycle 153 citation follow (2612.26350): 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 154
+
+- Refinement probe: still no test dir / no numbers from 5213eb29; no duplicate launched.
+- Fresh ingestion: 20 recent masked-diffusion papers recorded (data/arxiv-cycle154.json).
+- Citation follow (2612.26350): 20 references, 20 arXiv IDs.
+- Nothing further is measurable here for refinement until the probe lands.
+
+
+---
+
+# Cycle 155: refinement probe relayed status
+
+- 5213eb29 status (relayed): IN PROGRESS, no blocker. Worktree /data/agent-work/wt-test-diffusion-refine (branch test/diffusion-refine); adding a test-only bidirectional-within-block attention switch (rb_set_bidir, default off), then a mask-block probe vs AR at K/2 steps with FSM checks and monotone commit count. OOD risk noted: the arm is causal-trained, so bidirectional-within-block attention at inference is out of distribution.
+- My Lean commit invariant (Refine.lean, exit 0) matches the monotone commit count they plan to report.
+- No duplicate launched.
+- Fresh ingestion: 20 recent diffusion/inference papers recorded (data/arxiv-cycle155.json). Citation follow (2612.26350): 20 references, 20 arXiv IDs.
+- Pre-registered comparison unchanged: KEEP if <=K/2 steps BPB<=same-harness AR with the FSM accepting all intermediates; KILL if BPB>AR+0.2 or any intermediate rejected.

@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.27628",
+  "title": "Challenges and Solutions: Scaling LLM-Native Generative Retrieval to Large-scale In-Feed Recommendations",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.23924",
+  "title": "DraftBridge: Bridging Neural Drafts and Context Reuse for Speculative Decoding",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.20502",
+  "title": "GLaD: Global Latent Diffusion for Flexible Reasoning",
+  "published": "2026-12-13"
+ },
+ {
+  "id": "2612.18077",
+  "title": "DiffusionPack: Offline Bin Packing with Custom Human Preferences",
+  "published": "2026-12-11"
+ },
+ {
+  "id": "2612.13541",
+  "title": "dLLMSlice: Elastic SM Partitioning and Layer-Preemptible Refresh for Diffusion LLM Serving",
+  "published": "2026-12-08"
+ },
+ {
+  "id": "2612.13117",
+  "title": "LOD-Grasp: Language-Aligned Diffusion with Part-Orientation Conditioning for Task-Oriented Grasping",
+  "published": "2026-12-08"
+ },
+ {
+  "id": "2612.12379",
+  "title": "Fully Automated Text-Image Synthesis for Robust Text-Based Person Retrieval",
+  "published": "2026-12-08"
+ },
+ {
+  "id": "2612.12086",
+  "title": "HSGC-Explore: Incremental Hierarchical Scene Graph Completion for Embodied Exploration",
+  "published": "2026-12-07"
+ },
+ {
+  "id": "2612.05286",
+  "title": "KACoBench: Kernel-Algorithm Co-Optimization for Neural Network Inference",
+  "published": "2026-12-03"
+ },
+ {
+  "id": "2612.05037",
+  "title": "CoLE: Coordinated Learning and Evolution of Acceleration Policies for Video Diffusion",
+  "published": "2026-12-03"
+ },
+ {
+  "id": "2612.03856",
+  "title": "AutoCache: Agent-Designed Caching for Image and Video Generation",
+  "published": "2026-12-02"
+ },
+ {
+  "id": "2611.41108",
+  "title": "Evolving Loop Programs: Discovering How Frozen Transformers Should Loop",
+  "published": "2026-11-30"
+ },
+ {
+  "id": "2611.39377",
+  "title": "LLM Is a Good Conditioner: End-to-End Sign Language Video Generation with VQ-Diffusion",
+  "published": "2026-11-29"
+ },
+ {
+  "id": "2611.36930",
+  "title": "ESEA: Error-Aware Sparse Expert Allocation for Efficient Diffusion MoE Inference",
+  "published": "2026-11-27"
+ },
+ {
+  "id": "2611.31471",
+  "title": "PromptSMC: Enabling Particle Exploration in Flow Matching via LLM-Based Prompt Rejuvenation",
+  "published": "2026-11-23"
+ },
+ {
+  "id": "2611.28522",
+  "title": "DisSparse: Pipelined Top-$p$ Sparse Attention for Long-Context LLM Serving",
+  "published": "2026-11-21"
+ },
+ {
+  "id": "2611.21925",
+  "title": "DNeo: Your Parallel Draft Model Needs Better Target Feature Encoding",
+  "published": "2026-11-16"
+ },
+ {
+  "id": "2611.14382",
+  "title": "Cognitive Mapping of Learning by Thinking Mechanisms in Large Language Models",
+  "published": "2026-11-10"
+ },
+ {
+  "id": "2611.10577",
+  "title": "Global Context Guidance for Diffusion Large Language Models",
+  "published": "2026-11-07"
+ },
+ {
+  "id": "2611.09692",
+  "title": "PoseRieFlow: Riemannian Flow Matching for Whole-Body Text-to-Pose Generation",
+  "published": "2026-11-06"
+ }
+]
