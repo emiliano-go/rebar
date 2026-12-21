@@ -1212,3 +1212,17 @@ Fresh ingestion: recorded (6 recent). Citation follow: 2612.26350: 20 references
 - dense_cos 3 seeds so far: 3.314 3.2796 3.2669 -> mean 3.2868, about 0.26 BETTER than dense and outside any observed spread.
 - Rule (pending all 7): KEEP if >=0.05 better AND outside spread. The partial already suggests a clear win, but no verdict is claimed until the run completes.
 - Fresh ingestion: recorded (12 recent). Citation follow (older indexed source): citation follow failed.
+
+
+---
+
+# Cycle 110: LR schedule FINAL - KEEP (largest non-MTP training win)
+
+| arm | mean BPB | spread |
+|---|---|---|
+| dense | 3.5496 | 0.1263 |
+| dense_cos | 3.2921 | 0.0628 |
+
+- Rule: KEEP if >=0.05 better AND outside spread. dense_cos is **0.2575 better** with a smaller spread -> **KEEP**. This is comparable to mtp_hier3's -0.2029 and comes from a pure optimization axis.
+- The two are orthogonal (schedule x architecture) and should be combined in the next campaign (predicted additive or super-additive, to be measured).
+- Fresh ingestion: recorded (12 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
