@@ -776,3 +776,12 @@ Commands: `python3 -m py_compile campaign.py` (exit 0); `nohup .venv/bin/python 
 
 - The multi-token-prediction head is the only arm that clears the keep bar, with the smallest spread; ternary is killed on a realistic corpus (the earlier toy ternary advantage was an artifact, as 66 predicted). Looped depth is unresolved and small.
 - This matches super-transformers' ranking of MBP-Byte first. Next: scale the MTP arm (more seeds, longer, second-byte accuracy) before any product claim.
+
+
+---
+
+# Cycle 72: MTP confirmation (7 seeds, 5,000 steps) - PARTIAL
+
+Command: `nohup .venv/bin/python mtp_confirm.py` (pid 22055, running; artifact mtp-confirm.json, log mtp-confirm.log). Corpus unchanged (37,163 bytes, doc-held-out val 3,169). Pre-registered: KEEP MTP if >=0.05 BPB better than dense; KILL if >0.1 worse or if the gain is inside the seed spread.
+
+Partial at collection time: dense seeds 2-6 = 3.8431, 3.7515, 3.9270, 3.8883, 3.8887; mtp seed 0 = 3.6190 (second-position BPB 4.5735). The MTP arm is still running (seeds 1-6). No verdict yet.
