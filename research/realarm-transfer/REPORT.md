@@ -188,6 +188,43 @@ The real 3M-arm pointer-copy win (+12.6/+13.4 EM) stands as the retrieval
 result; the memory readout is not bpc-neutral yet, so no 10-20M/100M or hybrid
 Mamba run is attempted.
 
+## 6. External memory organ (guarded pointer copy, measured)
+
+Pre-registration: `PRE-REGISTER-ORGAN.md` (written before the runs). Code:
+`research/realarm-transfer/external_memory.py`. Arm and heldout sets as in
+section 1; no weight changes. The organ adds a guard: inject only when match
+length >= L, top-byte vote share >= Q, votes >= V, and (optionally) the byte is
+in the model's top-M logits; otherwise abstain.
+
+| config | split | EM | WV | fired | decode ms/row |
+|---|---|---|---|---|---|
+| baseline | DEV 100 | 0.590 | 0.160 | 0 | 430 |
+| ptr k8, no guard | DEV 100 | **0.700** | 0.140 | 0.80 | 196 |
+| ptr k8, guard L8 Q.5 V2 | DEV 100 | 0.680 | 0.140 | 0.77 | 319 |
+| ptr k8, guard L8 Q.7 V2 top5 | DEV 100 | 0.640 | 0.150 | 0.73 | 219 |
+| ptr k2, guard L8 Q.5 V2 top5 | DEV 100 | 0.630 | 0.160 | 0.73 | 377 |
+| ptr k8, guard L8 Q.5 V2 | TEST 500 | 0.670 | 0.154 | 0.76 | 406 |
+| ptr k8, guard L8 Q.5 V2 | OOV 160 | 0.000 | 0.431 | 0.95 | 544 |
+| ptr k8, guard L8 Q.7 V2 top5 | OOV 160 | 0.000 | 0.456 | 0.96 | 502 |
+
+Earlier unguarded heldout numbers (section 1): TEST EM 0.718 / WV 0.142,
+REST 0.692 / 0.149, OOV 0.000 / 0.450, TEST k=2 0.734 / 0.122.
+
+Verdict against the pre-registered target (+10 EM maintained, no WV
+regression on any split): **partly met**. The unguarded organ keeps +12.6
+(TEST) and +13.4 (REST) with WV flat or slightly better there, but OOV WV
+regresses by +3.7 points (0.413 -> 0.450) and none of the tested guards fix it
+- they cost 3-5 EM points and leave OOV WV at 0.431-0.456. Coverage is 1.0 on
+every split, so recall is not the limit; the pointer fires on template n-grams
+and copies a wrong-but-valid command when the value is OOV.
+
+Product reading: usable as a retrieval aid with the pointer disabled (or
+output flagged) when the prompt's value is not in the store; an OOV detector
+is the missing piece (**open**). Latency: one dict lookup per byte plus a
+per-row recall; measured 196-544 ms/row on a shared host and dominated by host
+load, so the memory overhead is not separable from noise here (**measured,
+noisy**). No Lean: the guard is an empirical threshold, not a theorem.
+
 ## 5. Sources
 
 `research/realarm-transfer/SOURCES.md` lists the fresh scan and the Semantic
