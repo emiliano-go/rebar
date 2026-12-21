@@ -1175,3 +1175,20 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - Rule: KEEP needs >=0.05 better and outside spread. lr is 0.0176 WORSE -> not a KEEP. With ~4x fewer head parameters at a near-equal BPB, this is a parameter-budget observation only.
 - **mtp_hier3 (3.3458, -0.2029 vs dense) is banked as the best training-time mechanism.** The hierarchy line now has one banked mechanism and five killed/tied variants (gate, concat, delta, weight 0.5, low-rank head).
 - Fresh ingestion: recorded (12 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 106: hierarchy line closing synthesis
+
+**Measured (7 seeds each, one run per comparison, doc-held-out corpus):**
+- BANKED: 3-byte additive chain (mtp_hier3) 3.3458 BPB, spread .0739, **-0.2029 vs dense**.
+- KILLED/TIED: learned gate 3.4269, concatenated input 3.3946, delta target 3.4315, third-byte weight 0.5 3.4550, low-rank third head 3.3634.
+
+**Pattern:** only the plain additive chain helps; changes to coupling, target, loss weight or head capacity lost or tied. The gain is supervision depth, not coupling cleverness.
+
+**Best next experiment:** transfer mtp_hier3 to the real 3.08M arm and battery (relayed to e4ebebfd). Re-tune depth/width only if it transfers; on the toy a 4th byte was already negative (3.3722).
+
+**Decode context:** strongest measured levers remain multi-row serving (7.0x, implemented) and f16 at low concurrency (2.45-3.5x, 0.71x saturation with multi-row).
+
+Fresh ingestion: recorded (6 recent). Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
