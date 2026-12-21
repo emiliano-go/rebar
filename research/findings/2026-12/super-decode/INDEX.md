@@ -1372,3 +1372,17 @@ Fresh ingestion: recorded (6 recent). Citation follow: 2612.26350: 20 references
 - What remains robust: the decode/serving measurements (multi-row 7.0x real loop, f16 low-concurrency, kernel T(n)). Those are hardware measurements, not toy-training effects.
 - The 4,800-step LR-long confirmation (pid 500190) still runs; it is a horizon check, not a cross-corpus check.
 - Fresh ingestion: recorded (20 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 124: longer LR confirmation FINAL (4,800 steps) - KEEP, conditional
+
+| arm | mean BPB | spread |
+|---|---|---|
+| dense | 3.8389 | ~0.19 |
+| dense_cos | 3.4405 | 0.0692 |
+
+- Rule: KEEP if >=0.05 better AND outside spread; KILL if the gain shrinks below 0.05 at 4,800. Gain is **0.3984**, LARGER than the 0.2575 at 2,400 steps -> **KEEP**; the KILL condition is not met.
+- CONDITIONAL: the cross-agent realistic tiny campaign found MTP/hierarchy (and a cosine baseline) not transferring, so this is "LR decay helps on this MLP/corpus and grows with horizon", not a general mechanism claim. Both arms overfit more at 4,800 steps (higher BPB), yet the gap widened.
+- Fresh ingestion: recorded (12 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).

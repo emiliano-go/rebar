@@ -3473,3 +3473,23 @@ Query: cs.LG scaling. IDs and titles; abstracts in `data/arxiv-cycle123.json`.
 | 2612.30777 | 2026-12-18 | Pl@ntDINO: Learning from Crowdsourced Plant Images at Global Scale |
 | 2612.30727 | 2026-12-18 | Multiscale Localised Hodge Energy Signatures: Quantifying Topology and Geometry in Networks |
 | 2612.30694 | 2026-12-18 | Adaptive Data Analysis Beyond the Privacy Barrier |
+
+
+## Cycle 124 fresh ingestion (12 recent, 8 background)
+
+Query: cs.LG learning rate decay. IDs and titles; abstracts in `data/arxiv-cycle124.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.23664 | 2026-12-15 | InDIM: Compact Encoders for Indian Languages |
+| 2612.14880 | 2026-12-09 | Alfa 1: Efficient Pretraining of a Small Bilingual Spanish/English Model |
+| 2611.12769 | 2026-11-09 | Learning Rate Decay Can Exponentially Accelerate SGD for Global Optimization of Nonconvex Functions |
+| 2611.05546 | 2026-11-03 | FedSharp: Byzantine Robust Decentralized Federated Learning Under Noisy Channel |
+| 2610.35113 | 2026-10-26 | UTA: Universal Training Adaptive Learning Rate Decay |
+| 2610.31551 | 2026-10-22 | Fine-Grained Analysis of Catastrophic Forgetting in Continual Learning via Algorithmic Stability |
+| 2610.05329 | 2026-10-04 | Understanding the Weight Averaging Mechanism in LLM Training for Post-Training Quantization |
+| 2609.32195 | 2026-09-26 | High-Probability Guarantees for SGD under $β$-Heavy-Tailed Gradient Noise |
+| 2608.28442 | 2026-08-28 | Curvature-Conditioned Multiscale Momentum with Sphere Constraints for LLM Pretraining |
+| 2608.01284 | 2026-08-02 | Training nGPT |
+| 2607.22444 | 2026-07-24 | Hyperball May Not Be a Free Lunch |
+| 2606.25086 | 2026-06-23 | Training for the Model You Return: Improving Optimization for Iterate-Averaged Language Models |
