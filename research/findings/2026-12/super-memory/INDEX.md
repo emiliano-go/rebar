@@ -5,7 +5,7 @@ Scan date 2026-12-20. Window 2025-12-01 to 2026-12-20 plus foundational work.
 7 candidate methods, 4 CPU simulations. Second pass: 5 more cross-domain
 candidates (08-12), 12 total. Third pass: 4 findings (13-16), 2 more candidates
 and 1 rejection, 14 candidates total. Cycle 4/5: 3 more candidates (17-19),
-18 total with 20.** Full synthesis:
+18 total with 20; 20 was voided by its shortcut control, so 17 stand.** Full synthesis:
 [README.md](README.md). Paper table: [papers-read.md](papers-read.md).
 Simulation tables: [simulations.md](simulations.md).
 
@@ -282,7 +282,7 @@ New reports read after the cycle-4 section was written:
 | # | Finding | One-line claim | Combines | Promise | Confidence | Next test |
 |---|---|---|---|---|---|---|
 | 19 | [Idle-time versioned speculation](19-idle-time-versioned-speculation.md) | Prefill the predicted next prefix in idle time, but scope it by version and retain it by answer value | idle speculation + three-clock restore + outcome eviction + prefix admission | Medium-high (serving) | Medium | Replay the trace with LRU/LFU/outcome at 6 MiB |
-| 20 | [Set-pointer cardinality](20-set-pointer-cardinality.md) | Select a set of pointed mentions and count it; set F1 .8978, count exact .75 on held-out synthetic tasks | SpanDecode pointer + CAP program + count answer space | Very high (LME count) | Medium | Shortcut control, then real MS rows with oracle evidence |
+| 20 | [Set-pointer cardinality](20-set-pointer-cardinality.md) | VOID: the head's F1 is unchanged when entity words are permuted (.8753 vs .8601), so it is not binding identity | SpanDecode pointer + CAP program + count answer space | - | Rejected by control | Do not retest without decorrelated training |
 
 **Late conclusion.** The decode/serving side keeps producing real wins (multirow 2-2.9x, pool elision ~2x, idle speculation 3-6x TTFT in simulation), but they are substitutes inside one bandwidth/KV budget and none has yet been shown to raise LME accuracy. The accuracy side keeps producing the same wall: operand binding. Candidate 17 is still the only LME path that justifies a larger test.
 
@@ -353,3 +353,56 @@ counts into the saved pool and measure EM.
   greedy beyond.
 - Thread contention was measured at 48x (8 threads 18.8 s vs 1 thread .39 s per
   forward); all probes run at one thread.
+
+---
+
+# Cycle 7 - shortcut control voids set-pointer; CAP/TSR lands
+
+Date 2026-12-21.
+
+## Measured
+
+| Probe | Command | Exit | Result |
+|---|---|---|---|
+| Set-pointer shortcut control | `N=500 CONTROL=1 .venv/bin/python set_pointer_probe.py` | 0 | unpermuted F1 .8601 / count .72; entity words permuted F1 **.8753** / count **.76** -> VOID by the pre-registered rule (F1 stays > .80) |
+
+The head is trained on unpermuted examples and scored on permuted test inputs
+with the same positions, sentence shapes and mention counts. Its score does not
+depend on which entity word sits where, so it is not binding entity identity.
+The real-row test and pool injection are cancelled. Finding 20 is withdrawn.
+
+## CAP/TSR landed (from the focused agent)
+
+- TSR certificate-only selector: r@25 .268 (heldout .310) vs rule prior .100;
+  r@10 .190 vs .070; r@1 .066 vs .032.
+- All features: worse r@25 .216.
+- Judge labels: no reliable gain; calibration top-decile top-1 precision 0
+  (prediction P4 rejected).
+- CAP: +7 cases, pool .514 -> .528, judge .634 -> .644.
+- Certificate shuffle barely moves r@10: the gain comes from marginals, not
+  alignment.
+
+## Reading
+
+The surviving LME lever is the TSR shortlist, not the pointer head. A pairwise
+shortlist reranker is the next test (dispatched by the parent). Do not retrain
+the set head without decorrelated training (balanced mention counts,
+permutation augmentation, held-out entity pairs); otherwise the same shortcut
+returns.
+
+## Open
+
+- Pairwise shortlist reranker on the TSR top-25: does top-1 precision rise above
+  the certificate-only selector?
+- Set-pointer with decorrelated training: only if a fresh mechanism question
+  needs it; not now.
+- Serving candidates 18/19 remain untested end-to-end.
+
+## Residual
+
+- The control run used N=500 (400 train / 100 test), one layer, one query
+  position, threshold tuned on train; the unpermuted F1 differs from the N=800
+  run (.8601 vs .8978) by sampling.
+- The permutation moves words but keeps the "the <word>" pattern and sentence
+  lengths, so a head could still use word-frequency or repetition cues; that is
+  exactly why the result is void rather than negative.

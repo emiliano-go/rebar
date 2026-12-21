@@ -1,5 +1,12 @@
 # 20 - Set-pointer cardinality: select all mentions, then count
 
+**Status: VOID (cycle 7).** The pre-registered shortcut control passed the
+head's score through unchanged: after permuting entity words across memory
+sentences, set F1 was .8753 against .8601 for the unpermuted test, and count
+exact .76 against .72. The head is not binding entity identity; it is using a
+position/density/repetition shortcut. Do not use the .8978 result as evidence.
+The control section below has the exact numbers.
+
 **Claim.** The answer object for multi-session count questions should be a **set
 of pointed mentions**, not one answer string and not one ranked pointer. A
 32k-param bilinear head over frozen hidden states, trained with a set objective
@@ -90,3 +97,31 @@ saved evidence text. Kill criterion: set F1 < .60 or count exact < .40. If it
 clears, inject the selected-set counts into the saved pool and measure EM. The
 shortcut control runs first: shuffle entity words across sentences; if F1 stays
 above .80, the head is not binding entities and the result is void.
+
+## Shortcut control (cycle 7): VOID
+
+Command (from `research/prototypes/super-memory/`, `TMPDIR=/data/agent-work/tmp`):
+
+```
+N=500 CONTROL=1 /home/eclipse/Documents/GitHub/rebar/.venv/bin/python set_pointer_probe.py
+# exit 0, 191.3 s, one torch thread
+```
+
+The head is trained on unpermuted examples only. The test set is scored twice:
+once unpermuted, once with the entity words permuted across memory sentences
+(same positions, same sentence shapes, same mention counts; only which word sits
+where changes).
+
+| Test view | Precision | Recall | Set F1 | Count exact |
+|---|---|---|---|---|
+| unpermuted | .9326 | .7981 | .8601 | .72 |
+| entity words permuted | .9297 | .8269 | **.8753** | **.76** |
+
+The pre-registered void condition was "if F1 stays above .80, the head is not
+binding entities". It does (.8753). The mechanism is void, the real-row test is
+cancelled, and the pool-injection step does not run.
+
+**What would make it a real test next time:** balance mention counts across
+entities, apply the permutation as training augmentation (so the head cannot
+learn position), hold out entity pairs, and evaluate on permuted test. Only then
+does a high F1 indicate identity binding.
