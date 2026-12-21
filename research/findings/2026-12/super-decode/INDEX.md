@@ -425,3 +425,12 @@ From the measured loop: 2,680 rows/s at 48.3 rows/step -> **step = 18.0 ms**. Th
 - Queue empty 62.7% of the time, but benefit and eviction risk are anti-correlated.
 - **Decision: drop speculative prefill (20), keep plain prefix caching.** 21 is confirmed on multi-turn traces. No decoder prototype run (TTFT proxies only).
 - Standby: attention-batching and integer-dot results not yet reported.
+
+
+---
+
+# Cycle 43: fresh ingestion + attention row-batching probe
+
+- 25 fresh arXiv papers ingested (papers-read.md, data/arxiv-cycle43.json); relevant reads: 2612.30315 MappedAttention, 2612.25078 serving-latency extrapolation, 2612.28739/2612.27979 state traffic, 2612.24686 optical broadcast prefill.
+- New probe (finding 37, prototypes/super-decode/attention-batch): at R=48/H=4/W=128/D=32, per-row attention 3.015 ms; row-batched with private KV 0.889 ms (3.39x); row-batched with shared KV 0.846 ms (3.56x). The win is row vectorization, not KV sharing.
+- Pre-registered: attention batching clears the >=5% rows/s bar iff the attention segment is >=0.9 ms/step; kill if <=0.45 ms. Instrumentation (36) should decide.
