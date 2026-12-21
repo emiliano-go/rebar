@@ -41,3 +41,7 @@ The loop now packs rows end to end. Measured: 64 sessions cap64 serial 384 -> **
 Against the predictions in this finding: the 10-18x projection was too high (7.0x measured), rows/step 48.3 vs a cap of 64, and the p99 gain (7.3x) is smaller than the throughput gain. The mechanism is confirmed, the magnitude was not.
 
 Residual named by the test: attention is serial per row (~0.6 ms/step is the next win); the Python hook covers only decode_many, not concurrent single decode; only the base checkpoint path batches.
+
+## Update (cycle 44): step counters and kernel-bound
+
+Rows/step 14.6/33.6/54.0 at the three loads; rows/s 1,046-1,240 / 1,704-1,816 / 1,812-1,889. Kernel share 97.0-98.5% (Python 1.1-1.8%, unattributed 0.3-0.8%). The loop is kernel-bound: further serving-side work has <3% headroom, and the kernel path (integer-dot, precision, layout) is the only lever left.

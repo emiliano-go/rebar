@@ -42,3 +42,9 @@ Batch rows per head, loop window positions, keep softmax row-wise, reuse the K/V
 - Measured: the probe kernel ratios above.
 - Modeled: the step-level saving as a function of the segment share.
 - Open: the real attention segment share (instrumentation 36 / 5213's test).
+
+## Result (cycle 44): KILLED by the real test
+
+Row-parallel attention was measured in the real loop and is 2-9% *slower* at 8 threads (385 -> 377, 410 -> 376 rows/s) and within noise at 1 thread (2,565/2,570 then 2,613/2,380). The attention share is 2.41-3.08 ms of 23.7-29.9 ms (8-12%), 4-5x larger than the 0.6 ms premise. Parity 16/16, 0 argmax flips.
+
+So the numpy probe's 3.39x did not transfer: the Rust attention path is already efficient, and batching it adds overhead. The pre-registered >=5% bar was not met (the <2% kill rule fired). The probe was still useful - it pre-registered the kill - but it overestimated the transferable gain.

@@ -37,3 +37,9 @@ At 18.0 ms/step: kernel 10.1 ms = 56%. The remaining 7.9 ms split across Python,
 
 ## Implementation sketch and risks
 Env-gated timers in the test loop (not product code), one JSON line per step, and an aggregation script. Risks: timer overhead distorts short segments; CPU-time vs wall-time confusion on a loaded host; per-step data volume. Use `CLOCK_THREAD_CPUTIME_ID` for segments and wall time only for queueing.
+
+## Result (cycle 44): KERNEL-BOUND
+
+Measured on the real loop: kernel p50 share **97.0-98.5%**, Python 1.1-1.8%, unattributed 0.3-0.8%; rows/step 14.6/33.6/54.0; rows/s 1,046-1,240 / 1,704-1,816 / 1,812-1,889. The pre-registered rule fired: kernel-bound.
+
+Predictions were wrong on the segments: Python was ~0.3 ms, not >=3 ms; KV and queue are inside the Rust kernel segment, not >=2 ms each. The rule still did its job - it named the only lever left, the kernel.
