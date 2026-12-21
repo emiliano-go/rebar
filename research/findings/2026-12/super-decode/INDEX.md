@@ -1490,3 +1490,13 @@ Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 refe
 - Pre-registered: the shape effect is a horizon artifact if the dense_cos minus dense_half gap at 4,800 steps is <0.05 (the 2,400-step gap was 0.0970); it is not an artifact if the gap stays >=0.05.
 - Fresh ingestion: 20 recent papers recorded. Citation follow: citation follow failed.
 - No duplicate job.
+
+
+---
+
+# Cycle 133: LR-shape horizon PARTIAL (pid 587876, 5 half seeds left)
+
+- dense_cos 7 seeds complete: mean 3.4405 (from the finished summary of the earlier 4,800 run; per-seed tail 3.4317 .. 3.4741).
+- dense_half 2 seeds: 3.4982 3.5365 -> mean 3.5174.
+- Gap so far ~0.072, still >=0.05 -> the shape effect does not yet look like a horizon artifact; no verdict until all 7.
+- Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.19421: 20 references, 20 arXiv IDs (2612.03418 2611.33896 2611.30205 2611.19896 2611.19649).
