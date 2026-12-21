@@ -1151,3 +1151,13 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - dense 7 seeds complete; mtp_hier3 4 seeds printed (3.3402 3.3355 3.3517 3.3121); mtp_hier3_lr no seed yet -> NO verdict.
 - Pre-registered same-run rule: KEEP if >=0.05 better than mtp_hier3 AND outside the spread; KILL if worse by >0.1 or inside; a tie is informative for parameter budget but not a KEEP.
 - Fresh ingestion: recorded (12 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 104: low-rank head PARTIAL (pid 356076, 2 seeds left)
+
+- mtp_hier3 7 seeds complete: 3.3402 3.3355 3.3517 3.3121 3.386 3.3266 3.3685 -> mean 3.3458
+- mtp_hier3_lr 5 seeds: 3.3402 3.3123 3.3829 3.3279 3.3905 -> mean 3.3508
+- Difference so far: +0.0050 (a tie within noise). Rule: KEEP needs >=0.05 better and outside spread; a tie is informative for parameter budget (4x fewer head params at equal BPB) but is NOT a KEEP.
+- Fresh ingestion: recorded (12 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
