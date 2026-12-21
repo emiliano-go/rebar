@@ -3333,3 +3333,31 @@ Query: cs.LG learning rate schedule. IDs and titles; abstracts in `data/arxiv-cy
 | 2610.00446 | 2026-09-30 | Exact information accounting for SGD methods |
 | 2609.37169 | 2026-09-29 | Trajectory Soup: Pushing the Compute-Scaling Frontier of LLM Mid-training via Diverse Trajectories |
 | 2609.34915 | 2026-09-28 | Muon Sublates the Edge of Stability in LLM Pretraining: What Persists and What Changes |
+
+
+## Cycle 119 fresh ingestion (20 recent, 0 background)
+
+Query: cs.LG initialization. IDs and titles; abstracts in `data/arxiv-cycle119.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.31328 | 2026-12-18 | SOLO: Self-Supervised On-Policy RL from Offline Agent Interactions |
+| 2612.31309 | 2026-12-18 | Can Misalignment Spiral out of Control in AI Agent Teams? |
+| 2612.31047 | 2026-12-18 | Machine-learning-based thunderstorm guidance from NWP: Quantification of the benefit of convection-permitting simulation |
+| 2612.30936 | 2026-12-18 | Probabilistic Reconstruction of Cosmic Fields from Galaxy Point-Cloud Data |
+| 2612.30834 | 2026-12-18 | ManiCycle: Closing the Loop on Policy Self-Improvement with Weight Editing |
+| 2612.30801 | 2026-12-18 | Does Regret Matching Converge in Potential Games? |
+| 2612.30743 | 2026-12-18 | Full Parameter Extraction on Multilayer Transformers with Discrete Token-ID Inputs |
+| 2612.30519 | 2026-12-18 | Quantum-Inspired Hyperparameter Optimization for Driver Monitoring Models |
+| 2612.30497 | 2026-12-18 | FlashAttention Backward Pass on a NoC-Connected Core Grid |
+| 2612.30374 | 2026-12-18 | COGENT: Co-Evolving a Privileged Information Generator with Student Feedback for On-Policy Self-Distillation |
+| 2612.30221 | 2026-12-18 | FOCO: Test-Time Refinement for PDE Surrogates via Flow Corrector |
+| 2612.30186 | 2026-12-18 | Learning from What Users Do Not Say: Self-Evolving Assistants by Internalizing Latent Thoughts |
+| 2612.30147 | 2026-12-18 | Credit-Guided Scaffolding for Reinforcement Learning of LLM Reasoning |
+| 2612.30119 | 2026-12-18 | Personalized Federated Diffusion for Client-Specific Distribution Estimation |
+| 2612.30035 | 2026-12-18 | Optimal All-Time Approximation and Width Separation in Fixed ReLU Recurrences |
+| 2612.29895 | 2026-12-18 | TREFIN: Interpretable Financial Forecasting through Typed State Dynamics |
+| 2612.29789 | 2026-12-17 | DiPA-WM: Diffusion Policy Adaptation with Continual World Modeling |
+| 2612.29673 | 2026-12-17 | SuperFloat: A Parameter-Aware Numeric Format for Efficient Deep Learning Inference |
+| 2612.29664 | 2026-12-17 | Optimum-Path Forest-Guided Initialization for Dynamic Sparse Restricted Boltzmann Machines |
+| 2612.29617 | 2026-12-17 | Jet tagging with a single qubit |
