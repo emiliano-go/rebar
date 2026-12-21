@@ -859,3 +859,14 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - Fresh recent ingestion: 8 papers, 8 within 6 months.
 - Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649 2610.38822).
 - Transfer to the real 3.08M arm is relayed to e4ebebfd; no duplicate job was launched.
+
+
+---
+
+# Cycle 79: hierarchical second-byte head (running)
+
+- Mechanism: the second-byte head adds the first-byte logits to its own (`head2(h) + out`), so byte 2 is modeled as a correction to byte 1 at zero extra parameters. Arm `mtp_hier` vs `mtp` vs `dense`, 5 seeds, 2,400 steps; launched pid 152480 (mtp-hier.json, mtp-hier.log).
+- Pre-registered: KEEP hierarchical if it beats plain MTP by >=0.05 BPB; KILL if worse by >0.1 or inside the seed spread.
+- Reference means at 2,400 steps: dense 3.5332, mtp 3.4509.
+- Partial log at write time: dense 0 3.5184 None.
+- Fresh recent ingestion: 8 papers, 8 within 6 months. No dose-response re-test.
