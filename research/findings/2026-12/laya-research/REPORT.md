@@ -66,6 +66,7 @@ precision**.
 | CLS probe, 5-fold | 0.7553 accuracy / 0.6956 macro recall |
 | single-request latency, 7 options, 12 calls | median **0.576 s**, p90 0.653, min 0.518, max 0.690 |
 | batched throughput | 0.336 s/item (C6) to 1.467 s/item (C34) |
+| unseen tool `cellar` (description only), 4 sentences | **4/4 among 6 tools + cellar** (P 0.85-0.99); **4/4 among 33 tools + cellar** (P 0.65-0.99); 0/4 without the cellar option |
 
 Prompt sensitivity is large: in a 20-item pilot, long option text (keywords + fields) scored 0.20 on
 6 tools vs 0.85 for `name: description`; adding `none` scored 0.0. The ungrouped probe number is
@@ -103,6 +104,9 @@ zero-shot. What does transfer is the interface and the training recipe.
 7. **Shortlist/tournament for high cardinality**: measured, 33-tool tournament 0.8235 against 0.1529
    single-pass, no embedder needed (2 passes for 33 labels). This is the mechanism that makes a large
    tool registry usable.
+8. **Description-only tool registration**: a tool with no keywords at all (cellar) was routed 4/4
+   among 33 tools when its one-line description was an option. Rebar's registry needs hand-written
+   keywords for that case.
 
 **Do not take.**
 - The 421M/322M checkpoints or the 0.8B vega reader: 137× Rebar's parameters, ~0.6 s vs ~5 ms CPU, and
@@ -124,25 +128,50 @@ zero-shot. What does transfer is the interface and the training recipe.
   and needs a separate no-answer gate. Not measured locally (no LongMemEval data in this checkout; and
   the shell became unavailable before a run).
 
+## Follow-up: typed head on Rebar's own hidden states (measured)
+
+Pre-registration in `/data/agent-work/laya-rebar-head/PREREG.md`, written before the run and not
+committed to Rebar. Frozen `rebar-intent-v3d.pt` (3,079,826 params), 188 battery rows, 5 folds
+grouped by (tool, action, check) / precision text, 40 epochs fixed, no test-fold early stopping.
+Head: 2 transformer layers at 128-d over the cached sequence, shared marker scorer for 6-tool choice
+and a 2-slot refusal question, act/abstain head over pooled state + choice features; RLCD proper
+reward + soft CE. **422,339 head params, 0.93 ms head, 21.9 ms encoder (101 bytes) → ~22.8 ms/turn.**
+
+| | pre-registered gate | result |
+|---|---|---|
+| 6-tool top-1 | GO ≥ 0.95, KILL ≤ 0.85 | **0.7000** pooled; per fold 0.333 / 0.867 / 0.344 / 0.750 / 0.912 (mean 0.6411 ± 0.2527) |
+| precision-none (act or noul) | GO ≥ 0.90, KILL ≤ 0.70 | **0.3889** pooled; per fold 0 / 1.0 / 0 / 0.25 / 0.667 |
+| latency | ≤ 50 ms | **~22.8 ms, passes** |
+
+Verdict: **KILL on accuracy, pass on latency** (stay, do not ship). Diagnostics: a ridge probe on
+mean-pooled Rebar states under the same grouped folds scores **0.5053** accuracy / 0.3619 macro recall,
+so the 0.70 head is already above a linear readout; a CE-only ablation of the same head scores
+**0.7471** top-1 / 0.6667 precision-none, so the RLCD term is not the limiting factor. With 188 rows
+(18 must-refuse) and a frozen 3.08M encoder, the representation and the data are the limit, not the
+head. Reference: Laya zero-shot 0.835 / 0.459 / 0.056, Rebar routing 0.994 / 1.000.
+
 ## Open / blocked
 
 - **vega path not run.** Needs `vegaml>=0.20.8` plus the Qwen3.5-0.8B reader (~1.6 GB). It is also a
   frozen 0.8B LLM, so it does not fit Rebar's budget. Minimal runnable experiment: install vegaml,
   `laya.Agent(vegaml=True)`, one decision, report latency and RSS.
 - **Multilingual checkpoint not downloaded**, so 322M is unverified.
-- **No fine-tuning run.** CPU-only and 421M make it slow; the recipe is the takeaway, not the checkpoint.
-- **Unseen-tool test written but not run** (`exp/exp_unseen_tool.py`): four cellar sentences, cellar as
-  a description-only option among 6 and among 33 tools. Blocked by the shell failure below.
-- **Shell tool failure.** From ~19:10 the `bash` tool returns `UNKNOWN: unknown error, write` for every
-  command, while read/write and already-running jobs keep working. This blocked the last experiment;
-  it is a host/tool issue, not a Laya result.
+- **No Laya fine-tuning run.** CPU-only and 421M make it slow; the recipe is the takeaway, not the checkpoint.
+- **Unseen-tool test** (`exp/exp_unseen_tool.py`): cellar as a description-only option was picked
+  4/4 among 6 tools and 4/4 among all 33, and 0/4 when absent. So a new tool can be routed from its
+  description alone, which is the case Rebar's keyword vocabulary cannot cover without editing the
+  entry. It does not rescue selection among existing tools (33-tool battery 0.1529).
+- **Shell tool failure (resolved).** From ~19:10 to ~19:20 the `bash` tool returned
+  `UNKNOWN: unknown error, write` for every command while read/write and running jobs kept working.
+  It cleared without intervention; the unseen-tool and head runs happened after it.
 
 ## Next runnable experiment
 
-Implement the head inside Rebar: cache `model(v2/v6)` hidden states for the 188 battery texts, add the
-marker scorer + act head (~0.5M), and train with the RLCD proper reward under grouped CV. Success gate:
-6-tool top-1 ≥ 0.95 and precision-none ≥ 0.90 at ≤ 50 ms/turn on CPU; compare against Rebar's 0.994/1.000
-routing and Laya's 0.835/0.459/0.153. Estimated 1-2 h CPU.
+The head experiment is done and killed on accuracy. The next question is whether the limit is the
+representation or the 188 rows: re-run the same grouped-CV head with (a) hidden states from earlier
+Rebar layers (the final normed state may be too task-specific), and (b) 5-10x more labelled rows from
+Rebar's existing batteries. Gate stays 0.95 top-1 / 0.90 precision-none; if neither moves past 0.85,
+the frozen 3.08M encoder is the limit and the decision interface should wait for a larger Rebar.
 
 ## Artifacts
 
