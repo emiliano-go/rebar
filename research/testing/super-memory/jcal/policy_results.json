@@ -1,0 +1,118 @@
+{
+ "paired": {
+  "None": {
+   "tau": null,
+   "n": 113,
+   "committed": 44,
+   "coverage": 0.3893805309734513,
+   "committed_precision": 0.9772727272727273,
+   "committed_precision_wilson": [
+    0.8819229030178671,
+    0.9959767479399467
+   ],
+   "escalated": 69,
+   "escalation_cost": 0.6106194690265486,
+   "realised_accuracy": 0.5221238938053098,
+   "realised_accuracy_wilson": [
+    0.430821575275685,
+    0.6119714542744941
+   ]
+  },
+  "0.2": {
+   "tau": 0.2,
+   "n": 113,
+   "committed": 62,
+   "coverage": 0.5486725663716814,
+   "committed_precision": 0.8709677419354839,
+   "committed_precision_wilson": [
+    0.7655067270982636,
+    0.9331412194071697
+   ],
+   "escalated": 51,
+   "escalation_cost": 0.45132743362831856,
+   "realised_accuracy": 0.5221238938053098,
+   "realised_accuracy_wilson": [
+    0.430821575275685,
+    0.6119714542744941
+   ]
+  },
+  "0.5": {
+   "tau": 0.5,
+   "n": 113,
+   "committed": 50,
+   "coverage": 0.4424778761061947,
+   "committed_precision": 0.94,
+   "committed_precision_wilson": [
+    0.8378290831116182,
+    0.9793850296510261
+   ],
+   "escalated": 63,
+   "escalation_cost": 0.5575221238938053,
+   "realised_accuracy": 0.5221238938053098,
+   "realised_accuracy_wilson": [
+    0.430821575275685,
+    0.6119714542744941
+   ]
+  },
+  "0.7": {
+   "tau": 0.7,
+   "n": 113,
+   "committed": 46,
+   "coverage": 0.40707964601769914,
+   "committed_precision": 0.9782608695652174,
+   "committed_precision_wilson": [
+    0.8866470547848865,
+    0.9961521457419498
+   ],
+   "escalated": 67,
+   "escalation_cost": 0.5929203539823009,
+   "realised_accuracy": 0.5221238938053098,
+   "realised_accuracy_wilson": [
+    0.430821575275685,
+    0.6119714542744941
+   ]
+  }
+ },
+ "projected": {
+  "sem-final.json": {
+   "n": 470,
+   "local_yes": 168,
+   "None": {
+    "escalated": 302,
+    "cost": 0.6425531914893617
+   },
+   "0.2": {
+    "escalated": 237,
+    "cost": 0.5042553191489362
+   },
+   "0.5": {
+    "escalated": 285,
+    "cost": 0.6063829787234043
+   },
+   "0.7": {
+    "escalated": 300,
+    "cost": 0.6382978723404256
+   }
+  },
+  "qa_bench_main_full_local.json": {
+   "n": 470,
+   "local_yes": 149,
+   "None": {
+    "escalated": 321,
+    "cost": 0.6829787234042554
+   },
+   "0.2": {
+    "escalated": 255,
+    "cost": 0.5425531914893617
+   },
+   "0.5": {
+    "escalated": 303,
+    "cost": 0.6446808510638298
+   },
+   "0.7": {
+    "escalated": 318,
+    "cost": 0.676595744680851
+   }
+  }
+ }
+}
