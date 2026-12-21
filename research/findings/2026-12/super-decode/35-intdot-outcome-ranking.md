@@ -26,3 +26,7 @@ The integer-dot direction's expected value is dominated by outcome 1: even a per
 
 ## Residual
 Analytic. The larger test decides; this finding fixes the interpretation of each result in advance.
+
+## Realized outcome (cycle 45)
+
+The e2e result is 0.40x, below the 1.2x stop line: per the pre-committed ranking, integer-dot stays a kernel-only artifact and the program's effort returns to the kernel path with a different representation. The best exact-parity kernel is YMM16 at 3.45x (1t) / 1.82x (8t); the fast 8-bit path is not exact.

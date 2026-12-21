@@ -444,3 +444,24 @@ From the measured loop: 2,680 rows/s at 48.3 rows/step -> **step = 18.0 ms**. Th
 - Step counters fired the pre-registered rule: **KERNEL-BOUND** - kernel p50 share 97.0-98.5%, Python 1.1-1.8%, unattributed 0.3-0.8%. My segment predictions (Python >=3 ms, KV >=2 ms) were falsified.
 - Rows/step 14.6/33.6/54.0; rows/s 1,046-1,240 / 1,704-1,816 / 1,812-1,889; 110 tests pass, parity 8/8.
 - Focus is now the kernel path only: integer-dot (pending 2153ca56), precision/layout. 20 fresh arXiv papers ingested for cycle 44 (papers-read.md); Lean admission invariant checked headless (Admission.lean, exit 0).
+
+
+---
+
+# Cycle 45: kernel-path validation (no serving/attention)
+
+- 20 fresh arXiv papers ingested (CPU kernels/quantization): relevant reads 2612.25365 (ternary hardware support in CPUs), 2612.12029 (KV cache for on-CPU serving), 2612.09186 (bit flips across quantization/kernels), 2612.13627 (Blaze portable ML compilation).
+- Lean `KernelMath.lean` checked headless (`lean`, exit 0): the zero-point identity `sum (x-128)*w = sum x*w - 128*sum w` is exact; and for centered activations |x|<=128 and weights |w|<=127 a product pair is at most 32,512, leaving 255 of i16 headroom, so `vpmaddubsw` cannot saturate.
+- Kernel path only; integer-dot larger test still pending (2153ca56).
+
+
+---
+
+# Cycle 45 kernel results (intdot)
+
+- L2 counters supported on 5800X and the L2 bar passes: 5.10% demand miss for intdot (f32 6.99%, f16 2.75%).
+- Integrated intdot is **0.40x f32 e2e at 1t** -> pre-registered kill (<1.5x) fires. Cause: 4.9x instructions/epilogue/scalar tail, not memory.
+- Exact-parity kernel variants at 1t: YMM8 3.33x, YMM16 3.45x, XMM4 3.19x; at 8t: 1.95x/1.82x/1.59x. Tile 8 vs 16 +4%.
+- Quality: weight-only KL 0.00040 (16/16); 8-bit maddubs saturates (0.054, 13/16); exact scalar 0.00131 (16/16); 7-bit fast 0.00695 (15/16).
+- Lean `KernelMath.lean` (exit 0) explains the saturation: the pair bound holds only for centered activations; raw u8 violates its hypothesis.
+- Epilogue rescue is assessed as unlikely to clear 1.5x; the kill stands unless a 16-row epilogue probe shows >=2x over the current integrated path.
