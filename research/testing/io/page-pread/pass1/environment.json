@@ -1,0 +1,67 @@
+{
+  "cpu_count": 16,
+  "data_file_created": false,
+  "data_meta": {
+    "block": 4096,
+    "mask": 11400714819323198485,
+    "seed": 20261221,
+    "size": 1073741824,
+    "version": 1
+  },
+  "date": "2026-12-21T04:39:25-0300",
+  "file_size": 1073741824,
+  "host": "equinox",
+  "kernel": "7.3.5-arch1-1",
+  "machine": "x86_64",
+  "mounts": [
+    "/dev/mapper/root /home btrfs rw,relatime,compress=zstd:3,ssd,space_cache=v2,subvolid=257,subvol=/@home 0 0",
+    "/dev/mapper/nvme_data /data btrfs rw,noatime,compress=zstd:3,ssd,space_cache=v2,subvolid=256,subvol=/@data 0 0"
+  ],
+  "page_size": 4096,
+  "path": "/data/agent-work/tmp/page-pread-data-1GiB.bin",
+  "python": "3.14.10",
+  "scratch_dir": "/data/agent-work/tmp",
+  "statvfs_bsize": 4096,
+  "sysfs": {
+    "dm-0": {
+      "logical_block_size": "512",
+      "minimum_io_size": "512",
+      "nr_requests": "unavailable: [Errno 2] No such file or directory: '/sys/block/dm-0/queue/nr_requests'",
+      "optimal_io_size": "0",
+      "physical_block_size": "512",
+      "rotational": "0"
+    },
+    "dm-1": {
+      "logical_block_size": "512",
+      "minimum_io_size": "512",
+      "nr_requests": "unavailable: [Errno 2] No such file or directory: '/sys/block/dm-1/queue/nr_requests'",
+      "optimal_io_size": "0",
+      "physical_block_size": "512",
+      "rotational": "0"
+    },
+    "nvme0n1": {
+      "logical_block_size": "512",
+      "minimum_io_size": "512",
+      "nr_requests": "1023",
+      "optimal_io_size": "0",
+      "physical_block_size": "512",
+      "rotational": "0"
+    },
+    "nvme1n1": {
+      "logical_block_size": "512",
+      "minimum_io_size": "512",
+      "nr_requests": "1023",
+      "optimal_io_size": "0",
+      "physical_block_size": "512",
+      "rotational": "0"
+    },
+    "zram0": {
+      "logical_block_size": "4096",
+      "minimum_io_size": "4096",
+      "nr_requests": "unavailable: [Errno 2] No such file or directory: '/sys/block/zram0/queue/nr_requests'",
+      "optimal_io_size": "4096",
+      "physical_block_size": "4096",
+      "rotational": "0"
+    }
+  }
+}
