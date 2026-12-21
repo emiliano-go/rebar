@@ -1,5 +1,7 @@
 # Second-moment attention: exact capacity, whitening, and what it costs
 
+> **Update 2026-12-21 (dedicated 3.08M-arm whitening test, external to this worktree):** M1 is **killed**. Matched 1k-step arms, 3 seeds: base CE 1.5152 / BPB 2.1860 / PPL 4.55; base + temperature 1.5145 / 2.1849 / 4.547; whitened 1.9122 / 2.7588 / 6.768; whitened + temperature 1.8672 / 2.6939 / 6.470. Primary contrast whitened+temperature vs base+temperature: **-23.3%, mean +0.3570 nats, sd 0.0176**. The zero-shot -5.2% reported above is score-scale recalibration: the best global temperature on whitened scores (-0.4888) beats the matched whitening+temperature variant (-0.4507), and the whitening direction alone is -0.0285. Measured capacity interference is 1.71x, not 16x. Lean/parity checks exit 0. M2 remains open: trained A = 2.43-2.59 (the A < 1.5 clause is not triggered) and the needle test was not run.
+
 Date: 2026-12-21. Arm: Rebar intent 3.08M byte model (`rebar-intent-v3d.pt`, d128/8L/4H/hd32,
 window 128+sinks+carry). CPU-only probes, no training. Branch `research/math-transformers`.
 

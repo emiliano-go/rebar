@@ -115,4 +115,24 @@ theorem orthant_feature_tendsto_one (x c : ℝ) :
   have h2 := Real.continuous_exp.continuousAt.tendsto.comp h
   simpa [Function.comp_def] using h2
 
+
+
+/-- Common-scale version of the bandwidth limit: if every feature dimension
+has bandwidth `t * g_r`, the feature product tends to one as `t -> 0`. -/
+theorem orthant_common_scale_tendsto_one {d : ℕ} (g : Fin d → ℝ) :
+    Filter.Tendsto (fun t : ℝ => Real.exp (t * ∑ a, g a)) (nhds 0) (nhds 1) := by
+  have h := orthant_feature_tendsto_one (∑ a, g a) 0
+  simpa using h
+
+/-- At zero bandwidth the normalised orthant kernel is the all-ones matrix,
+which has rank at most one: it can store at most one association. -/
+theorem rank_one_kernel_le {N : ℕ} :
+    (Matrix.of (fun (_ _ : Fin N) => (1 : ℝ))).rank ≤ 1 := by
+  have h : Matrix.of (fun (_ _ : Fin N) => (1 : ℝ))
+      = Matrix.vecMulVec (fun _ => (1 : ℝ)) (fun _ => (1 : ℝ)) := by
+    ext i j
+    simp [Matrix.vecMulVec]
+  rw [h]
+  exact Matrix.rank_vecMulVec_le _ _
+
 end MathTransformerProofs
