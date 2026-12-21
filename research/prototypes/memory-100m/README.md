@@ -14,6 +14,11 @@ python eval_recall.py --ckpt results/ckpt_both_s0.pt --inject 1 --n 20
 
 ## Limitations / known bugs
 
+- **Inert PLE table (found 21/12/26):** the per-order hashed `self.ple` tables are
+  allocated and counted but never read by `memory()`; randomizing them leaves the logits
+  bit-identical (max diff 0.0). The arm is a table-inert gated embedding-memory, not
+  N-gram PLE. The allocation is kept only so old checkpoints load; scaling is closed.
+
 - **Hash-order bug (fixed):** `ngram_keys` originally hashed the preceding bytes in
   reverse order while `NgramTable.key` hashed them forward, so the pointer-copy path
   read hash collisions instead of the stored continuations. Every result before the fix
