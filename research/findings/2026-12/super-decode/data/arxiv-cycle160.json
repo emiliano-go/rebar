@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.30355",
+  "title": "Native Sparse DeltaNet: Scaling Recurrent State via Hardware-Aligned Paging",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30145",
+  "title": "NuFormer 2.0: The next generation of finance foundation models",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.28739",
+  "title": "FastRebase: Online Low-Rank State Compression for Linear-Attention Decoding",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28608",
+  "title": "How Hybrid Language Models Use Attention and Recurrent State for In-Context Memory",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.23679",
+  "title": "CoPI: Efficient Near-State Replay for Speculative Decoding with Linear Attention",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.22625",
+  "title": "BCA: Bidirectional Causal Attention",
+  "published": "2026-12-14"
+ },
+ {
+  "id": "2612.22274",
+  "title": "Tight VC-Dimension Bounds for Delta Linear Attention",
+  "published": "2026-12-14"
+ },
+ {
+  "id": "2612.20491",
+  "title": "MORE-MoE: Memory-Optimized Route Expansion for Collaborative MoE Inference at the Edge",
+  "published": "2026-12-13"
+ },
+ {
+  "id": "2612.18111",
+  "title": "Gordian: Cutting the Knot to Upcycle Transformers into Position-Free Long-Context Hybrids",
+  "published": "2026-12-11"
+ },
+ {
+  "id": "2612.17856",
+  "title": "Qwen4-35B-A3B on One H100: A Deployment-Centric Analysis of a Hybrid Linear/Sparse-Attention Mixture-of-Experts Model",
+  "published": "2026-12-11"
+ },
+ {
+  "id": "2612.14177",
+  "title": "Flash-GDN2 (Part 1): Fast and Spectrally Bounded Gated DeltaNet-2 on Blackwell",
+  "published": "2026-12-09"
+ },
+ {
+  "id": "2612.13987",
+  "title": "Learning to Route with Fuzzy Radial Sets for Text-Guided Segmentation",
+  "published": "2026-12-08"
+ },
+ {
+  "id": "2612.12960",
+  "title": "Architecture-aware Kimi Delta Attention Inference on AMX CPUs",
+  "published": "2026-12-08"
+ },
+ {
+  "id": "2612.12939",
+  "title": "Beyond the Calibration Window: Memory-Length-Aware State Pruning for Linear Attention",
+  "published": "2026-12-08"
+ },
+ {
+  "id": "2612.06276",
+  "title": "Not Every Token Deserves Softmax",
+  "published": "2026-12-03"
+ },
+ {
+  "id": "2612.05871",
+  "title": "GenesisPi: Bidirectional Attention and Multi-Teacher Distillation for Embodied Spatial Reasoning",
+  "published": "2026-12-03"
+ },
+ {
+  "id": "2612.06379",
+  "title": "Interpretability Needs Four Levels: Recognition, Behavior, Decision, and Prediction",
+  "published": "2026-12-03"
+ },
+ {
+  "id": "2611.38402",
+  "title": "Direct access attention: associative recall at a fraction of the compute of softmax, linear attention and state-space models",
+  "published": "2026-11-28"
+ },
+ {
+  "id": "2611.37711",
+  "title": "SANA-Video 2.5: Scaling Hybrid Linear Attention for Efficient Audio-Video Generation",
+  "published": "2026-11-27"
+ },
+ {
+  "id": "2611.37166",
+  "title": "Pacemaker: Keeping Training Fed in Long-Horizon Agentic RL via Progress-Driven Training-Rollout Co-Orchestration",
+  "published": "2026-11-27"
+ }
+]
