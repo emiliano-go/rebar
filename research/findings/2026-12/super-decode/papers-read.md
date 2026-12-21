@@ -3305,3 +3305,31 @@ Query: cs.LG warmup. IDs and titles; abstracts in `data/arxiv-cycle117.json`.
 | 2610.17285 | 2026-10-12 | Which Geometry on Which Layer? Measured Sign-Spectral Assignment in Mixed-Optimizer Training |
 | 2610.16518 | 2026-10-12 | Asymptotic Risk of Learning-Rate Schedules for Least-Squares Regression with Discretely Distributed Features |
 | 2610.11146 | 2026-10-08 | What Transfers from Training-Only Priors? Separating Knowledge, Ordinal Targets, and Optimization |
+
+
+## Cycle 118 fresh ingestion (20 recent, 0 background)
+
+Query: cs.LG learning rate schedule. IDs and titles; abstracts in `data/arxiv-cycle118.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.02713 | 2026-12-01 | Attention to Quantiles: Statistical Theory for Regularized SGD |
+| 2612.01449 | 2026-12-01 | On fast hyperparameter transfer across width and training horizon |
+| 2611.30467 | 2026-11-23 | SGD Selects Initialization-Dependent Representation in Overparameterized ReLU Networks |
+| 2611.21596 | 2026-11-16 | SADL: On the Demand-Supply Geometry of Representation Collapse |
+| 2611.16560 | 2026-11-12 | When and How SignSGD Outperforms SGD: A Functional Scaling Law Perspective |
+| 2611.11457 | 2026-11-08 | MOMENT-DP: Momentum Aware Evaluation of Correlated Noise for Differentially Private Training |
+| 2611.05191 | 2026-11-03 | Stepsize modulation for cross entropy from local quadratic optimization |
+| 2611.01929 | 2026-11-01 | Watch Your Step: Adam's Margin Maximization Bias Depends on the Learning Rate Schedule |
+| 2610.41074 | 2026-10-29 | Where, When, and How Many Bits? Scaling Laws for SGD with Stochastic Rounding |
+| 2610.40362 | 2026-10-29 | Your LR Schedule May Not Be Principled: Effective Learning Rate Scheduling in Weight-Normalized Training |
+| 2610.35280 | 2026-10-26 | Self-Supervised Pretraining for PHM: What Transfers, What Does Not, and What Federating It Costs |
+| 2610.33826 | 2026-10-24 | Reactive Optimizers |
+| 2610.31551 | 2026-10-22 | Fine-Grained Analysis of Catastrophic Forgetting in Continual Learning via Algorithmic Stability |
+| 2610.29348 | 2026-10-21 | Data Schedules and Learning Rate Schedules Should Be Designed Together |
+| 2610.28072 | 2026-10-20 | MuPACE: Learning to Pace Muon for LoRA Fine-Tuning |
+| 2610.16518 | 2026-10-12 | Asymptotic Risk of Learning-Rate Schedules for Least-Squares Regression with Discretely Distributed Features |
+| 2610.03983 | 2026-10-02 | $\tilde{O}(\sqrt{T})$ Regret and Polylogarithmic Constraint Violation for COCO |
+| 2610.00446 | 2026-09-30 | Exact information accounting for SGD methods |
+| 2609.37169 | 2026-09-29 | Trajectory Soup: Pushing the Compute-Scaling Frontier of LLM Mid-training via Diverse Trajectories |
+| 2609.34915 | 2026-09-28 | Muon Sublates the Edge of Stability in LLM Pretraining: What Persists and What Changes |
