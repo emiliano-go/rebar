@@ -1480,3 +1480,13 @@ Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 refe
 - Decomposition of the 0.2575 total decay gain: ~0.097 (38%) is schedule shape at equal average LR; ~0.16 is the lower average LR. So LR decay is not merely "less LR", but most of its gain is.
 - CONDITIONAL on this MLP/corpus, as all training results here.
 - Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 132: LR-shape horizon test at 4,800 steps (running)
+
+- dense_cos vs dense_half, 7 seeds, 4,800 steps; launched pid 587876 (lr-shape-long.json, lr-shape-long.log). Commands: py_compile exit 0; nohup launch.
+- Pre-registered: the shape effect is a horizon artifact if the dense_cos minus dense_half gap at 4,800 steps is <0.05 (the 2,400-step gap was 0.0970); it is not an artifact if the gap stays >=0.05.
+- Fresh ingestion: 20 recent papers recorded. Citation follow: citation follow failed.
+- No duplicate job.

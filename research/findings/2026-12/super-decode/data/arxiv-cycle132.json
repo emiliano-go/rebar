@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.31170",
+  "title": "Easy Scaling with Batched Transformers",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29311",
+  "title": "ReAdam: Reformulating Adam for Low-bit Quantization",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28764",
+  "title": "Order-Invariant Online Learning Forces an Exponential Family",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.27731",
+  "title": "Why can SGD prefer flatter minima? A pedagogical toy model",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.26136",
+  "title": "Distribution-free learning by ordinary SGD can require superpolynomial dimension in fixed features",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.25545",
+  "title": "Count the Books, Not the Words: Scaling Laws for Neural PDE Surrogates in Physics",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.24452",
+  "title": "Coupled Weight Decay Inflates Forgetting in Continual Learning",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.24288",
+  "title": "Frozen FjORD: Faster Federated Learning via Staged Frozen Ordered Dropout",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.23664",
+  "title": "InDIM: Compact Encoders for Indian Languages",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.23272",
+  "title": "Faster or Better? What a Fixed Geometry Input Buys Neural Surrogates",
+  "published": "2026-12-14"
+ },
+ {
+  "id": "2612.22083",
+  "title": "Can an Optimizer Agent Replace a Learning-Rate Sweep? A Diagnostic Study of Agent-in-the-Loop Optimization for VLA Post-Training",
+  "published": "2026-12-14"
+ },
+ {
+  "id": "2612.21726",
+  "title": "On Learning Rates and Convergence of Muon via Integral Quadratic Constraints",
+  "published": "2026-12-14"
+ },
+ {
+  "id": "2612.21267",
+  "title": "Drift and Distance: When Is Score Centering Enough in Asynchronous RL?",
+  "published": "2026-12-14"
+ },
+ {
+  "id": "2612.20521",
+  "title": "Marc: Preserving Adaptive Updates with Limited Optimizer State",
+  "published": "2026-12-13"
+ },
+ {
+  "id": "2612.20419",
+  "title": "Conditional Benefits of Pretraining for Seismic Monitoring: A Systematic Evaluation",
+  "published": "2026-12-13"
+ },
+ {
+  "id": "2612.20186",
+  "title": "One Learning Rate, Many Positional Steps: Position-Aware RoPE Preconditioning",
+  "published": "2026-12-12"
+ },
+ {
+  "id": "2612.18878",
+  "title": "Multi-Stream Residuals Carry Their Own Bias",
+  "published": "2026-12-11"
+ },
+ {
+  "id": "2612.17909",
+  "title": "Manifold Recrystallization: Phase Transitions, Geometric Barriers, and Capability Survival in Large Language Models",
+  "published": "2026-12-11"
+ },
+ {
+  "id": "2612.17816",
+  "title": "Answer likelihood and person-specific recall after a training context change",
+  "published": "2026-12-11"
+ },
+ {
+  "id": "2612.17505",
+  "title": "Predicting Neural Network Accuracy from Early Training: Activation-Based Taylor Importance and Input Redundancy",
+  "published": "2026-12-10"
+ }
+]
