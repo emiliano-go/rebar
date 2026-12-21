@@ -142,3 +142,10 @@ Recent-only window kept (2026-06-21 .. 2026-12-21). Six cited works followed fro
 | 2 | 2610.27255 | 2026-10-19 | Is sophistication a panacea? The learning capacity of random feature models for financial forecasting | abstract | learning capacity of random-feature ridge regression |
 | 3 | 2609.15047 | 2026-09-14 | Structured Features Overfit Where Random Features Grok | abstract | structured features overfit where random features grok |
 
+
+## Eighth pass, same day: bandwidth and seeds
+
+Recent-only window kept (2026-06-21 .. 2026-12-21). Two queries (bandwidth + attention, feature dimension + capacity) gave 28 unique recent records (papers-scan28.tsv); 4 cited works followed (citation-follow8.tsv). Semantic Scholar reference graph for 2612.00269 returned 40 references, 14 with arXiv ids (s2-citation-follow8.tsv); the only 2026 one is 2607.11936, the rest are background.
+
+No new full abstracts were read this pass: the 28 records were triaged by title against the bandwidth/feature-dimension question, and the experiment in `matched-state-bandwidth.md` used the already-read KATA, Born and superlinear-capacity papers.
+
