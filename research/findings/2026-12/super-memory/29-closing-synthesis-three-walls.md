@@ -40,3 +40,28 @@ The alternative direction is the true idle-wall-time trace: the confidence-gated
 - One saved run; `contains_gold` is lexical; the n-gram probe's candidate extractor is heuristic and its control is a single shuffle seed.
 - The pool-conditional table is from one run and should be re-measured before being treated as a law.
 - Most decode gains are substitutes inside one bandwidth/KV budget; no serving candidate has been promoted end-to-end.
+
+## Cycle-28 update: typed question conditioning is killed
+
+The pre-registered next direction was question-conditioned conditional memory
+with a shuffled-control margin >= .10 r@10 (kill if margin < .05). I tested the
+typed version: the n-gram pool plus an answer-type filter and a question-verb
+match.
+
+Command: `python3 typed_engram_probe.py`, exit 0, 7.1 s, 500 rows.
+
+| Metric | Value |
+|---|---|
+| r@1 / r@5 / r@10 | .144 / .376 / **.500** |
+| shuffled-content control r@10 (same type filter) | **.498** |
+| margin | **.002** |
+| pre-registered survive (margin >= .10) | false |
+| pre-registered kill (margin < .05) | **true** |
+
+Typing and verb matching raise the absolute number (.428 -> .500) but the
+control rises identically (.430 -> .498). The boosts are not content-
+conditioned; they mostly encode the answer-type prior, which the control keeps.
+Verdict: **killed** for this keying scheme. No larger test is justified. A
+future attempt would need a keying scheme whose shuffled control cannot share
+the signal (e.g., exact entity-attribute slot matching), and it must clear the
+same margin.
