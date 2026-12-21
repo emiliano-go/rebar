@@ -34,6 +34,10 @@ impl State {
             tile_n: 0,
             ptr_keys: Vec::new(),
             ptr_ids: Vec::new(),
+            // The conv-stem history is sized from the loaded graft, which a
+            // bare geometry does not carry; the shipped checkpoint has no
+            // stem. (master's merge of the row stream lost this field.)
+            conv_buf: Vec::new(),
         }
     }
 
