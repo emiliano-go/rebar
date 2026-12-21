@@ -1839,3 +1839,20 @@ READING: the LR-decay direction transfers (cosine > constant) but the magnitude 
 - The robust decode/serving synthesis stands (multi-row 7.0x real loop, kernel T(n), f16 low-concurrency, prefix restore, grammar validity).
 - Fresh ingestion: 8 recent associative-recall/linear-attention papers recorded (data/arxiv-cycle162.json). Citation follow (2612.26350): 20 references, 20 arXiv IDs.
 - No new runnable direction is opened this cycle; none of the scanned work supplies a recall-preserving fixed state that could be tested in this scope.
+
+
+---
+
+# Cycle 163: program output finalized; no open direction
+
+- Final scan: 20 recent byte-level LM papers recorded (data/arxiv-cycle163.json); citation follow (2612.26350): 20 references, 20 arXiv IDs.
+- No genuinely new capability from the scan is runnable in this scope without a product-code change or a training mandate, so no new direction is opened and no design-only filler is added.
+
+**Program output (measured, durable):**
+- Multi-row serving: 384 -> 2,680 rows/s (7.0x), rows/step 48.3, p99 13.96 s -> 1.91 s; mixed 6.8x; API 1.95x with 32/32 identical; parity 0 flips in 2,048.
+- Kernel row curve: 4.18 / 5.96 / 10.10 / 22.32 ms at 16/32/64/128 rows (peak 64, quadratic fit ~69).
+- f16: 2.45x at 1 thread, 3.0-3.5x decode per-band, 0.89-0.91x prefill, 0.71x saturation with multi-row.
+- Prefix restore 1,991-5,363x cheaper than prefill; tenant isolation 4.76x bytes.
+- Conditional training result: LR decay (3.2912 at 2,400; 3.4405 at 4,800; shape ~20-38% of the gain), weakly reproduced elsewhere (+0.0501 on a realistic tiny transformer).
+
+**No open direction.** Every other tested mechanism is falsified or unmeasured-by-blocker; reopening requires a new capability from outside this worktree.

@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.30986",
+  "title": "Automatic Transliteration of Aljamiado (Spanish Ajami) Historical Documents",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.28536",
+  "title": "Copying Verbatim Is Not Trivial: Token Misalignment in Substring-Constrained Decoding",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.03368",
+  "title": "Fewer Tokens Are Not Enough: A Devanagari Tokenizer with Protected Letter Units, Tested at the Model Level",
+  "published": "2026-12-02"
+ },
+ {
+  "id": "2611.27064",
+  "title": "Dynamic Token Merging for Efficient Vision-Language Models",
+  "published": "2026-11-20"
+ },
+ {
+  "id": "2611.14459",
+  "title": "When does text encoding matter for language modeling?",
+  "published": "2026-11-10"
+ },
+ {
+  "id": "2611.13137",
+  "title": "Byzantine-Robust Muon: Resilient Momentum Orthogonalization for Distributed Learning",
+  "published": "2026-11-09"
+ },
+ {
+  "id": "2611.10209",
+  "title": "Compact Greek Language Models from Scratch: Pretraining 500M- and 1B-Parameter Decoder-Only Transformers",
+  "published": "2026-11-06"
+ },
+ {
+  "id": "2611.06170",
+  "title": "AssameseLM-E2B: An Open-Weight Assamese Language Model for Efficient Consumer-Grade Deployment",
+  "published": "2026-11-04"
+ },
+ {
+  "id": "2611.05255",
+  "title": "Going Deeper With Memories",
+  "published": "2026-11-03"
+ },
+ {
+  "id": "2610.38855",
+  "title": "Semantic-Assisted Joint Channel Estimation and Symbol Detection for MU-MIMO Systems",
+  "published": "2026-10-28"
+ },
+ {
+  "id": "2610.34729",
+  "title": "Semantic SCL Decoding for Polar Codes",
+  "published": "2026-10-26"
+ },
+ {
+  "id": "2610.22906",
+  "title": "FederatedBytes: Tokenizer-Free, Byte-Level Small Language Models for Efficient Multimodal Federated Learning",
+  "published": "2026-10-16"
+ },
+ {
+  "id": "2610.22529",
+  "title": "Pearl-Chat: Engineering a native Luganda language model from first principles in JAX and Flax NNX",
+  "published": "2026-10-15"
+ },
+ {
+  "id": "2610.22071",
+  "title": "The Right Byte First: How UTF-16 Helps Multilingual Boundary Prediction",
+  "published": "2026-10-15"
+ },
+ {
+  "id": "2610.20586",
+  "title": "Continuum Attention",
+  "published": "2026-10-14"
+ },
+ {
+  "id": "2610.14427",
+  "title": "ByteMark: A Unified Byte-Level Watermark for Detection Across Language Models",
+  "published": "2026-10-10"
+ },
+ {
+  "id": "2610.13134",
+  "title": "Neurograf v1: An End-to-End Romanian-First Language Model Family",
+  "published": "2026-10-09"
+ },
+ {
+  "id": "2610.12806",
+  "title": "Trainable Quantum-Native Language Models: Dissipative Memory, Capacity Limits, and Hardware Validation",
+  "published": "2026-10-08"
+ },
+ {
+  "id": "2610.33017",
+  "title": "AdaptTok-Indic: Script-Aware Adaptive Tokenization for Indic Languages",
+  "published": "2026-10-08"
+ },
+ {
+  "id": "2610.11790",
+  "title": "Easy to anticipate, hard to compute: boundary dependence finds the computed outputs that entropy patching misses",
+  "published": "2026-10-08"
+ }
+]
