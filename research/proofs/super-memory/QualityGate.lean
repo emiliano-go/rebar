@@ -33,3 +33,11 @@ example : ¬ Dominates 21814 9442 16885 9437 := by simp [Dominates]
 example : ¬ Dominates 16885 9437 21814 9442 := by simp [Dominates]
 
 end QualityGate
+
+namespace QualityGate
+
+/-- Cycle 20: pair-conditioned residual (KL 27990, top-1 9365) is dominated by
+    plain top-1 (KL 16885, top-1 9437): worse on both axes. -/
+example : Dominates 16885 9437 27990 9365 := by simp [Dominates]
+
+end QualityGate

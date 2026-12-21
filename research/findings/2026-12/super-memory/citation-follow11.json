@@ -1,0 +1,182 @@
+[
+ {
+  "seed": "2610.20353",
+  "id": "2608.30564",
+  "title": "Q-Strata: Hierarchical Bit Allocation for Mixed-Precision Quantization of Mixture-of-Experts LLMs",
+  "date": "2026-08-31"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2607.07964",
+  "title": "KronQ: LLM Quantization via Kronecker-Factored Hessian",
+  "date": "2026-07-08"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2606.04980",
+  "title": "AlphaQ: Calibration-Free Bit Allocation for Mixture-of-Experts Quantization",
+  "date": "2026-06-03"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2606.19348",
+  "title": "DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence",
+  "date": "2026-04-26"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2604.18556",
+  "title": "GSQ: Highly-Accurate Low-Precision Scalar Quantization for LLMs via Gumbel-Softmax Sampling",
+  "date": "2026-04-20"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2604.13806",
+  "title": "Robust Ultra Low-Bit Post-Training Quantization via Stable Diagonal Curvature Estimate",
+  "date": "2026-04-15"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2509.15455",
+  "title": "CoopQ: Cooperative Game Inspired Layerwise Mixed Precision Quantization for LLMs",
+  "date": "2025-09-18"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2508.02322",
+  "title": "CAMERA: Multi-Matrix Joint Compression for MoE Models via Micro-Expert Redundancy Analysis",
+  "date": "2025-08-04"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2505.23281",
+  "title": "MathArena: Evaluating LLMs on Uncontaminated Math Competitions",
+  "date": "2025-05-29"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2505.07004",
+  "title": "GuidedQuant: Large Language Model Quantization via Exploiting End Loss Guidance",
+  "date": "2025-05-11"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2505.05799",
+  "title": "MxMoE: Mixed-precision Quantization for MoE with Accuracy and Performance Co-Design",
+  "date": "2025-05-09"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2505.03804",
+  "title": "MoEQuant: Enhancing Quantization for Mixture-of-Experts Large Language Models via Expert-Balanced Sampling and Affinity Guidance",
+  "date": "2025-05-02"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2410.17170",
+  "title": "Self-calibration for Language Model Quantization and Pruning",
+  "date": "2024-10-22"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2406.08464",
+  "title": "Magpie: Alignment Data Synthesis from Scratch by Prompting Aligned LLMs with Nothing",
+  "date": "2024-06-12"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2405.04434",
+  "title": "DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model",
+  "date": "2024-05-07"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2403.07974",
+  "title": "LiveCodeBench: Holistic and Contamination Free Evaluation of Large Language Models for Code",
+  "date": "2024-03-12"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2402.04396",
+  "title": "QuIP#: Even Better LLM Quantization with Hadamard Incoherence and Lattice Codebooks",
+  "date": "2024-02-06"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2401.06118",
+  "title": "Extreme Compression of Large Language Models via Additive Quantization",
+  "date": "2024-01-11"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2311.12022",
+  "title": "GPQA: A Graduate-Level Google-Proof Q&A Benchmark",
+  "date": "2023-11-20"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2311.09755",
+  "title": "On the Impact of Calibration Data in Post-training Quantization and Pruning",
+  "date": "2023-11-16"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2306.00978",
+  "title": "AWQ: Activation-aware Weight Quantization for On-Device LLM Compression and Acceleration",
+  "date": "2023-06-01"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2305.14233",
+  "title": "Enhancing Chat Language Models by Scaling High-quality Instructional Conversations",
+  "date": "2023-05-23"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2210.17323",
+  "title": "GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers",
+  "date": "2022-10-31"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2209.14567",
+  "title": "Maximum likelihood estimation of the Weibull distribution with reduced bias",
+  "date": "2022-09-29"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2109.07958",
+  "title": "TruthfulQA: Measuring How Models Mimic Human Falsehoods",
+  "date": "2021-09-08"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2102.05426",
+  "title": "BRECQ: Pushing the Limit of Post-Training Quantization by Block Reconstruction",
+  "date": "2021-02-10"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "1911.08731",
+  "title": "Distributionally Robust Neural Networks for Group Shifts: On the Importance of Regularization for Worst-Case Generalization",
+  "date": "2019-11-20"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "1805.04833",
+  "title": "Hierarchical Neural Story Generation",
+  "date": "2018-05-01"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "1609.07843",
+  "title": "Pointer Sentinel Mixture Models",
+  "date": "2016-09-26"
+ },
+ {
+  "seed": "2610.20353",
+  "id": "2106.01946",
+  "title": "Convex Optimization",
+  "date": "2010-02-01"
+ }
+]

@@ -959,3 +959,43 @@ The residual is not linearly recoverable: the correction is worse in KL and only
 
 - One ridge fit, one arm, one residual feature; a KL-fitted or router-conditioned residual is a new mechanism.
 - Shared host; quality is deterministic, speed is not used for the verdict.
+
+---
+
+# Cycle 20 - router-conditioned residual: dominated, residual cluster closed
+
+Date 2026-12-21.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan11.py`, exit 0: 26 new records, all submitted 2026-06-21..2026-12-21 (conditional computation, MoE gating, expert routing, certified views) in `fresh-ingest11.json`.
+- `python3 follow_refs11.py`, exit 0: 30 references from mixed-precision MoE (2610.20353); 2 recent (`citation-follow11.json`).
+
+## Measured: pair-conditioned residual
+
+Mechanism: top-1 expert plus a separate ridge residual map for each routed expert pair. Pre-registered: KL <= .005 and pool <= 1.1x top-1.
+
+Command: `pool_elision_grouped.py --sections quality,speed --threads 1 --out .../pool-elision-router-erc`, exit 0.
+
+| Variant | KL | top-1 | pool ms |
+|---|---|---|---|
+| full pool | - | - | 102.889 |
+| top-1 routed expert | .016885 | .9437 | 49.248 |
+| top-1 + global residual | .021814 | .9442 | 50.314 |
+| top-1 + pair-conditioned residual | **.027990** | **.9365** | **64.211** |
+
+Both gates fail: quality .0280 > .005; speed 64.211 > 54.17 (1.1x top-1). Plain top-1 dominates it on both axes.
+
+## Reading
+
+The residual between the full pool and top-1 is not recoverable by any cheap linear correction we tried - global, pair-conditioned, or student - and the pair-conditioned version also costs more than it saves. The residual cluster is **closed**. No mechanism in it approaches the mandatory .001 gate; the best remains top-1 at .0169 (16.9x above).
+
+## Lean
+
+`~/.elan/bin/lean QualityGate.lean`, Lean 4.37.1 core, exit 0. Adds `Dominates 16885 9437 27990 9365` (top-1 dominates the pair-conditioned residual). No Lean GUI.
+
+## Residual
+
+- Pair maps are fitted only for pairs with >= 48 rows; rare pairs get no correction.
+- One ridge strength, one arm, 19 held-out texts.
+- Shared host; quality deterministic, speed not used alone.

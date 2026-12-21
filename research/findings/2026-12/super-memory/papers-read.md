@@ -1391,3 +1391,73 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 1905.07830 | HellaSwag: Can a Machine Really Finish Your Sentence? | 2019-05-01 | C | 2612.12340 |
 | 1808.07042 | CoQA: A Conversational Question Answering Challenge | 2018-08-21 | C | 2612.12340 |
 | 1803.05457 | Think you have Solved Question Answering? Try ARC, the AI2 Reasoning Challenge | 2018-03-14 | C | 2612.12340 |
+
+## Cycle 20 fresh arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+26 new records from recent-only queries on conditional computation/MoE gating plus certified views. Depth **A** = abstract screened.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2612.07101 | One Model Does Not Fit All Attacks: Sparse Expert Specialization for IEEE 802.11 Intrusion Detection | 2026-12-04 | A | https://arxiv.org/abs/2612.07101 |
+| 2612.07431 | On the Limits of Synthetic Compositionality Benchmarks for Morphological Generalization | 2026-12-04 | A | https://arxiv.org/abs/2612.07431 |
+| 2612.03678 | HealthRouter: Routing Each Image to the Right Collection of Expert Models | 2026-12-02 | A | https://arxiv.org/abs/2612.03678 |
+| 2611.40291 | Alpha-Kitten: League Self-Play Beats Open-Source LLMs at a Stochastic Imperfect-Information Card Game | 2026-11-30 | A | https://arxiv.org/abs/2611.40291 |
+| 2611.36385 | Falcon: Fast, Lightweight, and Robust Cascade for Oracle-Efficient Semantic Filtering | 2026-11-26 | A | https://arxiv.org/abs/2611.36385 |
+| 2611.15463 | Right Answers, Inconsistent Evidence: Source-Level Counterfactual Auditing of Large Audio-Language Models | 2026-11-11 | A | https://arxiv.org/abs/2611.15463 |
+| 2611.07464 | FINCOSMOS: An Open-World Evaluation Paradigm for Agents in Finance | 2026-11-05 | A | https://arxiv.org/abs/2611.07464 |
+| 2611.05612 | Whiel: A Neurosymbolic Platform for Certified Relational Program Verification | 2026-11-03 | A | https://arxiv.org/abs/2611.05612 |
+| 2612.11751 | Let the Reranker Read the Judgment: Long Query-Focused Evidence and a Query-Adaptive Mixture of Experts for Legal Retrieval | 2026-11-01 | A | https://arxiv.org/abs/2612.11751 |
+| 2612.27248 | Compile-on-Read or Compile-on-Write? A Hybrid Context Graph for Agentic Retrieval | 2026-10-27 | A | https://arxiv.org/abs/2612.27248 |
+| 2610.37982 | Revision-Bound Evidence Cuts: Authenticated Queries and Contextual Witness Capacity | 2026-10-27 | A | https://arxiv.org/abs/2610.37982 |
+| 2610.37055 | Blindfold: Keeping the Audit Coin Secret from LLM Agents | 2026-10-27 | A | https://arxiv.org/abs/2610.37055 |
+| 2610.31818 | Nested Sparsity for Scalable Pretraining and Continual Learning | 2026-10-22 | A | https://arxiv.org/abs/2610.31818 |
+| 2610.20353 | Beyond Expert Rankings: Contrast Calibration for Mixed-Precision MoE Quantization | 2026-10-14 | A | https://arxiv.org/abs/2610.20353 |
+| 2610.19474 | When Agent Memory Needs to Compute: Evidence Access and Executable Aggregation | 2026-10-14 | A | https://arxiv.org/abs/2610.19474 |
+| 2610.12768 | Semantic Views: Certified Reuse of LLM Labels Across Semantic Queries | 2026-10-08 | A | https://arxiv.org/abs/2610.12768 |
+| 2609.39007 | RouteRec: Behavior-Guided Sparse Routing for Sequential Recommendation | 2026-09-30 | A | https://arxiv.org/abs/2609.39007 |
+| 2609.32456 | Seeing Parts, Reasoning about Worlds: Visual Inference under Partial Observation | 2026-09-26 | A | https://arxiv.org/abs/2609.32456 |
+| 2609.30017 | Canopy: Exploiting Piecewise Smooth Tree Priors for Multi-Fidelity Bandits | 2026-09-24 | A | https://arxiv.org/abs/2609.30017 |
+| 2609.28693 | Progressive Skill Discovery as Access Control for Tool-Using LLM Agents: Structural Governance through Role-Scoped Capability Delivery | 2026-09-23 | A | https://arxiv.org/abs/2609.28693 |
+| 2609.01466 | Parsing the Stream: A Live Trace Model for Long-Horizon Agents and Their Observers | 2026-09-01 | A | https://arxiv.org/abs/2609.01466 |
+| 2608.24763 | MoTE: Mixture of Task Experts for Multi-Task Video Understanding | 2026-08-25 | A | https://arxiv.org/abs/2608.24763 |
+| 2608.21927 | Bi-EZP: LLM-Guided Bilevel Program Evolution for Ensemble Zero-Cost Proxy Discovery | 2026-08-22 | A | https://arxiv.org/abs/2608.21927 |
+| 2608.11181 | How to Verify Probabilistic Consistency of Predictive Models | 2026-08-11 | A | https://arxiv.org/abs/2608.11181 |
+| 2608.09752 | Disentangling Co-Occurring Retinal Pathologies with Saliency-Guided Sparse Expert Routing | 2026-08-10 | A | https://arxiv.org/abs/2608.09752 |
+| 2607.04735 | Identifiability of Relational Queries in Multi-View Pretraining | 2026-07-06 | A | https://arxiv.org/abs/2607.04735 |
+
+### Citation follow from cycle-20 seed (2610.20353 mixed-precision MoE)
+
+30 references via Semantic Scholar; 2 recent, the rest cited background. Depth **C** = metadata screened.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2608.30564 | Q-Strata: Hierarchical Bit Allocation for Mixed-Precision Quantization of Mixture-of-Experts LLMs | 2026-08-31 | C* | 2610.20353 |
+| 2607.07964 | KronQ: LLM Quantization via Kronecker-Factored Hessian | 2026-07-08 | C* | 2610.20353 |
+| 2606.04980 | AlphaQ: Calibration-Free Bit Allocation for Mixture-of-Experts Quantization | 2026-06-03 | C | 2610.20353 |
+| 2606.19348 | DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence | 2026-04-26 | C | 2610.20353 |
+| 2604.18556 | GSQ: Highly-Accurate Low-Precision Scalar Quantization for LLMs via Gumbel-Softmax Sampling | 2026-04-20 | C | 2610.20353 |
+| 2604.13806 | Robust Ultra Low-Bit Post-Training Quantization via Stable Diagonal Curvature Estimate | 2026-04-15 | C | 2610.20353 |
+| 2509.15455 | CoopQ: Cooperative Game Inspired Layerwise Mixed Precision Quantization for LLMs | 2025-09-18 | C | 2610.20353 |
+| 2508.02322 | CAMERA: Multi-Matrix Joint Compression for MoE Models via Micro-Expert Redundancy Analysis | 2025-08-04 | C | 2610.20353 |
+| 2505.23281 | MathArena: Evaluating LLMs on Uncontaminated Math Competitions | 2025-05-29 | C | 2610.20353 |
+| 2505.07004 | GuidedQuant: Large Language Model Quantization via Exploiting End Loss Guidance | 2025-05-11 | C | 2610.20353 |
+| 2505.05799 | MxMoE: Mixed-precision Quantization for MoE with Accuracy and Performance Co-Design | 2025-05-09 | C | 2610.20353 |
+| 2505.03804 | MoEQuant: Enhancing Quantization for Mixture-of-Experts Large Language Models via Expert-Balanced Sampling and Affinity Guidance | 2025-05-02 | C | 2610.20353 |
+| 2410.17170 | Self-calibration for Language Model Quantization and Pruning | 2024-10-22 | C | 2610.20353 |
+| 2406.08464 | Magpie: Alignment Data Synthesis from Scratch by Prompting Aligned LLMs with Nothing | 2024-06-12 | C | 2610.20353 |
+| 2405.04434 | DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model | 2024-05-07 | C | 2610.20353 |
+| 2403.07974 | LiveCodeBench: Holistic and Contamination Free Evaluation of Large Language Models for Code | 2024-03-12 | C | 2610.20353 |
+| 2402.04396 | QuIP#: Even Better LLM Quantization with Hadamard Incoherence and Lattice Codebooks | 2024-02-06 | C | 2610.20353 |
+| 2401.06118 | Extreme Compression of Large Language Models via Additive Quantization | 2024-01-11 | C | 2610.20353 |
+| 2311.12022 | GPQA: A Graduate-Level Google-Proof Q&A Benchmark | 2023-11-20 | C | 2610.20353 |
+| 2311.09755 | On the Impact of Calibration Data in Post-training Quantization and Pruning | 2023-11-16 | C | 2610.20353 |
+| 2306.00978 | AWQ: Activation-aware Weight Quantization for On-Device LLM Compression and Acceleration | 2023-06-01 | C | 2610.20353 |
+| 2305.14233 | Enhancing Chat Language Models by Scaling High-quality Instructional Conversations | 2023-05-23 | C | 2610.20353 |
+| 2210.17323 | GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers | 2022-10-31 | C | 2610.20353 |
+| 2209.14567 | Maximum likelihood estimation of the Weibull distribution with reduced bias | 2022-09-29 | C | 2610.20353 |
+| 2109.07958 | TruthfulQA: Measuring How Models Mimic Human Falsehoods | 2021-09-08 | C | 2610.20353 |
+| 2102.05426 | BRECQ: Pushing the Limit of Post-Training Quantization by Block Reconstruction | 2021-02-10 | C | 2610.20353 |
+| 1911.08731 | Distributionally Robust Neural Networks for Group Shifts: On the Importance of Regularization for Worst-Case Generalization | 2019-11-20 | C | 2610.20353 |
+| 1805.04833 | Hierarchical Neural Story Generation | 2018-05-01 | C | 2610.20353 |
+| 1609.07843 | Pointer Sentinel Mixture Models | 2016-09-26 | C | 2610.20353 |
+| 2106.01946 | Convex Optimization | 2010-02-01 | C | 2610.20353 |

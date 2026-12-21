@@ -166,6 +166,7 @@ class PoolVariants:
         self.full = pool.forward
         self.linear_maps = {}   # layer -> (d, d) applied as x @ W.T
         self.residual_maps = {} # layer -> (d, d) correction on top of the top-1 expert
+        self.pair_residual_maps = {} # layer -> {(e1,e2): (d,d)} router-conditioned correction
         self.student_nets = {}    # layer -> (A, B, C) SwiGLU
         self.linear_kl_maps = {}   # the same shapes, fitted by final-logit KL
         self.student_kl_nets = {}
@@ -272,6 +273,19 @@ class PoolVariants:
         """One routed expert plus a linear correction fitted to the full pool."""
         return self._top1_rows(x, layer) + x @ self.residual_maps[layer].T
 
+    def top1_residual_router(self, x, layer):
+        """Top-1 expert plus a residual linear map conditioned on the routed pair."""
+        p = self.pool
+        _, topi = self.route(x, layer)
+        out = self._top1_rows(x, layer)
+        pair = torch.sort(topi, dim=-1).values[..., :2]
+        maps = self.pair_residual_maps.get(layer, {})
+        for pr, W in maps.items():
+            mask = (pair[..., 0] == pr[0]) & (pair[..., 1] == pr[1])
+            if bool(mask.any()):
+                out[mask] = out[mask] + x[mask] @ W.T
+        return out
+
     def fixed_expert(self, x, layer, e):
         """One fixed expert for every token: the router removed entirely."""
         return self._expert(x, e)
@@ -320,6 +334,28 @@ class PoolVariants:
             lam = ridge * (torch.trace(XtX) / d).clamp_min(1e-8)
             W = torch.linalg.solve(XtX + lam * torch.eye(d), X.T @ R)
             self.residual_maps[layer] = W.T
+
+    def fit_pair_residual(self, caps, ridge=1e-3, min_rows=48):
+        for layer, (X, Y) in caps.items():
+            X = X.float(); Y = Y.float()
+            base = self._top1_rows(X, layer)
+            R = Y - base
+            probs = torch.softmax(self.pool.routers[layer](X), dim=-1)
+            topi = probs.topk(self.pool.k, dim=-1).indices
+            pair = torch.sort(topi, dim=-1).values[:, :2]
+            d = X.shape[1]
+            maps = {}
+            for e1 in range(self.pool.e):
+                for e2 in range(e1, self.pool.e):
+                    mask = (pair[:, 0] == e1) & (pair[:, 1] == e2)
+                    if int(mask.sum()) < min_rows:
+                        continue
+                    Xg, Rg = X[mask], R[mask]
+                    XtX = Xg.T @ Xg
+                    lam = ridge * (torch.trace(XtX) / d).clamp_min(1e-8)
+                    W = torch.linalg.solve(XtX + lam * torch.eye(d), Xg.T @ Rg)
+                    maps[(e1, e2)] = W.T
+            self.pair_residual_maps[layer] = maps
 
     def fit_student(self, caps, hidden=64, steps=1200, lr=3e-3):
         torch.manual_seed(0)
@@ -439,7 +475,7 @@ def quality_section(model, variants):
     out = {}
     for name in ("pool_off", "single_top1", "mean_all4", "mean_routed2",
                  "linear", "student", "grouped_exact", "grouped_mean_routed2",
-                 "top1_residual",
+                 "top1_residual", "top1_residual_router",
                  "linear_kl", "student_kl"):
         model.pool.forward = getattr(variants, name)
         got = eval_texts(model, TEXTS_TEST)
@@ -519,7 +555,7 @@ def speed_section(model, variants, caps):
 
     pool_ms = {}
     names = ["full", "grouped_exact", "grouped_mean_routed2", "single_top1",
-             "top1_residual", "mean_all4", "mean_routed2", "linear", "student", "pool_off"]
+             "top1_residual", "top1_residual_router", "mean_all4", "mean_routed2", "linear", "student", "pool_off"]
     # interleaved rounds: the box is shared, so a variant's absolute time in
     # one round is meaningless; the ratio inside a round is not.
     rounds = {n: [] for n in names}
@@ -586,6 +622,7 @@ def main():
     caps_train = capture(model, TEXTS_TRAIN)
     variants.fit_linear(caps_train)
     variants.fit_residual(caps_train)
+    variants.fit_pair_residual(caps_train)
     final_mse = variants.fit_student(caps_train)
     res["student_final_train_mse"] = final_mse
     print("  student final train MSE %.6f" % final_mse)
