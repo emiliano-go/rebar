@@ -2400,3 +2400,68 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 2410.10813 | LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory | 2024-10-14 | C | 2609.34227 |
 | 2402.17753 | Evaluating Very Long-Term Conversational Memory of LLM Agents | 2024-02-27 | C | 2609.34227 |
 | 2310.08560 | MemGPT: Towards LLMs as Operating Systems | 2023-10-12 | C | 2609.34227 |
+
+## Cycle 36 fresh arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+26 new records from recent-only queries on listwise/candidate/passage reranking plus certified views. Depth **A** = abstract screened.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2612.29110 | J2List: Two-Level Listwise Scoring with JEV for Long-Document Reranking | 2026-12-17 | A | https://arxiv.org/abs/2612.29110 |
+| 2612.18476 | Lost in the Expansion: Anchor-Guided Tuning for Expansion-Robust LLM Reranking | 2026-12-11 | A | https://arxiv.org/abs/2612.18476 |
+| 2612.06892 | Reranking Misses the Bridge: Diagnosing Multi-Hop RAG Failures with Grounded-Bridge Reranking | 2026-12-04 | A | https://arxiv.org/abs/2612.06892 |
+| 2611.36385 | Falcon: Fast, Lightweight, and Robust Cascade for Oracle-Efficient Semantic Filtering | 2026-11-26 | A | https://arxiv.org/abs/2611.36385 |
+| 2611.28233 | DM-Lab at TREC 2026 RAG: Multi-Query Retrieval, Ensemble Judging, and Claim-Pack Generation | 2026-11-20 | A | https://arxiv.org/abs/2611.28233 |
+| 2611.15463 | Right Answers, Inconsistent Evidence: Source-Level Counterfactual Auditing of Large Audio-Language Models | 2026-11-11 | A | https://arxiv.org/abs/2611.15463 |
+| 2611.07464 | FINCOSMOS: An Open-World Evaluation Paradigm for Agents in Finance | 2026-11-05 | A | https://arxiv.org/abs/2611.07464 |
+| 2611.05612 | Whiel: A Neurosymbolic Platform for Certified Relational Program Verification | 2026-11-03 | A | https://arxiv.org/abs/2611.05612 |
+| 2611.02550 | Re$^3$Rank: Listwise Reranking with Reasoning-Conditioned Retrieval Heads | 2026-11-02 | A | https://arxiv.org/abs/2611.02550 |
+| 2612.27248 | Compile-on-Read or Compile-on-Write? A Hybrid Context Graph for Agentic Retrieval | 2026-10-27 | A | https://arxiv.org/abs/2612.27248 |
+| 2610.37982 | Revision-Bound Evidence Cuts: Authenticated Queries and Contextual Witness Capacity | 2026-10-27 | A | https://arxiv.org/abs/2610.37982 |
+| 2610.37055 | Blindfold: Keeping the Audit Coin Secret from LLM Agents | 2026-10-27 | A | https://arxiv.org/abs/2610.37055 |
+| 2610.19474 | When Agent Memory Needs to Compute: Evidence Access and Executable Aggregation | 2026-10-14 | A | https://arxiv.org/abs/2610.19474 |
+| 2610.12768 | Semantic Views: Certified Reuse of LLM Labels Across Semantic Queries | 2026-10-08 | A | https://arxiv.org/abs/2610.12768 |
+| 2609.32456 | Seeing Parts, Reasoning about Worlds: Visual Inference under Partial Observation | 2026-09-26 | A | https://arxiv.org/abs/2609.32456 |
+| 2609.30017 | Canopy: Exploiting Piecewise Smooth Tree Priors for Multi-Fidelity Bandits | 2026-09-24 | A | https://arxiv.org/abs/2609.30017 |
+| 2609.28693 | Progressive Skill Discovery as Access Control for Tool-Using LLM Agents: Structural Governance through Role-Scoped Capability Delivery | 2026-09-23 | A | https://arxiv.org/abs/2609.28693 |
+| 2609.01466 | Parsing the Stream: A Live Trace Model for Long-Horizon Agents and Their Observers | 2026-09-01 | A | https://arxiv.org/abs/2609.01466 |
+| 2608.26762 | Equal Ranking Quality, Different Decisions: Measuring and Reducing Order Dependence in LLM Scorers | 2026-08-27 | A | https://arxiv.org/abs/2608.26762 |
+| 2608.25104 | SWIM: Step-Wise Integrated Measure for Session-supervised List Evaluation in Generative Re-ranking | 2026-08-25 | A | https://arxiv.org/abs/2608.25104 |
+| 2608.23419 | Robustness of IR Models to Collection Growth | 2026-08-24 | A | https://arxiv.org/abs/2608.23419 |
+| 2608.21927 | Bi-EZP: LLM-Guided Bilevel Program Evolution for Ensemble Zero-Cost Proxy Discovery | 2026-08-22 | A | https://arxiv.org/abs/2608.21927 |
+| 2608.11181 | How to Verify Probabilistic Consistency of Predictive Models | 2026-08-11 | A | https://arxiv.org/abs/2608.11181 |
+| 2607.24869 | Ranked by Position: Order Sensitivity as an Exploitable Attack Surface in LLM Listwise Recommenders | 2026-07-26 | A | https://arxiv.org/abs/2607.24869 |
+| 2607.18152 | jina-reranker-v3.5: An Efficient Listwise Reranker with Hybrid Attention and Self-Distillation | 2026-07-20 | A | https://arxiv.org/abs/2607.18152 |
+| 2607.04735 | Identifiability of Relational Queries in Multi-View Pretraining | 2026-07-06 | A | https://arxiv.org/abs/2607.04735 |
+
+### Citation follow from cycle-36 seed (2612.06892 multi-hop bridge reranking)
+
+25 references via Semantic Scholar; 1 recent. Depth **C** = metadata screened.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2607.06527 | RSF-GLLM: Bridging the Semantic Gap in Multi-Hop Knowledge Graph QA via Recurrent Soft-Flow and Decoupled LLM Generation | 2026-07-07 | C* | 2612.06892 |
+| 2504.18070 | PropRAG: Guiding Retrieval with Beam Search over Proposition Paths | 2025-04-25 | C | 2612.06892 |
+| 2503.09516 | Search-R1: Training LLMs to Reason and Leverage Search Engines with Reinforcement Learning | 2025-03-12 | C | 2612.06892 |
+| 2402.05672 | Multilingual E5 Text Embeddings: A Technical Report | 2024-02-08 | C | 2612.06892 |
+| 2401.15391 | MultiHop-RAG: Benchmarking Retrieval-Augmented Generation for Multi-Hop Queries | 2024-01-27 | C | 2612.06892 |
+| 2312.02724 | RankZephyr: Effective and Robust Zero-Shot Listwise Reranking is a Breeze! | 2023-12-05 | C | 2612.06892 |
+| 2309.07597 | C-Pack: Packed Resources For General Chinese Embeddings | 2023-09-14 | C | 2612.06892 |
+| 2308.11730 | Knowledge Graph Prompting for Multi-Document Question Answering | 2023-08-22 | C | 2612.06892 |
+| 2307.03172 | Lost in the Middle: How Language Models Use Long Contexts | 2023-07-06 | C | 2612.06892 |
+| 2212.10509 | Interleaving Retrieval with Chain-of-Thought Reasoning for Knowledge-Intensive Multi-Step Questions | 2022-12-20 | C | 2612.06892 |
+| 2212.10511 | When Not to Trust Language Models: Investigating Effectiveness of Parametric and Non-Parametric Memories | 2022-12-20 | C | 2612.06892 |
+| 2212.10496 | Precise Zero-Shot Dense Retrieval without Relevance Labels | 2022-12-20 | C | 2612.06892 |
+| 2210.10634 | RankT5: Fine-Tuning T5 for Text Ranking with Ranking Losses | 2022-10-12 | C | 2612.06892 |
+| 2205.12650 | Few-shot Reranking for Multi-hop QA via Language Model Prompting | 2022-05-25 | C | 2612.06892 |
+| 2108.00573 | ♫ MuSiQue: Multihop Questions via Single-hop Question Composition | 2021-08-02 | C | 2612.06892 |
+| 2011.01060 | Constructing A Multi-hop QA Dataset for Comprehensive Evaluation of Reasoning Steps | 2020-11-02 | C | 2612.06892 |
+| 2010.00904 | Autoregressive Entity Retrieval | 2020-10-02 | C | 2612.06892 |
+| 2009.12756 | Answering Complex Open-Domain Questions with Multi-Hop Dense Retrieval | 2020-09-27 | C | 2612.06892 |
+| 2007.01282 | Leveraging Passage Retrieval with Generative Models for Open Domain Question Answering | 2020-07-02 | C | 2612.06892 |
+| 2005.11401 | Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks | 2020-05-22 | C | 2612.06892 |
+| 2004.12832 | ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT | 2020-04-27 | C | 2612.06892 |
+| 2004.04906 | Dense Passage Retrieval for Open-Domain Question Answering | 2020-04-10 | C | 2612.06892 |
+| 1901.04085 | Passage Re-ranking with BERT | 2019-01-13 | C | 2612.06892 |
+| 1809.09600 | HotpotQA: A Dataset for Diverse, Explainable Multi-hop Question Answering | 2018-09-25 | C | 2612.06892 |
+| 1805.07591 | Entity-Duet Neural Ranking: Understanding the Role of Knowledge Graph Semantics in Neural Information Retrieval | 2018-05-19 | C | 2612.06892 |
