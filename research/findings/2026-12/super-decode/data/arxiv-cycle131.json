@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.29835",
+  "title": "Understanding Edge of Stability in Rank-1 Linear Models for Binary Classification",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29398",
+  "title": "Teaming Without Capitulation: Measuring How Human-AI Teams Co-Adapt",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29462",
+  "title": "When Earlier Updates Change Later Ones: Interactions Among Stored Targets in Test-Time Training",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28314",
+  "title": "Nambu World Model with Volume Preservation",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.27910",
+  "title": "Accelerated-JKO: Discretizing Wasserstein Accelerated-Information Gradient Flow",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.27908",
+  "title": "Surrogate Tracking for Single-Loop Hessian-Free Bilevel Optimization: Sharp $\u03ba^4$ Scaling and Tight Step Sizes",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.26990",
+  "title": "Gauge Freedom as a Numerical Design Variable in Generative Dynamics",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.24498",
+  "title": "Modular Counting in Fast-Weight Memories with Frozen Gradients",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.24408",
+  "title": "Critical Batch Size and the Single-Sample Rule for Zeroth-Order SGD under Interpolation",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.24269",
+  "title": "Dream Exploitation in World-Model Controllers: A Controlled Study of Recurrent and Continuous-Time Memories on CarRacing",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.23880",
+  "title": "Tacit: Learning to Learn from a Poor Gradient for Forward-Only Document Internalization",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.21818",
+  "title": "Terminal and Periodic Extrapolation in Gradient Descent",
+  "published": "2026-12-14"
+ },
+ {
+  "id": "2612.21107",
+  "title": "Nearly Optimal Online PCA with Linear Memory",
+  "published": "2026-12-13"
+ },
+ {
+  "id": "2612.20657",
+  "title": "Sharpness-Regularized Gradient Descent: A Framework that Explicitly Promotes Flatness --- at No Additional Cost",
+  "published": "2026-12-13"
+ },
+ {
+  "id": "2612.23077",
+  "title": "GaussW: Momentum with Per-Weight Step Sizes from the Weight Distribution",
+  "published": "2026-12-13"
+ },
+ {
+  "id": "2612.19641",
+  "title": "Exponentially Sharp Mixing Bounds for Non-Convex Projected Langevin Monte Carlo",
+  "published": "2026-12-12"
+ },
+ {
+  "id": "2612.19524",
+  "title": "Iso-Riemannian Newton's Method",
+  "published": "2026-12-12"
+ },
+ {
+  "id": "2612.17100",
+  "title": "Predictive Dual Ascent for Safe Reinforcement Learning",
+  "published": "2026-12-10"
+ },
+ {
+  "id": "2612.15423",
+  "title": "One-Step Feature Learning in Two-Layer Networks: Polynomial Features",
+  "published": "2026-12-09"
+ },
+ {
+  "id": "2612.14838",
+  "title": "Adaptive Hyper-parameter Transfer for Adaptive Step Sizes",
+  "published": "2026-12-09"
+ }
+]
