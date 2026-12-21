@@ -1431,3 +1431,44 @@ The synthetic tagger is perfect because the templates are too easy, and that per
 - Synthetic templates are narrow; a harder generator might reduce synthetic F1 and change the story, but the LME transfer is the decisive number.
 - Hashed features 2,048 buckets, one seed, 4-class scheme.
 - The LME table uses surface spans from the tagger; no normalization beyond lowercasing.
+
+---
+
+# Cycle 31 - per-event binary certification: KILLED
+
+Date 2026-12-21.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan22.py`, exit 0: 26 new records, all submitted 2026-06-21..2026-12-21 (verifiers, evidence sufficiency, answer verification, certified views) in `fresh-ingest22.json`.
+- `follow_refs22.py`, exit 0: 34 references from evidence-sufficiency learning (2609.01687); 1 recent (`citation-follow22.json`).
+
+## Measured: certify each event, then count
+
+Command: `python3 event_certify_probe.py`, exit 0, one torch thread, 12 multi-session count rows, up to 8 candidate event sentences each. For each candidate the arm answers "Does this event count toward the answer? yes/no"; accepted if yes > no; count = accepted.
+
+| Metric | Value |
+|---|---|
+| rows | 12 |
+| accepted candidates | 73 |
+| accepted from gold sessions | **0** |
+| event precision | **.0000** |
+| count exact | **.0000** |
+| survive (precision >= .70, count exact >= .50) | false |
+| kill (precision < .50 or count exact < .20) | **true** |
+
+The arm accepted every candidate (73/73) and none came from a gold session. The yes/no interface has zero discrimination on this sample.
+
+## Reading
+
+This is the verifier wall from a different interface. It is not a count-selection artifact: even binary per-event certification accepts everything. Combined with the earlier count-likelihood probe (0/27 top-1) and the static-embedding verifier (.25), the 3M arm cannot certify evidence at the granularity these mechanisms need. No open candidate remains in the verification family.
+
+## Lean
+
+`~/.elan/bin/lean SlotKey.lean`, Lean 4.37.1 core, exit 0 (lookup invariant rechecked). The certification result is empirical; no new mathematical identity is claimed. No Lean GUI.
+
+## Residual
+
+- 12 rows, 73 candidates, one prompt template, first-byte yes/no comparison.
+- The candidate extractor requires >=1 question content word; it may exclude gold events before certification.
+- A pairwise or few-shot certification interface could differ, but that would be a new mechanism.
