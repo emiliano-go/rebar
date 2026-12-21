@@ -1,0 +1,98 @@
+{
+ "dump": "/home/eclipse/Documents/GitHub/rebar/models/rebar-intent-v3d.pt.rs.bin",
+ "bin_dir": "/data/agent-work/tmp/pool-target/release",
+ "loadavg": [
+  "50.05",
+  "40.10",
+  "23.84"
+ ],
+ "quality": {
+  "nogroup": {
+   "kl": 0.0,
+   "top1": 1.0,
+   "max_abs_logit_diff": 0.0,
+   "kl_per_text": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "nobatch": {
+   "kl": 0.0,
+   "top1": 1.0,
+   "max_abs_logit_diff": 0.0,
+   "kl_per_text": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "dense": {
+   "kl": 0.0,
+   "top1": 1.0,
+   "max_abs_logit_diff": 0.0,
+   "kl_per_text": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "nopool": {
+   "kl": 0.1833920670832497,
+   "top1": 0.7893865207373273,
+   "max_abs_logit_diff": 23.565214157104492,
+   "kl_per_text": [
+    0.08413853089837665,
+    0.3518598185929344,
+    0.11417785175843799
+   ]
+  }
+ },
+ "speed": {
+  "default": {
+   "decode200_cpu_s_med": 0.11636199999999991,
+   "decode200_cpu_s_min": 0.10694600000000007,
+   "bench_cpu_s_med": 0.14009300000000002,
+   "bench_cpu_s_min": 0.13614899999999996,
+   "pool_us_per_token_med": 569.75,
+   "pool_us_per_token_min": 276.945,
+   "pool_share_med": 0.37836150707082783
+  },
+  "nogroup": {
+   "decode200_cpu_s_med": 0.14918999999999988,
+   "decode200_cpu_s_min": 0.11116300000000029,
+   "bench_cpu_s_med": 0.21614300000000009,
+   "bench_cpu_s_min": 0.20069000000000004,
+   "pool_us_per_token_med": 400.115,
+   "pool_us_per_token_min": 270.305,
+   "pool_share_med": 0.41979922154814964
+  },
+  "nobatch": {
+   "decode200_cpu_s_med": 0.1308420000000008,
+   "decode200_cpu_s_min": 0.11996899999999999,
+   "bench_cpu_s_med": 0.14082400000000028,
+   "bench_cpu_s_min": 0.1376909999999999,
+   "pool_us_per_token_med": 475.87,
+   "pool_us_per_token_min": 379.065,
+   "pool_share_med": 0.38367291166914647
+  },
+  "dense": {
+   "decode200_cpu_s_med": 0.14793299999999987,
+   "decode200_cpu_s_min": 0.11732300000000029,
+   "bench_cpu_s_med": 0.22040399999999916,
+   "bench_cpu_s_min": 0.21361800000000053,
+   "pool_us_per_token_med": 448.19,
+   "pool_us_per_token_min": 336.045,
+   "pool_share_med": 0.3947943467380961
+  },
+  "nopool": {
+   "decode200_cpu_s_med": 0.06068399999999996,
+   "decode200_cpu_s_min": 0.05514800000000131,
+   "bench_cpu_s_med": 0.085534,
+   "bench_cpu_s_min": 0.08132300000000092,
+   "pool_us_per_token_med": 0.0,
+   "pool_us_per_token_min": 0.0,
+   "pool_share_med": 0.0
+  }
+ }
+}
