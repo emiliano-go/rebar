@@ -1524,3 +1524,17 @@ Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 refe
 - Pre-registered same-run comparator dense_cos (3.2912): KEEP if >=0.05 better AND outside the spread; KILL if worse by >0.1 or inside the spread. Training claims remain conditional.
 - Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.19421: 20 references, 20 arXiv IDs (2612.03418 2611.33896 2611.30205 2611.19896 2611.19649).
 - No duplicate job.
+
+
+---
+
+# Cycle 136: byte-denoising paradigm FINAL - KILL
+
+| arm | mean BPB | spread |
+|---|---|---|
+| dense_cos | 3.2912 | 0.0628 |
+| dense_cos_noise | 3.4390 | 0.1199 |
+
+- Rule: KEEP if >=0.05 better AND outside spread. Denoising is 0.1469 WORSE -> **KILL**.
+- Standing: the training search remains: LR decay survives (conditional), everything else around it killed (weight decay, warmup, orthogonal init, batch order, label smoothing, denoising, plus the MTP/hierarchy variants).
+- Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
