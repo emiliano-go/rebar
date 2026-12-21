@@ -296,7 +296,7 @@ New conclusions:
 
 | # | Item | Result |
 |---|---|---|
-| [30](30-precision-crossover-interpolated.md) | Precision crossover | Interpolated from measured points: 26.8 rows; predicted f16/f32 ratio 2.09 (n=8), 1.29 (16), 1.05 (24), 0.93 (32), 0.76 (64). Not measured. |
+| [30](30-precision-crossover-interpolated.md) | Precision crossover | Interpolated from measured points: 26.8 rows; predicted f16/f32 ratio 2.09 (n=8), 1.29 (16), 1.05 (24), 0.93 (32), 0.76 (64). Not measured; slope sensitivity puts the crossover at 20.4-39.2 rows, so the switch point is not trustworthy from interpolation. |
 
 New conclusions:
 - **R1 The f16 slope is 1.7x the f32 slope** (0.2105 vs 0.1244 ms/row), which explains the crossover: f16 wins only when the intercept dominates.
