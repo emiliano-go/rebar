@@ -48,3 +48,18 @@ Commands: `cargo build --release --bin maddubs7` (exit 0); `taskset -c 0-7 ./tar
 - Caveat: 10.07x is over the scalar exact loop, not over the 8-bit fast path, and it excludes the epilogue that made the integrated 8-bit path 0.40x e2e.
 
 Residual: the 16-row epilogue from 2153ca56 still decides the integrated path; real-weight 7-bit KL and the battery are open.
+
+## Real-weight probe (cycle 48): all-7-bit crosses the KL kill; emb-f32 survives narrowly
+
+`prototypes/super-decode/q7-probe/q7_probe.py` (per-output-row symmetric 7-bit, 6 texts, 1 thread, CPU):
+
+| variant | KL mean | KL max | top-1 |
+|---|---|---|---|
+| all weights 7-bit | **0.01313** | 0.0207 | 0.9672 |
+| 7-bit, embedding/head f32 | **0.00620** | 0.0095 | 0.9764 |
+
+Kill criteria: weight-only KL > 0.01 -> **triggered for all-7-bit (0.01313)**; not triggered for emb-f32 (0.0062), which is still 5x the measured 8-bit exact-scalar KL (0.00131) and 2.7x the all-int8 KL (0.00353). The arithmetic contract is exact (cycle 47), but the 7-bit *representation* error is the price: the fast path is only viable with emb/head f32, and only if the battery accepts 0.0062.
+
+Battery: **not run** (product quality gate, outside this worktree's scope).
+
+Residual: the epilogue result from 2153ca56 still decides the integrated speed, and the battery decides whether 0.0062 is acceptable. Without both, 7-bit stays a kernel-only option, not a recommendation.
