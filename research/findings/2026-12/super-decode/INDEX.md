@@ -185,3 +185,18 @@ New conclusions:
 - **I1 Stable boilerplate is already cached; the new bytes are not predictable.** Trace reuse statistics overstate what idle-time speculation can add.
 - **I2 The marginal case for 20 is cold resume.** Speculate only when the previous prefix is no longer resident; otherwise it is duplicated work.
 - **I3 Measurements outrank simulations.** The q=0.85 assumption moved the p50 gain from 3-4x to ~1.1-1.3x on this workload.
+
+---
+
+# Cycle 7
+
+No new test results. Main line 18 was sharpened with a diagnostic from the existing serving counters.
+
+| # | Item | Measurement | Verdict |
+|---|---|---|---|
+| [22](22-serving-occupancy-kpi.md) | Serving occupancy KPI | cap 64: <=1.29 rows/step against cap 64 (~2% occupancy), p99/step ~460; cap 16->64 gives 1.18x throughput for 2.5x p99 | Acceptance test for 18: >=16 rows/step at >=16 sessions, p99 <= 5 step times |
+
+New conclusions:
+- **J1 Occupancy, not cap, is the batching variable.** Today's loop is at ~2% of its cap, so "increase batch size" is not the fix; "serve the rows you admitted" is.
+- **J2 The tail is queueing, not step time.** p99 is ~460 steps while a step is ~2.8 ms; admission and prefill policy own the tail.
+- **J3 A batched loop that does not move occupancy falsifies the loop hypothesis.** Instrument rows/step before claiming a serving win.
