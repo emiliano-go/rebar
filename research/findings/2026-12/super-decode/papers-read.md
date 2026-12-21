@@ -2868,3 +2868,20 @@ Query: speculative decoding verification. IDs and titles; abstracts in `data/arx
 | 2612.27335 | 2026-12-16 | Model Compression and Inference Acceleration for Large Language Models: A Survey |
 | 2612.26162 | 2026-12-16 | Ocyroe: Learning and Verifying Draft Trees for Long-Horizon Speculative Decoding |
 | 2612.26034 | 2026-12-16 | ReTree: Reusing Target-Scored Branches for Training-Free Speculative Decoding to Accelerate LLM Inference |
+
+
+## Cycle 95 fresh ingestion (9 recent, 1 background)
+
+Query: multi-token prediction depth. IDs and titles; abstracts in `data/arxiv-cycle95.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.12987 | 2026-12-08 | ForeAct: Training Autoregressive LLM Agents to Look Ahead, Not by Searching |
+| 2610.24766 | 2026-10-17 | ECHO: Efficient Causal Self-Recursion Beyond Auxiliary Multi-Token Prediction |
+| 2610.01950 | 2026-10-01 | MoE-CORE: Coordinated Expert Offloading and Residency for Memory-Constrained MoE Inference |
+| 2609.36860 | 2026-09-29 | IronLLM: Forging Compact Edge-Native Language Models for Real-Time Embodied Intelligence |
+| 2608.03624 | 2026-08-04 | LoopMTP: A looped transformer guided by latent multi-token prediction |
+| 2608.00434 | 2026-08-01 | AdaMTP: An Adaptive Training Paradigm for Multi-Token Prediction |
+| 2607.25852 | 2026-07-28 | AngelSpec: Towards Real-World High Performance Inference with Speculative Decoding |
+| 2606.27550 | 2026-06-25 | EntMTP: Accelerating LLM Inference with Entropy Guided Multi Token Prediction |
+| 2606.24447 | 2026-06-23 | P-MTP: Efficient Document Parsing via Multi-Token Prediction with Progressive Depth Scaling |
