@@ -918,3 +918,44 @@ The larger set confirms the top-1 trade is stable (KL .0169 vs .0161, top-1 .943
 - Extended texts are 8 repo files plus the original 11; still a small set.
 - Shared host; absolute e2e ms not used here.
 - One arm, one top-1 map; a better 1-expert approximation remains possible but is a new mechanism.
+
+---
+
+# Cycle 19 - expert-residual correction: quality gate fails, 1-expert family closed
+
+Date 2026-12-21.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan10.py`, exit 0: 26 new records, all submitted 2026-06-21..2026-12-21 (residual learning/correction/adapters, certified views) in `fresh-ingest10.json`.
+- `python3 follow_refs10.py`, exit 0: 26 references from residual-aware sparsification (2612.12340); 0 recent (`citation-follow10.json`).
+
+## Measured: top-1 plus a linear residual
+
+Mechanism: `expert_top1(x) + W_corr x`, with `W_corr` ridge-fitted on TRAIN activations to the full-pool residual. Pre-registered: quality KL <= .005 and pool time <= 1.1x top-1; promote only if both pass.
+
+Command: `pool_elision_grouped.py --sections quality,speed --threads 1 --out .../pool-elision-erc`, exit 0 (19 held-out texts).
+
+| Variant | KL | top-1 | pool ms |
+|---|---|---|---|
+| full pool | - | - | 100.032 |
+| row-packed exact | **0** | **1.0000** | 93.455 |
+| top-1 routed expert | .016885 | .9437 | 53.366 |
+| top-1 + linear residual | **.021814** | **.9442** | 53.334 |
+| equal mean routed 2 | .019377 | .9495 | 94.317 |
+| student h64 | .149507 | .8613 | 3.575 |
+
+Quality gate **FAILS** (.0218 > .005); speed gate passes trivially (1.00x). No promotion.
+
+## Reading
+
+The residual is not linearly recoverable: the correction is worse in KL and only +.0005 in top-1, i.e. it overfits TRAIN. A nonlinear correction is the student, which is far worse (KL .1495). The 1-expert frontier is closed at KL .0169, 16.9x above the mandatory .001 gate. No open candidate remains in this family.
+
+## Lean
+
+`~/.elan/bin/lean QualityGate.lean`, Lean 4.37.1 core, exit 0. Records that the residual variant dominates neither top-1 nor vice versa (higher KL .0218, higher top-1 .9442). No Lean GUI.
+
+## Residual
+
+- One ridge fit, one arm, one residual feature; a KL-fitted or router-conditioned residual is a new mechanism.
+- Shared host; quality is deterministic, speed is not used for the verdict.

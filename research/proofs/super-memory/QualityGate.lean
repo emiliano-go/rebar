@@ -24,3 +24,12 @@ example : ¬ Dominates 16885 9437 19377 9495 := by simp [Dominates]
 example : ¬ Dominates 19377 9495 16885 9437 := by simp [Dominates]
 
 end QualityGate
+
+namespace QualityGate
+
+/-- Cycle 19: the residual-corrected top-1 has higher KL (21814 vs 16885) but
+    slightly higher top-1 (9442 vs 9437), so it dominates neither. -/
+example : ¬ Dominates 21814 9442 16885 9437 := by simp [Dominates]
+example : ¬ Dominates 16885 9437 21814 9442 := by simp [Dominates]
+
+end QualityGate

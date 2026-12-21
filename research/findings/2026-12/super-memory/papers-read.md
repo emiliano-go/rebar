@@ -1325,3 +1325,69 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 2006.16668 | GShard: Scaling Giant Models with Conditional Computation and Automatic Sharding | 2020-06-30 | C | 2612.27681 |
 | 1701.06538 | Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer | 2017-01-23 | C | 2612.27681 |
 | 1511.05641 | Net2Net: Accelerating Learning via Knowledge Transfer | 2015-11-18 | C | 2612.27681 |
+
+## Cycle 19 fresh arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+26 new records from recent-only queries on residual learning/correction/adapters plus certified views. Depth **A** = abstract screened.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2612.12340 | Residual-Aware Sparsification and Pruning: Protecting Principal Subspaces During Sparsification or Pruning | 2026-12-08 | A | https://arxiv.org/abs/2612.12340 |
+| 2612.01035 | Regularized Online Residual RL for High-Dimensional Action Chunks | 2026-12-01 | A | https://arxiv.org/abs/2612.01035 |
+| 2611.36385 | Falcon: Fast, Lightweight, and Robust Cascade for Oracle-Efficient Semantic Filtering | 2026-11-26 | A | https://arxiv.org/abs/2611.36385 |
+| 2611.15463 | Right Answers, Inconsistent Evidence: Source-Level Counterfactual Auditing of Large Audio-Language Models | 2026-11-11 | A | https://arxiv.org/abs/2611.15463 |
+| 2611.07464 | FINCOSMOS: An Open-World Evaluation Paradigm for Agents in Finance | 2026-11-05 | A | https://arxiv.org/abs/2611.07464 |
+| 2611.05612 | Whiel: A Neurosymbolic Platform for Certified Relational Program Verification | 2026-11-03 | A | https://arxiv.org/abs/2611.05612 |
+| 2612.27248 | Compile-on-Read or Compile-on-Write? A Hybrid Context Graph for Agentic Retrieval | 2026-10-27 | A | https://arxiv.org/abs/2612.27248 |
+| 2610.37982 | Revision-Bound Evidence Cuts: Authenticated Queries and Contextual Witness Capacity | 2026-10-27 | A | https://arxiv.org/abs/2610.37982 |
+| 2610.37055 | Blindfold: Keeping the Audit Coin Secret from LLM Agents | 2026-10-27 | A | https://arxiv.org/abs/2610.37055 |
+| 2610.34199 | SRA: Selective Residual Adaptation for LLM Reasoning Enhancement | 2026-10-25 | A | https://arxiv.org/abs/2610.34199 |
+| 2610.32243 | BiLoCo: Binary Low-Rank Corrections for Post-Training Quantization | 2026-10-23 | A | https://arxiv.org/abs/2610.32243 |
+| 2610.19474 | When Agent Memory Needs to Compute: Evidence Access and Executable Aggregation | 2026-10-14 | A | https://arxiv.org/abs/2610.19474 |
+| 2610.12768 | Semantic Views: Certified Reuse of LLM Labels Across Semantic Queries | 2026-10-08 | A | https://arxiv.org/abs/2610.12768 |
+| 2609.36926 | State Transport Routing for Short-horizon Adaptation in Multi-horizon Photovoltaic Forecasting | 2026-09-29 | A | https://arxiv.org/abs/2609.36926 |
+| 2609.34453 | SPACE-LoRA: Allocating Activation-Subspace Protection for Continual Learning | 2026-09-28 | A | https://arxiv.org/abs/2609.34453 |
+| 2609.32456 | Seeing Parts, Reasoning about Worlds: Visual Inference under Partial Observation | 2026-09-26 | A | https://arxiv.org/abs/2609.32456 |
+| 2609.30017 | Canopy: Exploiting Piecewise Smooth Tree Priors for Multi-Fidelity Bandits | 2026-09-24 | A | https://arxiv.org/abs/2609.30017 |
+| 2609.28693 | Progressive Skill Discovery as Access Control for Tool-Using LLM Agents: Structural Governance through Role-Scoped Capability Delivery | 2026-09-23 | A | https://arxiv.org/abs/2609.28693 |
+| 2609.23385 | Leveraging Industrial Foundation Models at the Edge of Particle Physics Detectors via Distillation Learning and Hardware Co-design | 2026-09-20 | A | https://arxiv.org/abs/2609.23385 |
+| 2609.09258 | Tensor Network Moral Graph Recovery of Discrete Probability Distributions | 2026-09-08 | A | https://arxiv.org/abs/2609.09258 |
+| 2609.04493 | ResLearn-XR: Residual Learning for Network Traffic and Quality-of-Experience-Aware Modeling in Extended Reality | 2026-09-03 | A | https://arxiv.org/abs/2609.04493 |
+| 2609.01466 | Parsing the Stream: A Live Trace Model for Long-Horizon Agents and Their Observers | 2026-09-01 | A | https://arxiv.org/abs/2609.01466 |
+| 2608.21927 | Bi-EZP: LLM-Guided Bilevel Program Evolution for Ensemble Zero-Cost Proxy Discovery | 2026-08-22 | A | https://arxiv.org/abs/2608.21927 |
+| 2608.11181 | How to Verify Probabilistic Consistency of Predictive Models | 2026-08-11 | A | https://arxiv.org/abs/2608.11181 |
+| 2608.02703 | ARCHead: Activation-Metric Residual Correction for Large Language Model Output Heads | 2026-08-03 | A | https://arxiv.org/abs/2608.02703 |
+| 2607.04735 | Identifiability of Relational Queries in Multi-View Pretraining | 2026-07-06 | A | https://arxiv.org/abs/2607.04735 |
+
+### Citation follow from cycle-19 seed (2612.12340 residual-aware sparsification)
+
+26 references via Semantic Scholar; 0 recent, all cited background. Depth **C** = metadata screened.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2604.01609 | Swift-SVD: Theoretical Optimality Meets Practical Efficiency in Low-Rank LLM Compression | 2026-04-02 | C | 2612.12340 |
+| 2603.01376 | 3BASiL: An Algorithmic Framework for Sparse plus Low-Rank Compression of LLMs | 2026-03-02 | C | 2612.12340 |
+| 2602.18116 | Cut Less, Fold More: Model Compression through the Lens of Projection Geometry | 2026-02-20 | C | 2612.12340 |
+| 2602.14452 | WiSparse: Boosting LLM Inference Efficiency with Weight-Aware Mixed Activation Sparsity | 2026-02-16 | C | 2612.12340 |
+| 2512.12744 | Resting Neurons, Active Insights: Robustifying Activation Pruning in LLMs via Spontaneity | 2025-12-14 | C | 2612.12340 |
+| 2507.01299 | La RoSA: Enhancing LLM Efficiency via Layerwise Rotated Sparse Activation | 2025-07-02 | C | 2612.12340 |
+| 2505.03801 | Large Language Model Compression with Global Rank and Sparsity Optimization | 2025-05-02 | C | 2612.12340 |
+| 2504.19449 | R-Sparse: Rank-Aware Activation Sparsity for Efficient LLM Inference | 2025-04-28 | C | 2612.12340 |
+| 2503.12340 | SVD-LLM V2: Optimizing Singular Value Truncation for Large Language Model Compression | 2025-03-16 | C | 2612.12340 |
+| 2409.13652 | OATS: Outlier-Aware Pruning Through Sparse and Low Rank Decomposition | 2024-09-20 | C | 2612.12340 |
+| 2407.21783 | The Llama 3 Herd of Models | 2024-07-31 | C | 2612.12340 |
+| 2408.00118 | Gemma 2: Improving Open Language Models at a Practical Size | 2024-07-31 | C | 2612.12340 |
+| 2404.01365 | Prompt-prompted Adaptive Structured Pruning for Efficient LLM Generation | 2024-04-01 | C | 2612.12340 |
+| 2401.15024 | SliceGPT: Compress Large Language Models by Deleting Rows and Columns | 2024-01-26 | C | 2612.12340 |
+| 2312.12456 | PowerInfer: Fast Large Language Model Serving with a Consumer-grade GPU | 2023-12-16 | C | 2612.12340 |
+| 2310.17157 | Deja Vu: Contextual Sparsity for Efficient LLMs at Inference Time | 2023-10-26 | C | 2612.12340 |
+| 2306.11222 | LoSparse: Structured Compression of Large Language Models based on Low-Rank and Sparse Approximation | 2023-06-20 | C | 2612.12340 |
+| 2305.20050 | Let's Verify Step by Step | 2023-05-31 | C | 2612.12340 |
+| 2301.00774 | SparseGPT: Massive Language Models Can Be Accurately Pruned in One-Shot | 2023-01-02 | C | 2612.12340 |
+| 2110.14168 | Training Verifiers to Solve Math Word Problems | 2021-10-27 | C | 2612.12340 |
+| 2107.03374 | Evaluating Large Language Models Trained on Code | 2021-07-07 | C | 2612.12340 |
+| 2105.03011 | A Dataset of Information-Seeking Questions and Answers Anchored in Research Papers | 2021-05-07 | C | 2612.12340 |
+| 2009.03300 | Measuring Massive Multitask Language Understanding | 2020-09-07 | C | 2612.12340 |
+| 1905.07830 | HellaSwag: Can a Machine Really Finish Your Sentence? | 2019-05-01 | C | 2612.12340 |
+| 1808.07042 | CoQA: A Conversational Question Answering Challenge | 2018-08-21 | C | 2612.12340 |
+| 1803.05457 | Think you have Solved Question Answering? Try ARC, the AI2 Reasoning Challenge | 2018-03-14 | C | 2612.12340 |

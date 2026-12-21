@@ -1,0 +1,158 @@
+[
+ {
+  "seed": "2612.12340",
+  "id": "2604.01609",
+  "title": "Swift-SVD: Theoretical Optimality Meets Practical Efficiency in Low-Rank LLM Compression",
+  "date": "2026-04-02"
+ },
+ {
+  "seed": "2612.12340",
+  "id": "2603.01376",
+  "title": "3BASiL: An Algorithmic Framework for Sparse plus Low-Rank Compression of LLMs",
+  "date": "2026-03-02"
+ },
+ {
+  "seed": "2612.12340",
+  "id": "2602.18116",
+  "title": "Cut Less, Fold More: Model Compression through the Lens of Projection Geometry",
+  "date": "2026-02-20"
+ },
+ {
+  "seed": "2612.12340",
+  "id": "2602.14452",
+  "title": "WiSparse: Boosting LLM Inference Efficiency with Weight-Aware Mixed Activation Sparsity",
+  "date": "2026-02-16"
+ },
+ {
+  "seed": "2612.12340",
+  "id": "2512.12744",
+  "title": "Resting Neurons, Active Insights: Robustifying Activation Pruning in LLMs via Spontaneity",
+  "date": "2025-12-14"
+ },
+ {
+  "seed": "2612.12340",
+  "id": "2507.01299",
+  "title": "La RoSA: Enhancing LLM Efficiency via Layerwise Rotated Sparse Activation",
+  "date": "2025-07-02"
+ },
+ {
+  "seed": "2612.12340",
+  "id": "2505.03801",
+  "title": "Large Language Model Compression with Global Rank and Sparsity Optimization",
+  "date": "2025-05-02"
+ },
+ {
+  "seed": "2612.12340",
+  "id": "2504.19449",
+  "title": "R-Sparse: Rank-Aware Activation Sparsity for Efficient LLM Inference",
+  "date": "2025-04-28"
+ },
+ {
+  "seed": "2612.12340",
+  "id": "2503.12340",
+  "title": "SVD-LLM V2: Optimizing Singular Value Truncation for Large Language Model Compression",
+  "date": "2025-03-16"
+ },
+ {
+  "seed": "2612.12340",
+  "id": "2409.13652",
+  "title": "OATS: Outlier-Aware Pruning Through Sparse and Low Rank Decomposition",
+  "date": "2024-09-20"
+ },
+ {
+  "seed": "2612.12340",
+  "id": "2407.21783",
+  "title": "The Llama 3 Herd of Models",
+  "date": "2024-07-31"
+ },
+ {
+  "seed": "2612.12340",
+  "id": "2408.00118",
+  "title": "Gemma 2: Improving Open Language Models at a Practical Size",
+  "date": "2024-07-31"
+ },
+ {
+  "seed": "2612.12340",
+  "id": "2404.01365",
+  "title": "Prompt-prompted Adaptive Structured Pruning for Efficient LLM Generation",
+  "date": "2024-04-01"
+ },
+ {
+  "seed": "2612.12340",
+  "id": "2401.15024",
+  "title": "SliceGPT: Compress Large Language Models by Deleting Rows and Columns",
+  "date": "2024-01-26"
+ },
+ {
+  "seed": "2612.12340",
+  "id": "2312.12456",
+  "title": "PowerInfer: Fast Large Language Model Serving with a Consumer-grade GPU",
+  "date": "2023-12-16"
+ },
+ {
+  "seed": "2612.12340",
+  "id": "2310.17157",
+  "title": "Deja Vu: Contextual Sparsity for Efficient LLMs at Inference Time",
+  "date": "2023-10-26"
+ },
+ {
+  "seed": "2612.12340",
+  "id": "2306.11222",
+  "title": "LoSparse: Structured Compression of Large Language Models based on Low-Rank and Sparse Approximation",
+  "date": "2023-06-20"
+ },
+ {
+  "seed": "2612.12340",
+  "id": "2305.20050",
+  "title": "Let's Verify Step by Step",
+  "date": "2023-05-31"
+ },
+ {
+  "seed": "2612.12340",
+  "id": "2301.00774",
+  "title": "SparseGPT: Massive Language Models Can Be Accurately Pruned in One-Shot",
+  "date": "2023-01-02"
+ },
+ {
+  "seed": "2612.12340",
+  "id": "2110.14168",
+  "title": "Training Verifiers to Solve Math Word Problems",
+  "date": "2021-10-27"
+ },
+ {
+  "seed": "2612.12340",
+  "id": "2107.03374",
+  "title": "Evaluating Large Language Models Trained on Code",
+  "date": "2021-07-07"
+ },
+ {
+  "seed": "2612.12340",
+  "id": "2105.03011",
+  "title": "A Dataset of Information-Seeking Questions and Answers Anchored in Research Papers",
+  "date": "2021-05-07"
+ },
+ {
+  "seed": "2612.12340",
+  "id": "2009.03300",
+  "title": "Measuring Massive Multitask Language Understanding",
+  "date": "2020-09-07"
+ },
+ {
+  "seed": "2612.12340",
+  "id": "1905.07830",
+  "title": "HellaSwag: Can a Machine Really Finish Your Sentence?",
+  "date": "2019-05-01"
+ },
+ {
+  "seed": "2612.12340",
+  "id": "1808.07042",
+  "title": "CoQA: A Conversational Question Answering Challenge",
+  "date": "2018-08-21"
+ },
+ {
+  "seed": "2612.12340",
+  "id": "1803.05457",
+  "title": "Think you have Solved Question Answering? Try ARC, the AI2 Reasoning Challenge",
+  "date": "2018-03-14"
+ }
+]
