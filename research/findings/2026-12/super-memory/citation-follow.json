@@ -1,0 +1,284 @@
+[
+ {
+  "seed": "2612.16362",
+  "id": "2612.15367",
+  "title": "CATCH: Counterfactual Assessment of Trajectory Context Handling for Long-Horizon Agents",
+  "date": "2026-12-09"
+ },
+ {
+  "seed": "2612.16362",
+  "id": "2611.40585",
+  "title": "When Nothing Announces the Change: Derivation-Certificate Memory under Silent Environment Drift",
+  "date": "2026-11-30"
+ },
+ {
+  "seed": "2612.16362",
+  "id": "2611.02338",
+  "title": "MemShift: Separating Detection from Repair in LLM-Derived Personal Memory",
+  "date": "2026-11-02"
+ },
+ {
+  "seed": "2612.16362",
+  "id": "2611.02912",
+  "title": "A State Change Is Local, Its Consequences Are Not: Dependency-Aware State Revision for Long-Term Agent Memory",
+  "date": "2026-11-02"
+ },
+ {
+  "seed": "2612.16362",
+  "id": "2610.12124",
+  "title": "Use and Disuse: Intent-Structured Experience Consolidation for Memory and Learning in LLM Agents",
+  "date": "2026-10-08"
+ },
+ {
+  "seed": "2612.16362",
+  "id": "2610.05732",
+  "title": "PACMI: Provenance-Aware Cascading Memory Invalidation for Long-Term LLM Agents",
+  "date": "2026-10-05"
+ },
+ {
+  "seed": "2612.16362",
+  "id": "2607.05844",
+  "title": "StateFuse: Deterministic Conflict-Preserving Memory for Multi-Agent Systems",
+  "date": "2026-07-07"
+ },
+ {
+  "seed": "2612.16362",
+  "id": "2605.20946",
+  "title": "Thinking-while-speaking: A Controlled, Interleaved Reasoning Method for Real-Time Speech Generation",
+  "date": "2026-05-20"
+ },
+ {
+  "seed": "2612.16362",
+  "id": "2605.12460",
+  "title": "Multi-Stream LLMs: Unblocking Language Models with Parallel Streams of Thoughts, Inputs and Outputs",
+  "date": "2026-05-12"
+ },
+ {
+  "seed": "2610.40454",
+  "id": "2506.05176",
+  "title": "Qwen3 Embedding: Advancing Text Embedding and Reranking Through Foundation Models",
+  "date": "2025-06-05"
+ },
+ {
+  "seed": "2612.16362",
+  "id": "2504.19413",
+  "title": "Mem0: Building Production-Ready AI Agents with Scalable Long-Term Memory",
+  "date": "2025-04-28"
+ },
+ {
+  "seed": "2610.40454",
+  "id": "2504.12397",
+  "title": "Activated LoRA: Fine-tuned LLMs for Intrinsics",
+  "date": "2025-04-16"
+ },
+ {
+  "seed": "2610.40454",
+  "id": "2504.02921",
+  "title": "HyperRAG: Enhancing Quality-Efficiency Tradeoffs in Retrieval-Augmented Generation with Reranker KV-Cache Reuse",
+  "date": "2025-04-03"
+ },
+ {
+  "seed": "2612.20492",
+  "id": "2503.22573",
+  "title": "A Framework for Cryptographic Verifiability of End-to-End AI Pipelines",
+  "date": "2025-03-28"
+ },
+ {
+  "seed": "2612.20492",
+  "id": "2502.20640",
+  "title": "LexRAG: Benchmarking Retrieval-Augmented Generation in Multi-Turn Legal Consultation Conversation",
+  "date": "2025-02-28"
+ },
+ {
+  "seed": "2612.16362",
+  "id": "2501.00663",
+  "title": "Titans: Learning to Memorize at Test Time",
+  "date": "2024-12-31"
+ },
+ {
+  "seed": "2610.40454",
+  "id": "2412.06464",
+  "title": "Gated Delta Networks: Improving Mamba2 with Delta Rule",
+  "date": "2024-12-09"
+ },
+ {
+  "seed": "2612.20492",
+  "id": "2410.21306",
+  "title": "Natural Language Processing for the Legal Domain: A Survey of Tasks, Datasets, Models, and Challenges",
+  "date": "2024-10-25"
+ },
+ {
+  "seed": "2610.40454",
+  "id": "2410.07590",
+  "title": "TurboRAG: Accelerating Retrieval-Augmented Generation with Precomputed KV Caches for Chunked Text",
+  "date": "2024-10-10"
+ },
+ {
+  "seed": "2610.40454",
+  "id": "2410.02642",
+  "title": "Attention in Large Language Models Yields Efficient Zero-Shot Re-Rankers",
+  "date": "2024-10-03"
+ },
+ {
+  "seed": "2612.20492",
+  "id": "2409.09046",
+  "title": "HyPA-RAG: A Hybrid Parameter Adaptive Retrieval-Augmented Generation System for AI Legal and Policy Applications",
+  "date": "2024-08-29"
+ },
+ {
+  "seed": "2610.40454",
+  "id": "2406.15657",
+  "title": "FIRST: Faster Improved Listwise Reranking with Single Token Decoding",
+  "date": "2024-06-21"
+ },
+ {
+  "seed": "2610.40454",
+  "id": "2405.16444",
+  "title": "CacheBlend: Fast Large Language Model Serving for RAG with Cached Knowledge Fusion",
+  "date": "2024-05-26"
+ },
+ {
+  "seed": "2612.20492",
+  "id": "2405.14831",
+  "title": "HippoRAG: Neurobiologically Inspired Long-Term Memory for Large Language Models",
+  "date": "2024-05-23"
+ },
+ {
+  "seed": "2612.20492",
+  "id": "2404.16109",
+  "title": "zkLLM: Zero Knowledge Proofs for Large Language Models",
+  "date": "2024-04-24"
+ },
+ {
+  "seed": "2612.20492",
+  "id": "2404.16130",
+  "title": "From Local to Global: A Graph RAG Approach to Query-Focused Summarization",
+  "date": "2024-04-24"
+ },
+ {
+  "seed": "2610.40454",
+  "id": "2402.03216",
+  "title": "M3-Embedding: Multi-Linguality, Multi-Functionality, Multi-Granularity Text Embeddings Through Self-Knowledge Distillation",
+  "date": "2024-02-05"
+ },
+ {
+  "seed": "2612.20492",
+  "id": "2401.00396",
+  "title": "RAGTruth: A Hallucination Corpus for Developing Trustworthy Retrieval-Augmented Language Models",
+  "date": "2023-12-31"
+ },
+ {
+  "seed": "2610.40454",
+  "id": "2312.02724",
+  "title": "RankZephyr: Effective and Robust Zero-Shot Listwise Reranking is a Breeze!",
+  "date": "2023-12-05"
+ },
+ {
+  "seed": "2612.20492",
+  "id": "2311.05232",
+  "title": "A Survey on Hallucination in Large Language Models: Principles, Taxonomy, Challenges, and Open Questions",
+  "date": "2023-11-09"
+ },
+ {
+  "seed": "2610.40454",
+  "id": "2310.11511",
+  "title": "Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection",
+  "date": "2023-10-17"
+ },
+ {
+  "seed": "2612.20492",
+  "id": "2309.15217",
+  "title": "RAGAs: Automated Evaluation of Retrieval Augmented Generation",
+  "date": "2023-09-26"
+ },
+ {
+  "seed": "2610.40454",
+  "id": "2309.06180",
+  "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+  "date": "2023-09-12"
+ },
+ {
+  "seed": "2610.40454",
+  "id": "2307.03172",
+  "title": "Lost in the Middle: How Language Models Use Long Contexts",
+  "date": "2023-07-06"
+ },
+ {
+  "seed": "2612.16362",
+  "id": "2305.10250",
+  "title": "MemoryBank: Enhancing Large Language Models with Long-Term Memory",
+  "date": "2023-05-17"
+ },
+ {
+  "seed": "2610.40454",
+  "id": "2304.09542",
+  "title": "Is ChatGPT Good at Search? Investigating Large Language Models as Re-Ranking Agent",
+  "date": "2023-04-19"
+ },
+ {
+  "seed": "2610.40454",
+  "id": "2301.12652",
+  "title": "REPLUG: Retrieval-Augmented Black-Box Language Models",
+  "date": "2023-01-30"
+ },
+ {
+  "seed": "2610.40454",
+  "id": "2212.10947",
+  "title": "Parallel Context Windows for Large Language Models",
+  "date": "2022-12-21"
+ },
+ {
+  "seed": "2612.20492",
+  "id": "2210.11702",
+  "title": "TAP: Transparent and Privacy-Preserving Data Services",
+  "date": "2022-10-21"
+ },
+ {
+  "seed": "2610.40454",
+  "id": "2104.08663",
+  "title": "BEIR: A Heterogenous Benchmark for Zero-shot Evaluation of Information Retrieval Models",
+  "date": "2021-04-17"
+ },
+ {
+  "seed": "2612.20492",
+  "id": "2005.11401",
+  "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+  "date": "2020-05-22"
+ },
+ {
+  "seed": "2610.40454",
+  "id": "2004.14974",
+  "title": "Fact or Fiction: Verifying Scientific Claims",
+  "date": "2020-04-30"
+ },
+ {
+  "seed": "2612.20492",
+  "id": "2004.04906",
+  "title": "Dense Passage Retrieval for Open-Domain Question Answering",
+  "date": "2020-04-10"
+ },
+ {
+  "seed": "2610.40454",
+  "id": "2003.06713",
+  "title": "Document Ranking with a Pretrained Sequence-to-Sequence Model",
+  "date": "2020-03-14"
+ },
+ {
+  "seed": "2612.20492",
+  "id": "2001.00973",
+  "title": "Closing the AI accountability gap: defining an end-to-end framework for internal algorithmic auditing",
+  "date": "2020-01-03"
+ },
+ {
+  "seed": "2610.40454",
+  "id": "1809.09600",
+  "title": "HotpotQA: A Dataset for Diverse, Explainable Multi-hop Question Answering",
+  "date": "2018-09-25"
+ },
+ {
+  "seed": "2610.40454",
+  "id": "1611.09268",
+  "title": "MS MARCO: A Human Generated MAchine Reading COmprehension Dataset",
+  "date": "2016-11-04"
+ }
+]

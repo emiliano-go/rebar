@@ -28,7 +28,9 @@ from loader import load_arm  # noqa: E402
 
 CKPT = os.path.join(MAIN, "models/rebar-intent-v3d.pt")
 OUT = Path("/data/agent-work/wt-super-memory/research/findings/2026-12/super-memory/set-pointer-probe.json")
-D, R, L, N, BATCH = 128, 128, 320, 800, 16
+D, R, L, BATCH = 128, 128, 320, 16
+N = int(os.environ.get("N", "800"))
+CONTROL = os.environ.get("CONTROL") == "1"
 
 PAIRS = [("bike", "bicycle"), ("lamp", "light"), ("kettle", "teapot"), ("couch", "sofa"),
          ("phone", "mobile"), ("jacket", "coat"), ("mug", "cup"), ("plant", "fern"),
@@ -57,6 +59,19 @@ def make_example(rng):
     q = f"How many times did I {attr} the {target_word}? Answer:"
     prompt = "Memory: " + " ".join(lines) + "\nQuestion: " + q
     return prompt, target_syn
+
+
+def shuffle_entities(prompt, rng):
+    """Permute the entity words across memory sentences, keeping positions."""
+    head, tail = prompt.split("\nQuestion:", 1)
+    lines = head[len("Memory: "):].split(" ")
+    # rebuild by sentence: each sentence is "I attr the word on day d."
+    import re
+    sents = re.findall(r"I \w+ the \w+ on day \d+\.", head)
+    words = [re.search(r"the (\w+)", x).group(1) for x in sents]
+    rng.shuffle(words)
+    new = [re.sub(r"the \w+", "the " + w, x, count=1) for x, w in zip(sents, words)]
+    return "Memory: " + " ".join(new) + "\nQuestion:" + tail
 
 
 def mentions(prompt):
@@ -95,23 +110,35 @@ def main():
         labels = [1 if w == target else 0 for _, w in ms]
         if sum(labels) < 1 or len(ms) < 4:
             continue
-        raw.append((prompt, [p for p, _ in ms], labels))
+        if CONTROL:
+            sp = shuffle_entities(prompt, rng)
+            sm = mentions(sp)
+            sl = [1 if w == target else 0 for _, w in sm]
+            raw.append((prompt, [p for p, _ in ms], labels, sp, [p for p, _ in sm], sl))
+        else:
+            raw.append((prompt, [p for p, _ in ms], labels))
     print(f"generated {len(raw)} examples", flush=True)
 
     feats = []
     for start in range(0, len(raw), BATCH):
         chunk = raw[start:start + BATCH]
-        arr = torch.zeros(len(chunk), L, dtype=torch.long)
-        for i, (prompt, _, _) in enumerate(chunk):
+        prompts = [c[0] for c in chunk] + ([c[3] for c in chunk] if CONTROL else [])
+        arr = torch.zeros(len(prompts), L, dtype=torch.long)
+        for i, prompt in enumerate(prompts):
             b = torch.tensor([x for x in prompt.encode()])
             arr[i, :len(b)] = b
         hs["chunks"] = []
         with torch.no_grad():
             model(arr)
         H = torch.cat(hs["chunks"], dim=1)
-        for i, (prompt, positions, labels) in enumerate(chunk):
+        for i, c in enumerate(chunk):
+            prompt, positions, labels = c[:3]
             qpos = prompt.rindex("?", 0, prompt.index("Answer:"))
-            feats.append((H[i], qpos, positions, labels))
+            feats.append((H[i], qpos, positions, labels, None, None))
+            if CONTROL:
+                sp, spos, slab = c[3:]
+                sq = sp.rindex("?", 0, sp.index("Answer:"))
+                feats[-1] = (H[i], qpos, positions, labels, (H[len(chunk)+i], sq, spos), slab)
         print(f"encoded {start+len(chunk)}/{len(raw)} {time.time()-t0:.0f}s", flush=True)
     handle.remove()
 
@@ -134,7 +161,7 @@ def main():
         order = list(range(len(train))); random.Random(epoch).shuffle(order)
         tot = 0.0
         for i in order:
-            H, qpos, positions, labels = train[i]
+            H, qpos, positions, labels = train[i][:4]
             logits = head(H, qpos, positions)
             loss = F.binary_cross_entropy_with_logits(logits, torch.tensor(labels, dtype=torch.float))
             opt.zero_grad(); loss.backward(); opt.step(); tot += float(loss)
@@ -142,8 +169,12 @@ def main():
             print(f"epoch {epoch} loss {tot/len(train):.4f}", flush=True)
 
     # threshold tuned on train by set F1
-    def probs(row):
-        H, qpos, positions, labels = row
+    def probs(row, which="normal"):
+        if which == "normal":
+            H, qpos, positions, labels = row[:4]
+        else:
+            H, qpos, positions = row[4]
+            labels = row[5]
         with torch.no_grad():
             return torch.sigmoid(head(H, qpos, positions)).numpy(), labels
 
@@ -158,20 +189,23 @@ def main():
         f1 = 2 * tp / max(2 * tp + fp + fn, 1)
         if f1 > best_f1:
             best_f1, best_t = f1, t
-    tp = fp = fn = exact = 0
-    for row in test:
-        pr, labels = probs(row)
-        sel = pr >= best_t
-        tp += int(((sel) & (torch.tensor(labels) == 1).numpy()).sum())
-        fp += int(((sel) & (torch.tensor(labels) == 0).numpy()).sum())
-        fn += int(((~sel) & (torch.tensor(labels) == 1).numpy()).sum())
-        exact += int(int(sel.sum()) == int(sum(labels)))
-    prec = tp / max(tp + fp, 1); rec = tp / max(tp + fn, 1)
+    def score(rows, which):
+        tp = fp = fn = exact = 0
+        for row in rows:
+            pr, labels = probs(row, which)
+            sel = pr >= best_t
+            y = torch.tensor(labels).numpy()
+            tp += int((sel & (y == 1)).sum()); fp += int((sel & (y == 0)).sum()); fn += int((~sel & (y == 1)).sum())
+            exact += int(int(sel.sum()) == int(y.sum()))
+        prec = tp / max(tp + fp, 1); rec = tp / max(tp + fn, 1)
+        return {"precision": round(prec, 4), "recall": round(rec, 4),
+                "f1": round(2 * prec * rec / max(prec + rec, 1e-9), 4),
+                "count_exact": round(exact / len(rows), 4)}
+    normal = score(test, "normal")
     res = {"n_train": len(train), "n_test": len(test), "threshold": best_t,
-           "set_precision": round(prec, 4), "set_recall": round(rec, 4),
-           "set_f1": round(2 * prec * rec / max(prec + rec, 1e-9), 4),
-           "count_exact": round(exact / len(test), 4), "params": 2 * D * R,
-           "elapsed_s": round(time.time() - t0, 1)}
+           "normal": normal, "params": 2 * D * R, "elapsed_s": round(time.time() - t0, 1)}
+    if CONTROL:
+        res["shuffled"] = score(test, "shuffled")
     OUT.write_text(json.dumps(res, indent=1))
     print(json.dumps(res, indent=1), flush=True)
 

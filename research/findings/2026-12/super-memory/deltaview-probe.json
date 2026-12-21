@@ -1,0 +1,13 @@
+{
+ "ops": 20000,
+ "mismatches": 0,
+ "version_queries": 200,
+ "version_mismatches": 0,
+ "maintained_updates": 60000,
+ "batch_work": 25639688,
+ "work_ratio_batch_over_maintained": 427.33,
+ "final_events": 46,
+ "final_count": 46,
+ "final_sum": 1201,
+ "final_distinct": 31
+}
