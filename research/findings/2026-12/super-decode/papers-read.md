@@ -2413,3 +2413,21 @@ Query: quantization-aware training small. IDs and titles; abstracts in `data/arx
 | 2609.24757 | 2026-09-21 | NPU Accelerator: Quantized Real-Time Vehicle Detection on PYNQ-Z1 Using FINN |
 | 2608.13966 | 2026-08-14 | QUASAR: Lowering the Loss Floor of Quantization-Aware Training with Loss-Aware Reconstruction |
 | 2607.06600 | 2026-07-07 | MiLSD: A Micro Line-Segment Detector for Resource-Constrained Devices |
+
+
+## Cycle 62 fresh ingestion (10 papers)
+
+Query: ternary distillation. IDs and titles; abstracts in `data/arxiv-cycle62.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.22713 | 2026-12-14 | Applications of invariant theory for CSS codes |
+| 2612.21192 | 2026-12-13 | Distilling Small Query Planners for Catalog Search: What Should the Training Data Contain? |
+| 2612.15928 | 2026-12-10 | LoopBit: Low-Bit Looped LLMs Whose Loops Learn to Refine |
+| 2612.09129 | 2026-12-05 | The Role of Ice Composition and Temperature in CO$_2$ Segregation under Astrophysical Conditions |
+| 2611.36480 | 2026-11-26 | Ternix: Learning and Deploying Ternary Language Models with Shared Scaling |
+| 2611.17823 | 2026-11-13 | Reference-Assisted Qutrit Control and Conditional One-Round Distillation in a Charge-4e Superconductor Model |
+| 2610.34886 | 2026-10-26 | ThinkBit: Search Codewords, Recalibrate Scales, Select by Reasoning |
+| 2609.00256 | 2026-08-31 | NSIDDx: A Design Framework for Neuro-Symbolic, Practitioner-First Differential Diagnosis in Low-Resource Settings |
+| 2606.25674 | 2026-06-24 | BitNet Text Embeddings |
+| 2606.18114 | 2026-06-16 | Ternary Mamba: Grouped Quantization-Aware Training of W1.58A16 State Space Models |

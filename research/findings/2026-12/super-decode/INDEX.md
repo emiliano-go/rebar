@@ -621,3 +621,14 @@ Fresh ingestion this cycle: see papers-read (small language model inference CPU 
 - This contrasts with post-training ternary on the real arm (KL 30.9): the representation is trainable, not convertible.
 - Caveats: toy corpus, 2 seeds, near-memorization BPBs; not evidence for the real arm.
 - Fresh ingestion: QAT-small query appended when it returned.
+
+
+---
+
+# Cycle 62: ternary QAT scaled to 5 seeds / 600 steps
+
+- dense held-out BPB per seed: 0.0252, 0.0467, 0.0293, 0.0313, 0.0268 (mean 0.0319, range 0.0215)
+- ternary QAT: 0.0428, 0.0881, 0.0432, 0.0661, 0.0391 (mean 0.0559, range 0.0490)
+- gap +0.0240 BPB -> pre-registered **KEEP** (<=0.1). The gap shrank from 0.0382 (2 seeds) to 0.0240; ternary is ~1.75x dense BPB.
+- Seed spread is large (ternary range 0.049), so the ranking is stable but the magnitude is not tight.
+- Measured = these BPB pairs; modeled = the >=2x decode ceiling; open = larger model/corpus and the real arm, which needs the tiny-model learning agent. No LME/BFCL training or lookup.
