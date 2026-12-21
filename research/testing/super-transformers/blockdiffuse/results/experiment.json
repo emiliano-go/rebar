@@ -1,0 +1,430 @@
+{
+ "parity": {
+  "mask_causal_max_dlogit": 0.0,
+  "restore_max_dlogit": 0.0,
+  "restore_state_equal": true,
+  "commit_state_equal": true,
+  "commit_next_max_dlogit": 0.0
+ },
+ "grammar": {
+  "per_prompt": [
+   {
+    "template": "add {a} to my shopping list",
+    "prompt": "add ",
+    "frontier_allowed": 121,
+    "valid_raw": false,
+    "ok_positions_raw": 2,
+    "valid_repair": true,
+    "ok_positions_repair": 8,
+    "repairs": 1,
+    "committed": "maaaa,,,"
+   },
+   {
+    "template": "what is on my shopping list",
+    "prompt": "what",
+    "frontier_allowed": 1,
+    "valid_raw": false,
+    "ok_positions_raw": 2,
+    "valid_repair": true,
+    "ok_positions_repair": 8,
+    "repairs": 6,
+    "committed": " is on m"
+   },
+   {
+    "template": "mark {a} as bought",
+    "prompt": "mark",
+    "frontier_allowed": 1,
+    "valid_raw": false,
+    "ok_positions_raw": 4,
+    "valid_repair": true,
+    "ok_positions_repair": 8,
+    "repairs": 4,
+    "committed": " aaa1666"
+   },
+   {
+    "template": "remove {a} from my shopping list",
+    "prompt": "remo",
+    "frontier_allowed": 1,
+    "valid_raw": false,
+    "ok_positions_raw": 2,
+    "valid_repair": true,
+    "ok_positions_repair": 8,
+    "repairs": 1,
+    "committed": "ve a,,, "
+   },
+   {
+    "template": "i spent {n} dollars on {b}",
+    "prompt": "i sp",
+    "frontier_allowed": 1,
+    "valid_raw": false,
+    "ok_positions_raw": 2,
+    "valid_repair": true,
+    "ok_positions_repair": 8,
+    "repairs": 3,
+    "committed": "ent , do"
+   },
+   {
+    "template": "how much did i spend",
+    "prompt": "how ",
+    "frontier_allowed": 1,
+    "valid_raw": false,
+    "ok_positions_raw": 1,
+    "valid_repair": true,
+    "ok_positions_repair": 8,
+    "repairs": 7,
+    "committed": "much did"
+   },
+   {
+    "template": "how much did i spend on {b}",
+    "prompt": "how ",
+    "frontier_allowed": 1,
+    "valid_raw": false,
+    "ok_positions_raw": 1,
+    "valid_repair": true,
+    "ok_positions_repair": 8,
+    "repairs": 7,
+    "committed": "much did"
+   },
+   {
+    "template": "schedule a meeting with {p} on {d} at {t}",
+    "prompt": "sche",
+    "frontier_allowed": 1,
+    "valid_raw": false,
+    "ok_positions_raw": 2,
+    "valid_repair": true,
+    "ok_positions_repair": 8,
+    "repairs": 6,
+    "committed": "dule a m"
+   },
+   {
+    "template": "what meetings do i have",
+    "prompt": "what",
+    "frontier_allowed": 1,
+    "valid_raw": false,
+    "ok_positions_raw": 2,
+    "valid_repair": true,
+    "ok_positions_repair": 8,
+    "repairs": 6,
+    "committed": " is on m"
+   },
+   {
+    "template": "log my {m} dose at {t}",
+    "prompt": "log ",
+    "frontier_allowed": 1,
+    "valid_raw": false,
+    "ok_positions_raw": 1,
+    "valid_repair": true,
+    "ok_positions_repair": 8,
+    "repairs": 4,
+    "committed": "my a, ai"
+   },
+   {
+    "template": "what meds did i take",
+    "prompt": "what",
+    "frontier_allowed": 1,
+    "valid_raw": false,
+    "ok_positions_raw": 2,
+    "valid_repair": true,
+    "ok_positions_repair": 8,
+    "repairs": 6,
+    "committed": " is on m"
+   },
+   {
+    "template": "add {bk} to my reading list",
+    "prompt": "add ",
+    "frontier_allowed": 121,
+    "valid_raw": false,
+    "ok_positions_raw": 2,
+    "valid_repair": true,
+    "ok_positions_repair": 8,
+    "repairs": 1,
+    "committed": "maaaa,,,"
+   },
+   {
+    "template": "what books am i reading",
+    "prompt": "what",
+    "frontier_allowed": 1,
+    "valid_raw": false,
+    "ok_positions_raw": 2,
+    "valid_repair": true,
+    "ok_positions_repair": 8,
+    "repairs": 6,
+    "committed": " is on m"
+   },
+   {
+    "template": "remember that my {c} is {v}",
+    "prompt": "reme",
+    "frontier_allowed": 1,
+    "valid_raw": false,
+    "ok_positions_raw": 1,
+    "valid_repair": true,
+    "ok_positions_repair": 8,
+    "repairs": 7,
+    "committed": "mber tha"
+   },
+   {
+    "template": "review {path}",
+    "prompt": "revi",
+    "frontier_allowed": 1,
+    "valid_raw": false,
+    "ok_positions_raw": 1,
+    "valid_repair": true,
+    "ok_positions_repair": 8,
+    "repairs": 2,
+    "committed": "ew a,, a"
+   },
+   {
+    "template": "outline {path}",
+    "prompt": "outl",
+    "frontier_allowed": 1,
+    "valid_raw": false,
+    "ok_positions_raw": 1,
+    "valid_repair": true,
+    "ok_positions_repair": 8,
+    "repairs": 5,
+    "committed": "ine  adi"
+   },
+   {
+    "template": "explain {path}",
+    "prompt": "expl",
+    "frontier_allowed": 1,
+    "valid_raw": false,
+    "ok_positions_raw": 1,
+    "valid_repair": true,
+    "ok_positions_repair": 8,
+    "repairs": 3,
+    "committed": "ain a,,,"
+   },
+   {
+    "template": "generate {name} from {path}",
+    "prompt": "gene",
+    "frontier_allowed": 1,
+    "valid_raw": false,
+    "ok_positions_raw": 1,
+    "valid_repair": true,
+    "ok_positions_repair": 8,
+    "repairs": 5,
+    "committed": "rate a, "
+   },
+   {
+    "template": "scaffold {name} from {path}",
+    "prompt": "scaf",
+    "frontier_allowed": 1,
+    "valid_raw": false,
+    "ok_positions_raw": 1,
+    "valid_repair": true,
+    "ok_positions_repair": 8,
+    "repairs": 5,
+    "committed": "fold  ai"
+   },
+   {
+    "template": "none",
+    "prompt": "none",
+    "frontier_allowed": 0,
+    "valid_raw": false,
+    "ok_positions_raw": 0,
+    "valid_repair": false,
+    "ok_positions_repair": 0,
+    "repairs": 0,
+    "committed": "too\u0000\u0000\u0000,,"
+   }
+  ],
+  "valid_raw_rate": 0.0,
+  "valid_repair_rate": 0.95,
+  "repairs_mean": 4.25,
+  "n_prompts": 20
+ },
+ "quality": {
+  "ar": {
+   "acc": 0.23544973544973544,
+   "ce": 7.510187648268686,
+   "ms_per_byte": 13.396327273252483,
+   "greedy_acc": 0.06349206349206349,
+   "greedy_ce": 20.941966265840332,
+   "greedy_ms_per_byte": 13.74836865086946,
+   "bytes_per_s": 74.64732531554604,
+   "greedy_bytes_per_s": 72.7359023746253
+  },
+  "block": [
+   {
+    "acc": 0.013227513227513227,
+    "ce": 6.902753244079008,
+    "passes_mean": 2.0,
+    "leak_frac": 0.3624338624338624,
+    "ms_per_byte": 7.875145341530836,
+    "forwards_per_byte": 0.38095238095238093,
+    "B": 8,
+    "R": 2,
+    "init": 0,
+    "bytes_per_s": 126.981783399773,
+    "speedup_vs_ar": 1.7010895281646183
+   },
+   {
+    "acc": 0.0026455026455026454,
+    "ce": 15.400482204777221,
+    "passes_mean": 2.0,
+    "leak_frac": 0.544973544973545,
+    "ms_per_byte": 7.497320335700852,
+    "forwards_per_byte": 0.38095238095238093,
+    "B": 8,
+    "R": 2,
+    "init": 256,
+    "bytes_per_s": 133.38098883652938,
+    "speedup_vs_ar": 1.7868153784841834
+   },
+   {
+    "acc": 0.0291005291005291,
+    "ce": 7.344744239774257,
+    "passes_mean": 4.0,
+    "leak_frac": 0.3703703703703704,
+    "ms_per_byte": 13.779585701216348,
+    "forwards_per_byte": 0.6349206349206349,
+    "B": 8,
+    "R": 4,
+    "init": 0,
+    "bytes_per_s": 72.57112236050234,
+    "speedup_vs_ar": 0.9721865057285406
+   },
+   {
+    "acc": 0.0026455026455026454,
+    "ce": 15.400482204777221,
+    "passes_mean": 4.0,
+    "leak_frac": 0.544973544973545,
+    "ms_per_byte": 13.564934005169938,
+    "forwards_per_byte": 0.6349206349206349,
+    "B": 8,
+    "R": 4,
+    "init": 256,
+    "bytes_per_s": 73.719488765583,
+    "speedup_vs_ar": 0.9875703979206095
+   },
+   {
+    "acc": 0.015873015873015872,
+    "ce": 7.447113190007657,
+    "passes_mean": 8.0,
+    "leak_frac": 0.3439153439153439,
+    "ms_per_byte": 24.825850653489216,
+    "forwards_per_byte": 1.1428571428571428,
+    "B": 8,
+    "R": 8,
+    "init": 0,
+    "bytes_per_s": 40.2805935618344,
+    "speedup_vs_ar": 0.5396120141152005
+   },
+   {
+    "acc": 0.0026455026455026454,
+    "ce": 15.400482204777221,
+    "passes_mean": 8.0,
+    "leak_frac": 0.544973544973545,
+    "ms_per_byte": 23.33786901057003,
+    "forwards_per_byte": 1.1428571428571428,
+    "B": 8,
+    "R": 8,
+    "init": 256,
+    "bytes_per_s": 42.84881364048648,
+    "speedup_vs_ar": 0.5740167307985621
+   },
+   {
+    "acc": 0.031746031746031744,
+    "ce": 6.119265627331548,
+    "passes_mean": 2.0,
+    "leak_frac": 0.3677248677248677,
+    "ms_per_byte": 5.585912206375272,
+    "forwards_per_byte": 0.19047619047619047,
+    "B": 16,
+    "R": 2,
+    "init": 0,
+    "bytes_per_s": 179.02178964765815,
+    "speedup_vs_ar": 2.398234483163392
+   },
+   {
+    "acc": 0.0026455026455026454,
+    "ce": 15.0666365024274,
+    "passes_mean": 2.0,
+    "leak_frac": 0.5687830687830687,
+    "ms_per_byte": 4.928768804622075,
+    "forwards_per_byte": 0.19047619047619047,
+    "B": 16,
+    "R": 2,
+    "init": 256,
+    "bytes_per_s": 202.8904255079332,
+    "speedup_vs_ar": 2.717986540713727
+   },
+   {
+    "acc": 0.031746031746031744,
+    "ce": 6.807894434949886,
+    "passes_mean": 4.0,
+    "leak_frac": 0.3677248677248677,
+    "ms_per_byte": 8.007254129369304,
+    "forwards_per_byte": 0.31746031746031744,
+    "B": 16,
+    "R": 4,
+    "init": 0,
+    "bytes_per_s": 124.88675691360449,
+    "speedup_vs_ar": 1.6730238677097728
+   },
+   {
+    "acc": 0.0026455026455026454,
+    "ce": 15.0666365024274,
+    "passes_mean": 4.0,
+    "leak_frac": 0.5687830687830687,
+    "ms_per_byte": 6.4257047359003785,
+    "forwards_per_byte": 0.31746031746031744,
+    "B": 16,
+    "R": 4,
+    "init": 256,
+    "bytes_per_s": 155.62495338651422,
+    "speedup_vs_ar": 2.084802807450407
+   },
+   {
+    "acc": 0.04497354497354497,
+    "ce": 6.695116609726693,
+    "passes_mean": 8.0,
+    "leak_frac": 0.36507936507936506,
+    "ms_per_byte": 11.68702901020725,
+    "forwards_per_byte": 0.5714285714285714,
+    "B": 16,
+    "R": 8,
+    "init": 0,
+    "bytes_per_s": 85.56494547302118,
+    "speedup_vs_ar": 1.1462560126745953
+   },
+   {
+    "acc": 0.0026455026455026454,
+    "ce": 15.0666365024274,
+    "passes_mean": 8.0,
+    "leak_frac": 0.5687830687830687,
+    "ms_per_byte": 11.589514830755808,
+    "forwards_per_byte": 0.5714285714285714,
+    "B": 16,
+    "R": 8,
+    "init": 256,
+    "bytes_per_s": 86.28488893652722,
+    "speedup_vs_ar": 1.155900610929961
+   }
+  ]
+ },
+ "bidi_gain": {
+  "causal": {
+   "ce": 7.256525802979403,
+   "n": 56
+  },
+  "bidi": {
+   "ce": 6.602760687776806,
+   "n": 56
+  },
+  "nats_gain": 0.6537651152025967
+ },
+ "pass_cost": [
+  {
+   "B": 8,
+   "causal_ms": 14.588132966309786,
+   "bidi_ms": 15.996484900824726
+  },
+  {
+   "B": 16,
+   "causal_ms": 16.057369066402316,
+   "bidi_ms": 15.236919978633523
+  }
+ ]
+}
