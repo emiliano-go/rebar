@@ -320,6 +320,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_SERVER_MODE` | `-` | `tool_system/server_mode.py` | Deployment profile: `local` (default) is one workspace on loopback; `server` enables organisation-server behaviour (public discovery, exact browser origins, join policy and deployment quotas). Aliases such as org-server or multi-tenant are accepted. |
 | `REBAR_SERVER_NAME` | `-` | `tool_system/server_mode.py` | Human name in discovery; overrides the name stored in the identity file without rewriting it. |
 | `REBAR_SERVER_URL` | `-` | `tool_system/server_mode.py` | Public base URL of this server, advertised in discovery and allowed as a browser origin. |
+| `REBAR_SERVE_BATCH` | `0` | `organ/decoder_decode.py` | 1 lets decode_many use the unified multi-row Rust serving path; unset (0) keeps the serialized path. Any refusal falls back to serial. |
 | `REBAR_SERVING_CACHE_BYTES` | `-` | `core_py/harness_caps.py` | Shared byte ceiling for the retrieval caches: their individual budgets are scaled down proportionally when their sum exceeds it. Unset or `auto` follows the machine (128 MiB, or 256 MiB at 16 GiB RAM). |
 | `REBAR_SESSION_COOKIE_SECURE` | `-` | `tool_system/identity.py` | 1 adds Secure to the session cookie; set it when the dashboard is served over https. |
 | `REBAR_SESSION_MAX_SESSIONS` | `-` | `core_py/harness_caps.py` | Conversations kept in the session store before the oldest is evicted; default 512. |
@@ -408,4 +409,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-399 variables.
+400 variables.
