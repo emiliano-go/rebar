@@ -29,3 +29,7 @@ Least-squares lines through the three measured points per precision; solve for e
 
 ## Residual
 No new run in this cycle: the host is loaded and each shard needs the real decoder. The n=8 and n=24 shards (f16 and f32, one config per invocation) are the decisive measurements; the quality/flip battery is still unrun, and f16 is not bit-exact.
+
+### Sensitivity (cycle 17)
+
+The crossover is fragile to slope error. With the f32 slope perturbed +/-5% and the f16 slope +/-10%, it ranges **20.4 to 39.2 rows** (nominal 26.8). A 10% error in the f16 slope alone moves it to 35.5, outside the predicted (16, 32) interval. The linear cost model is therefore only qualitative for the switch point: do not set the precision switch from interpolation, and treat the exact envelopes in 24/26/27 as ordering claims, not calibrated times. The n=8 and n=24 shards remain decisive.
