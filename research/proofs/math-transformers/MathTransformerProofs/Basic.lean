@@ -53,4 +53,18 @@ theorem trace_sq_le_card_mul_frobenius {d : ℕ} (S : Fin d → Fin d → ℝ) :
   have h3 : (0 : ℝ) ≤ (d : ℝ) := Nat.cast_nonneg d
   exact le_trans h1 (mul_le_mul_of_nonneg_left h2 h3)
 
+
+
+/-- The final algebra of the Welch bound: a bound
+`T^2 <= d (T + T (T-1) M)` on the Gram matrix of `T` unit vectors in `R^d`
+implies `M >= (T-d)/(d(T-1))`. -/
+theorem welch_algebra {d T : ℕ} {M : ℝ} (hd : 0 < d) (hT : 1 < T)
+    (h : (T : ℝ) ^ 2 ≤ (d : ℝ) * ((T : ℝ) + (T : ℝ) * ((T : ℝ) - 1) * M)) :
+    ((T : ℝ) - (d : ℝ)) / ((d : ℝ) * ((T : ℝ) - 1)) ≤ M := by
+  have hd' : (0 : ℝ) < (d : ℝ) := by exact_mod_cast hd
+  have hT' : (1 : ℝ) < (T : ℝ) := by exact_mod_cast hT
+  have hT0 : (0 : ℝ) < (T : ℝ) := by linarith
+  rw [div_le_iff₀ (by positivity)]
+  nlinarith
+
 end MathTransformerProofs
