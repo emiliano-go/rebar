@@ -682,3 +682,48 @@ Three different extraction substrates now fail on the same rows: content-word ov
 - 45 addressable rows; the verb lexicon and object window are hand-chosen.
 - Frames are extracted from surface text, not parsed; a syntactic parser could differ.
 - Fresh ingestion is abstract-level and citation follow is reference-metadata level.
+
+---
+
+# Cycle 14 - state-transition substrate: KILLED
+
+Date 2026-12-21.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan5.py`, exit 0: 24 new records, all submitted 2026-06-21..2026-12-21 (open IE, event extraction, schema induction, evidence-grounded QA) in `fresh-ingest5.json`.
+- `python3 follow_refs5.py`, exit 0: 10 references from 2612.10029; 0 recent, all cited background (`citation-follow5.json`).
+
+## Probe: state-transition ledger
+
+Substrate change: store add/remove transitions of the user's world ("bought X" adds, "returned X" removes) and answer "how many X" from the maintained set size, not from mentions. Pre-registered on 45 numeric-addressable multi-session rows: survive if exact >= flat EM + .10 and MAE < 5; kill if exact <= flat.
+
+Command (from `research/prototypes/super-memory/`, `TMPDIR=/data/agent-work/tmp`):
+
+```
+python3 state_probe.py     # exit 0
+```
+
+| Variant | Exact | Within 5 | MAE |
+|---|---|---|---|
+| flat reader | .1778 | - | - |
+| net total items | .0222 | .2667 | 39.40 |
+| net question-relevant items | .0222 | .6222 | 37.84 |
+| add-only total | .0222 | .2667 | 39.49 |
+
+All variants are **KILLED** (exact <= flat). The transition ledger overcounts even more than the mention ledger; add/remove rules fire on advice and hypotheticals in user turns.
+
+## Code/Lean
+
+- Code: `state_probe.py`, exit 0; `py_compile` exit 0.
+- Lean: `~/.elan/bin/lean DeltaView.lean`, Lean 4.37.1 core, exit 0. Adds `length_applyOp_le` and `length_applyOps_le` (state size <= initial + operations), plus a `native_decide` transition example. No Lean GUI.
+
+## Reading
+
+Four extraction substrates now fail on the same 45 rows: content overlap (MAE 38.2), imprint entries (exact .024), verb-object patterns (MAE 37.2), and state transitions (MAE 37.8). The memory does not contain a clean, question-addressable event set, and changing the matching rule or the event semantics does not fix it. This is a substrate wall, not a ranker problem.
+
+## Residual
+
+- 45 addressable rows; the add/remove lexicons are hand-chosen and fire on hypotheticals.
+- User turns only; assistant turns were excluded by authority assumption.
+- Fresh ingestion is abstract-level and citation follow is reference-metadata level.
