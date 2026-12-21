@@ -1540,3 +1540,46 @@ All nine proof files re-run headless with Lean 4.37.1 (core only), every one exi
 - The synthesis is an interpretation of one saved LME run plus the test reports; the pool-conditional table should be re-measured.
 - Most probes are small-sample; ASC-BV and confidence gating were close to their bars, the rest far.
 - No model was trained or served in this line.
+
+---
+
+# Cycle 34 - verified copy on gold-in-store rows: exact negative, ceiling +7.0 < +10
+
+Date 2026-12-21.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan25.py`, exit 0: 25 new records, all submitted 2026-06-21..2026-12-21 (verified/pointer/extractive memory, certified views) in `fresh-ingest25.json`.
+- `follow_refs25.py`, exit 0: 28 references from selection-vs-extraction (2609.34227); 7 recent (`citation-follow25.json`).
+
+## Exact negative (measured inputs, arithmetic ceiling)
+
+The mandate: exact-store candidate mechanism + strong verifier/abstention, baseline EM .2617, target >= +.10 EM. The measured candidate generator (span-select, 2026-12-21) has:
+
+| Input | Value |
+|---|---|
+| N rows | 500 |
+| M answerable rows with gold verbatim in store | 261 |
+| C rows where candidates contain gold (recall .5402) | 141 |
+| B baseline correct (EM .2617) | 131 |
+| O baseline correct outside the 261 | 25 |
+| best possible correct (O + C) | **166** |
+| best possible gain | **35 rows = +7.0 EM** |
+
+No verifier over this candidate set can reach +10 EM: the candidate recall caps it at +7.0. To reach +10, the generator needs C >= 156, i.e. candidate recall >= .5977 (currently .5402). The branch is **closed** per the mandate's "if no candidate clears +10, report exact negative and close".
+
+This is not a retest of the failed logistic selector: it is a bound that makes any selector test vacuous. The parent's real-arm exact pointer-copy result (+12.6/+13.4) is from a different heldout population with a much higher store recall; on this gold-in-store candidate set the dynamic-engram port was also negative (V1 EM 0, V2 .0553, overrides .1830/.0574).
+
+## Lean
+
+`~/.elan/bin/lean Ceiling.lean`, Lean 4.37.1 core, exit 0. Proves the general ceiling lemma (`max_gain_lt_target`, with positive target), the measured inequality `25 + 141 < 131 + 50`, the gain `35`, and the necessary candidate count `156 <= c` when `181 <= 25 + c`.
+
+## Reading
+
+The verifier is not the binding constraint on this population; candidate generation is. A stronger verifier cannot clear the target, so building one would be wasted work. The next capability, if this line continues, is a candidate generator with recall >= .60 on gold-in-store rows - a new mechanism, not a selector retest.
+
+## Residual
+
+- Candidate recall .5402 is from the span-select generator; a different generator could change it, but that is the new capability being requested.
+- Normalization: 261 rows under the SQuAD normaliser vs 258 under the stricter one; the ceiling uses 261.
+- The +7.0 ceiling is arithmetic given the measured inputs, not an end-to-end run of a perfect selector.

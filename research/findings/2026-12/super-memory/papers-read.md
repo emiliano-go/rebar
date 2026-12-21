@@ -2333,3 +2333,70 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 2203.16684 | DBSP: Automatic Incremental View Maintenance for Rich Query Languages | 2022-03-30 | C | 2612.06827 |
 | 1910.00728 | Understanding and benchmarking the impact of GDPR on database systems | 2019-10-02 | C | 2612.06827 |
 | 1801.07237 | Smoke: Fine-grained Lineage at Interactive Speed | 2018-01-22 | C | 2612.06827 |
+
+## Cycle 34 fresh arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+25 new records from recent-only queries on verified/pointer/extractive memory plus certified views. Depth **A** = abstract screened.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2612.28115 | Retrieval-Augmented Memory Is Not Enough: The Monotonic Retrieval Paradox in Long-Term Conversations | 2026-12-17 | A | https://arxiv.org/abs/2612.28115 |
+| 2612.14477 | HeteroGS : Heterogeneous GPU-DLA Acceleration for Real-Time 3D Gaussian Splatting on Edge Devices | 2026-12-09 | A | https://arxiv.org/abs/2612.14477 |
+| 2612.03696 | Who's Asking? A Role-Conditioned Benchmark for Operational Reasoning in Enterprise Agents | 2026-12-02 | A | https://arxiv.org/abs/2612.03696 |
+| 2611.36385 | Falcon: Fast, Lightweight, and Robust Cascade for Oracle-Efficient Semantic Filtering | 2026-11-26 | A | https://arxiv.org/abs/2611.36385 |
+| 2611.17068 | Discovering Effective Agent Memory Designs through Program Evolution | 2026-11-12 | A | https://arxiv.org/abs/2611.17068 |
+| 2611.15463 | Right Answers, Inconsistent Evidence: Source-Level Counterfactual Auditing of Large Audio-Language Models | 2026-11-11 | A | https://arxiv.org/abs/2611.15463 |
+| 2611.07464 | FINCOSMOS: An Open-World Evaluation Paradigm for Agents in Finance | 2026-11-05 | A | https://arxiv.org/abs/2611.07464 |
+| 2611.05612 | Whiel: A Neurosymbolic Platform for Certified Relational Program Verification | 2026-11-03 | A | https://arxiv.org/abs/2611.05612 |
+| 2612.27248 | Compile-on-Read or Compile-on-Write? A Hybrid Context Graph for Agentic Retrieval | 2026-10-27 | A | https://arxiv.org/abs/2612.27248 |
+| 2610.37982 | Revision-Bound Evidence Cuts: Authenticated Queries and Contextual Witness Capacity | 2026-10-27 | A | https://arxiv.org/abs/2610.37982 |
+| 2610.37055 | Blindfold: Keeping the Audit Coin Secret from LLM Agents | 2026-10-27 | A | https://arxiv.org/abs/2610.37055 |
+| 2610.19474 | When Agent Memory Needs to Compute: Evidence Access and Executable Aggregation | 2026-10-14 | A | https://arxiv.org/abs/2610.19474 |
+| 2610.12768 | Semantic Views: Certified Reuse of LLM Labels Across Semantic Queries | 2026-10-08 | A | https://arxiv.org/abs/2610.12768 |
+| 2611.28026 | REMORA: A Voice-First Memory Assistant for Grounded Personal Recall and Independent Living | 2026-10-05 | A | https://arxiv.org/abs/2611.28026 |
+| 2609.34227 | When Does Selection Replace Extraction? A Pre-Registered Test of Agent Memory with a Typed Decision Model | 2026-09-28 | A | https://arxiv.org/abs/2609.34227 |
+| 2609.32456 | Seeing Parts, Reasoning about Worlds: Visual Inference under Partial Observation | 2026-09-26 | A | https://arxiv.org/abs/2609.32456 |
+| 2609.31255 | PIA: A Personal Intelligence Agent Turning Health Conversations into Records and Records into Understanding | 2026-09-25 | A | https://arxiv.org/abs/2609.31255 |
+| 2609.30017 | Canopy: Exploiting Piecewise Smooth Tree Priors for Multi-Fidelity Bandits | 2026-09-24 | A | https://arxiv.org/abs/2609.30017 |
+| 2609.28693 | Progressive Skill Discovery as Access Control for Tool-Using LLM Agents: Structural Governance through Role-Scoped Capability Delivery | 2026-09-23 | A | https://arxiv.org/abs/2609.28693 |
+| 2609.12354 | CueMem: Cue-Guided Context Reconstruction for Long-Term Conversational Memory | 2026-09-11 | A | https://arxiv.org/abs/2609.12354 |
+| 2609.01466 | Parsing the Stream: A Live Trace Model for Long-Horizon Agents and Their Observers | 2026-09-01 | A | https://arxiv.org/abs/2609.01466 |
+| 2608.21927 | Bi-EZP: LLM-Guided Bilevel Program Evolution for Ensemble Zero-Cost Proxy Discovery | 2026-08-22 | A | https://arxiv.org/abs/2608.21927 |
+| 2608.13921 | When Personal Memory Has No Single Answer: Evaluating LLM Agents under Irreducible Conflict | 2026-08-14 | A | https://arxiv.org/abs/2608.13921 |
+| 2608.11181 | How to Verify Probabilistic Consistency of Predictive Models | 2026-08-11 | A | https://arxiv.org/abs/2608.11181 |
+| 2607.04735 | Identifiability of Relational Queries in Multi-View Pretraining | 2026-07-06 | A | https://arxiv.org/abs/2607.04735 |
+
+### Citation follow from cycle-34 seed (2609.34227 selection vs extraction)
+
+28 references via Semantic Scholar; 7 recent. Depth **C** = metadata screened.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2609.28613 | Decision Hijacking: Prompt Injection Attacks on Jev's Typed Probabilistic Decisions | 2026-09-23 | C* | 2609.34227 |
+| 2609.23986 | Jev-Mem: System-One-Controlled Agentic Memory for Efficient AI Agents | 2026-09-21 | C* | 2609.34227 |
+| 2608.22767 | The Retriever Should Remember: Experience-Amortized Reranking for Long-Term Agent Memory | 2026-08-24 | C* | 2609.34227 |
+| 2608.03463 | LeanMem: Simple and Efficient Long-Term Memory for LLM Agents | 2026-08-04 | C* | 2609.34227 |
+| 2607.29377 | Zero-Mem: Zero-Token Memory Operations for LLM Agents | 2026-07-31 | C* | 2609.34227 |
+| 2607.17545 | Retain or Consolidate? Budget-Dependent Operator Selection for Language Agent Memory | 2026-07-20 | C* | 2609.34227 |
+| 2607.22690 | LazyMem: Retrieve Broadly, Construct Selectively for Efficient Long-Term Agent Memory | 2026-07-17 | C* | 2609.34227 |
+| 2606.10842 | ConvMemory v2: A Recall-Preserving Top-10 Evidence Reranker for Conversational Memory Retrieval | 2026-06-09 | C | 2609.34227 |
+| 2606.05894 | EMBER: Efficient Memory via Budgeted Evidence Retention for Long-Horizon Agents | 2026-06-04 | C | 2609.34227 |
+| 2606.04194 | Training-Free Lexical-Dense Fusion for Conversational-Memory Retrieval | 2026-06-02 | C | 2609.34227 |
+| 2607.00017 | Learning User-Aware Recall: Personalized Retrieval in Long-Term Conversational Memory | 2026-05-28 | C | 2609.34227 |
+| 2605.24060 | Same Ranking, Different Winner: How Scoring Targets Shape LLM Memory Benchmarks | 2026-05-22 | C | 2609.34227 |
+| 2605.06132 | MemReranker: Reasoning-Aware Reranking for Agent Memory Retrieval | 2026-05-07 | C | 2609.34227 |
+| 2604.11628 | Back to Basics: Let Conversational Agents Remember with Just Retrieval and Generation | 2026-04-13 | C | 2609.34227 |
+| 2603.15599 | SmartSearch: How Ranking Beats Structure for Conversational Memory Retrieval | 2026-03-16 | C | 2609.34227 |
+| 2602.03315 | Memora: A Harmonic Memory Representation Balancing Abstraction and Specificity | 2026-02-03 | C | 2609.34227 |
+| 2601.02163 | EverMemOS: A Self-Organizing Memory Operating System for Structured Long-Horizon Reasoning | 2026-01-05 | C | 2609.34227 |
+| 2601.02553 | SimpleMem: Efficient Lifelong Memory for LLM Agents | 2026-01-05 | C | 2609.34227 |
+| 2601.00821 | Fidelity Before Structure: Verbatim Chunks Beat Lossy Artifact Extraction in Long-Conversation LLM Memory | 2025-12-23 | C | 2609.34227 |
+| 2511.17208 | A Simple Yet Strong Baseline for Long-Term Conversational Memory of LLM Agents | 2025-11-21 | C | 2609.34227 |
+| 2510.18866 | LightMem: Lightweight and Efficient Memory-Augmented Generation | 2025-10-21 | C | 2609.34227 |
+| 2502.12110 | A-MEM: Agentic Memory for LLM Agents | 2025-02-17 | C | 2609.34227 |
+| 2502.05589 | On Memory Construction and Retrieval for Personalized Conversational Agents | 2025-02-08 | C | 2609.34227 |
+| 2501.13956 | Zep: A Temporal Knowledge Graph Architecture for Agent Memory | 2025-01-20 | C | 2609.34227 |
+| 2412.15266 | On the Structural Memory of LLM Agents | 2024-12-17 | C | 2609.34227 |
+| 2410.10813 | LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory | 2024-10-14 | C | 2609.34227 |
+| 2402.17753 | Evaluating Very Long-Term Conversational Memory of LLM Agents | 2024-02-27 | C | 2609.34227 |
+| 2310.08560 | MemGPT: Towards LLMs as Operating Systems | 2023-10-12 | C | 2609.34227 |
