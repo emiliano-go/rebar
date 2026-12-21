@@ -1255,3 +1255,19 @@ Fresh ingestion: recorded (6 recent). Citation follow: 2612.26350: 20 references
 - mtp_hier3_cos 2 seeds: 3.3735 3.3354 -> mean 3.3545, currently WORSE than dense_cos by 0.063.
 - Strong indication: the two axes do NOT add - the LR schedule's gain dominates and the hierarchy does not stack on top of it. The rule (KEEP if the combination beats dense_cos 3.2921 by >=0.05 outside spread) is not met so far, but no verdict until all 7.
 - Fresh ingestion: recorded (20 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 114: combination FINAL - does NOT add; LR schedule remains the best single axis
+
+| arm | mean BPB | spread |
+|---|---|---|
+| dense | 3.5496 | 0.1263 |
+| mtp_hier3 | 3.3458 | 0.0739 |
+| dense_cos | 3.2912 | 0.0628 |
+| mtp_hier3_cos | 3.3514 | 0.0464 |
+
+- Rule: KEEP the combination only if it beats the better single arm (dense_cos 3.2921) by >=0.05 AND outside the spread. mtp_hier3_cos is 0.0602 WORSE -> not a KEEP. (The script's generic "KEEP" is vs dense and is not the rule.)
+- Conclusion: the two axes do not stack. The LR schedule is the single best training axis (-0.2575 vs dense, smallest spread); the 3-byte hierarchy is a separate, non-combining mechanism (-0.2029).
+- Fresh ingestion: recorded (20 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
