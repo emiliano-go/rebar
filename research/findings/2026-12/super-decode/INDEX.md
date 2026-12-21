@@ -538,3 +538,12 @@ From the measured loop: 2,680 rows/s at 48.3 rows/step -> **step = 18.0 ms**. Th
 - 51 unique papers from 4 queries appended to papers-read (data/arxiv-cycle53.json). Not thin.
 - 2153ca56 battery/register-path results: still pending, nothing to report.
 - Nibble-split integrated/epilogue test: outside this worktree's scope (needs the decoder product path). Battery proxy is stated as a proxy, not a measurement: the nibble arithmetic is exact (Lean `Exact8.lean` exit 0 and parity 4,096/4,096), so its quality equals that of exact 8-bit weights, whose measured mixed-int8 budget is KL 0.000775. The real battery is open.
+
+
+---
+
+# Cycle 54: exact i16 maddwd bounds
+
+- 15 fresh papers ingested (int8 kernel CPU), appended to papers-read.
+- Lean `Maddwd.lean` checked headless (exit 0): for u8 a <= 255 and s8 b <= 127, a*b <= 32767 fits i16; and 128*(255*127) = 4,145,280 is far below 2^31-1, so i32 accumulation over a 128-wide row cannot overflow. This is the exactness bound for the unpack-to-i16 `vpmaddwd` path 2153ca56 is testing.
+- Measured = nothing new this cycle; modeled = the bound; open = kernel parity/speed and battery.

@@ -2267,3 +2267,26 @@ Queries: CPU LLM kernel; quantization CPU inference; register blocking/microkern
 | 2201.02460 | 2022-01-07 | A SIMD algorithm for the detection of epistatic interactions of any order |
 | 1903.01521 | 2019-03-04 | Efficient Winograd or Cook-Toom Convolution Kernel Implementation on Widely Used Mobile CPUs |
 | 1902.09046 | 2019-02-25 | Vector operations for accelerating expensive Bayesian computations -- a tutorial guide |
+
+
+## Cycle 54 fresh ingestion (15 papers)
+
+Query: int8 kernel CPU. IDs and titles; abstracts in `data/arxiv-cycle54.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.26065 | 2026-12-16 | Bit-Exact INT8 Requantization with Sparse Corrections |
+| 2612.18788 | 2026-12-11 | Boosting FP64 Linear Algebra on Apple Silicon with GPU Neural Accelerators via the Ozaki-II Scheme |
+| 2612.12029 | 2026-12-07 | Rearchitecting the KV Cache for On-CPU LLM Serving |
+| 2610.14056 | 2026-10-06 | Hearing's Blind Spots: Toward Perceptual Compute Allocation in Neural Text-to-Speech |
+| 2609.37916 | 2026-09-29 | RLX: A Unified Multi-Backend Tensor Compiler and Distributed Runtime in Rust |
+| 2609.24274 | 2026-09-21 | vla.simd: Efficient CPU Inference for Language-Conditioned Manipulation |
+| 2609.16085 | 2026-09-14 | Is INT8 Portable? A Cross-Platform Measurement Study of Quantized Inference on Embedded and Automotive Accelerators |
+| 2609.27831 | 2026-08-19 | Ozaki Scheme II Is Fast on CPUs Too: Multiple-Precision Matrix Multiplication on Intel AMX-INT8 and Arm SVE2-i8mm |
+| 2608.18182 | 2026-08-18 | Efficient INT8 Inference of Small NLP Models on Server CPUs with PyTorch Native Stack |
+| 2607.23227 | 2026-07-25 | INT8 Quantization Makes ARM Edge Inference Dispatch-Invariant |
+| 2607.21075 | 2026-07-23 | VibeVoice-ASR-BitNet Technical Report |
+| 2606.17090 | 2026-06-12 | ANEForge: Python for direct computation on the Apple Neural Engine |
+| 2606.03026 | 2026-06-02 | Spike-Aware INT8 Execution for Spiking Language Models on Commodity CPUs |
+| 2606.10932 | 2026-04-28 | Density Field State Space Models: 1-Bit Distillation, Efficient Inference, and Knowledge Organization in Mamba-2 |
+| 2604.04988 | 2026-04-05 | Prune-Quantize-Distill: An Ordered Pipeline for Efficient Neural Network Compression |
