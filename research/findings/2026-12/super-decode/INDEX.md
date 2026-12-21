@@ -727,3 +727,22 @@ OpenAlex promoted cited work W222053410: 'Statistical Significance Tests for Mac
 - Looped-depth probe: attempted by re-applying the tiny MLP block twice with a residual. It FAILED with exit 1 (dimensional mismatch: after `fc2` the tensor is vocabulary-width and cannot re-enter `fc1`). No BPB number is claimed.
 - Citation follow: not recorded this cycle because the recording script aborted on the empty probe output.
 - This is a closed dead end for that loop formulation; a valid loop needs a same-width hidden block (e.g. loop only a 96->96 map), which is the next attempt.
+
+
+---
+
+# Cycle 69: same-width hidden loop probe failed again
+
+- No usable JSON from loop2.py (see loop2.err). No BPB claimed.
+- Citation follow: W2550821151 = 'Google’s Multilingual Neural Machine Translation System: Enabling Zero-Shot Translation' (2017-12-01).
+- Fresh recent ingestion: 10 papers (10 within 6 months).
+
+
+---
+
+# Cycle 69b: same-width hidden loop probe (fixed ternary attribute)
+
+- baseline: dense 4.6000, ternary 4.5651
+- looped: dense 4.7222, ternary 4.5109
+- deltas: dense 0.1222, ternary -0.0542
+- Pre-registered: keep if within 0.1 BPB, kill if >0.1 worse.

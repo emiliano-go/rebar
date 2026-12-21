@@ -2512,3 +2512,21 @@ Query: looped transformer inference. IDs, dates, titles; abstracts in `data/arxi
 | 2612.07005 | 2026-12-04 | CED-Loop: Depth Looping for Memory-Bound Decoder Inference |
 | 2612.06316 | 2026-12-03 | LoopDrive: Compact End-to-End Autonomous Driving with Selectively Looped Transformers |
 | 2611.41582 | 2026-11-30 | Mixture of Looped Modalities |
+
+
+## Cycle 69 fresh ingestion (10 papers)
+
+Query: looped language model. IDs, dates, titles; abstracts in `data/arxiv-cycle69.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.30129 | 2026-12-18 | Depth Is a Privacy Surface: Auditing, Unlearning, and Controlling Privacy in Looped Language Models |
+| 2612.28220 | 2026-12-17 | SelfLoop-RL: Separating Accuracy Gains from Token Savings in Looped Language Models |
+| 2612.26922 | 2026-12-16 | On Second Thought: Refusal Recovery in Looped Language Models |
+| 2612.26528 | 2026-12-16 | SinkLoop: Aligned Shallow-Prefill KV Reuse for Long-Context Recurrent-Depth Language Models |
+| 2612.26350 | 2026-12-16 | LoopFlash: Multi-Token Self-Drafting and History Reuse for Looped Language Models |
+| 2612.25599 | 2026-12-15 | Do Loops Count as Reasoning Steps? On the Nature of Recurrence in Pretrained Looped Language Models |
+| 2612.20507 | 2026-12-13 | LoopServe: Efficient Serving of Looped Language Models at Loop-Step Granularity |
+| 2612.20448 | 2026-12-13 | The Cost of Pruning Looped Language Models |
+| 2612.20316 | 2026-12-12 | ReCoIL: Recognition-Control Inertia in Looped Language Models |
+| 2612.19421 | 2026-12-11 | Coherent Parallel Drafting for Speculative Decoding in Looped Language Models |
