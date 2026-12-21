@@ -3003,3 +3003,23 @@ Query: speculative decoding efficiency. IDs and titles; abstracts in `data/arxiv
 | 2612.19412 | 2026-12-11 | Consolidating Specialized Drafters for Multi-Domain Speculative Decoding |
 | 2612.15798 | 2026-12-09 | Beyond the Homogeneity Wall: A System-Level Perspective on Emerging Accelerators for Heterogeneous Agent Serving Cluster |
 | 2612.13901 | 2026-12-08 | ELIAS: Efficient LLM Inference via Adaptive Speculative Decoding in the Collaborative Edge-Cloud Continuum |
+
+
+## Cycle 102 fresh ingestion (12 recent, 0 background)
+
+Query: speculative decoding head. IDs and titles; abstracts in `data/arxiv-cycle102.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.25909 | 2026-12-16 | DSpruce: Shortlist-Restricted Serial Correction for Parallel Block Speculative Decoding |
+| 2612.23940 | 2026-12-15 | Neighbors Share Challengers: Group Screening and Rent-or-Buy Anchors for Relayed Sparse Attention Routing |
+| 2612.05572 | 2026-12-03 | LOON: Efficient Self-Speculative Decoding for Looped Language Models on Mobile NPUs |
+| 2612.05507 | 2026-12-03 | VAI-1.3: Sovereign Vietnamese LLMs through Frontier-Scale Post-Training |
+| 2612.02985 | 2026-12-02 | LinearSpec: Drafting from the Target's Memory for Long-Context Speculative Decoding in Hybrid Vision-Language Models |
+| 2612.01806 | 2026-12-01 | Trailblazer: Speculative Trajectory Decoding for Faster Autoregressive Driving VLAs |
+| 2611.40301 | 2026-11-30 | ReCue: Hidden-State Recycling for Vision-Language Speculative Decoding |
+| 2611.35587 | 2026-11-26 | Tree Speculative Decoding with In-Call KV Repair on a Commercial Static-Graph NPU |
+| 2611.31638 | 2026-11-23 | Wavefront: Low-Rank Drafting with Parallel Causal Refinement for Speculative Decoding |
+| 2611.28227 | 2026-11-20 | Feedback Shortcut: Speculative Decoding for Latent Feedback Transformers |
+| 2611.25813 | 2026-11-19 | Efficient and Robust Drafting with Multi-Token Prediction |
+| 2611.21839 | 2026-11-16 | VisHead-Spec: Head-Routed Visual Attention for Multimodal Speculative Decoding |

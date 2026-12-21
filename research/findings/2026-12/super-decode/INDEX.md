@@ -1132,3 +1132,13 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - Conclusion: the third byte's supervision is load-bearing; down-weighting it loses more than it saves. **mtp_hier3 (3.3458, -0.2029 vs dense) is banked as the best training-time mechanism.**
 - Fresh ingestion: recorded (12 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
 - Next axis when the hierarchy line is reopened: a 3-byte chain with per-position *sampling* heads (different head widths), not another loss weight.
+
+
+---
+
+# Cycle 102: low-rank third head (running)
+
+- `mtp_hier3_lr`: the third head is a bottleneck `96 -> 32 -> v` instead of `96 -> v`, cutting its parameters ~4x. This is a head-capacity axis, not a coupling or loss-weight variant. Arms dense / mtp_hier3 / mtp_hier3_lr in ONE run, 7 seeds, 2,400 steps; launched pid 356076 (mtp-lrhead.json, mtp-lrhead.log). Commands: py_compile exit 0; nohup launch.
+- Pre-registered SAME-RUN comparator is mtp_hier3: KEEP if >=0.05 better AND outside the spread; KILL if worse by >0.1 or inside the spread. A tie is still informative for parameter budget but does not count as a KEEP.
+- Fresh ingestion: recorded (12 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+- No duplicate job.
