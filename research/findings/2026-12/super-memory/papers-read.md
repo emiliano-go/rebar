@@ -759,3 +759,114 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 2001.00973 | Closing the AI accountability gap: defining an end-to-end framework for internal algorithmic auditing | 2020-01-03 | C | 2612.20492 |
 | 1809.09600 | HotpotQA: A Dataset for Diverse, Explainable Multi-hop Question Answering | 2018-09-25 | C | 2610.40454 |
 | 1611.09268 | MS MARCO: A Human Generated MAchine Reading COmprehension Dataset | 2016-11-04 | C | 2610.40454 |
+
+## Cycle 10 recent-only arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+48 new records from targeted queries on incremental view maintenance, memory/state revision, derivation certificates and aggregate memory. Depth **A** = abstract screened; **A\*** = abstract read closely.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2612.29296 | Executable contracts and version selection govern capability retention in artificial intelligence agents | 2026-12-17 | A | https://arxiv.org/abs/2612.29296 |
+| 2612.25357 | Toposes as Bridges for Verifying Semantic Interoperability Across Lifecycle Bill-of-Materials Views | 2026-12-15 | A | https://arxiv.org/abs/2612.25357 |
+| 2612.08309 | Training-Free Correlation-Aware Parallel Decoding for Diffusion Language Models | 2026-12-04 | A | https://arxiv.org/abs/2612.08309 |
+| 2612.06029 | Multi-Hop Attention Graph Sampling for Masked Diffusion LLMs | 2026-12-03 | A | https://arxiv.org/abs/2612.06029 |
+| 2612.05829 | HyFi-Flow: Dependency-Preserving Latent Generation for Hybrid Financial Data Synthesis | 2026-12-03 | A | https://arxiv.org/abs/2612.05829 |
+| 2612.03740 | DUNE: Keeping Derived Memories Consistent with Changing Facts | 2026-12-02 | A* | https://arxiv.org/abs/2612.03740 |
+| 2611.02912 | A State Change Is Local, Its Consequences Are Not: Dependency-Aware State Revision for Long-Term Agent Memory | 2026-11-02 | A | https://arxiv.org/abs/2611.02912 |
+| 2611.03826 | Rethinking Next-Visit Diagnosis Prediction Beyond Aggregate Metrics: Retrieval--Memory Multi-Agent Adjudication | 2026-11-02 | A | https://arxiv.org/abs/2611.03826 |
+| 2610.37645 | Multi-State Linear Attention with Generalized Second-Order Routing | 2026-10-27 | A | https://arxiv.org/abs/2610.37645 |
+| 2610.32332 | 4DMemory: Benchmarking Long-Horizon Spatiotemporal Memory with Harness-Augmented Agents | 2026-10-23 | A | https://arxiv.org/abs/2610.32332 |
+| 2610.28361 | FALCA: Falsification-Aware Reinforcement Learning with Hierarchical Credit Assignment for Long-Horizon Deep Search Agents | 2026-10-20 | A | https://arxiv.org/abs/2610.28361 |
+| 2610.26834 | Kronecker Delta Rule for Long Context Linear Attention | 2026-10-19 | A | https://arxiv.org/abs/2610.26834 |
+| 2610.19474 | When Agent Memory Needs to Compute: Evidence Access and Executable Aggregation | 2026-10-14 | A* | https://arxiv.org/abs/2610.19474 |
+| 2610.16035 | SemReuse: Certified Reuse of Cached Natural-Language Views for Semantic Operators | 2026-10-12 | A* | https://arxiv.org/abs/2610.16035 |
+| 2610.06044 | RocketAgent: A Long-Horizon Engineering Agent for Multidisciplinary Design of Liquid-Rocket Thrust Chambers | 2026-10-05 | A | https://arxiv.org/abs/2610.06044 |
+| 2610.05241 | StateWise: Diagnosing and Repairing Persistent Operational State Before Agent Actions | 2026-10-04 | A | https://arxiv.org/abs/2610.05241 |
+| 2610.01620 | FedLore: Communication and Memory Efficient Federated Learning via Shared Gradient Low-Rank Projection | 2026-10-01 | A | https://arxiv.org/abs/2610.01620 |
+| 2610.02259 | Feature Freshness Budgets for Real-Time ML Inference Under Stream Lag | 2026-09-30 | A | https://arxiv.org/abs/2610.02259 |
+| 2612.22966 | An Evidence-Constrained Multi-Agent Framework Driven by LLM for Auditable Mechanical Design with Closed-Loop Design-Analysis Verification | 2026-09-30 | A | https://arxiv.org/abs/2612.22966 |
+| 2609.33143 | CAME: Company-Aware Evidence-Memory Experts for Interpretable Quarter-Ahead Revenue Forecasting | 2026-09-27 | A | https://arxiv.org/abs/2609.33143 |
+| 2609.32401 | Shared Worlds, Private Minds: Structured Memory for Long-Form Writing as World Creation | 2026-09-26 | A | https://arxiv.org/abs/2609.32401 |
+| 2609.30558 | Probing Stability-Plasticity Tradeoffs in Agent Memory through Cognitive Experimental Paradigms | 2026-09-24 | A | https://arxiv.org/abs/2609.30558 |
+| 2609.29999 | GHOST-Q: Towards Studying Grounding Hallucinations Overlooked Under Same-score TradeOffs in Quantized VLMS | 2026-09-24 | A | https://arxiv.org/abs/2609.29999 |
+| 2612.17422 | Disentangling Answer Correctness and Evidence Provenance in Retrieval-Augmented Generation for Engineering Standards | 2026-09-21 | A | https://arxiv.org/abs/2612.17422 |
+| 2609.14413 | A Hybrid Dependency-Aware Framework for Task Decomposition and Dynamic Agent Generation in Oracle-to-PostgreSQL Migration | 2026-09-13 | A | https://arxiv.org/abs/2609.14413 |
+| 2609.29661 | Ingest-Time Fact Compilation for Cost-Efficient and Reliable Question Answering over Revised Corpora | 2026-08-29 | A* | https://arxiv.org/abs/2609.29661 |
+| 2608.27484 | CareGraph: An Auditable Hybrid AI Framework for Evidence-Grounded Personalized Longitudinal Health Intelligence | 2026-08-25 | A | https://arxiv.org/abs/2608.27484 |
+| 2608.22551 | DAGSmith: Dependency-Aware Rewriting for dbt-Style SQL Pipelines | 2026-08-23 | A | https://arxiv.org/abs/2608.22551 |
+| 2608.19727 | A Locally Tokenized Generative Model for Robust Time-Series Watermarking | 2026-08-20 | A | https://arxiv.org/abs/2608.19727 |
+| 2608.12761 | Correct Is Not Governed: Provenance Integrity in Agentic Workflows | 2026-08-13 | A* | https://arxiv.org/abs/2608.12761 |
+| 2608.09187 | Failure-Aware Long-Form Translation: Design and Implementation of a Recoverable LLM Translation System | 2026-08-10 | A | https://arxiv.org/abs/2608.09187 |
+| 2608.07899 | TelemetrySuffBench: Is Agent Telemetry Sufficient for Failure-Origin Diagnosis? | 2026-08-08 | A | https://arxiv.org/abs/2608.07899 |
+| 2608.05225 | Project2Task: Graph-Guided Project-Level Planning for Autonomous Research | 2026-08-05 | A | https://arxiv.org/abs/2608.05225 |
+| 2608.03605 | FraQ: Efficient Coordinate-Space Recompression for Federated Low-Rank Adaptation | 2026-08-04 | A | https://arxiv.org/abs/2608.03605 |
+| 2608.03411 | DUD: Decoupled Update Dynamics for Reliable Uncertainty Quantification in Large Language Models | 2026-08-04 | A | https://arxiv.org/abs/2608.03411 |
+| 2607.29071 | Federated Foundation Models Fine-Tuning with Heterogeneous Compressed Clients | 2026-07-31 | A | https://arxiv.org/abs/2607.29071 |
+| 2607.21910 | TRW: TRACE-RealWorld---An Auditable Consistency Contract for World Models as Materialized Views | 2026-07-24 | A | https://arxiv.org/abs/2607.21910 |
+| 2607.22031 | IDSTune: A Multi-Agent Collaborative Framework for Integrated Database System Tuning | 2026-07-24 | A | https://arxiv.org/abs/2607.22031 |
+| 2607.19679 | Benchmarking the Full Pipeline of Materialized-View-Based Query Rewriting | 2026-07-22 | A | https://arxiv.org/abs/2607.19679 |
+| 2607.11212 | PREF-Gate: Provenance-Constrained Relational Evidence Fusion with Validation-Gated Selection for Graph Fraud Detection | 2026-07-13 | A | https://arxiv.org/abs/2607.11212 |
+| 2607.12085 | Operationalising Multi-Dimensional Evaluation for Conversational Agents: A Scalable, Governed Pipeline with Selective Re-evaluation and Model Benchmarking | 2026-07-13 | A | https://arxiv.org/abs/2607.12085 |
+| 2607.10508 | Confining Nondeterminism: AI-Driven Research Systems as DBMSs for Reliable, Non-Wasteful, Transparent, and Collaborative Research [Vision] | 2026-07-11 | A | https://arxiv.org/abs/2607.10508 |
+| 2607.05563 | From Graphs to Gradients: Physics-Inspired Structural Attribution for Cyber-Physical IoT Systems and Beyond | 2026-07-06 | A | https://arxiv.org/abs/2607.05563 |
+| 2608.20400 | When Retrieval Fails Before It Begins: Structurally Indirect Prerequisite Eviction as a Retention Failure in Agentic Memory | 2026-07-05 | A | https://arxiv.org/abs/2608.20400 |
+| 2607.04089 | PLACEMEM: Toward a Compute-Aware Memory Plane for Lifelong Agents | 2026-07-05 | A* | https://arxiv.org/abs/2607.04089 |
+| 2607.02609 | Knowledge-Centric Information Systems | 2026-07-01 | A | https://arxiv.org/abs/2607.02609 |
+| 2606.29823 | Experience Graphs: The Data Foundation for Self-Improving Agents | 2026-06-29 | A | https://arxiv.org/abs/2606.29823 |
+| 2606.30639 | Self-Evolving World Models for LLM Agent Planning | 2026-06-29 | A | https://arxiv.org/abs/2606.30639 |
+
+### Citation follow from cycle-10 seeds (2612.03740 DUNE, 2609.29661 ingest-time compilation)
+
+49 references via Semantic Scholar. **C** = cited background; **C\*** = recent (after 2026-06-21) and read at abstract level.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2608.16621 | Cost Scales with Change, Not Corpus Size: Incrementally Maintaining an Evolving Semantic Substrate | 2026-08-01 | C* | 2609.29661 |
+| 2606.13681 | EvoArena: Tracking Memory Evolution for Robust LLM Agents in Dynamic Environments | 2026-06-11 | C | 2612.03740 |
+| 2604.12285 | GAM: Hierarchical Graph-based Agentic Memory for LLM Agents | 2026-04-14 | C | 2612.03740 |
+| 2604.07798 | Lightweight LLM Agent Memory with Small Language Models | 2026-04-09 | C | 2612.03740 |
+| 2601.02163 | EverMemOS: A Self-Organizing Memory Operating System for Structured Long-Horizon Reasoning | 2026-01-05 | C | 2612.03740 |
+| 2601.01885 | Agentic Memory: Learning Unified Long-Term and Short-Term Memory Management for Large Language Model Agents | 2026-01-05 | C | 2612.03740 |
+| 2511.20857 | Evo-Memory: Benchmarking LLM Agent Test-time Learning with Self-Evolving Memory | 2025-11-25 | C | 2612.03740 |
+| 2510.09720 | Preference-Aware Memory Update for Long-Term LLM Agents | 2025-10-10 | C | 2612.03740 |
+| 2508.19828 | Memory-R1: Enhancing Large Language Model Agents to Manage and Utilize Memories via Reinforcement Learning | 2025-08-27 | C | 2612.03740 |
+| 2508.03341 | What Deserves Memory: Adaptive Memory Distillation for LLM Agents | 2025-08-05 | C | 2612.03740 |
+| 2507.05257 | Evaluating Memory in LLM Agents via Incremental Multi-Turn Interactions | 2025-07-07 | C | 2612.03740 |
+| 2506.21605 | MemBench: Towards More Comprehensive Evaluation on the Memory of LLM-based Agents | 2025-06-20 | C | 2612.03740 |
+| 2506.06326 | Memory OS of AI Agent | 2025-05-30 | C | 2612.03740 |
+| 2504.19413 | Mem0: Building Production-Ready AI Agents with Scalable Long-Term Memory | 2025-04-28 | C | 2612.03740 |
+| 2503.08026 | In Prospect and Retrospect: Reflective Memory Management for Long-term Personalized Dialogue Agents | 2025-03-11 | C | 2612.03740 |
+| 2502.12110 | A-MEM: Agentic Memory for LLM Agents | 2025-02-17 | C | 2612.03740 |
+| 2501.13121 | Episodic Memories Generation and Evaluation Benchmark for Large Language Models | 2025-01-21 | C | 2612.03740 |
+| 2410.10813 | LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory | 2024-10-14 | C | 2612.03740 |
+| 2410.04068 | ECON: On the Detection and Resolution of Evidence Conflicts | 2024-10-05 | C | 2612.03740 |
+| 2407.06501 | STORYSUMM: Evaluating Faithfulness in Story Summarization | 2024-07-09 | C | 2612.03740 |
+| 2406.10996 | Towards Lifelong Dialogue Agents via Timeline-based Memory Management | 2024-06-16 | C | 2612.03740 |
+| 2404.16130 | From Local to Global: A Graph RAG Approach to Query-Focused Summarization | 2024-04-24 | C | 2609.29661 |
+| 2402.17753 | Evaluating Very Long-Term Conversational Memory of LLM Agents | 2024-02-27 | C | 2612.03740 |
+| 2312.10997 | Retrieval-Augmented Generation for Large Language Models: A Survey | 2023-12-18 | C | 2609.29661 |
+| 2312.06648 | Dense X Retrieval: What Retrieval Granularity Should We Use? | 2023-12-11 | C | 2609.29661 |
+| 2311.09182 | ContraDoc: Understanding Self-Contradictions in Documents with Large Language Models | 2023-11-15 | C | 2612.03740 |
+| 2310.00935 | Resolving Knowledge Conflicts in Large Language Models | 2023-10-02 | C | 2612.03740 |
+| 2307.16789 | ToolLLM: Facilitating Large Language Models to Master 16000+ Real-world APIs | 2023-07-31 | C | 2612.03740 |
+| 2307.03172 | Lost in the Middle: How Language Models Use Long Contexts | 2023-07-06 | C | 2609.29661 |
+| 2306.07174 | Augmenting Language Models with Long-Term Memory | 2023-06-12 | C | 2612.03740 |
+| 2305.14251 | FActScore: Fine-grained Atomic Evaluation of Factual Precision in Long Form Text Generation | 2023-05-23 | C | 2609.29661 |
+| 2305.10250 | MemoryBank: Enhancing Large Language Models with Long-Term Memory | 2023-05-17 | C | 2612.03740 |
+| 2304.03442 | Generative Agents: Interactive Simulacra of Human Behavior | 2023-04-07 | C | 2612.03740 |
+| 2203.16684 | DBSP: Automatic Incremental View Maintenance for Rich Query Languages | 2022-03-30 | C | 2612.03740 |
+| 2110.01799 | ContractNLI: A Dataset for Document-level Natural Language Inference for Contracts | 2021-10-05 | C | 2612.03740 |
+| 2106.09449 | DocNLI: A Large-scale Dataset for Document-level Natural Language Inference | 2021-06-17 | C | 2612.03740 |
+| 2104.08671 | When does pretraining help?: assessing self-supervised learning for law and the CaseHOLD dataset of 53,000+ legal holdings | 2021-04-18 | C | 2612.03740 |
+| 2011.04864 | Natural Language Inference in Context - Investigating Contextual Reasoning over Long Texts | 2020-11-10 | C | 2612.03740 |
+| 2005.11401 | Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks | 2020-05-22 | C | 2612.03740 |
+| 1909.00512 | How Contextual are Contextualized Word Representations? Comparing the Geometry of BERT, ELMo, and GPT-2 Embeddings | 2019-09-02 | C | 2609.29661 |
+| 1908.10084 | Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks | 2019-08-14 | C | 2612.03740 |
+| 1809.09600 | HotpotQA: A Dataset for Diverse, Explainable Multi-hop Question Answering | 2018-09-25 | C | 2612.03740 |
+| 1705.03551 | TriviaQA: A Large Scale Distantly Supervised Challenge Dataset for Reading Comprehension | 2017-05-01 | C | 2612.03740 |
+| 1704.05426 | A Broad-Coverage Challenge Corpus for Sentence Understanding through Inference | 2017-04-18 | C | 2612.03740 |
+| 1704.04683 | RACE: Large-scale ReAding Comprehension Dataset From Examinations | 2017-04-15 | C | 2612.03740 |
+| 1702.08734 | Billion-Scale Similarity Search with GPUs | 2017-02-28 | C | 2609.29661 |
+| 1606.05250 | SQuAD: 100,000+ Questions for Machine Comprehension of Text | 2016-06-16 | C | 2612.03740 |
+| 1508.05326 | A large annotated corpus for learning natural language inference | 2015-08-21 | C | 2612.03740 |
+| 1207.0137 | DBToaster: higher-order delta processing for dynamic, frequently fresh views | 2012-06-01 | C | 2612.03740 |

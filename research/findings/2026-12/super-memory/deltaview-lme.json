@@ -1,0 +1,3266 @@
+{
+ "summary": {
+  "rows": 133,
+  "addressable_numeric": 45,
+  "flat_em_all": 0.0977,
+  "flat_em_addr": 0.1778,
+  "ov2": {
+   "exact_addr": 0.0,
+   "within1_addr": 0.0,
+   "within5_addr": 0.6222,
+   "mae_addr": 38.22,
+   "delta_ok_all": true
+  },
+  "ov3": {
+   "exact_addr": 0.0,
+   "within1_addr": 0.0,
+   "within5_addr": 0.6222,
+   "mae_addr": 38.22,
+   "delta_ok_all": true
+  },
+  "ov2_user": {
+   "exact_addr": 0.0,
+   "within1_addr": 0.0,
+   "within5_addr": 0.6222,
+   "mae_addr": 38.22,
+   "delta_ok_all": true
+  },
+  "kill": true,
+  "by_form": {
+   "list": {
+    "n": 10,
+    "flat_em": 0.0,
+    "ov2_exact": null
+   },
+   "numeric": {
+    "n": 45,
+    "flat_em": 0.1778,
+    "ov2_exact": 0.0
+   },
+   "sentence": {
+    "n": 15,
+    "flat_em": 0.0,
+    "ov2_exact": null
+   },
+   "short": {
+    "n": 63,
+    "flat_em": 0.0794,
+    "ov2_exact": null
+   }
+  },
+  "by_view_error": {
+   "exact": {
+    "n": 0,
+    "flat_em": 0.0
+   },
+   "off1": {
+    "n": 0,
+    "flat_em": 0.0
+   },
+   "off2_5": {
+    "n": 28,
+    "flat_em": 0.2857
+   },
+   "off_gt5": {
+    "n": 17,
+    "flat_em": 0.0
+   }
+  },
+  "flat_correct_dmav_wrong": 8,
+  "flat_wrong_dmav_correct": 0
+ },
+ "rows": [
+  {
+   "qid": "0a995998",
+   "gold": 3,
+   "gold_raw": "3",
+   "form": "numeric",
+   "em": 0,
+   "pred": "2",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "6d550036",
+   "gold": 2,
+   "gold_raw": "2",
+   "form": "numeric",
+   "em": 1,
+   "pred": "2",
+   "n_sessions": 4,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "gpt4_59c863d7",
+   "gold": null,
+   "gold_raw": "I have worked on or bought five model kits. The scales of the models are: Revell F-15 Eagle (scale not mentioned), Tamiya 1/48 scale Spitfire Mk.V, 1/16 scale German Tiger I tank, 1/72 scale B-29 bomber, and 1/24 scale '69 Camaro.",
+   "form": "list",
+   "em": 0,
+   "pred": "4",
+   "n_sessions": 4,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "b5ef892d",
+   "gold": null,
+   "gold_raw": "8 days.",
+   "form": "short",
+   "em": 0,
+   "pred": "5",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "e831120c",
+   "gold": null,
+   "gold_raw": "3.5 weeks",
+   "form": "short",
+   "em": 0,
+   "pred": "two weeks",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "3a704032",
+   "gold": 3,
+   "gold_raw": "3",
+   "form": "numeric",
+   "em": 1,
+   "pred": "3",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "gpt4_d84a3211",
+   "gold": null,
+   "gold_raw": "$185",
+   "form": "short",
+   "em": 1,
+   "pred": "$185",
+   "n_sessions": 4,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "aae3761f",
+   "gold": null,
+   "gold_raw": "15 hours for getting to the three destinations (or 30 hours for the round trip)",
+   "form": "sentence",
+   "em": 0,
+   "pred": "15 hours",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "gpt4_f2262a51",
+   "gold": null,
+   "gold_raw": "I visited three different doctors: a primary care physician, an ENT specialist, and a dermatologist.",
+   "form": "list",
+   "em": 0,
+   "pred": "1",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "dd2973ad",
+   "gold": null,
+   "gold_raw": "2 AM",
+   "form": "short",
+   "em": 0,
+   "pred": "10 AM",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "c4a1ceb8",
+   "gold": 3,
+   "gold_raw": "3",
+   "form": "numeric",
+   "em": 1,
+   "pred": "3",
+   "n_sessions": 4,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "gpt4_a56e767c",
+   "gold": null,
+   "gold_raw": "I attended four movie festivals.",
+   "form": "sentence",
+   "em": 0,
+   "pred": "48",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "6cb6f249",
+   "gold": null,
+   "gold_raw": "17 days",
+   "form": "short",
+   "em": 0,
+   "pred": "10-day",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "46a3abf7",
+   "gold": 3,
+   "gold_raw": "3",
+   "form": "numeric",
+   "em": 0,
+   "pred": "1",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "36b9f61e",
+   "gold": null,
+   "gold_raw": "$2,500",
+   "form": "short",
+   "em": 0,
+   "pred": "yeah, I'd say",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "28dc39ac",
+   "gold": null,
+   "gold_raw": "140 hours",
+   "form": "short",
+   "em": 0,
+   "pred": "52690 hours",
+   "n_sessions": 5,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "gpt4_2f8be40d",
+   "gold": null,
+   "gold_raw": "I attended three weddings. The couples were Rachel and Mike, Emily and Sarah, and Jen and Tom.",
+   "form": "list",
+   "em": 0,
+   "pred": "5",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "2e6d26dc",
+   "gold": 5,
+   "gold_raw": "5",
+   "form": "numeric",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 4,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "gpt4_15e38248",
+   "gold": 4,
+   "gold_raw": "4",
+   "form": "numeric",
+   "em": 0,
+   "pred": "two",
+   "n_sessions": 4,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "88432d0a",
+   "gold": 4,
+   "gold_raw": "4",
+   "form": "numeric",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 4,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "80ec1f4f",
+   "gold": 2,
+   "gold_raw": "2",
+   "form": "numeric",
+   "em": 0,
+   "pred": "3",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "d23cf73b",
+   "gold": 4,
+   "gold_raw": "4",
+   "form": "numeric",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 4,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "gpt4_7fce9456",
+   "gold": null,
+   "gold_raw": "I viewed four properties before making an offer on the townhouse in the Brookside neighborhood. The reasons I didn't make an offer on them were: the kitchen of the bungalow needed serious renovation, the property in Cedar Creek was out of my budget, the noise from the highway was a deal-breaker for the 1-bedroom condo, and my offer on the 2-bedroom condo was rejected due to a higher bid.",
+   "form": "list",
+   "em": 0,
+   "pred": "3",
+   "n_sessions": 5,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "d682f1a2",
+   "gold": 3,
+   "gold_raw": "3",
+   "form": "numeric",
+   "em": 0,
+   "pred": "three",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "7024f17c",
+   "gold": null,
+   "gold_raw": "0.5 hours",
+   "form": "short",
+   "em": 0,
+   "pred": "2 hours",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "gpt4_5501fe77",
+   "gold": null,
+   "gold_raw": "TikTok",
+   "form": "short",
+   "em": 0,
+   "pred": "Twitter",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "gpt4_2ba83207",
+   "gold": null,
+   "gold_raw": "Thrive Market",
+   "form": "short",
+   "em": 1,
+   "pred": "Thrive Market",
+   "n_sessions": 4,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "2318644b",
+   "gold": null,
+   "gold_raw": "$270",
+   "form": "short",
+   "em": 0,
+   "pred": "$30",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "2ce6a0f2",
+   "gold": 4,
+   "gold_raw": "4",
+   "form": "numeric",
+   "em": 1,
+   "pred": "4",
+   "n_sessions": 4,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "gpt4_d12ceb0e",
+   "gold": null,
+   "gold_raw": "59.6",
+   "form": "short",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "00ca467f",
+   "gold": 2,
+   "gold_raw": "2",
+   "form": "numeric",
+   "em": 0,
+   "pred": "3",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "b3c15d39",
+   "gold": null,
+   "gold_raw": "5 days. 6 days (including the last day) is also acceptable.",
+   "form": "sentence",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "gpt4_31ff4165",
+   "gold": 4,
+   "gold_raw": "4",
+   "form": "numeric",
+   "em": 0,
+   "pred": "2",
+   "n_sessions": 5,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "eeda8a6d",
+   "gold": 17,
+   "gold_raw": "17",
+   "form": "numeric",
+   "em": 0,
+   "pred": "10",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "2788b940",
+   "gold": 5,
+   "gold_raw": "5",
+   "form": "numeric",
+   "em": 1,
+   "pred": "5",
+   "n_sessions": 4,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "60bf93ed",
+   "gold": null,
+   "gold_raw": "5 days. 6 days (including the last day) is also acceptable.",
+   "form": "sentence",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "9d25d4e0",
+   "gold": 3,
+   "gold_raw": "3",
+   "form": "numeric",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "129d1232",
+   "gold": null,
+   "gold_raw": "$5,850",
+   "form": "short",
+   "em": 0,
+   "pred": "$5850",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "60472f9c",
+   "gold": 2,
+   "gold_raw": "2",
+   "form": "numeric",
+   "em": 0,
+   "pred": "3",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "gpt4_194be4b3",
+   "gold": null,
+   "gold_raw": "I currently own 4 musical instruments. I've had the Fender Stratocaster electric guitar for 5 years, the Yamaha FG800 acoustic guitar for 8 years, the 5-piece Pearl Export drum set for an unspecified amount of time, and the Korg B1 piano for 3 years.",
+   "form": "list",
+   "em": 0,
+   "pred": "5",
+   "n_sessions": 5,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "a9f6b44c",
+   "gold": 2,
+   "gold_raw": "2",
+   "form": "numeric",
+   "em": 0,
+   "pred": "3",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "d851d5ba",
+   "gold": null,
+   "gold_raw": "$3,750",
+   "form": "short",
+   "em": 0,
+   "pred": "$1,250",
+   "n_sessions": 4,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "5a7937c8",
+   "gold": null,
+   "gold_raw": "3 days.",
+   "form": "short",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "gpt4_ab202e7f",
+   "gold": null,
+   "gold_raw": "I replaced or fixed five items: the kitchen faucet, the kitchen mat, the toaster, the coffee maker, and the kitchen shelves.",
+   "form": "list",
+   "em": 0,
+   "pred": "9",
+   "n_sessions": 5,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "gpt4_e05b82a6",
+   "gold": null,
+   "gold_raw": "10 times",
+   "form": "short",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 4,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "gpt4_731e37d7",
+   "gold": null,
+   "gold_raw": "$720",
+   "form": "short",
+   "em": 1,
+   "pred": "$720",
+   "n_sessions": 4,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "edced276",
+   "gold": null,
+   "gold_raw": "15 days",
+   "form": "short",
+   "em": 0,
+   "pred": "five",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "10d9b85a",
+   "gold": null,
+   "gold_raw": "3 days",
+   "form": "short",
+   "em": 0,
+   "pred": "2",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "e3038f8c",
+   "gold": 99,
+   "gold_raw": "99",
+   "form": "numeric",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 4,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "2b8f3739",
+   "gold": null,
+   "gold_raw": "$495",
+   "form": "short",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "1a8a66a6",
+   "gold": 2,
+   "gold_raw": "2",
+   "form": "numeric",
+   "em": 1,
+   "pred": "2",
+   "n_sessions": 4,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "c2ac3c61",
+   "gold": 5,
+   "gold_raw": "5",
+   "form": "numeric",
+   "em": 0,
+   "pred": "93",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "bf659f65",
+   "gold": 3,
+   "gold_raw": "3",
+   "form": "numeric",
+   "em": 0,
+   "pred": "2",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "gpt4_372c3eed",
+   "gold": null,
+   "gold_raw": "10 years",
+   "form": "short",
+   "em": 0,
+   "pred": "2020",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "gpt4_2f91af09",
+   "gold": 23,
+   "gold_raw": "23",
+   "form": "numeric",
+   "em": 0,
+   "pred": "3",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "81507db6",
+   "gold": 3,
+   "gold_raw": "3",
+   "form": "numeric",
+   "em": 0,
+   "pred": "4",
+   "n_sessions": 5,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "88432d0a_abs",
+   "gold": null,
+   "gold_raw": "The information provided is not enough. You did not mention baking egg tarts.",
+   "form": "sentence",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 4,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "80ec1f4f_abs",
+   "gold": null,
+   "gold_raw": "0. You did not mention visitng any museum in December",
+   "form": "sentence",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "eeda8a6d_abs",
+   "gold": null,
+   "gold_raw": "The information provided is not enough. You did not mention that you have a 30-gallon tank.",
+   "form": "sentence",
+   "em": 0,
+   "pred": "20",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "60bf93ed_abs",
+   "gold": null,
+   "gold_raw": "The information provided is not enough. You did not mention buying an iPad case.",
+   "form": "sentence",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "edced276_abs",
+   "gold": null,
+   "gold_raw": "The information provided is not enough. You mentioned traveling for 10 days in Hawaii but did not mention abything about the trip to Seattle.",
+   "form": "sentence",
+   "em": 0,
+   "pred": "4",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "gpt4_372c3eed_abs",
+   "gold": null,
+   "gold_raw": "The information provided is not enough. You mentioned 4 years in high school (2010-2014), 2 years at PCC (2014-2016), and 4 years at UCLA (2016-2020). But you didn't mention the number of years you spend getting the Master's degree",
+   "form": "list",
+   "em": 0,
+   "pred": "2020",
+   "n_sessions": 3,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "d3ab962e",
+   "gold": null,
+   "gold_raw": "8 miles",
+   "form": "short",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "2311e44b",
+   "gold": 190,
+   "gold_raw": "190",
+   "form": "numeric",
+   "em": 0,
+   "pred": "1",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "cc06de0d",
+   "gold": null,
+   "gold_raw": "$6",
+   "form": "short",
+   "em": 0,
+   "pred": "$12",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "a11281a2",
+   "gold": 100,
+   "gold_raw": "100",
+   "form": "numeric",
+   "em": 0,
+   "pred": "two weeks",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "4f54b7c9",
+   "gold": 5,
+   "gold_raw": "5",
+   "form": "numeric",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "85fa3a3f",
+   "gold": null,
+   "gold_raw": "$50",
+   "form": "short",
+   "em": 0,
+   "pred": "15",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "9aaed6a3",
+   "gold": null,
+   "gold_raw": "$0.75",
+   "form": "short",
+   "em": 0,
+   "pred": "1%",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "1f2b8d4f",
+   "gold": null,
+   "gold_raw": "$750",
+   "form": "short",
+   "em": 0,
+   "pred": "$50",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "e6041065",
+   "gold": null,
+   "gold_raw": "40%",
+   "form": "short",
+   "em": 0,
+   "pred": "ended up only wearing two",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "51c32626",
+   "gold": null,
+   "gold_raw": "February 1st",
+   "form": "short",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "d905b33f",
+   "gold": null,
+   "gold_raw": "20%",
+   "form": "short",
+   "em": 0,
+   "pred": "$99",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "7405e8b1",
+   "gold": null,
+   "gold_raw": "Yes.",
+   "form": "short",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "f35224e0",
+   "gold": 27,
+   "gold_raw": "27",
+   "form": "numeric",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "6456829e",
+   "gold": 8,
+   "gold_raw": "8",
+   "form": "numeric",
+   "em": 0,
+   "pred": "5",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "a4996e51",
+   "gold": 50,
+   "gold_raw": "50",
+   "form": "numeric",
+   "em": 0,
+   "pred": "10 hours weekly",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "3c1045c8",
+   "gold": null,
+   "gold_raw": "2.5 years",
+   "form": "short",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "60036106",
+   "gold": null,
+   "gold_raw": "12,000",
+   "form": "short",
+   "em": 0,
+   "pred": "50",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "681a1674",
+   "gold": 2,
+   "gold_raw": "2",
+   "form": "numeric",
+   "em": 1,
+   "pred": "2",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "e25c3b8d",
+   "gold": null,
+   "gold_raw": "$300",
+   "form": "short",
+   "em": 0,
+   "pred": "$700",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "4adc0475",
+   "gold": 5,
+   "gold_raw": "5",
+   "form": "numeric",
+   "em": 1,
+   "pred": "5",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "4bc144e2",
+   "gold": null,
+   "gold_raw": "$65",
+   "form": "short",
+   "em": 1,
+   "pred": "$65",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "ef66a6e5",
+   "gold": null,
+   "gold_raw": "two",
+   "form": "short",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "5025383b",
+   "gold": null,
+   "gold_raw": "photography and cooking",
+   "form": "short",
+   "em": 0,
+   "pred": "I think I'll go with the Canon EF 35mm f/2 IS USM. I've heard great things about it, and it seems like a great all-around lens for street photography.",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "a1cc6108",
+   "gold": 11,
+   "gold_raw": "11",
+   "form": "numeric",
+   "em": 0,
+   "pred": "21-year",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "9ee3ecd6",
+   "gold": 100,
+   "gold_raw": "100",
+   "form": "numeric",
+   "em": 0,
+   "pred": "300",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "3fdac837",
+   "gold": null,
+   "gold_raw": "11 days (or 12 days, if April 15th to 22nd is considered as 8 days)",
+   "form": "list",
+   "em": 0,
+   "pred": "8",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "91b15a6e",
+   "gold": null,
+   "gold_raw": "$5,150",
+   "form": "short",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "27016adc",
+   "gold": null,
+   "gold_raw": "10%",
+   "form": "short",
+   "em": 0,
+   "pred": "$20,000",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "720133ac",
+   "gold": null,
+   "gold_raw": "$75",
+   "form": "short",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "77eafa52",
+   "gold": null,
+   "gold_raw": "$300",
+   "form": "short",
+   "em": 0,
+   "pred": "$2,450",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "8979f9ec",
+   "gold": null,
+   "gold_raw": "8 meals",
+   "form": "short",
+   "em": 0,
+   "pred": "5",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "0100672e",
+   "gold": null,
+   "gold_raw": "$12",
+   "form": "short",
+   "em": 0,
+   "pred": "$1240",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "a96c20ee",
+   "gold": null,
+   "gold_raw": "Harvard University",
+   "form": "short",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "92a0aa75",
+   "gold": null,
+   "gold_raw": "1 year and 5 months",
+   "form": "sentence",
+   "em": 0,
+   "pred": "4 days",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "3fe836c9",
+   "gold": null,
+   "gold_raw": "$25,000",
+   "form": "short",
+   "em": 0,
+   "pred": "$350,000",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "1c549ce4",
+   "gold": null,
+   "gold_raw": "$140",
+   "form": "short",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "6c49646a",
+   "gold": null,
+   "gold_raw": "3,000 miles",
+   "form": "short",
+   "em": 0,
+   "pred": "1,800",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "1192316e",
+   "gold": null,
+   "gold_raw": "an hour and a half",
+   "form": "sentence",
+   "em": 0,
+   "pred": "By incorporating these tips into your morning routine, you can help stay focused and alert during your commute, even as a non-morning person.",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "0ea62687",
+   "gold": 2,
+   "gold_raw": "2",
+   "form": "numeric",
+   "em": 0,
+   "pred": "972 miles",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "67e0d0f2",
+   "gold": 20,
+   "gold_raw": "20",
+   "form": "numeric",
+   "em": 0,
+   "pred": "12",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "bb7c3b45",
+   "gold": null,
+   "gold_raw": "$300",
+   "form": "short",
+   "em": 0,
+   "pred": "$500",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "ba358f49",
+   "gold": 33,
+   "gold_raw": "33",
+   "form": "numeric",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "61f8c8f8",
+   "gold": null,
+   "gold_raw": "10 minutes",
+   "form": "short",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "60159905",
+   "gold": null,
+   "gold_raw": "three",
+   "form": "short",
+   "em": 0,
+   "pred": "3",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "ef9cf60a",
+   "gold": null,
+   "gold_raw": "$300",
+   "form": "short",
+   "em": 1,
+   "pred": "$300",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "73d42213",
+   "gold": null,
+   "gold_raw": "9:00 AM",
+   "form": "short",
+   "em": 0,
+   "pred": "As I mentioned earlier, it took me two hours to get to the clinic from my home last time, so if I could find something within an hour's drive, that would be great. ## 02 User (2023/05/22 (Mon) 16:23) I had a doctor's appointment last Monday, so I took a half-day off from work and got back to the office around 1:00 PM. ## 04 User (2023/05/22 (Mon) 16:23) I left home at 7 AM on Monday for my doctor's appointment, and I'm still trying to get my rhythm back.",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "bc149d6b",
+   "gold": null,
+   "gold_raw": "70 pounds",
+   "form": "short",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "099778bb",
+   "gold": null,
+   "gold_raw": "20%",
+   "form": "short",
+   "em": 0,
+   "pred": "I recently attended a workshop on gender equality",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "09ba9854",
+   "gold": null,
+   "gold_raw": "$50",
+   "form": "short",
+   "em": 0,
+   "pred": "$60",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "d6062bb9",
+   "gold": null,
+   "gold_raw": "1,998",
+   "form": "short",
+   "em": 0,
+   "pred": "1,456",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "157a136e",
+   "gold": 43,
+   "gold_raw": "43",
+   "form": "numeric",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "c18a7dc8",
+   "gold": 7,
+   "gold_raw": "7",
+   "form": "numeric",
+   "em": 0,
+   "pred": "32",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "a3332713",
+   "gold": null,
+   "gold_raw": "$200",
+   "form": "short",
+   "em": 0,
+   "pred": "$500",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "55241a1f",
+   "gold": 33,
+   "gold_raw": "33",
+   "form": "numeric",
+   "em": 0,
+   "pred": "21",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "a08a253f",
+   "gold": null,
+   "gold_raw": "4 days.",
+   "form": "short",
+   "em": 0,
+   "pred": "6",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "f0e564bc",
+   "gold": null,
+   "gold_raw": "$1,300",
+   "form": "short",
+   "em": 0,
+   "pred": "Allocate a specific amount for each category (e.g., skincare, makeup, etc.).",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "078150f1",
+   "gold": null,
+   "gold_raw": "$50",
+   "form": "short",
+   "em": 0,
+   "pred": "$250",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "8cf4d046",
+   "gold": null,
+   "gold_raw": "3.83",
+   "form": "short",
+   "em": 0,
+   "pred": "I'm looking to explore career opportunities in data science. I recently completed my Master's degree in Data Science from the University of Illinois at Urbana-Champaign, but I'd like to know more about the industry trends and job requirements.",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "a346bb18",
+   "gold": 12,
+   "gold_raw": "12",
+   "form": "numeric",
+   "em": 0,
+   "pred": "158 minutes",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "37f165cf",
+   "gold": 856,
+   "gold_raw": "856",
+   "form": "numeric",
+   "em": 0,
+   "pred": "I just finished a 416-page novel, but before that, I read \"The Power\" by Naomi Alderman in December, which had 341 pages and took me around 5 weeks to finish. Speaking of which, I just finished reading \"The Nightingale\" by Kristin Hannah, which had 440 pages and took me around 5 weeks to complete. I've been into fiction lately, especially novels that explore complex themes.",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "8e91e7d9",
+   "gold": 4,
+   "gold_raw": "4",
+   "form": "numeric",
+   "em": 0,
+   "pred": "That's a lot of great resources, thanks! I'm particularly interested in the studies on how gender influences social network structure. I come from a family with 3 sisters, so I've always had a strong female presence in my life, but I've noticed that my professional network is more male-dominated.",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "87f22b4a",
+   "gold": null,
+   "gold_raw": "$120",
+   "form": "short",
+   "em": 0,
+   "pred": "$3",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "e56a43b9",
+   "gold": null,
+   "gold_raw": "$5",
+   "form": "short",
+   "em": 0,
+   "pred": "$6",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "efc3f7c2",
+   "gold": null,
+   "gold_raw": "30 minutes",
+   "form": "short",
+   "em": 0,
+   "pred": "6:30 AM on weekdays",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "21d02d0d",
+   "gold": 2,
+   "gold_raw": "2",
+   "form": "numeric",
+   "em": 0,
+   "pred": "4",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "2311e44b_abs",
+   "gold": null,
+   "gold_raw": "The information provided is not enough. You did not mention how many paged do you have left to read in 'Sapiens'.",
+   "form": "sentence",
+   "em": 0,
+   "pred": "10",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "6456829e_abs",
+   "gold": null,
+   "gold_raw": "The information provided is not enough. You mentioned planting 5 plants for tomatoes but you did not mention chili peppers.",
+   "form": "sentence",
+   "em": 0,
+   "pred": "5",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "e5ba910e_abs",
+   "gold": null,
+   "gold_raw": "The information provided is not enough. You mentioned purchasing a headphone, but you did not mention the iPad.",
+   "form": "list",
+   "em": 0,
+   "pred": "$378",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "a96c20ee_abs",
+   "gold": null,
+   "gold_raw": "The information provided is not enough. You did not mention presenting a poster for your undergrad course research project.",
+   "form": "sentence",
+   "em": 0,
+   "pred": "",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "ba358f49_abs",
+   "gold": null,
+   "gold_raw": "The information provided is not enough. You did not mention how old Rachel is right now, nor when will you get married.",
+   "form": "list",
+   "em": 0,
+   "pred": "own life goals",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  },
+  {
+   "qid": "09ba9854_abs",
+   "gold": null,
+   "gold_raw": "The information provided is not enough. You did not mention how much will the bus take.",
+   "form": "sentence",
+   "em": 0,
+   "pred": "$60",
+   "n_sessions": 2,
+   "ov2": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov3": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   },
+   "ov2_user": {
+    "count": 0,
+    "distinct": 0,
+    "delta_ok": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,296 @@
+[
+ {
+  "seed": "2609.29661",
+  "id": "2608.16621",
+  "title": "Cost Scales with Change, Not Corpus Size: Incrementally Maintaining an Evolving Semantic Substrate",
+  "date": "2026-08-01"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2606.13681",
+  "title": "EvoArena: Tracking Memory Evolution for Robust LLM Agents in Dynamic Environments",
+  "date": "2026-06-11"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2604.12285",
+  "title": "GAM: Hierarchical Graph-based Agentic Memory for LLM Agents",
+  "date": "2026-04-14"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2604.07798",
+  "title": "Lightweight LLM Agent Memory with Small Language Models",
+  "date": "2026-04-09"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2601.02163",
+  "title": "EverMemOS: A Self-Organizing Memory Operating System for Structured Long-Horizon Reasoning",
+  "date": "2026-01-05"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2601.01885",
+  "title": "Agentic Memory: Learning Unified Long-Term and Short-Term Memory Management for Large Language Model Agents",
+  "date": "2026-01-05"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2511.20857",
+  "title": "Evo-Memory: Benchmarking LLM Agent Test-time Learning with Self-Evolving Memory",
+  "date": "2025-11-25"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2510.09720",
+  "title": "Preference-Aware Memory Update for Long-Term LLM Agents",
+  "date": "2025-10-10"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2508.19828",
+  "title": "Memory-R1: Enhancing Large Language Model Agents to Manage and Utilize Memories via Reinforcement Learning",
+  "date": "2025-08-27"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2508.03341",
+  "title": "What Deserves Memory: Adaptive Memory Distillation for LLM Agents",
+  "date": "2025-08-05"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2507.05257",
+  "title": "Evaluating Memory in LLM Agents via Incremental Multi-Turn Interactions",
+  "date": "2025-07-07"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2506.21605",
+  "title": "MemBench: Towards More Comprehensive Evaluation on the Memory of LLM-based Agents",
+  "date": "2025-06-20"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2506.06326",
+  "title": "Memory OS of AI Agent",
+  "date": "2025-05-30"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2504.19413",
+  "title": "Mem0: Building Production-Ready AI Agents with Scalable Long-Term Memory",
+  "date": "2025-04-28"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2503.08026",
+  "title": "In Prospect and Retrospect: Reflective Memory Management for Long-term Personalized Dialogue Agents",
+  "date": "2025-03-11"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2502.12110",
+  "title": "A-MEM: Agentic Memory for LLM Agents",
+  "date": "2025-02-17"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2501.13121",
+  "title": "Episodic Memories Generation and Evaluation Benchmark for Large Language Models",
+  "date": "2025-01-21"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2410.10813",
+  "title": "LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory",
+  "date": "2024-10-14"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2410.04068",
+  "title": "ECON: On the Detection and Resolution of Evidence Conflicts",
+  "date": "2024-10-05"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2407.06501",
+  "title": "STORYSUMM: Evaluating Faithfulness in Story Summarization",
+  "date": "2024-07-09"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2406.10996",
+  "title": "Towards Lifelong Dialogue Agents via Timeline-based Memory Management",
+  "date": "2024-06-16"
+ },
+ {
+  "seed": "2609.29661",
+  "id": "2404.16130",
+  "title": "From Local to Global: A Graph RAG Approach to Query-Focused Summarization",
+  "date": "2024-04-24"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2402.17753",
+  "title": "Evaluating Very Long-Term Conversational Memory of LLM Agents",
+  "date": "2024-02-27"
+ },
+ {
+  "seed": "2609.29661",
+  "id": "2312.10997",
+  "title": "Retrieval-Augmented Generation for Large Language Models: A Survey",
+  "date": "2023-12-18"
+ },
+ {
+  "seed": "2609.29661",
+  "id": "2312.06648",
+  "title": "Dense X Retrieval: What Retrieval Granularity Should We Use?",
+  "date": "2023-12-11"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2311.09182",
+  "title": "ContraDoc: Understanding Self-Contradictions in Documents with Large Language Models",
+  "date": "2023-11-15"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2310.00935",
+  "title": "Resolving Knowledge Conflicts in Large Language Models",
+  "date": "2023-10-02"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2307.16789",
+  "title": "ToolLLM: Facilitating Large Language Models to Master 16000+ Real-world APIs",
+  "date": "2023-07-31"
+ },
+ {
+  "seed": "2609.29661",
+  "id": "2307.03172",
+  "title": "Lost in the Middle: How Language Models Use Long Contexts",
+  "date": "2023-07-06"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2306.07174",
+  "title": "Augmenting Language Models with Long-Term Memory",
+  "date": "2023-06-12"
+ },
+ {
+  "seed": "2609.29661",
+  "id": "2305.14251",
+  "title": "FActScore: Fine-grained Atomic Evaluation of Factual Precision in Long Form Text Generation",
+  "date": "2023-05-23"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2305.10250",
+  "title": "MemoryBank: Enhancing Large Language Models with Long-Term Memory",
+  "date": "2023-05-17"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2304.03442",
+  "title": "Generative Agents: Interactive Simulacra of Human Behavior",
+  "date": "2023-04-07"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2203.16684",
+  "title": "DBSP: Automatic Incremental View Maintenance for Rich Query Languages",
+  "date": "2022-03-30"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2110.01799",
+  "title": "ContractNLI: A Dataset for Document-level Natural Language Inference for Contracts",
+  "date": "2021-10-05"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2106.09449",
+  "title": "DocNLI: A Large-scale Dataset for Document-level Natural Language Inference",
+  "date": "2021-06-17"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2104.08671",
+  "title": "When does pretraining help?: assessing self-supervised learning for law and the CaseHOLD dataset of 53,000+ legal holdings",
+  "date": "2021-04-18"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2011.04864",
+  "title": "Natural Language Inference in Context - Investigating Contextual Reasoning over Long Texts",
+  "date": "2020-11-10"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "2005.11401",
+  "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+  "date": "2020-05-22"
+ },
+ {
+  "seed": "2609.29661",
+  "id": "1909.00512",
+  "title": "How Contextual are Contextualized Word Representations? Comparing the Geometry of BERT, ELMo, and GPT-2 Embeddings",
+  "date": "2019-09-02"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "1908.10084",
+  "title": "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",
+  "date": "2019-08-14"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "1809.09600",
+  "title": "HotpotQA: A Dataset for Diverse, Explainable Multi-hop Question Answering",
+  "date": "2018-09-25"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "1705.03551",
+  "title": "TriviaQA: A Large Scale Distantly Supervised Challenge Dataset for Reading Comprehension",
+  "date": "2017-05-01"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "1704.05426",
+  "title": "A Broad-Coverage Challenge Corpus for Sentence Understanding through Inference",
+  "date": "2017-04-18"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "1704.04683",
+  "title": "RACE: Large-scale ReAding Comprehension Dataset From Examinations",
+  "date": "2017-04-15"
+ },
+ {
+  "seed": "2609.29661",
+  "id": "1702.08734",
+  "title": "Billion-Scale Similarity Search with GPUs",
+  "date": "2017-02-28"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "1606.05250",
+  "title": "SQuAD: 100,000+ Questions for Machine Comprehension of Text",
+  "date": "2016-06-16"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "1508.05326",
+  "title": "A large annotated corpus for learning natural language inference",
+  "date": "2015-08-21"
+ },
+ {
+  "seed": "2612.03740",
+  "id": "1207.0137",
+  "title": "DBToaster: higher-order delta processing for dynamic, frequently fresh views",
+  "date": "2012-06-01"
+ }
+]

@@ -147,3 +147,41 @@ current ledger it may be zero.
 multi-session count rows from the evidence documents, maintain count views, and
 compare with the flat reader. The code probe and Lean proof are done; the LME
 transfer is open. Owner: a test agent with the saved rows and the imprint.
+
+## Cycle-10 update: the LME transfer is KILLED
+
+Command (from `research/prototypes/super-memory/`, `TMPDIR=/data/agent-work/tmp`):
+
+```
+python3 deltaview_lme.py
+# exit 0
+```
+
+All 133 saved multi-session rows; 45 have numeric gold.
+
+| Quantity | Value |
+|---|---|
+| flat reader EM, all rows | .0977 |
+| flat reader EM, numeric rows | **.1778** |
+| DMAV count-view exact, numeric rows | **.0000** |
+| DMAV within 1 | .0000 |
+| DMAV within 5 | .6222 |
+| mean absolute error | **38.22** |
+| delta maintenance correct (`delta_ok_all`) | true |
+| flat correct and DMAV wrong | 8 |
+| DMAV correct and flat wrong | **0** |
+
+The pre-registered kill (must beat flat) is crossed. The maintenance identities
+are exact, but the ledger reconstructed by content-word overlap overcounts by
+~38 events on average, so the view never beats the reader it was meant to
+replace. This is the same wall as ASC: the view is only as good as the events
+written.
+
+**Novelty correction.** Fresh recent ingestion found `2612.03740` DUNE, which
+already applies materialized-view and incremental-maintenance ideas to derived
+agent memories, and `2607.04089` PLACEMEM, which already treats memory as
+versioned capsules with cascading invalidation. DMAV is therefore not novel as
+"IVM for memory". Its narrower distinct part is ingest-time-versioned views with
+per-delta certificates, and its measured contribution is the LME kill plus the
+Lean replay invariant `applyOps_append` (a view at t2 equals the view at t1 plus
+the suffix deltas).
