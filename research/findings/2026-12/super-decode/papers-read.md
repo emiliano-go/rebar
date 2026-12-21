@@ -2031,3 +2031,7 @@ These are sibling research artifacts read for cross-domain synthesis on 2026-12-
 | `tool-calling` | INDEX | 1,671 candidates, 54 papers, 13 findings |
 | `novel-storage-systems` | INDEX | 288 triaged, 29 full + 3 abstract, 5 systems |
 | `super-transformers` | INDEX (appeared in the main checkout during this pass) | 983 records, 39 deep, 12 abstract, 12 methods |
+
+## Cycle 3 note
+
+The bold-mechanism cycle read no new arXiv papers: it re-read the test results under `research/testing/super-decode/` (dispatch, fill-blocks, grammar, measured-structure, negative, outcome-eviction, per-band, prefetch, prefix, provenance-fsm, qualified-speculation, speculation, three-clock) and the sibling `super-memory` / `super-transformers` outputs, then ran local CPU prototypes (`pool-elision`, `l2shard`, `serving_queue`). No paper counts were added.
