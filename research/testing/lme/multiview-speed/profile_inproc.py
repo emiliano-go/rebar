@@ -55,6 +55,12 @@ def main(argv):
     marks = []
 
     def stage(name, fn, *a, **kw):
+        if os.environ.get("NO_STAGE_PROF"):
+            t0 = time.perf_counter()
+            try:
+                return fn(*a, **kw)
+            finally:
+                marks.append((name, time.perf_counter() - t0))
         prof = cProfile.Profile()
         t0 = time.perf_counter()
         prof.enable()
