@@ -1,6 +1,6 @@
 # Papers read: learning and capacity at 3.08M byte-level parameters
 
-3484 unique arXiv records harvested or reused; depth: 30 full-text, 21 targeted abstract, 183 ranked scan, 3250 metadata/title triage.
+3490 unique arXiv records harvested or reused; depth: 30 full-text, 21 targeted abstract, 183 ranked scan, 3256 metadata/title triage.
 
 Depth key: `full` = method and results read from the paper text (digest of the full text); `targeted` = abstract read with a specific question; `scan` = ranked abstract scan; `metadata` = title/date/category triaged only.
 
@@ -254,7 +254,7 @@ Depth key: `full` = method and results read from the paper text (digest of the f
 | 182 | 2610.04959 | 2026-10 | AlphaPADI: Formulaic Alpha Discovery via Pool-Aware Hierarchical Discrete Diffusion | rl,objective,organ | scan |
 | 183 | 2609.39869 | 2026-09 | GrammarRL: Effective Grammar-Constrained Decoding via Reinforcement Learning | rl,objective,organ | scan |
 
-## Citation graph followed (40 recent references)
+## Citation graph followed (41 recent references)
 
 References of selected recent papers, fetched from Semantic Scholar and filtered to those posted after 2026-06-21 with a matching theme. Depth: reference metadata; abstracts of the most relevant were read.
 
@@ -300,7 +300,8 @@ References of selected recent papers, fetched from Semantic Scholar and filtered
 | 2612.26865 | 2610.18162 | 2026-10-13 | LoOPSD: On-Policy Self-Distillation with Looped Teachers |
 | 2612.26865 | 2609.01343 | 2026-09-01 | SMELT: Scaling Laws for Compute-Matched MoE Looped Transformers |
 | 2612.23876 | 2609.11917 | 2026-09-10 | Data Scarcity and Model Sparsity: Mixtures-of-Experts Overfit More to Repeated Data |
+| 2609.11917 | 2606.24998 | 2026-06-23 | Internal Data Repetition Destroys Language Models |
 
-## Metadata triage only (3250)
+## Metadata triage only (3256)
 
 The remaining records were harvested and ranked by theme score but not read; they are kept in `research/prototypes/super-gap-model-learning/data/papers.json` so a later scan can pick them up without re-querying arXiv.

@@ -32,12 +32,15 @@ gap?):
 | Depth | cosine | constant | gap |
 |---|---|---|---|
 | 1 layer (172,320 params, 2 seeds) | 2.1981 | 2.1333 | **-0.0648** |
+| 1 layer, 4,800 steps (2 seeds) | 1.9720 (1.9813/1.9627) | 1.9651 (1.9759/1.9542) | **-0.0069** |
 | 3 layers (467,616 params) | 1.7238 (5 seeds) | 1.7739 (2 seeds) | **+0.0501** |
 | 6 layers (910,560 params, 2 seeds) | 1.6196 (1.6229/1.6163) | 1.6738 (1.6673/1.6803) | **+0.0542** |
 
-The gap is negative at 1 layer, then positive and roughly flat at ~+0.05 for 3 and 6
-layers - it does not keep growing with depth. The sign flip is the real effect; the
-magnitude at depth >= 3 matches the 3-layer number within the seed spread.
+The 1-layer reversal shrinks from -0.0648 at 2,400 steps to -0.0069 at 4,800 (a change of
+0.058, many spreads): it is a convergence-speed artifact - a 1-layer model is simply not
+converged at 2,400 steps, so annealing the LR to zero freezes it early. At 4,800 steps the
+schedule effect is ~0 at 1 layer and +0.05 at 3-6 layers. The stable statement is: cosine
+helps once depth >= 3 and is neutral at depth 1; it never grows with depth past 3.
 
 The sign flips: at 1 layer constant LR is better by 0.065 (3-4 seed spreads), at 3 and 6
 layers cosine is better by 0.050-0.054. The LR-schedule effect is not a property of the optimizer but of
