@@ -2630,3 +2630,19 @@ Query: straight-through estimator quantization. IDs, dates, titles; abstracts in
 | 2611.22334 | 2026-11-17 | BQ-LoRA: Binary-Quantized Low-Rank Adapters as Implicit Regularizers for Parameter-Efficient Fine-Tuning |
 | 2610.41822 | 2026-10-30 | Trainable Vector Quantization for Large Language Models |
 | 2610.31412 | 2026-10-22 | SQuAT: Spherical Lattice Vector Quantization-Aware Training |
+
+
+## Cycle 78 fresh ingestion (8 papers)
+
+Query: speculative decoding multi-token. IDs, dates, titles; abstracts in `data/arxiv-cycle78.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.26350 | 2026-12-16 | LoopFlash: Multi-Token Self-Drafting and History Reuse for Looped Language Models |
+| 2612.26162 | 2026-12-16 | Ocyroe: Learning and Verifying Draft Trees for Long-Horizon Speculative Decoding |
+| 2612.19421 | 2026-12-11 | Coherent Parallel Drafting for Speculative Decoding in Looped Language Models |
+| 2612.05507 | 2026-12-03 | VAI-1.3: Sovereign Vietnamese LLMs through Frontier-Scale Post-Training |
+| 2611.37561 | 2026-11-27 | DMTP: A Better First Token for Block Drafting via MTP |
+| 2611.34092 | 2026-11-25 | Improving Tail-Augmented Speculative Drafting with Hidden State Mixing and Gradient Detach |
+| 2611.33896 | 2026-11-25 | Looped Models are Fast Multi-Token Predictors |
+| 2611.28227 | 2026-11-20 | Feedback Shortcut: Speculative Decoding for Latent Feedback Transformers |

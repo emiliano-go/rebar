@@ -842,3 +842,20 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - Fresh recent ingestion: 8 papers, 8 within 6 months.
 - Citation follow: 2612.26169: 20 references, 17 arXiv IDs (2605.30988 2602.15045 2509.26469 2504.11709 2410.06424 2406.05437).
 - No duplicate job launched.
+
+
+---
+
+# Cycle 78: MTP dose-response FINAL (pid 78045 finished)
+
+| arm | mean BPB | spread | delta vs dense | verdict |
+|---|---|---|---|---|
+| dense | 3.5332 | 0.1755 | 0 | - |
+| mtp (w=1) | 3.4509 | 0.0973 | -0.0823 | KEEP |
+| mtp_w05 | 3.4570 | 0.0945 | -0.0763 | KEEP |
+| mtp_w2 | 3.4977 | 0.0677 | -0.0355 | UNRESOLVED |
+
+- Pre-registered rule: not monotonic (w05 ~ w1, w2 worse); w2 does NOT beat w1 by 0.02 (it is 0.0468 worse) -> the regularization explanation is NOT killed. The linear-dose version is falsified; the best reading is regularization-like with an optimum at w=1.
+- Fresh recent ingestion: 8 papers, 8 within 6 months.
+- Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649 2610.38822).
+- Transfer to the real 3.08M arm is relayed to e4ebebfd; no duplicate job was launched.
