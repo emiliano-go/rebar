@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.27896",
+  "title": "NOMUS-preview, A Neural Operator Model for Universal Simulation",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.26991",
+  "title": "AquaMamba: Physics-Guided Residual Learning for Underwater Image Enhancement",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.26164",
+  "title": "TickSSM 3: Nested Multi-Horizon Order-Flow Forecasting with Fused Continuous-Time Scans",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.24323",
+  "title": "Generalised Autoregressive Gamma Processes",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.18308",
+  "title": "FlowMamba: Efficient and High-Fidelity Packet Attribute Generation for Network Flow Synthesis",
+  "published": "2026-12-11"
+ },
+ {
+  "id": "2612.16417",
+  "title": "Activity Recognition Using Multimodal Data and Artificial Intelligence: Application to the Detection of the Impact Moment in Human Falls",
+  "published": "2026-12-10"
+ },
+ {
+  "id": "2612.16195",
+  "title": "Differentiable renewal networks for learning interpretable non-Markovian dynamics",
+  "published": "2026-12-10"
+ },
+ {
+  "id": "2612.13492",
+  "title": "MobileMambaV2: Scaling Multi-Receptive Visual Mamba Networks",
+  "published": "2026-12-08"
+ },
+ {
+  "id": "2612.12477",
+  "title": "DepM$^3$: Modality-Agnostic Mixture-of-Experts with Mamba for Depression Detection",
+  "published": "2026-12-08"
+ },
+ {
+  "id": "2612.10526",
+  "title": "Preferential dynamic modeling with forward-backward smoothing",
+  "published": "2026-12-07"
+ },
+ {
+  "id": "2612.05664",
+  "title": "Design and Evaluation of Mamba Inference on a Programmable CGLA",
+  "published": "2026-12-03"
+ },
+ {
+  "id": "2612.05649",
+  "title": "ICE: One Input Corrector for Many Frozen Models Across Unseen Domains",
+  "published": "2026-12-03"
+ },
+ {
+  "id": "2612.04153",
+  "title": "State-space modeling and Bayesian inference for pulsar timing data with CARMA processes",
+  "published": "2026-12-02"
+ },
+ {
+  "id": "2612.03931",
+  "title": "From Scan to Scale: Rethinking State-Space Models for Vision",
+  "published": "2026-12-02"
+ },
+ {
+  "id": "2611.40045",
+  "title": "Explainability-Guided History Distillation for Efficient Sequential Recommendation",
+  "published": "2026-11-29"
+ },
+ {
+  "id": "2611.38402",
+  "title": "Direct access attention: associative recall at a fraction of the compute of softmax, linear attention and state-space models",
+  "published": "2026-11-28"
+ },
+ {
+  "id": "2611.37632",
+  "title": "LaGarNet: Latent World Models for Quasi-Static Pick-and-Place Garment Flattening",
+  "published": "2026-11-27"
+ },
+ {
+  "id": "2611.36692",
+  "title": "From Sparse Precision to Sparse Covariance Factors: Nearest-Neighbor Vecchia for High-Dimensional Spatio-Temporal Filtering",
+  "published": "2026-11-26"
+ },
+ {
+  "id": "2611.33009",
+  "title": "Train What You Run: Probabilistic Convolutions for Learning Token Compaction in State Space Models",
+  "published": "2026-11-24"
+ },
+ {
+  "id": "2611.27179",
+  "title": "Inject, Encode, Navigate: Feature-Wise Time Injection for Rectified Flow with Bidirectional Feature Encoding",
+  "published": "2026-11-20"
+ }
+]
