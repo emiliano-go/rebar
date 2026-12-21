@@ -140,6 +140,34 @@ A third lemma recording the seed-mean ordering `PLE < dense < dense2x` was
 dropped: `norm_num` did not close the decimal inequality, and the ordering is a
 direct read of the JSONs.
 
+
+## 4x-token result: KILL
+
+The 4x runs were found in `wt-memory-100m` results (`train_*_tok4.json`,
+`train_*_tok.json`): 1,600 steps x 32 x 128 = **6,553,600 tokens**, all arms.
+
+| arm | active | seed bpc | mean |
+|---|---|---|---|
+| PLE | 53,530,890 | 2.2713, 2.2505 | **2.2609** |
+| dense, matched | 53,537,950 | 2.2715, 2.2445 | **2.2580** |
+| dense, unmatched | 82,193,920 | 2.2573 | - |
+
+Gap at 4x: **-0.0029 bpc (dense better)**, 0.128% of the dense mean; per seed
++0.0002 (s0, PLE better) and -0.0060 (s1, dense better). At 1x the gap was
++3.454% in PLE's favour. Under the pre-registered thresholds (gap < 1%) this is
+a **KILL**: the PLE advantage does not survive 4x tokens, and the mean is
+negative.
+
+Token budget at 4x: 0.1224 tokens/parameter, still **163x** below the
+20-tokens rule. The table is 134.2 MB (2^21 buckets x 2 orders x 16 x 2 bytes).
+
+The audit also reports the PLE tables as unused at this arm (gate-only
+memory), so the 4x "PLE" model is a dense trunk plus gates - consistent with
+its convergence to dense.
+
+**Verdict: PLE is not a scaling win at 12.5M/50M under this budget.** The 1x
+gains are a short-token-budget effect; the 4x test reverses them.
+
 ## Measured / modeled / open
 
 - **Measured:** the 9 seed bpc values, active/table parameters, FLOPs fields, 92-173 s
@@ -148,3 +176,11 @@ direct read of the JSONs.
   the `P* ∝ T^{1/2}` allocation, the corpus-limited table.
 - **Open:** the 4x-token outcome, whether the PLE gap shrinks, and the effect of a
   correctly matched dense control.
+
+- **4x addition (measured):** PLE 2.2609 vs matched dense 2.2580 (gap -0.128%),
+  KILL; 0.1224 tokens/parameter, 163x below Chinchilla; table 134.2 MB.
+- **4x Lean:** `MathTransformerProofs/Ple4x.lean`, headless `lake env lean`,
+  exit 0: `ple_4x_token_starvation` (163 * 6,553,600 <= 20 * 53,530,890) and
+  `ple_4x_gap_below_one_percent` (29 * 100 <= 2258 * 10, i.e. 0.0029 bpc is
+  below 1% of 2.258).
+
