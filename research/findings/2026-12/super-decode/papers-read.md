@@ -2530,3 +2530,19 @@ Query: looped language model. IDs, dates, titles; abstracts in `data/arxiv-cycle
 | 2612.20448 | 2026-12-13 | The Cost of Pruning Looped Language Models |
 | 2612.20316 | 2026-12-12 | ReCoIL: Recognition-Control Inertia in Looped Language Models |
 | 2612.19421 | 2026-12-11 | Coherent Parallel Drafting for Speculative Decoding in Looped Language Models |
+
+
+## Cycle 70 fresh ingestion (8 papers)
+
+Query: recurrent depth language model. IDs, dates, titles; abstracts in `data/arxiv-cycle70.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.30129 | 2026-12-18 | Depth Is a Privacy Surface: Auditing, Unlearning, and Controlling Privacy in Looped Language Models |
+| 2612.29078 | 2026-12-17 | How Much Can Loops Replace Parameters? Sharp Parameter-Computation Frontiers for Looped Neural Networks |
+| 2612.28220 | 2026-12-17 | SelfLoop-RL: Separating Accuracy Gains from Token Savings in Looped Language Models |
+| 2612.26528 | 2026-12-16 | SinkLoop: Aligned Shallow-Prefill KV Reuse for Long-Context Recurrent-Depth Language Models |
+| 2612.23876 | 2026-12-15 | Graph-Looped Transformer |
+| 2612.15467 | 2026-12-09 | MixLoop: Mixed-Depth Serving of Looped Language Models via Model-System Co-Design |
+| 2612.15005 | 2026-12-09 | LoopDAS: Delta-Guided Activation Sparsity for Efficient Inference in Looped Language Models |
+| 2612.12385 | 2026-12-08 | LoopDistill: Student-Aware Knowledge Distillation for Looped Language Models |
