@@ -201,3 +201,34 @@ as a commit signal: a local yes is worth .977 precision at .389 coverage, a
 local no says almost nothing (NPV .768). The next calibration step needs more
 paired labels, not a better feature - the 113-row paired set is what limits
 every interval above.
+
+## Commit policy, operationalised in the QA path
+
+`commit_policy.py` applies the policy to the saved QA rows: commit when the
+local judge says yes (optionally also when f1 >= tau), escalate the rest to the
+independent judge. Command exit 0:
+
+```
+TMPDIR=/data/agent-work/tmp python3 research/testing/super-memory/jcal/commit_policy.py
+```
+
+Measured on the 113 paired rows (realised accuracy is against the independent
+labels and is .5221 for every tau by construction, because every escalated row
+is judged):
+
+| tau | committed | coverage | committed precision | escalation cost | realised acc |
+|---|---|---|---|---|---|
+| local yes only | 44 | .389 | .9773 | .611 | .5221 |
+| .7 | 46 | .407 | .9783 | .593 | .5221 |
+| .5 | 50 | .442 | .9400 | .558 | .5221 |
+| .2 | 62 | .549 | .8710 | .451 | .5221 |
+
+Projected escalation cost on the full 470 answerable rows (local labels only,
+so accuracy cannot be realised there): sem-final .643 at local-yes-only, .504
+at tau .2, .606 at .5, .638 at .7; qa_bench .683 / .543 / .645 / .677.
+
+Policy decision: commit on local yes only (precision .9773, coverage .389,
+61.1% escalation on the paired sample; 64.3% projected on the shipped arm).
+Lowering tau to .2 buys 16 points of escalation cost for 10.6 points of
+committed precision. The realised accuracy is the independent judge's label
+rate, not truth; the cost is measured, the full-500 projection is modeled.
