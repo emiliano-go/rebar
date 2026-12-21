@@ -127,6 +127,7 @@ def main():
     ap.add_argument("--recall-curriculum", action="store_true")
     ap.add_argument("--recall-ctx", type=int, default=0)
     ap.add_argument("--scalar-gate", action="store_true")
+    ap.add_argument("--copy-mode", default="always")
     args = ap.parse_args()
 
     os.makedirs(RESULTS, exist_ok=True)
@@ -175,7 +176,7 @@ def main():
                      mem_kind=mem_kind, ns=(2, 3), order=args.order, topj=args.topj,
                      d_e=args.d_e, tables=tables, layer_types=layer_types,
                      use_moe=args.moe, n_exp=args.n_exp, moe_hidden=args.moe_hidden,
-                     gate_scalar=args.scalar_gate)
+                     gate_scalar=args.scalar_gate, copy_mode=args.copy_mode)
     # matched active parameters: the dense/dense2x controls get the gate budget
     # back as MLP width, so a memory win is not just extra parameters.
     if args.arm == "dense" and args.backbone == "attn" and not args.moe:
