@@ -1472,3 +1472,44 @@ This is the verifier wall from a different interface. It is not a count-selectio
 - 12 rows, 73 candidates, one prompt template, first-byte yes/no comparison.
 - The candidate extractor requires >=1 question content word; it may exclude gold events before certification.
 - A pairwise or few-shot certification interface could differ, but that would be a new mechanism.
+
+---
+
+# Cycle 32 - trace-then-execute: KILLED (the arm emits no trace)
+
+Date 2026-12-21.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan23.py`, exit 0: 26 new records, all submitted 2026-06-21..2026-12-21 (trace/process supervision, certified views) in `fresh-ingest23.json`.
+- `follow_refs23.py`, exit 0: 28 references from memory-augmented CoT (2608.21265); 0 recent (`citation-follow23.json`).
+
+## Measured: generate an event trace, then count it
+
+Command: `python3 trace_execute_probe.py`, exit 0, one torch thread, 8 multi-session count rows, 32-byte greedy trace budget. Prompt: question + up to 4 evidence sessions + "List each relevant event as: <session> | <short text>".
+
+| Metric | Value |
+|---|---|
+| rows | 8 |
+| traced events | **0** |
+| traced from gold sessions | 0 |
+| session precision | .0000 |
+| count exact | .0000 |
+| survive (count exact >= .50, precision >= .70) | false |
+| kill (count exact < .20 or precision < .50) | **true** |
+
+All eight generations are empty: the arm's argmax is a special token (>255) at the first step, so no trace bytes are produced.
+
+## Reading
+
+The stack-task result that tracing is easier than concluding does not transfer to this arm and prompt. The model cannot start a free-form event trace; the special-token head wins immediately. Per-event certification failed earlier (73/73 accepted, 0 from gold), and now free-form tracing fails at step one. The verification/trace family is closed. There is no open candidate from cycles 9-32 that clears a pre-registered bar on LME accuracy.
+
+## Lean
+
+`~/.elan/bin/lean SlotKey.lean`, Lean 4.37.1 core, exit 0 (lookup invariant rechecked). The empty-trace result is empirical; no new identity is claimed. No Lean GUI.
+
+## Residual
+
+- 8 rows, 32-byte budget, one prompt template, greedy decoding.
+- A different prompt or a forced-prefix trace could start generation, but that would be a new mechanism.
+- The special-token head is part of the arm's behavior; a decoding constraint could override it, but that is delivery, not content.

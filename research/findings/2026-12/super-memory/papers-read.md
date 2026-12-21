@@ -2200,3 +2200,71 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 1705.08500 | Selective Classification for Deep Neural Networks | 2017-05-01 | C | 2609.01687 |
 | 1610.02136 | A Baseline for Detecting Misclassified and Out-of-Distribution Examples in Neural Networks | 2016-10-07 | C | 2609.01687 |
 | 1606.05250 | SQuAD: 100,000+ Questions for Machine Comprehension of Text | 2016-06-16 | C | 2609.01687 |
+
+## Cycle 32 fresh arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+26 new records from recent-only queries on trace/process supervision plus certified views. Depth **A** = abstract screened.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2612.30525 | R$^2$-Transfer: Evidence-Grounded Verbal Reflection for Cross-City Few-Shot Forecasting | 2026-12-18 | A | https://arxiv.org/abs/2612.30525 |
+| 2611.36385 | Falcon: Fast, Lightweight, and Robust Cascade for Oracle-Efficient Semantic Filtering | 2026-11-26 | A | https://arxiv.org/abs/2611.36385 |
+| 2611.15463 | Right Answers, Inconsistent Evidence: Source-Level Counterfactual Auditing of Large Audio-Language Models | 2026-11-11 | A | https://arxiv.org/abs/2611.15463 |
+| 2611.07464 | FINCOSMOS: An Open-World Evaluation Paradigm for Agents in Finance | 2026-11-05 | A | https://arxiv.org/abs/2611.07464 |
+| 2611.28050 | Benchmarking and Adapting LLMs for English-Swedish Medical Question Answering | 2026-11-03 | A | https://arxiv.org/abs/2611.28050 |
+| 2611.05612 | Whiel: A Neurosymbolic Platform for Certified Relational Program Verification | 2026-11-03 | A | https://arxiv.org/abs/2611.05612 |
+| 2612.27248 | Compile-on-Read or Compile-on-Write? A Hybrid Context Graph for Agentic Retrieval | 2026-10-27 | A | https://arxiv.org/abs/2612.27248 |
+| 2610.37982 | Revision-Bound Evidence Cuts: Authenticated Queries and Contextual Witness Capacity | 2026-10-27 | A | https://arxiv.org/abs/2610.37982 |
+| 2610.37055 | Blindfold: Keeping the Audit Coin Secret from LLM Agents | 2026-10-27 | A | https://arxiv.org/abs/2610.37055 |
+| 2610.21362 | LTM: Latent Transition Based In-Context Memory for Vision-Language-Action Models | 2026-10-15 | A | https://arxiv.org/abs/2610.21362 |
+| 2610.19474 | When Agent Memory Needs to Compute: Evidence Access and Executable Aggregation | 2026-10-14 | A | https://arxiv.org/abs/2610.19474 |
+| 2610.12768 | Semantic Views: Certified Reuse of LLM Labels Across Semantic Queries | 2026-10-08 | A | https://arxiv.org/abs/2610.12768 |
+| 2609.32456 | Seeing Parts, Reasoning about Worlds: Visual Inference under Partial Observation | 2026-09-26 | A | https://arxiv.org/abs/2609.32456 |
+| 2609.30017 | Canopy: Exploiting Piecewise Smooth Tree Priors for Multi-Fidelity Bandits | 2026-09-24 | A | https://arxiv.org/abs/2609.30017 |
+| 2609.28693 | Progressive Skill Discovery as Access Control for Tool-Using LLM Agents: Structural Governance through Role-Scoped Capability Delivery | 2026-09-23 | A | https://arxiv.org/abs/2609.28693 |
+| 2609.09985 | VLX-VR: An Agentic-Aware Video Reasoning Model | 2026-09-09 | A | https://arxiv.org/abs/2609.09985 |
+| 2609.01466 | Parsing the Stream: A Live Trace Model for Long-Horizon Agents and Their Observers | 2026-09-01 | A | https://arxiv.org/abs/2609.01466 |
+| 2608.26070 | Prefix Sliding for efficient test-time scaling | 2026-08-26 | A | https://arxiv.org/abs/2608.26070 |
+| 2608.21927 | Bi-EZP: LLM-Guided Bilevel Program Evolution for Ensemble Zero-Cost Proxy Discovery | 2026-08-22 | A | https://arxiv.org/abs/2608.21927 |
+| 2608.21265 | Memory Augmentation Unlocks Efficient Chain-of-Thought Reasoning | 2026-08-21 | A | https://arxiv.org/abs/2608.21265 |
+| 2608.11181 | How to Verify Probabilistic Consistency of Predictive Models | 2026-08-11 | A | https://arxiv.org/abs/2608.11181 |
+| 2608.03204 | Aligning Large Vision-Language Models at Test Time: A Trajectory-Guided Structured Sampling Approach | 2026-08-04 | A | https://arxiv.org/abs/2608.03204 |
+| 2608.00200 | TRACE-TS: Attribution-Grounded and Traceable Sensor-Language Reasoning for Human Activity Understanding | 2026-07-31 | A | https://arxiv.org/abs/2608.00200 |
+| 2607.10386 | Structured Thoughts For Improved Reasoning And Context Pruning | 2026-07-11 | A | https://arxiv.org/abs/2607.10386 |
+| 2607.04735 | Identifiability of Relational Queries in Multi-View Pretraining | 2026-07-06 | A | https://arxiv.org/abs/2607.04735 |
+| 2606.24437 | ReM-MoA: Reasoning Memory Sustains Mixture-of-Agents Scaling | 2026-06-23 | A | https://arxiv.org/abs/2606.24437 |
+
+### Citation follow from cycle-32 seed (2608.21265 memory-augmented CoT)
+
+28 references via Semantic Scholar; 0 recent. Depth **C** = metadata screened.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2603.00578 | Draft-Thinking: Learning Efficient Reasoning in Long Chain-of-Thought LLMs | 2026-02-28 | C | 2608.21265 |
+| 2602.10048 | Long Chain-of-Thought Compression via Fine-Grained Group Policy Optimization | 2026-02-10 | C | 2608.21265 |
+| 2602.08324 | Towards Efficient Large Language Reasoning Models via Extreme-Ratio Chain-of-Thought Compression | 2026-02-09 | C | 2608.21265 |
+| 2602.01472 | ConPress: Learning Efficient Reasoning from Multi-Question Contextual Pressure | 2026-02-01 | C | 2608.21265 |
+| 2601.20467 | CtrlCoT: Dual-Granularity Chain-of-Thought Compression for Controllable Reasoning | 2026-01-28 | C | 2608.21265 |
+| 2509.21743 | Retrieval-of-Thought: Efficient Reasoning via Reusing Thoughts | 2025-09-26 | C | 2608.21265 |
+| 2509.13237 | Metacognitive Reuse: Turning Recurring LLM Reasoning Into Concise Behaviors | 2025-09-16 | C | 2608.21265 |
+| 2505.16122 | Plan and Budget: Effective and Efficient Test-Time Scaling on Large Language Model Reasoning | 2025-05-22 | C | 2608.21265 |
+| 2505.13866 | Reasoning Path Compression: Compressing Generation Trajectories for Efficient LLM Reasoning | 2025-05-20 | C | 2608.21265 |
+| 2505.04881 | ConCISE: Confidence-guided Compression in Step-by-step Efficient Reasoning | 2025-05-08 | C | 2608.21265 |
+| 2502.18600 | Chain of Draft: Thinking Faster by Writing Less | 2025-02-25 | C | 2608.21265 |
+| 2502.12067 | TokenSkip: Controllable Chain-of-Thought Compression in LLMs | 2025-02-17 | C | 2608.21265 |
+| 2409.12122 | Qwen2.5-Math Technical Report: Toward Mathematical Expert Model via Self-Improvement | 2024-09-18 | C | 2608.21265 |
+| 2407.21783 | The Llama 3 Herd of Models | 2024-07-31 | C | 2608.21265 |
+| 2402.02057 | Break the Sequential Dependency of LLM Inference Using Lookahead Decoding | 2024-02-03 | C | 2608.21265 |
+| 2401.15077 | EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty | 2024-01-26 | C | 2608.21265 |
+| 2401.10774 | Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads | 2024-01-19 | C | 2608.21265 |
+| 2401.03462 | Long Context Compression with Activation Beacon | 2024-01-07 | C | 2608.21265 |
+| 2310.06839 | LongLLMLingua: Accelerating and Enhancing LLMs in Long Context Scenarios via Prompt Compression | 2023-10-10 | C | 2608.21265 |
+| 2310.04408 | RECOMP: Improving Retrieval-Augmented LMs with Compression and Selective Augmentation | 2023-10-06 | C | 2608.21265 |
+| 2309.06180 | Efficient Memory Management for Large Language Model Serving with PagedAttention | 2023-09-12 | C | 2608.21265 |
+| 2301.00774 | SparseGPT: Massive Language Models Can Be Accurately Pruned in One-Shot | 2023-01-02 | C | 2608.21265 |
+| 2211.17192 | Fast Inference from Transformers via Speculative Decoding | 2022-11-30 | C | 2608.21265 |
+| 2210.09261 | Challenging BIG-Bench Tasks and Whether Chain-of-Thought Can Solve Them | 2022-10-17 | C | 2608.21265 |
+| 2110.14168 | Training Verifiers to Solve Math Word Problems | 2021-10-27 | C | 2608.21265 |
+| 2103.03874 | Measuring Mathematical Problem Solving With the MATH Dataset | 2021-03-05 | C | 2608.21265 |
+| 2101.06804 | What Makes Good In-Context Examples for GPT-3? | 2021-01-17 | C | 2608.21265 |
+| 2009.03300 | Measuring Massive Multitask Language Understanding | 2020-09-07 | C | 2608.21265 |
