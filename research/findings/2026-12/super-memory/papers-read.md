@@ -1686,3 +1686,67 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 2302.01318 | Accelerating Large Language Model Decoding with Speculative Sampling | 2023-02-02 | C | 2611.18459 |
 | 2211.17192 | Fast Inference from Transformers via Speculative Decoding | 2022-11-30 | C | 2611.18459 |
 | 1207.5625 | Rerandomization to improve covariate balance in experiments | 2012-04-01 | C | 2611.18459 |
+
+## Cycle 24 fresh arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+26 new records from recent-only queries on admission control/cache eviction/working set plus certified views. Depth **A** = abstract screened.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2612.14381 | CARTA: Coordinating Session Admission, Context Compaction, and Cache Eviction for Memory-Constrained LLM Agent Serving | 2026-12-09 | A | https://arxiv.org/abs/2612.14381 |
+| 2611.36385 | Falcon: Fast, Lightweight, and Robust Cascade for Oracle-Efficient Semantic Filtering | 2026-11-26 | A | https://arxiv.org/abs/2611.36385 |
+| 2611.15463 | Right Answers, Inconsistent Evidence: Source-Level Counterfactual Auditing of Large Audio-Language Models | 2026-11-11 | A | https://arxiv.org/abs/2611.15463 |
+| 2611.14844 | AutoAssumption: Searching over Assumptions Discovers ML-Systems Algorithms | 2026-11-10 | A | https://arxiv.org/abs/2611.14844 |
+| 2611.07464 | FINCOSMOS: An Open-World Evaluation Paradigm for Agents in Finance | 2026-11-05 | A | https://arxiv.org/abs/2611.07464 |
+| 2611.05612 | Whiel: A Neurosymbolic Platform for Certified Relational Program Verification | 2026-11-03 | A | https://arxiv.org/abs/2611.05612 |
+| 2612.27248 | Compile-on-Read or Compile-on-Write? A Hybrid Context Graph for Agentic Retrieval | 2026-10-27 | A | https://arxiv.org/abs/2612.27248 |
+| 2610.37982 | Revision-Bound Evidence Cuts: Authenticated Queries and Contextual Witness Capacity | 2026-10-27 | A | https://arxiv.org/abs/2610.37982 |
+| 2610.37055 | Blindfold: Keeping the Audit Coin Secret from LLM Agents | 2026-10-27 | A | https://arxiv.org/abs/2610.37055 |
+| 2610.26153 | Physics-Driven Framework for QoS-Constrained Satellite System with Non-Linear PA Distortion | 2026-10-19 | A | https://arxiv.org/abs/2610.26153 |
+| 2610.19474 | When Agent Memory Needs to Compute: Evidence Access and Executable Aggregation | 2026-10-14 | A | https://arxiv.org/abs/2610.19474 |
+| 2610.12768 | Semantic Views: Certified Reuse of LLM Labels Across Semantic Queries | 2026-10-08 | A | https://arxiv.org/abs/2610.12768 |
+| 2609.34370 | Spexis: Speculative Lookahead Scheduling for LLM Inference | 2026-09-28 | A | https://arxiv.org/abs/2609.34370 |
+| 2609.32456 | Seeing Parts, Reasoning about Worlds: Visual Inference under Partial Observation | 2026-09-26 | A | https://arxiv.org/abs/2609.32456 |
+| 2609.30017 | Canopy: Exploiting Piecewise Smooth Tree Priors for Multi-Fidelity Bandits | 2026-09-24 | A | https://arxiv.org/abs/2609.30017 |
+| 2609.28693 | Progressive Skill Discovery as Access Control for Tool-Using LLM Agents: Structural Governance through Role-Scoped Capability Delivery | 2026-09-23 | A | https://arxiv.org/abs/2609.28693 |
+| 2609.16617 | Divergence Timing and Cumulative Disagreement under KV-Cache Eviction | 2026-09-15 | A | https://arxiv.org/abs/2609.16617 |
+| 2609.01466 | Parsing the Stream: A Live Trace Model for Long-Horizon Agents and Their Observers | 2026-09-01 | A | https://arxiv.org/abs/2609.01466 |
+| 2608.25230 | Trust the Mass: Forced Weights in KV-Cache Eviction | 2026-08-25 | A | https://arxiv.org/abs/2608.25230 |
+| 2608.23296 | Sigmoid Attention as a Better Substrate for Learned KV Cache Eviction | 2026-08-24 | A | https://arxiv.org/abs/2608.23296 |
+| 2608.21927 | Bi-EZP: LLM-Guided Bilevel Program Evolution for Ensemble Zero-Cost Proxy Discovery | 2026-08-22 | A | https://arxiv.org/abs/2608.21927 |
+| 2608.11181 | How to Verify Probabilistic Consistency of Predictive Models | 2026-08-11 | A | https://arxiv.org/abs/2608.11181 |
+| 2608.08878 | DistillCache: KL-Guided Adaptive KV-Cache Eviction for Memory-Efficient LLM Inference | 2026-08-09 | A | https://arxiv.org/abs/2608.08878 |
+| 2607.27187 | A Photonic-CXL Memory Appliance for Scalable KV Cache Management in LLM Inference | 2026-07-29 | A | https://arxiv.org/abs/2607.27187 |
+| 2607.04735 | Identifiability of Relational Queries in Multi-View Pretraining | 2026-07-06 | A | https://arxiv.org/abs/2607.04735 |
+| 2606.23961 | Forget Without Compromise: Nexus Sampling for Streaming KV-Cache Eviction Under Fixed Budgets | 2026-06-22 | A | https://arxiv.org/abs/2606.23961 |
+
+### Citation follow from cycle-24 seed (2609.16617 KV-cache eviction divergence)
+
+24 references via Semantic Scholar; 2 recent. Depth **C** = metadata screened.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2607.19510 | Total Variation Distance Estimation in Autoregressive Models | 2026-07-21 | C* | 2609.16617 |
+| 2606.26875 | Information-Aware KV Cache Compression for Long Reasoning | 2026-06-25 | C* | 2609.16617 |
+| 2603.10899 | LookaheadKV: Fast and Accurate KV Cache Eviction by Glimpsing into the Future without Generation | 2026-03-11 | C | 2609.16617 |
+| 2503.24000 | Rethinking Key-Value Cache Compression Techniques for Large Language Model Serving | 2025-03-31 | C | 2609.16617 |
+| 2503.12491 | CAKE: Cascading and Adaptive KV Cache Eviction with Layer Preferences | 2025-03-16 | C | 2609.16617 |
+| 2502.15955 | Compression Barriers for Autoregressive Transformers | 2025-02-21 | C | 2609.16617 |
+| 2502.01754 | Evaluation of Large Language Models via Coupled Token Generation | 2025-02-03 | C | 2609.16617 |
+| 2410.19258 | Not All Heads Matter: A Head-Level KV Cache Compression Method with Integrated Retrieval and Reasoning | 2024-10-25 | C | 2609.16617 |
+| 2407.21118 | Palu: KV-Cache Compression with Low-Rank Projection | 2024-07-30 | C | 2609.16617 |
+| 2407.15891 | RazorAttention: Efficient KV Cache Compression Through Retrieval Heads | 2024-07-22 | C | 2609.16617 |
+| 2407.11550 | Ada-KV: Optimizing KV Cache Eviction by Adaptive Budget Allocation for Efficient LLM Inference | 2024-07-16 | C | 2609.16617 |
+| 2404.14469 | SnapKV: LLM Knows What You are Looking for Before Generation | 2024-04-22 | C | 2609.16617 |
+| 2404.06654 | RULER: What's the Real Context Size of Your Long-Context Language Models? | 2024-04-09 | C | 2609.16617 |
+| 2402.02750 | KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache | 2024-02-05 | C | 2609.16617 |
+| 2310.15141 | SpecTr: Fast Speculative Decoding via Optimal Transport | 2023-10-23 | C | 2609.16617 |
+| 2309.17453 | Efficient Streaming Language Models with Attention Sinks | 2023-09-29 | C | 2609.16617 |
+| 2306.14048 | H2O: Heavy-Hitter Oracle for Efficient Generative Inference of Large Language Models | 2023-06-24 | C | 2609.16617 |
+| 2211.17192 | Fast Inference from Transformers via Speculative Decoding | 2022-11-30 | C | 2609.16617 |
+| 2204.01171 | Why Exposure Bias Matters: An Imitation Learning Perspective of Error Accumulation in Language Generation | 2022-04-03 | C | 2609.16617 |
+| 1905.10617 | Exposure Bias versus Self-Recovery: Are Distortions Really Incremental for Autoregressive Text Generation? | 2019-05-25 | C | 2609.16617 |
+| 1702.03917 | MEXIT: Maximal un-coupling times for stochastic processes | 2017-02-13 | C | 2609.16617 |
+| 1608.01511 | On maximal agreement couplings | 2016-08-04 | C | 2609.16617 |
+| 1506.03099 | Scheduled Sampling for Sequence Prediction with Recurrent Neural Networks | 2015-06-09 | C | 2609.16617 |
+| 1011.0686 | A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning | 2010-11-02 | C | 2609.16617 |

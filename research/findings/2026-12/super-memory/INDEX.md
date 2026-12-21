@@ -1143,3 +1143,48 @@ The mechanism works on real hardware for the median: oracle idle prefetch conver
 - One checkpoint, shared host; baseline p50 3.56 vs the earlier saved 1.44 is host variance, so only within-run ratios are used.
 - The 1 s gap is artificial; the workload is not real.
 - Oracle prefetch uses the exact next scope, so stale = 0 by construction: this measures the harness and the ceiling, not a predictor.
+
+---
+
+# Cycle 24 - real predictors: Markov keeps p50, last/freq are harmful, tail regresses
+
+Date 2026-12-21.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan15.py`, exit 0: 26 new records, all submitted 2026-06-21..2026-12-21 (admission control, cache eviction, working set, certified views) in `fresh-ingest15.json`.
+- `follow_refs15.py`, exit 0: 24 references from KV-cache eviction divergence (2609.16617); 2 recent (`citation-follow15.json`).
+
+## Measured: deployable predictors on the real clockbench
+
+Test-code worktree `clocks-idle`, `clockbench --idle-spec --gap-ms 1000 --predictor {oracle,last,freq,markov}`, 6 MiB, tagged-consumer, 72 measured requests; build and all four runs exit 0.
+
+| Predictor | Hit rate | Pred. match | Stale | p50 | p99 |
+|---|---|---|---|---|---|
+| baseline | 50.0% | - | 0 | 3.56 | 413.16 |
+| oracle | 94.4% | 79/79 | 0 | **2.55** (1.40x) | 419.65 |
+| markov | 72.2% | 48/71 (.676) | 0 | **2.62** (1.36x) | 587.66 (0.70x) |
+| last | 27.8% | 0/79 | 0 | 332.10 | 494.62 |
+| freq | 8.3% | 11/79 | 0 | 364.20 | 591.08 |
+
+Pre-registered: survive if p50 >=1.3x and prediction match >=.5; kill if p50 <1.1x or match <.3. **Markov survives the p50 gate** (1.36x, .676) but its p99 regresses (0.70x). **last and freq are killed**: their p50 is far worse than baseline because wrong prefetches evict useful pages.
+
+## Reading
+
+Predictor accuracy is the whole game. A Markov predictor retains most of the oracle median; naive predictors are worse than no speculation. No predictor improves p99: the tail is a prefill on remaining misses, so the tail lever is admission/eviction (confidence-gated prefetch, page cap, eviction protection), not speculation. The version gate holds: 0 stale, 0 parity failures in every run.
+
+## Lean
+
+`~/.elan/bin/lean Speculation.lean`, Lean 4.37.1 core, exit 0. Adds `benefit_antisym` (correct and wrong predictions of the same prefill cancel) and `net_value_unit`: with m matches out of n unit-prefill predictions the net is `2m - n`, positive only when `m > n/2`. No Lean GUI.
+
+## Next
+
+- Confidence-gated prefetch with a page cap to protect the tail.
+- Real predictor on real agent traces (this timeline is synthetic).
+- Outcome-credited retention.
+
+## Residual
+
+- One run per predictor, shared host; p99 is noisy and dominated by a few misses.
+- Synthetic timeline, 72 measured requests.
+- Version-match rate on real traces is unknown.
