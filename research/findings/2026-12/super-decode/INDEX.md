@@ -1271,3 +1271,13 @@ Fresh ingestion: recorded (6 recent). Citation follow: 2612.26350: 20 references
 - Rule: KEEP the combination only if it beats the better single arm (dense_cos 3.2921) by >=0.05 AND outside the spread. mtp_hier3_cos is 0.0602 WORSE -> not a KEEP. (The script's generic "KEEP" is vs dense and is not the rule.)
 - Conclusion: the two axes do not stack. The LR schedule is the single best training axis (-0.2575 vs dense, smallest spread); the 3-byte hierarchy is a separate, non-combining mechanism (-0.2029).
 - Fresh ingestion: recorded (20 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 115: weight-decay axis on top of LR decay (running)
+
+- `dense_cos_wd`: same linear LR decay plus weight_decay=0.01. Arms dense_cos / dense_cos_wd in ONE run, 7 seeds, 2,400 steps; launched pid 450597 (wd-axis.json, wd-axis.log). Commands: py_compile exit 0; nohup launch.
+- Pre-registered same-run comparator is dense_cos (3.2912): KEEP if >=0.05 better AND outside the spread; KILL if worse by >0.1 or inside the spread.
+- Fresh ingestion: recorded (20 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+- No duplicate job.
