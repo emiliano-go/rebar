@@ -367,3 +367,5 @@ Cycle 31: intdot probe (prototypes/super-decode/rust-dispatch/src/bin/intdot.rs)
 Cycle 33: design refinement for the integer-dot larger test (finding 33): the cycle-31 probe is throughput-only (no dequantization); correct u8 activation semantics with zero-point correction, and the larger test must report weight-only vs weight+activation KL separately. Bars unchanged; direction open-not-confirmed.
 
 Cycle 34: pre-analyzed failure modes for the integer-dot direction (finding 34): no-L2-effect, Amdahl ceiling (1.2-1.5x e2e if matvec is 60-75% of the step), activation-quantization KL, zero-point bias, tail waste, thread CPU efficiency, quality gate - each with a detector and threshold.
+
+Cycle 35: ranked the integer-dot outcomes by decision value (finding 35). e2e gain and battery dominate; even a perfect kernel is 1.2-1.5x e2e if matvec is 60-75% of the step, below the 5.5x reachable in the serving loop (18). Portfolio: serving-first, integer-dot as a multiplier only if the battery clears.
