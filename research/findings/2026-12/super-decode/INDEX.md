@@ -1829,3 +1829,13 @@ READING: the LR-decay direction transfers (cosine > constant) but the magnitude 
 - Speed caveat: this harness rebuilds the state from the full context per call, so it is NOT the incremental cost model. Cycle 160's incremental probe (7.41x) remains the valid speed result; this cycle's slow numbers are not a speed claim against it.
 - Net: the hybrid direction is killed on quality, while the pure incremental speed result stays open only if a quality-preserving state representation is found.
 - Fresh ingestion: 16 recent hybrid/linear attention papers recorded (data/arxiv-cycle161.json). Citation follow (2612.26350): 20 references, 20 arXiv IDs.
+
+
+---
+
+# Cycle 162: linear-state direction closed
+
+- The hybrid/linear-state direction is CLOSED on quality: hybrid recall 0.4086 vs softmax 1.0000 (cycle 161), and no quality-preserving state representation is currently supported. The 7.41x incremental speed result (cycle 160) stays recorded but is not actionable without recall.
+- The robust decode/serving synthesis stands (multi-row 7.0x real loop, kernel T(n), f16 low-concurrency, prefix restore, grammar validity).
+- Fresh ingestion: 8 recent associative-recall/linear-attention papers recorded (data/arxiv-cycle162.json). Citation follow (2612.26350): 20 references, 20 arXiv IDs.
+- No new runnable direction is opened this cycle; none of the scanned work supplies a recall-preserving fixed state that could be tested in this scope.
