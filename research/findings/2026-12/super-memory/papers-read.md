@@ -1036,3 +1036,76 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 2212.08620 | POTATO: The Portable Text Annotation Tool | 2022-12-16 | C | 2612.10029 |
 | 2108.13487 | Want To Reduce Labeling Cost? GPT-3 Can Help | 2021-08-30 | C | 2612.10029 |
 | 1803.09010 | Datasheets for datasets | 2018-03-23 | C | 2612.10029 |
+
+## Cycle 15 fresh arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+26 new records from recent-only queries on CPU inference/KV cache/continuous batching plus certified views. Depth **A** = abstract screened.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2612.16243 | KVCC: Compiling KV Cache Optimizations into Production Inference Engines | 2026-12-10 | A | https://arxiv.org/abs/2612.16243 |
+| 2611.36385 | Falcon: Fast, Lightweight, and Robust Cascade for Oracle-Efficient Semantic Filtering | 2026-11-26 | A | https://arxiv.org/abs/2611.36385 |
+| 2611.15463 | Right Answers, Inconsistent Evidence: Source-Level Counterfactual Auditing of Large Audio-Language Models | 2026-11-11 | A | https://arxiv.org/abs/2611.15463 |
+| 2611.07464 | FINCOSMOS: An Open-World Evaluation Paradigm for Agents in Finance | 2026-11-05 | A | https://arxiv.org/abs/2611.07464 |
+| 2611.05612 | Whiel: A Neurosymbolic Platform for Certified Relational Program Verification | 2026-11-03 | A | https://arxiv.org/abs/2611.05612 |
+| 2610.41480 | KV-Cache Patching: Tracing How and Where Fine-Tuned Behaviors Arise | 2026-10-30 | A | https://arxiv.org/abs/2610.41480 |
+| 2612.27248 | Compile-on-Read or Compile-on-Write? A Hybrid Context Graph for Agentic Retrieval | 2026-10-27 | A | https://arxiv.org/abs/2612.27248 |
+| 2610.37982 | Revision-Bound Evidence Cuts: Authenticated Queries and Contextual Witness Capacity | 2026-10-27 | A | https://arxiv.org/abs/2610.37982 |
+| 2610.37055 | Blindfold: Keeping the Audit Coin Secret from LLM Agents | 2026-10-27 | A | https://arxiv.org/abs/2610.37055 |
+| 2610.30791 | Gandalf: Flash Shall Not Die! Increasing Flash Storage Lifetime for KV Cache Offloading in LLM Serving | 2026-10-22 | A | https://arxiv.org/abs/2610.30791 |
+| 2610.31098 | RIFT: KV Cache Compression for Draft Models with Complementary Compressibility Training | 2026-10-22 | A | https://arxiv.org/abs/2610.31098 |
+| 2610.19474 | When Agent Memory Needs to Compute: Evidence Access and Executable Aggregation | 2026-10-14 | A | https://arxiv.org/abs/2610.19474 |
+| 2610.18642 | MultiAlloc: Budget-Aware Precision Allocation for KV Cache Quantization | 2026-10-13 | A | https://arxiv.org/abs/2610.18642 |
+| 2610.14475 | EdgeLLM-Nano: Auditing Polar-Guided Key-Cache Compression and Consistency-Anchored Pruning on a 33.6 MB On-Device Language Model | 2026-10-10 | A | https://arxiv.org/abs/2610.14475 |
+| 2610.12768 | Semantic Views: Certified Reuse of LLM Labels Across Semantic Queries | 2026-10-08 | A | https://arxiv.org/abs/2610.12768 |
+| 2609.32456 | Seeing Parts, Reasoning about Worlds: Visual Inference under Partial Observation | 2026-09-26 | A | https://arxiv.org/abs/2609.32456 |
+| 2609.31415 | Evaluating the accuracy of KV cache reuse techniques | 2026-09-25 | A | https://arxiv.org/abs/2609.31415 |
+| 2609.30017 | Canopy: Exploiting Piecewise Smooth Tree Priors for Multi-Fidelity Bandits | 2026-09-24 | A | https://arxiv.org/abs/2609.30017 |
+| 2609.28693 | Progressive Skill Discovery as Access Control for Tool-Using LLM Agents: Structural Governance through Role-Scoped Capability Delivery | 2026-09-23 | A | https://arxiv.org/abs/2609.28693 |
+| 2609.01466 | Parsing the Stream: A Live Trace Model for Long-Horizon Agents and Their Observers | 2026-09-01 | A | https://arxiv.org/abs/2609.01466 |
+| 2608.21927 | Bi-EZP: LLM-Guided Bilevel Program Evolution for Ensemble Zero-Cost Proxy Discovery | 2026-08-22 | A | https://arxiv.org/abs/2608.21927 |
+| 2608.11181 | How to Verify Probabilistic Consistency of Predictive Models | 2026-08-11 | A | https://arxiv.org/abs/2608.11181 |
+| 2607.04735 | Identifiability of Relational Queries in Multi-View Pretraining | 2026-07-06 | A | https://arxiv.org/abs/2607.04735 |
+| 2607.01520 | The risk of KV cache compression | 2026-07-01 | A | https://arxiv.org/abs/2607.01520 |
+| 2607.00760 | MosaicKV: Serving Long-Context LLMs with Dynamic Two-D KV Cache Sparsity | 2026-07-01 | A | https://arxiv.org/abs/2607.00760 |
+| 2606.24506 | CrossPool: Efficient Multi-LLM Serving for Cold MoE Models through KV-Cache and Weight Disaggregation | 2026-06-23 | A | https://arxiv.org/abs/2606.24506 |
+
+### Citation follow from cycle-15 seed (2612.16243 KVCC)
+
+33 references via Semantic Scholar; 3 recent, the rest cited background. Depth **C** = metadata screened.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2609.03430 | Random Attention: Rethinking KV Cache Eviction for Efficient Reasoning | 2026-09-03 | C* | 2612.16243 |
+| 2608.13263 | vToken: Token-Level Virtualization for Reclaimable KV Caches | 2026-08-13 | C* | 2612.16243 |
+| 2607.08057 | Towards Efficient Large Language Model Serving: A Survey on System-Aware KV Cache Optimization | 2026-07-09 | C* | 2612.16243 |
+| 2606.06302 | Tangram: Unlocking Non-Uniform KV Cache Compression for Efficient Multi-turn LLM Serving | 2026-06-04 | C | 2612.16243 |
+| 2604.26837 | Unifying Sparse Attention with Hierarchical Memory for Scalable Long-Context LLM Serving | 2026-04-29 | C | 2612.16243 |
+| 2604.19157 | SAW-INT4: System-Aware 4-Bit KV-Cache Quantization for Real-World LLM Serving | 2026-04-21 | C | 2612.16243 |
+| 2604.04921 | TriAttention: Efficient Long Reasoning with Trigonometric KV Compression | 2026-04-06 | C | 2612.16243 |
+| 2510.00636 | Expected Attention: KV Cache Compression by Estimating Attention from Future Queries Distribution | 2025-10-01 | C | 2612.16243 |
+| 2508.18572 | Strata: Hierarchical Context Caching for Long Context Language Model Serving | 2025-08-26 | C | 2612.16243 |
+| 2505.24133 | R-KV: Redundancy-aware KV Cache Compression for Reasoning Models | 2025-05-30 | C | 2612.16243 |
+| 2504.19874 | TurboQuant: Online Vector Quantization with Near-optimal Distortion Rate | 2025-04-28 | C | 2612.16243 |
+| 2503.18292 | Jenga: Effective Memory Management for Serving LLM with Heterogeneity | 2025-03-24 | C | 2612.16243 |
+| 2501.01005 | FlashInfer: Efficient and Customizable Attention Engine for LLM Inference Serving | 2025-01-02 | C | 2612.16243 |
+| 2412.03131 | DiffKV: Differentiated Memory Management for Large Language Models with Parallel KV Compaction | 2024-12-04 | C | 2612.16243 |
+| 2410.15332 | EPIC: Efficient Position-Independent Caching for Serving Large Language Models | 2024-10-20 | C | 2612.16243 |
+| 2410.00161 | KV-Compress: Paged KV-Cache Compression with Variable Compression Rates per Attention Head | 2024-09-30 | C | 2612.16243 |
+| 2406.10774 | Quest: Query-Aware Sparsity for Efficient Long-Context LLM Inference | 2024-06-16 | C | 2612.16243 |
+| 2406.02069 | PyramidKV: Dynamic KV Cache Compression based on Pyramidal Information Funneling | 2024-06-04 | C | 2612.16243 |
+| 2405.16444 | CacheBlend: Fast Large Language Model Serving for RAG with Cached Knowledge Fusion | 2024-05-26 | C | 2612.16243 |
+| 2405.04434 | DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model | 2024-05-07 | C | 2612.16243 |
+| 2404.14469 | SnapKV: LLM Knows What You are Looking for Before Generation | 2024-04-22 | C | 2612.16243 |
+| 2404.00456 | QuaRot: Outlier-Free 4-Bit Inference in Rotated LLMs | 2024-03-30 | C | 2612.16243 |
+| 2402.02750 | KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache | 2024-02-05 | C | 2612.16243 |
+| 2401.06104 | Transformers are Multi-State RNNs | 2024-01-11 | C | 2612.16243 |
+| 2312.07104 | SGLang: Efficient Execution of Structured Language Model Programs | 2023-12-12 | C | 2612.16243 |
+| 2311.04934 | Prompt Cache: Modular Attention Reuse for Low-Latency Inference | 2023-11-07 | C | 2612.16243 |
+| 2309.06180 | Efficient Memory Management for Large Language Model Serving with PagedAttention | 2023-09-12 | C | 2612.16243 |
+| 2308.14508 | LongBench: A Bilingual, Multitask Benchmark for Long Context Understanding | 2023-08-28 | C | 2612.16243 |
+| 2305.20050 | Let's Verify Step by Step | 2023-05-31 | C | 2612.16243 |
+| 2305.17118 | Scissorhands: Exploiting the Persistence of Importance Hypothesis for LLM KV Cache Compression at Test Time | 2023-05-26 | C | 2612.16243 |
+| 2205.14135 | FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness | 2022-05-27 | C | 2612.16243 |
+| 2103.03874 | Measuring Mathematical Problem Solving With the MATH Dataset | 2021-03-05 | C | 2612.16243 |
+| 1706.03762 | Attention is All you Need | 2017-06-12 | C | 2612.16243 |

@@ -727,3 +727,47 @@ Four extraction substrates now fail on the same 45 rows: content overlap (MAE 38
 - 45 addressable rows; the add/remove lexicons are hand-chosen and fire on hypotheticals.
 - User turns only; assistant turns were excluded by authority assumption.
 - Fresh ingestion is abstract-level and citation follow is reference-metadata level.
+
+---
+
+# Cycle 15 - serving-budget composition (pivot to measured decode wins)
+
+Date 2026-12-21. No extraction-rule retest.
+
+## Fresh recent ingestion
+
+- `python3 fresh_scan6.py`, exit 0: 26 new records, all submitted 2026-06-21..2026-12-21 (CPU inference, KV cache, continuous batching, certified views) in `fresh-ingest6.json`.
+- `python3 follow_refs6.py`, exit 0: 33 references from KVCC (2612.16243); 3 recent, the rest cited background (`citation-follow6.json`).
+
+## Modeled: serving-budget composition
+
+Inputs are measured elsewhere: 22.9 ms per 128-row step, row packing 4.5x on the band prototype (2.9x in the bottleneck model after the compute floor), pool 38-42% of Rust decode with ~2x removal, KV small at serving batch. The model is `step = max(weight/4.5, compute_after_pool_elision, kv) + fixed`; it is a bottleneck model, not a simulator.
+
+PRE-REGISTERED before the run: survive if pool elision after row packing gives >= 1.2x over row packing alone in the base scenario; kill if < 1.1x or if KV becomes the binding term.
+
+Command: `python3 serving_budget.py`, exit 0.
+
+| Scenario | Compute after elision | Step ms | Speedup vs 22.9 | Over row packing | Binding |
+|---|---|---|---|---|---|
+| row packing only | 7.0 | 7.90 | 2.90x | 1.00x | compute |
+| conservative | 5.0 | 5.90 | 3.88x | 1.34x | compute |
+| base | 4.0 | 5.79 | 3.96x | 1.36x | weight |
+| optimistic | 3.0 | 5.79 | 3.96x | 1.36x | weight |
+
+Survive true, kill false. The modeled reading: pool elision and row packing are not substitutes (compute vs bandwidth), so they compose for ~1.35x over packing alone; after elision the weight stream is binding again in the base/optimistic scenario, so the next lever is more row packing or lower precision, not more pool elision. KV does not bind in this range.
+
+## Code/Lean
+
+- Code: `serving_budget.py`, exit 0; `py_compile` exit 0.
+- Lean: `~/.elan/bin/lean Amdahl.lean`, Lean 4.37.1 core, exit 0 (one unused-variable warning). Proves `amdahl_ceiling`: with a positive unoptimized floor, `total / (unopt + opt/s) <= total / unopt`, plus `native_decide` arithmetic examples. No Lean GUI.
+
+## Reading
+
+This is a MODELED serving result, not a new benchmark. It says the measured decode wins are complementary in the expected direction and that the budget moves back to weight traffic after pool elision. It does not raise LME accuracy. Across cycles 9-15, no memory/answer mechanism has cleared its pre-registered bar; the only measured massive wins remain decode/serving.
+
+## Residual
+
+- The model uses inputs from different configurations (rowblock prototype, Rust pool share, serving KV), so the 1.35x is a composition estimate, not a measurement.
+- The bottleneck form `max(...)` assumes perfect overlap; a real step may sum phases.
+- Pool elision costs quality (equal-mean KL .0155, top-1 .957), not modeled here.
+- Fresh ingestion is abstract-level and citation follow is reference-metadata level.
