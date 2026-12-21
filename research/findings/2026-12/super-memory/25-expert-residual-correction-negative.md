@@ -69,3 +69,26 @@ higher top-1 (.9442 vs .9437).
 - A KL-fitted residual or a router-conditioned residual could differ, but that
   is a new mechanism with its own test.
 - Shared host; quality is deterministic, speed is not used for the verdict.
+
+## Cycle-20 update: the router-conditioned residual is dominated too
+
+Mechanism: `expert_top1(x) + W_pair x`, where `W_pair` is a separate ridge-fitted
+residual map for each routed expert pair (6 pairs, 16k parameters per layer per
+pair, `min_rows=48`). This was the "genuinely new KL-fitted or router-conditioned"
+variant allowed after the global residual failed.
+
+Command: `pool_elision_grouped.py --sections quality,speed --threads 1 --out
+.../pool-elision-router-erc`, exit 0, 19 held-out texts.
+
+| Variant | KL | top-1 | pool ms |
+|---|---|---|---|
+| full pool | - | - | 102.889 |
+| top-1 routed expert | .016885 | .9437 | 49.248 |
+| top-1 + global linear residual | .021814 | .9442 | 50.314 |
+| top-1 + pair-conditioned residual | **.027990** | **.9365** | **64.211** |
+
+Both gates fail: quality .0280 > .005, and pool 64.211 ms > 1.1 x 49.248 = 54.17 ms.
+Plain top-1 *dominates* the pair-conditioned variant (lower KL and higher top-1),
+which `QualityGate.lean` records (`Dominates 16885 9437 27990 9365`, exit 0).
+The residual cluster is closed: no linear, pair-conditioned or student correction
+beats top-1's .0169, and none approaches the .001 gate.
