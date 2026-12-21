@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.31084",
+  "title": "One Model, Two Speeds: Self-Distilling Reasoning Marginals into Calibrated Decision Modes",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30389",
+  "title": "Profile, Adapt, Lock: Row-Sparse Fine-Tuning for Continual and Test-Time Adaptation",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30186",
+  "title": "Learning from What Users Do Not Say: Self-Evolving Assistants by Internalizing Latent Thoughts",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30145",
+  "title": "NuFormer 2.0: The next generation of finance foundation models",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29871",
+  "title": "Thinking Fast When You Have No Time: Training Reasoning LLMs Under Time Constraints",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29692",
+  "title": "Auditing VLM-Written Novelty Labels Behind an Agent's Tool-Reuse Measurement",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29214",
+  "title": "Logical Distillation of Transformer Encoders",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28714",
+  "title": "Don't Drop the Weak Pairs: Alignment-Aware Distillation of Vision-Language Models",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28168",
+  "title": "Spike-guided Distillation Enables Energy-Efficient Multimodal Reasoning",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.27420",
+  "title": "VLM-Guided Cross-Encoders for Scalable Search Relevance",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.27335",
+  "title": "Model Compression and Inference Acceleration for Large Language Models: A Survey",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.24054",
+  "title": "A Shared Vocabulary for Latent Thoughts: Training-Free Cross-Model Transfer of Intermediate Representations via Jacobian-Lens Directions",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.23878",
+  "title": "Same Answer, Different Lesson: Defending On-Policy Distillation via Signal Decoupling",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.22791",
+  "title": "Bayesian-RUA: Posterior-Guided Epistemic Control Across Robot-Use Agents",
+  "published": "2026-12-14"
+ },
+ {
+  "id": "2612.22527",
+  "title": "Evaluating and Improving Search Relevance in Two-sided Marketplaces with Human-Aligned Multimodal LLMs",
+  "published": "2026-12-14"
+ },
+ {
+  "id": "2612.22238",
+  "title": "Sumeru-4B: Pushing the Frontier of Scientific Reasoning at 4B Scale",
+  "published": "2026-12-14"
+ },
+ {
+  "id": "2612.21198",
+  "title": "Practical Implications of Softmax and Cross-Entropy Numerical Issues",
+  "published": "2026-12-13"
+ },
+ {
+  "id": "2612.20324",
+  "title": "Why Use Rollouts Only Once? Encore: Efficient On-Policy Distillation with Anchored Rollout Reuse",
+  "published": "2026-12-13"
+ },
+ {
+  "id": "2612.19665",
+  "title": "Delay-Aware Online Distillation Scheduling for Continual Adaptation of Edge LLMs",
+  "published": "2026-12-12"
+ },
+ {
+  "id": "2612.18128",
+  "title": "VEL: Verifiable Experiential Learning for Recursive Self-Improving Agents",
+  "published": "2026-12-11"
+ }
+]
