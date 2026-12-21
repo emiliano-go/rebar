@@ -53,6 +53,23 @@ unsafe fn nibble(w: *const i8, x: *const u8) -> i32 {
     s
 }
 
+#[target_feature(enable = "avx2")]
+unsafe fn unpack16(w: *const i8, x: *const u8) -> i32 {
+    let mut acc = _mm256_setzero_si256();
+    let mut i = 0usize;
+    while i + 16 <= N {
+        let xv = _mm_loadu_si128(x.add(i) as *const __m128i);
+        let wv = _mm_loadu_si128(w.add(i) as *const __m128i);
+        let x16 = _mm256_cvtepu8_epi16(xv);
+        let w16 = _mm256_cvtepi8_epi16(wv);
+        acc = _mm256_add_epi32(acc, _mm256_madd_epi16(x16, w16));
+        i += 16;
+    }
+    let mut s = hsum(acc);
+    while i < N { s += (*w.add(i) as i32) * (*x.add(i) as i32); i += 1; }
+    s
+}
+
 fn main() {
     let rows = 4096usize;
     let mut state = 0x9e3779b9u32;
@@ -61,6 +78,7 @@ fn main() {
     let xs: Vec<u8> = (0..rows * N).map(|_| (rnd() % 256) as u8).collect();
     let sum_w: i32 = w.iter().map(|&v| v as i32).sum();
     let (mut ok_fast, mut ok_nib, mut max_fast, mut max_nib) = (0usize, 0usize, 0i32, 0i32);
+    let (mut ok16, mut max16) = (0usize, 0i32);
     for r in 0..rows {
         let x = &xs[r * N..(r + 1) * N];
         let mut exact = 0i32;
@@ -69,9 +87,11 @@ fn main() {
         let nib = unsafe { nibble(w.as_ptr(), x.as_ptr()) } - 128 * sum_w;
         if fast == exact { ok_fast += 1 } else { max_fast = max_fast.max((fast - exact).abs()) }
         if nib == exact { ok_nib += 1 } else { max_nib = max_nib.max((nib - exact).abs()) }
+        let s16 = unsafe { unpack16(w.as_ptr(), x.as_ptr()) } - 128 * sum_w;
+        if s16 == exact { ok16 += 1 } else { max16 = max16.max((s16 - exact).abs()) }
     }
-    println!("{{\"fast_exact\":{}/{},\"fast_max_diff\":{},\"nibble_exact\":{}/{},\"nibble_max_diff\":{}}}",
-             ok_fast, rows, max_fast, ok_nib, rows, max_nib);
+    println!("{{\"fast_exact\":{}/{},\"fast_max_diff\":{},\"nibble_exact\":{}/{},\"nibble_max_diff\":{},\"i16_exact\":{}/{},\"i16_max_diff\":{}}}",
+             ok_fast, rows, max_fast, ok_nib, rows, max_nib, ok16, rows, max16);
     let reps = 100usize;
     let time = |f: &dyn Fn() -> i64| {
         let t = Instant::now(); let mut s = 0i64;
@@ -85,7 +105,10 @@ fn main() {
         let x = &xs[r * N..(r + 1) * N]; s += unsafe { maddubs(w.as_ptr(), x.as_ptr()) } as i64; } s });
     let (nib_ms, s3) = time(&|| { let mut s = 0i64; for r in 0..rows {
         let x = &xs[r * N..(r + 1) * N]; s += unsafe { nibble(w.as_ptr(), x.as_ptr()) } as i64; } s });
-    println!("{{\"scalar_ms\":{:.6},\"fast_ms\":{:.6},\"nibble_ms\":{:.6},\"nibble_vs_scalar\":{:.2},\"nibble_vs_fast\":{:.2}}}",
-             scalar_ms, fast_ms, nib_ms, scalar_ms / nib_ms, fast_ms / nib_ms);
+    let (i16_ms, s4) = time(&|| { let mut s = 0i64; for r in 0..rows {
+        let x = &xs[r * N..(r + 1) * N]; s += unsafe { unpack16(w.as_ptr(), x.as_ptr()) } as i64; } s });
+    println!("{{\"scalar_ms\":{:.6},\"fast_ms\":{:.6},\"nibble_ms\":{:.6},\"i16_ms\":{:.6},\"nibble_vs_scalar\":{:.2},\"nibble_vs_fast\":{:.2},\"i16_vs_scalar\":{:.2},\"i16_vs_fast\":{:.2},\"i16_vs_nibble\":{:.2}}}",
+             scalar_ms, fast_ms, nib_ms, i16_ms, scalar_ms / nib_ms, fast_ms / nib_ms, scalar_ms / i16_ms, fast_ms / i16_ms, nib_ms / i16_ms);
+    println!("sinks {} {} {} {}", s1, s2, s3, s4);
     println!("sinks {} {} {}", s1, s2, s3);
 }

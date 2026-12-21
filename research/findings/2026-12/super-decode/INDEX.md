@@ -547,3 +547,13 @@ From the measured loop: 2,680 rows/s at 48.3 rows/step -> **step = 18.0 ms**. Th
 - 15 fresh papers ingested (int8 kernel CPU), appended to papers-read.
 - Lean `Maddwd.lean` checked headless (exit 0): for u8 a <= 255 and s8 b <= 127, a*b <= 32767 fits i16; and 128*(255*127) = 4,145,280 is far below 2^31-1, so i32 accumulation over a 128-wide row cannot overflow. This is the exactness bound for the unpack-to-i16 `vpmaddwd` path 2153ca56 is testing.
 - Measured = nothing new this cycle; modeled = the bound; open = kernel parity/speed and battery.
+
+
+---
+
+# Cycle 55: i16-unpack vpmaddwd probe
+
+- 15 fresh papers ingested (AVX2 inference) when the query returned; appended to papers-read.
+- i16 unpack path: exact 4,096/4,096 (max diff 0) and 1.04x the single-pass fast path, 1.20x the nibble split, 4.81x scalar in the same run. Best exact kernel measured so far.
+- Caveat: absolute times vary ~2x between runs on the shared host; only within-run ratios are claimed. Maddwd.lean (exit 0) explains the exactness bound.
+- Open with 2153ca56: XMM4/YMM8/YMM16 blocking, battery, integrated epilogue.
