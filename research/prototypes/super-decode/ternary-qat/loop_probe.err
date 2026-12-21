@@ -1,0 +1,24 @@
+Traceback (most recent call last):
+  File "/data/agent-work/wt-super-decode/research/prototypes/super-decode/ternary-qat/loop_probe.py", line 63, in <module>
+    res["dense"].append(round(run(seed, False), 4))
+                              ~~~^^^^^^^^^^^^^
+  File "/data/agent-work/wt-super-decode/research/prototypes/super-decode/ternary-qat/loop_probe.py", line 55, in run
+    loss = F.cross_entropy(m(tr_x[idx]), tr_y[idx])
+                           ~^^^^^^^^^^^
+  File "/home/eclipse/Documents/GitHub/rebar/.venv/lib/python3.14/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/eclipse/Documents/GitHub/rebar/.venv/lib/python3.14/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/data/agent-work/wt-super-decode/research/prototypes/super-decode/ternary-qat/loop_probe.py", line 32, in forward
+    h = h + self.fc2(F.relu(self.fc1(h)))
+                            ~~~~~~~~^^^
+  File "/home/eclipse/Documents/GitHub/rebar/.venv/lib/python3.14/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/eclipse/Documents/GitHub/rebar/.venv/lib/python3.14/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/eclipse/Documents/GitHub/rebar/.venv/lib/python3.14/site-packages/torch/nn/modules/linear.py", line 134, in forward
+    return F.linear(input, self.weight, self.bias)
+           ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: addmm: mat1 and mat2 shapes cannot be multiplied (128x86 and 192x96)

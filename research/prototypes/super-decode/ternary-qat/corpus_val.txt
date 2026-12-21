@@ -1,0 +1,33 @@
+# Training
+
+Training is the slow half of the Songe loop: journaled encounters become verified pairs, verified pairs fine-tune the arms, and arms are scored by the same gates that guard serving. Nothing trains on raw user text by default (synthetic pairs come from the registry and the battery); the only user text that can become training rows is opt-in capture journal repairs the gates accepted. No checkpoint should reach serving without passing the promotion gate (see below for how advisory that gate is inside `promote()` itself).
+
+```text
+ live turns (REBAR_CAPTURE=path.jsonl)
+   -> core_py/capture.py record()          one row per decoder encounter
+   -> capture.py export                    accepted repairs only, deduped {text, target}
+   -> distill.rows()                       journal rows as decoder pairs
+   -> training/train_intent.py             fine-tune with reach settings + run ledger
+   -> battery + moments                    decide(): both gates must pass
+   -> distill.promote(path)                pointer file updated, previous kept
+   -> serving resolves: env -> pointer -> default
+   -> distill.rollback()                   back to previous on any regression
+```
+
+## Capture: what gets recorded, and what never does
+
+Abstentions that reach the decoder gates are data points (learned-repair replays, decoder-disabled or unavailable returns, decoder exceptions, and non-qualifying abstentions write no row): `core_py/capture.py:record(text, reason, verdict, proposal=None, replay=None, user=None)` appends one JSONL row:
+
+```json
+{"ts": 1765723200.123, "text": "add mlik to my shopping list", "reason": "no_subject", "verdict": "accepted", "proposal": "add milk to my shopping list", "user": "emiliano"}
+```
+
+| Verdict | Emitted when |
+|---|---|
+| `accepted` | The proposal passed every gate and replayed to a non-abstain result. |
+| `rejected` | Replay still abstained after passing the copy gate. |
+| `copy_rejected` | The copy gate refused the proposal (invented, dropped, or mangled user words). |
+| `no_proposal` | No proposal, a proposal identical to the input, or a proposal below the confidence floor. |
+| `contract_rejected` | The semantic contract refused the proposal: it did not align uniquely to an allowed-family template, or it lost a numeric/time/date token. |
+| `name_disagreement` | The repair landed on a different known name than the one-slip name the words suggest; the turn asked first. |
+| `cross_tool` | The words claim one tool and the proposal clai

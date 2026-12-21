@@ -1,0 +1,20 @@
+Traceback (most recent call last):
+  File "/data/agent-work/wt-super-decode/research/prototypes/super-decode/ternary-qat/loop2.py", line 63, in <module>
+    res["ternary"].append(round(run(seed, True), 4))
+                                ~~~^^^^^^^^^^^^
+  File "/data/agent-work/wt-super-decode/research/prototypes/super-decode/ternary-qat/loop2.py", line 54, in run
+    loss = F.cross_entropy(m(tr_x[idx]), tr_y[idx])
+                           ~^^^^^^^^^^^
+  File "/home/eclipse/Documents/GitHub/rebar/.venv/lib/python3.14/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/eclipse/Documents/GitHub/rebar/.venv/lib/python3.14/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/data/agent-work/wt-super-decode/research/prototypes/super-decode/ternary-qat/loop2.py", line 31, in forward
+    h = h + F.relu(h @ self.fc1.weight[:, :96].T)
+                       ^^^^^^^^^^^^^^^
+  File "/home/eclipse/Documents/GitHub/rebar/.venv/lib/python3.14/site-packages/torch/nn/modules/module.py", line 1976, in __getattr__
+    raise AttributeError(
+        f"'{type(self).__name__}' object has no attribute '{name}'"
+    )
+AttributeError: 'TLin' object has no attribute 'weight'
