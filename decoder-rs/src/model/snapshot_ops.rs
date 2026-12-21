@@ -93,6 +93,7 @@ impl Decoder {
             kv,
             ptr_keys: self.st.ptr_keys.clone(),
             ptr_ids: self.st.ptr_ids.clone(),
+            conv_buf: self.st.conv_buf.clone(),
             copy: self.copy_state.clone(),
             eng_hist: self.eng_hist.clone(),
             index,
@@ -124,6 +125,7 @@ impl Decoder {
         }
         self.st.ptr_keys = snap.ptr_keys;
         self.st.ptr_ids = snap.ptr_ids;
+        self.st.conv_buf = snap.conv_buf;
         self.copy_state = snap.copy;
         self.eng_hist = snap.eng_hist;
         if let Some(ix) = self.index.as_mut() {
