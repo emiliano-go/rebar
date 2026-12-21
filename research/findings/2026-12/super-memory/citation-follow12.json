@@ -1,0 +1,134 @@
+[
+ {
+  "seed": "2611.13412",
+  "id": "2611.02543",
+  "title": "When Cache Pressure Becomes a Trap: Metastability in Agent Serving",
+  "date": "2026-11-02"
+ },
+ {
+  "seed": "2611.13412",
+  "id": "2610.22863",
+  "title": "Understanding KV Residency in Production-Scale Agentic LLM Workloads",
+  "date": "2026-10-16"
+ },
+ {
+  "seed": "2611.13412",
+  "id": "2609.33762",
+  "title": "EfficientAgent: What Makes KV Cache Offloading Work for Concurrent Agents?",
+  "date": "2026-09-27"
+ },
+ {
+  "seed": "2611.13412",
+  "id": "2609.32278",
+  "title": "RR-Evict: Fine-Grained Prefix Cache Eviction beyond LRU for Agentic LLM Serving",
+  "date": "2026-09-26"
+ },
+ {
+  "seed": "2611.13412",
+  "id": "2609.28870",
+  "title": "When Fancy Eviction Fails: Rethinking Cache Replacement For LLM Prefix Reuse",
+  "date": "2026-09-24"
+ },
+ {
+  "seed": "2611.13412",
+  "id": "2609.27746",
+  "title": "The KV Cache Working Set: Online Capacity Planning for LLM Inference Systems",
+  "date": "2026-09-23"
+ },
+ {
+  "seed": "2611.13412",
+  "id": "2609.13537",
+  "title": "Dynamic HBM Repartitioning for Multi-Turn MoE Serving",
+  "date": "2026-09-11"
+ },
+ {
+  "seed": "2611.13412",
+  "id": "2609.02027",
+  "title": "Improving Hit Ratios in LLM Serving: From Descriptive Characterization to Prescriptive Optimization",
+  "date": "2026-09-02"
+ },
+ {
+  "seed": "2611.13412",
+  "id": "2608.11152",
+  "title": "Scheduling Mixed RL Rollouts Beyond Prefix Locality",
+  "date": "2026-08-11"
+ },
+ {
+  "seed": "2611.13412",
+  "id": "2608.00101",
+  "title": "Agentic Coding in the Wild: Characterizing GitHub Copilot Traces at Production Scale",
+  "date": "2026-07-30"
+ },
+ {
+  "seed": "2611.13412",
+  "id": "2607.02640",
+  "title": "Metronome: Bound the Cache, Keep the Beat for Real-Time Interaction Model Serving",
+  "date": "2026-07-02"
+ },
+ {
+  "seed": "2611.13412",
+  "id": "2606.30560",
+  "title": "TraceLab: Characterizing Coding Agent Workloads for LLM Serving",
+  "date": "2026-06-29"
+ },
+ {
+  "seed": "2611.13412",
+  "id": "2606.15555",
+  "title": "Service-Induced Congestion in Memory-Constrained LLM Serving",
+  "date": "2026-06-14"
+ },
+ {
+  "seed": "2611.13412",
+  "id": "2606.00942",
+  "title": "Characterizing Metastable Faults and Failures",
+  "date": "2026-05-31"
+ },
+ {
+  "seed": "2611.13412",
+  "id": "2605.04595",
+  "title": "A Queueing-Theoretic Framework for Stability Analysis of LLM Inference with KV Cache Memory Constraints",
+  "date": "2026-05-06"
+ },
+ {
+  "seed": "2611.13412",
+  "id": "2604.16682",
+  "title": "KAIROS: Stateful, Context-Aware Power-Efficient Agentic Inference Serving",
+  "date": "2026-04-17"
+ },
+ {
+  "seed": "2611.13412",
+  "id": "2604.11001",
+  "title": "Flow-Controlled Scheduling for LLM Inference with Provable Stability Guarantees",
+  "date": "2026-04-13"
+ },
+ {
+  "seed": "2611.13412",
+  "id": "2601.22705",
+  "title": "CONCUR: High-Throughput Agentic Batch Inference of LLM via Congestion-Based Concurrency Control",
+  "date": "2026-01-30"
+ },
+ {
+  "seed": "2611.13412",
+  "id": "2510.03551",
+  "title": "Formal Analysis of Metastable Failures in Software Systems",
+  "date": "2025-10-03"
+ },
+ {
+  "seed": "2611.13412",
+  "id": "2312.07104",
+  "title": "SGLang: Efficient Execution of Structured Language Model Programs",
+  "date": "2023-12-12"
+ },
+ {
+  "seed": "2611.13412",
+  "id": "2309.16181",
+  "title": "MSF-Model: Queuing-Based Analysis and Prediction of Metastable Failures in Replicated Storage Systems",
+  "date": "2023-09-28"
+ },
+ {
+  "seed": "2611.13412",
+  "id": "2309.06180",
+  "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+  "date": "2023-09-12"
+ }
+]

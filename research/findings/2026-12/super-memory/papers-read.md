@@ -1461,3 +1461,65 @@ References via Semantic Scholar. Depth **C** = cited background (metadata screen
 | 1805.04833 | Hierarchical Neural Story Generation | 2018-05-01 | C | 2610.20353 |
 | 1609.07843 | Pointer Sentinel Mixture Models | 2016-09-26 | C | 2610.20353 |
 | 2106.01946 | Convex Optimization | 2010-02-01 | C | 2610.20353 |
+
+## Cycle 21 fresh arXiv ingestion (2026-12-21, submitted 2026-06-21..2026-12-21)
+
+26 new records from recent-only queries on prefix caching/speculative prefill/idle-time serving plus certified views. Depth **A** = abstract screened.
+
+| arXiv | Title | Date | Depth | URL |
+|---|---|---|---|---|
+| 2612.23651 | DP-Prefix: Differentially Private Prefix Cache Sharing on LLM Serving Systems | 2026-12-15 | A | https://arxiv.org/abs/2612.23651 |
+| 2612.20623 | Clocked HRM: A Two-Timescale Hierarchical Reasoning Model | 2026-12-13 | A | https://arxiv.org/abs/2612.20623 |
+| 2611.40264 | PrefixChain: Compact Prefix Caching for Hybrid LLMs | 2026-11-30 | A | https://arxiv.org/abs/2611.40264 |
+| 2611.36385 | Falcon: Fast, Lightweight, and Robust Cascade for Oracle-Efficient Semantic Filtering | 2026-11-26 | A | https://arxiv.org/abs/2611.36385 |
+| 2611.15463 | Right Answers, Inconsistent Evidence: Source-Level Counterfactual Auditing of Large Audio-Language Models | 2026-11-11 | A | https://arxiv.org/abs/2611.15463 |
+| 2611.13412 | Bursts That Outlast Themselves: Persistent Degradation in Prefix-Cached Agent Serving | 2026-11-10 | A | https://arxiv.org/abs/2611.13412 |
+| 2611.07464 | FINCOSMOS: An Open-World Evaluation Paradigm for Agents in Finance | 2026-11-05 | A | https://arxiv.org/abs/2611.07464 |
+| 2611.05612 | Whiel: A Neurosymbolic Platform for Certified Relational Program Verification | 2026-11-03 | A | https://arxiv.org/abs/2611.05612 |
+| 2612.27248 | Compile-on-Read or Compile-on-Write? A Hybrid Context Graph for Agentic Retrieval | 2026-10-27 | A | https://arxiv.org/abs/2612.27248 |
+| 2610.37982 | Revision-Bound Evidence Cuts: Authenticated Queries and Contextual Witness Capacity | 2026-10-27 | A | https://arxiv.org/abs/2610.37982 |
+| 2610.37055 | Blindfold: Keeping the Audit Coin Secret from LLM Agents | 2026-10-27 | A | https://arxiv.org/abs/2610.37055 |
+| 2610.19474 | When Agent Memory Needs to Compute: Evidence Access and Executable Aggregation | 2026-10-14 | A | https://arxiv.org/abs/2610.19474 |
+| 2610.12768 | Semantic Views: Certified Reuse of LLM Labels Across Semantic Queries | 2026-10-08 | A | https://arxiv.org/abs/2610.12768 |
+| 2610.05833 | Request Order Matters: Cache-History Sensitivity in Selective KV-Cache Reuse for Rolling Agents | 2026-10-05 | A | https://arxiv.org/abs/2610.05833 |
+| 2609.33477 | Just Let Linear States Forget the Distant Past: Prefix Caching via Suffix Replay for Hybrid LLMs | 2026-09-27 | A | https://arxiv.org/abs/2609.33477 |
+| 2609.32456 | Seeing Parts, Reasoning about Worlds: Visual Inference under Partial Observation | 2026-09-26 | A | https://arxiv.org/abs/2609.32456 |
+| 2609.28870 | When Fancy Eviction Fails: Rethinking Cache Replacement For LLM Prefix Reuse | 2026-09-24 | A | https://arxiv.org/abs/2609.28870 |
+| 2609.30017 | Canopy: Exploiting Piecewise Smooth Tree Priors for Multi-Fidelity Bandits | 2026-09-24 | A | https://arxiv.org/abs/2609.30017 |
+| 2609.28693 | Progressive Skill Discovery as Access Control for Tool-Using LLM Agents: Structural Governance through Role-Scoped Capability Delivery | 2026-09-23 | A | https://arxiv.org/abs/2609.28693 |
+| 2609.01466 | Parsing the Stream: A Live Trace Model for Long-Horizon Agents and Their Observers | 2026-09-01 | A | https://arxiv.org/abs/2609.01466 |
+| 2608.30310 | Tail-Replay: Escaping the Curse of Linear Attention in Prefix Caching for Hybrid LLMs | 2026-08-31 | A | https://arxiv.org/abs/2608.30310 |
+| 2608.21927 | Bi-EZP: LLM-Guided Bilevel Program Evolution for Ensemble Zero-Cost Proxy Discovery | 2026-08-22 | A | https://arxiv.org/abs/2608.21927 |
+| 2608.11181 | How to Verify Probabilistic Consistency of Predictive Models | 2026-08-11 | A | https://arxiv.org/abs/2608.11181 |
+| 2607.09172 | Attention to Detail: Evaluating Energy, Performance, and Accuracy Trade-offs Across vLLM Configurations | 2026-07-10 | A | https://arxiv.org/abs/2607.09172 |
+| 2607.04735 | Identifiability of Relational Queries in Multi-View Pretraining | 2026-07-06 | A | https://arxiv.org/abs/2607.04735 |
+| 2606.29565 | Speculative Pre-Positioning: Decoding Stateful Sessions to the Next Decision Point Off the Critical Path | 2026-06-28 | A | https://arxiv.org/abs/2606.29565 |
+
+### Citation follow from cycle-21 seed (2611.13412 prefix-cached agent serving)
+
+22 references via Semantic Scholar; 12 recent. Depth **C** = metadata screened.
+
+| arXiv | Title | Date | Depth | Seed |
+|---|---|---|---|---|
+| 2611.02543 | When Cache Pressure Becomes a Trap: Metastability in Agent Serving | 2026-11-02 | C* | 2611.13412 |
+| 2610.22863 | Understanding KV Residency in Production-Scale Agentic LLM Workloads | 2026-10-16 | C* | 2611.13412 |
+| 2609.33762 | EfficientAgent: What Makes KV Cache Offloading Work for Concurrent Agents? | 2026-09-27 | C* | 2611.13412 |
+| 2609.32278 | RR-Evict: Fine-Grained Prefix Cache Eviction beyond LRU for Agentic LLM Serving | 2026-09-26 | C* | 2611.13412 |
+| 2609.28870 | When Fancy Eviction Fails: Rethinking Cache Replacement For LLM Prefix Reuse | 2026-09-24 | C* | 2611.13412 |
+| 2609.27746 | The KV Cache Working Set: Online Capacity Planning for LLM Inference Systems | 2026-09-23 | C* | 2611.13412 |
+| 2609.13537 | Dynamic HBM Repartitioning for Multi-Turn MoE Serving | 2026-09-11 | C* | 2611.13412 |
+| 2609.02027 | Improving Hit Ratios in LLM Serving: From Descriptive Characterization to Prescriptive Optimization | 2026-09-02 | C* | 2611.13412 |
+| 2608.11152 | Scheduling Mixed RL Rollouts Beyond Prefix Locality | 2026-08-11 | C* | 2611.13412 |
+| 2608.00101 | Agentic Coding in the Wild: Characterizing GitHub Copilot Traces at Production Scale | 2026-07-30 | C* | 2611.13412 |
+| 2607.02640 | Metronome: Bound the Cache, Keep the Beat for Real-Time Interaction Model Serving | 2026-07-02 | C* | 2611.13412 |
+| 2606.30560 | TraceLab: Characterizing Coding Agent Workloads for LLM Serving | 2026-06-29 | C* | 2611.13412 |
+| 2606.15555 | Service-Induced Congestion in Memory-Constrained LLM Serving | 2026-06-14 | C | 2611.13412 |
+| 2606.00942 | Characterizing Metastable Faults and Failures | 2026-05-31 | C | 2611.13412 |
+| 2605.04595 | A Queueing-Theoretic Framework for Stability Analysis of LLM Inference with KV Cache Memory Constraints | 2026-05-06 | C | 2611.13412 |
+| 2604.16682 | KAIROS: Stateful, Context-Aware Power-Efficient Agentic Inference Serving | 2026-04-17 | C | 2611.13412 |
+| 2604.11001 | Flow-Controlled Scheduling for LLM Inference with Provable Stability Guarantees | 2026-04-13 | C | 2611.13412 |
+| 2601.22705 | CONCUR: High-Throughput Agentic Batch Inference of LLM via Congestion-Based Concurrency Control | 2026-01-30 | C | 2611.13412 |
+| 2510.03551 | Formal Analysis of Metastable Failures in Software Systems | 2025-10-03 | C | 2611.13412 |
+| 2312.07104 | SGLang: Efficient Execution of Structured Language Model Programs | 2023-12-12 | C | 2611.13412 |
+| 2309.16181 | MSF-Model: Queuing-Based Analysis and Prediction of Metastable Failures in Replicated Storage Systems | 2023-09-28 | C | 2611.13412 |
+| 2309.06180 | Efficient Memory Management for Large Language Model Serving with PagedAttention | 2023-09-12 | C | 2611.13412 |
