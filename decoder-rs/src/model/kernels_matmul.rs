@@ -42,6 +42,10 @@ pub(crate) fn matmat_rows(
     // which keeps a prefill row numerically identical to a single-token row
     // but re-reads the whole matrix for every row.
     if let Some(h) = wh {
+        let limit = f16_row_limit();
+        // Past the crossover the half path's steeper per-row cost loses, but
+        // only a load that kept the f32 masters can go back to them.
+        if w.is_empty() || limit == 0 || nt <= limit {
         let can_tile = !cfg!(target_arch = "x86_64") || {
             #[cfg(target_arch = "x86_64")]
             {
@@ -101,6 +105,7 @@ pub(crate) fn matmat_rows(
             );
         }
         return;
+        }
     }
     if use_gemm {
         gemm_rows(x, nt, w, out_n, in_n, out, pool);
@@ -381,6 +386,45 @@ pub(crate) fn f16_matmat_enabled() -> bool {
             on
         }
     }
+}
+
+/// Row count above which a half matrix yields to its f32 master, or 0 for no
+/// limit.
+///
+/// `REBAR_RS_F16=auto` keeps every weight in halves and the masters alive,
+/// and serves half rows only up to the measured crossover: at small row
+/// counts the fixed dispatch cost dominates and halves win, at large ones the
+/// half path's per-row cost is steeper and f32 wins. `RB_F16_MAX_ROWS`
+/// overrides the switch point; on a load that did not ask for `auto` it is
+/// ignored, so an ordinary f16 load keeps one arithmetic everywhere.
+pub(crate) fn f16_row_limit() -> usize {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    // usize::MAX is "unread"; the stored value is the limit (0 = unlimited).
+    static LIMIT: AtomicUsize = AtomicUsize::new(usize::MAX);
+    let cached = LIMIT.load(Ordering::Relaxed);
+    if cached != usize::MAX {
+        return cached;
+    }
+    let auto = std::env::var("REBAR_RS_F16")
+        .map(|v| {
+            v.split(',').any(|p| {
+                matches!(p.trim().to_ascii_lowercase().as_str(), "auto" | "adaptive")
+            })
+        })
+        .unwrap_or(false);
+    let limit = if auto {
+        std::env::var("RB_F16_MAX_ROWS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            // The measured switch: one full 16-row tile is a consistent win,
+            // the 16-row tiling's 8-row tails and the steeper large-n slope
+            // are not (research/testing/impl/f16/REPORT.md).
+            .unwrap_or(16)
+    } else {
+        0
+    };
+    LIMIT.store(limit, Ordering::Relaxed);
+    limit
 }
 
 /// f16 weights, f32 arithmetic, four output rows by sixteen tokens: the same

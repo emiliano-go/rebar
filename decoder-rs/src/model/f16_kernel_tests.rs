@@ -200,6 +200,11 @@ fn f16_scope_parses_every_mode() {
     assert!(explicit.emb && explicit.pool);
     assert!(!explicit.blocks && !explicit.slow);
     assert!(F16Cfg::parse("mixed", true).keep_masters);
+    // Row-count-adaptive needs every group in halves *and* the masters alive,
+    // or a call past the crossover would have no f32 kernel to fall back to.
+    let auto = F16Cfg::parse("auto", false);
+    assert_eq!(auto, F16Cfg::all(true));
+    assert!(auto.keep_masters);
 }
 
 /// The pool-dispatched f16 tile writes the same rows as the inline one:

@@ -179,3 +179,108 @@ logit drift that flipped nothing. The tile and the per-token path agree to
   reported as evidence.
 - `RB_F16_MATMAT` defaults on. At T=1 the per-token path is 13% faster for
   prefill (`RB_F16_MATMAT=0`), at T=4 the tile is 2x faster; neither beats f32.
+
+## Follow-up: row-count-adaptive precision (finding 29/30)
+
+**Verdict.** A row-count switch is implementable and safe, but this box cannot
+resolve its exact point. The single-thread CPU-time curve fits a linear cost
+model with crossover **27.6 rows** (the analytic fit predicted 26.8), yet the
+individual points are non-monotone and a second run crosses between 32 and 64.
+The decisive shard **n=24 measured f16 1.17x slower**, which contradicts the
+model's "switch at 24" (it predicted f16 slightly faster there), so the switch
+defaults to the conservative **16 rows**: f16 is a consistent win at 8 and 16,
+ambiguous at 24-48, and a consistent loss at 64. `REBAR_RS_F16=auto` enables the
+policy (all groups in halves, masters kept); `RB_F16_MAX_ROWS=N` moves the
+switch. Memory in `auto` is the f32 level (~19-21 MB RSS) because the masters
+stay alive.
+
+### Method
+
+`decoder-rs/src/bin/rowgate.rs`: one multi-row `step_all` per rep after a
+`reset`, one configuration per process, pinned with `taskset`. It reports wall
+time, **process CPU time** (`CLOCK_PROCESS_CPUTIME_ID`, all threads) and writes
+the rows' logits. CPU time is the primary metric: the box ran at load 49-94,
+where wall p99 is the neighbours, not the kernel. `row_ab.py` interleaves the
+configurations, fits `T(n) = a + c n` and compares every f16 row set to f32.
+
+A first sweep at `RB_THREADS=8` was discarded: worker-pool spin makes process
+CPU time 200-280 ms per 8-row step, against ~13 ms at T=1, so the pool's
+waiting is counted as work. Single-thread runs have no spin and are the only
+usable curve here.
+
+### Commands and exits
+
+```bash
+python3 -u row_ab.py --bin $B/rowgate --weights $W --out $R/raw/rows-t1 \
+  --configs f32,f16 --reps 60 --threads 1 --rows 8,16,24,32,40,48,56,64 --interleave   # exit 0
+python3 -u row_ab.py --bin $B/rowgate --weights $W --out $R/raw/rows-t1-3way \
+  --configs f32,f16,f16m --reps 60 --threads 1 --rows 16,32,48,64 --interleave         # exit 0
+taskset -c 0 env REBAR_RS_F16=auto RB_F16_MAX_ROWS=16 RB_THREADS=1 \
+  $B/rowgate $W 8 10 $R/raw/rows-adaptive/logits-auto-n8.f32                          # exit 0
+cmp $R/raw/rows-adaptive/logits-auto-n8.f32 $R/raw/rows-adaptive/logits-f16-n8.f32      # equal
+```
+
+### Warm CPU p50 per step (ms), T=1, reps 60
+
+| rows | f32 | f16 tile | f16/f32 | f16 per-token | per-token/f32 |
+|---|---|---|---|---|---|
+| 8 | 12.87 | 9.43 | **0.73** | - | - |
+| 16 | 14.96 | 10.23 | **0.68** | 6.47 | **0.57** |
+| 24 | 17.33 | 20.24 | **1.17** | - | - |
+| 32 | 21.64 | 19.09 | 0.88 | 13.52 | 0.92 |
+| 40 | 22.95 | 24.22 | 1.06 | - | - |
+| 48 | 19.97 | 24.93 | 1.25 | 15.50 | 0.75 |
+| 56 | 21.96 | 33.17 | 1.51 | - | - |
+| 64 | 22.84 | 28.59 | 1.25 | 25.45 | 1.26 |
+
+Fitted on this run: f32 `T = 13.209 + 0.1696 n`, f16 `T = 6.875 + 0.3989 n`,
+crossover **27.6 rows**. The parent's analytic fit (`2.105 + 0.1244 n` and
+`-0.203 + 0.2105 n`, crossover 26.8) has the same slope ordering; the absolute
+costs differ because that probe measured a different kernel mix.
+
+The model's ratios at 8/16/24/32/64 were 2.09/1.29/1.05/0.93/0.76; measured
+here 1.37/1.46/0.86/1.13/0.80 (speedups, f32/f16). The sign disagrees at 24
+(measured loss, model predicts a near-tie) and 32 (measured win, model predicts
+a near-tie), which is why the fit's 27.6 is not turned into a switch point.
+The non-monotonicity has a mechanism: the tile kernel runs 16-token tiles and
+finishes an 8-row tail through the per-token matvec, so 16k+8 row counts
+(24, 40, 56) are consistently the expensive ones relative to the next multiple
+of 16.
+
+### Parity and flips
+
+Logits of every f16 row set against f32 (`raw/rows-t1/parity.json`,
+`raw/rows-t1-3way`): one top-1 flip in 304 compared rows, at n=16, on a row
+with a 9.2e-4 baseline margin; every other cap agreed on all rows. KL mean is
+1.0e-6..1.5e-6 nats and max abs drift 0.015 over all caps. The flip is a
+margin limit, not a row-count one: f16 is not decision-safe when the top-1
+margin is below ~1e-3.
+
+### Adaptive policy check
+
+With `REBAR_RS_F16=auto RB_F16_MAX_ROWS=16`:
+
+- n=8: logits **bit-identical to pure f16** (`cmp` equal).
+- n=32: max abs 8.2e-4 from f32 and 1.2e-2 from f16, 0 flips - the gate is
+  applied per matmul call, so the large matrices fall back to f32 while
+  sub-calls with fewer than 16 rows keep halves. It is f32-dominated, not
+  bit-identical to it.
+
+### TTFT / p50 / p99 and memory
+
+Wall time is unusable as a latency distribution on this box: at T=8, TTFT was
+200-3600 ms, p50 200-580 ms and p99 490-6600 ms for the same work that costs
+13-23 ms of CPU at T=1. At T=1 the wall p50 tracked CPU p50 (9-48 ms) with p99
+up to 40 ms. RSS at the measured caps: f32 19.5-20.9 MB, f16 12.5-14.3 MB,
+`auto` 18.3-19.1 MB (masters kept).
+
+### Residual
+
+- The exact switch point needs a quiet box; the evidence bounds it to
+  (24, 64), with the fit at 27.6 and the n=24 point measured against a switch.
+- The 8-row tail of the tile kernel is the sawtooth's cause; an 8-token f16
+  tile would make the curve monotone and likely raise the switch to 32+.
+- The policy is per matmul call, not per step; making it per step needs the
+  step's row count threaded into the kernels.
+- At T>1 the pool's spin time corrupts process CPU accounting, so the
+  multi-thread curve could not be measured here.
