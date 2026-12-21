@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.31328",
+  "title": "SOLO: Self-Supervised On-Policy RL from Offline Agent Interactions",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.31108",
+  "title": "Learning EEG Structure in Its Native Coordinates: Operator-Preconditioned Multi-View Pretraining",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30777",
+  "title": "Pl@ntDINO: Learning from Crowdsourced Plant Images at Global Scale",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30132",
+  "title": "FedQuota: Budgeted Private Selective Voting for Heterogeneous Federated Distillation",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29844",
+  "title": "Masked Pretrained CNN for Few-Shot High-Fidelity Fluid Dynamics Prediction",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29373",
+  "title": "CARDIO: An Echocardiography Foundation Model through Decoupled Self-supervised Learning of Cardiac Structure and Motion",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28898",
+  "title": "Overcoming Replay in Online Continual Self-Supervised Learning via Multi-Patch Representations",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.27960",
+  "title": "Spectral Energy Allocation Enables Source-Free Domain Adaptation in Time Series Forecasting",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.27694",
+  "title": "Stem Fission: Source Separation Using Pre-learned Embeddings",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.28500",
+  "title": "Label-Efficient Driver Behavior Assessment through Self-Supervised Multiscale Learning from Smartphone Inertial Signals",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.26484",
+  "title": "CHORD: A State-Space EEG Foundation Model with Low-Rank Cross-Channel Coupling",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.26420",
+  "title": "Mean-teacher-guided iterative data refinement for self-supervised distributed acoustic sensing data denoising",
+  "published": "2026-12-16"
+ },
+ {
+  "id": "2612.24160",
+  "title": "From Offline Trajectories to Online Adaptation: A Multimodal JEPA Pretraining Study on Pokemon Red",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.23672",
+  "title": "Computed Torque Controls Any Chain Through Implicit Force-Sensorless Actuation Models",
+  "published": "2026-12-15"
+ },
+ {
+  "id": "2612.25262",
+  "title": "Decodable Is Not Clusterable: Lessons from Self-Supervised Spike Sorting",
+  "published": "2026-12-14"
+ },
+ {
+  "id": "2612.22095",
+  "title": "Self-Supervised Hierarchical Representation Learning for Neurological Outcome Prediction from Single-Timepoint EEG After Cardiac Arrest",
+  "published": "2026-12-14"
+ },
+ {
+  "id": "2612.21028",
+  "title": "DGTE: Depth-Aware Geometry Learning for Self-Supervised Taxonomy Expansion",
+  "published": "2026-12-13"
+ },
+ {
+  "id": "2612.21025",
+  "title": "When Does Data Mixing Superscale?",
+  "published": "2026-12-13"
+ },
+ {
+  "id": "2612.20793",
+  "title": "DBOD: Drift-Budgeted Source-Free Few-Shot Object Detection",
+  "published": "2026-12-13"
+ },
+ {
+  "id": "2612.20710",
+  "title": "Self-supervised deep learning methods for medical image analysis",
+  "published": "2026-12-13"
+ }
+]
