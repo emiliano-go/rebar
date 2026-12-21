@@ -1,6 +1,6 @@
 # Papers read: learning and capacity at 3.08M byte-level parameters
 
-3542 unique arXiv records harvested or reused; depth: 30 full-text, 21 targeted abstract, 183 ranked scan, 3308 metadata/title triage.
+3645 unique arXiv records harvested or reused; depth: 30 full-text, 21 targeted abstract, 183 ranked scan, 3411 metadata/title triage.
 
 Depth key: `full` = method and results read from the paper text (digest of the full text); `targeted` = abstract read with a specific question; `scan` = ranked abstract scan; `metadata` = title/date/category triaged only.
 
@@ -254,7 +254,7 @@ Depth key: `full` = method and results read from the paper text (digest of the f
 | 182 | 2610.04959 | 2026-10 | AlphaPADI: Formulaic Alpha Discovery via Pool-Aware Hierarchical Discrete Diffusion | rl,objective,organ | scan |
 | 183 | 2609.39869 | 2026-09 | GrammarRL: Effective Grammar-Constrained Decoding via Reinforcement Learning | rl,objective,organ | scan |
 
-## Citation graph followed (53 recent references)
+## Citation graph followed (54 recent references)
 
 References of selected recent papers, fetched from Semantic Scholar and filtered to those posted after 2026-06-21 with a matching theme. Depth: reference metadata; abstracts of the most relevant were read.
 
@@ -313,7 +313,8 @@ References of selected recent papers, fetched from Semantic Scholar and filtered
 | 2612.27703 | 2609.21341 | 2026-09-18 | What Stops a Small Language Model From Driving a Database Agent |
 | 2612.27703 | 2607.08938 | 2026-07-09 | Better Harnesses, Smaller Models: Building 90% Cheaper Agents via Automated Harness Adaptation |
 | 2612.28930 | 2611.16714 | 2026-11-12 | Towards Green Text Generation: Memory-Based Speculative Decoding |
+| 2610.31646 | 2609.35578 | 2026-09-28 | FactorEngram: Factorized N-gram Memory with Basis-Level Gating for Language Models |
 
-## Metadata triage only (3308)
+## Metadata triage only (3411)
 
 The remaining records were harvested and ranked by theme score but not read; they are kept in `research/prototypes/super-gap-model-learning/data/papers.json` so a later scan can pick them up without re-querying arXiv.
