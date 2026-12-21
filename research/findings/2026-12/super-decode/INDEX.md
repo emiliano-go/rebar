@@ -881,3 +881,19 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - Fresh recent ingestion: 8 papers, 8 within 6 months (data/arxiv-cycle80.json).
 - Citation follow (Semantic Scholar, the step missed in cycle 79): 2612.22688: 20 references, 19 arXiv IDs (2610.24206 2607.05147 2606.30560 2606.29537 2605.17613 2602.07223).
 - No duplicate job launched.
+
+
+---
+
+# Cycle 81: hierarchical MTP FINAL (pid 152480 finished)
+
+| arm | mean BPB | spread | delta vs dense | verdict |
+|---|---|---|---|---|
+| dense | 3.5332 | 0.1755 | 0 | - |
+| mtp | 3.4509 | 0.0973 | -0.0823 | KEEP |
+| **mtp_hier** | **3.3735** | **0.0469** | **-0.1598** | **KEEP** |
+
+- mtp_hier vs mtp: -0.0774 BPB, clearing the pre-registered >=0.05 bar; its spread (0.0469) is smaller than that margin, and it is the smallest spread of the three arms. The hierarchical head (second-byte logits = head2(h) + first-byte logits) is the strongest training-time mechanism measured in this program.
+- Fresh ingestion: 8 papers, only 3 within 6 months; the older ones are recorded as background (data/arxiv-cycle81.json).
+- Citation follow: 2612.26162: 20 references, 20 arXiv IDs (2607.08642 2607.05147 2605.29707 2606.19348 2604.12989 2602.06036).
+- No duplicate job.
