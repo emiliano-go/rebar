@@ -2963,3 +2963,23 @@ Query: speculative decoding sampling. IDs and titles; abstracts in `data/arxiv-c
 | 2611.34092 | 2026-11-25 | Improving Tail-Augmented Speculative Drafting with Hidden State Mixing and Gradient Detach |
 | 2611.34010 | 2026-11-25 | Asymmetric Speculative Decoding: Unlocking In-Context Learning in Draft Models |
 | 2611.33896 | 2026-11-25 | Looped Models are Fast Multi-Token Predictors |
+
+
+## Cycle 100 fresh ingestion (12 recent, 0 background)
+
+Query: multi-token prediction training. IDs and titles; abstracts in `data/arxiv-cycle100.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.28142 | 2026-12-17 | Audio-NSP: Data-Centric Semi-Autoregressive Generation for Large Audio-Language Models |
+| 2612.19421 | 2026-12-11 | Coherent Parallel Drafting for Speculative Decoding in Looped Language Models |
+| 2612.12987 | 2026-12-08 | ForeAct: Training Autoregressive LLM Agents to Look Ahead, Not by Searching |
+| 2612.06192 | 2026-12-03 | Fast Training, Faster Inference: Mask-Driven Multi-Token Prediction for Speech LLMs |
+| 2612.05507 | 2026-12-03 | VAI-1.3: Sovereign Vietnamese LLMs through Frontier-Scale Post-Training |
+| 2611.38571 | 2026-11-28 | SLAI T-Rex-V2: Full-Stack Post-Training, RL Infrastructure, and Agentic Modeling for Operations Research on Ascend Super |
+| 2611.37561 | 2026-11-27 | DMTP: A Better First Token for Block Drafting via MTP |
+| 2611.34092 | 2026-11-25 | Improving Tail-Augmented Speculative Drafting with Hidden State Mixing and Gradient Detach |
+| 2611.31966 | 2026-11-24 | On the Information Loss of Multi-Token Prediction: Origin and Solution |
+| 2611.28227 | 2026-11-20 | Feedback Shortcut: Speculative Decoding for Latent Feedback Transformers |
+| 2611.10162 | 2026-11-06 | M5-TTS: A Mini-Scale Multilingual and Multi-Dialect Text-to-Speech Language Model with Multi-Token Prediction |
+| 2611.08804 | 2026-11-05 | Generative Search and Recommendation at Shopify |
