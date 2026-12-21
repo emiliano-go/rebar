@@ -1,0 +1,309 @@
+{
+ "checkpoint": "/home/eclipse/Documents/GitHub/rebar/models/rebar-intent-v3d.pt",
+ "budget": 790528,
+ "shipped_pool_params": 790528,
+ "shipped_val_ce": 6.637627124786377,
+ "chunks": {
+  "train": 64,
+  "val": 32
+ },
+ "variants": {
+  "sgat_entropy_k128": {
+   "params": 790450,
+   "split": {
+    "experts": 774400,
+    "router": 16050,
+    "total": 790450,
+    "neurons": 3025,
+    "m_per_group": 55,
+    "groups": 2,
+    "top_k": 128
+   },
+   "distill": {
+    "steps": 2000,
+    "seconds": 79.4,
+    "target_rms": {
+     "0": 0.019845062866806984,
+     "1": 0.017634902149438858,
+     "2": 0.017147311940789223,
+     "3": 0.02957218326628208,
+     "4": 0.043756287544965744,
+     "5": 0.05100040137767792,
+     "6": 0.04155627265572548,
+     "7": 0.05165381729602814
+    }
+   },
+   "distill_history": [
+    {
+     "step": 0,
+     "layer": 0,
+     "loss": 1.0093376636505127,
+     "mse": 0.9122699499130249,
+     "cos": 0.029323160648345947
+    },
+    {
+     "step": 300,
+     "layer": 4,
+     "loss": 0.22758305072784424,
+     "mse": 0.19620168209075928,
+     "cos": 0.6861863732337952
+    },
+    {
+     "step": 600,
+     "layer": 0,
+     "loss": 0.06376083940267563,
+     "mse": 0.05701019614934921,
+     "cos": 0.9324935674667358
+    },
+    {
+     "step": 900,
+     "layer": 4,
+     "loss": 0.15127317607402802,
+     "mse": 0.12753984332084656,
+     "cos": 0.762666642665863
+    },
+    {
+     "step": 1200,
+     "layer": 0,
+     "loss": 0.02875697985291481,
+     "mse": 0.02602468430995941,
+     "cos": 0.9726770520210266
+    },
+    {
+     "step": 1500,
+     "layer": 4,
+     "loss": 0.1276356279850006,
+     "mse": 0.1032741367816925,
+     "cos": 0.7563851475715637
+    },
+    {
+     "step": 1800,
+     "layer": 0,
+     "loss": 0.022330358624458313,
+     "mse": 0.019275352358818054,
+     "cos": 0.9694499373435974
+    },
+    {
+     "step": 1999,
+     "layer": 7,
+     "loss": 0.1543973833322525,
+     "mse": 0.14247138798236847,
+     "cos": 0.8807399868965149
+    }
+   ],
+   "heldout_fit": {
+    "L0": {
+     "rel_mse": 0.09437,
+     "cosine": 0.92118,
+     "norm_ratio": 1.0444
+    },
+    "L1": {
+     "rel_mse": 0.13269,
+     "cosine": 0.84563,
+     "norm_ratio": 0.9269
+    },
+    "L2": {
+     "rel_mse": 0.3749,
+     "cosine": 0.76068,
+     "norm_ratio": 0.8902
+    },
+    "L3": {
+     "rel_mse": 0.22964,
+     "cosine": 0.78423,
+     "norm_ratio": 0.8789
+    },
+    "L4": {
+     "rel_mse": 0.25196,
+     "cosine": 0.72343,
+     "norm_ratio": 0.8193
+    },
+    "L5": {
+     "rel_mse": 0.28454,
+     "cosine": 0.71643,
+     "norm_ratio": 0.8787
+    },
+    "L6": {
+     "rel_mse": 0.23231,
+     "cosine": 0.73368,
+     "norm_ratio": 0.8238
+    },
+    "L7": {
+     "rel_mse": 0.17497,
+     "cosine": 0.89458,
+     "norm_ratio": 0.9041
+    }
+   },
+   "mean_rel_mse": 0.22192,
+   "mean_cosine": 0.79748,
+   "lm": {
+    "kl_nats": 0.0937514454126358,
+    "ce": 6.211467266082764,
+    "top1_agreement": 0.8974609375
+   },
+   "routing": {
+    "L0": {
+     "active_per_token": 128,
+     "entropy_nats": 4.6622,
+     "entropy_max": 4.852,
+     "effective_experts": 105.868,
+     "max_usage_share": 0.0076,
+     "used_experts": 409,
+     "total_experts": 3025,
+     "gini_usage": 0.2386,
+     "group_max_prob": [
+      0.0293,
+      0.1116
+     ],
+     "group_entropy_nats": [
+      3.9897,
+      3.8529
+     ]
+    },
+    "L1": {
+     "active_per_token": 128,
+     "entropy_nats": 4.8342,
+     "entropy_max": 4.852,
+     "effective_experts": 125.744,
+     "max_usage_share": 0.0076,
+     "used_experts": 490,
+     "total_experts": 3025,
+     "gini_usage": 0.1943,
+     "group_max_prob": [
+      0.0355,
+      0.0396
+     ],
+     "group_entropy_nats": [
+      3.9493,
+      3.968
+     ]
+    },
+    "L2": {
+     "active_per_token": 128,
+     "entropy_nats": 4.8128,
+     "entropy_max": 4.852,
+     "effective_experts": 123.072,
+     "max_usage_share": 0.007,
+     "used_experts": 523,
+     "total_experts": 3025,
+     "gini_usage": 0.2297,
+     "group_max_prob": [
+      0.0368,
+      0.0596
+     ],
+     "group_entropy_nats": [
+      3.9685,
+      3.8864
+     ]
+    },
+    "L3": {
+     "active_per_token": 128,
+     "entropy_nats": 4.8327,
+     "entropy_max": 4.852,
+     "effective_experts": 125.545,
+     "max_usage_share": 0.0067,
+     "used_experts": 636,
+     "total_experts": 3025,
+     "gini_usage": 0.2272,
+     "group_max_prob": [
+      0.0392,
+      0.0402
+     ],
+     "group_entropy_nats": [
+      3.9453,
+      3.9589
+     ]
+    },
+    "L4": {
+     "active_per_token": 128,
+     "entropy_nats": 4.8276,
+     "entropy_max": 4.852,
+     "effective_experts": 124.916,
+     "max_usage_share": 0.0072,
+     "used_experts": 699,
+     "total_experts": 3025,
+     "gini_usage": 0.202,
+     "group_max_prob": [
+      0.0399,
+      0.0446
+     ],
+     "group_entropy_nats": [
+      3.9388,
+      3.9434
+     ]
+    },
+    "L5": {
+     "active_per_token": 128,
+     "entropy_nats": 4.8407,
+     "entropy_max": 4.852,
+     "effective_experts": 126.555,
+     "max_usage_share": 0.007,
+     "used_experts": 676,
+     "total_experts": 3025,
+     "gini_usage": 0.199,
+     "group_max_prob": [
+      0.0304,
+      0.0384
+     ],
+     "group_entropy_nats": [
+      3.9831,
+      3.9627
+     ]
+    },
+    "L6": {
+     "active_per_token": 128,
+     "entropy_nats": 4.8003,
+     "entropy_max": 4.852,
+     "effective_experts": 121.543,
+     "max_usage_share": 0.0058,
+     "used_experts": 660,
+     "total_experts": 3025,
+     "gini_usage": 0.2275,
+     "group_max_prob": [
+      0.0554,
+      0.0443
+     ],
+     "group_entropy_nats": [
+      3.9322,
+      3.9288
+     ]
+    },
+    "L7": {
+     "active_per_token": 128,
+     "entropy_nats": 4.8246,
+     "entropy_max": 4.852,
+     "effective_experts": 124.538,
+     "max_usage_share": 0.0072,
+     "used_experts": 541,
+     "total_experts": 3025,
+     "gini_usage": 0.2057,
+     "group_max_prob": [
+      0.0408,
+      0.0317
+     ],
+     "group_entropy_nats": [
+      3.9796,
+      3.9839
+     ]
+    }
+   },
+   "ablation": {
+    "L3.pool_off": {
+     "kl_nats": 0.13086813688278198,
+     "ce": 5.782618045806885
+    },
+    "L3.top1pct_off": {
+     "kl_nats": 0.09424421191215515,
+     "ce": 6.19073486328125
+    },
+    "L7.pool_off": {
+     "kl_nats": 0.10506768524646759,
+     "ce": 6.137855529785156
+    },
+    "L7.top1pct_off": {
+     "kl_nats": 0.09595726430416107,
+     "ce": 6.201690196990967
+    }
+   }
+  }
+ }
+}

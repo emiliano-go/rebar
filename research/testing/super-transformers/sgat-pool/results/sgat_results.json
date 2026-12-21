@@ -1,0 +1,1159 @@
+{
+ "checkpoint": "/home/eclipse/Documents/GitHub/rebar/models/rebar-intent-v3d.pt",
+ "budget": 790528,
+ "shipped_pool_params": 790528,
+ "shipped_val_ce": 6.637627124786377,
+ "chunks": {
+  "train": 64,
+  "val": 32
+ },
+ "variants": {
+  "sgat_entropy": {
+   "params": 790450,
+   "split": {
+    "experts": 774400,
+    "router": 16050,
+    "total": 790450,
+    "neurons": 3025,
+    "m_per_group": 55,
+    "groups": 2,
+    "top_k": 8
+   },
+   "distill": {
+    "steps": 2000,
+    "seconds": 12.1,
+    "target_rms": {
+     "0": 0.019845062866806984,
+     "1": 0.017634902149438858,
+     "2": 0.017147311940789223,
+     "3": 0.02957218326628208,
+     "4": 0.043756287544965744,
+     "5": 0.05100040137767792,
+     "6": 0.04155627265572548,
+     "7": 0.05165381729602814
+    }
+   },
+   "distill_history": [
+    {
+     "step": 0,
+     "layer": 0,
+     "loss": 1.0160499811172485,
+     "mse": 0.9171227216720581,
+     "cos": 0.010727941989898682
+    },
+    {
+     "step": 300,
+     "layer": 4,
+     "loss": 0.34142133593559265,
+     "mse": 0.29208317399024963,
+     "cos": 0.5066183805465698
+    },
+    {
+     "step": 600,
+     "layer": 0,
+     "loss": 0.10456260293722153,
+     "mse": 0.09185467660427094,
+     "cos": 0.8729207515716553
+    },
+    {
+     "step": 900,
+     "layer": 4,
+     "loss": 0.26294463872909546,
+     "mse": 0.22161398828029633,
+     "cos": 0.586693525314331
+    },
+    {
+     "step": 1200,
+     "layer": 0,
+     "loss": 0.05361464247107506,
+     "mse": 0.04783124476671219,
+     "cos": 0.9421660304069519
+    },
+    {
+     "step": 1500,
+     "layer": 4,
+     "loss": 0.21118490397930145,
+     "mse": 0.16637477278709412,
+     "cos": 0.5518986582756042
+    },
+    {
+     "step": 1800,
+     "layer": 0,
+     "loss": 0.05068167671561241,
+     "mse": 0.0438993014395237,
+     "cos": 0.9321762323379517
+    },
+    {
+     "step": 1999,
+     "layer": 7,
+     "loss": 0.19548679888248444,
+     "mse": 0.17874717712402344,
+     "cos": 0.8326038122177124
+    }
+   ],
+   "heldout_fit": {
+    "L0": {
+     "rel_mse": 0.1247,
+     "cosine": 0.89399,
+     "norm_ratio": 1.0137
+    },
+    "L1": {
+     "rel_mse": 0.21598,
+     "cosine": 0.69551,
+     "norm_ratio": 0.792
+    },
+    "L2": {
+     "rel_mse": 0.52933,
+     "cosine": 0.58978,
+     "norm_ratio": 0.7287
+    },
+    "L3": {
+     "rel_mse": 0.40539,
+     "cosine": 0.5954,
+     "norm_ratio": 0.6927
+    },
+    "L4": {
+     "rel_mse": 0.39202,
+     "cosine": 0.56262,
+     "norm_ratio": 0.736
+    },
+    "L5": {
+     "rel_mse": 0.33921,
+     "cosine": 0.55527,
+     "norm_ratio": 0.7976
+    },
+    "L6": {
+     "rel_mse": 0.32995,
+     "cosine": 0.58141,
+     "norm_ratio": 0.742
+    },
+    "L7": {
+     "rel_mse": 0.22983,
+     "cosine": 0.84711,
+     "norm_ratio": 0.8756
+    }
+   },
+   "mean_rel_mse": 0.3208,
+   "mean_cosine": 0.66514,
+   "lm": {
+    "kl_nats": 0.12357129156589508,
+    "ce": 5.939257621765137,
+    "top1_agreement": 0.88330078125
+   },
+   "routing": {
+    "L0": {
+     "active_per_token": 8,
+     "entropy_nats": 2.0158,
+     "entropy_max": 2.0794,
+     "effective_experts": 7.506,
+     "max_usage_share": 0.125,
+     "used_experts": 22,
+     "total_experts": 3025,
+     "gini_usage": 0.2206,
+     "group_max_prob": [
+      0.0429,
+      0.0689
+     ],
+     "group_entropy_nats": [
+      3.9666,
+      3.9616
+     ]
+    },
+    "L1": {
+     "active_per_token": 8,
+     "entropy_nats": 2.0724,
+     "entropy_max": 2.0794,
+     "effective_experts": 7.944,
+     "max_usage_share": 0.118,
+     "used_experts": 31,
+     "total_experts": 3025,
+     "gini_usage": 0.1951,
+     "group_max_prob": [
+      0.0357,
+      0.0275
+     ],
+     "group_entropy_nats": [
+      3.9963,
+      4.0002
+     ]
+    },
+    "L2": {
+     "active_per_token": 8,
+     "entropy_nats": 2.0769,
+     "entropy_max": 2.0794,
+     "effective_experts": 7.98,
+     "max_usage_share": 0.1118,
+     "used_experts": 38,
+     "total_experts": 3025,
+     "gini_usage": 0.1687,
+     "group_max_prob": [
+      0.0326,
+      0.0247
+     ],
+     "group_entropy_nats": [
+      3.9999,
+      4.0022
+     ]
+    },
+    "L3": {
+     "active_per_token": 8,
+     "entropy_nats": 2.0745,
+     "entropy_max": 2.0794,
+     "effective_experts": 7.96,
+     "max_usage_share": 0.1198,
+     "used_experts": 35,
+     "total_experts": 3025,
+     "gini_usage": 0.1585,
+     "group_max_prob": [
+      0.0313,
+      0.0288
+     ],
+     "group_entropy_nats": [
+      3.9998,
+      3.996
+     ]
+    },
+    "L4": {
+     "active_per_token": 8,
+     "entropy_nats": 2.0566,
+     "entropy_max": 2.0794,
+     "effective_experts": 7.819,
+     "max_usage_share": 0.0883,
+     "used_experts": 41,
+     "total_experts": 3025,
+     "gini_usage": 0.1597,
+     "group_max_prob": [
+      0.0488,
+      0.0341
+     ],
+     "group_entropy_nats": [
+      3.9835,
+      3.9928
+     ]
+    },
+    "L5": {
+     "active_per_token": 8,
+     "entropy_nats": 2.0747,
+     "entropy_max": 2.0794,
+     "effective_experts": 7.962,
+     "max_usage_share": 0.0894,
+     "used_experts": 45,
+     "total_experts": 3025,
+     "gini_usage": 0.1507,
+     "group_max_prob": [
+      0.0314,
+      0.0269
+     ],
+     "group_entropy_nats": [
+      3.9939,
+      4.0002
+     ]
+    },
+    "L6": {
+     "active_per_token": 8,
+     "entropy_nats": 2.0538,
+     "entropy_max": 2.0794,
+     "effective_experts": 7.797,
+     "max_usage_share": 0.0902,
+     "used_experts": 22,
+     "total_experts": 3025,
+     "gini_usage": 0.2711,
+     "group_max_prob": [
+      0.0393,
+      0.1011
+     ],
+     "group_entropy_nats": [
+      3.9697,
+      3.9043
+     ]
+    },
+    "L7": {
+     "active_per_token": 8,
+     "entropy_nats": 1.9273,
+     "entropy_max": 2.0794,
+     "effective_experts": 6.871,
+     "max_usage_share": 0.1134,
+     "used_experts": 28,
+     "total_experts": 3025,
+     "gini_usage": 0.2117,
+     "group_max_prob": [
+      0.1748,
+      0.0897
+     ],
+     "group_entropy_nats": [
+      3.7172,
+      3.8193
+     ]
+    }
+   },
+   "ablation": {
+    "L3.pool_off": {
+     "kl_nats": 0.14866317808628082,
+     "ce": 5.641759395599365
+    },
+    "L3.top1pct_off": {
+     "kl_nats": 0.148646280169487,
+     "ce": 5.641468048095703
+    },
+    "L7.pool_off": {
+     "kl_nats": 0.13642092049121857,
+     "ce": 5.887360572814941
+    },
+    "L7.top1pct_off": {
+     "kl_nats": 0.13642090559005737,
+     "ce": 5.887360572814941
+    }
+   }
+  },
+  "swiglu4": {
+   "params": 790528,
+   "split": {
+    "experts": 786432,
+    "router": 4096,
+    "total": 790528,
+    "neurons": 2048,
+    "groups": 1,
+    "top_k": 2
+   },
+   "distill": {
+    "steps": 2000,
+    "seconds": 30.4,
+    "target_rms": {
+     "0": 0.019845062866806984,
+     "1": 0.017634902149438858,
+     "2": 0.017147311940789223,
+     "3": 0.02957218326628208,
+     "4": 0.043756287544965744,
+     "5": 0.05100040137767792,
+     "6": 0.04155627265572548,
+     "7": 0.05165381729602814
+    }
+   },
+   "distill_history": [
+    {
+     "step": 0,
+     "layer": 0,
+     "loss": 1.0677767992019653,
+     "mse": 0.9666534662246704,
+     "cos": -0.011232972145080566
+    },
+    {
+     "step": 300,
+     "layer": 4,
+     "loss": 0.31869837641716003,
+     "mse": 0.28931501507759094,
+     "cos": 0.7061665058135986
+    },
+    {
+     "step": 600,
+     "layer": 0,
+     "loss": 0.17385399341583252,
+     "mse": 0.16433610022068024,
+     "cos": 0.9048210978507996
+    },
+    {
+     "step": 900,
+     "layer": 4,
+     "loss": 0.13709552586078644,
+     "mse": 0.11985835433006287,
+     "cos": 0.8276283144950867
+    },
+    {
+     "step": 1200,
+     "layer": 0,
+     "loss": 0.02338915504515171,
+     "mse": 0.02085297740995884,
+     "cos": 0.9746382236480713
+    },
+    {
+     "step": 1500,
+     "layer": 4,
+     "loss": 0.06951963901519775,
+     "mse": 0.05697518587112427,
+     "cos": 0.8745554685592651
+    },
+    {
+     "step": 1800,
+     "layer": 0,
+     "loss": 0.014377572573721409,
+     "mse": 0.012389429844915867,
+     "cos": 0.9801185727119446
+    },
+    {
+     "step": 1999,
+     "layer": 7,
+     "loss": 0.1260015219449997,
+     "mse": 0.11699466407299042,
+     "cos": 0.9099314212799072
+    }
+   ],
+   "heldout_fit": {
+    "L0": {
+     "rel_mse": 0.11416,
+     "cosine": 0.93352,
+     "norm_ratio": 0.9677
+    },
+    "L1": {
+     "rel_mse": 0.12879,
+     "cosine": 0.86413,
+     "norm_ratio": 0.9557
+    },
+    "L2": {
+     "rel_mse": 0.26874,
+     "cosine": 0.83977,
+     "norm_ratio": 0.9276
+    },
+    "L3": {
+     "rel_mse": 0.15795,
+     "cosine": 0.87076,
+     "norm_ratio": 0.8734
+    },
+    "L4": {
+     "rel_mse": 0.17603,
+     "cosine": 0.79415,
+     "norm_ratio": 0.8752
+    },
+    "L5": {
+     "rel_mse": 0.22675,
+     "cosine": 0.76152,
+     "norm_ratio": 1.001
+    },
+    "L6": {
+     "rel_mse": 0.18131,
+     "cosine": 0.77848,
+     "norm_ratio": 0.9388
+    },
+    "L7": {
+     "rel_mse": 0.17885,
+     "cosine": 0.89299,
+     "norm_ratio": 0.9905
+    }
+   },
+   "mean_rel_mse": 0.17907,
+   "mean_cosine": 0.84191,
+   "lm": {
+    "kl_nats": 0.04706934839487076,
+    "ce": 6.311456203460693,
+    "top1_agreement": 0.930419921875
+   },
+   "routing": {
+    "L0": {
+     "active_per_token": 2,
+     "entropy_nats": 0.637,
+     "entropy_max": 0.6931,
+     "effective_experts": 1.891,
+     "max_usage_share": 0.4469,
+     "used_experts": 4,
+     "total_experts": 4,
+     "gini_usage": 0.2347,
+     "group_max_prob": [],
+     "group_entropy_nats": []
+    },
+    "L1": {
+     "active_per_token": 2,
+     "entropy_nats": 0.6464,
+     "entropy_max": 0.6931,
+     "effective_experts": 1.909,
+     "max_usage_share": 0.391,
+     "used_experts": 4,
+     "total_experts": 4,
+     "gini_usage": 0.2785,
+     "group_max_prob": [],
+     "group_entropy_nats": []
+    },
+    "L2": {
+     "active_per_token": 2,
+     "entropy_nats": 0.6405,
+     "entropy_max": 0.6931,
+     "effective_experts": 1.897,
+     "max_usage_share": 0.444,
+     "used_experts": 4,
+     "total_experts": 4,
+     "gini_usage": 0.2292,
+     "group_max_prob": [],
+     "group_entropy_nats": []
+    },
+    "L3": {
+     "active_per_token": 2,
+     "entropy_nats": 0.6483,
+     "entropy_max": 0.6931,
+     "effective_experts": 1.912,
+     "max_usage_share": 0.3953,
+     "used_experts": 4,
+     "total_experts": 4,
+     "gini_usage": 0.2453,
+     "group_max_prob": [],
+     "group_entropy_nats": []
+    },
+    "L4": {
+     "active_per_token": 2,
+     "entropy_nats": 0.6723,
+     "entropy_max": 0.6931,
+     "effective_experts": 1.959,
+     "max_usage_share": 0.3387,
+     "used_experts": 4,
+     "total_experts": 4,
+     "gini_usage": 0.2781,
+     "group_max_prob": [],
+     "group_entropy_nats": []
+    },
+    "L5": {
+     "active_per_token": 2,
+     "entropy_nats": 0.6478,
+     "entropy_max": 0.6931,
+     "effective_experts": 1.911,
+     "max_usage_share": 0.3593,
+     "used_experts": 4,
+     "total_experts": 4,
+     "gini_usage": 0.2963,
+     "group_max_prob": [],
+     "group_entropy_nats": []
+    },
+    "L6": {
+     "active_per_token": 2,
+     "entropy_nats": 0.5637,
+     "entropy_max": 0.6931,
+     "effective_experts": 1.757,
+     "max_usage_share": 0.4738,
+     "used_experts": 4,
+     "total_experts": 4,
+     "gini_usage": 0.1949,
+     "group_max_prob": [],
+     "group_entropy_nats": []
+    },
+    "L7": {
+     "active_per_token": 2,
+     "entropy_nats": 0.5622,
+     "entropy_max": 0.6931,
+     "effective_experts": 1.755,
+     "max_usage_share": 0.4993,
+     "used_experts": 4,
+     "total_experts": 4,
+     "gini_usage": 0.1268,
+     "group_max_prob": [],
+     "group_entropy_nats": []
+    }
+   },
+   "ablation": {
+    "L3.pool_off": {
+     "kl_nats": 0.08337519317865372,
+     "ce": 5.908557415008545
+    },
+    "L3.e0": {
+     "kl_nats": 0.05192488059401512,
+     "ce": 6.238511562347412
+    },
+    "L3.e1": {
+     "kl_nats": 0.05093527212738991,
+     "ce": 6.211612701416016
+    },
+    "L3.e2": {
+     "kl_nats": 0.0692429393529892,
+     "ce": 6.091513633728027
+    },
+    "L3.e3": {
+     "kl_nats": 0.046747468411922455,
+     "ce": 6.298750400543213
+    },
+    "L7.pool_off": {
+     "kl_nats": 0.05141688138246536,
+     "ce": 6.206879138946533
+    },
+    "L7.e0": {
+     "kl_nats": 0.047068942338228226,
+     "ce": 6.311342716217041
+    },
+    "L7.e1": {
+     "kl_nats": 0.04876764491200447,
+     "ce": 6.261139869689941
+    },
+    "L7.e2": {
+     "kl_nats": 0.04697275534272194,
+     "ce": 6.311307430267334
+    },
+    "L7.e3": {
+     "kl_nats": 0.04937753826379776,
+     "ce": 6.257421016693115
+    }
+   }
+  },
+  "sgat_hidden": {
+   "params": 785844,
+   "split": {
+    "experts": 746496,
+    "router": 39348,
+    "total": 785844,
+    "neurons": 2916,
+    "m_per_group": 54,
+    "groups": 2,
+    "top_k": 8
+   },
+   "distill": {
+    "steps": 2000,
+    "seconds": 10.8,
+    "target_rms": {
+     "0": 0.019845062866806984,
+     "1": 0.017634902149438858,
+     "2": 0.017147311940789223,
+     "3": 0.02957218326628208,
+     "4": 0.043756287544965744,
+     "5": 0.05100040137767792,
+     "6": 0.04155627265572548,
+     "7": 0.05165381729602814
+    }
+   },
+   "distill_history": [
+    {
+     "step": 0,
+     "layer": 0,
+     "loss": 1.0175018310546875,
+     "mse": 0.9169216156005859,
+     "cos": -0.005802631378173828
+    },
+    {
+     "step": 300,
+     "layer": 4,
+     "loss": 0.26833876967430115,
+     "mse": 0.21240583062171936,
+     "cos": 0.4406706690788269
+    },
+    {
+     "step": 600,
+     "layer": 0,
+     "loss": 0.07614096254110336,
+     "mse": 0.06636523455381393,
+     "cos": 0.9022427201271057
+    },
+    {
+     "step": 900,
+     "layer": 4,
+     "loss": 0.1828494817018509,
+     "mse": 0.1444980800151825,
+     "cos": 0.6164860129356384
+    },
+    {
+     "step": 1200,
+     "layer": 0,
+     "loss": 0.050924718379974365,
+     "mse": 0.04555445909500122,
+     "cos": 0.9462974071502686
+    },
+    {
+     "step": 1500,
+     "layer": 4,
+     "loss": 0.14834003150463104,
+     "mse": 0.11188013851642609,
+     "cos": 0.6354011297225952
+    },
+    {
+     "step": 1800,
+     "layer": 0,
+     "loss": 0.033908307552337646,
+     "mse": 0.028301315382122993,
+     "cos": 0.9439300894737244
+    },
+    {
+     "step": 1999,
+     "layer": 7,
+     "loss": 0.16661478579044342,
+     "mse": 0.15043410658836365,
+     "cos": 0.8381932377815247
+    }
+   ],
+   "heldout_fit": {
+    "L0": {
+     "rel_mse": 0.07704,
+     "cosine": 0.90246,
+     "norm_ratio": 0.9938
+    },
+    "L1": {
+     "rel_mse": 0.21648,
+     "cosine": 0.71563,
+     "norm_ratio": 0.8146
+    },
+    "L2": {
+     "rel_mse": 0.46913,
+     "cosine": 0.64862,
+     "norm_ratio": 0.7809
+    },
+    "L3": {
+     "rel_mse": 0.31049,
+     "cosine": 0.66096,
+     "norm_ratio": 0.7305
+    },
+    "L4": {
+     "rel_mse": 0.29264,
+     "cosine": 0.59645,
+     "norm_ratio": 0.7283
+    },
+    "L5": {
+     "rel_mse": 0.24246,
+     "cosine": 0.60448,
+     "norm_ratio": 0.7557
+    },
+    "L6": {
+     "rel_mse": 0.22012,
+     "cosine": 0.62413,
+     "norm_ratio": 0.7431
+    },
+    "L7": {
+     "rel_mse": 0.20521,
+     "cosine": 0.84758,
+     "norm_ratio": 0.8823
+    }
+   },
+   "mean_rel_mse": 0.2542,
+   "mean_cosine": 0.70004,
+   "lm": {
+    "kl_nats": 0.11605124175548553,
+    "ce": 5.965900421142578,
+    "top1_agreement": 0.8955078125
+   },
+   "routing": {
+    "L0": {
+     "active_per_token": 8,
+     "entropy_nats": 2.0285,
+     "entropy_max": 2.0794,
+     "effective_experts": 7.602,
+     "max_usage_share": 0.0938,
+     "used_experts": 75,
+     "total_experts": 2916,
+     "gini_usage": 0.1313,
+     "group_max_prob": [
+      0.0714,
+      0.0574
+     ],
+     "group_entropy_nats": [
+      3.9074,
+      3.9047
+     ]
+    },
+    "L1": {
+     "active_per_token": 8,
+     "entropy_nats": 2.0754,
+     "entropy_max": 2.0794,
+     "effective_experts": 7.968,
+     "max_usage_share": 0.0829,
+     "used_experts": 125,
+     "total_experts": 2916,
+     "gini_usage": 0.127,
+     "group_max_prob": [
+      0.0316,
+      0.0253
+     ],
+     "group_entropy_nats": [
+      3.9739,
+      3.9834
+     ]
+    },
+    "L2": {
+     "active_per_token": 8,
+     "entropy_nats": 2.0744,
+     "entropy_max": 2.0794,
+     "effective_experts": 7.959,
+     "max_usage_share": 0.0551,
+     "used_experts": 183,
+     "total_experts": 2916,
+     "gini_usage": 0.1244,
+     "group_max_prob": [
+      0.0285,
+      0.035
+     ],
+     "group_entropy_nats": [
+      3.9803,
+      3.9623
+     ]
+    },
+    "L3": {
+     "active_per_token": 8,
+     "entropy_nats": 2.064,
+     "entropy_max": 2.0794,
+     "effective_experts": 7.877,
+     "max_usage_share": 0.0894,
+     "used_experts": 131,
+     "total_experts": 2916,
+     "gini_usage": 0.1118,
+     "group_max_prob": [
+      0.0426,
+      0.038
+     ],
+     "group_entropy_nats": [
+      3.9465,
+      3.949
+     ]
+    },
+    "L4": {
+     "active_per_token": 8,
+     "entropy_nats": 2.0442,
+     "entropy_max": 2.0794,
+     "effective_experts": 7.723,
+     "max_usage_share": 0.0686,
+     "used_experts": 170,
+     "total_experts": 2916,
+     "gini_usage": 0.1101,
+     "group_max_prob": [
+      0.0632,
+      0.0868
+     ],
+     "group_entropy_nats": [
+      3.8884,
+      3.8394
+     ]
+    },
+    "L5": {
+     "active_per_token": 8,
+     "entropy_nats": 2.0501,
+     "entropy_max": 2.0794,
+     "effective_experts": 7.769,
+     "max_usage_share": 0.0633,
+     "used_experts": 164,
+     "total_experts": 2916,
+     "gini_usage": 0.0942,
+     "group_max_prob": [
+      0.0748,
+      0.0513
+     ],
+     "group_entropy_nats": [
+      3.8506,
+      3.8847
+     ]
+    },
+    "L6": {
+     "active_per_token": 8,
+     "entropy_nats": 2.0536,
+     "entropy_max": 2.0794,
+     "effective_experts": 7.796,
+     "max_usage_share": 0.0964,
+     "used_experts": 138,
+     "total_experts": 2916,
+     "gini_usage": 0.0896,
+     "group_max_prob": [
+      0.0743,
+      0.0426
+     ],
+     "group_entropy_nats": [
+      3.8769,
+      3.9463
+     ]
+    },
+    "L7": {
+     "active_per_token": 8,
+     "entropy_nats": 2.0383,
+     "entropy_max": 2.0794,
+     "effective_experts": 7.678,
+     "max_usage_share": 0.0702,
+     "used_experts": 88,
+     "total_experts": 2916,
+     "gini_usage": 0.1414,
+     "group_max_prob": [
+      0.175,
+      0.0639
+     ],
+     "group_entropy_nats": [
+      3.5012,
+      3.8784
+     ]
+    }
+   },
+   "ablation": {
+    "L3.pool_off": {
+     "kl_nats": 0.14835858345031738,
+     "ce": 5.615356922149658
+    },
+    "L3.top1pct_off": {
+     "kl_nats": 0.14402732253074646,
+     "ce": 5.687283039093018
+    },
+    "L7.pool_off": {
+     "kl_nats": 0.12408964335918427,
+     "ce": 5.904990196228027
+    },
+    "L7.top1pct_off": {
+     "kl_nats": 0.12507283687591553,
+     "ce": 5.909731864929199
+    }
+   }
+  },
+  "sgat_flat": {
+   "params": 790516,
+   "split": {
+    "experts": 766976,
+    "router": 23540,
+    "total": 790516,
+    "neurons": 2996,
+    "m_per_group": 2996,
+    "groups": 1,
+    "top_k": 8
+   },
+   "distill": {
+    "steps": 2000,
+    "seconds": 33.3,
+    "target_rms": {
+     "0": 0.019845062866806984,
+     "1": 0.017634902149438858,
+     "2": 0.017147311940789223,
+     "3": 0.02957218326628208,
+     "4": 0.043756287544965744,
+     "5": 0.05100040137767792,
+     "6": 0.04155627265572548,
+     "7": 0.05165381729602814
+    }
+   },
+   "distill_history": [
+    {
+     "step": 0,
+     "layer": 0,
+     "loss": 1.0203773975372314,
+     "mse": 0.9181709289550781,
+     "cos": -0.022064924240112305
+    },
+    {
+     "step": 300,
+     "layer": 4,
+     "loss": 0.3941333293914795,
+     "mse": 0.3328363001346588,
+     "cos": 0.38702964782714844
+    },
+    {
+     "step": 600,
+     "layer": 0,
+     "loss": 0.12274444103240967,
+     "mse": 0.1071121096611023,
+     "cos": 0.8436766862869263
+    },
+    {
+     "step": 900,
+     "layer": 4,
+     "loss": 0.2987586557865143,
+     "mse": 0.24555325508117676,
+     "cos": 0.4679461121559143
+    },
+    {
+     "step": 1200,
+     "layer": 0,
+     "loss": 0.08681458979845047,
+     "mse": 0.07696198672056198,
+     "cos": 0.9014739394187927
+    },
+    {
+     "step": 1500,
+     "layer": 4,
+     "loss": 0.2404627650976181,
+     "mse": 0.18555918335914612,
+     "cos": 0.45096415281295776
+    },
+    {
+     "step": 1800,
+     "layer": 0,
+     "loss": 0.0774359181523323,
+     "mse": 0.06592782586812973,
+     "cos": 0.8849190473556519
+    },
+    {
+     "step": 1999,
+     "layer": 7,
+     "loss": 0.2760953903198242,
+     "mse": 0.2522755563259125,
+     "cos": 0.7618016004562378
+    }
+   ],
+   "heldout_fit": {
+    "L0": {
+     "rel_mse": 0.13903,
+     "cosine": 0.85443,
+     "norm_ratio": 0.9992
+    },
+    "L1": {
+     "rel_mse": 0.28086,
+     "cosine": 0.56311,
+     "norm_ratio": 0.7435
+    },
+    "L2": {
+     "rel_mse": 0.62475,
+     "cosine": 0.46878,
+     "norm_ratio": 0.6667
+    },
+    "L3": {
+     "rel_mse": 0.44375,
+     "cosine": 0.4981,
+     "norm_ratio": 0.5665
+    },
+    "L4": {
+     "rel_mse": 0.37716,
+     "cosine": 0.46484,
+     "norm_ratio": 0.6865
+    },
+    "L5": {
+     "rel_mse": 0.42258,
+     "cosine": 0.4512,
+     "norm_ratio": 0.6732
+    },
+    "L6": {
+     "rel_mse": 0.33382,
+     "cosine": 0.47301,
+     "norm_ratio": 0.7339
+    },
+    "L7": {
+     "rel_mse": 0.26088,
+     "cosine": 0.80663,
+     "norm_ratio": 0.8707
+    }
+   },
+   "mean_rel_mse": 0.36035,
+   "mean_cosine": 0.57251,
+   "lm": {
+    "kl_nats": 0.13399802148342133,
+    "ce": 5.740297794342041,
+    "top1_agreement": 0.884521484375
+   },
+   "routing": {
+    "L0": {
+     "active_per_token": 8,
+     "entropy_nats": 1.903,
+     "entropy_max": 2.0794,
+     "effective_experts": 6.706,
+     "max_usage_share": 0.125,
+     "used_experts": 13,
+     "total_experts": 2996,
+     "gini_usage": 0.2846,
+     "group_max_prob": [
+      0.0023
+     ],
+     "group_entropy_nats": [
+      7.9935
+     ]
+    },
+    "L1": {
+     "active_per_token": 8,
+     "entropy_nats": 2.0054,
+     "entropy_max": 2.0794,
+     "effective_experts": 7.429,
+     "max_usage_share": 0.125,
+     "used_experts": 11,
+     "total_experts": 2996,
+     "gini_usage": 0.3291,
+     "group_max_prob": [
+      0.0015
+     ],
+     "group_entropy_nats": [
+      8.0001
+     ]
+    },
+    "L2": {
+     "active_per_token": 8,
+     "entropy_nats": 2.0623,
+     "entropy_max": 2.0794,
+     "effective_experts": 7.864,
+     "max_usage_share": 0.125,
+     "used_experts": 14,
+     "total_experts": 2996,
+     "gini_usage": 0.2572,
+     "group_max_prob": [
+      0.0008
+     ],
+     "group_entropy_nats": [
+      8.0035
+     ]
+    },
+    "L3": {
+     "active_per_token": 8,
+     "entropy_nats": 2.0563,
+     "entropy_max": 2.0794,
+     "effective_experts": 7.817,
+     "max_usage_share": 0.1249,
+     "used_experts": 20,
+     "total_experts": 2996,
+     "gini_usage": 0.1829,
+     "group_max_prob": [
+      0.0009
+     ],
+     "group_entropy_nats": [
+      8.003
+     ]
+    },
+    "L4": {
+     "active_per_token": 8,
+     "entropy_nats": 2.0036,
+     "entropy_max": 2.0794,
+     "effective_experts": 7.415,
+     "max_usage_share": 0.1234,
+     "used_experts": 29,
+     "total_experts": 2996,
+     "gini_usage": 0.1708,
+     "group_max_prob": [
+      0.0012
+     ],
+     "group_entropy_nats": [
+      8.0024
+     ]
+    },
+    "L5": {
+     "active_per_token": 8,
+     "entropy_nats": 2.0623,
+     "entropy_max": 2.0794,
+     "effective_experts": 7.864,
+     "max_usage_share": 0.1247,
+     "used_experts": 22,
+     "total_experts": 2996,
+     "gini_usage": 0.1743,
+     "group_max_prob": [
+      0.0009
+     ],
+     "group_entropy_nats": [
+      8.0032
+     ]
+    },
+    "L6": {
+     "active_per_token": 8,
+     "entropy_nats": 1.9725,
+     "entropy_max": 2.0794,
+     "effective_experts": 7.188,
+     "max_usage_share": 0.1249,
+     "used_experts": 21,
+     "total_experts": 2996,
+     "gini_usage": 0.2061,
+     "group_max_prob": [
+      0.0016
+     ],
+     "group_entropy_nats": [
+      7.9992
+     ]
+    },
+    "L7": {
+     "active_per_token": 8,
+     "entropy_nats": 1.7919,
+     "entropy_max": 2.0794,
+     "effective_experts": 6.001,
+     "max_usage_share": 0.125,
+     "used_experts": 24,
+     "total_experts": 2996,
+     "gini_usage": 0.1626,
+     "group_max_prob": [
+      0.0049
+     ],
+     "group_entropy_nats": [
+      7.9888
+     ]
+    }
+   },
+   "ablation": {
+    "L3.pool_off": {
+     "kl_nats": 0.16208307445049286,
+     "ce": 5.469425201416016
+    },
+    "L3.top1pct_off": {
+     "kl_nats": 0.16208307445049286,
+     "ce": 5.469425201416016
+    },
+    "L7.pool_off": {
+     "kl_nats": 0.14261865615844727,
+     "ce": 5.685894966125488
+    },
+    "L7.top1pct_off": {
+     "kl_nats": 0.14261876046657562,
+     "ce": 5.686291694641113
+    }
+   }
+  }
+ }
+}
