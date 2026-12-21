@@ -1341,3 +1341,13 @@ Fresh ingestion: recorded (6 recent). Citation follow: 2612.26350: 20 references
 - Rule: KEEP if >=0.05 better AND outside spread. Orthogonal init is 0.2527 WORSE -> **KILL**. (The summary printed while the pid was still listed as running; the numbers are complete.)
 - Standing: LR decay (3.2921, -0.2575 vs dense) is the best single optimization axis; weight decay (+.8179), warmup (+.2575) and orthogonal init (+.2527) are all killed around it.
 - Fresh ingestion: recorded (20 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 121: longer LR-decay confirmation at 4,800 steps (running)
+
+- dense (constant LR) vs dense_cos (linear decay), 7 seeds, 4,800 steps; launched pid 500190 (lr-long.json, lr-long.log). Commands: py_compile exit 0; nohup launch. This is a scale/horizon confirmation of the banked LR result, not a re-test of a killed variant.
+- Pre-registered same-run rule: KEEP if dense_cos is >=0.05 BPB better AND outside the spread (against the 2,400-step result 3.2912); KILL if the gain shrinks below 0.05 at 4,800 steps.
+- Fresh ingestion: recorded (20 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+- No duplicate job.
