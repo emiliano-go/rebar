@@ -1,0 +1,1 @@
+SUMMARY ctx=2048 decode=16 prefill_ms=512.2 decode_ms=6.9 prefill_ms_per_byte=0.250 decode_ms_per_byte=0.428

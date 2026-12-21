@@ -1,0 +1,144 @@
+
+## A. Per-band time share (1 thread, median of reps, source timeB)
+ctx=512 prefill total=181.7 ms  max/median=1.21x  L0=13.1%, L1=10.5%, L2=13.9%, L3=15.2%, L4=11.8%, L5=13.8%, L6=12.1%, L7=9.5%
+ctx=512 decode  total=35.3 ms  max/median=1.42x  L0=13.1%, L1=11.7%, L2=10.7%, L3=10.2%, L4=13.6%, L5=12.8%, L6=10.4%, L7=17.4%
+ctx=2048 prefill total=801.4 ms  max/median=1.05x  L0=12.8%, L1=13.3%, L2=12.7%, L3=12.7%, L4=12.6%, L5=12.7%, L6=11.9%, L7=11.2%
+ctx=2048 decode  total=43.1 ms  max/median=1.07x  L0=14.3%, L1=13.8%, L2=11.0%, L3=11.7%, L4=13.3%, L5=13.5%, L6=8.3%, L7=14.2%
+
+## A1. Section share per band (1 thread, prefill, median)
+ctx=512:
+  L0: pre=7.8% attn=7.2% out=1.5% bank=0.0% ffn=23.5% pool=60.0%
+  L1: pre=7.7% attn=8.4% out=1.9% bank=0.0% ffn=21.1% pool=61.0%
+  L2: pre=14.0% attn=6.7% out=1.4% bank=0.0% ffn=27.7% pool=50.1%
+  L3: pre=6.5% attn=7.2% out=1.5% bank=1.8% ffn=20.1% pool=62.8%
+  L4: pre=6.9% attn=7.6% out=1.7% bank=0.0% ffn=22.5% pool=61.3%
+  L5: pre=5.9% attn=6.6% out=1.5% bank=0.0% ffn=18.0% pool=67.9%
+  L6: pre=6.4% attn=7.7% out=2.1% bank=0.0% ffn=17.6% pool=66.2%
+  L7: pre=7.9% attn=8.8% out=2.0% bank=2.1% ffn=21.1% pool=58.1%
+ctx=2048:
+  L0: pre=7.9% attn=11.0% out=1.6% bank=0.0% ffn=23.6% pool=55.9%
+  L1: pre=5.9% attn=9.3% out=1.5% bank=0.0% ffn=23.5% pool=59.9%
+  L2: pre=9.0% attn=8.4% out=1.7% bank=0.0% ffn=21.5% pool=59.4%
+  L3: pre=7.1% attn=10.1% out=1.3% bank=2.1% ffn=20.7% pool=58.6%
+  L4: pre=8.1% attn=8.5% out=1.6% bank=0.0% ffn=22.5% pool=59.4%
+  L5: pre=8.6% attn=10.9% out=1.6% bank=0.0% ffn=20.1% pool=58.9%
+  L6: pre=5.8% attn=9.9% out=1.5% bank=0.0% ffn=19.8% pool=63.0%
+  L7: pre=6.7% attn=10.6% out=1.7% bank=2.6% ffn=24.0% pool=54.5%
+
+## A2. Thread scaling per band (median time, prefill 512/2048)
+ctx=512 prefill:
+  L0: T1=23.88ms, T2=45.19ms, T4=111.89ms, T8=177.56ms  speedup1->8=0.13x
+  L1: T1=19.07ms, T2=36.53ms, T4=103.67ms, T8=241.43ms  speedup1->8=0.08x
+  L2: T1=25.31ms, T2=45.27ms, T4=108.73ms, T8=169.59ms  speedup1->8=0.15x
+  L3: T1=27.67ms, T2=36.59ms, T4=103.28ms, T8=191.10ms  speedup1->8=0.14x
+  L4: T1=21.52ms, T2=41.78ms, T4=96.47ms, T8=145.24ms  speedup1->8=0.15x
+  L5: T1=25.06ms, T2=30.19ms, T4=95.75ms, T8=159.48ms  speedup1->8=0.16x
+  L6: T1=21.91ms, T2=47.50ms, T4=88.81ms, T8=141.86ms  speedup1->8=0.15x
+  L7: T1=17.23ms, T2=35.13ms, T4=117.49ms, T8=157.70ms  speedup1->8=0.11x
+ctx=512 decode:
+  L0: T1=4.62ms, T2=6.22ms, T4=96.69ms, T8=136.28ms  speedup1->8=0.03x
+  L1: T1=4.12ms, T2=6.90ms, T4=82.89ms, T8=106.47ms  speedup1->8=0.04x
+  L2: T1=3.78ms, T2=6.07ms, T4=91.79ms, T8=101.71ms  speedup1->8=0.04x
+  L3: T1=3.59ms, T2=6.19ms, T4=86.34ms, T8=127.91ms  speedup1->8=0.03x
+  L4: T1=4.78ms, T2=4.96ms, T4=73.08ms, T8=114.16ms  speedup1->8=0.04x
+  L5: T1=4.53ms, T2=4.90ms, T4=91.10ms, T8=117.24ms  speedup1->8=0.04x
+  L6: T1=3.68ms, T2=4.88ms, T4=67.54ms, T8=130.24ms  speedup1->8=0.03x
+  L7: T1=6.15ms, T2=4.36ms, T4=116.82ms, T8=145.49ms  speedup1->8=0.04x
+ctx=2048 prefill:
+  L0: T1=102.58ms, T2=359.90ms, T4=611.00ms, T8=917.92ms  speedup1->8=0.11x
+  L1: T1=106.45ms, T2=312.94ms, T4=477.00ms, T8=809.03ms  speedup1->8=0.13x
+  L2: T1=102.00ms, T2=319.65ms, T4=524.50ms, T8=767.97ms  speedup1->8=0.13x
+  L3: T1=101.74ms, T2=287.36ms, T4=526.60ms, T8=802.14ms  speedup1->8=0.13x
+  L4: T1=101.36ms, T2=307.74ms, T4=522.98ms, T8=876.43ms  speedup1->8=0.12x
+  L5: T1=101.53ms, T2=375.01ms, T4=531.48ms, T8=790.60ms  speedup1->8=0.13x
+  L6: T1=95.62ms, T2=355.95ms, T4=507.64ms, T8=877.27ms  speedup1->8=0.11x
+  L7: T1=90.07ms, T2=359.98ms, T4=503.35ms, T8=865.39ms  speedup1->8=0.10x
+ctx=2048 decode:
+  L0: T1=6.15ms, T2=5.89ms, T4=70.69ms, T8=92.14ms  speedup1->8=0.07x
+  L1: T1=5.94ms, T2=5.06ms, T4=45.38ms, T8=91.14ms  speedup1->8=0.07x
+  L2: T1=4.75ms, T2=4.90ms, T4=46.65ms, T8=81.98ms  speedup1->8=0.06x
+  L3: T1=5.04ms, T2=4.76ms, T4=64.06ms, T8=113.81ms  speedup1->8=0.04x
+  L4: T1=5.73ms, T2=4.65ms, T4=46.32ms, T8=103.76ms  speedup1->8=0.06x
+  L5: T1=5.81ms, T2=4.08ms, T4=54.47ms, T8=111.22ms  speedup1->8=0.05x
+  L6: T1=3.57ms, T2=4.10ms, T4=53.37ms, T8=86.06ms  speedup1->8=0.04x
+  L7: T1=6.14ms, T2=4.91ms, T4=48.80ms, T8=108.61ms  speedup1->8=0.06x
+
+## A3. Best per-band thread count vs uniform 8 (median time)
+ctx=512 prefill: uniform8=1383.96ms best-per-band=181.65ms gain=86.9%  picks=L0:T1 L1:T1 L2:T1 L3:T1 L4:T1 L5:T1 L6:T1 L7:T1
+ctx=512 decode: uniform8=979.51ms best-per-band=33.47ms gain=96.6%  picks=L0:T1 L1:T1 L2:T1 L3:T1 L4:T1 L5:T1 L6:T1 L7:T2
+ctx=2048 prefill: uniform8=6706.77ms best-per-band=801.36ms gain=88.1%  picks=L0:T1 L1:T1 L2:T1 L3:T1 L4:T1 L5:T1 L6:T1 L7:T1
+ctx=2048 decode: uniform8=788.72ms best-per-band=37.66ms gain=95.2%  picks=L0:T2 L1:T2 L2:T1 L3:T2 L4:T2 L5:T2 L6:T1 L7:T2
+
+## B. L2 misses (1 thread; band value = band run minus empty-stack run)
+ctx=512:
+  empty stack: misses=587,443
+  full run:    misses=16,174,424 hits=67,074,782 L2 hit rate=80.6%
+  L0: misses=2,051,759 [1,998,390-2,160,254] share=12.1% instr=380,987,314
+  L1: misses=2,120,974 [1,902,357-2,209,306] share=12.5% instr=364,332,802
+  L2: misses=2,047,856 [1,950,619-2,152,848] share=12.1% instr=365,504,941
+  L3: misses=2,064,884 [2,032,998-2,076,643] share=12.2% instr=413,768,324
+  L4: misses=2,055,220 [1,838,904-2,212,453] share=12.1% instr=375,825,895
+  L5: misses=2,171,618 [2,030,846-2,173,007] share=12.8% instr=362,153,257
+  L6: misses=2,085,116 [1,979,231-2,336,399] share=12.3% instr=385,989,386
+  L7: misses=2,371,277 [2,231,463-2,485,900] share=14.0% instr=415,603,877
+  sum of bands=16,968,704 (104.9% of full run's misses)
+ctx=2048:
+  empty stack: misses=690,110
+  full run:    misses=48,505,700 hits=250,532,349 L2 hit rate=83.8%
+  L0: misses=6,016,059 [5,410,280-6,106,808] share=13.0% instr=1,323,655,438
+  L1: misses=5,695,575 [5,525,000-5,758,327] share=12.3% instr=1,393,391,109
+  L2: misses=5,548,248 [5,425,572-5,744,393] share=12.0% instr=1,244,585,902
+  L3: misses=6,003,841 [5,793,707-6,300,964] share=13.0% instr=1,515,560,387
+  L4: misses=5,698,928 [5,607,546-5,734,250] share=12.3% instr=1,287,703,423
+  L5: misses=5,816,215 [5,596,806-6,064,175] share=12.6% instr=1,272,743,864
+  L6: misses=5,580,245 [5,172,316-6,102,694] share=12.1% instr=1,185,329,311
+  L7: misses=5,887,279 [5,423,612-6,065,549] share=12.7% instr=1,445,463,289
+  sum of bands=46,246,390 (95.3% of full run's misses)
+
+## C. Margin sensitivity (1 thread, median of 2)
+ctx=512 baseline margins per row: 2.950, 1.445, 0.931, 3.178, 3.364, 5.033, 1.333, 3.442, 1.205
+  F16:
+    L6: max=0.0057 l1=0.3458 kl=0.000e+00 dmargin=0.0015 top1_same=100%
+    L5: max=0.0060 l1=0.3438 kl=0.000e+00 dmargin=0.0028 top1_same=100%
+    L1: max=0.0065 l1=0.4205 kl=0.000e+00 dmargin=0.0023 top1_same=100%
+    L4: max=0.0066 l1=0.3556 kl=0.000e+00 dmargin=0.0027 top1_same=100%
+    L3: max=0.0079 l1=0.3801 kl=0.000e+00 dmargin=0.0013 top1_same=100%
+    L7: max=0.0084 l1=0.4635 kl=0.000e+00 dmargin=0.0025 top1_same=100%
+    L2: max=0.0098 l1=0.3944 kl=0.000e+00 dmargin=0.0021 top1_same=100%
+    L0: max=0.0117 l1=0.5459 kl=0.000e+00 dmargin=0.0023 top1_same=100%
+    lowest-sensitivity quartile: L6, L5
+  Skip:
+    L5: max=10.9363 l1=675.5729 kl=1.340e+00 dmargin=1.4575 top1_same=56%
+    L6: max=14.0023 l1=695.2632 kl=1.786e+00 dmargin=1.5564 top1_same=67%
+    L4: max=14.9675 l1=760.2308 kl=1.593e+00 dmargin=1.4887 top1_same=44%
+    L7: max=18.6407 l1=1212.3411 kl=4.261e+00 dmargin=2.0881 top1_same=22%
+    L1: max=22.2749 l1=1455.1745 kl=5.439e+00 dmargin=1.8438 top1_same=11%
+    L2: max=22.4728 l1=1333.9860 kl=3.869e+00 dmargin=1.7198 top1_same=22%
+    L3: max=22.9464 l1=999.4335 kl=1.667e+00 dmargin=1.8400 top1_same=33%
+    L0: max=31.6456 l1=1543.9858 kl=1.235e+01 dmargin=2.8701 top1_same=0%
+    lowest-sensitivity quartile: L5, L6
+ctx=2048 baseline margins per row: 0.462, 1.431, 4.549, 3.211, 1.016, 10.491, 8.482, 2.327, 0.550
+  F16:
+    L4: max=0.0049 l1=0.2715 kl=0.000e+00 dmargin=0.0016 top1_same=100%
+    L5: max=0.0055 l1=0.2804 kl=0.000e+00 dmargin=0.0008 top1_same=100%
+    L6: max=0.0058 l1=0.3067 kl=0.000e+00 dmargin=0.0018 top1_same=100%
+    L2: max=0.0080 l1=0.3086 kl=0.000e+00 dmargin=0.0020 top1_same=100%
+    L7: max=0.0080 l1=0.4585 kl=0.000e+00 dmargin=0.0022 top1_same=100%
+    L1: max=0.0089 l1=0.3617 kl=0.000e+00 dmargin=0.0022 top1_same=100%
+    L3: max=0.0092 l1=0.3205 kl=0.000e+00 dmargin=0.0015 top1_same=100%
+    L0: max=0.0116 l1=0.3616 kl=0.000e+00 dmargin=0.0016 top1_same=100%
+    lowest-sensitivity quartile: L4, L5
+  Skip:
+    L6: max=10.5092 l1=571.3647 kl=4.699e-01 dmargin=1.8722 top1_same=56%
+    L4: max=14.6506 l1=643.6607 kl=1.177e+00 dmargin=1.9952 top1_same=67%
+    L5: max=16.8500 l1=543.5264 kl=6.752e-01 dmargin=2.0778 top1_same=67%
+    L7: max=20.0259 l1=1033.9591 kl=7.400e-01 dmargin=2.5391 top1_same=89%
+    L3: max=22.8744 l1=956.8807 kl=3.064e+00 dmargin=2.6306 top1_same=11%
+    L2: max=23.6319 l1=1068.1501 kl=2.862e+00 dmargin=3.2794 top1_same=11%
+    L0: max=25.8148 l1=1118.8622 kl=5.344e+00 dmargin=2.4408 top1_same=11%
+    L1: max=27.9666 l1=1094.8045 kl=3.482e+00 dmargin=2.8795 top1_same=22%
+    lowest-sensitivity quartile: L6, L4
+
+## D. Global f16 weights vs f32 (1 thread, paired, ms/byte, median of 5)
+ctx=512: f32 prefill=0.210 decode=1.079 | f16 prefill=0.235 decode=0.364 | speedup prefill=0.89x decode=2.99x
+ctx=2048: f32 prefill=0.218 decode=1.109 | f16 prefill=0.246 decode=0.347 | speedup prefill=0.91x decode=3.45x
