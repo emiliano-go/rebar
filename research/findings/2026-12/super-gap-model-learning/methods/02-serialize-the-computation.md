@@ -75,7 +75,23 @@ the "trace was long enough" rate, an upper bound on a corrected decode. The TF r
 not identical (plain scores the short answer region; trace scores the whole trace), so the
 comparable numbers are exact match and organ-corrected exact match: trace training plus correction
 gives 15-61% final-answer accuracy where plain training gives 1-6%, on two seeds and two
-variants. The remaining error is structural - the model emits the wrong number of steps
+variants. Grammar-constrained decode (`_constrained_trace`: the FSM forces
+`step <int>; ` segments and a final `ans <int>\n`, but the model chooses the number of
+steps and every value) does **not** repair the bottleneck, three seeds:
+
+| Seed | unconstrained struct / corrected (in-dist) | constrained struct / value acc (in-dist) | constrained struct / value acc (OOD) |
+|---|---|---|---|
+| 0 | 20.7% / 29.3% | 0.7% / 6.1% | 7.3% / 2.2% |
+| 1 | 5.3% / 7.3% | 4.0% / 8.4% | 2.0% / 7.8% |
+| 2 | 25.3% / 33.3% | 4.0% / 4.1% | 10.7% / 2.5% |
+
+The grammar removes format errors, yet structural exactness does not improve (it usually
+falls: the FSM lets the model keep emitting steps instead of stopping). Free-running value
+accuracy is 4-8% even though teacher-forced trace accuracy is ~90%: with the true prefix the
+model predicts the next trace byte well, but its own errors compound immediately. The step
+count is a *decision* the model has not learned, not a formatting slip.
+
+The remaining error is structural - the model emits the wrong number of steps
 (structural exactness 8-21%) - which is exactly what a grammar-constrained trace decode
 would remove.
 
