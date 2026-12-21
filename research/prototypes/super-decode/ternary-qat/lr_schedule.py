@@ -72,7 +72,7 @@ def run(arm, seed, steps=2400):
         else:
             loss = F.cross_entropy(out, tr_y1[idx])
         if arm.endswith("cos"):
-            for g in opt.param_groups: g["lr"] = 3e-3 * (1 - step / steps)
+            for pg in opt.param_groups: pg["lr"] = 3e-3 * (1 - step / steps)
         opt.zero_grad(); loss.backward(); opt.step()
     with torch.no_grad():
         out = m(va_x, loop="loop" in arm)
