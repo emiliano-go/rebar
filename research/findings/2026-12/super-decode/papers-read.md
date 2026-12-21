@@ -2983,3 +2983,23 @@ Query: multi-token prediction training. IDs and titles; abstracts in `data/arxiv
 | 2611.28227 | 2026-11-20 | Feedback Shortcut: Speculative Decoding for Latent Feedback Transformers |
 | 2611.10162 | 2026-11-06 | M5-TTS: A Mini-Scale Multilingual and Multi-Dialect Text-to-Speech Language Model with Multi-Token Prediction |
 | 2611.08804 | 2026-11-05 | Generative Search and Recommendation at Shopify |
+
+
+## Cycle 101 fresh ingestion (12 recent, 0 background)
+
+Query: speculative decoding efficiency. IDs and titles; abstracts in `data/arxiv-cycle101.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.31105 | 2026-12-18 | Padding-Aware Adaptive Speculative Decoding for Efficient Deterministic LLM Serving |
+| 2612.30324 | 2026-12-18 | SparseDFlash: Dynamic Context Retrieval for Long-Video Speculative Decoding |
+| 2612.29567 | 2026-12-17 | TriAD: A Tri-Mode Autoregressive-Diffusion Language Model |
+| 2612.28261 | 2026-12-17 | LEAP: Zone-Aware MCTS for LLM Self-Speculative Decoding |
+| 2612.27335 | 2026-12-16 | Model Compression and Inference Acceleration for Large Language Models: A Survey |
+| 2612.23699 | 2026-12-15 | Feeding Draft Models Richer Target Features: Sparse Feature Fusion and Slot Mixing for Speculative Decoding |
+| 2612.23679 | 2026-12-15 | CoPI: Efficient Near-State Replay for Speculative Decoding with Linear Attention |
+| 2612.22688 | 2026-12-14 | Coda: Efficient Long-Context LLM Serving via Lossless KV Cache Offloading |
+| 2612.19421 | 2026-12-11 | Coherent Parallel Drafting for Speculative Decoding in Looped Language Models |
+| 2612.19412 | 2026-12-11 | Consolidating Specialized Drafters for Multi-Domain Speculative Decoding |
+| 2612.15798 | 2026-12-09 | Beyond the Homogeneity Wall: A System-Level Perspective on Emerging Accelerators for Heterogeneous Agent Serving Cluster |
+| 2612.13901 | 2026-12-08 | ELIAS: Efficient LLM Inference via Adaptive Speculative Decoding in the Collaborative Edge-Cloud Continuum |

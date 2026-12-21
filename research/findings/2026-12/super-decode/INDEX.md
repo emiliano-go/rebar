@@ -1117,3 +1117,18 @@ pid 22055 finished. Artifact mtp-confirm.json / mtp-confirm.log.
 - mtp_hier3_w05 6 seeds: 3.4561 3.4671 3.4587 3.4094 3.4606 3.4204 -> mean 3.4454, about 0.10 WORSE than mtp_hier3. The final seed cannot plausibly reverse this, but the rule is applied only when it lands.
 - Strong indication: down-weighting the third-byte loss hurts -> the third byte's supervision is load-bearing, not noise.
 - Fresh ingestion: recorded (12 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+
+
+---
+
+# Cycle 101: per-position weighting FINAL - KILLED; mtp_hier3 banked
+
+| arm | mean BPB | spread |
+|---|---|---|
+| mtp_hier3 | 3.3458 | 0.0739 |
+| mtp_hier3_w05 | 3.4550 | 0.1034 |
+
+- Same-run rule: KEEP if >=0.05 better AND outside the spread; KILL if worse by >0.1 or inside the spread. w05 is 0.1092 WORSE -> **KILL**. Weighting axis closed.
+- Conclusion: the third byte's supervision is load-bearing; down-weighting it loses more than it saves. **mtp_hier3 (3.3458, -0.2029 vs dense) is banked as the best training-time mechanism.**
+- Fresh ingestion: recorded (12 recent). Citation follow (older indexed source): 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
+- Next axis when the hierarchy line is reopened: a 3-byte chain with per-position *sampling* heads (different head widths), not another loss weight.
