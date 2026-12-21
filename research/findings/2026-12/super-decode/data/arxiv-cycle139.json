@@ -1,0 +1,102 @@
+[
+ {
+  "id": "2612.31348",
+  "title": "Modeling Unseen Data with Structural Curvature Decomposition Generates Accurate Predictions of Gene Expression in Diverse Contexts",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30943",
+  "title": "Likelihood Learning via Measurement Plug-and-Play for Inverse Problems",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30934",
+  "title": "GLOO: Hyperparameter-Free Regularization via Geometric Leave-One-Out and Layer-Wise Renormalization Group",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30871",
+  "title": "Shallow-Wide Fine-Tuning for Continual Learning with Pre-Trained Models",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30736",
+  "title": "Bayesian Inference for Block-Regularized Cross-Validation: Model Evaluation and Selection in Text Learning",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30612",
+  "title": "Edge-Aware Constrained Graph Hamiltonian Networks for Chaotic Dynamics Prediction",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30443",
+  "title": "BRAID: Weaving Multiple Solution Branches in Multi-Modal PDEs",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30292",
+  "title": "Joint learning of observation weights and directional penalties in physics-guided few-shot regression",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30242",
+  "title": "Echo states, synchronization, and universality for continuous-time recurrent neural networks",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30238",
+  "title": "BBQ: Regularizing Binary Scalar Quantization via Batch Normalization",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.30058",
+  "title": "Reflected Fenchel-Young Conformal Calibration for Decision-Aware Contextual Robust Optimization",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29898",
+  "title": "Fair-LoRA: A Unified LoRA Framework for Fairness-Aware Medical Vision-Language Model Fine-Tuning",
+  "published": "2026-12-18"
+ },
+ {
+  "id": "2612.29727",
+  "title": "Defense Against Latent Adversarial Behaviors In Open-Weight LLMs",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29687",
+  "title": "L1-Regularized Logistic Regression and Conditional Mutual Information for Candidate Parent Selection in the K2 Algorithm",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29615",
+  "title": "Selecting Weight Decay Parameters in a Single Pass",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29573",
+  "title": "Time Series Foundation Models Can Be Effective Forecasters for Irregular Time Series",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29415",
+  "title": "DuplexKV: Understanding and Learning KV Cache Eviction in Full-Duplex Speech Models",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29209",
+  "title": "Attention Regulates Resolution, Not Sharpness: A Diffraction Limit for the Softmax Scale",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29158",
+  "title": "Curvilinear search via constraint curvature",
+  "published": "2026-12-17"
+ },
+ {
+  "id": "2612.29033",
+  "title": "HyperBeam: Codebook-based beamforming for NextG networks",
+  "published": "2026-12-17"
+ }
+]

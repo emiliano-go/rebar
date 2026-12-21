@@ -1566,3 +1566,17 @@ Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 refe
 - e4ebebfd is not reachable from this session (not a child), so real-arm LR transfer support stays relayed through the parent.
 - Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
 - No duplicate job.
+
+
+---
+
+# Cycle 139: entropy-regularization FINAL - KILL
+
+| arm | mean BPB | spread |
+|---|---|---|
+| dense_cos | 3.2912 | 0.0628 |
+| dense_cos_ent | 3.5399 | 0.1535 |
+
+- Rule: KEEP if >=0.05 better AND outside spread. Entropy penalty is 0.2478 WORSE -> **KILL**. Penalizing confidence hurts on this corpus.
+- Standing: LR decay (conditional) is still the only surviving training axis; every paradigm tried around it is killed.
+- Fresh ingestion: 20 recent papers recorded. Citation follow: 2612.26350: 20 references, 20 arXiv IDs (2612.11533 2612.03418 2611.33896 2611.19896 2611.19649).
