@@ -50,6 +50,41 @@ def _docs_answer_relevant(text, answer):
     return any(re.search(r"(?<![a-z0-9])%s(?![a-z0-9])" % re.escape(w), hay)
                for w in terms)
 
+
+_DOC_CONTEXT_RE = re.compile(
+    r"\b(?:python|documentation|docs|manual|document|file|code|function|"
+    r"class|module|library|api|explain|define|definition|according\s+to|"
+    r"reference)\b", re.I)
+_RECORD_ACTION_RE = re.compile(
+    r"^\s*(?:please\s+)?(?:log|add|create|schedule|book|record|spend|buy|"
+    r"mark|remove|delete|cancel|list|show|update|set|edit|change|move|"
+    r"reschedule|cancel)\b", re.I)
+
+
+def _docs_yields_to_record(controller, text, answer):
+    """Record actions/lists win over weak docs matches such as Bash prose.
+
+    "log an expense for taxi" matched the word "expense" in the Bash manual
+    and was answered from the manual instead of creating the expense; the
+    routed record tool has explicit action/list shape and no docs/code
+    context, so the docs lane yields. A docs question ("what is a list in
+    python") carries its own context and stays with the archive.
+    """
+    if _DOC_CONTEXT_RE.search(text or ""):
+        return False
+    try:
+        route = controller.route(text)
+    except Exception:
+        route = None
+    if not route or route in ("docs", "web"):
+        return False
+    if _RECORD_ACTION_RE.match(text or ""):
+        return True
+    low = text or ""
+    return bool(re.search(r"\b(?:do|does)\s+i\s+have\b|"
+                          r"\bwhat\b.*\bdo\s+i\s+have\b|"
+                          r"\bhow\s+much\s+did\s+i\s+spend\b", low, re.I))
+
 _PICK_ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4,
                   "fifth": 5}
 
@@ -914,7 +949,8 @@ class HandleGatesMixin:
                 if dg is not None:
                     return dg
                 d = self._docs_answer(text)
-                if d is not None and _docs_answer_relevant(text, d):
+                if d is not None and _docs_answer_relevant(text, d) \
+                        and not _docs_yields_to_record(self, text, d):
                     return d
 
         # 3.5b registry API: "create a tool called ..." / "remove the X

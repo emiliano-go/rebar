@@ -732,8 +732,10 @@ def useful(text, question=""):
     # text (meetings, issues, trips).  Only an explicit diagram/explanation
     # request may turn tabular output into a picture.
     if re.search(r"(?m)^\s*\|.+\|\s*$\n\s*\|[\s:|-]+\|\s*$", text):
-        asked = bool(_EXPLAIN_Q.search(question or "")) or any(
-            rx.search(question or "") for _, rx in _KIND_WORDS)
+        asked = bool(re.search(
+            r"\b(?:explain|diagram|flowchart|mermaid|chart|visuali[sz]e|"
+            r"timeline|sequence|state\s+machine|walk\s+through|describe)\b",
+            question or "", re.I))
         if not asked:
             return None
     head = text.lstrip()[:200]

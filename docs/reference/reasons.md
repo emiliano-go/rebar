@@ -11,7 +11,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `all_required_bound` | `core_py/call_gate.py:149` | 1 | Every required argument was bound but the turn still had no complete executable call, so it was withheld rather than guessed. |
 | `ambiguous` | `core_py/handle_exec_parts/query.py:485` | 4 | More than one record matches and none wins. |
 | `archive_unavailable` | `tools/docs_mixin_ingest.py:133` | 3 | The document archive could not be read or written: the Rust organ binary is missing or broken, the archive on disk is corrupt, or storage failed. The detail names the failing layer, the error carries its kind, and the trace keeps the archive step; nothing is answered as if the archive were simply empty. |
-| `bad_expression` | `tools/calculator_cmd.py:540` | 1 | The sentence was arithmetic but the expression could not be read or evaluated: malformed syntax, a division by zero, an exponent past the calculator's bound, or a result too large to state. The refusal names which, and nothing was executed. |
+| `bad_expression` | `tools/calculator_cmd.py:551` | 1 | The sentence was arithmetic but the expression could not be read or evaluated: malformed syntax, a division by zero, an exponent past the calculator's bound, or a result too large to state. The refusal names which, and nothing was executed. |
 | `bad_structure` | `tool_system/rebar_plan.py:172` | 3 | The text was understood as a plan and failed validation (no end line, an empty body, or too many steps), so it is refused rather than repaired into a different query. |
 | `bad_target` | `tools/batch_create.py:128` | 1 | A batch target was not a contact name or record object, so the request was refused rather than guessed. |
 | `comparison` | `core_py/shared_words.py:180` | 1 | The question asks for two figures at once, one thing against another. One sentence cannot carry two totals that have to stay apart, so it is refused rather than answered with a sum of both. |
@@ -38,14 +38,14 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_relevant_memory` | `core_py/reason_context.py:610` | 4 | The reasoning context held nothing that shares a subject with the question, so no answer was guessed from nearby rows. |
 | `no_rows` | `tools/chart_render.py:604` | 3 | The database answered the question's shape but no rows match its period or filter, so there is nothing to total. |
 | `no_shared_evidence` | `core_py/schema_surface.py:191` | 1 | No registered tool or cited evidence can supply the missing argument, so the call is declined. |
-| `no_stock` | `core_py/handle_gates.py:217` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
+| `no_stock` | `core_py/handle_gates.py:252` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
 | `no_subject` | `core_py/handle_exec_parts/create.py:375` | 5 | A verb said what to do, but the thing to do it to was not stated. |
 | `no_tool` | `core_py/fallback.py:104` | 97 | No tool was named and no routine knew the word, so nothing was called. |
 | `no_tool_fits` | `core_py/call_gate.py:179` | 2 | The requested action has no compatible registered tool after binding/effects checks. |
 | `no_value` | `core_py/handle_exec_parts/create.py:408` | 6 | The field the verb needs was not given a value. |
 | `nonexistent` | `core_py/handle_exec_parts/definition.py:16` | 19 | The record the action points at is not in the archive. |
 | `not_a_string` | `tools/batch_create.py:124` | 1 | A list item was not a text value, so it was refused instead of being coerced into a record title. |
-| `nothing_pending` | `core_py/handle_gates.py:638` | 3 | Confirm arrived with no question outstanding. |
+| `nothing_pending` | `core_py/handle_gates.py:673` | 3 | Confirm arrived with no question outstanding. |
 | `off` | `tools/crud_memory.py:402` | 2 | The optional memory mirror is switched off in this deployment, so the answer carries no memory and nothing was written or forgotten. It is said explicitly because a count of zero over a store nobody consulted would read as an empty memory rather than as a missing one. |
 | `plan_active` | `tools/plan_layer.py:459` | 1 | A multi step plan is waiting, so this turn is answered as a step of it. |
 | `protected` | `rebar_mcp_server/org_sync.py:406` | 1 | The budget or sync record is protected by an active lease or immutable epoch, so the operation was refused. |

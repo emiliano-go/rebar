@@ -207,7 +207,8 @@ def _kv_table(rows, show_counts=False, tool=None):
     pool = set()
     for rec in recs:
         for k, v in rec.items():
-            if k == "id" or isinstance(v, (dict, list)):
+            if k == "id" or k in ("owner", "space", "tenant", "acl") \
+                    or isinstance(v, (dict, list)):
                 continue
             if isinstance(v, (str, int, float)) and str(v) != "":
                 pool.add(k)
