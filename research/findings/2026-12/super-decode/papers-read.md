@@ -2303,3 +2303,26 @@ Query: AVX2 inference. IDs and titles; abstracts in `data/arxiv-cycle55.json`.
 | 2610.28671 | 2026-10-17 | Accelerating CPU Speculative Decoding via Unified Graph Execution and Transactional KV Isolation |
 | 2609.16338 | 2026-09-14 | Breaking the 1.58-bit Barrier for Ternary LLMs |
 | 2010.05894 | 2020-10-12 | MicroRec: Efficient Recommendation Inference by Hardware and Data Structure Solutions |
+
+
+## Cycle 57 fresh ingestion (15 papers)
+
+Query: low-bit CPU. IDs and titles; abstracts in `data/arxiv-cycle57.json`.
+
+| ID | Date | Title |
+|---|---|---|
+| 2612.28382 | 2026-12-17 | WorldSeek-Embedding-Mini: 196 MB Multimodal Embeddings via Grid-Native Distillation |
+| 2612.13263 | 2026-12-08 | VoxNexus-MT-0.6B: Compact Multilingual Translation from Structural Compression to Ultra-Low Bits |
+| 2612.13120 | 2026-12-08 | vla-hip: Real-Time Vision-Language-Action Inference on an AMD APU with HIP Kernels and Reference-Gated Numerics |
+| 2611.23445 | 2026-11-17 | Why Sub-4-Bit Vision CNNs Collapse and Where Mixed-Precision Recovery Stops |
+| 2610.34717 | 2026-10-26 | VLA-HWBench: Where the Time Goes When VLA Models Run on Edge Hardware |
+| 2610.28671 | 2026-10-17 | Accelerating CPU Speculative Decoding via Unified Graph Execution and Transactional KV Isolation |
+| 2610.24431 | 2026-10-17 | Low-Bit Distributed Constrained Optimization with Application to Optimal Scheduling and Allocation |
+| 2609.27453 | 2026-09-23 | Implementation and Evaluation of BitNet Inference on a CGLA by Signed-Int4 Instructions |
+| 2609.24042 | 2026-09-21 | Q-DEQ: Discrete Solving and Quantization for Deep Equilibrium Models in Time Series Forecasting under Edge Deployment Coding Const |
+| 2607.14622 | 2026-07-16 | ExaGEMM: Exploration Framework for CPU-Driven ML Inference via Associative In-Register Computing for Low-Bit GEMM |
+| 2607.14618 | 2026-07-16 | PolyQ: Codesigning End-to-End Quantization Framework for Scalable Edge CPU LLM Inference |
+| 2607.11034 | 2026-07-13 | RTFVE: Realtime Face Video Enhancement |
+| 2607.07144 | 2026-07-08 | Fractal KV-Cache Archives: Lossless Symbolic Storage with In-Place Retrieval for Long-Context LLM Inference |
+| 2605.25203 | 2026-05-24 | Influence-Inspired Spectral Rotations for Extreme Low-Bit LLM Quantization |
+| 2603.27462 | 2026-03-29 | RSR-core: A High-Performance Engine for Low-Bit Matrix-Vector Multiplication |

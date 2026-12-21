@@ -568,3 +568,13 @@ From the measured loop: 2,680 rows/s at 48.3 rows/step -> **step = 18.0 ms**. Th
 - Quality: weight-only KL 0.000544 (32/32), exact8 0.00244 (31/32), fast8 0.06266 (30/32), 7-bit 0.00357 (31/32). Battery cargo 106 pass; run_suites 193 fail with deps/baseline the same; the battery does not load int8.
 - Findings 31/32/34/35/38 updated. Direction closed; no re-testing.
 - Next mechanism (not yet probed): pre-scaled weights so the epilogue is an integer shift rather than a per-row f32 multiply, targeting the measured 4.9x instruction/epilogue overhead. Falsifiable: epilogue instruction share falls >=2x; kill if e2e <1.2x.
+
+
+---
+
+# Cycle 57: pre-scaled epilogue probed and closed
+
+- 15 fresh papers ingested (low-bit CPU), appended to papers-read.
+- Lean `Prescale.lean` headless exit 0: a power-of-two row scale is exactly invertible ((k * 2^e) / 2^e = k), so the epilogue can be an integer shift.
+- Rust `epilogue.rs` probe: f32 scale+offset 0.04836 ms vs integer shift 0.04783 ms per 65,536 elements = 1.01x, against the pre-registered >=2x. Both autovectorize and are load-bound. Mechanism closed; no e2e claim.
+- intdot stays closed; no re-testing.
