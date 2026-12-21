@@ -556,6 +556,10 @@ pub struct Decoder {
     /// 1 pool, 2 mlp, 4 bank, 8 slow. Zero in every real run.
     skip: u32,
     pub debug: bool,
+    /// Test-only: attention inside one call is bidirectional (every row sees
+    /// every row of the call) instead of causal. Off in every real run;
+    /// `rb_set_bidir` flips it for the refinement probe.
+    pub bi_block: bool,
     rope_shared: bool,
     pub trace: Vec<(String, Vec<f32>)>,
     pub st: State,
