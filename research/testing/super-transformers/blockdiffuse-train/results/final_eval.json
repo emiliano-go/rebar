@@ -1,0 +1,269 @@
+{
+ "ar": {
+  "shipped_arm": {
+   "greedy": {
+    "acc": 0.03125,
+    "ce": 43.72603934886865
+   },
+   "tf": {
+    "acc": 0.25,
+    "ce": 11.26088524202259
+   }
+  },
+  "trained_arm": {
+   "greedy": {
+    "acc": 0.09375,
+    "ce": 5.469435854931362
+   },
+   "tf": {
+    "acc": 0.1875,
+    "ce": 3.80887997103855
+   }
+  }
+ },
+ "block": 8,
+ "ckpt": "/data/agent-work/tmp/blockdiffuse-train/cont_step180.pt",
+ "grammar": {
+  "frontier": {
+   "n": 8,
+   "ok_pos_mean": 2.75,
+   "passes_mean": 8.0,
+   "repairs_mean": 0.0,
+   "valid_rate": 0.25
+  },
+  "per_prompt": [
+   {
+    "frontier": {
+     "ok_pos": 8,
+     "passes": 8,
+     "repairs": 0,
+     "valid": true
+    },
+    "raw": {
+     "ok_pos": 8,
+     "passes": 4,
+     "repairs": 0,
+     "valid": true
+    },
+    "repair": {
+     "ok_pos": 8,
+     "passes": 4,
+     "repairs": 0,
+     "valid": true
+    },
+    "template": "add {a} to my shopping list"
+   },
+   {
+    "frontier": {
+     "ok_pos": 1,
+     "passes": 8,
+     "repairs": 0,
+     "valid": false
+    },
+    "raw": {
+     "ok_pos": 8,
+     "passes": 4,
+     "repairs": 0,
+     "valid": true
+    },
+    "repair": {
+     "ok_pos": 8,
+     "passes": 4,
+     "repairs": 0,
+     "valid": true
+    },
+    "template": "what is on my shopping list"
+   },
+   {
+    "frontier": {
+     "ok_pos": 8,
+     "passes": 8,
+     "repairs": 0,
+     "valid": true
+    },
+    "raw": {
+     "ok_pos": 8,
+     "passes": 4,
+     "repairs": 0,
+     "valid": true
+    },
+    "repair": {
+     "ok_pos": 8,
+     "passes": 4,
+     "repairs": 0,
+     "valid": true
+    },
+    "template": "mark {a} as bought"
+   },
+   {
+    "frontier": {
+     "ok_pos": 1,
+     "passes": 8,
+     "repairs": 0,
+     "valid": false
+    },
+    "raw": {
+     "ok_pos": 8,
+     "passes": 4,
+     "repairs": 0,
+     "valid": true
+    },
+    "repair": {
+     "ok_pos": 8,
+     "passes": 4,
+     "repairs": 0,
+     "valid": true
+    },
+    "template": "remove {a} from my shopping list"
+   },
+   {
+    "frontier": {
+     "ok_pos": 1,
+     "passes": 8,
+     "repairs": 0,
+     "valid": false
+    },
+    "raw": {
+     "ok_pos": 8,
+     "passes": 4,
+     "repairs": 0,
+     "valid": true
+    },
+    "repair": {
+     "ok_pos": 8,
+     "passes": 4,
+     "repairs": 0,
+     "valid": true
+    },
+    "template": "i spent {n} dollars on {b}"
+   },
+   {
+    "frontier": {
+     "ok_pos": 1,
+     "passes": 8,
+     "repairs": 0,
+     "valid": false
+    },
+    "raw": {
+     "ok_pos": 5,
+     "passes": 4,
+     "repairs": 0,
+     "valid": false
+    },
+    "repair": {
+     "ok_pos": 8,
+     "passes": 4,
+     "repairs": 3,
+     "valid": true
+    },
+    "template": "how much did i spend"
+   },
+   {
+    "frontier": {
+     "ok_pos": 1,
+     "passes": 8,
+     "repairs": 0,
+     "valid": false
+    },
+    "raw": {
+     "ok_pos": 5,
+     "passes": 4,
+     "repairs": 0,
+     "valid": false
+    },
+    "repair": {
+     "ok_pos": 8,
+     "passes": 4,
+     "repairs": 3,
+     "valid": true
+    },
+    "template": "how much did i spend on {b}"
+   },
+   {
+    "frontier": {
+     "ok_pos": 1,
+     "passes": 8,
+     "repairs": 0,
+     "valid": false
+    },
+    "raw": {
+     "ok_pos": 8,
+     "passes": 4,
+     "repairs": 0,
+     "valid": true
+    },
+    "repair": {
+     "ok_pos": 8,
+     "passes": 4,
+     "repairs": 0,
+     "valid": true
+    },
+    "template": "schedule a meeting with {p} on {d} at {t}"
+   }
+  ],
+  "raw": {
+   "n": 8,
+   "ok_pos_mean": 7.25,
+   "passes_mean": 4.0,
+   "repairs_mean": 0.0,
+   "valid_rate": 0.75
+  },
+  "repair": {
+   "n": 8,
+   "ok_pos_mean": 8.0,
+   "passes_mean": 4.0,
+   "repairs_mean": 0.75,
+   "valid_rate": 1.0
+  }
+ },
+ "prefix": 16,
+ "refine": [
+  {
+   "R": 2,
+   "acc": 0.0625,
+   "acc_by_pass": {
+    "0": 0.0625,
+    "1": 0.0625
+   },
+   "ce": 4.4899819518614095,
+   "n": 64,
+   "order_inv_frac": 0.0625,
+   "pass_acc_all": {
+    "1": 0.046875,
+    "2": 0.0625
+   },
+   "passes_mean": 2.0,
+   "self_agree_frac": 0.671875,
+   "target_masked": true
+  },
+  {
+   "R": 4,
+   "acc": 0.15625,
+   "acc_by_pass": {
+    "0": 0.3125,
+    "1": 0.125,
+    "2": 0.125,
+    "3": 0.0625
+   },
+   "ce": 4.250590404422837,
+   "n": 64,
+   "order_inv_frac": 0.2767857142857143,
+   "pass_acc_all": {
+    "1": 0.140625,
+    "2": 0.125,
+    "3": 0.125,
+    "4": 0.0625
+   },
+   "passes_mean": 4.0,
+   "self_agree_frac": 0.640625,
+   "target_masked": true
+  }
+ ],
+ "teacher_forced": {
+  "trained": {
+   "acc": 0.3125,
+   "ce": 3.507739858701825,
+   "n": 16
+  }
+ }
+}
