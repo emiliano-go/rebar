@@ -1,0 +1,165 @@
+{
+ "head_steps": 1000,
+ "parity": {
+  "bidi_pass_max_dlogit": 0.0,
+  "bidi_pass_argmax_equal": true,
+  "commit_state_equal": true,
+  "commit_next_max_dlogit": 0.0,
+  "head_deterministic": true,
+  "answer_visible_commits": 0
+ },
+ "quality": {
+  "ar_tf": {
+   "acc": 0.1796875,
+   "ce": 10.060969915939214,
+   "ms_per_byte": 0.692835531253877,
+   "fallback": 0.0,
+   "forwards_per_byte": 0.015625,
+   "exact": 0.0,
+   "pass_acc": {},
+   "bytes_per_s": 1443.3439898647002,
+   "tokens_per_s": 1443.3439898647002,
+   "ppl": 23411.2109375,
+   "speedup_vs_ar_greedy": 18.29666768303635
+  },
+  "ar_greedy": {
+   "acc": 0.0400390625,
+   "ce": 22.987805461952355,
+   "ms_per_byte": 12.676581474352133,
+   "fallback": 0.0,
+   "forwards_per_byte": 1.0,
+   "exact": 0.0,
+   "pass_acc": {},
+   "bytes_per_s": 78.88562086105374,
+   "tokens_per_s": 78.88562086105374,
+   "ppl": 9626699776.0,
+   "speedup_vs_ar_greedy": 1.0
+  },
+  "blk_raw_R1": {
+   "acc": 0.015625,
+   "ce": 6.539780018561942,
+   "ms_per_byte": 3.2764923489594366,
+   "fallback": 0.0,
+   "forwards_per_byte": 0.125,
+   "exact": 0.0,
+   "pass_acc": {},
+   "bytes_per_s": 305.20443617626165,
+   "tokens_per_s": 305.20443617626165,
+   "ppl": 692.1343994140625,
+   "speedup_vs_ar_greedy": 3.8689489015220864
+  },
+  "blk_raw_R2": {
+   "acc": 0.0244140625,
+   "ce": 7.313205794752406,
+   "ms_per_byte": 4.7719738951172985,
+   "fallback": 0.0,
+   "forwards_per_byte": 0.1875,
+   "exact": 0.0,
+   "pass_acc": {},
+   "bytes_per_s": 209.55688819320736,
+   "tokens_per_s": 209.55688819320736,
+   "ppl": 1499.97802734375,
+   "speedup_vs_ar_greedy": 2.656464966692894
+  },
+  "blk_raw_R4": {
+   "acc": 0.0224609375,
+   "ce": 7.961997058471297,
+   "ms_per_byte": 8.146480729465111,
+   "fallback": 0.0,
+   "forwards_per_byte": 0.3125,
+   "exact": 0.0,
+   "pass_acc": {},
+   "bytes_per_s": 122.75239250036978,
+   "tokens_per_s": 122.75239250036978,
+   "ppl": 2869.79833984375,
+   "speedup_vs_ar_greedy": 1.5560807047025893
+  },
+  "blk_head_R1": {
+   "acc": 0.0830078125,
+   "ce": 4.649748461088166,
+   "ms_per_byte": 3.243012863322292,
+   "fallback": 0.0,
+   "forwards_per_byte": 0.125,
+   "exact": 0.0,
+   "pass_acc": {
+    "0": 0.0830078125
+   },
+   "bytes_per_s": 308.3552369803288,
+   "tokens_per_s": 308.3552369803288,
+   "ppl": 104.55867004394531,
+   "speedup_vs_ar_greedy": 3.908890284624298
+  },
+  "blk_head_R2": {
+   "acc": 0.080078125,
+   "ce": 5.3313027029216755,
+   "ms_per_byte": 5.089956757842629,
+   "fallback": 0.0,
+   "forwards_per_byte": 0.1875,
+   "exact": 0.0,
+   "pass_acc": {
+    "0": 0.080078125,
+    "1": 0.080078125
+   },
+   "bytes_per_s": 196.46532329753006,
+   "tokens_per_s": 196.46532329753006,
+   "ppl": 206.70706176757812,
+   "speedup_vs_ar_greedy": 2.4905086776660723
+  },
+  "blk_head_R4": {
+   "acc": 0.078125,
+   "ce": 6.575098171373611,
+   "ms_per_byte": 8.530171331926795,
+   "fallback": 0.0,
+   "forwards_per_byte": 0.3125,
+   "exact": 0.0,
+   "pass_acc": {
+    "0": 0.0859375,
+    "1": 0.06640625,
+    "2": 0.0859375,
+    "3": 0.07421875
+   },
+   "bytes_per_s": 117.23093957763683,
+   "tokens_per_s": 117.23093957763683,
+   "ppl": 717.0159301757812,
+   "speedup_vs_ar_greedy": 1.4860875568707654
+  },
+  "blk_conf_R2": {
+   "acc": 0.0302734375,
+   "ce": 7.138694940886353,
+   "ms_per_byte": 4.941123949151915,
+   "fallback": 0.0,
+   "forwards_per_byte": 0.1875,
+   "exact": 0.0,
+   "pass_acc": {
+    "0": 0.025390625,
+    "1": 0.03515625
+   },
+   "bytes_per_s": 202.38310357942711,
+   "tokens_per_s": 202.38310357942711,
+   "ppl": 1259.782958984375,
+   "speedup_vs_ar_greedy": 2.5655259015568546
+  },
+  "blk_bytes_R2": {
+   "acc": 0.080078125,
+   "ce": 5.4411808150179946,
+   "ms_per_byte": 5.170454601625352,
+   "fallback": 0.0,
+   "forwards_per_byte": 0.1875,
+   "exact": 0.0,
+   "pass_acc": {
+    "0": 0.076171875,
+    "1": 0.083984375
+   },
+   "bytes_per_s": 193.40659130546206,
+   "tokens_per_s": 193.40659130546206,
+   "ppl": 230.7144317626953,
+   "speedup_vs_ar_greedy": 2.451734412360415
+  }
+ },
+ "grammar": {
+  "n": 20,
+  "raw_valid_rate": 0.0,
+  "repair_valid_rate": 0.95,
+  "repairs_mean": 8.95
+ }
+}
