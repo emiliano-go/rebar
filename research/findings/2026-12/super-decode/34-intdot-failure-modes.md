@@ -30,3 +30,7 @@ Analytic only. The larger test supplies the detectors; this finding fixes what e
 - Mode 3 (activation quantization): **fired** - 8-bit `maddubs` saturates (KL 0.054, 13/16); exact scalar is 0.00131 but slower; 7-bit fast is 0.00695 at 15/16.
 - Mode 4 (zero-point): this is the saturation cause - the Lean bound (`KernelMath.lean`) holds only for *centered* activations (|x| <= 128, |w| <= 127 -> pair <= 32,512 < 32,767). Raw u8 activations break the hypothesis, which is exactly the measured saturation.
 - Modes 5-7: tile 8 vs 16 is +4%; thread scaling falls from 3.33x to 1.95x at 8t; the quality gate is not cleared by the fast path.
+
+## Final (cycle 56)
+
+Modes 1 (L2) did not fire; mode 2 (Amdahl/integration) fired and closed the direction (0.756x e2e vs the 1.8x bar); mode 3 (activation quantization) is confirmed by fast8 KL 0.06266 vs exact8 0.00244. The register tile itself is strong (YMM8 3.42x at 1t) - the loss is integration, not the kernel.

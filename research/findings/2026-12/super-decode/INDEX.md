@@ -557,3 +557,14 @@ From the measured loop: 2,680 rows/s at 48.3 rows/step -> **step = 18.0 ms**. Th
 - i16 unpack path: exact 4,096/4,096 (max diff 0) and 1.04x the single-pass fast path, 1.20x the nibble split, 4.81x scalar in the same run. Best exact kernel measured so far.
 - Caveat: absolute times vary ~2x between runs on the shared host; only within-run ratios are claimed. Maddwd.lean (exit 0) explains the exactness bound.
 - Open with 2153ca56: XMM4/YMM8/YMM16 blocking, battery, integrated epilogue.
+
+
+---
+
+# Cycle 56: intdot-l2 CLOSED
+
+- 2153ca56's final larger test: L2 passes (int8 5.10%) and DRAM is 13x lower, but e2e at 1t is f32 4,393 rows/s with int8 0.756x, weight-only 0.745x, hand f32 0.749x, f16 0.827x; the kill needs >=1.8x. 8t f32 335 rows/s, int8 1.14x, hand f32 1.37x.
+- Register tile is strong (1t YMM8 3.42x, XMM4 3.04x, YMM16 3.23x; exact8 widen+maddwd 1.24x, nibble 1.53x) - the loss is integration, not the kernel.
+- Quality: weight-only KL 0.000544 (32/32), exact8 0.00244 (31/32), fast8 0.06266 (30/32), 7-bit 0.00357 (31/32). Battery cargo 106 pass; run_suites 193 fail with deps/baseline the same; the battery does not load int8.
+- Findings 31/32/34/35/38 updated. Direction closed; no re-testing.
+- Next mechanism (not yet probed): pre-scaled weights so the epilogue is an integer shift rather than a per-row f32 multiply, targeting the measured 4.9x instruction/epilogue overhead. Falsifiable: epilogue instruction share falls >=2x; kill if e2e <1.2x.
