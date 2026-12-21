@@ -236,6 +236,12 @@ ENV_MEANING = {
     "REBAR_SERVE_BATCH": "1 lets decode_many use the unified multi-row Rust "
                          "serving path; unset (0) keeps the serialized path. "
                          "Any refusal falls back to serial.",
+    "REBAR_LME_POOL": "LME benchmark worker pool mode: reuse (default) keeps "
+                      "worker interpreters across cases; spawn or forkserver "
+                      "select strict per-case isolation.",
+    "REBAR_LME_SINGLE_DATE": "1 (default) runs the LME tool server against "
+                             "one base date per case; 0 restores a server "
+                             "restart per session date.",
     "REBAR_DECODER_MAX_TEXT": "Bytes of request the decoder will accept. Unset "
                               "is 120, which is what the served tier offers: a "
                               "request longer than the model's window is not "
