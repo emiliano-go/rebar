@@ -369,3 +369,12 @@ Cycle 33: design refinement for the integer-dot larger test (finding 33): the cy
 Cycle 34: pre-analyzed failure modes for the integer-dot direction (finding 34): no-L2-effect, Amdahl ceiling (1.2-1.5x e2e if matvec is 60-75% of the step), activation-quantization KL, zero-point bias, tail waste, thread CPU efficiency, quality gate - each with a detector and threshold.
 
 Cycle 35: ranked the integer-dot outcomes by decision value (finding 35). e2e gain and battery dominate; even a perfect kernel is 1.2-1.5x e2e if matvec is 60-75% of the step, below the 5.5x reachable in the serving loop (18). Portfolio: serving-first, integer-dot as a multiplier only if the battery clears.
+
+
+---
+
+# Cycle 36
+
+- `mixed_packer.py` still does not terminate on a small run (10 req/s, 4 s horizon, 3 policies; timeout 45 s, exit 124). This is a closed dead end for the *simulator*, not for the mechanism: the row-mixing evidence remains the real serving counters (353 rows/s at cap 64 vs 6,333 rows/s in the kernel), and the simulator is no longer cited for any number.
+- Serving-first (18) status unchanged: the largest measured gap in the program; waiting on the instrumented real loop from 5213eb29.
+- Integer-dot stays a multiplier pending 2153ca56's larger test.
