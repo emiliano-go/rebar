@@ -1,0 +1,76 @@
+{
+ "dense_cos": [
+  {
+   "seed": 0,
+   "bpb": 3.2829,
+   "bpb2": null
+  },
+  {
+   "seed": 1,
+   "bpb": 3.2746,
+   "bpb2": null
+  },
+  {
+   "seed": 2,
+   "bpb": 3.2759,
+   "bpb2": null
+  },
+  {
+   "seed": 3,
+   "bpb": 3.2731,
+   "bpb2": null
+  },
+  {
+   "seed": 4,
+   "bpb": 3.2812,
+   "bpb2": null
+  },
+  {
+   "seed": 5,
+   "bpb": 3.3116,
+   "bpb2": null
+  },
+  {
+   "seed": 6,
+   "bpb": 3.2953,
+   "bpb2": null
+  }
+ ],
+ "dense_cos_seq": [
+  {
+   "seed": 0,
+   "bpb": 3.4317,
+   "bpb2": null
+  },
+  {
+   "seed": 1,
+   "bpb": 3.4083,
+   "bpb2": null
+  },
+  {
+   "seed": 2,
+   "bpb": 3.3373,
+   "bpb2": null
+  },
+  {
+   "seed": 3,
+   "bpb": 3.3795,
+   "bpb2": null
+  },
+  {
+   "seed": 4,
+   "bpb": 3.4025,
+   "bpb2": null
+  },
+  {
+   "seed": 5,
+   "bpb": 3.4209,
+   "bpb2": null
+  },
+  {
+   "seed": 6,
+   "bpb": 3.4042,
+   "bpb2": null
+  }
+ ]
+}

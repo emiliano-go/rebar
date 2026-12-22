@@ -1,0 +1,72 @@
+{
+ "arms": {
+  "dense": [
+   {
+    "seed": 0,
+    "bpb": 3.5184,
+    "bpb2": null
+   },
+   {
+    "seed": 1,
+    "bpb": 3.5178,
+    "bpb2": null
+   },
+   {
+    "seed": 2,
+    "bpb": 3.556,
+    "bpb2": null
+   },
+   {
+    "seed": 3,
+    "bpb": 3.4797,
+    "bpb2": null
+   },
+   {
+    "seed": 4,
+    "bpb": 3.5943,
+    "bpb2": null
+   }
+  ],
+  "mtp_hier_g": [
+   {
+    "seed": 0,
+    "bpb": 3.3899,
+    "bpb2": 4.4242
+   },
+   {
+    "seed": 1,
+    "bpb": 3.4032,
+    "bpb2": 4.4538
+   },
+   {
+    "seed": 2,
+    "bpb": 3.458,
+    "bpb2": 4.4546
+   },
+   {
+    "seed": 3,
+    "bpb": 3.4354,
+    "bpb2": 4.4553
+   },
+   {
+    "seed": 4,
+    "bpb": 3.4481,
+    "bpb2": 4.4204
+   }
+  ]
+ },
+ "summary": {
+  "dense": {
+   "mean": 3.5332,
+   "spread": 0.1146,
+   "delta_vs_dense": 0.0,
+   "verdict": "UNRESOLVED"
+  },
+  "mtp_hier_g": {
+   "mean": 3.4269,
+   "spread": 0.0681,
+   "delta_vs_dense": -0.1063,
+   "verdict": "KEEP"
+  }
+ }
+}

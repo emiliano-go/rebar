@@ -12,7 +12,6 @@ Every gate is a property of the organ as a policy, not a benchmark number:
   ablating the decisive weight flips the decision while the others do not,
 * an owner's settings never leak into another owner's decision and the
   module keeps no state between calls,
-* the tool gate withholds only calls when no provided function fits,
 * the module reads no gold label: neither the API nor the source names one.
 
 Run:
@@ -243,30 +242,6 @@ gate("the source never reads a gold field",
      "answer_session_ids" not in source
      and '["gold"]' not in source and "get(\"gold\")" not in source
      and "gold" not in inspect.getsource(O.decide_answer))
-
-# ------------------------------------------------------------- tool veto
-CONVERT = {
-    "name": "currency_converter",
-    "description": "Convert an amount of money from one currency to another.",
-    "parameters": {"type": "object", "properties": {
-        "amount": {"type": "number", "description": "the amount to convert"},
-        "from_currency": {"type": "string", "description": "source currency"},
-        "to_currency": {"type": "string", "description": "target currency"}},
-        "required": ["amount", "from_currency", "to_currency"]},
-}
-good_call = [{"currency_converter": {"amount": 100,
-                                     "from_currency": "USD",
-                                     "to_currency": "EUR"}}]
-no_call = O.decide_tools("Convert 100 USD to EUR", [CONVERT], [], settings=SETTINGS)
-gate("no proposed call is not a veto", no_call.veto is False)
-good = O.decide_tools("Convert 100 USD to EUR", [CONVERT], good_call,
-                      settings=SETTINGS)
-bad = O.decide_tools("What is the weather in Paris tomorrow?", [CONVERT],
-                     good_call, settings=SETTINGS)
-gate("a fitting function keeps its call", good.veto is False, good.trace())
-gate("a call no provided function fits is vetoed", bad.veto is True,
-     bad.trace())
-
 
 # ------------------------------------------------------------- consumer wiring
 # The consumer is the product boundary: the organ must be able to withhold an

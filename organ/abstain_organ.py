@@ -37,10 +37,6 @@ from dataclasses import dataclass, field
 #: Opt-in flag. Any of the truthy words enables the organ.
 ENV = "REBAR_ABSTAIN_ORGAN"
 TRUTHY = ("1", "on", "yes", "true", "veto")
-#: Separate opt-in for the tool-call gate.  The answer veto and the tool veto
-#: are different decisions with different measured costs, so deploying one
-#: never silently deploys the other.
-TOOLS_ENV = "REBAR_ABSTAIN_ORGAN_TOOLS"
 #: Debug dump directory (one <pid>.jsonl per process).
 DEBUG_ENV = "REBAR_ABSTAIN_ORGAN_DEBUG"
 
@@ -206,12 +202,6 @@ def settings_for(owner, table=None):
 
 def enabled(environ=None):
     return ((environ or os.environ).get(ENV) or "").strip().lower() in TRUTHY
-
-
-def tools_enabled(environ=None):
-    """The tool-call gate is a second opt-in (``REBAR_ABSTAIN_ORGAN_TOOLS``)."""
-    env = environ or os.environ
-    return enabled(env) and (env.get(TOOLS_ENV) or "").strip().lower() in TRUTHY
 
 
 # ---------------------------------------------------------------- decisions
@@ -535,73 +525,6 @@ def decide_answer(question, answer, evidence_texts=(), archive_has=None,
     best = max(contributions.items(), key=lambda kv: (kv[1], kv[0]))[0]
     return Decision(True, score, REASONS.get(best, best), features,
                     contributions)
-
-
-# ---------------------------------------------------------------- tool veto
-#: A tool call is vetoed below this relevance; fixed like THRESHOLD.
-#: Calibrated on the synthetic relevance set in the gate suite: a clearly
-#: fitting function scores >= 0.22, an unrelated one 0.00, so 0.12 withholds
-#: only calls with essentially no lexical or argument support.  Measured on
-#: BFCL it is deliberately conservative - see the finding report.
-TOOL_THRESHOLD = 0.12
-TOOL_WEIGHTS = {"name": 0.40, "desc": 0.25, "param": 0.20, "args": 0.15}
-
-
-def function_relevance(question, spec, calls=()):
-    """How well a provided function fits the request (0..1), fixed weights."""
-    q = set(content(question))
-    if not q:
-        return 0.0
-    name = set(content(str(spec.get("name") or "").replace("_", " ")))
-    desc = set(content(spec.get("description") or ""))
-    params = spec.get("parameters") or {}
-    props = params.get("properties") or {}
-    param_words = set()
-    for key, value in props.items():
-        param_words.add(stem(str(key).lower()))
-        if isinstance(value, dict):
-            param_words |= set(content(value.get("description") or ""))
-    name_hit = len(q & name) / max(1, len(name))
-    desc_hit = len(q & desc) / max(1, len(desc))
-    param_hit = len(q & param_words) / max(1, len(param_words))
-    called = [c for c in calls or [] if spec.get("name") in c]
-    arg_hit = 0.0
-    if called:
-        values = []
-        for call in called:
-            for value in (call.get(spec.get("name")) or {}).values():
-                values += content(value if isinstance(value, str) else str(value))
-        if values:
-            qt = set(tokens(question))
-            arg_hit = sum(1 for v in values if v in qt) / len(values)
-    return (TOOL_WEIGHTS["name"] * name_hit + TOOL_WEIGHTS["desc"] * desc_hit
-            + TOOL_WEIGHTS["param"] * param_hit + TOOL_WEIGHTS["args"] * arg_hit)
-
-
-def decide_tools(question, functions, calls=(), owner=None, settings=None):
-    """Veto proposed calls when no provided function fits the request.
-
-    It only withholds calls: an empty proposal is allowed unchanged, and a
-    function above the frozen relevance threshold keeps every call made to it.
-    """
-    cfg = settings or DEFAULT_SETTINGS
-    if not cfg.enabled or not calls:
-        return ALLOW
-    specs = [f for f in functions or [] if isinstance(f, dict)]
-    if not specs:
-        return ALLOW
-    scores = {str(s.get("name")): function_relevance(question, s, calls)
-              for s in specs}
-    best_name, best = max(scores.items(), key=lambda kv: kv[1])
-    called = {name for call in calls for name in call}
-    kept = {n: v for n, v in scores.items() if n in called}
-    if kept and max(kept.values()) >= TOOL_THRESHOLD:
-        return Decision(False, max(kept.values()), "", {"best": best}, {},
-                        best_name)
-    return Decision(True, best, "no provided function fits the request",
-                    {"best": round(best, 4),
-                     "called_best": round(max(kept.values()), 4) if kept else 0.0},
-                    {}, best_name)
 
 
 # ---------------------------------------------------------------- debug

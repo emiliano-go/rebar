@@ -1,0 +1,92 @@
+{
+ "arms": {
+  "dense": [
+   {
+    "seed": 0,
+    "bpb": 3.849,
+    "bpb2": null
+   },
+   {
+    "seed": 1,
+    "bpb": 3.7925,
+    "bpb2": null
+   },
+   {
+    "seed": 2,
+    "bpb": 3.8553,
+    "bpb2": null
+   },
+   {
+    "seed": 3,
+    "bpb": 3.7371,
+    "bpb2": null
+   },
+   {
+    "seed": 4,
+    "bpb": 3.8158,
+    "bpb2": null
+   },
+   {
+    "seed": 5,
+    "bpb": 3.897,
+    "bpb2": null
+   },
+   {
+    "seed": 6,
+    "bpb": 3.9256,
+    "bpb2": null
+   }
+  ],
+  "dense_cos": [
+   {
+    "seed": 0,
+    "bpb": 3.4129,
+    "bpb2": null
+   },
+   {
+    "seed": 1,
+    "bpb": 3.4317,
+    "bpb2": null
+   },
+   {
+    "seed": 2,
+    "bpb": 3.4049,
+    "bpb2": null
+   },
+   {
+    "seed": 3,
+    "bpb": 3.4386,
+    "bpb2": null
+   },
+   {
+    "seed": 4,
+    "bpb": 3.4623,
+    "bpb2": null
+   },
+   {
+    "seed": 5,
+    "bpb": 3.4592,
+    "bpb2": null
+   },
+   {
+    "seed": 6,
+    "bpb": 3.4741,
+    "bpb2": null
+   }
+  ]
+ },
+ "summary": {
+  "dense": {
+   "mean": 3.8389,
+   "spread": 0.1885,
+   "delta_vs_dense": 0.0,
+   "verdict": "UNRESOLVED"
+  },
+  "dense_cos": {
+   "mean": 3.4405,
+   "spread": 0.0692,
+   "delta_vs_dense": -0.3984,
+   "verdict": "KEEP"
+  }
+ }
+}

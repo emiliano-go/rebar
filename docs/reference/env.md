@@ -10,7 +10,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 |---|---|---|---|
 | `REBAR_ABSTAIN_ORGAN` | `-` | `tool_system/bfcl_official.py` | 1 opts into the frozen deterministic abstention veto organ on consumer answers (can only withhold, never rewrite). |
 | `REBAR_ABSTAIN_ORGAN_DEBUG` | `-` | `organ/abstain_organ.py` | Directory for JSONL debug dumps from the frozen abstention organ. |
-| `REBAR_ABSTAIN_ORGAN_TOOLS` | `-` | `organ/abstain_organ.py` | 1 opts into the frozen abstention tool-call gate (measured harmful for simple BFCL; leave off). |
 | `REBAR_ACL` | `-` | `tool_system/prefilter_bench.py` | Space/record ACL mode: `enforce` (default) prefilters reads and enforces per-record writes; `compat` keeps legacy post-filtering; `off` disables the ACL layer. |
 | `REBAR_ADMIN_USERS` | `-` | `tool_system/api_core.py` | Comma-separated users allowed to configure MCP servers from the dashboard. Unset grants no operator in a multi-user deployment; only the single-user local install keeps REBAR_CHAT_USER, its workspace owner, as the operator. |
 | `REBAR_ALLOWED_ORIGINS` | `-` | `tool_system/server_mode.py` | Comma-separated exact browser origins allowed to read this API in server mode (scheme, host and port only). Ignored in local mode, which allows loopback only; wildcards are refused. |
@@ -107,7 +106,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_ENGRAM_ENABLE` | `-` | `organ/consumer/engram_sidecar.py` | 1 lets the document-retrieval engram sidecar influence a ranking; unset leaves document scoring to BM25 and the other channels. |
 | `REBAR_ENTERPRISE_BENCH_ROOT` | `/tmp/ent_bench` | `tool_system/enterprise_bench.py` | Directory enterprise_bench.py uses for its isolated seeded benchmark workspace (default /tmp/ent_bench). |
 | `REBAR_ENTRY` | `-` | `tool_system/codegate.py` | `app.main:app` style entry point named in the code gate's usage text for its level four run; no code in this repository reads it, so setting it changes nothing. |
-| `REBAR_EVENT_PROFILE` | `-` | `tool_system/docs_env.py` | `1` lets the Rust event organ's stance claims join the preference profile; unset keeps the in-process profile alone. Off by default: the extra items measured worse on LongMemEval preference questions. |
 | `REBAR_EXACT_ARITH` | `1` | `tools/calculator_cmd.py` | 1 (the default) checks every arithmetic answer with a second, exact rational evaluation and prints a terminating exact value instead of decimal noise; 0 keeps the decimal display only. |
 | `REBAR_EXPANSIONS_FILE` | `-` | `tool_system/docs_env.py` | Path to expansions.json (default tool_system/expansions.json). |
 | `REBAR_FACTS_CHAIN` | `1` | `tools/routines_answers.py` | 1 (the default) walks possessive relation chains over the facts store ("Solar's provider's provider"), capped at four hops; 0 answers the flat first match only. |
@@ -259,7 +257,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_ORGAN_JOIN_CACHE_ENTRIES` | `-` | `core_py/harness_caps.py` | Join results the Rust organ's join cache holds; default 64. |
 | `REBAR_ORGAN_MODEL_FUSION` | `-` | `organ/fusion.py` | Organ-model fusion modes, a comma list of `route`, `score`, `veto`, `budget`, `spans` and `consistency` (`all` turns every mode on, `default` is the shipped set, `-name` removes one). Unset runs the shipped default (`spans`); `off` is the explicit opt-out; see `organ/fusion.py` for what each mode crosses and what it measured. |
 | `REBAR_ORGAN_MODEL_FUSION_TOPK` | `6` | `organ/fusion.py` | Templates the `route` fusion mode keeps from the organ's ranking; default 6. A grammar is a union, so a narrow value is what actually removes a template. |
-| `REBAR_ORGAN_RS` | `-` | `organ/consumer/rust_organ.py` | `1` wires the Rust organ into the Python consumer: ingest and retrieval serve from the Rust daemon, with abstention (never a Python index) on failure. |
+| `REBAR_ORGAN_RS` | `-` | `organ/consumer/ingest.py` | Wires the Rust organ into the Python consumer: ingest and retrieval serve from the Rust daemon, with abstention (never a Python index) on failure. Unset is on when the organ binary exists; `0` opts out (ingest then refuses, having no Python index) and `1` forces it on. |
 | `REBAR_ORGAN_RS_ARCHIVE` | `TMP + "/organ"` | `model/ingest_test.py` | Rust organ archive directory. Unset uses `~/.local/share/rebar/organ`. |
 | `REBAR_ORGAN_RS_BIN` | `-` | `organ/consumer/consumer_text.py` | Path to the rebar-organ binary, when it is not in `organ-rs/target/release`. |
 | `REBAR_ORGAN_SEARCH_CACHE_ENTRIES` | `-` | `core_py/harness_caps.py` | Searches the Rust organ's search cache holds; default 16. |
@@ -332,7 +330,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_SERVER_MODE` | `-` | `tool_system/server_mode.py` | Deployment profile: `local` (default) is one workspace on loopback; `server` enables organisation-server behaviour (public discovery, exact browser origins, join policy and deployment quotas). Aliases such as org-server or multi-tenant are accepted. |
 | `REBAR_SERVER_NAME` | `-` | `tool_system/server_mode.py` | Human name in discovery; overrides the name stored in the identity file without rewriting it. |
 | `REBAR_SERVER_URL` | `-` | `tool_system/server_mode.py` | Public base URL of this server, advertised in discovery and allowed as a browser origin. |
-| `REBAR_SERVE_BATCH` | `0` | `organ/decoder_decode.py` | 1 lets decode_many use the unified multi-row Rust serving path; unset (0) keeps the serialized path. Any refusal falls back to serial. |
+| `REBAR_SERVE_BATCH` | `1` | `organ/decoder_decode.py` | 1 (the default) lets decode_many use the unified multi-row Rust serving path; 0 keeps the serialized path. Any refusal falls back to serial. |
 | `REBAR_SERVING_CACHE_BYTES` | `-` | `core_py/harness_caps.py` | Shared byte ceiling for the retrieval caches: their individual budgets are scaled down proportionally when their sum exceeds it. Unset or `auto` follows the machine (128 MiB, or 256 MiB at 16 GiB RAM). |
 | `REBAR_SESSION_COOKIE_SECURE` | `-` | `tool_system/identity.py` | 1 adds Secure to the session cookie; set it when the dashboard is served over https. |
 | `REBAR_SESSION_MAX_SESSIONS` | `-` | `core_py/harness_caps.py` | Conversations kept in the session store before the oldest is evicted; default 512. |
@@ -421,4 +419,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-412 variables.
+410 variables.

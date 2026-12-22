@@ -233,9 +233,9 @@ ENV_MEANING = {
     "REBAR_RS_F16": "Rust loader precision switch, read once at load time; it "
                     "is part of the model cache identity, so changing it "
                     "reloads the model instead of reusing the old handle.",
-    "REBAR_SERVE_BATCH": "1 lets decode_many use the unified multi-row Rust "
-                         "serving path; unset (0) keeps the serialized path. "
-                         "Any refusal falls back to serial.",
+    "REBAR_SERVE_BATCH": "1 (the default) lets decode_many use the unified "
+                         "multi-row Rust serving path; 0 keeps the serialized "
+                         "path. Any refusal falls back to serial.",
     "REBAR_PTRMEM": "1 enables the opt-in pointer-copy memory prior in the "
                     "LME/BFCL harnesses; unset keeps it off. The measured "
                     "LME/BFCL wiring did not transfer (see "
@@ -345,14 +345,12 @@ ENV_MEANING = {
                                 "evidence is still truncated (default 40).",
     "REBAR_CONSUMER_PLAN_MAX_LOOKUPS": "Most subquery retrievals one plan "
                                        "execution may spend (default 32).",
-    "REBAR_ORGAN_RS": "`1` wires the Rust organ into the Python consumer: "
-                      "ingest and retrieval serve from the Rust daemon, "
-                      "with abstention (never a Python index) on failure.",
-    "REBAR_EVENT_PROFILE": "`1` lets the Rust event organ's stance claims "
-                           "join the preference profile; unset keeps the "
-                           "in-process profile alone. Off by default: the "
-                           "extra items measured worse on LongMemEval "
-                           "preference questions.",
+    "REBAR_ORGAN_RS": "Wires the Rust organ into the Python consumer: ingest "
+                      "and retrieval serve from the Rust daemon, with "
+                      "abstention (never a Python index) on failure. Unset is "
+                      "on when the organ binary exists; `0` opts out (ingest "
+                      "then refuses, having no Python index) and `1` forces "
+                      "it on.",
     "REBAR_STATE_KEYS": "`0` disables the state-key repair in ranked_spans "
                         "(a state question's latest-valid mention is placed "
                         "first and the replaced ones are dropped); unset keeps "
@@ -825,7 +823,6 @@ ENV_MEANING = {
     "REBAR_MULTIVIEW_TRACE": "Optional JSONL path where the multi-view generator appends each question's candidate pool and selection reason.",
     "REBAR_ABSTAIN_ORGAN": "1 opts into the frozen deterministic abstention veto organ on consumer answers (can only withhold, never rewrite).",
     "REBAR_ABSTAIN_ORGAN_DEBUG": "Directory for JSONL debug dumps from the frozen abstention organ.",
-    "REBAR_ABSTAIN_ORGAN_TOOLS": "1 opts into the frozen abstention tool-call gate (measured harmful for simple BFCL; leave off).",
     "REBAR_AUDIT_LOG": "Scratch JSONL path used by the evaluation audit recorder; unset disables audit logging.",
     "REBAR_AUDIT_ANCHOR_HOOK": "module:function external WORM/anchor sink that "
                               "receives each organisation audit checkpoint.",
