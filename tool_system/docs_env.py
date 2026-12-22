@@ -79,6 +79,13 @@ ENV_MEANING = {
                           "routing/splitting; default 1 peels repeated "
                           "greetings, apologies, time-pressure filler and "
                           "thanks while leaving the middle untouched.",
+    "REBAR_PAYLOAD": "0 disables front-door payload detachment "
+                     "(core_py/payload.py): routing and the repair arm read "
+                     "the request as written instead of a short view with "
+                     "pasted articles, traces, diffs and code blocks replaced "
+                     "by placeholders. Default 1 keeps the paste out of the "
+                     "router/decoder view while every tool still receives it "
+                     "whole through turn_payload().",
     "REBAR_GRAMMAR_DFA": "1 (the default) uses the shared determinized "
                          "ByteDFA instead of the per-decode canonical NFA; 0 "
                          "keeps the NFA. Tail mode always uses the DFA.",

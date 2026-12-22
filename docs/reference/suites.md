@@ -231,6 +231,8 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/pair_join_test.py` | changed since it was recorded: PAIR-JOIN-TEST-DONE 8/11 gates pass | The stage-2 knowledge-join gates. |
 | `tool_system/paraphrase_battery.py` | 138/170 recall at tier 0 with precision 18/18, and 153/170 at tier 1 with the same precision; a score is quoted with its tier because the engine and the repairer are different instruments (recorded before digests were kept) | The paraphrase battery: the fixed target for the intent fallback decoder. |
 | `tool_system/path_policy_test.py` | not recorded | A path-bearing capability needs a root, and the root is resolved safely. |
+| `tool_system/payload_route_test.py` | not recorded | Payload detachment at the routing front door: a paste never moves the route. |
+| `tool_system/payload_test.py` | not recorded | Front-door payload detachment: typed slots, short routing view, no loss. |
 | `tool_system/pdf_cap_test.py` | not recorded | PDF text is capped while pdftotext runs, not after it has finished. |
 | `tool_system/personal_statement_test.py` | changed since it was recorded: STATEMENT-OK | A thing stated plainly is kept, and a sentence never leaves for the web. |
 | `tool_system/phase2_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): phase2: 16 passed, 0 failed | Phase 2 gates: precompiled routing, the decode cache, warm start, rotation. |
@@ -444,7 +446,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-429 files: 18 clean, 0 not clean, 0 skipped, 190 changed since recorded, 161 never recorded, 60 recorded by the sibling package.
+431 files: 18 clean, 0 not clean, 0 skipped, 190 changed since recorded, 163 never recorded, 60 recorded by the sibling package.
 
 4 of the 18 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

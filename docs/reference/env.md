@@ -266,6 +266,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_ORG_SECRET_KMS` | `-` | `rebar_mcp_server/org_secrets.py` | module:function KMS/HSM hook returning the 32-byte organisation-secrets key; used when REBAR_ORG_SECRET_KEY is unset. |
 | `REBAR_PAIRS` | `-` | `tool_system/pair_scorer.py` | 1 enables the disjoint facts stage; without a checkpoint it is inert. |
 | `REBAR_PAIRS_CKPT` | `/data/ornith-byte/rebar8_pairs.pt` | `tool_system/pair_scorer.py` | Checkpoint the disjoint facts stage loads. |
+| `REBAR_PAYLOAD` | `1` | `core_py/payload.py` | 0 disables front-door payload detachment (core_py/payload.py): routing and the repair arm read the request as written instead of a short view with pasted articles, traces, diffs and code blocks replaced by placeholders. Default 1 keeps the paste out of the router/decoder view while every tool still receives it whole through turn_payload(). |
 | `REBAR_PLAN_STATE` | `1` | `organ/consumer/consumer_plan_exec.py` | 1 enables the hierarchical editable plan-state mirror for consumer plan execution (default 1). |
 | `REBAR_PLAN_TRACE` | `-` | `organ/consumer/consumer_plan_exec.py` | Directory that receives one JSONL per process with each plan outcome (planned, ops, verifier reasons, budget); unset writes nothing. |
 | `REBAR_POLICY` | `-` | `tool_system/api_core.py` | `module:factory` naming an access policy to import and call. |
@@ -419,4 +420,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-410 variables.
+411 variables.
