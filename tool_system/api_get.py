@@ -73,6 +73,8 @@ class GetRoutes:
                 return
         if path in ("/v1/rebar/capabilities", "/v1/rebar/capabilities/"):
             return self._cq_capabilities_get()
+        if path in ("/v1/rebar/ocr/status", "/v1/rebar/ocr/status/"):
+            return self._cq_ocr_status_get()
         out = self._get_ui(path)
         if out is not _UNHANDLED:
             return out

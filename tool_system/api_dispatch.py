@@ -61,6 +61,7 @@ class DispatchRoutes:
                         "/v1/rebar/rerank", "/v1/rebar/rerank/",
                         "/v1/rebar/route-tool", "/v1/rebar/route-tool/",
                         "/v1/rebar/vision", "/v1/rebar/vision/",
+                        "/v1/rebar/ocr/train", "/v1/rebar/ocr/train/",
                         "/v1/rebar/reconcile", "/v1/rebar/reconcile/",
                         "/v1/rebar/enroll", "/v1/rebar/enroll/",
                         "/v1/rebar/auth/sessions/revoke",
@@ -167,6 +168,8 @@ class DispatchRoutes:
             return self._cq_route_tool_post()
         if path in ("/v1/rebar/vision", "/v1/rebar/vision/"):
             return self._cq_vision_post()
+        if path in ("/v1/rebar/ocr/train", "/v1/rebar/ocr/train/"):
+            return self._cq_ocr_train_post()
         return _UNHANDLED
 
     def _dispatch_identity(self, path, org_route):

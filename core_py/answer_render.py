@@ -26,6 +26,7 @@ requests a deterministic path cannot finish. Its client contract is:
 * Nothing in this module executes an offer: a chip is data until the person
   acts on it.
 """
+import os
 import re
 from dataclasses import dataclass
 
@@ -604,8 +605,8 @@ def handoff_chip(question, evidence=(), answer="", reason="",
         return None
     return Chip(
         label=label, send=prompt, kind="handoff",
-        detail="Sends your question and the selected evidence to a "
-               "generative model - nothing runs until you click.")
+        detail="Sends your question and evidence to a model — "
+               "nothing runs until you click.")
 
 
 def _context(result, question, sources):
@@ -717,7 +718,7 @@ def render_card(card):
         out.append("**Sources**")
         for src in card.sources:
             out.append("- " + src.markdown())
-    if card.next:
+    if card.next and os.environ.get("REBAR_CARD_TEXT_CHIPS", "").strip().lower() in ("1", "true", "yes", "on"):
         out.append("**Next:** " + " \u00b7 ".join(
             "`%s`" % chip.label for chip in card.next))
     return "\n\n".join(out).strip()

@@ -768,7 +768,12 @@ def _prepare_ocr_image(image: ImagePayload, target_path: str) -> Optional[str]:
     return None
 
 
-def extract_ocr(image: ImagePayload, lang: str = "eng") -> OcrResult:
+def extract_ocr(
+    image: ImagePayload,
+    lang: str = "eng",
+    user: str = "default",
+    apply_personal: bool = True,
+) -> OcrResult:
     """Run local Tesseract OCR in TSV mode to get lines, bboxes, and confidences."""
     t0 = time.perf_counter()
     tess = _tesseract_bin()
@@ -880,6 +885,12 @@ def extract_ocr(image: ImagePayload, lang: str = "eng") -> OcrResult:
             )
 
         lines = _contextual_ocr_correct(lines)
+        if apply_personal:
+            try:
+                from organ.ocr_self_train import apply_personal_ocr_model
+                lines = apply_personal_ocr_model(lines, user=user)
+            except Exception:
+                pass
         full_text = "\n".join(ln.text for ln in lines)
         word_count = sum(ln.word_count for ln in lines)
         mean_conf = (sum(all_confs) / len(all_confs)) if all_confs else 0.0
@@ -2692,11 +2703,12 @@ def analyze_image(
     include_embedding: bool = False,
     ctl: Any = None,
     cq_backend: Any = None,
+    user: str = "default",
 ) -> Dict[str, Any]:
     """Full grounded visual organ analysis pipeline for one image."""
     t0 = time.perf_counter()
     image = load_image_input(source)
-    ocr = extract_ocr(image, lang=lang)
+    ocr = extract_ocr(image, lang=lang, user=user)
     classification = classify_image(image, ocr, labels=labels, cq_backend=cq_backend)
     embedding_vec: Optional[List[float]] = None
     embedding_backend = "structural_64d"

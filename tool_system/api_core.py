@@ -746,7 +746,7 @@ def _render_core(r):
         return _render_b23(r, st)
     if  st == "done" and r.get("tool") == "web":
         return _render_b24(r, st)
-    if  st == "done" and r.get("tool") in ("summarize", "clock", "explain", "cq_semantic") and isinstance(r.get("value"), str) and r["value"].strip():
+    if  st == "done" and r.get("tool") in ("summarize", "clock", "explain", "cq_semantic", "research") and isinstance(r.get("value"), str) and r["value"].strip():
         return r["value"]
     if  st == "done":
         _out = _render_done(r, st)
