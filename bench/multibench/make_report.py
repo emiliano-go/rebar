@@ -121,6 +121,15 @@ def main():
                     pct(sq.get("full", {}).get("impossible", {}).get("precision_none")),
                     pct(sq.get("span", {}).get("answerable", {}).get("answerable_recall")),
                     pct(sq.get("full", {}).get("answerable", {}).get("answerable_recall"))))
+    # The official v2 aggregate scores an impossible question's no-answer
+    # prediction as correct EM/F1, so it is not the answerable-only mean and
+    # is reported on its own row.
+    _off = lambda mode: sq.get(mode, {}).get("official", {})
+    lines.append("| 1 Grounded QA | SQuAD v2 dev 1k official aggregate (span / full) | EM %s / %s, F1 %s / %s | no-answer correct %s / %s |"
+                 % (pct(_off("span").get("em")), pct(_off("full").get("em")),
+                    pct(_off("span").get("f1")), pct(_off("full").get("f1")),
+                    pct(sq.get("span", {}).get("impossible", {}).get("precision_none")),
+                    pct(sq.get("full", {}).get("impossible", {}).get("precision_none"))))
     fs = (qa.get("faitheval") or {}).get("slices", {})
     fi = fs.get("inconsistent", {}).get("modes", {}).get("span", {}).get("metrics", {})
     fu = fs.get("unanswerable", {}).get("modes", {}).get("span", {}).get("metrics", {})

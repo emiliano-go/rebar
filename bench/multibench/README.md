@@ -71,3 +71,12 @@ export BFCL_OFFICIAL_JSON=/data/agent-work/tmp/multibench-results/bfcl_official.
 Every runner records latency (p50/p95), peak RSS where its process can observe
 it, and the exact slice/protocol. Result JSON is the evidence; the markdown
 report is assembled from it and from `baselines_online.json`.
+
+`run_qa.py` is reproducible by construction: it re-executes itself with
+`PYTHONHASHSEED=0` (set iteration order in the consumer must not move a span),
+records the REBAR commit and the environment that changes behaviour, and
+writes every per-item row - not a 20-row sample. It reports the official
+SQuAD v2 aggregate (an impossible question's no-answer prediction counts as
+correct EM/F1) on its own row, beside the answerable-only EM/F1, no-answer
+score and P-none. `--limit N` is for development runs; every reported number
+uses the prepared slices with no limit.

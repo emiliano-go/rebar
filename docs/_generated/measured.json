@@ -1,6 +1,6 @@
 {
- "interpreter": "/usr/bin/python3",
- "recorded": "21/12/26",
+ "interpreter": "/usr/bin/python",
+ "recorded": "22/12/26",
  "suites": {
   "access_test": {
    "file": "tool_system/access_test.py",
@@ -4216,26 +4216,65 @@
    "sha256": "feae9e7a2720365f9a09f293bb3d4f9ee22a363c5003efd697598991936f4c6b",
    "status": "pass"
   },
+  "qa_aggregate_test": {
+   "file": "tool_system/qa_aggregate_test.py",
+   "imports": {
+    "tool_system/qa_aggregate_test.py": "83b30c9767321dae2f4fbaf1559e963766586e05b4d77564df3f3ee2440ae10d"
+   },
+   "rc": 0,
+   "recorded": "22/12/26",
+   "result": "QA-AGGREGATE-OK (0 failed)",
+   "sha256": "83b30c9767321dae2f4fbaf1559e963766586e05b4d77564df3f3ee2440ae10d",
+   "status": "pass"
+  },
+  "qa_bench_test": {
+   "file": "tool_system/qa_bench_test.py",
+   "imports": {
+    "tool_system/lme_judge.py": "b7b7f20f70d46670ccca8f5371e0f4959374095aa43482a4e83394852633e157",
+    "tool_system/lme_report.py": "0dc373b1dfeacb4b0ea2de2a6b0f7a443f2294fe14cae1fb715f3265d685e241",
+    "tool_system/longmemeval_run.py": "ac7d8e7ab91515501b5822d28df4b88762d26d9ea20f9d58f159f38288175d2d",
+    "tool_system/qa_bench.py": "c5eab11051d188107eae1fcc888de8348fe00502071d65eaa744c9cb2caf6e79",
+    "tool_system/qa_bench_test.py": "f5861c71404016b39469641db94a33554fc39dd147355005639ddd115f53cdea"
+   },
+   "rc": 0,
+   "recorded": "22/12/26",
+   "result": "QA-BENCH-TEST-DONE 55 pass, 0 fail",
+   "sha256": "f5861c71404016b39469641db94a33554fc39dd147355005639ddd115f53cdea",
+   "status": "pass"
+  },
   "qa_memory_test": {
    "file": "tool_system/qa_memory_test.py",
    "imports": {
-    "tool_system/qa_memory_test.py": "2e001e148f035a42bafea56502f3af004c8b6ad7108beb94893960e84d0707a7"
+    "tool_system/qa_memory_test.py": "dd805c63c3bc608df2a76c8f5ac7c83c825be0ab58e19dade6058405c6376c33"
    },
    "rc": 0,
-   "recorded": "16/12/26",
+   "recorded": "22/12/26",
    "result": "QA-MEMORY-OK",
-   "sha256": "2e001e148f035a42bafea56502f3af004c8b6ad7108beb94893960e84d0707a7",
+   "sha256": "dd805c63c3bc608df2a76c8f5ac7c83c825be0ab58e19dade6058405c6376c33",
+   "status": "pass"
+  },
+  "qa_route_test": {
+   "file": "tool_system/qa_route_test.py",
+   "imports": {
+    "model/consumer_text.py": "e3a978d03351ec2a0193b6dc6a2d5dfdd3eca9462f8a3d21bc4c16def1f1e829",
+    "organ/consumer/consumer_text.py": "e6087b3e4d46eeb769518a125fd9743e0cbf4cd3fe85bee50b627907f0472a23",
+    "tool_system/qa_route_test.py": "9f9c8dba6f370ae15740c974da926042d3b0e4cab2fb72f6d83d029e6602756b"
+   },
+   "rc": 0,
+   "recorded": "22/12/26",
+   "result": "QA-ROUTE-OK",
+   "sha256": "9f9c8dba6f370ae15740c974da926042d3b0e4cab2fb72f6d83d029e6602756b",
    "status": "pass"
   },
   "qa_span_test": {
    "file": "tool_system/qa_span_test.py",
    "imports": {
-    "tool_system/qa_span_test.py": "4c1e6126690eaed85ad8c2c304048c609a55d3b0fb439ed5c6d66b8ae8df30fb"
+    "tool_system/qa_span_test.py": "e6ce67cfde28c5ab15cdc13f3f668393ad0955266f9dc8a96411312a6c315b85"
    },
    "rc": 0,
-   "recorded": "16/12/26",
+   "recorded": "22/12/26",
    "result": "QA-SPAN-OK",
-   "sha256": "4c1e6126690eaed85ad8c2c304048c609a55d3b0fb439ed5c6d66b8ae8df30fb",
+   "sha256": "e6ce67cfde28c5ab15cdc13f3f668393ad0955266f9dc8a96411312a6c315b85",
    "status": "pass"
   },
   "reach_curve_test": {
