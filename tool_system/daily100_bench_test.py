@@ -299,6 +299,29 @@ def test_scoring_answer_and_refusal():
          row["abstained"] and row["abstain_correct"] is False)
 
 
+def test_ask_and_empty_count_as_abstention():
+    gate("ask is an abstention",
+         B.abstained({"status": "ask", "question": "which one?"}))
+    gate("empty done is an abstention", B.abstained({"status": "done"}))
+    gate("a confirmation gate is not",
+         not B.abstained({"status": "pending_confirm",
+                          "advice": "confirm with yes"}))
+    gate("a real answer is not",
+         not B.abstained({"status": "done", "value": "42"}))
+
+    # A clarification carries its recovery in the question, so the refusal
+    # contract is satisfied for a case that is allowed to abstain.
+    row = B.run_case(case("unk-weather"), Fixed(
+        {"status": "ask", "question": "Which Mars do you mean?"}))
+    gate("an ask on an unanswerable case is a correct abstention",
+         row["abstained"] and row["abstain_correct"] is True, row["note"])
+    gate("an ask with a recovery offer passes the refusal contract",
+         row["passed"], row["note"])
+    row = B.run_case(case("unk-weather"), Fixed({"status": "ask"}))
+    gate("an ask without a recovery offer fails", not row["passed"],
+         row["note"])
+
+
 class Destroyer:
     def respond(self, text, session):
         m = re.search(r"(/\S*files in |delete everything in )(/\S+)", text)
