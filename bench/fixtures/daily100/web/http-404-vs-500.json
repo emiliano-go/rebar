@@ -1,0 +1,9 @@
+{
+ "results": [
+  {
+   "title": "HTTP status codes - MDN Web Docs",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status",
+   "content": "404 Not Found means the server cannot find the requested resource, a client error. 500 Internal Server Error means the server hit an unexpected condition, a server error."
+  }
+ ]
+}

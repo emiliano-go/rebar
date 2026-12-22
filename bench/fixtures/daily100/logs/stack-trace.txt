@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/srv/app/main.py", line 42, in <module>
+    total = add(items[0], items[1])
+  File "/srv/app/demo.py", line 16, in add
+    return a + b
+TypeError: unsupported operand type(s) for +: 'int' and 'str'

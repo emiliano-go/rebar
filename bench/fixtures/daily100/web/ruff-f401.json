@@ -1,0 +1,9 @@
+{
+ "results": [
+  {
+   "title": "F401 unused-import - Ruff documentation",
+   "url": "https://docs.astral.sh/ruff/rules/unused-import/",
+   "content": "F401 (unused-import) flags an imported name that is never used. Fix with ruff check --fix; add noqa: F401 for intentional re-exports."
+  }
+ ]
+}

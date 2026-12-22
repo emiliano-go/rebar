@@ -1,0 +1,9 @@
+{
+ "results": [
+  {
+   "title": "PRAGMA journal_mode - SQLite documentation",
+   "url": "https://www.sqlite.org/pragma.html#pragma_journal_mode",
+   "content": "PRAGMA journal_mode returns and sets the journal mode: DELETE (default), TRUNCATE, PERSIST, MEMORY, WAL and OFF. WAL allows readers and one writer concurrently."
+  }
+ ]
+}

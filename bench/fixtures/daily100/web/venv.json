@@ -1,0 +1,14 @@
+{
+ "results": [
+  {
+   "title": "venv - Python documentation",
+   "url": "https://docs.python.org/3/library/venv.html",
+   "content": "python3 -m venv .venv creates a virtual environment; activate it with source .venv/bin/activate (Windows: .venv\\Scripts\\activate)."
+  },
+  {
+   "title": "Installing packages in a virtual environment - pip documentation",
+   "url": "https://pip.pypa.io/en/stable/user_guide/",
+   "content": "A virtual environment keeps a project's dependencies separate from the system Python."
+  }
+ ]
+}

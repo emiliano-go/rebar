@@ -1,0 +1,6 @@
+{
+  "service": "ingest",
+  "retry": {"attempts": 5, "base_seconds": 0.2, "cap_seconds": 30},
+  "paths": {"data": "/var/lib/ingest", "log": "/var/log/ingest"},
+  "features": {"watcher": true, "pdf": true, "docx": false}
+}

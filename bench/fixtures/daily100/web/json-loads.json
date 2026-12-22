@@ -1,0 +1,9 @@
+{
+ "results": [
+  {
+   "title": "json - Python documentation",
+   "url": "https://docs.python.org/3/library/json.html",
+   "content": "json.loads(s) deserializes a str, bytes or bytearray instance containing a JSON document to a Python object. json.load(fp) reads from a file object."
+  }
+ ]
+}

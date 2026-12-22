@@ -1,0 +1,14 @@
+{
+ "results": [
+  {
+   "title": "PEP 668 - Externally managed environments",
+   "url": "https://peps.python.org/pep-0668/",
+   "content": "PEP 668 marks a system Python as externally managed; pip refuses to install into it. Create a virtual environment, or use pipx for applications."
+  },
+  {
+   "title": "error: externally-managed-environment - Stack Overflow",
+   "url": "https://stackoverflow.com/questions/75608323",
+   "content": "The externally-managed-environment error is Debian and Ubuntu protecting system packages. Do not use --break-system-packages; use python3 -m venv."
+  }
+ ]
+}

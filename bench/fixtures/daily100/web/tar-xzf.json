@@ -1,0 +1,9 @@
+{
+ "results": [
+  {
+   "title": "tar(1) - GNU manual",
+   "url": "https://www.gnu.org/software/tar/manual/",
+   "content": "tar -xzf extracts a gzip-compressed archive: -x extract, -z gzip, -f file. The archive members are written into the current directory."
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "results": [
+  {
+   "title": "Mutex (computer science) - Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Mutex",
+   "content": "In computer science, a mutex is a synchronization primitive that grants one thread at a time access to a shared resource."
+  },
+  {
+   "title": "Deadlock - Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Deadlock",
+   "content": "A deadlock is a state in which each member of a group of processes is waiting for a resource held by another member, so none can proceed."
+  }
+ ]
+}

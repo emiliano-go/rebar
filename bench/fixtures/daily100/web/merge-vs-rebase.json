@@ -1,0 +1,14 @@
+{
+ "results": [
+  {
+   "title": "git-merge - git documentation",
+   "url": "https://git-scm.com/docs/git-merge",
+   "content": "git merge joins two histories with a merge commit, preserving both branches' commits."
+  },
+  {
+   "title": "git-rebase - git documentation",
+   "url": "https://git-scm.com/docs/git-rebase",
+   "content": "git rebase replays commits onto another tip and rewrites them into a linear history."
+  }
+ ]
+}

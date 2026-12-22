@@ -1,0 +1,5 @@
+service: widget
+port: 8080
+retry:
+  attempts: 3
+  base: 0.1

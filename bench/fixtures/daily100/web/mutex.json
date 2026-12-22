@@ -1,0 +1,21 @@
+{
+ "results": [
+  {
+   "title": "Mutex (computer science) - Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Mutex",
+   "content": "In computer science, a mutex is a synchronization primitive that grants one thread at a time access to a shared resource. A thread that locks a mutex must unlock it before another thread can proceed."
+  },
+  {
+   "title": "std::mutex - cppreference",
+   "url": "https://en.cppreference.com/w/cpp/thread/mutex",
+   "content": "The mutex class is a synchronization primitive that can be used to protect shared data from being simultaneously accessed by multiple threads. A calling thread owns the mutex from a successful lock until it calls unlock."
+  }
+ ],
+ "infoboxes": [
+  {
+   "infobox": "Mutex",
+   "content": "https://en.wikipedia.org/wiki/Mutex",
+   "id": "Mutual exclusion object used to protect shared state."
+  }
+ ]
+}

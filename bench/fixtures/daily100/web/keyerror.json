@@ -1,0 +1,14 @@
+{
+ "results": [
+  {
+   "title": "KeyError - Python documentation",
+   "url": "https://docs.python.org/3/library/exceptions.html",
+   "content": "A KeyError is raised when a dictionary lookup uses a key that is not present. dict.get returns a default instead of raising."
+  },
+  {
+   "title": "KeyError when reading a dict - Stack Overflow",
+   "url": "https://stackoverflow.com/questions/10116518",
+   "content": "KeyError: 'name' means the dict has no 'name' key. Print d.keys() to see the real keys, or use d.get('name', default)."
+  }
+ ]
+}
