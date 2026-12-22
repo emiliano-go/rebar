@@ -45,7 +45,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_value` | `core_py/handle_exec_parts/create.py:408` | 6 | The field the verb needs was not given a value. |
 | `nonexistent` | `core_py/handle_exec_parts/definition.py:16` | 19 | The record the action points at is not in the archive. |
 | `not_a_string` | `tools/batch_create.py:124` | 1 | A list item was not a text value, so it was refused instead of being coerced into a record title. |
-| `nothing_pending` | `core_py/handle_gates.py:673` | 3 | Confirm arrived with no question outstanding. |
+| `nothing_pending` | `core_py/handle_gates.py:677` | 3 | Confirm arrived with no question outstanding. |
 | `off` | `tools/crud_memory.py:402` | 2 | The optional memory mirror is switched off in this deployment, so the answer carries no memory and nothing was written or forgotten. It is said explicitly because a count of zero over a store nobody consulted would read as an empty memory rather than as a missing one. |
 | `plan_active` | `tools/plan_layer.py:459` | 1 | A multi step plan is waiting, so this turn is answered as a step of it. |
 | `protected` | `rebar_mcp_server/org_sync.py:406` | 1 | The budget or sync record is protected by an active lease or immutable epoch, so the operation was refused. |
