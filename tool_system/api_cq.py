@@ -508,6 +508,22 @@ class CqRoutes:
         status, payload = run_cq_vision(body, self._cq_backend(), ctl=ctl_obj)
         return self._json(status, payload)
 
+    def _cq_ocr_train_post(self):
+        body = self._read_body()
+        if body is None:
+            return
+        default_user = self._auth_user() if hasattr(self, "_auth_user") else "default"
+        status, payload = run_cq_ocr_train(body, default_user=default_user)
+        return self._json(status, payload)
+
+    def _cq_ocr_status_get(self):
+        import urllib.parse
+        qs = urllib.parse.parse_qs(urllib.parse.urlparse(getattr(self, "path", "")).query)
+        default_user = self._auth_user() if hasattr(self, "_auth_user") else "default"
+        user = (qs.get("user") or [default_user])[0] or default_user
+        status, payload = run_cq_ocr_status(user=user)
+        return self._json(status, payload)
+
 
 def run_cq_vision(
     body: Dict[str, Any],
@@ -562,3 +578,63 @@ def run_cq_vision(
         return 400, {"error": {"message": str(exc)}}
     except Exception as exc:
         return 500, {"error": {"message": f"visual organ error: {exc}"}}
+
+
+def run_cq_ocr_train(
+    body: Dict[str, Any],
+    default_user: str = "default",
+) -> Tuple[int, Dict[str, Any]]:
+    if not isinstance(body, dict):
+        return 400, {"error": {"message": "body must be an object"}}
+
+    source = None
+    for key in ("image", "image_base64", "image_url", "path", "url"):
+        val = body.get(key)
+        if val is not None:
+            source = val
+            break
+    if source is None:
+        return 400, {"error": {"message": "image (b64 or path) is required"}}
+
+    corrected_text = body.get("corrected_text")
+    if not isinstance(corrected_text, str) or not corrected_text.strip():
+        return 400, {"error": {"message": "corrected_text must be a non-empty string"}}
+
+    user = body.get("user") or default_user or "default"
+    if not isinstance(user, str):
+        return 400, {"error": {"message": "user must be a string"}}
+
+    tags = body.get("tags") or body.get("domain_tags")
+    if tags is not None:
+        if not isinstance(tags, list) or not all(isinstance(x, str) for x in tags):
+            return 400, {"error": {"message": "tags must be a list of strings"}}
+
+    lang = body.get("lang") or "eng"
+    if not isinstance(lang, str):
+        return 400, {"error": {"message": "lang must be a string"}}
+
+    from organ.ocr_self_train import add_ocr_training_sample
+
+    try:
+        result = add_ocr_training_sample(
+            source,
+            corrected_text=corrected_text,
+            user=user,
+            tags=tags,
+            lang=lang,
+        )
+        return 200, {"ok": True, **result}
+    except ValueError as exc:
+        return 400, {"error": {"message": str(exc)}}
+    except Exception as exc:
+        return 500, {"error": {"message": f"ocr train error: {exc}"}}
+
+
+def run_cq_ocr_status(user: str = "default") -> Tuple[int, Dict[str, Any]]:
+    from organ.ocr_self_train import get_ocr_trainer_status
+
+    try:
+        result = get_ocr_trainer_status(user=user)
+        return 200, {"ok": True, **result}
+    except Exception as exc:
+        return 500, {"error": {"message": f"ocr status error: {exc}"}}

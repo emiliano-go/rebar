@@ -898,6 +898,16 @@ class HandleCoreMixin:
         if _early is not None:
             return _early
 
+        # 0c. multi-page grounded web research, follow-ups (#1/#2), and
+        #     saving a fetched web result into the local archive inbox.
+        try:
+            from organ.web_research import try_route_web_research
+            _wr = try_route_web_research(self, text)
+            if _wr is not None:
+                return _wr
+        except Exception:
+            pass
+
         # 1a. reference carry-over: "at the same time", "with the same
         #     person", "on the same day" point at the record the last turn
         #     touched. The phrase is replaced by the field it names, so the
