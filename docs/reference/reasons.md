@@ -6,7 +6,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 
 | Reason | Raised at | Sites | Meaning |
 |---|---|---|---|
-| `access_denied` | `core_py/handle_core.py:748` | 17 | Policy forbids this tool, this argument, or this caller. |
+| `access_denied` | `core_py/handle_core.py:751` | 17 | Policy forbids this tool, this argument, or this caller. |
 | `action_not_allowed` | `core_py/handle_exec_parts/route.py:566` | 6 | The tool exists but does not declare that action. |
 | `all_required_bound` | `core_py/call_gate.py:149` | 1 | Every required argument was bound but the turn still had no complete executable call, so it was withheld rather than guessed. |
 | `ambiguous` | `core_py/handle_exec_parts/query.py:485` | 4 | More than one record matches and none wins. |
@@ -34,7 +34,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_field` | `core_py/shared_words.py:188` | 7 | A grouping was asked for on a field this tool does not declare. The refusal names the fields that would work, because guessing which one was meant would file a breakdown under the wrong heading. |
 | `no_history` | `core_py/handle_exec_parts/query.py:275` | 1 | The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report. |
 | `no_rate` | `tools/currency_cmd.py:165` | 2 | A currency conversion named a currency missing from the rate table, or did not say which currency the amount is in. The refusal names the known currencies rather than guessing a rate. |
-| `no_record` | `core_py/handle_core.py:676` | 18 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
+| `no_record` | `core_py/handle_core.py:679` | 18 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
 | `no_relevant_memory` | `core_py/reason_context.py:610` | 4 | The reasoning context held nothing that shares a subject with the question, so no answer was guessed from nearby rows. |
 | `no_rows` | `tools/chart_render.py:604` | 3 | The database answered the question's shape but no rows match its period or filter, so there is nothing to total. |
 | `no_shared_evidence` | `core_py/schema_surface.py:191` | 1 | No registered tool or cited evidence can supply the missing argument, so the call is declined. |
@@ -59,7 +59,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `stub` | `tool_system/daily100_bench.py:328` | 1 | Synthetic abstention used only by the Daily-100 harness self-test. |
 | `teach_refused` | `tools/learn_cmd_basics.py:445` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
 | `tool_ambiguous` | `core_py/handle_exec_parts/route.py:524` | 2 | More than one tool claims the request and none wins. |
-| `unsupported` | `core_py/handle_core.py:104` | 19 | The request asks for something the tool set has no tool for. |
+| `unsupported` | `core_py/handle_core.py:105` | 19 | The request asks for something the tool set has no tool for. |
 | `unsupported_field` | `core_py/fallback.py:78` | 5 | A field was named that this tool does not declare. |
 | `value_from_tool` | `core_py/call_gate.py:169` | 1 | An argument value was supplied by a prior tool result and is trusted only for that provenance. |
 | `verify_failed` | `tools/goal_layer.py:184` | 2 | The answer was re-read from the store and could not be reproduced, so it was refused rather than shipped with a citation for something it could not stand behind. |
