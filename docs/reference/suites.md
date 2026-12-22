@@ -18,6 +18,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/access_test.py` | changed since it was recorded: ACCESS-TEST-DONE | Access-control abstraction gates. |
 | `tool_system/agent_bench_test.py` | changed since it was recorded (tool_system/mcp_client.py, tool_system/rebartools/tool_ctl.py): 0 fail(s) | Smoke test for agent_bench: fake-server execution, arg matching, and |
 | `tool_system/anchor_scan_rs_test.py` | not recorded | Equivalence gate for the Rust anchor/stem scan (organ-rs `rb_anchor_scan`). |
+| `tool_system/answer_card_test.py` | not recorded | Spotlight-style answer cards, wrapper stripping and 1-click handoff. |
 | `tool_system/answer_contract_test.py` | changed since it was recorded: ANSWER-CONTRACT-DONE | The manifest publishes the questions each tool answers, and the tool answers them. |
 | `tool_system/answer_plan_test.py` | not recorded | Answer-plan policy: typed recomputation, cleaning and abstention. |
 | `tool_system/answer_quality_test.py` | not recorded | Answer quality: archive-first definitions and the assistant's name. |
@@ -449,7 +450,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-434 files: 18 clean, 0 not clean, 0 skipped, 191 changed since recorded, 165 never recorded, 60 recorded by the sibling package.
+435 files: 18 clean, 0 not clean, 0 skipped, 191 changed since recorded, 166 never recorded, 60 recorded by the sibling package.
 
 4 of the 18 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
