@@ -3,8 +3,13 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-sys.path.insert(0, os.path.join(os.path.dirname(HERE), "organ", "consumer"))
+sys.path.insert(0, os.path.join(ROOT, "organ", "consumer"))
+sys.path.insert(0, os.path.join(ROOT, "organ"))
+# the span finalizer reads the typed extractor, whose text helpers load the
+# language pack from model/
+sys.path.insert(0, os.path.join(ROOT, "model"))
 
 from consumer_span import minimal_span  # noqa: E402
 

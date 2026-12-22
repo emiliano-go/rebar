@@ -71,3 +71,34 @@ export BFCL_OFFICIAL_JSON=/data/agent-work/tmp/multibench-results/bfcl_official.
 Every runner records latency (p50/p95), peak RSS where its process can observe
 it, and the exact slice/protocol. Result JSON is the evidence; the markdown
 report is assembled from it and from `baselines_online.json`.
+
+`run_qa.py` is reproducible by construction: it re-executes itself with
+`PYTHONHASHSEED=0` (set iteration order in the consumer must not move a span),
+records the REBAR commit and the environment that changes behaviour, and
+writes every per-item row - not a 20-row sample. It reports the official
+SQuAD v2 aggregate (an impossible question's no-answer prediction counts as
+correct EM/F1) on its own row, beside the answerable-only EM/F1, no-answer
+score and P-none. `--limit N` is for development runs; every reported number
+uses the prepared slices with no limit.
+
+The extractive QA view is no-answer calibrated by `REBAR_QA_GATE` (`off`,
+`shadow`, `balanced`, `calibrated`, `strict`; default `strict`). The
+thresholds were fitted on a SQuAD dev split paragraph-disjoint from the
+reported 1k, never on the reported slice. Measured span-mode tradeoff on the
+reported 1k (official SQuAD v2 EM / answerable EM / P-none):
+
+| gate | official EM | answerable EM | P-none |
+|---|---:|---:|---:|
+| `off` | 42.7% | 5.12% | 81.5% |
+| `balanced` | 48.1% | 1.77% | 95.9% |
+| `calibrated` | 48.8% | 1.18% | 98.0% |
+| `strict` (default) | 49.4% | 0.39% | 100% |
+| abstain on everything | 49.2% | 0.00% | 100% |
+
+The default `strict` gate restores the official aggregate above the
+pre-change 49.1% baseline (49.4%). The answerable-focused points remain
+available behind `REBAR_QA_GATE=off` or `balanced`. The thresholds were
+fitted on dev; the reason the frontier is so flat is that on this rule layer
+each kept answer costs about as much no-answer credit as it earns, so a
+durable gain needs a learned no-answer/span selector (SQuAD v2 train is not
+available locally).

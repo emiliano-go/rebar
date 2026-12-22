@@ -500,6 +500,9 @@ def _answer(q, L, ctx, depth=False):
     # from an earlier call in the same context is not evidence for this one.
     if isinstance(ctx, dict):
         ctx.pop("_answer_turns", None)
+        # the extracted view's evidence is this call's, never the previous
+        # question's: a short-circuited path must not hand stale spans on.
+        ctx.pop("_prose_spans", None)
     result = _answer_impl(q, L, ctx, depth)
     try:
         from . import coverage_first as _cf
@@ -796,6 +799,10 @@ def _answer_prose(q, L, ctx, depth=False):
     spans = ranked_spans(q, L, ctx, k=20)
     if not spans:
         return ("abstain", "no document retrieved", None)
+    if isinstance(ctx, dict):
+        # the extractive view (answer_span) arbitrates over the same evidence
+        # this reader saw; a second retrieval would be a different decision.
+        ctx["_prose_spans"] = spans
     if t == "verify":
         return _answer_verify(q, ctx, depth, stems, spans)
     if t == "choice":
@@ -842,6 +849,21 @@ def _answer_prose(q, L, ctx, depth=False):
         out = _answer_whatis(q, ctx, depth, stems, spans)
     else:
         out = ("abstain", "unknown question type", None)
+    if out[0] == "abstain" and spans:
+        # The typed prose reader is the last prose stage before the episodic
+        # fallback: the specialist had its say and refused, and the reader
+        # gets the same evidence with a coverage support gate.  A sentence
+        # that carries too little of the question abstains (None), so this
+        # can add an answer but cannot make a refusal into a guess.
+        try:
+            from . import prose_reader as _pr
+        except ImportError:
+            import prose_reader as _pr
+        if _pr.enabled():
+            got = _pr.read(q, spans)
+            if got:
+                out = ("answer", got["value"],
+                       (got["sentence"], spans[0][1] if spans else ""))
     return _version_honest(out, ctx, stems)
 
 
@@ -923,15 +945,86 @@ def _multi_join_spans(mj, ctx):
 
 
 def answer_span(q, L, ctx, depth=False):
-    """Extractive answer view: return a minimal phrase when the answer
-    text contains a clear question-shaped span, else abstain."""
+    """Extractive answer view: a grounded minimal phrase, else abstain.
+
+    Two readers see the same evidence: the consumer answer reduced by the
+    typed span finalizer, and the coverage-gated prose reader.  Selection
+    between them is the type-aware policy in
+    :func:`answer_select.span_choice`; an answer neither reader supports is
+    an abstention, never the longer of two guesses.
+    """
     status, value, span = answer(q, L, ctx, depth=depth)
-    if status != "answer":
-        return status, value, span
-    short = minimal_span(q, value)
-    if short is None:
-        return ("abstain", "no phrase-level answer span", None)
-    return ("answer", short, span)
+    spans = ctx.pop("_prose_spans", None) if isinstance(ctx, dict) else None
+    # A conflict names two values, not one: it is not a grounded span and the
+    # extractive view must not hand it back as an answer.  It is still read
+    # (the finalizer may find one typed phrase), but a conflict that no reader
+    # turns into a span is an abstention.
+    short = minimal_span(q, value) if status in ("answer", "conflict") else None
+    got = None
+    if spans:
+        try:
+            from . import prose_reader as _pr
+        except ImportError:
+            import prose_reader as _pr
+        got = _pr.read(q, spans) if _pr.enabled() else None
+    reader = got["value"] if got else None
+    try:
+        from . import answer_select as _as
+    except ImportError:
+        import answer_select as _as
+    chosen = _as.span_choice(q, short, reader,
+                             support=_value_support(q, value),
+                             evidence=bool(spans))
+    if chosen is None:
+        if status == "conflict":
+            return ("abstain", "conflict is not a grounded span", None)
+        if status != "answer":
+            return status, value, span
+        return ("abstain", "no grounded span after arbitration", None)
+    # No-answer calibration: the answer's confidence is its sentence support
+    # scaled by how strongly that sentence matched.  A specialist answer that
+    # the reader did not confirm has no sentence score, so it cannot pass a
+    # calibrated gate - measured on dev, specialist-only answers are wrong far
+    # more often than right.
+    confirmed = bool(got and _as.agrees(chosen, got["value"]))
+    support = got["support"] if confirmed else _value_support(q, value)
+    top_score = got["score"] if confirmed else 0.0
+    mode = _as.gate_mode()
+    allow, conf, thr = _as.gate(q, chosen, support=support,
+                               top_score=top_score, mode=mode)
+    if mode == "shadow":
+        try:
+            from . import coverage_trace as _ct
+        except ImportError:
+            import coverage_trace as _ct
+        _ct.trace("qa_gate", q=q, value=chosen, confidence=conf,
+                  threshold=thr, support=support, top_score=top_score)
+    if not allow:
+        return ("abstain", "no-answer gate: confidence %.3f < %.2f"
+                % (conf, thr), None)
+    return ("answer", chosen, span)
+
+
+def _value_support(question, value):
+    """Fraction of the question's content stems in the answer's best sentence."""
+    if not isinstance(value, str):
+        return 0.0
+    try:
+        from . import prose_reader as _pr
+        from . import episodic_scoring as _es
+    except ImportError:
+        import prose_reader as _pr
+        import episodic_scoring as _es
+    body = re.sub(r"^\*\*[^*]+\*\*\s*", "", value).strip()
+    if not body:
+        return 0.0
+    sent = _pr._sentences(body)
+    if not sent:
+        return 0.0
+    terms = _es._qterms(question)
+    best = max(sent, key=lambda s: _es._score(s, terms, {}, {}, question,
+                                             _es._qtype(question)))
+    return _pr.support(question, best, terms)
 
 
 def answer_memory(q, doc):

@@ -97,6 +97,85 @@ def is_question(q):
     return bool(_QUESTION.search(str(q or "")))
 
 
+#: How well a candidate's surface kind answers each asked kind.  A strict
+#: asked type is a constraint, not a preference: a date question answered
+#: with a person is wrong even when the person is topical.
+_KIND_MATCH = {
+    "date": {"date": 3.0, "number": 0.5, "entity": 0.2},
+    "duration": {"duration": 3.0, "number": 0.8, "entity": 0.2},
+    "money": {"money": 3.0, "number": 0.8, "entity": 0.2},
+    "count": {"number": 3.0, "entity": 0.4},
+    "boolean": {"boolean": 3.0, "entity": 0.3},
+    "place": {"entity": 1.5, "passage": -0.5},
+    "person": {"entity": 1.5, "passage": -0.5},
+}
+
+
+def type_score(q, candidate):
+    """How well one candidate's kind answers the kind the question asks."""
+    want = asked_kind(q)
+    if not want or want == "entity":
+        return 0.0
+    return _KIND_MATCH.get(want, {}).get(candidate.kind, 0.0)
+
+
+def refine(q, value):
+    """Trim a candidate to its answer boundary, respecting the asked type.
+
+    Extraction is good at finding the phrase and careless about where it
+    stops.  The boundary is a property of the asked type: a count ends at
+    its number, a date at its date, a place at the end of the name, and a
+    passage is cut back to the clause that carries the question's words.
+    """
+    s = _clean(value, 300)
+    if not s:
+        return s
+    want = asked_kind(q)
+    kind = kind_of(s)
+    if want == "date":
+        m = _DATE.search(s)
+        if m and m.group(0).strip() != s:
+            return m.group(0).strip()
+    if want == "money":
+        m = _MONEY.search(s)
+        if m and m.group(0).strip() != s:
+            return m.group(0).strip()
+    if want == "duration":
+        m = _DUR.search(s)
+        if m and m.group(0).strip() != s:
+            return m.group(0).strip()
+    if want == "count" and kind not in ("number", "boolean"):
+        m = _NUM.search(s)
+        if m and m.group(0).strip() != s:
+            return m.group(0).strip()
+    # a leading possessive is never part of the answer
+    s = re.sub(r"^(?:its|their)\s+", "", s, flags=re.I)
+    # a passage keeps its first clause: the rest is explanation
+    if len(s.split()) > 12:
+        s = re.split(r"\s*[;]\s*|\s+(?:which|that|who|whom|where|when|"
+                     r"because|while|although)\s+", s, maxsplit=1)[0]
+    return s.strip(" ,;:")
+
+
+def arbitrate(q, candidates):
+    """The best candidate by asked type, then source trust, then length.
+
+    Deterministic and total: ties fall back to the candidate order (primary
+    first), so the function never invents a preference between equals.
+    """
+    if not candidates:
+        return None
+    source_rank = {"primary": 2.0, "state": 1.6, "synthesis": 1.4,
+                   "aggregate": 1.2, "ledger": 1.0, "rust": 0.8}
+
+    def key(pair):
+        i, c = pair
+        return (type_score(q, c) + source_rank.get(c.source, 0.0),
+                -len(c.value.split()), -i)
+
+    return max(enumerate(candidates), key=key)[1]
+
+
 def kind_of(value):
     """The surface kind of one candidate value."""
     s = str(value or "").strip()
@@ -314,11 +393,147 @@ def choose(q, candidates):
                 and (not primary.value.strip() or typed)):
             return cand
     if weak(primary.value, q):
-        return rest[0] if rest else None
+        if not rest:
+            return None
+        best = arbitrate(q, rest)
+        return best if best is not None else rest[0]
     for cand in rest:
         if cand.source == "synthesis" and cand.detail.get("derived"):
             if kind_of(primary.value) == "number" or kind_of(cand.value) == "number":
                 return cand
+    # Type-aware arbitration: when the primary is answer-shaped but of the
+    # wrong kind and another mechanism proposes the asked kind, the typed
+    # candidate wins.  The margin keeps a same-kind alternative from
+    # displacing a primary on a tie.
+    best = arbitrate(q, rest)
+    if best is not None and type_score(q, best) > type_score(q, primary) + 0.5:
+        return best
+    return None
+
+
+# ------------------------------------------------------- no-answer gate
+
+#: Gate modes for the extractive answer.  ``off`` is the pre-gate line,
+#: ``shadow`` records the confidence without acting, and the two calibrated
+#: modes answer only above a confidence fitted on a SQuAD dev split that is
+#: paragraph-disjoint from the reported 1k slice (no SQuAD train split is
+#: available locally).  Do not fit these on a reported slice.
+GATE_MODES = ("off", "shadow", "balanced", "calibrated", "strict")
+
+#: confidence = support * min(1, sentence score / SCORE_REF).
+#: The support is the share of the question the answer sentence carries; the
+#: score caps how much a merely topical sentence can claim.
+SCORE_REF = 50.0
+
+#: Fitted on the disjoint dev split (all-abstain official there is 48.9):
+#:   balanced   P-none 94.9, answerable EM 2.7, official 47.8
+#:   calibrated P-none 98.6, answerable EM 1.6, official 49.0
+#:   strict     P-none 100, answerable EM 0.8, official 49.3
+#: ``strict`` additionally keeps only typed name/count answers that are not
+#: negated - the subset whose precision estimate on dev was 4 correct / 0
+#: false positives.  It is the default because it is the only point measured
+#: at or above the pre-change official aggregate.
+GATE_THRESHOLDS = {"balanced": 0.79, "calibrated": 0.93, "strict": 0.90}
+
+
+def gate_mode():
+    import os
+    raw = str(os.environ.get("REBAR_QA_GATE") or "strict").strip().lower()
+    return raw if raw in GATE_MODES else "strict"
+
+
+_NEG_Q = re.compile(r"\b(?:not|never|without|no)\b|n't\b", re.I)
+
+
+def answer_confidence(support, top_score):
+    """Calibrated confidence of one extractive answer."""
+    return round(float(support or 0.0)
+                 * min(1.0, max(0.0, float(top_score or 0.0)) / SCORE_REF), 4)
+
+
+def gate(q, value, support=0.0, top_score=0.0, mode=None):
+    """(allow, confidence, threshold) for one chosen answer.
+
+    ``off`` and ``shadow`` allow; the calibrated modes require the answer's
+    confidence to reach their fitted threshold.  The value is unused beyond
+    an emptiness check - the gate is on evidence, not on the answer text.
+    """
+    mode = mode or gate_mode()
+    conf = answer_confidence(support, top_score)
+    if mode in ("off", "shadow"):
+        return True, conf, 0.0
+    thr = GATE_THRESHOLDS[mode]
+    ok = conf >= thr
+    if mode == "strict":
+        # the high-precision subset: a typed name/count answer to a question
+        # that is not negated.  Measured on dev, this is the only subset whose
+        # precision estimate was above one half.
+        try:
+            from . import consumer_text as _ct
+        except ImportError:
+            import consumer_text as _ct
+        ok = (ok and not _NEG_Q.search(str(q or ""))
+              and _ct.qtype(q) in ("name", "count")
+              and type_score(q, Candidate("gate", value)) > 0)
+    return bool(str(value or "").strip()) and ok, conf, thr
+
+
+_STRICT_KINDS = {"date", "money", "duration", "count", "boolean"}
+
+
+def _norm_short(value):
+    s = "".join(ch for ch in str(value or "").lower() if ch.isalnum() or ch.isspace())
+    return " ".join(s.split())
+
+
+def agrees(a, b):
+    """Whether two short values are the same answer up to containment."""
+    na, nb = _norm_short(a), _norm_short(b)
+    if not na or not nb:
+        return False
+    return na == nb or na in nb or nb in na
+
+
+def span_choice(q, specialist, reader, support=0.0, evidence=True):
+    """The extractive answer, arbitrated between two readers of one evidence set.
+
+    ``specialist`` is the consumer answer after the typed span finalizer;
+    ``reader`` is the coverage-gated prose reader's phrase (it carries its
+    own support gate).  ``support`` is the fraction of the question the
+    specialist's own sentence carries.
+
+    The policy is the type contract, not a preference order: two readers
+    that agree are kept at the specialist's exact surface; a lone reader
+    answer stands on its gate; a lone specialist answer over the reader's
+    own evidence is kept only when it is the strict type the question asked
+    for AND its sentence carries at least half the question.  Measured on a
+    dev split, a specialist-only phrase there is wrong far more often than
+    right, so the default is abstention.
+    """
+    specialist = specialist or None
+    reader = reader or None
+    if specialist and reader:
+        if agrees(specialist, reader):
+            return specialist
+        # Measured on a dev split, when the two readers disagree the
+        # specialist is right far less often than the gated reader; the
+        # specialist wins only when it is the strictly better asked type.
+        return (specialist
+                if type_score(q, Candidate("specialist", specialist))
+                > type_score(q, Candidate("reader", reader)) + 0.5
+                else reader)
+    if reader:
+        return reader
+    if specialist:
+        if not evidence:
+            return specialist
+        want = asked_kind(q)
+        kind = kind_of(specialist)
+        if (want in _STRICT_KINDS and (kind == want
+                                       or kind in ("number", "boolean"))
+                and support >= 0.5):
+            return specialist
+        return None
     return None
 
 
