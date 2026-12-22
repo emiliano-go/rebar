@@ -10,6 +10,7 @@ pub mod cq;
 pub mod cq_encoder;
 pub mod engram;
 pub mod model;
+pub mod pcg_decoder;
 pub mod prefix_cache;
 pub mod weight;
 
@@ -21,6 +22,7 @@ mod abi_core;
 mod abi_cq;
 mod abi_handle;
 mod abi_mask;
+mod abi_pcg;
 mod abi_prefix;
 mod abi_sample;
 mod abi_serving;
@@ -29,6 +31,7 @@ pub use abi_core::*;
 pub use abi_cq::*;
 pub use abi_handle::*;
 pub use abi_mask::*;
+pub use abi_pcg::*;
 pub use abi_prefix::*;
 pub use abi_sample::*;
 
