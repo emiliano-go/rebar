@@ -1,58 +1,34 @@
-# The four layers of context
+# The Four Layers of Context
 
-Rebar keeps four kinds of context apart, because each one has a different owner, a different lifetime, and a different burden of proof. The layers are deliberately separate systems; merging them is how invented answers happen.
+REBAR isolates four distinct context layers, each with its own owner, lifetime, and proof standard. Separating storage, retrieval, scoring, and active working memory prevents ungrounded synthesis.
 
-| Layer | Holds | Implemented in |
+## Layer Architecture
+
+| Layer | Responsibility | Implementation |
 |---|---|---|
-| **1. Persistent source of truth** | Original documents (immutable, versioned), records, tables, provenance | Record store (SQLite `rebar.db`); Rust organ archive (`documents/<id>.v<n>.bin` plus manifest) |
-| **2. Organ retrieval** | Indexes over Layer 1: locate the relevant passage, cell, or table without loading everything | `organ-rs`: BM25, exact, field, date, byte-trigram, and optional learned-selector channels with RRF fusion; exact-span fetch |
-| **3. Compressed memory** | Recurrent summaries carried across tiles; guides retrieval, never replaces evidence | Model slow path (torch), Rust decoder slow state, tile and summary state in the trainer |
-| **4. Active context** | The bounded working set for one operation: request, evidence, computed values, verification flags | Typed `ContextPackage` in `organ-rs/src/context.rs`; the Python consumer's span assembly |
+| **1. Persistent Source of Truth** | Immutable, versioned documents, structured SQLite records, tables, and provenance | SQLite `rebar.db`; `organ-rs` archive (`documents/<id>.v<n>.bin` + manifest) |
+| **2. Organ Retrieval & Vision** | Out-of-core indexing and visual feature extraction without loading the full corpus | `organ-rs` (BM25 prefilter `12.8x–15x`, exact, field, date, byte-trigram channels + RRF); `SigLIP 2` visual organ (`25 MB` CQ2 / `37 MB` CQ3) + Tesseract OCR |
+| **3. Discriminative & Guard Layer** | Passage scoring, extractive span selection, claim verification, and deterministic safety checks | Frozen `ModernBERT-base` 4-head core in `decoder-rs` (`64.8 MiB` CQ3 / `51.6 MiB` CQ2-QAT); negation, year, conflict, and supersession guards |
+| **4. Active Context & Synthesis** | Bounded per-turn working set, symbolic aggregation, and constrained pointer-copy generation | Typed `ContextPackage`; symbolic calc (`argmax`, `sum`, `avg`, `diff`); 5th Head (`6.17 MiB`, `AllowedNumTrie`, `0.00%` numeric hallucination) |
 
-## What may not leak across layers
+## End-to-End Turn Flow
 
-- **Upward invention is blocked.** Layer 3 summaries and Layer 4 working sets can point at evidence; they cannot become evidence. An answer value must appear in Layer 1, in the user's own words, or the turn abstains.
-- **Possessive what-is questions stay out of the archive.** A matching taught fact answers first; other possessive turns go through the tool pipeline with documents blocked, and only an untaught fact-mode miss may hand off to documents. A typo in a personal question must not turn into a document citation.
-- **The archive never enters the model window.** Retrieval returns spans into Layer 4; the decoder's window stays its trained reach (128 bytes on the shipped arm, 2,048 on the long profile). Larger windows exist in configuration, labelled *extrapolated*, and nothing claims 32K as a trained property.
-- **Growth is allowed at the bottom only.** The archive can grow to hundreds of megabytes while Layer 4 stays small, because retrieval fetches exact spans instead of loading collections.
-
-## Why four layers instead of one context window
-
-A single window forces every lifetime into one budget: the document you uploaded in March, the summary from the last turn, and the sentence you just typed all compete for the same slots, and whichever loses is silently forgotten. The layer split makes each lifetime explicit and puts a gate at every boundary:
-
-- Layer 1 → Layer 2 happens at ingest, with fingerprints and dedup.
-- Layer 2 → Layer 4 happens per query, with ranked spans and provenance.
-- Layer 3 is carried state, useful for continuity, worthless as proof.
-- Layer 4 is verified before use (see [Context package](context-package.md)); verification outcomes are recorded as flags on the package (the builder still returns it); refusing on a failed flag is the caller's job, and the consumer's handlers abstain on incomplete evidence.
-
-## The turn, layer by layer
-
-A request enters through the [Router](router.md). If the rules cannot route it, the [Decoder](decoder.md) proposes a canonical form under grammar, and the proposal replays through the same router. Retrieval, when the turn needs documents, runs in Layer 2 and delivers spans into Layer 4. Records are written to Layer 1 behind confirm gates and journaled (see [Memory and records](memory.md)). The full walkthrough is [A turn, end to end](../start-here/the-turn.md).
-## Reference: one turn across the layers
-
-```text
-user text
-  |
-  v
-Layer 4 (active): hostile screen, resolution notes, pending-confirm state
-  |  unresolved? ----> decoder repair (Layer 3 state guides, Layer 4 gates)
-  v
-Router (engine core + core-rs): tool verdict, or named abstention
-  |-- record tool --> Layer 1 store: CRUD behind confirm gates, journaled
-  |-- doc question -> Layer 2 organ: ranked spans (SourceRefs)
-  v
-Layer 4 (active context): evidence package assembled, spans cited by section
-  |
-  v
-answer computed from evidence, or abstention naming the stopping step
+```mermaid
+flowchart TD
+    IN[User Query / Claim / Image] --> L4_IN[Layer 4: Policy & Hostile-Text Screen]
+    L4_IN --> L2[Layer 2: organ-rs BM25 Prefilter + Multi-Channel RRF<br/>or SigLIP 2 Visual Organ + OCR]
+    L2 --> L3[Layer 3: ModernBERT-base 4-Head Core in decoder-rs<br/>+ Deterministic Negation/Year/Conflict/Supersession Guards]
+    L3 --> L4_OUT[Layer 4: Symbolic Calc + 5th Head Pointer-Copy v2<br/>AllowedNumTrie Constrained Decode]
+    L4_OUT --> OUT[Grounded Answer + Citations or Named Abstention]
+    L4_IN -.->|Record CRUD| L1[Layer 1: SQLite rebar.db + organ-rs Archive]
 ```
 
-## Boundary rules, concretely
+## Layer Boundary Contracts
 
-| Crossing | Rule | Enforced by |
+| Boundary | Invariant | Enforced By |
 |---|---|---|
-| Layer 1 -> Layer 2 (ingest) | Bytes are immutable and versioned; re-ingest of identical bytes is a no-op (fingerprint dedup). | Organ archive (`organ-rs`), manifest v2. |
-| Layer 2 -> Layer 4 (retrieval) | Only scoped, ranked spans enter; doc-id scope is a hard filter, not a ranking hint. | `search_scoped` + consumer doc-id scope. |
-| Layer 3 -> Layer 4 (summaries) | Carried summaries guide and compress; they never become citable evidence. A value must exist in Layer 1 or in the user's words. | Copy gate; consumer handlers require spans or records. |
-| Layer 4 -> Layer 1 (writes) | Mutations pass confirm gates and journal before/after state; possessive questions read facts, never the archive. | Handle pipeline gates; facts-first possessive path. |
-| Decoder -> anywhere | Proposals replay through the full pipeline with gates re-run; a blocked proposal leaves the original refusal standing. | `core_py/fallback.py` replay step. |
+| Layer 1 -> Layer 2 (Ingest) | Documents are immutable and versioned; identical bytes deduplicate by fingerprint. | `organ-rs` manifest v2 |
+| Layer 2 -> Layer 3 (Retrieval) | Document-ID scopes are hard filters, never ranking hints. | `search_scoped` + consumer scope |
+| Layer 3 -> Layer 4 (Verification) | Negation, year, conflict, and supersession mismatches block synthesis and trigger abstention. | Deterministic guards in `core_py/` |
+| Layer 4 -> Output (Synthesis) | Numeric tokens must appear in retrieved spans or symbolic calc outputs (`0.00%` numeric hallucination). | `AllowedNumTrie` + `p_copy = 0.9875` |
+| Layer 4 -> Layer 1 (Writes) | Mutations pass required-field validation, confirm gates, and before/after journaling. | `core_py/handle_exec.py` |

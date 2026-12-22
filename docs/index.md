@@ -1,6 +1,6 @@
 <!-- hand written; the generated pages under reference/ carry their own banner -->
 
-# REBAR — Retrieval-Extractive Bidirectional Abstaining Reader
+# REBAR: Retrieval-Extractive Bidirectional Abstaining Reader
 
 **Local-first, zero-PyTorch grounded reader, verifier, and personal knowledge engine.**
 

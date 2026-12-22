@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<h1 align="center">REBAR — Retrieval-Extractive Bidirectional Abstaining Reader</h1>
+<h1 align="center">REBAR: Retrieval-Extractive Bidirectional Abstaining Reader</h1>
 
 <p align="center">
   <strong>Local-first, zero-PyTorch grounded reader, verifier, and personal knowledge engine.</strong>

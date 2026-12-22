@@ -1,20 +1,16 @@
-<!-- hand written index; the pages below are generated, do not edit them by hand -->
-
 # Reference
 
-Every generated page is rendered from the code by `tool_system/gen_docs.py` and drift-checked by `gen_docs_test.py`: a stale table is a failing test, not a thing a reader has to notice. Regenerate with `python tool_system/gen_docs.py`; prove the pages still match with `python tool_system/gen_docs.py --check`.
+Technical reference for REBAR HTTP endpoints, CLI commands, configuration, environment variables, tools, and abstain reasons. Pages under `docs/reference/` marked with a generator banner are kept in sync with the codebase by `tool_system/gen_docs.py`.
 
-| Page | What it covers |
+| Page | Contents |
 |---|---|
-| [Tool reference](tools.md) | Every shipped tool: archive, contract level, actions, fields, required fields on create. |
-| [CLI reference](cli.md) | Operator commands and their flags. |
-| [Settings](settings.md) | Configuration settings and their owners. |
-| [Environment variables](env.md) | Every `REBAR_*` variable, with its meaning. |
-| [Fields](fields.md) | Record fields, their types, and where each type is used. |
-| [API](api.md) | The HTTP surface: endpoints, auth, and what each one returns. |
-| [Reasons](reasons.md) | Every abstain and refusal reason, and where each is raised. |
-| [Language packs](languages.md) | The JSON language schema, how to add a language, and pack diagnostics. |
-| [Suites](suites.md) | The test files, their measured results, and what each one claims. |
-| [Glossary](glossary.md) | Every term, defined once (hand written). |
-
-The environment page lists the `REBAR_*` names read from Python. A Rust-only switch (for example `REBAR_RS_F16_KEEP_MASTERS` in `decoder-rs`) is documented on the architecture page that owns it.
+| [HTTP API](api.md) | Complete route table (`/v1/chat/completions`, `/v1/rebar/ask`, `/v1/rebar/verify`, `/v1/rebar/rerank`, `/v1/rebar/vision`, `/v1/rebar/capabilities`, `/health`, and workspace routes) |
+| [CLI Reference](cli.md) | Operator CLI commands and flags |
+| [Environment Variables](env.md) | All `REBAR_*` runtime, auth, storage, and model variables |
+| [Settings](settings.md) | Persisted workspace settings |
+| [Tool Reference](tools.md) | Registered tools, actions, and required fields |
+| [Fields](fields.md) | Field types and validation contracts |
+| [Reasons](reasons.md) | Machine-readable abstain and denial reason codes |
+| [Language Packs](languages.md) | Supported tokenization and language configurations |
+| [Suites](suites.md) | Automated verification suites and coverage |
+| [Glossary](glossary.md) | Canonical definitions of REBAR terms |
