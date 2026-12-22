@@ -18,6 +18,7 @@ from core_py.shared import (CREATE_VERBS, DELETE_VERBS,
 from core_py import rebar_access# noqa: F401
 from core_py.offers import typed_command
 from core_py import referents
+from core_py import explain_route
 
 # "what does X do" is a definition request. The docs layer can answer it from
 # a code block under a heading that merely shares a word with it
@@ -611,6 +612,8 @@ class HandleCoreMixin:
                 rescued = self._definition_rescue(text, r)
                 if rescued is not None:
                     r = rescued
+                # last grounded resort: a dead-end explanation abstention
+                r = explain_route.rescue(self, text, r)
                 # personal-history questions with my/our skip the ordinary
                 # docs gate because the tool pipeline owns records; when
                 # no record answers, the loaded archive is the last
@@ -865,6 +868,12 @@ class HandleCoreMixin:
         r, text, low = self._negation_screen(text, low)
         if r is not None:
             return r
+
+        # 0b. a trace or a named code file is an explanation, not a record
+        #     query or an unresolved reference: answer it before those lanes.
+        _early = explain_route.early_turn(self, text)
+        if _early is not None:
+            return _early
 
         # 1a. reference carry-over: "at the same time", "with the same
         #     person", "on the same day" point at the record the last turn
