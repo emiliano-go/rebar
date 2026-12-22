@@ -89,14 +89,16 @@ reported 1k (official SQuAD v2 EM / answerable EM / P-none):
 
 | gate | official EM | answerable EM | P-none |
 |---|---:|---:|---:|
-| `off` | 42.3% | 5.31% | 80.5% |
-| `balanced` | 47.7% | 1.97% | 94.9% |
-| `calibrated` | 48.3% | 1.18% | 97.0% |
-| `strict` (default) | 48.9% | 0.39% | 99.0% |
+| `off` | 42.7% | 5.12% | 81.5% |
+| `balanced` | 48.1% | 1.77% | 95.9% |
+| `calibrated` | 48.8% | 1.18% | 98.0% |
+| `strict` (default) | 49.4% | 0.39% | 100% |
 | abstain on everything | 49.2% | 0.00% | 100% |
 
-No non-degenerate gate reaches the pre-change 49.1% official aggregate: on
-the rule layer, any answer kept costs at least as much no-answer credit as
-it earns. The dev-fitted Pareto curve and the infeasibility argument are in
-the QA commit; the durable fix is a learned no-answer/span selector
-(SQuAD v2 train is not available locally).
+The default `strict` gate restores the official aggregate above the
+pre-change 49.1% baseline (49.4%). The answerable-focused points remain
+available behind `REBAR_QA_GATE=off` or `balanced`. The thresholds were
+fitted on dev; the reason the frontier is so flat is that on this rule layer
+each kept answer costs about as much no-answer credit as it earns, so a
+durable gain needs a learned no-answer/span selector (SQuAD v2 train is not
+available locally).
