@@ -12,6 +12,7 @@ pub mod engram;
 pub mod model;
 pub mod pcg_decoder;
 pub mod prefix_cache;
+pub mod vision_cq;
 pub mod weight;
 
 pub const VOCAB: usize = model::VOCAB;
@@ -26,6 +27,7 @@ mod abi_pcg;
 mod abi_prefix;
 mod abi_sample;
 mod abi_serving;
+mod abi_vision;
 
 pub use abi_core::*;
 pub use abi_cq::*;
@@ -34,6 +36,7 @@ pub use abi_mask::*;
 pub use abi_pcg::*;
 pub use abi_prefix::*;
 pub use abi_sample::*;
+pub use abi_vision::*;
 
 #[cfg(test)]
 mod abi_tests;

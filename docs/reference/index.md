@@ -1,3 +1,5 @@
+<!-- hand written -->
+
 # Reference
 
 Technical reference for REBAR HTTP endpoints, CLI commands, configuration, environment variables, tools, and abstain reasons. Pages under `docs/reference/` marked with a generator banner are kept in sync with the codebase by `tool_system/gen_docs.py`.

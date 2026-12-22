@@ -43,7 +43,7 @@ struct PoolState {
     done_cv: Condvar,
 }
 
-struct ThreadPool {
+pub(crate) struct ThreadPool {
     n_threads: usize,
     n_workers: usize,
     run_lock: Mutex<()>,
@@ -110,13 +110,13 @@ impl ThreadPool {
     }
 
     #[inline]
-    fn num_threads(&self) -> usize {
+    pub(crate) fn num_threads(&self) -> usize {
         self.n_threads
     }
 
     /// Execute `f(task_idx)` for `task_idx in 0..n_tasks` across the persistent pool.
     /// The calling thread executes task `0` while up to `n_workers` pool threads execute `1..n_tasks`.
-    fn parallel_for<F>(&self, n_tasks: usize, f: F)
+    pub(crate) fn parallel_for<F>(&self, n_tasks: usize, f: F)
     where
         F: Fn(usize) + Sync,
     {
@@ -161,7 +161,7 @@ impl ThreadPool {
     }
 }
 
-fn global_pool() -> &'static ThreadPool {
+pub(crate) fn global_pool() -> &'static ThreadPool {
     static POOL: OnceLock<ThreadPool> = OnceLock::new();
     POOL.get_or_init(|| {
         let default_threads = std::thread::available_parallelism()
@@ -498,6 +498,20 @@ impl CqEncoder {
     /// Parallelizes token projections and attention heads across physical cores
     /// (`RB_THREADS` env var, default 8) using safe `std::thread::scope`.
     pub fn encode(&self, ids: &[u32]) -> Result<(Vec<f32>, Vec<f32>), String> {
+        self.encode_impl(ids, true)
+    }
+
+    /// Token states before the final LayerNorm, matching HuggingFace
+    /// `AutoModel(...).last_hidden_state` for ModernBERT.
+    pub fn encode_unorm_states(&self, ids: &[u32]) -> Result<(Vec<f32>, Vec<f32>), String> {
+        self.encode_impl(ids, false)
+    }
+
+    fn encode_impl(
+        &self,
+        ids: &[u32],
+        final_norm: bool,
+    ) -> Result<(Vec<f32>, Vec<f32>), String> {
         let t = ids.len();
         if t == 0 || t > self.cfg.max_seq_len {
             return Err(format!("invalid sequence length {t}"));
@@ -684,12 +698,16 @@ impl CqEncoder {
         let mut gate_logits = vec![0.0f32; t];
         let mut max_g = f32::NEG_INFINITY;
         for pos in 0..t {
-            apply_norm(
-                &x[pos * d..(pos + 1) * d],
-                &self.norm,
-                &mut h[pos * d..(pos + 1) * d],
-                modernbert,
-            );
+            if final_norm {
+                apply_norm(
+                    &x[pos * d..(pos + 1) * d],
+                    &self.norm,
+                    &mut h[pos * d..(pos + 1) * d],
+                    modernbert,
+                );
+            } else {
+                h[pos * d..(pos + 1) * d].copy_from_slice(&x[pos * d..(pos + 1) * d]);
+            }
             let mut g = 0.0f32;
             for m in 0..d {
                 g += h[pos * d + m] * self.pool_gate[m];

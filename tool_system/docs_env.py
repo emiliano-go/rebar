@@ -1021,4 +1021,22 @@ ENV_MEANING = {
                            "(default 16 MiB); a longer line is discarded and answered with an error. "
                            "It is the byte cap on one request line read into memory, overridable for "
                            "a deployment that ships bigger payloads.",
+    "REBAR_CARD_TEXT_CHIPS": "0 disables the text chips shown on answer cards; unset keeps them on.",
+    "REBAR_DECODER_SO": "Path to the Rust decoder shared library; unset uses decoder-rs/target/release/librebar_decoder.so.",
+    "REBAR_GEN_HEAD": "0 disables the Pointer-Copy generative head; unset keeps it available.",
+    "REBAR_GEN_HEAD_BACKEND": "Pointer-Copy backend: auto tries the Rust CQ path before PyTorch, rust requires it, torch forces PyTorch.",
+    "REBAR_GEN_HEAD_CKPT": "Path to the PyTorch Pointer-Copy checkpoint used by the fallback backend.",
+    "REBAR_GEN_HEAD_DEVICE": "PyTorch device override for the fallback Pointer-Copy backend, for example cpu or cuda.",
+    "REBAR_GEN_HEAD_ENCODER_RBCQ": "Path to the CQ ModernBERT encoder used with the Rust Pointer-Copy generator.",
+    "REBAR_GEN_HEAD_RBCQ": "Path to the CQ Pointer-Copy generator file (default models/pointer_copy_gen_head/pointer_copy_head_v2_cq3.rbcq).",
+    "REBAR_MAX_IMAGE_BYTES": "Largest image accepted by the visual organ, in bytes (default 16 MiB).",
+    "REBAR_MODERNBERT_4HEAD_CKPT": "Path to the four-head ModernBERT checkpoint used by the encoder and vision fallback paths.",
+    "REBAR_MODERNBERT_CACHE": "Directory holding the cached ModernBERT tokenizer and config.",
+    "REBAR_OCR_TIMEOUT_S": "Seconds allowed for one Tesseract OCR call (default 15).",
+    "REBAR_SEARX_LANG": "Language filter forwarded to SearXNG web search; unset lets the engine decide.",
+    "REBAR_VISION_CQ": "1 routes image embeddings through the pure-Rust SigLIP2 CQ encoder; unset keeps the existing visual path.",
+    "REBAR_VISION_CQ_PATH": "Path to the SigLIP2 vision CQ file used by the Rust vision encoder.",
+    "REBAR_VISION_MODEL": "Path to the local CLIP/SigLIP vision model directory.",
+    "REBAR_WEB_RESEARCH_DISABLE_CQ3": "1 disables the ModernBERT CQ3 reranker in web research.",
+    "REBAR_WEB_RESEARCH_DISABLE_POINTER_COPY": "1 disables the Pointer-Copy lead generator in web research.",
 }

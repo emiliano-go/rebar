@@ -1198,6 +1198,21 @@ def _extract_pooler(out: Any) -> Any:
 
 def _encode_image_features(image: ImagePayload) -> Tuple[Optional[str], Any, Optional[List[float]]]:
     """Encode an image into an L2-normalized vision embedding tensor + rounded float list."""
+    if os.environ.get("REBAR_VISION_CQ", "0").strip().lower() not in ("0", "false", "off", "no"):
+        try:
+            import numpy as np
+
+            from organ.vision_cq_runtime import encode_image as _encode_image_cq
+
+            model_path = _probe_local_clip_model()
+            if model_path:
+                backend = _detect_vision_backend(model_path)
+                preproc = _read_preproc_config(model_path, backend)
+                vec = _encode_image_cq(image, preproc)
+                if vec:
+                    return backend, np.asarray(vec, dtype=np.float32).reshape(1, -1), vec
+        except Exception:
+            pass
     backend, model, _tokenizer, device, preproc = _load_local_clip()
     if backend is None or model is None or preproc is None:
         return None, None, None
@@ -2638,6 +2653,7 @@ def classify_image(
         clip_backend, img_feats, _vec = _encode_image_features(image)
         if clip_backend is not None and img_feats is not None:
             import torch
+            import numpy as np
 
             prompts = [
                 f"This is a photo of {DEFAULT_LABEL_DESCRIPTIONS.get(lbl, lbl)}."
@@ -2646,6 +2662,8 @@ def classify_image(
             txt_feats = _encode_text_prompts(prompts)
             model = _CLIP_STATE.get("model")
             if txt_feats is not None and model is not None:
+                if not hasattr(img_feats, "t"):
+                    img_feats = torch.from_numpy(np.asarray(img_feats, dtype=np.float32))
                 with torch.no_grad():
                     scale = model.logit_scale.exp() if hasattr(model, "logit_scale") else 1.0
                     logits = (img_feats @ txt_feats.t()) * scale

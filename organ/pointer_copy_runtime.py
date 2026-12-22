@@ -13,6 +13,7 @@ from __future__ import annotations
 import os
 import re
 import threading
+import ctypes
 from pathlib import Path
 from typing import Any, Optional
 
@@ -22,6 +23,9 @@ DEFAULT_RBCQ_PATH = _REPO_ROOT / "models" / "pointer_copy_gen_head" / "pointer_c
 DEFAULT_SO_PATH = _REPO_ROOT / "decoder-rs" / "target" / "release" / "librebar_decoder.so"
 DEFAULT_CACHE_DIR = _REPO_ROOT / ".cache" / "modernbert-base"
 DEFAULT_4HEAD_CKPT = _REPO_ROOT / "models" / "modernbert_4head" / "modernbert_4head.pt"
+DEFAULT_ENCODER_RBCQ = (
+    _REPO_ROOT / "models" / "modernbert_4head" / "modernbert_4head_cq3.rbcq"
+)
 
 _NUM_SPAN_RE = re.compile(r"\d+(?:[.,]\d+)*")
 
@@ -75,6 +79,28 @@ def _four_head_ckpt() -> Path:
     return Path(override) if override else DEFAULT_4HEAD_CKPT
 
 
+def _encoder_rbcq_path() -> Path:
+    override = os.environ.get("REBAR_GEN_HEAD_ENCODER_RBCQ", "").strip()
+    return Path(override) if override else DEFAULT_ENCODER_RBCQ
+
+
+def _numeric_piece_table(tokenizer: Any) -> tuple[list[int], list[int], bytes]:
+    """Token IDs and joined pieces that can participate in a numeric span."""
+    tok = getattr(tokenizer, "_tok", tokenizer)
+    vocab = int(tok.get_vocab_size(True))
+    ids: list[int] = []
+    offsets: list[int] = [0]
+    blob = bytearray()
+    for tid in range(vocab):
+        piece = tok.decode([tid], skip_special_tokens=False)
+        if any(ch.isdigit() for ch in piece) or any(ch in ".," for ch in piece):
+            raw = piece.encode("utf-8")
+            ids.append(tid)
+            blob.extend(raw)
+            offsets.append(len(blob))
+    return ids, offsets, bytes(blob)
+
+
 def detect_realization_task(query: str) -> str:
     """Auto-detect grounded realization task from a user query."""
     q = (query or "").strip()
@@ -102,6 +128,8 @@ class _PointerCopyRuntime:
         self._encoder: Any = None
         self._head: Any = None
         self._vocab_num_idx: Any = None
+        self._rust: Optional[dict[str, Any]] = None
+        self._backend: str = "none"
 
     @property
     def loaded(self) -> bool:
@@ -110,6 +138,72 @@ class _PointerCopyRuntime:
     @property
     def device(self) -> Optional[str]:
         return self._device
+
+    def _load_rust(self) -> bool:
+        """Load the CQ encoder + PCG generator without importing torch."""
+        tokenizer_path = _cache_dir() / "tokenizer.json"
+        encoder_path = _encoder_rbcq_path()
+        if not tokenizer_path.is_file() or not encoder_path.is_file():
+            return False
+        from organ.cq_core_backend import CqCoreBackend
+
+        so = _so_path()
+        lib = ctypes.CDLL(str(so))
+        lib.rb_pcg_load.argtypes = [ctypes.c_char_p]
+        lib.rb_pcg_load.restype = ctypes.c_void_p
+        lib.rb_pcg_free.argtypes = [ctypes.c_void_p]
+        lib.rb_pcg_free.restype = None
+        lib.rb_pcg_generate.argtypes = [
+            ctypes.c_void_p,
+            ctypes.POINTER(ctypes.c_float),
+            ctypes.c_size_t,
+            ctypes.POINTER(ctypes.c_uint32),
+            ctypes.POINTER(ctypes.c_uint8),
+            ctypes.c_size_t,
+            ctypes.c_int,
+            ctypes.POINTER(ctypes.c_uint32),
+            ctypes.POINTER(ctypes.c_float),
+            ctypes.POINTER(ctypes.c_size_t),
+        ]
+        lib.rb_pcg_generate.restype = ctypes.c_int32
+        lib.rb_pcg_generate_masked.argtypes = [
+            ctypes.c_void_p,
+            ctypes.POINTER(ctypes.c_float),
+            ctypes.c_size_t,
+            ctypes.POINTER(ctypes.c_uint32),
+            ctypes.POINTER(ctypes.c_uint8),
+            ctypes.c_size_t,
+            ctypes.c_int,
+            ctypes.POINTER(ctypes.c_uint8),
+            ctypes.c_size_t,
+            ctypes.POINTER(ctypes.c_uint32),
+            ctypes.POINTER(ctypes.c_uint32),
+            ctypes.c_size_t,
+            ctypes.POINTER(ctypes.c_uint8),
+            ctypes.c_size_t,
+            ctypes.POINTER(ctypes.c_uint32),
+            ctypes.c_size_t,
+            ctypes.POINTER(ctypes.c_uint32),
+            ctypes.POINTER(ctypes.c_float),
+            ctypes.POINTER(ctypes.c_size_t),
+        ]
+        lib.rb_pcg_generate_masked.restype = ctypes.c_int32
+        ptr = lib.rb_pcg_load(str(_rbcq_path()).encode("utf-8"))
+        if not ptr:
+            raise RuntimeError("rb_pcg_load failed")
+        encoder = CqCoreBackend(encoder_path, tokenizer_path, lib_path=so)
+        if not hasattr(encoder.lib, "rb_cq_encode_unorm_states"):
+            raise RuntimeError("CQ encoder lacks rb_cq_encode_unorm_states")
+        self._rust = {
+            "lib": lib,
+            "ptr": ptr,
+            "encoder": encoder,
+            "tokenizer": encoder.tok,
+            "num_pieces": _numeric_piece_table(encoder.tok),
+        }
+        self._backend = "rust_cq"
+        self._device = "rust_cq"
+        return True
 
     def ensure_loaded(self) -> bool:
         if self._loaded:
@@ -123,6 +217,20 @@ class _PointerCopyRuntime:
                 return False
             ckpt = _ckpt_path()
             cache = _cache_dir()
+            preferred = os.environ.get("REBAR_GEN_HEAD_BACKEND", "auto").strip().lower()
+            if preferred not in ("torch", "pytorch"):
+                try:
+                    if _rbcq_path().is_file() and _so_path().is_file():
+                        if self._load_rust():
+                            self._loaded = True
+                            return True
+                except Exception:
+                    self._rust = None
+                    self._backend = "none"
+                    self._device = None
+            if preferred in ("rust", "rust_cq"):
+                self._failed = True
+                return False
             if not ckpt.is_file() or not cache.is_dir():
                 self._failed = True
                 return False
@@ -171,11 +279,90 @@ class _PointerCopyRuntime:
                 self._head = head
                 self._vocab_num_idx = VocabNumericIndex.from_tokenizer(tokenizer)
                 self._device = str(device)
+                self._backend = "pytorch"
                 self._loaded = True
                 return True
             except Exception:
                 self._failed = True
                 return False
+
+    def _realize_rust(self, src: str, max_new_tokens: int) -> Optional[str]:
+        rust = self._rust
+        if not rust:
+            return None
+        encoder = rust["encoder"]
+        tokenizer = rust["tokenizer"]
+        ids, _offsets = tokenizer.encode_with_offsets(src, max_tokens=158)
+        if not ids:
+            return None
+        ids = [int(getattr(tokenizer, "cls_id", 50281))] + list(ids) + [
+            int(getattr(tokenizer, "sep_id", 50282))
+        ]
+        states = encoder.encode_unorm_states(ids)
+        t = len(ids)
+        d = encoder.d_model
+        if len(states) != t * d:
+            raise RuntimeError("encoder state length mismatch")
+        arr = (ctypes.c_float * (t * d))(*states)
+        id_arr = (ctypes.c_uint32 * t)(*ids)
+        n_new = max(8, int(max_new_tokens))
+        out_ids = (ctypes.c_uint32 * n_new)()
+        out_pc = (ctypes.c_float * n_new)()
+        out_len = ctypes.c_size_t(0)
+        piece_ids, piece_offsets, piece_blob = rust["num_pieces"]
+        p_ids = (ctypes.c_uint32 * len(piece_ids))(*piece_ids)
+        p_offs = (ctypes.c_uint32 * len(piece_offsets))(*piece_offsets)
+        p_blob = ((ctypes.c_uint8 * len(piece_blob)).from_buffer_copy(piece_blob)
+                  if piece_blob else None)
+        numbers = _NUM_SPAN_RE.findall(src)
+        n_blob = bytearray()
+        n_offsets = [0]
+        for num in numbers:
+            n_blob.extend(num.encode("utf-8"))
+            n_offsets.append(len(n_blob))
+        n_offs = (ctypes.c_uint32 * len(n_offsets))(*n_offsets)
+        n_blob_arr = ((ctypes.c_uint8 * len(n_blob)).from_buffer_copy(bytes(n_blob))
+                      if n_blob else None)
+        rc = rust["lib"].rb_pcg_generate_masked(
+            rust["ptr"], arr, t, id_arr, None, n_new, 1,
+            p_blob, len(piece_blob), p_offs, p_ids, len(piece_ids),
+            n_blob_arr, len(n_blob), n_offs, len(numbers),
+            out_ids, out_pc, ctypes.byref(out_len))
+        if rc != 0:
+            raise RuntimeError(f"rb_pcg_generate failed rc={rc}")
+        tokens = [int(out_ids[i]) for i in range(out_len.value)]
+        return tokenizer._tok.decode(tokens, skip_special_tokens=True).strip()
+
+    def _realize_torch(self, src: str, max_new_tokens: int) -> Optional[str]:
+        import torch
+        from model.pointer_copy_gen_head import AllowedNumTrie
+
+        device = torch.device(self._device or "cpu")
+        enc_in = self._tokenizer(
+            src,
+            return_tensors="pt",
+            truncation=True,
+            max_length=160,
+        ).to(device)
+        trie = AllowedNumTrie(self._vocab_num_idx, source_text=src)
+        use_amp = device.type == "cuda"
+        amp_dtype = torch.bfloat16 if (use_amp and torch.cuda.is_bf16_supported()) else torch.float16
+        with torch.no_grad(), torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
+            enc_hidden = self._encoder(
+                input_ids=enc_in["input_ids"],
+                attention_mask=enc_in["attention_mask"],
+            ).last_hidden_state
+            gen = self._head.generate(
+                enc_hidden=enc_hidden,
+                src_input_ids=enc_in["input_ids"],
+                src_attention_mask=enc_in["attention_mask"],
+                max_new_tokens=max(8, int(max_new_tokens)),
+                top_p=0.0,
+                allowed_num_trie=trie,
+                use_cache=True,
+            )
+        return self._tokenizer.decode(
+            gen["token_ids"][0].tolist(), skip_special_tokens=True).strip()
 
     def realize(
         self,
@@ -191,10 +378,6 @@ class _PointerCopyRuntime:
         if not self.ensure_loaded():
             return None
 
-        import torch
-
-        from model.pointer_copy_gen_head import AllowedNumTrie
-
         task_upper = (task or "").strip().upper()
         if not task_upper or task_upper == "AUTO":
             task_upper = detect_realization_task(query)
@@ -209,31 +392,10 @@ class _PointerCopyRuntime:
             src = f"[TASK: {task_upper}] Question: {q_clean} Verified: {span_clean} Evidence: {ev_clean}"
 
         try:
-            device = torch.device(self._device or "cpu")
-            enc_in = self._tokenizer(
-                src,
-                return_tensors="pt",
-                truncation=True,
-                max_length=160,
-            ).to(device)
-            trie = AllowedNumTrie(self._vocab_num_idx, source_text=src)
-            use_amp = device.type == "cuda"
-            amp_dtype = torch.bfloat16 if (use_amp and torch.cuda.is_bf16_supported()) else torch.float16
-            with torch.no_grad(), torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
-                enc_hidden = self._encoder(
-                    input_ids=enc_in["input_ids"],
-                    attention_mask=enc_in["attention_mask"],
-                ).last_hidden_state
-                gen = self._head.generate(
-                    enc_hidden=enc_hidden,
-                    src_input_ids=enc_in["input_ids"],
-                    src_attention_mask=enc_in["attention_mask"],
-                    max_new_tokens=max(8, int(max_new_tokens)),
-                    top_p=0.0,
-                    allowed_num_trie=trie,
-                    use_cache=True,
-                )
-            text = self._tokenizer.decode(gen["token_ids"][0].tolist(), skip_special_tokens=True).strip()
+            if self._backend == "rust_cq":
+                text = self._realize_rust(src, max_new_tokens)
+            else:
+                text = self._realize_torch(src, max_new_tokens)
             if not text:
                 return None
 
@@ -265,12 +427,13 @@ def pointer_copy_status() -> dict[str, Any]:
     so_exists = so.is_file()
     cache_exists = cache.is_dir()
     use_rust = bool(enabled and rbcq_exists and so_exists)
+    backend = _RUNTIME._backend if _RUNTIME.loaded else ("rust_cq" if use_rust else "pytorch")
     return {
         "enabled": enabled,
         "ready": bool(enabled and (use_rust or ckpt_exists) and cache_exists),
         "loaded": _RUNTIME.loaded,
-        "backend": "rust_cq" if use_rust else "pytorch",
-        "zero_pytorch": use_rust,
+        "backend": backend,
+        "zero_pytorch": backend == "rust_cq",
         "rbcq_path": str(rbcq),
         "rbcq_exists": rbcq_exists,
         "checkpoint": str(ckpt),

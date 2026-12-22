@@ -377,11 +377,80 @@ impl CqMatrix {
         self.matvec_prerotated_scalar(x_rot, out);
     }
 
+    /// Parallel `matvec` over row chunks using the shared persistent pool.
+    #[allow(dead_code)]
+    pub(crate) fn matvec_prerotated_parallel(
+        &self,
+        x_rot: &[f32],
+        out: &mut [f32],
+        pool: &crate::cq_encoder::ThreadPool,
+    ) {
+        assert_eq!(out.len(), self.rows, "output vector length mismatch");
+        assert_eq!(
+            x_rot.len(),
+            self.groups_per_row * CQ_GROUP_SIZE,
+            "prerotated input length mismatch"
+        );
+        let n_threads = pool.num_threads().max(1);
+        // Keep chunks big enough that pool dispatch is amortized.
+        let chunk = ((self.rows + n_threads - 1) / n_threads).max(64);
+        let n_chunks = (self.rows + chunk - 1) / chunk;
+        if n_chunks <= 1 {
+            self.matvec_prerotated(x_rot, out);
+            return;
+        }
+        struct OutPtr(*mut f32);
+        // SAFETY: each chunk writes a strictly disjoint row range.
+        unsafe impl Send for OutPtr {}
+        unsafe impl Sync for OutPtr {}
+        impl OutPtr {
+            #[inline]
+            #[allow(dead_code)]
+            fn get(&self) -> *mut f32 {
+                self.0
+            }
+        }
+        let ptr = OutPtr(out.as_mut_ptr());
+        let ptr_ref = &ptr;
+        pool.parallel_for(n_chunks, move |ci| {
+            let start = ci * chunk;
+            let count = chunk.min(self.rows - start);
+            // SAFETY: chunks are disjoint and stay in bounds; pool waits for all tasks.
+            let chunk_out = unsafe {
+                std::slice::from_raw_parts_mut(ptr_ref.get().add(start), count)
+            };
+            self.matvec_prerotated_range(x_rot, chunk_out, start);
+        });
+    }
+
+    fn matvec_prerotated_range(&self, x_rot: &[f32], out: &mut [f32], row_offset: usize) {
+        #[cfg(target_arch = "x86_64")]
+        {
+            if is_x86_feature_detected!("avx2") && is_x86_feature_detected!("fma") {
+                unsafe {
+                    self.matvec_prerotated_avx2_range(x_rot, out, row_offset);
+                }
+                return;
+            }
+        }
+        self.matvec_prerotated_scalar_range(x_rot, out, row_offset);
+    }
+
     fn matvec_prerotated_scalar(&self, x_rot: &[f32], out: &mut [f32]) {
+        self.matvec_prerotated_scalar_range(x_rot, out, 0);
+    }
+
+    fn matvec_prerotated_scalar_range(
+        &self,
+        x_rot: &[f32],
+        out: &mut [f32],
+        row_offset: usize,
+    ) {
         let cb = self.bits.scaled_codebook_128();
         let group_bytes = self.bits.packed_group_bytes();
 
-        for (r, out_val) in out.iter_mut().enumerate() {
+        for (rr, out_val) in out.iter_mut().enumerate() {
+            let r = row_offset + rr;
             let mut acc = 0.0f32;
             let row_g0 = r * self.groups_per_row;
             for g in 0..self.groups_per_row {
@@ -398,6 +467,17 @@ impl CqMatrix {
     #[cfg(target_arch = "x86_64")]
     #[target_feature(enable = "avx2,fma")]
     unsafe fn matvec_prerotated_avx2(&self, x_rot: &[f32], out: &mut [f32]) {
+        self.matvec_prerotated_avx2_range(x_rot, out, 0);
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx2,fma")]
+    unsafe fn matvec_prerotated_avx2_range(
+        &self,
+        x_rot: &[f32],
+        out: &mut [f32],
+        row_offset: usize,
+    ) {
         use std::arch::x86_64::*;
 
         let cb = self.bits.scaled_codebook_128();
@@ -410,7 +490,8 @@ impl CqMatrix {
                 let vcb = _mm256_loadu_ps(cb_dup.as_ptr());
                 let shifts = _mm256_setr_epi32(0, 2, 4, 6, 8, 10, 12, 14);
                 let mask = _mm256_set1_epi32(0x3);
-                for (r, out_val) in out.iter_mut().enumerate() {
+                for (rr, out_val) in out.iter_mut().enumerate() {
+                    let r = row_offset + rr;
                     let mut acc = 0.0f32;
                     let row_g0 = r * gpr;
                     for g in 0..gpr {
@@ -442,7 +523,8 @@ impl CqMatrix {
                 let vcb = _mm256_loadu_ps(cb.as_ptr());
                 let shifts = _mm256_setr_epi32(0, 3, 6, 9, 12, 15, 18, 21);
                 let mask = _mm256_set1_epi32(0x7);
-                for (r, out_val) in out.iter_mut().enumerate() {
+                for (rr, out_val) in out.iter_mut().enumerate() {
+                    let r = row_offset + rr;
                     let mut acc = 0.0f32;
                     let row_g0 = r * gpr;
                     for g in 0..gpr {
@@ -480,7 +562,8 @@ impl CqMatrix {
                 let vcb_hi = _mm256_loadu_ps(cb.as_ptr().add(8));
                 let shifts = _mm256_setr_epi32(0, 4, 8, 12, 16, 20, 24, 28);
                 let mask = _mm256_set1_epi32(0xf);
-                for (r, out_val) in out.iter_mut().enumerate() {
+                for (rr, out_val) in out.iter_mut().enumerate() {
+                    let r = row_offset + rr;
                     let mut acc = 0.0f32;
                     let row_g0 = r * gpr;
                     for g in 0..gpr {
