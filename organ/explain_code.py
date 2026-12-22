@@ -15,11 +15,11 @@ import re
 try:
     from .explain_card import (
         Card, Row, Section, Source, _SYMBOL_STOP, _block, _callers, _display, _file_token,
-        _git_summary, _lang, _lines, _py_grep, _read_text, _rg)
+        _git_summary, _lang, _lines, _read_text, search)
 except ImportError:  # flat: organ/ on sys.path
     from explain_card import (
         Card, Row, Section, Source, _SYMBOL_STOP, _block, _callers, _display, _file_token,
-        _git_summary, _lang, _lines, _py_grep, _read_text, _rg)
+        _git_summary, _lang, _lines, _read_text, search)
 
 
 # ------------------------------------------------------------------ code recipe
@@ -412,10 +412,7 @@ def _definition_rows(symbol, root, limit=5):
     """[(path, line, text)] where a symbol is defined in the workspace."""
     pattern = (r"\b(?:def|class|fn|struct|enum|trait|function|impl)\s+%s\b"
                % re.escape(symbol))
-    rows = _rg(pattern, root, fixed=False, word=False, limit=limit)
-    if not rows:
-        rows = _py_grep(pattern, root, limit=limit)
-    return rows
+    return search(pattern, root, limit=limit)
 
 
 def _symbol_search(text, symbol, root):
