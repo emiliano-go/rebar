@@ -237,3 +237,60 @@ def test_pipeline_result_interface():
     t.observe(result)
     assert t.last_answer_spans[0]["span_id"] == "e1"
     assert t.last_answer_spans[0]["line_start"] == 2
+
+
+def test_web_result_records_every_row_and_keeps_content():
+    t = table()
+    t.observe({"tool": "web", "status": "done",
+               "sources": "1. [Alpha](https://a.example)\n"
+                          "2. [Beta](https://b.example)\n"
+                          "3. [Gamma](https://c.example)",
+               "summary": "Alpha is first [1]. Beta is second [2]."})
+    rows = t.last_search_results
+    assert [r["url"] for r in rows] == ["https://a.example",
+                                       "https://b.example",
+                                       "https://c.example"]
+    assert t.last_content and "Alpha is first" in t.last_content
+
+
+def test_last_content_is_a_bounded_slot():
+    from core_py.session_referents import MAX_CONTENT_CHARS
+    t = table()
+    t.note_content("x" * (MAX_CONTENT_CHARS + 500))
+    assert len(t.last_content) == MAX_CONTENT_CHARS
+    assert t.snapshot()["last_content"] == t.last_content
+    # an abstention is not content: a refusal leaves the previous material
+    # in place rather than becoming the thing "summarize that" points at.
+    t.observe({"status": "abstain", "reason": "no_tool", "detail": "nope"})
+    assert "nope" not in (t.last_content or "")
+
+
+def test_no_tool_abstain_carries_a_next_step():
+    ctl = SimpleNamespace()
+    result = {"status": "abstain", "reason": "no_tool",
+              "ask": "what is a mutex?"}
+    referents.remember(ctl, result)
+    assert result.get("advice")
+    # a result that already offers something keeps its own offer
+    kept = {"status": "abstain", "reason": "no_tool",
+            "advice": "I can search online for it - want me to?"}
+    referents.remember(ctl, kept)
+    assert kept["advice"] == "I can search online for it - want me to?"
+
+
+def test_late_result_is_observed_once():
+    ctl = SimpleNamespace()
+    result = {"tool": "web", "status": "done",
+              "sources": "1. [Alpha](https://a.example)",
+              "summary": "Alpha [1]."}
+    referents.remember(ctl, result)
+    before = ctl._referent_sessions
+    table_obj = next(iter(before.values()))
+    rev = table_obj.revision
+    referents.observe(ctl, result)
+    assert table_obj.revision == rev  # same object: no second observation
+    other = {"tool": "web", "status": "done",
+             "sources": "1. [Beta](https://b.example)", "summary": "Beta [1]."}
+    referents.observe(ctl, other)
+    assert table_obj.revision > rev
+    assert table_obj.last_search_results[0]["url"] == "https://b.example"

@@ -123,24 +123,31 @@ def run_chartqa(limit):
         if isinstance(golds, str):
             golds = [golds]
         pn = norm(pred)
+        abstained = bool(res.get("abstained"))
         exact = int(any(pn == norm(g) for g in golds))
-        relaxed = int(any(
+        # An abstention is not an answer: its refusal text repeats the
+        # question, so a gold substring found there would score the turn as
+        # right for declining. Only an answered turn can be relaxed-correct.
+        relaxed = 0 if abstained else int(any(
             norm(g) and (norm(g) in pn or pn in norm(g) or
                          norm(g).replace(",", "") in pn.replace(",", ""))
             for g in golds))
         out.append({
             "question": item["query"], "gold": golds, "pred": pred[:1000],
-            "abstained": bool(res.get("abstained")), "reason": res.get("reason"),
+            "abstained": abstained, "reason": res.get("reason"),
             "exact": exact, "relaxed": relaxed, "ms": round(ms, 2),
         })
         lat.append(ms)
     n = max(1, len(out))
+    answered = sum(1 for r in out if not r["abstained"])
     return {
         "dataset": "HuggingFaceM4/ChartQA validation",
         "n": len(out),
         "exact_match": round(sum(r["exact"] for r in out) / n, 4),
         "relaxed_accuracy": round(sum(r["relaxed"] for r in out) / n, 4),
-        "answered": sum(1 for r in out if not r["abstained"]),
+        "relaxed_answered": round(
+            sum(r["relaxed"] for r in out) / max(1, answered), 4),
+        "answered": answered,
         "abstain_rate": round(sum(1 for r in out if r["abstained"]) / n, 4),
         "latency_ms": latency_summary(lat),
         "peak_rss_mb": rss_mb(),

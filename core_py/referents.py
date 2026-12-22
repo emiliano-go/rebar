@@ -123,8 +123,69 @@ def remember(ctl, result):
         ctl._last_referent = ref
     table = session_table(ctl)
     table.observe(result)
+    _ensure_advice(table, result)
+    try:
+        # Hold the object, not its id: a freed dict's id can be reused by the
+        # next result, which would make the late observation look duplicate.
+        ctl._referent_observed_result = result
+    except AttributeError:
+        pass
     table.tick()
     return ref
+
+
+def observe(ctl, result):
+    """Record a result produced after the turn's first bookkeeping pass.
+
+    A turn is remembered when the pipeline returns, but the turn is not over
+    then: the auto-web fallback, the CQ fallback and the definition rescue run
+    after it and can replace the result. Their output is what the person
+    actually saw, so it is what the next sentence must be able to point at.
+    This observes it without counting a second turn.
+    """
+    table = session_table(ctl)
+    if getattr(ctl, "_referent_observed_result", None) is result:
+        return table
+    table.observe(result)
+    _ensure_advice(table, result)
+    try:
+        ctl._referent_observed_result = result
+    except AttributeError:
+        pass
+    return table
+
+
+def _ensure_advice(table, result):
+    """Give a dead-end refusal a next step, so it is not a dead end.
+
+    A ``no_tool`` abstain means nothing understood the sentence. The honest
+    reply says what the person can do next, drawn from what the session
+    actually holds (a search list, earlier content) rather than a generic
+    apology. A result that already carries an offer keeps it.
+    """
+    if not isinstance(result, dict):
+        return None
+    if result.get("status") != "abstain" or result.get("reason") != "no_tool":
+        return None
+    if any(result.get(key) for key in ("advice", "offer", "offers",
+                                      "options", "question", "suggestion")):
+        return None
+    if table.last_search_results:
+        advice = ("I can summarize one of the last search results "
+                  "(#1..#%d) - which one?" % len(table.last_search_results))
+    elif table.last_content:
+        advice = ("I can summarize or quote the last content - say what "
+                  "you need from it.")
+    else:
+        ask = str(result.get("ask") or "").strip()
+        if ask.endswith("?") or re.match(
+                r"^(?:who|what|when|where|which|why|how)\b", ask, re.I):
+            advice = "I can search the web for it - want me to?"
+        else:
+            advice = ("Name the file, tool or record you mean and I'll try "
+                      "again.")
+    result["advice"] = advice
+    return advice
 
 
 def current(ctl):

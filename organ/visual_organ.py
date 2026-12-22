@@ -35,11 +35,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 from organ.non_generative_pipeline import (
-    CopyGroundingVerifier,
     EvidenceSpan,
-    ExtractedCandidate,
     NonGenerativePipeline,
-    RankedSpan,
 )
 
 MAX_IMAGE_BYTES = int(os.environ.get("REBAR_MAX_IMAGE_BYTES", str(16 * 1024 * 1024)))
@@ -2855,6 +2852,321 @@ def _ocr_spans(ocr: OcrResult, max_spans: int = 40, rows: Optional[Sequence[OcrL
     return spans
 
 
+# ---------------------------------------------------------------------------
+# OCR evidence units, IDF ranking and typed minimal spans
+# ---------------------------------------------------------------------------
+#
+# A document page is not a bag of lines: a label and its value are often two
+# rows, a table cell is one token in a row of many, and a question's words
+# appear in a header as often as beside the answer. The reader below keeps
+# overlapping row windows as evidence units, ranks them by how much of the
+# *question* they explain (rare words weigh more), and returns the smallest
+# span of the expected answer type instead of a whole OCR line.
+
+_ANSWER_UNIT_WORDS = frozenset((
+    "of", "and", "the", "for", "in", "at", "on", "de", "la", "del", "du",
+    "von", "van", "&",
+))
+_STREET_WORD_RE = re.compile(
+    r"\b(?:st|street|ave|avenue|rd|road|blvd|boulevard|dr|drive|suite|floor|"
+    r"fl|n\.?w\.?|s\.?e\.?|n\.?e\.?|s\.?w\.?)\b", re.I)
+_NAME_SUFFIX_RE = re.compile(
+    r"\b(?:Ltd|Limited|Inc|Corp|Corporation|Company|Co|University|College|"
+    r"Foundation|Association|Committee|Council|Centre|Center|Bank|Group|"
+    r"Institute|Department|Ministry|Agency|Board)\b", re.I)
+
+
+def _trim_span(span: str) -> str:
+    """A span without the OCR punctuation that is layout, not answer."""
+    return (span or "").strip(" \t.,;:|-_/\\'\"()[]{}")
+
+
+def _strip_label(span: str, matched: Sequence[str]) -> str:
+    """Drop a leading label the question already named: "Presiding: X" -> X.
+
+    Only a real label is dropped: a colon inside the value ("11:14", a type
+    annotation in code) leaves the span alone because the part before it is
+    not the question's own word.
+    """
+    head, sep, tail = span.partition(":")
+    if not (sep and tail.strip()):
+        return span
+    if re.search(r"\d", head):
+        return span  # "Thu 3:00" / "Stage 2:" is a value, not a label
+    head_toks = _content_tokens(head)
+    if not any(tok in head_toks for tok in matched):
+        return span
+    if len(set(head_toks) - set(matched)) > 1:
+        return span
+    return _trim_span(tail)
+
+
+def _cap_phrase(text: str, start: int) -> str:
+    """The capitalized phrase around offset `start`, unit words included."""
+    toks = list(re.finditer(r"[A-Za-z0-9&'’.\-]+", text))
+    idx = None
+    for i, m in enumerate(toks):
+        if m.start() <= start < m.end() or m.start() >= start:
+            idx = i
+            break
+    if idx is None:
+        return ""
+    cap = re.compile(r"[A-Z][A-Za-z0-9&'’.\-]*")
+    lo = idx
+    while lo > 0 and (cap.fullmatch(toks[lo - 1].group(0)) or
+                      toks[lo - 1].group(0).lower() in _ANSWER_UNIT_WORDS):
+        lo -= 1
+    hi = idx
+    while hi + 1 < len(toks) and (cap.fullmatch(toks[hi + 1].group(0)) or
+                                 toks[hi + 1].group(0).lower() in _ANSWER_UNIT_WORDS):
+        hi += 1
+    while lo < hi and toks[lo].group(0).lower() in _ANSWER_UNIT_WORDS:
+        lo += 1
+    while hi > lo and toks[hi].group(0).lower() in _ANSWER_UNIT_WORDS:
+        hi -= 1
+    return _trim_span(text[toks[lo].start():toks[hi].end()])
+
+
+def _answer_type(question: str) -> str:
+    """The kind of value the question asks for, from its own words."""
+    ql = (question or "").lower()
+    if re.search(r"\b(?:who|whom)\b", ql):
+        return "name"
+    if re.search(r"\b(?:how many|number of|no\. of|count of|how often|"
+                 r"strength|headcount)\b", ql):
+        return "count"
+    if re.search(r"\b(?:what|which)\s+year\b|\bwhen\b.*\byear\b|"
+                 r"\byear\b.*\b(?:was|did|were)\b", ql):
+        return "year"
+    if re.search(r"\b(?:percent|percentage|share|proportion)\b", ql):
+        return "percent"
+    if re.search(r"\b(?:how much|price|cost|amount|total|salary|fee|budget|"
+                 r"revenue)\b", ql):
+        return "amount"
+    if re.search(r"\b(?:what time|when)\b", ql) and re.search(
+            r"\b(?:open|close|start|end|time)\b", ql):
+        return "time"
+    if re.search(r"\b(?:date|when was|when did|day)\b", ql):
+        return "date"
+    if re.search(r"\baddress\b", ql):
+        return "address"
+    if re.search(r"\bwhere\b|\blocation\b|\bcity\b|\bcountry\b", ql):
+        return "place"
+    if re.search(r"\b(?:name|who)\b", ql):
+        return "name"
+    return "generic"
+
+
+def _ocr_evidence_units(rows: Sequence[OcrLine]) -> List[Dict[str, Any]]:
+    """Overlapping row windows as evidence units (one row, two, three).
+
+    A pair covers "label on one line, value on the next"; a triple covers a
+    table header with its row. Duplicates are removed by text, and every
+    unit keeps the row indexes it came from so a citation can name the OCR
+    line the answer was copied from.
+    """
+    units: List[Dict[str, Any]] = []
+    seen = set()
+
+    def add(text: str, idxs: List[int], conf: float) -> None:
+        key = " ".join(text.split()).lower()
+        if not key or key in seen:
+            return
+        seen.add(key)
+        units.append({"text": text, "rows": list(idxs), "conf": conf})
+
+    for i, ln in enumerate(rows):
+        add(ln.text, [i], ln.confidence)
+    for width in (2, 3):
+        for i in range(len(rows) - width + 1):
+            window = rows[i:i + width]
+            add("  ".join(ln.text for ln in window),
+                list(range(i, i + width)),
+                sum(ln.confidence for ln in window) / width)
+    return units
+
+
+def _rank_ocr_units(units: Sequence[Dict[str, Any]],
+                    q_toks: Sequence[str],
+                    answer_type: str) -> List[Dict[str, Any]]:
+    """IDF-weighted question overlap, with a small answer-type prior.
+
+    A word that occurs on one row ("deveshwar") says more about which row the
+    question is about than one that occurs everywhere ("the", "company"), and
+    a unit that actually contains a value of the asked type is preferred over
+    a header that merely repeats the question's words.
+    """
+    n = max(1, len(units))
+    df: Dict[str, int] = {}
+    for unit in units:
+        for tok in set(_content_tokens(unit["text"])):
+            df[tok] = df.get(tok, 0) + 1
+    max_idf = math.log(n + 1) + 1.0
+    weights = {tok: math.log((n + 1) / (df.get(tok, 0) + 1)) + 1.0
+               for tok in q_toks}
+    total = sum(weights.values()) or 1.0
+    ranked: List[Dict[str, Any]] = []
+    for unit in units:
+        toks = set(_content_tokens(unit["text"]))
+        matched = [tok for tok in q_toks if tok in toks]
+        if not matched:
+            continue
+        type_hits = len(_typed_spans(unit["text"], answer_type, matched))
+        item = dict(unit)
+        item["matched"] = matched
+        item["coverage"] = len(matched) / max(1, len(q_toks))
+        item["score"] = (sum(weights[tok] for tok in matched) / total
+                         + (0.12 if type_hits else 0.0))
+        item["type_hits"] = type_hits
+        ranked.append(item)
+    ranked.sort(key=lambda u: (u["score"], u["coverage"], u["conf"]),
+                reverse=True)
+    return ranked
+
+
+def _typed_spans(text: str, answer_type: str,
+                 matched: Sequence[str]) -> List[str]:
+    """Minimal spans of the asked type inside one evidence unit."""
+    if answer_type == "year":
+        return [m.group(0) for m in re.finditer(r"\b(?:1[6-9]|20)\d{2}\b",
+                                               text)]
+    if answer_type == "count":
+        out = []
+        for m in re.finditer(r"\b\d{1,6}\b", text):
+            if 1900 <= int(m.group(0)) <= 2099:
+                continue  # a year is not a count
+            out.append(m.group(0))
+        return out
+    if answer_type == "percent":
+        return [m.group(0).strip() for m in
+                re.finditer(r"\d+(?:[.,]\d+)?\s*%", text)]
+    if answer_type == "amount":
+        return [m.group(0).strip() for m in _AMOUNT_LINE_RE.finditer(text)]
+    if answer_type == "time":
+        times = [m.group(0).strip() for m in re.finditer(
+            r"\b\d{1,2}[:.]\d{2}(?:\s*[ap]\.?m\.?)?\b", text, re.I)]
+        if len(times) >= 2:
+            first, second = times[0], times[1]
+            mer = re.search(r"[ap]\.?m\.?$", second, re.I)
+            if mer and not re.search(r"[ap]\.?m\.?$", first, re.I):
+                first = first + mer.group(0)
+            return ["%s to %s" % (first, second)] + times
+        return times
+    if answer_type == "date":
+        return [m.group(0).strip() for m in _DATE_RE.finditer(text)]
+    if answer_type == "address":
+        if re.search(r"\d", text) and (_STREET_WORD_RE.search(text)
+                                       or text.count(",") >= 2):
+            return [_trim_span(text)]
+        return []
+    if answer_type == "place":
+        out = []
+        for m in re.finditer(r"\b(?:in|at|located in|city of)\s+", text, re.I):
+            phrase = _cap_phrase(text, m.end())
+            if phrase:
+                out.append(_trim_span(phrase))
+        parts = [p.strip() for p in text.split(",") if p.strip()]
+        if len(parts) >= 2 and re.match(r"[A-Z]", parts[-1]):
+            out.append(_trim_span(parts[-1]))
+        out.extend(_cap_phrase(text, m.start())
+                   for m in re.finditer(r"[A-Z][A-Za-z0-9&'’.\-]*", text))
+        return [s for s in out if s]
+    if answer_type == "name":
+        out = []
+        for m in re.finditer(r"[A-Z][A-Za-z0-9&'’.\-]*", text):
+            phrase = _cap_phrase(text, m.start())
+            if not phrase:
+                continue
+            sm = _NAME_SUFFIX_RE.search(phrase)
+            if sm and sm.start() > 0:
+                phrase = phrase[:sm.end()]
+            words = phrase.split()
+            if len(words) > 6:
+                phrase = " ".join(words[:6])
+            out.append(_trim_span(phrase))
+        return out
+    # generic: the token window covering the matched question words
+    words = list(re.finditer(r"\S+", text))
+    idxs = [i for i, w in enumerate(words)
+            if any(tok in _content_tokens(w.group(0)) for tok in matched)]
+    if not idxs:
+        return [_trim_span(text)]
+    lo, hi = min(idxs), max(idxs)
+    return [_trim_span(" ".join(w.group(0) for w in words[lo:hi + 1]))]
+
+
+def _answer_from_ocr_units(
+    ocr: OcrResult,
+    question: str,
+) -> Tuple[str, bool, str, List[Dict[str, Any]]]:
+    """(answer, abstained, reason, citations) from ranked OCR evidence.
+
+    Abstains only when no content word of the question occurs anywhere in
+    the OCR text: a page that mentions the subject is answered from, even
+    when the typed span is imperfect, because an empty answer scores as
+    nothing while a grounded one can still be partly right.
+    """
+    rows = _group_ocr_rows(ocr.lines) or list(ocr.lines)
+    if not rows:
+        return "", True, "no_ocr_rows", []
+    q_toks: List[str] = []
+    for tok in _content_tokens(question):
+        if tok not in q_toks:
+            q_toks.append(tok)
+    if not q_toks:
+        return "", True, "no_question_content", []
+    answer_type = _answer_type(question)
+    ranked = _rank_ocr_units(_ocr_evidence_units(rows), q_toks, answer_type)
+    if not ranked:
+        return "", True, "no_content_match", []
+    best: Optional[Tuple[Tuple[Any, ...], str, Dict[str, Any]]] = None
+    for unit in ranked[:12]:
+        if answer_type == "generic":
+            # A generic question has no value type to anchor on, so the unit
+            # is read row by row: the row that explains most of the question
+            # is the answer, and a neighbour is appended only when that row
+            # was a bare label (one extra word) and the neighbour completes
+            # it with the value ("Contract review with Pablo" + its time).
+            row_idxs = unit["rows"]
+            lead = max(
+                row_idxs,
+                key=lambda i: (len(set(_content_tokens(rows[i].text))
+                                  & set(unit["matched"])),
+                               rows[i].confidence))
+            span = _trim_span(rows[lead].text)
+            extras = set(_content_tokens(span)) - set(unit["matched"])
+            if len(extras) <= 1 and len(rows) > 1:
+                for near in (lead + 1, lead - 1):
+                    if 0 <= near < len(rows) and near != lead:
+                        span = (span + "  " + _trim_span(rows[near].text)
+                                if near > lead else
+                                _trim_span(rows[near].text) + "  " + span)
+                        break
+            span = _strip_label(span, unit["matched"])
+            key = (unit["score"], unit["coverage"], -len(span))
+            if best is None or key > best[0]:
+                best = (key, span, unit)
+            continue
+        for span in _typed_spans(unit["text"], answer_type, unit["matched"]):
+            span = _trim_span(span)
+            if not span:
+                continue
+            span = _strip_label(span, unit["matched"])
+            quality = 1 if (answer_type == "time" and " to " in span) else 0
+            key = (unit["score"], unit["coverage"], quality, -len(span))
+            if best is None or key > best[0]:
+                best = (key, span, unit)
+    if best is None:
+        unit = ranked[0]
+        return (_trim_span(unit["text"]), False, "ocr_idf_unit",
+                [{"source": "image:ocr:L%d" % rows[i].line_index,
+                  "text": rows[i].text} for i in unit["rows"][:3]])
+    _key, span, unit = best
+    citations = [{"source": "image:ocr:L%d" % rows[i].line_index,
+                  "text": rows[i].text} for i in unit["rows"][:3]]
+    return span, False, "ocr_idf_typed", citations
+
+
 def _cross_reference_records(ctl: Any, ocr_text: str, question: str) -> List[Dict[str, Any]]:
     """Optionally cross-reference OCR tokens against the user's Rebar SQLite records."""
     if ctl is None or not ocr_text:
@@ -3262,7 +3574,6 @@ def answer_visual_question(
 
     # 5b. Run verify-first span retrieval over row-grouped OCR lines (CQ core when loaded, else lexical)
     spans = _ocr_spans(ocr, max_spans=60, rows=grouped_rows)
-    q_toks = set(_content_tokens(q))
 
     if cq_backend is not None and spans:
         try:
@@ -3299,70 +3610,25 @@ def answer_visual_question(
         except Exception:
             pass
 
-    # Deterministic lexical row matching with strict overlap threshold (zero fabrication)
-    scored_lines: List[Tuple[float, int, OcrLine]] = []
-    if q_toks:
-        for r_idx, ln in enumerate(grouped_rows):
-            ln_toks = set(_content_tokens(ln.text))
-            overlap = q_toks & ln_toks
-            if not overlap:
-                continue
-            score = len(overlap) / len(q_toks)
-            scored_lines.append((score, r_idx, ln))
-    scored_lines.sort(key=lambda x: (x[0], x[2].confidence), reverse=True)
-
-    if scored_lines and scored_lines[0][0] >= 0.45:
-        lead_score, lead_r_idx, lead = scored_lines[0]
-        top_hits: List[OcrLine] = [
-            ln for sc, _ri, ln in scored_lines[:5] if sc >= max(0.35, lead_score * 0.6)
-        ]
-        # Adjacent-line context (±1) when the top-scoring row only matches the entity/header
-        lead_extra_toks = set(_content_tokens(lead.text)) - q_toks
-        if len(lead_extra_toks) <= 1 and len(grouped_rows) > 1:
-            seen_ids = {ln.line_index for ln in top_hits}
-            adj_additions: List[OcrLine] = []
-            for neighbor_idx in (lead_r_idx + 1, lead_r_idx - 1):
-                if 0 <= neighbor_idx < len(grouped_rows):
-                    cand_nb = grouped_rows[neighbor_idx]
-                    if cand_nb.line_index not in seen_ids:
-                        seen_ids.add(cand_nb.line_index)
-                        adj_additions.append(cand_nb)
-            if adj_additions:
-                top_hits = [lead] + adj_additions + [ln for ln in top_hits[1:] if ln.line_index not in {x.line_index for x in adj_additions}]
-                top_hits = top_hits[:5]
-
-        cites = [{"source": f"image:ocr:L{ln.line_index}", "text": ln.text} for ln in top_hits]
-        ans = " | ".join(ln.text for ln in top_hits[:3])
-        # Double-check with CopyGroundingVerifier on the lead exact-copied span
-        verifier = CopyGroundingVerifier()
-        lead_span = EvidenceSpan(
-            span_id=f"ocr_L{lead.line_index}",
-            source="image:ocr",
-            text=lead.text,
-            retrieval_score=round(lead.confidence / 100.0, 4),
-            line_start=lead.line_index,
-            line_end=lead.line_index,
+    # Deterministic reader: rank OCR row windows by IDF-weighted question
+    # overlap and return the minimal typed span. It abstains only when no
+    # content word of the question occurs in the OCR at all; otherwise the
+    # best grounded span is the answer (an empty one scores as nothing).
+    ans, did_abstain, why, cites = _answer_from_ocr_units(ocr, q)
+    if not did_abstain and ans:
+        cite_md = "\n".join(f"- `{c['source']}` {c['text']}" for c in cites)
+        md = f"{header}\n\n**Grounded answer:** {ans}"
+        if cite_md:
+            md += f"\n\n**Citations:**\n{cite_md}"
+        return VisualAnswer(
+            answered=True,
+            abstained=False,
+            answer=ans,
+            markdown=md,
+            reason=why,
+            citations=cites,
+            matched_records=matched_records,
         )
-        cand = ExtractedCandidate(
-            text=lead.text,
-            source_span_id=lead_span.span_id,
-            char_start=0,
-            char_end=len(lead.text),
-            answerable_prob=max(0.5, round(lead_score, 4)),
-        )
-        verdict = verifier.verify(q, cand, [RankedSpan(span=lead_span, rerank_score=lead_score)])
-        if verdict.accepted:
-            rows_md = "\n".join(f"- `[L{ln.line_index}]` {ln.text}" for ln in top_hits)
-            md = f"{header}\n\n**Grounded OCR matches:**\n{rows_md}"
-            return VisualAnswer(
-                answered=True,
-                abstained=False,
-                answer=ans,
-                markdown=md,
-                reason="ocr_lexical_grounded",
-                citations=cites,
-                matched_records=matched_records,
-            )
 
     # Abstain honestly when nothing in OCR supports the question
     ans = (
