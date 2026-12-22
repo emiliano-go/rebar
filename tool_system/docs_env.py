@@ -417,6 +417,13 @@ ENV_MEANING = {
                         "(apply the conservative selection: a state stated "
                         "later than the answer's evidence, or a typed plan "
                         "over a weak answer, may replace it).",
+    "REBAR_QA_GATE": "No-answer calibration for the extractive QA view: "
+                     "`off` keeps every arbitrated span, `shadow` records the "
+                     "confidence without acting, `balanced` (P-none ~95), "
+                     "`calibrated` (P-none ~98) and `strict` (default: only "
+                     "typed, non-negated name/count answers) answer only "
+                     "above a confidence fitted on a SQuAD dev split "
+                     "disjoint from the reported slice.",
     "REBAR_PROSE_READER": "`0` disables the typed prose sentence reader that "
                           "runs after a prose specialist abstains; unset "
                           "keeps it on.",

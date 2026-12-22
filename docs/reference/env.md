@@ -306,6 +306,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_PTRMEM_MIN_LEN` | `-` | `tool_system/ptr_memory.py` | Shortest accepted suffix match for the pointer-copy guard; default 8 bytes. |
 | `REBAR_PTRMEM_MIN_SHARE` | `-` | `tool_system/ptr_memory.py` | Top continuation vote-share threshold for the pointer-copy guard; default 0.5. |
 | `REBAR_PTRMEM_MIN_VOTES` | `-` | `tool_system/ptr_memory.py` | Minimum votes behind the top continuation for the pointer-copy guard; default 2. |
+| `REBAR_QA_GATE` | `-` | `organ/consumer/answer_select.py` | No-answer calibration for the extractive QA view: `off` keeps every arbitrated span, `shadow` records the confidence without acting, `balanced` (P-none ~95), `calibrated` (P-none ~98) and `strict` (default: only typed, non-negated name/count answers) answer only above a confidence fitted on a SQuAD dev split disjoint from the reported slice. |
 | `REBAR_RATE_BURST` | `60` | `tool_system/api_core.py` | Burst allowance for the rate limiter. |
 | `REBAR_RATE_PER_MIN` | `240` | `tool_system/api_core.py` | Sustained requests per minute per key. |
 | `REBAR_REASON` | `-` | `tools/learn_cmd_reason.py` | 1 lets a trace-trained decoder arm reason over the whole turn before splitting (tools/learn_cmd.py _reason_split/_reason_single): compound tails split into canonical parts, same-tool tails stay whole for the plan layer, singles intercept only when unrouted or negation-cued, echo-guarded. Needs REBAR_CONSTRAIN=0 and a trace arm (research/THINK.md). |
@@ -458,4 +459,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-449 variables.
+450 variables.

@@ -956,14 +956,14 @@ def answer_span(q, L, ctx, depth=False):
     status, value, span = answer(q, L, ctx, depth=depth)
     spans = ctx.pop("_prose_spans", None) if isinstance(ctx, dict) else None
     short = minimal_span(q, value) if status == "answer" else None
-    reader = None
+    got = None
     if spans:
         try:
             from . import prose_reader as _pr
         except ImportError:
             import prose_reader as _pr
         got = _pr.read(q, spans) if _pr.enabled() else None
-        reader = got["value"] if got else None
+    reader = got["value"] if got else None
     try:
         from . import answer_select as _as
     except ImportError:
@@ -975,6 +975,27 @@ def answer_span(q, L, ctx, depth=False):
         if status != "answer":
             return status, value, span
         return ("abstain", "no grounded span after arbitration", None)
+    # No-answer calibration: the answer's confidence is its sentence support
+    # scaled by how strongly that sentence matched.  A specialist answer that
+    # the reader did not confirm has no sentence score, so it cannot pass a
+    # calibrated gate - measured on dev, specialist-only answers are wrong far
+    # more often than right.
+    confirmed = bool(got and _as.agrees(chosen, got["value"]))
+    support = got["support"] if confirmed else _value_support(q, value)
+    top_score = got["score"] if confirmed else 0.0
+    mode = _as.gate_mode()
+    allow, conf, thr = _as.gate(q, chosen, support=support,
+                               top_score=top_score, mode=mode)
+    if mode == "shadow":
+        try:
+            from . import coverage_trace as _ct
+        except ImportError:
+            import coverage_trace as _ct
+        _ct.trace("qa_gate", q=q, value=chosen, confidence=conf,
+                  threshold=thr, support=support, top_score=top_score)
+    if not allow:
+        return ("abstain", "no-answer gate: confidence %.3f < %.2f"
+                % (conf, thr), None)
     return ("answer", chosen, span)
 
 
