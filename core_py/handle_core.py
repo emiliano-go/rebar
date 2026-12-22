@@ -557,6 +557,12 @@ class HandleCoreMixin:
         # An elaboration keeps the answer it elaborated as the base, so a
         # second follow-up ("more detail" then "simpler") is about the same
         # material rather than about the first follow-up's prose.
+        #
+        # The bookkeeping inside _handle ran before the fallbacks, so the
+        # result they produced (an auto-web answer, a CQ answer, a rescue)
+        # has not been seen yet: observe it here, without counting a second
+        # turn, or "#2" after a web lookup points at nothing.
+        referents.observe(self, r)
         base = getattr(self, "_prev_turn_base", None)
         self._prev_turn_base = None
         self._prev_turn = {

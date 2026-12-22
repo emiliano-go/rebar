@@ -30,6 +30,7 @@ MAX_FILE_CHARS = 500
 MAX_SYMBOL_CHARS = 200
 MAX_BASH_CHARS = 4000
 MAX_ANSWER_SPANS = 5
+MAX_CONTENT_CHARS = 4000
 MAX_TRACE = 40
 
 #: How many turns a referent stays live. A follow-up comes right after the
@@ -39,6 +40,36 @@ DEFAULT_TTL_TURNS = 8
 TTL_ENV = "REBAR_REFERENT_TTL"
 JOURNAL_DIR_ENV = "REBAR_REFERENT_JOURNAL_DIR"
 JOURNAL_OFF_ENV = "REBAR_REFERENT_JOURNAL"
+
+#: What a bare anaphor's noun narrows the candidates to: "summarize that
+#: source" is about a search result or URL, never about the last file. Slots
+#: are grouped into the kind a person would name.
+_ANAPHOR_NOUNS = {
+    "source": {"search", "url"},
+    "result": {"search"},
+    "link": {"search", "url"},
+    "file": {"file"},
+    "answer": {"answer"},
+    "content": {"content"},
+    "text": {"content"},
+    "output": {"output"},
+    "error": {"output"},
+}
+
+
+def _candidate_kind(candidate):
+    """The kind of a ``_followables`` entry: search, url, file, ..."""
+    slot = candidate[1] if len(candidate) > 1 else ""
+    if str(slot).startswith("last_search_results"):
+        return "search"
+    return {
+        "last_url": "url",
+        "last_file": "file",
+        "last_symbol": "symbol",
+        "last_bash_stdout": "output",
+        "last_answer_spans": "answer",
+        "last_content": "content",
+    }.get(slot, "")
 
 
 # ---------------------------------------------------------------------------
@@ -212,13 +243,19 @@ def _search_rows(result):
         value = result.get(key)
         if not isinstance(value, list) or not value:
             continue
-        web = result.get("tool") == "web"
+        # A web turn's rows are all links, even a row that only carries a
+        # title: dropping it would silently renumber the list the person
+        # counts on their fingers (#2 is the second row shown, not the
+        # second row that happened to have a snippet).
+        web = result.get("tool") == "web" or result.get("action") == "query"
         shaped = any(isinstance(row, dict) and (
             row.get("url") or row.get("href") or row.get("snippet")
             or row.get("content")) for row in value)
         if web or shaped:
             return value
     sources = result.get("sources")
+    if isinstance(sources, list) and sources:
+        return sources
     if sources:
         return _from_sources(sources,
                              result.get("summary") or result.get("value"))
@@ -281,7 +318,7 @@ class SessionReferents:
     """
 
     SLOTS = ("last_search_results", "last_url", "last_file", "last_symbol",
-             "last_bash_stdout", "last_answer_spans")
+             "last_bash_stdout", "last_answer_spans", "last_content")
 
     def __init__(self, session_id="default", journal_path=None,
                  ttl_turns=None, max_results=MAX_SEARCH_RESULTS):
@@ -296,6 +333,7 @@ class SessionReferents:
         self.last_symbol = None
         self.last_bash_stdout = None
         self.last_answer_spans = []
+        self.last_content = None
         self.meta = {}
         self._trace = []
         self._journal_path = journal_path
@@ -344,7 +382,8 @@ class SessionReferents:
             slot = {"search": "last_search_results", "url": "last_url",
                     "file": "last_file", "symbol": "last_symbol",
                     "bash": "last_bash_stdout",
-                    "answer": "last_answer_spans"}.get(kind)
+                    "answer": "last_answer_spans",
+                    "content": "last_content"}.get(kind)
             if slot:
                 if slot == "last_search_results":
                     self.last_search_results = [
@@ -433,6 +472,7 @@ class SessionReferents:
             "last_symbol": self.last_symbol,
             "last_bash_stdout": self.last_bash_stdout,
             "last_answer_spans": copy.deepcopy(self.last_answer_spans),
+            "last_content": self.last_content,
             "meta": copy.deepcopy(self.meta),
             "trace": copy.deepcopy(self._trace[-trace:])}
 
@@ -552,6 +592,22 @@ class SessionReferents:
         self._row("answer", entries, provenance=provenance)
         return entries
 
+    def note_content(self, text, provenance="content", extra=None):
+        """Keep the last substantive content a turn produced.
+
+        A follow-up ("summarize that", "quote the second paragraph") is about
+        the material the previous turn answered with, not only about records
+        and search links. The text is bounded like every other slot: this is
+        context for the next sentence, not a second copy of the transcript.
+        """
+        text = _bounded(str(text or "").strip(), MAX_CONTENT_CHARS)
+        if not text:
+            return None
+        self.last_content = text
+        self._mark("last_content", provenance, extra)
+        self._row("content", text, provenance=provenance, extra=extra)
+        return text
+
     def observe(self, result):
         """Record what a finished turn left behind, if it is a referent.
 
@@ -597,6 +653,13 @@ class SessionReferents:
                  or result.get("spans"))
         if spans:
             self.note_answer_spans(spans, answer=result.get("answer"))
+        if result.get("status") != "abstain":
+            for key in ("answer", "summary", "reply", "markdown", "value",
+                        "text", "content", "detail"):
+                value = result.get(key)
+                if isinstance(value, str) and value.strip():
+                    self.note_content(value, provenance="turn.%s" % key)
+                    break
 
     # -- trace ------------------------------------------------------------
 
@@ -652,10 +715,15 @@ class SessionReferents:
         ("answer", re.compile(
             r"\b(?:that|this|the|last)\s+(?:answer|spans?|citation)\b",
             re.I)),
+        ("content", re.compile(
+            r"\b(?:that|this|the|last)\s+(?:content|text|reply|message|"
+            r"summary)\b", re.I)),
     )
     _BARE_ANAPHOR = re.compile(
         r"\b(?:summari[sz]e|explain|show|open|read|save|fetch|quote|"
-        r"expand|inspect|describe|check)\s+(that|this)\b", re.I)
+        r"expand|inspect|describe|check)\s+(that|this)"
+        r"(?:\s+(source|result|link|file|answer|content|text|output|"
+        r"error))?\b", re.I)
 
     _PATH_TOKEN = re.compile(
         r"[\w.@+-]*/[\w.@+/-]+|\b[\w-]+\.(?:py|rs|js|jsx|ts|tsx|md|txt|"
@@ -755,6 +823,12 @@ class SessionReferents:
                             self.last_answer_spans)})
             return (None, "I don't have an answer in context from this session "
                           "yet. Ask something first, or name what you mean.")
+        if kind == "content":
+            if self.last_content and self._fresh("last_content"):
+                return ("last_content", _excerpt(self.last_content, 300),
+                        "content.text", {"content": self.last_content})
+            return (None, "I don't have earlier content in context from this "
+                          "session yet. Paste it, or name what you mean.")
         if kind == "output":
             if self.last_bash_stdout and self._fresh("last_bash_stdout"):
                 return ("last_bash_stdout", _excerpt(self.last_bash_stdout),
@@ -831,6 +905,10 @@ class SessionReferents:
                         _excerpt(self.last_answer_spans[0].get("text")),
                         {"answer_spans": copy.deepcopy(
                             self.last_answer_spans)}))
+        if self.last_content and self._fresh("last_content"):
+            out.append(("content", "last_content",
+                        _excerpt(self.last_content),
+                        {"content": self.last_content}))
         return out
 
     def _bare_offer(self, candidates):
@@ -878,6 +956,11 @@ class SessionReferents:
                     copy.deepcopy(row)
                 out = out[:match.start()] + str(value) + out[match.end():]
                 pos = match.start() + len(str(value))
+                # the row just pointed at is the live URL now: "summarize
+                # that source" after "#2" means #2, not the first result.
+                if row.get("url"):
+                    self.note_url(row["url"], title=row.get("title"),
+                                  provenance="search_results[%d].url" % number)
             else:
                 offer = self._search_offer(number)
                 entry = self._trace_entry(match.group(0), "clarify",
@@ -919,6 +1002,27 @@ class SessionReferents:
             match = self._BARE_ANAPHOR.search(out, pos)
             if match:
                 candidates = self._followables()
+                noun = (match.group(2) or "").lower()
+                if noun:
+                    # "that source" is not "that file": when the sentence
+                    # names what the pronoun means, only that kind of
+                    # referent is a candidate. A named kind with no live
+                    # value falls through to the ordinary offer instead of
+                    # binding to something unrelated.
+                    if noun in ("source", "link", "page") and self.last_url \
+                            and self._fresh("last_url"):
+                        preferred = [c for c in candidates
+                                     if c[1] == "last_url"]
+                        if not preferred:
+                            preferred = [("url", "last_url", self.last_url,
+                                          {"url": self.last_url})]
+                        candidates = preferred or candidates
+                    else:
+                        kinds = _ANAPHOR_NOUNS.get(noun)
+                        if kinds:
+                            filtered = [c for c in candidates
+                                        if _candidate_kind(c) in kinds]
+                            candidates = filtered or candidates
                 if len(candidates) == 1:
                     label, slot, value, payload = candidates[0]
                     entry = self._trace_entry(match.group(0), "resolved",
