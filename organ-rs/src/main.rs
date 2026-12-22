@@ -598,7 +598,29 @@ fn push_hit_json(out: &mut String, h: &rebar_organ::Hit, bytes: &[u8]) {
     ));
 }
 
-fn hits_json(arch: &Archive, hits: &[rebar_organ::Hit]) -> Result<String, Box<dyn std::error::Error>> {
+/// The ranking fields of a hit, with no excerpt and no document I/O: a
+/// caller that only needs ids and scores (a benchmark, a re-ranker feeding a
+/// later fetch) must not pay for reading the span text.
+fn push_hit_json_meta(out: &mut String, h: &rebar_organ::Hit) {
+    let chans: Vec<String> = h.channels.iter().map(|c| json_str(c)).collect();
+    out.push_str(&format!(
+        "{{\"doc_id\":{},\"version\":{},\"start\":{},\"end\":{},\"section\":{},\"score\":{:.6},\"channels\":[{}]}}",
+        json_str(&h.source.doc_id), h.source.version, h.source.start, h.source.end,
+        json_str(&h.source.section), h.score, chans.join(","),
+    ));
+}
+
+fn hits_json_with(arch: &Archive, hits: &[rebar_organ::Hit], with_text: bool)
+    -> Result<String, Box<dyn std::error::Error>> {
+    if !with_text {
+        let mut out = String::from("[");
+        for (idx, h) in hits.iter().enumerate() {
+            if idx > 0 { out.push(','); }
+            push_hit_json_meta(&mut out, h);
+        }
+        out.push(']');
+        return Ok(out);
+    }
     // batch the span reads: one open per document instead of one per hit,
     // and only the excerpt prefix of each section (see excerpt_ref)
     let refs: Vec<SourceRef> = hits.iter().map(|h| excerpt_ref(&h.source)).collect();
@@ -612,10 +634,29 @@ fn hits_json(arch: &Archive, hits: &[rebar_organ::Hit]) -> Result<String, Box<dy
     Ok(out)
 }
 
+fn hits_json(arch: &Archive, hits: &[rebar_organ::Hit]) -> Result<String, Box<dyn std::error::Error>> {
+    hits_json_with(arch, hits, true)
+}
+
 /// Many hit lists in one reply: every subquery's refs are fetched in a single
 /// pass over the documents (the batch already shares the search, so the span
 /// reads should not fall back to one open per subquery).
-fn hits_json_batch(arch: &Archive, lists: &[Vec<rebar_organ::Hit>]) -> Result<String, Box<dyn std::error::Error>> {
+fn hits_json_batch_with(arch: &Archive, lists: &[Vec<rebar_organ::Hit>], with_text: bool)
+    -> Result<String, Box<dyn std::error::Error>> {
+    if !with_text {
+        let mut out = String::from("[");
+        for (li, hits) in lists.iter().enumerate() {
+            if li > 0 { out.push(','); }
+            out.push('[');
+            for (idx, h) in hits.iter().enumerate() {
+                if idx > 0 { out.push(','); }
+                push_hit_json_meta(&mut out, h);
+            }
+            out.push(']');
+        }
+        out.push(']');
+        return Ok(out);
+    }
     let refs: Vec<SourceRef> = lists.iter().flatten().map(|h| excerpt_ref(&h.source)).collect();
     let texts = arch.fetch_many(&refs)?;
     let mut it = texts.iter();
@@ -871,6 +912,7 @@ fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
             "search" => {
                 let query = req.get("query").and_then(|v| v.as_str()).unwrap_or("");
                 let k = req.get("k").and_then(|v| v.as_usize()).unwrap_or(10);
+                let with_text = req.get("no_text").and_then(|v| v.as_bool()) != Some(true);
                 let mut q = Query::parse(query);
                 if let Some(scope) = req.get("scope") {
                     apply_scope(scope, &mut q);
@@ -879,7 +921,7 @@ fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
                     Some(n) => arch.search_scoped(&q.text, k, &q.scope, n),
                     None => arch.search_query(&q, k),
                 };
-                hits_json(arch, &hits)
+                hits_json_with(arch, &hits, with_text)
             }
             // One search over many subqueries: the archive's vocabulary and
             // per-shard postings walk are resolved once for the whole batch,
@@ -888,6 +930,7 @@ fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
             // The reply is one hit list per query, in request order.
             "search_batch" => {
                 let k = req.get("k").and_then(|v| v.as_usize()).unwrap_or(10);
+                let with_text = req.get("no_text").and_then(|v| v.as_bool()) != Some(true);
                 let max_shards = req.get("max_shards").and_then(|v| v.as_usize())
                     .unwrap_or(usize::MAX);
                 let mut queries = Vec::new();
@@ -907,7 +950,7 @@ fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
                     }
                 }
                 let lists = arch.search_batch_with(&queries, &ks, &shards);
-                hits_json_batch(arch, &lists)
+                hits_json_batch_with(arch, &lists, with_text)
             }
             // Session-complete assembly: every section of the named documents
             // (not a top-k window), so a multi-hop turn sees whole sessions.
@@ -1391,6 +1434,39 @@ mod tests {
             let truncated = matches!(v.get("truncated"), Some(Json::Bool(true)));
             assert_eq!(truncated, full.chars().count() > EXCERPT_CHARS);
         }
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn hits_json_without_text_keeps_ranking_fields_only() {
+        let base = tmp_base("hits_json_meta");
+        let src = base.join("src");
+        std::fs::create_dir_all(&src).unwrap();
+        std::fs::write(src.join("a.md"),
+            "# A\nneedle one in alpha\n# B\nneedle two in alpha\n").unwrap();
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        arch.ingest(&src.join("a.md"), None).unwrap();
+        let hits = arch.search("needle", 5);
+        assert!(!hits.is_empty());
+        let json = hits_json_with(&arch, &hits, false).unwrap();
+        let parsed = parse_json(&json).unwrap();
+        let arr = parsed.as_arr().unwrap();
+        assert_eq!(arr.len(), hits.len());
+        for (v, h) in arr.iter().zip(&hits) {
+            assert_eq!(v.get("doc_id").and_then(|x| x.as_str()),
+                       Some(h.source.doc_id.as_str()));
+            assert!(v.get("score").is_some());
+            // no excerpt was read, so no text and no truncation verdict
+            assert!(v.get("text").is_none());
+            assert!(v.get("truncated").is_none());
+        }
+        // the batch reply keeps one list per query, empty ones included
+        let batch = hits_json_batch_with(&arch, &[hits.clone(), Vec::new()], false).unwrap();
+        let parsed = parse_json(&batch).unwrap();
+        let lists = parsed.as_arr().unwrap();
+        assert_eq!(lists.len(), 2);
+        assert_eq!(lists[0].as_arr().unwrap().len(), hits.len());
+        assert!(lists[1].as_arr().unwrap().is_empty());
         let _ = std::fs::remove_dir_all(&base);
     }
 

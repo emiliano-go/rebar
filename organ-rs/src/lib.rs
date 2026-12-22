@@ -547,6 +547,10 @@ impl Default for Shard {
 struct ShardSearchOut {
     si: usize,
     adds: Vec<(u64, f64, u8)>,
+    /// Raw section-level BM25 entries for global score fusion, kept apart
+    /// from the RRF `adds` so they can be normalized across shards once the
+    /// whole query has run.
+    bm25: Vec<(u64, f64)>,
     trigram: Vec<(u64, usize, u32)>,
     lexical_any: bool,
     learned_any: bool,
