@@ -10,6 +10,8 @@ from trace_render import (LAST_TRACE, TRACE_FOOTER,  # noqa: E402,F401
 from api_mcp_turn import (MCP_TOOLS, _mcp_turn, _record_route_words,  # noqa: E402,F401
                           mcp_can_own_turn, mcp_client)
 from api_views import (_note_turn, _receipt, _recall, _recall_expand, _memory_is_past, _tier_payload)  # noqa: E402,F401
+from core_py.answer_render import (build_card, card_affordances,  # noqa: E402
+                                   render_card)
 import session_context as _sc  # noqa: E402  (turn carry-over, referents, store)
 import json
 import os
@@ -278,7 +280,22 @@ class TurnRoutes:
         # callers (tests, direct use) working.
         if events is None:
             events = LAST_TRACE.get("events", [])
+        # The answer text is finished before its affordances are: a card adds
+        # its own Next chips, and those chips are part of the same turn.
+        out = _diagram_envelope(strip_answer_scaffolding(out))
         ui = ui_metadata(r, text) if isinstance(r, dict) else []
+        card = build_card(out, r, text) if isinstance(r, dict) else None
+        if card is not None:
+            out = render_card(card)
+            # A chip whose command is already a button would ask the same
+            # thing twice; the existing affordance wins.
+            seen = {item.get("send") for item in ui
+                    if isinstance(item, dict) and item.get("send")}
+            for item in card_affordances(card):
+                send = item.get("send")
+                if send not in seen:
+                    seen.add(send)
+                    ui.append(item)
         # The citations the answer was built from travel with the answer. The
         # internal result has carried them for a while, and until now the
         # served body dropped them, so a value arrived looking confident and
@@ -304,7 +321,6 @@ class TurnRoutes:
         # REBAR is a byte-level LM: one token is one byte. usage reports the
         # bytes the model actually processed this turn (the user's text and
         # the reply), not the wire size of the re-sent conversation history.
-        out = _diagram_envelope(strip_answer_scaffolding(out))
         ctok = len(out.encode("utf-8", "replace"))
         # engine or decoder, decided by whether the decoder's counters moved;
         # whether the answer was shaped by the decoder is a separate fact it
