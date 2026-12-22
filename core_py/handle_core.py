@@ -112,6 +112,16 @@ class HandleCoreMixin:
         return (getattr(_TURN_TLS, "last_routed", None),
                 getattr(_TURN_TLS, "last_route_ms", 0))
 
+    def turn_payload(self):
+        """The current turn's detached payload (core_py/payload.py), or None.
+
+        Executing tools read this instead of re-parsing the request: it
+        carries the same bytes the person sent, in typed slots, with
+        character/byte offsets, line ranges and sha256 per span.  It is the
+        full object - nothing in the routing view ever truncates it.
+        """
+        return getattr(_TURN_TLS, "payload", None)
+
     def _definition_rescue(self, text, r):
         """A definition-shaped turn an empty record tool should not own.
 
@@ -362,6 +372,7 @@ class HandleCoreMixin:
         _prev_wrapper_original = getattr(self, "_wrapper_original", None)
         _prev_checked_ctrl = getattr(_TURN_TLS, "checked_ctrl", None)
         _prev_checked_hostile = getattr(_TURN_TLS, "checked_hostile", None)
+        _prev_payload = getattr(_TURN_TLS, "payload", None)
         _TURN_TLS.last_routed = None
         _TURN_TLS.last_route_ms = 0
         if hooks is not None or on_turn_start is not None \
@@ -373,6 +384,18 @@ class HandleCoreMixin:
             _ctrl = _control_char_response(text)
             if _ctrl is not None:
                 return _ctrl
+            # Front-door payload detachment (core_py/payload.py): one typed
+            # view of this turn's pasted spans, byte-exact with offsets and
+            # hashes, readable by every executing tool through
+            # turn_payload().  Routing reads the short view of the same
+            # object; nothing downstream has to re-parse the paste.
+            try:
+                from core_py import payload as _payload_mod
+                _TURN_TLS.payload = _payload_mod.detach(text)
+            except Exception:
+                # An optimisation of the routing view must never cost the
+                # turn itself: without it the request is handled as before.
+                _TURN_TLS.payload = None
             _TURN_TLS.checked_ctrl = text
             # whole-turn hostile screen BEFORE clause splitting: a hostile
             # clause beside a valid one must not let the valid half execute
@@ -498,6 +521,7 @@ class HandleCoreMixin:
                 self._wrapper_original = _prev_wrapper_original
             _TURN_TLS.checked_ctrl = _prev_checked_ctrl
             _TURN_TLS.checked_hostile = _prev_checked_hostile
+            _TURN_TLS.payload = _prev_payload
         # a question the owner has already corrected says so, wherever it was
         # answered from. Some paths never reach the router (a possessive
         # question is answered from the facts store first), and a correction

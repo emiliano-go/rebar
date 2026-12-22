@@ -12,6 +12,7 @@ from core_py.shared_words import COND_STOP, COND_TAIL_RE, DATE_WORDS, cap_run
 from core_py.shared import RE_ISO, _one_edit
 from core_py.shared_words import _kw_rx
 from core_py.route_rs import RouteRsMixin
+from core_py import payload as _payload
 
 
 # "review" is both a meeting noun ("design review") and the verb for a code
@@ -418,23 +419,44 @@ class RoutingMixin(RouteRsMixin):
 
 
     def route(self, text):
-        low = text.lower()
+        full_low = text.lower()
+        # Front-door payload detachment (core_py/payload.py): a pasted
+        # article, stack trace, diff or code block is an ARGUMENT, not the
+        # command.  The router reads the short view - the request with those
+        # spans replaced by canonical placeholders - while the payload keeps
+        # every detached byte, offset and hash for the tool that consumes it.
+        # A request that already fits the routing budget is returned as
+        # written, so short turns route exactly as before.
+        _cache = getattr(self, "_payload_cache", None)
+        _on = _payload.enabled()
+        if _cache is not None and _cache[0] is text and _cache[1] == _on:
+            _view = _cache[2]      # the same string again: same view
+        else:
+            _view = _payload.detach(text)
+            self._payload_cache = (text, _on, _view)
+        _routing_text = _view.routing_text
+        self._route_payload = _view
+        low = _routing_text.lower()
         # The word "review" is a meetings keyword and noun, but in a turn
         # that hands over code it is the review VERB: "review sample.py" is
         # not a meeting. Score such a turn without that one word; the code
         # lane in the doorman still sees the original sentence. Everything
         # else - "review my meeting notes", "review the expenses report" -
-        # keeps the word and its record tool.
+        # keeps the word and its record tool. The artifact test reads the
+        # REAL request: the fence or path it looks for is exactly what
+        # detachment removed from the routing view.
         score_low = (re.sub(r"\breview\b", " ", low)
-                     if _CODE_ARTIFACT_RE.search(low) else low)
+                     if _CODE_ARTIFACT_RE.search(full_low) else low)
         toks = [w for w in re.split(r"[^a-z0-9:/]+", score_low) if w]
         # resolve() runs after route() in the same turn, and the exact title a
         # turn names is that record's identity, so carry the per-tool answer
         # across instead of re-deriving it there
         self._turn_titles = {}
         # resolution needs the sentence too: a tie is only a tie when the turn
-        # could not tell the records apart, and only the text knows that
-        self._turn_text = low
+        # could not tell the records apart, and only the text knows that.
+        # It reads the whole request, not the routing view: a record named in
+        # a pasted span is still a record the person named.
+        self._turn_text = full_low
         # What follows a colon is the request's content, not its command:
         # "add these notes to Pablo: called about the invoice" is about Pablo,
         # and routing on the payload chose the invoice tool and wrote an
