@@ -3,7 +3,8 @@
 The byte-level model reads anything whose text is literal bytes (markdown, csv, json,
 plain notes): those pass through unchanged. Formats that HIDE text behind a container
 (pdf: usually zlib streams inside a binary object graph; docx/xlsx/pptx: zip-wrapped
-xml; gz: gzip) are decoded HERE, once at ingest, by harness-side deterministic
+xml; html: markup around visible text; gz: gzip) are decoded HERE, once at ingest, by
+harness-side deterministic
 decoders - never by model weights. That split is measured, not preference: the 20k QA
 fine-tune proved 40M weights memorize instead of generalize (0/399 held-out), and the
 learned-key/SVD items closed negative; exact symbol work belongs in deterministic code
@@ -34,6 +35,7 @@ import unicodedata
 import urllib.parse
 import zipfile
 import zlib
+from html.parser import HTMLParser
 
 
 def _sniff(head: bytes, path: str = "") -> str:
@@ -67,6 +69,10 @@ def _sniff(head: bytes, path: str = "") -> str:
         return "ole"
     text = head.lstrip(b"\xef\xbb\xbf \t\r\n")
     ext = os.path.splitext(path)[1].lower() if path else ""
+    if ext in (".html", ".htm", ".xhtml") or (
+            text[:15].lower().startswith(b"<!doctype html")
+            or text[:5].lower() == b"<html"):
+        return "html"
     if text.startswith(b"<?xml") or (
             text.startswith(b"<")
             and ext in (".xml", ".xsl", ".xslt", ".svg", ".rss", ".atom",
@@ -210,6 +216,79 @@ def _strip_tags(xml: str) -> str:
     def _keep(m):
         return m.group(1) or ""
     return html.unescape(_MARKUP_RE.sub(_keep, xml))
+
+
+_HTML_BLOCK_TAGS = frozenset(
+    "address article aside blockquote br dd div dl dt fieldset figcaption "
+    "figure footer form h1 h2 h3 h4 h5 h6 header hr li main nav ol p pre "
+    "section table tbody td tfoot th thead tr ul".split())
+_HTML_SKIP_TAGS = frozenset({"script", "style", "noscript", "template"})
+
+
+class _HtmlText(HTMLParser):
+    """Visible text of an HTML page, a line per block element.
+
+    A parser rather than a tag regex because a page is not well-formed XML:
+    a script body is skipped by element, so a '</script>' inside a JS string
+    cannot end it early, and an unclosed tag cannot swallow the rest of the
+    page. Bounded by construction: the input is already capped by
+    _read_capped and only text nodes are retained.
+    """
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
+        self._skip = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in _HTML_SKIP_TAGS:
+            self._skip += 1
+        elif tag in _HTML_BLOCK_TAGS:
+            self.parts.append("\n")
+
+    def handle_startendtag(self, tag, attrs):
+        if tag in _HTML_BLOCK_TAGS:
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag):
+        if tag in _HTML_SKIP_TAGS:
+            self._skip = max(0, self._skip - 1)
+        elif tag in _HTML_BLOCK_TAGS:
+            self.parts.append("\n")
+
+    def handle_data(self, data):
+        if not self._skip:
+            self.parts.append(data)
+
+
+def _html_text(raw: bytes) -> bytes:
+    """HTML -> readable text: markup dropped, entities decoded, scripts out.
+
+    The charset is whatever the document claims in its first 4 KB, falling
+    back to UTF-8; a wrong claim becomes replacement characters instead of
+    failing the whole file. No network is touched: linked resources are
+    never fetched, so a page is read as the bytes that arrived.
+    """
+    head = raw[:4096].decode("ascii", "ignore")
+    m = re.search(r"<meta[^>]+charset\s*=\s*[\"']?\s*([\w.:-]+)", head, re.I)
+    codec = m.group(1) if m else "utf-8"
+    try:
+        text = raw.decode(codec, "replace")
+    except LookupError:
+        text = raw.decode("utf-8", "replace")
+    parser = _HtmlText()
+    try:
+        parser.feed(text)
+        parser.close()
+    except Exception:
+        # html.parser is lenient by design; if a pathological document still
+        # trips it, keep the text collected so far instead of failing ingest.
+        pass
+    text = "".join(parser.parts)
+    text = re.sub(r"[ \t\r\f\v]+", " ", text)
+    text = re.sub(r" *\n *", "\n", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return _as_latin1(text.strip().encode("utf-8"))
 
 
 _W_RUN_RE = re.compile(r"<w:t(?:\s[^>]*)?>(.*?)</w:t>|<w:(tab|br|cr)\s*/>", re.S)
@@ -605,7 +684,7 @@ def _read_capped(f, cap=_READ_CAP):
 
 
 def read_file(path: str):
-    """-> (text_bytes, kind); kind in pdf/docx/xlsx/pptx/odt/epub/sqlite/xml/gzip/text."""
+    """-> (text_bytes, kind); kind in pdf/docx/xlsx/pptx/odt/epub/sqlite/html/xml/gzip/text."""
     # A FIFO, socket or device would block or stream forever in open(): a
     # folder ingest that walks a tree can meet one, so refuse it by name
     # instead of hanging the whole call. Symlinks to regular files still read.
@@ -650,6 +729,8 @@ def read_file(path: str):
     with open(path, "rb") as f:
         raw = _read_capped(f)
     try:
+        if kind == "html":
+            return _html_text(raw), "html"
         if kind == "xml":
             return _xml_text(raw), "xml"
         return _as_latin1(raw), "text"
