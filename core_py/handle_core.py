@@ -865,6 +865,12 @@ class HandleCoreMixin:
         r, text, low = self._negation_screen(text, low)
         if r is not None:
             return r
+        # explicit read-only host inspection ("which python is on the PATH?")
+        # names words the referent layer would read as a file follow-up, so
+        # the fixed inspection forms run before reference carry-over.
+        r = self._safe_bash_host_turn(text)
+        if r is not None:
+            return r
 
         # 1a. reference carry-over: "at the same time", "with the same
         #     person", "on the same day" point at the record the last turn
@@ -948,6 +954,11 @@ class HandleCoreMixin:
             if r is not None:
                 return r
         r = self._handle_early(text, low)
+        if r is not None:
+            return r
+        # safe file/workspace requests: deterministic template compiler and
+        # confined plan path; read-only runs here, writes arm a confirmation.
+        r = self._safe_bash_turn(text, low)
         if r is not None:
             return r
         # the docs layer declined or vetoed this turn: a definition the

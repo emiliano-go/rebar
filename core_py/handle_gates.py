@@ -423,6 +423,10 @@ class HandleGatesMixin:
                                      "('the first one') or by its own words."}
                 if p["action"] == "reconcile_goal":
                     return self._goal_execute(p["tool"], p["goal"])
+                if p["action"] == "bash_write":
+                    # the confined file plan was previewed when it was armed;
+                    # a bare confirm is the only thing that executes it.
+                    return self._safe_bash_execute(p)
                 if p["action"] == "edit":
                     rec = self.do_edit(p["tool"], p["record"], p["changes"])
                     return self._plan_after_write(
