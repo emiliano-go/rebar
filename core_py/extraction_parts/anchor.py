@@ -90,6 +90,22 @@ class AnchorMixin:
                 for m in re.finditer(pat, text, re.I):
                     spans.add((m.start(), m.end()))
         return sorted(spans)
+
+    def _anchor_evidence(self, anchor, text, start, end, window=48):
+        """Whether a field's own anchor word sits next to a candidate span.
+
+        A typed span is compatible with many fields ("4" is a party size, a
+        rating or a year).  The anchor is the sentence's own statement about
+        which one it is, so proximity to the span is the evidence that lets an
+        optional field be bound at the lower confidence bar.  A span with no
+        nearby anchor gets no such credit.
+        """
+        if not anchor or not text:
+            return False
+        lo = max(0, int(start) - window)
+        hi = min(len(text), int(end) + window)
+        return bool(self._anchor_matches(anchor, text[lo:hi]))
+
     @staticmethod
     def _meta_candidates(meta):
         """Quoted/declared string values for a missing field: schema enums
