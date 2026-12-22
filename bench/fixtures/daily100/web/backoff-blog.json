@@ -1,0 +1,9 @@
+{
+ "results": [
+  {
+   "title": "Exponential backoff - Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Exponential_backoff",
+   "content": "Exponential backoff is an algorithm that retries a request after increasing delays: base * 2^attempt, often with a random jitter and a maximum cap."
+  }
+ ]
+}

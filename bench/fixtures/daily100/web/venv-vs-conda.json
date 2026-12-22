@@ -1,0 +1,14 @@
+{
+ "results": [
+  {
+   "title": "conda environments - conda documentation",
+   "url": "https://docs.conda.io/projects/conda/en/latest/user-guide/tasks/manage-environments.html",
+   "content": "conda manages environments and packages across languages, including Python, R and C libraries; it can install non-Python binaries."
+  },
+  {
+   "title": "venv - Python documentation",
+   "url": "https://docs.python.org/3/library/venv.html",
+   "content": "venv creates a lightweight isolated Python environment using the standard library, with no extra package manager."
+  }
+ ]
+}

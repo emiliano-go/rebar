@@ -1,0 +1,9 @@
+{
+ "results": [
+  {
+   "title": "Why DuckDB - DuckDB documentation",
+   "url": "https://duckdb.org/why_duckdb",
+   "content": "DuckDB is an in-process analytical database with columnar storage, optimized for OLAP queries; SQLite is a row-oriented OLTP database."
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+{
+ "results": [
+  {
+   "title": "systemd.service - manual page",
+   "url": "https://www.freedesktop.org/software/systemd/man/systemd.service.html",
+   "content": "ExecStart= is the command line the service runs. It must be an absolute path, may take arguments, and the first argument is argv[0] unless prefixed. ExecStartPre= runs before it."
+  }
+ ]
+}
