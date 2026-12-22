@@ -82,6 +82,7 @@ REASON_MEANING = {
     "failed": "An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind.",
     "off": "The optional memory mirror is switched off in this deployment, so the answer carries no memory and nothing was written or forgotten. It is said explicitly because a count of zero over a store nobody consulted would read as an empty memory rather than as a missing one.",
     "tool_ambiguous": "More than one tool claims the request and none wins.",
+    "stub": "Synthetic abstention used only by the Daily-100 harness self-test.",
     "ambiguous": "More than one record matches and none wins.",
     "condition_unknown": "A condition attached to the request could not be evaluated.",
     "plan_active": "A multi step plan is waiting, so this turn is answered as a step of it.",
