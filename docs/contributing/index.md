@@ -1,12 +1,17 @@
 # Contributing
 
-Rebar is developed against its gates: every change lands with the suite that proves it, and the generated reference is regenerated in the same commit. This section is the map; the pages are deliberately thin, because the canonical detail already lives in the test suites, the reference, and the architecture pages.
+REBAR is developed against deterministic verification gates. Every behavioral change ships with a test suite that fails without it, and generated reference pages are updated in the same commit.
 
-- [Development](development.md): build the crates, dump the weights, run the service.
-- [Testing](testing.md): the sweep, the isolated-env discipline, and the docs gates.
-- [Releasing](releasing.md): model arms, the changelog, and the reference regeneration order.
+## Guide Map
 
-Two rules cover most of the rest:
+| Page | Covers |
+|---|---|
+| [Development](development.md) | Environment bootstrap, Rust crate builds (`organ-rs`, `decoder-rs`, `core-rs`), Lean 4 proofs, Zensical docs build, layering rules |
+| [Testing](testing.md) | Isolated suite runner (`run_suites.py`), `pytest` unit suites, Rust `cargo test`, and docs drift gates |
+| [Releasing](releasing.md) | Code release checklist, model artifact promotion gates, and documentation site deployment |
 
-1. **No gate, no claim.** Behaviour changes ship with the test that would fail without them.
-2. **Plans live out of tree.** Working plans go to `~/Documents`; the repo keeps only what shipped and what proves it. The changelog is the record of what shipped.
+## Core Engineering Rules
+
+1. **No gate, no claim**: New behavior or kernel optimizations must land with a regression test or formal proof (`proofs/RebarCqPerformance.lean`).
+2. **Respect layer boundaries**: Enforced by `tool_system/layering_test.py`. Never add exemptions for cross-layer imports.
+3. **Keep docs synchronized**: Run `python tool_system/gen_docs.py --check` and `python3 -m zensical build --strict` before pushing.

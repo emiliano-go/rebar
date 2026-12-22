@@ -1,18 +1,22 @@
 # Releasing
 
-Rebar releases in two independent rhythms: code (this repository) and model arms (weights distributed as versioned artifacts, documented in [The model](../architecture/model.md#the-download)).
+REBAR releases code and quantized model artifacts on independent tracks.
 
-## Code
+## 1. Code Release Checklist
 
-1. Land the change with its gate (see [Testing](testing.md)).
-2. Regenerate the reference in the same commit: `python tool_system/gen_docs.py`.
-3. Update `docs/changelog.md` directly; it is the single source for the site's changelog page.
-4. Push `master`; the docs workflow rebuilds and deploys the site.
+1. Land changes with passing unit, Rust, and end-to-end suites (see [Testing](testing.md)).
+2. Regenerate reference documentation if routes, CLI flags, or env vars changed:
+   ```bash
+   .venv/bin/python tool_system/gen_docs.py
+   ```
+3. Verify zero broken links or warnings:
+   ```bash
+   python3 -m zensical build --strict
+   ```
+4. Update `docs/changelog.md` with the release summary.
+5. Push to `master`; `.github/workflows/docs.yml` builds and deploys the documentation site to `https://rebar.emiliano-go.com/`.
 
-## Model arms
+## 2. Model Artifact Promotion
 
-An arm is published only after it earns it: the frozen battery must hold (recall and precision rows recorded in the release notes), determinism is argmax with no sampling, and when an arm is published its release notes state file size, sha256, parameter count, and licence. Retraining never replaces a serving arm in place; the new arm is scored against the gates (moments plus battery, both must hold) and promoted explicitly. The Rust decoder weights dump is regenerated from the downloaded intent arm at bootstrap, never hand-edited.
-
-## The site
-
-`python3 -m zensical build --strict` must pass clean before any push that touches `docs/`. The deploy workflow (`.github/workflows/docs.yml`) builds on every push to `master` and deploys to GitHub Pages. The site is served at `https://rebar.emiliano-go.com/`, carried by `docs/CNAME` and `site_url` in `zensical.toml`; the repository Pages settings must keep the same custom domain. A Cloudflare Pages build uses the command `python3 -m pip install -r requirements-docs.txt && python3 -m zensical build --strict` with `site` as the output directory.
+- **Core & 5th Head weights**: Exported quantized artifacts (`ModernBERT-base` CQ3 `64.8 MiB` / CQ2-QAT `51.6 MiB`, 5th Head `6.17 MiB`, `SigLIP 2` `25 MB` CQ2 / `37 MB` CQ3) must record exact byte size, SHA-256 checksum, quantization format, and license.
+- **Personal heads (`songe`)**: Never overwrite a serving head in place; promotion requires passing the dual-veto gate (personal moments + base battery) with atomic pointer swap and rollback copy retained.

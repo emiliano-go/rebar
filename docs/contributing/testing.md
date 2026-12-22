@@ -1,15 +1,37 @@
 # Testing
 
-Suites run in isolated environments by discipline: a tmp registry copy, a tmp data root, `REBAR_TOTEM=0` (or an isolated Totem store), and an explicit tmp data path. That isolation is what lets the sweep run everything at once: `run_suites.py` owns the scratch space, the deadline, and the signal handling, so a suite cannot fill the disk, leak a child past its deadline, or wait on a terminal.
+REBAR runs isolated end-to-end suites, `pytest` unit tests, Rust `cargo test` suites, and documentation drift gates.
 
-The suites table (generated) is the catalogue: [Suites](../reference/suites.md) lists what each suite proves and the gates behind it. The measured numbers behind the docs tables live in `docs/_generated/measured.json`, written by the runner, never by hand. The numbers the prose pages state live in `docs/metrics.json`, wrapped in markers and checked by `metrics_docs_test.py`, so a page cannot assert a measurement the source does not hold.
+## 1. End-to-End Suites
 
-Docs gates are part of the sweep:
+```bash
+.venv/bin/python run_suites.py
+```
 
-- `gen_docs_test.py` re-renders the reference in check mode and fails on any drift, and enforces the house style across every page (no em dashes, no double hyphens).
-- `metrics_docs_test.py` fails when a marked number in the docs disagrees with `docs/metrics.json`, when the source loses a required category or field, or when a marker names a metric that does not exist. `python tool_system/gen_metrics.py --check` is the same drift gate on its own; `--write` is how a marked number is updated. Every numeric literal still in hand-written prose is listed in `docs/_generated/metrics_inventory.json`, so a new number fails the gate until it is migrated or the ledger is regenerated with `--inventory` deliberately.
-- The Zensical build must stay warning-free; a broken relative link is a build failure, which is why page moves update links in the same commit.
+`run_suites.py` provisions an isolated temporary data root, temporary registry copy, and strict per-suite deadlines so tests never modify user records.
 
-Rust gates run under `cargo test` per crate (search ranking order, archive round-trips, decoder parity against torch on the fixed battery). A kernel change without a parity or ranking gate does not land.
+## 2. Unit Tests (`pytest`)
 
-The `tests/` pytest suites (`test_suites_registered.py`, `test_tool_ownership.py`) need a pytest runner. The rebar `.venv` does not install pytest today: use the system `python3 -m pytest`, or `../accroresolv/.venv/bin/python -m pytest` when that checkout is present. The `tool_system/` suites are plain scripts, run directly as `.venv/bin/python tool_system/<suite>.py`.
+```bash
+python3 -m pytest tests/
+```
+
+Covers the discriminative core, 5th Head pointer-copy (`AllowedNumTrie`), visual organ (`SigLIP 2` + OCR), `songe` sleep-cycle trainer, HTTP API endpoints, and synthesis/aggregation guards.
+
+## 3. Rust Crate Tests
+
+```bash
+cargo test --manifest-path organ-rs/Cargo.toml
+cargo test --manifest-path decoder-rs/Cargo.toml
+cargo test --manifest-path core-rs/Cargo.toml
+```
+
+Verifies archive round-trips, BM25/RRF ranking order, and Cactus CQ2/CQ3/CQ4 kernel parity.
+
+## 4. Documentation & Style Gates
+
+| Gate | Command | Checks |
+|---|---|---|
+| Reference drift & house style | `.venv/bin/python tool_system/gen_docs_test.py` | Generated `docs/reference/*` matches code; zero em dashes (`U+2014`) or double hyphens (`--`) in prose |
+| Metrics drift | `.venv/bin/python tool_system/gen_metrics.py --check` | Marked metrics match `docs/metrics.json` |
+| Strict site build | `python3 -m zensical build --strict` | Zero warnings, zero broken relative links |

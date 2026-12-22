@@ -4,7 +4,7 @@
 
 [project]
 site_name = "REBAR"
-site_description = "REBAR — Retrieval-Extractive Bidirectional Abstaining Reader: local-first, zero-PyTorch grounded reader, verifier, and personal knowledge engine."
+site_description = "REBAR: Retrieval-Extractive Bidirectional Abstaining Reader. Local-first, zero-PyTorch grounded reader, verifier, and personal knowledge engine."
 site_url = "https://rebar.emiliano-go.com/"
 docs_dir = "docs"
 site_dir = "site"
