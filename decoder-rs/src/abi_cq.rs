@@ -43,6 +43,55 @@ pub unsafe extern "C" fn rb_cq_abstain_threshold(ptr: *const CqEncoder) -> f32 {
     (*ptr).cfg.abstain_threshold
 }
 
+/// Full token hidden states `[T * d_model]` for the pointer-copy generator.
+///
+/// The encoder's `encode()` already computes both the per-token final-norm
+/// states and the pooled representation; this exposes the token states so the
+/// Rust PCG decoder can run without PyTorch while still leaving the
+/// discriminative heads unchanged.
+#[no_mangle]
+pub unsafe extern "C" fn rb_cq_encode_states(
+    ptr: *const CqEncoder,
+    ids: *const u32,
+    len: usize,
+    out_states: *mut f32,
+) -> i32 {
+    if ptr.is_null() || ids.is_null() || out_states.is_null() || len == 0 {
+        return -1;
+    }
+    let slice = std::slice::from_raw_parts(ids, len);
+    match (*ptr).encode(slice) {
+        Ok((states, _pooled)) => {
+            let d = (*ptr).cfg.d_model;
+            std::slice::from_raw_parts_mut(out_states, len * d).copy_from_slice(&states);
+            0
+        }
+        Err(_) => -2,
+    }
+}
+
+/// Token hidden states before the final norm (HF `last_hidden_state`).
+#[no_mangle]
+pub unsafe extern "C" fn rb_cq_encode_unorm_states(
+    ptr: *const CqEncoder,
+    ids: *const u32,
+    len: usize,
+    out_states: *mut f32,
+) -> i32 {
+    if ptr.is_null() || ids.is_null() || out_states.is_null() || len == 0 {
+        return -1;
+    }
+    let slice = std::slice::from_raw_parts(ids, len);
+    match (*ptr).encode_unorm_states(slice) {
+        Ok((states, _pooled)) => {
+            let d = (*ptr).cfg.d_model;
+            std::slice::from_raw_parts_mut(out_states, len * d).copy_from_slice(&states);
+            0
+        }
+        Err(_) => -2,
+    }
+}
+
 #[no_mangle]
 pub unsafe extern "C" fn rb_cq_rerank(
     ptr: *const CqEncoder,

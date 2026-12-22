@@ -52,6 +52,7 @@ REASON_MEANING = {
     "needs_user_value": "A required argument was missing and could not be bound from user text or evidence, so the gate asks or declines instead of inventing it.",
     "no_shared_evidence": "No registered tool or cited evidence can supply the missing argument, so the call is declined.",
     "no_tool_fits": "The requested action has no compatible registered tool after binding/effects checks.",
+    "unresolved_referent": "The turn used a pronoun or bare reference that could not be bound to a single prior entity, so the engine asked for clarification instead of guessing.",
     "stale_value": "An argument value came from superseded evidence, so it is withheld until refreshed.",
     "value_from_tool": "An argument value was supplied by a prior tool result and is trusted only for that provenance.",
     "error": "A step failed without a more specific reason, or a code tool or check reported an execution error; the message names the failure, and the answer carries it instead of a result that is treated as success.",

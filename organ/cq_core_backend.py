@@ -190,6 +190,22 @@ def _load_cdylib(lib_path: Optional[Path] = None) -> ctypes.CDLL:
                 ctypes.POINTER(ctypes.c_float),
             ]
             lib.rb_cq_nli.restype = ctypes.c_int32
+            if hasattr(lib, "rb_cq_encode_states"):
+                lib.rb_cq_encode_states.argtypes = [
+                    ctypes.c_void_p,
+                    ctypes.POINTER(ctypes.c_uint32),
+                    ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.c_float),
+                ]
+                lib.rb_cq_encode_states.restype = ctypes.c_int32
+            if hasattr(lib, "rb_cq_encode_unorm_states"):
+                lib.rb_cq_encode_unorm_states.argtypes = [
+                    ctypes.c_void_p,
+                    ctypes.POINTER(ctypes.c_uint32),
+                    ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.c_float),
+                ]
+                lib.rb_cq_encode_unorm_states.restype = ctypes.c_int32
             return lib
     raise FileNotFoundError(
         "librebar_decoder.so not found; build with `cd decoder-rs && cargo build --release --lib`"
@@ -274,6 +290,45 @@ class CqCoreBackend:
 
     def _u32_arr(self, ids: Sequence[int]):
         return (ctypes.c_uint32 * len(ids))(*ids)
+
+    def encode_states(self, ids: Sequence[int]):
+        """Return full token hidden states `[T, d_model]` from the Rust encoder.
+
+        Used by the pure-Rust pointer-copy generator. Raises when the loaded
+        library predates `rb_cq_encode_states` so callers can fall back rather
+        than silently changing the encoder contract.
+        """
+        if not hasattr(self.lib, "rb_cq_encode_states"):
+            raise RuntimeError("rb_cq_encode_states is not exported by this library")
+        if not ids:
+            raise RuntimeError("encode_states needs at least one token")
+        n = len(ids)
+        d = self.d_model
+        arr = self._u32_arr(ids)
+        out = (ctypes.c_float * (n * d))()
+        with self._lock:
+            rc = self.lib.rb_cq_encode_states(
+                self._handle, arr, n, out)
+        if rc != 0:
+            raise RuntimeError(f"rb_cq_encode_states failed rc={rc}")
+        return [float(out[i]) for i in range(n * d)]
+
+    def encode_unorm_states(self, ids: Sequence[int]):
+        """Return pre-final-norm token states, matching HF last_hidden_state."""
+        if not hasattr(self.lib, "rb_cq_encode_unorm_states"):
+            raise RuntimeError("rb_cq_encode_unorm_states is not exported")
+        if not ids:
+            raise RuntimeError("encode_unorm_states needs at least one token")
+        n = len(ids)
+        d = self.d_model
+        arr = self._u32_arr(ids)
+        out = (ctypes.c_float * (n * d))()
+        with self._lock:
+            rc = self.lib.rb_cq_encode_unorm_states(
+                self._handle, arr, n, out)
+        if rc != 0:
+            raise RuntimeError(f"rb_cq_encode_unorm_states failed rc={rc}")
+        return [float(out[i]) for i in range(n * d)]
 
     # -- Head 1: Reranker protocol ------------------------------------------
     def _decode_span_from_logits(

@@ -6,8 +6,8 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 
 | Reason | Raised at | Sites | Meaning |
 |---|---|---|---|
-| `access_denied` | `core_py/handle_core.py:751` | 17 | Policy forbids this tool, this argument, or this caller. |
-| `action_not_allowed` | `core_py/handle_exec_parts/route.py:566` | 6 | The tool exists but does not declare that action. |
+| `access_denied` | `core_py/handle_core.py:768` | 17 | Policy forbids this tool, this argument, or this caller. |
+| `action_not_allowed` | `core_py/handle_exec_parts/route.py:579` | 6 | The tool exists but does not declare that action. |
 | `all_required_bound` | `core_py/call_gate.py:149` | 1 | Every required argument was bound but the turn still had no complete executable call, so it was withheld rather than guessed. |
 | `ambiguous` | `core_py/handle_exec_parts/query.py:485` | 4 | More than one record matches and none wins. |
 | `archive_unavailable` | `tools/docs_mixin_ingest.py:133` | 3 | The document archive could not be read or written: the Rust organ binary is missing or broken, the archive on disk is corrupt, or storage failed. The detail names the failing layer, the error carries its kind, and the trace keeps the archive step; nothing is answered as if the archive were simply empty. |
@@ -18,14 +18,14 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `condition_unknown` | `tools/plan_layer.py:850` | 3 | A condition attached to the request could not be evaluated. |
 | `conflicting_sources` | `core_py/reason_context.py:611` | 2 | Two or more stored sources answer the same key with different values and none is stamped newer, so no value is chosen. |
 | `cross_user_denied` | `rebar_mcp_server/engine_tool_ctl.py:571` | 1 | A cross-user aggregation was refused in a restricted MCP session. |
-| `destructive_unconfirmed` | `core_py/handle_exec_parts/route.py:640` | 1 | A destructive tool call was requested without clear confirmation, so the pre-call effect gate refused it. |
+| `destructive_unconfirmed` | `core_py/handle_exec_parts/route.py:663` | 1 | A destructive tool call was requested without clear confirmation, so the pre-call effect gate refused it. |
 | `empty` | `tools/batch_create.py:140` | 1 | A list entry had no text after its marker, so it was skipped instead of stored as an empty note. |
 | `empty_registry` | `core_py/schema_surface.py:171` | 1 | No tools are registered for this session, so nothing can be called or retrieved. |
 | `error` | `tools/plan_layer.py:343` | 1 | A step failed without a more specific reason, or a code tool or check reported an execution error; the message names the failure, and the answer carries it instead of a result that is treated as success. |
 | `failed` | `tools/crud_memory.py:417` | 5 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |
-| `footprint_violation` | `core_py/handle_exec_parts/route.py:633` | 1 | An argument fell outside the tool's declared effect footprint, so the call was refused before execution. |
+| `footprint_violation` | `core_py/handle_exec_parts/route.py:656` | 1 | An argument fell outside the tool's declared effect footprint, so the call was refused before execution. |
 | `forbidden` | `tools/learning_words.py:554` | 1 | The caller's role or policy does not allow this organisation action; nothing was changed. |
-| `fused_answer` | `tools/docs_mixin_answer.py:886` | 1 | The fused docs-answer policy refused a proposed answer because its shape, unit, or grounded value did not match the archive's typed evidence. |
+| `fused_answer` | `tools/docs_mixin_answer.py:890` | 1 | The fused docs-answer policy refused a proposed answer because its shape, unit, or grounded value did not match the archive's typed evidence. |
 | `invalid_value` | `core_py/registry_api.py:266` | 1 | A settings value was outside the declared range, so nothing was saved and the range is named in the refusal. |
 | `needs_user_value` | `core_py/call_gate.py:176` | 1 | A required argument was missing and could not be bound from user text or evidence, so the gate asks or declines instead of inventing it. |
 | `no_action` | `core_py/handle_exec_parts/definition.py:39` | 3 | A tool was named but no verb said what to do with it. |
@@ -34,34 +34,35 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_field` | `core_py/shared_words.py:188` | 7 | A grouping was asked for on a field this tool does not declare. The refusal names the fields that would work, because guessing which one was meant would file a breakdown under the wrong heading. |
 | `no_history` | `core_py/handle_exec_parts/query.py:275` | 1 | The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report. |
 | `no_rate` | `tools/currency_cmd.py:165` | 2 | A currency conversion named a currency missing from the rate table, or did not say which currency the amount is in. The refusal names the known currencies rather than guessing a rate. |
-| `no_record` | `core_py/handle_core.py:679` | 18 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
+| `no_record` | `core_py/handle_core.py:696` | 18 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
 | `no_relevant_memory` | `core_py/reason_context.py:610` | 4 | The reasoning context held nothing that shares a subject with the question, so no answer was guessed from nearby rows. |
 | `no_rows` | `tools/chart_render.py:604` | 3 | The database answered the question's shape but no rows match its period or filter, so there is nothing to total. |
 | `no_shared_evidence` | `core_py/schema_surface.py:191` | 1 | No registered tool or cited evidence can supply the missing argument, so the call is declined. |
-| `no_stock` | `core_py/handle_gates.py:252` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
+| `no_stock` | `core_py/handle_gates.py:308` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
 | `no_subject` | `core_py/handle_exec_parts/create.py:375` | 5 | A verb said what to do, but the thing to do it to was not stated. |
 | `no_tool` | `core_py/fallback.py:104` | 97 | No tool was named and no routine knew the word, so nothing was called. |
 | `no_tool_fits` | `core_py/call_gate.py:179` | 2 | The requested action has no compatible registered tool after binding/effects checks. |
 | `no_value` | `core_py/handle_exec_parts/create.py:408` | 6 | The field the verb needs was not given a value. |
 | `nonexistent` | `core_py/handle_exec_parts/definition.py:16` | 19 | The record the action points at is not in the archive. |
 | `not_a_string` | `tools/batch_create.py:124` | 1 | A list item was not a text value, so it was refused instead of being coerced into a record title. |
-| `nothing_pending` | `core_py/handle_gates.py:677` | 3 | Confirm arrived with no question outstanding. |
+| `nothing_pending` | `core_py/handle_gates.py:733` | 3 | Confirm arrived with no question outstanding. |
 | `off` | `tools/crud_memory.py:402` | 2 | The optional memory mirror is switched off in this deployment, so the answer carries no memory and nothing was written or forgotten. It is said explicitly because a count of zero over a store nobody consulted would read as an empty memory rather than as a missing one. |
 | `plan_active` | `tools/plan_layer.py:459` | 1 | A multi step plan is waiting, so this turn is answered as a step of it. |
 | `protected` | `rebar_mcp_server/org_sync.py:406` | 1 | The budget or sync record is protected by an active lease or immutable epoch, so the operation was refused. |
 | `read_only` | `tools/db_tool.py:732` | 1 | Databases are read-only here: a write verb against a connected database is refused before parsing, and the connection itself cannot write. |
 | `reconcile_failed` | `tools/goal_layer.py:178` | 1 | A goal-reconciliation plan could not be applied to the store, so the goal was refused before verification and nothing was reported as done. |
-| `secret_refused` | `core_py/handle_exec_parts/route.py:576` | 1 | The request looked like it wanted a secret printed, so it was refused. |
+| `secret_refused` | `core_py/handle_exec_parts/route.py:599` | 1 | The request looked like it wanted a secret printed, so it was refused. |
 | `separator` | `tools/item_list.py:211` | 1 | A list entry was only a visual separator such as ---, so it was skipped instead of stored as a note. |
 | `space_denied` | `rebar_mcp_server/engine_tool_ctl.py:617` | 1 | The caller's space, role or record ACL does not allow the requested read or write, so it was refused. |
 | `stale_epoch` | `rebar_mcp_server/org_sync.py:419` | 1 | The write carried an older tenant or sync epoch than the current one, so it was refused instead of regressing state. |
 | `stale_value` | `core_py/call_gate.py:165` | 1 | An argument value came from superseded evidence, so it is withheld until refreshed. |
 | `stub` | `tool_system/daily100_bench.py:343` | 1 | Synthetic abstention used only by the Daily-100 harness self-test. |
 | `teach_refused` | `tools/learn_cmd_basics.py:445` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
-| `tool_ambiguous` | `core_py/handle_exec_parts/route.py:524` | 2 | More than one tool claims the request and none wins. |
-| `unsupported` | `core_py/handle_core.py:105` | 19 | The request asks for something the tool set has no tool for. |
+| `tool_ambiguous` | `core_py/handle_exec_parts/route.py:537` | 2 | More than one tool claims the request and none wins. |
+| `unresolved_referent` | `core_py/handle_gates.py:1018` | 1 | The turn used a pronoun or bare reference that could not be bound to a single prior entity, so the engine asked for clarification instead of guessing. |
+| `unsupported` | `core_py/handle_core.py:105` | 21 | The request asks for something the tool set has no tool for. |
 | `unsupported_field` | `core_py/fallback.py:78` | 5 | A field was named that this tool does not declare. |
 | `value_from_tool` | `core_py/call_gate.py:169` | 1 | An argument value was supplied by a prior tool result and is trusted only for that provenance. |
 | `verify_failed` | `tools/goal_layer.py:184` | 2 | The answer was re-read from the store and could not be reproduced, so it was refused rather than shipped with a citation for something it could not stand behind. |
 
-57 reasons.
+58 reasons.
