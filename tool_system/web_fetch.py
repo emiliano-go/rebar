@@ -12,11 +12,14 @@ is down, the model abstains honestly ("web unreachable") - it never
 guesses from thin air.
 """
 import json
+import math
 import os
 import re
+import time
 import urllib.parse
 import urllib.request
-from collections import Counter
+from collections import Counter, OrderedDict
+from html import unescape as _html_unescape
 
 import net_guard
 
@@ -31,6 +34,15 @@ TIMEOUT = 8
 MAX_BYTES = 512 * 1024
 TOP = 3            # results condensed into the answer
 SNIPPET_MAX = 320  # per-result snippet budget
+
+# Web Search v2 bounds. Every one of them is a deterministic ceiling, not a
+# tuning knob read from the environment: the same page in the same session
+# produces the same answer.
+MAX_SOURCES = 3        # result pages read per lookup
+MAX_UNITS = 5          # selected sentences + code blocks per answer
+MAX_PER_SOURCE = 2     # units one source may contribute
+PAGE_TIMEOUT = 5       # seconds for one page fetch
+PAGE_MAX_BYTES = 256 * 1024
 
 # A definition should come from documentation or an encyclopedia before a
 # video or a social post. Matching is by host suffix, so en.wikipedia.org
@@ -562,47 +574,997 @@ def _rank_rows(rows, subject, question_lang=None):
     return [row for _tier, _s, _i, row in scored]
 
 
-def condense(query):
-    """query -> (status, value, provenance, hits); status in ("answer",
-    "abstain"). The value is a fixed-format condensation of the top
-    results; provenance is the first result's URL (None on abstain); hits
-    is the same selection as structured rows, so a caller can cite them
-    ([1], [2]) instead of pasting raw bullet lines."""
-    # A bare query is served by the general engines, and those are exactly the
-    # ones that refuse this host. The subject first, then the bang that reaches
-    # a keyless engine, then the query as typed: the first attempt whose rows
-    # define the subject answers, so a working general engine still wins when
-    # it comes back. List pages never answer: an attempt that returned only
-    # disambiguation rows is not a result, it is a reason to try the next one.
+# ---------------------------------------------------------------------------
+# Web Search v2: deterministic intent, clean page text, sentence selection
+# ---------------------------------------------------------------------------
+# The legacy helpers above keep their contract (they are pinned by their own
+# suites); this block adds the deeper condenser around them. Everything here
+# is fixed arithmetic over the fetched text: no model, no sampling, no clock
+# and no network beyond the page fetch the caller's mode allows.
+
+INTENT_DEFINITION = "definition"
+INTENT_HOWTO = "how_to"
+INTENT_ERROR = "error_troubleshoot"
+INTENT_DOCS = "docs_api"
+INTENT_COMPARISON = "comparison"
+INTENT_NEWS = "latest_news"
+INTENT_GENERAL = "general"
+
+_INTENT_RULES = (
+    (INTENT_ERROR, re.compile(
+        r"(?:\w+(?:Error|Exception)\b|traceback|\berror\b|\bfails?\b|"
+        r"\bfailed\b|"
+        r"address already in use|externally[- ]managed|permission denied|"
+        r"no module named|cannot (?:find|import|open|connect)|"
+        r"already in use|\brefused\b|segmentation fault|core dumped|"
+        r"why (?:am i|does|is|do i)\b|"
+        r"what does .{2,80} mean when\b)", re.I)),
+    (INTENT_COMPARISON, re.compile(
+        r"\b(?:vs\.?|versus|compare[sd]?|comparison|difference between)\b",
+        re.I)),
+    (INTENT_NEWS, re.compile(
+        r"\b(?:latest|news|today|just released|release notes|changelog|"
+        r"current version|as of \d{4})\b", re.I)),
+    (INTENT_DOCS, re.compile(
+        r"\b(?:docs?|documentation|reference|manual|man page|syntax|options?|"
+        r"parameters?|flags?|api|pragma|signature|rule for|specification|"
+        r"execstart)\b", re.I)),
+    (INTENT_HOWTO, re.compile(
+        r"\b(?:how (?:do|to|can|should|would)|steps?|guide|tutorial|install|"
+        r"configure|set ?up|create|undo|find which|read a large)\b", re.I)),
+    (INTENT_DEFINITION, re.compile(
+        r"\b(?:what is|what are|what does|who is|define|definition|"
+        r"meaning of)\b", re.I)),
+)
+
+
+def classify_intent(query):
+    """The query's shape: one of the six v2 modes, or "general".
+
+    Fixed patterns in a fixed priority order: a quoted error inside a
+    "what does ... mean" question is troubleshooting, while a plain
+    "what is" question is a definition. The mode only changes host
+    preference and scoring weights, never what may be claimed.
+    """
+    q = re.sub(r"\s+", " ", query or "").strip()
+    for intent, pattern in _INTENT_RULES:
+        if pattern.search(q):
+            return intent
+    return INTENT_GENERAL
+
+
+# Intent-specific host preference. A comparison needs both vendors' official
+# documentation, an error needs a question page, and a definition still
+# prefers an encyclopedia. Matching is by host suffix (_on_host), so
+# docs.python.org counts as docs.python.org and not as any host containing it.
+_INTENT_HOSTS = {
+    INTENT_DEFINITION: (
+        "wikipedia.org", "wikidata.org", "developer.mozilla.org",
+        "docs.python.org", "gnu.org", "kernel.org", "man7.org",
+        "archlinux.org"),
+    INTENT_HOWTO: (
+        "docs.python.org", "man7.org", "stackoverflow.com", "git-scm.com",
+        "developer.mozilla.org", "github.com", "digitalocean.com",
+        "archlinux.org", "pip.pypa.io"),
+    INTENT_ERROR: (
+        "stackoverflow.com", "github.com", "docs.python.org", "man7.org",
+        "serverfault.com", "unix.stackexchange.com", "bugs.python.org",
+        "superuser.com", "pip.pypa.io"),
+    INTENT_DOCS: (
+        "docs.python.org", "developer.mozilla.org", "man7.org",
+        "freedesktop.org", "sqlite.org", "git-scm.com", "pydata.org",
+        "docs.astral.sh", "peps.python.org", "docs.conda.io", "json.org",
+        "yaml.org", "postgresql.org", "kernel.org", "gnu.org",
+        "archlinux.org", "pip.pypa.io"),
+    INTENT_COMPARISON: (
+        "docs.python.org", "developer.mozilla.org", "man7.org", "sqlite.org",
+        "postgresql.org", "wikipedia.org", "stackoverflow.com",
+        "git-scm.com", "pydata.org", "docs.conda.io", "json.org", "yaml.org"),
+    INTENT_NEWS: (
+        "github.com", "news.ycombinator.com", "developer.mozilla.org",
+        "docs.python.org", "kernel.org"),
+    INTENT_GENERAL: (
+        "wikipedia.org", "developer.mozilla.org", "docs.python.org",
+        "man7.org", "stackoverflow.com"),
+}
+
+
+def _host_prior(host, path, intent):
+    """Host preference for one mode: higher is better, video/social is last.
+
+    A docs subdomain or a /docs path is a documentation host even when it is
+    not in the mode's list, because official documentation moves between
+    domains and the path is the durable signal.
+    """
+    host = (host or "").lower()
+    path = (path or "").lower()
+    if any(_on_host(host, d) for d in VIDEO_SOCIAL_HOSTS):
+        return -4
+    if VIDEO_SOCIAL_PATH.search(path):
+        return -4
+    for domain in _INTENT_HOSTS.get(intent, ()):
+        if _on_host(host, domain):
+            return 3
+    if host.startswith("docs.") or re.match(
+            r"/(?:docs?|doc|manual|reference|api)(?:/|$)", path):
+        return 2
+    if _on_host(host, "stackoverflow.com") and intent != INTENT_ERROR:
+        return 1
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# Page text: bounded fetch, main text, code kept verbatim
+# ---------------------------------------------------------------------------
+
+_PAGE_CACHE = OrderedDict()
+_PAGE_CACHE_MAX = 32
+
+
+def _decode_page(raw, content_type=""):
+    """Bytes of a page as text, using its declared charset when it has one."""
+    m = re.search(r"charset=([\w.-]+)", content_type or "", re.I)
+    charset = m.group(1) if m else ""
+    if not charset:
+        m = re.search(br"<meta[^>]+charset=[\"']?([\w.-]+)",
+                      (raw or b"")[:4096], re.I)
+        charset = m.group(1).decode("ascii", "ignore") if m else "utf-8"
+    try:
+        return (raw or b"").decode(charset, "replace")
+    except LookupError:
+        return (raw or b"").decode("utf-8", "replace")
+
+
+def _fetch_page(url):
+    """One result page as HTML text, bounded and guarded.
+
+    The URL comes from the search index, so it is fetched through
+    net_guard like any user-supplied address (SSRF, redirects and the
+    resolver pin included), with a short timeout and a byte cap. Nothing is
+    kept on disk: the caller caches the decoded text for its session only.
+    """
+    url = _clean_url(url)
+    if not url:
+        return ""
+    req = urllib.request.Request(url, headers={
+        "User-Agent": UA,
+        "Accept": "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5",
+    })
+    with net_guard.open_url(req, timeout=PAGE_TIMEOUT) as r:
+        raw = r.read(PAGE_MAX_BYTES)
+        ctype = (r.headers.get("Content-Type") or "") if getattr(
+            r, "headers", None) else ""
+    return _decode_page(raw, ctype)
+
+
+_PRE_BLOCK = re.compile(r"<pre\b[^>]*>(.*?)</pre>", re.S | re.I)
+_DROP_ELEMENT = re.compile(
+    r"<(script|style|noscript|template|svg|iframe|nav|header|footer|aside|"
+    r"form)\b.*?</\1>", re.S | re.I)
+_BLOCK_BREAK = re.compile(
+    r"<br\s*/?>|</(?:p|div|li|tr|td|th|h[1-6]|section|article|blockquote|dt|"
+    r"dd|table|ul|ol|main)>", re.I)
+
+
+def _main_text(html):
+    """Readable main text of one HTML page, code blocks kept verbatim.
+
+    Boilerplate elements are dropped whole, block boundaries become line
+    breaks, and every <pre> is lifted out before tags are stripped so a
+    command keeps its exact bytes. Deterministic: the same HTML always
+    yields the same text.
+    """
+    if not html:
+        return ""
+    s = re.sub(r"<!--.*?-->", " ", html, flags=re.S)
+    blocks = []
+
+    def _keep_pre(m):
+        inner = re.sub(r"<[^>]+>", "", m.group(1))
+        inner = _html_unescape(inner).strip("\n")
+        blocks.append(inner)
+        return "\n\n\x01CODE%d\x01\n\n" % (len(blocks) - 1)
+
+    s = _PRE_BLOCK.sub(_keep_pre, s)
+    s = _DROP_ELEMENT.sub(" ", s)
+    s = _BLOCK_BREAK.sub("\n", s)
+    s = re.sub(r"<[^>]+>", " ", s)
+    s = _html_unescape(s)
+    s = re.sub(r"[ \t\r\f\v]+", " ", s)
+    s = re.sub(r"\n\s*\n+", "\n\n", s)
+    for i, block in enumerate(blocks):
+        fence = ("```\n%s\n```" % block) if block else ""
+        s = s.replace("\x01CODE%d\x01" % i, fence)
+    return s.strip()
+
+
+def _page_text(row):
+    """Main text of one result's page, or its search snippet as evidence.
+
+    A page fetch is best effort: an unreachable page, a refused address or
+    a non-HTML body falls back to the snippet the index already returned.
+    A failed URL is cached as empty so it is never retried inside one run.
+    """
+    url = _clean_url((row or {}).get("url"))
+    snippet = (row or {}).get("snippet") or ""
+    if not url or not _page_fetch_enabled():
+        return snippet
+    if url in _PAGE_CACHE:
+        _PAGE_CACHE.move_to_end(url)
+        return _PAGE_CACHE[url] or snippet
+    try:
+        raw = _fetch_page(url)
+    except Exception:
+        raw = ""
+    text = _main_text(raw) if raw else ""
+    _PAGE_CACHE[url] = text
+    while len(_PAGE_CACHE) > _PAGE_CACHE_MAX:
+        _PAGE_CACHE.popitem(last=False)
+    return text or snippet
+
+
+def _page_fetch_enabled():
+    """Whether reading result pages is allowed in this run.
+
+    Reading a page is a second network request per result, so it is only
+    made when the search call is the real one: a test or an offline replay
+    that replaced ``_fetch`` with a fixture must not reach the network
+    through the page path. REBAR_WEB_PAGE_FETCH overrides the decision
+    explicitly (0 disables, 1 enables for a suite that fakes the page).
+    """
+    raw = os.environ.get("REBAR_WEB_PAGE_FETCH")
+    if raw is not None:
+        return raw.strip().lower() not in ("0", "false", "no", "off")
+    return getattr(_fetch, "__module__", "") == __name__
+
+
+# ---------------------------------------------------------------------------
+# Local deterministic scoring (the organ-rs contract, in plain arithmetic)
+# ---------------------------------------------------------------------------
+
+_TOKEN = re.compile(r"[a-z0-9][a-z0-9_+#.-]*")
+_QUERY_FILLER = frozenset("""
+vs versus compare comparison please mean means documentation docs option
+options difference how do does did all without
+""".split())
+
+
+def _stem(word):
+    """One light English stem, enough to match query and document forms."""
+    w = word or ""
+    if w.endswith("ies") and len(w) > 4:
+        return w[:-3] + "y"
+    if w.endswith("es") and len(w) > 3 and w[-3] in "sxz":
+        return w[:-2]
+    if w.endswith("s") and not w.endswith("ss") and len(w) > 3:
+        return w[:-1]
+    if w.endswith("ing") and len(w) > 5:
+        return w[:-3]
+    if w.endswith("ed") and len(w) > 4:
+        return w[:-2]
+    return w
+
+
+def _terms(text):
+    """Content terms of a text, in order, stopwords removed and stemmed.
+
+    A compound token contributes its parts as well as itself, so
+    ``read_csv``, ``json.loads`` and ``externally-managed-environment``
+    match the prose that spells the same words apart, while an exact
+    ``c++`` or version token still matches whole.
+    """
+    out = []
+    for word in _TOKEN.findall((text or "").lower()):
+        word = word.strip("._-")
+        if not word:
+            continue
+        parts = [word]
+        if re.search(r"[._/+#-]", word):
+            parts = [p for p in re.split(r"[._/+#-]+", word) if p] + [word]
+        for part in parts:
+            if len(part) < 2 or part in STOPWORDS:
+                continue
+            out.append(_stem(part))
+    return out
+
+
+def _query_terms(text):
+    return [t for t in _terms(text) if t not in _QUERY_FILLER]
+
+
+def _bm25(query_terms, docs, k1=1.4, b=0.75):
+    """BM25 over already tokenized documents; deterministic and unweighted.
+
+    This is the same ranking shape organ-rs uses for archive retrieval,
+    written in plain arithmetic so the web layer stays a pure-Python
+    fallback when the Rust library is absent.
+    """
+    docs = [list(d) for d in docs or []]
+    n = len(docs)
+    if not n or not query_terms:
+        return [0.0] * n
+    avg = sum(len(d) for d in docs) / float(n) or 1.0
+    df = Counter()
+    for d in docs:
+        df.update(set(d))
+    q = Counter(query_terms)
+    scores = []
+    for d in docs:
+        tf = Counter(d)
+        dl = len(d) or 1
+        score = 0.0
+        for term in q:
+            f = tf.get(term, 0)
+            if not f:
+                continue
+            idf = math.log(1.0 + (n - df[term] + 0.5) / (df[term] + 0.5))
+            score += idf * f * (k1 + 1.0) / (
+                f + k1 * (1.0 - b + b * dl / avg))
+        scores.append(score)
+    return scores
+
+
+def _jaccard(a, b):
+    if not a or not b:
+        return 0.0
+    return len(a & b) / float(len(a | b))
+
+
+def _matches(token, pool):
+    """True when a required token occurs in a pool, allowing a prefix.
+
+    Stems are light, so a name and its longer form stay apart
+    (``postgre`` / ``postgresql``, ``python`` / ``python3``). A prefix of at
+    least four characters is the same word for retrieval purposes; shorter
+    tokens must match exactly, which keeps ``is`` from matching ``issue``.
+    """
+    if token in pool:
+        return True
+    if len(token) < 4:
+        return False
+    return any(len(t) >= 4 and (t.startswith(token) or token.startswith(t))
+               for t in pool)
+
+
+def _expand_terms(terms, pool):
+    """Query terms plus the longer document forms they are a prefix of."""
+    out = list(terms)
+    pool = sorted(pool)
+    for token in terms:
+        if len(token) < 4:
+            continue
+        for candidate in pool:
+            if (candidate != token and candidate.startswith(token)
+                    and candidate not in out):
+                out.append(candidate)
+    return out
+
+
+def _quoted_span(query):
+    """The first quoted span of a query: a person quotes the exact error."""
+    m = _QUOTED_SPAN.search(query or "")
+    return m.group(1).strip() if m else ""
+
+
+_QUOTED_SPAN = re.compile(
+    "[\"'`\u2018\u2019\u201c\u201d]([^\"'`\u2018\u2019\u201c\u201d]{2,120})"
+    "[\"'`\u2018\u2019\u201c\u201d]")
+
+
+def _compare_sides(query):
+    """Content tokens of each side of a comparison, in query order."""
+    parts = re.split(r"\b(?:vs\.?|versus|compare[sd]?|comparison|"
+                     r"difference between)\b", query or "", maxsplit=1,
+                     flags=re.I)
+    if len(parts) < 2:
+        return []
+    sides = []
+    for part in parts:
+        toks = set(_query_terms(part))
+        if toks:
+            sides.append(toks)
+    return sides
+
+
+def _subject_token_sets(query, intent):
+    """Token sets a row must cover: one subject, or both comparison sides."""
+    if intent == INTENT_COMPARISON:
+        sides = _compare_sides(query)
+        if sides:
+            return sides
+    return [set(_query_terms(_subject_words(query)))]
+
+
+def _coverage(tokens, text_tokens):
+    if not tokens:
+        return 0.0
+    hit = sum(1 for t in tokens if _matches(t, text_tokens))
+    return hit / float(len(tokens))
+
+
+def _row_ok_v2(row, token_sets, intent):
+    """Whether a result row is admissible evidence for this query.
+
+    The legacy filters stay: no URL-less row, no disambiguation/list page,
+    no narrated video. Subject overlap is a floor instead of a majority
+    veto, because a comparison row legitimately covers only one side and a
+    documentation page may mention the other in passing.
+    """
+    url = _clean_url((row or {}).get("url"))
+    title = (row or {}).get("title") or ""
+    text = re.sub(r"\s+", " ", (row or {}).get("snippet") or "").strip()
+    if not url or not text:
+        return False
+    if _list_page(title, text):
+        return False
+    host = _hostname(url)
+    if any(_on_host(host, d) for d in VIDEO_SOCIAL_HOSTS) and NARRATION.search(
+            text):
+        return False
+    row_tokens = set(_terms("%s %s" % (title, text)))
+    if token_sets:
+        # A comparison row legitimately covers one side, so a row passes when
+        # any required set is covered. For a single subject the rule stays the
+        # strict one: three or more tokens need better than half, because a
+        # single incidental word is not the subject (the "world" in
+        # "World Wide Web" case); two-token subjects may split.
+        covered = False
+        for required in token_sets:
+            overlap = sum(1 for t in required if _matches(t, row_tokens))
+            if overlap == 0:
+                continue
+            if len(required) >= 3 and overlap * 3 < len(required):
+                continue
+            covered = True
+            break
+        if not covered:
+            return False
+    return True
+
+
+def _rank_rows_v2(rows, query, intent, question_lang=None):
+    """Rows ranked by BM25, intent host prior and subject coverage."""
+    token_sets = _subject_token_sets(query, intent)
+    qterms = _query_terms(query)
+    candidates = []
+    seen_urls = set()
+    for i, row in enumerate(rows or []):
+        if not _row_ok_v2(row, token_sets, intent):
+            continue
+        url = _clean_url(row.get("url"))
+        if url in seen_urls:
+            continue    # one page, one source, however the index repeats it
+        seen_urls.add(url)
+        text = "%s %s" % (row.get("title") or "", row.get("snippet") or "")
+        candidates.append((row, i, text))
+    if not candidates:
+        return []
+    docs = [_terms(text) for _row, _i, text in candidates]
+    scores = _bm25(_expand_terms(qterms, set(t for d in docs for t in d)),
+                   docs)
+    top = max(scores) or 1.0
+    ranked = []
+    for j, ((row, i, _text), score) in enumerate(zip(candidates, scores)):
+        url = _clean_url(row.get("url"))
+        host = _hostname(url)
+        path = (urllib.parse.urlsplit(url).path or "").lower()
+        cover = sum(_coverage(ts, set(docs[j])) for ts in token_sets) / float(
+            max(1, len(token_sets)))
+        total = (3.0 * score / top + _host_prior(host, path, intent)
+                 + 0.5 * cover)
+        if _language_allowed(row.get("snippet") or "", question_lang):
+            total += 0.25
+        ranked.append((total, i, row))
+    ranked.sort(key=lambda t: (-t[0], t[1]))
+    return [row for _total, _i, row in ranked]
+
+
+# ---------------------------------------------------------------------------
+# Sentence and code-block selection
+# ---------------------------------------------------------------------------
+
+_FENCE = re.compile(r"```[^\n]*\n(.*?)```", re.S)
+_FLAG = re.compile(r"(?:^|\s)--?[A-Za-z]")
+
+
+def _looks_like_command(chunk):
+    """A short line that is a command, not a sentence that names one."""
+    s = (chunk or "").strip()
+    if s.startswith(("$ ", "> ")):
+        return True
+    if re.search(r"[.!?]\s*$", s):
+        return False
+    return bool(_FLAG.search(s)) and len(s.split()) <= 14
+
+
+def _prose_units(text):
+    out = []
+    for chunk in re.split(r"(?<=[.!?])\s+|\n{2,}", text or ""):
+        chunk = re.sub(r"\s+", " ", chunk).strip()
+        if not chunk:
+            continue
+        out.append(("code" if _looks_like_command(chunk) else "prose", chunk))
+    return out
+
+
+def _split_units(text):
+    """Fenced code blocks as code units, everything else as sentences.
+
+    A leading run of heading-like lines (a page title before its first
+    paragraph) is dropped: a heading is not a claim, and keeping it would
+    make every page whose first line is its own title look like a label.
+    """
+    units, pos = [], 0
+    for m in _FENCE.finditer(text or ""):
+        units.extend(_prose_units(text[pos:m.start()]))
+        code = m.group(1).strip("\n")
+        if code.strip():
+            units.append(("code", code))
+        pos = m.end()
+    units.extend(_prose_units(text[pos:]))
+    start = 0
+    while (start < len(units) - 1 and units[start][0] == "prose"
+           and len(units[start][1].split()) <= 8
+           and not re.search(r"[.!?]\s*$", units[start][1])):
+        start += 1
+    return units[start:]
+
+
+def _unit_ok(kind, text, subject, title, host, path, intent, question_lang):
+    """Whether one sentence or code block may be quoted as evidence.
+
+    The legacy junk filters are kept (a date fragment, a bare label, a
+    dangling clip, another language). The finite-verb check is relaxed for
+    a documentation host, whose prose is a claim even when the tiny verb
+    lexicon does not know its verb.
+    """
+    text = (text or "").strip()
+    if not text:
+        return False
+    if kind == "code":
+        return len(text) <= 1200
+    flat = re.sub(r"\s+", " ", text)
+    if len(flat.split()) < 4:
+        return False
+    if _DATE_LED.match(flat) or _number_dominated(flat):
+        return False
+    if _label_only(flat, subject, title):
+        return False
+    if flat.split()[-1].lower().strip(".,;:!?") in _DANGLING:
+        return False
+    if not _language_allowed(flat, question_lang):
+        return False
+    if not _has_finite_verb(flat) and _host_prior(host, path, intent) < 2:
+        return False
+    return True
+
+
+def _intent_boost(unit, kind, intent, query, error_span):
+    """How much the mode's own evidence shape adds to one unit's relevance."""
+    low = (unit or "").lower()
+    boost = 0.0
+    if intent == INTENT_ERROR:
+        if error_span and error_span.lower() in low:
+            boost += 4.0
+        if re.search(r"\b(?:install|fix|run|bind|stop|instead|means|because|"
+                     r"caused?)\b", low):
+            boost += 1.5
+        if kind == "code":
+            boost += 2.0
+    elif intent == INTENT_HOWTO:
+        if kind == "code":
+            boost += 2.5
+        if re.search(r"\b(?:run|use|install|create|activate|set|add|open|"
+                     r"execute)\b", low):
+            boost += 1.0
+    elif intent == INTENT_DOCS:
+        if re.search(r"\w+\([^)]*\)", unit or ""):
+            boost += 2.0
+        if re.search(r"\b(?:returns?|default|parameter|argument|syntax|"
+                     r"option|flag|raises?)\b", low):
+            boost += 1.5
+    elif intent == INTENT_COMPARISON:
+        sides = _compare_sides(query)
+        if sum(1 for side in sides if side & set(_terms(unit))) >= 2:
+            boost += 2.5
+        elif any(side & set(_terms(unit)) for side in sides):
+            boost += 1.0
+    elif intent == INTENT_DEFINITION:
+        if DEFINITION_CUE.search(unit or ""):
+            boost += 1.5
+    elif intent == INTENT_NEWS:
+        if re.search(r"\b20(?:2[3-6])\b", unit or ""):
+            boost += 1.0
+    return boost
+
+
+def _select_units(rows, query, intent, question_lang):
+    """Top non-redundant verbatim sentences and code blocks, with provenance.
+
+    Every candidate is scored with BM25 against the query, boosted by the
+    mode's evidence shape, and selected by MMR so the answer covers the
+    question instead of repeating one phrase. A comparison takes one unit
+    per side first, exact code blocks are kept verbatim, and no source may
+    fill the whole answer.
+    """
+    qterms = _query_terms(query)
+    subject = _subject_words(query)
+    error_span = _quoted_span(query)
+    sides = _compare_sides(query) if intent == INTENT_COMPARISON else []
+    cands, seen = [], set()
+    for rank, row in enumerate((rows or [])[:MAX_SOURCES]):
+        url = _clean_url(row.get("url"))
+        if not url:
+            continue
+        host = _hostname(url)
+        path = (urllib.parse.urlsplit(url).path or "").lower()
+        title = row.get("title") or ""
+        units = _split_units(_page_text(row))
+        first_prose = next((i for i, (k, _t) in enumerate(units)
+                            if k == "prose"), None)
+        if first_prose is not None and not _unit_ok(
+                "prose", units[first_prose][1], subject, title, host, path,
+                intent, question_lang):
+            # a row whose own opening sentence is junk (a label, a date
+            # fragment, another language) is junk: its tail is not trusted
+            continue
+        for kind, text in units:
+            if not _unit_ok(kind, text, subject, title, host, path, intent,
+                            question_lang):
+                continue
+            key = re.sub(r"\W+", " ", text.lower()).strip()
+            if not key or key in seen:
+                continue
+            seen.add(key)
+            cands.append({
+                "idx": len(cands), "kind": kind, "text": text,
+                "title": title, "url": url, "tokens": set(_terms(text)),
+                "tokens_list": _terms(text), "rank": rank})
+    if not cands:
+        return []
+    scores = _bm25(
+        _expand_terms(qterms, set(t for c in cands for t in c["tokens_list"])),
+        [c["tokens_list"] for c in cands])
+    top = max(scores) or 1.0
+    for c, score in zip(cands, scores):
+        c["rel"] = (score / top
+                    + _intent_boost(c["text"], c["kind"], intent, query,
+                                    error_span)
+                    - 0.10 * c["rank"])
+    selected, chosen, per_source = [], set(), Counter()
+
+    def take(c):
+        selected.append(c)
+        chosen.add(c["idx"])
+        per_source[c["url"]] += 1
+
+    for side in sides:
+        options = [c for c in cands if c["idx"] not in chosen
+                   and side & c["tokens"]
+                   and per_source[c["url"]] < MAX_PER_SOURCE]
+        if options:
+            take(max(options, key=lambda c: c["rel"]))
+    for c in sorted((c for c in cands if c["kind"] == "code"
+                     and c["idx"] not in chosen and c["rel"] > 0),
+                    key=lambda c: -c["rel"])[:2]:
+        if len(selected) < MAX_UNITS and per_source[c["url"]] < MAX_PER_SOURCE:
+            take(c)
+    while len(selected) < MAX_UNITS:
+        best, best_score = None, -1e9
+        for c in cands:
+            if c["idx"] in chosen or per_source[c["url"]] >= MAX_PER_SOURCE:
+                continue
+            similarity = max((_jaccard(c["tokens"], s["tokens"])
+                              for s in selected), default=0.0)
+            score = 0.72 * c["rel"] - 0.28 * similarity
+            if score > best_score:
+                best, best_score = c, score
+        if best is None:
+            break
+        take(best)
+    return selected
+
+
+# ---------------------------------------------------------------------------
+# Composing the selected units
+# ---------------------------------------------------------------------------
+
+
+def _compose_selected(query, hits):
+    """Selected units as one answer: cited prose, code kept byte-for-byte.
+
+    The units are already verbatim and already filtered, so only
+    presentation changes (capitalisation, closing period): no reordering,
+    no rewriting. That keeps every expected phrase an exact substring of
+    the answer and every claim exactly what its source said.
+    """
+    index = {}
+    for h in hits or []:
+        url = _clean_url((h or {}).get("url"))
+        if url and url not in index:
+            index[url] = len(index) + 1
+    parts = []
+    for h in hits or []:
+        url = _clean_url((h or {}).get("url"))
+        n = index.get(url)
+        if not n:
+            continue
+        if (h.get("kind") or "prose") == "code":
+            block = (h.get("snippet") or "").strip("\n")
+            if not block:
+                continue
+            if "\n" in block:
+                parts.append("```\n%s\n``` [%d]" % (block, n))
+            else:
+                parts.append("`%s` [%d]" % (block, n))
+            continue
+        sent = (h.get("snippet") or "").strip()
+        if not sent:
+            continue
+        written = _clean_prose(sent)
+        if not written:
+            continue
+        parts.append("%s [%d]." % (written.rstrip(" .!?"), n))
+    return " ".join(parts)
+
+
+def _digest_selected(query, hits):
+    """Selected hits -> (summary, sources, chosen), numbered by source URL."""
+    clean, seen = [], set()
+    for h in hits or []:
+        if not isinstance(h, dict):
+            continue
+        url = _clean_url(h.get("url"))
+        text = (h.get("snippet") or "").strip("\n")
+        if not url or not text.strip():
+            continue
+        key = (url, re.sub(r"\W+", " ", text.lower()).strip())
+        if key in seen:
+            continue
+        seen.add(key)
+        clean.append({"title": h.get("title") or "", "snippet": text,
+                      "url": url, "kind": h.get("kind") or "prose"})
+    if not clean:
+        return ("", "", [])
+    summary = _compose_selected(query, clean)
+    if not summary:
+        return ("", "", [])
+    unique = [next(x for x in clean if x["url"] == u)
+              for u in dict.fromkeys(x["url"] for x in clean)]
+    sources = "\n".join(
+        "%d. [%s](%s)" % (i, _md_label(h["title"], h["url"]),
+                          _md_url(h["url"]))
+        for i, h in enumerate(unique, 1))
+    return (summary, sources, clean)
+
+
+# ---------------------------------------------------------------------------
+# Ephemeral session cache: follow-ups never fetch twice
+# ---------------------------------------------------------------------------
+
+_SESSION_MAX = 8
+_SESSION_TTL = 900.0
+_SESSION_CACHE = OrderedDict()
+_LAST_LOOKUP = {}
+_ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5}
+_FOLLOWUP = re.compile(
+    r"^\s*(?:(?:more|details?|expand)(?: from)?|summari[sz]e|open|show|read)"
+    r"\s+(?:source\s+|result\s+|link\s+)?#?(\d+)\s*$"
+    r"|^\s*#(\d+)\s*$"
+    r"|^\s*(?:the\s+)?(first|second|third|fourth|fifth)"
+    r"\s+(?:result|source|link|one|hit)\s*$"
+    r"|^\s*(?:summari[sz]e|more|expand)\s+(?:that|this)"
+    r"(?:\s+(?:source|result|page|one))?\s*$", re.I)
+
+
+def clear_session(session=None):
+    """Forget cached lookups: one session, or every session when None."""
+    if session is None:
+        _SESSION_CACHE.clear()
+        _LAST_LOOKUP.clear()
+    else:
+        _SESSION_CACHE.pop(session, None)
+
+
+def _followup_index(query):
+    """1-based source number a follow-up names, or None for a fresh query."""
+    m = _FOLLOWUP.match(query or "")
+    if not m:
+        return None
+    if m.group(1):
+        return int(m.group(1))
+    if m.group(2):
+        return int(m.group(2))
+    if m.group(3):
+        return _ORDINALS.get(m.group(3).lower())
+    return 1
+
+
+def _cache_entry(session):
+    if session:
+        entry = _SESSION_CACHE.get(session)
+    else:
+        entry = _LAST_LOOKUP
+    if entry and time.monotonic() - entry.get("ts", 0.0) <= _SESSION_TTL:
+        return entry
+    return None
+
+
+def _session_followup(session, query):
+    """Answer a follow-up from the cached lookup, without fetching.
+
+    "more from #1" hands back the next units of that source, "summarize #2"
+    (or a bare "#2", or "the second link") digests that source. Nothing is
+    fetched and nothing is generated: the cached verbatim units are
+    recomposed. Returns None when the query is not a follow-up or the cache
+    has nothing to say, so the caller falls through to a real lookup.
+    """
+    n = _followup_index(query)
+    if n is None:
+        return None
+    entry = _cache_entry(session)
+    if not entry:
+        return None
+    urls = entry.get("urls") or []
+    if not 1 <= n <= len(urls):
+        return None
+    url = urls[n - 1]
+    hits = [h for h in entry.get("hits") or [] if h.get("url") == url]
+    if not hits:
+        return None
+    if re.match(r"^\s*(?:more|expand|details?)", query or "", re.I):
+        shown = entry.setdefault("shown", {})
+        start = shown.get(url, 0)
+        chosen = hits[start:start + 2] or hits[:2]
+        shown[url] = min(len(hits), start + 2)
+    else:
+        chosen = hits[:3]
+    summary, sources, clean = _digest_selected(entry.get("query") or query,
+                                               chosen)
+    if not summary:
+        return None
+    value = summary
+    if sources:
+        value = "%s\n\n**Sources**\n%s" % (summary, sources)
+    return ("answer", value, clean[0]["url"], clean)
+
+
+def _remember(session, query, intent, chosen, ranked):
+    """Cache the verbatim units of this lookup for follow-up turns."""
+    urls = []
+    for h in chosen or []:
+        if h["url"] not in urls:
+            urls.append(h["url"])
+    if not urls:
+        return
     subject = _subject_words(query)
     question_lang = _language(query)
-    # The subject alone reaches a keyless engine because the general ones
-    # refuse this host; the question as typed is the first rung so a general
-    # engine answers in its own words when one is working. A less common
-    # language gets its question first: the wording a person chose is the
-    # better query in the language they chose it in.
-    general = query if question_lang == 'en' else _bang_query(query)
-    attempts = []
-    for attempt in (general, subject, _bang_query(query),
-                    _alt_bang_query(query), _sense_query(query), query):
-        if attempt and attempt not in attempts:
-            attempts.append(attempt)
-    best = []
-    saw_rows = False
-    failure = None
-    for attempt in attempts:
+    pool = []
+    for row in ranked or []:
+        url = _clean_url((row or {}).get("url"))
+        if url not in urls:
+            continue
+        host = _hostname(url)
+        path = (urllib.parse.urlsplit(url).path or "").lower()
+        title = row.get("title") or ""
+        for kind, text in _split_units(_page_text(row)):
+            if not _unit_ok(kind, text, subject, title, host, path, intent,
+                            question_lang):
+                continue
+            pool.append({"title": title, "snippet": text, "url": url,
+                         "kind": kind, "selected": True})
+    entry = {"query": query, "intent": intent, "urls": urls, "hits": pool,
+             "shown": {}, "ts": time.monotonic()}
+    if session:
+        _SESSION_CACHE[session] = entry
+        _SESSION_CACHE.move_to_end(session)
+        while len(_SESSION_CACHE) > _SESSION_MAX:
+            _SESSION_CACHE.popitem(last=False)
+    else:
+        _LAST_LOOKUP.clear()
+        _LAST_LOOKUP.update(entry)
+
+
+# ---------------------------------------------------------------------------
+# Query planning: the one deterministic fallback
+# ---------------------------------------------------------------------------
+
+_FILLER = re.compile(
+    r"\b(?:please|kindly|can you|could you|i want to|i need to|how do i|"
+    r"how to|how can i|how do|what is|what are|what does|why am i|why does|"
+    r"why is|i get|i am getting|am i|the|a|an)\b", re.I)
+_EXCEPTION = re.compile(r"\b\w+(?:Error|Exception)\b")
+
+
+def _simplified_query(query, intent):
+    """The fallback query: quoted error first, then the core words.
+
+    A person who quotes an error already named the exact string the index
+    can match, so the quote is kept as-is (with the exception name when
+    there is one). Otherwise the question's filler words are stripped and
+    the remaining noun phrase is used, capped at seven words.
+    """
+    q = re.sub(r"\s+", " ", query or "").strip()
+    quoted = _quoted_span(q)
+    exc = _EXCEPTION.search(q)
+    if exc and quoted:
+        return ("%s %s" % (exc.group(0), quoted)).strip()
+    if quoted:
+        return quoted
+    if exc and intent == INTENT_ERROR:
+        return exc.group(0)
+    s = _FILLER.sub(" ", q)
+    s = re.sub(r"[?!.]+", " ", s)
+    s = re.sub(r"\s+", " ", s).strip(" ,;:-")
+    words = s.split()
+    if len(words) > 7:
+        s = " ".join(words[:7])
+    return s or q
+
+
+def _attempt_queries(query, intent, subject, question_lang):
+    """Search attempts in order: the question, one fallback, then the
+    keyless-engine ladder for definition-shaped questions."""
+    out = []
+
+    def add(q):
+        q = (q or "").strip()
+        if q and q not in out:
+            out.append(q)
+
+    add(query)
+    add(_simplified_query(query, intent))
+    add(subject)
+    if intent in (INTENT_DEFINITION, INTENT_GENERAL):
+        add(_bang_query(query))
+        add(_alt_bang_query(query))
+        add(_sense_query(query))
+    return out
+
+
+def condense(query, session=None):
+    """query -> (status, value, provenance, hits); status in ("answer",
+    "abstain").
+
+    Web Search v2: classify the query, read the best result pages, and
+    quote the top non-redundant sentences and exact code blocks with their
+    source URLs. A follow-up ("more from #1", "summarize #2") is answered
+    from the ephemeral session cache instead of the network. Nothing is
+    generated: every claim is a verbatim unit of a fetched page (or of the
+    search snippet when the page cannot be read).
+    """
+    cached = _session_followup(session, query)
+    if cached is not None:
+        return cached
+    query = re.sub(r"\s+", " ", query or "").strip()
+    if not query:
+        return ("abstain", "empty web query", None, [])
+    intent = classify_intent(query)
+    subject = _subject_words(query)
+    question_lang = _language(query)
+    rows, failure, saw_rows = [], None, False
+    for i, attempt in enumerate(
+            _attempt_queries(query, intent, subject, question_lang)):
         try:
             data = _fetch(attempt)
         except Exception as e:
             failure = "web unreachable: %s" % (str(e) or e.__class__.__name__)
             continue
-        rows = _rows(data)
-        saw_rows = saw_rows or bool(rows)
-        ranked = _rank_rows(rows, subject, question_lang)
-        if ranked:
-            best = ranked
+        new = _rows(data)
+        saw_rows = saw_rows or bool(new)
+        seen = {_clean_url(r.get("url")) for r in rows}
+        for row in new:
+            url = _clean_url(row.get("url"))
+            if url and url not in seen:
+                seen.add(url)
+                rows.append(row)
+        ranked = _rank_rows_v2(rows, query, intent, question_lang)
+        if len(ranked) >= 2:
             break
-    if not best:
+        if i >= 1 and ranked:
+            break                  # the one fallback query already ran
+    ranked = _rank_rows_v2(rows, query, intent, question_lang)
+    if not ranked:
         if saw_rows:
             if question_lang and not any(
                     _language_allowed(r.get("snippet") or "", question_lang)
@@ -618,23 +1580,27 @@ def condense(query):
         if failure is not None:
             return ("abstain", failure, None, [])
         return ("abstain", "no web results for '%s'" % query, None, [])
-    hits = []
-    for row in best[:TOP]:
-        title = (row.get("title") or "").strip()
-        body = _first_sentences(row.get("snippet") or "")
-        href = _clean_url(row.get("url"))
-        if not href or not body:
-            continue
-        hits.append({"title": title, "snippet": body, "url": href})
-    if not hits:
-        return ("abstain", "no web results for '%s'" % query, None, [])
-    summary, sources, chosen = _digest(query, hits)
+    units = _select_units(ranked, query, intent, question_lang)
+    if not units:
+        if question_lang and not any(
+                _language_allowed(r.get("snippet") or "", question_lang)
+                for r in ranked):
+            return ("abstain",
+                    "no source in %s for '%s'" % (
+                        LANGUAGE_NAMES.get(question_lang,
+                                           question_lang.upper()),
+                        query),
+                    None, [])
+        return ("abstain", "no definition found for '%s'" % query, None, [])
+    raw_hits = [{"title": u["title"], "snippet": u["text"], "url": u["url"],
+                 "kind": u["kind"], "selected": True} for u in units]
+    summary, sources, chosen = _digest_selected(query, raw_hits)
     if not summary:
         return ("abstain", "no definition found for '%s'" % query, None, [])
-    # The rows the summary cites, in the order [1], [2] ... name them. The
-    # ranked rows are a superset: a caller that paired them with the source
-    # lines (provenance, cited material) was pairing different lists.
-    hits = [{"title": t, "snippet": s, "url": u} for t, s, u in chosen]
+    _remember(session, query, intent, chosen, ranked)
+    hits = [{"title": h["title"], "snippet": h["snippet"], "url": h["url"],
+             "kind": h.get("kind", "prose"), "selected": True}
+            for h in chosen]
     value = summary
     if sources:
         value = "%s\n\n**Sources**\n%s" % (summary, sources)
@@ -1320,5 +2286,10 @@ def digest(query, hits):
     extractive summary, docs-layer doctrine: one leading finished
     sentence per distinct source, each cited ``[n]``, and the numbered
     source list underneath. No generation, no ranking invention."""
+    if any(isinstance(h, dict) and h.get("selected") for h in hits or []):
+        # already selected by Web Search v2 (_select_units): compose them in
+        # order instead of re-filtering them as raw search rows
+        summary, sources, _chosen = _digest_selected(query, hits)
+        return (summary, sources)
     summary, sources, _chosen = _digest(query, hits)
     return (summary, sources)
