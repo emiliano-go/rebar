@@ -884,6 +884,20 @@ class HandleCoreMixin:
             # "ask" result is rendered as its question.
             _ref_offer = referents.take_offer(self)
             if _ref_offer:
+                # ...unless the turn already carries its own object: a
+                # summarize request with a detached paste has the referent in
+                # hand, so asking what "this" means would be a question the
+                # payload already answered.
+                _claimed = False
+                try:
+                    from core_py.summarize_cmd import claims_payload
+                    _claimed = claims_payload(text, self.turn_payload())
+                except Exception:
+                    _claimed = False
+                if _claimed:
+                    _ref_offer = None
+                    self._ref_steps = []
+            if _ref_offer:
                 self._ref_steps = []  # the question carries the rationale
                 return {"status": "ask", "tool": "referents",
                         "question": _ref_offer,
