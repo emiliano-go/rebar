@@ -1,0 +1,14 @@
+{
+ "results": [
+  {
+   "title": "Race condition - Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Race_condition",
+   "content": "A race condition is a flaw where the outcome depends on the unpredictable timing of concurrent operations. Shared state is read and written without proper synchronization."
+  },
+  {
+   "title": "Concurrency - Operating Systems: Three Easy Pieces",
+   "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+   "content": "To avoid races, use a mutex around the critical section so only one thread accesses shared data at a time."
+  }
+ ]
+}

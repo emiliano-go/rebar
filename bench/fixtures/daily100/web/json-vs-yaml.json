@@ -1,0 +1,14 @@
+{
+ "results": [
+  {
+   "title": "JSON - json.org",
+   "url": "https://www.json.org/json-en.html",
+   "content": "JSON is a lightweight data-interchange format with objects, arrays, strings, numbers, true/false and null. It has no comments."
+  },
+  {
+   "title": "YAML - yaml.org",
+   "url": "https://yaml.org/spec/1.2.2/",
+   "content": "YAML is a human-friendly data serialization language supporting comments, anchors and multi-line strings."
+  }
+ ]
+}

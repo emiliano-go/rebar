@@ -1,0 +1,7 @@
+--- a/retry.py
++++ b/retry.py
+@@ -3,7 +3,7 @@ import time
+-def backoff(attempt, base=0.2):
+-    return base * (2 ** attempt)
++def backoff(attempt, base=0.2, cap=30.0):
++    return min(cap, base * (2 ** attempt))

@@ -1,0 +1,14 @@
+{
+ "results": [
+  {
+   "title": "git-rebase - git documentation",
+   "url": "https://git-scm.com/docs/git-rebase",
+   "content": "git rebase reapplies commits on top of another base tip. It takes the commits from the current branch and replays them one by one onto the target branch, producing a linear history."
+  },
+  {
+   "title": "Merging vs. rebasing - Atlassian",
+   "url": "https://www.atlassian.com/git/tutorials/merging-vs-rebasing",
+   "content": "Rebase moves a whole branch to begin at the tip of another branch. Unlike merge, it rewrites commit history, so never rebase commits that others have pulled."
+  }
+ ]
+}

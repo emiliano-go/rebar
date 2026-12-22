@@ -1,0 +1,12 @@
+diff --git a/ingest.py b/ingest.py
+index 1111111..2222222 100644
+--- a/ingest.py
++++ b/ingest.py
+@@ -10,7 +10,11 @@ def load(path):
+-    return json.load(open(path))
++    with open(path, encoding="utf-8") as fh:
++        return json.load(fh)
++
++
++def load_many(paths):
++    return [load(p) for p in paths]

@@ -1,0 +1,9 @@
+{
+ "results": [
+  {
+   "title": "json - Python documentation",
+   "url": "https://docs.python.org/3/library/json.html",
+   "content": "The json module exposes loads and dumps for strings, and load and dump for file objects. json.loads raises JSONDecodeError on malformed input."
+  }
+ ]
+}

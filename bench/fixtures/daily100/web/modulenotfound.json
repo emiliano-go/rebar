@@ -1,0 +1,14 @@
+{
+ "results": [
+  {
+   "title": "ModuleNotFoundError: No module named 'requests' - Stack Overflow",
+   "url": "https://stackoverflow.com/questions/17309288",
+   "content": "ModuleNotFoundError: No module named 'requests' means the package is not installed in the interpreter running the script. Install it with python -m pip install requests, and make sure the same interpreter, not a venv mismatch, runs the code."
+  },
+  {
+   "title": "pip install - pip documentation",
+   "url": "https://pip.pypa.io/en/stable/cli/pip_install/",
+   "content": "Use python -m pip rather than bare pip so the install lands in the interpreter you run."
+  }
+ ]
+}

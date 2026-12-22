@@ -1,0 +1,14 @@
+{
+ "results": [
+  {
+   "title": "Indexes - PostgreSQL documentation",
+   "url": "https://www.postgresql.org/docs/current/indexes.html",
+   "content": "An index is a data structure that speeds up lookups, at the cost of extra writes and storage. B-tree indexes serve equality and range predicates."
+  },
+  {
+   "title": "Database index - Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Database_index",
+   "content": "A database index is a data structure that improves the speed of data retrieval operations on a database table, at the cost of additional writes and storage space."
+  }
+ ]
+}

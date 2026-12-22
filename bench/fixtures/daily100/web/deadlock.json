@@ -1,0 +1,14 @@
+{
+ "results": [
+  {
+   "title": "Deadlock - Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Deadlock",
+   "content": "A deadlock is a state in which each member of a group of processes is waiting for a resource held by another member. None can proceed, so the group stalls forever unless one is aborted."
+  },
+  {
+   "title": "Deadlock - Operating Systems: Three Easy Pieces",
+   "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+   "content": "Deadlock requires four conditions: mutual exclusion, hold and wait, no preemption, and circular wait. Removing any one of them prevents it."
+  }
+ ]
+}

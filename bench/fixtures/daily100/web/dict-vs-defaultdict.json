@@ -1,0 +1,9 @@
+{
+ "results": [
+  {
+   "title": "collections.defaultdict - Python documentation",
+   "url": "https://docs.python.org/3/library/collections.html",
+   "content": "collections.defaultdict calls a factory for a missing key and inserts the value. A plain dict raises KeyError, or you use dict.setdefault."
+  }
+ ]
+}

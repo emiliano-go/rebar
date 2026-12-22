@@ -1,0 +1,14 @@
+{
+ "results": [
+  {
+   "title": "ripgrep - GitHub",
+   "url": "https://github.com/BurntSushi/ripgrep",
+   "content": "ripgrep recursively searches directories while respecting .gitignore, and is generally faster than grep because of literal optimizations and parallelism."
+  },
+  {
+   "title": "grep(1) - GNU manual",
+   "url": "https://www.gnu.org/software/grep/manual/",
+   "content": "grep searches the named input files for lines matching a pattern. It does not read .gitignore by default."
+  }
+ ]
+}

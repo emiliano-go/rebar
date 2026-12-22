@@ -1,0 +1,14 @@
+{
+ "results": [
+  {
+   "title": "SQLite - documentation",
+   "url": "https://www.sqlite.org/docs.html",
+   "content": "SQLite is an embedded, serverless, zero-configuration database stored in a single file. It needs no server process and is ideal for local storage."
+  },
+  {
+   "title": "PostgreSQL - documentation",
+   "url": "https://www.postgresql.org/docs/",
+   "content": "PostgreSQL is a client-server object-relational database with MVCC, rich data types, roles and extensions, built for many concurrent connections."
+  }
+ ]
+}
