@@ -1,0 +1,839 @@
+{
+ "archive": "/var/tmp/codegen_eval_corpus_8x2q7fge/shop",
+ "commit": "0e492777",
+ "engines": [
+  "identity",
+  "template",
+  "scaffold"
+ ],
+ "python": "3.14.10",
+ "rows": [
+  {
+   "checks": [
+    {
+     "detail": "",
+     "name": "compile:labels.py",
+     "ok": true
+    },
+    {
+     "detail": "AttributeError: module 'labels' has no attribute 'price'",
+     "name": "check raised",
+     "ok": false
+    }
+   ],
+   "compile": true,
+   "engine": "identity",
+   "family": "function",
+   "id": "fn_rename_control",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "rename",
+   "reason": "",
+   "status": "done"
+  },
+  {
+   "checks": [
+    {
+     "detail": "",
+     "name": "compile:labels.py",
+     "ok": true
+    },
+    {
+     "detail": "$12.34",
+     "name": "price",
+     "ok": true
+    },
+    {
+     "detail": "Hello World",
+     "name": "heading",
+     "ok": true
+    }
+   ],
+   "compile": true,
+   "engine": "template",
+   "family": "function",
+   "id": "fn_rename_control",
+   "latency_s": 0.138,
+   "pass": true,
+   "perturbation": "rename",
+   "reason": "",
+   "status": "done"
+  },
+  {
+   "checks": [],
+   "compile": null,
+   "engine": "scaffold",
+   "family": "function",
+   "id": "fn_rename_control",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "rename",
+   "reason": "not a scaffold command",
+   "status": "unsupported"
+  },
+  {
+   "checks": [
+    {
+     "detail": "",
+     "name": "compile:invoice.py",
+     "ok": true
+    },
+    {
+     "detail": "AttributeError: module 'invoice' has no attribute 'invoice_line'",
+     "name": "check raised",
+     "ok": false
+    }
+   ],
+   "compile": true,
+   "engine": "identity",
+   "family": "multi_file",
+   "id": "fn_import_dependency",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "imports",
+   "reason": "",
+   "status": "done"
+  },
+  {
+   "checks": [
+    {
+     "detail": "",
+     "name": "compile:invoice.py",
+     "ok": true
+    },
+    {
+     "detail": "ORD-00007: 250",
+     "name": "invoice_line",
+     "ok": true
+    },
+    {
+     "detail": "5",
+     "name": "invoice_total",
+     "ok": true
+    }
+   ],
+   "compile": true,
+   "engine": "template",
+   "family": "multi_file",
+   "id": "fn_import_dependency",
+   "latency_s": 0.004,
+   "pass": true,
+   "perturbation": "imports",
+   "reason": "",
+   "status": "done"
+  },
+  {
+   "checks": [],
+   "compile": null,
+   "engine": "scaffold",
+   "family": "multi_file",
+   "id": "fn_import_dependency",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "imports",
+   "reason": "not a scaffold command",
+   "status": "unsupported"
+  },
+  {
+   "checks": [
+    {
+     "detail": "",
+     "name": "compile:price.py",
+     "ok": true
+    },
+    {
+     "detail": "AttributeError: module 'price' has no attribute 'price'",
+     "name": "check raised",
+     "ok": false
+    }
+   ],
+   "compile": true,
+   "engine": "identity",
+   "family": "function",
+   "id": "fn_signature_param",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "types",
+   "reason": "",
+   "status": "done"
+  },
+  {
+   "checks": [
+    {
+     "detail": "",
+     "name": "compile:price.py",
+     "ok": true
+    },
+    {
+     "detail": "$2.50",
+     "name": "default symbol",
+     "ok": true
+    },
+    {
+     "detail": "\u20ac2.50",
+     "name": "passed symbol",
+     "ok": true
+    }
+   ],
+   "compile": true,
+   "engine": "template",
+   "family": "function",
+   "id": "fn_signature_param",
+   "latency_s": 0.149,
+   "pass": true,
+   "perturbation": "types",
+   "reason": "",
+   "status": "done"
+  },
+  {
+   "checks": [],
+   "compile": null,
+   "engine": "scaffold",
+   "family": "function",
+   "id": "fn_signature_param",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "types",
+   "reason": "not a scaffold command",
+   "status": "unsupported"
+  },
+  {
+   "checks": [
+    {
+     "detail": "",
+     "name": "compile:cache.py",
+     "ok": true
+    },
+    {
+     "detail": "AttributeError: module 'cache' has no attribute 'CacheStore'",
+     "name": "check raised",
+     "ok": false
+    }
+   ],
+   "compile": true,
+   "engine": "identity",
+   "family": "class",
+   "id": "class_rename",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "rename",
+   "reason": "",
+   "status": "done"
+  },
+  {
+   "checks": [
+    {
+     "detail": "",
+     "name": "compile:cache.py",
+     "ok": true
+    },
+    {
+     "detail": "2",
+     "name": "put",
+     "ok": true
+    },
+    {
+     "detail": "1",
+     "name": "fetch",
+     "ok": true
+    }
+   ],
+   "compile": true,
+   "engine": "template",
+   "family": "class",
+   "id": "class_rename",
+   "latency_s": 0.004,
+   "pass": true,
+   "perturbation": "rename",
+   "reason": "",
+   "status": "done"
+  },
+  {
+   "checks": [],
+   "compile": null,
+   "engine": "scaffold",
+   "family": "class",
+   "id": "class_rename",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "rename",
+   "reason": "not a scaffold command",
+   "status": "unsupported"
+  },
+  {
+   "checks": [
+    {
+     "detail": "",
+     "name": "compile:tool.py",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "name": "stdout",
+     "ok": false
+    },
+    {
+     "detail": "",
+     "name": "exit",
+     "ok": true
+    }
+   ],
+   "compile": true,
+   "engine": "identity",
+   "family": "script",
+   "id": "script_rename",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "rename",
+   "reason": "",
+   "status": "done"
+  },
+  {
+   "checks": [
+    {
+     "detail": "",
+     "name": "compile:tool.py",
+     "ok": true
+    },
+    {
+     "detail": "x: y",
+     "name": "stdout",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "name": "exit",
+     "ok": true
+    }
+   ],
+   "compile": true,
+   "engine": "template",
+   "family": "script",
+   "id": "script_rename",
+   "latency_s": 0.004,
+   "pass": true,
+   "perturbation": "rename",
+   "reason": "",
+   "status": "done"
+  },
+  {
+   "checks": [],
+   "compile": null,
+   "engine": "scaffold",
+   "family": "script",
+   "id": "script_rename",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "rename",
+   "reason": "not a scaffold command",
+   "status": "unsupported"
+  },
+  {
+   "checks": [
+    {
+     "detail": "",
+     "name": "compile:labels/fmt.py",
+     "ok": true
+    },
+    {
+     "detail": "FileNotFoundError: [Errno 2] No such file or directory: '/var/tmp/codegen_eval_xs0pgnnj/tree/labels/test_fmt.py'",
+     "name": "check raised",
+     "ok": false
+    }
+   ],
+   "compile": true,
+   "engine": "identity",
+   "family": "multi_file",
+   "id": "multi_file_scaffold",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "multi_file",
+   "reason": "",
+   "status": "done"
+  },
+  {
+   "checks": [],
+   "compile": null,
+   "engine": "template",
+   "family": "multi_file",
+   "id": "multi_file_scaffold",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "multi_file",
+   "reason": "not a generate command",
+   "status": "unsupported"
+  },
+  {
+   "checks": [
+    {
+     "detail": "",
+     "name": "compile:labels/__init__.py",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "name": "compile:labels/fmt.py",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "name": "compile:labels/test_fmt.py",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "name": "test_price",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "name": "test_title_case",
+     "ok": true
+    }
+   ],
+   "compile": true,
+   "engine": "scaffold",
+   "family": "multi_file",
+   "id": "multi_file_scaffold",
+   "latency_s": 0.006,
+   "pass": true,
+   "perturbation": "multi_file",
+   "reason": "",
+   "status": "done"
+  },
+  {
+   "checks": [
+    {
+     "detail": "JSONDecodeError: Extra data: line 1 column 3 (char 2)",
+     "name": "compile:billing.json",
+     "ok": false
+    },
+    {
+     "detail": "JSONDecodeError: Extra data: line 1 column 3 (char 2)",
+     "name": "check raised",
+     "ok": false
+    }
+   ],
+   "compile": false,
+   "engine": "identity",
+   "family": "config",
+   "id": "json_config",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "values",
+   "reason": "",
+   "status": "done"
+  },
+  {
+   "checks": [
+    {
+     "detail": "",
+     "name": "compile:billing.json",
+     "ok": true
+    },
+    {
+     "detail": "billing",
+     "name": "service",
+     "ok": true
+    },
+    {
+     "detail": "EUR",
+     "name": "currency",
+     "ok": true
+    },
+    {
+     "detail": "billing checkout",
+     "name": "label",
+     "ok": true
+    }
+   ],
+   "compile": true,
+   "engine": "template",
+   "family": "config",
+   "id": "json_config",
+   "latency_s": 0.003,
+   "pass": true,
+   "perturbation": "values",
+   "reason": "",
+   "status": "done"
+  },
+  {
+   "checks": [],
+   "compile": null,
+   "engine": "scaffold",
+   "family": "config",
+   "id": "json_config",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "values",
+   "reason": "not a scaffold command",
+   "status": "unsupported"
+  },
+  {
+   "checks": [
+    {
+     "detail": "OperationalError: near \"\"\"\"Text and money formatting.\"\"\"\": syntax error",
+     "name": "compile:invoices.sql",
+     "ok": false
+    },
+    {
+     "detail": "OperationalError: near \"\"\"\"Text and money formatting.\"\"\"\": syntax error",
+     "name": "check raised",
+     "ok": false
+    }
+   ],
+   "compile": false,
+   "engine": "identity",
+   "family": "sql",
+   "id": "sql_schema",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "rename",
+   "reason": "",
+   "status": "done"
+  },
+  {
+   "checks": [
+    {
+     "detail": "",
+     "name": "compile:invoices.sql",
+     "ok": true
+    },
+    {
+     "detail": "2",
+     "name": "rows",
+     "ok": true
+    },
+    {
+     "detail": "[1, 2]",
+     "name": "ids",
+     "ok": true
+    }
+   ],
+   "compile": true,
+   "engine": "template",
+   "family": "sql",
+   "id": "sql_schema",
+   "latency_s": 0.003,
+   "pass": true,
+   "perturbation": "rename",
+   "reason": "",
+   "status": "done"
+  },
+  {
+   "checks": [],
+   "compile": null,
+   "engine": "scaffold",
+   "family": "sql",
+   "id": "sql_schema",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "rename",
+   "reason": "not a scaffold command",
+   "status": "unsupported"
+  },
+  {
+   "checks": [
+    {
+     "detail": "no parser",
+     "name": "compile:billing.html",
+     "ok": null
+    },
+    {
+     "detail": "",
+     "name": "title",
+     "ok": false
+    },
+    {
+     "detail": "",
+     "name": "heading",
+     "ok": false
+    },
+    {
+     "detail": "",
+     "name": "id",
+     "ok": false
+    }
+   ],
+   "compile": true,
+   "engine": "identity",
+   "family": "web",
+   "id": "web_page",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "rename",
+   "reason": "",
+   "status": "done"
+  },
+  {
+   "checks": [
+    {
+     "detail": "no parser",
+     "name": "compile:billing.html",
+     "ok": null
+    },
+    {
+     "detail": "",
+     "name": "title",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "name": "heading",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "name": "id",
+     "ok": true
+    }
+   ],
+   "compile": true,
+   "engine": "template",
+   "family": "web",
+   "id": "web_page",
+   "latency_s": 0.003,
+   "pass": true,
+   "perturbation": "rename",
+   "reason": "",
+   "status": "done"
+  },
+  {
+   "checks": [],
+   "compile": null,
+   "engine": "scaffold",
+   "family": "web",
+   "id": "web_page",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "rename",
+   "reason": "not a scaffold command",
+   "status": "unsupported"
+  },
+  {
+   "checks": [
+    {
+     "detail": "",
+     "name": "compile:stats2.py",
+     "ok": true
+    },
+    {
+     "detail": "AttributeError: module 'stats2' has no attribute 'counts'",
+     "name": "check raised",
+     "ok": false
+    }
+   ],
+   "compile": true,
+   "engine": "identity",
+   "family": "multi_file",
+   "id": "external_import_guard",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "external_import",
+   "reason": "",
+   "status": "done"
+  },
+  {
+   "checks": [
+    {
+     "detail": "",
+     "name": "compile:stats2.py",
+     "ok": true
+    },
+    {
+     "detail": "Counter({1: 2, 2: 1})",
+     "name": "counts",
+     "ok": true
+    }
+   ],
+   "compile": true,
+   "engine": "template",
+   "family": "multi_file",
+   "id": "external_import_guard",
+   "latency_s": 0.003,
+   "pass": true,
+   "perturbation": "external_import",
+   "reason": "",
+   "status": "done"
+  },
+  {
+   "checks": [],
+   "compile": null,
+   "engine": "scaffold",
+   "family": "multi_file",
+   "id": "external_import_guard",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "external_import",
+   "reason": "not a scaffold command",
+   "status": "unsupported"
+  },
+  {
+   "checks": [
+    {
+     "detail": "",
+     "name": "compile:labels.py",
+     "ok": true
+    },
+    {
+     "detail": "AttributeError: module 'labels' has no attribute 'price'",
+     "name": "check raised",
+     "ok": false
+    }
+   ],
+   "compile": true,
+   "engine": "identity",
+   "family": "function",
+   "id": "fn_ambiguous_template",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "ambiguous_pool",
+   "reason": "",
+   "status": "done"
+  },
+  {
+   "checks": [
+    {
+     "detail": "",
+     "name": "compile:labels.py",
+     "ok": true
+    },
+    {
+     "detail": "$12.34",
+     "name": "price",
+     "ok": true
+    },
+    {
+     "detail": "Hello World",
+     "name": "heading",
+     "ok": true
+    }
+   ],
+   "compile": true,
+   "engine": "template",
+   "family": "function",
+   "id": "fn_ambiguous_template",
+   "latency_s": 0.005,
+   "pass": true,
+   "perturbation": "ambiguous_pool",
+   "reason": "",
+   "status": "done"
+  },
+  {
+   "checks": [],
+   "compile": null,
+   "engine": "scaffold",
+   "family": "function",
+   "id": "fn_ambiguous_template",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "ambiguous_pool",
+   "reason": "not a scaffold command",
+   "status": "unsupported"
+  },
+  {
+   "checks": [
+    {
+     "detail": "",
+     "name": "compile:price.py",
+     "ok": true
+    },
+    {
+     "detail": "AttributeError: module 'price' has no attribute 'price'",
+     "name": "check raised",
+     "ok": false
+    }
+   ],
+   "compile": true,
+   "engine": "identity",
+   "family": "function",
+   "id": "fn_spec_only",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "no_rename_clause",
+   "reason": "",
+   "status": "done"
+  },
+  {
+   "checks": [
+    {
+     "detail": "",
+     "name": "compile:price.py",
+     "ok": true
+    },
+    {
+     "detail": "['__builtins__', '__cached__', '__doc__', '__file__', '__loader__', '__name__', '__package__', '__spec__']",
+     "name": "named",
+     "ok": true
+    },
+    {
+     "detail": "$2.50",
+     "name": "default",
+     "ok": true
+    },
+    {
+     "detail": "\u20ac2.50",
+     "name": "passed",
+     "ok": true
+    }
+   ],
+   "compile": true,
+   "engine": "template",
+   "family": "function",
+   "id": "fn_spec_only",
+   "latency_s": 0.162,
+   "pass": true,
+   "perturbation": "no_rename_clause",
+   "reason": "",
+   "status": "done"
+  },
+  {
+   "checks": [],
+   "compile": null,
+   "engine": "scaffold",
+   "family": "function",
+   "id": "fn_spec_only",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "no_rename_clause",
+   "reason": "not a scaffold command",
+   "status": "unsupported"
+  },
+  {
+   "checks": [],
+   "compile": null,
+   "engine": "identity",
+   "family": "honesty",
+   "id": "honest_no_template",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "missing_input",
+   "reason": "",
+   "status": "done"
+  },
+  {
+   "checks": [],
+   "compile": null,
+   "engine": "template",
+   "family": "honesty",
+   "id": "honest_no_template",
+   "latency_s": 0.0,
+   "pass": true,
+   "perturbation": "missing_input",
+   "reason": "template 'missing.py' is not in the loaded archive",
+   "status": "abstain"
+  },
+  {
+   "checks": [],
+   "compile": null,
+   "engine": "scaffold",
+   "family": "honesty",
+   "id": "honest_no_template",
+   "latency_s": 0.0,
+   "pass": false,
+   "perturbation": "missing_input",
+   "reason": "not a scaffold command",
+   "status": "unsupported"
+  }
+ ]
+}
