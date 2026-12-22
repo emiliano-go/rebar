@@ -8,7 +8,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 
 | Variable | Default | Read in | What it does |
 |---|---|---|---|
-| `REBAR_ABSTAIN_ORGAN` | `-` | `tool_system/bfcl_official.py` | 1 opts into the frozen deterministic abstention veto organ on consumer answers (can only withhold, never rewrite). |
+| `REBAR_ABSTAIN_ORGAN` | `-` | `organ/abstain_organ.py` | 1 opts into the frozen deterministic abstention veto organ on consumer answers (can only withhold, never rewrite). |
 | `REBAR_ABSTAIN_ORGAN_DEBUG` | `-` | `organ/abstain_organ.py` | Directory for JSONL debug dumps from the frozen abstention organ. |
 | `REBAR_ACL` | `-` | `tool_system/prefilter_bench.py` | Space/record ACL mode: `enforce` (default) prefilters reads and enforces per-record writes; `compat` keeps legacy post-filtering; `off` disables the ACL layer. |
 | `REBAR_ADMIN_USERS` | `-` | `tool_system/api_core.py` | Comma-separated users allowed to configure MCP servers from the dashboard. Unset grants no operator in a multi-user deployment; only the single-user local install keeps REBAR_CHAT_USER, its workspace owner, as the operator. |
