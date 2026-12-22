@@ -11,6 +11,45 @@
       "typed": ["mistake", "is that a mistake", "that was a mistake"]
     }
   ],
+  "next": [
+    {
+      "id": "web",
+      "label": "Search the web",
+      "send": "web",
+      "when": ["abstain", "off_domain", "web_failed", "no_record", "no_tool"]
+    },
+    {
+      "id": "summarize",
+      "label": "Summarize the top result",
+      "send": "summarize #1",
+      "when": ["web_results"]
+    },
+    {
+      "id": "callers",
+      "label": "Show callers",
+      "send": "show callers",
+      "when": ["code"]
+    },
+    {
+      "id": "explain",
+      "label": "Explain this",
+      "send": "explain that",
+      "when": ["answer", "docs", "web", "has_sources"]
+    },
+    {
+      "id": "mistake",
+      "label": "Is that a mistake?",
+      "send": "mistake",
+      "when": ["answer"]
+    },
+    {
+      "id": "handoff",
+      "label": "Explain with a model",
+      "send": "",
+      "kind": "handoff",
+      "when": ["handoff"]
+    }
+  ],
   "elaboration": {
     "abbreviations": ["eli5", "eli 5"],
     "plain_markers": ["explain it to a child", "explain like a child"],
