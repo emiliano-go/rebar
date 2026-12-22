@@ -417,6 +417,14 @@ ENV_MEANING = {
                         "(apply the conservative selection: a state stated "
                         "later than the answer's evidence, or a typed plan "
                         "over a weak answer, may replace it).",
+    "REBAR_PROSE_READER": "`0` disables the typed prose sentence reader that "
+                          "runs after a prose specialist abstains; unset "
+                          "keeps it on.",
+    "REBAR_PROSE_TAU": "Coverage support the prose reader requires before it "
+                       "answers (0-1, default 0.7, measured on a dev split "
+                       "disjoint from the reported benchmark slices). A "
+                       "paired-measurement switch only: do not tune it on a "
+                       "reported slice.",
     "REBAR_COVERAGE_TRACE": "Path of a JSONL file where the consumer appends "
                             "one line per answer stage (retrieval package, "
                             "state-key repair, route, episodic/preference "

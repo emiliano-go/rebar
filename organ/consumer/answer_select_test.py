@@ -113,8 +113,33 @@ def test_collect():
          got[0].detail.get("date") == "2023-05-25", got[0].as_dict())
 
 
+def test_refine_arbitrate():
+    gate("a date question keeps only the date",
+         AS.refine("When did it happen?",
+                   "it happened on 2023-05-30 in Denver") == "2023-05-30",
+         AS.refine("When did it happen?", "it happened on 2023-05-30 in Denver"))
+    gate("a count question keeps only the number",
+         AS.refine("How many people?", "there were 12 people") == "12")
+    gate("a leading possessive is not part of the answer",
+         AS.refine("What are A, B and C?", "Its counties") == "counties")
+    gate("a passage is cut to its first clause",
+         len(AS.refine("What is X?", "X is a thing which does Y; it also does Z").split()) < 12)
+    date = cand("state", "2023-05-30")
+    name = cand("primary", "Denver")
+    gate("a date candidate matches a date question",
+         AS.type_score("When?", date) > AS.type_score("When?", name))
+    gate("arbitration prefers the asked type",
+         AS.arbitrate("When did it happen?", [name, date]) is date)
+    gate("a wrong-kind primary is replaced by the asked type",
+         AS.choose("When did it happen?", [name, date]) is date)
+    gate("a same-kind alternative does not displace the primary",
+         AS.choose("When did it happen?",
+                   [cand("primary", "2023-01-01"), date]) is None)
+
+
 def main():
-    for fn in (test_mode, test_kinds, test_weak, test_choose, test_collect):
+    for fn in (test_mode, test_kinds, test_weak, test_choose, test_collect,
+               test_refine_arbitrate):
         fn()
     print("\n%s" % ("ok" if not fails else "%d failed" % fails))
     return 1 if fails else 0
