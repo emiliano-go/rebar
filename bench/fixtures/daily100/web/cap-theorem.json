@@ -1,0 +1,9 @@
+{
+ "results": [
+  {
+   "title": "CAP theorem - Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/CAP_theorem",
+   "content": "The CAP theorem states that a distributed data store can simultaneously provide at most two of consistency, availability and partition tolerance. Since partitions can happen, systems choose between consistency and availability during one."
+  }
+ ]
+}

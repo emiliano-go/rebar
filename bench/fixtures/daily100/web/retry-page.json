@@ -1,0 +1,9 @@
+{
+ "results": [
+  {
+   "title": "Retry with exponential backoff - Example Engineering Blog",
+   "url": "https://example.com/blog/retry-with-backoff",
+   "content": "Retry with exponential backoff: wait base * 2^attempt between tries and cap the delay. Add jitter so clients do not retry in lockstep. Retry only idempotent operations or errors that are known to be transient."
+  }
+ ]
+}

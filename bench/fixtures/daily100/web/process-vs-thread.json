@@ -1,0 +1,14 @@
+{
+ "results": [
+  {
+   "title": "Process vs thread - Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Thread_(computing)",
+   "content": "A process is an instance of a program with its own address space; threads are the smallest unit of execution scheduled within a process and share its memory."
+  },
+  {
+   "title": "Threads - Operating Systems: Three Easy Pieces",
+   "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+   "content": "Processes are isolated by the kernel; threads in one process share address space, so they need synchronization."
+  }
+ ]
+}

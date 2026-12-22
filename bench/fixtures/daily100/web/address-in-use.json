@@ -1,0 +1,14 @@
+{
+ "results": [
+  {
+   "title": "OSError: Address already in use - Stack Overflow",
+   "url": "https://stackoverflow.com/questions/19071512",
+   "content": "OSError: [Errno 98] Address already in use means another process is bound to the port. Find it with ss -ltnp or lsof -i :PORT and stop it, or bind a different port."
+  },
+  {
+   "title": "socket - Python documentation",
+   "url": "https://docs.python.org/3/library/socket.html",
+   "content": "SO_REUSEADDR lets a server rebind during TIME_WAIT, but it cannot share a port with a live listener."
+  }
+ ]
+}

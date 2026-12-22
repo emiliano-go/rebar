@@ -1,0 +1,9 @@
+{
+ "results": [
+  {
+   "title": "pathlib - Python documentation",
+   "url": "https://docs.python.org/3/library/pathlib.html",
+   "content": "pathlib offers Path classes for filesystem paths: Path('/tmp') / 'x.txt' joins, .read_text() reads, .glob('*.py') lists, and .exists() tests."
+  }
+ ]
+}

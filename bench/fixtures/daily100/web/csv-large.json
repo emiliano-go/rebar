@@ -1,0 +1,14 @@
+{
+ "results": [
+  {
+   "title": "pandas.read_csv - pandas documentation",
+   "url": "https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html",
+   "content": "pandas.read_csv accepts chunksize to return an iterator of DataFrames, so a large file is processed one chunk at a time. Use dtype and usecols to reduce memory."
+  },
+  {
+   "title": "csv - Python documentation",
+   "url": "https://docs.python.org/3/library/csv.html",
+   "content": "The csv module reads one row at a time with csv.reader, so memory is proportional to the largest row, not to the file."
+  }
+ ]
+}

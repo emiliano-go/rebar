@@ -1,0 +1,9 @@
+{
+ "results": [
+  {
+   "title": "git-status - git documentation",
+   "url": "https://git-scm.com/docs/git-status",
+   "content": "git status --short prints a compact, one-line-per-file status: XY path, where X is the index status and Y the working tree status."
+  }
+ ]
+}
