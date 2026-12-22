@@ -14,3 +14,4 @@ tool_system/proactive.py     # reviewed: proactive detector/scheduler stays one 
 tool_system/semantic_route_test.py  # reviewed: hardening regression matrix
 tool_system/rust_features_test.py   # reviewed: Rust feature parity matrix
 tool_system/decoder_audit_test.py   # reviewed: decoder audit matrix
+core_py/safe_bash/engine.py   # verbatim copy of the verified bash-engine implementation
