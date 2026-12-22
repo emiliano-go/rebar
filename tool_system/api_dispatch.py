@@ -16,6 +16,9 @@ class DispatchRoutes:
         out = self._dispatch_gate(path, org_route)
         if out is not _UNHANDLED:
             return out
+        out = self._dispatch_cq(path)
+        if out is not _UNHANDLED:
+            return out
         out = self._dispatch_identity(path, org_route)
         if out is not _UNHANDLED:
             return out
@@ -54,6 +57,10 @@ class DispatchRoutes:
                         "/v1/rebar/aliases/delete",
                         "/v1/rebar/aliases/delete/",
                         "/v1/rebar/verify", "/v1/rebar/verify/",
+                        "/v1/rebar/ask", "/v1/rebar/ask/",
+                        "/v1/rebar/rerank", "/v1/rebar/rerank/",
+                        "/v1/rebar/route-tool", "/v1/rebar/route-tool/",
+                        "/v1/rebar/vision", "/v1/rebar/vision/",
                         "/v1/rebar/reconcile", "/v1/rebar/reconcile/",
                         "/v1/rebar/enroll", "/v1/rebar/enroll/",
                         "/v1/rebar/auth/sessions/revoke",
@@ -148,6 +155,18 @@ class DispatchRoutes:
             if not self._discard_body():
                 self.close_connection = True
             return
+        return _UNHANDLED
+
+    def _dispatch_cq(self, path):
+        """Non-generative Rust Cactus CQ core routes."""
+        if path in ("/v1/rebar/ask", "/v1/rebar/ask/"):
+            return self._cq_ask_post()
+        if path in ("/v1/rebar/rerank", "/v1/rebar/rerank/"):
+            return self._cq_rerank_post()
+        if path in ("/v1/rebar/route-tool", "/v1/rebar/route-tool/"):
+            return self._cq_route_tool_post()
+        if path in ("/v1/rebar/vision", "/v1/rebar/vision/"):
+            return self._cq_vision_post()
         return _UNHANDLED
 
     def _dispatch_identity(self, path, org_route):

@@ -45,3 +45,13 @@ site/
 /*.pid
 # Build directory of the JEPA Rust prototype.
 /research/jepa-rust/target/
+
+# Large generated/cached training datasets, quantized binaries, and CUDA venv.
+.venv-cuda/
+*.rbcq
+data/discriminative_core*/
+data/distill_t4/
+data/open_real_80k/
+models/*.pt
+models/*/*.pt
+models/*/*.rbcq

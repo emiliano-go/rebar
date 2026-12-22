@@ -252,6 +252,15 @@ _READABLE_EXT = frozenset("""
 """.split())
 
 
+_INLINE_PREFIX_RE = re.compile(
+    r"^\s*(?:please\s+)?(?:(?:can|could)\s+you\s+)?"
+    r"(?:summari[sz]e|tl;?dr|give\s+me\s+(?:a\s+)?(?:tl;?dr|summary|highlights?|key\s+points?|bullets?|takeaways?)\s+(?:of|for)?)"
+    r"(?:\s+(?:this|the\s+following|below|text|paragraph|passage))?"
+    r"\s*[:\-–—]\s*",
+    re.I,
+)
+
+
 def _paste_input(payload):
     """[(slot, text)] for detached pasted spans, or []."""
     out = []
@@ -265,6 +274,16 @@ def _paste_input(payload):
         # span exists it is the content; the short runs are the sentence
         # around it.
         out = [(slot, text) for slot, text in out if len(text) >= 200]
+    elif len(out) > 1:
+        # Fragmented single-line paste (e.g. "summarize this: <sentences>"):
+        # reconstruct the unbroken text from payload.original so mid-word
+        # slices are never summarized.
+        orig = getattr(payload, "original", "") or ""
+        if orig:
+            m = _INLINE_PREFIX_RE.match(orig)
+            body = orig[m.end():].strip() if m else orig.strip()
+            if body:
+                return [("TEXT_1", body)]
     cleaned = []
     for slot, text in out:
         body = text.lstrip(" \t\r\n:;,.-")

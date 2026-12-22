@@ -119,12 +119,41 @@ def _reviews_a_local_file(text):
     return False
 
 
+_CONCEPT_EXPLAIN_RE = re.compile(
+    r"^\s*(?:explain\b|how\s+(?:does|do)\b|walk\s+me\s+through\b|"
+    r"describe\s+how\b|"
+    r"(?:show|give)(?:\s+me)?\s+(?:a\s+|an\s+)?(?:[a-z0-9_+#-]+\s+)?example\b)",
+    re.I,
+)
+_MATH_INTENT_RE = re.compile(
+    r"(?:\b(?:solve|calculate|compute|integral|derivative|equation|"
+    r"algebra|calculus|theorem|prove|proof|math|ladder|factorial|"
+    r"polynomial|matrix|eigenvalue|prime)\b|\d+\s*[\+\-\*\/\^=]\s*\d+)",
+    re.I)
+
+
+def _explains_concept_or_process(text):
+    """True when the turn asks for a conceptual/process explanation from docs.
+
+    Prevents generic MCP harness tools (such as `math_ladder`) from hijacking
+    plain explanation queries on description-word overlap.
+    """
+    t = (text or "").strip()
+    if not _CONCEPT_EXPLAIN_RE.search(t):
+        return False
+    if _PATH_RE.search(t) or _HARNESS_ACTION_RE.search(t) or _MATH_INTENT_RE.search(t):
+        return False
+    return True
+
+
 def _organ_owns_turn(text):
     """Why the harness tools should be left out of this turn, or None."""
     if _explains_inline_code(text):
         return "an inline code explanation is answered here"
     if _reviews_a_local_file(text):
         return "a local file review is answered here"
+    if _explains_concept_or_process(text):
+        return "a process or concept explanation is answered here"
     return None
 
 

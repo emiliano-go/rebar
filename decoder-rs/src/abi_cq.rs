@@ -1,0 +1,172 @@
+//! C ABI for `CqEncoder` so Python (`organ/cq_core_backend.py`) can invoke the
+//! quantized 50M-110M 4-head discriminative core with zero PyTorch dependency.
+
+use std::ffi::CStr;
+use std::os::raw::c_char;
+
+use crate::cq_encoder::CqEncoder;
+
+#[no_mangle]
+pub unsafe extern "C" fn rb_cq_load(path: *const c_char) -> *mut CqEncoder {
+    if path.is_null() {
+        return std::ptr::null_mut();
+    }
+    let Ok(p) = CStr::from_ptr(path).to_str() else {
+        return std::ptr::null_mut();
+    };
+    match CqEncoder::load(p) {
+        Ok(enc) => Box::into_raw(Box::new(enc)),
+        Err(_) => std::ptr::null_mut(),
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rb_cq_free(ptr: *mut CqEncoder) {
+    if !ptr.is_null() {
+        drop(Box::from_raw(ptr));
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rb_cq_d_model(ptr: *const CqEncoder) -> u32 {
+    if ptr.is_null() {
+        return 0;
+    }
+    (*ptr).cfg.d_model as u32
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rb_cq_abstain_threshold(ptr: *const CqEncoder) -> f32 {
+    if ptr.is_null() {
+        return 0.5;
+    }
+    (*ptr).cfg.abstain_threshold
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rb_cq_rerank(
+    ptr: *const CqEncoder,
+    ids: *const u32,
+    len: usize,
+    out_logit: *mut f32,
+) -> i32 {
+    if ptr.is_null() || ids.is_null() || out_logit.is_null() || len == 0 {
+        return -1;
+    }
+    let slice = std::slice::from_raw_parts(ids, len);
+    match (*ptr).forward_rerank(slice) {
+        Ok(v) => {
+            *out_logit = v;
+            0
+        }
+        Err(_) => -2,
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rb_cq_span(
+    ptr: *const CqEncoder,
+    ids: *const u32,
+    len: usize,
+    out_start: *mut f32,
+    out_end: *mut f32,
+    out_answerable_prob: *mut f32,
+) -> i32 {
+    if ptr.is_null()
+        || ids.is_null()
+        || out_start.is_null()
+        || out_end.is_null()
+        || out_answerable_prob.is_null()
+        || len == 0
+    {
+        return -1;
+    }
+    let slice = std::slice::from_raw_parts(ids, len);
+    match (*ptr).forward_span(slice) {
+        Ok((s, e, p)) => {
+            std::slice::from_raw_parts_mut(out_start, len).copy_from_slice(&s);
+            std::slice::from_raw_parts_mut(out_end, len).copy_from_slice(&e);
+            *out_answerable_prob = p;
+            0
+        }
+        Err(_) => -2,
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rb_cq_rerank_and_span(
+    ptr: *const CqEncoder,
+    ids: *const u32,
+    len: usize,
+    out_logit: *mut f32,
+    out_start: *mut f32,
+    out_end: *mut f32,
+    out_answerable_prob: *mut f32,
+) -> i32 {
+    if ptr.is_null()
+        || ids.is_null()
+        || out_logit.is_null()
+        || out_start.is_null()
+        || out_end.is_null()
+        || out_answerable_prob.is_null()
+        || len == 0
+    {
+        return -1;
+    }
+    let slice = std::slice::from_raw_parts(ids, len);
+    match (*ptr).forward_rerank_and_span(slice) {
+        Ok((logit, s, e, p)) => {
+            *out_logit = logit;
+            std::slice::from_raw_parts_mut(out_start, len).copy_from_slice(&s);
+            std::slice::from_raw_parts_mut(out_end, len).copy_from_slice(&e);
+            *out_answerable_prob = p;
+            0
+        }
+        Err(_) => -2,
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rb_cq_tool_embed(
+    ptr: *const CqEncoder,
+    ids: *const u32,
+    len: usize,
+    out_emb: *mut f32,
+    out_dim: usize,
+) -> i32 {
+    if ptr.is_null() || ids.is_null() || out_emb.is_null() || len == 0 {
+        return -1;
+    }
+    let enc = &*ptr;
+    if out_dim != enc.cfg.d_model {
+        return -3;
+    }
+    let slice = std::slice::from_raw_parts(ids, len);
+    match enc.encode_for_tool(slice) {
+        Ok(emb) => {
+            std::slice::from_raw_parts_mut(out_emb, out_dim).copy_from_slice(&emb);
+            0
+        }
+        Err(_) => -2,
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rb_cq_nli(
+    ptr: *const CqEncoder,
+    ids: *const u32,
+    len: usize,
+    out_probs3: *mut f32,
+) -> i32 {
+    if ptr.is_null() || ids.is_null() || out_probs3.is_null() || len == 0 {
+        return -1;
+    }
+    let slice = std::slice::from_raw_parts(ids, len);
+    match (*ptr).forward_nli(slice) {
+        Ok(probs) => {
+            std::slice::from_raw_parts_mut(out_probs3, 3).copy_from_slice(&probs);
+            0
+        }
+        Err(_) => -2,
+    }
+}

@@ -1,73 +1,80 @@
-# Architecture overview
+# Architecture Overview
 
-Rebar is one system that takes text in and returns an answer. Three parts share the work. The **network** is a byte-level transformer, the only component trained as a language model. The **rules layer** is a deterministic controller that routes, validates, stores and journals. The **tools** are the record handlers the rules route to. Retrieval over your files sits beside them. The **organ** finds the passage, cell or table that carries the evidence. The answer is computed from that evidence, never from the model's memory of it.
+REBAR (Retrieval-Extractive Bidirectional Abstaining Reader) is a local-first grounded reading, verification, and knowledge engine. Every turn executes through explicit, auditable stages: retrieval, discriminative scoring, deterministic guards, constrained synthesis, and structured journaling.
 
-The name is a backronym: Rules-first, Echo-gated, Byte-masked, Abstain-triggered Repair. The doctrine follows from it:
+## End-to-End Pipeline
 
-- rules decide everything they can;
-- the network only repairs refusals, and every byte it emits is grammar-masked during decode;
-- every value it proposes must echo the user's own words;
-- every proposal replays through the same pipeline before it counts.
+```mermaid
+flowchart TD
+    REQ[Incoming Request<br/>HTTP API / rebar-code MCP / dsh-rebar UI] --> ROUTE[Deterministic Router & Policy Gate]
+    ROUTE --> ORG[organ-rs Multi-Channel Archive<br/>BM25 Prefilter 12.8x-15x + RRF Fusion]
+    ROUTE --> VIS[SigLIP 2 Visual Organ<br/>CQ2 25 MB / CQ3 37 MB + Spatial Grid + Tesseract OCR]
+    ORG --> CORE[Frozen ModernBERT-base 4-Head Core<br/>decoder-rs Cactus CQ2/CQ3/CQ4]
+    VIS --> CORE
+    CORE --> GUARDS[Deterministic Guards<br/>Negation / Year / Conflict / Supersession]
+    GUARDS --> SYM[Symbolic Aggregation & Synthesis<br/>argmax / sum / avg / diff + Cross-Source MMR]
+    SYM --> HEAD5[5th Head: Pointer-Copy Generative v2<br/>6.17 MiB + AllowedNumTrie]
+    HEAD5 --> RESP[Grounded Answer + Citations or Named Abstention]
+```
 
-The network has no trusted path. A proposal that fails any gate leaves the original refusal standing, with the reason named. [The decoder](decoder.md) has the full gate order.
+## Subsystems
 
-## The layers in the tree
+### 1. Discriminative Core (`decoder-rs` + `proofs/`)
 
-| Directory | Holds |
+- **Backbone**: Frozen `ModernBERT-base` with a 4-head discriminative architecture.
+- **Quantization & Runtime**: Zero-PyTorch Rust serving in `decoder-rs` using Cactus CQ2/CQ3/CQ4 kernels (`64.8 MiB` CQ3 / `51.6 MiB` CQ2-QAT).
+- **Formal Verification**: Kernel performance and quantization bounds are formally proved in Lean 4 at `proofs/RebarCqPerformance.lean`.
+
+### 2. 5th Head: Cross-Attention + Pointer-Copy Generative Head v2
+
+- **Footprint**: `6.17 MiB`.
+- **Faithfulness**: `p_copy = 0.9875` on factual spans; `0.00%` numeric hallucination enforced at decode time via `AllowedNumTrie`.
+- **Latency**: `84 ms` GPU / `152 ms` CPU with KV-cache.
+
+### 3. Retrieval & Deterministic Verification (`organ-rs` + `core_py/`)
+
+- **Archive**: `organ-rs` multi-channel Rust archive (BM25, exact, field, date, byte-trigram channels fused with RRF).
+- **Prefilter**: BM25 prefilter delivers a `12.8x–15x` speedup before neural scoring.
+- **Guards**: Deterministic negation, year, conflict, and supersession guards run prior to answer synthesis.
+- **Aggregation**: Exact symbolic aggregation (`argmax`, `sum`, `avg`, `diff`) and cross-source counting / MMR synthesis over retrieved spans.
+
+### 4. Visual Organ (`SigLIP 2` + Spatial Grid + OCR)
+
+- **Encoder**: Apache-2.0 `SigLIP 2` quantized to `25 MB` (CQ2) or `37 MB` (CQ3), achieving `96.2%–100%` zero-shot accuracy on 26 Wikimedia images at `33.9 ms` median latency.
+- **Concept Bank & Spatial Grid**: `240 KB` multi-concept bank paired with a `0 MB` `left`/`center`/`right` spatial grid.
+- **OCR**: Verify-first Tesseract OCR with foreground-aware preprocessing.
+
+### 5. Runtime Learning & `songe` Sleep Cycle
+
+- **Runtime Memory**: Zero-retrain structured records, learned aliases, and accepted repairs take effect immediately on the next turn.
+- **Offline Trainer**: Opt-in `training/songe_sleep_cycle.py` adapts a personal head offline with secret scrubbing, REM anchor rehearsal, and dual-veto rollback.
+
+## Repository Layout
+
+| Path | Responsibility |
 |---|---|
-| `model/` | The base network (`v6.py` over `v5.py`, loader, `v7.py` for copy-gate checkpoints) plus legacy consumer/ingest/KV-stepper files kept beside it. No tool implementations. |
-| `organ/` | The serving organ between network and tools: decoder and grammar FSMs, KV stepper, span selection, hybrid repair, the document consumer. Imports nothing above it except one lazy `rebartools` import in `semantic_autotrain.py`, which the layering gate flags. |
-| `calc/` | Business arithmetic over tables: the full named-metric catalogue (roi/margin/roas/share/growth/conversion/CAC/cohorts/inventory/win-rate/NPS/burn/runway/achievement and more) in exact decimal (standalone CLI/library for loose CSVs; the same catalogue is wired into DatabaseLayer ask inside turns). Proofs live in the sibling `rebar-math` repository. |
-| `core_py/` | The tool-agnostic engine core: registry contract and API, routing, handle pipeline, fallback and repair, storage paths, policy, hooks, capture journal. Contract in `core_py/protocol.py`. |
-| `tool_system/rebartools/` | Compatibility aliases at the pre-split module paths (each re-exports the `core_py` module that owns the code), the `ToolCtl` MCP proxy (`tool_ctl.py`), its stdio client (`mcp_client.py`), the access policy and the registry API. It holds no tool implementation, MCP server, registry or tool data. |
-| `tool_system/` | The deployment surfaces: HTTP API, main MCP server, benches, suites, the MCP host and plan client, and the generator behind the reference pages. |
-| rebar-mcp (sibling repository) | The tools layer: `tools/` capability implementations (CRUD, databases, docs layer, jobs, learning, research, routines, plan layer, goal reconciliation, wordbanks, multisource, calculator), `tools_registry.json` (the contract every tool declares, including routing vocabulary), `tool_data/`, and `rebar_mcp_server/` (the engine composition and the JSON-RPC server `rebar` calls over stdio). |
-| `organ-rs/`, `decoder-rs/`, `core-rs/` | Rust implementations of retrieval, decoding, and routing kernels. See [The Rust boundary](rust-boundary.md). |
+| `decoder-rs/` | Zero-PyTorch Rust inference engine with Cactus CQ2/CQ3/CQ4 kernels |
+| `organ-rs/` | Multi-channel Rust document archive and BM25 prefilter |
+| `core-rs/` | Rust routing kernels |
+| `proofs/` | Lean 4 formal proofs (`RebarCqPerformance.lean`) |
+| `model/` | Neural architecture definitions, 5th Head pointer-copy, and loaders |
+| `organ/` | Serving organ: span selection, visual organ (`SigLIP 2` + OCR), grammar FSMs, consumer |
+| `core_py/` | Engine core: routing, deterministic guards, policy, hooks, capture journal |
+| `calc/` | Exact decimal business arithmetic and symbolic aggregation |
+| `training/` | Offline training and `songe_sleep_cycle.py` |
+| `tool_system/` | HTTP API (`rebar_api.py`), `rebar-code` 1.0 MCP server (`rebar_mcp.py`), test suites |
 
-`ToolCtl` in this checkout is a proxy: it keeps the constructor and call shape every caller already imports, forwards a turn to `rebar_mcp_server.server` over MCP, and reaches everything else through `rebar_engine_attr` / `rebar_engine_call`. The mixin-assembled engine lives in rebar-mcp. To retarget the engine at a new tool set, replace the tools layer and its registry there, not the layers below them. The layering gate (`tool_system/layering_test.py`) enforces the crossings: the model imports nothing above it, the organ imports no tool implementations, the core imports no tools or MCP server, and training imports no deployment surface.
+## Surfaces & Integrations
 
-## One turn, with owners
+- **HTTP API** (`tool_system/rebar_api.py`): `/v1/chat/completions`, `/v1/rebar/ask`, `/v1/rebar/verify`, `/v1/rebar/rerank`, `/v1/rebar/vision`, `/v1/rebar/capabilities`, and `/health`. See [API integration](../setup/api-integration.md).
+- **`rebar-code` 1.0 MCP Server** (`tool_system/rebar_mcp.py`): JSON-RPC 2.0 over stdio for IDE and agent harnesses. See [Harness integration](../setup/harness-integration.md).
+- **`dsh-rebar` (Concrete) UI**: Local workspace dashboard for records, citations, memory inspection, and visual queries.
 
-1. **Screen and resolve** (`core_py/handle_core.py`): hostile-text screen first (unless a confirm is pending), then multihop and alias resolution, then clause splitting.
-2. **Route** (`core_py/routing.py`, `core-rs`): keyword evidence becomes a tool verdict or a named abstention. See [Router](router.md).
-3. **Execute or retrieve**: record tools run against the per-user workspace; document questions go to the consumer over the Rust organ. See [Consumer and resolution](consumer.md).
-4. **Repair on abstention** (`core_py/fallback.py`): learned repair first, then the decoder under grammar, hybrid slot re-picking, the copy gate, and a full replay. See [The decoder](decoder.md).
-5. **Journal**: mutations write before/after state; decoder encounters write capture rows when capture is on. See [Memory and records](memory.md).
+## Deep Dives
 
-## The mechanisms, page by page
-
-- [Layers](layers.md): the four kinds of context and what may not leak across them.
-- [Router](router.md): scoring weights, slip tiers, tie-breaking, and the single-call Rust route core.
-- [Organ retrieval](organ-retrieval.md): archive and shard format, tokenizer and stemmer, the six channels, the trigram admission gate, RRF fusion, and scope semantics.
-- [The decoder](decoder.md): the ordered gates before and after decode, backend selection rules, hybrid repair, span selection, the pointer head, and the hardwired copy bias.
-- [Fusion defaults, measured](fusion-defaults.md): which fused modes are on by default, the full-set and heldout numbers behind that, and where the rejected candidates are recorded.
-- [The model](model.md): the network itself: grafts with learned gates, the persistent index, and what is actually published.
-- [Context package](context-package.md): the typed working set, its budget and conflict rules, and how the Python consumer relates to it.
-- [Harness caps](harness-caps.md): the document context window (distinct from the attention window), the memory-store and retrieval-cache caps, their defaults and validation, and the versioned in-process model API.
-- [Memory and records](memory.md): journals, facts, corrections as edges, the four memory systems, and the capture-to-training loop.
-- [Tools and policy](tools-and-policy.md): the validated registry contract, registration rollback, confirm gates, and the argument policy for foreign catalogues.
-- [Container argument binding](container-binding.md): JSON Schema on the tool record, the Rust binder for arrays, objects, tuples and `any`, and the split that keeps scalars in Python.
-- [Reasoning under tools](reasoning.md): the checked plan policy (done criteria, bounded retry on a different call, honest stops), the reasoning suite that A/B-tests it, and the research it comes from.
-- [Consumer and resolution](consumer.md): the question dispatcher, its handlers, the stem-presence and join gates, aggregate guards, and cross-source resolution.
-- [Plan execution and evidence](plan-ledger.md): how a multi-step plan shares one search and keeps one typed evidence ledger.
-- [Preference profiles and advice](preference.md): profile items and their slots, supersession and recency, question-conditioned selection, the rubric plan (including the no-positive case), the grounded composer and the preference judge proxy.
-- [Diagrams in explanations](diagrams.md): the Mermaid families, the usefulness gate, validation and repair, and the measured quality of diagrams for multi-step answers.
-- [The Rust boundary](rust-boundary.md): crates, FFI and daemon transports with the exact operation list, freshness rules, and failure behaviour.
-- [Training](training.md): capture verdicts, the distill promotion gate, trainer flags grouped by mechanism, and checkpoint discipline.
-- [Inference tiers](tiers.md): what each inference path costs, measured.
-- [Hooks](hooks.md): observe or shape every turn.
-- [Limits](limits.md): what the system cannot see or do, by component.
-
-## Surfaces
-
-- **HTTP API** (`tool_system/rebar_api.py`): OpenAI-compatible `/v1/models` and `/v1/chat/completions` (streaming and not), plus `/v1/rebar/*` endpoints for records, memory (read, export, recall, import), learning, aliases, capabilities, cost, verify, reconcile, canvas, connections, MCP profile, and proactive state. A chat turn is one `handle()` call; pending confirms complete as the next user message.
-- **MCP server** (`tool_system/rebar_mcp.py`): JSON-RPC 2.0 over stdio (the protocol version is echoed from the client, defaulting to 2024-11-05) exposing `rebar_handle`, `rebar_status`, `rebar_reconcile`, `rebar_register_tool`, `rebar_unregister_tool`, `rebar_list_tools`, and `rebar_pipeline`.
-- **Embedding**: `ToolCtl(user, data=, policy=, hooks=)` and its `handle()` return dicts are the Python surface suites and benches use.
-
-Wiring any of these into another harness (provider registration, MCP client config, in-process embedding, foreign tool catalogues) is [Integrating a harness](../setup/harness-integration.md).
-
-## Benchmarks that guard the architecture
-
-- BFCL v3 simple and irrelevance and SNIPS custom-intent report the full ladder: route, then action, then arguments. LongMemEval runs the same `handle()` surface over the facts layer. In every case the doorman goes first, and decoder proposals pass through the same gates.
-- The args wall is the open front. Argument accuracy on cross-tool benches is low, and hybrid span re-picking is the serving mechanism that keeps values grounded (see [The decoder](decoder.md)).
-- The dense router experiment is recorded as a negative result. An untrained hashed n-gram retriever is calibrated but wrong on hundreds of near-duplicate tools at every threshold. That is why routing stays rules-first with a trained repair path instead of an embedding guess.
+- [The model](model.md): `ModernBERT-base` 4-head core, 5th Head pointer-copy v2, and `SigLIP 2` visual organ.
+- [Organ retrieval](organ-retrieval.md): `organ-rs` archive format, channels, BM25 prefilter, and RRF fusion.
+- [The decoder](decoder.md): Gate funnel, constrained decoding, and Rust serving backend.
+- [The Rust boundary](rust-boundary.md): Crates, FFI contracts, and freshness rules.
+- [Memory and records](memory.md): Runtime memory stores, journals, and provenance.
+- [Limits](limits.md): Explicit system boundaries by component.

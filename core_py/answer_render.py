@@ -317,7 +317,13 @@ class Source:
         detail = (" - " + self.detail) if self.detail else ""
         if not target:
             return "`%s`%s" % (label, detail)
-        if re.search(r"[\s()<>]", target):
+        if " > " in target:
+            # Breadcrumb target ("file.md > section"): keep the full label,
+            # link to the clean file path so `>` never breaks CommonMark `<...>`.
+            target = target.split(" > ", 1)[0].strip()
+        if "<" in target or ">" in target:
+            target = target.replace("<", "%3C").replace(">", "%3E")
+        if re.search(r"[\s()]", target):
             target = "<%s>" % target
         return "[%s](%s)%s" % (label, target, detail)
 

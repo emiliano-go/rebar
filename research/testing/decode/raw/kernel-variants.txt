@@ -1,0 +1,57 @@
+# correctness: all integer variants equal the scalar reference
+# rows=16 threads=1 (columns: rows/s, x vs f32_ymm8)
+f32_ymm8 97891 1.00x
+i8_xmm4 414057 4.23x
+i8_ymm8 449741 4.59x
+i8_ymm16 451251 4.61x
+i8_exact8 168478 1.72x
+i8_nibble4 209306 2.14x
+# rows=32 threads=1 (columns: rows/s, x vs f32_ymm8)
+f32_ymm8 131538 1.00x
+i8_xmm4 410325 3.12x
+i8_ymm8 452348 3.44x
+i8_ymm16 456029 3.47x
+i8_exact8 165295 1.26x
+i8_nibble4 210672 1.60x
+# rows=64 threads=1 (columns: rows/s, x vs f32_ymm8)
+f32_ymm8 127418 1.00x
+i8_xmm4 414323 3.25x
+i8_ymm8 449669 3.53x
+i8_ymm16 432380 3.39x
+i8_exact8 167937 1.32x
+i8_nibble4 206051 1.62x
+# rows=128 threads=1 (columns: rows/s, x vs f32_ymm8)
+f32_ymm8 134956 1.00x
+i8_xmm4 410922 3.04x
+i8_ymm8 461944 3.42x
+i8_ymm16 436278 3.23x
+i8_exact8 166852 1.24x
+i8_nibble4 207059 1.53x
+# rows=16 threads=8 (columns: rows/s, x vs f32_ymm8)
+f32_ymm8 27596 1.00x
+i8_xmm4 33011 1.20x
+i8_ymm8 34726 1.26x
+i8_ymm16 29126 1.06x
+i8_exact8 37001 1.34x
+i8_nibble4 36216 1.31x
+# rows=32 threads=8 (columns: rows/s, x vs f32_ymm8)
+f32_ymm8 47085 1.00x
+i8_xmm4 63590 1.35x
+i8_ymm8 71909 1.53x
+i8_ymm16 71523 1.52x
+i8_exact8 69223 1.47x
+i8_nibble4 66456 1.41x
+# rows=64 threads=8 (columns: rows/s, x vs f32_ymm8)
+f32_ymm8 67733 1.00x
+i8_xmm4 101844 1.50x
+i8_ymm8 121028 1.79x
+i8_ymm16 108830 1.61x
+i8_exact8 113768 1.68x
+i8_nibble4 109404 1.62x
+# rows=128 threads=8 (columns: rows/s, x vs f32_ymm8)
+f32_ymm8 86831 1.00x
+i8_xmm4 149096 1.72x
+i8_ymm8 174273 2.01x
+i8_ymm16 170542 1.96x
+i8_exact8 169317 1.95x
+i8_nibble4 180454 2.08x

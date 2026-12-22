@@ -668,6 +668,8 @@ def _render_core(r):
     _parts_out = _render_parts(r)
     if _parts_out:
         return _parts_out
+    if r.get("tool") == "vision" and r.get("markdown"):
+        return r["markdown"]
     if (st == "done" and r.get("markdown")
             and r.get("tool") not in ("outline", "review", "skeleton")):
         # an external rebar-code answer (explain, status, ...) is already
@@ -744,6 +746,8 @@ def _render_core(r):
         return _render_b23(r, st)
     if  st == "done" and r.get("tool") == "web":
         return _render_b24(r, st)
+    if  st == "done" and r.get("tool") in ("summarize", "clock", "explain", "cq_semantic") and isinstance(r.get("value"), str) and r["value"].strip():
+        return r["value"]
     if  st == "done":
         _out = _render_done(r, st)
         if _out is not None:

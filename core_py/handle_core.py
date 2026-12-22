@@ -654,6 +654,23 @@ class HandleCoreMixin:
                                                  "inbox"),
                             "note": ("say 'save this with the reports' "
                                      "to file it where its siblings live")}
+                # Tier-1 Semantic Fallback: when Tier-0 rules abstain, consult
+                # the loaded Rust CQ3 core over the user's SQLite records and
+                # organ-rs archive (copy-grounded + NLI-verified, zero
+                # fabrication).
+                if isinstance(r, dict) and r.get("status") == "abstain":
+                    try:
+                        from organ.cq_chat_fallback import (
+                            try_cq_semantic_fallback as _cq_semantic_fallback,
+                        )
+                        _cq_res = _cq_semantic_fallback(self, text, r)
+                        if isinstance(_cq_res, dict) and _cq_res.get("status") == "done":
+                            self._last_tool = _cq_res.get("tool") or "cq_semantic"
+                            return _cq_res
+                        if isinstance(_cq_res, dict) and _cq_res.get("reason") == "unresolved_referent":
+                            return _cq_res
+                    except Exception:
+                        pass
                 # last resort: with REBAR_AUTO_WEB=1 a question that neither
                 # routing nor the decoder could place leaves for the web
                 # instead of a dead-end refusal. The lookup is read-only,
@@ -976,14 +993,34 @@ class HandleCoreMixin:
             r = self._definition_turn(text)
             if r is not None:
                 return r
+        # Deterministic local clock/date for bare "what time is it?" / "what day is today?"
+        if re.match(
+            r"^\s*(?:what\s+time\s+is\s+it|what(?:'s| is)\s+the\s+(?:current\s+)?(?:time|date|day)|what\s+day\s+is\s+(?:it|today))\s*[?!.]*\s*$",
+            low,
+        ):
+            import datetime as _dt
+            _now = _dt.datetime.now().astimezone()
+            return {
+                "status": "done",
+                "tool": "clock",
+                "action": "now",
+                "value": _now.strftime("It is **%H:%M** (%A, %B %d, %Y %Z)."),
+            }
         r = self._handle_early(text, low)
         if r is not None:
             return r
         # safe file/workspace requests: deterministic template compiler and
         # confined plan path; read-only runs here, writes arm a confirmation.
-        r = self._safe_bash_turn(text, low)
-        if r is not None:
-            return r
+        # Never hijack declared record tools ("list my contacts", "show my tasks")
+        # when the turn names no filesystem/shell target.
+        _has_fs_cue = bool(re.search(
+            r"[/\\.]|\b(?:file|files|dir|directory|folder|workspace|repo|git|disk|bytes|lines|grep|find|ls|cat|head|tail|wc|pwd|chmod|mkdir|rm|mv|cp|bash|shell)\b",
+            low,
+        ))
+        if _has_fs_cue or not _store_could_hold(text, self.tools):
+            r = self._safe_bash_turn(text, low)
+            if r is not None:
+                return r
         # the docs layer declined or vetoed this turn: a definition the
         # archive actually holds still answers first, before record routing
         # and before the web fallback (see _definition_turn).

@@ -71,6 +71,8 @@ class GetRoutes:
                 return self._unauthorized()
             if self._rate_limited():
                 return
+        if path in ("/v1/rebar/capabilities", "/v1/rebar/capabilities/"):
+            return self._cq_capabilities_get()
         out = self._get_ui(path)
         if out is not _UNHANDLED:
             return out
@@ -156,6 +158,16 @@ class GetRoutes:
             # cheap and unauthenticated on purpose: a supervisor asks often
             # and this answer costs nothing and exposes no record
             _dec = decoder_state()
+            try:
+                from organ.visual_organ import visual_organ_status as _vis_status
+                _vis = _vis_status()
+            except Exception:
+                _vis = {"ready": False, "ocr_available": False}
+            try:
+                from organ.pointer_copy_runtime import pointer_copy_status as _pc_status
+                _pc = _pc_status()
+            except Exception:
+                _pc = {"enabled": False, "ready": False, "loaded": False}
             return self._json(200, {
                 "ok": True, "model": MODEL_ID, "user": CHAT_USER,
                 "uptime_s": round(time.time() - STARTED, 1),
@@ -166,7 +178,9 @@ class GetRoutes:
                 "tier": _tier_payload()["declared"],
                 "decoder": _dec["state"], "decoder_ms": _dec["ms"],
                 "decoder_backend": _dec["backend"],
-                "decoder_detail": _dec["detail"]})
+                "decoder_detail": _dec["detail"],
+                "visual_organ": _vis,
+                "pointer_copy_gen_head": _pc})
         if path == "/metrics":
             if not self._authorized():
                 return self._unauthorized()

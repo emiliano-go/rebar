@@ -6,6 +6,8 @@
 
 mod codec;
 pub mod copy;
+pub mod cq;
+pub mod cq_encoder;
 pub mod engram;
 pub mod model;
 pub mod prefix_cache;
@@ -16,6 +18,7 @@ pub const VOCAB: usize = model::VOCAB;
 pub const ABI_VERSION: u32 = 8;
 
 mod abi_core;
+mod abi_cq;
 mod abi_handle;
 mod abi_mask;
 mod abi_prefix;
@@ -23,6 +26,7 @@ mod abi_sample;
 mod abi_serving;
 
 pub use abi_core::*;
+pub use abi_cq::*;
 pub use abi_handle::*;
 pub use abi_mask::*;
 pub use abi_prefix::*;

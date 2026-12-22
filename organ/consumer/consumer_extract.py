@@ -411,7 +411,7 @@ def _realized(q, result):
                 or result[0] != "answer":
             return result
         value = result[1]
-        if not isinstance(value, str):
+        if not isinstance(value, str) or "```" in value:
             return result
         new = realize(value, q)
         if new and new != value:

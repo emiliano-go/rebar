@@ -110,9 +110,12 @@ def _first_sentences(text, budget=SNIPPET_MAX):
 
 
 def _fetch(query):
+    params = {"q": query, "format": "json"}
+    lang = os.environ.get("REBAR_SEARX_LANG", "en").strip()
+    if lang:
+        params["language"] = lang
     url = "%s/search?%s" % (SEARX.rstrip("/"),
-                            urllib.parse.urlencode({"q": query,
-                                                    "format": "json"}))
+                            urllib.parse.urlencode(params))
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     # the search proxy is operator configuration: allow exactly its host,
     # not every private address, and pin the connection like any other fetch
