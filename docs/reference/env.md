@@ -422,6 +422,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_WATCH_MAX_MB` | `-` | `organ/consumer/folder_watch.py` | Maximum size in megabytes of one watched file; default 32. |
 | `REBAR_WATCH_ROOTS` | `-` | `organ/consumer/folder_watch.py` | Colon-separated local directories the opt-in folder watcher indexes. |
 | `REBAR_WATCH_STATE` | `-` | `organ/consumer/folder_watch.py` | Path to the folder watcher state journal; unset uses <archive>/folder-watch.json. |
+| `REBAR_WEB_PAGE_FETCH` | `-` | `tool_system/daily100_bench.py` | 1/0 forces reading result pages on or off; unset reads them only when the search call is live (a test or offline replay that fakes the search never reaches the network through a page). |
 | `REBAR_WINDOW` | `-` | `core_py/harness_caps.py` | Attention window of the byte network, in tokens: how far back the model looks (the legacy spelling calls it bytes). A construction-time property of the weights (the trained 2k arm is the default; a missing checkpoint or dump is refused, never replaced by the 128 shipped arm), and only a trained reach is selectable by default: raising it past the trained value is extrapolation and is labelled as such. Not the document context window, which is REBAR_DOC_CONTEXT_WINDOW. |
 | `REBAR_WINDOW_PROFILE` | `-` | `core_py/harness_caps.py` | Trained attention profile by name (`128`, `2k`). Selecting a profile also selects the arm that was trained at it. |
 | `REBAR_WORKFLOW` | `-` | `rebar_mcp_server/server_tools.py` | `1` enables the general workflow layer beside rebar_handle in the tool server: clarification carry-over, transactional compound clauses, cross-tool joins/fanout, natural-language bulk ops, note payload capture, last-action memory and external-action guards. The mechanisms are named individually by REBAR_WORKFLOW_<MECHANISM>. |
@@ -435,4 +436,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-426 variables.
+427 variables.

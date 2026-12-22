@@ -90,7 +90,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/correction_phrasing_test.py` | changed since it was recorded: CORRECTION-PHRASING-DONE fails=0 | A correction phrased the way a person corrects is still a correction. |
 | `tool_system/cost_report_test.py` | changed since it was recorded: COST-REPORT-OK | What a turn costs is measured, and the claim it supports is checked. |
 | `tool_system/create_required_name_test.py` | not recorded | A required name field is checked after the colon label can fill it. |
-| `tool_system/daily100_bench_test.py` | DAILY100-BENCH-TEST-OK | Gates for the Daily-100 harness, its dataset and its fixtures. |
+| `tool_system/daily100_bench_test.py` | changed since it was recorded (tool_system/daily100_bench.py, tool_system/web_fetch.py): DAILY100-BENCH-TEST-OK | Gates for the Daily-100 harness, its dataset and its fixtures. |
 | `tool_system/dashboard_connections_sec_test.py` | not recorded | The dashboard's MCP connection surface cannot be turned into SSRF. |
 | `tool_system/declaration_test.py` | DECLARATION-DONE | A tool that exists only as a declaration, used in plain words. |
 | `tool_system/declared_dimension_test.py` | changed since it was recorded: DECLARED-DIMENSION-OK | A tool declared from the contract answers the three shapes people ask. |
@@ -373,6 +373,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/web_rank_test.py` | not recorded | Host-preference regression tests for the web lookup condenser. |
 | `tool_system/web_snippet_quality_test.py` | not recorded | Source-quality regression tests for the web lookup condenser. |
 | `tool_system/websearch_test.py` | changed since it was recorded: WEBSEARCH-TEST-DONE fail=0 | Web lookup model regression tests. |
+| `tool_system/websearch_v2_test.py` | not recorded | Web Search v2 regression tests. |
 | `tool_system/window_profile_test.py` | not recorded | One window, or two numbers? The profile layer's gates. |
 | `tool_system/xml_bounds_test.py` | not recorded | Hostile XML is refused end to end, and ordinary XML still answers. |
 | `tool_system/zip_cap_test.py` | not recorded | A zip container is decompressed under a cap, not all at once. |
@@ -448,9 +449,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-433 files: 19 clean, 0 not clean, 0 skipped, 190 changed since recorded, 164 never recorded, 60 recorded by the sibling package.
+434 files: 18 clean, 0 not clean, 0 skipped, 191 changed since recorded, 165 never recorded, 60 recorded by the sibling package.
 
-4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+4 of the 18 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
 Reading the result column:
 

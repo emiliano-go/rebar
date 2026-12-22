@@ -17,5 +17,9 @@
    "content": "https://en.wikipedia.org/wiki/Mutex",
    "id": "Mutual exclusion object used to protect shared state."
   }
- ]
+ ],
+ "pages": {
+  "https://en.wikipedia.org/wiki/Mutex": "<html><head><title>Mutex (computer science)</title><style>body{font:14px}</style></head><body><nav><a href=\"/\">Main page</a> <a href=\"/wiki/Computer_science\">Computer science</a></nav><header>Wikipedia header</header><main><h1>Mutex (computer science)</h1><p>In computer science, a mutex is a synchronization primitive that grants one thread at a time access to a shared resource.</p><p>A thread that locks a mutex must unlock it before another thread can proceed.</p></main><footer>This page was last edited on 1 December 2026.</footer><script>var tracking = 1;</script></body></html>",
+  "https://en.cppreference.com/w/cpp/thread/mutex": "<html><head><title>std::mutex</title></head><body><nav><a href=\"/\">cppreference</a></nav><main><h1>std::mutex</h1><p>The mutex class is a synchronization primitive that can be used to protect shared data from being simultaneously accessed by multiple threads.</p><p>A calling thread owns the mutex from a successful lock until it calls unlock.</p></main><footer>cppreference footer</footer></body></html>"
+ }
 }
