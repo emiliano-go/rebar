@@ -40,7 +40,12 @@ class RouteMixin:
             from organ import semantic_route
             if not semantic_route.available():
                 return None
-            got = semantic_route.route(text, tools=self.tools)
+            # The learned router carries the same 120-byte window as the
+            # decoder: hand it the command with pasted payload detached,
+            # instead of a request it must refuse unread (core_py/payload.py).
+            from core_py import payload as _payload
+            _routing_text, _view = _payload.routing_view(text)
+            got = semantic_route.route(_routing_text, tools=self.tools)
             if not isinstance(got, dict):
                 return None
             tool = got.get("tool")
@@ -65,7 +70,12 @@ class RouteMixin:
             from organ import semantic_route
             if not semantic_route.available():
                 return None
-            got = semantic_route.route(text, tools=self.tools)
+            # The learned router carries the same 120-byte window as the
+            # decoder: hand it the command with pasted payload detached,
+            # instead of a request it must refuse unread (core_py/payload.py).
+            from core_py import payload as _payload
+            _routing_text, _view = _payload.routing_view(text)
+            got = semantic_route.route(_routing_text, tools=self.tools)
             if not isinstance(got, dict):
                 return None
             if got.get("tool") != tool:
