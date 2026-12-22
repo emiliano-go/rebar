@@ -80,3 +80,23 @@ SQuAD v2 aggregate (an impossible question's no-answer prediction counts as
 correct EM/F1) on its own row, beside the answerable-only EM/F1, no-answer
 score and P-none. `--limit N` is for development runs; every reported number
 uses the prepared slices with no limit.
+
+The extractive QA view is no-answer calibrated by `REBAR_QA_GATE` (`off`,
+`shadow`, `balanced`, `calibrated`, `strict`; default `strict`). The
+thresholds were fitted on a SQuAD dev split paragraph-disjoint from the
+reported 1k, never on the reported slice. Measured span-mode tradeoff on the
+reported 1k (official SQuAD v2 EM / answerable EM / P-none):
+
+| gate | official EM | answerable EM | P-none |
+|---|---:|---:|---:|
+| `off` | 42.3% | 5.31% | 80.5% |
+| `balanced` | 47.7% | 1.97% | 94.9% |
+| `calibrated` | 48.3% | 1.18% | 97.0% |
+| `strict` (default) | 48.9% | 0.39% | 99.0% |
+| abstain on everything | 49.2% | 0.00% | 100% |
+
+No non-degenerate gate reaches the pre-change 49.1% official aggregate: on
+the rule layer, any answer kept costs at least as much no-answer credit as
+it earns. The dev-fitted Pareto curve and the infeasibility argument are in
+the QA commit; the durable fix is a learned no-answer/span selector
+(SQuAD v2 train is not available locally).

@@ -215,7 +215,9 @@ def read(question, spans, tau_override=None):
     """
     limit = tau() if tau_override is None else tau_override
     terms = ES._qterms(question)
-    for cov, _score, sentence in rank(question, spans):
+    ranked = rank(question, spans)
+    top = ranked[0][1] if ranked else 0.0
+    for cov, score, sentence in ranked:
         if cov < limit:
             continue
         value = propose(sentence, question, terms)
@@ -226,5 +228,7 @@ def read(question, spans, tau_override=None):
             continue
         if not EE._plausible(value, ES._qtype(question), question, terms):
             continue
-        return {"value": value, "sentence": sentence, "support": round(cov, 4)}
+        return {"value": value, "sentence": sentence,
+                "support": round(cov, 4), "score": round(score, 4),
+                "margin": round((top - score) / top, 4) if top > 0 else 0.0}
     return None

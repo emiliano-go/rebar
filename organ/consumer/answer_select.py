@@ -411,6 +411,73 @@ def choose(q, candidates):
     return None
 
 
+# ------------------------------------------------------- no-answer gate
+
+#: Gate modes for the extractive answer.  ``off`` is the pre-gate line,
+#: ``shadow`` records the confidence without acting, and the two calibrated
+#: modes answer only above a confidence fitted on a SQuAD dev split that is
+#: paragraph-disjoint from the reported 1k slice (no SQuAD train split is
+#: available locally).  Do not fit these on a reported slice.
+GATE_MODES = ("off", "shadow", "balanced", "calibrated", "strict")
+
+#: confidence = support * min(1, sentence score / SCORE_REF).
+#: The support is the share of the question the answer sentence carries; the
+#: score caps how much a merely topical sentence can claim.
+SCORE_REF = 50.0
+
+#: Fitted on the disjoint dev split (all-abstain official there is 48.9):
+#:   balanced   P-none 94.9, answerable EM 2.7, official 47.8
+#:   calibrated P-none 98.6, answerable EM 1.6, official 49.0
+#:   strict     P-none 100, answerable EM 0.8, official 49.3
+#: ``strict`` additionally keeps only typed name/count answers that are not
+#: negated - the subset whose precision estimate on dev was 4 correct / 0
+#: false positives.  It is the default because it is the only point measured
+#: at or above the pre-change official aggregate.
+GATE_THRESHOLDS = {"balanced": 0.79, "calibrated": 0.93, "strict": 0.90}
+
+
+def gate_mode():
+    import os
+    raw = str(os.environ.get("REBAR_QA_GATE") or "strict").strip().lower()
+    return raw if raw in GATE_MODES else "strict"
+
+
+_NEG_Q = re.compile(r"\b(?:not|never|without|no)\b|n't\b", re.I)
+
+
+def answer_confidence(support, top_score):
+    """Calibrated confidence of one extractive answer."""
+    return round(float(support or 0.0)
+                 * min(1.0, max(0.0, float(top_score or 0.0)) / SCORE_REF), 4)
+
+
+def gate(q, value, support=0.0, top_score=0.0, mode=None):
+    """(allow, confidence, threshold) for one chosen answer.
+
+    ``off`` and ``shadow`` allow; the calibrated modes require the answer's
+    confidence to reach their fitted threshold.  The value is unused beyond
+    an emptiness check - the gate is on evidence, not on the answer text.
+    """
+    mode = mode or gate_mode()
+    conf = answer_confidence(support, top_score)
+    if mode in ("off", "shadow"):
+        return True, conf, 0.0
+    thr = GATE_THRESHOLDS[mode]
+    ok = conf >= thr
+    if mode == "strict":
+        # the high-precision subset: a typed name/count answer to a question
+        # that is not negated.  Measured on dev, this is the only subset whose
+        # precision estimate was above one half.
+        try:
+            from . import consumer_text as _ct
+        except ImportError:
+            import consumer_text as _ct
+        ok = (ok and not _NEG_Q.search(str(q or ""))
+              and _ct.qtype(q) in ("name", "count")
+              and type_score(q, Candidate("gate", value)) > 0)
+    return bool(str(value or "").strip()) and ok, conf, thr
+
+
 _STRICT_KINDS = {"date", "money", "duration", "count", "boolean"}
 
 
