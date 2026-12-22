@@ -138,6 +138,28 @@ if saved is None:
 else:
     os.environ["BFCL_OFFICIAL_CATEGORIES"] = saved
 
+# -- call fusion -------------------------------------------------------------
+saved_fusion = os.environ.pop("BFCL_CALL_FUSION", None)
+gate("call fusion is on by default", O._call_fusion_on() is True)
+os.environ["BFCL_CALL_FUSION"] = "0"
+gate("call fusion can be disabled by environment",
+     O._call_fusion_on() is False)
+os.environ["BFCL_CALL_FUSION"] = "1"
+gate("call fusion reads an explicit enable", O._call_fusion_on() is True)
+if saved_fusion is None:
+    os.environ.pop("BFCL_CALL_FUSION", None)
+else:
+    os.environ["BFCL_CALL_FUSION"] = saved_fusion
+gate("fusion only applies where one call is judged",
+     O._expects_one_call("simple") and O._expects_one_call("multiple")
+     and O._expects_one_call("java")
+     and O._expects_one_call("live_multiple")
+     and not O._expects_one_call("parallel")
+     and not O._expects_one_call("parallel_multiple")
+     and not O._expects_one_call("irrelevance")
+     and not O._expects_one_call("live_relevance")
+     and not O._expects_one_call("multi_turn_base"))
+
 # -- clause splitting by function evidence -----------------------------------
 def _specs(*names):
     return {n: ({"name": n.replace(".", "_")}, {}, []) for n in names}

@@ -22,6 +22,8 @@ from core_py.shared import (NUM_WORDS, WEEKDAY_NAMES, CREATE_VERBS,
 from core_py.shared_words import DATE_WORDS
 from core_py.extraction_values import (_WORD_NUM_START, _cap_spans,
                                        _unit_factor, word_number)
+from core_py.call_plan import (TYPED_BINDER_ENV, _value_fits_base,  # noqa: F401
+                               bind_candidates, typed_binder_on)
 
 # ---------------------------------------------------------------------------
 # general lexicons
@@ -904,21 +906,76 @@ def _accept_kinds(tags):
     return out
 
 
-def bind_missing(engine, t, out, text):
-    """Fill empty anchored fields of a call tool from typed sentence spans."""
-    if not text or not t.get("verbs"):
-        return
-    fields = [(f, ft) for f, ft in (t.get("fields") or {}).items()
-              if f not in out and "@" in ft]
-    if not fields:
-        return
-    meta = t.get("field_meta") or {}
+def _span_candidates(text):
+    """Every typed span as ``(kind, value, start, end, score)``, reader order."""
     cands = []
     for reader in _READERS:
         try:
             cands.extend(reader(text))
         except (re.error, ValueError):
             continue
+    return cands
+
+
+def typed_candidates(text):
+    """The sentence's spans as typed candidate dicts for the binder."""
+    return [{"kind": k, "value": v, "start": int(s), "end": int(e),
+             "score": float(sc)} for k, v, s, e, sc in _span_candidates(text)
+            if v not in (None, "", [], {})]
+
+
+def bind_typed(engine, t, out, text):
+    """Fill empty fields from typed spans, recording refusals as abstentions."""
+    fields = [(f, ft) for f, ft in (t.get("fields") or {}).items()
+              if f not in out and "@" in ft]
+    if not fields:
+        return None
+    meta = t.get("field_meta") or {}
+    has_schema = isinstance(t.get("parameters"), dict)
+    params = (t.get("parameters") or {}) if has_schema else {}
+    required = {str(x) for x in (params.get("required") or [])}
+    if not has_schema:
+        # a registry tool with no JSON Schema declares every field it reads.
+        required = {f for f, _ft in fields}
+    accept, anchor_of, base_of = {}, {}, {}
+    for f, ft in fields:
+        base, anchor = ft.split("@", 1)
+        m = meta.get(f) if isinstance(meta, dict) else None
+        accept[f] = _accept_kinds(_field_tags(f, base, anchor, m))
+        anchor_of[f] = anchor
+        base_of[f] = base
+    def compatible(field, cand):
+        return _value_fits_base(cand.get("value"), base_of.get(field),
+                                meta.get(field) if isinstance(meta, dict)
+                                else None)
+    def anchor_ok(field, cand):
+        evidence = getattr(engine, "_anchor_evidence", None)
+        return bool(evidence) and evidence(
+            anchor_of.get(field, ""), text, cand.get("start") or 0,
+            cand.get("end") or 0)
+    decisions = bind_candidates(
+        typed_candidates(text), [f for f, _ft in fields], accept,
+        required=required, anchor_ok=anchor_ok, compatible=compatible)
+    for field, cand in (decisions.get("bindings") or {}).items():
+        out[field] = cand.get("value")
+    abstained = decisions.get("abstained") or []
+    if abstained:
+        out.setdefault("_bind_abstained", []).extend(abstained)
+    return decisions
+
+
+def bind_missing(engine, t, out, text):
+    """Fill empty anchored fields of a call tool from typed sentence spans."""
+    if not text or not t.get("verbs"):
+        return
+    if typed_binder_on():
+        return bind_typed(engine, t, out, text)
+    fields = [(f, ft) for f, ft in (t.get("fields") or {}).items()
+              if f not in out and "@" in ft]
+    if not fields:
+        return
+    meta = t.get("field_meta") or {}
+    cands = _span_candidates(text)
     if not cands:
         return
     used = set()

@@ -19,7 +19,40 @@ supply already-bound argument dicts and get decisions back.
 from __future__ import annotations
 
 import json
+import os
 import re
+
+
+#: The typed binder is opt-in: the legacy extraction pass stays the default
+#: until the flag has been measured on the reported slices.
+TYPED_BINDER_ENV = "REBAR_TYPED_BINDER"
+
+
+def typed_binder_on():
+    """Whether the typed candidate-span binder replaces the legacy pass."""
+    return (os.environ.get(TYPED_BINDER_ENV, "0") or "").strip().lower() \
+        in ("1", "true", "yes", "on")
+
+
+def _value_fits_base(value, base, meta=None):
+    """Whether a candidate value is representable in a field's base type."""
+    enum = [str(x).strip().lower()
+            for x in ((meta or {}).get("enum") or [])]
+    if enum:
+        # a closed set holds only its declared values.
+        return str(value).strip().lower() in enum
+    if base == "number":
+        if isinstance(value, bool):
+            return False
+        if isinstance(value, (int, float)):
+            return True
+        return bool(re.fullmatch(r"-?\d+(?:[.,]\d+)?", str(value).strip()))
+    if base == "boolean":
+        return isinstance(value, bool) or str(value).strip().lower() in (
+            "true", "false", "yes", "no", "on", "off")
+    if base == "date":
+        return bool(re.search(r"\d", str(value)))
+    return not isinstance(value, (list, dict))
 
 
 def signature(call):
@@ -468,3 +501,86 @@ def argument_lists(extract, text, tool, base, fields, meta=None, cap=8):
                                  if value_position(text, v) is not None
                                  else 10 ** 9))
     return ordered
+
+
+# -- typed candidate binding -------------------------------------------------
+# A candidate is a span the sentence states with a type:
+# ``{"kind", "value", "start", "end", "score"}``.  Binding assigns one
+# candidate per declared field by type compatibility.  The rule that keeps it
+# from inventing arguments: a field is filled only when its evidence clears a
+# threshold, and an ambiguous tie is an abstention, not a coin flip.  Optional
+# fields have the higher bar, because a call that omits an optional argument
+# is still the call the author specified.
+
+def bind_candidates(candidates, fields, accept, required=(), min_score=1.0,
+                    optional_min=2.0, anchor_ok=None, compatible=None):
+    """Bind typed spans to declared fields, abstaining on weak evidence.
+
+    ``accept`` maps a field to the candidate kinds it may take, in priority
+    order.  ``required`` names the fields whose absence breaks the call, so
+    they use ``min_score``; every other field uses ``optional_min`` unless
+    ``anchor_ok(field, candidate)`` says the sentence names that field next
+    to the span.  ``compatible(field, candidate)`` is an extra type check.
+
+    Returns ``{"bindings": {field: candidate}, "abstained": [...]}``; each
+    abstention names the field, why it was refused and the candidate it
+    refused, so a trace can show the decision instead of a silent omission.
+    """
+    required = {str(f) for f in required or ()}
+    cands = [dict(c) for c in candidates or ()]
+    used = set()
+    bindings = {}
+    abstained = []
+
+    def key(c):
+        return (str(c.get("value", "")).lower(), c.get("start"),
+                c.get("end"))
+
+    for field in fields or ():
+        kinds = list(accept.get(field) or ())
+        if not kinds:
+            continue
+        pool = [c for c in cands if c.get("kind") in kinds
+                and (compatible is None or compatible(field, c))]
+        if not pool:
+            abstained.append({"field": field, "reason": "no_typed_candidate",
+                              "required": field in required})
+            continue
+        pool.sort(key=lambda c: (kinds.index(c["kind"]),
+                                 -float(c.get("score") or 0.0),
+                                 c.get("start") or 0,
+                                 c.get("end") or 0))
+        best = pool[0]
+        rival = next((c for c in pool[1:]
+                      if c.get("kind") == best["kind"]
+                      and key(c) != key(best)
+                      and float(c.get("score") or 0.0)
+                      == float(best.get("score") or 0.0)), None)
+        threshold = min_score
+        if field not in required and not (
+                anchor_ok is not None and anchor_ok(field, best)):
+            threshold = optional_min
+        if float(best.get("score") or 0.0) < threshold:
+            abstained.append({"field": field, "reason": "low_confidence",
+                              "required": field in required,
+                              "kind": best["kind"],
+                              "score": best.get("score"),
+                              "rejected": best.get("value")})
+            continue
+        if rival is not None:
+            abstained.append({"field": field, "reason": "ambiguous_span",
+                              "required": field in required,
+                              "kind": best["kind"],
+                              "score": best.get("score"),
+                              "rejected": best.get("value")})
+            continue
+        if key(best) in used:
+            abstained.append({"field": field, "reason": "span_already_bound",
+                              "required": field in required,
+                              "kind": best["kind"],
+                              "score": best.get("score"),
+                              "rejected": best.get("value")})
+            continue
+        bindings[field] = best
+        used.add(key(best))
+    return {"bindings": bindings, "abstained": abstained}
