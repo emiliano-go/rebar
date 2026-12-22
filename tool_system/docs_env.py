@@ -258,6 +258,33 @@ ENV_MEANING = {
                         "harness; default off (measured no transfer).",
     "REBAR_BFCL_PTRMEM": "1 enables pointer-copy memory on the BFCL harness; "
                          "default off (measured regression).",
+    "REBAR_FOLDER_WATCH": "1 starts the opt-in silent local folder watcher "
+                          "with the configured REBAR_WATCH_ROOTS; unset "
+                          "keeps the watcher off.",
+    "REBAR_WATCH_": "Common prefix for the folder watcher options: "
+                    "REBAR_WATCH_ROOTS, REBAR_WATCH_ARCHIVE, REBAR_WATCH_INTERVAL, "
+                    "REBAR_WATCH_DEBOUNCE, REBAR_WATCH_EXTS, REBAR_WATCH_MAX_MB, "
+                    "REBAR_WATCH_MAX_FILES, REBAR_WATCH_FOLLOW_SYMLINKS, "
+                    "REBAR_WATCH_ALLOW_UNSAFE_ROOT, and REBAR_WATCH_STATE.",
+    "REBAR_WATCH_ROOTS": "Colon-separated local directories the opt-in "
+                         "folder watcher indexes.",
+    "REBAR_WATCH_ARCHIVE": "Archive directory for indexed watcher documents; "
+                           "unset uses the default archive.",
+    "REBAR_WATCH_INTERVAL": "Folder watcher poll interval in seconds; "
+                            "default 2.",
+    "REBAR_WATCH_DEBOUNCE": "Folder watcher debounce window in seconds; "
+                            "default 0.5.",
+    "REBAR_WATCH_EXTS": "Comma-separated file extensions the folder watcher "
+                        "indexes; unset uses the built-in everyday set.",
+    "REBAR_WATCH_MAX_MB": "Maximum size in megabytes of one watched file; "
+                          "default 32.",
+    "REBAR_WATCH_MAX_FILES": "Maximum number of watched files; default 10000.",
+    "REBAR_WATCH_FOLLOW_SYMLINKS": "1 lets the folder watcher follow symlinks "
+                                   "inside an allowed root; default off.",
+    "REBAR_WATCH_ALLOW_UNSAFE_ROOT": "1 allows a watcher root such as the home "
+                                     "directory or /; default refuses those.",
+    "REBAR_WATCH_STATE": "Path to the folder watcher state journal; unset uses "
+                         "<archive>/folder-watch.json.",
     "REBAR_LME_POOL": "LME benchmark worker pool mode: reuse (default) keeps "
                       "worker interpreters across cases; spawn or forkserver "
                       "select strict per-case isolation.",

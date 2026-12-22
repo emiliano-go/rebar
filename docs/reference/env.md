@@ -113,6 +113,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_FASTPATH` | `1` | `organ/consumer/consumer_text.py` | 1 (the default) uses the Rust anchor/stem/match kernels when `librebar_organ.so` is loadable; 0 keeps the Python rule for parity checks and fallback. |
 | `REBAR_FASTPATH_LIB` | `-` | `organ/spanselect.py` | Explicit path to `librebar_core.so`, tried after the built-in `core-rs/target/release` location. |
 | `REBAR_FIXTURES` | `-` | `tool_system/skeleton_test.py` | Directory holding the dbwarden-org and trustsight fixture checkouts `skeleton_test.py` reads; unset uses the directory above this checkout, which a linked worktree does not have. |
+| `REBAR_FOLDER_WATCH` | `-` | `organ/consumer/folder_watch.py` | 1 starts the opt-in silent local folder watcher with the configured REBAR_WATCH_ROOTS; unset keeps the watcher off. |
 | `REBAR_FOOTPRINT_ALT_PY` | `-` | `tool_system/footprint_test.py` | Second interpreter `footprint_test.py` runs the decoder probe under, so a lighter build is compared rather than described. |
 | `REBAR_FUSED_CORE` | `-` | `tool_system/fused_core_eval.py` | Comma list of fused-core modes `slots,grammar,select,verify,all`; unset or empty keeps the shipped deterministic path (all modes opt-in). |
 | `REBAR_FUSED_MARGIN` | `-` | `organ/fused_core_bundle.py` | Margin threshold for prior value selection in fused-core `select`; default 0.0. |
@@ -406,6 +407,17 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERIFIER_TRACE` | `-` | `organ/consumer/verifier.py` | Optional JSONL path for verifier traces. |
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_VERSION` | `-` | `tool_system/server_mode.py` | Version string reported by discovery; unset uses the installed distribution version. |
+| `REBAR_WATCH_` | `-` | `organ/consumer/folder_watch.py` | Common prefix for the folder watcher options: REBAR_WATCH_ROOTS, REBAR_WATCH_ARCHIVE, REBAR_WATCH_INTERVAL, REBAR_WATCH_DEBOUNCE, REBAR_WATCH_EXTS, REBAR_WATCH_MAX_MB, REBAR_WATCH_MAX_FILES, REBAR_WATCH_FOLLOW_SYMLINKS, REBAR_WATCH_ALLOW_UNSAFE_ROOT, and REBAR_WATCH_STATE. |
+| `REBAR_WATCH_ALLOW_UNSAFE_ROOT` | `-` | `organ/consumer/folder_watch.py` | 1 allows a watcher root such as the home directory or /; default refuses those. |
+| `REBAR_WATCH_ARCHIVE` | `-` | `organ/consumer/folder_watch.py` | Archive directory for indexed watcher documents; unset uses the default archive. |
+| `REBAR_WATCH_DEBOUNCE` | `-` | `organ/consumer/folder_watch.py` | Folder watcher debounce window in seconds; default 0.5. |
+| `REBAR_WATCH_EXTS` | `-` | `organ/consumer/folder_watch.py` | Comma-separated file extensions the folder watcher indexes; unset uses the built-in everyday set. |
+| `REBAR_WATCH_FOLLOW_SYMLINKS` | `-` | `organ/consumer/folder_watch.py` | 1 lets the folder watcher follow symlinks inside an allowed root; default off. |
+| `REBAR_WATCH_INTERVAL` | `-` | `organ/consumer/folder_watch.py` | Folder watcher poll interval in seconds; default 2. |
+| `REBAR_WATCH_MAX_FILES` | `-` | `organ/consumer/folder_watch.py` | Maximum number of watched files; default 10000. |
+| `REBAR_WATCH_MAX_MB` | `-` | `organ/consumer/folder_watch.py` | Maximum size in megabytes of one watched file; default 32. |
+| `REBAR_WATCH_ROOTS` | `-` | `organ/consumer/folder_watch.py` | Colon-separated local directories the opt-in folder watcher indexes. |
+| `REBAR_WATCH_STATE` | `-` | `organ/consumer/folder_watch.py` | Path to the folder watcher state journal; unset uses <archive>/folder-watch.json. |
 | `REBAR_WINDOW` | `-` | `core_py/harness_caps.py` | Attention window of the byte network, in tokens: how far back the model looks (the legacy spelling calls it bytes). A construction-time property of the weights (the trained 2k arm is the default; a missing checkpoint or dump is refused, never replaced by the 128 shipped arm), and only a trained reach is selectable by default: raising it past the trained value is extrapolation and is labelled as such. Not the document context window, which is REBAR_DOC_CONTEXT_WINDOW. |
 | `REBAR_WINDOW_PROFILE` | `-` | `core_py/harness_caps.py` | Trained attention profile by name (`128`, `2k`). Selecting a profile also selects the arm that was trained at it. |
 | `REBAR_WORKFLOW` | `-` | `rebar_mcp_server/server_tools.py` | `1` enables the general workflow layer beside rebar_handle in the tool server: clarification carry-over, transactional compound clauses, cross-tool joins/fanout, natural-language bulk ops, note payload capture, last-action memory and external-action guards. The mechanisms are named individually by REBAR_WORKFLOW_<MECHANISM>. |
@@ -419,4 +431,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-410 variables.
+422 variables.
