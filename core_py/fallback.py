@@ -319,6 +319,24 @@ class FallbackMixin:
             _decode_once, _floor, _decode_tmpls, intent_decoder)
         return self._fallback_replay_phase(text, r, trace, prop, _fixes,
                                            _tmpls)
+    def _payload_decode_view(self, text):
+        """(decoder input, payload) for the Tier-1 repair arm.
+
+        The decoder reads the command, not the pasted payload: a 32 KB
+        article, trace or diff becomes <TEXT_1>/<TRACE_1>/<CODE_1> so the
+        request fits the 120-byte window it was built for.  The payload keeps
+        every byte, and a proposal that still carries a placeholder gets it
+        back before the copy gate reads the proposal.
+        """
+        from core_py import payload as _payload
+        return _payload.decode_view(text)
+
+    def _payload_restore(self, proposal, payload):
+        """Reattach surviving placeholders in a decoder proposal."""
+        if not proposal or payload is None:
+            return proposal
+        return payload.reattach(proposal)
+
     def _fallback_decoder_phase(self, text, r, trace):
         """Decoder proposal through display; a dict is a final response."""
         if os.environ.get("REBAR_DECODER") != "1":
@@ -359,6 +377,12 @@ class FallbackMixin:
                     return gp
                 return r
             self._funnel("attempted")
+            # The repair arm reads the command, not the pasted payload: the
+            # decoder's window is 120 text bytes, and a request carrying a
+            # 32 KB paste would otherwise never reach it at all.  The payload
+            # stays whole on the turn; _payload_restore puts back whatever
+            # placeholders the proposal still carries.
+            _decode_text, _payload_view = self._payload_decode_view(text)
             _tmpls = None
             _specs0 = []
             try:
@@ -444,13 +468,14 @@ class FallbackMixin:
                 if _fused_ctx is not None:
                     _kw["fused"] = _fused_ctx
                 try:
-                    return intent_decoder.decode(text, **_kw)
+                    _prop = intent_decoder.decode(_decode_text, **_kw)
                 except TypeError:
                     _kw.pop("fused", None)
                     try:
-                        return intent_decoder.decode(text, **_kw)
+                        _prop = intent_decoder.decode(_decode_text, **_kw)
                     except TypeError:
-                        return intent_decoder.decode(text)
+                        _prop = intent_decoder.decode(_decode_text)
+                return self._payload_restore(_prop, _payload_view)
 
             prop = _decode_once(_decode_tmpls)
             if prop:
