@@ -54,7 +54,8 @@ ZIP_URL = ("https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/"
            "datasets/%s.zip")
 # nDCG@10 for BM25 on the BEIR test split, from Thakur et al. 2021
 # (https://github.com/beir-cellar/beir, "BM25" column of the BEIR table).
-BM25_NDCG10 = {"scifact": 0.665, "nfcorpus": 0.325}
+BM25_NDCG10 = {"scifact": 0.665, "nfcorpus": 0.325,
+               "fiqa": 0.236, "arguana": 0.315}
 
 
 def ensure_task(task):
@@ -190,10 +191,12 @@ def run_task(task, k=100, limit=0, out=None):
     queries = [q for q in queries if str(q["_id"]) in qrels]
     if limit:
         queries = queries[:limit]
-    rows, errors = [], 0
+    rows, errors, lat = [], 0, []
     t0 = time.time()
     for i, q in enumerate(queries):
+        q0 = time.perf_counter()
         ranked, err = search(archive, q["text"], k)
+        lat.append((time.perf_counter() - q0) * 1000.0)
         ranked = [str(d).lower() for d in ranked]
         if err:
             errors += 1
@@ -206,6 +209,9 @@ def run_task(task, k=100, limit=0, out=None):
                      "mrr10": mrr(ranked, rel, 10),
                      "top": ranked[:10], "error": err})
     n = len(rows) or 1
+    ordered = sorted(lat) if lat else [0.0]
+    p50 = ordered[min(len(ordered) - 1, int(round(0.50 * (len(ordered) - 1))))]
+    p95 = ordered[min(len(ordered) - 1, int(round(0.95 * (len(ordered) - 1))))]
     summary = {
         "task": task, "documents": n_docs, "queries": len(rows),
         "k": k, "errors": errors,
@@ -213,12 +219,14 @@ def run_task(task, k=100, limit=0, out=None):
         "recall10": sum(r["r10"] for r in rows) / n,
         "recall100": sum(r["r100"] for r in rows) / n,
         "mrr10": sum(r["mrr10"] for r in rows) / n,
+        "latency_ms": {"p50": round(p50, 3), "p95": round(p95, 3),
+                       "mean": round(sum(lat) / len(lat), 3) if lat else 0.0},
         "elapsed_s": round(time.time() - t0, 1),
     }
     print("BEIR %-8s docs=%-6d queries=%-4d nDCG@10 %.4f  R@10 %.4f  "
-          "R@100 %.4f  MRR@10 %.4f  errors=%d  %.1fs"
+          "R@100 %.4f  MRR@10 %.4f  p50=%.2fms p95=%.2fms  errors=%d  %.1fs"
           % (task, n_docs, len(rows), summary["ndcg10"], summary["recall10"],
-             summary["recall100"], summary["mrr10"], errors,
+             summary["recall100"], summary["mrr10"], p50, p95, errors,
              summary["elapsed_s"]))
     if out:
         with open(out, "w", encoding="utf-8") as fh:
