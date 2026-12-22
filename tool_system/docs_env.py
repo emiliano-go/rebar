@@ -303,6 +303,10 @@ ENV_MEANING = {
                                   "session store.",
     "REBAR_REFERENT_JOURNAL": "Set to 0 to disable the referent journal; "
                               "default writes it.",
+    "REBAR_CQ_MODEL": "CQ discriminative-core model path (CQ track); set to "
+                      "none/off/0 to disable.",
+    "REBAR_CQ_TOKENIZER": "CQ tokenizer path (CQ track); unset uses the "
+                          "model directory default.",
     "REBAR_LME_POOL": "LME benchmark worker pool mode: reuse (default) keeps "
                       "worker interpreters across cases; spawn or forkserver "
                       "select strict per-case isolation.",
