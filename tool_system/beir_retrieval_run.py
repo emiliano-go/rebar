@@ -15,9 +15,12 @@ Protocol
 * Documents are ingested into one fresh organ archive per task, one file per
   corpus id named ``<id>.txt`` holding ``title + "\\n" + text``, so the organ's
   document id is the BEIR corpus id.
-* Each query is one ``rebar-organ search <archive> <query> --k K --json``
-  call.  Spans are deduplicated by document id keeping the best score, and
-  documents are ranked by that score.
+* Queries go through one long-lived ``rebar-organ serve`` daemon per task by
+  default, so a query's latency is search-only: the archive is loaded once
+  and ``load_ms`` reports that cost separately.  ``--engine cli`` keeps the
+  old one-process-per-query path, where the number includes process start
+  and archive load.  Spans are deduplicated by document id keeping the best
+  score, and documents are ranked by that score.
 * Metrics are the standard BEIR ones: nDCG@10 (the headline MTEB number),
   Recall@10/100 and MRR@10, computed with graded relevance from qrels.
 * ``--baselines`` adds the BM25 nDCG@10 numbers published with BEIR for the
@@ -31,6 +34,12 @@ Run:
   python3 tool_system/beir_retrieval_run.py --task scifact --limit 20
   python3 tool_system/beir_retrieval_run.py --task scifact --task nfcorpus
   python3 tool_system/beir_retrieval_run.py --task scifact --k 50 --out r.json
+  python3 tool_system/beir_retrieval_run.py --task fiqa --engine cli
+
+Organ tuning is the organ's own environment (see organ-rs/src/retrieval.rs):
+``ORG_GLOBAL_FUSION`` (global BM25 score fusion across shards instead of
+per-shard RRF rank deltas), ``ORG_VARIANTS`` (auto|on|off query-side
+cross-lingual variants), ``ORG_BM25_B``, ``ORG_BM25_K1``, ``ORG_EXPAND``.
 """
 import argparse
 import json
@@ -99,7 +108,77 @@ def organ(*args, **kw):
                           text=True, timeout=kw.get("timeout", 600))
 
 
-def build_archive(task_dir, archive, docs_dir, chunk=500):
+class Daemon:
+    """One long-lived ``rebar-organ serve`` per archive.
+
+    The archive is opened once (that time is ``load_s``), then each request
+    is one JSON line in and one out, so the per-query latency measured here
+    is search-only: no process spawn and no sidecar load.
+    """
+
+    def __init__(self, binary, archive):
+        self.binary = binary
+        self.archive = archive
+        self.proc = None
+        self.caps = frozenset()
+        self.load_s = 0.0
+
+    def start(self):
+        t0 = time.perf_counter()
+        self.proc = subprocess.Popen(
+            [self.binary, "serve", self.archive],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            text=True, bufsize=1)
+        hello = self._request({"op": "ping"})
+        self.caps = frozenset(hello.get("ops") or ())
+        self.load_s = time.perf_counter() - t0
+        return self
+
+    def _request(self, obj):
+        if self.proc is None:
+            raise RuntimeError("daemon not started")
+        self.proc.stdin.write(json.dumps(obj) + "\n")
+        self.proc.stdin.flush()
+        line = self.proc.stdout.readline()
+        if not line:
+            raise RuntimeError("organ daemon closed")
+        resp = json.loads(line)
+        if isinstance(resp, dict) and "error" in resp:
+            raise RuntimeError(str(resp["error"]))
+        return resp
+
+    def search(self, query, k):
+        t0 = time.perf_counter()
+        hits = self._request({"op": "search", "query": query, "k": k,
+                              "no_text": True})
+        return hits, (time.perf_counter() - t0) * 1000.0
+
+    def search_batch(self, queries, k):
+        t0 = time.perf_counter()
+        lists = self._request({
+            "op": "search_batch", "k": k, "no_text": True,
+            "queries": [{"query": q, "k": k} for q in queries]})
+        return lists, (time.perf_counter() - t0) * 1000.0
+
+    def close(self):
+        if self.proc is None:
+            return
+        try:
+            self.proc.stdin.close()
+        except Exception:
+            pass
+        try:
+            self.proc.terminate()
+            self.proc.wait(timeout=5)
+        except Exception:
+            try:
+                self.proc.kill()
+            except Exception:
+                pass
+        self.proc = None
+
+
+def build_archive(task_dir, archive, docs_dir, chunk=500, shards=None):
     """Ingest the corpus once; returns the number of documents ingested."""
     if os.path.isdir(archive):
         stats = organ("stats", archive)
@@ -108,6 +187,12 @@ def build_archive(task_dir, archive, docs_dir, chunk=500):
             print("archive already holds %s documents: %s"
                   % (m.group(1), archive))
             return int(m.group(1))
+    if shards == "auto":
+        # Cross-shard rank compression is what global fusion fixes, so the
+        # shard count is no longer a quality knob; keep it proportional to
+        # the corpus instead of paying 16 shards for 3k documents.
+        n_docs = sum(1 for _ in jsonl(os.path.join(task_dir, "corpus.jsonl")))
+        shards = 1 if n_docs <= 20000 else (8 if n_docs <= 100000 else 16)
     shutil.rmtree(docs_dir, ignore_errors=True)
     os.makedirs(docs_dir)
     n = 0
@@ -118,7 +203,10 @@ def build_archive(task_dir, archive, docs_dir, chunk=500):
             fh.write(text)
         n += 1
     os.makedirs(os.path.dirname(archive) or ".", exist_ok=True)
-    r = organ("init", archive)
+    init_args = ["init", archive]
+    if shards:
+        init_args += ["--shards", str(shards)]
+    r = organ(*init_args)
     if r.returncode != 0:
         raise SystemExit("organ init failed: %s" % (r.stderr or r.stdout))
     names = sorted(os.listdir(docs_dir))
@@ -131,7 +219,18 @@ def build_archive(task_dir, archive, docs_dir, chunk=500):
     return n
 
 
-def search(archive, query, k):
+def rank_hits(hits):
+    """Document ids by best span score: spans of one document collapse."""
+    best = {}
+    for h in hits:
+        d = h.get("doc_id")
+        s = float(h.get("score") or 0.0)
+        if d is not None and s > best.get(d, -math.inf):
+            best[d] = s
+    return [d for d, _ in sorted(best.items(), key=lambda kv: -kv[1])]
+
+
+def search_cli(archive, query, k):
     r = organ("search", archive, query, "--k", str(k), "--json")
     if r.returncode != 0:
         return [], (r.stderr or r.stdout or "").strip()[-300:]
@@ -139,13 +238,29 @@ def search(archive, query, k):
         hits = json.loads(r.stdout or "[]")
     except json.JSONDecodeError:
         return [], "unparseable search output"
-    best = {}
-    for h in hits:
-        d = h.get("doc_id")
-        s = float(h.get("score") or 0.0)
-        if d is not None and s > best.get(d, -math.inf):
-            best[d] = s
-    return [d for d, _ in sorted(best.items(), key=lambda kv: -kv[1])], None
+    return rank_hits(hits), None
+
+
+def percentiles(values):
+    """p50/p95/mean of a latency list, with the harness's own convention."""
+    if not values:
+        return {"p50": 0.0, "p95": 0.0, "mean": 0.0}
+    ordered = sorted(values)
+    def at(p):
+        return ordered[min(len(ordered) - 1,
+                           int(round(p * (len(ordered) - 1))))]
+    return {"p50": round(at(0.50), 3), "p95": round(at(0.95), 3),
+            "mean": round(sum(values) / len(values), 3)}
+
+
+def row_for(q, ranked, rel, err=None):
+    return {"qid": str(q["_id"]), "query": q["text"],
+            "n_rel": sum(1 for g in rel.values() if g > 0),
+            "ndcg10": ndcg(ranked, rel, 10),
+            "r10": recall(ranked, rel, 10),
+            "r100": recall(ranked, rel, 100),
+            "mrr10": mrr(ranked, rel, 10),
+            "top": ranked[:10], "error": err}
 
 def ndcg(ranked, rel, k=10):
     dcg = 0.0
@@ -173,11 +288,12 @@ def mrr(ranked, rel, k=10):
     return 0.0
 
 
-def run_task(task, k=100, limit=0, out=None):
+def run_task(task, k=100, limit=0, out=None, engine="auto", batch=1,
+             shards=None):
     task_dir = ensure_task(task)
     archive = os.path.join(WORK, task, "archive")
     docs_dir = os.path.join(WORK, task, "docs")
-    n_docs = build_archive(task_dir, archive, docs_dir)
+    n_docs = build_archive(task_dir, archive, docs_dir, shards=shards)
     queries = list(jsonl(os.path.join(task_dir, "queries.jsonl")))
     qrels_path = os.path.join(task_dir, "qrels", "test.tsv")
     if not os.path.exists(qrels_path):
@@ -191,42 +307,85 @@ def run_task(task, k=100, limit=0, out=None):
     queries = [q for q in queries if str(q["_id"]) in qrels]
     if limit:
         queries = queries[:limit]
-    rows, errors, lat = [], 0, []
+    daemon = None
+    engine_used = "cli"
+    load_ms = None
+    if engine in ("auto", "daemon"):
+        probe = Daemon(ORGAN, archive)
+        try:
+            daemon = probe.start()
+            engine_used = "daemon"
+            load_ms = daemon.load_s * 1000.0
+        except Exception as exc:          # no binary, old binary, no serve
+            probe.close()
+            if engine == "daemon":
+                raise
+            print("daemon unavailable (%s); falling back to per-query CLI"
+                  % exc)
+    rows, errors, search_ms, query_ms = [], 0, [], []
     t0 = time.time()
-    for i, q in enumerate(queries):
-        q0 = time.perf_counter()
-        ranked, err = search(archive, q["text"], k)
-        lat.append((time.perf_counter() - q0) * 1000.0)
-        ranked = [str(d).lower() for d in ranked]
-        if err:
-            errors += 1
-        rel = qrels[str(q["_id"])]
-        rows.append({"qid": str(q["_id"]), "query": q["text"],
-                     "n_rel": sum(1 for g in rel.values() if g > 0),
-                     "ndcg10": ndcg(ranked, rel, 10),
-                     "r10": recall(ranked, rel, 10),
-                     "r100": recall(ranked, rel, 100),
-                     "mrr10": mrr(ranked, rel, 10),
-                     "top": ranked[:10], "error": err})
+    try:
+        step = max(1, int(batch)) if daemon is not None else 1
+        for i in range(0, len(queries), step):
+            group = queries[i:i + step]
+            if daemon is not None and step > 1:
+                lists, elapsed = daemon.search_batch(
+                    [q["text"] for q in group], k)
+                query_ms.extend([elapsed / len(group)] * len(group))
+                search_ms.extend([elapsed / len(group)] * len(group))
+                for q, hits in zip(group, lists):
+                    ranked = [str(d).lower() for d in rank_hits(hits)]
+                    rows.append(row_for(q, ranked, qrels[str(q["_id"])]))
+                continue
+            for q in group:
+                t1 = time.perf_counter()
+                if daemon is not None:
+                    hits, elapsed = daemon.search(q["text"], k)
+                    ranked = [str(d).lower() for d in rank_hits(hits)]
+                    err = None
+                    search_ms.append(elapsed)
+                else:
+                    ranked, err = search_cli(archive, q["text"], k)
+                    ranked = [str(d).lower() for d in ranked]
+                query_ms.append((time.perf_counter() - t1) * 1000.0)
+                if err:
+                    errors += 1
+                rows.append(row_for(q, ranked, qrels[str(q["_id"])], err))
+    finally:
+        if daemon is not None:
+            daemon.close()
     n = len(rows) or 1
-    ordered = sorted(lat) if lat else [0.0]
-    p50 = ordered[min(len(ordered) - 1, int(round(0.50 * (len(ordered) - 1))))]
-    p95 = ordered[min(len(ordered) - 1, int(round(0.95 * (len(ordered) - 1))))]
+    # The CLI path cannot split process/archive load from search (each query
+    # spawns a process), so its search number is the end-to-end one; the
+    # daemon path reports both, and only its search_ms is search-only.
+    search_lat = percentiles(search_ms or query_ms)
+    query_lat = percentiles(query_ms)
     summary = {
         "task": task, "documents": n_docs, "queries": len(rows),
         "k": k, "errors": errors,
+        # `engine` says how the numbers were produced; `load_ms` is the
+        # archive open + daemon handshake (None when it cannot be split),
+        # `search_ms` is search-only for the daemon and end-to-end for the
+        # CLI, `query_ms` is always the full per-query wall time.
+        "engine": engine_used,
+        "batch": step if daemon is not None else 1,
+        "load_ms": round(load_ms, 3) if load_ms is not None else None,
+        "search_ms": search_lat,
+        "query_ms": query_lat,
+        "latency_ms": query_lat,
         "ndcg10": sum(r["ndcg10"] for r in rows) / n,
         "recall10": sum(r["r10"] for r in rows) / n,
         "recall100": sum(r["r100"] for r in rows) / n,
         "mrr10": sum(r["mrr10"] for r in rows) / n,
-        "latency_ms": {"p50": round(p50, 3), "p95": round(p95, 3),
-                       "mean": round(sum(lat) / len(lat), 3) if lat else 0.0},
         "elapsed_s": round(time.time() - t0, 1),
     }
+    load = "" if load_ms is None else "  load=%.1fms" % load_ms
     print("BEIR %-8s docs=%-6d queries=%-4d nDCG@10 %.4f  R@10 %.4f  "
-          "R@100 %.4f  MRR@10 %.4f  p50=%.2fms p95=%.2fms  errors=%d  %.1fs"
+          "R@100 %.4f  MRR@10 %.4f  search p50=%.2fms p95=%.2fms%s  "
+          "engine=%s  errors=%d  %.1fs"
           % (task, n_docs, len(rows), summary["ndcg10"], summary["recall10"],
-             summary["recall100"], summary["mrr10"], p50, p95, errors,
+             summary["recall100"], summary["mrr10"], search_lat["p50"],
+             search_lat["p95"], load, engine_used, errors,
              summary["elapsed_s"]))
     if out:
         with open(out, "w", encoding="utf-8") as fh:
@@ -242,16 +401,33 @@ def main(argv=None):
     ap.add_argument("--k", type=int, default=100)
     ap.add_argument("--limit", type=int, default=0, help="first N queries")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--engine", choices=("auto", "daemon", "cli"),
+                    default="auto",
+                    help="daemon (one long-lived server per task), cli "
+                         "(one process per query), or auto")
+    ap.add_argument("--batch", type=int, default=1,
+                    help="queries per daemon round trip for latency "
+                         "amortization (default 1: per-query round trips)")
+    ap.add_argument("--shards", default="auto",
+                    help="shard count for a freshly built archive, or "
+                         "'auto' to scale with corpus size")
     ap.add_argument("--baselines", action="store_true",
                     help="print the published BM25 nDCG@10 beside the result")
     args = ap.parse_args(argv)
     tasks = args.task or ["scifact"]
+    shards = None
+    if args.shards == "auto":
+        shards = "auto"
+    elif args.shards:
+        shards = int(args.shards)
     for task in tasks:
         out = args.out
         if out and len(tasks) > 1:
             stem, ext = os.path.splitext(out)
             out = "%s-%s%s" % (stem, task, ext or ".json")
-        summary, _ = run_task(task, k=args.k, limit=args.limit, out=out)
+        summary, _ = run_task(task, k=args.k, limit=args.limit, out=out,
+                              engine=args.engine, batch=args.batch,
+                              shards=shards)
         if args.baselines and task in BM25_NDCG10:
             print("  published BM25 nDCG@10 for %s: %.3f (delta %+.4f)"
                   % (task, BM25_NDCG10[task],
