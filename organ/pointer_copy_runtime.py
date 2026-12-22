@@ -18,6 +18,8 @@ from typing import Any, Optional
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CKPT_PATH = _REPO_ROOT / "models" / "pointer_copy_gen_head" / "pointer_copy_head_v2.pt"
+DEFAULT_RBCQ_PATH = _REPO_ROOT / "models" / "pointer_copy_gen_head" / "pointer_copy_head_v2_cq3.rbcq"
+DEFAULT_SO_PATH = _REPO_ROOT / "decoder-rs" / "target" / "release" / "librebar_decoder.so"
 DEFAULT_CACHE_DIR = _REPO_ROOT / ".cache" / "modernbert-base"
 DEFAULT_4HEAD_CKPT = _REPO_ROOT / "models" / "modernbert_4head" / "modernbert_4head.pt"
 
@@ -51,6 +53,16 @@ def _env_enabled() -> bool:
 def _ckpt_path() -> Path:
     override = os.environ.get("REBAR_GEN_HEAD_CKPT", "").strip()
     return Path(override) if override else DEFAULT_CKPT_PATH
+
+
+def _rbcq_path() -> Path:
+    override = os.environ.get("REBAR_GEN_HEAD_RBCQ", "").strip()
+    return Path(override) if override else DEFAULT_RBCQ_PATH
+
+
+def _so_path() -> Path:
+    override = os.environ.get("REBAR_DECODER_SO", "").strip()
+    return Path(override) if override else DEFAULT_SO_PATH
 
 
 def _cache_dir() -> Path:
@@ -245,13 +257,22 @@ def pointer_copy_status() -> dict[str, Any]:
     """Non-loading readiness dict for `/health` and `/v1/rebar/capabilities`."""
     enabled = _env_enabled()
     ckpt = _ckpt_path()
+    rbcq = _rbcq_path()
+    so = _so_path()
     cache = _cache_dir()
     ckpt_exists = ckpt.is_file()
+    rbcq_exists = rbcq.is_file()
+    so_exists = so.is_file()
     cache_exists = cache.is_dir()
+    use_rust = bool(enabled and rbcq_exists and so_exists)
     return {
         "enabled": enabled,
-        "ready": bool(enabled and ckpt_exists and cache_exists),
+        "ready": bool(enabled and (use_rust or ckpt_exists) and cache_exists),
         "loaded": _RUNTIME.loaded,
+        "backend": "rust_cq" if use_rust else "pytorch",
+        "zero_pytorch": use_rust,
+        "rbcq_path": str(rbcq),
+        "rbcq_exists": rbcq_exists,
         "checkpoint": str(ckpt),
         "checkpoint_exists": ckpt_exists,
         "encoder_cache_exists": cache_exists,
