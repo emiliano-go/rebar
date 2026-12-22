@@ -275,6 +275,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/rebarpr_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): REBARPR-TEST-DONE | rebar_pr + outline suite. |
 | `tool_system/record_limits_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): RECORD-LIMITS-DONE: 0 | Record-engine limits: a create's own subject, and set-like quantities. |
 | `tool_system/records_edge_test.py` | changed since it was recorded: RECORDS-EDGE-TEST-DONE | Edge cases in record creation, extraction and display. |
+| `tool_system/referents_test.py` | not recorded | Session-referent suite: 20 multi-turn follow-up cases. |
 | `tool_system/refusal_quality_test.py` | not recorded | Refusal quality: a refusal is context aware, human, and still offers an exit. |
 | `tool_system/registry_api_test.py` | changed since it was recorded: REGISTRY-API-DONE fail=0 skip=0 | Registry API battery - the user-facing tool-creation controller. |
 | `tool_system/registry_contract_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): 0 unexpected | The tool registry as a contract, and the router honouring it. |
@@ -445,7 +446,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-430 files: 19 clean, 0 not clean, 0 skipped, 190 changed since recorded, 161 never recorded, 60 recorded by the sibling package.
+431 files: 19 clean, 0 not clean, 0 skipped, 190 changed since recorded, 162 never recorded, 60 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

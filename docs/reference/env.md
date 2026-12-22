@@ -298,6 +298,9 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_REASON_SAMPLES` | `0` | `tools/learn_cmd_reason.py` | Self-consistency budget for the reasoning path (tools/learn_cmd.py _reason_vote): sample up to N traces adaptively (stop when the majority is decisive), filter by echo + trace-consistency verifiers, majority-vote the tail. 0/unset = argmax decode. |
 | `REBAR_REASON_SPLIT_MINCONF` | `-` | `tools/learn_cmd_reason.py` | Confidence floor for compound-tail reason intercepts (default 0.5). |
 | `REBAR_REASON_TEMP` | `0.7` | `tools/learn_cmd_reason.py` | Sampling temperature for _reason_vote (default 0.7). |
+| `REBAR_REFERENT_JOURNAL` | `-` | `core_py/session_referents.py` | Set to 0 to disable the referent journal; default writes it. |
+| `REBAR_REFERENT_JOURNAL_DIR` | `-` | `core_py/session_referents.py` | Directory for the session referent JSONL journal; unset places it beside the session store. |
+| `REBAR_REFERENT_TTL` | `-` | `core_py/session_referents.py` | How many turns a session referent stays live; default 8. |
 | `REBAR_REGISTRY` | `-` | `tool_system/api_views.py` | Inline registry override, as JSON. |
 | `REBAR_REGISTRY_FILE` | `-` | `tool_system/bfcl_official.py` | Registry file loaded instead of the built in one. |
 | `REBAR_RELEVANCE_TAU` | `-` | `core_py/relevance.py` | Operating point of the calibrated call-relevance score: a routed tool is called only when the probability that the request is about it reaches this value (default 0.9; 0.5 is the symmetric-cost point). Raising it preserves abstention on plausible irrelevance; lowering it buys calls. |
@@ -431,4 +434,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-422 variables.
+425 variables.

@@ -285,6 +285,15 @@ ENV_MEANING = {
                                      "directory or /; default refuses those.",
     "REBAR_WATCH_STATE": "Path to the folder watcher state journal; unset uses "
                          "<archive>/folder-watch.json.",
+    "REBAR_REFERENT_TTL": "How many turns a session referent stays live; "
+                          "default 8.",
+    "REBAR_REFERENT_JOURNAL_DIR": "Directory for the session referent JSONL "
+                                  "journal; unset places it beside the "
+                                  "session store.",
+    "REBAR_REFERENT_JOURNAL": "Set to 0 to disable the referent journal; "
+                              "default writes it.",
+    "REBAR_SESSION_STORE": "Session store path used to locate the referent "
+                           "journal when no journal directory is set.",
     "REBAR_LME_POOL": "LME benchmark worker pool mode: reuse (default) keeps "
                       "worker interpreters across cases; spawn or forkserver "
                       "select strict per-case isolation.",
