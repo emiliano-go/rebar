@@ -7,12 +7,13 @@ per line in each direction) so per-query cost is search-only, not
 spawn + sidecar load. The archive is built/maintained with the
 rebar-organ CLI/daemon; this module never builds the in-memory monolith.
 
-Wiring: ingest_files attaches a RustOrgan to ctx["rust"] when
-REBAR_ORGAN_RS=1 (or REBAR_ORGAN_RS_ARCHIVE is set) and every input is a
-plain-text file; ranked_spans then serves retrieval from Rust. There is
-no Python index to fall back to: a Rust failure is an abstention. attach
-also populates ctx["_stemvocab"] from the Rust py_stems op, so
-stemvocab() never rescans the in-memory doc.
+Wiring: ingest_files attaches a RustOrgan to ctx["rust"] when the organ
+binary exists (the default), REBAR_ORGAN_RS forces it on or off, or
+REBAR_ORGAN_RS_ARCHIVE is set, and every input is a plain-text file;
+ranked_spans then serves retrieval from Rust. There is no Python index to
+fall back to: a Rust failure is an abstention. attach also populates
+ctx["_stemvocab"] from the Rust py_stems op, so stemvocab() never rescans
+the in-memory doc.
 Binary: env REBAR_ORGAN_RS_BIN, else <repo>/organ-rs/target/release/rebar-organ.
 Archive: env REBAR_ORGAN_RS_ARCHIVE, else ~/.local/share/rebar/organ.
 Re-ingesting identical content is a no-op in the Rust store (fingerprint
@@ -229,8 +230,23 @@ def slugify(s):
 
 
 def enabled():
-    return (os.environ.get("REBAR_ORGAN_RS", "").lower() in ("1", "true", "yes")
-            or bool(os.environ.get("REBAR_ORGAN_RS_ARCHIVE")))
+    """Whether the Rust organ is wired into the consumer.
+
+    On by default when the organ binary exists: the Rust archive is the
+    only retrieval path, so a process without it answers nothing from
+    documents. REBAR_ORGAN_RS=0 (false/no/off) opts out explicitly and
+    wins over an archive path; 1 (true/yes/on) forces it on. Naming
+    REBAR_ORGAN_RS_ARCHIVE still opts in when the binary is elsewhere and
+    the switch is unset.
+    """
+    switch = (os.environ.get("REBAR_ORGAN_RS") or "").strip().lower()
+    if switch in ("0", "false", "no", "off"):
+        return False
+    if switch in ("1", "true", "yes", "on"):
+        return True
+    if os.environ.get("REBAR_ORGAN_RS_ARCHIVE"):
+        return True
+    return find_binary() is not None
 
 
 class VirtualDoc:
@@ -453,6 +469,8 @@ class RustOrgan:
 
     @classmethod
     def from_env(cls):
+        if not enabled():
+            return None
         b = find_binary()
         if not b:
             return None

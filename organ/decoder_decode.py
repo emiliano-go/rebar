@@ -303,6 +303,18 @@ _SERVE_STATS = {}
 _SERVE_PROBE = None
 
 
+def _serve_batch_enabled():
+    """Whether decode_many may use the unified multi-row Rust stream.
+
+    On by default: the stream answers the same bytes as one decode per row
+    and measured 7x the rows/s, so the serialized path is the fallback, not
+    the default.  ``REBAR_SERVE_BATCH=0`` (or false/no/off) opts out; any
+    refusal inside the stream falls back to serial either way.
+    """
+    return os.environ.get("REBAR_SERVE_BATCH", "1").strip().lower() \
+        not in ("0", "false", "no", "off")
+
+
 class _NullProbe:
     def __enter__(self):
         return self
@@ -448,10 +460,10 @@ def decode_many(texts, max_new=200, constrain=None, batch=32, device=None,
               else os.environ.get("REBAR_DECODER_DEVICE", "") or "cpu")
     cpu = device in ("", "cpu", None)
     need = _rust_required_bits()
-    # The unified row stream handles the trace hand-off itself, so the flag
-    # keeps a trace arm on the Rust path; without it the old rule stands.
-    _trace_bail = _dec._ckpt_is_trace() \
-        and os.environ.get("REBAR_SERVE_BATCH", "0") != "1"
+    # The unified row stream handles the trace hand-off itself, so the
+    # default keeps a trace arm on the Rust path; an explicit opt-out
+    # restores the old rule.
+    _trace_bail = _dec._ckpt_is_trace() and not _serve_batch_enabled()
     if _trace_bail or _dec._sample_temp() > 0 or _dec._ckpt_has_index() \
             or (need and (_dec.backend() != "rust" or not cpu)):
         return [_dec.decode(t, max_new=max_new, constrain=constrain,
@@ -462,8 +474,9 @@ def decode_many(texts, max_new=200, constrain=None, batch=32, device=None,
         # therefore the same bytes _dec.decode() serves and the fast regime for
         # this checkpoint (the torch chunk path measured 0.06x it), so the
         # batch machinery is only for the torch fallback - unless the unified
-        # row stream is switched on, which batches the same rows in Rust.
-        if os.environ.get("REBAR_SERVE_BATCH", "0") == "1":
+        # row stream is enabled (the default), which batches the same rows in
+        # Rust.
+        if _serve_batch_enabled():
             served = _serve_many(texts, max_new, constrain, templates)
             if served is not None:
                 return served
@@ -639,4 +652,3 @@ def warm():
         sys.stderr.write("rebar decoder warm failed: %s\n" % e)
         return None
     return round((time.time() - t0) * 1000.0, 1)
-

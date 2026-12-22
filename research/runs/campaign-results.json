@@ -1,0 +1,171 @@
+{
+ "arms": {
+  "dense": [
+   {
+    "seed": 0,
+    "bpb": 3.5184,
+    "bpb2": null
+   },
+   {
+    "seed": 1,
+    "bpb": 3.5178,
+    "bpb2": null
+   },
+   {
+    "seed": 2,
+    "bpb": 3.556,
+    "bpb2": null
+   },
+   {
+    "seed": 3,
+    "bpb": 3.4797,
+    "bpb2": null
+   },
+   {
+    "seed": 4,
+    "bpb": 3.5943,
+    "bpb2": null
+   }
+  ],
+  "loop": [
+   {
+    "seed": 0,
+    "bpb": 3.5559,
+    "bpb2": null
+   },
+   {
+    "seed": 1,
+    "bpb": 3.5254,
+    "bpb2": null
+   },
+   {
+    "seed": 2,
+    "bpb": 3.5102,
+    "bpb2": null
+   },
+   {
+    "seed": 3,
+    "bpb": 3.4444,
+    "bpb2": null
+   },
+   {
+    "seed": 4,
+    "bpb": 3.5367,
+    "bpb2": null
+   }
+  ],
+  "ternary": [
+   {
+    "seed": 0,
+    "bpb": 3.8831,
+    "bpb2": null
+   },
+   {
+    "seed": 1,
+    "bpb": 3.8407,
+    "bpb2": null
+   },
+   {
+    "seed": 2,
+    "bpb": 3.7403,
+    "bpb2": null
+   },
+   {
+    "seed": 3,
+    "bpb": 3.7297,
+    "bpb2": null
+   },
+   {
+    "seed": 4,
+    "bpb": 3.7506,
+    "bpb2": null
+   }
+  ],
+  "ternary+loop": [
+   {
+    "seed": 0,
+    "bpb": 3.8097,
+    "bpb2": null
+   },
+   {
+    "seed": 1,
+    "bpb": 3.7952,
+    "bpb2": null
+   },
+   {
+    "seed": 2,
+    "bpb": 3.7218,
+    "bpb2": null
+   },
+   {
+    "seed": 3,
+    "bpb": 3.6924,
+    "bpb2": null
+   },
+   {
+    "seed": 4,
+    "bpb": 3.8068,
+    "bpb2": null
+   }
+  ],
+  "mtp": [
+   {
+    "seed": 0,
+    "bpb": 3.4562,
+    "bpb2": 4.3665
+   },
+   {
+    "seed": 1,
+    "bpb": 3.4681,
+    "bpb2": 4.4473
+   },
+   {
+    "seed": 2,
+    "bpb": 3.459,
+    "bpb2": 4.3944
+   },
+   {
+    "seed": 3,
+    "bpb": 3.4095,
+    "bpb2": 4.4164
+   },
+   {
+    "seed": 4,
+    "bpb": 3.4618,
+    "bpb2": 4.4342
+   }
+  ]
+ },
+ "summary": {
+  "dense": {
+   "mean": 3.5332,
+   "spread": 0.1146,
+   "delta_vs_dense": 0.0,
+   "verdict": "UNRESOLVED"
+  },
+  "loop": {
+   "mean": 3.5145,
+   "spread": 0.1115,
+   "delta_vs_dense": -0.0187,
+   "verdict": "UNRESOLVED"
+  },
+  "ternary": {
+   "mean": 3.7889,
+   "spread": 0.1534,
+   "delta_vs_dense": 0.2556,
+   "verdict": "KILL"
+  },
+  "ternary+loop": {
+   "mean": 3.7652,
+   "spread": 0.1173,
+   "delta_vs_dense": 0.2319,
+   "verdict": "KILL"
+  },
+  "mtp": {
+   "mean": 3.4509,
+   "spread": 0.0586,
+   "delta_vs_dense": -0.0823,
+   "verdict": "KEEP"
+  }
+ }
+}

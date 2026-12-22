@@ -198,7 +198,7 @@ def fresh(ckpt):
 
 | Variable | Effect |
 |---|---|
-| `REBAR_ORGAN_RS` | `1`/`true`/`yes` enables the Rust organ for serving retrieval (setting `REBAR_ORGAN_RS_ARCHIVE` alone also enables it). |
+| `REBAR_ORGAN_RS` | On by default when the `rebar-organ` binary exists; `0`/`false`/`no` opts out (ingest then refuses: there is no Python index) and `1`/`true`/`yes` forces it on. Setting `REBAR_ORGAN_RS_ARCHIVE` alone also enables it while the switch is unset. |
 | `REBAR_ORGAN_RS_BIN` | Path to the `rebar-organ` binary; default is the repo build output. |
 | `REBAR_ORGAN_RS_ARCHIVE` | Archive root; default `~/.local/share/rebar/organ`. Setting it enables the organ even without `REBAR_ORGAN_RS`. |
 | `REBAR_DECODER_RS_LIB` | Path to `librebar_decoder.so`. |

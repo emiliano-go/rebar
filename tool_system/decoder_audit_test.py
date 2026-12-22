@@ -310,6 +310,40 @@ def test_decode_many_falls_back_for_index_ckpt():
         reset_decoder()
 
 
+def test_decode_many_serve_batch_default_and_opt_out():
+    """Multi-row serving is the default; 0 opts out; a refusal still falls back."""
+    from organ import decoder_decode as DD
+    restore = env(REBAR_SERVE_BATCH=None, REBAR_DECODER_DEVICE="cpu")
+    saved = (DD._dec._ckpt_is_trace, DD._dec._sample_temp,
+             DD._dec._ckpt_has_index, DD._rust_required_bits,
+             DD._serve_many, DD._dec.backend, DD._dec.decode)
+    calls = []
+    DD._dec._ckpt_is_trace = lambda: False
+    DD._dec._sample_temp = lambda: 0.0
+    DD._dec._ckpt_has_index = lambda: False
+    DD._rust_required_bits = lambda: 0
+    DD._dec.backend = lambda: "rust"
+    DD._serve_many = lambda texts, max_new, constrain, templates: (
+        calls.append(list(texts)) or ["serve:" + t for t in texts])
+    DD._dec.decode = lambda t, **kw: "serial:" + t
+    try:
+        assert DD.decode_many(["a", "b"], max_new=1) == ["serve:a", "serve:b"]
+        assert calls == [["a", "b"]], calls
+        os.environ["REBAR_SERVE_BATCH"] = "0"
+        assert DD.decode_many(["a", "b"], max_new=1) == [
+            "serial:a", "serial:b"]
+        assert calls == [["a", "b"]], calls
+        os.environ.pop("REBAR_SERVE_BATCH", None)
+        DD._serve_many = lambda *a, **kw: None
+        assert DD.decode_many(["a"], max_new=1) == ["serial:a"]
+    finally:
+        (DD._dec._ckpt_is_trace, DD._dec._sample_temp,
+         DD._dec._ckpt_has_index, DD._rust_required_bits,
+         DD._serve_many, DD._dec.backend, DD._dec.decode) = saved
+        restore()
+        reset_decoder()
+
+
 def test_backend_retries_after_checkpoint_change():
     """A Rust refusal is cached per checkpoint identity, not for the process."""
     from organ import decoder_rs
@@ -1005,6 +1039,8 @@ GATES = [
     ("sample_decode lets EOT terminate", test_sample_decode_allows_eot),
     ("decode_many falls back for an index checkpoint",
      test_decode_many_falls_back_for_index_ckpt),
+    ("decode_many serves rows by default and 0 opts out",
+     test_decode_many_serve_batch_default_and_opt_out),
     ("a Rust refusal is per checkpoint identity",
      test_backend_retries_after_checkpoint_change),
     ("index checkpoint metadata is detected", test_ckpt_has_index_metadata),

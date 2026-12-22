@@ -27,10 +27,41 @@ def gate(name, cond, detail=""):
         fails += 1
 
 
+# The Rust organ is the only retrieval path, so it is wired by default when
+# the binary exists; the switch is an explicit opt-out, not an opt-in.
+_saved = {k: os.environ.get(k) for k in
+          ("REBAR_ORGAN_RS", "REBAR_ORGAN_RS_BIN", "REBAR_ORGAN_RS_ARCHIVE")}
+try:
+    for _k in _saved:
+        os.environ.pop(_k, None)
+    os.environ["REBAR_ORGAN_RS_BIN"] = sys.executable
+    gate("an existing binary wires the organ by default", RO.enabled())
+    gate("from_env builds the organ by default",
+         RO.RustOrgan.from_env() is not None)
+    os.environ["REBAR_ORGAN_RS"] = "0"
+    gate("0 opts out even with a binary", not RO.enabled())
+    gate("from_env honours the opt-out", RO.RustOrgan.from_env() is None)
+    os.environ.pop("REBAR_ORGAN_RS")
+    os.environ["REBAR_ORGAN_RS_BIN"] = os.path.join(
+        tempfile.gettempdir(), "no-such-rebar-organ")
+    gate("no binary and no archive stays off", not RO.enabled())
+    os.environ["REBAR_ORGAN_RS_ARCHIVE"] = os.path.join(
+        tempfile.gettempdir(), "organ")
+    gate("naming the archive opts in", RO.enabled())
+    os.environ["REBAR_ORGAN_RS"] = "0"
+    gate("an explicit 0 still opts out", not RO.enabled())
+finally:
+    for _k, _v in _saved.items():
+        if _v is None:
+            os.environ.pop(_k, None)
+        else:
+            os.environ[_k] = _v
+
+
 binary = RO.find_binary()
 if not binary:
     print("SKIP search_batch daemon gate (no rebar-organ binary)")
-    sys.exit(0)
+    sys.exit(1 if fails else 0)
 
 # Relative time in a query anchors on the question's day, never the clock.
 _prev = os.environ.get("REBAR_BASE_DATE")

@@ -1,6 +1,6 @@
 # Organ retrieval
 
-The organ is the retrieval system over Layer 1 (`organ-rs`). Its job is narrow: given a query, return ranked heading sections with provenance, without loading the archive into anyone's context. Serving retrieval is Rust-only; there is no Python fallback index, and a missing or failed organ means abstention, not a quieter search.
+The organ is the retrieval system over Layer 1 (`organ-rs`). Its job is narrow: given a query, return ranked heading sections with provenance, without loading the archive into anyone's context. Serving retrieval is Rust-only; there is no Python fallback index, and a missing or failed organ means abstention, not a quieter search. The Rust organ is wired in by default when its binary exists; `REBAR_ORGAN_RS=0` opts out (document ingest then refuses, having no Python index) and `REBAR_ORGAN_RS_ARCHIVE` names the archive.
 
 ## Archive format
 

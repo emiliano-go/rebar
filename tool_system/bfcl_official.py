@@ -91,14 +91,6 @@ import ptr_memory as PM  # noqa: E402
 
 MODEL_NAME = "rebar"
 
-#: The frozen abstention/veto organ, when this checkout has it.  Opt-in:
-#: the organ itself is inert unless REBAR_ABSTAIN_ORGAN is set, and an
-#: import failure disables it rather than breaking the runner.
-try:
-    from organ import abstain_organ as ABSTAIN
-except ImportError:
-    ABSTAIN = None
-
 #: Hierarchical plan state for multi-turn episodes.  Opt-in
 #: (``REBAR_BFCL_PLAN_STATE=1``): the default run is the baseline adapter.
 try:
@@ -707,11 +699,9 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
     language = _language(category)
     correct = 0
     called = 0
-    vetoed = 0
     errors = {}
     rows = []
     for idx, inst in enumerate(instances):
-        veto = None
         ptrmeta = {}
         try:
             specs = _bf._instance_specs(inst["function"])
@@ -769,19 +759,6 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
             if raw_calls and PM.enabled("REBAR_BFCL_PTRMEM"):
                 raw_calls, ptrmeta = _apply_ptrmem_calls(
                     raw_calls, query, specs)
-            veto = None
-            if raw_calls and ABSTAIN is not None and ABSTAIN.tools_enabled():
-                decision = ABSTAIN.decide_tools(
-                    query, [v[0] for v in specs.values()], raw_calls)
-                ABSTAIN.debug_dump("tools", {
-                    "category": category, "id": inst.get("id"),
-                    "q": query, "calls": raw_calls,
-                    "decision": decision.trace()})
-                if decision.veto:
-                    veto = {"calls": raw_calls,
-                            "decision": decision.trace()}
-                    raw_calls = []
-                    vetoed += 1
             if raw_calls:
                 called += 1
             if _is_irrelevance(category):
@@ -818,12 +795,11 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
         rows.append({"id": inst["id"], "valid": bool(ok),
                      "error_type": error_type, "calls": calls,
                      "ptrmem": ptrmeta,
-                     "status": status, "vetoed": veto})
+                     "status": status})
     return {"category": category,
             "accuracy": correct / max(1, len(instances)),
             "correct_count": correct, "total_count": len(instances),
             "instances_with_calls": called,
-            "vetoed_calls": vetoed,
             "error_types": dict(sorted(errors.items(),
                                        key=lambda kv: -kv[1])),
             "rows": rows}

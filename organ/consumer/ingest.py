@@ -799,7 +799,8 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
         organ = RustOrgan.from_env()
     if organ is None:
         raise RuntimeError(
-            "rust organ binary not found: build organ-rs "
+            "rust organ unavailable (REBAR_ORGAN_RS is off, or no binary): "
+            "build organ-rs "
             "(cargo build --release --manifest-path organ-rs/Cargo.toml) "
             "or set REBAR_ORGAN_RS_BIN")
     blobs = []
