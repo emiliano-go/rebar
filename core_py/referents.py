@@ -29,6 +29,11 @@ import re
 
 from core_py.shared import (CREATE_VERBS, DELETE_VERBS, EDIT_VERBS,
                             QUERY_VERBS, _verb_hit)
+from core_py.session_referents import (MAX_BASH_CHARS, MAX_SEARCH_RESULTS,
+                                      MAX_SPAN_CHARS, Resolution,
+                                      SessionReferents, format_trace,
+                                      journal_path, last_resolution,
+                                      session_table, take_offer)
 
 #: A reference is expanded only inside a request. "Is it the same time in
 #: Tokyo?" mentions the same words and asks about a clock, not about the last
@@ -112,10 +117,13 @@ def from_result(result):
 
 
 def remember(ctl, result):
-    """Keep the record a turn touched as the referent for the next one."""
+    """Keep the record a turn touched and the session referents it left."""
     ref = from_result(result)
     if ref is not None:
         ctl._last_referent = ref
+    table = session_table(ctl)
+    table.observe(result)
+    table.tick()
     return ref
 
 
@@ -200,19 +208,28 @@ def _field(fields, *names):
 
 
 def expand(ctl, text):
-    """Rewrite explicit references to the last record, in place.
+    """Rewrite explicit references to the last record and session, in place.
 
     Returns ``(text, steps)``. ``steps`` is the rationale ("same time ->
-    15:00"), empty when nothing was rewritten. The function never guesses: a
-    reference with no field behind it is left untouched.
+    15:00", "#2 -> https://... [search_results[2].url]"), empty when nothing
+    was rewritten. The function never guesses: a reference with no live value
+    behind it is left untouched and its clarifying offer is stored on the
+    controller for the routing entry point (:func:`take_offer`).
     """
+    if not text:
+        return text, []
+    resolution = session_table(ctl).resolve(text)
+    try:
+        ctl._referent_resolution = resolution
+        ctl._referent_offer = resolution.offer
+    except AttributeError:
+        pass
+    text = resolution.text
+    steps = [format_trace(entry) for entry in resolution.trace]
     ref = current(ctl)
-    if not ref or not text:
-        return text, []
-    if not _verb_hit(text.lower(), _REQUEST_VERBS):
-        return text, []
+    if not ref or not _verb_hit(text.lower(), _REQUEST_VERBS):
+        return text, steps
     fields = ref.get("fields") or {}
-    steps = []
     text, step = _time_reference(text, fields)
     if step:
         steps.append(step)
