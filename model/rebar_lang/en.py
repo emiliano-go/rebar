@@ -29,6 +29,32 @@ NAME = ("name of",)
 # that name an appointment without anyone saying "when".
 DATE_AGAIN = ("when", "appointment", "meeting", "date")
 
+# A year question is a date question whatever verb carries it ("what year did
+# the Normans arrive"): the wanted value is a time, not a topic.
+YEAR = (r"\bwhat\s+year\b", r"\bwhich\s+year\b", r"\bin\s+what\s+year\b")
+
+# Counting owns "how many/often" ahead of money: "how many years did I pay"
+# asks for a number of years, not for an amount.
+COUNT = (r"^\s*how\s+many\b", r"^\s*how\s+often\b", r"\bnumber\s+of\b")
+
+# Place questions beyond a leading "where": the interrogative can hide after
+# a preposition ("in what city", "at which university").
+WHERE = (r"^\s*where\b",
+         r"\b(?:in|at|on|to|from|near)\s+what\s+"
+         r"(?:city|country|state|province|region|town|place|county|"
+         r"university|college|school|continent)\b",
+         r"\bwhat\s+(?:city|country|state|province|region|town|county)\b",
+         r"\bwhich\s+(?:city|country|state|province|region|town|county)\b")
+
+# Person questions: the shape is a name, whether or not "is/are" follows.
+PERSON = (r"^\s*who\b", r"^\s*whom\b", r"\bwhose\b")
+
+# The open interrogatives. Last: every specialised shape above owns its own
+# words first, so only a question nothing else claimed lands here - and a
+# question that nothing claimed is still a question about the document, not
+# an unknown type.
+OPEN = (r"^\s*what\b", r"^\s*which\b", r"^\s*why\b")
+
 # A noun that names a deliverable outranks a definition lookup, since "draft the
 # architecture" asks for a drawing and a whatis answer would hand back a fragment.
 DIAGRAM_NOUN = (r"\barchitect\w*\b", r"\bblueprints?\b")

@@ -595,8 +595,12 @@ def qtype(q):
     # interrogative priority: a "when" question is asking for a time, and must not be
     # rerouted by a content keyword. Measured (battery C): "When is the plumber charge?"
     # answered the price - a type mismatch. Money questions never contain "when".
-    if _has(ql, _L.DATE):
+    if _has(ql, _L.DATE) or _match(ql, getattr(_L, "YEAR", ())):
         return "date"
+    # "how many" is a count before it is an amount: a count owns its own
+    # interrogative and must not fall through to money.
+    if _match(ql, getattr(_L, "COUNT", ())):
+        return "count"
     if _has(ql, _L.MONEY):
         return "sum" if _has(ql, _L.SUM) else "money"
     if _has(ql, _L.NAME):
@@ -625,7 +629,9 @@ def qtype(q):
     # way to ask about a cupboard got a refusal. Time questions are still caught
     # above (a "when" question owns its interrogative) and a named document is
     # still a doc question, so this arm only catches what nothing else claimed.
-    if _match(ql, _L.WHATIS):
+    if _match(ql, _L.WHATIS) or _match(ql, getattr(_L, "WHERE", ())) \
+            or _match(ql, getattr(_L, "PERSON", ())) \
+            or _match(ql, getattr(_L, "OPEN", ())):
         return "whatis"
     if _search(ql, _L.DIAGRAM_LATE) or _rx(_L.DRAW).match(ql):
         return "diagram"

@@ -113,8 +113,66 @@ def test_collect():
          got[0].detail.get("date") == "2023-05-25", got[0].as_dict())
 
 
+def test_refine_arbitrate():
+    gate("a date question keeps only the date",
+         AS.refine("When did it happen?",
+                   "it happened on 2023-05-30 in Denver") == "2023-05-30",
+         AS.refine("When did it happen?", "it happened on 2023-05-30 in Denver"))
+    gate("a count question keeps only the number",
+         AS.refine("How many people?", "there were 12 people") == "12")
+    gate("a leading possessive is not part of the answer",
+         AS.refine("What are A, B and C?", "Its counties") == "counties")
+    gate("a passage is cut to its first clause",
+         len(AS.refine("What is X?", "X is a thing which does Y; it also does Z").split()) < 12)
+    date = cand("state", "2023-05-30")
+    name = cand("primary", "Denver")
+    gate("a date candidate matches a date question",
+         AS.type_score("When?", date) > AS.type_score("When?", name))
+    gate("arbitration prefers the asked type",
+         AS.arbitrate("When did it happen?", [name, date]) is date)
+    gate("a wrong-kind primary is replaced by the asked type",
+         AS.choose("When did it happen?", [name, date]) is date)
+    gate("a same-kind alternative does not displace the primary",
+         AS.choose("When did it happen?",
+                   [cand("primary", "2023-01-01"), date]) is None)
+
+
+def test_gate():
+    saved = env(REBAR_QA_GATE=None)
+    gate("the gate defaults to strict",
+         AS.gate_mode() == "strict", AS.gate_mode())
+    hi = AS.answer_confidence(1.0, 80.0)
+    lo = AS.answer_confidence(0.3, 10.0)
+    gate("full support over a strong sentence is confident",
+         hi > lo and hi >= AS.GATE_THRESHOLDS["strict"], (hi, lo))
+    q = "How many people came?"
+    gate("a weak support is rejected by the strict gate",
+         AS.gate(q, "5", support=0.3, top_score=10.0)[0] is False)
+    gate("a strong typed count is accepted by the strict gate",
+         AS.gate(q, "5", support=1.0, top_score=80.0)[0] is True)
+    gate("a negated question is rejected by the strict gate",
+         AS.gate("How many people did not come?", "5", support=1.0,
+                 top_score=80.0)[0] is False)
+    gate("a non-typed qtype is rejected by the strict gate",
+         AS.gate("Who came?", "Alice", support=1.0, top_score=80.0)[0] is False)
+    gate("an empty value is never allowed",
+         AS.gate(q, "", support=1.0, top_score=80.0)[0] is False)
+    gate("support alone cannot pass (the sentence score gates it)",
+         AS.gate(q, "5", support=1.0, top_score=0.0)[0] is False)
+    os.environ["REBAR_QA_GATE"] = "off"
+    gate("off keeps the answer", AS.gate("q?", "x", support=0.0)[0] is True)
+    os.environ["REBAR_QA_GATE"] = "shadow"
+    gate("shadow keeps the answer",
+         AS.gate("q?", "x", support=0.0)[0] is True and AS.gate_mode() == "shadow")
+    os.environ["REBAR_QA_GATE"] = "nonsense"
+    gate("an unknown gate mode falls back to strict",
+         AS.gate_mode() == "strict")
+    restore(saved)
+
+
 def main():
-    for fn in (test_mode, test_kinds, test_weak, test_choose, test_collect):
+    for fn in (test_mode, test_kinds, test_weak, test_choose, test_collect,
+               test_refine_arbitrate, test_gate):
         fn()
     print("\n%s" % ("ok" if not fails else "%d failed" % fails))
     return 1 if fails else 0

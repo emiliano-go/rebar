@@ -294,6 +294,8 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_PREFIX_CACHE_DISK_BYTES` | `1073741824` | `organ/decoder.py` | Disk byte cap for persisted prefix snapshots; default 1073741824 (1 GiB). |
 | `REBAR_PREF_DEBUG` | `-` | `organ/consumer/consumer_preference.py` | File path that receives one JSON line of preference pipeline detail per turn; unset disables. |
 | `REBAR_PROCESS_EXPLAIN` | `1` | `organ/consumer/consumer_extract.py` | 0 turns off the consumer's process route (a walk-through plus diagram for 'how does X work'); unset leaves it on. |
+| `REBAR_PROSE_READER` | `-` | `organ/consumer/prose_reader.py` | `0` disables the typed prose sentence reader that runs after a prose specialist abstains; unset keeps it on. |
+| `REBAR_PROSE_TAU` | `-` | `organ/consumer/prose_reader.py` | Coverage support the prose reader requires before it answers (0-1, default 0.7, measured on a dev split disjoint from the reported benchmark slices). A paired-measurement switch only: do not tune it on a reported slice. |
 | `REBAR_PROVENANCE` | `-` | `tool_system/bfcl_run.py` | 1 tags a ToolCtl result with a `provenance` map naming the stage that decided the route, action, fields and gate, and attaches the provenance record to an answer; unset leaves results unchanged, and the tag never changes the answer. |
 | `REBAR_PROXY_TOKEN` | `-` | `tool_system/api_core.py` | Shared secret the dashboard proxy presents to assert a browser user's identity (X-Rebar-User). Unset means only Authorization headers identify a caller, and the assertion is read only from a peer in REBAR_TRUSTED_PROXIES. |
 | `REBAR_PTRMEM` | `-` | `tool_system/ptr_memory.py` | 1 enables the opt-in pointer-copy memory prior in the LME/BFCL harnesses; unset keeps it off. The measured LME/BFCL wiring did not transfer (see research/wire-memory/REPORT.md). |
@@ -304,6 +306,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_PTRMEM_MIN_LEN` | `-` | `tool_system/ptr_memory.py` | Shortest accepted suffix match for the pointer-copy guard; default 8 bytes. |
 | `REBAR_PTRMEM_MIN_SHARE` | `-` | `tool_system/ptr_memory.py` | Top continuation vote-share threshold for the pointer-copy guard; default 0.5. |
 | `REBAR_PTRMEM_MIN_VOTES` | `-` | `tool_system/ptr_memory.py` | Minimum votes behind the top continuation for the pointer-copy guard; default 2. |
+| `REBAR_QA_GATE` | `-` | `organ/consumer/answer_select.py` | No-answer calibration for the extractive QA view: `off` keeps every arbitrated span, `shadow` records the confidence without acting, `balanced` (P-none ~95), `calibrated` (P-none ~98) and `strict` (default: only typed, non-negated name/count answers) answer only above a confidence fitted on a SQuAD dev split disjoint from the reported slice. |
 | `REBAR_RATE_BURST` | `60` | `tool_system/api_core.py` | Burst allowance for the rate limiter. |
 | `REBAR_RATE_PER_MIN` | `240` | `tool_system/api_core.py` | Sustained requests per minute per key. |
 | `REBAR_REASON` | `-` | `tools/learn_cmd_reason.py` | 1 lets a trace-trained decoder arm reason over the whole turn before splitting (tools/learn_cmd.py _reason_split/_reason_single): compound tails split into canonical parts, same-tool tails stay whole for the plan layer, singles intercept only when unrouted or negation-cued, echo-guarded. Needs REBAR_CONSTRAIN=0 and a trace arm (research/THINK.md). |
@@ -456,4 +459,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-447 variables.
+450 variables.
