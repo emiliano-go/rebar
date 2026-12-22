@@ -56,7 +56,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `space_denied` | `rebar_mcp_server/engine_tool_ctl.py:617` | 1 | The caller's space, role or record ACL does not allow the requested read or write, so it was refused. |
 | `stale_epoch` | `rebar_mcp_server/org_sync.py:419` | 1 | The write carried an older tenant or sync epoch than the current one, so it was refused instead of regressing state. |
 | `stale_value` | `core_py/call_gate.py:165` | 1 | An argument value came from superseded evidence, so it is withheld until refreshed. |
-| `stub` | `tool_system/daily100_bench.py:328` | 1 | Synthetic abstention used only by the Daily-100 harness self-test. |
+| `stub` | `tool_system/daily100_bench.py:343` | 1 | Synthetic abstention used only by the Daily-100 harness self-test. |
 | `teach_refused` | `tools/learn_cmd_basics.py:445` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
 | `tool_ambiguous` | `core_py/handle_exec_parts/route.py:524` | 2 | More than one tool claims the request and none wins. |
 | `unsupported` | `core_py/handle_core.py:105` | 19 | The request asks for something the tool set has no tool for. |

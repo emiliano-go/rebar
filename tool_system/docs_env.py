@@ -20,6 +20,10 @@ ENV_MEANING = {
     "REBAR_API_PORT": "Port the API binds.",
     "REBAR_AUTO_WEB": "Starting value of the web on miss setting for a new "
                       "workspace.",
+    "REBAR_WEB_PAGE_FETCH": "1/0 forces reading result pages on or off; unset "
+                            "reads them only when the search call is live "
+                            "(a test or offline replay that fakes the search "
+                            "never reaches the network through a page).",
     "REBAR_BACKUP_DIR": "Where `rebar backup` writes its timestamped copy.",
     "REBAR_CANVAS_MAX_REPLY": "Largest Canvas HTTP reply read, in bytes; a "
                              "longer one is refused instead of buffered.",
