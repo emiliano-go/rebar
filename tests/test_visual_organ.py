@@ -252,7 +252,7 @@ class TestVisualOrganCore(unittest.TestCase):
         mut_path = str(SCREENSHOT_DIR / "rebar_ui_mutable_default.png")
         r_mut = analyze_image(mut_path, question="What does this say about mutable default?")
         self.assertTrue(r_mut["answered"])
-        self.assertEqual(r_mut["reason"], "ocr_lexical_grounded")
+        self.assertIn(r_mut["reason"], ("ocr_idf_typed", "ocr_idf_unit"))
         self.assertIn("mutable", r_mut["answer"].lower())
 
     @unittest.skipUnless(

@@ -423,12 +423,20 @@ def response_status(resp):
 
 
 def abstained(resp):
-    """Whether the turn declined to answer (a confirmation gate is not one)."""
+    """Whether the turn declined to answer (a confirmation gate is not one).
+
+    ``ask`` is a clarification request, not an answer: the turn handed the
+    problem back to the person, so it counts as an abstention and its
+    recovery offer is what the refusal contract is checked against. Empty
+    visible text is an abstention whatever the status says - a ``done`` with
+    nothing in it answered nothing.
+    """
     status = response_status(resp)
-    if status == "abstain":
+    if status == "pending_confirm":
+        return False
+    if status in ("abstain", "ask"):
         return True
-    text = visible_text(resp)
-    return status not in ("done", "smalltalk", "pending_confirm") and not text
+    return not visible_text(resp)
 
 
 def recovery_text(resp):
