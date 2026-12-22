@@ -10,5 +10,9 @@
    "url": "https://pip.pypa.io/en/stable/user_guide/",
    "content": "A virtual environment keeps a project's dependencies separate from the system Python."
   }
- ]
+ ],
+ "pages": {
+  "https://docs.python.org/3/library/venv.html": "<html><head><title>venv - Creation of virtual environments</title></head><body><nav><a href=\"/3/\">Python 3 documentation</a></nav><header>Python documentation header</header><main><h1>venv - Creation of virtual environments</h1><p>python3 -m venv .venv creates a virtual environment; activate it with source .venv/bin/activate (Windows: .venv\\Scripts\\activate).</p><pre>python3 -m venv .venv</pre></main><footer>Python documentation footer</footer><script>window.search = 1;</script></body></html>",
+  "https://pip.pypa.io/en/stable/user_guide/": "<html><head><title>User Guide - pip documentation</title></head><body><nav><a href=\"/\">pip</a></nav><main><h1>User Guide</h1><p>A virtual environment keeps a project's dependencies separate from the system Python.</p></main><footer>pip footer</footer></body></html>"
+ }
 }

@@ -309,11 +309,26 @@ def replay_web(fixture, offline=True):
                 "offline replay: no cached web fixture for this case")
 
     old = web_fetch._fetch
+    old_page = getattr(web_fetch, "_fetch_page", None)
+    old_page_env = os.environ.get("REBAR_WEB_PAGE_FETCH")
     web_fetch._fetch = _fetch
+    pages = (fixture or {}).get("pages") or {}
+    if pages:
+        # A fixture may carry the result pages themselves (URL -> HTML); the
+        # page path then runs offline too, instead of being skipped because
+        # the search call is a fixture.
+        web_fetch._fetch_page = lambda url: pages.get(url, "")
+        os.environ["REBAR_WEB_PAGE_FETCH"] = "1"
     try:
         yield
     finally:
         web_fetch._fetch = old
+        if old_page is not None:
+            web_fetch._fetch_page = old_page
+        if old_page_env is None:
+            os.environ.pop("REBAR_WEB_PAGE_FETCH", None)
+        else:
+            os.environ["REBAR_WEB_PAGE_FETCH"] = old_page_env
 
 
 # ---------------------------------------------------------------------------
