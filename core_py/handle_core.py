@@ -74,6 +74,35 @@ def _store_could_hold(text, tools):
     return False
 
 
+#: Text that is talking to the shell or the filesystem, not to a declared
+#: record tool. Broad on purpose: a false positive only keeps today's order
+#: (the bash lane still runs and decides), while a false negative would let a
+#: shortlist steal a turn the safe-bash lane should have refused or planned.
+_SHELL_META = re.compile(r"[|><;&`]|\$\(|\$\{|\|\|")
+_SHELL_PATH = re.compile(r"(?:^|\s)[~.]{0,2}/[\w.@+-]+|(?:^|\s)\.\.?(?:/|\s|$)|\\")
+_SHELL_LEAD = re.compile(
+    r"^\s*(?:please\s+)?(?:sudo\s+)?(?:run\s+)?(?:the\s+)?"
+    r"(?:ls|cat|grep|rg|find|git|cd|pwd|chmod|chown|mkdir|rmdir|rm|mv|cp|"
+    r"touch|head|tail|wc|sed|awk|bash|sh|zsh|fish|python3?|pip3?|npm|pnpm|"
+    r"yarn|cargo|make|docker|kubectl|curl|wget|ssh|scp|tar|zip|unzip|du|df|"
+    r"ps|kill|exec|execute)\b", re.I)
+_SHELL_WORDS = re.compile(
+    r"\b(?:file|files|folder|folders|directory|directories|dir|workspace|"
+    r"repo|repository|disk|path|bash|shell|terminal|command|commands|script|"
+    r"scripts|git|grep|find|ls|cat|head|tail|wc|chmod|mkdir|rm|mv|cp|"
+    r"delete|remove|wipe|erase|overwrite|truncate|rename|move|copy|lines?|"
+    r"bytes?|stdout|stderr|exit\s+code|process|pid|port)\b", re.I)
+
+
+def _shell_shaped(text):
+    """Whether a turn addresses the shell/filesystem rather than a tool."""
+    text = text or ""
+    if _SHELL_META.search(text) or _SHELL_PATH.search(text) \
+            or _SHELL_LEAD.match(text):
+        return True
+    return bool(_SHELL_WORDS.search(text))
+
+
 _NEGATION_BASE_VERBS = frozenset(
     set(CREATE_VERBS) | set(EDIT_VERBS) | set(DELETE_VERBS) | set(QUERY_VERBS)
     | {"register", "jot down", "note down", "tick",
@@ -192,6 +221,38 @@ class HandleCoreMixin:
                 return False
             seen += 1
         return seen >= 1
+
+    def _declared_shortlist_leader(self, text):
+        """The declared tool that clearly wins this turn's shortlist, or None.
+
+        Only a non-tied top candidate counts: an ambiguous shortlist is a
+        reason to ask, not a reason to prefer a tool over the bash/referent
+        lane. The score is the shared-vocabulary count from
+        :func:`core_py.schema_surface.bounded_shortlist`, so a turn that
+        merely contains a common word shared by many tools does not lead.
+        """
+        tools = list((getattr(self, "tools", None) or {}).values())
+        if not tools or not text:
+            return None
+        try:
+            from core_py.schema_surface import bounded_shortlist
+            short = bounded_shortlist(text, tools, k=2, expand_to=4)
+        except Exception:
+            return None
+        if short.get("decision") != "ok":
+            return None
+        candidates = short.get("candidates") or []
+        if not candidates:
+            return None
+        scores = short.get("scores") or {}
+        best = candidates[0]
+        top = scores.get(best, 0)
+        if top < 1:
+            return None
+        if any(score >= top for name, score in scores.items()
+               if name != best):
+            return None
+        return best
 
     def _handle_parts(self, clauses, files=None, on_event=None):
         """Several requests in one turn, each answered and checked on its own.
@@ -947,11 +1008,20 @@ class HandleCoreMixin:
                     self._ref_steps = []
             if _ref_offer:
                 self._ref_steps = []  # the question carries the rationale
-                return {"status": "ask", "tool": "referents",
-                        "question": _ref_offer,
-                        "note": "Reply with #n if I listed one, or name "
-                                "what you mean.",
-                        "resolved": list(_ref_steps)}
+                # A declared tool that clearly wins the shortlist owns the
+                # turn, and the reference ask must not pre-empt it: "find the
+                # document budget" is a request about a document even when a
+                # stale "#n" is still in the session table. Shell-shaped text
+                # keeps the ask (and the safe-bash lane) first.
+                if not _shell_shaped(text) \
+                        and self._declared_shortlist_leader(text):
+                    _ref_offer = None
+                else:
+                    return {"status": "ask", "tool": "referents",
+                            "question": _ref_offer,
+                            "note": "Reply with #n if I listed one, or name "
+                                    "what you mean.",
+                            "resolved": list(_ref_steps)}
 
         # 1a1. a web offer waits for the person's answer: "yes" searches the
         #    question that was offered, "no" drops it, "maybe" keeps it. Any
@@ -1033,7 +1103,14 @@ class HandleCoreMixin:
             r"[/\\.]|\b(?:file|files|dir|directory|folder|workspace|repo|git|disk|bytes|lines|grep|find|ls|cat|head|tail|wc|pwd|chmod|mkdir|rm|mv|cp|bash|shell)\b",
             low,
         ))
-        if _has_fs_cue or not _store_could_hold(text, self.tools):
+        # A declared tool that clearly wins the shortlist takes a non-shell
+        # turn before the safe-bash lane. Shell-shaped text (paths, pipes,
+        # file words, shell verbs) is never taken: there the bash lane is
+        # the one that can refuse or plan safely, and it must keep the turn.
+        _tool_leads = (not _shell_shaped(text)
+                       and self._declared_shortlist_leader(text))
+        if (_has_fs_cue or not _store_could_hold(text, self.tools)) \
+                and not _tool_leads:
             r = self._safe_bash_turn(text, low)
             if r is not None:
                 return r
