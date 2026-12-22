@@ -15,6 +15,7 @@ struct Prepared {
     learned_q: Option<[f32; learned::LDIM]>,
     shard_ids: Vec<usize>,
     mask: Option<ScopeMask>,
+    tuning: Tuning,
 }
 
 /// Vocabulary lookups for one batch: a term string is resolved once.
@@ -52,6 +53,33 @@ impl LexStats {
             if let Some(&c) = self.df.get(&t) { df.insert(t, c); }
         }
         LexStats { n: self.n, avg_body: self.avg_body, avg_head: self.avg_head, df }
+    }
+
+    /// Combine per-shard statistics into one corpus-wide view, restricted to
+    /// `terms`.  Section counts add, document frequencies add (a section lives
+    /// in exactly one shard), and the length averages are the section-weighted
+    /// mean of the shard averages.  This is exactly what `lex_stats` computes
+    /// in one walk, so a batch can reuse its cached per-shard scans under
+    /// global score fusion instead of walking the postings again.
+    fn merged<'a>(parts: impl Iterator<Item = &'a LexStats>, terms: &[u32]) -> LexStats {
+        let mut n = 0.0f64;
+        let mut body = 0.0f64;
+        let mut head = 0.0f64;
+        let mut df: FastMap<u32, usize> = FastMap::default();
+        for p in parts {
+            n += p.n;
+            body += p.avg_body as f64 * p.n;
+            head += p.avg_head as f64 * p.n;
+            for &t in terms {
+                if let Some(&c) = p.df.get(&t) { *df.entry(t).or_insert(0) += c; }
+            }
+        }
+        LexStats {
+            n,
+            avg_body: if n > 0.0 { (body / n).max(1.0) as f32 } else { 1.0 },
+            avg_head: if n > 0.0 { (head / n).max(1.0) as f32 } else { 1.0 },
+            df,
+        }
     }
 }
 
@@ -239,10 +267,15 @@ impl Archive {
         self.search_scoped(query, k, &QueryScope::default(), self.nshards)
     }
     pub fn search_query(&self, q: &Query, k: usize) -> Vec<Hit> {
-        self.search_scoped(&q.text, k, &q.scope, self.nshards)
+        self.search_query_tuned(q, k, &Tuning::from_env())
     }
     pub fn search_routed(&self, query: &str, k: usize, max_shards: usize) -> Vec<Hit> {
         self.search_scoped(query, k, &QueryScope::default(), max_shards)
+    }
+    /// `search_query` with every knob supplied by the caller: the entry point
+    /// a measurement uses so an A/B differs in exactly one field.
+    pub(crate) fn search_query_tuned(&self, q: &Query, k: usize, tune: &Tuning) -> Vec<Hit> {
+        self.search_scoped_tuned(&q.text, k, &q.scope, self.nshards, *tune)
     }
 
     /// Per-shard search with the shard's lexical statistics supplied by the
@@ -253,15 +286,16 @@ impl Archive {
                     dates: &[u32], sparse: &[(usize, u32)],
                     learned_q: &Option<[f32; learned::LDIM]>,
                     mask: Option<&ScopeMask>,
-                    lex: &LexStats, lex_alt: Option<&LexStats>) -> ShardSearchOut {
+                    lex: &LexStats, lex_alt: Option<&LexStats>,
+                    tune: &Tuning) -> ShardSearchOut {
         let sh = &self.shards[si];
         let mut out = ShardSearchOut { si, adds: Vec::new(), trigram: Vec::new(),
-            lexical_any: false, learned_any: false };
+            bm25: Vec::new(), lexical_any: false, learned_any: false };
         if sh.tiles.is_empty() && sh.segs.is_empty() && sh.sections.is_empty() { return out; }
         // Calibrated on the disjoint 101-question set: 1000 ties 10000
         // exactly and 100 loses ~0.02 R@5, so 1000 is the saturation knee
         // without the prototype's extreme weight.
-        const W_SECTION: f64 = 1000.0;
+        let w_section = tune.w_section;
         macro_rules! matches {
             ($sec:expr) => {
                 sh.live(sh.sections[$sec].doc)
@@ -280,26 +314,58 @@ impl Archive {
         // document's sections (one RRF entry per document, not one per
         // matching section, so a doc cannot accumulate fusion mass by having
         // many mediocre sections).
-        // Shard-local statistics keep the lexical channel consistent with
-        // every other channel's shard-local idf; the section score itself is
-        // what changed, not the archive's sharding model.
-        let bm = section_bm25_rank(sh, expanded, 10000, lex, &self.vocab, &mut scr);
+        // `lex` is per-shard under rank fusion and corpus-wide over the routed
+        // shards under global score fusion (see `global_lex`); the section
+        // score itself is what changed, not the archive's sharding model.
+        let bm = section_bm25_rank(sh, expanded, 10000, lex, &self.vocab, &mut scr, tune);
         // Per-query expansion fallback: rank the same sections with the
         // unpruned surface+stem expansion and fuse both document rankings
         // with reciprocal rank fusion, so a query that only one expansion
         // mode retrieves still reaches the section channel.
         let bm_alt = expanded_alt.map(|alt| match lex_alt {
-            Some(l) => section_bm25_rank(sh, alt, 10000, l, &self.vocab, &mut scr),
+            Some(l) => section_bm25_rank(sh, alt, 10000, l, &self.vocab, &mut scr, tune),
             None => {
                 let l = self.lex_stats(&[si], alt);
-                section_bm25_rank(sh, alt, 10000, &l, &self.vocab, &mut scr)
+                section_bm25_rank(sh, alt, 10000, &l, &self.vocab, &mut scr, tune)
             }
         }).unwrap_or_default();
         if !bm.is_empty() || !bm_alt.is_empty() {
-            if bm_alt.is_empty() {
+            if tune.global_fusion {
+                // Global score fusion: keep each document's best section
+                // score per expansion mode and fuse the scores additively.
+                // The BM25 statistics are corpus-wide (see `global_lex`), so
+                // these scores are comparable across shards - which is what
+                // per-shard RRF deltas threw away.
+                let ndoc = sh.docs.len();
+                let mut best = vec![f64::NEG_INFINITY; ndoc];
+                let mut sec_of = vec![0usize; ndoc];
+                for &(sec, s) in &bm {
+                    let sec = sec as usize;
+                    if !matches!(sec) { continue; }
+                    let doc = sh.sections[sec].doc;
+                    if doc >= ndoc { continue; }
+                    if s > best[doc] { best[doc] = s; sec_of[doc] = sec; }
+                }
+                let mut best_alt = vec![f64::NEG_INFINITY; ndoc];
+                for &(sec, s) in &bm_alt {
+                    let sec = sec as usize;
+                    if !matches!(sec) { continue; }
+                    let doc = sh.sections[sec].doc;
+                    if doc >= ndoc { continue; }
+                    if s > best_alt[doc] { best_alt[doc] = s; if best[doc] == f64::NEG_INFINITY { sec_of[doc] = sec; } }
+                }
+                for doc in 0..ndoc {
+                    if best[doc] == f64::NEG_INFINITY && best_alt[doc] == f64::NEG_INFINITY { continue; }
+                    let mut s = 0.0;
+                    if best[doc] != f64::NEG_INFINITY { s += best[doc]; }
+                    if best_alt[doc] != f64::NEG_INFINITY { s += tune.fuse_w0 * best_alt[doc]; }
+                    out.lexical_any = true;
+                    out.bm25.push((((si as u64) << 32) | sec_of[doc] as u64, s));
+                }
+            } else if bm_alt.is_empty() {
                 let mut seen_doc = vec![false; sh.docs.len()];
                 let mut doc_rank = 0usize;
-                for sec in bm {
+                for (sec, _) in bm {
                     let sec = sec as usize;
                     if !matches!(sec) { continue; }
                     let doc = sh.sections[sec].doc;
@@ -310,7 +376,7 @@ impl Archive {
                     // weight it above the auxiliary channels inside the same RRF
                     // fusion instead of replacing the fusion.
                     out.adds.push((((si as u64) << 32) | (sec as u64),
-                        W_SECTION / (60.0 + doc_rank as f64), 1u8));
+                        w_section / (60.0 + doc_rank as f64), 1u8));
                     doc_rank += 1;
                 }
             } else {
@@ -319,7 +385,7 @@ impl Archive {
                 let mut rank0 = vec![usize::MAX; ndoc];
                 let mut sec_of = vec![0usize; ndoc];
                 let mut r = 0usize;
-                for &sec in &bm {
+                for &(sec, _) in &bm {
                     let sec = sec as usize;
                     if !matches!(sec) { continue; }
                     let doc = sh.sections[sec].doc;
@@ -327,7 +393,7 @@ impl Archive {
                     rank3[doc] = r; sec_of[doc] = sec; r += 1;
                 }
                 let mut r = 0usize;
-                for &sec in &bm_alt {
+                for &(sec, _) in &bm_alt {
                     let sec = sec as usize;
                     if !matches!(sec) { continue; }
                     let doc = sh.sections[sec].doc;
@@ -336,7 +402,7 @@ impl Archive {
                     if rank3[doc] == usize::MAX { sec_of[doc] = sec; }
                     r += 1;
                 }
-                let w0 = fuse_weight0();
+                let w0 = tune.fuse_w0;
                 // Calibrated on the disjoint 101-question set: the two modes
                 // agree on at most one top-5 document only when the query is
                 // genuinely ambiguous between them; there fusion never lost
@@ -344,7 +410,7 @@ impl Archive {
                 // the pruned stem-only ranking is kept untouched.
                 let ov5 = (0..ndoc)
                     .filter(|&d| rank3[d] < 5 && rank0[d] < 5).count();
-                if ov5 > 1 && std::env::var("ORG_FUSE_GATE").map(|v| v == "1").unwrap_or(false) {
+                if ov5 > 1 && tune.fuse_gate {
                     let mut keep: Vec<(usize, usize)> = (0..ndoc)
                         .filter(|&d| rank3[d] != usize::MAX)
                         .map(|d| (rank3[d], d)).collect();
@@ -352,7 +418,7 @@ impl Archive {
                     for (doc_rank, (_, doc)) in keep.into_iter().enumerate() {
                         out.lexical_any = true;
                         out.adds.push((((si as u64) << 32) | (sec_of[doc] as u64),
-                            W_SECTION / (60.0 + doc_rank as f64), 1u8));
+                            w_section / (60.0 + doc_rank as f64), 1u8));
                     }
                 } else {
                     let mut fused: Vec<(usize, f64)> = (0..ndoc)
@@ -368,7 +434,7 @@ impl Archive {
                     for (doc_rank, (doc, _)) in fused.iter().enumerate() {
                         out.lexical_any = true;
                         out.adds.push((((si as u64) << 32) | (sec_of[*doc] as u64),
-                            W_SECTION / (60.0 + doc_rank as f64), 1u8));
+                            w_section / (60.0 + doc_rank as f64), 1u8));
                     }
                 }
             }
@@ -419,9 +485,14 @@ impl Archive {
     }
 
     pub fn search_scoped(&self, query: &str, k: usize, scope: &QueryScope, max_shards: usize) -> Vec<Hit> {
+        self.search_scoped_tuned(query, k, scope, max_shards, Tuning::from_env())
+    }
+
+    fn search_scoped_tuned(&self, query: &str, k: usize, scope: &QueryScope,
+                           max_shards: usize, tune: Tuning) -> Vec<Hit> {
         if k == 0 || query.trim().is_empty() { return Vec::new(); }
         let mut terms = TermCache::new(&self.vocab);
-        match self.prepare_search(query, scope, max_shards, &mut terms) {
+        match self.prepare_search(query, scope, max_shards, &mut terms, tune) {
             Some(p) => self.run_prepared(&p, k, None),
             None => Vec::new(),
         }
@@ -448,6 +519,11 @@ impl Archive {
     /// working through the uniform wrapper above.
     pub fn search_batch_with(&self, queries: &[Query], ks: &[usize],
                              max_shards: &[usize]) -> Vec<Vec<Hit>> {
+        self.search_batch_with_tuned(queries, ks, max_shards, &Tuning::from_env())
+    }
+
+    pub(crate) fn search_batch_with_tuned(&self, queries: &[Query], ks: &[usize],
+                             max_shards: &[usize], tune: &Tuning) -> Vec<Vec<Hit>> {
         if queries.is_empty() { return Vec::new(); }
         let k_at = |i: usize| ks.get(i).copied().unwrap_or(10);
         let shards_at = |i: usize| max_shards.get(i).copied().unwrap_or(usize::MAX);
@@ -456,7 +532,7 @@ impl Archive {
         }
         let mut terms = TermCache::new(&self.vocab);
         let preps: Vec<Option<Prepared>> = queries.iter().enumerate()
-            .map(|(i, q)| self.prepare_search(&q.text, &q.scope, shards_at(i), &mut terms))
+            .map(|(i, q)| self.prepare_search(&q.text, &q.scope, shards_at(i), &mut terms, *tune))
             .collect();
         // Union of the resolved term ids across the batch: one postings walk
         // per (shard, term) instead of one per (query, shard, term).
@@ -489,13 +565,13 @@ impl Archive {
 
     /// Tokenize, expand, resolve ids and scope one query.
     fn prepare_search(&self, query: &str, scope: &QueryScope, max_shards: usize,
-                      terms: &mut TermCache) -> Option<Prepared> {
+                      terms: &mut TermCache, tune: Tuning) -> Option<Prepared> {
         if query.trim().is_empty() { return None; }
         let (lower_raw, case_raw) = token::tokenize_both(query);
-        let expanded: Vec<u32> = expand_terms(&lower_raw).iter()
+        let expanded: Vec<u32> = expand_terms(&lower_raw, &tune).iter()
             .filter_map(|s| terms.id(s)).collect();
-        let expanded_alt: Option<Vec<u32>> = if expand_mode() == 4 {
-            Some(expand_terms_mode(&lower_raw, 0).iter()
+        let expanded_alt: Option<Vec<u32>> = if tune.expand_mode == 4 {
+            Some(expand_terms_mode(&lower_raw, 0, tune.variants).iter()
                  .filter_map(|s| terms.id(s)).collect())
         } else { None };
         let mut seen = FastSet::default();
@@ -523,7 +599,7 @@ impl Archive {
         };
         if shard_ids.is_empty() { return None; }
         Some(Prepared { expanded, expanded_alt, case_resolved, date_ids,
-                        sparse, learned_q, shard_ids, mask })
+                        sparse, learned_q, shard_ids, mask, tuning: tune })
     }
 
     /// Shard routing over already-resolved query terms.
@@ -560,10 +636,27 @@ impl Archive {
         }
     }
 
+    /// Corpus-wide statistics over exactly the shards this query routed to.
+    /// One idf and one length norm for the whole query is what makes BM25
+    /// scores comparable across shards; per-shard statistics made them not.
+    fn global_lex(&self, shared: Option<&ShardLexCache>, shard_ids: &[usize],
+                  terms: &[u32], alt: bool) -> LexStats {
+        if let Some(c) = shared {
+            let parts: Vec<&LexStats> = shard_ids.iter()
+                .filter_map(|si| if alt { c.lex_alt.get(si) } else { c.lex.get(si) })
+                .collect();
+            if parts.len() == shard_ids.len() {
+                return LexStats::merged(parts.into_iter(), terms);
+            }
+        }
+        self.lex_stats(shard_ids, terms)
+    }
+
     fn run_prepared(&self, p: &Prepared, k: usize,
                     shared: Option<&ShardLexCache>) -> Vec<Hit> {
         if k == 0 || p.shard_ids.is_empty() { return Vec::new(); }
         let shard_ids = &p.shard_ids;
+        let tune = p.tuning;
         let expanded_ids = &p.expanded;
         let expanded_alt_ids = p.expanded_alt.as_deref();
         let case_resolved = &p.case_resolved;
@@ -571,6 +664,17 @@ impl Archive {
         let sparse = &p.sparse;
         let learned_q = &p.learned_q;
         let mask = &p.mask;
+        // Global statistics are query-wide, so they are computed once here
+        // (or merged from the batch's per-shard cache) and then reused by
+        // every shard instead of each shard weighting itself.
+        let global_lex: Option<(LexStats, Option<LexStats>)> = if tune.global_fusion {
+            Some((
+                self.global_lex(shared, shard_ids, expanded_ids, false),
+                expanded_alt_ids.map(|alt| self.global_lex(shared, shard_ids, alt, true)),
+            ))
+        } else {
+            None
+        };
         // Per-shard channel work, optionally parallel over shards with
         // scoped threads. Small archives stay serial: thread spawn
         // overhead would dominate the ~50us queries there.
@@ -594,11 +698,21 @@ impl Archive {
                     let sparse = sparse;
                     let learned_q = learned_q;
                     let mask_ref = mask.as_ref();
+                    let global_ref = global_lex.as_ref();
+                    let tune_ref = &tune;
                     handles.push(scope_h.spawn(move || {
                         g.iter().map(|&si| {
-                            let lex = self.cached_lex(shared, si, expanded, false);
-                            let lex_alt = expanded_alt.map(|alt| self.cached_lex(shared, si, alt, true));
-                            self.shard_search_lexed(si, expanded, expanded_alt, case_unique, dates, sparse, learned_q, mask_ref, &lex, lex_alt.as_ref())
+                            match global_ref {
+                                Some((lex, lex_alt)) => self.shard_search_lexed(
+                                    si, expanded, expanded_alt, case_unique, dates, sparse,
+                                    learned_q, mask_ref, lex, lex_alt.as_ref(), tune_ref),
+                                None => {
+                                    let lex = self.cached_lex(shared, si, expanded, false);
+                                    let lex_alt = expanded_alt.map(|alt| self.cached_lex(shared, si, alt, true));
+                                    self.shard_search_lexed(si, expanded, expanded_alt, case_unique, dates, sparse,
+                                                            learned_q, mask_ref, &lex, lex_alt.as_ref(), tune_ref)
+                                }
+                            }
                         }).collect::<Vec<_>>()
                     }));
                 }
@@ -612,9 +726,18 @@ impl Archive {
             outs.sort_by_key(|o| o.si);
         } else {
             for &si in shard_ids {
-                let lex = self.cached_lex(shared, si, expanded_ids, false);
-                let lex_alt = expanded_alt_ids.map(|alt| self.cached_lex(shared, si, alt, true));
-                outs.push(self.shard_search_lexed(si, expanded_ids, expanded_alt_ids, case_resolved, date_ids, sparse, learned_q, mask.as_ref(), &lex, lex_alt.as_ref()));
+                match &global_lex {
+                    Some((lex, lex_alt)) => outs.push(self.shard_search_lexed(
+                        si, expanded_ids, expanded_alt_ids, case_resolved, date_ids, sparse,
+                        learned_q, mask.as_ref(), lex, lex_alt.as_ref(), &tune)),
+                    None => {
+                        let lex = self.cached_lex(shared, si, expanded_ids, false);
+                        let lex_alt = expanded_alt_ids.map(|alt| self.cached_lex(shared, si, alt, true));
+                        outs.push(self.shard_search_lexed(si, expanded_ids, expanded_alt_ids,
+                                                          case_resolved, date_ids, sparse, learned_q,
+                                                          mask.as_ref(), &lex, lex_alt.as_ref(), &tune));
+                    }
+                }
             }
         }
         // fusion keys are packed (shard << 32 | section); channel bits:
@@ -627,6 +750,7 @@ impl Archive {
         let mut pending_trigram: Vec<(u64, usize, u32)> = Vec::new();
         let mut lexical_any = false;
         let mut learned_any = false;
+        let mut bm25: FastMap<u64, f64> = FastMap::default();
         for out in &outs {
             lexical_any |= out.lexical_any;
             learned_any |= out.learned_any;
@@ -635,7 +759,25 @@ impl Archive {
                 e.0 += delta;
                 e.1 |= bit;
             }
+            for &(key, s) in &out.bm25 {
+                let e = bm25.entry(key).or_insert(f64::NEG_INFINITY);
+                if s > *e { *e = s; }
+            }
             pending_trigram.extend(out.trigram.iter().copied());
+        }
+        // Score fusion keeps the RRF scale of the channel it replaces: the
+        // best BM25 document of the query weighs what a rank-1 RRF entry did
+        // (W_SECTION/60), so the auxiliary channels keep their calibrated
+        // relative weight. The scaling is monotone, so it cannot change the
+        // BM25 order itself.
+        if !bm25.is_empty() {
+            let max = bm25.values().copied().fold(f64::NEG_INFINITY, f64::max);
+            let scale = if max > 0.0 { (tune.w_section / 60.0) / max } else { 1.0 };
+            for (key, s) in bm25 {
+                let e = scores.entry(key).or_insert((0.0, 0));
+                e.0 += s.max(0.0) * scale;
+                e.1 |= 1u8;
+            }
         }
         {
             let tri_threshold = (0.35f32 * 127.0 * 127.0).ceil() as u32;

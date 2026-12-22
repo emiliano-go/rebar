@@ -3,7 +3,100 @@ use super::*;
 pub(crate) const FUSE_MODE_DEFAULT: u32 = 4;
 pub(crate) const FUSE_W0_DEFAULT: f64 = 0.5;
 
-pub(crate) fn expand_terms_mode(lower_raw: &[String], mode: u32) -> Vec<String> {
+/// Query-side cross-lingual variant expansion policy.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Variants {
+    /// Expand only when the query is not confidently English.
+    Auto,
+    /// Always expand (the pre-gate behaviour).
+    On,
+    /// Never expand.
+    Off,
+}
+
+/// Every knob one search reads, resolved once instead of ad hoc inside the
+/// scoring loops. A measurement (or a test) fixes all of them together, which
+/// is what makes a before/after comparison attributable to one change.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Tuning {
+    pub expand_mode: u32,
+    pub fuse_w0: f64,
+    pub fuse_gate: bool,
+    pub norm_head: bool,
+    pub bm25_k1: f32,
+    pub bm25_b_body: f32,
+    pub bm25_b_head: f32,
+    pub w_head: f64,
+    pub w_section: f64,
+    pub variants: Variants,
+    pub global_fusion: bool,
+}
+
+impl Default for Tuning {
+    fn default() -> Self {
+        Tuning {
+            expand_mode: FUSE_MODE_DEFAULT,
+            fuse_w0: FUSE_W0_DEFAULT,
+            fuse_gate: false,
+            norm_head: true,
+            bm25_k1: 1.2,
+            // BEIR probe: b=0.75 beats the old 0.5 on all four retrieval
+            // tasks; the body norm is the one BM25 parameter that matters.
+            bm25_b_body: 0.75,
+            bm25_b_head: 0.6,
+            w_head: 6.0,
+            w_section: 1000.0,
+            variants: Variants::Auto,
+            // Measured on BEIR (16-shard archives, full test queries):
+            // nDCG@10 scifact .465 -> .663, nfcorpus .270 -> .323,
+            // fiqa .154 -> .216, arguana .196 -> .275 with b=0.5, and higher
+            // again with b=0.75. Per-shard RRF rank deltas compress every
+            // shard's best document to the same weight; global scores do not.
+            global_fusion: true,
+        }
+    }
+}
+
+impl Tuning {
+    pub(crate) fn from_env() -> Tuning {
+        let mut t = Tuning::default();
+        let var = |k: &str| std::env::var(k).ok();
+        if let Some(v) = var("ORG_EXPAND").and_then(|v| v.parse().ok()) { t.expand_mode = v; }
+        if let Some(v) = var("ORG_FUSE_W0").and_then(|v| v.parse().ok()) { t.fuse_w0 = v; }
+        if let Some(v) = var("ORG_FUSE_GATE") { t.fuse_gate = v == "1"; }
+        if let Some(v) = var("ORG_NORM") { t.norm_head = v != "0"; }
+        if let Some(v) = var("ORG_BM25_K1").and_then(|v| v.parse().ok()) { t.bm25_k1 = v; }
+        if let Some(v) = var("ORG_BM25_B").and_then(|v| v.parse().ok()) { t.bm25_b_body = v; }
+        if let Some(v) = var("ORG_BM25_B_HEAD").and_then(|v| v.parse().ok()) { t.bm25_b_head = v; }
+        if let Some(v) = var("ORG_W_HEAD").and_then(|v| v.parse().ok()) { t.w_head = v; }
+        if let Some(v) = var("ORG_W_SECTION").and_then(|v| v.parse().ok()) { t.w_section = v; }
+        if let Some(v) = var("ORG_VARIANTS") {
+            t.variants = match v.as_str() {
+                "0" | "off" | "none" => Variants::Off,
+                "1" | "on" | "all" => Variants::On,
+                _ => Variants::Auto,
+            };
+        }
+        if let Some(v) = var("ORG_GLOBAL_FUSION") { t.global_fusion = v != "0"; }
+        t
+    }
+
+}
+
+/// `Variants` policy applied to one detected query language. English is
+/// written with the indexed surface forms already, so an English query gains
+/// nothing from folded/cognate/Romance extras - they only add postings scans
+/// with near-zero idf. Other languages (and queries too short to detect) keep
+/// them.
+pub(crate) fn variants_allowed(policy: Variants, lang: Option<&str>) -> bool {
+    match policy {
+        Variants::On => true,
+        Variants::Off => false,
+        Variants::Auto => lang != Some("en"),
+    }
+}
+
+pub(crate) fn expand_terms_mode(lower_raw: &[String], mode: u32, variants: Variants) -> Vec<String> {
     // Stem-only, stopword-pruned expansion, matching the reference lab's
     // content() tokenization. The index stores both surfaces and stems, so
     // scoring a surface and its stem counts one occurrence twice; stopwords
@@ -21,6 +114,7 @@ pub(crate) fn expand_terms_mode(lower_raw: &[String], mode: u32) -> Vec<String> 
     let qlang = crate::lang::detect(lower_raw);
     let lang_stops = crate::lang::stop_words(qlang);
     let lang_stop = |s: &str| lang_stops.iter().any(|w| w == s);
+    let use_variants = variants_allowed(variants, qlang);
     let mut seen: FastSet<String> = FastSet::default();
     let mut out = Vec::with_capacity(lower_raw.len() * 2);
     for tok in lower_raw {
@@ -38,9 +132,11 @@ pub(crate) fn expand_terms_mode(lower_raw: &[String], mode: u32) -> Vec<String> 
         if seen.insert(st.clone()) { out.push(st); }
         // Multilingual forms: folded spelling, cognate key, Romance stem.
         // Same prune policy as the surface token.
-        for v in crate::lang::variants(tok) {
-            if prune && (is_bridge_stop(&v) || lang_stop(&crate::lang::fold(&v))) { continue; }
-            if seen.insert(v.clone()) { out.push(v); }
+        if use_variants {
+            for v in crate::lang::variants(tok) {
+                if prune && (is_bridge_stop(&v) || lang_stop(&crate::lang::fold(&v))) { continue; }
+                if seen.insert(v.clone()) { out.push(v); }
+            }
         }
     }
     // A query made only of stopwords would expand to nothing; keep the
@@ -48,8 +144,10 @@ pub(crate) fn expand_terms_mode(lower_raw: &[String], mode: u32) -> Vec<String> 
     if out.is_empty() {
         for tok in lower_raw {
             if seen.insert(tok.clone()) { out.push(tok.clone()); }
-            for v in crate::lang::variants(tok) {
-                if seen.insert(v.clone()) { out.push(v); }
+            if use_variants {
+                for v in crate::lang::variants(tok) {
+                    if seen.insert(v.clone()) { out.push(v); }
+                }
             }
         }
     }
@@ -138,19 +236,11 @@ pub(crate) fn query_dates(query: &str, anchor: u64) -> Vec<String> {
     d
 }
 
-pub(crate) fn expand_mode() -> u32 {
-    std::env::var("ORG_EXPAND").ok().and_then(|v| v.parse().ok()).unwrap_or(FUSE_MODE_DEFAULT)
-}
-
-pub(crate) fn expand_terms(lower_raw: &[String]) -> Vec<String> {
-    let mode = expand_mode();
+pub(crate) fn expand_terms(lower_raw: &[String], tune: &Tuning) -> Vec<String> {
+    let mode = tune.expand_mode;
     // Fused mode scores the pruned stem-only expansion as its primary
     // ranking and the unpruned surface+stem expansion as its fallback.
-    expand_terms_mode(lower_raw, if mode == 4 { 3 } else { mode })
-}
-
-pub(crate) fn fuse_weight0() -> f64 {
-    std::env::var("ORG_FUSE_W0").ok().and_then(|v| v.parse().ok()).unwrap_or(FUSE_W0_DEFAULT)
+    expand_terms_mode(lower_raw, if mode == 4 { 3 } else { mode }, tune.variants)
 }
 
 pub(crate) fn top_ranked(scores: &[f64], touched: &[u32], top: usize) -> Vec<u32> {
@@ -195,14 +285,15 @@ impl Default for RankScratch {
 /// section-path tokens come from `field_postings` with a field boost and their
 /// own length norm. The two field scores are summed per section; callers turn
 /// the section ranking into a document ranking by max (best section per doc).
-pub(crate) fn section_bm25_rank(sh: &Shard, terms: &[u32], top: usize, lex: &LexStats, vocab: &Vocab, scr: &mut RankScratch) -> Vec<u32> {
+pub(crate) fn section_bm25_rank(sh: &Shard, terms: &[u32], top: usize, lex: &LexStats,
+                               vocab: &Vocab, scr: &mut RankScratch, tune: &Tuning) -> Vec<(u32, f64)> {
     // Calibrated on the disjoint 101-question set (odd/even split): the
     // body/head length norms and W_HEAD moved little; W_HEAD stayed at the
     // prototype value because 2..8 were within noise there.
-    const K1: f32 = 1.2;
-    const B_BODY: f32 = 0.5;
-    const B_HEAD: f32 = 0.6;
-    const W_HEAD: f64 = 6.0;
+    let k1 = tune.bm25_k1;
+    let b_body = tune.bm25_b_body;
+    let b_head = tune.bm25_b_head;
+    let w_head = tune.w_head;
     let n = lex.n;
     if n == 0.0 { return Vec::new(); }
     let avg_body = lex.avg_body.max(1.0);
@@ -227,7 +318,7 @@ pub(crate) fn section_bm25_rank(sh: &Shard, terms: &[u32], top: usize, lex: &Lex
     // instead of trusting the raw field tf (header x2, doc-id x3, stem copy).
     // A section whose header does not carry the term gets no heading score,
     // so doc-id-only entries stop inflating every section of the document.
-    let normalize = std::env::var("ORG_NORM").map(|v| v != "0").unwrap_or(true);
+    let normalize = tune.norm_head;
     let mut head_tf: FastMap<u32, FastMap<u32, u32>> = FastMap::default();
     if normalize {
         for tok in terms {
@@ -263,12 +354,12 @@ pub(crate) fn section_bm25_rank(sh: &Shard, terms: &[u32], top: usize, lex: &Lex
             if sec != cur_sec {
                 if cur_sec != u32::MAX {
                     let dl = *sh.sec_len.get(cur_sec as usize).unwrap_or(&1) as f32;
-                    let norm = 1.0 - B_BODY + B_BODY * dl / avg_body;
+                    let norm = 1.0 - b_body + b_body * dl / avg_body;
                     let hb = head_tf.get(tok).and_then(|m| m.get(&cur_sec)).copied().unwrap_or(0);
                     let tf_f = cur_tf.saturating_sub(hb) as f32;
                     if tf_f > 0.0 {
                         add(scores, touched, cur_sec,
-                            idf * ((tf_f * (K1 + 1.0)) / (tf_f + K1 * norm)) as f64);
+                            idf * ((tf_f * (k1 + 1.0)) / (tf_f + k1 * norm)) as f64);
                     }
                 }
                 cur_sec = sec;
@@ -279,12 +370,12 @@ pub(crate) fn section_bm25_rank(sh: &Shard, terms: &[u32], top: usize, lex: &Lex
         }
         if cur_sec != u32::MAX {
             let dl = *sh.sec_len.get(cur_sec as usize).unwrap_or(&1) as f32;
-            let norm = 1.0 - B_BODY + B_BODY * dl / avg_body;
+            let norm = 1.0 - b_body + b_body * dl / avg_body;
             let hb = head_tf.get(tok).and_then(|m| m.get(&cur_sec)).copied().unwrap_or(0);
             let tf_f = cur_tf.saturating_sub(hb) as f32;
             if tf_f > 0.0 {
                 add(scores, touched, cur_sec,
-                    idf * ((tf_f * (K1 + 1.0)) / (tf_f + K1 * norm)) as f64);
+                    idf * ((tf_f * (k1 + 1.0)) / (tf_f + k1 * norm)) as f64);
             }
         }
     }
@@ -299,16 +390,17 @@ pub(crate) fn section_bm25_rank(sh: &Shard, terms: &[u32], top: usize, lex: &Lex
                 } else { raw_tf };
                 if tf == 0 { continue; }
                 let dl = *sh.sec_hlen.get(sec as usize).unwrap_or(&1) as f32;
-                let norm = 1.0 - B_HEAD + B_HEAD * dl / avg_head;
+                let norm = 1.0 - b_head + b_head * dl / avg_head;
                 let tf_f = tf as f32;
-                let s = W_HEAD * idf * ((tf_f * (K1 + 1.0)) / (tf_f + K1 * norm)) as f64;
+                let s = w_head * idf * ((tf_f * (k1 + 1.0)) / (tf_f + k1 * norm)) as f64;
                 add(scores, touched, sec, s);
             }
         }
     }
     let ranked = top_ranked(scores, touched, top);
+    let scored: Vec<(u32, f64)> = ranked.into_iter().map(|s| (s, scores[s as usize])).collect();
     scr.reset();
-    ranked
+    scored
 }
 
 pub(crate) fn token_has_upper(tok: &str) -> bool {

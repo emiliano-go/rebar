@@ -151,9 +151,15 @@ def main():
             lines.append("| 3 Retrieval | BEIR %s | not run | |" % task)
             continue
         s = row["summary"]
-        lines.append("| 3 Retrieval | BEIR %s | nDCG@10 %.4f, R@10 %.4f | p50 %.1f ms / p95 %.1f ms |"
-                     % (task, s["ndcg10"], s["recall10"],
-                        s["latency_ms"]["p50"], s["latency_ms"]["p95"]))
+        # Wave 0: the daemon path reports search-only latency separately
+        # from the archive load; fall back to the end-to-end number for
+        # older result files.
+        lat = s.get("search_ms") or s["latency_ms"]
+        detail = "p50 %.1f ms / p95 %.1f ms" % (lat["p50"], lat["p95"])
+        if s.get("load_ms") is not None:
+            detail += " search-only (load %.0f ms)" % s["load_ms"]
+        lines.append("| 3 Retrieval | BEIR %s | nDCG@10 %.4f, R@10 %.4f | %s |"
+                     % (task, s["ndcg10"], s["recall10"], detail))
     lines.append("| 4 Long context | Needle 1k-32k tokens, depth 0.1/0.5/0.9 | recall@1 %s, recall@10 %s | unanswerable FP %s |"
                  % (pct(niah.get("recall_at_1")), pct(niah.get("recall_at_10")),
                     pct(niah.get("unanswerable_false_positive_rate"))))
