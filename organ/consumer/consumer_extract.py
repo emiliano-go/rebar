@@ -955,7 +955,11 @@ def answer_span(q, L, ctx, depth=False):
     """
     status, value, span = answer(q, L, ctx, depth=depth)
     spans = ctx.pop("_prose_spans", None) if isinstance(ctx, dict) else None
-    short = minimal_span(q, value) if status == "answer" else None
+    # A conflict names two values, not one: it is not a grounded span and the
+    # extractive view must not hand it back as an answer.  It is still read
+    # (the finalizer may find one typed phrase), but a conflict that no reader
+    # turns into a span is an abstention.
+    short = minimal_span(q, value) if status in ("answer", "conflict") else None
     got = None
     if spans:
         try:
@@ -972,6 +976,8 @@ def answer_span(q, L, ctx, depth=False):
                              support=_value_support(q, value),
                              evidence=bool(spans))
     if chosen is None:
+        if status == "conflict":
+            return ("abstain", "conflict is not a grounded span", None)
         if status != "answer":
             return status, value, span
         return ("abstain", "no grounded span after arbitration", None)
