@@ -38,6 +38,17 @@ except ImportError:  # flat: organ/ on sys.path
 __all__ = ["Card", "answer"]
 
 
+def code_target(text, workspace_root=None):
+    """The local code file a request names, or "" - a cheap precheck.
+
+    The engine uses this to decide whether the explanation lane can answer a
+    turn before routing it; it resolves a path but builds no card.
+    """
+    _token, path = _file_token(str(text or ""),
+                               workspace_root or os.getcwd())
+    return path or ""
+
+
 def answer(text, workspace_root=None, web=True):
     """Explain one request with the recipe its words call for.
 

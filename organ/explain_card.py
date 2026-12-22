@@ -281,12 +281,22 @@ def _resolve_path(token, root):
         candidates.append(os.path.join(os.getcwd(), token))
         candidates.append(token)
     for cand in candidates:
-        cand = os.path.expanduser(cand)
-        if os.path.isfile(cand):
-            return os.path.abspath(cand)
+        cand = os.path.abspath(os.path.expanduser(cand))
+        if not os.path.isfile(cand):
+            continue
+        # a relative token may not escape the tree it was resolved against:
+        # a diff header's retry.py is not a request to open one from $HOME
+        if root and not os.path.isabs(token):
+            try:
+                if os.path.commonpath([cand, os.path.abspath(root)]) != \
+                        os.path.abspath(root):
+                    continue
+            except ValueError:
+                continue
+        return cand
     # the prompt often names only the basename: find it in the workspace
     base = os.path.basename(token)
-    if root and base and "." in base:
+    if root and os.path.abspath(root) != os.sep and base and "." in base:
         for dirpath, dirs, files in os.walk(root):
             dirs[:] = [d for d in dirs if d not in (".git", "__pycache__",
                                                    "node_modules", "target")]
@@ -475,7 +485,7 @@ def _py_grep(pattern, root, limit=40):
         return []
     rows = []
     for path in _walk_files(root):
-        if os.path.splitext(path)[1].lower() not in CODE_EXT:
+        if os.path.splitext(path)[1].lstrip(".").lower() not in CODE_EXT:
             continue
         for i, line in enumerate(_lines(_read_text(path)), 1):
             if rx.search(line):
@@ -485,12 +495,24 @@ def _py_grep(pattern, root, limit=40):
     return rows
 
 
-def _callers(symbol, root, exclude=None, limit=5):
-    """Top callers of a symbol: ripgrep when present, else a python walk."""
-    pattern = r"\b%s\b" % re.escape(symbol)
-    rows = _rg(symbol, root, fixed=True, word=True)
+def search(pattern, root, fixed=False, word=False, limit=40):
+    """Grep rows for a pattern: python for a small tree, ripgrep for a big one.
+
+    One rg process costs more than reading a handful of files, and the rows
+    are the same either way; a large repository is where rg pays.
+    """
+    small = sum(1 for _ in _walk_files(root, limit=200)) < 200
+    rows = [] if small else _rg(pattern, root, fixed=fixed, word=word,
+                               limit=limit)
     if not rows:
-        rows = _py_grep(pattern, root)
+        rows = _py_grep(pattern, root, limit=limit)
+    return rows
+
+
+def _callers(symbol, root, exclude=None, limit=5):
+    """Top callers of a symbol, as (path, line, text) rows."""
+    pattern = r"\b%s\b" % re.escape(symbol)
+    rows = search(pattern, root, fixed=True, word=True)
     out = []
     for path, line, text in rows:
         if exclude and os.path.abspath(path) == os.path.abspath(exclude[0]) \
@@ -507,6 +529,14 @@ def _callers(symbol, root, exclude=None, limit=5):
 def _git_summary(path, root):
     """One-line last commit for a file, or "" outside a repository."""
     where = root if root and os.path.isdir(root) else os.path.dirname(path)
+    probe = os.path.abspath(where)
+    while True:
+        if os.path.exists(os.path.join(probe, ".git")):
+            break
+        parent = os.path.dirname(probe)
+        if parent == probe:
+            return ""          # no repository above: skip both subprocesses
+        probe = parent
     try:
         inside = subprocess.run(["git", "-C", where, "rev-parse",
                                  "--is-inside-work-tree"],
