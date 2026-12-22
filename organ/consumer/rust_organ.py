@@ -22,6 +22,7 @@ dedup), so repeated ingest_files calls do not pile up versions.
 import base64
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -881,6 +882,31 @@ class RustOrgan:
             lines.extend(r.stdout.strip().splitlines())
         self._invalidate_queries()
         return lines
+
+    def delete(self, doc_id):
+        """Remove every version of ``doc_id``; -> number of versions removed.
+
+        The daemon tombstones the document (rows are reclaimed at the next
+        compaction), so a later search cannot return it. Raises OrganError
+        when the organ ran and refused: a caller that removes a file from a
+        watched folder must be able to tell "gone" from "not removed".
+        """
+        resp = self._call({"op": "delete", "doc_id": str(doc_id)},
+                          raise_errors=True)
+        if resp is not None:
+            self._invalidate_queries()
+            return int(resp.get("removed", 0))
+        self.ensure()
+        r = subprocess.run([self.binary, "delete", self.archive, str(doc_id)],
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            detail = (r.stderr or r.stdout or "").strip().splitlines()
+            raise OrganError("delete failed (exit %d): %s"
+                             % (r.returncode,
+                                detail[-1][:300] if detail else "no output"))
+        self._invalidate_queries()
+        m = re.search(r"deleted (\d+) versions", r.stdout)
+        return int(m.group(1)) if m else 0
 
     def sections(self):
         resp = self._call({"op": "sections"})
